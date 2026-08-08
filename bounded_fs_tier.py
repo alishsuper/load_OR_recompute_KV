@@ -1,0 +1,298 @@
+"""Capacity-bounded filesystem secondary tier.
+
+WHY THIS EXISTS
+---------------
+vLLM's `FileSystemTierManager` has no capacity and no eviction: grep
+`capacity|max_bytes|evict` in `vllm/v1/kv_offload/tiering/fs/manager.py`
+returns nothing. It is a write-through store that grows without limit. One
+100-request run leaves 23GB / 26,183 files on disk against a 26,203-block
+unique working set -- the SSD ends up holding 99.9% of everything the workload
+ever touches.
+
+The consequence is the root cause of every null result in Phase 1: **a DRAM
+eviction never causes a recompute**, it only demotes a hit from DRAM speed to
+SSD speed. Every policy comparison we ran was contesting hit LATENCY, not hit
+RATE, which is why LRU / PCR / Bayesian all landed within 0.003s of each other.
+
+`sim_tier_bound.py` prices the fix. At >=16.8GB of total tier capacity, LRU and
+clairvoyant Belady score IDENTICALLY on this workload (gap exactly zero) -- no
+policy can differ from any other. Bound the tier to ~4GB and the gap opens to
+9,067 blocks = 162ms/request, versus a 26ms adapter overhead and a +/-0.004s
+noise floor. That is the headroom this class exists to create.
+
+SAFETY CONTRACT (read before changing eviction)
+-----------------------------------------------
+Eviction MUST NOT race a lookup or a load. vLLM does not tolerate a failed
+transfer -- `offloading/worker.py:341` is literally
+
+    # we currently do not support job failures
+    assert transfer_result.success
+
+so "let the load fail and recompute" is NOT available as a fallback; it takes
+down EngineCore. A file may therefore only be deleted when no live request
+could still act on it. Three pin sources, all enforced in `_pinned()`:
+
+  1. in-flight store jobs   -- file is mid-write (`store_block` writes a temp
+     file then atomically replaces, so a partial block is never visible, but
+     the key must not be considered resident-and-evictable yet either);
+  2. in-flight load jobs    -- the file is being read right now;
+  3. keys in the async lookup manager's `_lookup_state` -- vLLM caches lookup
+     results there for as long as some live request references the key
+     (`async_lookup.py:175 cleanup()` clears them on request completion). A
+     cached True that we then delete behind is exactly the stale-hit bug.
+
+Capacity is enforced BEST-EFFORT: if everything over the limit is pinned we go
+over rather than break the contract, and count it in `evict_short`. This
+mirrors the atomicity rule the DRAM policy already follows (`evict(n)` returns
+None rather than partially evicting). A persistently high `evict_short` means
+concurrency is too high for the configured capacity -- lower `--max-num-seqs`,
+do not relax the pinning.
+"""
+from __future__ import annotations
+
+import os
+import threading
+from collections import Counter, OrderedDict
+from collections.abc import Collection, Iterable
+
+from vllm.logger import init_logger
+from vllm.v1.kv_offload.base import OffloadKey, ReqContext
+from vllm.v1.kv_offload.tiering.fs.manager import FileSystemTierManager
+
+logger = init_logger(__name__)
+
+# Ranking callback: (candidates_coldest_first, n_needed) -> ordered victims.
+# Defaults to LRU (identity on a coldest-first list). PCR / Bayesian / the RL
+# agent plug in here, mirroring `rank_eviction` on the DRAM side.
+_rank_victims = None
+
+# Live tier instances, so the RLKV-STATS daemon in rlkv_engine_ext can emit SSD
+# counters on the same timer as the DRAM ones. The tier is constructed deep
+# inside vLLM's factory, so there is no other handle on it.
+INSTANCES: list["BoundedFileSystemTierManager"] = []
+
+# How many of the coldest resident blocks a policy may rank per eviction pass.
+# Env-overridable because it is a headroom knob, not just a cost guard:
+# `sim_tier_bound.windowed_belady_misses` shows a 256-block window leaves only
+# 28.8% of the full Belady gain reachable (46.9 of 162.5 ms/request), rising to
+# 80.1% at 2048. Widening it costs hot-path time -- ranking every resident key
+# is what stalled the engine in bug #1 -- so the default stays conservative and
+# a sweep raises it deliberately. Kept in sync with
+# rlkv_engine_ext._EVICT_WINDOW, which does the same job for the DRAM tier.
+_EVICT_WINDOW = int(os.environ.get("RLKV_EVICT_WINDOW", "256"))
+
+
+def set_victim_ranker(fn) -> None:
+    """Install a policy ranking function for SSD eviction. None restores LRU."""
+    global _rank_victims
+    _rank_victims = fn
+
+
+# Residency observers. Without these the TierTracker only ever learns about
+# DRAM, and `on_evict` DELETES a block's history once it is resident nowhere
+# (tier_tracker.py:160). A block demoted from DRAM to SSD would therefore lose
+# its hit counts, every SSD eviction candidate would look brand new, and any
+# score-based policy would tie and silently fall back to LRU -- the exact
+# failure mode already found and fixed once in the Bayesian predictor.
+_on_store = None
+_on_evict = None
+
+
+def set_tier_observer(on_store=None, on_evict=None) -> None:
+    """Install residency callbacks: on_store(keys), on_evict(key)."""
+    global _on_store, _on_evict
+    _on_store, _on_evict = on_store, on_evict
+
+
+class BoundedFileSystemTierManager(FileSystemTierManager):
+    """FileSystemTierManager with a byte capacity and an eviction policy."""
+
+    def __init__(self, *args, capacity_bytes: int | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # `_block_size` comes from the primary KV view stride and is one block
+        # of KV for this model (917,504 B for Qwen2.5-7B: 28 layers x 4 KV
+        # heads x 128 dim x 2 x 2B x 16 tokens). Verified against the actual
+        # on-disk file size, which is exactly that.
+        self._capacity_blocks = (
+            max(1, int(capacity_bytes) // self._block_size)
+            if capacity_bytes else 0          # 0 = unbounded (stock behaviour)
+        )
+
+        # Resident keys in eviction order, coldest first.
+        self._resident: OrderedDict[OffloadKey, None] = OrderedDict()
+        # job_id -> (kind, keys); we cannot ask vLLM which finished job was a
+        # store vs a load, and `_store_job_keys` upstream is only populated
+        # when KV events are enabled.
+        self._jobs: dict[object, tuple[str, list[OffloadKey]]] = {}
+        self._job_pins: Counter[OffloadKey] = Counter()
+
+        # get_finished_jobs() runs on the scheduler thread; the stats reader is
+        # a daemon thread. Only the counters are shared.
+        self._lock = threading.Lock()
+        self.stats = {
+            "stores": 0, "store_failed": 0, "loads": 0,
+            "evicted": 0, "evict_bytes": 0, "evict_short": 0,
+            "unlink_failed": 0, "resident_peak": 0,
+        }
+
+        INSTANCES.append(self)
+        logger.warning(
+            "RLKV: bounded fs tier '%s' capacity=%s blocks (%.1fGB), "
+            "block=%.2fMB",
+            self.tier_type,
+            self._capacity_blocks or "unbounded",
+            self._capacity_blocks * self._block_size / 1e9,
+            self._block_size / 1e6,
+        )
+
+    # ---- pinning ---------------------------------------------------------
+
+    def _lookup_pinned(self) -> Collection[OffloadKey]:
+        """Keys some live request has asked about.
+
+        Reaches into `AsyncLookupManager._lookup_state` deliberately. That dict
+        is exactly "keys referenced by at least one unfinished request" and
+        vLLM already maintains its lifecycle; replicating the bookkeeping here
+        would duplicate logic that can silently drift out of sync. Guarded so a
+        vLLM upgrade that renames it degrades to "pin nothing extra" -- which
+        is caught by `test_bounded_fs_tier.py`, not discovered in production.
+        """
+        state = getattr(self._lookup_manager, "_lookup_state", None)
+        if state is None:
+            logger.warning("RLKV: _lookup_state missing -- vLLM internals "
+                           "changed; SSD eviction may race a cached lookup")
+            return ()
+        return state
+
+    def _pinned(self, key: OffloadKey, lookup_state: Collection) -> bool:
+        return self._job_pins[key] > 0 or key in lookup_state
+
+    # ---- job tracking ----------------------------------------------------
+
+    def submit_store(self, job_metadata) -> None:
+        keys = list(job_metadata.keys)
+        self._jobs[job_metadata.job_id] = ("store", keys)
+        self._job_pins.update(keys)
+        super().submit_store(job_metadata)
+
+    def submit_load(self, job_metadata) -> None:
+        keys = list(job_metadata.keys)
+        self._jobs[job_metadata.job_id] = ("load", keys)
+        self._job_pins.update(keys)
+        super().submit_load(job_metadata)
+
+    def get_finished_jobs(self) -> Iterable:
+        results = list(super().get_finished_jobs())
+        for result in results:
+            entry = self._jobs.pop(result.job_id, None)
+            if entry is None:
+                continue
+            kind, keys = entry
+            for key in keys:
+                self._job_pins[key] -= 1
+                if self._job_pins[key] <= 0:
+                    del self._job_pins[key]
+            if kind == "store":
+                with self._lock:
+                    if result.success:
+                        self.stats["stores"] += len(keys)
+                        for key in keys:
+                            self._resident[key] = None
+                            self._resident.move_to_end(key)
+                        self._notify(_on_store, keys)
+                    else:
+                        # No file was produced; make sure we do not account for
+                        # or later try to unlink one.
+                        self.stats["store_failed"] += len(keys)
+                        for key in keys:
+                            self._resident.pop(key, None)
+            else:
+                with self._lock:
+                    self.stats["loads"] += len(keys)
+        self._enforce_capacity()
+        return results
+
+    def touch(self, keys: Collection[OffloadKey], req_context: ReqContext):
+        """Recency signal: a hit makes a block the most-recently-used."""
+        for key in keys:
+            if key in self._resident:
+                self._resident.move_to_end(key)
+        super().touch(keys, req_context)
+
+    # ---- eviction --------------------------------------------------------
+
+    def _enforce_capacity(self) -> None:
+        if not self._capacity_blocks:
+            return
+        with self._lock:
+            self.stats["resident_peak"] = max(
+                self.stats["resident_peak"], len(self._resident))
+        over = len(self._resident) - self._capacity_blocks
+        if over <= 0:
+            return
+
+        lookup_state = self._lookup_pinned()
+        # `_resident` is coldest-first, so this is already LRU order; a policy
+        # ranker may reorder it. Only scan a bounded prefix: the DRAM side
+        # learned the hard way that ranking every resident key on the
+        # scheduler's hot path stalls the engine (bug #1).
+        window = [k for k in list(self._resident)[:max(over * 4, _EVICT_WINDOW)]
+                  if not self._pinned(k, lookup_state)]
+        if _rank_victims is not None:
+            window = list(_rank_victims(window, over))
+
+        freed = 0
+        for key in window:
+            if freed >= over:
+                break
+            if self._unlink(key):
+                freed += 1
+        if freed < over:
+            with self._lock:
+                self.stats["evict_short"] += over - freed
+
+    def _unlink(self, key: OffloadKey) -> bool:
+        path = self.file_mapper.get_file_name(key)
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            # Already gone (e.g. a failed store). Drop the bookkeeping entry
+            # but do not count it as reclaimed space.
+            self._resident.pop(key, None)
+            return False
+        except OSError as exc:
+            with self._lock:
+                self.stats["unlink_failed"] += 1
+            logger.warning("RLKV: could not unlink %s: %s", path, exc)
+            return False
+        self._resident.pop(key, None)
+        with self._lock:
+            self.stats["evicted"] += 1
+            self.stats["evict_bytes"] += self._block_size
+        self._notify(_on_evict, key)
+        return True
+
+    @staticmethod
+    def _notify(fn, arg) -> None:
+        """Observer dispatch that can never take down the engine.
+
+        These run on the scheduler thread inside get_finished_jobs(); an
+        exception here would propagate into vLLM's step loop.
+        """
+        if fn is None:
+            return
+        try:
+            fn(arg)
+        except Exception:  # noqa: BLE001
+            logger.exception("RLKV: tier observer failed; continuing")
+
+    # ---- observability ---------------------------------------------------
+
+    def stats_line(self) -> str:
+        with self._lock:
+            s = dict(self.stats)
+        return (f"RLKV-SSD tier={self.tier_type} "
+                f"resident={len(self._resident)}/{self._capacity_blocks} "
+                f"pinned={len(self._job_pins)} "
+                + " ".join(f"{k}={v}" for k, v in s.items()))

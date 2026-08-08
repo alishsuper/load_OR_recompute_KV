@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(PYTHONPATH=. .venv/bin/python3 -m unittest test_belady_oracle -v)"
+    ]
+  }
+}

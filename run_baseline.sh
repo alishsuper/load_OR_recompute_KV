@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# Run one baseline policy end to end: fresh server, cold tiers, full workload.
+#
+# Every baseline MUST start from an identical cold state or the comparison is
+# meaningless -- a policy that inherits a warm SSD tier from the previous run
+# gets free cache hits it never earned. Hence the tier wipe and a fresh engine
+# process per policy.
+#
+# Usage: run_baseline.sh <policy> <port> <workload> <out.json>
+set -u
+
+POLICY="${1:?policy}"
+PORT="${2:?port}"
+WORKLOAD="${3:?workload jsonl}"
+OUT="${4:?output json}"
+PROJ=/home/alisher/RL_KV
+# RUN_TAG keeps sweep runs from overwriting each other's engine logs -- the
+# RLKV-STATS/RLKV-SSD/RLKV-ORACLE lines are only recoverable from here, so this
+# lives in the project rather than a per-session tmpdir that gets reaped.
+mkdir -p "$PROJ/logs"
+LOG="$PROJ/logs/serve_${POLICY}${RUN_TAG:+_$RUN_TAG}.log"
+
+cd "$PROJ" || exit 1
+source ./serve_env.sh
+export PYTHONPATH="$PROJ"
+export RLKV_POLICY="$POLICY"
+# Prefetch budget per scheduler step, read at import time inside EngineCore.
+# Exported explicitly (not left to inheritance) so the value used is visible in
+# this script and recorded in the run log. At 32 the budget never bound --
+# ~11.5 candidates were available per scan, so PCR and Bayesian both prefetched
+# EVERY available block and issued identical counts, making their rankings
+# irrelevant. Below the availability rate the ranking finally selects.
+export RLKV_PREFETCH_PER_STEP="${RLKV_PREFETCH_PER_STEP:-32}"
+
+# Belady oracle plumbing (belady_oracle.py). Mutually exclusive:
+#   RLKV_TRACE_OUT -- record every request's block hashes in arrival order.
+#                     Costs one dict write per block per request; set it on the
+#                     LRU arm so the comparison arm and the trace come from the
+#                     same run.
+#   RLKV_TRACE_IN  -- replay that trace as perfect future knowledge.
+# Both depend on PYTHONHASHSEED (set in serve_env.sh) to make block hashes
+# reproduce across processes; without it the passes land in disjoint key spaces
+# and the oracle silently becomes LRU.
+# Eviction ranking window, for BOTH tiers (rlkv_engine_ext._EVICT_WINDOW and
+# bounded_fs_tier._EVICT_WINDOW read this). A headroom knob, not just a cost
+# guard: at 256 only 28.8% of the Belady gain is reachable, 80.1% at 2048.
+# Raising it costs hot-path time -- ranking every resident key is what stalled
+# the engine in bug #1 -- so watch prompt throughput when sweeping it.
+export RLKV_EVICT_WINDOW="${RLKV_EVICT_WINDOW:-256}"
+
+export RLKV_TRACE_OUT="${RLKV_TRACE_OUT:-}"
+export RLKV_TRACE_IN="${RLKV_TRACE_IN:-}"
+[ -z "$RLKV_TRACE_OUT" ] && unset RLKV_TRACE_OUT
+[ -z "$RLKV_TRACE_IN" ] && unset RLKV_TRACE_IN
+
+echo "=== [$POLICY] preflight ==="
+.venv/bin/python3 hw_etiquette.py || { echo "PREFLIGHT FAILED"; exit 1; }
+
+echo "=== [$POLICY] clearing SSD tier (cold start) ==="
+rm -rf "$PROJ"/data/ssd_tier/* 2>/dev/null || true
+
+# DRAM tier size. 8GB (the Phase 1 default) holds 9,362 blocks = 35.7% of the
+# 26,203-block unique working set; the sweep shrinks this to put the tier below
+# the REUSED working set so eviction ORDER decides which tier serves each hit.
+DRAM_BYTES="${DRAM_BYTES:-8589934592}"
+
+# SSD tier capacity. Unset = vLLM's stock unbounded "fs" tier, which has NO
+# capacity and NO eviction -- it accumulated 23GB / 26,183 files (99.9% of the
+# unique working set) in a single 100-request run. With the tier effectively
+# infinite, a DRAM eviction costs a slower hit rather than a recompute, and
+# every policy scores the same: sim_tier_bound.py shows LRU and clairvoyant
+# Belady are IDENTICAL at >=16.8GB of total capacity. Set SSD_BYTES to select
+# our bounded tier instead. Headroom peaks near 4GB TOTAL (DRAM + SSD), where
+# the LRU-to-Belady gap is 9,067 blocks = 162ms/request.
+SSD_BYTES="${SSD_BYTES:-}"
+if [ -n "$SSD_BYTES" ]; then
+  TIER_JSON="{\"type\":\"rlkv_fs\",\"root_dir\":\"$PROJ/data/ssd_tier\",\"capacity_bytes\":$SSD_BYTES}"
+else
+  TIER_JSON="{\"type\":\"fs\",\"root_dir\":\"$PROJ/data/ssd_tier\"}"
+fi
+
+KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"RLKVTieringSpec\",\"spec_module_path\":\"rlkv_engine_ext\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"eviction_policy\":\"rlkv\",\"secondary_tiers\":[$TIER_JSON]}}"
+
+echo "=== [$POLICY] starting server on :$PORT (dram=$DRAM_BYTES ssd=${SSD_BYTES:-unbounded} gpu_kv=${KV_CACHE_BYTES:-default} seqs=${MAX_NUM_SEQS:-unset} burst=${BURST:-1} conc=${CONCURRENCY:-0} pf_budget=$RLKV_PREFETCH_PER_STEP evict_window=$RLKV_EVICT_WINDOW) ==="
+# NOTE ON KV CACHE SIZING -- do not shrink this to "force eviction".
+# A first attempt used --kv-cache-memory-bytes 2GB (37,440 tokens ~= 5.5
+# requests) to guarantee evictions. The server could not sustain 0.5 req/s of
+# 6.8k-token requests: the queue grew without bound (Running 3 / Waiting 146),
+# throughput hit 0 tok/s, and 152/200 requests timed out. Those latencies
+# measure queueing collapse, not tiering.
+# Eviction does not need a tiny cache -- it needs a working set larger than
+# the cache. 200 requests x 6.8k tokens at ~40% reuse is ~800k+ unique tokens
+# against ~122k tokens of GPU cache, so eviction is already guaranteed at the
+# default size while the server stays stable.
+# NO --enforce-eager. Every valid run in this project (stock control, the
+# policy=none bisect, and the PCR run these are compared against) uses CUDA
+# graphs. Engine config MUST be byte-identical across policies or the
+# comparison measures the config difference, not the policy.
+# MAX_NUM_SEQS caps how many requests the scheduler may admit to Running.
+# Unset, vLLM admits until GPU KV cache runs out (~18 concurrent at 6.8k
+# tokens), so `Scheduler.waiting` stays EMPTY and every queue-aware policy --
+# PCR's look-ahead, and the RL agent's queue features -- has nothing to read.
+# Capping admission is what actually produces a queue; bursty arrivals alone
+# do not. See the 2GB sweep result in the spec ("Waiting: 0" x107).
+SEQ_ARG=""
+[ -n "${MAX_NUM_SEQS:-}" ] && SEQ_ARG="--max-num-seqs $MAX_NUM_SEQS"
+
+# KV_CACHE_BYTES caps the GPU KV cache (default here is ~6.6GB = 123,008
+# tokens). This is the lever on POLICY HEADROOM: the GPU prefix cache absorbs
+# the hot set before the DRAM/SSD tiers ever see it, which is why external hit
+# rate sits at 14.5% and all policies land within 0.003s of each other. Shrink
+# it and more traffic flows through the tiers we actually manage.
+# NOTE: vLLM needs enough KV cache for one max-len request (8192 tokens
+# ~= 470MB), and a too-small cache caused queueing collapse at 0.5 req/s in an
+# earlier attempt -- watch the saturation flag.
+KVMEM_ARG=""
+[ -n "${KV_CACHE_BYTES:-}" ] && KVMEM_ARG="--kv-cache-memory-bytes $KV_CACHE_BYTES"
+
+# NO_TIERING=1 drops --kv-transfer-config entirely: no OffloadingConnector, no
+# DRAM tier, no SSD tier, and none of our hooks load. This is the GPU-only
+# native-vLLM baseline Phase 1a requires, and it is NOT the same as the
+# existing "stock vLLM" control -- that one runs vLLM's own
+# TieringOffloadingSpec with its built-in LRU, i.e. tiering is still on.
+KV_ARG=(--kv-transfer-config "$KVCFG")
+if [ "${NO_TIERING:-0}" = "1" ]; then
+  KV_ARG=()
+  echo "=== [$POLICY] NO_TIERING: native vLLM, GPU prefix cache only ==="
+fi
+
+nohup .venv/bin/vllm serve Qwen/Qwen2.5-7B-Instruct \
+  --port "$PORT" --max-model-len 8192 --gpu-memory-utilization 0.90 \
+  $SEQ_ARG $KVMEM_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
+SRV=$!
+
+until curl -s --max-time 2 "http://localhost:$PORT/health" >/dev/null 2>&1; do
+  if ! kill -0 $SRV 2>/dev/null; then
+    echo "[$POLICY] SERVER DIED"; grep -iE "error|RLKV" "$LOG" | grep -v 'File "' | tail -10
+    exit 1
+  fi
+  sleep 5
+done
+echo "=== [$POLICY] server ready ==="
+grep -E "cache policy .* active|GPU KV cache size" "$LOG" | tail -2
+
+echo "=== [$POLICY] running workload ==="
+.venv/bin/python3 bench_client.py \
+  --requests "$WORKLOAD" --base "http://localhost:$PORT" \
+  --model Qwen/Qwen2.5-7B-Instruct --rate "${RATE:-0.10}" \
+  --burst "${BURST:-1}" --concurrency "${CONCURRENCY:-0}" \
+  --label "$POLICY" --out "$OUT" 2>&1 \
+  | grep -E "requests |TTFT|E2EL|KV offload|WARNING"
+
+# Run-validity check: a queue-aware comparison is meaningless if nothing ever
+# queued. Reported alongside the saturation flag, not buried.
+echo "=== [$POLICY] scheduler queue occupancy ==="
+grep -oE "Waiting: [0-9]+" "$LOG" | sort | uniq -c | sort -rn | head -5
+
+echo "=== [$POLICY] policy counters from engine ==="
+grep -oE "RLKV-STATS.*" "$LOG" | tail -3
+
+# Oracle health. `coverage` near 0 means the trace missed this run's key space
+# and the arm is LRU wearing an oracle's name -- the single failure mode that
+# would make this whole comparison meaningless without raising anything.
+if grep -q "RLKV-ORACLE\|RLKV-ARRIVALS" "$LOG"; then
+  echo "=== [$POLICY] oracle trace health ==="
+  grep -oE "RLKV-(ORACLE|ARRIVALS).*" "$LOG" | tail -4
+fi
+
+echo "=== [$POLICY] shutting down (GRACEFUL) ==="
+# MUST be SIGTERM, not SIGKILL. vLLM allocates an 8.6GB SharedOffloadRegion in
+# /dev/shm per run and only unlinks it on a clean shutdown ("Removed mmap file
+# ..."). Repeated kill -9 leaked 17 of these and filled /dev/shm to 95GB/95GB,
+# after which every new engine died at startup with
+# "OSError: [Errno 14] Bad address" in mmap.madvise -- on a SHARED machine,
+# consuming half of total RAM as tmpfs.
+kill -TERM $SRV 2>/dev/null
+for _ in $(seq 1 30); do
+  kill -0 $SRV 2>/dev/null || break
+  sleep 2
+done
+kill -9 $SRV 2>/dev/null   # last resort only
+sleep 3
+EPID=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader | head -1)
+if [ -n "$EPID" ]; then
+  kill -TERM "$EPID" 2>/dev/null; sleep 8
+  kill -9 "$EPID" 2>/dev/null
+fi
+sleep 4
+# Belt and braces: reap anything that still leaked despite the grace period.
+if ! nvidia-smi --query-compute-apps=pid --format=csv,noheader | grep -q .; then
+  rm -f /dev/shm/vllm_offload_*.mmap 2>/dev/null
+fi
+echo "[$POLICY] /dev/shm: $(df -h /dev/shm | tail -1 | awk '{print $5" used"}')"
+echo "[$POLICY] GPU now: $(nvidia-smi --query-gpu=memory.used --format=csv,noheader | head -1)"
+echo "=== [$POLICY] DONE ==="

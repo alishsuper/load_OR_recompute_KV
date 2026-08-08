@@ -1,0 +1,717 @@
+"""
+rlkv_engine_ext.py -- run our tiering policies INSIDE vLLM's EngineCore.
+
+Loaded via `kv_connector_extra_config.spec_module_path` (see the Phase 1
+architecture decision in the spec: EngineCore is always a subprocess, so this
+import is the only foothold we have inside it).
+
+Two integration points, both of which are supported extension surfaces in
+vLLM 0.26.0 rather than reaching into private state:
+
+1. `Scheduler.schedule` is wrapped by queue_inspector, giving PCR-style
+   look-ahead over the pending queue.
+2. `vllm.v1.kv_offload.cpu.manager._CACHE_POLICIES` is a mutable registry of
+   `CachePolicy` implementations (vLLM ships "lru" and "arc"). We register
+   "rlkv" and select it with `eviction_policy: "rlkv"` in the connector
+   config. `CachePolicy.evict()` is where the policy's ranking is applied.
+
+3. `TieringOffloadingManager.on_schedule_end` is wrapped to issue proactive,
+   policy-chosen promotions from SSD into DRAM before its own
+   `_flush_pending_promotions()` runs, so prefetches ride the existing
+   per-step batching path. This is PCR's technique 3.
+
+SCOPE. `CachePolicy` governs EVICTION only; the tiering manager promotes a
+block solely after a request misses on it. That made promotion purely
+reactive, so PCR's queue-based prefetching and the Bayesian predictor's
+proactive promotion were both inert -- a PCR-vs-LRU comparison measured about
+a third of PCR. Hook 3 above closes that gap. Still NOT reproduced: PCR's
+technique 2 (layer-wise overlapping of transfer with compute), which is a
+transfer-scheduling optimization rather than a policy decision. So these
+numbers cover PCR's two policy techniques but remain short of the full
+system -- do not present them as a complete PCR reproduction.
+
+Selection is by environment variable so one server command can run any policy:
+    RLKV_POLICY=pcr_lookahead_lru|bayesian_reuse|standard_lru|none
+"""
+from __future__ import annotations
+
+import logging
+import os
+import threading
+import time
+from collections import OrderedDict
+
+from vllm.v1.kv_offload.tiering.spec import TieringOffloadingSpec
+
+import baselines
+import belady_oracle
+import bounded_fs_tier
+import queue_inspector
+from tier_tracker import Tier, TierTracker
+
+logger = logging.getLogger("rlkv.ext")
+logger.setLevel(logging.INFO)
+
+MARKER = "RLKV"
+DEFAULT_POLICY = os.environ.get("RLKV_POLICY", "standard_lru")
+
+# Block size is uniform for a given model/config; the tracker needs *a* size
+# for occupancy accounting and the ratios only matter relative to capacity.
+_NOMINAL_BLOCK_BYTES = 1
+
+# How many of the coldest evictable blocks a policy may rank per evict() call.
+# Bounds hot-path cost: without this, ranking was O(all cached blocks) with a
+# hex conversion each, ~40k allocations per eviction (see evict()).
+# Also a headroom knob -- see the matching constant in bounded_fs_tier, which
+# reads the same env var so a sweep moves both tiers together.
+_EVICT_WINDOW = int(os.environ.get("RLKV_EVICT_WINDOW", "256"))
+
+# Cap on the key->hex memo. Bounded so a long run cannot grow it without limit.
+_KEY_CACHE_MAX = 200_000
+
+# Bound on the "recently evicted from DRAM" set used for regret accounting.
+# FIFO-trimmed, so an unbounded run cannot grow it without limit.
+_EVICTED_SET_MAX = 200_000
+
+# Seconds between RLKV-STATS emissions. A daemon timer thread does the
+# emitting, so nothing about this touches the scheduler hot path.
+_STATS_INTERVAL_S = 30.0
+
+
+class PolicyBackedCachePolicy:
+    """
+    vLLM `CachePolicy` whose eviction order comes from a `TieringPolicy`.
+
+    Mirrors LRUCachePolicy's data structures exactly (an OrderedDict of
+    evictable keys plus a key->BlockStatus map) because those are what the
+    surrounding manager assumes; only the *ordering decision* inside evict()
+    is ours.
+    """
+
+    def __init__(self, cache_capacity: int) -> None:
+        self.cache_capacity = cache_capacity
+        self.evictable_blocks: "OrderedDict[bytes, None]" = OrderedDict()
+        self.blocks: dict[bytes, object] = {}
+
+        self.tracker = TierTracker({Tier.DRAM: max(cache_capacity, 1)})
+        name = DEFAULT_POLICY
+        self.policy = (None if name == "none"
+                       else baselines.make_policy(name, self.tracker))
+        self.stats = {"evict_calls": 0, "evicted": 0, "touches": 0,
+                      "inserts": 0, "evict_short": 0, "observe_calls": 0,
+                      "regret": 0, "reinsert": 0}
+        self._key_cache: dict[bytes, str] = {}
+        # Keys this policy evicted from DRAM, FIFO-bounded. A later insert() of
+        # one is an eviction MISTAKE: the block was wanted again and had to be
+        # brought back from SSD (or recomputed). This is the only DRAM-vs-SSD
+        # signal visible at the CachePolicy interface -- vLLM's "External prefix
+        # cache hit rate" aggregates both tiers, so it is constant across
+        # policies by construction and cannot discriminate them.
+        self._evicted: "OrderedDict[bytes, None]" = OrderedDict()
+        self._lock = threading.Lock()
+        logger.warning("%s: cache policy %r active (capacity=%d blocks)",
+                       MARKER, name, cache_capacity)
+        # The prefetcher is installed on the manager class before any adapter
+        # exists, so it cannot be handed a policy at install time.
+        PREFETCHER.policy = self.policy
+        PREFETCHER.adapter = self
+        # A fresh policy has observed no queue yet, so the shared sync gate
+        # must not still be holding a version from a previous policy.
+        global _queue_sync_version
+        _queue_sync_version = -1
+        self._install_ssd_hooks()
+        self._start_stats_thread()
+
+    # -- SSD tier integration -------------------------------------------
+    def _install_ssd_hooks(self) -> None:
+        """Give the policy control of SSD eviction, and the tracker sight of it.
+
+        WHY THIS MATTERS. The DRAM tier decides fast-hit vs slow-hit, worth a
+        measured 0.003s across all policies. The SSD tier -- once bounded --
+        decides hit vs RECOMPUTE, worth up to 162ms/request (sim_tier_bound.py).
+        Wiring policies only to DRAM, as Phase 1 did, aims them at the small
+        prize. This points them at the large one.
+        """
+        if self.policy is None:
+            # policy=none is the pure-LRU control arm; leave the tier's own LRU
+            # in place rather than routing through a no-op.
+            bounded_fs_tier.set_victim_ranker(None)
+            bounded_fs_tier.set_tier_observer(None, None)
+            return
+
+        policy = self.policy
+
+        def rank(candidates, n_needed):
+            # Candidates are OffloadKeys (bytes), coldest-first. Policies work
+            # in the queue_inspector key space, so strip the group suffix and
+            # map back afterwards.
+            by_str: dict[str, bytes] = {}
+            for key in candidates:
+                by_str.setdefault(self._k_cached(key), key)
+            ordered = policy.rank_eviction(Tier.SSD, candidates=list(by_str))
+            out = [by_str[s] for s in ordered if s in by_str]
+            # A policy that drops or dedupes candidates must not shrink the
+            # victim pool -- that would silently turn a capacity overshoot into
+            # an unfixable one. Anything unranked follows in coldest-first
+            # order.
+            ranked = set(ordered)
+            out.extend(v for s, v in by_str.items() if s not in ranked)
+            return out
+
+        def on_ssd_store(keys) -> None:
+            for key in keys:
+                self.tracker.on_store(self._k_cached(key), Tier.SSD,
+                                      _NOMINAL_BLOCK_BYTES)
+
+        def on_ssd_evict(key) -> None:
+            sk = self._k_cached(key)
+            policy.on_evicted(sk, Tier.SSD)
+            self.tracker.on_evict(sk, Tier.SSD)
+
+        bounded_fs_tier.set_victim_ranker(rank)
+        bounded_fs_tier.set_tier_observer(on_ssd_store, on_ssd_evict)
+        logger.warning("%s: policy %r now drives SSD eviction", MARKER,
+                       getattr(policy, "name", "?"))
+
+    # -- key mapping ---------------------------------------------------
+    def _k_cached(self, key: bytes) -> str:
+        """Memoized _k. touch() converts ~420 keys per request and evict()
+        converts a window per call; recomputing hex every time was a
+        meaningful slice of the hot-path cost."""
+        s = self._key_cache.get(key)
+        if s is None:
+            s = self._k(key)
+            if len(self._key_cache) < _KEY_CACHE_MAX:
+                self._key_cache[key] = s
+        return s
+
+    @staticmethod
+    def _k(key: bytes) -> str:
+        """Map an OffloadKey into the SAME key space queue_inspector uses.
+
+        CRITICAL: OffloadKey is `block_hash + group_idx.to_bytes(4)` (see
+        vllm.v1.kv_offload.base.make_offload_key), while Request.block_hashes
+        are raw BlockHash bytes with no group suffix. Hashing the full
+        OffloadKey here made the two spaces disjoint, so PCR's look-ahead set
+        never matched a single cached block and PCR silently degenerated into
+        plain LRU -- a null result with no visible error. Strip the 4-byte
+        group suffix so both sides agree.
+        """
+        if not isinstance(key, bytes):
+            return str(key)
+        return (key[:-4] if len(key) > 4 else key).hex()
+
+    # -- CachePolicy interface ----------------------------------------
+    def get(self, key):
+        return self.blocks.get(key)
+
+    def insert(self, key, block) -> None:
+        self.blocks[key] = block
+        if getattr(block, "ref_cnt", 0) == 0:
+            self.evictable_blocks[key] = None
+        self.stats["inserts"] += 1
+        if self._evicted.pop(key, "miss") != "miss":
+            # We evicted this block and it came back -> the eviction was wrong.
+            self.stats["regret"] += 1
+        self.tracker.on_store(self._k_cached(key), Tier.DRAM,
+                              _NOMINAL_BLOCK_BYTES)
+
+    def remove(self, key) -> None:
+        self.blocks.pop(key, None)
+        self.evictable_blocks.pop(key, None)
+        self.tracker.on_evict(self._k(key), Tier.DRAM)
+
+    def touch(self, keys, req_context) -> None:
+        for key in reversed(list(keys)):
+            if key in self.evictable_blocks:
+                self.evictable_blocks.move_to_end(key)
+            sk = self._k_cached(key)
+            self.tracker.lookup(sk, record=True)
+            if self.policy is not None:
+                self.policy.on_hit(sk)
+            self.stats["touches"] += 1
+
+    def clear(self) -> None:
+        self.evictable_blocks.clear()
+        self.blocks.clear()
+
+    def mark_evictable(self, key) -> None:
+        self.evictable_blocks[key] = None
+
+    def mark_non_evictable(self, key) -> None:
+        self.evictable_blocks.pop(key, None)
+
+    def evict(self, n: int, protected: set):
+        """Evict exactly n blocks or return None. MUST be atomic."""
+        if n == 0:
+            return []
+        self.stats["evict_calls"] += 1
+
+        # Authoritative candidate set: evictable, not protected. Ranking
+        # anything outside this would propose blocks the engine cannot evict.
+        candidates = [k for k in self.evictable_blocks if k not in protected]
+        if len(candidates) < n:
+            # Atomicity contract: no state changes when we cannot satisfy n.
+            self.stats["evict_short"] += 1
+            return None
+
+        if self.policy is not None:
+            # Rank only a BOUNDED WINDOW of the coldest candidates.
+            #
+            # This was the real stall. The previous version converted EVERY
+            # evictable key to hex and built several 9,362-element dicts/sets
+            # per evict() call -- ~40k allocations to choose ~5 victims, on the
+            # scheduler's hot path. Every policy failed identically (32/100 ok,
+            # 193.6 MB loaded, 1.7% external hit rate) including standard_lru,
+            # whose ranking is a no-op reorder -- while policy=none, which
+            # skips this block entirely, matched stock exactly (100/100,
+            # 4062.7 MB). The cost was the plumbing, not any policy.
+            #
+            # evictable_blocks is already coldest-first, so the victims can
+            # only come from the coldest slice; ranking beyond it is wasted
+            # work that cannot change the outcome for any sane policy.
+            window = candidates[:max(n * 8, _EVICT_WINDOW)]
+            # Refresh look-ahead ONLY when the queue actually changed.
+            #
+            # evict() runs on the scheduler's hot path. observe_queue()
+            # rebuilds a dict over the whole lookahead window -- up to 32
+            # queued requests x ~420 blocks each (6.8k tokens / 16 tokens per
+            # block) ~= 13k operations. Calling it per eviction starved the
+            # scheduler: GPU dropped to 0% util with 44 requests stuck in
+            # Deferred and prompt throughput at 0 tok/s, while the same
+            # adapter with policy=none ran 100/100 clean. Version-gating makes
+            # it once-per-scheduler-step instead of once-per-eviction.
+            #
+            # Shared with the prefetch pass -- see _sync_policy_queue. Keeping
+            # a private gate here meant eviction and prefetch could each hold a
+            # different idea of what the queue contained.
+            qver, qreqs = queue_inspector.INSPECTOR.current_versioned()
+            _sync_policy_queue(self.policy, qver, qreqs)
+            # str -> [keys], NOT str -> key. The key space is many-to-one:
+            # _k() strips the group suffix, so the same block hash in two KV
+            # cache groups yields two distinct OffloadKeys mapping to one
+            # string. A str->key dict silently dropped all but one, and the
+            # rebuilt order then contained the SAME key n times -- evict()
+            # deleted it once and raised KeyError on the repeat, crashing the
+            # engine. Qwen2.5-7B has a single group so this never fired in our
+            # runs; any multi-group model would have hit it.
+            by_str: dict[str, list] = {}
+            for k in window:
+                by_str.setdefault(self._k_cached(k), []).append(k)
+            ranked = self.policy.rank_eviction(
+                Tier.DRAM, candidates=list(by_str.keys()))
+            ordered: list = []
+            seen: set = set()
+            for s in ranked:
+                for k in by_str.get(s, ()):
+                    if k not in seen:
+                        seen.add(k)
+                        ordered.append(k)
+            # Never let a ranking bug drop candidates: append anything the
+            # policy failed to return, preserving LRU order, so we can still
+            # satisfy n. Window first, then the untouched tail.
+            ordered.extend(k for k in window if k not in seen)
+            ordered.extend(candidates[len(window):])
+        else:
+            ordered = candidates
+
+        chosen = ordered[:n]
+        out = []
+        for key in chosen:
+            block = self.blocks[key]
+            out.append((key, block))
+        for key, _ in out:
+            del self.evictable_blocks[key]
+            del self.blocks[key]
+            sk = self._k_cached(key)
+            if self.policy is not None:
+                self.policy.on_evicted(sk, Tier.DRAM)
+            self.tracker.on_evict(sk, Tier.DRAM)
+            self._evicted[key] = None
+        while len(self._evicted) > _EVICTED_SET_MAX:
+            self._evicted.popitem(last=False)
+        self.stats["evicted"] += len(out)
+        return out
+
+    # -- instrumentation ------------------------------------------------
+    def _start_stats_thread(self) -> None:
+        """Emit RLKV-STATS on a wall-clock timer, off the hot path.
+
+        This was originally driven from evict(), which made the sample window
+        depend on eviction cadence: a 32-request probe reached the emission
+        gate exactly once, very early, and reported q_busy=0.081 measured over
+        the run's first 135 scheduler steps while the queue was still filling.
+        The counters are cumulative, so an early final sample silently
+        understates the whole run. A timer covers the run regardless of what
+        eviction is doing, and takes the cost out of evict() entirely.
+        """
+        def loop() -> None:
+            while True:
+                time.sleep(_STATS_INTERVAL_S)
+                try:
+                    self._emit_stats()
+                except Exception:  # noqa: BLE001
+                    logger.exception("stats emission failed; continuing")
+
+        threading.Thread(target=loop, daemon=True, name="rlkv-stats").start()
+
+    def _emit_stats(self) -> None:
+        """One-line snapshot of what the policy actually did.
+
+        Exists because the DRAM/SSD split is invisible from outside the engine:
+        vLLM reports a single "External prefix cache hit rate" covering both
+        tiers, so an evicted-then-reloaded block still counts as a hit and all
+        policies report the same number. `regret_rate` is the discriminating
+        metric -- what fraction of this policy's evictions had to be undone.
+        """
+        s = self.stats
+        evicted = s["evicted"] or 1
+        # Queue occupancy travels with the policy counters: a queue-aware
+        # comparison where q_busy is ~0 is invalid regardless of what the
+        # latency numbers say, and separating the two invites reading one
+        # without the other.
+        q = queue_inspector.INSPECTOR.stats()
+        calls = q.schedule_calls or 1
+        logger.warning(
+            "RLKV-STATS policy=%s resident=%d/%d evictable=%d "
+            "evict_calls=%d evicted=%d regret=%d regret_rate=%.3f "
+            "inserts=%d touches=%d evict_short=%d "
+            "sched_calls=%d q_busy=%.3f q_mean=%.2f q_max=%d "
+            "pf_scans=%d pf_qb=%d pf_indram=%d pf_ranked=%d "
+            "pf_cands=%d pf_issued=%d pf_full=%d pf_unknown=%d",
+            DEFAULT_POLICY, len(self.blocks), self.cache_capacity,
+            len(self.evictable_blocks), s["evict_calls"], s["evicted"],
+            s["regret"], s["regret"] / evicted, s["inserts"], s["touches"],
+            s["evict_short"],
+            q.schedule_calls, q.nonempty_calls / calls, q.waiting_sum / calls,
+            q.max_waiting_seen,
+            PREFETCHER.stats["scans"], PREFETCHER.stats["qblocks"],
+            PREFETCHER.stats["in_dram"], PREFETCHER.stats["ranked"],
+            PREFETCHER.stats["candidates"], PREFETCHER.stats["issued"],
+            PREFETCHER.stats["full"], PREFETCHER.stats["unknown"])
+
+        # SSD tier counters, when the bounded tier is in use. Emitted on the
+        # same timer so a run's DRAM and SSD behaviour are always read from the
+        # same window -- `evict_short` here is the signal that concurrency has
+        # outgrown the configured capacity and pins are blocking eviction.
+        for tier in bounded_fs_tier.INSTANCES:
+            try:
+                logger.warning("%s", tier.stats_line())
+            except Exception:  # noqa: BLE001
+                logger.exception("ssd stats emission failed; continuing")
+
+        # Oracle trace health. A key-space mismatch between the recording and
+        # replay passes does not raise -- it just makes every lookup miss and
+        # turns the oracle into LRU. Surfacing coverage on the 30s timer means
+        # that shows up in the log almost immediately instead of as another
+        # inexplicable null an hour later.
+        if belady_oracle.TRACE is not None or belady_oracle.ARRIVALS.recorded:
+            try:
+                logger.warning("%s", belady_oracle.ARRIVALS.stats_line())
+                if belady_oracle.TRACE is not None:
+                    logger.warning("%s", belady_oracle.TRACE.stats_line())
+                    ok, msg = belady_oracle.check_trace_alignment()
+                    if not ok:
+                        logger.error("RLKV-ORACLE %s", msg)
+            except Exception:  # noqa: BLE001
+                logger.exception("oracle stats emission failed; continuing")
+
+
+# -- Prefetch (PCR technique 3) -----------------------------------------
+#
+# Promotions issued per scheduler step. Prefetch runs on the same hot path the
+# eviction stall taught us to respect, and every promoted block costs PCIe
+# bandwidth AND a DRAM slot. In this config DRAM sits pinned full, so each
+# prefetch forces an eviction -- the budget is the knob that decides how much
+# the speculation is allowed to disturb the cache. Env-tunable so it can be
+# swept without editing code.
+_PREFETCH_PER_STEP = int(os.environ.get("RLKV_PREFETCH_PER_STEP", "32"))
+# How many queued requests to look ahead over. Each carries ~420 block hashes
+# at 6.8k tokens, so scanning the whole 32-request window every step is the
+# same mistake as ranking all evictable blocks.
+_PREFETCH_LOOKAHEAD_REQS = 4
+# Cap on residency checks per step. The policy ranks first and we only pay for
+# checks on the top candidates, so an expensive filter never runs over the full
+# ~1,700-block lookahead window.
+_PREFETCH_RANK_LIMIT = 128
+# Keys already promoted, so we do not re-issue them. Bounded FIFO.
+_PREFETCH_SEEN_MAX = 200_000
+
+
+class _Prefetcher:
+    """Issues policy-chosen promotions from secondary tiers into DRAM.
+
+    WHY THIS IS SEPARATE FROM THE CACHE POLICY. vLLM's `CachePolicy` governs
+    eviction only; loads are driven by the tiering manager's lookup path, which
+    promotes a block only AFTER a request misses on it. That makes promotion
+    purely reactive, so PCR's technique 3 (queue-based prefetching) and the
+    Bayesian predictor's proactive promotion were both inert -- the documented
+    SCOPE LIMIT at the top of this file. This hooks
+    `TieringOffloadingManager.on_schedule_end`, which already flushes deferred
+    promotions once per scheduler step, so prefetches ride the existing
+    batching path rather than opening a second one.
+    """
+
+    def __init__(self) -> None:
+        self.policy = None          # set by the adapter once it is constructed
+        self.adapter = None         # ditto; used for side-effect-free DRAM checks
+        # Per-STAGE counters. A single "candidates" count could not say which
+        # filter emptied the set, and the first live run reported
+        # pf_cands=0 over 71 scans with no way to tell whether the queue
+        # blocks were already in DRAM, absent from SSD, or still pending an
+        # async lookup. Each stage is counted separately now.
+        self.stats = {"scans": 0, "qblocks": 0, "in_dram": 0, "ranked": 0,
+                      "candidates": 0, "issued": 0, "full": 0, "unknown": 0}
+        self._seen: "OrderedDict[bytes, None]" = OrderedDict()
+        self._queue_version = -1
+
+    @staticmethod
+    def _tier_holds(tier, key) -> bool | None:
+        """Is `key` resident on this secondary tier? None if unknowable safely.
+
+        MUST NOT call `tier.lookup()`. That path runs through
+        `AsyncLookupManager`, which caches its answer in `_lookup_state[key]`
+        FOREVER and never re-queries. Prefetch asks about blocks before they
+        have been computed and cascaded to SSD, so the honest answer at that
+        moment is "absent" -- and that answer then sticks. Worse, the cache is
+        shared with the engine: our speculative entries also registered our
+        req_id in `_req_keys`, and cleanup is refcounted per request and only
+        runs for requests registered via `on_new_request`, which a speculative
+        prefetch never is. So the poisoned entries leaked for the whole run and
+        the ENGINE's own later lookups for those keys would return the stale
+        miss and skip a promotion they should have made. A live probe showed
+        the symptom: 5,908 distinct keys asked, 0 hits, 70 scans, 0 prefetches.
+
+        `os.path.exists` on the mapped path is the exact predicate vLLM's own
+        worker uses (`FileSystemTierManager.batch_lookup`), with no shared
+        state. `store_block` writes to a temp file and atomically replaces, so
+        the path never exists for a half-written block.
+        """
+        mapper = getattr(tier, "file_mapper", None)
+        if mapper is None:
+            return None     # non-filesystem tier: no safe check available
+        try:
+            return os.path.exists(mapper.get_file_name(key))
+        except Exception:   # noqa: BLE001
+            return None
+
+    def install(self) -> bool:
+        from vllm.v1.kv_offload.tiering.manager import TieringOffloadingManager
+
+        if getattr(TieringOffloadingManager, "_rlkv_prefetch_hooked", False):
+            return False
+        original = TieringOffloadingManager.on_schedule_end
+        prefetcher = self
+
+        def on_schedule_end_with_prefetch(mgr_self, context):
+            try:
+                prefetcher._maybe_prefetch(mgr_self)
+            except Exception:  # noqa: BLE001
+                # Instrumentation and speculation must never take down the
+                # engine; a failed prefetch is a lost opportunity, not a bug
+                # the request path should feel.
+                logger.exception("prefetch pass failed; continuing")
+            # Original runs AFTER, so anything queued above is flushed by its
+            # own _flush_pending_promotions() in the same step.
+            return original(mgr_self, context)
+
+        TieringOffloadingManager.on_schedule_end = on_schedule_end_with_prefetch
+        TieringOffloadingManager._rlkv_prefetch_hooked = True
+        logger.warning("%s: prefetch hook installed on "
+                       "TieringOffloadingManager.on_schedule_end", MARKER)
+        return True
+
+    def _maybe_prefetch(self, mgr) -> None:
+        policy = self.policy
+        if policy is None:
+            return
+        qver, qreqs = queue_inspector.INSPECTOR.current_versioned()
+        if not qreqs or qver == self._queue_version:
+            # Nothing queued, or the queue has not changed since the last scan.
+            return
+        self._queue_version = qver
+        self.stats["scans"] += 1
+        # Rank against THIS queue, not whatever eviction last happened to see.
+        _sync_policy_queue(policy, qver, qreqs)
+
+        from vllm.v1.kv_offload.base import ReqContext
+
+        # 1. Collect queue blocks not already in DRAM and not yet promoted.
+        #    str -> (key, req_id); str is the policy's key space.
+        #
+        # DRAM residency is read straight off the adapter's own block map. It
+        # IS the primary tier's cache policy, so `key in blocks` is exact --
+        # and unlike `primary_tier.lookup()` it mutates nothing (that path
+        # updates the store-threshold `counts` tracker). Blocks with a write in
+        # flight are in `blocks` too, and skipping them is correct.
+        in_dram = getattr(self.adapter, "blocks", None)
+        if in_dram is None:
+            return
+        cands: dict[str, tuple[bytes, str]] = {}
+        for req in qreqs[:_PREFETCH_LOOKAHEAD_REQS]:
+            for bh in req.block_hashes:
+                try:
+                    raw = bytes.fromhex(bh)
+                except ValueError:
+                    continue
+                key = raw + (0).to_bytes(4, "big", signed=False)
+                if key in self._seen:
+                    continue
+                self.stats["qblocks"] += 1
+                if key in in_dram:
+                    self.stats["in_dram"] += 1
+                    continue
+                cands.setdefault(bh, (key, req.req_id))
+        if not cands:
+            return
+
+        # One-shot key-space diagnostic. pf_indram=0 over 10,128 lookups is
+        # either a key mismatch or a genuinely cold cache, and the counters
+        # alone cannot tell those apart -- so print the actual bytes once
+        # rather than infer. MUST come after the empty-cands guard: reading a
+        # sample from an empty dict raises StopIteration, which the hook's
+        # except-clause swallows, so a broken diagnostic would look like a
+        # working one.
+        if self.stats["scans"] <= 3:
+            sample_ours = next(iter(cands.values()))[0]
+            sample_dram = next(iter(in_dram), b"")
+            logger.warning(
+                "%s: PF-KEYDIAG scan=%d dram_blocks=%d cands=%d "
+                "ours=%s(len=%d) dram=%s(len=%d) intersect=%d",
+                MARKER, self.stats["scans"], len(in_dram), len(cands),
+                sample_ours.hex(), len(sample_ours),
+                bytes(sample_dram).hex(), len(sample_dram),
+                len({k for k, _ in cands.values()} & set(in_dram)))
+
+        # 2. RANK FIRST, then check residency. The policy scores on queue
+        #    position / predicted reuse, neither of which needs to know where a
+        #    block lives, so ranking is free of I/O. Only the top candidates
+        #    are then checked against the tier, which bounds the syscalls to
+        #    _PREFETCH_RANK_LIMIT instead of the full ~1,700-block window.
+        #    StandardLRU returns nothing here -- declining to prefetch is its
+        #    defining contrast against PCR, and it costs it zero checks.
+        ranked = policy.rank_prefetch(list(cands), _PREFETCH_RANK_LIMIT)
+        self.stats["ranked"] += len(ranked)
+
+        issued = 0
+        for bh in ranked:
+            if issued >= _PREFETCH_PER_STEP:
+                break
+            entry = cands.get(bh)
+            if entry is None:
+                continue
+            key, req_id = entry
+            tier = None
+            for t in mgr.secondary_tiers:
+                held = self._tier_holds(t, key)
+                if held is None:
+                    self.stats["unknown"] += 1
+                    continue
+                if held:
+                    tier = t
+                    break
+            if tier is None:
+                # Not on any tier we can check. NOT marked seen: the block may
+                # be written later in the run and become prefetchable then.
+                continue
+            self.stats["candidates"] += 1
+            self._seen[key] = None
+            if not mgr._initiate_promotion(tier, key, ReqContext(req_id=req_id)):
+                # Primary tier full -- stop, do not thrash. Evicting a live
+                # block to make room for a speculative one is a bad trade.
+                self.stats["full"] += 1
+                break
+            self.stats["issued"] += 1
+            issued += 1
+        while len(self._seen) > _PREFETCH_SEEN_MAX:
+            self._seen.popitem(last=False)
+
+
+PREFETCHER = _Prefetcher()
+
+
+# Last queue version pushed into the policy. Module-level because eviction and
+# prefetch are separate objects sharing one policy, and the refresh must happen
+# at most once per scheduler step no matter which of them gets there first.
+_queue_sync_version = -1
+
+
+def _sync_policy_queue(policy, qver: int, qreqs) -> None:
+    """Refresh the policy's look-ahead view, at most once per scheduler step.
+
+    `observe_queue` OVERWRITES the policy's needed-set, so whoever calls it
+    last wins. That is why this must be shared: it used to be called only from
+    `evict()`, and eviction fires when DRAM needs space, which is uncorrelated
+    with the queue being non-empty. With q_busy=0.054 nearly every evict() saw
+    an empty queue, wrote an empty needed-set, and left PCR's look-ahead blind
+    -- prefetch then ranked 0 of 5,064 candidates.
+
+    Cost is why it is version-gated rather than called freely: the pass is
+    O(queued requests x blocks per request) ~= 13k operations, and calling it
+    per eviction (not per step) is what starved the scheduler in Phase 1.
+    """
+    global _queue_sync_version
+    if policy is None or qver == _queue_sync_version:
+        return
+    _queue_sync_version = qver
+    policy.observe_queue(qreqs)
+
+
+def _register_cache_policy() -> None:
+    from vllm.v1.kv_offload.cpu import manager as cpu_manager
+
+    registry = getattr(cpu_manager, "_CACHE_POLICIES", None)
+    if registry is None:
+        logger.error("%s: _CACHE_POLICIES registry not found -- vLLM internals "
+                     "changed; policy injection is INACTIVE", MARKER)
+        return
+    if "rlkv" not in registry:
+        registry["rlkv"] = PolicyBackedCachePolicy
+        logger.warning("%s: registered cache policy 'rlkv' (policy=%r)",
+                       MARKER, DEFAULT_POLICY)
+
+
+def _register_bounded_tier() -> None:
+    """Register the capacity-bounded filesystem tier as type 'rlkv_fs'.
+
+    vLLM's stock 'fs' tier is unbounded, which makes DRAM eviction cost a
+    slower hit instead of a recompute and collapses the difference between
+    every policy (see bounded_fs_tier.py for the full argument). Selected via
+    `"secondary_tiers":[{"type":"rlkv_fs","capacity_bytes":N,...}]`.
+    """
+    from vllm.v1.kv_offload.tiering.factory import SecondaryTierFactory
+
+    # register_tier raises on a duplicate, and this module can be imported
+    # more than once in a process.
+    if "rlkv_fs" in getattr(SecondaryTierFactory, "_registry", {}):
+        return
+    SecondaryTierFactory.register_tier(
+        "rlkv_fs", "bounded_fs_tier", "BoundedFileSystemTierManager")
+    logger.warning("%s: registered secondary tier type 'rlkv_fs'", MARKER)
+
+
+class RLKVTieringSpec(TieringOffloadingSpec):
+    """TieringOffloadingSpec that installs our hooks on construction."""
+
+    def __init__(self, *args, **kwargs):
+        logger.warning("%s: spec constructed in engine process (pid=%d), "
+                       "policy=%r", MARKER, os.getpid(), DEFAULT_POLICY)
+        _register_cache_policy()
+        _register_bounded_tier()
+        queue_inspector.INSPECTOR.install()
+        # Must precede the policy's construction: install() is what loads
+        # RLKV_TRACE_IN into belady_oracle.TRACE, and BeladyOracle.__init__
+        # checks for it to tell an oracle run from an accidental LRU run.
+        belady_oracle.ARRIVALS.install()
+        PREFETCHER.install()
+        super().__init__(*args, **kwargs)
+
+
+# Registered at IMPORT time, not just in RLKVTieringSpec.__init__.
+# `TieringOffloadingSpec.build_metric_definitions` is a CLASSMETHOD that calls
+# SecondaryTierFactory.get_tier_class() on every configured tier
+# (vllm/v1/kv_offload/tiering/spec.py:131), and it can run before any spec
+# instance exists -- registering only in __init__ would lose that race and fail
+# with "Unknown secondary tier type: 'rlkv_fs'". This module is imported via
+# spec_module_path before either path runs, so import time is strictly safe.
+_register_bounded_tier()

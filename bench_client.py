@@ -1,0 +1,375 @@
+"""
+bench_client.py -- open-loop Poisson load generator + TTFT/E2EL metrics.
+
+Reports the six metrics PCR reports (§6.1, Fig 14-16, Table 1) so results are
+directly comparable: mean/P95/P99 TTFT and mean/P95/P99 E2EL.
+
+Two measurement details that decide whether the numbers mean anything:
+
+1. TTFT REQUIRES STREAMING. Time-to-first-token is only observable if the
+   server streams; a non-streaming request returns once the whole completion
+   is done, which measures E2EL and silently mislabels it TTFT. We set
+   stream=true and stop the TTFT clock on the first chunk that carries a
+   token. (SSE keep-alives and role-only chunks must not stop the clock.)
+
+2. THE LOAD MUST BE OPEN-LOOP. Poisson arrivals mean a request is issued on
+   schedule whether or not earlier ones have finished. A closed-loop client
+   (send, await, send) throttles itself to server speed, so the queue never
+   builds, TTFT never degrades, and the tail latencies PCR reports simply
+   cannot appear. We fire each request on its own task at its scheduled
+   arrival time and let concurrency grow.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import random
+import statistics
+import time
+from dataclasses import dataclass, asdict, field
+from pathlib import Path
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("bench")
+
+
+@dataclass
+class RequestResult:
+    index: int
+    prefix_key: str
+    scheduled_at: float
+    started_at: float
+    ttft: float | None
+    e2el: float | None
+    output_tokens: int
+    error: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None and self.ttft is not None
+
+
+@dataclass
+class BenchSummary:
+    label: str
+    request_rate: float
+    n_requests: int
+    n_ok: int
+    n_failed: int
+    duration_s: float
+    achieved_rate: float
+    ttft_mean: float = 0.0
+    ttft_p50: float = 0.0
+    ttft_p95: float = 0.0
+    ttft_p99: float = 0.0
+    e2el_mean: float = 0.0
+    e2el_p50: float = 0.0
+    e2el_p95: float = 0.0
+    e2el_p99: float = 0.0
+    # Scheduling fidelity: if the client itself fell behind the Poisson
+    # schedule, the offered load was not what we claimed and the run is
+    # not comparable to one that kept up.
+    max_arrival_lag_s: float = 0.0
+    # True when the server could not sustain the offered load. Latencies from
+    # a saturated run are queueing artifacts and must not be compared.
+    saturated: bool = False
+    # Closed-loop worker count, 0 for open-loop Poisson. See run_closed_loop.
+    concurrency: int = 0
+    kv_offload: dict = field(default_factory=dict)
+
+
+def percentile(values: list[float], pct: float) -> float:
+    if not values:
+        return 0.0
+    s = sorted(values)
+    k = (len(s) - 1) * pct
+    lo, hi = int(k), min(int(k) + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (k - lo)
+
+
+async def run_closed_loop(session, args, reqs, t0):
+    """Fixed-concurrency load: N workers, each issuing the next request as soon
+    as its previous one finishes.
+
+    WHY THIS EXISTS. Open-loop bursts were the only way we produced a scheduler
+    queue, and they made TTFT unmeasurable: paired SE was 0.55s against 0.026s
+    unloaded, so even a difference we KNOW is real (tiering vs no tiering,
+    +1.11s) failed to reach significance. The cause is not the queue itself but
+    its RANDOMNESS -- 16 requests arriving at one instant are admitted in an
+    order the client and scheduler decide between them, and position within a
+    burst is worth ~1.2s of TTFT.
+
+    Closed-loop removes that. Workers pull from ONE shared cursor, so request i
+    is always the i-th issued and its queue position is a property of the
+    config rather than of a race. Queue depth sits at roughly
+    (concurrency - what the server admits) instead of doing a random walk, and
+    per-request pairing by index stays valid because the request ORDER is
+    unchanged.
+
+    Cost: arrival timing is no longer an independent variable, so this measures
+    latency at a given concurrency rather than at a given offered rate. For
+    comparing POLICIES that is the better instrument; for characterising a
+    system's capacity, open-loop is still the right tool.
+    """
+    cursor = 0
+    lock = asyncio.Lock()
+    out: list[RequestResult] = []
+
+    async def worker():
+        nonlocal cursor
+        while True:
+            async with lock:
+                if cursor >= len(reqs):
+                    return
+                i = cursor
+                cursor += 1
+            issued = time.perf_counter() - t0
+            out.append(await one_request(session, args.base, args.model,
+                                         reqs[i], i, issued, t0,
+                                         args.max_tokens, args.timeout))
+
+    await asyncio.gather(*[asyncio.create_task(worker())
+                           for _ in range(args.concurrency)])
+    duration = time.perf_counter() - t0
+    # Workers finish out of order; restore index order so downstream pairing
+    # and any positional reading of the list see the request sequence.
+    out.sort(key=lambda r: r.index)
+    return out, duration
+
+
+async def one_request(session, base: str, model: str, req: dict, index: int,
+                      scheduled_at: float, t0: float, max_tokens: int,
+                      timeout: float) -> RequestResult:
+    import aiohttp
+
+    body = {
+        "model": model,
+        "prompt": req["prompt"],
+        "max_tokens": max_tokens,
+        "temperature": 0.0,
+        "stream": True,  # see note 1: mandatory for real TTFT
+    }
+    started = time.perf_counter() - t0
+    ttft = None
+    ntok = 0
+    try:
+        async with session.post(f"{base}/v1/completions", json=body,
+                                timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
+            if resp.status != 200:
+                text = await resp.text()
+                return RequestResult(index, req["prefix_key"], scheduled_at,
+                                     started, None, None, 0,
+                                     error=f"HTTP {resp.status}: {text[:200]}")
+            async for raw in resp.content:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                payload = line[len("data:"):].strip()
+                if payload == "[DONE]":
+                    break
+                try:
+                    chunk = json.loads(payload)
+                except json.JSONDecodeError:
+                    continue
+                choices = chunk.get("choices") or []
+                if not choices:
+                    continue
+                # Only a chunk carrying actual text stops the TTFT clock.
+                if choices[0].get("text"):
+                    ntok += 1
+                    if ttft is None:
+                        ttft = time.perf_counter() - t0 - started
+    except Exception as e:  # noqa: BLE001 - report, don't crash the run
+        return RequestResult(index, req["prefix_key"], scheduled_at, started,
+                             None, None, ntok, error=f"{type(e).__name__}: {e}")
+
+    e2el = time.perf_counter() - t0 - started
+    return RequestResult(index, req["prefix_key"], scheduled_at, started,
+                         ttft, e2el, ntok)
+
+
+async def scrape_offload_metrics(base: str) -> dict:
+    """kv_offload counters. Only `_total` series carry values (see Phase 0)."""
+    import aiohttp
+
+    out: dict[str, float] = {}
+    try:
+        async with aiohttp.ClientSession() as s:
+            async with s.get(f"{base}/metrics",
+                             timeout=aiohttp.ClientTimeout(total=30)) as r:
+                text = await r.text()
+    except Exception as e:  # noqa: BLE001
+        return {"error": str(e)}
+    for line in text.splitlines():
+        if line.startswith("#") or "kv_offload" not in line:
+            continue
+        name, _, value = line.rpartition(" ")
+        name = name.strip()
+        # `_created` is a unix timestamp, not a measurement -- summing it
+        # produces a convincing-looking ~1.79e9 "megabytes". Drop it.
+        if name.split("{")[0].endswith("_created"):
+            continue
+        try:
+            out[name] = float(value)
+        except ValueError:
+            continue
+    return out
+
+
+async def run_bench(args: argparse.Namespace) -> BenchSummary:
+    import aiohttp
+
+    reqs = [json.loads(l) for l in Path(args.requests).read_text().splitlines() if l]
+    if args.limit:
+        reqs = reqs[:args.limit]
+    burst = max(1, args.burst)
+    log.info("loaded %d requests; rate=%.2f req/s (%s)", len(reqs), args.rate,
+             "Poisson" if burst == 1 else f"Poisson bursts of {burst}")
+
+    rng = random.Random(args.seed)
+    # Arrival process. burst=1 is a plain Poisson process (exponential
+    # inter-arrival times). burst=N groups arrivals into batches of N that
+    # arrive together, with the GROUP rate scaled to rate/N so the MEAN
+    # request rate is unchanged -- the comparison against earlier runs stays
+    # honest, only the clustering changes.
+    #
+    # WHY: the 2GB sweep found `Waiting: 0` in all 107 scheduler samples, so
+    # PCR's look-ahead had an empty queue and degenerated into exact LRU. Any
+    # queue-aware policy (including the RL agent) is untestable until requests
+    # actually queue. Bursts do that without raising mean load past the
+    # saturation ceiling. NOTE: bursts alone are not sufficient -- the
+    # scheduler admits straight to Running until GPU KV cache is exhausted
+    # (~18 concurrent here), so a burst below that never populates `waiting`.
+    # Pair this with a --max-num-seqs cap on the server.
+    arrivals, t = [], 0.0
+    for i in range(len(reqs)):
+        if i and i % burst == 0:
+            t += rng.expovariate(args.rate / burst)
+        arrivals.append(t)
+
+    results: list[RequestResult] = []
+    max_lag = 0.0
+    conn = aiohttp.TCPConnector(limit=0)  # no client-side concurrency cap
+    async with aiohttp.ClientSession(connector=conn) as session:
+        t0 = time.perf_counter()
+        if args.concurrency:
+            results, duration = await run_closed_loop(session, args, reqs, t0)
+        else:
+            tasks = []
+            for i, (req, at) in enumerate(zip(reqs, arrivals)):
+                delay = at - (time.perf_counter() - t0)
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                else:
+                    max_lag = max(max_lag, -delay)
+                tasks.append(asyncio.create_task(
+                    one_request(session, args.base, args.model, req, i, at, t0,
+                                args.max_tokens, args.timeout)))
+            results = list(await asyncio.gather(*tasks))
+            duration = time.perf_counter() - t0
+
+    ok = [r for r in results if r.ok]
+    failed = [r for r in results if not r.ok]
+    if failed:
+        log.warning("%d/%d requests failed; first error: %s",
+                    len(failed), len(results), failed[0].error)
+
+    ttfts = [r.ttft for r in ok if r.ttft is not None]
+    e2els = [r.e2el for r in ok if r.e2el is not None]
+
+    summary = BenchSummary(
+        label=args.label, request_rate=args.rate, n_requests=len(results),
+        n_ok=len(ok), n_failed=len(failed), duration_s=duration,
+        achieved_rate=len(results) / duration if duration else 0.0,
+        max_arrival_lag_s=max_lag,
+        concurrency=args.concurrency,
+        kv_offload=await scrape_offload_metrics(args.base),
+    )
+    if ttfts:
+        summary.ttft_mean = statistics.fmean(ttfts)
+        summary.ttft_p50 = percentile(ttfts, 0.50)
+        summary.ttft_p95 = percentile(ttfts, 0.95)
+        summary.ttft_p99 = percentile(ttfts, 0.99)
+    if e2els:
+        summary.e2el_mean = statistics.fmean(e2els)
+        summary.e2el_p50 = percentile(e2els, 0.50)
+        summary.e2el_p95 = percentile(e2els, 0.95)
+        summary.e2el_p99 = percentile(e2els, 0.99)
+
+    if max_lag > 1.0:
+        log.warning(
+            "client fell up to %.2fs behind the Poisson schedule -- offered "
+            "load was lower than the nominal %.2f req/s, so this run is NOT "
+            "comparable to one that kept up.", max_lag, args.rate)
+
+    # SATURATION GUARD. A server that cannot keep up produces latencies
+    # dominated by unbounded queueing, which look like real numbers and are
+    # not. (Observed: a 2GB KV cache gave 152/200 timeouts and TTFT p95 of
+    # 117s.) Fail loudly rather than let such a run be compared.
+    summary.saturated = bool(
+        failed or (duration and summary.achieved_rate < 0.75 * args.rate))
+    if summary.saturated:
+        log.error(
+            "*** SATURATED RUN -- DO NOT COMPARE THESE NUMBERS *** "
+            "%d/%d failed, achieved %.3f req/s vs nominal %.2f. The server "
+            "could not sustain the offered load; TTFT/E2EL here measure "
+            "queueing collapse, not tiering policy. Reduce --rate or raise "
+            "KV cache capacity.",
+            len(failed), len(results), summary.achieved_rate, args.rate)
+
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        with Path(args.out).open("w") as f:
+            json.dump({"summary": asdict(summary),
+                       "results": [asdict(r) for r in results]}, f, indent=2)
+        log.info("wrote %s", args.out)
+    return summary
+
+
+def print_summary(s: BenchSummary) -> None:
+    log.info("=== %s @ %.2f req/s ===", s.label, s.request_rate)
+    log.info("requests   : %d ok, %d failed, %.1fs, achieved %.2f req/s",
+             s.n_ok, s.n_failed, s.duration_s, s.achieved_rate)
+    log.info("TTFT  mean %.3fs  p50 %.3fs  p95 %.3fs  p99 %.3fs",
+             s.ttft_mean, s.ttft_p50, s.ttft_p95, s.ttft_p99)
+    log.info("E2EL  mean %.3fs  p50 %.3fs  p95 %.3fs  p99 %.3fs",
+             s.e2el_mean, s.e2el_p50, s.e2el_p95, s.e2el_p99)
+    if s.kv_offload:
+        loads = [v for k, v in s.kv_offload.items()
+                 if "total_bytes_total" in k and "CPU_to_GPU" in k]
+        stores = [v for k, v in s.kv_offload.items()
+                  if "total_bytes_total" in k and "GPU_to_CPU" in k]
+        log.info("KV offload: load %.1f MB, store %.1f MB",
+                 sum(loads) / 1e6, sum(stores) / 1e6)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--requests", default="data/workload/pcr_ds1/requests.jsonl")
+    p.add_argument("--base", default="http://localhost:8770")
+    p.add_argument("--model", default="Qwen/Qwen2.5-7B-Instruct")
+    p.add_argument("--rate", type=float, default=0.5,
+                   help="PCR tested 0.5-1.0 req/s")
+    p.add_argument("--burst", type=int, default=1,
+                   help="arrivals per burst; mean rate is held constant "
+                        "(group rate = rate/burst). 1 = plain Poisson.")
+    p.add_argument("--max-tokens", type=int, default=16)
+    p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--timeout", type=float, default=600.0)
+    p.add_argument("--label", default="baseline")
+    p.add_argument("--out", default="")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--concurrency", type=int, default=0,
+                   help="closed-loop: N workers pulling from one shared "
+                        "cursor, ignoring --rate/--burst. Set this to build a "
+                        "scheduler queue that is MEASURABLE -- open-loop "
+                        "bursts produce one, but with 20x the TTFT variance "
+                        "(see run_closed_loop).")
+    args = p.parse_args()
+    print_summary(asyncio.run(run_bench(args)))
+
+
+if __name__ == "__main__":
+    main()

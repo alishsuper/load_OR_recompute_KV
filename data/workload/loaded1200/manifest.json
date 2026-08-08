@@ -1,0 +1,16 @@
+{
+  "name": "loaded1200",
+  "n_requests": 1200,
+  "corpus_size": 600,
+  "top_k": 2,
+  "target_input_tokens": 6800,
+  "measured_mean_input_tokens": 6762.195,
+  "measured_kv_reuse_ratio": 0.3929166666666667,
+  "measured_repetition_ratio": 0.11833333333333333,
+  "target_repetition_ratio": 0.4,
+  "output_tokens": 16,
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "serving_model_tokenizer": "Qwen/Qwen2.5-7B-Instruct",
+  "oversampled": false,
+  "seed": 0
+}

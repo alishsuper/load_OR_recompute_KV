@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+logs/
+
+# The SSD tier is live cache state, recreated cold on every run (25GB).
+data/ssd_tier/
+
+# Engine-recorded traces: 43MB, and reproducible by re-running any arm with
+# RLKV_TRACE_OUT. The manifests and results that describe them are tracked.
+data/traces/
+
+# Generated workloads are ~324MB of prompt text and fully reproducible from
+# rag_workload.py plus the manifest (which pins corpus size, top_k, seed and
+# the measured ratios). Manifests ARE tracked -- they are the record of what
+# each experiment actually ran against.
+data/workload/**/*.jsonl
+data/workload/_corpus_cache/
