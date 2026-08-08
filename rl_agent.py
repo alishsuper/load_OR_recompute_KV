@@ -91,6 +91,42 @@ class Scorer:
                    np.asarray(d["W2"], np.float32), float(d["b2"]))
 
 
+def soft_targets(next_use: np.ndarray, temperature: float = 0.1):
+    """Target distribution over candidates, crediting EVERY optimal action.
+
+    THE BUG THIS FIXES. Training against `belady_index` alone is a
+    mis-specified objective: `max()` over next-use breaks ties by position, so
+    on decisions where many candidates are equally optimal the label is an
+    arbitrary pick and cross-entropy punishes every other correct answer.
+    Measured on short100: 29.4% of decisions have >=10 tied optima, averaging
+    ~193 of 256 candidates -- so on nearly a third of the data the model was
+    penalised for ~192 choices that cost exactly nothing.
+
+    The fix grades candidates by the quantity that actually matters, the true
+    next-use distance, normalised WITHIN each decision so it is scale-free:
+
+        u_i = (min(next_use_i, horizon) - lo) / (hi - lo)      in [0, 1]
+        target = softmax(u / temperature)
+
+    Never-again candidates all reach u=1 and share the mass equally, which is
+    the tie fix; near-optimal candidates get partial credit, which the hard
+    label also threw away (evicting a block needed in 30,000 steps is nearly
+    as good as evicting one needed never, and the old loss called it as wrong
+    as evicting the hottest block in the cache).
+
+    `temperature` -> 0 recovers the old hard-argmax behaviour, which is a
+    useful ablation rather than a default.
+    """
+    u = np.asarray(next_use, dtype=np.float64)
+    lo = u.min(axis=-1, keepdims=True)
+    hi = u.max(axis=-1, keepdims=True)
+    u = (u - lo) / np.maximum(hi - lo, 1e-9)
+    z = u / max(temperature, 1e-6)
+    z -= z.max(axis=-1, keepdims=True)
+    e = np.exp(z)
+    return (e / e.sum(axis=-1, keepdims=True)).astype(np.float32)
+
+
 def collect(requests, rollout, *, max_decisions: int = 200_000,
             window: int = 256, **env_kw):
     """Gather (features, expert_index) over an episode.
@@ -105,22 +141,32 @@ def collect(requests, rollout, *, max_decisions: int = 200_000,
     unpinned candidates, which is rare once warm.
     """
     env = CacheEnv(requests, window=window, **env_kw)
-    Xs, ys = [], []
+    horizon = float(len(env._seq))
+    Xs, ys, us = [], [], []
     obs = env.reset()
     while obs is not None and len(ys) < max_decisions:
         if len(obs.candidates) == window:
             Xs.append(np.asarray(obs.features, dtype=np.float32))
             ys.append(obs.belady_index)
+            # Capped, not raw: never-again is INF and would poison the
+            # normalisation. Every never-again candidate must land on the same
+            # value so they tie exactly.
+            us.append(np.minimum(np.asarray(obs.next_use, dtype=np.float64),
+                                 horizon))
         obs = env.step(rollout(obs))
     if not Xs:
         return (np.zeros((0, window, N_FEATURES), np.float32),
-                np.zeros(0, np.int64))
-    return np.stack(Xs), np.asarray(ys, dtype=np.int64)
+                np.zeros(0, np.int64), np.zeros((0, window), np.float64))
+    return np.stack(Xs), np.asarray(ys, dtype=np.int64), np.stack(us)
 
 
-def train(X: np.ndarray, y: np.ndarray, *, epochs: int = 12,
-          batch: int = 256, lr: float = 3e-3, hidden: int = HIDDEN,
-          seed: int = 0, verbose: bool = True) -> Scorer:
+def train(X: np.ndarray, y: np.ndarray, U: np.ndarray | None = None, *,
+          epochs: int = 12, batch: int = 256, lr: float = 3e-3,
+          hidden: int = HIDDEN, temperature: float = 0.1, seed: int = 0,
+          verbose: bool = True) -> Scorer:
+    """Listwise training. With `U` (capped next-use) the target credits every
+    optimal action; without it, the old hard-label behaviour, kept as an
+    ablation."""
     import torch
 
     torch.manual_seed(seed)
@@ -129,6 +175,8 @@ def train(X: np.ndarray, y: np.ndarray, *, epochs: int = 12,
     opt = torch.optim.Adam(net.parameters(), lr=lr)
     tX = torch.from_numpy(X)
     ty = torch.from_numpy(y)
+    tT = (torch.from_numpy(soft_targets(U, temperature))
+          if U is not None else None)
     n = len(ty)
     split = int(n * 0.85)
     for ep in range(epochs):
@@ -136,10 +184,13 @@ def train(X: np.ndarray, y: np.ndarray, *, epochs: int = 12,
         tot = 0.0
         for i in range(0, split, batch):
             idx = perm[i:i + batch]
-            # (B, K, F) -> (B, K) scores -> cross-entropy against the expert's
-            # index. Softmax over CANDIDATES, not over a class vocabulary.
+            # (B, K, F) -> (B, K) scores. Softmax over CANDIDATES, not over a
+            # class vocabulary.
             logits = net(tX[idx]).squeeze(-1)
-            loss = torch.nn.functional.cross_entropy(logits, ty[idx])
+            if tT is None:
+                loss = torch.nn.functional.cross_entropy(logits, ty[idx])
+            else:
+                loss = -(tT[idx] * torch.log_softmax(logits, dim=-1)).sum(-1).mean()
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -147,9 +198,20 @@ def train(X: np.ndarray, y: np.ndarray, *, epochs: int = 12,
         if verbose:
             with torch.no_grad():
                 val = net(tX[split:]).squeeze(-1)
-                acc = (val.argmax(-1) == ty[split:]).float().mean()
-            print(f"  epoch {ep + 1:>2}  train_loss={tot / split:.4f}  "
-                  f"val_top1={float(acc):.3f}")
+                pick = val.argmax(-1)
+                acc = (pick == ty[split:]).float().mean()
+                # The honest metric: how good was the chosen action, not
+                # whether it matched one arbitrary tie-break. 1.0 = optimal.
+                Uv = torch.from_numpy(U[split:]) if U is not None else None
+                if Uv is not None:
+                    lo = Uv.min(-1, keepdim=True).values
+                    hi = Uv.max(-1, keepdim=True).values
+                    norm = (Uv - lo) / (hi - lo).clamp_min(1e-9)
+                    util = norm.gather(1, pick[:, None]).mean()
+                else:
+                    util = torch.tensor(float("nan"))
+            print(f"  epoch {ep + 1:>2}  loss={tot / split:.4f}  "
+                  f"val_top1={float(acc):.3f}  val_utility={float(util):.3f}")
     lin1, lin2 = net[0], net[2]
     return Scorer(lin1.weight.detach().numpy().T.copy(),
                   lin1.bias.detach().numpy().copy(),
@@ -196,6 +258,11 @@ def main() -> None:
     ap.add_argument("--dagger", type=int, default=1,
                     help="extra rounds rolled out by the learner and relabelled "
                          "by the expert; 0 disables")
+    ap.add_argument("--temperature", type=float, default=0.1,
+                    help="soft-target sharpness; ->0 recovers hard labels")
+    ap.add_argument("--hard-labels", action="store_true",
+                    help="ABLATION: train against belady_index alone, the "
+                         "mis-specified objective this replaced")
     ap.add_argument("--out", default=WEIGHTS_PATH)
     args = ap.parse_args()
 
@@ -205,18 +272,23 @@ def main() -> None:
 
     print(f"collecting expert trajectories from {args.trace} "
           f"({args.requests} requests)")
-    X, y = collect(reqs, agent_belady, **env_kw)
+    X, y, U = collect(reqs, agent_belady, **env_kw)
     print(f"  {len(y)} decisions x {X.shape[1]} candidates")
-    scorer = train(X, y, epochs=args.epochs)
+    Ut = None if args.hard_labels else U
+    scorer = train(X, y, Ut, epochs=args.epochs,
+                   temperature=args.temperature)
 
     for rnd in range(args.dagger):
         print(f"DAgger round {rnd + 1}: rolling out the learner, "
               f"relabelling with Belady")
-        Xd, yd = collect(reqs, agent_from_scorer(scorer), **env_kw)
+        Xd, yd, Ud = collect(reqs, agent_from_scorer(scorer), **env_kw)
         X = np.concatenate([X, Xd])
         y = np.concatenate([y, yd])
+        U = np.concatenate([U, Ud])
         print(f"  dataset now {len(y)} decisions")
-        scorer = train(X, y, epochs=args.epochs)
+        Ut = None if args.hard_labels else U
+        scorer = train(X, y, Ut, epochs=args.epochs,
+                       temperature=args.temperature)
 
     scorer.save(args.out)
     print(f"\nsaved -> {args.out}")

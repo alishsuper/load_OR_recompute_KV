@@ -1,0 +1,16 @@
+{
+  "name": "hiloc1200",
+  "n_requests": 1200,
+  "corpus_size": 50,
+  "top_k": 2,
+  "target_input_tokens": 6800,
+  "measured_mean_input_tokens": 6762.295,
+  "measured_kv_reuse_ratio": 0.7675,
+  "measured_repetition_ratio": 0.575,
+  "target_repetition_ratio": 0.4,
+  "output_tokens": 16,
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "serving_model_tokenizer": "Qwen/Qwen2.5-7B-Instruct",
+  "oversampled": false,
+  "seed": 0
+}
