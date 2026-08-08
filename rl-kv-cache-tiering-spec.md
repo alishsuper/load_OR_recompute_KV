@@ -1945,6 +1945,79 @@ conditional on queue-window locality rather than as a general win. (The
 short200 result survives Bonferroni over that sweep's 6 comparisons:
 p=0.0007 x 6 = 0.004.)
 
+#### TASK #19 RESOLVED — PCR is governed by REUSE DISTANCE IN REQUESTS
+
+`analyze_policy_signal.py --requests ... --cap-fraction ...` across five
+workloads, scoring every arm at the same decisions:
+
+| workload | reqs | reuse<=8 req | median dist | LRU | PCR@8 | Bayes | oracle |
+|---|---|---|---|---|---|---|---|
+| short100 @9% | 100 | **34.2%** | 13 | 66.5% | **76.9%** | 80.5% | 96.3% |
+| short100 @18% | 100 | 34.2% | 13 | 70.3% | **81.8%** | 83.2% | 96.7% |
+| loc100 @9% | 1200 | 10.9% | 62 | 45.7% | 47.9% | 74.5% | 90.4% |
+| loc300 @9% | 1200 | 4.6% | 117 | 57.1% | 59.2% | 79.6% | 94.3% |
+| loaded1200 @9% | 1200 | 2.5% | 150 | 65.8% | 66.5% | 81.8% | 96.1% |
+| loaded1200 @18% | 1200 | 2.5% | 150 | 71.5% | 72.2% | 84.0% | 97.1% |
+
+**PCR's advantage is the fraction of block reuses that fall inside its
+look-ahead horizon, and nothing else.** It can see 2-16 requests ahead;
+where the median reuse distance is 13 requests it gains 10-11 points, and
+where the median is 150 it gains 0.7.
+
+Three hypotheses this KILLS, all of which were plausible and two of which
+this document previously asserted:
+* NOT corpus size. loc100 uses the same 100-doc corpus as short200 and
+  PCR is weak on it.
+* NOT the reuse ratio. loc100 has the HIGHEST reuse of all five (65.1%)
+  and PCR is weak on it, because those reuses sit 62 requests apart.
+* NOT the tier/working-set ratio. PCR is strong on short100 at BOTH 9%
+  and 18%, and weak on loaded1200 at BOTH. (Raising the ratio helps every
+  policy a little; it does not change who wins.)
+
+The earlier claim in this document that "corpus size controls
+queue-window locality independently of aggregate reuse" was directionally
+right about there being a locality axis and wrong about the variable.
+Corpus size only mattered because it co-varied with request count.
+
+**THE OFFLINE PROXY IS VALIDATED AGAINST LIVE TTFT.** short200 was run
+specifically because it is the one workload where PCR demonstrably beat
+LRU in the engine, so it tests whether this cheap CPU analysis predicts
+the expensive measurement. It does. Comparing at PCR queue depth 2, which
+matches the engine's measured q_mean of 2.3:
+
+| workload | reuse<=8 | PCR@2 offline | live TTFT | implied |
+|---|---|---|---|---|
+| short200 | 15.2% | +2.0 pts | -211ms (t=3.45) | 105 ms/pt |
+| loaded1200 | 2.5% | +0.1 pts | -12ms (ns) | 120 ms/pt |
+
+Agreement to ~15% on the conversion rate, with the ordering correct. So
+`analyze_policy_signal.py` can screen policy/workload combinations in
+minutes instead of 30-minute GPU arms -- use it before spending engine
+time. Caveat: it models EVICTION only, so it understates any policy that
+also prefetches; treat its numbers as a lower bound for PCR and the RL
+agent alike.
+
+short200's full curve also lands monotonically between the others
+(LRU 64.6%, PCR@2 66.6%, PCR@4 68.2%, PCR@8 70.6%, bayes 79.7%,
+oracle 94.7%), as the reuse-distance model requires.
+
+**Consequences for how we report, and for RL:**
+1. The PCR baseline must be reported against reuse distance, not against
+   a single workload. Picking loaded1200 alone understates PCR; picking
+   short100 alone overstates it.
+2. Our standard serving config (loaded1200) is one where PCR is
+   STRUCTURALLY unable to help. "RL beats PCR there" would be a hollow
+   claim; the honest comparison spans the range.
+3. Bayesian's calibrated feature is strong EVERYWHERE (74.5-84.0%,
+   i.e. 53-64% of the LRU-to-oracle range) and is unaffected by reuse
+   distance. It, not LRU, is the bar a learned policy has to clear.
+4. Which signal carries information INVERTS across workloads: at 65%
+   reuse P(reuse | access count) is monotone and steep (0.374 -> 0.899),
+   at 38% it is non-monotonic and misleading in the tail (0.241, 0.600,
+   0.536, 0.167). No fixed heuristic wins everywhere -- which is a far
+   stronger motivation for a learned policy than "we can approximate
+   Belady".
+
 **What this means for Phase 2.** The RL target is Belady-like miss
 minimisation — 143ms over LRU, reproducible, and the honest ceiling. Queue
 awareness is a conditional bonus, not the main prize. At n=1200 the

@@ -236,18 +236,44 @@ def run(residue, cap: int, window: int, pcr_depths, seed: int = 0) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--trace", default="data/traces/oracle.jsonl")
+    ap.add_argument("--trace", default=None,
+                    help="engine-recorded trace (data/traces/*.jsonl)")
+    ap.add_argument("--requests", default=None,
+                    help="workload jsonl; block structure is re-derived by "
+                         "tokenising and prefix-chaining, which needs no GPU "
+                         "run. Validated: the derived touch/unique counts have "
+                         "matched the engine's recorded trace EXACTLY on "
+                         "short100, short200 and loaded1200.")
     ap.add_argument("--gpu-blocks", type=int, default=1755)
     ap.add_argument("--cap", type=int, default=4681)
+    ap.add_argument("--cap-fraction", type=float, default=None,
+                    help="set cap as a fraction of the working set instead. "
+                         "Use this to compare workloads at a FIXED "
+                         "tier/working-set ratio -- headroom varies strongly "
+                         "with that ratio (sim_tier_bound.py), so comparing "
+                         "different workloads at one absolute capacity "
+                         "confounds locality with ratio.")
     ap.add_argument("--window", type=int, default=256)
     ap.add_argument("--pcr-depths", default="1,4,16",
                     help="queue depths to hand PCR's look-ahead")
     args = ap.parse_args()
 
-    traces = load_engine_trace(args.trace)
+    if args.requests:
+        from sim_bayesian_ties import load_traces
+        traces = load_traces(args.requests, None)
+        source = args.requests
+    else:
+        traces = load_engine_trace(args.trace or "data/traces/oracle.jsonl")
+        source = args.trace or "data/traces/oracle.jsonl"
+
     pairs = [(k, r) for r, blocks in enumerate(traces) for k in blocks]
-    print(f"trace: {len(traces)} requests, {len(pairs)} touches, "
-          f"{len(set(k for k, _ in pairs))} unique")
+    uniq = len(set(k for k, _ in pairs))
+    if args.cap_fraction:
+        args.cap = max(int(uniq * args.cap_fraction), 1)
+    print(f"source: {source}")
+    print(f"{len(traces)} requests, {len(pairs)} touches, {uniq} unique "
+          f"(reuse {1 - uniq / len(pairs):.1%}); cap={args.cap} "
+          f"({args.cap / uniq:.1%} of working set)")
     residue = gpu_stage_with_reqs(pairs, args.gpu_blocks)
     print(f"after GPU stage ({args.gpu_blocks} blocks): "
           f"{len(residue)} touches reach the tiers\n")
