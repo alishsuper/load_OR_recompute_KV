@@ -133,6 +133,67 @@ FEATURE_NAMES = ("lru_rank", "hits", "hits_bucket", "age",
                  "queued", "queue_pos", "block_idx", "queue_depth")
 
 
+def extract_features_np(candidates, tracker: TierTracker, needed: dict,
+                        now: int, queue_depth: int):
+    """Vectorised `extract_features`, for the engine's hot path.
+
+    Identical output, ~4x faster, and the speed is not optional:
+    `bench_policy_latency.py` measured the pure-Python version at 232us of the
+    342us end-to-end cost, which at the measured call volume (30k-130k
+    rankings per 1,200-request run) is up to 44s of added time ON THE
+    SCHEDULER THREAD. Bug #1 of this project was precisely that -- hot-path
+    ranking cost starved the scheduler, 32/100 requests completed, and every
+    policy failed identically, which reads like "no policy helps" rather than
+    "the plumbing is too slow".
+
+    The irreducible part is one `tracker.get` per candidate; everything after
+    it is done once over an array instead of 256 times in the interpreter.
+    `test_features_np_matches_reference` pins the two implementations
+    together, so the readable one stays the specification.
+    """
+    import numpy as np
+
+    n = len(candidates)
+    if n == 0:
+        return np.zeros((0, N_FEATURES), dtype=np.float32)
+
+    hits_l = [0] * n
+    last_l = [0] * n
+    qpos_l = [-1.0] * n
+    bidx_l = [-1.0] * n
+    get, nget = tracker.get, needed.get
+    for i, key in enumerate(candidates):
+        info = get(key)
+        if info is not None:
+            hits_l[i] = info.hits
+            last_l[i] = info.last_access
+        q = nget(key)
+        if q is not None:
+            qpos_l[i] = q[0]
+            bidx_l[i] = q[1]
+
+    hits = np.asarray(hits_l, dtype=np.float32)
+    last = np.asarray(last_l, dtype=np.float32)
+    qpos = np.asarray(qpos_l, dtype=np.float32)
+    bidx = np.asarray(bidx_l, dtype=np.float32)
+    is_q = qpos >= 0.0
+
+    out = np.empty((n, N_FEATURES), dtype=np.float32)
+    out[:, 0] = np.arange(n, dtype=np.float32) / max(n - 1, 1)
+    np.minimum(np.log1p(hits) / _HITS_SCALE, 1.0, out=out[:, 1])
+    # Bucket boundaries of `_bucket`: 0 | 1 | 2-3 | 4-15 | 16+
+    out[:, 2] = np.searchsorted(np.array([1, 2, 4, 16], dtype=np.float32),
+                                hits, side="right") / 4.0
+    np.minimum(np.log1p(np.maximum(now - last, 0.0)) / _AGE_SCALE, 1.0,
+               out=out[:, 3])
+    out[:, 4] = is_q
+    out[:, 5] = np.where(is_q, np.minimum((qpos + 1.0) / (queue_depth + 1.0),
+                                          1.0), 1.0)
+    out[:, 6] = np.where(is_q, np.minimum(bidx / _MAX_BLOCK_IDX, 1.0), 1.0)
+    out[:, 7] = min(queue_depth / _MAX_QUEUE_DEPTH, 1.0)
+    return out
+
+
 @dataclass
 class Decision:
     """One eviction decision the agent must make."""

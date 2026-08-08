@@ -16,3 +16,4 @@ data/traces/
 # each experiment actually ran against.
 data/workload/**/*.jsonl
 data/workload/_corpus_cache/
+models/
