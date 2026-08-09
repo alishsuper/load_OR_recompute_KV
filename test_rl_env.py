@@ -96,6 +96,59 @@ class TestFeatures(unittest.TestCase):
         self.assertTrue(all(len(f) == N_FEATURES for f in feats))
         self.assertEqual(len(FEATURE_NAMES), N_FEATURES)
 
+    def test_features_np_matches_reference(self):
+        """`extract_features_np` is what runs on the scheduler thread, so a
+        divergence between it and the readable reference is a silent
+        train/serve gap: the model would be trained on one function and served
+        by another.
+
+        This test was ASSERTED TO EXIST by the docstring of
+        `extract_features_np` and did not. Written after the Stage 1 feature
+        rebuild, which touched both implementations.
+
+        Randomised over the branches that actually differ: unknown blocks,
+        queued vs not, all-equal columns (the min-max 0.5 path), and varied
+        provenance.
+        """
+        import random as _random
+
+        import numpy as np
+
+        from rl_env import extract_features_np
+
+        rng = _random.Random(7)
+        for trial in range(40):
+            n = rng.choice([1, 2, 5, 33, 256])
+            keys = [f"k{i}" for i in range(n)]
+            t = TierTracker({Tier.SSD: 10_000})
+            known = []
+            for i, k in enumerate(keys):
+                if rng.random() < 0.85:          # some keys stay UNKNOWN
+                    rb = rng.choice([1, 1, 4, 17, 600])
+                    t.on_store(k, Tier.SSD, 1, block_idx=rng.randrange(rb),
+                               req_blocks=rb, req_id=rng.randrange(5))
+                    known.append(k)
+            # Constant-hit trials on purpose: exercises the all-equal branch,
+            # where min-max must return 0.5 rather than a positional ramp.
+            if trial % 3:
+                for _ in range(rng.randrange(40)):
+                    if known:
+                        t.lookup(rng.choice(known), record=True,
+                                 req_id=rng.randrange(5))
+            depth = rng.choice([0, 1, 4, 16])
+            needed = {k: (rng.randrange(max(depth, 1)), rng.randrange(50))
+                      for k in keys if rng.random() < 0.3}
+            ref = np.asarray(extract_features(keys, t, needed, now=t._clock,
+                                              queue_depth=depth),
+                             dtype=np.float64)
+            got = extract_features_np(keys, t, needed, now=t._clock,
+                                      queue_depth=depth).astype(np.float64)
+            self.assertEqual(ref.shape, got.shape)
+            worst = float(np.max(np.abs(ref - got))) if ref.size else 0.0
+            self.assertLess(worst, 1e-6,
+                            f"trial {trial}: max |ref-np| = {worst:g} in "
+                            f"column {FEATURE_NAMES[int(np.argmax(np.max(np.abs(ref - got), axis=0)))]}")
+
     def test_all_features_stay_in_unit_range(self):
         """An unbounded feature would drift the model off-distribution as a
         run gets longer -- the reason these are clipped rather than z-scored."""
@@ -132,21 +185,66 @@ class TestFeatures(unittest.TestCase):
         # removed and the hardcoded ones silently tested the wrong column.
         i_queued = FEATURE_NAMES.index("queued")
         i_pos = FEATURE_NAMES.index("queue_pos")
-        i_bidx = FEATURE_NAMES.index("block_idx")
         feats = extract_features(keys, t, {"hot": (0, 3)}, now=1,
                                  queue_depth=4)
         self.assertEqual(feats[0][i_queued], 1.0)
         self.assertEqual(feats[1][i_queued], 0.0)
         self.assertLess(feats[0][i_pos], feats[1][i_pos])   # sooner is smaller
-        self.assertLess(feats[0][i_bidx], feats[1][i_bidx])
 
-    def test_hits_bucket_tracks_the_bayesian_feature(self):
+    def test_hits_feature_rises_with_access_count(self):
         t = self._tracker(["a"])
-        base = extract_features(["a"], t, {}, now=1, queue_depth=0)[0][2]
+        i_hits = FEATURE_NAMES.index("hits")
+        base = extract_features(["a"], t, {}, now=1, queue_depth=0)[0][i_hits]
         for _ in range(20):
             t.lookup("a", record=True)
-        hot = extract_features(["a"], t, {}, now=1, queue_depth=0)[0][2]
+        hot = extract_features(["a"], t, {}, now=1, queue_depth=0)[0][i_hits]
         self.assertGreater(hot, base)
+
+    def test_minmax_features_are_scale_free(self):
+        """THE STAGE 1 BUG. `age` normalised by a fixed log1p(100,000) and its
+        within-window spread collapsed from 0.0030 to 0.0005 as the working set
+        grew 12x, until at loaded1200 @18% it saturated to a constant and the
+        model was left ranking on `lru_rank` alone -- i.e. on LRU. Features
+        normalised against the OTHER CANDIDATES cannot do that: multiply every
+        input by 1000 and the output is unchanged."""
+        i_rel = FEATURE_NAMES.index("hits_rel")
+        small = self._tracker(["a", "b", "c"])
+        for k, n in (("a", 1), ("b", 5), ("c", 25)):
+            for _ in range(n):
+                small.lookup(k, record=True)
+        big = self._tracker(["a", "b", "c"])
+        for k, n in (("a", 1000), ("b", 5000), ("c", 25000)):
+            for _ in range(n):
+                big.lookup(k, record=True)
+        fs = [r[i_rel] for r in extract_features(["a", "b", "c"], small, {},
+                                                 now=1, queue_depth=0)]
+        fb = [r[i_rel] for r in extract_features(["a", "b", "c"], big, {},
+                                                 now=1, queue_depth=0)]
+        self.assertEqual([round(v, 6) for v in fs], [0.0, 0.166667, 1.0])
+        self.assertEqual([round(v, 6) for v in fs], [round(v, 6) for v in fb])
+
+    def test_constant_input_does_not_become_an_lru_ramp(self):
+        """Ranks with positional tie-breaking would turn an all-equal feature
+        into a 0..1 ramp identical to `lru_rank` -- fabricating a duplicate of
+        the one feature we already have out of no information at all. Min-max
+        must report the tie honestly."""
+        t = self._tracker(["a", "b", "c", "d"])
+        col = [r[FEATURE_NAMES.index("hits_rel")]
+               for r in extract_features(["a", "b", "c", "d"], t, {}, now=1,
+                                         queue_depth=0)]
+        self.assertEqual(col, [0.5, 0.5, 0.5, 0.5])
+
+    def test_block_pos_separates_prefix_from_tail(self):
+        """Available for EVERY candidate, not just queued ones. The old
+        `block_idx` came from the look-ahead map, so it was constant on 99.7%
+        of candidates at loaded1200 @18%; this reads the tracker instead."""
+        t = TierTracker({Tier.SSD: 1000})
+        for i, k in enumerate(["p0", "p1", "p2", "p3"]):
+            t.on_store(k, Tier.SSD, 1, block_idx=i, req_blocks=4, req_id=0)
+        i_bp = FEATURE_NAMES.index("block_pos")
+        col = [r[i_bp] for r in extract_features(["p0", "p1", "p2", "p3"], t,
+                                                 {}, now=1, queue_depth=0)]
+        self.assertEqual(col, [0.0, 1 / 3, 2 / 3, 1.0])
 
 
 class TestTrainServeGaps(unittest.TestCase):
@@ -263,11 +361,43 @@ class TestTrainServeGaps(unittest.TestCase):
         self.assertLess(lo, 0.02, f"low-locality density {lo:.4%} is not "
                                   f"small; revisit the claim")
 
-    def test_queue_depth_varies_during_training(self):
-        """A fixed lookahead made this a constant, so its weight meant nothing
-        while the live engine varies q_mean 2.2-2.9 with q_max 7."""
-        self.assertGreater(
-            len(self._sample(FEATURE_NAMES.index("queue_depth"))), 1)
+    def test_no_feature_is_constant_WITHIN_a_decision(self):
+        """THE STAGE 1 REGRESSION, and strictly stronger than the test above.
+
+        Varying across the episode is not enough. The action is "pick one of
+        these 256", so a feature that takes the same value for every CANDIDATE
+        of a decision cannot influence the choice no matter how much it moves
+        between decisions. `queue_depth` passed the across-episode test and was
+        still worthless: a per-decision scalar broadcast to all 256 rows,
+        constant within every decision in every one of the eight measured
+        cells. It cost Stage 0 and Stage 1 combined.
+
+        Measured on the high-locality config, where the features are live. The
+        bound is deliberately loose -- this is a check for STRUCTURALLY dead
+        inputs, not a quality bar; `analyze_feature_collapse.py` is where the
+        graded measurement lives.
+        """
+        env = CacheEnv(load(self.LOC_REQ), tier_blocks=self.LOC_CAP,
+                       dram_blocks=self.LOC_CAP // 2, window=self.LOC_WINDOW)
+        varied = [0] * len(FEATURE_NAMES)
+        obs, step, sampled = env.reset(), 0, 0
+        while obs is not None:
+            if step % 40 == 0 and len(obs.features) > 1:
+                sampled += 1
+                for i in range(len(FEATURE_NAMES)):
+                    col = [row[i] for row in obs.features]
+                    if max(col) - min(col) > 1e-9:
+                        varied[i] += 1
+            step += 1
+            obs = env.step(0)
+        self.assertGreater(sampled, 0)
+        for i, name in enumerate(FEATURE_NAMES):
+            with self.subTest(feature=name):
+                self.assertGreater(
+                    varied[i] / sampled, 0.01,
+                    f"{name} is constant across candidates in "
+                    f"{100 * (1 - varied[i] / sampled):.1f}% of decisions -- "
+                    f"it cannot rank them")
 
     def test_dram_stays_a_subset_of_the_tier(self):
         env = CacheEnv(load(), tier_blocks=CAP, window=WINDOW)

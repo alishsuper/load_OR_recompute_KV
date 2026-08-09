@@ -49,44 +49,87 @@ INF = float("inf")
 
 N_FEATURES = 8
 
-# DROPPED FEATURE: `in_dram`. It was measured at 0.0 on ALL 512,000 candidate
-# rows in the real configuration (tier 27,000 / DRAM 13,500 / window 256) and
-# the reason is structural, not a modelling error: eviction candidates are the
-# COLDEST 256 of the tier, while DRAM holds the HOTTEST 13,500, so a candidate
-# is never DRAM-resident. No amount of DRAM modelling makes it informative for
-# the SSD decision. Carrying it would have handed the model a constant input
-# whose learned weight is arbitrary. Left documented rather than silently
-# deleted because "add a tier-residency feature" is an obvious idea to have
-# again later.
+# DROPPED FEATURES. A feature can only inform this decision if it VARIES ACROSS
+# THE CANDIDATES OF ONE DECISION. Four were removed after measurement; the
+# evidence is in `data/results/stage1/feature_collapse.json`.
+#
+#   `in_dram`     0.0 on ALL 512,000 candidate rows at tier 27,000 / DRAM
+#                 13,500 / window 256. Structural: candidates are the COLDEST
+#                 256 of the tier, DRAM holds the HOTTEST 13,500, so a
+#                 candidate is never DRAM-resident.
+#   `queue_depth` constant across candidates in 100.0% of decisions, in EVERY
+#                 cell. It is a per-decision scalar broadcast to all 256 rows,
+#                 so it cannot rank them -- the same defect as `in_dram`,
+#                 reintroduced. Queue depth is real information about the
+#                 WORLD, just not about which candidate to drop.
+#   `age`         either perfectly redundant with `lru_rank` -- identical
+#                 |Spearman| to three decimals in all eight cells, because the
+#                 candidate window is ordered coldest-first, so age is a
+#                 monotone function of position -- or saturated outright
+#                 (100% at loaded1200 @18%, where log1p(age)/log1p(100,000)
+#                 clips for every candidate). Replaced by `interval_rel`,
+#                 which measures reuse PERIOD rather than elapsed time and so
+#                 is not a restatement of position.
+#   `hits_bucket` identical |Spearman| to `hits` in all eight cells. A
+#                 monotone re-encoding of a feature we already pass.
+#   `n_requests`  proposed in the rebuild and dropped after one measurement:
+#                 `n_requests == hits + 1` on all 20,000 blocks sampled, a
+#                 CONSTANT OFFSET, so identical rank information -- the
+#                 `hits_bucket` defect again. A store counts as a request-touch
+#                 but not a hit, and every later access is by a distinct
+#                 request because a request's blocks are deduplicated. It could
+#                 diverge in the live engine (a long request scheduled in
+#                 chunks touches a block twice), but the simulator cannot
+#                 produce that, so training it would assign a weight to
+#                 something that is a duplicate in training and is not in
+#                 serving -- a train/serve gap. The tracker still RECORDS it;
+#                 it is simply not fed to the model.
+#
+# The cost of missing this: every Stage 0/Stage 1 arm was effectively ranking
+# on `lru_rank` alone, which IS LRU, which is why capture never moved far off
+# zero on the large workloads no matter how much data it was given.
 _BLOCK_BYTES = 1          # relative sizes only; the tracker needs *a* size
 
-# Normalisers. Fixed constants rather than running statistics so that a model
-# trained on one workload sees the same scale on another -- and so the live
-# engine needs no warm-up period before its features mean anything.
+# Normalisers. Two kinds, deliberately:
+#
+#  * ABSOLUTE (fixed constants) for quantities with a meaningful natural scale,
+#    so a model trained on one workload sees the same scale on another and the
+#    live engine needs no warm-up before its features mean anything.
+#  * WITHIN-DECISION (min-max over the candidates) for quantities whose scale
+#    is set by the workload. This is the direct lesson of `age`: a fixed
+#    divisor large enough not to clip on a 506k-touch run compresses the
+#    within-window differences to a std of 0.0005, which a float32 MLP cannot
+#    use. Normalising against the candidates themselves is scale-free by
+#    construction.
+#
+# Min-max rather than rank: ranks with positional tie-breaking would turn a
+# CONSTANT vector into a 0..1 ramp identical to `lru_rank`, fabricating a
+# duplicate feature out of no information. Min-max maps ties to a genuine
+# constant, which the model can learn to ignore.
 _HITS_SCALE = math.log1p(64.0)
-_AGE_SCALE = math.log1p(100_000.0)
-_MAX_BLOCK_IDX = 512.0
-_MAX_QUEUE_DEPTH = 16.0
 
 
-def _bucket(n: int) -> int:
-    """BayesianReusePredictor._bucket. Kept as a feature because the calibrated
-    version of this signal reaches 83.2% never-again against LRU's 70.3% --
-    real information, which that policy's online estimator failed to extract
-    (see analyze_bayesian_gap.py). Handing it to the agent as a raw feature
-    lets the model learn the mapping instead of assuming a monotone one, which
-    matters because P(reuse) is NOT monotone in access count on this workload:
-    0.241 at 0 prior accesses, 0.600 at 1, 0.536 at 2-3, 0.167 at 4-15.
+def _minmax(vals: list[float]) -> list[float]:
+    """Scale to [0,1] against the other candidates; all-equal -> all 0.5.
+
+    0.5 rather than 0.0 so that "no information" sits at the midpoint of the
+    feature's range instead of at an endpoint the model may read as an extreme.
     """
-    if n <= 0:
-        return 0
-    if n == 1:
-        return 1
-    if n < 4:
-        return 2
-    if n < 16:
-        return 3
-    return 4
+    lo = min(vals)
+    hi = max(vals)
+    if hi - lo < 1e-12:
+        return [0.5] * len(vals)
+    span = hi - lo
+    return [(v - lo) / span for v in vals]
+
+
+# `_bucket` (the Bayesian access-count bucketing) lived here to back the
+# `hits_bucket` feature. It was removed with that feature: its |Spearman|
+# against true next-use was identical to plain `hits` in all eight cells, so it
+# was a monotone re-encoding of an input the model already had. The bucketing
+# itself is still real information about P(reuse) and still lives in
+# `sim_bayesian_ties` / `analyze_policy_signal` where the Bayesian baseline
+# needs it -- it just never added anything ON TOP OF `hits` as a feature.
 
 
 def extract_features(candidates, tracker: TierTracker, needed: dict,
@@ -99,38 +142,56 @@ def extract_features(candidates, tracker: TierTracker, needed: dict,
 
     Bounded to [0,1] by construction: an unbounded feature that only grows in
     a long run would silently move the model off-distribution mid-episode.
+
+    `now` is retained in the signature though no feature reads it any more --
+    `age` was the only consumer and it was removed as redundant with
+    `lru_rank`. Kept so the live call sites do not all have to change, and
+    because a future feature wanting wall-clock would need it back.
     """
     n = max(len(candidates) - 1, 1)
-    depth_feat = min(queue_depth / _MAX_QUEUE_DEPTH, 1.0)
+    infos = [tracker.get(key) for key in candidates]
+    hits_raw = [float(i.hits) if i is not None else 0.0 for i in infos]
+    # log BEFORE the min-max: intervals span orders of magnitude, and a single
+    # very stale candidate would otherwise squash every other value to ~0.
+    iv_raw = [math.log1p(float(i.prev_interval)) if i is not None else 0.0
+              for i in infos]
+    # Request length was measured at |rho| 0.069-0.082 -- three times `hits` --
+    # but with a spread of 0.0001 as an absolute fraction of 512, because all
+    # candidates come from similarly sized requests. Rank information present,
+    # numeric resolution absent: the `age` failure. Min-max restores the range.
+    rlen_raw = [float(i.req_blocks) if i is not None else 0.0 for i in infos]
+    hits_rel = _minmax(hits_raw)
+    iv_rel = _minmax(iv_raw)
+    rlen_rel = _minmax(rlen_raw)
+
     out: list[list[float]] = []
     for i, key in enumerate(candidates):
-        info = tracker.get(key)
-        hits = info.hits if info is not None else 0
-        last = info.last_access if info is not None else 0
+        info = infos[i]
         q = needed.get(key)
         if q is None:
-            queued, qpos, bidx = 0.0, 1.0, 1.0
+            queued, qpos = 0.0, 1.0
         else:
             queued = 1.0
             # Smaller = needed sooner. Normalised by depth so the meaning does
             # not shift when the queue grows.
             qpos = min((q[0] + 1.0) / (queue_depth + 1.0), 1.0)
-            bidx = min(q[1] / _MAX_BLOCK_IDX, 1.0)
+        block_pos = (1.0 if info is None
+                     else info.block_idx / max(info.req_blocks - 1, 1))
         out.append([
-            i / n,                                              # 0 lru_rank
-            min(math.log1p(hits) / _HITS_SCALE, 1.0),           # 1 hits
-            _bucket(hits) / 4.0,                                # 2 hits_bucket
-            min(math.log1p(max(now - last, 0)) / _AGE_SCALE, 1.0),  # 3 age
-            queued,                                             # 4 queued
-            qpos,                                               # 5 queue_pos
-            bidx,                                               # 6 block_idx
-            depth_feat,                                         # 7 queue_depth
+            i / n,                                            # 0 lru_rank
+            min(math.log1p(hits_raw[i]) / _HITS_SCALE, 1.0),  # 1 hits
+            hits_rel[i],                                      # 2 hits_rel
+            iv_rel[i],                                        # 3 interval_rel
+            min(block_pos, 1.0),                              # 4 block_pos
+            rlen_rel[i],                                      # 5 req_len_rel
+            queued,                                           # 6 queued
+            qpos,                                             # 7 queue_pos
         ])
     return out
 
 
-FEATURE_NAMES = ("lru_rank", "hits", "hits_bucket", "age",
-                 "queued", "queue_pos", "block_idx", "queue_depth")
+FEATURE_NAMES = ("lru_rank", "hits", "hits_rel", "interval_rel",
+                 "block_pos", "req_len_rel", "queued", "queue_pos")
 
 
 def extract_features_np(candidates, tracker: TierTracker, needed: dict,
@@ -157,40 +218,55 @@ def extract_features_np(candidates, tracker: TierTracker, needed: dict,
     if n == 0:
         return np.zeros((0, N_FEATURES), dtype=np.float32)
 
-    hits_l = [0] * n
-    last_l = [0] * n
+    hits_l = [0.0] * n
+    iv_l = [0.0] * n
+    bidx_l = [0.0] * n
+    rlen_l = [1.0] * n
+    known_l = [False] * n
     qpos_l = [-1.0] * n
-    bidx_l = [-1.0] * n
     get, nget = tracker.get, needed.get
     for i, key in enumerate(candidates):
         info = get(key)
         if info is not None:
+            known_l[i] = True
             hits_l[i] = info.hits
-            last_l[i] = info.last_access
+            iv_l[i] = info.prev_interval
+            bidx_l[i] = info.block_idx
+            rlen_l[i] = info.req_blocks
         q = nget(key)
         if q is not None:
             qpos_l[i] = q[0]
-            bidx_l[i] = q[1]
 
     hits = np.asarray(hits_l, dtype=np.float32)
-    last = np.asarray(last_l, dtype=np.float32)
-    qpos = np.asarray(qpos_l, dtype=np.float32)
+    iv = np.log1p(np.asarray(iv_l, dtype=np.float32))
     bidx = np.asarray(bidx_l, dtype=np.float32)
+    rlen = np.asarray(rlen_l, dtype=np.float32)
+    known = np.asarray(known_l, dtype=bool)
+    qpos = np.asarray(qpos_l, dtype=np.float32)
     is_q = qpos >= 0.0
+
+    def mm(x):
+        """Vectorised `_minmax`; all-equal -> 0.5, matching the reference."""
+        lo = float(x.min())
+        hi = float(x.max())
+        if hi - lo < 1e-12:
+            return np.full(n, 0.5, dtype=np.float32)
+        return ((x - lo) / (hi - lo)).astype(np.float32)
 
     out = np.empty((n, N_FEATURES), dtype=np.float32)
     out[:, 0] = np.arange(n, dtype=np.float32) / max(n - 1, 1)
     np.minimum(np.log1p(hits) / _HITS_SCALE, 1.0, out=out[:, 1])
-    # Bucket boundaries of `_bucket`: 0 | 1 | 2-3 | 4-15 | 16+
-    out[:, 2] = np.searchsorted(np.array([1, 2, 4, 16], dtype=np.float32),
-                                hits, side="right") / 4.0
-    np.minimum(np.log1p(np.maximum(now - last, 0.0)) / _AGE_SCALE, 1.0,
-               out=out[:, 3])
-    out[:, 4] = is_q
-    out[:, 5] = np.where(is_q, np.minimum((qpos + 1.0) / (queue_depth + 1.0),
+    out[:, 2] = mm(hits)
+    out[:, 3] = mm(iv)
+    # Unknown blocks report block_pos 1.0 -- treated as request tail, the least
+    # shareable position -- matching the reference's `info is None` branch.
+    out[:, 4] = np.where(known,
+                         np.minimum(bidx / np.maximum(rlen - 1.0, 1.0), 1.0),
+                         1.0)
+    out[:, 5] = mm(np.where(known, rlen, 0.0))
+    out[:, 6] = is_q
+    out[:, 7] = np.where(is_q, np.minimum((qpos + 1.0) / (queue_depth + 1.0),
                                           1.0), 1.0)
-    out[:, 6] = np.where(is_q, np.minimum(bidx / _MAX_BLOCK_IDX, 1.0), 1.0)
-    out[:, 7] = min(queue_depth / _MAX_QUEUE_DEPTH, 1.0)
     return out
 
 
@@ -287,9 +363,19 @@ class CacheEnv:
         # Only GPU misses reach the tier; vLLM computes its external hit rate
         # over exactly this residue (scheduler.py:782).
         self._seq, self._req_of = self._gpu_stage(requests, gpu_blocks)
+        # Per-request block lists, plus each position's index within its own
+        # request and that request's length. These mirror exactly what the
+        # engine sees at store time -- `submit_store` receives an ORDERED
+        # `list(job_metadata.keys)` for one request -- so the provenance
+        # features are not simulator-only information.
         self._blocks_of: dict[int, list[str]] = {}
+        self._bidx: list[int] = []
         for k, r in zip(self._seq, self._req_of):
-            self._blocks_of.setdefault(r, []).append(k)
+            lst = self._blocks_of.setdefault(r, [])
+            self._bidx.append(len(lst))
+            lst.append(k)
+        self._rlen: list[int] = [len(self._blocks_of[r])
+                                 for r in self._req_of]
 
         self._occ: dict[str, list[int]] = {}
         for i, k in enumerate(self._seq):
@@ -356,11 +442,18 @@ class CacheEnv:
 
         key = self._pending
         self._cache[key] = None
-        self.tracker.on_store(key, Tier.SSD, _BLOCK_BYTES)
+        self._store(key)
         self._admit_dram(key)
         self._pending = None
         self._i += 1
         return self._advance()
+
+    def _store(self, key: str) -> None:
+        """Store at the CURRENT position, carrying that position's provenance."""
+        self.tracker.on_store(key, Tier.SSD, _BLOCK_BYTES,
+                              block_idx=self._bidx[self._i],
+                              req_blocks=self._rlen[self._i],
+                              req_id=self._req_of[self._i])
 
     def _advance(self) -> Decision | None:
         """Fast-forward hits and free inserts; stop at the next eviction."""
@@ -375,7 +468,10 @@ class CacheEnv:
             self.stats.accesses += 1
             if key in self._cache:
                 self._cache.move_to_end(key)
-                self.tracker.lookup(key, record=True)
+                # `req_id` is what the engine's `touch(keys, req_context)`
+                # carries; it drives the distinct-request count.
+                self.tracker.lookup(key, record=True,
+                                    req_id=self._req_of[self._i])
                 self._admit_dram(key)       # a hit promotes into the fast tier
                 self.stats.hits += 1
                 self._i += 1
@@ -384,7 +480,7 @@ class CacheEnv:
             self.stats.misses += 1
             if len(self._cache) < self.tier_blocks:
                 self._cache[key] = None
-                self.tracker.on_store(key, Tier.SSD, _BLOCK_BYTES)
+                self._store(key)
                 self._admit_dram(key)
                 self._i += 1
                 continue

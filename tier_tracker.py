@@ -52,6 +52,43 @@ class BlockInfo:
     # Logical clock of last access, set by TierTracker._tick.
     last_access: int = 0
 
+    # -- provenance, added after the Stage 1 feature-collapse diagnostic -----
+    # That diagnostic found five of eight features CONSTANT across the 256
+    # candidates of a decision, leaving only LRU order to rank on. These four
+    # fields exist to differentiate two blocks sitting side by side at the cold
+    # tail, which recency and frequency provably cannot. All four are available
+    # in the live engine, which is the binding constraint: `submit_store` gets
+    # an ORDERED `list(job_metadata.keys)` (position and length) and `touch`
+    # carries a `req_context` (request identity).
+
+    # Gap between the last two accesses BY DIFFERENT REQUESTS. 0 until two
+    # distinct requests have used the block. This is "how long this block
+    # usually waits between users", which `last_access` ("how long since it
+    # last ran") cannot express -- and unlike age it is not a monotone function
+    # of position in an LRU-ordered window, so it is not a restatement of
+    # lru_rank.
+    #
+    # Measured per REQUEST, not per access, on purpose. One logical access
+    # produces several tier events -- vLLM stores GPU->DRAM and cascades
+    # DRAM->SSD, and CacheEnv mirrors that -- so an access-to-access gap would
+    # read 1 almost everywhere and carry nothing.
+    prev_interval: int = 0
+    # Clock at the last access by a request other than the one before it; the
+    # baseline `prev_interval` is measured from.
+    last_req_access: int = 0
+    # Position of this block within the request that first stored it, and that
+    # request's block count. In a RAG prompt the shared system+document prefix
+    # sits at low indices and the per-query tail at high ones, so this
+    # separates candidates that every recency signal reports as identical.
+    block_idx: int = 0
+    req_blocks: int = 1
+    # Distinct requests that have touched this block -- sharing breadth. A
+    # block hit three times by one request is not the same as one hit once by
+    # three, and `hits` conflates them.
+    n_requests: int = 0
+    # Internal: last request id seen, so n_requests counts DISTINCT requests.
+    last_req: object = None
+
     @property
     def fastest_tier(self) -> Tier | None:
         return min(self.tiers) if self.tiers else None
@@ -116,6 +153,22 @@ class TierTracker:
         self._clock += 1
         return self._clock
 
+    def _touch(self, info: BlockInfo, req_id: object = None) -> None:
+        """Record one access: advance the clock, update the reuse interval and
+        the distinct-request count.
+
+        Every path that previously wrote `last_access` routes through here, so
+        `prev_interval` cannot silently drift out of step with it.
+        """
+        now = self._tick()
+        if req_id is not None and req_id != info.last_req:
+            if info.last_req is not None:
+                info.prev_interval = now - info.last_req_access
+            info.last_req_access = now
+            info.n_requests += 1
+            info.last_req = req_id
+        info.last_access = now
+
     def _add_to_tier(self, info: BlockInfo, tier: Tier) -> None:
         if tier in info.tiers:
             self._recency[tier].move_to_end(info.block_hash)
@@ -137,10 +190,21 @@ class TierTracker:
 
     # -- event intake ------------------------------------------------------
 
-    def on_store(self, block_hash: str, tier: Tier, size_bytes: int) -> None:
+    def on_store(self, block_hash: str, tier: Tier, size_bytes: int, *,
+                 block_idx: int | None = None, req_blocks: int | None = None,
+                 req_id: object = None) -> None:
+        """`block_idx`/`req_blocks` are the block's position within the store
+        batch and that batch's size -- in the engine, the index into
+        `list(job_metadata.keys)` and its length. Recorded on FIRST store only:
+        a block's provenance is the request that put it there, and a later
+        re-store by a different request should not rewrite it."""
         info = self._blocks.get(block_hash)
         if info is None:
             info = BlockInfo(block_hash=block_hash, size_bytes=size_bytes)
+            if block_idx is not None:
+                info.block_idx = block_idx
+            if req_blocks is not None:
+                info.req_blocks = max(req_blocks, 1)
             self._blocks[block_hash] = info
         elif info.size_bytes != size_bytes:
             # Block size is a function of the model + tokens_per_block, so a
@@ -149,7 +213,7 @@ class TierTracker:
                 f"size mismatch for {block_hash}: "
                 f"tracked {info.size_bytes}, event says {size_bytes}"
             )
-        info.last_access = self._tick()
+        self._touch(info, req_id)
         self._add_to_tier(info, tier)
 
     def on_evict(self, block_hash: str, tier: Tier) -> None:
@@ -173,7 +237,7 @@ class TierTracker:
             raise TierError(f"promote must move toward GPU, got {src.name}->{dst.name}")
         if not promoting and not src < dst:
             raise TierError(f"demote must move away from GPU, got {src.name}->{dst.name}")
-        info.last_access = self._tick()
+        self._touch(info)
         self._add_to_tier(info, dst)
 
     def on_promote(self, block_hash: str, src: Tier, dst: Tier) -> None:
@@ -186,8 +250,13 @@ class TierTracker:
 
     # -- queries -----------------------------------------------------------
 
-    def lookup(self, block_hash: str, record: bool = True) -> Tier | None:
-        """Fastest tier holding the block, or None. Records a hit/miss."""
+    def lookup(self, block_hash: str, record: bool = True,
+               req_id: object = None) -> Tier | None:
+        """Fastest tier holding the block, or None. Records a hit/miss.
+
+        `req_id` is the requesting request's identity -- `ReqContext` in the
+        engine -- and drives the distinct-request count.
+        """
         info = self._blocks.get(block_hash)
         hit = info is not None and info.is_resident
         if record:
@@ -196,7 +265,7 @@ class TierTracker:
             return None
         assert info is not None
         info.hits += 1
-        info.last_access = self._tick()
+        self._touch(info, req_id)
         tier = info.fastest_tier
         if tier is not None:
             self._recency[tier].move_to_end(block_hash)

@@ -1,0 +1,642 @@
+[
+  {
+    "workload": "short100",
+    "ratio": 0.09,
+    "tier": 2356,
+    "feature": "lru_rank",
+    "const": 0.0,
+    "sat": 0.00390625,
+    "spread": 0.28980498288431,
+    "rho": 0.4698000579365987
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.09,
+    "tier": 2356,
+    "feature": "hits",
+    "const": 0.9195,
+    "sat": 0.0,
+    "spread": 0.005455702543510572,
+    "rho": 0.0424684828479057
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.09,
+    "tier": 2356,
+    "feature": "hits_rel",
+    "const": 0.9195,
+    "sat": 0.038166015625,
+    "spread": 0.03285624739549554,
+    "rho": 0.0424684828479057
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.09,
+    "tier": 2356,
+    "feature": "interval_rel",
+    "const": 0.9195,
+    "sat": 0.038166015625,
+    "spread": 0.03285624739549554,
+    "rho": 0.0424684828479057
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.09,
+    "tier": 2356,
+    "feature": "block_pos",
+    "const": 0.0,
+    "sat": 0.0026015625,
+    "spread": 0.25423195060173914,
+    "rho": 0.6556240286678874
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.09,
+    "tier": 2356,
+    "feature": "req_len_rel",
+    "const": 0.8375,
+    "sat": 0.080328125,
+    "spread": 0.0633273170371988,
+    "rho": 0.03727285706111238
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.09,
+    "tier": 2356,
+    "feature": "queued",
+    "const": 0.9155,
+    "sat": 0.044900390625,
+    "spread": 0.035406276563715595,
+    "rho": 0.027720920834287018
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.09,
+    "tier": 2356,
+    "feature": "queue_pos",
+    "const": 0.9155,
+    "sat": 0.955099609375,
+    "spread": 0.018111381305450976,
+    "rho": 0.08446755192835888
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.18,
+    "tier": 4712,
+    "feature": "lru_rank",
+    "const": 0.0,
+    "sat": 0.00390625,
+    "spread": 0.28980498288431,
+    "rho": 0.39444076340409695
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.18,
+    "tier": 4712,
+    "feature": "hits",
+    "const": 0.791,
+    "sat": 0.0,
+    "spread": 0.015321549324534237,
+    "rho": 0.07167174267566946
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.18,
+    "tier": 4712,
+    "feature": "hits_rel",
+    "const": 0.791,
+    "sat": 0.10346484375,
+    "spread": 0.08437123462178643,
+    "rho": 0.07167174267566946
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.18,
+    "tier": 4712,
+    "feature": "interval_rel",
+    "const": 0.78,
+    "sat": 0.0659453125,
+    "spread": 0.08795349525119332,
+    "rho": 0.0874212072985809
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.18,
+    "tier": 4712,
+    "feature": "block_pos",
+    "const": 0.0,
+    "sat": 0.0028125,
+    "spread": 0.2475334966700463,
+    "rho": 0.5437591107089722
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.18,
+    "tier": 4712,
+    "feature": "req_len_rel",
+    "const": 0.815,
+    "sat": 0.086189453125,
+    "spread": 0.06704969941017734,
+    "rho": 0.0469464465552758
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.18,
+    "tier": 4712,
+    "feature": "queued",
+    "const": 0.846,
+    "sat": 0.072634765625,
+    "spread": 0.0641427227991513,
+    "rho": 0.04925371008812084
+  },
+  {
+    "workload": "short100",
+    "ratio": 0.18,
+    "tier": 4712,
+    "feature": "queue_pos",
+    "const": 0.846,
+    "sat": 0.927365234375,
+    "spread": 0.039634656326222525,
+    "rho": 0.15156618433852137
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.09,
+    "tier": 15930,
+    "feature": "lru_rank",
+    "const": 0.0,
+    "sat": 0.00390625,
+    "spread": 0.28980498288431,
+    "rho": 0.6139099021515221
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.09,
+    "tier": 15930,
+    "feature": "hits",
+    "const": 0.728,
+    "sat": 0.0,
+    "spread": 0.02355297256529544,
+    "rho": 0.11041455996795606
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.09,
+    "tier": 15930,
+    "feature": "hits_rel",
+    "const": 0.728,
+    "sat": 0.129388671875,
+    "spread": 0.11211699949144709,
+    "rho": 0.11041455996795606
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.09,
+    "tier": 15930,
+    "feature": "interval_rel",
+    "const": 0.728,
+    "sat": 0.070728515625,
+    "spread": 0.11074557947834854,
+    "rho": 0.14462076168745705
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.09,
+    "tier": 15930,
+    "feature": "block_pos",
+    "const": 0.0,
+    "sat": 0.003265625,
+    "spread": 0.22397258754939134,
+    "rho": 0.7675739710889219
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.09,
+    "tier": 15930,
+    "feature": "req_len_rel",
+    "const": 0.7695,
+    "sat": 0.113033203125,
+    "spread": 0.09022385226772309,
+    "rho": 0.15257559653238725
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.09,
+    "tier": 15930,
+    "feature": "queued",
+    "const": 0.9845,
+    "sat": 0.007033203125,
+    "spread": 0.0064770842959017165,
+    "rho": 0.005104690718699931
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.09,
+    "tier": 15930,
+    "feature": "queue_pos",
+    "const": 0.9845,
+    "sat": 0.992966796875,
+    "spread": 0.004154515340941624,
+    "rho": 0.015491644254978253
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.18,
+    "tier": 31861,
+    "feature": "lru_rank",
+    "const": 0.0,
+    "sat": 0.00390625,
+    "spread": 0.28980498288431,
+    "rho": 0.5779836715352483
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.18,
+    "tier": 31861,
+    "feature": "hits",
+    "const": 0.7025,
+    "sat": 0.0,
+    "spread": 0.023294126629752384,
+    "rho": 0.1244249181019684
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.18,
+    "tier": 31861,
+    "feature": "hits_rel",
+    "const": 0.7025,
+    "sat": 0.14175,
+    "spread": 0.11821190196815701,
+    "rho": 0.1244249181019684
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.18,
+    "tier": 31861,
+    "feature": "interval_rel",
+    "const": 0.7025,
+    "sat": 0.079431640625,
+    "spread": 0.11649708713918723,
+    "rho": 0.15018358069638357
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.18,
+    "tier": 31861,
+    "feature": "block_pos",
+    "const": 0.0,
+    "sat": 0.004126953125,
+    "spread": 0.20381183722992358,
+    "rho": 0.6802060647459373
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.18,
+    "tier": 31861,
+    "feature": "req_len_rel",
+    "const": 0.7375,
+    "sat": 0.122052734375,
+    "spread": 0.0930855447123213,
+    "rho": 0.17665112189574272
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.18,
+    "tier": 31861,
+    "feature": "queued",
+    "const": 0.987,
+    "sat": 0.00472265625,
+    "spread": 0.00536074583351817,
+    "rho": 0.00519183451590753
+  },
+  {
+    "workload": "loc100",
+    "ratio": 0.18,
+    "tier": 31861,
+    "feature": "queue_pos",
+    "const": 0.987,
+    "sat": 0.99527734375,
+    "spread": 0.0025585848425702423,
+    "rho": 0.012999570840009153
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.09,
+    "tier": 23319,
+    "feature": "lru_rank",
+    "const": 0.0,
+    "sat": 0.00390625,
+    "spread": 0.28980498288431,
+    "rho": 0.5852382996681161
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.09,
+    "tier": 23319,
+    "feature": "hits",
+    "const": 0.8495,
+    "sat": 0.0,
+    "spread": 0.011307441577238253,
+    "rho": 0.04406970130464637
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.09,
+    "tier": 23319,
+    "feature": "hits_rel",
+    "const": 0.8495,
+    "sat": 0.070080078125,
+    "spread": 0.062259983525643964,
+    "rho": 0.04406970130464637
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.09,
+    "tier": 23319,
+    "feature": "interval_rel",
+    "const": 0.8495,
+    "sat": 0.035255859375,
+    "spread": 0.060215808135067446,
+    "rho": 0.06966806906614785
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.09,
+    "tier": 23319,
+    "feature": "block_pos",
+    "const": 0.0,
+    "sat": 0.00287109375,
+    "spread": 0.23630856557754368,
+    "rho": 0.8057867711432821
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.09,
+    "tier": 23319,
+    "feature": "req_len_rel",
+    "const": 0.768,
+    "sat": 0.110646484375,
+    "spread": 0.09269367660182441,
+    "rho": 0.11100963499942777
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.09,
+    "tier": 23319,
+    "feature": "queued",
+    "const": 0.969,
+    "sat": 0.014052734375,
+    "spread": 0.01294108982615669,
+    "rho": 0.010216303072785532
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.09,
+    "tier": 23319,
+    "feature": "queue_pos",
+    "const": 0.969,
+    "sat": 0.985947265625,
+    "spread": 0.007402153084404105,
+    "rho": 0.03099190389677271
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.18,
+    "tier": 46638,
+    "feature": "lru_rank",
+    "const": 0.0,
+    "sat": 0.00390625,
+    "spread": 0.28980498288431,
+    "rho": 0.5405358230573357
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.18,
+    "tier": 46638,
+    "feature": "hits",
+    "const": 0.863,
+    "sat": 0.0,
+    "spread": 0.010275962017298777,
+    "rho": 0.05090189116502632
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.18,
+    "tier": 46638,
+    "feature": "hits_rel",
+    "const": 0.863,
+    "sat": 0.063177734375,
+    "spread": 0.05613490942236457,
+    "rho": 0.05090189116502632
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.18,
+    "tier": 46638,
+    "feature": "interval_rel",
+    "const": 0.863,
+    "sat": 0.017583984375,
+    "spread": 0.05391289056246008,
+    "rho": 0.08648457920862895
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.18,
+    "tier": 46638,
+    "feature": "block_pos",
+    "const": 0.0,
+    "sat": 0.00323828125,
+    "spread": 0.2253505639508461,
+    "rho": 0.713165652537766
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.18,
+    "tier": 46638,
+    "feature": "req_len_rel",
+    "const": 0.7615,
+    "sat": 0.110138671875,
+    "spread": 0.09263205680112085,
+    "rho": 0.11390646672579535
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.18,
+    "tier": 46638,
+    "feature": "queued",
+    "const": 1.0,
+    "sat": 0.0,
+    "spread": 0.0,
+    "rho": 0.0
+  },
+  {
+    "workload": "loc300",
+    "ratio": 0.18,
+    "tier": 46638,
+    "feature": "queue_pos",
+    "const": 1.0,
+    "sat": 1.0,
+    "spread": 0.0,
+    "rho": 0.0
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.09,
+    "tier": 27698,
+    "feature": "lru_rank",
+    "const": 0.0,
+    "sat": 0.00390625,
+    "spread": 0.28980498288431,
+    "rho": 0.517712937027924
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.09,
+    "tier": 27698,
+    "feature": "hits",
+    "const": 0.9085,
+    "sat": 0.0,
+    "spread": 0.007042448580304052,
+    "rho": 0.02526974815461204
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.09,
+    "tier": 27698,
+    "feature": "hits_rel",
+    "const": 0.9085,
+    "sat": 0.042166015625,
+    "spread": 0.03862787781307302,
+    "rho": 0.02526974815461204
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.09,
+    "tier": 27698,
+    "feature": "interval_rel",
+    "const": 0.9085,
+    "sat": 0.0211640625,
+    "spread": 0.038609817234575,
+    "rho": 0.04058580052643625
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.09,
+    "tier": 27698,
+    "feature": "block_pos",
+    "const": 0.0,
+    "sat": 0.00263671875,
+    "spread": 0.2440132531060663,
+    "rho": 0.7134064556391623
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.09,
+    "tier": 27698,
+    "feature": "req_len_rel",
+    "const": 0.8615,
+    "sat": 0.06180078125,
+    "spread": 0.053505668405185405,
+    "rho": 0.08191947992961775
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.09,
+    "tier": 27698,
+    "feature": "queued",
+    "const": 1.0,
+    "sat": 0.0,
+    "spread": 0.0,
+    "rho": 0.0
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.09,
+    "tier": 27698,
+    "feature": "queue_pos",
+    "const": 1.0,
+    "sat": 1.0,
+    "spread": 0.0,
+    "rho": 0.0
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.18,
+    "tier": 55396,
+    "feature": "lru_rank",
+    "const": 0.0,
+    "sat": 0.00390625,
+    "spread": 0.28980498288431,
+    "rho": 0.4362960417143511
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.18,
+    "tier": 55396,
+    "feature": "hits",
+    "const": 0.9395,
+    "sat": 0.0,
+    "spread": 0.004264737894480886,
+    "rho": 0.01545708471618219
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.18,
+    "tier": 55396,
+    "feature": "hits_rel",
+    "const": 0.9395,
+    "sat": 0.0281328125,
+    "spread": 0.025683820226724427,
+    "rho": 0.01545708471618219
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.18,
+    "tier": 55396,
+    "feature": "interval_rel",
+    "const": 0.9395,
+    "sat": 0.000236328125,
+    "spread": 0.02566608958017089,
+    "rho": 0.03080287894827191
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.18,
+    "tier": 55396,
+    "feature": "block_pos",
+    "const": 0.0,
+    "sat": 0.00300390625,
+    "spread": 0.22717838740547563,
+    "rho": 0.5793529905298694
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.18,
+    "tier": 55396,
+    "feature": "req_len_rel",
+    "const": 0.8315,
+    "sat": 0.07656640625,
+    "spread": 0.06643329753371496,
+    "rho": 0.06938614600022887
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.18,
+    "tier": 55396,
+    "feature": "queued",
+    "const": 0.997,
+    "sat": 0.000544921875,
+    "spread": 0.0010781149922922551,
+    "rho": 0.00046389763103685055
+  },
+  {
+    "workload": "loaded1200",
+    "ratio": 0.18,
+    "tier": 55396,
+    "feature": "queue_pos",
+    "const": 0.997,
+    "sat": 0.999455078125,
+    "spread": 0.0008085862442191913,
+    "rho": 0.0024552457656214235
+  }
+]
