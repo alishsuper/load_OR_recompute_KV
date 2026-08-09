@@ -194,7 +194,7 @@ def train(X: np.ndarray, y: np.ndarray, U: np.ndarray | None = None, *,
             opt.zero_grad()
             loss.backward()
             opt.step()
-            tot += float(loss) * len(idx)
+            tot += float(loss.detach()) * len(idx)
         if verbose:
             with torch.no_grad():
                 val = net(tX[split:]).squeeze(-1)

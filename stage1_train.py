@@ -1,0 +1,296 @@
+"""
+stage1_train.py -- does MULTI-REGIME training close the held-out gap?
+
+THE QUESTION. Stage 0 fixed a real defect (the mis-specified hard-label loss,
+see `rl_agent.soft_targets`) and moved held-out capture from 26.2% to 36.3% at
+4681 blocks and 39.8% to 41.4% at 27000. Both still sit under the ~43% a
+significant live TTFT win at n=1200 needs. One explanation remains untested and
+costs no GPU time: the agent was only ever trained on ONE workload at ONE tier
+ratio (short100 @4681), so what looks like a capacity ceiling may just be a
+narrow training distribution.
+
+If pooling regimes clears ~50%, we have a working policy and RL's marginal
+value becomes measurable rather than assumed. If it plateaus near 40%, the
+supervised approach is genuinely exhausted and the argument for policy gradient
+is earned by measurement rather than borrowed from a paper.
+
+DESIGN: LEAVE-ONE-WORKLOAD-OUT. Four workloads x two tier ratios = eight cells.
+For each workload, train on the pooled decisions of the OTHER THREE (both
+ratios) and evaluate on the held-out one. That is the only design under which
+"held out" means anything -- pooling all eight and reporting a validation split
+would leak, because splits of the same episode share cache state.
+
+TIER RATIO, NOT ABSOLUTE CAPACITY. Headroom over LRU varies strongly with the
+tier/working-set ratio (sim_tier_bound.py), so cells are defined by FRACTION of
+each workload's own working set. Comparing workloads at one absolute block
+count would confound locality with ratio -- the same trap `analyze_policy_signal
+--cap-fraction` exists to avoid.
+
+COST. A 1200-request episode is ~506k touches replayed in pure Python, so a
+single episode is minutes. The LRU and Belady episodes of a cell do not depend
+on the policy, so they are computed ONCE and cached to disk; only the agent
+episode is re-run per arm. Cells are independent, so everything fans out over a
+process pool -- `fork` lets workers inherit the derived traces instead of
+pickling ~140MB of block keys to each one.
+
+NO GPU. Block structure is re-derived from the workload prompts by tokenising
+and prefix-chaining (`sim_bayesian_ties.block_keys`), which has matched the
+engine's recorded trace EXACTLY on short100, short200 and loaded1200.
+
+Usage:
+    PYTHONPATH=. .venv/bin/python3 stage1_train.py
+    PYTHONPATH=. .venv/bin/python3 stage1_train.py --decisions 2000 --epochs 3
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import multiprocessing as mp
+import os
+import time
+
+import numpy as np
+
+from rl_agent import Scorer, agent_from_scorer, collect, train
+from rl_env import (FEATURE_NAMES, CacheEnv, agent_belady, agent_lru,
+                    run_episode)
+
+# (name, workload path, request limit). loc100/loc300 are 1200-request runs
+# whose corpus size differs -- that is the locality axis; short100 is the
+# regime Stage 0 trained on, kept so the comparison is exact.
+WORKLOADS = (
+    ("short100", "data/workload/short100/requests.jsonl", 100),
+    ("loc100", "data/workload/loc100/requests.jsonl", None),
+    ("loc300", "data/workload/loc300/requests.jsonl", None),
+    ("loaded1200", "data/workload/loaded1200/requests.jsonl", None),
+)
+
+# Stage 0 evaluated loaded1200 at 4681 and 27000 blocks against a ~308k-block
+# working set, i.e. 1.5% and 8.8%. We keep a comparable tight ratio and add a
+# looser one; at very loose ratios Belady's headroom shrinks and the cell
+# teaches little.
+CAP_FRACTIONS = (0.09, 0.18)
+
+CACHE_DIR = "data/traces/derived"
+
+# Populated in the parent before the pool forks; workers inherit it copy-on-
+# write rather than receiving ~140MB of block keys through pickle.
+_DATA: dict[str, tuple[list[list[str]], int]] = {}
+
+
+def derive(name: str, path: str, limit: int | None) -> list[list[str]]:
+    """Block-hash trace for a workload, cached to disk.
+
+    Tokenising 1200 RAG prompts costs minutes and is deterministic, so it is
+    done once. Keys are stored as hex because `CacheEnv` keys on str, matching
+    the adapter's `_key_to_str`.
+    """
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    cached = os.path.join(CACHE_DIR, f"{name}.jsonl")
+    if os.path.exists(cached):
+        with open(cached) as f:
+            return [json.loads(line) for line in f]
+
+    from sim_bayesian_ties import load_traces
+    print(f"  deriving {name} (tokenising {path}) ...", flush=True)
+    traces = [[k.hex() for k in blocks] for blocks in load_traces(path, limit)]
+    with open(cached, "w") as f:
+        for blocks in traces:
+            f.write(json.dumps(blocks) + "\n")
+    return traces
+
+
+def env_kw_for(uniq: int, frac: float) -> dict:
+    tier = max(int(uniq * frac), 1)
+    return dict(tier_blocks=tier, dram_blocks=tier // 2, window=256)
+
+
+def _kw(cell) -> dict:
+    name, frac = cell
+    return env_kw_for(_DATA[name][1], frac)
+
+
+def _reference(cell):
+    """LRU and Belady miss counts -- the endpoints of the capture ratio.
+
+    Independent of any policy, so this runs once per cell for the whole
+    experiment rather than once per arm.
+    """
+    traces = _DATA[cell[0]][0]
+    kw = _kw(cell)
+    lru = run_episode(CacheEnv(traces, **kw), agent_lru)
+    opt = run_episode(CacheEnv(traces, **kw), agent_belady)
+    return cell, lru.misses, opt.misses
+
+
+def _collect_cell(job):
+    """One cell's expert data. `weights` None means roll out Belady itself;
+    otherwise roll out the learner and label with Belady (a DAgger round)."""
+    cell, max_decisions, weights = job
+    rollout = agent_belady if weights is None else \
+        agent_from_scorer(Scorer(**{k: np.asarray(v, np.float32)
+                                    if k != "b2" else float(v)
+                                    for k, v in weights.items()}))
+    X, y, U = collect(_DATA[cell[0]][0], rollout,
+                      max_decisions=max_decisions, **_kw(cell))
+    return cell, X, y, U
+
+
+def _eval_cell(job):
+    cell, weights = job
+    scorer = Scorer(**{k: np.asarray(v, np.float32) if k != "b2" else float(v)
+                       for k, v in weights.items()})
+    got = run_episode(CacheEnv(_DATA[cell[0]][0], **_kw(cell)),
+                      agent_from_scorer(scorer))
+    return cell, got.misses
+
+
+def _weights(s: Scorer) -> dict:
+    return {"W1": s.W1.tolist(), "b1": s.b1.tolist(),
+            "W2": s.W2.tolist(), "b2": float(s.b2)}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--decisions", type=int, default=12_000,
+                    help="cap on decisions collected per cell; the pooled "
+                         "tensor is (B, 256, 8) float32, ~8KB per decision")
+    ap.add_argument("--epochs", type=int, default=12)
+    ap.add_argument("--dagger", type=int, default=1,
+                    help="rounds rolled out by the learner and relabelled by "
+                         "Belady. 1 matches Stage 0, so the delta here is "
+                         "attributable to pooling and nothing else")
+    ap.add_argument("--temperature", type=float, default=0.1)
+    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--out", default="models/stage1")
+    args = ap.parse_args()
+
+    t0 = time.time()
+    os.makedirs(args.out, exist_ok=True)
+    print("=== deriving block traces ===", flush=True)
+    for name, path, limit in WORKLOADS:
+        traces = derive(name, path, limit)
+        uniq = len({k for b in traces for k in b})
+        touches = sum(len(b) for b in traces)
+        _DATA[name] = (traces, uniq)
+        print(f"  {name:<12} {len(traces):>5} requests  {touches:>8,} touches  "
+              f"{uniq:>7,} unique  (reuse {1 - uniq / touches:>5.1%})",
+              flush=True)
+
+    cells = [(n, f) for n, _, _ in WORKLOADS for f in CAP_FRACTIONS]
+    pool = mp.get_context("fork").Pool(args.workers)
+
+    # --- reference endpoints, computed once and persisted -------------------
+    ref_path = os.path.join(args.out, "reference.json")
+    ref = {}
+    if os.path.exists(ref_path):
+        with open(ref_path) as f:
+            ref = {tuple(json.loads(k)): v for k, v in json.load(f).items()}
+    todo = [c for c in cells if c not in ref]
+    if todo:
+        print(f"\n=== LRU/Belady reference for {len(todo)} cells "
+              f"({args.workers} workers) ===", flush=True)
+        for cell, lru_m, opt_m in pool.imap_unordered(_reference, todo):
+            ref[cell] = {"lru": lru_m, "belady": opt_m}
+            print(f"  {cell[0]:<12} @{cell[1]:.0%}  lru={lru_m:>8,}  "
+                  f"belady={opt_m:>8,}  gap={lru_m - opt_m:>7,} "
+                  f"[{time.time() - t0:>5.0f}s]", flush=True)
+        with open(ref_path, "w") as f:
+            json.dump({json.dumps(list(k)): v for k, v in ref.items()}, f,
+                      indent=2)
+
+    def capture(cell, misses) -> float:
+        span = ref[cell]["lru"] - ref[cell]["belady"]
+        return (ref[cell]["lru"] - misses) / span if span else 0.0
+
+    # --- expert data --------------------------------------------------------
+    print(f"\n=== collecting expert data: {len(cells)} cells, "
+          f"<={args.decisions:,} decisions each ===", flush=True)
+    poolset = {}
+    jobs = [(c, args.decisions, None) for c in cells]
+    for cell, X, y, U in pool.imap_unordered(_collect_cell, jobs):
+        poolset[cell] = (X, y, U)
+        print(f"  {cell[0]:<12} @{cell[1]:.0%} (tier={_kw(cell)['tier_blocks']:>7,}) "
+              f"{len(y):>7,} decisions [{time.time() - t0:>5.0f}s]", flush=True)
+
+    def fit(train_cells, label):
+        Xs = [poolset[c] for c in train_cells if len(poolset[c][1])]
+        X = np.concatenate([a for a, _, _ in Xs])
+        y = np.concatenate([b for _, b, _ in Xs])
+        U = np.concatenate([c for _, _, c in Xs])
+        print(f"\n--- {label}: {len(y):,} pooled decisions ---", flush=True)
+        scorer = train(X, y, U, epochs=args.epochs,
+                       temperature=args.temperature, verbose=False)
+        for rnd in range(args.dagger):
+            jobs = [(c, args.decisions, _weights(scorer)) for c in train_cells]
+            for _, Xd, yd, Ud in pool.imap_unordered(_collect_cell, jobs):
+                if len(yd):
+                    X, y, U = (np.concatenate([X, Xd]),
+                               np.concatenate([y, yd]),
+                               np.concatenate([U, Ud]))
+            print(f"  DAgger round {rnd + 1}: dataset now {len(y):,} "
+                  f"[{time.time() - t0:>5.0f}s]", flush=True)
+            scorer = train(X, y, U, epochs=args.epochs,
+                           temperature=args.temperature, verbose=False)
+        return scorer
+
+    def score_arm(arm, scorer, eval_cells):
+        jobs = [(c, _weights(scorer)) for c in eval_cells]
+        out = []
+        for cell, misses in pool.imap_unordered(_eval_cell, jobs):
+            cap = capture(cell, misses)
+            out.append((arm, cell[0], cell[1], cap, misses))
+            print(f"    {cell[0]:<12} @{cell[1]:.0%}  capture={cap:>6.1%}  "
+                  f"(agent={misses:,} vs lru={ref[cell]['lru']:,} "
+                  f"belady={ref[cell]['belady']:,})", flush=True)
+        return out
+
+    results = []
+
+    # BASELINE: Stage 0's recipe, so the comparison is like-for-like. Stage 0
+    # trained short100 at 4681 blocks, which is 17.9% of its 26,183-block
+    # working set -- the 18% cell, not the 9% one.
+    single = fit([("short100", 0.18)], "STAGE 0 BASELINE (short100 only)")
+    single.save(os.path.join(args.out, "single_short100.json"))
+    results += score_arm("stage0-single", single, cells)
+
+    # STAGE 1: leave one workload out, both of its ratios held out with it.
+    for held in [n for n, _, _ in WORKLOADS]:
+        tr = [c for c in cells if c[0] != held]
+        scorer = fit(tr, f"STAGE 1 held-out={held}")
+        scorer.save(os.path.join(args.out, f"loo_{held}.json"))
+        results += score_arm(f"loo-{held}", scorer,
+                             [c for c in cells if c[0] == held])
+
+    # ALL-IN: the policy we would actually ship, and its in-sample ceiling.
+    allin = fit(cells, "ALL CELLS (in-sample, the shippable policy)")
+    allin.save(os.path.join(args.out, "all_cells.json"))
+    results += score_arm("all-cells", allin, cells)
+
+    pool.close()
+    pool.join()
+
+    print(f"\n{'=' * 66}\nSUMMARY -- capture of the LRU->Belady gap "
+          f"(~43% needed for a live win)\n{'=' * 66}")
+    print(f"{'arm':<16} {'workload':<12} {'ratio':>6} {'capture':>9}")
+    print("-" * 46)
+    for arm, name, frac, cap, _ in results:
+        print(f"{arm:<16} {name:<12} {frac:>5.0%} {cap:>9.1%}")
+
+    loo = [c for a, _, _, c, _ in results if a.startswith("loo-")]
+    s0 = [c for a, n, _, c, _ in results
+          if a == "stage0-single" and n != "short100"]
+    print(f"\nheld-out mean: stage0-single {np.mean(s0):>6.1%} "
+          f"(its own short100 cells excluded -- those are in-sample)"
+          f"\n               stage1-LOO   {np.mean(loo):>6.1%}")
+    with open(os.path.join(args.out, "results.json"), "w") as f:
+        json.dump([{"arm": a, "workload": n, "ratio": fr, "capture": c,
+                    "agent_misses": m, "lru_misses": ref[(n, fr)]["lru"],
+                    "belady_misses": ref[(n, fr)]["belady"]}
+                   for a, n, fr, c, m in results], f, indent=2)
+    print(f"\nfeatures={len(FEATURE_NAMES)}  elapsed {time.time() - t0:.0f}s  "
+          f"-> {args.out}/results.json")
+
+
+if __name__ == "__main__":
+    main()

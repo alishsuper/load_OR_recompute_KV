@@ -2308,6 +2308,40 @@ are available on this server.
 - Dry-run the environment with a random policy to confirm step/reset
   semantics and reward computation are correct before training.
 
+#### The capture gate — where "~43%" comes from (derived 2026-08-09)
+
+`rl_agent.evaluate` reports `capture`, the fraction of the LRU→Belady miss gap
+an agent closes, and both Stage 0 and Stage 1 were judged against "~43%". That
+number had no recorded derivation and was driving every stop/go decision, so
+here it is, from the live paired n=1200 settle sweep (`logs/settle_sweep.out`):
+
+```
+belady_oracle − standard_lru        diff=-0.1430s  SE=0.0339  t=-4.22  SIGNIF
+belady_oracle − pcr_lookahead_lru   diff=-0.1313s  SE=0.0309  t=-4.25  SIGNIF
+pcr_lookahead_lru − standard_lru    diff=-0.0118s  SE=0.0249  t=-0.47  ns
+```
+
+Belady's whole edge over LRU is 143.0ms (and 2.2pp of external hit rate: 12.5%
+vs 10.3%). An agent capturing fraction `f` of it lands at `f × 143.0`ms, so
+significance at |t| ≥ 2 needs `f ≥ 2·SE / 0.1430`:
+
+| paired SE used            | required capture |
+|---------------------------|------------------|
+| 0.0249 (pcr−lru, observed)| **34.8%**        |
+| 0.0339 (belady−lru)       | **47.4%**        |
+
+So the gate is a RANGE, 35–47%, and ~43% is a defensible midpoint rather than a
+constant. Which end applies depends on how correlated the agent's per-request
+TTFT is with LRU's — a policy that mostly agrees with LRU pairs more tightly
+and needs less capture to clear significance.
+
+**The other thing this sweep says: PCR does not beat LRU at n=1200** (11.8ms,
+t=-0.47, ns). In the loaded regime the published baseline is statistically
+indistinguishable from plain LRU, so "beat PCR" and "beat LRU" are the same
+bar. PCR's real effect (211ms, t=3.45) is on `short200` — its own operating
+regime, which issue #19 established is governed by reuse distance in requests.
+No Bayesian arm was run at n=1200; it exists only at n=200.
+
 ### Phase 3 — RL Training (not yet detailed — flag for follow-up)
 - Contextual bandit or PPO policy training loop against the live
   environment.
