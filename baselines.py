@@ -383,7 +383,13 @@ def make_policy(name: str, tracker: TierTracker) -> TieringPolicy:
     if name in _INSTRUMENTS:
         from belady_oracle import BeladyOracle
         return BeladyOracle(tracker)
+    if name == "learned_eviction":
+        # Imported lazily: it pulls in numpy and rl_env, which the three
+        # heuristics do not need, and this module is imported inside
+        # EngineCore where import cost is startup latency.
+        from learned_policy import LearnedEvictionPolicy
+        return LearnedEvictionPolicy(tracker)
     if name not in POLICIES:
         raise ValueError(f"unknown policy {name!r}; have "
-                         f"{sorted(POLICIES) + sorted(_INSTRUMENTS)}")
+                         f"{sorted(POLICIES) + sorted(_INSTRUMENTS) + ['learned_eviction']}")
     return POLICIES[name](tracker)

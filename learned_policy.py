@@ -1,0 +1,113 @@
+"""
+learned_policy.py -- the trained scorer as a live eviction policy.
+
+This is the arm the whole project exists to test. Everything before it is
+either a baseline or an offline measurement; no learned policy had ever run
+inside the engine until this file.
+
+THE INTERFACE IT HAS TO HONOUR, and why each part is not negotiable:
+
+  * `extract_features_np` assumes `candidates` arrives COLDEST-FIRST, because
+    feature 0 (`lru_rank`) is literally the position in that list. The engine
+    adapter's `rank()` closure passes the tier's own LRU order, and
+    `TierTracker.lru_candidates` is coldest-first, so this holds -- but it is
+    an ordering contract, not a hint, and a caller that sorts first would
+    silently feed the model a constant.
+  * Higher score = evict sooner (`Scorer`'s docstring, and `agent_from_scorer`
+    takes `argmax`). Ranking is therefore descending, with a STABLE sort so
+    ties fall back to coldest-first -- matching `np.argmax`, which returns the
+    first maximum, i.e. the coldest of a tied group.
+  * `Scorer.load` refuses weights whose feature list differs from this build's.
+    That check is the reason `in_dram`-class drift cannot recur silently, and
+    it is why this class does not catch the exception.
+
+PREFETCH IS DELIBERATELY INERT. The scorer was trained on eviction decisions
+only -- `CacheEnv` consults the agent exactly where a victim must be chosen.
+Giving this arm a prefetcher would make it differ from LRU on two axes at
+once, and the project has already been burned by exactly that: the PREFETCH
+SWEEP could not separate prefetch presence from prefetch policy. Keep the
+contrast to eviction ordering alone.
+"""
+from __future__ import annotations
+
+import logging
+import os
+from typing import Sequence
+
+import numpy as np
+
+from baselines import QueuedRequest, TieringPolicy
+from rl_env import extract_features_np
+from tier_tracker import Tier, TierTracker
+
+logger = logging.getLogger("rlkv.learned")
+
+# Where to load weights from when the policy is built by name. Set per-arm in
+# the sweep script; there is no default model on purpose, so a run that forgot
+# to set it fails loudly instead of silently scoring with zeros.
+MODEL_ENV = "RLKV_MODEL"
+
+
+class LearnedEvictionPolicy(TieringPolicy):
+    """Ranks eviction candidates with a trained `Scorer`."""
+
+    name = "learned_eviction"
+
+    def __init__(self, tracker: TierTracker, scorer=None,
+                 model_path: str | None = None):
+        super().__init__(tracker)
+        if scorer is None:
+            path = model_path or os.environ.get(MODEL_ENV)
+            if not path:
+                raise ValueError(
+                    f"{self.name} needs a checkpoint: set ${MODEL_ENV} or pass "
+                    f"model_path. Refusing to run with an untrained scorer -- "
+                    f"a zero-weight net ranks by nothing and would be reported "
+                    f"as a learned policy that ties LRU.")
+            from rl_agent import Scorer
+            scorer = Scorer.load(path)
+            logger.warning("rlkv: learned policy loaded %s", path)
+        self._scorer = scorer
+        # Same structure PCR builds: block -> (queue_pos, block_idx). The
+        # features consume `needed` and `queue_depth`, so a learned arm on an
+        # idle queue reads its two queue features as constants -- the same
+        # regime dependence PCR has, and worth checking with q_busy before
+        # believing any result.
+        self._needed: dict[str, tuple[int, int]] = {}
+        self._queue_depth = 0
+        self.stats = {"rankings": 0, "candidates": 0, "empty": 0}
+
+    # -- queue ---------------------------------------------------------
+    def observe_queue(self, pending: Sequence[QueuedRequest]) -> None:
+        needed: dict[str, tuple[int, int]] = {}
+        for qpos, req in enumerate(pending):
+            for bidx, bh in enumerate(req.block_hashes):
+                score = (qpos, bidx)
+                if bh not in needed or score < needed[bh]:
+                    needed[bh] = score
+        self._needed = needed
+        self._queue_depth = len(pending)
+
+    # -- eviction ------------------------------------------------------
+    def rank_eviction(self, tier: Tier,
+                      candidates: Sequence[str] | None = None) -> list[str]:
+        cands = (list(candidates) if candidates is not None
+                 else list(self.tracker.lru_candidates(tier)))
+        if not cands:
+            self.stats["empty"] += 1
+            return []
+        X = extract_features_np(cands, self.tracker, self._needed,
+                                0, self._queue_depth)
+        scores = self._scorer(X)
+        # Descending by score; stable so ties keep coldest-first order.
+        order = np.argsort(-scores, kind="stable")
+        self.stats["rankings"] += 1
+        self.stats["candidates"] += len(cands)
+        return [cands[i] for i in order]
+
+    def stats_line(self) -> str:
+        s = self.stats
+        n = s["rankings"] or 1
+        return (f"learned_rankings={s['rankings']} "
+                f"learned_cands_mean={s['candidates'] / n:.1f} "
+                f"learned_empty={s['empty']}")
