@@ -536,5 +536,245 @@ class TestPrefetch(unittest.TestCase):
         self.assertEqual(mgr.promoted, [])
 
 
+class FakeRequest:
+    """Stand-in for vLLM's Request. The scheduler hook reads exactly these two
+    attributes and nothing else."""
+
+    def __init__(self, request_id, block_hashes):
+        self.request_id = request_id
+        self.block_hashes = list(block_hashes)
+
+
+class FakeScheduler:
+    def __init__(self, waiting=(), running=()):
+        self.waiting = list(waiting)
+        self.running = list(running)
+
+
+def _h(i: int) -> bytes:
+    return i.to_bytes(4, "big")
+
+
+class TestBlockProvenanceIsPromptRelative(unittest.TestCase):
+    """THE TRAIN/SERVE GAP THIS WIRING EXISTS TO CLOSE.
+
+    `rl_env` derives block_pos from a block's index within its request's whole
+    prompt. The obvious live source -- enumerate() over the store batch -- is
+    wrong, because vLLM's default OffloadPolicy.BLOCK_LEVEL stores only
+    newly-computed blocks, so on a cache-warm request the batch is the
+    prompt's TAIL. These tests fail if anyone reintroduces that shortcut.
+    """
+
+    def setUp(self):
+        from queue_inspector import BlockProvenance
+        self.prov = BlockProvenance()
+
+    def test_position_is_within_the_prompt_not_the_store_batch(self):
+        hashes = [_h(i) for i in range(20)]
+        self.prov.ingest("r0", hashes)
+
+        # 16 of 20 blocks were prefix hits, so vLLM asks us to store 4.
+        store_batch = hashes[16:]
+        live = [self.prov.get(k.hex()) for k in store_batch]
+        self.assertEqual([idx for idx, _n, _r in live], [16, 17, 18, 19])
+        self.assertEqual([n for _i, n, _r in live], [20, 20, 20, 20])
+
+        def pos(idx, n):
+            return idx / max(n - 1, 1)
+
+        true_pos = [round(pos(i, n), 3) for i, n, _r in live]
+        naive_pos = [round(pos(i, len(store_batch)), 3)
+                     for i in range(len(store_batch))]
+        # The truth: four blocks bunched at the very end of the prompt.
+        self.assertEqual(true_pos, [0.842, 0.895, 0.947, 1.0])
+        # The shortcut: the same four blocks rescaled across the WHOLE range,
+        # so a tail block reads as a prefix block. Not a rounding difference --
+        # an inversion, and only on warm requests.
+        self.assertEqual(naive_pos, [0.0, 0.333, 0.667, 1.0])
+
+    def test_shared_prefix_keeps_the_first_writer(self):
+        """Provenance is "the request that put it there", matching
+        TierTracker.on_store recording on first store only."""
+        shared = [_h(i) for i in range(5)]
+        self.prov.ingest("r0", shared + [_h(90), _h(91)])
+        # r1 hits the same prefix but its own prompt is longer.
+        self.prov.ingest("r1", shared + [_h(92), _h(93), _h(94)])
+
+        idx, n, req = self.prov.get(_h(2).hex())
+        self.assertEqual((idx, req), (2, "r0"))
+        self.assertEqual(n, 7)
+        # r1's own novel block still gets r1's provenance.
+        idx, n, req = self.prov.get(_h(93).hex())
+        self.assertEqual((idx, n, req), (6, 8, "r1"))
+
+    def test_req_blocks_tracks_a_growing_prompt(self):
+        """block_hashes grows during decode; req_blocks must be current, or
+        the normaliser drifts and block_pos exceeds 1.0."""
+        self.prov.ingest("r0", [_h(i) for i in range(4)])
+        self.assertEqual(self.prov.get(_h(0).hex())[1], 4)
+        self.prov.ingest("r0", [_h(i) for i in range(6)])
+        self.assertEqual(self.prov.get(_h(0).hex())[1], 6)
+        self.assertEqual(self.prov.get(_h(5).hex())[0], 5)
+
+    def test_ingest_is_cheap_on_repeat(self):
+        """Runs on the scheduler hot path once per request per step. Re-ingest
+        of an unchanged list must not re-walk it."""
+        self.prov.ingest("r0", [_h(i) for i in range(50)])
+        before = self.prov.stats["blocks"]
+        for _ in range(100):
+            self.prov.ingest("r0", [_h(i) for i in range(50)])
+        self.assertEqual(self.prov.stats["blocks"], before)
+
+    def test_maps_are_bounded(self):
+        self.prov.MAX_BLOCKS = 10
+        self.prov.MAX_REQUESTS = 2
+        for r in range(5):
+            self.prov.ingest(f"r{r}", [_h(r * 100 + i) for i in range(6)])
+        self.assertLessEqual(len(self.prov._pos), 10)
+        self.assertLessEqual(len(self.prov._len), 2)
+        # A block whose request aged out keeps its position and loses only the
+        # normaliser -- reported, not silently defaulted to something plausible.
+        got = self.prov.get(_h(400).hex())
+        self.assertIsNotNone(got)
+        self.assertEqual(got[0], 0)
+
+    def test_unknown_block_returns_none_and_counts_as_a_miss(self):
+        self.assertIsNone(self.prov.get("deadbeef"))
+        self.assertEqual(self.prov.stats["misses"], 1)
+
+
+class TestProvenanceCoversRequestsThatNeverWait(unittest.TestCase):
+    """block_pos must not be a function of queue depth. A request that goes
+    straight to Running -- every request at low load -- has to be captured too,
+    or the feature means different things in different regimes."""
+
+    def test_running_queue_is_ingested(self):
+        from queue_inspector import QueueInspector
+        insp = QueueInspector()
+        sched = FakeScheduler(
+            waiting=[FakeRequest("w0", [_h(1), _h(2)])],
+            running=[FakeRequest("n0", [_h(10), _h(11), _h(12)])],
+        )
+        insp._capture_provenance(sched)
+
+        self.assertEqual(insp.provenance.get(_h(2).hex())[:1], (1,))
+        got = insp.provenance.get(_h(12).hex())
+        self.assertIsNotNone(got, "a never-waiting request had no provenance")
+        self.assertEqual(got, (2, 3, "n0"))
+
+    def test_capture_survives_a_request_without_hashes(self):
+        """block_hashes is computed incrementally, so an empty one is normal
+        and must not abort the sweep for the requests after it."""
+        from queue_inspector import QueueInspector
+        insp = QueueInspector()
+        sched = FakeScheduler(running=[FakeRequest("a", []),
+                                       FakeRequest("b", [_h(7)])])
+        insp._capture_provenance(sched)
+        self.assertIsNotNone(insp.provenance.get(_h(7).hex()))
+
+
+class TestLiveFeaturesMatchTheSimulator(unittest.TestCase):
+    """The gap check itself: the same requests through the LIVE path and the
+    SIMULATED one.
+
+    THIS TEST FOUND A REAL GAP, now closed in rl_env. The simulator used to
+    index block_pos within the request's GPU-MISSING blocks, over the count of
+    those -- the same rescaled-tail shortcut this wiring rejects on the live
+    side, justified by a comment claiming it mirrored `list(job_metadata.keys)`.
+    Both sides are now PROMPT-relative: index within the request's full block
+    list, over its length.
+
+    They agree on cold requests and diverged only on warm ones, so no cold
+    smoke test would have caught it -- which is why the equality below is
+    asserted over a workload with a deliberate prefix hit in request 1.
+    """
+
+    REQUESTS = [
+        [f"b{i:03d}" for i in range(0, 12)],
+        [f"b{i:03d}" for i in range(0, 8)] + [f"b{i:03d}" for i in range(20, 25)],
+        [f"b{i:03d}" for i in range(30, 39)],
+    ]
+
+    def _both(self):
+        from queue_inspector import BlockProvenance
+        from rl_env import CacheEnv
+        from tier_tracker import Tier, TierTracker
+
+        env = CacheEnv(self.REQUESTS, tier_blocks=64, dram_blocks=32, window=8)
+        obs = env.reset()
+        while obs is not None:
+            obs = env.step(0)
+        sim = {k: (i.block_idx, i.req_blocks)
+               for k, i in env.tracker._blocks.items()}
+
+        prov = BlockProvenance()
+        live_tracker = TierTracker({Tier.SSD: 1 << 30})
+        for n, blocks in enumerate(self.REQUESTS):
+            prov.ingest(f"r{n}", [b.encode() for b in blocks])
+        stored: set[str] = set()
+        for n, blocks in enumerate(self.REQUESTS):
+            batch = [b for b in blocks if b not in stored]   # BLOCK_LEVEL
+            stored.update(batch)
+            for b in batch:
+                idx, cnt, _r = prov.get(b.encode().hex())
+                live_tracker.on_store(b, Tier.SSD, 1, block_idx=idx,
+                                      req_blocks=cnt, req_id=f"r{n}")
+        live = {k: (i.block_idx, i.req_blocks)
+                for k, i in live_tracker._blocks.items()}
+        return sim, live
+
+    def test_both_paths_see_the_same_blocks(self):
+        """Whatever the denominator, the two paths must at least agree on WHICH
+        blocks reach the tier -- otherwise the divergence below is a coverage
+        bug rather than a definitional one."""
+        sim, live = self._both()
+        self.assertEqual(set(sim), set(live))
+
+    def test_provenance_is_identical_end_to_end(self):
+        sim, live = self._both()
+        mismatched = {k: (sim[k], live[k]) for k in sim if sim[k] != live[k]}
+        self.assertEqual(mismatched, {},
+                         f"live/sim provenance diverged on {len(mismatched)} blocks")
+
+    def test_warm_request_is_prompt_relative_on_both_sides(self):
+        """Request 1 reuses b000-b007, so only b020-b024 reach the tier. The
+        shortcut would call them 0-4 of 5 (block_pos 0.0-1.0); prompt-relative
+        calls them 8-12 of 13 (block_pos 0.67-1.0), which is where they are."""
+        sim, live = self._both()
+        warm = [f"b{i:03d}" for i in range(20, 25)]
+        expected = [(8, 13), (9, 13), (10, 13), (11, 13), (12, 13)]
+        self.assertEqual([live[k] for k in warm], expected)
+        self.assertEqual([sim[k] for k in warm], expected)
+
+
+class TestTouchCarriesRequestIdentity(unittest.TestCase):
+    """prev_interval and n_requests are measured PER REQUEST. Without a req_id
+    reaching TierTracker they stay at their defaults, so two of the eight
+    features are constants in the engine and non-constants in training."""
+
+    def test_distinct_requests_are_counted(self):
+        from tier_tracker import Tier
+        p = make_policy("standard_lru")
+        p.insert(b"\x01", FakeBlock(1))
+
+        class Ctx:
+            def __init__(self, req_id):
+                self.req_id = req_id
+
+        p.touch([b"\x01"], Ctx("r0"))
+        p.touch([b"\x01"], Ctx("r0"))      # same request again: not a new user
+        p.touch([b"\x01"], Ctx("r1"))
+        info = p.tracker.get(p._k(b"\x01"))
+        self.assertEqual(info.n_requests, 2)
+        self.assertGreater(info.prev_interval, 0)
+        self.assertEqual(p.tracker.lookup(p._k(b"\x01"), record=False), Tier.DRAM)
+
+    def test_missing_req_context_does_not_raise(self):
+        p = make_policy("standard_lru")
+        p.insert(b"\x01", FakeBlock(1))
+        p.touch([b"\x01"], None)
+        self.assertEqual(p.tracker.get(p._k(b"\x01")).n_requests, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

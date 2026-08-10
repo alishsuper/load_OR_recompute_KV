@@ -2458,6 +2458,62 @@ bar. PCR's real effect (211ms, t=3.45) is on `short200` — its own operating
 regime, which issue #19 established is governed by reuse distance in requests.
 No Bayesian arm was run at n=1200; it exists only at n=200.
 
+#### THE LIVE FEATURE GAP — closed (2026-08-10, task #36)
+
+Every capture number this project has quoted came from simulation. No learned
+policy had ever run in the engine, and the reason was a wiring gap: three of
+the eight features had no live source at all. `on_ssd_store` called
+`TierTracker.on_store` with no provenance and `touch` called `lookup` with no
+`req_id`, so `block_pos`, `req_len_rel`, `interval_rel` and the
+distinct-request count would have been CONSTANTS in the engine while varying
+in training — the exact defect `TestTrainServeGaps` exists to catch, walked
+into by the features added to fix the previous one.
+
+**The obvious fix was wrong.** `block_idx`/`req_blocks` look like
+`enumerate(job_metadata.keys)` and `len(...)` — the store batch is ordered and
+per-request. But vLLM's default is `OffloadPolicy.BLOCK_LEVEL`, "offload only
+newly-computed blocks as they arrive; prefix-hit blocks are skipped"
+(`vllm/v1/kv_offload/base.py`), and `TieringOffloadingManager.prepare_store`
+returns `keys_to_store`, a SUBSET of what it was given. On a cache-warm
+request the store batch is the prompt's TAIL: a request whose first 400 of 420
+blocks were prefix hits stores 20 keys, and enumerate/len rescales those onto
+[0,1], reporting blocks 95–100% of the way through a prompt as spanning the
+whole of it. It inverts the feature exactly where it matters, only on warm
+requests, so a cold smoke test would pass.
+
+**Fix.** `queue_inspector.BlockProvenance` captures `Request.block_hashes` —
+the full ordered prompt — at the scheduler hook, first-writer-wins to match
+`on_store`'s first-store-only rule. It reads BOTH `waiting` and `running`:
+capturing only `waiting` would make `block_pos` present or absent as a
+function of QUEUE DEPTH, a feature that silently changes meaning with load.
+`req_id` comes from `JobMetadata.req_context` (stores) and the `ReqContext`
+argument (touch). Coverage is reported as `prov_cov` on the `RLKV-STATS` line
+— the run-validity check for a learned policy the way `q_busy` is for PCR.
+
+**The equivalence test then found the same bug on the TRAINING side.**
+`rl_env` built provenance from `_seq`, the GPU-miss residue, justified by a
+comment claiming it mirrored `list(job_metadata.keys)` — the same
+rescaled-tail shortcut. Both sides are now prompt-relative. Measured impact
+before changing it:
+
+| workload | GPU hit rate | blocks where the two definitions differ |
+|---|---|---|
+| short100 | 6.0% | 5.3% |
+| loc100 | 3.8% | 3.0% |
+| loc300 | 1.3% | 1.3% |
+| loaded1200 | 0.4% | 0.4% |
+
+Mean \|Spearman\| vs next-use is **identical to three decimals in all eight
+cells** under both definitions, because 1,755 GPU blocks is ~4 requests while
+median reuse distance is 13–150 requests, so the GPU prefix cache almost never
+hits. **Stage 1 therefore does not need re-running.** The correction would
+matter with a larger GPU KV cache or shorter reuse distances, where the GPU
+hit rate is what makes the definitions diverge — record it as a condition to
+re-check, not a settled non-issue.
+
+**Still not done:** no learned policy has yet run in the engine. This removes
+the blocker; it does not clear it.
+
 ### Phase 3 — RL Training (not yet detailed — flag for follow-up)
 - Contextual bandit or PPO policy training loop against the live
   environment.

@@ -158,10 +158,13 @@ class PolicyBackedCachePolicy:
             out.extend(v for s, v in by_str.items() if s not in ranked)
             return out
 
-        def on_ssd_store(keys) -> None:
+        def on_ssd_store(keys, req_id=None) -> None:
             for key in keys:
-                self.tracker.on_store(self._k_cached(key), Tier.SSD,
-                                      _NOMINAL_BLOCK_BYTES)
+                sk = self._k_cached(key)
+                idx, n = self._provenance(sk)
+                self.tracker.on_store(sk, Tier.SSD, _NOMINAL_BLOCK_BYTES,
+                                      block_idx=idx, req_blocks=n,
+                                      req_id=req_id)
 
         def on_ssd_evict(key) -> None:
             sk = self._k_cached(key)
@@ -172,6 +175,23 @@ class PolicyBackedCachePolicy:
         bounded_fs_tier.set_tier_observer(on_ssd_store, on_ssd_evict)
         logger.warning("%s: policy %r now drives SSD eviction", MARKER,
                        getattr(policy, "name", "?"))
+
+    # -- provenance ----------------------------------------------------
+    def _provenance(self, sk: str) -> tuple[int | None, int | None]:
+        """(block_idx, req_blocks) from the queue inspector, or (None, None).
+
+        NOT `enumerate(store_keys)` -- see `queue_inspector.BlockProvenance`
+        for why that is wrong under vLLM's default BLOCK_LEVEL offload policy.
+        None leaves TierTracker's defaults in place rather than inventing a
+        position, so an unseen block reads as `block_pos` 1.0 (the same value
+        `rl_env.extract_features` gives an untracked candidate) instead of a
+        plausible-looking lie.
+        """
+        got = queue_inspector.INSPECTOR.provenance.get(sk)
+        if got is None:
+            return None, None
+        idx, n, _req_id = got
+        return idx, n
 
     # -- key mapping ---------------------------------------------------
     def _k_cached(self, key: bytes) -> str:
@@ -213,8 +233,15 @@ class PolicyBackedCachePolicy:
         if self._evicted.pop(key, "miss") != "miss":
             # We evicted this block and it came back -> the eviction was wrong.
             self.stats["regret"] += 1
-        self.tracker.on_store(self._k_cached(key), Tier.DRAM,
-                              _NOMINAL_BLOCK_BYTES)
+        sk = self._k_cached(key)
+        idx, n = self._provenance(sk)
+        # No req_context on CachePolicy.insert -- vLLM does not pass one. The
+        # DRAM store therefore contributes position but not request identity;
+        # `touch` and the SSD observer supply the latter, and both fire for
+        # every block that matters (a block is touched on every reuse, which
+        # is what prev_interval and n_requests are measured over).
+        self.tracker.on_store(sk, Tier.DRAM, _NOMINAL_BLOCK_BYTES,
+                              block_idx=idx, req_blocks=n)
 
     def remove(self, key) -> None:
         self.blocks.pop(key, None)
@@ -222,11 +249,12 @@ class PolicyBackedCachePolicy:
         self.tracker.on_evict(self._k(key), Tier.DRAM)
 
     def touch(self, keys, req_context) -> None:
+        req_id = getattr(req_context, "req_id", None)
         for key in reversed(list(keys)):
             if key in self.evictable_blocks:
                 self.evictable_blocks.move_to_end(key)
             sk = self._k_cached(key)
-            self.tracker.lookup(sk, record=True)
+            self.tracker.lookup(sk, record=True, req_id=req_id)
             if self.policy is not None:
                 self.policy.on_hit(sk)
             self.stats["touches"] += 1
@@ -378,7 +406,7 @@ class PolicyBackedCachePolicy:
             "inserts=%d touches=%d evict_short=%d "
             "sched_calls=%d q_busy=%.3f q_mean=%.2f q_max=%d "
             "pf_scans=%d pf_qb=%d pf_indram=%d pf_ranked=%d "
-            "pf_cands=%d pf_issued=%d pf_full=%d pf_unknown=%d",
+            "pf_cands=%d pf_issued=%d pf_full=%d pf_unknown=%d %s",
             DEFAULT_POLICY, len(self.blocks), self.cache_capacity,
             len(self.evictable_blocks), s["evict_calls"], s["evicted"],
             s["regret"], s["regret"] / evicted, s["inserts"], s["touches"],
@@ -388,7 +416,11 @@ class PolicyBackedCachePolicy:
             PREFETCHER.stats["scans"], PREFETCHER.stats["qblocks"],
             PREFETCHER.stats["in_dram"], PREFETCHER.stats["ranked"],
             PREFETCHER.stats["candidates"], PREFETCHER.stats["issued"],
-            PREFETCHER.stats["full"], PREFETCHER.stats["unknown"])
+            PREFETCHER.stats["full"], PREFETCHER.stats["unknown"],
+            # prov_cov is the run-validity check for the learned policy the
+            # way q_busy is for PCR: block_pos is our strongest feature, and
+            # if coverage is low it is defaulting rather than measuring.
+            queue_inspector.INSPECTOR.provenance.stats_line())
 
         # SSD tier counters, when the bounded tier is in use. Emitted on the
         # same timer so a run's DRAM and SSD behaviour are always read from the

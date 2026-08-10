@@ -98,8 +98,16 @@ _on_store = None
 _on_evict = None
 
 
+def _req_id_of(job_metadata) -> str | None:
+    """Storing request's id, or None. `JobMetadata.req_context` is typed as
+    non-optional upstream, but this runs on the engine hot path and a missing
+    attribute must degrade the FEATURE, not the engine."""
+    ctx = getattr(job_metadata, "req_context", None)
+    return None if ctx is None else getattr(ctx, "req_id", None)
+
+
 def set_tier_observer(on_store=None, on_evict=None) -> None:
-    """Install residency callbacks: on_store(keys), on_evict(key)."""
+    """Install residency callbacks: on_store(keys, req_id), on_evict(key)."""
     global _on_store, _on_evict
     _on_store, _on_evict = on_store, on_evict
 
@@ -124,7 +132,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # job_id -> (kind, keys); we cannot ask vLLM which finished job was a
         # store vs a load, and `_store_job_keys` upstream is only populated
         # when KV events are enabled.
-        self._jobs: dict[object, tuple[str, list[OffloadKey]]] = {}
+        self._jobs: dict[object, tuple[str, list[OffloadKey], str | None]] = {}
         self._job_pins: Counter[OffloadKey] = Counter()
 
         # get_finished_jobs() runs on the scheduler thread; the stats reader is
@@ -172,13 +180,18 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
 
     def submit_store(self, job_metadata) -> None:
         keys = list(job_metadata.keys)
-        self._jobs[job_metadata.job_id] = ("store", keys)
+        # `JobMetadata.req_context` identifies the STORING request. It is not
+        # the same as the block's provenance request (the one that first put it
+        # there) and must not be conflated: provenance answers "where does this
+        # block sit in a prompt", req_id answers "who touched it just now",
+        # which is what drives prev_interval and n_requests.
+        self._jobs[job_metadata.job_id] = ("store", keys, _req_id_of(job_metadata))
         self._job_pins.update(keys)
         super().submit_store(job_metadata)
 
     def submit_load(self, job_metadata) -> None:
         keys = list(job_metadata.keys)
-        self._jobs[job_metadata.job_id] = ("load", keys)
+        self._jobs[job_metadata.job_id] = ("load", keys, _req_id_of(job_metadata))
         self._job_pins.update(keys)
         super().submit_load(job_metadata)
 
@@ -188,7 +201,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             entry = self._jobs.pop(result.job_id, None)
             if entry is None:
                 continue
-            kind, keys = entry
+            kind, keys, req_id = entry
             for key in keys:
                 self._job_pins[key] -= 1
                 if self._job_pins[key] <= 0:
@@ -200,7 +213,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                         for key in keys:
                             self._resident[key] = None
                             self._resident.move_to_end(key)
-                        self._notify(_on_store, keys)
+                        self._notify(_on_store, keys, req_id)
                     else:
                         # No file was produced; make sure we do not account for
                         # or later try to unlink one.
@@ -274,7 +287,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         return True
 
     @staticmethod
-    def _notify(fn, arg) -> None:
+    def _notify(fn, arg, *extra) -> None:
         """Observer dispatch that can never take down the engine.
 
         These run on the scheduler thread inside get_finished_jobs(); an
@@ -283,7 +296,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if fn is None:
             return
         try:
-            fn(arg)
+            fn(arg, *extra)
         except Exception:  # noqa: BLE001
             logger.exception("RLKV: tier observer failed; continuing")
 

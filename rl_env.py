@@ -364,16 +364,36 @@ class CacheEnv:
         # over exactly this residue (scheduler.py:782).
         self._seq, self._req_of = self._gpu_stage(requests, gpu_blocks)
         # Per-request block lists, plus each position's index within its own
-        # request and that request's length. These mirror exactly what the
-        # engine sees at store time -- `submit_store` receives an ORDERED
-        # `list(job_metadata.keys)` for one request -- so the provenance
-        # features are not simulator-only information.
-        self._blocks_of: dict[int, list[str]] = {}
-        self._bidx: list[int] = []
-        for k, r in zip(self._seq, self._req_of):
-            lst = self._blocks_of.setdefault(r, [])
-            self._bidx.append(len(lst))
-            lst.append(k)
+        # request and that request's length -- PROMPT-relative, i.e. over the
+        # request's FULL block list.
+        #
+        # This used to be built from `_seq`, the GPU-MISS residue, justified as
+        # mirroring `list(job_metadata.keys)` at store time. That was wrong in
+        # the same way `enumerate(store_keys)` is wrong live (see
+        # queue_inspector.BlockProvenance): dropping prefix hits first rescales
+        # a request's tail onto [0,1], so a block 95% of the way through a
+        # prompt reads as a prefix block. The feature was DESCRIBED as "the
+        # shared system+document prefix sits at low indices and the per-query
+        # tail at high ones", which is this definition, not that one.
+        #
+        # Measured impact of the correction on the four training workloads:
+        # the GPU stage drops only 0.4-6.0% of touches (1,755 GPU blocks is
+        # ~4 requests, while median reuse distance is 13-150 requests), so the
+        # two definitions disagree on 0.4-5.3% of blocks and mean |Spearman|
+        # vs next-use is IDENTICAL to three decimals in all eight cells. So
+        # this aligns train with serve without invalidating Stage 1 -- but it
+        # would matter with a larger GPU cache or shorter reuse distances,
+        # where the GPU hit rate is what makes the two diverge.
+        self._blocks_of: dict[int, list[str]] = {
+            r: list(blocks) for r, blocks in enumerate(requests)
+        }
+        _idx_in_req: dict[int, dict[str, int]] = {}
+        for r, blocks in enumerate(requests):
+            pos = _idx_in_req.setdefault(r, {})
+            for j, k in enumerate(blocks):
+                pos.setdefault(k, j)   # first occurrence wins, as on_store does
+        self._bidx: list[int] = [_idx_in_req[r][k]
+                                 for k, r in zip(self._seq, self._req_of)]
         self._rlen: list[int] = [len(self._blocks_of[r])
                                  for r in self._req_of]
 
