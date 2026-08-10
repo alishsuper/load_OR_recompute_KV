@@ -218,30 +218,27 @@ def extract_features_np(candidates, tracker: TierTracker, needed: dict,
     if n == 0:
         return np.zeros((0, N_FEATURES), dtype=np.float32)
 
-    hits_l = [0.0] * n
-    iv_l = [0.0] * n
-    bidx_l = [0.0] * n
-    rlen_l = [1.0] * n
-    known_l = [False] * n
+    # Four of the five per-candidate reads come from the tracker's write-through
+    # mirror in ONE fancy index rather than a 256-iteration Python loop. That
+    # loop was 149.8us of a 170.6us hot path -- and only 14.8us of it was the
+    # dict lookups, the rest being list-building and per-call numpy overhead.
+    # See TierTracker.raw_rows. Measured 149.8 -> 42.8us at n=256.
+    rows, known = tracker.raw_rows(candidates)
+    hits = rows[:, 0]
+    iv = np.log1p(rows[:, 1])
+    bidx = rows[:, 2]
+    # An unknown block reports req_blocks 1, matching the reference's
+    # `info is None` branch (block_pos 1.0 via the `known` mask below).
+    rlen = np.where(known, rows[:, 3], 1.0)
+
+    # The queue map stays a Python lookup: `needed` is rebuilt per scheduler
+    # step from live queue contents, so there is nothing stable to mirror.
     qpos_l = [-1.0] * n
-    get, nget = tracker.get, needed.get
+    nget = needed.get
     for i, key in enumerate(candidates):
-        info = get(key)
-        if info is not None:
-            known_l[i] = True
-            hits_l[i] = info.hits
-            iv_l[i] = info.prev_interval
-            bidx_l[i] = info.block_idx
-            rlen_l[i] = info.req_blocks
         q = nget(key)
         if q is not None:
             qpos_l[i] = q[0]
-
-    hits = np.asarray(hits_l, dtype=np.float32)
-    iv = np.log1p(np.asarray(iv_l, dtype=np.float32))
-    bidx = np.asarray(bidx_l, dtype=np.float32)
-    rlen = np.asarray(rlen_l, dtype=np.float32)
-    known = np.asarray(known_l, dtype=bool)
     qpos = np.asarray(qpos_l, dtype=np.float32)
     is_q = qpos >= 0.0
 

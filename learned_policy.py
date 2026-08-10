@@ -36,8 +36,9 @@ from typing import Sequence
 
 import numpy as np
 
+import fast_score
 from baselines import QueuedRequest, TieringPolicy
-from rl_env import extract_features_np
+from rl_env import _HITS_SCALE, extract_features_np
 from tier_tracker import Tier, TierTracker
 
 logger = logging.getLogger("rlkv.learned")
@@ -76,6 +77,11 @@ class LearnedEvictionPolicy(TieringPolicy):
         self._needed: dict[str, tuple[int, int]] = {}
         self._queue_depth = 0
         self.stats = {"rankings": 0, "candidates": 0, "empty": 0}
+        # Compile now, not on the first evict(). numba JITs on first call, and
+        # that call would otherwise land on the scheduler thread -- a ~1s stall
+        # exactly where bug #1 starved the scheduler and completed 32/100
+        # requests.
+        fast_score.warm(self._scorer)
 
     # -- queue ---------------------------------------------------------
     def observe_queue(self, pending: Sequence[QueuedRequest]) -> None:
@@ -96,9 +102,21 @@ class LearnedEvictionPolicy(TieringPolicy):
         if not cands:
             self.stats["empty"] += 1
             return []
-        X = extract_features_np(cands, self.tracker, self._needed,
-                                0, self._queue_depth)
-        scores = self._scorer(X)
+        if fast_score.HAVE_NUMBA:
+            # Fused path: feature extraction and the MLP forward in one
+            # compiled call. The numpy path below stays the specification and
+            # `test_fused_matches_numpy` pins the two together.
+            rows, known = self.tracker.raw_rows(cands)
+            nget = self._needed.get
+            qpos = np.asarray(
+                [(-1.0 if nget(k) is None else nget(k)[0]) for k in cands],
+                dtype=np.float32)
+            scores = fast_score.score(rows, known, qpos, self._queue_depth,
+                                      _HITS_SCALE, self._scorer)
+        else:
+            X = extract_features_np(cands, self.tracker, self._needed,
+                                    0, self._queue_depth)
+            scores = self._scorer(X)
         # Descending by score; stable so ties keep coldest-first order.
         order = np.argsort(-scores, kind="stable")
         self.stats["rankings"] += 1

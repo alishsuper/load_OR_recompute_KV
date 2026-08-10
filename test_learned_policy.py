@@ -125,6 +125,67 @@ class TestCheckpointDiscipline(unittest.TestCase):
         self.assertNotEqual(out, cands, "trained policy reproduced LRU exactly")
 
 
+class TestFusedMatchesNumpy(unittest.TestCase):
+    """The serving path is a compiled kernel; the numpy path is the
+    specification. This is the middle link of reference -> numpy -> fused, so
+    a numba regression cannot silently change what the agent does.
+
+    Bit-equality is NOT asserted: accumulation order differs from numpy's BLAS.
+    What must hold is the RANKING, since that is all rank_eviction returns.
+    """
+
+    def _case(self, n, known_frac, queued_frac, seed):
+        import fast_score
+        from rl_env import _HITS_SCALE, extract_features_np
+        rng = np.random.default_rng(seed)
+        tr = _tracker(n=n + 50, req_blocks=17)
+        cands = [f"k{i:06d}" for i in range(n)]
+        for k in cands:                     # vary hits so mm() has spread
+            for _ in range(int(rng.integers(0, 5))):
+                tr.lookup(k, record=False, req_id=object())
+        for k in cands[int(n * known_frac):]:   # make a suffix unknown
+            tr.on_evict(k, Tier.DRAM)
+        needed = {k: (int(rng.integers(0, 4)), 0)
+                  for k in cands[:int(n * queued_frac)]}
+        qd = 4
+        sc = _OneFeature.picking(4) if seed % 2 else Scorer.load(
+            "models/stage1_v2/loo_loaded1200.json")
+
+        X = extract_features_np(cands, tr, needed, 0, qd)
+        ref = np.argsort(-sc(X), kind="stable")
+        rows, kn = tr.raw_rows(cands)
+        nget = needed.get
+        qpos = np.asarray([(-1.0 if nget(k) is None else nget(k)[0])
+                           for k in cands], dtype=np.float32)
+        fused = fast_score.score(rows, kn, qpos, qd, _HITS_SCALE, sc)
+        got = np.argsort(-fused, kind="stable")
+        np.testing.assert_allclose(fused, sc(X), rtol=1e-4, atol=1e-4)
+        self.assertTrue((ref == got).all(),
+                        f"fused ranking differs (n={n}, seed={seed})")
+
+    def test_matches_across_shapes(self):
+        if not os.path.exists("models/stage1_v2/loo_loaded1200.json"):
+            self.skipTest("checkpoint absent")
+        for seed, (n, kf, qf) in enumerate(
+                [(256, 1.0, 0.0), (256, 0.6, 0.3), (64, 1.0, 1.0),
+                 (17, 0.5, 0.5), (2, 1.0, 0.0), (1, 1.0, 0.0)]):
+            with self.subTest(n=n, known=kf, queued=qf):
+                self._case(n, kf, qf, seed)
+
+    def test_all_equal_features_do_not_become_nan(self):
+        """`_minmax`'s tie rule (all-equal -> 0.5) is the branch most likely to
+        diverge between a vectorised and a scalar implementation."""
+        import fast_score
+        from rl_env import _HITS_SCALE
+        tr = _tracker(n=300, req_blocks=17)
+        cands = [f"k{i:06d}" for i in range(64)]
+        rows, kn = tr.raw_rows(cands)
+        rows[:] = rows[0]                    # every candidate identical
+        qpos = np.full(64, -1.0, np.float32)
+        out = fast_score.score(rows, kn, qpos, 0, _HITS_SCALE, Scorer.zeros())
+        self.assertTrue(np.isfinite(out).all())
+
+
 class TestQueueWiring(unittest.TestCase):
     def test_observe_queue_builds_the_needed_map(self):
         from baselines import QueuedRequest

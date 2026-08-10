@@ -208,5 +208,63 @@ class TestCascadeScenario(unittest.TestCase):
         self.assertEqual(t.blocks_in(Tier.DRAM), {"b"})
 
 
+class TestRawMirror(unittest.TestCase):
+    """The mirror in `raw_rows` is a SECOND representation of four fields whose
+    source of truth is BlockInfo. Two sources of truth is how `in_dram` and the
+    DAgger row-ordering bug happened, so the invariant is asserted directly
+    rather than trusted."""
+
+    def test_raw_mirror_matches_blockinfo(self):
+        import random
+        rng = random.Random(0)
+        tr = TierTracker({Tier.DRAM: 200, Tier.SSD: 400})
+        keys = [f"b{i:04d}" for i in range(300)]
+        for step in range(4000):
+            k = rng.choice(keys)
+            op = rng.random()
+            if op < 0.45:
+                tr.on_store(k, Tier.SSD, 1, block_idx=rng.randrange(8),
+                            req_blocks=rng.randrange(1, 9),
+                            req_id=f"r{rng.randrange(20)}")
+            elif op < 0.8:
+                tr.lookup(k, record=False, req_id=f"r{rng.randrange(20)}")
+            else:
+                tr.on_evict(k, Tier.SSD)
+            if step % 250:
+                continue
+            live = list(tr._blocks)
+            if not live:
+                continue
+            rows, known = tr.raw_rows(live)
+            self.assertTrue(known.all(), "a live block read as unknown")
+            for row, key in zip(rows, live):
+                i = tr.get(key)
+                self.assertEqual(
+                    [float(x) for x in row],
+                    [float(i.hits), float(i.prev_interval),
+                     float(i.block_idx), float(i.req_blocks)],
+                    f"mirror diverged from BlockInfo for {key}")
+
+    def test_recycled_slot_does_not_leak_features(self):
+        """A slot freed by eviction and handed to a new block must not carry
+        the dead block's hits."""
+        tr = TierTracker({Tier.SSD: 10})
+        tr.on_store("hot", Tier.SSD, 1, block_idx=3, req_blocks=9)
+        for _ in range(7):
+            tr.lookup("hot", record=False, req_id=object())
+        tr.on_evict("hot", Tier.SSD)
+        tr.on_store("fresh", Tier.SSD, 1)
+        rows, known = tr.raw_rows(["fresh"])
+        self.assertTrue(known[0])
+        self.assertEqual(float(rows[0][0]), 0.0, "inherited a dead block's hits")
+
+    def test_unknown_block_reads_as_unknown(self):
+        tr = TierTracker({Tier.SSD: 10})
+        tr.on_store("a", Tier.SSD, 1)
+        rows, known = tr.raw_rows(["a", "never-seen"])
+        self.assertEqual(list(known), [True, False])
+        self.assertEqual([float(x) for x in rows[1]], [0.0, 0.0, 0.0, 0.0])
+
+
 if __name__ == "__main__":
     unittest.main()
