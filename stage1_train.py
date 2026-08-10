@@ -163,7 +163,26 @@ def main() -> None:
     ap.add_argument("--temperature", type=float, default=0.1)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--out", default="models/stage1")
+    ap.add_argument("--seed", type=int, default=0,
+                    help="TRAINING seed: weight init and minibatch order. The "
+                         "environment seed stays fixed, so re-running with "
+                         "different values here measures the variance of the "
+                         "pipeline itself. Every capture number this project "
+                         "has quoted came from a single seed and none of them "
+                         "carry an error bar, so comparisons between them are "
+                         "uncalibrated until that spread is known -- the same "
+                         "reason the TTFT work runs a policy against itself "
+                         "before sweeping.")
+    ap.add_argument("--arms", default="all",
+                    help="comma-separated subset to run: 'baseline', "
+                         "'all-cells', or 'loo-<workload>'. Restricting to one "
+                         "arm is what makes a repeated-seed run affordable.")
     args = ap.parse_args()
+    wanted = ([a.strip() for a in args.arms.split(",")]
+              if args.arms != "all" else None)
+
+    def enabled(arm: str) -> bool:
+        return wanted is None or arm in wanted
 
     t0 = time.time()
     os.makedirs(args.out, exist_ok=True)
@@ -219,18 +238,33 @@ def main() -> None:
         y = np.concatenate([b for _, b, _ in Xs])
         U = np.concatenate([c for _, _, c in Xs])
         print(f"\n--- {label}: {len(y):,} pooled decisions ---", flush=True)
-        scorer = train(X, y, U, epochs=args.epochs,
+        scorer = train(X, y, U, epochs=args.epochs, seed=args.seed,
                        temperature=args.temperature, verbose=False)
         for rnd in range(args.dagger):
             jobs = [(c, args.decisions, _weights(scorer)) for c in train_cells]
-            for _, Xd, yd, Ud in pool.imap_unordered(_collect_cell, jobs):
+            # `imap`, NOT `imap_unordered`. Unordered returns results in
+            # COMPLETION order, so which worker finished first decided the row
+            # order of the DAgger dataset, which changed minibatch composition,
+            # which changed the trained model. The pipeline was therefore
+            # nondeterministic at a FIXED seed: the same seed 0 gave
+            # loaded1200 @18% capture of 5.8% at --workers 8 and 15.0% at
+            # --workers 2. Every single-seed number this project has quoted
+            # carried that noise on top of seed noise.
+            collected = sorted(pool.imap(_collect_cell, jobs),
+                               key=lambda r: (r[0][0], r[0][1]))
+            for _, Xd, yd, Ud in collected:
                 if len(yd):
                     X, y, U = (np.concatenate([X, Xd]),
                                np.concatenate([y, yd]),
                                np.concatenate([U, Ud]))
             print(f"  DAgger round {rnd + 1}: dataset now {len(y):,} "
                   f"[{time.time() - t0:>5.0f}s]", flush=True)
-            scorer = train(X, y, U, epochs=args.epochs,
+            # `seed` was missing here, so the post-DAgger model -- the one
+            # actually evaluated -- was always initialised from seed 0
+            # regardless of --seed. The seed still propagated indirectly, via
+            # the first model's rollout choosing the DAgger data, but not
+            # through the weights it was supposed to control.
+            scorer = train(X, y, U, epochs=args.epochs, seed=args.seed,
                            temperature=args.temperature, verbose=False)
         return scorer
 
@@ -250,12 +284,15 @@ def main() -> None:
     # BASELINE: Stage 0's recipe, so the comparison is like-for-like. Stage 0
     # trained short100 at 4681 blocks, which is 17.9% of its 26,183-block
     # working set -- the 18% cell, not the 9% one.
-    single = fit([("short100", 0.18)], "STAGE 0 BASELINE (short100 only)")
-    single.save(os.path.join(args.out, "single_short100.json"))
-    results += score_arm("stage0-single", single, cells)
+    if enabled("baseline"):
+        single = fit([("short100", 0.18)], "STAGE 0 BASELINE (short100 only)")
+        single.save(os.path.join(args.out, "single_short100.json"))
+        results += score_arm("stage0-single", single, cells)
 
     # STAGE 1: leave one workload out, both of its ratios held out with it.
     for held in [n for n, _, _ in WORKLOADS]:
+        if not enabled(f"loo-{held}"):
+            continue
         tr = [c for c in cells if c[0] != held]
         scorer = fit(tr, f"STAGE 1 held-out={held}")
         scorer.save(os.path.join(args.out, f"loo_{held}.json"))
@@ -263,9 +300,10 @@ def main() -> None:
                              [c for c in cells if c[0] == held])
 
     # ALL-IN: the policy we would actually ship, and its in-sample ceiling.
-    allin = fit(cells, "ALL CELLS (in-sample, the shippable policy)")
-    allin.save(os.path.join(args.out, "all_cells.json"))
-    results += score_arm("all-cells", allin, cells)
+    if enabled("all-cells"):
+        allin = fit(cells, "ALL CELLS (in-sample, the shippable policy)")
+        allin.save(os.path.join(args.out, "all_cells.json"))
+        results += score_arm("all-cells", allin, cells)
 
     pool.close()
     pool.join()
@@ -280,9 +318,11 @@ def main() -> None:
     loo = [c for a, _, _, c, _ in results if a.startswith("loo-")]
     s0 = [c for a, n, _, c, _ in results
           if a == "stage0-single" and n != "short100"]
-    print(f"\nheld-out mean: stage0-single {np.mean(s0):>6.1%} "
-          f"(its own short100 cells excluded -- those are in-sample)"
-          f"\n               stage1-LOO   {np.mean(loo):>6.1%}")
+    if s0:
+        print(f"\nheld-out mean: stage0-single {np.mean(s0):>6.1%} "
+              f"(its own short100 cells excluded -- those are in-sample)")
+    if loo:
+        print(f"               stage1-LOO   {np.mean(loo):>6.1%}")
     with open(os.path.join(args.out, "results.json"), "w") as f:
         json.dump([{"arm": a, "workload": n, "ratio": fr, "capture": c,
                     "agent_misses": m, "lru_misses": ref[(n, fr)]["lru"],
