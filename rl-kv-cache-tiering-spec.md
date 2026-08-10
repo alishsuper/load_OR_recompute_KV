@@ -360,6 +360,15 @@ CXL/RDMA/filesystem hierarchy this paper covers — only the *prediction
 mechanism* (Bayesian reuse prediction as an alternative to hard-coded
 recency) is relevant here, not the full system.
 
+> **SEE ALSO the Related Work section below**, which records what reading the
+> method section turned up: their Beta priors are over 16 (block-type,
+> transition-type) pairs with AGENTIC semantics (`system_prompt`,
+> `tool_context`, `agent_handoff`, ...), none of which exist in a RAG
+> retrieval workload. Our arm substitutes `(fastest tier, bucketed access
+> count)`, so it is a Beta-conjugate predictor over behavioural classes rather
+> than their method — and the finding "Bayesian ties LRU" is about ours, not
+> theirs.
+
 **Implication for `baselines.py`:** add a second baseline that
 implements (a simplified version of) the Bayesian reuse predictor —
 Beta-conjugate-prior modeling of block reuse probability driving
@@ -367,6 +376,210 @@ promote/demote decisions — as a second point of comparison alongside
 PCR. This gives the RL agent two qualitatively different heuristics to
 beat: a deterministic queue-lookahead policy (PCR) and a statistical
 predictive policy (Bayesian).
+
+---
+
+## Related Work — the four papers, and where this project actually sits
+
+Added 2026-08-10. Every claim below was checked against the paper itself, not
+an abstract summary; where a claim could not be verified at source it says so.
+That discipline exists because this project spent six weeks building baselines
+from abstracts and had to retract the framing (see the CORRECTION blocks
+above). Anything unverified here is a liability, not a placeholder.
+
+### The axis that actually separates these papers
+
+The obvious taxonomy — "who else does RL on KV caches" — is the wrong one. The
+sharper split is **what generates the reuse**, because that determines whether
+a method's signal even exists in another's workload:
+
+| | reuse comes from | granularity | eviction is |
+|---|---|---|---|
+| KVP (2602.10238) | one sequence's own decoding | token, per attention head | **lossy** |
+| PCR (2603.23049) | RAG documents shared across requests | block | lossless |
+| Bayesian (2604.26968) | agentic workflow structure | block | lossless |
+| PBKV (2605.06472) | agent call graphs | block | lossless |
+| this project | RAG documents shared across requests | block | lossless |
+
+The lossy/lossless line is the one that makes KVP incomparable as a baseline,
+and the agentic/RAG line is the one that makes the Bayesian predictor and PBKV
+only partly transferable. Both are elaborated below.
+
+### 1. PCR (arXiv:2603.23049) — the closest system, and the intended comparison
+
+Covered in full above, including the correction that its 2.47x is a system
+result never attributed to its eviction policy, and that we implement two of
+its three techniques. **Do not describe it as "the system the RL agent needs to
+beat".** The defensible comparison is against our reimplementation of its
+look-ahead eviction, named as such.
+
+Method is a deterministic heuristic: look-ahead LRU over vLLM's scheduler
+queue, queue-based prefetching, layer-wise CUDA-stream overlap. No learned
+policy. It is the only one of the four that shares this project's workload
+(RAG document retrieval) *and* its three-tier hierarchy, which is why it is the
+experimental baseline and the others are not.
+
+### 2. Predictive Multi-Tier Memory Management (arXiv:2604.26968)
+
+Covered above, including the correction that its headline numbers are
+analytical projections carrying, in its own words, "no error bars". Two further
+findings from reading the method section, both of which change what our arm is:
+
+**Its Beta priors are over 16 (block-type, transition-type) pairs, and the
+categories are AGENTIC SEMANTICS**, not statistics:
+
+```
+block types       system_prompt, tool_context, user_context, intermediate_reasoning
+transition types  same_tool_repeat, tool_switch, reasoning_step, agent_handoff
+```
+
+quote: *"For each of the |B|x|T|=16 pairs, we maintain a Beta distribution"*,
+capturing *"the semantic role of the cached content"* and *"the nature of the
+state transition"*.
+
+**Our `BayesianReusePredictor` conditions on `(current fastest tier, bucketed
+access count)` instead.** That is a different predictor that happens to share
+the Beta-conjugate machinery. The substitution was not arbitrary — *none of
+their block types or transition types exist in a RAG retrieval workload*; there
+are no tool calls, no agent handoffs, no reasoning steps to condition on. But
+it has a consequence this document previously got wrong:
+
+> The earlier conclusion "Bayesian ties LRU; the remaining limit is
+> granularity, 2,340 blocks sharing four classes" is a statement about OUR
+> hit-count variant, NOT about the published predictor. The published
+> predictor's signal is workload structure we do not have. **The honest
+> statement is that their method is not testable on this workload by
+> construction**, and our arm should be described as "a Beta-conjugate reuse
+> predictor over behavioural classes", not as their method.
+
+Its related work does explicitly claim the cross-request block-level territory:
+*"Prior work on attention-aware eviction... operates at the token level within
+a single request, not at the cache-block level across requests"* (naming H2O,
+SnapKV, StreamingLLM) — so it and KVP are staking out opposite sides of the
+same line.
+
+### 3. KVP — "Learning to Evict from Key-Value Cache" (arXiv:2602.10238)
+
+**Moschella, Manduchi, Sener (Apple), ICML 2026.** Code:
+`github.com/apple/ml-learning-to-evict` (Apple sample-code license — reimplement,
+do not copy). **This is the nearest RL prior art and the reason "we apply RL to
+KV cache eviction" is NOT an available novelty claim.**
+
+What it does: a lightweight RL agent *per attention head* (112 of them: 28
+layers x 4 KV heads) ranks tokens within one sequence's own KV cache by
+predicted future usefulness, evicting the lowest-ranked to meet a memory
+budget. Plackett-Luce ranking, Gumbel-Sort sampling, REINFORCE with an RLOO
+baseline, reward = oracle-normalised AUC over all cache budgets. Trained
+**entirely offline** on pre-computed generation traces, with no live inference
+in the loop, and the policy is **query-independent** (key, value and position
+only).
+
+**It is not comparable as a baseline, for a reason stronger than "not
+multi-tier": its eviction is LOSSY and ours is LOSSLESS.** A token KV entry
+KVP drops is gone, and the model's output changes — which is why it is
+evaluated on RULER-128K and OASST2 with an accuracy-shaped reward. A block we
+evict cascades to SSD and is still there; the worst case is a reload or a
+recompute of the identical tensor, and **our output is bit-identical whatever
+the policy does.** "Miss" does not denote the same event in the two papers, so
+there is no shared axis. It belongs in related work, never in a results table.
+
+**Its own text names this project's setting as the gap**, which is the single
+most useful citation available to us — two quotes, both verified at source:
+
+> Related Work, Memory Hierarchy Management: *"the learned ranking it produces
+> provides a principled, data-driven signal for such hierarchical management:
+> the lowest-ranked entries are natural candidates for being moved to slower
+> memory, representing a **powerful synergy** between our approaches."*
+
+> Future Work: *"A powerful extension would be to explore **joint, end-to-end
+> optimization** of all policies, which could capture these complex dynamics at
+> the cost of **requiring online training**."*
+
+So the authors of the nearest prior art explicitly identify (a) hierarchical
+placement driven by a learned ranking, and (b) joint end-to-end optimisation
+requiring online training, as things they do not do. That is exactly this
+project's territory, stated by them rather than asserted by us.
+
+**Method-level debt.** Stage 2's plan is to port their Plackett-Luce /
+Gumbel-Sort / RLOO machinery (see `kvp-reference-implementation` notes). If we
+do that, the learning algorithm is theirs and the contribution must rest on
+setting, action space and objective — not on the optimiser. Our current arm is
+not even their method: it is behaviour cloning of windowed Belady, a standard
+imitation technique with no novelty of its own.
+
+### 4. PBKV (arXiv:2605.06472) — the closest joint-decision system
+
+**"Efficient Serving for Dynamic Agent Workflows with Prediction-based KV-Cache
+Management."** Drives **both eviction and prefetching from one shared
+predictor** — verified: *"utilizes the predictions conservatively during both
+cache eviction and prefetching"* — forecasting upcoming agent invocations by
+fusing historical workflow statistics with the target workflow's context.
+Multi-step lookahead, not next-step only.
+
+Reports up to **1.85x over LRU** and **1.26x over KVFlow** (its SOTA
+comparison) across three workflow benchmarks. Predictor-driven, not RL: closer
+to a forecaster than a policy optimising a reward.
+
+**Why it matters here:** it is independent evidence that the joint
+promote+demote design — this project's clearest remaining novelty — is a real
+and worthwhile idea rather than a speculative one. It gets there with a
+forecaster over agent call graphs, not RL over a PCIe budget, and its workload
+is agentic rather than RAG.
+
+> **UNVERIFIED — resolve before citing.** A secondary summary describes PBKV as
+> two-tier, GPU (Radix Tree) + host DRAM (HiCache). The abstract mentions only
+> GPU memory management and names neither. HiCache is SGLang's hierarchical
+> cache, so the claim is plausible and probably comes from the implementation
+> section, but it has not been read at source. **Do not state PBKV's tier count
+> in a write-up until someone reads §Implementation.** Also unread: whether
+> KVFlow (its SOTA baseline) is a fifth paper this project should engage with.
+
+### The gap — stated as BUILT vs PLANNED, because the difference is the paper
+
+The tempting version of this table marks four "Yes" columns for this project.
+Two of them would be false today. Marking them honestly is what makes the table
+usable as a plan instead of a press release.
+
+| | 3-tier GPU/DRAM/SSD | reward-driven RL | cross-request queue lookahead | RAG semantic state |
+|---|---|---|---|---|
+| PCR | yes | no — deterministic heuristic | yes | partial (queue-aware, not embedding-aware) |
+| Bayesian (2604.26968) | broader, 6-tier | no — Beta conjugate priors | partial (category-based) | no — fixed categorical block types |
+| KVP (2602.10238) | no — single tier | yes | no — single sequence | no — K/V/position only |
+| PBKV (2605.06472) | no — see UNVERIFIED above | unclear — predictor, not clearly RL | yes, multi-step | no — agent call graphs |
+| **this project, BUILT** | **yes** | **NO — imitation only** | **yes** | **NO — 8 block features, no embeddings** |
+| **this project, PLANNED** | yes | Stage 2 (RLOO, ported from KVP) | yes | not scheduled |
+
+Two columns are empty today:
+
+- **RL.** Everything run so far is behaviour cloning of windowed Belady. No
+  policy-gradient method has been trained, and no learned policy had run in the
+  engine at all until 2026-08-10. Until Stage 2 lands, "RL-driven" is the
+  project's name, not its status.
+- **RAG semantic state.** The feature set is eight block-level signals
+  (`lru_rank, hits, hits_rel, interval_rel, block_pos, req_len_rel, queued,
+  queue_pos`). There are no chunk embeddings anywhere in the codebase. The
+  spec's State Space section describes embeddings as designed; nothing
+  implements them.
+
+### What the contribution can honestly rest on
+
+Ranked by how much of it exists:
+
+1. **Joint promote/demote as one decision under a shared bandwidth budget.**
+   No paper here does this with RL, and KVP names it as future work requiring
+   online training. PBKV shows a forecaster version works. **Not built** — our
+   arm ranks eviction victims only. This is the strongest claim and the biggest
+   gap between ambition and code.
+2. **Optimising TTFT rather than miss count.** The DISSOCIATION experiments
+   showed these come apart under load, and Belady — provably optimal for
+   misses — is not necessarily optimal for latency in a multi-tier hierarchy
+   with three different miss costs. Genuine, and partly measured.
+3. **Methodology already banked:** the Belady-bounded evaluation on real
+   hardware, the derived capture gate, and #19's finding that PCR's advantage
+   is governed by reuse distance in requests — a mechanism PCR's own paper does
+   not measure.
+4. **The transfer itself** (learned ranking, lossy intra-sequence -> lossless
+   cross-request multi-tier). Real but thin alone: known method, new setting.
 
 ---
 
