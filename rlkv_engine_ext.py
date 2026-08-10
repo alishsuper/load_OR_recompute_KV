@@ -59,6 +59,47 @@ DEFAULT_POLICY = os.environ.get("RLKV_POLICY", "standard_lru")
 # for occupancy accounting and the ratios only matter relative to capacity.
 _NOMINAL_BLOCK_BYTES = 1
 
+# -- GPU telemetry ---------------------------------------------------------
+# WHY THIS IS LOGGED. Mean TTFT on this box rises ~114ms over the first hour of
+# a session and then plateaus -- measured three times, twice at |t|>6. The
+# mechanism is not thermal throttling but POWER CAPPING: at 83C the card sits
+# at 349.4W against a 350W limit with SM clocks at 1740 of 2100 MHz, because
+# silicon leakage rises with temperature so a fixed power budget buys fewer
+# MHz. That drift is LARGER than every policy effect this project chases
+# (Belady's whole edge is ~98ms), and it is non-linear, so it cannot be
+# corrected for after the fact by interpolating between anchor arms.
+#
+# Recording clocks per stats line turns drift from something INFERRED from
+# anchors into something OBSERVED, and makes "was this arm measured at
+# equilibrium?" a checkable property of the run rather than an assumption.
+_NVML = None
+
+
+def _gpu_telemetry() -> str:
+    """`gpu_temp gpu_sm_mhz gpu_watt`, or `?` markers if NVML is unavailable.
+
+    Called ONLY from the stats daemon thread. An NVML query is ~1ms and the
+    scheduler hot-path budget is measured in microseconds, so this must never
+    move onto the eviction path.
+
+    Reads device 0. Correct while this project runs single-GPU; revisit if an
+    arm is ever scheduled onto GPU 1 or under CUDA_VISIBLE_DEVICES remapping.
+    """
+    global _NVML
+    try:
+        if _NVML is None:
+            import pynvml
+            pynvml.nvmlInit()
+            _NVML = (pynvml, pynvml.nvmlDeviceGetHandleByIndex(0))
+        nv, h = _NVML
+        return (f"gpu_temp={nv.nvmlDeviceGetTemperature(h, 0)} "
+                f"gpu_sm_mhz={nv.nvmlDeviceGetClockInfo(h, 1)} "
+                f"gpu_watt={nv.nvmlDeviceGetPowerUsage(h) / 1000:.0f}")
+    except Exception:  # noqa: BLE001
+        # Telemetry must never take down a run; a missing reading is a
+        # diagnosis problem, an exception here would be an outage.
+        return "gpu_temp=? gpu_sm_mhz=? gpu_watt=?"
+
 # How many of the coldest evictable blocks a policy may rank per evict() call.
 # Bounds hot-path cost: without this, ranking was O(all cached blocks) with a
 # hex conversion each, ~40k allocations per eviction (see evict()).
@@ -406,7 +447,7 @@ class PolicyBackedCachePolicy:
             "inserts=%d touches=%d evict_short=%d "
             "sched_calls=%d q_busy=%.3f q_mean=%.2f q_max=%d "
             "pf_scans=%d pf_qb=%d pf_indram=%d pf_ranked=%d "
-            "pf_cands=%d pf_issued=%d pf_full=%d pf_unknown=%d %s",
+            "pf_cands=%d pf_issued=%d pf_full=%d pf_unknown=%d %s %s",
             DEFAULT_POLICY, len(self.blocks), self.cache_capacity,
             len(self.evictable_blocks), s["evict_calls"], s["evicted"],
             s["regret"], s["regret"] / evicted, s["inserts"], s["touches"],
@@ -420,7 +461,12 @@ class PolicyBackedCachePolicy:
             # prov_cov is the run-validity check for the learned policy the
             # way q_busy is for PCR: block_pos is our strongest feature, and
             # if coverage is low it is defaulting rather than measuring.
-            queue_inspector.INSPECTOR.provenance.stats_line())
+            queue_inspector.INSPECTOR.provenance.stats_line(),
+            # Clocks travel with the counters for the same reason q_busy does:
+            # an arm measured on a cold card is not comparable to one measured
+            # at equilibrium, and separating the two invites reading the
+            # latency without the condition it was produced under.
+            _gpu_telemetry())
 
         # SSD tier counters, when the bounded tier is in use. Emitted on the
         # same timer so a run's DRAM and SSD behaviour are always read from the

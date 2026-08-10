@@ -2210,6 +2210,34 @@ s1200_standard_lru     8.034   1.103  0.0318   1200     10.3%   0.356         0
   pcr    - lru   -0.0118s  SE=0.0249  t=-0.47  ns
 ```
 
+> **CORRECTION (2026-08-10) — THIS TABLE IS DRIFT-CONTAMINATED, and the
+> contamination runs in a known direction.** The A-B-A control measured
+> **93.8ms of within-session drift** (`standard_lru` run twice, 63 minutes
+> apart, same config: 7.881 → 7.975, t=+5.68). Drift penalises LATER arms, and
+> these three ran in order:
+>
+> ```
+> standard_lru  18:59        belady_oracle  19:30 (+31m)      pcr  20:00 (+61m)
+> ```
+>
+> At the measured ~1.5 ms/min, Belady carried ~46ms of drift penalty and PCR
+> ~92ms. Detrending on that basis:
+>
+> | | as recorded | drift-adjusted |
+> |---|---|---|
+> | Belady − LRU | −143ms (t=−4.22) | ~−189ms — **understated; strengthens** |
+> | PCR − LRU | −11.8ms (ns) | ~−104ms — **may REVERSE** |
+>
+> **So "PCR ties LRU at n=1200" may be an artifact of PCR having run last.**
+> That would change the TASK #19 story below and change which regime the
+> project needs. Treat it as a hypothesis: it extrapolates one day's drift rate
+> to another, and drift is not guaranteed constant. It needs its own A-B-A
+> before anyone believes it in either direction.
+>
+> What survives unconditionally: **Belady beats LRU.** Drift worked against the
+> oracle and it won anyway, so the 143ms is a floor on its true edge, not an
+> estimate of it.
+
 **Belady's better cache metrics DO convert to TTFT.** The oracle wins by
 131ms over PCR and 143ms over LRU, both at |t|>4. The n=200 hint that
 pointed the other way (PCR nominally ahead of the oracle) was t=0.84 —
@@ -2659,6 +2687,42 @@ significance at |t| ≥ 2 needs `f ≥ 2·SE / 0.1430`:
 | 0.0249 (pcr−lru, observed)| **34.8%**        |
 | 0.0339 (belady−lru)       | **47.4%**        |
 
+> **SECOND CORRECTION (2026-08-10, later) — the CEILING is also wrong. It is
+> 98.2ms, not 143ms, and the two corrections compound: the real gate at current
+> compute cost is 71–104%, i.e. unreachable by any policy.** See "THE CEILING
+> IS 98ms AND DRIFT IS NON-LINEAR" below. The 63–76% figure derived immediately
+> after was computed against the old 143ms ceiling; it is superseded.
+
+> **CORRECTION (2026-08-10) — this gate ignores the policy's own compute cost,
+> and that cost is a first-order term. The real gate is 63–76%.**
+>
+> Measured live: the learned arm's ranking costs 195.7us against LRU's 0.6us.
+> Over the ~30,579 rankings a 1,200-request run makes, that is **6.0s of
+> scheduler-thread occupancy**, and at closed-loop concurrency 8 the conversion
+> to per-request latency is `6.0s x 8 / 1200` = **40ms/request**. The A-B-A run
+> confirms it end-to-end: detrended, the learned arm is 69.4ms SLOWER than LRU
+> (t=+4.65) while its cache metrics are identical (hit 10.2% vs 10.3%, regret
+> 0.355 vs 0.356) — it loses on compute, not on decisions.
+>
+> So the agent does not compete for 143ms; it competes for what is left after
+> paying for itself:
+>
+> ```
+> net win = 143ms x capture - 40ms
+> significance needs 50-68ms   =>   capture must be 63-76%
+> ```
+>
+> Best capture measured to date is 12% on this workload and 27% LOO mean.
+>
+> **RUN IT BACKWARDS — this is the actionable part.** Cutting ranking cost from
+> 196us to 20us drops the tax to 4ms and returns the gate to ~38-50%. That
+> recovers ~36ms, a quarter of Belady's entire edge, for pure engineering with
+> no ML. **At the current margin, making the policy cheap is worth more than
+> making it smarter**, and most of the 196us is likely the per-candidate
+> `tracker.get` loop rather than the 8-32-1 matmul (~17us). Any joint
+> promote/demote policy will be MORE expensive per decision, so it must clear a
+> proportionally larger bound just to break even.
+
 So the gate is a RANGE, 35–47%, and ~43% is a defensible midpoint rather than a
 constant. Which end applies depends on how correlated the agent's per-request
 TTFT is with LRU's — a policy that mostly agrees with LRU pairs more tightly
@@ -2726,6 +2790,97 @@ re-check, not a settled non-issue.
 
 **Still not done:** no learned policy has yet run in the engine. This removes
 the blocker; it does not clear it.
+
+#### THE CEILING IS 98ms AND DRIFT IS NON-LINEAR (2026-08-10, task #39)
+
+Five arms in one session — `LRU, Belady, LRU, PCR, LRU` — with three anchors so
+that drift could be *tested* rather than assumed. It invalidated its own
+detrending method, which is why five arms were run instead of three.
+
+**1. Drift is a saturating curve, not a ramp.** The three anchors, identical
+policy and config:
+
+```
+18:16   7.8624
+19:17   7.9765     segment 1:  +114.2ms   t=+6.54
+20:19   7.9467     segment 2:   -29.8ms   t=-1.61  ns
+                   difference: -143.9ms   t=-4.28   NON-LINEAR
+```
+
+The machine slows sharply through the first hour, then plateaus. **A-B-A
+detrending interpolates the baseline as `(A1+A3)/2`, which is only valid for
+linear drift. It is not valid here.** Both detrended numbers below therefore
+carry a directional caveat: a concave curve puts the true mid-segment baseline
+ABOVE the linear midpoint, so a policy measured mid-segment is systematically
+penalised.
+
+**2. The mechanism is power capping, not thermal throttling.** Measured under
+load at 83C: SM clocks 1740 of 2100 MHz, 349.4W against a 350W limit, `SW
+Power Cap: Active`, `HW/SW Thermal Slowdown: Not Active`. Leakage current rises
+with temperature, so a fixed power budget buys progressively fewer MHz until
+the card reaches equilibrium. Now recorded per stats line via
+`_gpu_telemetry()` — drift is OBSERVED rather than inferred.
+
+**3. Detrended results.**
+
+```
+belady_oracle   -98.2ms   SE=0.0308   t=-3.19   SIGNIF
+pcr_lookahead   +16.9ms   SE=0.0213   t=+0.80   ns
+```
+
+**The ceiling is 98.2ms, not the 143ms this document has quoted throughout.**
+The old figure was measured against an anomalously slow anchor: 08-08's LRU
+(8.034) is the slowest of six LRU runs, 105ms slower than the next-slowest
+first-arm measurement. Belady's decisions were IDENTICAL on both days (12.5%
+hit, 0.333 regret, to three decimals) — same decisions, worse anchor, 45ms of
+phantom advantage.
+
+**PCR's null is CONFIRMED, not reversed.** The earlier hypothesis that drift
+had hidden a PCR win is refuted. It was predicted in advance from the
+drift-free metrics — PCR captures only ~5-9% of Belady's cache-quality gap
+(+0.1pp of +2.1pp hit rate; -0.002 of -0.023 regret), so a null was forecast at
+-5 to -9ms and +16.9ms ns is consistent. **First time the cache-metric veto has
+been used as a forward predictor rather than a retrospective check, and it
+worked.** TASK #19's reuse-distance explanation stands.
+
+**4. The gate, with both corrections compounded.**
+
+```
+                                  ceiling  tax    capture needed
+current policy (196us -> 40ms)      98ms   40ms      71-104%   IMPOSSIBLE
+cheap policy   ( 20us ->  4ms)      98ms    4ms       35-67%   hard
+cheap + high-locality regime       ~200ms   4ms       17-33%   plausible
+```
+
+At the current ranking cost **no policy, not even a perfect one, can reach
+significance on this workload.** Cutting hot-path cost is no longer the
+highest-ROI item; it is a precondition. And no single fix suffices — cheap
+policy alone still demands 35-67% against a measured 12-27%.
+
+#### THE EQUILIBRIUM PROTOCOL — replaces detrending
+
+Do not model drift; avoid it. Segment 2 above shows drift at equilibrium is
+-29.8ms at t=-1.61, statistically indistinguishable from zero and bounded by
+roughly +/-37ms, against 114.2ms in the rising phase — **a ~4x reduction in the
+confound, and the difference between an experiment that can detect a 35-65ms
+effect and one that cannot.**
+
+1. Run one throwaway warm-up arm (~30 min); DISCARD it.
+2. Run every policy arm in the flat region.
+3. Keep the anchors, but now they must AGREE. Disagreement is a run-validity
+   failure, not something to correct for.
+4. Check `gpu_sm_mhz` on the stats line: an arm whose clocks are still falling
+   was not measured at equilibrium.
+
+Stronger variant, untested: lock clocks below the throttle point
+(`nvidia-smi --lock-gpu-clocks`, ~1700MHz) so the mechanism never engages. No
+warm-up arm and no drift from the first second, at some peak throughput and
+probably elevated permissions. Worth testing before the next sweep.
+
+**This also explains the project's erratic history.** Most sweeps started cold,
+so the FIRST arm always got the fastest machine — and the first arm was usually
+`standard_lru`. Every policy that ran later was measured against a control that
+had an unearned advantage.
 
 ### Phase 3 — RL Training (not yet detailed — flag for follow-up)
 - Contextual bandit or PPO policy training loop against the live
