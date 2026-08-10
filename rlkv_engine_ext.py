@@ -490,7 +490,20 @@ class PolicyBackedCachePolicy:
                     logger.warning("%s", belady_oracle.TRACE.stats_line())
                     ok, msg = belady_oracle.check_trace_alignment()
                     if not ok:
-                        logger.error("RLKV-ORACLE %s", msg)
+                        # A DISTINCT, GREPPABLE MARKER, not just an error line.
+                        # A blind oracle does not crash -- it silently ranks by
+                        # LRU and produces a result file that looks entirely
+                        # normal, which is how this project produced three
+                        # nulls before the cause was found. The engine is not
+                        # torn down here (that would abort mid-run from a stats
+                        # thread); instead the run scripts grep for this marker
+                        # and refuse to keep the arm's result.
+                        #
+                        # Most likely trigger going forward: tensor-parallel
+                        # changes the KV sharding, and if block hashes stop
+                        # reproducing across the record/replay passes the two
+                        # runs land in disjoint key spaces.
+                        logger.error("%s-FATAL ORACLE-BLIND %s", MARKER, msg)
             except Exception:  # noqa: BLE001
                 logger.exception("oracle stats emission failed; continuing")
 

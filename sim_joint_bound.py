@@ -48,6 +48,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections import OrderedDict
+from heapq import heappop, heappush
 
 
 def gpu_stage(requests, cap):
@@ -83,15 +84,43 @@ def next_use(seq):
     return nxt
 
 
+def _evict_furthest(cache, heap):
+    """Belady victim via a lazy-deletion max-heap.
+
+    The obvious `max(cache, key=cache.__getitem__)` is O(capacity) PER
+    EVICTION, which at 13,500 DRAM blocks over ~500k accesses is billions of
+    operations -- the first version of this file never finished. Entries are
+    pushed on every update and skipped on pop when stale, so each block is
+    touched O(log n) amortised.
+    """
+    while heap:
+        neg_nu, key = heappop(heap)
+        cur = cache.get(key)
+        if cur is not None and cur == -neg_nu:
+            del cache[key]
+            return key
+    # Unreachable while the heap is a superset of the cache, which the two
+    # call sites maintain by pushing on every insert and every refresh.
+    return cache.popitem()[0]
+
+
 def simulate(seq, nxt, ssd_cap, dram_cap):
     """One pass; SSD uses Belady so the eviction lever is identical across the
     three DRAM policies and only the promote lever varies."""
     n = len(seq)
     ssd: dict[str, int] = {}          # key -> next use
+    ssd_heap: list = []
     dram_lru: OrderedDict[str, None] = OrderedDict()
     dram_bel: dict[str, int] = {}
+    bel_heap: list = []
     out = {"miss": 0, "ssd_resident": 0,
            "dram_hit_lru": 0, "dram_hit_bel": 0}
+
+    def bel_put(k, nu):
+        dram_bel[k] = nu
+        heappush(bel_heap, (-nu, k))
+        if len(dram_bel) > dram_cap:
+            _evict_furthest(dram_bel, bel_heap)
 
     for i in range(n):
         k, nu = seq[i], nxt[i]
@@ -106,28 +135,21 @@ def simulate(seq, nxt, ssd_cap, dram_cap):
                     dram_lru.popitem(last=False)
             if k in dram_bel:
                 out["dram_hit_bel"] += 1
-                dram_bel[k] = nu
-            else:
-                dram_bel[k] = nu
-                if len(dram_bel) > dram_cap:
-                    victim = max(dram_bel, key=dram_bel.__getitem__)
-                    del dram_bel[victim]
+            bel_put(k, nu)
             ssd[k] = nu
+            heappush(ssd_heap, (-nu, k))
         else:
             out["miss"] += 1
             if len(ssd) >= ssd_cap:
-                victim = max(ssd, key=ssd.__getitem__)
-                del ssd[victim]
+                victim = _evict_furthest(ssd, ssd_heap)
                 dram_lru.pop(victim, None)
                 dram_bel.pop(victim, None)
             ssd[k] = nu
+            heappush(ssd_heap, (-nu, k))
             dram_lru[k] = None
             if len(dram_lru) > dram_cap:
                 dram_lru.popitem(last=False)
-            dram_bel[k] = nu
-            if len(dram_bel) > dram_cap:
-                victim = max(dram_bel, key=dram_bel.__getitem__)
-                del dram_bel[victim]
+            bel_put(k, nu)
     return out
 
 

@@ -166,6 +166,22 @@ if grep -q "RLKV-ORACLE\|RLKV-ARRIVALS" "$LOG"; then
   grep -oE "RLKV-(ORACLE|ARRIVALS).*" "$LOG" | tail -4
 fi
 
+# HARD GATE, not a diagnostic. The block above has always PRINTED oracle
+# health and then carried on, so a blind oracle wrote a result file that
+# looked entirely normal -- the failure mode behind three of this project's
+# nulls. The adapter now emits RLKV-FATAL when check_trace_alignment() fails;
+# this refuses to keep the arm.
+#
+# The flag is set here but acted on AFTER the graceful shutdown below: exiting
+# early would skip the SIGTERM path and leak an 8.6GB /dev/shm region, trading
+# one silent failure for a louder one.
+RLKV_FATAL=0
+if grep -q "RLKV-FATAL" "$LOG"; then
+  RLKV_FATAL=1
+  echo "!!! [$POLICY] RLKV-FATAL detected -- this arm's result will be discarded"
+  grep -oE "RLKV-FATAL.*" "$LOG" | tail -2
+fi
+
 echo "=== [$POLICY] shutting down (GRACEFUL) ==="
 # MUST be SIGTERM, not SIGKILL. vLLM allocates an 8.6GB SharedOffloadRegion in
 # /dev/shm per run and only unlinks it on a clean shutdown ("Removed mmap file
@@ -192,4 +208,16 @@ if ! nvidia-smi --query-compute-apps=pid --format=csv,noheader | grep -q .; then
 fi
 echo "[$POLICY] /dev/shm: $(df -h /dev/shm | tail -1 | awk '{print $5" used"}')"
 echo "[$POLICY] GPU now: $(nvidia-smi --query-gpu=memory.used --format=csv,noheader | head -1)"
+if [ "${RLKV_FATAL:-0}" = "1" ]; then
+  # Quarantine rather than delete: the numbers are wrong but the run is
+  # evidence about WHY, and a sweep that silently skips a missing file is
+  # easier to misread than one that trips over a named corpse.
+  if [ -f "$OUT" ]; then
+    mv -f "$OUT" "${OUT%.json}.INVALID_ORACLE_BLIND.json"
+    echo "!!! [$POLICY] quarantined -> ${OUT%.json}.INVALID_ORACLE_BLIND.json"
+  fi
+  echo "=== [$POLICY] FAILED (oracle blind) ==="
+  exit 1
+fi
+
 echo "=== [$POLICY] DONE ==="

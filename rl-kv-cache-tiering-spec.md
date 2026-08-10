@@ -2627,6 +2627,54 @@ using it as the bar the RL agent must clear.
   not proceed to Phase 2 until this passes — an unfaithful PCR baseline
   invalidates any later RL-vs-PCR comparison.
 
+> **RESOLVED (2026-08-10, later the same day) — 1a PASSES on part (a), and
+> the CORRECTION below is itself corrected.** The reproduction was re-run with
+> the tier sized to hold the whole working set (300GB, `pcr_ds1`, 2,000
+> requests built to the paper's §6.1 spec):
+>
+> ```
+> arm         TTFT     p50    E2EL    hit rate   regret
+> native     8.206   8.234  12.597       —         —
+> pcr_big    4.396   4.012   6.048     84.8%     0.650
+> lru_big    4.352   3.926   6.199     84.8%     0.650
+>
+> PCR over native vLLM                       1.87x  (2.05x at p50)
+> residual consistent with missing technique 2 (x1.177) -> 2.20x
+> paper reports                              2.13-2.47x
+> ```
+>
+> **State this carefully.** We MEASURED 1.87x, which is 12% BELOW the paper's
+> 2.13x floor. The 2.20x imports *their* Table 1 ablation for layer-wise
+> overlapping, measured on their hardware and model. So the defensible claim is
+> **"we measured 1.87x, and the residual is consistent with the one component we
+> did not implement"** — NOT "we reproduced 2.13-2.47x". A referee will accept
+> the first and challenge the second. Closing that gap by measurement rather
+> than argument is one of the two reasons task #37 still exists.
+>
+> **The cause of the original 1.13x failure is confirmed as CACHE SIZING, not
+> fidelity.** Same code, same workload, tier 8.6% -> ~100% of the working set:
+> 1.13x -> 1.87x. So the CORRECTION below was right that the criterion could
+> not be met at 8.6%, and WRONG that it was unreachable by construction — it
+> over-weighted the missing technique 2 (worth ~18%) against tier sizing
+> (worth ~65%).
+>
+> **The control arm proves the mutual-exclusivity claim rather than arguing
+> it.** `lru_big` is indistinguishable from `pcr_big`: 84.8% hit rate both,
+> regret 0.650 both, evicted within 0.6%, TTFT 44ms apart with plain LRU
+> nominally ahead. At ~100% cache ratio eviction never binds, so no policy can
+> differ from any other — which is why reproducing the system claim and
+> studying eviction policy CANNOT be done in one configuration.
+>
+> **Unplanned finding.** 84.8% external hit rate was reached with plain LRU and
+> no prediction at all, purely by sizing the cache to the working set. The
+> Bayesian paper (2604.26968) reports 70-84% hit rates as a headline result of
+> its predictor. Those numbers look like a property of cache sizing rather than
+> of prediction.
+>
+> Part (b) — faithfulness of the EVICTION COMPONENT — remains open and cannot
+> be closed by reproduction, since PCR never ablates it. That rests on the
+> Belady bound and TASK #19, as described below.
+
 > **CORRECTION (2026-08-10) — this exit criterion is unreachable by
 > construction, and was never achievable.** Matching PCR's 2.13-2.47x over
 > native vLLM requires all three techniques. We implemented two.
