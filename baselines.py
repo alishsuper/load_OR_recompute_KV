@@ -8,6 +8,21 @@ Three policies, in increasing order of sophistication:
   3. BayesianReusePredictor -- Beta-conjugate reuse prediction
                              (arXiv:2604.26968). SECONDARY baseline.
 
+SCOPE -- read before citing either arm as "the paper's method" (added
+2026-08-10, after reading both papers from source):
+  * #2 is PCR techniques 1 and 3 of 3. Technique 2, layer-wise overlapping,
+    is CUDA-stream pipelining of KV load against prefill compute -- not a
+    policy, not implementable behind this interface, and not implemented
+    anywhere in this project. It is the largest single contributor PCR
+    ablates (17.74% vs 20.86% for prefetching), and PCR never ablates its
+    eviction policy separately at all. So this class is "PCR's look-ahead
+    eviction", never "PCR".
+  * #3 is the Beta-prior block-level predictor only, at four classes. The
+    paper's head-granular RoPE-aware EMA eviction is not implemented, and
+    the paper's headline TTFT numbers are analytical projections carrying,
+    in its own words, "no error bars".
+See the CORRECTION blocks in rl-kv-cache-tiering-spec.md for the full note.
+
 These are pure logic over a TierTracker: no vLLM imports, no GPU, no I/O. That
 keeps them unit-testable at speed and, more importantly, keeps the *policy*
 separable from the engine plumbing so the RL controller can later be dropped

@@ -148,6 +148,17 @@ look-ahead prefetching. This project's contribution is to replace PCR's
 heuristic tier/prefetch decisions with a learned RL policy operating over
 the same signals, and to show it beats PCR on TTFT and/or hit rate.
 
+> **CORRECTION (2026-08-10).** "Beats PCR" overstates what this project
+> can support — see the correction under "Baseline Paper: PCR" below. PCR
+> is a three-technique system whose headline 2.47x is never attributed to
+> its eviction policy, and we implemented two of the three. The accurate
+> objective: **show a learned policy beats LRU and our reimplementation of
+> PCR's look-ahead eviction on live TTFT, and measure how much of the
+> clairvoyant Belady headroom it captures.** The Belady bound is the
+> honest yardstick — it is measured on this hardware (143ms over LRU at
+> t=-4.22), it caps every policy, and it does not depend on how faithful
+> anyone's reimplementation of anyone's paper is.
+
 ---
 
 ## Baseline Paper: PCR
@@ -180,6 +191,36 @@ PCR reports up to 2.47x TTFT speedup over prior KV-cache reuse methods
 in its own experiments — treat this as a reported figure to validate
 independently on this server's hardware/workload, not as a number to
 assume holds here.
+
+> **CORRECTION — paper read from source (2026-08-10).** Everything above
+> was written from the abstract. Nobody on this project had read the
+> evaluation section; `baselines.py:127` says as much ("reimplemented from
+> the paper description... no code released"). Read now. Two facts change
+> what our PCR arm can honestly be called.
+>
+> 1. **Look-ahead LRU eviction is never ablated on its own.** PCR's
+>    Table 1 attributes **17.74%** to layer-wise overlapping and a further
+>    **20.86%** to queue-based prefetching (Llama2-7B, 0.5 req/s). The
+>    eviction policy is folded into the prefix-tree caching component and
+>    carries no isolated number anywhere in the paper. **PCR therefore
+>    never claims "look-ahead LRU beats LRU"** — which is precisely the
+>    claim every sweep in this document has been testing. The 2.47x is a
+>    system result against four *systems* (vLLM, LMCache, CCache,
+>    SCCache), not a policy result against an eviction order.
+> 2. **Technique 2 was never implemented here at all.** Layer-wise
+>    overlapping is the largest single named contributor and it is CUDA-
+>    stream pipelining of KV load against prefill compute — not a policy.
+>    It exists in this project only as a design note. Our PCR arm is
+>    technique 1 + technique 3, i.e. the two components that together are
+>    *not* the headline result.
+>
+> **Consequence.** Our arm should be named for what it is — PCR's
+> look-ahead eviction + queue prefetch — and never reported as "PCR" full
+> stop. No result in this document refutes PCR. What the later sections do
+> establish is a mechanism the paper itself does not measure: the
+> look-ahead pays in proportion to the fraction of block reuses falling
+> inside its queue horizon (see "TASK #19 RESOLVED"), which is why the
+> same arm wins by 211ms on `short200` and by nothing on `loaded1200`.
 
 **Implication for `baselines.py`:** implement PCR's look-ahead LRU +
 queue-based prefetching as the primary baseline (replacing the generic
@@ -289,6 +330,29 @@ cache miss — reported at 70-84% cache hit rates and 1.4-2.1x projected
 TTFT reduction. It also uses head-granular, RoPE-aware eviction scored
 via EMA per-attention-head importance, reported at 25% miss-rate
 reduction over LRU.
+
+> **CORRECTION — paper read from source (2026-08-10).** This paper is not
+> a measured system, and the spec above reads as though it were.
+>
+> - Its headline numbers are **analytical projections**, in its own words:
+>   *"analytical projections combining validated component behavior with
+>   published hardware specifications"*, and *"these cluster-scale
+>   projections are analytical and carry no error bars."* The 1.4-2.1x
+>   TTFT reduction was never measured on hardware.
+> - What IS measured is component-level validation on trace replay, giving
+>   the 70-84% hit rates.
+> - The "25% miss-rate reduction over LRU" attributed above does not
+>   appear in the abstract. If it is in the body it belongs to the
+>   head-granular RoPE-aware EMA eviction — **which we did not implement**.
+>   Our arm is the Beta-prior block-level predictor only, with four
+>   classes.
+>
+> **Consequence.** "Our policy beats the Bayesian baseline" is a much
+> weaker sentence than it looks: the comparison is against our own
+> four-class reimplementation of one component of a projection paper. It
+> is a legitimate control arm — a statistical predictor structurally
+> unlike LRU — and should be described that way, not as a published
+> system we outperformed.
 
 **Scope note:** this project's tier hierarchy is the simpler
 GPU HBM / DRAM / NVMe SSD three-tier setup, not the full six-tier
@@ -1119,6 +1183,30 @@ built looks better is putting a thumb on the scale. "LRU beats PCR's
 look-ahead eviction on this workload" is a legitimate finding with a
 clean mechanism: only 9% of queue-needed blocks are SSD-resident, so the
 look-ahead has almost nothing to act on.
+
+> **CORRECTION — these three open-loop sweeps are out of regime and are
+> RETIRED as policy evidence (2026-08-10).** The bursty, prefetch and
+> budget-4 sweeps above all ran open-loop at 0.10 req/s mean, against a
+> measured saturation ceiling of ~0.15-0.17 req/s on one 3090. PCR's own
+> experiments run Poisson at **0.5-1.0 req/s on two-GPU platforms**
+> (~0.25-0.5 per GPU — above our ceiling outright), and the paper states
+> the gain comes from requests "experiencing long queuing compared to
+> computing". Bursts of 16 against `--max-num-seqs 4` produce a spiky
+> queue, not sustained backlog: `q_busy` was 0.078-0.187 here, i.e. the
+> queue was EMPTY 81-92% of the time, and `observe_queue` fires from
+> `evict()` which is uncorrelated with the queue being non-empty.
+>
+> So these tables measure a queue-aware policy with almost no queue to
+> read. Their "LRU WINS" headings are kept for the record but must not be
+> cited. The regime problem is fixed later by the **CLOSED-LOOP REGIME**
+> section (`q_busy` 0.878-0.947, `q_mean` 2.26, modal `Waiting: 4`), and
+> under that regime the ordering reverses: PCR beats LRU by 211ms
+> (t=3.45, survives Bonferroni) on `short200`. Every policy claim in this
+> document should be sourced from the closed-loop sweeps onward.
+>
+> The 9%-SSD-resident mechanism above does survive — it is a property of
+> the workload, not of the arrival process — but it explains why
+> *prefetch* had little to act on, not why LRU "won".
 
 #### THE METRIC PROBLEM — flag before Phase 2
 
@@ -2297,6 +2385,34 @@ using it as the bar the RL agent must clear.
   native vLLM is in a plausible range given hardware differences. Do
   not proceed to Phase 2 until this passes — an unfaithful PCR baseline
   invalidates any later RL-vs-PCR comparison.
+
+> **CORRECTION (2026-08-10) — this exit criterion is unreachable by
+> construction, and was never achievable.** Matching PCR's 2.13-2.47x over
+> native vLLM requires all three techniques. We implemented two.
+> Layer-wise overlapping (technique 2, ablated at 17.74% in PCR's Table 1)
+> is CUDA-stream pipelining of KV load against prefill compute and does
+> not exist in this codebase. A reproduction check that omits the largest
+> named contributor cannot pass, and its failure would carry no
+> information about whether techniques 1 and 3 are faithful.
+>
+> **Replacement gate, and what it buys.** Faithfulness of the eviction arm
+> is instead established against the **Belady bound**, which is stronger
+> than a reproduction check because it is an upper bound no policy can
+> exceed: on `loaded1200` the oracle beats LRU by 143ms (t=-4.22) and our
+> look-ahead arm by 131ms (t=-4.25), and on `short200` the look-ahead arm
+> beats LRU by 211ms (t=3.45). Both arms sit inside the bound, both move
+> in the direction the mechanism predicts, and the offline proxy predicts
+> the live measurement (see "THE OFFLINE PROXY IS VALIDATED AGAINST LIVE
+> TTFT"). That is the evidence that the arm behaves like a look-ahead
+> policy should.
+>
+> **What this costs the project.** We can no longer claim to beat *PCR*.
+> The defensible claim is against (a) LRU, (b) our reimplementation of
+> PCR's look-ahead eviction + queue prefetch, (c) our reimplementation of
+> the Beta-prior predictor, all measured against (d) the clairvoyant
+> Belady ceiling. Implementing layer-wise overlapping would restore the
+> stronger claim; it is orthogonal to the policy question and would help
+> every arm including ours, so it is a fairness fix, not a win.
 
 ### Phase 2 — RL Environment Setup
 Goal: `vLLMCacheEnv` + feature extraction, built against live scheduler
