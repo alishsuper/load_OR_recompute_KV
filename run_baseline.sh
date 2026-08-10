@@ -127,9 +127,18 @@ if [ "${NO_TIERING:-0}" = "1" ]; then
   echo "=== [$POLICY] NO_TIERING: native vLLM, GPU prefix cache only ==="
 fi
 
+# TENSOR_PARALLEL=2 uses both 3090s. Opt-in, because it is not a free win:
+# it roughly halves prefill time, which also halves the value of a cache hit
+# and therefore the eviction headroom the whole project is measuring. It buys
+# PCR's request-rate regime at the cost of signal. See the TP=2 validation.
+TP_ARG=""
+if [ "${TENSOR_PARALLEL:-1}" != "1" ]; then
+  TP_ARG="--tensor-parallel-size ${TENSOR_PARALLEL}"
+  echo "=== [$POLICY] TENSOR PARALLEL ${TENSOR_PARALLEL} ==="
+fi
 nohup .venv/bin/vllm serve Qwen/Qwen2.5-7B-Instruct \
   --port "$PORT" --max-model-len 8192 --gpu-memory-utilization 0.90 \
-  $SEQ_ARG $KVMEM_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
+  $SEQ_ARG $KVMEM_ARG $TP_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
 SRV=$!
 
 until curl -s --max-time 2 "http://localhost:$PORT/health" >/dev/null 2>&1; do
