@@ -394,6 +394,9 @@ class CacheEnv:
         self._rlen: list[int] = [len(self._blocks_of[r])
                                  for r in self._req_of]
 
+        # Instrumentation hook; see `_advance`. None by default so training and
+        # every existing caller are unaffected.
+        self.on_request = None
         self._occ: dict[str, list[int]] = {}
         for i, k in enumerate(self._seq):
             self._occ.setdefault(k, []).append(i)
@@ -481,6 +484,15 @@ class CacheEnv:
             if self._req_of[self._i] != self._cur_req:
                 self._cur_req = self._req_of[self._i]
                 self._refresh_queue()
+                # Optional instrumentation hook, no-op unless installed. Exists
+                # because CacheEnv models cache MEMBERSHIP only and therefore
+                # mispredicted the live result by 150-214ms: it cannot see that
+                # a fragmented residency costs more transfer round trips than a
+                # contiguous one. A caller can install `on_request` to observe
+                # which of the request's blocks are resident and in how many
+                # maximal contiguous runs. Behaviour is unchanged when absent.
+                if self.on_request is not None:
+                    self.on_request(self._cur_req, self._cache)
 
             self.stats.accesses += 1
             if key in self._cache:
