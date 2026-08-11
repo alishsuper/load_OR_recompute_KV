@@ -163,8 +163,7 @@ class TestChunkPcrRanker(unittest.TestCase):
         # Two 4-block requests; request 1 is queue-needed (lookahead sees it).
         reqs = [blocks("a", 4), blocks("b", 4), blocks("b", 4)]
         env = BatchedCacheEnv(reqs, gpu_blocks=0, tier_blocks=100,
-                              dram_blocks=50, chunk_blocks=4, interleave=1,
-                              lookahead=2)
+                              dram_blocks=50, chunk_blocks=4, interleave=1)
         rank = make_chunk_pcr_ranker(env)
         cands = blocks("a", 4) + blocks("b", 4)
         needed = {k: (0, i) for i, k in enumerate(blocks("b", 4))}

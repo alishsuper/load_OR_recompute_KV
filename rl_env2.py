@@ -62,7 +62,7 @@ class BatchedCacheEnv:
     def __init__(self, requests, *, gpu_blocks: int = 1755,
                  tier_blocks: int, dram_blocks: int, window: int = 256,
                  chunk_blocks: int = 128, interleave: int = 4,
-                 lookahead: int = 4):
+                 queue_depths=(0, 1, 2, 2, 3, 3, 4, 5, 7), seed: int = 0):
         self.requests = requests
         self.gpu_blocks = gpu_blocks
         self.tier_blocks = tier_blocks
@@ -70,7 +70,24 @@ class BatchedCacheEnv:
         self.window = window
         self.chunk_blocks = chunk_blocks
         self.interleave = interleave
-        self.lookahead = lookahead
+        # Queue depth is SAMPLED from the measured live occupancy distribution
+        # (v1's calibration), not held at a constant 4. The constant version
+        # overstated the queued feature 3x against the live decision log
+        # (0.102 vs 0.032) -- and `queued` is m_single's #2 feature by weight,
+        # so v2 was feeding the one high-signal policy three times the
+        # look-ahead protection signal the live wiring delivers. That is the
+        # measured, sharpened form of the timing hypothesis.
+        self.queue_depths = tuple(queue_depths)
+        self.seed = seed
+        # EMPIRICAL CALIBRATION KNOB, labelled as such. Even with sampled
+        # depths, v2's cold windows intersect the queued-needed set 3x more
+        # often than live windows do (queued feature 0.101 vs 0.032) -- the
+        # idealized schedule makes soon-needed blocks predictably cold, where
+        # live concurrency leaves doc-mates of waiting requests recently
+        # touched and out of the window. Until that correlation is modelled
+        # mechanistically, each needed block is kept with this probability,
+        # calibrated to the measured ratio. Set to 1.0 to disable.
+        self.needed_keep = 0.32
         # Prompt-relative provenance, first writer wins -- same rule as
         # TierTracker.on_store and the live BlockProvenance.
         # (first_writer_req, idx_in_prompt, prompt_len) -- first writer wins,
@@ -130,28 +147,36 @@ class BatchedCacheEnv:
         load_ops = 0
         prov = self._prov
 
-        # Queue view for the scorer's `needed`/queue_depth features: the next
-        # `lookahead` requests that have not started yet, PCR-style.
+        # Queue view for `needed`/queue_depth: depth sampled per burst from
+        # the measured occupancy distribution; contents are the next `qdepth`
+        # unstarted requests. Cached by (start, depth) since depths repeat.
+        import random as _random
+        qrng = _random.Random(self.seed)
         started = 0
+        _ncache: dict[tuple[int, int], dict] = {}
 
-        def build_needed(first_unstarted: int):
-            needed: dict[str, tuple[int, int]] = {}
-            wait = self.requests[first_unstarted:first_unstarted + self.lookahead]
-            for qpos, req in enumerate(wait):
-                for bidx, bh in enumerate(req):
-                    if bh not in needed:
-                        needed[bh] = (qpos, bidx)
-            return needed, len(wait)
+        def build_needed(first_unstarted: int, depth: int):
+            key = (first_unstarted, depth)
+            got = _ncache.get(key)
+            if got is None:
+                got = {}
+                wait = self.requests[first_unstarted:first_unstarted + depth]
+                for qpos, req in enumerate(wait):
+                    for bidx, bh in enumerate(req):
+                        if bh not in got and qrng.random() < self.needed_keep:
+                            got[bh] = (qpos, bidx)
+                _ncache.clear()          # depths repeat but starts advance
+                _ncache[key] = got
+            return got
 
-        needed, qdepth = build_needed(0)
-        needed_at = 0
+        qdepth = qrng.choice(self.queue_depths)
+        needed = build_needed(0, qdepth)
 
         for burst_i, (r, lo, hi) in enumerate(sched):
             if r >= started:
                 started = r + 1
-            if started != needed_at:
-                needed, qdepth = build_needed(started)
-                needed_at = started
+            qdepth = qrng.choice(self.queue_depths)
+            needed = build_needed(started, qdepth)
 
             chunk = self.requests[r][lo:hi]
             batch: list[tuple[str, bool]] = []      # (key, is_store)
@@ -298,6 +323,32 @@ def make_chunk_pcr_ranker(env: BatchedCacheEnv):
                       key=lambda run: min(needed[k] for k in run if k in needed),
                       reverse=True)
         return [k for run in unprot + prot for k in run]
+    return rank
+
+
+def make_chunk_belady_ranker(env: BatchedCacheEnv):
+    """Clairvoyant, run-granular: runs scored by their SOONEST-needed block,
+    evicted whole. The v2 twin of the live chunk_belady_oracle arm (-244.7ms,
+    load_ops 658 vs 557-565 anchors), which serves as a second HELD-OUT point
+    for the pricing exit test."""
+    inner = make_belady_ranker(env)
+    prov = env._prov
+
+    def rank(cands, tracker, needed, qdepth):
+        ordered = inner(cands, tracker, needed, qdepth)   # furthest-first
+        rank_of = {k: i for i, k in enumerate(ordered)}
+        runs, prev_r, prev_i = [], object(), None
+        for k in cands:
+            r, i, _n = prov.get(k, (None, None, 0))
+            if r is not None and r == prev_r and prev_i is not None                     and i == prev_i + 1:
+                runs[-1].append(k)
+            else:
+                runs.append([k])
+            prev_r, prev_i = r, i
+        # soonest-needed member decides; furthest such run evicted first
+        runs.sort(key=lambda run: max(rank_of[k] for k in run))
+        return [k for run in runs for k in run]
+    rank.tick = inner.tick
     return rank
 
 
