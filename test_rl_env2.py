@@ -130,5 +130,52 @@ class TestBeladyRanker(unittest.TestCase):
         self.assertEqual(s_lru["misses"], 10)
 
 
+
+
+class TestLoadOps(unittest.TestCase):
+    def test_one_op_per_contiguous_hit_run_per_chunk(self):
+        # Pass 1 stores (no loads); pass 2 hits all 8 blocks in 2 chunks -> 2 ops.
+        reqs = [blocks("r0", 8), blocks("r0", 8)]
+        env = BatchedCacheEnv(reqs, gpu_blocks=0, tier_blocks=100,
+                              dram_blocks=50, chunk_blocks=4, interleave=1)
+        s = env.run(lru_ranker)
+        self.assertEqual(s["load_ops"], 2)
+
+    def test_a_hole_splits_the_run(self):
+        # Evict exactly the middle blocks between passes via a hostile ranker,
+        # so pass 2 hits 0-2 and 5-7 in one chunk: two runs -> 2 ops (+0 for
+        # the missed middle).
+        reqs = [blocks("r0", 8), blocks("r0", 8)]
+
+        def evict_middle(cands, tracker, needed, qd):
+            mid = [k for k in cands if k in ("r0b003", "r0b004")]
+            rest = [k for k in cands if k not in mid]
+            return mid + rest
+        env = BatchedCacheEnv(reqs, gpu_blocks=0, tier_blocks=6,
+                              dram_blocks=6, chunk_blocks=8, interleave=1)
+        s = env.run(evict_middle)
+        self.assertEqual(s["load_ops"], 2)
+
+
+class TestChunkPcrRanker(unittest.TestCase):
+    def test_protected_run_survives_and_runs_stay_whole(self):
+        from rl_env2 import make_chunk_pcr_ranker
+        # Two 4-block requests; request 1 is queue-needed (lookahead sees it).
+        reqs = [blocks("a", 4), blocks("b", 4), blocks("b", 4)]
+        env = BatchedCacheEnv(reqs, gpu_blocks=0, tier_blocks=100,
+                              dram_blocks=50, chunk_blocks=4, interleave=1,
+                              lookahead=2)
+        rank = make_chunk_pcr_ranker(env)
+        cands = blocks("a", 4) + blocks("b", 4)
+        needed = {k: (0, i) for i, k in enumerate(blocks("b", 4))}
+        out = rank(cands, None, needed, 1)
+        # a's run (unprotected) must precede b's run (protected), both whole.
+        self.assertEqual(out, blocks("a", 4) + blocks("b", 4))
+        # and with protection on a instead, order flips:
+        needed_a = {k: (0, i) for i, k in enumerate(blocks("a", 4))}
+        self.assertEqual(rank(cands, None, needed_a, 1),
+                         blocks("b", 4) + blocks("a", 4))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -73,12 +73,15 @@ class BatchedCacheEnv:
         self.lookahead = lookahead
         # Prompt-relative provenance, first writer wins -- same rule as
         # TierTracker.on_store and the live BlockProvenance.
-        self._prov: dict[str, tuple[int, int]] = {}
-        for blocks in requests:
+        # (first_writer_req, idx_in_prompt, prompt_len) -- first writer wins,
+        # the same rule as TierTracker.on_store and the live BlockProvenance.
+        # The request index is what lets rankers group candidates into RUNS.
+        self._prov: dict[str, tuple[int, int, int]] = {}
+        for r, blocks in enumerate(requests):
             n = len(blocks)
             for i, k in enumerate(blocks):
                 if k not in self._prov:
-                    self._prov[k] = (i, n)
+                    self._prov[k] = (r, i, n)
 
     # -- schedule -----------------------------------------------------
     def schedule(self) -> list[tuple[int, int, int]]:
@@ -119,6 +122,12 @@ class BatchedCacheEnv:
         hits = misses = 0
         needs: list[int] = []
         window_pos: list[float] = []
+        # Load-operation model for the pricing layer: within one chunk, each
+        # maximal contiguous RUN of resident (hit) blocks is one transfer op --
+        # the walk a load actually performs. Live, m_single issued +23.7% load
+        # ops for +2.3% bytes versus LRU; the pricing layer needs this count or
+        # it cannot see fragmentation at all (the original v1 blindness).
+        load_ops = 0
         prov = self._prov
 
         # Queue view for the scorer's `needed`/queue_depth features: the next
@@ -147,20 +156,26 @@ class BatchedCacheEnv:
             chunk = self.requests[r][lo:hi]
             batch: list[tuple[str, bool]] = []      # (key, is_store)
             pending: set[str] = set()
+            prev_hit = False
             for k in chunk:
                 if k in gpu:
                     gpu.move_to_end(k)
+                    prev_hit = False    # GPU hits never reach the tier's loads
                     continue
                 gpu[k] = None
                 if len(gpu) > self.gpu_blocks:
                     gpu.popitem(last=False)
                 if k in ssd or k in pending:
                     hits += 1
+                    if not prev_hit:
+                        load_ops += 1   # a new contiguous run of resident blocks
+                    prev_hit = True
                     tracker.lookup(k, record=True, req_id=r)
                     batch.append((k, False))
                 else:
+                    prev_hit = False
                     misses += 1
-                    i, n = prov[k]
+                    _r, i, n = prov[k]
                     tracker.on_store(k, Tier.SSD, _BLOCK_BYTES, block_idx=i,
                                      req_blocks=n, req_id=r)
                     pending.add(k)
@@ -192,7 +207,7 @@ class BatchedCacheEnv:
                 ordered = ranker(cands, tracker, needed, qdepth)
                 needs.append(over)
                 if burst_i % window_sample_every == 0:
-                    ps = [prov[c][0] / max(prov[c][1] - 1, 1) for c in cands]
+                    ps = [prov[c][1] / max(prov[c][2] - 1, 1) for c in cands]
                     window_pos.append(float(np.mean(ps)))
                 for v in ordered[:over]:
                     ssd.pop(v, None)
@@ -215,6 +230,7 @@ class BatchedCacheEnv:
 
         total = hits + misses
         return {"accesses": total, "hits": hits, "misses": misses,
+                "load_ops": load_ops,
                 "hit_rate": hits / max(total, 1),
                 "bursts": len(needs),
                 "need_p50": int(np.median(needs)) if needs else 0,
@@ -232,6 +248,56 @@ def make_scorer_ranker(scorer: Scorer):
         X = extract_features_np(cands, tracker, needed, 0, qdepth)
         order = np.argsort(-scorer(X), kind="stable")
         return [cands[i] for i in order]
+    return rank
+
+
+def make_block_pcr_ranker():
+    """PCR's look-ahead protection at BLOCK granularity -- our historical arm,
+    kept so chunk-vs-block fidelity is measurable in one table."""
+    def rank(cands, tracker, needed, qdepth):
+        unprot = [k for k in cands if k not in needed]
+        prot = sorted((k for k in cands if k in needed),
+                      key=lambda k: needed[k], reverse=True)
+        return unprot + prot
+    return rank
+
+
+def make_chunk_pcr_ranker(env: BatchedCacheEnv):
+    """PCR as the paper actually describes technique 1: chunk-granular,
+    leaf-only-order eviction with look-ahead protection.
+
+    Quote basis: chunks of 256 tokens (16 blocks; here runs bounded by the
+    grouping itself), "eviction is restricted to the leaf nodes of the tree",
+    look-ahead over a 4-request window (the env's `lookahead` default). Runs
+    are the behavioural equivalent of tree leaves: a contiguous cached prefix
+    span can only be trimmed whole from its tail, never punctured -- which is
+    the property that makes PCR immune to the fragmentation that cost our
+    per-block learned arm 109ms live.
+
+    A run is PROTECTED if ANY member is queue-needed; protected runs are
+    evicted last, soonest-needed last of all. Unprotected runs keep coldest
+    order. Runs stay intact in the output, so a burst eviction of the top
+    `over` trims whole spans -- per-block PCR shatters them.
+    """
+    prov = env._prov
+
+    def rank(cands, tracker, needed, qdepth):
+        runs: list[list[str]] = []
+        prev_r, prev_i = object(), None
+        for k in cands:
+            r, i, _n = prov.get(k, (None, None, 0))
+            if r is not None and r == prev_r and prev_i is not None \
+                    and i == prev_i + 1:
+                runs[-1].append(k)
+            else:
+                runs.append([k])
+            prev_r, prev_i = r, i
+        unprot = [run for run in runs
+                  if not any(k in needed for k in run)]
+        prot = sorted((run for run in runs if any(k in needed for k in run)),
+                      key=lambda run: min(needed[k] for k in run if k in needed),
+                      reverse=True)
+        return [k for run in unprot + prot for k in run]
     return rank
 
 
@@ -282,7 +348,9 @@ def main() -> None:
     env = BatchedCacheEnv(reqs, tier_blocks=a.tier_blocks,
                           dram_blocks=a.dram_blocks)
 
-    rows = [("lru", env.run(lru_ranker))]
+    rows = [("lru", env.run(lru_ranker)),
+            ("pcr_block", env.run(make_block_pcr_ranker())),
+            ("pcr_chunk", env.run(make_chunk_pcr_ranker(env)))]
     for m in a.models:
         sc = Scorer.load(m)
         name = m.split("/")[-1].replace(".json", "")
@@ -296,15 +364,17 @@ def main() -> None:
     lru_m = rows[0][1]["misses"]
     bel_m = rows[-1][1]["misses"]
     print(f"\nLIVE TARGETS: window_pos~0.766  need_p50~127  lru hit~28.8%\n")
+    lru_ops = rows[0][1]["load_ops"]
     print(f"{'arm':<18}{'hit%':>7}{'misses':>10}{'capture':>9}"
-          f"{'need_p50':>10}{'window_pos':>12}")
+          f"{'need_p50':>10}{'window_pos':>12}{'ops vs lru':>12}")
     for name, s in rows:
         cap = ((lru_m - s["misses"]) / max(lru_m - bel_m, 1)
                if name != "lru" else 0.0)
         print(f"{name:<18}{s['hit_rate']*100:>6.1f}{s['misses']:>10,}"
-              f"{cap:>9.1%}{s['need_p50']:>10}{s['window_pos']:>12.3f}")
-    print("\nv1 said m_single +56% / m_loo +39% capture; live said ~0/-9%.")
-    print("v2 passes its precursor if the learned arms land near live.")
+              f"{cap:>9.1%}{s['need_p50']:>10}{s['window_pos']:>12.3f}"
+              f"{(s['load_ops']/max(lru_ops,1)-1)*100:>+11.1f}%")
+    print("\nlive op ratios vs LRU: m_single +23.7%, m_loo -1.6%, belady +23.7%")
+    print("v1 said m_single +56% / m_loo +39% capture; live said ~0/-9%.")
 
 
 if __name__ == "__main__":

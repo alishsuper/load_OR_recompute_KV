@@ -195,6 +195,16 @@ assume holds here.
 > **SECOND RE-READ (2026-08-12) — three findings the first read missed, one
 > of which reframes our own chunk-eviction work.**
 >
+> **RESOLVED BY MEASUREMENT (2026-08-12, later).** Chunk-granular PCR was
+> implemented as a v2 ranker and compared against the per-block arm on
+> hiloc1200: capture 23.3% vs 24.7%, load ops +4.1% vs +4.2% -- effectively
+> identical. Under FAITHFUL recency the cache's own batch aging keeps windows
+> run-clustered, so PCR's gentle protection-reordering barely disturbs
+> contiguity at either granularity. The fidelity gap is therefore immaterial
+> for PCR itself, while remaining material for learned scorers, which reorder
+> aggressively across runs (m_single: +23% ops). Our historical PCR numbers
+> stand.
+>
 > 1. **PCR evicts CHUNKS, not blocks — 256 tokens (= 16 vLLM blocks), from a
 >    prefix tree, leaf nodes only.** Quotes: *"our chunk size is typically
 >    larger than the block size of vLLM (256 vs. 16 in the our setting)"*;
