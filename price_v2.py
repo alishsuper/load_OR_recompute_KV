@@ -42,10 +42,7 @@ for bel_tax in (0.0, 10.0, 20.0):
         dm, do = deltas(n)
         tax = bel_tax if n == "belady" else TAX[n]
         A.append([dm, do]); y.append(LIVE[n] - tax)
-    (a, b), *_ = np.linalg.lstsq(np.array(A, float), np.array(y, float),
-                                 rcond=None), 
-    coef = np.linalg.solve(np.array(A, float), np.array(y, float))
-    a, b = coef
+    a, b = np.linalg.solve(np.array(A, float), np.array(y, float))
     dm, do = deltas("m_single")
     pred = a * dm + b * do + TAX["m_single"]
     print(f"\nbelady_tax={bel_tax:.0f}ms:  a={a*1000:+.3f} ms/1000 misses"
