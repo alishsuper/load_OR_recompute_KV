@@ -192,6 +192,37 @@ in its own experiments — treat this as a reported figure to validate
 independently on this server's hardware/workload, not as a number to
 assume holds here.
 
+> **SECOND RE-READ (2026-08-12) — three findings the first read missed, one
+> of which reframes our own chunk-eviction work.**
+>
+> 1. **PCR evicts CHUNKS, not blocks — 256 tokens (= 16 vLLM blocks), from a
+>    prefix tree, leaf nodes only.** Quotes: *"our chunk size is typically
+>    larger than the block size of vLLM (256 vs. 16 in the our setting)"*;
+>    *"eviction is restricted to the leaf nodes of the tree."* Leaf-only
+>    chunk eviction preserves prefix contiguity BY CONSTRUCTION — you can
+>    only trim a cached prefix from its tail. So PCR structurally avoids the
+>    fragmentation that cost our per-block learned arm 109ms, though the
+>    paper never articulates contiguity as the reason. Consequences: (a) our
+>    `PCRLookAheadLRU` reimplementation is per-BLOCK and therefore NOT
+>    faithful on granularity; (b) our chunk-granular Belady work is not a
+>    novel DESIGN — PCR ships it — our contribution is the measured
+>    MECHANISM (+23.7% load ops for +2.3% bytes; contiguity worth ~31ms).
+> 2. **The look-ahead window is 4 requests** (*"waiting requests within a
+>    preloading window (set to 4)"*), not the 8–32 our analyses assumed.
+>    At q_mean ~2.3 the live difference is small, but fidelity claims and
+>    task #19's horizon framing should cite 4.
+> 3. **Their look-ahead LRU governs DRAM only; their SSD never fills.** At
+>    4TB against a ~1TB working set, SSD eviction never binds in the paper.
+>    Our headline experiment — their eviction logic on a BOUNDED SSD tier —
+>    extrapolates the policy into a regime the paper never runs it in. Keep
+>    the arm, state the caveat.
+> 4. **Their hit rates are LOW: 18.26% (Llama2-7B), ~10% SSD reuse (Qwen).**
+>    Our big-tier reproduction measured 84.8% — not comparable: our pcr_ds1
+>    overshot the paper's repetition target (measured 0.555 vs target 0.4,
+>    see its manifest), so our reproduction workload is substantially more
+>    cacheable than theirs. The 1.87x should be read with that in its favor
+>    noted.
+
 > **CORRECTION — paper read from source (2026-08-10).** Everything above
 > was written from the abstract. Nobody on this project had read the
 > evaluation section; `baselines.py:127` says as much ("reimplemented from
