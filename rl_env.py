@@ -73,18 +73,18 @@ N_FEATURES = 8
 #                 is not a restatement of position.
 #   `hits_bucket` identical |Spearman| to `hits` in all eight cells. A
 #                 monotone re-encoding of a feature we already pass.
-#   `n_requests`  proposed in the rebuild and dropped after one measurement:
-#                 `n_requests == hits + 1` on all 20,000 blocks sampled, a
-#                 CONSTANT OFFSET, so identical rank information -- the
-#                 `hits_bucket` defect again. A store counts as a request-touch
-#                 but not a hit, and every later access is by a distinct
-#                 request because a request's blocks are deduplicated. It could
-#                 diverge in the live engine (a long request scheduled in
-#                 chunks touches a block twice), but the simulator cannot
-#                 produce that, so training it would assign a weight to
-#                 something that is a duplicate in training and is not in
-#                 serving -- a train/serve gap. The tracker still RECORDS it;
-#                 it is simply not fed to the model.
+#   `n_requests`  REINSTATED 2026-08-12, replacing raw `hits`, and the story
+#                 is a lesson in sim-only conclusions. It was dropped because
+#                 `n_requests == hits + 1` on all 20,000 blocks sampled --
+#                 true, but only IN SIMULATION. Live, `touch()` fires once per
+#                 scheduler step per running request, ~6.1x per logical access
+#                 (measured: 3,089,561 touches on 506,552 accesses), so raw
+#                 hits mean "scheduler cadence" live and "logical reuse" in
+#                 training. The very caveat written here at drop time ("it
+#                 could diverge in the live engine... the simulator cannot
+#                 produce that") was the correct prediction, drawn backwards:
+#                 the cadence-immune counter is the one to FEED, and raw hits
+#                 the one to drop. The `reuses` feature is n_requests.
 #
 # The cost of missing this: every Stage 0/Stage 1 arm was effectively ranking
 # on `lru_rank` alone, which IS LRU, which is why capture never moved far off
@@ -151,7 +151,7 @@ def extract_features(candidates, tracker: TierTracker, needed: dict,
     """
     n = max(len(candidates) - 1, 1)
     infos = [tracker.get(key) for key in candidates]
-    hits_raw = [float(i.hits) if i is not None else 0.0 for i in infos]
+    hits_raw = [float(i.n_requests) if i is not None else 0.0 for i in infos]
     # log BEFORE the min-max: intervals span orders of magnitude, and a single
     # very stale candidate would otherwise squash every other value to ~0.
     iv_raw = [math.log1p(float(i.prev_interval)) if i is not None else 0.0
@@ -191,7 +191,17 @@ def extract_features(candidates, tracker: TierTracker, needed: dict,
     return out
 
 
-FEATURE_NAMES = ("lru_rank", "hits", "hits_rel", "interval_rel",
+# "reuses" is the number of DISTINCT REQUESTS that touched the block
+# (tracker.n_requests), NOT raw touch-call hits. Live, touch() fires ~6.1x per
+# logical access (3,089,561 touches on 506,552 accesses, measured), so a
+# hits-based feature means "scheduler cadence" live and "logical reuse" in
+# training -- the sixth train/serve gap. n_requests is cadence-immune by
+# construction. In simulation n_requests == hits+1 exactly (the store counts
+# as a request-touch but not a hit), so training behaviour is unchanged; only
+# the serving semantics are repaired. The rename is deliberate: Scorer.load
+# checks feature names, so every pre-rename checkpoint is REJECTED rather than
+# silently served with skewed inputs.
+FEATURE_NAMES = ("lru_rank", "reuses", "reuses_rel", "interval_rel",
                  "block_pos", "req_len_rel", "queued", "queue_pos")
 
 

@@ -241,7 +241,7 @@ class TestRawMirror(unittest.TestCase):
                 i = tr.get(key)
                 self.assertEqual(
                     [float(x) for x in row],
-                    [float(i.hits), float(i.prev_interval),
+                    [float(i.n_requests), float(i.prev_interval),
                      float(i.block_idx), float(i.req_blocks)],
                     f"mirror diverged from BlockInfo for {key}")
 

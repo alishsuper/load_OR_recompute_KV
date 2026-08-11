@@ -368,19 +368,20 @@ def make_belady_ranker(env: BatchedCacheEnv):
     clock = {"t": 0}
     INF = float("inf")
 
-    def rank(cands, tracker, needed, qdepth):
+    def nxt(k):
         t = clock["t"]
+        d = future.get(k)
+        while d and d[0] < t:
+            d.popleft()
+        return d[0] if d else INF
 
-        def nxt(k):
-            d = future.get(k)
-            while d and d[0] < t:
-                d.popleft()
-            return d[0] if d else INF
+    def rank(cands, tracker, needed, qdepth):
         return sorted(cands, key=lambda k: -nxt(k))
 
     def tick(n: int):
         clock["t"] += n
     rank.tick = tick
+    rank.next_use = nxt     # stage-3 collector reads raw distances for soft targets
     return rank
 
 

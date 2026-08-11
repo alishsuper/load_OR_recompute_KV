@@ -113,16 +113,33 @@ class TestCheckpointDiscipline(unittest.TestCase):
         finally:
             os.unlink(path)
 
-    def test_a_real_checkpoint_loads_and_ranks(self):
+    def test_pre_rename_checkpoints_are_rejected(self):
+        """The 2026-08-12 feature swap (hits -> reuses) renamed on purpose so
+        stale checkpoints cannot be silently served with 6.1x-skewed inputs.
+        Loading one must RAISE, not degrade."""
         path = "models/stage1_v2/loo_loaded1200.json"
         if not os.path.exists(path):
             self.skipTest(f"{path} not present")
-        tr = _tracker()
-        p = LearnedEvictionPolicy(tr, model_path=path)
-        cands = [f"k{i:06d}" for i in range(256)]
-        out = p.rank_eviction(Tier.DRAM, cands)
-        self.assertEqual(sorted(out), sorted(cands))
-        self.assertNotEqual(out, cands, "trained policy reproduced LRU exactly")
+        with self.assertRaises(ValueError):
+            LearnedEvictionPolicy(_tracker(), model_path=path)
+
+    def test_a_current_checkpoint_loads_and_ranks(self):
+        import tempfile
+        rng = np.random.default_rng(9)
+        sc = Scorer(rng.normal(size=(8, 32)).astype(np.float32) * 0.3,
+                    np.zeros(32, np.float32),
+                    rng.normal(size=32).astype(np.float32) * 0.3, 0.0)
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
+            path = f.name
+        sc.save(path)
+        try:
+            tr = _tracker()
+            p = LearnedEvictionPolicy(tr, model_path=path)
+            cands = [f"k{i:06d}" for i in range(256)]
+            out = p.rank_eviction(Tier.DRAM, cands)
+            self.assertEqual(sorted(out), sorted(cands))
+        finally:
+            os.unlink(path)
 
 
 class TestFusedMatchesNumpy(unittest.TestCase):
@@ -148,8 +165,13 @@ class TestFusedMatchesNumpy(unittest.TestCase):
         needed = {k: (int(rng.integers(0, 4)), 0)
                   for k in cands[:int(n * queued_frac)]}
         qd = 4
-        sc = _OneFeature.picking(4) if seed % 2 else Scorer.load(
-            "models/stage1_v2/loo_loaded1200.json")
+        if seed % 2:
+            sc = _OneFeature.picking(4)
+        else:
+            r2 = np.random.default_rng(seed + 100)
+            sc = Scorer(r2.normal(size=(8, 32)).astype(np.float32) * 0.3,
+                        r2.normal(size=32).astype(np.float32) * 0.1,
+                        r2.normal(size=32).astype(np.float32) * 0.3, 0.1)
 
         X = extract_features_np(cands, tr, needed, 0, qd)
         ref = np.argsort(-sc(X), kind="stable")
@@ -164,8 +186,6 @@ class TestFusedMatchesNumpy(unittest.TestCase):
                         f"fused ranking differs (n={n}, seed={seed})")
 
     def test_matches_across_shapes(self):
-        if not os.path.exists("models/stage1_v2/loo_loaded1200.json"):
-            self.skipTest("checkpoint absent")
         for seed, (n, kf, qf) in enumerate(
                 [(256, 1.0, 0.0), (256, 0.6, 0.3), (64, 1.0, 1.0),
                  (17, 0.5, 0.5), (2, 1.0, 0.0), (1, 1.0, 0.0)]):

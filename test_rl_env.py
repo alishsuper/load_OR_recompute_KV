@@ -191,12 +191,15 @@ class TestFeatures(unittest.TestCase):
         self.assertEqual(feats[1][i_queued], 0.0)
         self.assertLess(feats[0][i_pos], feats[1][i_pos])   # sooner is smaller
 
-    def test_hits_feature_rises_with_access_count(self):
+    def test_reuses_feature_rises_with_distinct_requests(self):
         t = self._tracker(["a"])
-        i_hits = FEATURE_NAMES.index("hits")
+        i_hits = FEATURE_NAMES.index("reuses")
         base = extract_features(["a"], t, {}, now=1, queue_depth=0)[0][i_hits]
-        for _ in range(20):
-            t.lookup("a", record=True)
+        # reuses counts DISTINCT REQUESTS (cadence-immune), so repeated
+        # lookups by the same requester must NOT move it -- that immunity is
+        # the whole point of the feature swap.
+        for j in range(20):
+            t.lookup("a", record=True, req_id=f"r{j}")
         hot = extract_features(["a"], t, {}, now=1, queue_depth=0)[0][i_hits]
         self.assertGreater(hot, base)
 

@@ -177,7 +177,7 @@ class TierTracker:
     # truth is exactly how `in_dram` and the DAgger ordering bugs happened, so
     # `test_raw_mirror_matches_blockinfo` replays a randomised workload and
     # asserts the two agree for every block.
-    _RAW_COLS = 4          # hits, prev_interval, block_idx, req_blocks
+    _RAW_COLS = 4          # n_requests, prev_interval, block_idx, req_blocks
 
     def _slot_of(self, info: BlockInfo) -> int:
         slot = self._slots.get(info.block_hash)
@@ -208,7 +208,7 @@ class TierTracker:
         # index it with the new out-of-range slot.
         slot = self._slot_of(info)
         r = self._raw[slot]
-        r[0] = info.hits
+        r[0] = info.n_requests
         r[1] = info.prev_interval
         r[2] = info.block_idx
         r[3] = info.req_blocks
@@ -216,7 +216,7 @@ class TierTracker:
     def raw_rows(self, candidates):
         """`(rows, known)` for `candidates`, gathered without a Python loop.
 
-        `rows[i]` is `[hits, prev_interval, block_idx, req_blocks]`; `known[i]`
+        `rows[i]` is `[n_requests, prev_interval, block_idx, req_blocks]`; `known[i]`
         is False for a block the tracker has never seen, whose row is zeros and
         which callers must treat as the `info is None` branch.
         """
