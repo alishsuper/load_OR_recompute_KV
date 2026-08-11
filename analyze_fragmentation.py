@@ -34,22 +34,37 @@ from rl_env import CacheEnv, agent_belady, agent_lru
 def replay(requests, agent, label, **kw):
     """Run one episode, counting resident blocks and contiguous runs per request."""
     env = CacheEnv(requests, **kw)
-    tally = {"reqs": 0, "resident": 0, "runs": 0, "blocks": 0}
+    tally = {"reqs": 0, "resident": 0, "runs": 0, "blocks": 0,
+             "dram_resident": 0, "dram_runs": 0, "union_runs": 0}
 
-    def on_request(req_id, cache):
+    def on_request(req_id, cache, dram):
         blocks = env._blocks_of.get(req_id, ())
         if not blocks:
             return
         tally["reqs"] += 1
         tally["blocks"] += len(blocks)
-        prev = False
+        # Runs counted THREE ways. Counting over SSD alone said m_loo fragments
+        # hardest (+60%) while live it did not fragment at all -- and a live
+        # load is served from DRAM or SSD at very different cost, so which tier
+        # holds the contiguity decides whether it is ever paid for. Whichever
+        # of these tracks live load ops across all four arms is the right
+        # abstraction; if none do, contiguity is not the missing term.
+        prev_s = prev_d = prev_u = False
         for b in blocks:
-            here = b in cache
-            if here:
+            in_s = b in cache
+            in_d = b in dram
+            in_u = in_s or in_d
+            if in_s:
                 tally["resident"] += 1
-                if not prev:
-                    tally["runs"] += 1      # a run starts where residency does
-            prev = here
+                if not prev_s:
+                    tally["runs"] += 1          # a run starts where residency does
+            if in_d:
+                tally["dram_resident"] += 1
+                if not prev_d:
+                    tally["dram_runs"] += 1
+            if in_u and not prev_u:
+                tally["union_runs"] += 1
+            prev_s, prev_d, prev_u = in_s, in_d, in_u
 
     obs = env.reset()
     env.on_request = on_request
@@ -57,12 +72,10 @@ def replay(requests, agent, label, **kw):
         obs = env.step(agent(obs))
 
     r, runs = tally["resident"], tally["runs"]
-    return {
-        "label": label, "misses": env.stats.misses,
-        "resident": r, "runs": runs,
-        "blocks_per_run": (r / runs) if runs else 0.0,
-        "runs_per_req": runs / max(tally["reqs"], 1),
-    }
+    return {"label": label, "misses": env.stats.misses, "resident": r,
+            "runs": runs, "dram_runs": tally["dram_runs"],
+            "union_runs": tally["union_runs"],
+            "dram_resident": tally["dram_resident"]}
 
 
 def main() -> None:
@@ -85,22 +98,21 @@ def main() -> None:
                            m.split("/")[-1].replace(".json", ""), **kw))
     rows.append(replay(reqs, agent_belady, "belady", **kw))
 
-    print(f"{'policy':<22}{'misses':>10}{'resident':>11}{'runs':>10}"
-          f"{'blk/run':>9}{'runs/req':>10}")
+    print(f"{'policy':<22}{'misses':>10}{'ssd_runs':>10}{'dram_runs':>11}{'union_runs':>12}")
     for r in rows:
-        print(f"{r['label']:<22}{r['misses']:>10,}{r['resident']:>11,}"
-              f"{r['runs']:>10,}{r['blocks_per_run']:>9.1f}{r['runs_per_req']:>10.1f}")
+        print(f"{r['label']:<22}{r['misses']:>10,}{r['runs']:>10,}"
+              f"{r['dram_runs']:>11,}{r['union_runs']:>12,}")
 
     base = rows[0]
-    print("\nversus LRU:")
+    LIVE = {"single_short100": +23.7, "loo_hiloc1200": -1.6, "belady": +23.7}
+    print(f"\n{'arm':<22}{'LIVE ops':>10}{'ssd':>9}{'dram':>9}{'union':>9}")
     for r in rows[1:]:
-        dr = (r["runs"] / base["runs"] - 1) * 100
-        db = (r["resident"] / base["resident"] - 1) * 100
-        print(f"  {r['label']:<22} runs {dr:+6.1f}%   resident blocks {db:+6.1f}%")
-    print("\nLive reference (m_single): load ops +23.7% for bytes +2.3%.")
-    print("The hypothesis survives only if the learned arms show more runs")
-    print("for a similar resident count. If runs track resident blocks")
-    print("one-for-one, contiguity is NOT the missing term.")
+        d = lambda k: (r[k] / base[k] - 1) * 100
+        lv = LIVE.get(r["label"])
+        print(f"  {r['label']:<20}{lv:>+9.1f}%{d('runs'):>+8.1f}%"
+              f"{d('dram_runs'):>+8.1f}%{d('union_runs'):>+8.1f}%")
+    print("\nWhichever column tracks LIVE across ALL THREE arms is the right")
+    print("abstraction. m_loo is the discriminator: live -1.6%, SSD said +60%.")
 
 
 if __name__ == "__main__":

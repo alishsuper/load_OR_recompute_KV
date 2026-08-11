@@ -491,8 +491,13 @@ class CacheEnv:
                 # contiguous one. A caller can install `on_request` to observe
                 # which of the request's blocks are resident and in how many
                 # maximal contiguous runs. Behaviour is unchanged when absent.
+                # BOTH tiers are passed. Counting runs over the SSD tier alone
+                # said m_loo fragments hardest (+60%) while live it did not
+                # fragment at all (-1.6% load ops) -- and a live load is served
+                # from DRAM or SSD at very different cost, so which tier the
+                # contiguity lives in decides whether it is ever paid for.
                 if self.on_request is not None:
-                    self.on_request(self._cur_req, self._cache)
+                    self.on_request(self._cur_req, self._cache, self._dram)
 
             self.stats.accesses += 1
             if key in self._cache:
