@@ -1,0 +1,184 @@
+"""
+rl_train2.py -- Stage 4: RLOO over v2's burst interface, priced reward.
+
+WHY THIS EXISTS, in one measured sentence: Stage-3 imitation reached +29.5%
+capture and priced out to +3.6ms, because Belady's labels are OPS-BLIND -- the
+student grabbed every miss-win and paid ~56ms in shattered loads plus 36ms of
+rank tax the teacher never priced. The reward here IS the price
+(win = -(a*d_misses + b*d_ops + tax)), so the policy can learn the one thing
+imitation cannot: to FORGO a miss-win whose fragmentation cost exceeds it.
+
+THE ACTION IS A RANKED PREFIX, matching the engine exactly. Live, one ranking
+is produced and the top-`need` die together. So a rollout samples a FULL
+permutation via Gumbel-sort (one draw from the Plackett-Luce distribution over
+orderings -- add Gumbel noise once, argsort), the environment evicts its top-k,
+and the policy gradient uses the PL log-probability of exactly that evicted
+prefix:
+
+    log p(prefix) = sum_{i<k} [ s[perm[i]] - logsumexp(s[perm[i:]]) ]
+
+This is the KVP recipe (Gumbel-sort sampling, RLOO baseline, normalised
+advantages, entropy 0, noiseless argsort at eval), applied to the setting KVP
+named as future work.
+
+DRAM decisions are served greedily and EXCLUDED from the gradient: v2's reward
+has no DRAM term (inclusive hierarchy -- hit/miss is decided by SSD
+membership), so gradient credit routed there would be noise by construction.
+
+Warm start from a Stage-3 checkpoint: the imitation policy already carries
++29.5% capture worth of ranking skill; RLOO's job is to re-price its
+trade-offs, not rediscover Belady from scratch.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+
+import numpy as np
+
+from rl_agent import Scorer
+from rl_env import extract_features_np
+from rl_env2 import BatchedCacheEnv, lru_ranker, make_scorer_ranker
+from rl_train import rloo_advantages, to_scorer
+from stage3_train import A_MS_PER_MISS, B_MS_PER_OP, LIVE_RANK_TAX_MS
+
+
+def pl_prefix_log_prob(scores, perm, k):
+    """log-probability that a Plackett-Luce draw begins with perm[:k].
+
+    `scores` (n,) torch tensor, `perm` (n,) LongTensor, k int. The reversed
+    logcumsumexp gives logsumexp over the remaining pool at every step without
+    a Python loop -- KVP's cumsum-masking, one tensor op.
+    """
+    import torch
+    sp = scores[perm]
+    rlse = torch.flip(torch.logcumsumexp(torch.flip(sp, [0]), 0), [0])
+    return (sp[:k] - rlse[:k]).sum()
+
+
+def stochastic_rollout(env: BatchedCacheEnv, scorer_np, seed: int):
+    """One v2 episode under Gumbel-perturbed ranking. Returns
+    (bursts=[(X_f16, perm_i32), ...], needs, stats). Burst records align 1:1
+    with stats['needs'] because the env invokes the ranker exactly when it
+    evicts."""
+    rng = np.random.default_rng(seed)
+    sink: list[tuple[np.ndarray, np.ndarray]] = []
+
+    def rank(cands, tracker, needed, qd):
+        X = extract_features_np(cands, tracker, needed, 0, qd)
+        s = scorer_np(X)
+        perm = np.argsort(-(s + rng.gumbel(size=s.shape)), kind="stable")
+        sink.append((X.astype(np.float16), perm.astype(np.int32)))
+        return [cands[i] for i in perm]
+
+    # DRAM stays greedy: v2's reward has no DRAM term, so stochasticity
+    # there would add variance with no learnable signal behind it.
+    stats = env.run(rank, dram_ranker=make_scorer_ranker(scorer_np))
+    assert len(sink) == len(stats["needs"]), \
+        f"burst records {len(sink)} != needs {len(stats['needs'])}"
+    return sink, stats["needs"], stats
+
+
+def priced_win(stats, lru_stats) -> float:
+    dm = stats["misses"] - lru_stats["misses"]
+    do = stats["load_ops"] - lru_stats["load_ops"]
+    return -(A_MS_PER_MISS * dm + B_MS_PER_OP * do + LIVE_RANK_TAX_MS)
+
+
+def train_rloo_v2(reqs, *, init: Scorer, rounds: int = 12, rollouts: int = 4,
+                  lr: float = 1e-4, seed: int = 0, out_dir: str = "models/stage4",
+                  burst_batch: int = 256, env_kw: dict | None = None):
+    import torch
+
+    torch.manual_seed(seed)
+    env_kw = env_kw or dict(tier_blocks=10672, dram_blocks=5336)
+    env = BatchedCacheEnv(reqs, seed=seed, **env_kw)
+    lru_stats = env.run(lru_ranker)
+
+    net = torch.nn.Sequential(torch.nn.Linear(8, 32), torch.nn.ReLU(),
+                              torch.nn.Linear(32, 1))
+    with torch.no_grad():
+        net[0].weight.copy_(torch.from_numpy(init.W1.T))
+        net[0].bias.copy_(torch.from_numpy(init.b1))
+        net[2].weight.copy_(torch.from_numpy(init.W2[None, :]))
+        net[2].bias.fill_(init.b2)
+    optim = torch.optim.Adam(net.parameters(), lr=lr)
+
+    os.makedirs(out_dir, exist_ok=True)
+    best = (priced_win(env.run(make_scorer_ranker(init),
+                               dram_ranker=make_scorer_ranker(init)),
+                       lru_stats), -1)
+    print(f"warm start priced win: {best[0]:+.1f}ms", flush=True)
+    history = [{"round": -1, "greedy_win": best[0]}]
+
+    for rnd in range(rounds):
+        t0 = time.time()
+        w = to_scorer(net)
+        rolls = [stochastic_rollout(env, w, seed * 1000 + rnd * 10 + i)
+                 for i in range(rollouts)]
+        rewards = np.array([priced_win(s, lru_stats) for _, _, s in rolls],
+                           dtype=np.float32)
+        adv = rloo_advantages(rewards)
+        if adv.std() > 1e-8:
+            adv = adv / adv.std()
+
+        # Gradient over every burst of every rollout, accumulated in chunks so
+        # the graph never holds millions of rows at once.
+        total_bursts = sum(len(b) for b, _, _ in rolls)
+        optim.zero_grad()
+        for (bursts, needs, _), a in zip(rolls, adv):
+            for i in range(0, len(bursts), burst_batch):
+                loss = None
+                for (X, perm), k in zip(bursts[i:i + burst_batch],
+                                        needs[i:i + burst_batch]):
+                    s = net(torch.from_numpy(X.astype(np.float32))).squeeze(-1)
+                    lp = pl_prefix_log_prob(
+                        s, torch.from_numpy(perm.astype(np.int64)), int(k))
+                    term = -(float(a) * lp) / total_bursts
+                    loss = term if loss is None else loss + term
+                if loss is not None:
+                    loss.backward()
+        optim.step()
+
+        g = to_scorer(net)
+        gw = priced_win(env.run(make_scorer_ranker(g),
+                                dram_ranker=make_scorer_ranker(g)), lru_stats)
+        history.append({"round": rnd, "rewards": rewards.tolist(),
+                        "greedy_win": gw, "secs": round(time.time() - t0, 1)})
+        marker = ""
+        if gw > best[0]:
+            best = (gw, rnd)
+            g.save(os.path.join(out_dir, f"best_s{seed}.json"))
+            marker = "  <- new best, saved"
+        print(f"round {rnd:>3}: rollout wins {[f'{r:+.0f}' for r in rewards]}"
+              f"  greedy {gw:+.1f}ms{marker}  [{history[-1]['secs']:.0f}s]",
+              flush=True)
+
+    with open(os.path.join(out_dir, f"history_s{seed}.json"), "w") as f:
+        json.dump(history, f, indent=1)
+    print(f"\nbest greedy priced win: {best[0]:+.1f}ms at round {best[1]}"
+          f"   (bar for a live arm: +100ms)")
+    return best
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--trace", default="data/traces/derived/hiloc1200.jsonl")
+    ap.add_argument("--init", default="models/stage3/s1.json")
+    ap.add_argument("--rounds", type=int, default=12)
+    ap.add_argument("--rollouts", type=int, default=4)
+    ap.add_argument("--lr", type=float, default=1e-4)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", default="models/stage4")
+    a = ap.parse_args()
+
+    with open(a.trace) as f:
+        reqs = [json.loads(line) for line in f]
+    train_rloo_v2(reqs, init=Scorer.load(a.init), rounds=a.rounds,
+                  rollouts=a.rollouts, lr=a.lr, seed=a.seed, out_dir=a.out)
+
+
+if __name__ == "__main__":
+    main()

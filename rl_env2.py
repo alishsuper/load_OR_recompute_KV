@@ -258,6 +258,8 @@ class BatchedCacheEnv:
                 "load_ops": load_ops,
                 "hit_rate": hits / max(total, 1),
                 "bursts": len(needs),
+                "needs": needs,     # per-burst evicted-prefix length, in ranker
+                                    # call order -- the k for PL prefix log-probs
                 "need_p50": int(np.median(needs)) if needs else 0,
                 "window_pos": float(np.mean(window_pos)) if window_pos else 0.0}
 

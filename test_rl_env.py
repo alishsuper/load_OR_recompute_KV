@@ -210,15 +210,17 @@ class TestFeatures(unittest.TestCase):
         model was left ranking on `lru_rank` alone -- i.e. on LRU. Features
         normalised against the OTHER CANDIDATES cannot do that: multiply every
         input by 1000 and the output is unchanged."""
-        i_rel = FEATURE_NAMES.index("hits_rel")
+        i_rel = FEATURE_NAMES.index("reuses_rel")
+        # Distinct req_ids per lookup: `reuses` counts DISTINCT REQUESTS,
+        # so same-requester repeats deliberately do not move it.
         small = self._tracker(["a", "b", "c"])
         for k, n in (("a", 1), ("b", 5), ("c", 25)):
             for _ in range(n):
-                small.lookup(k, record=True)
+                small.lookup(k, record=True, req_id=object())
         big = self._tracker(["a", "b", "c"])
         for k, n in (("a", 1000), ("b", 5000), ("c", 25000)):
             for _ in range(n):
-                big.lookup(k, record=True)
+                big.lookup(k, record=True, req_id=object())
         fs = [r[i_rel] for r in extract_features(["a", "b", "c"], small, {},
                                                  now=1, queue_depth=0)]
         fb = [r[i_rel] for r in extract_features(["a", "b", "c"], big, {},
@@ -232,7 +234,7 @@ class TestFeatures(unittest.TestCase):
         the one feature we already have out of no information at all. Min-max
         must report the tie honestly."""
         t = self._tracker(["a", "b", "c", "d"])
-        col = [r[FEATURE_NAMES.index("hits_rel")]
+        col = [r[FEATURE_NAMES.index("reuses_rel")]
                for r in extract_features(["a", "b", "c", "d"], t, {}, now=1,
                                          queue_depth=0)]
         self.assertEqual(col, [0.5, 0.5, 0.5, 0.5])
