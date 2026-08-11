@@ -377,3 +377,92 @@ class TestKeySpace(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestChunkBeladyOracle(unittest.TestCase):
+    """Evicting RUNS rather than blocks. Exists because per-block scoring
+    shattered prefixes live -- +23.7% load operations for +2.3% bytes -- and
+    cost 109ms of TTFT despite a BETTER hit rate than LRU."""
+
+    def _tracker(self, spec):
+        """spec: {key: (req_id, block_idx)}; provenance is what defines a run."""
+        from tier_tracker import Tier, TierTracker
+        tr = TierTracker({Tier.SSD: 1 << 20})
+        for k, (req, idx) in spec.items():
+            tr.on_store(k, Tier.SSD, 1, block_idx=idx, req_blocks=8, req_id=req)
+        return tr
+
+    def test_adjacent_blocks_of_one_request_form_a_run(self):
+        import belady_oracle as bo
+        tr = self._tracker({"a": ("r0", 0), "b": ("r0", 1), "c": ("r0", 2)})
+        runs = bo.ChunkBeladyOracle(tr)._runs(["a", "b", "c"])
+        self.assertEqual(runs, [["a", "b", "c"]])
+
+    def test_a_gap_breaks_the_run(self):
+        import belady_oracle as bo
+        tr = self._tracker({"a": ("r0", 0), "b": ("r0", 1), "d": ("r0", 5)})
+        runs = bo.ChunkBeladyOracle(tr)._runs(["a", "b", "d"])
+        self.assertEqual(runs, [["a", "b"], ["d"]])
+
+    def test_different_requests_never_share_a_run(self):
+        """Adjacent indices from DIFFERENT requests are not contiguous in any
+        transfer -- treating them as one run would invent adjacency."""
+        import belady_oracle as bo
+        tr = self._tracker({"a": ("r0", 0), "b": ("r1", 1)})
+        self.assertEqual(bo.ChunkBeladyOracle(tr)._runs(["a", "b"]),
+                         [["a"], ["b"]])
+
+    def test_unknown_provenance_degrades_to_per_block(self):
+        from tier_tracker import Tier, TierTracker
+        import belady_oracle as bo
+        tr = TierTracker({Tier.SSD: 1 << 20})
+        self.assertEqual(bo.ChunkBeladyOracle(tr)._runs(["x", "y"]),
+                         [["x"], ["y"]])
+
+    def test_run_is_scored_by_its_SOONEST_needed_block(self):
+        """The whole point. Scoring a run by its max next-use would evict it
+        because one member is cold while another is needed imminently -- the
+        fragmentation mistake in a different costume."""
+        import belady_oracle as bo
+        tr = self._tracker({"a": ("r0", 0), "b": ("r0", 1),
+                            "c": ("r1", 0), "d": ("r1", 1)})
+        # run(a,b) has a block needed at 1; run(c,d) soonest is 50.
+        bo.TRACE = _FakeTrace({"a": 1, "b": 900, "c": 50, "d": 60})
+        try:
+            out = bo.ChunkBeladyOracle(tr).rank_eviction(Tier.SSD,
+                                                         ["a", "b", "c", "d"])
+        finally:
+            bo.TRACE = None
+        self.assertEqual(out, ["c", "d", "a", "b"],
+                         "run containing an imminently-needed block evicted first")
+
+    def test_runs_stay_together_in_the_output(self):
+        import belady_oracle as bo
+        tr = self._tracker({"a": ("r0", 0), "b": ("r0", 1),
+                            "c": ("r1", 0), "d": ("r1", 1)})
+        bo.TRACE = _FakeTrace({"a": 10, "b": 11, "c": 20, "d": 21})
+        try:
+            out = bo.ChunkBeladyOracle(tr).rank_eviction(Tier.SSD,
+                                                         ["a", "b", "c", "d"])
+        finally:
+            bo.TRACE = None
+        for pair in (("a", "b"), ("c", "d")):
+            i, j = out.index(pair[0]), out.index(pair[1])
+            self.assertEqual(abs(i - j), 1, f"run {pair} was split")
+
+    def test_no_trace_returns_candidates_unchanged(self):
+        """Same degradation contract as the block oracle: without a trace it is
+        LRU order, not an arbitrary permutation."""
+        import belady_oracle as bo
+        tr = self._tracker({"a": ("r0", 0), "b": ("r0", 1)})
+        bo.TRACE = None
+        self.assertEqual(bo.ChunkBeladyOracle(tr).rank_eviction(Tier.SSD,
+                                                                ["a", "b"]),
+                         ["a", "b"])
+
+
+class _FakeTrace:
+    def __init__(self, m):
+        self._m = m
+    def next_use(self, k):
+        return self._m.get(k, float("inf"))

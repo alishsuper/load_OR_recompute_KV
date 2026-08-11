@@ -267,6 +267,36 @@ class BeladyOracle(TieringPolicy):
         # information, rather than to an arbitrary permutation.
         return sorted(candidates, key=lambda k: -trace.next_use(k))
 
+    # ------------------------------------------------------------------
+    def _runs(self, candidates: Sequence[str]) -> list[list[str]]:
+        """Group candidates into maximal contiguous prefix RUNS.
+
+        Two candidates share a run when they came from the same request and
+        sit at adjacent positions in that request's prompt -- the provenance
+        wired in #36, which is exactly what a transfer walks.
+
+        A candidate whose provenance is unknown becomes its own run, so the
+        grouping degrades to per-block behaviour rather than inventing
+        adjacency it cannot support.
+        """
+        get = self.tracker.get
+        keyed = []
+        for k in candidates:
+            info = get(k)
+            keyed.append(((info.last_req, info.block_idx)
+                          if info is not None else (None, None), k))
+        runs: list[list[str]] = []
+        prev_req, prev_idx = object(), None
+        for (req, idx), k in keyed:
+            if (req is not None and req == prev_req
+                    and prev_idx is not None and idx == prev_idx + 1):
+                runs[-1].append(k)
+            else:
+                runs.append([k])
+            prev_req, prev_idx = req, idx
+        return runs
+
+
     def rank_prefetch(self, candidates: Sequence[str],
                       max_blocks: int) -> list[str]:
         """Soonest-needed first: the mirror image of the eviction rule.
@@ -280,6 +310,45 @@ class BeladyOracle(TieringPolicy):
         ordered = sorted(candidates, key=trace.next_use)
         # A block with no recorded future is never worth PCIe bandwidth.
         return [k for k in ordered if trace.next_use(k) != INF][:max_blocks]
+
+class ChunkBeladyOracle(BeladyOracle):
+    """Clairvoyant MIN that evicts RUNS rather than individual blocks.
+
+    WHY. m_single beat LRU on hit rate (29.4% vs 28.8%) and lost 109ms of TTFT
+    live, because per-block scoring SHATTERS prefixes: +23.7% load operations
+    for +2.3% bytes. LRU avoids this by accident -- it evicts in age order, and
+    blocks of one document share an age, so it removes whole prefixes and
+    leaves survivors contiguous. That is an unearned structural virtue any
+    per-block scorer destroys.
+
+    This arm asks the decisive question: does a clairvoyant policy that ALSO
+    preserves contiguity beat one that only minimises misses? Same oracle, same
+    workload, same information -- only the action granularity differs. If it
+    does not beat plain Belady's measured 268ms, contiguity is a small lever
+    and the chunk action space is not worth building a learned policy on.
+
+    SCORING. A run is evicted on its SOONEST-needed block, `min(next_use)`, and
+    runs are ordered by that descending. Using the max instead would evict a
+    run because one member is cold while another is needed imminently -- which
+    is the fragmentation mistake in a different costume.
+    """
+
+    name = "chunk_belady_oracle"
+
+    def rank_eviction(self, tier: Tier,
+                      candidates: Sequence[str] | None = None) -> list[str]:
+        if candidates is None:
+            candidates = list(self.tracker.lru_candidates(tier))
+        trace = TRACE
+        if trace is None:
+            return list(candidates)
+        runs = self._runs(candidates)
+        # Stable sort, so runs whose members are all never-again (-inf) keep
+        # the caller's coldest-first order -- the oracle degrades to LRU where
+        # it has no information rather than to an arbitrary permutation.
+        runs.sort(key=lambda r: -min(trace.next_use(k) for k in r))
+        return [k for run in runs for k in run]
+
 
 
 class ArrivalObserver:

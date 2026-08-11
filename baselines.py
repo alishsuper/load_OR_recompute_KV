@@ -376,13 +376,18 @@ POLICIES: dict[str, type[TieringPolicy]] = {
 # but it prices how much any policy could win, which is what tells us whether
 # the RL agent has room to work. Imported lazily because belady_oracle imports
 # TieringPolicy from this module.
-_INSTRUMENTS = {"belady_oracle"}
+_INSTRUMENTS = {"belady_oracle", "chunk_belady_oracle"}
 
 
 def make_policy(name: str, tracker: TierTracker) -> TieringPolicy:
     if name in _INSTRUMENTS:
-        from belady_oracle import BeladyOracle
-        return BeladyOracle(tracker)
+        # chunk_belady_oracle evicts RUNS rather than blocks -- same
+        # clairvoyance, different action granularity. It exists because
+        # per-block scoring shattered prefixes live (+23.7% load ops for +2.3%
+        # bytes) and cost 109ms despite a BETTER hit rate.
+        from belady_oracle import BeladyOracle, ChunkBeladyOracle
+        cls = ChunkBeladyOracle if name == "chunk_belady_oracle" else BeladyOracle
+        return cls(tracker)
     if name == "learned_eviction":
         # Imported lazily: it pulls in numpy and rl_env, which the three
         # heuristics do not need, and this module is imported inside
