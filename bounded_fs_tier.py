@@ -50,6 +50,7 @@ do not relax the pinning.
 """
 from __future__ import annotations
 
+import json
 import os
 import threading
 from collections import Counter, OrderedDict
@@ -80,6 +81,44 @@ INSTANCES: list["BoundedFileSystemTierManager"] = []
 # a sweep raises it deliberately. Kept in sync with
 # rlkv_engine_ext._EVICT_WINDOW, which does the same job for the DRAM tier.
 _EVICT_WINDOW = int(os.environ.get("RLKV_EVICT_WINDOW", "256"))
+
+# -- decision log (RLKV_DECISION_LOG=path) ---------------------------------
+# Records what the evictor actually SAW and CHOSE, so live decisions can be
+# diffed against the simulator's decision-by-decision. Exists because offline
+# capture of 38-55% became ~11% live and the simulator predicted the wrong
+# SIGN for both learned arms: the policies demonstrably decide differently in
+# the engine, and aggregate counters cannot say where.
+#
+# One compact line per evict call (need/scanned/pinned/victims); the full
+# pin-filtered candidate window every 50th call. `pinned` is the count the
+# simulator cannot see at all -- blocks held by in-flight jobs or the async
+# lookup state are removed from the window BEFORE the policy ranks it, and
+# CacheEnv has no concept of either.
+_DECLOG_PATH = os.environ.get("RLKV_DECISION_LOG")
+_declog_file = None
+_declog_calls = 0
+
+
+def _hex16(key) -> str:
+    """Stripped-key hex prefix, matching the adapter/sim key space (the
+    4-byte group suffix is removed exactly as PolicyBackedCachePolicy._k
+    does), truncated for log size. 16 hex chars = 64 bits; collisions within
+    a 10k-block tier are negligible."""
+    if isinstance(key, bytes):
+        return (key[:-4] if len(key) > 4 else key).hex()[:16]
+    return str(key)[:16]
+
+
+def _declog(rec: dict) -> None:
+    global _declog_file
+    try:
+        if _declog_file is None:
+            # Line-buffered: one small write per evict call (~50/s), and no
+            # tail loss on SIGTERM beyond a partial final line.
+            _declog_file = open(_DECLOG_PATH, "a", buffering=1)
+        _declog_file.write(json.dumps(rec, separators=(",", ":")) + "\n")
+    except Exception:  # noqa: BLE001
+        logger.exception("RLKV: decision log failed; continuing")
 
 
 def set_victim_ranker(fn) -> None:
@@ -250,20 +289,33 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # ranker may reorder it. Only scan a bounded prefix: the DRAM side
         # learned the hard way that ranking every resident key on the
         # scheduler's hot path stalls the engine (bug #1).
-        window = [k for k in list(self._resident)[:max(over * 4, _EVICT_WINDOW)]
-                  if not self._pinned(k, lookup_state)]
+        prefix = list(self._resident)[:max(over * 4, _EVICT_WINDOW)]
+        window = [k for k in prefix if not self._pinned(k, lookup_state)]
         if _rank_victims is not None:
             window = list(_rank_victims(window, over))
 
         freed = 0
+        chosen: list = []
         for key in window:
             if freed >= over:
                 break
             if self._unlink(key):
                 freed += 1
+                if _DECLOG_PATH:
+                    chosen.append(key)
         if freed < over:
             with self._lock:
                 self.stats["evict_short"] += over - freed
+
+        if _DECLOG_PATH:
+            global _declog_calls
+            _declog_calls += 1
+            rec = {"c": _declog_calls, "need": over, "scanned": len(prefix),
+                   "pinned": len(prefix) - len(window),
+                   "victims": [_hex16(k) for k in chosen]}
+            if _declog_calls % 50 == 1:
+                rec["window"] = [_hex16(k) for k in window]
+            _declog(rec)
 
     def _unlink(self, key: OffloadKey) -> bool:
         path = self.file_mapper.get_file_name(key)

@@ -41,6 +41,16 @@ from baselines import QueuedRequest, TieringPolicy
 from rl_env import _HITS_SCALE, extract_features_np
 from tier_tracker import Tier, TierTracker
 
+# Feature-level decision log, sampled. Complements the per-call window log in
+# bounded_fs_tier: that one shows WHAT the policy was offered (and what pinning
+# hid from it); this one shows what the policy COMPUTED -- features, scores and
+# the resulting order -- so a sim/live diff can tell "different candidates"
+# from "different features for the same candidate". The tier is recorded
+# because live this method ranks BOTH tiers and the sim only recently learned
+# to do the same.
+_DECLOG_PATH = os.environ.get("RLKV_DECISION_LOG")
+_declog_file = None
+
 logger = logging.getLogger("rlkv.learned")
 
 # Where to load weights from when the policy is built by name. Set per-arm in
@@ -121,7 +131,30 @@ class LearnedEvictionPolicy(TieringPolicy):
         order = np.argsort(-scores, kind="stable")
         self.stats["rankings"] += 1
         self.stats["candidates"] += len(cands)
+
+        if _DECLOG_PATH and self.stats["rankings"] % 50 == 1:
+            # Sampled, so the extra extract_features_np call (~90us) lands on
+            # 2% of rankings -- noise against the 85.7us it profiles.
+            self._declog_full(tier, cands, scores, order)
         return [cands[i] for i in order]
+
+    def _declog_full(self, tier, cands, scores, order) -> None:
+        global _declog_file
+        try:
+            import json
+            X = extract_features_np(cands, self.tracker, self._needed,
+                                    0, self._queue_depth)
+            rec = {"rank_call": self.stats["rankings"], "tier": tier.name,
+                   "n": len(cands),
+                   "cands": [k[:16] for k in cands],
+                   "feats": np.round(X, 4).tolist(),
+                   "scores": np.round(scores, 5).tolist(),
+                   "top": [int(i) for i in order[:16]]}
+            if _declog_file is None:
+                _declog_file = open(_DECLOG_PATH + ".feats", "a", buffering=1)
+            _declog_file.write(json.dumps(rec, separators=(",", ":")) + "\n")
+        except Exception:  # noqa: BLE001
+            logger.exception("rlkv: feature decision log failed; continuing")
 
     def stats_line(self) -> str:
         s = self.stats
