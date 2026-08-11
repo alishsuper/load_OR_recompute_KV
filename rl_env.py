@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import math
 import random
+from itertools import islice
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
@@ -397,6 +398,9 @@ class CacheEnv:
         # Instrumentation hook; see `_advance`. None by default so training and
         # every existing caller are unaffected.
         self.on_request = None
+        # Optional DRAM victim chooser; None keeps the historical LRU. See
+        # `_admit_dram` for why this exists.
+        self.dram_ranker = None
         self._occ: dict[str, list[int]] = {}
         for i, k in enumerate(self._seq):
             self._occ.setdefault(k, []).append(i)
@@ -534,11 +538,29 @@ class CacheEnv:
     def _admit_dram(self, key: str) -> None:
         """Promote into DRAM, evicting the DRAM-LRU if full.
 
-        DRAM eviction here is plain LRU on purpose: in the engine the agent's
-        prize is the SSD decision (hit vs RECOMPUTE, up to 162ms/request),
-        while the DRAM decision only chooses fast-hit vs slow-hit and measured
-        0.003s across every policy in Phase 1. Modelling DRAM at all is for the
-        `in_dram` FEATURE, not to hand the agent a second action space.
+        DRAM eviction defaults to plain LRU, as it always has. The original
+        reasoning was that the agent's prize is the SSD decision (hit vs
+        RECOMPUTE) while DRAM only chooses fast-hit vs slow-hit, measured at
+        0.003s across every policy in Phase 1.
+
+        THAT REASONING WAS ABOUT VALUE AND MISSED A FIDELITY PROBLEM. Live, the
+        policy governs BOTH tiers -- `rank_eviction(Tier.SSD)` for the SSD
+        victim ranker and `rank_eviction(...)` again inside the DRAM
+        CachePolicy.evict (rlkv_engine_ext.py:192 and :370). With DRAM on LRU
+        here, the simulated action space is a strict SUBSET of the live one, so
+        every policy trained in this environment is deployed making DRAM
+        decisions it never saw -- and dram_runs came out IDENTICAL (426) for
+        LRU, both learned checkpoints and Belady, i.e. carrying no signal at
+        all. That is the third train/serve gap in this project, after `in_dram`
+        and the provenance features, and the worst in kind: the two tiers'
+        costs differ by ~50x (a DRAM eviction is a DEMOTION costing ~0.25ms on
+        the next hit; an SSD eviction is a real loss costing 1.79-13.6ms), yet
+        one ranking function scores both.
+
+        `dram_ranker` closes that gap. Given a callable it picks the DRAM
+        victim the way the live CachePolicy does; left None the behaviour is
+        byte-for-byte what it was, so training and every existing caller are
+        unaffected until they opt in.
         """
         if self.dram_blocks <= 0:
             return
@@ -548,7 +570,17 @@ class CacheEnv:
         self._dram[key] = None
         self.tracker.on_store(key, Tier.DRAM, _BLOCK_BYTES)
         while len(self._dram) > self.dram_blocks:
-            victim, _ = self._dram.popitem(last=False)
+            if self.dram_ranker is None:
+                victim, _ = self._dram.popitem(last=False)
+            else:
+                # Mirrors the live path exactly: the policy is a synchronous
+                # function ranking coldest-first candidates, not an agent being
+                # queried by the environment. Windowed to match the engine's
+                # own cap on how many candidates a policy may rank per call.
+                cands = list(islice(self._dram, self.window))
+                victim = self.dram_ranker(cands, self.tracker,
+                                          self._needed, self._queue_depth)
+                self._dram.pop(victim, None)
             self.tracker.on_evict(victim, Tier.DRAM)
 
     def _refresh_queue(self) -> None:
