@@ -58,17 +58,28 @@ def pl_prefix_log_prob(scores, perm, k):
     return (sp[:k] - rlse[:k]).sum()
 
 
-def stochastic_rollout(env: BatchedCacheEnv, scorer_np, seed: int):
-    """One v2 episode under Gumbel-perturbed ranking. Returns
-    (bursts=[(X_f16, perm_i32), ...], needs, stats). Burst records align 1:1
-    with stats['needs'] because the env invokes the ranker exactly when it
-    evicts."""
+def stochastic_rollout(env: BatchedCacheEnv, scorer_np, seed: int,
+                       temperature: float = 0.03):
+    """One v2 episode under Gumbel-perturbed ranking at `temperature`.
+
+    WHY A TEMPERATURE. The first run sampled at T=1 and flatlined: greedy
+    +18ms while every rollout sat at -250ms with +/-4ms spread. Measured
+    cause: adjacent-candidate score gaps around the eviction boundary average
+    0.011 against Gumbel noise of std 1.283 -- ~114x the local signal -- so
+    sampling was uniform-random precisely where the evicted set is decided,
+    every rollout was equally catastrophic, and RLOO advantages were pure
+    noise. Sampling uses scores/T (and the log-prob must use the SAME scaled
+    scores), so at T=0.03 the noise flips near-ties only.
+
+    Returns (bursts=[(X_f16, perm_i32), ...], needs, stats); burst records
+    align 1:1 with stats['needs'] because the env invokes the ranker exactly
+    when it evicts."""
     rng = np.random.default_rng(seed)
     sink: list[tuple[np.ndarray, np.ndarray]] = []
 
     def rank(cands, tracker, needed, qd):
         X = extract_features_np(cands, tracker, needed, 0, qd)
-        s = scorer_np(X)
+        s = scorer_np(X) / temperature
         perm = np.argsort(-(s + rng.gumbel(size=s.shape)), kind="stable")
         sink.append((X.astype(np.float16), perm.astype(np.int32)))
         return [cands[i] for i in perm]
@@ -89,7 +100,8 @@ def priced_win(stats, lru_stats) -> float:
 
 def train_rloo_v2(reqs, *, init: Scorer, rounds: int = 12, rollouts: int = 4,
                   lr: float = 1e-4, seed: int = 0, out_dir: str = "models/stage4",
-                  burst_batch: int = 256, env_kw: dict | None = None):
+                  burst_batch: int = 256, temperature: float = 0.03,
+                  env_kw: dict | None = None):
     import torch
 
     torch.manual_seed(seed)
@@ -116,7 +128,8 @@ def train_rloo_v2(reqs, *, init: Scorer, rounds: int = 12, rollouts: int = 4,
     for rnd in range(rounds):
         t0 = time.time()
         w = to_scorer(net)
-        rolls = [stochastic_rollout(env, w, seed * 1000 + rnd * 10 + i)
+        rolls = [stochastic_rollout(env, w, seed * 1000 + rnd * 10 + i,
+                                    temperature=temperature)
                  for i in range(rollouts)]
         rewards = np.array([priced_win(s, lru_stats) for _, _, s in rolls],
                            dtype=np.float32)
@@ -133,7 +146,8 @@ def train_rloo_v2(reqs, *, init: Scorer, rounds: int = 12, rollouts: int = 4,
                 loss = None
                 for (X, perm), k in zip(bursts[i:i + burst_batch],
                                         needs[i:i + burst_batch]):
-                    s = net(torch.from_numpy(X.astype(np.float32))).squeeze(-1)
+                    s = net(torch.from_numpy(X.astype(np.float32))
+                            ).squeeze(-1) / temperature
                     lp = pl_prefix_log_prob(
                         s, torch.from_numpy(perm.astype(np.int64)), int(k))
                     term = -(float(a) * lp) / total_bursts
@@ -170,6 +184,7 @@ def main() -> None:
     ap.add_argument("--rounds", type=int, default=12)
     ap.add_argument("--rollouts", type=int, default=4)
     ap.add_argument("--lr", type=float, default=1e-4)
+    ap.add_argument("--temperature", type=float, default=0.03)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="models/stage4")
     a = ap.parse_args()
@@ -177,7 +192,8 @@ def main() -> None:
     with open(a.trace) as f:
         reqs = [json.loads(line) for line in f]
     train_rloo_v2(reqs, init=Scorer.load(a.init), rounds=a.rounds,
-                  rollouts=a.rollouts, lr=a.lr, seed=a.seed, out_dir=a.out)
+                  rollouts=a.rollouts, lr=a.lr, seed=a.seed, out_dir=a.out,
+                  temperature=a.temperature)
 
 
 if __name__ == "__main__":
