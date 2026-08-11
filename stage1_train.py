@@ -63,6 +63,14 @@ WORKLOADS = (
     ("loc100", "data/workload/loc100/requests.jsonl", None),
     ("loc300", "data/workload/loc300/requests.jsonl", None),
     ("loaded1200", "data/workload/loaded1200/requests.jsonl", None),
+    # Added 2026-08-11 after the live ceiling measurement. This is the regime
+    # the project should have been training for all along: median reuse
+    # distance 38 requests with 29.8% of reuses inside a 16-request horizon,
+    # against loaded1200's 150 and 2.5%. Live, its LRU->Belady ceiling is
+    # ~268ms versus loaded1200's 98.2ms, and the capture gate is 39-48%
+    # rather than 48-81%. Capture here is the number that decides whether the
+    # gap is closable at all.
+    ("hiloc1200", "data/workload/hiloc1200/requests.jsonl", None),
 )
 
 # Stage 0 evaluated loaded1200 at 4681 and 27000 blocks against a ~308k-block
