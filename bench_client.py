@@ -118,6 +118,34 @@ async def run_closed_loop(session, args, reqs, t0):
     lock = asyncio.Lock()
     out: list[RequestResult] = []
 
+    # -- P2b phase modulation (RLKV_PHASES) ---------------------------------
+    # "90:8,45:1" = repeating cycle of 90s with 8 workers then 45s with 1.
+    # Bursty offered load WITHOUT open-loop arrival randomness: the shared
+    # cursor still fixes request order, so pairing by index stays valid; only
+    # the number of concurrently active workers varies, on a clock that is a
+    # property of the config. Troughs drain the queue and idle the engine --
+    # the capacity warming needs to move work into (on a saturated engine the
+    # P2 oracle arm measured warming as exactly work-conserving: net -40ms).
+    # Phase at any timestamp is derivable offline from scheduled_at + this
+    # spec, so RequestResult needs no schema change.
+    phase_env = os.environ.get("RLKV_PHASES")
+    if phase_env:
+        _spec = [(float(a), int(b)) for a, b in
+                 (p.split(":") for p in phase_env.split(","))]
+        _cycle = sum(d for d, _ in _spec)
+        _floor = min(n for _, n in _spec)
+
+        def allowed_at(t: float) -> int:
+            x = t % _cycle
+            for d, n in _spec:
+                if x < d:
+                    return n
+                x -= d
+            return _spec[-1][1]
+    else:
+        allowed_at = None
+        _floor = 0
+
     # -- P0 warming (RLKV_WARM_EVERY / RLKV_WARM_LEAD) ----------------------
     # The prefetch mechanism spike: for every WARM_EVERY-th request (odd
     # indices at EVERY=2), fire the SAME prompt with max_tokens=1 when the
@@ -178,9 +206,23 @@ async def run_closed_loop(session, args, reqs, t0):
             rec["done"] = time.perf_counter() - t0
             rec["err"] = repr(e)[:200]
 
+    warm_trough_only = bool(os.environ.get("RLKV_WARM_TROUGH_ONLY"))
+
     async def warmer():
         fired = -1
         while True:
+            if (warm_trough_only and allowed_at is not None
+                    and allowed_at(time.perf_counter() - t0) > _floor):
+                # Warm only in troughs: that is the entire P2b thesis --
+                # inflicted cost goes to ~0 when the moved work lands in
+                # capacity nobody was using. Advance the cursor watermark while
+                # gated: a warm for an already-issued request is pure waste,
+                # and without this the gate lifting would fire the whole
+                # burst's worth of stale indices retroactively.
+                async with lock:
+                    fired = max(fired, cursor - 1)
+                await asyncio.sleep(0.5)
+                continue
             async with lock:
                 c = cursor
                 done = c >= len(reqs)
@@ -198,9 +240,15 @@ async def run_closed_loop(session, args, reqs, t0):
                 return
             await asyncio.sleep(0.2)
 
-    async def worker():
+    async def worker(wid: int = 0):
         nonlocal cursor
         while True:
+            if allowed_at is not None:
+                # Workers above the phase's allowance park. Worker identity
+                # (not a semaphore) decides WHO parks, so the set of active
+                # workers is deterministic within each phase.
+                while wid >= allowed_at(time.perf_counter() - t0):
+                    await asyncio.sleep(0.5)
             async with lock:
                 if cursor >= len(reqs):
                     return
@@ -212,8 +260,8 @@ async def run_closed_loop(session, args, reqs, t0):
                                          args.max_tokens, args.timeout))
 
     warm_task = (asyncio.create_task(warmer()) if warm_every else None)
-    await asyncio.gather(*[asyncio.create_task(worker())
-                           for _ in range(args.concurrency)])
+    await asyncio.gather(*[asyncio.create_task(worker(w))
+                           for w in range(args.concurrency)])
     if warm_task is not None:
         await warm_task
         ok = sum(1 for r in warm_log if r["ok"])
