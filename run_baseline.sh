@@ -136,9 +136,18 @@ if [ "${TENSOR_PARALLEL:-1}" != "1" ]; then
   TP_ARG="--tensor-parallel-size ${TENSOR_PARALLEL}"
   echo "=== [$POLICY] TENSOR PARALLEL ${TENSOR_PARALLEL} ==="
 fi
+# RLKV_SCHED_POLICY=priority enables per-request priority (the P0d warming
+# variant: warms carry priority -1 and jump the waiting queue, shrinking the
+# lead below the GPU cache's retention window). Preemption only triggers on
+# KV-memory pressure, which is dormant at our occupancy.
+SCHED_ARG=""
+if [ -n "${RLKV_SCHED_POLICY:-}" ]; then
+  SCHED_ARG="--scheduling-policy ${RLKV_SCHED_POLICY}"
+  echo "=== [$POLICY] SCHEDULING POLICY ${RLKV_SCHED_POLICY} ==="
+fi
 nohup .venv/bin/vllm serve Qwen/Qwen2.5-7B-Instruct \
   --port "$PORT" --max-model-len 8192 --gpu-memory-utilization 0.90 \
-  $SEQ_ARG $KVMEM_ARG $TP_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
+  $SEQ_ARG $KVMEM_ARG $TP_ARG $SCHED_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
 SRV=$!
 
 until curl -s --max-time 2 "http://localhost:$PORT/health" >/dev/null 2>&1; do

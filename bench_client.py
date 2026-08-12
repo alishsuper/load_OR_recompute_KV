@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import json
 import logging
 import random
@@ -117,6 +118,71 @@ async def run_closed_loop(session, args, reqs, t0):
     lock = asyncio.Lock()
     out: list[RequestResult] = []
 
+    # -- P0 warming (RLKV_WARM_EVERY / RLKV_WARM_LEAD) ----------------------
+    # The prefetch mechanism spike: for every WARM_EVERY-th request (odd
+    # indices at EVERY=2), fire the SAME prompt with max_tokens=1 when the
+    # cursor is LEAD requests away. The warm flows through the normal path,
+    # pays tier loads and parking EARLY off the real request's critical path,
+    # and leaves the prefix in the GPU cache -- so the real request should be
+    # a GPU hit with no offload lookup and no parking. Group assignment is
+    # deterministic from the index (odd = warmed), so the results file needs
+    # no schema change; the within-run A/B is drift-immune by construction.
+    # KNOWN DILUTION: hiloc requests share documents, so a warmed request's
+    # blocks can spill benefit onto control requests -- the measured contrast
+    # UNDERSTATES the true effect. Acceptable for a mechanism spike.
+    warm_every = int(os.environ.get("RLKV_WARM_EVERY", "0"))
+    warm_lead = int(os.environ.get("RLKV_WARM_LEAD", "12"))
+    # Sidecar record, one dict per warm, written to a file no downstream grep
+    # can eat (iteration 1's stats line was silently filtered by
+    # run_baseline.sh's output grep). Timestamps share t0 with RequestResult's
+    # scheduled_at, so analysis can join warm completion against the twin's
+    # schedule per request -- a causal split (warm-done-before vs warm-late)
+    # that document spillover cannot wash out.
+    warm_log: list[dict] = []
+
+    async def warm_one(i: int):
+        body = {"model": args.model, "prompt": reqs[i]["prompt"],
+                "max_tokens": 1, "stream": False}
+        # Queue-jumping warms: only sent when the server runs priority
+        # scheduling (a nonzero priority errors otherwise, and the sidecar
+        # would show it loudly -- by design).
+        wp = os.environ.get("RLKV_WARM_PRIORITY")
+        if wp:
+            body["priority"] = int(wp)
+        rec = {"i": i, "fired": time.perf_counter() - t0, "done": None,
+               "ok": False}
+        warm_log.append(rec)
+        try:
+            # No explicit timeout: aiohttp is lazily imported elsewhere in
+            # this module, and referencing it here raised NameError on every
+            # warm -- swallowed by the fire-and-forget except. Two iterations
+            # were lost to that. The session default suffices for warms.
+            async with session.post(f"{args.base}/v1/completions",
+                                    json=body) as resp:
+                text = await resp.text()
+                rec["done"] = time.perf_counter() - t0
+                rec["ok"] = resp.status == 200
+                if not rec["ok"]:
+                    rec["err"] = f"HTTP {resp.status}: {text[:200]}"
+        except Exception as e:  # noqa: BLE001 -- a failed warm is a datum
+            rec["done"] = time.perf_counter() - t0
+            rec["err"] = repr(e)[:200]
+
+    async def warmer():
+        fired = -1
+        while True:
+            async with lock:
+                c = cursor
+                done = c >= len(reqs)
+            horizon = min(c + warm_lead, len(reqs) - 1)
+            for t in range(fired + 1, horizon + 1):
+                if t % warm_every == 1:
+                    asyncio.create_task(warm_one(t))
+                fired = max(fired, t)
+            if done:
+                return
+            await asyncio.sleep(0.2)
+
     async def worker():
         nonlocal cursor
         while True:
@@ -130,8 +196,21 @@ async def run_closed_loop(session, args, reqs, t0):
                                          reqs[i], i, issued, t0,
                                          args.max_tokens, args.timeout))
 
+    warm_task = (asyncio.create_task(warmer()) if warm_every else None)
     await asyncio.gather(*[asyncio.create_task(worker())
                            for _ in range(args.concurrency)])
+    if warm_task is not None:
+        await warm_task
+        ok = sum(1 for r in warm_log if r["ok"])
+        lat = [r["done"] - r["fired"] for r in warm_log if r["ok"]]
+        import statistics as _st
+        print(f"WARMSTATS sent={len(warm_log)} ok={ok} "
+              f"lat_p50={_st.median(lat) if lat else 0:.2f}s "
+              f"(every={warm_every}, lead={warm_lead})", flush=True)
+        side = os.environ.get("RLKV_WARM_SIDECAR",
+                              f"logs/warm_{args.label}.json")
+        with open(side, "w") as f:
+            json.dump(warm_log, f)
     duration = time.perf_counter() - t0
     # Workers finish out of order; restore index order so downstream pairing
     # and any positional reading of the list see the request sequence.
