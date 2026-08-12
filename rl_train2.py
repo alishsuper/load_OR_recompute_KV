@@ -177,6 +177,144 @@ def train_rloo_v2(reqs, *, init: Scorer, rounds: int = 12, rollouts: int = 4,
     return best
 
 
+# ---------------------------------------------------------------------------
+# Segment episodes: the variance fix.
+#
+# Full-trace episodes flatlined because thousands of independent near-tie
+# perturbations AVERAGE OUT over 2,400 bursts -- inter-rollout reward spread
+# was +/-2ms, and that spread is the entire RLOO learning signal. Segments of
+# ~150 requests sharpen credit assignment by the episode-length ratio and make
+# rounds cheap enough to run many.
+
+def _segment_envs(reqs, seg_len: int, seed: int, base_kw: dict | None = None):
+    """Cold-start env per slice, tier scaled to the SEGMENT's working set.
+
+    A 150-request slice against the full 10,672-block tier would never fill
+    it -- no evictions, no decisions, no gradient. Holding the tier at ~9% of
+    the segment's unique blocks preserves the headroom-peak ratio the policy
+    serves at; the features are scale-free (minmax / positional) so weights
+    transfer across the size change.
+    """
+    out = []
+    for a in range(0, len(reqs), seg_len):
+        seg = reqs[a:a + seg_len]
+        if len(seg) < seg_len // 2:
+            break                        # drop a tiny tail segment
+        uniq = len({k for r in seg for k in r})
+        tier = max(int(0.09 * uniq), 512)
+        kw = dict(tier_blocks=tier, dram_blocks=tier // 2)
+        if base_kw:
+            kw.update(base_kw)
+        out.append(BatchedCacheEnv(seg, seed=seed + a, **kw))
+    return out
+
+
+def train_rloo_segments(reqs, *, init: Scorer, rounds: int = 30,
+                        rollouts: int = 4, segs_per_round: int = 3,
+                        seg_len: int = 150, lr: float = 1e-4, seed: int = 0,
+                        temperature: float = 0.03, eval_every: int = 3,
+                        out_dir: str = "models/stage4_seg"):
+    import torch
+
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    segenvs = _segment_envs(reqs, seg_len, seed)
+    # Per-segment LRU baselines, computed once. The rank tax is deliberately
+    # ABSENT from segment rewards: it is constant across rollouts of one
+    # segment and RLOO advantages subtract constants away.
+    lru_seg = [e.run(lru_ranker) for e in segenvs]
+
+    full_env = BatchedCacheEnv(reqs, seed=seed,
+                               tier_blocks=10672, dram_blocks=5336)
+    full_lru = full_env.run(lru_ranker)
+
+    net = torch.nn.Sequential(torch.nn.Linear(8, 32), torch.nn.ReLU(),
+                              torch.nn.Linear(32, 1))
+    with torch.no_grad():
+        net[0].weight.copy_(torch.from_numpy(init.W1.T))
+        net[0].bias.copy_(torch.from_numpy(init.b1))
+        net[2].weight.copy_(torch.from_numpy(init.W2[None, :]))
+        net[2].bias.fill_(init.b2)
+    optim = torch.optim.Adam(net.parameters(), lr=lr)
+
+    def full_eval(sc):
+        return priced_win(full_env.run(make_scorer_ranker(sc),
+                                       dram_ranker=make_scorer_ranker(sc)),
+                          full_lru)
+
+    os.makedirs(out_dir, exist_ok=True)
+    best = (full_eval(init), -1)
+    print(f"warm start full-trace priced win: {best[0]:+.1f}ms", flush=True)
+    history = [{"round": -1, "greedy_win": best[0]}]
+
+    for rnd in range(rounds):
+        t0 = time.time()
+        w = to_scorer(net)
+        optim.zero_grad()
+        seg_ids = rng.choice(len(segenvs),
+                             size=min(segs_per_round, len(segenvs)),
+                             replace=False)
+        spreads = []
+        total_bursts = 0
+        groups = []
+        for sid in seg_ids:
+            env, base = segenvs[sid], lru_seg[sid]
+            rolls = [stochastic_rollout(env, w,
+                                        seed * 10000 + rnd * 100 + sid * 10 + i,
+                                        temperature=temperature)
+                     for i in range(rollouts)]
+            # segment reward: dm/do terms only (tax cancels in advantages)
+            rewards = np.array(
+                [-(A_MS_PER_MISS * (s["misses"] - base["misses"])
+                   + B_MS_PER_OP * (s["load_ops"] - base["load_ops"]))
+                 for _, _, s in rolls], dtype=np.float32)
+            adv = rloo_advantages(rewards)
+            if adv.std() > 1e-8:
+                adv = adv / adv.std()
+            spreads.append(float(rewards.max() - rewards.min()))
+            total_bursts += sum(len(b) for b, _, _ in rolls)
+            groups.append((rolls, adv))
+
+        for rolls, adv in groups:
+            for (bursts, needs, _), a in zip(rolls, adv):
+                for i in range(0, len(bursts), 256):
+                    loss = None
+                    for (X, perm), k in zip(bursts[i:i + 256],
+                                            needs[i:i + 256]):
+                        s = net(torch.from_numpy(X.astype(np.float32))
+                                ).squeeze(-1) / temperature
+                        lp = pl_prefix_log_prob(
+                            s, torch.from_numpy(perm.astype(np.int64)), int(k))
+                        term = -(float(a) * lp) / max(total_bursts, 1)
+                        loss = term if loss is None else loss + term
+                    if loss is not None:
+                        loss.backward()
+        optim.step()
+
+        rec = {"round": rnd, "reward_spread": spreads,
+               "secs": round(time.time() - t0, 1)}
+        line = (f"round {rnd:>3}: segment reward spreads "
+                f"{[f'{s:.1f}' for s in spreads]}ms")
+        if (rnd + 1) % eval_every == 0 or rnd == rounds - 1:
+            g = to_scorer(net)
+            gw = full_eval(g)
+            rec["greedy_win"] = gw
+            marker = ""
+            if gw > best[0]:
+                best = (gw, rnd)
+                g.save(os.path.join(out_dir, f"best_s{seed}.json"))
+                marker = "  <- new best, saved"
+            line += f"  FULL greedy {gw:+.1f}ms{marker}"
+        history.append(rec)
+        print(line + f"  [{rec['secs']:.0f}s]", flush=True)
+
+    with open(os.path.join(out_dir, f"history_s{seed}.json"), "w") as f:
+        json.dump(history, f, indent=1)
+    print(f"\nbest full-trace priced win: {best[0]:+.1f}ms at round {best[1]}"
+          f"   (bar: +100ms; stop condition: plateau below +40ms)")
+    return best
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--trace", default="data/traces/derived/hiloc1200.jsonl")
@@ -185,16 +323,29 @@ def main() -> None:
     ap.add_argument("--rollouts", type=int, default=4)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--temperature", type=float, default=0.03)
+    ap.add_argument("--segments", action="store_true",
+                    help="segment-episode training (the variance fix)")
+    ap.add_argument("--seg-len", type=int, default=150)
+    ap.add_argument("--segs-per-round", type=int, default=3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="models/stage4")
     a = ap.parse_args()
 
     with open(a.trace) as f:
         reqs = [json.loads(line) for line in f]
-    train_rloo_v2(reqs, init=Scorer.load(a.init), rounds=a.rounds,
-                  rollouts=a.rollouts, lr=a.lr, seed=a.seed, out_dir=a.out,
-                  temperature=a.temperature)
+    if a.segments:
+        train_rloo_segments(reqs, init=Scorer.load(a.init), rounds=a.rounds,
+                            rollouts=a.rollouts, seg_len=a.seg_len,
+                            segs_per_round=a.segs_per_round, lr=a.lr,
+                            seed=a.seed, out_dir=a.out,
+                            temperature=a.temperature)
+    else:
+        train_rloo_v2(reqs, init=Scorer.load(a.init), rounds=a.rounds,
+                      rollouts=a.rollouts, lr=a.lr, seed=a.seed, out_dir=a.out,
+                      temperature=a.temperature)
 
 
 if __name__ == "__main__":
     main()
+
+

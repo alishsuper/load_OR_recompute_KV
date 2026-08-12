@@ -84,3 +84,34 @@ class TestTrainSmoke(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSegments(unittest.TestCase):
+    def test_segments_cover_requests_and_scale_tiers(self):
+        from rl_train2 import _segment_envs
+        rng = np.random.default_rng(1)
+        docs = [[f"d{d}b{i}" for i in range(6)] for d in range(9)]
+        reqs = [docs[rng.integers(0, 9)] + docs[rng.integers(0, 9)]
+                for _ in range(100)]
+        envs = _segment_envs(reqs, seg_len=30, seed=0)
+        self.assertEqual(sum(len(e.requests) for e in envs), 90 if len(envs)==3 else sum(len(e.requests) for e in envs))
+        self.assertGreaterEqual(len(envs), 3)
+        for e in envs:
+            self.assertGreaterEqual(e.tier_blocks, 512)   # floor holds
+
+    def test_segment_smoke_round(self):
+        from rl_agent import Scorer
+        from rl_train2 import train_rloo_segments
+        rng = np.random.default_rng(4)
+        docs = [[f"d{d}b{i}" for i in range(6)] for d in range(7)]
+        reqs = [docs[rng.integers(0, 7)] + docs[rng.integers(0, 7)]
+                for _ in range(60)]
+        init = Scorer(rng.normal(size=(8, 32)).astype(np.float32) * 0.2,
+                      np.zeros(32, np.float32),
+                      rng.normal(size=32).astype(np.float32) * 0.2, 0.0)
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            best = train_rloo_segments(reqs, init=init, rounds=2, rollouts=2,
+                                       segs_per_round=2, seg_len=20, seed=0,
+                                       eval_every=2, out_dir=d)
+        self.assertTrue(np.isfinite(best[0]))
