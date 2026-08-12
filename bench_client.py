@@ -237,6 +237,14 @@ async def run_closed_loop(session, args, reqs, t0):
     async def warmer():
         fired = -1
         while True:
+            # Exit check FIRST. In index-phase mode nothing advances
+            # pause_until after the last worker exits, so the trough-only
+            # gate below stays closed forever and a check placed after it
+            # never runs -- the bb3 leg-2 client hung exactly there, with
+            # every request served and the results never written.
+            async with lock:
+                if cursor >= len(reqs):
+                    return
             if (warm_trough_only and _ispec is not None
                     and time.perf_counter() - t0 >= istate["pause_until"]):
                 # Index-phase mode: fire only inside the cycle-boundary
