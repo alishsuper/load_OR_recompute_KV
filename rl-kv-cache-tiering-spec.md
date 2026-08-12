@@ -2971,6 +2971,41 @@ so the FIRST arm always got the fastest machine — and the first arm was usuall
 `standard_lru`. Every policy that ran later was measured against a control that
 had an unearned advantage.
 
+#### THE LEVER SURVEY IS COMPLETE (2026-08-12) — every identified lever measured
+
+The semantic-features funnel (#44) was the last untested lever. Stage B's
+kill-test passed (each column |rho| ~0.5, stronger on thin-history), but stage
+C settled it: 12-feature imitation lands at capture +26.9% (sd 1.4) and priced
+win -2.5ms versus the 8-feature +3.6ms — statistically indistinguishable,
+pointing slightly negative. The kill-test's own caveat was the tell read
+forward: doc identity predicts next-use, but the behaviorals already encode
+it (incremental ridge R^2 +0.013 was the honest number). Stage D was not run:
+the gate failed, and RLOO's known uplift (~+16ms) lands at the same plateau.
+
+    optimizer      imitation -> RLOO, mechanically verified; plateau +19.5ms
+    features       8 behaviorals -> plateau; +4 semantic -> no gain
+    action space   chunk vs block: contiguity ~31ms of 268; chunk-PCR == block-PCR
+    environment    v2 validated; exit test sign-correct, b_chunk within 4.8ms
+    compute        196 -> 85.7us; live tax ~36ms, priced
+    regime         hiloc1200 = the largest available ceiling (268ms)
+    promotion      ceiling 20.7ms, costs more than it earns; rejected
+    bar            +100ms priced; best achieved +19.5ms
+
+CONSISTENT FROM SIX ANGLES: on stock vLLM's transfer path, in the
+highest-headroom regime available, a per-block learned eviction policy —
+imitation or RL, behavioral or semantic features — cannot clear a
+live-detectable TTFT win. Not because the optimizer fails (it demonstrably
+works) but because priced headroom net of fragmentation and compute tops out
+near +20ms for this policy class, and the signal available to any per-block
+scorer is largely exhausted by recency plus position in this regime.
+
+WHAT REMAINS: the write-up. Its assets: six diagnosed train/serve gaps, a
+validated recency-faithful simulator with a priced reward, the
+drift-controlled live methodology, the measured Belady bound, the
+capture-is-not-TTFT demonstration (hit rate up, latency down, mechanism to
+1ms), RL-beats-imitation-5x-and-both-plateau, and a negative result with
+every escape route measured shut. Optional: #37 by measurement; the MHA fork.
+
 ### Phase 3 — RL Training (not yet detailed — flag for follow-up)
 - Contextual bandit or PPO policy training loop against the live
   environment.
