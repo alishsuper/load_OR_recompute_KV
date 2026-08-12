@@ -132,6 +132,16 @@ async def run_closed_loop(session, args, reqs, t0):
     # UNDERSTATES the true effect. Acceptable for a mechanism spike.
     warm_every = int(os.environ.get("RLKV_WARM_EVERY", "0"))
     warm_lead = int(os.environ.get("RLKV_WARM_LEAD", "12"))
+    # RLKV_WARM_INDICES=path selects an EXPLICIT warm set (json list of request
+    # indices), overriding the every-N pattern. The P1 dose-response showed
+    # blanket warming is net-negative (each warm buys its target ~1.2s and
+    # inflicts ~1.8s on bystanders), so net-positive warming must be
+    # SELECTIVE -- this is the hook the clairvoyant and learned policies use.
+    warm_set = None
+    wi = os.environ.get("RLKV_WARM_INDICES")
+    if wi:
+        warm_set = set(json.load(open(wi)))
+        warm_every = warm_every or 1          # activate the warmer loop
     # Sidecar record, one dict per warm, written to a file no downstream grep
     # can eat (iteration 1's stats line was silently filtered by
     # run_baseline.sh's output grep). Timestamps share t0 with RequestResult's
@@ -176,7 +186,12 @@ async def run_closed_loop(session, args, reqs, t0):
                 done = c >= len(reqs)
             horizon = min(c + warm_lead, len(reqs) - 1)
             for t in range(fired + 1, horizon + 1):
-                if t % warm_every == 1:
+                # every=1 means ALL indices; the modulo-1 form of "odd
+                # indices" (t % 1 == 1) is never true and silently warmed
+                # nothing -- found when the warm-all arm ran unwarmed.
+                hit = (t in warm_set) if warm_set is not None else (
+                    warm_every == 1 or t % warm_every == 1)
+                if hit:
                     asyncio.create_task(warm_one(t))
                 fired = max(fired, t)
             if done:
