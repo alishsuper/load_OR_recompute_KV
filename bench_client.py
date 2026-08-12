@@ -146,6 +146,32 @@ async def run_closed_loop(session, args, reqs, t0):
         allowed_at = None
         _floor = 0
 
+    # -- bb3 index-locked phases (RLKV_IPHASES + RLKV_PAUSE_S) --------------
+    # Wall-clock phases let the treatment shift which INDICES land in which
+    # phase (bb2's paired analysis broke on exactly that). Index-locked
+    # phases make the mapping a function of request index alone: each cycle
+    # is sum(counts) indices (e.g. "83:8,13:1" = 83 at 8 workers, 13 at 1),
+    # and every cycle boundary inserts a PAUSE_S zero-arrival pause -- the
+    # engine drains fully, the warmer fires into genuinely free capacity,
+    # and the cursor sits exactly at the burst boundary, so a lead of 12
+    # covers the whole ~11-request retention window by construction.
+    iphase_env = os.environ.get("RLKV_IPHASES")
+    if iphase_env:
+        _ispec = [(int(a), int(b)) for a, b in
+                  (p.split(":") for p in iphase_env.split(","))]
+        _icyc = sum(n for n, _ in _ispec)
+        _pause_s = float(os.environ.get("RLKV_PAUSE_S", "20"))
+
+        def iallowed(pos: int) -> int:
+            for n, w in _ispec:
+                if pos < n:
+                    return w
+                pos -= n
+            return _ispec[-1][1]
+    else:
+        _ispec = None
+    istate = {"paused_cycle": -1, "pause_until": 0.0}
+
     # -- P0 warming (RLKV_WARM_EVERY / RLKV_WARM_LEAD) ----------------------
     # The prefetch mechanism spike: for every WARM_EVERY-th request (odd
     # indices at EVERY=2), fire the SAME prompt with max_tokens=1 when the
@@ -211,7 +237,15 @@ async def run_closed_loop(session, args, reqs, t0):
     async def warmer():
         fired = -1
         while True:
-            if (warm_trough_only and allowed_at is not None
+            if (warm_trough_only and _ispec is not None
+                    and time.perf_counter() - t0 >= istate["pause_until"]):
+                # Index-phase mode: fire only inside the cycle-boundary
+                # pause. Same watermark rule as below.
+                async with lock:
+                    fired = max(fired, cursor - 1)
+                await asyncio.sleep(0.3)
+                continue
+            if (warm_trough_only and _ispec is None and allowed_at is not None
                     and allowed_at(time.perf_counter() - t0) > _floor):
                 # Warm only in troughs: that is the entire P2b thesis --
                 # inflicted cost goes to ~0 when the moved work lands in
@@ -243,7 +277,26 @@ async def run_closed_loop(session, args, reqs, t0):
     async def worker(wid: int = 0):
         nonlocal cursor
         while True:
-            if allowed_at is not None:
+            if _ispec is not None:
+                async with lock:
+                    i = cursor
+                    if i >= len(reqs):
+                        return
+                    cyc, pos = divmod(i, _icyc)
+                    if pos == 0 and cyc > 0 and istate["paused_cycle"] < cyc:
+                        # First worker to see the boundary opens the pause;
+                        # the guard is under the cursor lock, so it opens
+                        # exactly once per cycle.
+                        istate["paused_cycle"] = cyc
+                        istate["pause_until"] = (time.perf_counter() - t0
+                                                 + _pause_s)
+                if time.perf_counter() - t0 < istate["pause_until"]:
+                    await asyncio.sleep(0.3)
+                    continue
+                if wid >= iallowed(pos):
+                    await asyncio.sleep(0.5)
+                    continue
+            elif allowed_at is not None:
                 # Workers above the phase's allowance park. Worker identity
                 # (not a semaphore) decides WHO parks, so the set of active
                 # workers is deterministic within each phase.
