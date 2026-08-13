@@ -15,9 +15,9 @@
   <!-- row 1 -->
   <rect x="25" y="84" width="520" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac"/>
   <text x="41" y="110" font-size="12" font-weight="600" fill="#111827">1 · Cache policies are hand-written and frozen</text>
-  <text x="41" y="132" font-size="10.5" fill="#3f4753">Every serving stack ships a fixed, human-designed rule — vLLM defaults</text>
-  <text x="41" y="148" font-size="10.5" fill="#3f4753">to LRU; PCR and PEEK hand-tune their heuristics. A rule written once</text>
-  <text x="41" y="164" font-size="10.5" fill="#3f4753">cannot adapt to the workload, the queue, or the hardware it runs on.</text>
+  <text x="41" y="132" font-size="10.5" fill="#3f4753">Every serving stack ships a fixed, human-designed rule — vLLM defaults to</text>
+  <text x="41" y="148" font-size="10.5" fill="#3f4753">LRU; RAGCache, PCR, PEEK, and HyMCache hand-tune their heuristics. A rule</text>
+  <text x="41" y="164" font-size="10.5" fill="#3f4753">written once cannot adapt to the workload, the queue, or the hardware.</text>
 
   <line x1="551" y1="144" x2="607" y2="144" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrB)"/>
 
@@ -53,9 +53,9 @@
 
   <rect x="615" y="356" width="540" height="120" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
   <text x="631" y="382" font-size="12" font-weight="600" fill="#1e4e79">Lossless actions, black-box control</text>
-  <text x="631" y="404" font-size="10.5" fill="#3f4753">The learned policy only moves blocks between memory levels — answers</text>
-  <text x="631" y="420" font-size="10.5" fill="#3f4753">stay bit-identical — and it acts through the public API of an unmodified</text>
-  <text x="631" y="436" font-size="10.5" fill="#3f4753">engine, so it deploys anywhere vLLM does.</text>
+  <text x="631" y="404" font-size="10.5" fill="#3f4753">The learned policy only moves blocks between memory levels — answers stay</text>
+  <text x="631" y="420" font-size="10.5" fill="#3f4753">bit-identical — acting through documented APIs of an unmodified engine,</text>
+  <text x="631" y="436" font-size="10.5" fill="#3f4753">a discipline HyMCache shares and PEEK's monkey-patching does not.</text>
 
-  <text x="25" y="508" font-size="9.5" fill="#6b7280">Problems documented in the named papers — PCR, KVP, SAE-Cache, and PEEK all verified from their full texts. Status: the measurement and training machinery is built; the learned policy is the work in progress.</text>
+  <text x="25" y="508" font-size="9.5" fill="#6b7280">Problems documented in the named papers — PCR, KVP, SAE-Cache, PEEK, and HyMCache verified from full texts; RAGCache from its abstract and PCR's own citations. Status: the measurement and training machinery is built; the learned policy is the work in progress.</text>
 </svg>
