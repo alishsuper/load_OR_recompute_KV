@@ -175,6 +175,20 @@ small — and putting a number on that is the finding. It is not the final word:
 RL training loop is still in progress, and in neighboring regimes (different action
 granularity, different model families) the same signals may be worth much more.
 
+### Compact slide sentences (4) for the policy-comparison slide
+
+1. A cache "policy" is simply the rule that decides which blocks stay in fast
+   memory when it fills up.
+2. LRU sees only how recently each block was used; PCR also watches the queue of
+   waiting requests; our learned rule adds two more signals — where each block
+   lives and how often it returns — and is trained on real, measured waiting time.
+3. Everything else is identical — same engine, same memory levels, same test — so
+   any difference between the arms comes from the rule alone.
+4. The 0.27 s is the measured value of the *eviction game only*: the gap between
+   LRU and a perfect, future-seeing eviction rule on the hardest test (0.10 s on
+   the low-reuse control). It caps eviction — not other levers such as prefix
+   warming, which are measured separately.
+
 ### Ready-to-paste slide text for the policy-comparison slide
 
 **Title options (pick one):**
