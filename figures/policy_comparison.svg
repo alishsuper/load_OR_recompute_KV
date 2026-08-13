@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" role="img"
+     aria-label="Three rules for the same decision, simplified: LRU sees only how recently each block was used; PCR also watches which requests are waiting in line; our learned rule additionally considers how often a block comes back and where it currently lives, and is trained on real user waiting time. All three run on the same memory levels and test; a perfect all-knowing rule would beat LRU by 0.27 seconds per answer, the measured ceiling any smarter rule plays for."
+     font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1180" height="560" fill="#ffffff"/>
+
+  <text x="20" y="34" font-size="17" font-weight="bold" fill="#111827">Three rules for the same decision: what stays in fast memory?</text>
+  <text x="20" y="56" font-size="11" fill="#3f4753">A cache "policy" is simply the rule that answers: when fast memory is full, which block gets pushed down? The three rules differ in what they look at — and what they aim for.</text>
+
+  <rect x="22" y="66" width="16" height="11" rx="2" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="44" y="76" font-size="11" fill="#3f4753">information the older rules already use</text>
+  <rect x="266" y="66" width="16" height="11" rx="2" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="288" y="76" font-size="11" fill="#3f4753">extra information our rule uses</text>
+  <rect x="472" y="66" width="16" height="11" rx="2" fill="none" stroke="#2b6cb0" stroke-dasharray="4 3"/>
+  <text x="494" y="76" font-size="11" fill="#3f4753">training loop (in progress)</text>
+
+  <!-- column headers -->
+  <text x="25" y="102" font-size="13" font-weight="600" fill="#3f4753">LRU — the standard rule</text>
+  <text x="415" y="102" font-size="13" font-weight="600" fill="#3f4753">PCR — prior work's rule</text>
+  <text x="805" y="102" font-size="13" font-weight="600" fill="#1e4e79">Ours — a learned rule (in progress)</text>
+
+  <!-- signal chips, bottom-aligned: stack height = information available -->
+  <rect x="37" y="210" width="326" height="26" rx="5" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="47" y="227" font-size="10.5" fill="#3f4753">how recently was each block used?</text>
+
+  <rect x="427" y="210" width="326" height="26" rx="5" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="437" y="227" font-size="10.5" fill="#3f4753">how recently was each block used?</text>
+  <rect x="427" y="176" width="326" height="26" rx="5" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="437" y="193" font-size="10.5" fill="#3f4753">which requests are waiting in line?</text>
+
+  <rect x="817" y="210" width="326" height="26" rx="5" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="827" y="227" font-size="10.5" fill="#3f4753">how recently was each block used?</text>
+  <rect x="817" y="176" width="326" height="26" rx="5" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="827" y="193" font-size="10.5" fill="#3f4753">which requests are waiting in line? (PCR's idea)</text>
+  <rect x="817" y="142" width="326" height="26" rx="5" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="827" y="159" font-size="10.5" fill="#1e4e79">how often does this block come back?</text>
+  <rect x="817" y="108" width="326" height="26" rx="5" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="827" y="125" font-size="10.5" fill="#1e4e79">where does each block live right now?</text>
+
+  <line x1="200" y1="240" x2="200" y2="256" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="590" y1="240" x2="590" y2="256" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="980" y1="240" x2="980" y2="256" stroke="#2b6cb0" stroke-width="1.6" marker-end="url(#arrB)"/>
+
+  <!-- rule boxes -->
+  <rect x="25" y="260" width="350" height="88" rx="6" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="37" y="282" font-size="12" font-weight="600" fill="#3f4753">throw out the oldest</text>
+  <text x="37" y="300" font-size="10.5" fill="#3f4753">has no goal it optimizes — age stands in</text>
+  <text x="37" y="316" font-size="10.5" fill="#3f4753">simple, fast, and surprisingly hard to beat</text>
+
+  <rect x="415" y="260" width="350" height="88" rx="6" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="427" y="282" font-size="12" font-weight="600" fill="#3f4753">protect what the queue will need</text>
+  <text x="427" y="300" font-size="10.5" fill="#3f4753">a hand-written rule: keep and pre-load blocks</text>
+  <text x="427" y="316" font-size="10.5" fill="#3f4753">for the requests already waiting</text>
+
+  <rect x="805" y="260" width="350" height="88" rx="6" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="817" y="282" font-size="12" font-weight="600" fill="#1e4e79">a small learned scorer ranks every block</text>
+  <text x="817" y="300" font-size="10.5" fill="#3f4753">trained on the real goal: user waiting time</text>
+  <text x="817" y="316" font-size="10.5" fill="#3f4753">must decide in microseconds</text>
+
+  <line x1="200" y1="348" x2="200" y2="376" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="590" y1="348" x2="590" y2="376" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="980" y1="348" x2="980" y2="376" stroke="#2b6cb0" stroke-width="1.6" marker-end="url(#arrB)"/>
+
+  <!-- shared substrate -->
+  <rect x="25" y="380" width="1130" height="44" rx="8" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="590" y="406" font-size="11.5" fill="#3f4753" text-anchor="middle">everything else is identical: same three memory levels, same engine, same test — only the decision rule changes</text>
+
+  <!-- prize + training loop -->
+  <rect x="25" y="448" width="850" height="52" rx="6" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="37" y="469" font-size="11" font-weight="600" fill="#1e4e79">The most any rule can win, measured: 0.27 s per answer.</text>
+  <text x="37" y="487" font-size="10.5" fill="#3f4753">That is the gap between LRU and a perfect, future-seeing rule on our hardest test — the target every smarter rule is chasing.</text>
+
+  <line x1="1027" y1="424" x2="1027" y2="444" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+  <rect x="900" y="448" width="255" height="52" rx="6" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="912" y="469" font-size="11" font-weight="600" fill="#1e4e79">measured waiting time</text>
+  <text x="912" y="487" font-size="10.5" fill="#55606e">becomes training feedback (in progress)</text>
+  <path d="M900,474 H886 V352" fill="none" stroke="#2b6cb0" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrB)"/>
+  <text x="894" y="368" font-size="10.5" font-weight="600" fill="#2b6cb0">training loop</text>
+
+  <text x="25" y="534" font-size="9.5" fill="#6b7280">PCR's rule is rebuilt from its paper on our stack. Its paper never tests the rule against LRU head-to-head — and nothing here claims to beat their full system.</text>
+</svg>

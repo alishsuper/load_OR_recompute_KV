@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 580" role="img"
+     aria-label="The RL proposal: a five-stage loop — serve real traffic, measure waiting time, price each decision in milliseconds, train the rule in a validated fast replica, deploy a microsecond scorer, and repeat. Every stage is built and validated; training is in progress. The novelty table shows no existing approach — LRU, PCR, or KVP — learns a lossless, cross-request, multi-level rule from measured waiting time."
+     font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1180" height="580" fill="#ffffff"/>
+
+  <text x="20" y="34" font-size="17" font-weight="bold" fill="#111827">The RL proposal: a rule that teaches itself</text>
+  <text x="20" y="56" font-size="11" fill="#3f4753">The loop we are building. Solid boxes are built and validated; the dashed one is the current work.</text>
+
+  <!-- pipeline -->
+  <rect x="25" y="90" width="200" height="76" rx="6" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="37" y="110" font-size="11.5" font-weight="600" fill="#1e4e79">1 · Serve real traffic</text>
+  <text x="37" y="127" font-size="9.5" fill="#3f4753">vLLM + our three memory levels</text>
+  <circle cx="42" cy="152" r="4" fill="#15803d"/>
+  <text x="52" y="156" font-size="9.5" fill="#15803d">built</text>
+
+  <rect x="253" y="90" width="200" height="76" rx="6" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="265" y="110" font-size="11.5" font-weight="600" fill="#1e4e79">2 · Measure waiting time</text>
+  <text x="265" y="127" font-size="9.5" fill="#3f4753">every request, repeated runs</text>
+  <circle cx="270" cy="152" r="4" fill="#15803d"/>
+  <text x="280" y="156" font-size="9.5" fill="#15803d">built</text>
+
+  <rect x="481" y="90" width="200" height="76" rx="6" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="493" y="110" font-size="11.5" font-weight="600" fill="#1e4e79">3 · Price each decision</text>
+  <text x="493" y="127" font-size="9.5" fill="#3f4753">cost in ms: misses, loads, and</text>
+  <text x="493" y="140" font-size="9.5" fill="#3f4753">the rule's own compute</text>
+  <circle cx="498" cy="152" r="4" fill="#15803d"/>
+  <text x="508" y="156" font-size="9.5" fill="#15803d">validated</text>
+
+  <rect x="709" y="90" width="200" height="76" rx="6" fill="#ffffff" stroke="#2b6cb0" stroke-dasharray="6 4" stroke-width="1.6"/>
+  <text x="721" y="110" font-size="11.5" font-weight="600" fill="#1e4e79">4 · Train in a replica</text>
+  <text x="721" y="127" font-size="9.5" fill="#3f4753">faithful simulator of the engine,</text>
+  <text x="721" y="140" font-size="9.5" fill="#3f4753">~100× cheaper than live runs</text>
+  <circle cx="726" cy="152" r="4" fill="none" stroke="#2b6cb0" stroke-width="1.6" stroke-dasharray="2.5 2"/>
+  <text x="736" y="156" font-size="9.5" fill="#2b6cb0">training in progress</text>
+
+  <rect x="937" y="90" width="200" height="76" rx="6" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="949" y="110" font-size="11.5" font-weight="600" fill="#1e4e79">5 · Deploy the scorer</text>
+  <text x="949" y="127" font-size="9.5" fill="#3f4753">decides in microseconds,</text>
+  <text x="949" y="140" font-size="9.5" fill="#3f4753">inside the engine</text>
+  <circle cx="954" cy="152" r="4" fill="#15803d"/>
+  <text x="964" y="156" font-size="9.5" fill="#15803d">built</text>
+
+  <line x1="225" y1="128" x2="249" y2="128" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="453" y1="128" x2="477" y2="128" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="681" y1="128" x2="705" y2="128" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="909" y1="128" x2="933" y2="128" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <path d="M1037,166 V192 H125 V172" fill="none" stroke="#2b6cb0" stroke-width="1.6" marker-end="url(#arrB)"/>
+  <text x="581" y="207" font-size="10" fill="#2b6cb0" text-anchor="middle">the loop: a better rule changes the traffic it serves — and produces new lessons to learn from</text>
+
+  <!-- novelty table -->
+  <text x="25" y="242" font-size="11.5" font-weight="600" fill="#1e4e79">Why this is new — against the existing approaches</text>
+
+  <rect x="945" y="252" width="200" height="216" rx="6" fill="#f5f9fd"/>
+
+  <text x="445" y="266" font-size="11.5" font-weight="600" fill="#3f4753" text-anchor="middle">LRU</text>
+  <text x="445" y="279" font-size="9" fill="#6b7280" text-anchor="middle">default rule</text>
+  <text x="645" y="266" font-size="11.5" font-weight="600" fill="#3f4753" text-anchor="middle">PCR</text>
+  <text x="645" y="279" font-size="9" fill="#6b7280" text-anchor="middle">hand-written system</text>
+  <text x="845" y="266" font-size="11.5" font-weight="600" fill="#3f4753" text-anchor="middle">KVP</text>
+  <text x="845" y="279" font-size="9" fill="#6b7280" text-anchor="middle">learned, but lossy</text>
+  <text x="1045" y="266" font-size="11.5" font-weight="600" fill="#1e4e79" text-anchor="middle">RL-KV — ours</text>
+  <text x="1045" y="279" font-size="9" fill="#6b7280" text-anchor="middle">this proposal</text>
+
+  <line x1="25" y1="288" x2="1155" y2="288" stroke="#e5e7eb"/>
+
+  <!-- r1 learns -->
+  <text x="25" y="308" font-size="11" font-weight="600" fill="#111827">learns from feedback</text>
+  <text x="25" y="324" font-size="9.5" fill="#6b7280">the rule improves with experience</text>
+  <path d="M439,303 l12,12 M451,303 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M639,303 l12,12 M651,303 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M837,306 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="845" y="330" font-size="9" fill="#6b7280" text-anchor="middle">offline only</text>
+  <path d="M1037,306 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1045" y="330" font-size="9" fill="#6b7280" text-anchor="middle">from live measurements</text>
+  <line x1="25" y1="336" x2="1155" y2="336" stroke="#e5e7eb"/>
+
+  <!-- r2 optimizes waiting time -->
+  <text x="25" y="356" font-size="11" font-weight="600" fill="#111827">optimizes waiting time directly</text>
+  <text x="25" y="372" font-size="9.5" fill="#6b7280">the goal is milliseconds, not hit rate</text>
+  <path d="M439,351 l12,12 M451,351 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M639,351 l12,12 M651,351 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="645" y="378" font-size="9" fill="#6b7280" text-anchor="middle">aims at hit rate</text>
+  <path d="M837,351 l12,12 M849,351 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="845" y="378" font-size="9" fill="#6b7280" text-anchor="middle">aims at accuracy</text>
+  <path d="M1037,354 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1045" y="378" font-size="9" fill="#6b7280" text-anchor="middle">reward is measured ms</text>
+  <line x1="25" y1="384" x2="1155" y2="384" stroke="#e5e7eb"/>
+
+  <!-- r3 cross-request multi-level -->
+  <text x="25" y="404" font-size="11" font-weight="600" fill="#111827">sees across requests and levels</text>
+  <text x="25" y="420" font-size="9.5" fill="#6b7280">queue of waiting requests + all three memories</text>
+  <path d="M439,399 l12,12 M451,399 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="445" y="426" font-size="9" fill="#6b7280" text-anchor="middle">sees only ages</text>
+  <path d="M638,406 h14" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+  <text x="645" y="426" font-size="9" fill="#6b7280" text-anchor="middle">queue yes — one level</text>
+  <path d="M837,399 l12,12 M849,399 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="845" y="426" font-size="9" fill="#6b7280" text-anchor="middle">inside one sequence</text>
+  <path d="M1037,402 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1045" y="426" font-size="9" fill="#6b7280" text-anchor="middle">queue + three levels</text>
+  <line x1="25" y1="432" x2="1155" y2="432" stroke="#e5e7eb"/>
+
+  <!-- r4 lossless -->
+  <text x="25" y="452" font-size="11" font-weight="600" fill="#111827">answers stay exactly identical</text>
+  <text x="25" y="468" font-size="9.5" fill="#6b7280">lossless — blocks are moved, never dropped</text>
+  <path d="M437,450 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M637,450 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M837,447 l12,12 M849,447 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="845" y="474" font-size="9" fill="#6b7280" text-anchor="middle">drops tokens — outputs change</text>
+  <path d="M1037,450 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- takeaway -->
+  <rect x="25" y="490" width="1130" height="52" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="40" y="511" font-size="11" font-weight="600" fill="#1e4e79">The open square: nobody yet learns a lossless, cross-request, multi-level rule from measured waiting time.</text>
+  <text x="40" y="529" font-size="10.5" fill="#3f4753">The closest learned approach (KVP) names exactly this setting as its future work. The pipeline above is the machinery we built to occupy it.</text>
+
+  <text x="25" y="566" font-size="9.5" fill="#6b7280">Status, honestly: every pipeline stage is built and validated end-to-end; training results are preliminary. This slide is a proposal, not a claim.</text>
+</svg>
