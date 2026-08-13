@@ -153,12 +153,21 @@ fi
 # rope-scaling JSON (Llama-2 native 4096 context needs linear x2 for our
 # 6.8k-token prompts).
 MODEL_ID="${RLKV_MODEL:-Qwen/Qwen2.5-7B-Instruct}"
+# vLLM 0.26 has no --rope-scaling CLI flag; rope scaling lives in the
+# model's config.json (baked there for the Llama-2 dir). RLKV_ROPE now
+# passes a generic --hf-overrides JSON for anything else.
 ROPE_ARG=""
-[ -n "${RLKV_ROPE:-}" ] && ROPE_ARG="--rope-scaling ${RLKV_ROPE}"
+[ -n "${RLKV_ROPE:-}" ] && ROPE_ARG="--hf-overrides ${RLKV_ROPE}"
 nohup .venv/bin/vllm serve "$MODEL_ID" $ROPE_ARG \
   --port "$PORT" --max-model-len 8192 --gpu-memory-utilization 0.90 \
   $SEQ_ARG $KVMEM_ARG $TP_ARG $SCHED_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
 SRV=$!
+# Teardown on ANY exit path. The deep3 run proved the straight-line teardown
+# is reachable only on the happy path: the runner died mid-script and the
+# engine served an empty queue for an hour. SIGTERM here is idempotent with
+# the graceful teardown below (never -9: leaked SharedOffloadRegions once
+# filled /dev/shm to 95GB).
+trap 'kill -TERM $SRV 2>/dev/null' EXIT
 
 until curl -s --max-time 2 "http://localhost:$PORT/health" >/dev/null 2>&1; do
   if ! kill -0 $SRV 2>/dev/null; then
