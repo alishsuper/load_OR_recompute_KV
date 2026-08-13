@@ -76,7 +76,7 @@
 
   <!-- prize + training loop -->
   <rect x="25" y="448" width="850" height="52" rx="6" fill="#e7f0fa" stroke="#2b6cb0"/>
-  <text x="37" y="469" font-size="11" font-weight="600" fill="#1e4e79">The most any rule can win, measured: 0.27 s per answer — on the hardest test.</text>
+  <text x="37" y="469" font-size="11" font-weight="600" fill="#1e4e79">The most any eviction rule can win, measured: 0.27 s per answer — on the hardest test.</text>
   <text x="37" y="487" font-size="10.5" fill="#3f4753">= LRU vs a perfect, future-seeing rule on hiloc1200 (50 articles, heavy reuse); on the low-reuse control the same gap is 0.10 s.</text>
 
   <line x1="1027" y1="424" x2="1027" y2="444" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arr)"/>
