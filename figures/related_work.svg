@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 770" role="img"
-     aria-label="Related-work capability comparison including two concurrent 2026 papers: vLLM ships multi-level scaffolding without queue awareness or learning; LRU is the default rule; LMCache adds RAM and disk offload; PCR adds queue lookahead but never isolates its rule; the Bayesian paper projects six levels with statistical priors; KVP learns offline but drops tokens; SAE-Cache learns eviction online (abstract-verified); PEEK builds queue-aware warming as an in-engine heuristic without a regime boundary; ours combines a bounded multi-level cache, queue awareness, learning from measured waiting time, unchanged answers, and a measured ceiling."
+     aria-label="Related-work capability comparison including two concurrent 2026 papers: vLLM ships multi-level scaffolding without queue awareness or learning; LRU is the default rule; LMCache adds RAM and disk offload; PCR adds queue lookahead but never isolates its rule; the Bayesian paper projects six levels with statistical priors; KVP learns offline but drops tokens; SAE-Cache learns GPU-cache eviction online from hit-rate proxies; PEEK builds queue-aware admission as an in-engine heuristic, GPU-only and unbudgeted; ours combines a bounded multi-level cache, queue awareness, learning from measured waiting time, unchanged answers, and a measured ceiling."
      font-family="Helvetica, Arial, sans-serif">
 
   <rect x="0" y="0" width="1180" height="770" fill="#ffffff"/>
@@ -95,26 +95,29 @@
 
   <!-- r7 SAE-Cache -->
   <text x="25" y="502" font-size="11.5" font-weight="600" fill="#111827">SAE-Cache (2026)</text>
-  <text x="25" y="518" font-size="9.5" fill="#6b7280">online-learned prefix-cache eviction, by token type — concurrent; abstract-verified</text>
-  <text x="484" y="508" font-size="11" fill="#9ca3af" text-anchor="middle">—</text>
+  <text x="25" y="518" font-size="9.5" fill="#6b7280">online-learned GPU prefix-cache eviction, by token type — concurrent; full text read</text>
+  <path d="M470,498 l12,12 M482,498 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="484" y="523" font-size="8.5" fill="#6b7280" text-anchor="middle">GPU only</text>
   <text x="632" y="508" font-size="11" fill="#9ca3af" text-anchor="middle">—</text>
   <path d="M773,501 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="780" y="523" font-size="8.5" fill="#6b7280" text-anchor="middle">online-learned</text>
-  <text x="928" y="508" font-size="11" fill="#9ca3af" text-anchor="middle">—</text>
-  <text x="1076" y="508" font-size="11" fill="#9ca3af" text-anchor="middle">—</text>
+  <text x="780" y="523" font-size="8.5" fill="#6b7280" text-anchor="middle">online — hit-rate proxy</text>
+  <path d="M920,501 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1070,498 l12,12 M1082,498 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="1076" y="523" font-size="8.5" fill="#6b7280" text-anchor="middle">notes failure cases; no ceiling</text>
   <line x1="25" y1="538" x2="1155" y2="538" stroke="#e5e7eb"/>
 
   <!-- r8 PEEK -->
   <text x="25" y="562" font-size="11.5" font-weight="600" fill="#111827">PEEK (2026)</text>
-  <text x="25" y="578" font-size="9.5" fill="#6b7280">queue-aware admission + warming inside the engine — concurrent; abstract-verified</text>
-  <text x="484" y="568" font-size="11" fill="#9ca3af" text-anchor="middle">—</text>
+  <text x="25" y="578" font-size="9.5" fill="#6b7280">queue-aware scheduling + on-GPU cache admission — concurrent; full text read</text>
+  <path d="M470,558 l12,12 M482,558 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
+  <text x="484" y="583" font-size="8.5" fill="#6b7280" text-anchor="middle">GPU only</text>
   <path d="M625,561 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="632" y="583" font-size="8.5" fill="#6b7280" text-anchor="middle">radix tree over the queue</text>
   <path d="M774,558 l12,12 M786,558 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <text x="780" y="583" font-size="8.5" fill="#6b7280" text-anchor="middle">heuristic</text>
-  <text x="928" y="568" font-size="11" fill="#9ca3af" text-anchor="middle">—</text>
+  <path d="M920,561 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M1070,558 l12,12 M1082,558 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <text x="1076" y="583" font-size="8.5" fill="#6b7280" text-anchor="middle">no regime boundary</text>
+  <text x="1076" y="583" font-size="8.5" fill="#6b7280" text-anchor="middle">guards &amp; flat cases; no ceiling</text>
   <line x1="25" y1="598" x2="1155" y2="598" stroke="#e5e7eb"/>
 
   <!-- r9 ours (tinted) -->
@@ -135,6 +138,6 @@
   <rect x="25" y="674" width="1130" height="42" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
   <text x="40" y="700" font-size="11" fill="#3f4753"><tspan font-weight="600" fill="#1e4e79">The last row is the gap we occupy:</tspan> a bounded multi-level cache, queue awareness, learning from measured waiting time, unchanged answers — and a measured ceiling for what any rule can win.</text>
 
-  <text x="25" y="736" font-size="9.5" fill="#6b7280">LRU is a rule; vLLM and LMCache are software systems; the rest are papers. For the two concurrent 2026 papers only the abstracts have been read — "—" means not established from the abstract.</text>
-  <text x="25" y="750" font-size="9.5" fill="#6b7280">PEEK engineers the same spillover channel we measured (+154 ms, t = 8.8); our gate-3 conservation law states when that class of selection cannot help mean latency.</text>
+  <text x="25" y="736" font-size="9.5" fill="#6b7280">LRU is a rule; vLLM and LMCache are software systems; the rest are papers. Both 2026 systems are GPU-only — neither manages RAM or SSD levels; "—" = not established from the text.</text>
+  <text x="25" y="750" font-size="9.5" fill="#6b7280">PEEK engineers the same spillover channel we measured (+154 ms, t = 8.8), greedily and by patching engine internals; our conservation law bounds what its class of selection can add at the mean.</text>
 </svg>

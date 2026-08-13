@@ -30,9 +30,9 @@
   <!-- row 2 -->
   <rect x="25" y="220" width="520" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac"/>
   <text x="41" y="246" font-size="12" font-weight="600" fill="#111827">2 · Where learning exists, it optimizes the wrong goal</text>
-  <text x="41" y="268" font-size="10.5" fill="#3f4753">KVP trains offline, against accuracy proxies; grading policies by hit</text>
-  <text x="41" y="284" font-size="10.5" fill="#3f4753">rate ignores what users feel. No approach trains against live, end-to-end</text>
-  <text x="41" y="300" font-size="10.5" fill="#3f4753">waiting time — and none prices the policy's own runtime cost.</text>
+  <text x="41" y="268" font-size="10.5" fill="#3f4753">KVP trains offline against accuracy; SAE-Cache learns online — but from</text>
+  <text x="41" y="284" font-size="10.5" fill="#3f4753">hit-rate signals, and its unpriced bookkeeping overhead erases its wins on</text>
+  <text x="41" y="300" font-size="10.5" fill="#3f4753">single-turn traffic. Nobody trains against live, end-to-end waiting time.</text>
 
   <line x1="551" y1="280" x2="607" y2="280" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrB)"/>
 
@@ -57,5 +57,5 @@
   <text x="631" y="420" font-size="10.5" fill="#3f4753">stay bit-identical — and it acts through the public API of an unmodified</text>
   <text x="631" y="436" font-size="10.5" fill="#3f4753">engine, so it deploys anywhere vLLM does.</text>
 
-  <text x="25" y="508" font-size="9.5" fill="#6b7280">Problems documented in the named papers (PCR and KVP verified at source; SAE-Cache and PEEK from abstracts). Status: the measurement and training machinery is built; the learned policy is the work in progress.</text>
+  <text x="25" y="508" font-size="9.5" fill="#6b7280">Problems documented in the named papers — PCR, KVP, SAE-Cache, and PEEK all verified from their full texts. Status: the measurement and training machinery is built; the learned policy is the work in progress.</text>
 </svg>
