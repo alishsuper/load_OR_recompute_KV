@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 890" role="img"
-     aria-label="Related-work capability comparison: vLLM ships multi-level scaffolding without queue awareness or learning; LRU is the default rule; LMCache adds RAM and disk offload; RAGCache is RAG-specific over GPU and host RAM with a cost-aware hand-written policy; PCR adds queue lookahead but never isolates its rule; the Bayesian paper projects six levels; KVP learns offline but drops tokens; SAE-Cache learns GPU-cache eviction online from hit-rate proxies; PEEK is a queue-aware in-engine heuristic, GPU-only and unbudgeted; HyMCache prefetches each request's own blocks over CXL-hybrid tiers, hand-written and per-request bounded; ours is the only work combining a bounded multi-level cache, queue awareness, learning from measured waiting time, unchanged answers, and a measured ceiling."
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 890" role="img"
+     aria-label="Related-work capability comparison: vLLM ships multi-level scaffolding without queue awareness or learning; LRU is the default rule; LMCache adds RAM and disk offload; RAGCache is RAG-specific over GPU and host RAM with a cost-aware hand-written policy; PCR adds queue lookahead but never isolates its rule; the Bayesian paper projects six levels; KVP learns offline but drops tokens; SAE-Cache learns GPU-cache eviction online from hit-rate proxies; PEEK is a queue-aware in-engine heuristic, GPU-only and unbudgeted; HyMCache prefetches each request's own blocks over CXL-hybrid tiers, hand-written and per-request bounded; ours is the only work combining a bounded multi-level cache, queue awareness, learning from measured waiting time, and unchanged answers."
      font-family="Helvetica, Arial, sans-serif">
 
-  <rect x="0" y="0" width="1180" height="890" fill="#ffffff"/>
+  <rect x="0" y="0" width="1010" height="890" fill="#ffffff"/>
 
   <text x="20" y="34" font-size="17" font-weight="bold" fill="#111827">Related work: what each brings, and where ours sits</text>
   <text x="20" y="56" font-size="11" fill="#3f4753">Capability comparison, deliberately without numbers — results from different papers ran on different hardware, workloads, and baselines, so their numbers cannot be compared fairly.</text>
@@ -16,10 +16,8 @@
   <text x="780" y="109" font-size="9" fill="#6b7280" text-anchor="middle">feedback</text>
   <text x="928" y="96" font-size="10" font-weight="600" fill="#3f4753" text-anchor="middle">answers stay</text>
   <text x="928" y="109" font-size="9" fill="#6b7280" text-anchor="middle">identical</text>
-  <text x="1076" y="96" font-size="10" font-weight="600" fill="#3f4753" text-anchor="middle">measures the</text>
-  <text x="1076" y="109" font-size="9" fill="#6b7280" text-anchor="middle">eviction ceiling</text>
 
-  <line x1="25" y1="118" x2="1155" y2="118" stroke="#c9ced6"/>
+  <line x1="25" y1="118" x2="985" y2="118" stroke="#c9ced6"/>
 
   <!-- r1 vLLM (118) -->
   <text x="25" y="142" font-size="11.5" font-weight="600" fill="#111827">vLLM 0.26</text>
@@ -29,8 +27,7 @@
   <path d="M626,138 l12,12 M638,138 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M774,138 l12,12 M786,138 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M920,141 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,138 l12,12 M1082,138 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="25" y1="178" x2="1155" y2="178" stroke="#e5e7eb"/>
+  <line x1="25" y1="178" x2="985" y2="178" stroke="#e5e7eb"/>
 
   <!-- r2 LRU (178) -->
   <text x="25" y="202" font-size="11.5" font-weight="600" fill="#111827">LRU</text>
@@ -40,8 +37,7 @@
   <path d="M626,198 l12,12 M638,198 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M774,198 l12,12 M786,198 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M920,201 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,198 l12,12 M1082,198 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="25" y1="238" x2="1155" y2="238" stroke="#e5e7eb"/>
+  <line x1="25" y1="238" x2="985" y2="238" stroke="#e5e7eb"/>
 
   <!-- r3 LMCache (238) -->
   <text x="25" y="262" font-size="11.5" font-weight="600" fill="#111827">LMCache</text>
@@ -51,8 +47,7 @@
   <path d="M626,258 l12,12 M638,258 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M774,258 l12,12 M786,258 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M920,261 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,258 l12,12 M1082,258 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="25" y1="298" x2="1155" y2="298" stroke="#e5e7eb"/>
+  <line x1="25" y1="298" x2="985" y2="298" stroke="#e5e7eb"/>
 
   <!-- r4 RAGCache (298) -->
   <text x="25" y="322" font-size="11.5" font-weight="600" fill="#111827">RAGCache</text>
@@ -64,8 +59,7 @@
   <path d="M774,318 l12,12 M786,318 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <text x="780" y="343" font-size="8.5" fill="#6b7280" text-anchor="middle">cost-aware heuristic (GDSF)</text>
   <path d="M920,321 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,318 l12,12 M1082,318 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="25" y1="358" x2="1155" y2="358" stroke="#e5e7eb"/>
+  <line x1="25" y1="358" x2="985" y2="358" stroke="#e5e7eb"/>
 
   <!-- r5 PCR (358) -->
   <text x="25" y="382" font-size="11.5" font-weight="600" fill="#111827">PCR</text>
@@ -76,9 +70,7 @@
   <text x="632" y="403" font-size="8.5" fill="#6b7280" text-anchor="middle">window = 4</text>
   <path d="M774,378 l12,12 M786,378 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M920,381 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,378 l12,12 M1082,378 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <text x="1076" y="403" font-size="8.5" fill="#6b7280" text-anchor="middle">rule never isolated</text>
-  <line x1="25" y1="418" x2="1155" y2="418" stroke="#e5e7eb"/>
+  <line x1="25" y1="418" x2="985" y2="418" stroke="#e5e7eb"/>
 
   <!-- r6 Bayesian (418) -->
   <text x="25" y="442" font-size="11.5" font-weight="600" fill="#111827">Bayesian multi-tier</text>
@@ -90,8 +82,7 @@
   <path d="M773,444 h14" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
   <text x="780" y="463" font-size="8.5" fill="#6b7280" text-anchor="middle">statistical priors</text>
   <path d="M920,441 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,438 l12,12 M1082,438 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="25" y1="478" x2="1155" y2="478" stroke="#e5e7eb"/>
+  <line x1="25" y1="478" x2="985" y2="478" stroke="#e5e7eb"/>
 
   <!-- r7 KVP (478) -->
   <text x="25" y="502" font-size="11.5" font-weight="600" fill="#111827">KVP</text>
@@ -103,8 +94,7 @@
   <text x="780" y="523" font-size="8.5" fill="#6b7280" text-anchor="middle">offline only</text>
   <path d="M922,498 l12,12 M934,498 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <text x="928" y="523" font-size="8.5" fill="#6b7280" text-anchor="middle">drops tokens</text>
-  <path d="M1070,498 l12,12 M1082,498 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <line x1="25" y1="538" x2="1155" y2="538" stroke="#e5e7eb"/>
+  <line x1="25" y1="538" x2="985" y2="538" stroke="#e5e7eb"/>
 
   <!-- r8 SAE-Cache (538) -->
   <text x="25" y="562" font-size="11.5" font-weight="600" fill="#111827">SAE-Cache (2026)</text>
@@ -115,9 +105,7 @@
   <path d="M773,561 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="780" y="583" font-size="8.5" fill="#6b7280" text-anchor="middle">online — hit-rate proxy</text>
   <path d="M920,561 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,558 l12,12 M1082,558 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <text x="1076" y="583" font-size="8.5" fill="#6b7280" text-anchor="middle">notes failure cases; no ceiling</text>
-  <line x1="25" y1="598" x2="1155" y2="598" stroke="#e5e7eb"/>
+  <line x1="25" y1="598" x2="985" y2="598" stroke="#e5e7eb"/>
 
   <!-- r9 PEEK (598) -->
   <text x="25" y="622" font-size="11.5" font-weight="600" fill="#111827">PEEK (2026)</text>
@@ -129,9 +117,7 @@
   <path d="M774,618 l12,12 M786,618 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <text x="780" y="643" font-size="8.5" fill="#6b7280" text-anchor="middle">heuristic</text>
   <path d="M920,621 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,618 l12,12 M1082,618 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <text x="1076" y="643" font-size="8.5" fill="#6b7280" text-anchor="middle">guards &amp; flat cases; no ceiling</text>
-  <line x1="25" y1="658" x2="1155" y2="658" stroke="#e5e7eb"/>
+  <line x1="25" y1="658" x2="985" y2="658" stroke="#e5e7eb"/>
 
   <!-- r10 HyMCache (658) -->
   <text x="25" y="682" font-size="11.5" font-weight="600" fill="#111827">HyMCache (2026)</text>
@@ -143,12 +129,10 @@
   <path d="M774,678 l12,12 M786,678 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
   <text x="780" y="703" font-size="8.5" fill="#6b7280" text-anchor="middle">hand-written</text>
   <path d="M920,681 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1070,678 l12,12 M1082,678 l-12,12" fill="none" stroke="#b91c1c" stroke-width="2.4" stroke-linecap="round"/>
-  <text x="1076" y="703" font-size="8.5" fill="#6b7280" text-anchor="middle">per-request bound; no ceiling</text>
-  <line x1="25" y1="718" x2="1155" y2="718" stroke="#e5e7eb"/>
+  <line x1="25" y1="718" x2="985" y2="718" stroke="#e5e7eb"/>
 
   <!-- r11 ours (718, tinted) -->
-  <rect x="25" y="718" width="1130" height="60" fill="#f5f9fd"/>
+  <rect x="25" y="718" width="960" height="60" fill="#f5f9fd"/>
   <text x="25" y="742" font-size="11.5" font-weight="600" fill="#1e4e79">RL-KV — ours</text>
   <text x="25" y="758" font-size="9.5" fill="#6b7280">bounded 3-level cache · budgeted warming · learned rule · instrument</text>
   <path d="M477,741 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -158,14 +142,12 @@
   <path d="M773,741 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="780" y="763" font-size="8.5" fill="#6b7280" text-anchor="middle">in progress · live ms</text>
   <path d="M920,741 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1069,741 l5,6 l10,-12" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="1076" y="763" font-size="8.5" fill="#6b7280" text-anchor="middle">0.27 s / 0.10 s measured</text>
-  <line x1="25" y1="778" x2="1155" y2="778" stroke="#c9ced6"/>
+  <line x1="25" y1="778" x2="985" y2="778" stroke="#c9ced6"/>
 
   <!-- takeaway -->
-  <rect x="25" y="794" width="1130" height="42" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
-  <text x="40" y="820" font-size="11" fill="#3f4753"><tspan font-weight="600" fill="#1e4e79">The last row is the gap we occupy:</tspan> a bounded multi-level cache, queue awareness, learning from measured waiting time, unchanged answers — and a measured ceiling for what any rule can win.</text>
+  <rect x="25" y="794" width="960" height="42" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="40" y="820" font-size="11" fill="#3f4753"><tspan font-weight="600" fill="#1e4e79">The last row is the gap we occupy:</tspan> a bounded multi-level cache, queue awareness, learning from measured waiting time, and unchanged answers.</text>
 
-  <text x="25" y="856" font-size="9.5" fill="#6b7280">LRU is a rule; vLLM and LMCache are software systems; the rest are papers. "—" = not established from the text. SAE-Cache and PEEK are GPU-only; HyMCache prefetches only its own request's blocks.</text>
-  <text x="25" y="870" font-size="9.5" fill="#6b7280">PEEK patches engine internals; HyMCache, like us, uses public extension points — what stays ours alone: queue-informed warming under a shared budget, the measured ceiling, and the conservation law.</text>
+  <text x="25" y="856" font-size="9.5" fill="#6b7280">LRU is a rule; vLLM and LMCache are software systems; the rest are papers. "—" = not established from the text. SAE-Cache and PEEK are GPU-only.</text>
+  <text x="25" y="870" font-size="9.5" fill="#6b7280">PEEK patches engine internals; HyMCache, like us, uses public extension points — ours alone: queue-informed warming under a shared budget, and the conservation law.</text>
 </svg>
