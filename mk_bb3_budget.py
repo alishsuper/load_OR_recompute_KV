@@ -16,9 +16,11 @@ import sys
 
 ICYC, RETAIN = 96, 11
 PER_BURST = int(sys.argv[1]) if len(sys.argv) > 1 else 3
+TRACE = sys.argv[2] if len(sys.argv) > 2 else "hiloc1200"
+OUT_TAG = sys.argv[3] if len(sys.argv) > 3 else "bb3"
 SEED = 20260812
 
-reqs = [json.loads(l) for l in open("data/traces/derived/hiloc1200.jsonl")]
+reqs = [json.loads(l) for l in open(f"data/traces/derived/{TRACE}.jsonl")]
 last, score = {}, {}
 for ri, blocks in enumerate(reqs):
     c = 0
@@ -41,7 +43,7 @@ for c in range(1, (n + ICYC - 1) // ICYC):
 tag = f"b{PER_BURST}"
 for name, sel in [("oracle", oracle), ("first", first), ("rand", rand)]:
     sel = sorted(sel)
-    json.dump(sel, open(f"logs/warm_sel_bb3_{tag}_{name}.json", "w"))
+    json.dump(sel, open(f"logs/warm_sel_{OUT_TAG}_{tag}_{name}.json", "w"))
     import statistics as st
-    print(f"{name:<7} budget={PER_BURST}: n={len(sel)} "
+    print(f"{name:<7} budget={PER_BURST}: n={len(sel)} cycles={n//ICYC} "
           f"mean_score={st.mean([score[i] for i in sel]):.0f}")
