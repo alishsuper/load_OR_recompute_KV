@@ -30,7 +30,10 @@ from collections import Counter
 os.environ.setdefault("RLKV_POLICY", "bayesian_reuse")
 
 BLOCK_TOKENS = 16
-MODEL = "Qwen/Qwen2.5-7B-Instruct"
+# Overridable so Llama-phase traces hash with the Llama tokenizer --
+# a Qwen-tokenized trace of a Llama workload has wrong block
+# boundaries everywhere and fails silently.
+MODEL = os.environ.get("RLKV_TRACE_TOKENIZER", "Qwen/Qwen2.5-7B-Instruct")
 
 
 def block_keys(token_ids: list[int]) -> list[bytes]:
