@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 530" role="img"
-     aria-label="Three problems in the existing literature and our answers: first, systems report bundled wins and never isolate the eviction rule — we built an instrument where test arms differ by one file and isolated PCR's rule for the first time, finding it ties LRU; second, headline speedups come with no statement of when the mechanism stops paying — we measure the limits themselves: the big-cache tie, the 0.27-second perfect-rule ceiling, and the conservation law for warming selection; third, learned caching changes answers or is graded on proxies — ours is lossless by construction and rewarded in measured milliseconds including its own compute cost."
+     aria-label="Three open problems from the literature and the approach we are building: first, cache policies are hand-written and frozen — we replace the rule with a small reinforcement-learning policy trained in a serve-measure-price-train-deploy loop; second, existing learning optimizes proxies like hit rate or offline accuracy — our reward is the measured per-request waiting time on the live engine including the policy's own compute cost; third, learned caching is not deployable as-is because it changes answers or requires engine surgery — our policy only moves blocks between levels, keeping answers bit-identical, and acts through the public API of an unmodified engine."
      font-family="Helvetica, Arial, sans-serif">
   <defs>
     <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -9,53 +9,53 @@
 
   <rect x="0" y="0" width="1180" height="530" fill="#ffffff"/>
 
-  <text x="20" y="34" font-size="17" font-weight="bold" fill="#111827">Three problems in the literature — and what we do about them</text>
-  <text x="20" y="56" font-size="11" fill="#3f4753">Each problem is documented in the named papers; each answer carries its measured receipt from this project.</text>
+  <text x="20" y="34" font-size="17" font-weight="bold" fill="#111827">Three open problems — and the approach we are building</text>
+  <text x="20" y="56" font-size="11" fill="#3f4753">Each problem is documented in the named papers. The right column is the proposal — reinforcement learning is the common thread.</text>
 
   <!-- row 1 -->
   <rect x="25" y="84" width="520" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac"/>
-  <text x="41" y="110" font-size="12" font-weight="600" fill="#111827">1 · Bundled wins — the rule is never isolated</text>
-  <text x="41" y="132" font-size="10.5" fill="#3f4753">PCR's 2.47× is a whole-system number; its eviction rule carries no</text>
-  <text x="41" y="148" font-size="10.5" fill="#3f4753">isolated figure anywhere in the paper. SAE-Cache and PEEK likewise</text>
-  <text x="41" y="164" font-size="10.5" fill="#3f4753">report wins against stock engines — which component pays is unknowable.</text>
+  <text x="41" y="110" font-size="12" font-weight="600" fill="#111827">1 · Cache policies are hand-written and frozen</text>
+  <text x="41" y="132" font-size="10.5" fill="#3f4753">Every serving stack ships a fixed, human-designed rule — vLLM defaults</text>
+  <text x="41" y="148" font-size="10.5" fill="#3f4753">to LRU; PCR and PEEK hand-tune their heuristics. A rule written once</text>
+  <text x="41" y="164" font-size="10.5" fill="#3f4753">cannot adapt to the workload, the queue, or the hardware it runs on.</text>
 
   <line x1="551" y1="144" x2="607" y2="144" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrB)"/>
 
   <rect x="615" y="84" width="540" height="120" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
-  <text x="631" y="110" font-size="12" font-weight="600" fill="#1e4e79">Isolate it — one instrument, one variable</text>
-  <text x="631" y="132" font-size="10.5" fill="#3f4753">Identical engine, trace, and hardware; test arms differ by a single</text>
-  <text x="631" y="148" font-size="10.5" fill="#3f4753">selection file; per-request pairing resolves 10–30 ms.</text>
-  <text x="631" y="164" font-size="10.5" fill="#3f4753"><tspan font-weight="600" fill="#1e4e79">Receipt:</tspan> PCR's rule, isolated for the first time — it ties LRU (+0.1 pp).</text>
+  <text x="631" y="110" font-size="12" font-weight="600" fill="#1e4e79">Learn the policy — with RL</text>
+  <text x="631" y="132" font-size="10.5" fill="#3f4753">Replace the hand-written rule with a small learned policy that scores</text>
+  <text x="631" y="148" font-size="10.5" fill="#3f4753">eviction and warming choices, trained in the loop we built:</text>
+  <text x="631" y="164" font-size="10.5" fill="#3f4753">serve → measure → price → train → deploy <tspan fill="#55606e" font-style="italic">(training in progress)</tspan>.</text>
 
   <!-- row 2 -->
   <rect x="25" y="220" width="520" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac"/>
-  <text x="41" y="246" font-size="12" font-weight="600" fill="#111827">2 · Wins without boundaries</text>
-  <text x="41" y="268" font-size="10.5" fill="#3f4753">Headline speedups (PCR 2.47×, SAE-Cache 1.4–2.7×, PEEK 7.9×) arrive</text>
-  <text x="41" y="284" font-size="10.5" fill="#3f4753">with no statement of when the mechanism stops paying — at which cache</text>
-  <text x="41" y="300" font-size="10.5" fill="#3f4753">size, which reuse level, which regime the win vanishes.</text>
+  <text x="41" y="246" font-size="12" font-weight="600" fill="#111827">2 · Where learning exists, it optimizes the wrong goal</text>
+  <text x="41" y="268" font-size="10.5" fill="#3f4753">KVP trains offline, against accuracy proxies; grading policies by hit</text>
+  <text x="41" y="284" font-size="10.5" fill="#3f4753">rate ignores what users feel. No approach trains against live, end-to-end</text>
+  <text x="41" y="300" font-size="10.5" fill="#3f4753">waiting time — and none prices the policy's own runtime cost.</text>
 
   <line x1="551" y1="280" x2="607" y2="280" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrB)"/>
 
   <rect x="615" y="220" width="540" height="120" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
-  <text x="631" y="246" font-size="12" font-weight="600" fill="#1e4e79">Measure the limits, not just the wins</text>
-  <text x="631" y="268" font-size="10.5" fill="#3f4753">Big cache ⇒ every rule ties, even a perfect one; perfect-rule ceiling =</text>
-  <text x="631" y="284" font-size="10.5" fill="#3f4753">0.27 s on the hardest test; conservation law: warming selection routes</text>
-  <text x="631" y="300" font-size="10.5" fill="#3f4753">the win, never grows it. <tspan font-weight="600" fill="#1e4e79">The boundary is itself a contribution.</tspan></text>
+  <text x="631" y="246" font-size="12" font-weight="600" fill="#1e4e79">Make the reward the milliseconds users actually wait</text>
+  <text x="631" y="268" font-size="10.5" fill="#3f4753">The RL reward is measured per-request waiting time on the live engine,</text>
+  <text x="631" y="284" font-size="10.5" fill="#3f4753">with the policy's own µs compute priced into every decision —</text>
+  <text x="631" y="300" font-size="10.5" fill="#3f4753">so the learned rule can only win if the users do.</text>
 
   <!-- row 3 -->
   <rect x="25" y="356" width="520" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac"/>
-  <text x="41" y="382" font-size="12" font-weight="600" fill="#111827">3 · Learned caching graded on proxies — or at correctness' cost</text>
-  <text x="41" y="404" font-size="10.5" fill="#3f4753">KVP drops tokens, so the model's outputs change, and it trains offline.</text>
-  <text x="41" y="420" font-size="10.5" fill="#3f4753">Across the field, policies are graded on hit rate or accuracy — proxies</text>
-  <text x="41" y="436" font-size="10.5" fill="#3f4753">that hide fragmentation and the policy's own compute cost.</text>
+  <text x="41" y="382" font-size="12" font-weight="600" fill="#111827">3 · Learned caching isn't deployable as-is</text>
+  <text x="41" y="404" font-size="10.5" fill="#3f4753">KVP's eviction drops tokens — the model's answers change. PEEK modifies</text>
+  <text x="41" y="420" font-size="10.5" fill="#3f4753">the scheduler and eviction internals — impossible where the engine</text>
+  <text x="41" y="436" font-size="10.5" fill="#3f4753">cannot be patched. Real deployments need neither risk.</text>
 
   <line x1="551" y1="416" x2="607" y2="416" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrB)"/>
 
   <rect x="615" y="356" width="540" height="120" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
-  <text x="631" y="382" font-size="12" font-weight="600" fill="#1e4e79">Lossless, and priced in real milliseconds</text>
-  <text x="631" y="404" font-size="10.5" fill="#3f4753">Blocks are moved, never dropped — answers stay bit-identical. The reward</text>
-  <text x="631" y="420" font-size="10.5" fill="#3f4753">is measured waiting time, including the rule's own µs compute.</text>
-  <text x="631" y="436" font-size="10.5" fill="#3f4753"><tspan font-weight="600" fill="#1e4e79">Receipt:</tspan> "capture is not TTFT" — +23.7 % load ops, ~40 ms tax, priced.</text>
+  <text x="631" y="382" font-size="12" font-weight="600" fill="#1e4e79">Lossless actions, black-box control</text>
+  <text x="631" y="404" font-size="10.5" fill="#3f4753">The learned policy only moves blocks between memory levels — answers</text>
+  <text x="631" y="420" font-size="10.5" fill="#3f4753">stay bit-identical — and it acts through the public API of an unmodified</text>
+  <text x="631" y="436" font-size="10.5" fill="#3f4753">engine, so it deploys anywhere vLLM does.</text>
 
-  <text x="25" y="508" font-size="9.5" fill="#6b7280">PCR and KVP claims verified at source; SAE-Cache and PEEK abstract-verified. No claim of beating these systems — the answers are instruments and measured limits, not leaderboard wins.</text>
+  <text x="25" y="508" font-size="9.5" fill="#6b7280">Problems documented in the named papers (PCR and KVP verified at source; SAE-Cache and PEEK from abstracts). Status: the measurement and training machinery is built; the learned policy is the work in progress.</text>
 </svg>

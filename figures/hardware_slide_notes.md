@@ -244,16 +244,19 @@ so it is more cacheable than theirs.
 
 ---
 
-## Part 4 — "Three problems, three answers" (one sentence each)
+## Part 4 — "Three open problems" (one sentence each)
 
-1. **Bundled wins.** Existing systems report whole-package speedups — PCR's 2.47×
-   is never attributed to its eviction rule — so we built an instrument where test
-   arms differ by one file, and isolated the rule for the first time: it ties LRU.
-2. **Wins without boundaries.** Headline numbers come with no statement of when
-   the mechanism stops paying — so we measure the limits themselves: the big-cache
-   tie, the 0.27 s perfect-rule ceiling, and the conservation law for warming
-   selection.
-3. **Proxy-graded learning.** Learned caching either changes the model's answers
-   (KVP drops tokens) or is graded on hit rate — so ours is lossless by
-   construction and rewarded in measured milliseconds, including its own compute
-   cost.
+1. **Hand-written, frozen rules.** Every serving stack ships a fixed, human-designed
+   cache policy (vLLM's LRU, PCR's and PEEK's hand-tuned heuristics) — we propose
+   replacing the rule with a small RL policy trained in our
+   serve → measure → price → train → deploy loop.
+2. **The wrong goal.** Where learning exists it targets proxies — offline accuracy
+   (KVP) or hit rate — so our RL reward is the measured waiting time of real
+   requests on the live engine, with the policy's own compute cost priced in.
+3. **Not deployable.** Learned caching today either changes the model's answers
+   (KVP drops tokens) or requires engine surgery (PEEK) — our policy only moves
+   blocks, keeping answers bit-identical, and acts through the public API of an
+   unmodified engine.
+
+Status line to say aloud: the measurement and training machinery is built and
+validated; the learned policy itself is the work in progress.
