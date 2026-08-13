@@ -120,8 +120,8 @@
 
   <!-- takeaway -->
   <rect x="25" y="490" width="1130" height="52" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
-  <text x="40" y="511" font-size="11" font-weight="600" fill="#1e4e79">The open square: nobody yet learns a lossless, cross-request, multi-level rule from measured waiting time.</text>
-  <text x="40" y="529" font-size="10.5" fill="#3f4753">The closest learned approach (KVP) names exactly this setting as its future work. The pipeline above is the machinery we built to occupy it.</text>
+  <text x="40" y="511" font-size="11" font-weight="600" fill="#1e4e79">Where learning can still live — three lanes now carry measured answers:</text>
+  <text x="40" y="529" font-size="10.5" fill="#3f4753">eviction ranking ≈ 20 ms of a 268 ms ceiling · PCR's rule ≈ 0 · warming selection at the mean = 0 (conservation law) — open: tail-targeted selection, shifted workloads.</text>
 
-  <text x="25" y="566" font-size="9.5" fill="#6b7280">Status, honestly: every pipeline stage is built and validated end-to-end; training results are preliminary. This slide is a proposal, not a claim.</text>
+  <text x="25" y="566" font-size="9.5" fill="#6b7280">Status, honestly: the pipeline is built and validated end-to-end; the open square (lossless, cross-request, learned from measured latency) remains unoccupied — and our measurements now bound where occupying it can pay.</text>
 </svg>

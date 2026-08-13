@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" role="img"
+     aria-label="Gate 3 result: warming saves 208 to 234 milliseconds per answer regardless of selection policy — oracle, first-of-burst, and random are statistically indistinguishable at the mean. The reason is a conservation identity: total delivered benefit is roughly invariant at 1.0 to 1.15 million milliseconds per arm; selection only chooses who receives it — random's warmed targets gain more each while its bystanders gain least, oracle spreads the same total more widely. Random even shows the best tail latencies."
+     font-family="Helvetica, Arial, sans-serif">
+
+  <rect x="0" y="0" width="1180" height="560" fill="#ffffff"/>
+
+  <text x="20" y="34" font-size="17" font-weight="bold" fill="#111827">Warming pays the same no matter what you choose to warm</text>
+  <text x="20" y="56" font-size="11" fill="#3f4753">Gate 3, closed: hiloc4800 · 50 index-locked bursts · warming budget 3 · 4,800 requests per arm · identical traffic, only the selection rule changes.</text>
+
+  <!-- panel A: size of the win -->
+  <text x="30" y="96" font-size="12.5" font-weight="600" fill="#111827">The size of the win — identical</text>
+  <text x="30" y="114" font-size="10" fill="#6b7280">mean TTFT saved vs no warming; differences sit inside the ±57 ms noise band</text>
+
+  <text x="30" y="146" font-size="11" fill="#3f4753">oracle selection — sees the future</text>
+  <rect x="30" y="152" width="440" height="22" rx="3" fill="#2b6cb0"/>
+  <text x="478" y="168" font-size="11" font-weight="600" fill="#111827">+234 ms</text>
+
+  <text x="30" y="204" font-size="11" fill="#3f4753">first-of-burst — the simplest rule</text>
+  <rect x="30" y="210" width="406" height="22" rx="3" fill="#2b6cb0"/>
+  <text x="444" y="226" font-size="11" font-weight="600" fill="#111827">+216 ms</text>
+
+  <text x="30" y="262" font-size="11" fill="#3f4753">random — no information at all</text>
+  <rect x="30" y="268" width="391" height="22" rx="3" fill="#2b6cb0"/>
+  <text x="429" y="284" font-size="11" font-weight="600" fill="#111827">+208 ms</text>
+
+  <text x="30" y="322" font-size="10.5" fill="#3f4753">Even a perfect, future-seeing selector cannot beat random on mean waiting time.</text>
+  <text x="30" y="338" font-size="10.5" fill="#3f4753">Third replication of the warming mechanism itself (spillover t = 5.2–8.8).</text>
+
+  <!-- panel B: who receives it -->
+  <text x="620" y="96" font-size="12.5" font-weight="600" fill="#111827">Who receives it — different</text>
+  <text x="620" y="114" font-size="10" fill="#6b7280">the same total, routed differently — all four bars share one scale</text>
+
+  <text x="620" y="146" font-size="10.5" font-weight="600" fill="#3f4753">gain per warmed target</text>
+  <text x="620" y="172" font-size="10" fill="#3f4753">oracle</text>
+  <rect x="680" y="160" width="288" height="16" rx="3" fill="#2b6cb0"/>
+  <text x="976" y="173" font-size="10.5" font-weight="600" fill="#111827">+3,600 ms</text>
+  <text x="620" y="196" font-size="10" fill="#3f4753">random</text>
+  <rect x="680" y="184" width="368" height="16" rx="3" fill="#9aa1ac"/>
+  <text x="1056" y="197" font-size="10.5" font-weight="600" fill="#111827">+4,595 ms</text>
+
+  <text x="620" y="234" font-size="10.5" font-weight="600" fill="#3f4753">gain per bystander (everyone else)</text>
+  <text x="620" y="260" font-size="10" fill="#3f4753">oracle</text>
+  <rect x="680" y="248" width="12" height="16" rx="2" fill="#2b6cb0"/>
+  <text x="700" y="261" font-size="10.5" font-weight="600" fill="#111827">+154 ms</text>
+  <text x="620" y="284" font-size="10" fill="#3f4753">random</text>
+  <rect x="680" y="272" width="7" height="16" rx="2" fill="#9aa1ac"/>
+  <text x="695" y="285" font-size="10.5" font-weight="600" fill="#111827">+84 ms</text>
+
+  <text x="620" y="322" font-size="10.5" fill="#3f4753">Random's few targets keep more each; oracle spreads the same total more widely</text>
+  <text x="620" y="338" font-size="10.5" fill="#3f4753">(target difference t = −3.08 — real, but it re-routes the win, never grows it).</text>
+
+  <!-- the law -->
+  <rect x="25" y="366" width="1130" height="86" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="40" y="390" font-size="11.5" font-weight="600" fill="#1e4e79">The conservation law: total delivered benefit is ~invariant (≈1.0–1.15 million ms in every arm) — selection chooses who wins, not how much.</text>
+  <text x="40" y="410" font-size="10.5" fill="#3f4753">Warm front-of-burst prefixes and the gain spreads down the queue behind them; warm deep ones and the target keeps it. Mean waiting time cannot distinguish</text>
+  <text x="40" y="426" font-size="10.5" fill="#3f4753">selection policies in this regime at any statistical power, because there is no quantity for selection to increase. Deployment consequence: no oracle needed —</text>
+  <text x="40" y="442" font-size="10.5" fill="#3f4753">warm anything sensible and the mechanism pays the same.</text>
+
+  <!-- tail hint -->
+  <text x="25" y="482" font-size="10.5" fill="#3f4753"><tspan font-weight="600" fill="#1e4e79">The surviving question is the tail:</tspan> random shows the best p95/p99 (9.97 / 11.31 s vs oracle's 9.99 / 11.45 and no-warming's 10.27 / 11.57) —</text>
+  <text x="25" y="498" font-size="10.5" fill="#3f4753">routing the win may matter for worst-case latency targets (SLOs). Untested at dedicated power; this is where a learned selector could still earn its keep.</text>
+
+  <text x="25" y="534" font-size="9.5" fill="#6b7280">All numbers recomputed from the four raw arms (4,800 requests each, paired per index). Per-target/bystander split and totals from the gate-3 closing analysis (n = 147 warmed targets).</text>
+</svg>
