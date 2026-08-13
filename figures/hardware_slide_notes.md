@@ -260,3 +260,74 @@ so it is more cacheable than theirs.
 
 Status line to say aloud: the measurement and training machinery is built and
 validated; the learned policy itself is the work in progress.
+
+---
+
+## Part 5 — "Reproducing prior work (PCR)" (pcr_reproduction)
+
+1. We rebuilt PCR's test and its two decision techniques on stock vLLM; the third
+   — an engineering trick for hiding transfer time — is deliberately absent, which
+   is why our 1.9× sits below their paper's 2.47×.
+2. The result: extra cache levels make answers ≈1.9× faster, but LRU and PCR's
+   smart placement finish 0.04 s apart — the speedup comes from having the levels,
+   not from choosing cleverly what to keep.
+3. Consequence, and the bridge to every later slide: to study placement rules at
+   all, the cache must be made small.
+
+## Part 6 — "What we reused, what we added" (system_vs_pcr)
+
+1. Top half: what we took from PCR — prefix caching (vLLM's flavor) and queue
+   preloading rebuilt as engine hooks; layer-wise overlap skipped on purpose
+   (transfer engineering, not a decision rule — and now commodity in LMCache).
+2. Bottom half: what exists in neither LRU nor PCR — a bounded disk tier that
+   makes eviction real, the pluggable learned rule, and the measurement
+   instruments.
+   *Q&A guard: their 2.47× belongs to their full system including the skipped
+   trick — this slide makes no head-to-head claim.*
+
+## Part 7 — "System architecture" (architecture)
+
+1. Color is the story: blue is built in this project — the bounded SSD tier, the
+   in-engine policy driver and its three hooks, the TierTracker residency map,
+   and the whole measurement layer; gray is stock vLLM.
+2. Every experiment flows through this one stack — workload in on the left,
+   per-request measurements out at the bottom — and test arms differ only in
+   which policy is plugged in on the right.
+
+## Part 8 — "Warming pays the same" (conservation)
+
+1. Left panel: warming saves 208–234 ms per answer whether the selection is
+   clairvoyant, naive, or literally random — indistinguishable within noise.
+2. Right panel: the same total benefit is only *routed* differently — random's
+   few targets keep ~4.6 s each; oracle spreads the same pot widely in slivers.
+3. The law: total delivered benefit is invariant — selection chooses *who* wins,
+   never *how much*. Deployment consequence: no oracle needed; warm anything
+   sensible.
+4. The surviving question is the tail: random accidentally helps the worst-off
+   requests (best p95/p99); a selector that targets the tail *deliberately* is
+   the open experiment — the first objective here that is not conserved.
+
+## Part 9 — "Related work" (related_work)
+
+1. Capabilities, not numbers — results from different papers ran on different
+   hardware, workloads, and baselines, so their numbers cannot be compared
+   fairly; what can be compared is what each system does.
+2. Ours is the only row green in all four columns: a bounded multi-level cache,
+   queue awareness, learning from measured waiting time, and unchanged answers.
+   *Q&A guards: the 2026 rows are concurrent work (PCR could not have cited
+   them, and neither could we at proposal time). HyMCache shares our public-API
+   discipline — what stays ours alone is queue-informed warming under a shared
+   budget, and the conservation law.*
+
+## Part 10 — "The RL proposal" (rl_proposal)
+
+1. The loop: serve real traffic → measure waiting time → price each decision →
+   train in a validated replica (~100× cheaper than live) → deploy a
+   microsecond scorer. Four of five stages are built and validated; training is
+   the current work.
+2. The table below: only ours combines learning from feedback, a real-latency
+   objective, cross-request multi-level scope, and answers that stay identical.
+3. The takeaway band is deliberately honest: three lanes already carry measured
+   answers — eviction ≈ 20 ms of a 268 ms ceiling, PCR's rule ≈ 0, warming
+   selection at the mean = 0 by the conservation law — and the open lanes are
+   tail-targeted selection and shifted workloads.
