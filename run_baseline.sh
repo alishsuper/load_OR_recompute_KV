@@ -11,6 +11,10 @@ set -u
 
 POLICY="${1:?policy}"
 PORT="${2:?port}"
+# RLKV_LIMIT caps the request count (bench_client --limit) for short
+# bring-up/smoke runs that must not pay a full workload.
+LIMIT_ARG=""
+[ -n "${RLKV_LIMIT:-}" ] && LIMIT_ARG="--limit ${RLKV_LIMIT}"
 WORKLOAD="${3:?workload jsonl}"
 OUT="${4:?output json}"
 PROJ=/home/alisher/RL_KV
@@ -145,7 +149,13 @@ if [ -n "${RLKV_SCHED_POLICY:-}" ]; then
   SCHED_ARG="--scheduling-policy ${RLKV_SCHED_POLICY}"
   echo "=== [$POLICY] SCHEDULING POLICY ${RLKV_SCHED_POLICY} ==="
 fi
-nohup .venv/bin/vllm serve Qwen/Qwen2.5-7B-Instruct \
+# RLKV_MODEL overrides the served model (Llama phase); RLKV_ROPE passes a
+# rope-scaling JSON (Llama-2 native 4096 context needs linear x2 for our
+# 6.8k-token prompts).
+MODEL_ID="${RLKV_MODEL:-Qwen/Qwen2.5-7B-Instruct}"
+ROPE_ARG=""
+[ -n "${RLKV_ROPE:-}" ] && ROPE_ARG="--rope-scaling ${RLKV_ROPE}"
+nohup .venv/bin/vllm serve "$MODEL_ID" $ROPE_ARG \
   --port "$PORT" --max-model-len 8192 --gpu-memory-utilization 0.90 \
   $SEQ_ARG $KVMEM_ARG $TP_ARG $SCHED_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
 SRV=$!
@@ -163,7 +173,7 @@ grep -E "cache policy .* active|GPU KV cache size" "$LOG" | tail -2
 echo "=== [$POLICY] running workload ==="
 .venv/bin/python3 bench_client.py \
   --requests "$WORKLOAD" --base "http://localhost:$PORT" \
-  --model Qwen/Qwen2.5-7B-Instruct --rate "${RATE:-0.10}" \
+  --model "$MODEL_ID" --rate "${RATE:-0.10}" $LIMIT_ARG \
   --burst "${BURST:-1}" --concurrency "${CONCURRENCY:-0}" \
   --label "$POLICY" --out "$OUT" 2>&1 \
   | grep -E "requests |TTFT|E2EL|KV offload|WARNING"
