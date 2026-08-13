@@ -209,3 +209,30 @@ becomes: who decides what stays in the fast levels?"
 **Transition out (to results/current work):**
 "So how much of that 0.27 seconds did the learned rule capture — and where did the
 rest turn out to be hiding? That's the next slide."
+
+---
+
+## Part 3 — "The data" (two notes)
+
+**Note 1 — what the data is, and why it's built this way.**
+The documents are English Wikipedia (a fixed November-2023 snapshot) and the
+questions are from SQuAD — real questions people wrote about those same articles,
+so retrieval genuinely finds the answers. Each request is assembled as
+[document][document][question]: the two retrieved articles first, always in the
+same fixed order, and the question last. That ordering is the whole trick — it
+makes different requests share an *identical beginning* whenever they retrieve the
+same documents, and an identical beginning is exactly the thing a KV cache can
+reuse. Flip the order, or put the question first, and reuse drops to zero before
+any policy gets a say.
+
+**Note 2 — one knob, three workloads.**
+The paper we reproduce doesn't say how big its corpus was, and corpus size is the
+main lever: fewer documents means the same ones are retrieved again and again. So
+we tune corpus size to hit the paper's *reported* reuse rate and record what we
+actually measured. Three settings cover the space: pcr_ds1 (500 articles, 56 %
+repeat) reproduces the PCR result; hiloc1200 (50 articles, 58 %) is the hardest
+test, where the 0.27 s ceiling is measured; loaded1200 (600 articles, 12 %) is the
+low-reuse control. Honesty flag to say out loud: our PCR workload came out more
+repetitive than the paper's target (56 % vs 40 %), so it is more cacheable than
+theirs — and everything is English encyclopedia Q&A, so "does it generalize?" is a
+fair open question.
