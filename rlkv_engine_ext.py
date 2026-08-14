@@ -781,6 +781,150 @@ def _register_bounded_tier() -> None:
     logger.warning("%s: registered secondary tier type 'rlkv_fs'", MARKER)
 
 
+def _install_prepare_store_guard() -> None:
+    """Stop CPU-pool exhaustion from killing the engine (vLLM 0.26 bug).
+
+    Under sustained pool pressure the scheduler's "cannot store chunks" path
+    calls _maybe_cleanup_finished_req(), which can drop a request from
+    TieringOffloadingManager._req_state while later store batches for the SAME
+    request are still being built; the next prepare_store then hits a bare
+    `self._req_state[req_context.req_id]` (tiering/manager.py:542,546),
+    KeyErrors, and takes down the engine (observed: Llama-2 TP=2 smoke4,
+    KeyError 'cmpl-...' at 85% with kv_offload_cpu_cache_usage_perc=1.0).
+
+    Declining the store is safe and already a supported outcome: the caller
+    (kv_connector/v1/offloading/scheduler.py:1006) treats a None return as an
+    allocation failure and skips the chunk. Worst case is a future cache miss,
+    never corruption. Only KeyError is caught -- anything else should still
+    crash loudly.
+
+    Installed at class level before any manager instance exists, which also
+    covers the `self.prepare_write = self.prepare_store` alias the manager
+    binds at construction time (tiering/manager.py:109).
+    """
+    from vllm.v1.kv_offload.tiering.manager import TieringOffloadingManager
+
+    if getattr(TieringOffloadingManager, "_rlkv_store_guarded", False):
+        return
+    original = TieringOffloadingManager.prepare_store
+    hits = {"n": 0}
+
+    def prepare_store_guarded(mgr_self, keys, req_context):
+        try:
+            return original(mgr_self, keys, req_context)
+        except KeyError:
+            hits["n"] += 1
+            if hits["n"] == 1 or hits["n"] % 100 == 0:
+                logger.exception(
+                    "%s: prepare_store KeyError for req %r (occurrence #%d); "
+                    "declining store instead of crashing", MARKER,
+                    getattr(req_context, "req_id", "?"), hits["n"])
+            return None
+
+    TieringOffloadingManager.prepare_store = prepare_store_guarded
+    TieringOffloadingManager._rlkv_store_guarded = True
+    logger.warning("%s: prepare_store guard installed on "
+                   "TieringOffloadingManager", MARKER)
+
+
+def _install_store_jobs_guard() -> None:
+    """Quarantine per-request store-state corruption instead of dying.
+
+    Second head of the same vLLM 0.26 bug family as the prepare_store
+    KeyError: under store backpressure, a FINISHED request's connector-side
+    accounting can desync -- _build_store_jobs computes chunk count from the
+    request's final num_tokens while group_state.block_ids lags a step, and
+    the bare `assert len(offload_keys) == len(offload_block_ids)`
+    (offloading/scheduler.py:975) kills the engine (observed: bbL_nowarm
+    leg 0, AssertionError at 11:02:30 after 12 min of survived exhaustion).
+
+    Recovery: re-run the exact length computation per request without side
+    effects, then for each corrupt request either delete its state (finished,
+    no in-flight jobs -- the normal cleanup outcome) or set
+    max_offload_tokens=0 (still active: _calc_num_offloadable_tokens then
+    yields 0 and every store pass skips it; the request keeps decoding and
+    is cleaned by the usual finished path). Retry once; if the culprit can't
+    be identified, drop only this step's stores. A lost store is a future
+    cache miss, never corruption.
+    """
+    from vllm.distributed.kv_transfer.kv_connector.v1.offloading.scheduler \
+        import OffloadingConnectorScheduler
+
+    if getattr(OffloadingConnectorScheduler, "_rlkv_store_jobs_guarded", False):
+        return
+    original = OffloadingConnectorScheduler._build_store_jobs
+
+    def _store_state_consistent(sched, scheduler_output, req_id) -> bool:
+        req_status = sched._req_status.get(req_id)
+        if req_status is None:
+            return True
+        req = req_status.req
+        if req.is_finished():
+            num_tokens = req.num_tokens
+        else:
+            scheduled = scheduler_output.num_scheduled_tokens.get(req_id)
+            if scheduled is None:
+                return True
+            num_tokens = req.num_computed_tokens + scheduled
+        num_offloadable = sched._calc_num_offloadable_tokens(
+            req_status, num_tokens)
+        bpc = sched.config.blocks_per_chunk
+        for group_config, group_state in zip(
+                sched.config.kv_group_configs, req_status.group_states):
+            num_chunks = req_status.storable_chunks(
+                group_config, num_offloadable)
+            start = group_state.next_stored_chunk_idx
+            if num_chunks <= start:
+                continue
+            n_keys = len(group_state.offload_keys[start:num_chunks])
+            n_bids = len(group_state.block_ids[
+                start * bpc + bpc - 1:num_chunks * bpc:bpc])
+            if n_keys != n_bids:
+                return False
+        return True
+
+    def build_store_jobs_guarded(sched, scheduler_output):
+        try:
+            return original(sched, scheduler_output)
+        except (AssertionError, KeyError, IndexError):
+            from itertools import chain
+            candidates = set(chain(
+                scheduler_output.num_scheduled_tokens,
+                scheduler_output.finished_req_ids or ()))
+            bad = [r for r in candidates
+                   if not _store_state_consistent(sched, scheduler_output, r)]
+            for rid in bad:
+                rs = sched._req_status.get(rid)
+                if rs is None:
+                    continue
+                if rs.req.is_finished() and not rs.transfer_jobs:
+                    del sched._req_status[rid]
+                    action = "deleted finished req state"
+                else:
+                    rs.max_offload_tokens = 0
+                    action = "disabled further offload"
+                logger.exception(
+                    "%s: store-state corruption for req %r; %s and retrying",
+                    MARKER, rid, action)
+            if not bad:
+                logger.exception(
+                    "%s: store-jobs failure with no identifiable culprit; "
+                    "dropping this step's stores", MARKER)
+                return {}
+            try:
+                return original(sched, scheduler_output)
+            except Exception:  # noqa: BLE001
+                logger.exception(
+                    "%s: store-jobs retry failed after quarantine; dropping "
+                    "this step's stores", MARKER)
+                return {}
+
+    OffloadingConnectorScheduler._build_store_jobs = build_store_jobs_guarded
+    OffloadingConnectorScheduler._rlkv_store_jobs_guarded = True
+    logger.warning("%s: store-jobs guard installed on "
+                   "OffloadingConnectorScheduler", MARKER)
+
+
 class RLKVTieringSpec(TieringOffloadingSpec):
     """TieringOffloadingSpec that installs our hooks on construction."""
 
@@ -795,6 +939,8 @@ class RLKVTieringSpec(TieringOffloadingSpec):
         # checks for it to tell an oracle run from an accidental LRU run.
         belady_oracle.ARRIVALS.install()
         PREFETCHER.install()
+        _install_prepare_store_guard()
+        _install_store_jobs_guard()
         super().__init__(*args, **kwargs)
 
 
