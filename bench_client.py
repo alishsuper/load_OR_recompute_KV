@@ -349,43 +349,55 @@ async def run_closed_loop(session, args, reqs, t0):
 
     async def worker(wid: int = 0):
         nonlocal cursor
+        # ATOMIC CLAIM (ultra review bug_007): gate checks and the cursor
+        # increment must share ONE lock acquisition. The old peek/re-acquire
+        # pattern let contending workers validate index i and then claim
+        # PAST it -- an index whose pause was never consulted -- because
+        # asyncio's fair lock forces a yield between release and re-acquire
+        # whenever another waiter is queued. Pauses live exactly where all
+        # workers wake at once (segment boundaries), so losses concentrated
+        # there and differed across arms, breaking per-index pairing.
         while True:
+            claimed = None
             if _sched_workers is not None:
                 async with lock:
                     i = cursor
                     if i >= len(reqs):
                         return
+                    now = time.perf_counter() - t0
                     p = _sched_pause.get(i)
                     if p and istate["paused_idx"] < i:
-                        # First worker to reach a pause index opens it; the
-                        # guard is under the cursor lock, so exactly once.
+                        # Opens exactly once, and no worker can claim past
+                        # this index before the check runs: claim shares
+                        # this critical section.
                         istate["paused_idx"] = i
-                        istate["pause_until"] = (time.perf_counter() - t0
-                                                 + p)
-                if time.perf_counter() - t0 < istate["pause_until"]:
+                        istate["pause_until"] = now + p
+                        print(f"PAUSE-OPEN idx={i} s={p}", flush=True)
+                    if (now >= istate["pause_until"]
+                            and wid < _sched_workers[i]):
+                        cursor += 1
+                        claimed = i
+                if claimed is None:
                     await asyncio.sleep(0.3)
-                    continue
-                if wid >= _sched_workers[min(i, len(reqs) - 1)]:
-                    await asyncio.sleep(0.5)
                     continue
             elif _ispec is not None:
                 async with lock:
                     i = cursor
                     if i >= len(reqs):
                         return
+                    now = time.perf_counter() - t0
                     cyc, pos = divmod(i, _icyc)
                     if pos == 0 and cyc > 0 and istate["paused_cycle"] < cyc:
-                        # First worker to see the boundary opens the pause;
-                        # the guard is under the cursor lock, so it opens
-                        # exactly once per cycle.
+                        # Opens exactly once per cycle; claim shares the
+                        # critical section (same race as the sched branch).
                         istate["paused_cycle"] = cyc
-                        istate["pause_until"] = (time.perf_counter() - t0
-                                                 + _pause_s)
-                if time.perf_counter() - t0 < istate["pause_until"]:
+                        istate["pause_until"] = now + _pause_s
+                    if (now >= istate["pause_until"]
+                            and wid < iallowed(pos)):
+                        cursor += 1
+                        claimed = i
+                if claimed is None:
                     await asyncio.sleep(0.3)
-                    continue
-                if wid >= iallowed(pos):
-                    await asyncio.sleep(0.5)
                     continue
             elif allowed_at is not None:
                 # Workers above the phase's allowance park. Worker identity
@@ -393,11 +405,13 @@ async def run_closed_loop(session, args, reqs, t0):
                 # workers is deterministic within each phase.
                 while wid >= allowed_at(time.perf_counter() - t0):
                     await asyncio.sleep(0.5)
-            async with lock:
-                if cursor >= len(reqs):
-                    return
-                i = cursor
-                cursor += 1
+            if claimed is None:
+                async with lock:
+                    if cursor >= len(reqs):
+                        return
+                    claimed = cursor
+                    cursor += 1
+            i = claimed
             issued = time.perf_counter() - t0
             last_issue[0] = issued
             inflight[0] += 1

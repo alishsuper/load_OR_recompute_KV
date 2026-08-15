@@ -112,6 +112,10 @@ class Learned(Policy):
     def allow(self, obs):
         z = self.b + sum(self.w.get(k, 0.0) * float(obs.get(k, 0.0))
                          for k in self.w)
+        # Clamp before exp: BC weights on separable data reach |z| > 709 and
+        # unclamped math.exp raises OverflowError, killing the warmer task
+        # (found by train_warm_policy's self-test; confirmed by ultra review).
+        z = max(-30.0, min(30.0, z))
         return 1.0 / (1.0 + math.exp(-z)) > 0.5
 
 
