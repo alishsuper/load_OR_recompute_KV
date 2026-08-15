@@ -94,3 +94,27 @@ sweep arms, but the module is shared — do not touch it mid-sweep.
 **Learned feature honesty**: trainer already excludes pause_remaining /
 cursor / t (BANNED set). Keep warm_policy.Learned's weights file as the
 single source of features so the arm cannot accidentally see banned obs.
+
+## 7. Post-sweep patches round 2 (2026-08-16, after the deferral wedge)
+
+**vllm async_lookup worker fence** (prevention, not just containment):
+wrap `AsyncLookupManager`'s worker loop (the thread running batch_lookup)
+in try/except: log the exception, continue the loop (or mark the tier
+lookup-dead so guard #3's timeouts resolve everything fast). Today the
+thread has no fence and dies silently. Patch in rlkv_engine_ext next to
+guard #3; do NOT apply mid-sweep.
+
+**bench_client partial-result checkpoints** (arm death != total loss):
+env RLKV_CHECKPOINT_EVERY=N -- every N completions, atomically write
+`out` so far (tmp + os.replace) to `<out>.partial.json`. A dead arm then
+yields its completed prefix; analyze_4a already intersects ok-indices
+across arms, so paired analysis over the common prefix needs zero code
+change. Do NOT resume-continue a dead arm (cold-cache discontinuity makes
+the resumed half incomparable) -- salvage the prefix, rerun the arm when
+time allows.
+
+**Root-cause kit now live** (from arm 2 of the 08-16 sweep): every engine
+process registers SIGUSR1 -> full thread dump into its serve log
+(same-user, no sudo). Black-box recorder (scripts/blackbox.sh pattern)
+auto-captures /metrics + USR1 dumps at 10-min stalls, gated on the
+handler marker so it never signals a handler-less engine.

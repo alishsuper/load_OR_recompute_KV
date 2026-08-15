@@ -925,6 +925,30 @@ def _install_store_jobs_guard() -> None:
                    "OffloadingConnectorScheduler", MARKER)
 
 
+def _install_thread_dump_handler() -> None:
+    """Root-cause instrument: `kill -USR1 <pid>` dumps ALL thread stacks.
+
+    The deferral wedge of 2026-08-16 could not be attributed to its final
+    micro-cause (dead lookup thread vs dropped result batch) because
+    inspecting a live engine's threads needed sudo py-spy at 1 AM. stdlib
+    faulthandler removes that dependency: registered here in every engine
+    process (EngineCore + workers construct the spec independently), a
+    plain same-user SIGUSR1 writes every thread's stack to stderr -- i.e.
+    into the serve log -- without disturbing the process. Observational
+    only; no behavior change.
+    """
+    try:
+        import faulthandler
+        import signal
+        faulthandler.register(signal.SIGUSR1, all_threads=True)
+        logger.warning("%s: SIGUSR1 thread-dump handler installed "
+                       "(kill -USR1 %d dumps all stacks to the serve log)",
+                       MARKER, os.getpid())
+    except Exception:  # noqa: BLE001 -- diagnostics must never block startup
+        logger.exception("%s: thread-dump handler install failed; continuing",
+                         MARKER)
+
+
 def _install_lookup_timeout_guard(timeout_s: float = 60.0) -> None:
     """Guard #3: resolve wedged async tier-lookups as MISS after a timeout.
 
@@ -1000,6 +1024,7 @@ class RLKVTieringSpec(TieringOffloadingSpec):
         _install_prepare_store_guard()
         _install_store_jobs_guard()
         _install_lookup_timeout_guard()
+        _install_thread_dump_handler()
         super().__init__(*args, **kwargs)
 
 
