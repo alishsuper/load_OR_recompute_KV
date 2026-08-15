@@ -220,3 +220,110 @@ behind.
 5. Decide the PCR framing sentence with care: "PCR's placement logic on
    stock vLLM transfers, in the regime where its lookahead pays" — never
    "beats PCR".
+
+---
+
+# PART B — The Warming Program (Routes 1–2; added 2026-08-15)
+
+Act I ends with an escape route named, not taken: "MHA models invert tier
+economics, resurrect prefetch" (§9). Part B takes it, with measurements.
+OPEN DECISION: extended two-act paper vs. paper 2 ("The Byte Wall and the
+Warming Ceiling") — HyMCache adjacency argues for speed either way.
+
+## B1. The warming primitive and what parking actually costs
+
+- Warm = same prompt, `max_tokens=1`, priority −1, fired by a client-side
+  policy; flows the stock path, prepays tier loads + the parking round-trip
+  off the target's critical path. No engine surgery (credit now shared with
+  HyMCache — see B7).
+- Qwen: parking ≈ 2.1 s/req of *machinery* (scheduling round-trip), DMA
+  1.6% busy — transfer was never the cost. This is #37's first bound.
+
+## B2. Conservation under saturation (Route 1 closes)
+
+- Saturated regime: oracle-timed warming nets **−40 ms** (≈0); per-warm
+  benefit ≈ per-warm inflicted bystander cost ≈ warm occupancy. Warming
+  under saturation is redistribution, priced at zero sum.
+
+## B3. The idle-capacity gate (Route 2 opens)
+
+- Index-locked phase schedule (83:8,13:1 + 20 s pause; wall-clock phases
+  rejected — they let treatment shift index→phase mapping, bb2's paired
+  analysis broke exactly there).
+- Net **+480 ms** (hiloc1200) replicated **+234 ms** (hiloc4800, n=147
+  targets); spillover to shared-document bystanders +119–154 ms (t 3–9);
+  trough arrivals free. Preconditions verified: engagement, free troughs,
+  retention.
+
+## B4. Redistribution invariance (selection is dead — measured twice)
+
+- Budget-3 arms, oracle vs first-k vs random: **total delivered benefit
+  invariant** (~1.0–1.15 M ms); random's targets gain MORE (+4595 vs
+  +3600, t=−3.08) while its bystanders gain less (+84 vs +154) — selection
+  chooses who receives, never how much exists.
+- Tails unreachable: retention horizon binds; extra warms self-evict
+  (effective retention = GPU window − warm budget). Structural value
+  flatness: burst candidates are uniformly non-GPU-fresh; no workload knob
+  (repetition, Zipf) changes it at fixed prompt length.
+
+## B5. The byte wall: Llama-2-7B TP=2 (MHA, 512 KB/token ≈ 9× Qwen)
+
+- Substrate: converted Meta weights, rope×2 in config.json, 65,536-token
+  GPU KV (~9.6-req retention), 65 GiB/rank shm staging, 400 GB bounded SSD;
+  drain measured 1.4 GB/s. Two vLLM 0.26 crash guards required to survive
+  byte pressure (prepare_store KeyError; store-jobs length-desync assert:
+  commit 88945c1) — 31,427 declined stores + 14 quarantines across one leg,
+  zero deaths. Init-hang playbook in memory (shm_broadcast ring desync,
+  ~25% of TP=2 starts; retry-on-"server ready").
+- **Headline pair (n=4,800, identical trace/geometry):** no-warm 9.399 ±
+  0.173 → oracle-warmed **8.137 ± 0.150 (−13.4%)**. Targets +5,889 ms
+  (t=11.9); **bystanders +1,250 ms (t=5.1) — sign FLIPPED positive**; net
+  **+1,262 ms/request = 5.4× Qwen's headroom**. Tail compression: p90
+  22.5→18.4 s, p99 58.8→51.7 s.
+- **Link-level mechanism:** sampled PCIe (30 s cadence, both legs): no-warm
+  p90 15.8 GB/s ≈ saturating the observed ~16 GB/s ceiling during burst
+  prefills; oracle-warmed p90 **6.3 GB/s** — warming moves bytes into
+  troughs, visible at the bus. (Also #37's second bound: on PCIe-P2P TP
+  hosts the link is contended at exactly the moments overlap would help.)
+
+## B6. 4A — the adaptivity gap (design locked, running)
+
+- Question: with WHOM dead (B4), is WHEN worth intelligence? Stochastic
+  aperiodic schedule (seeded; variable pauses 5–35 s, regime mix, fake
+  lulls), equal warm budget every arm, only fire/hold differs. Arms: none /
+  blanket / trough (PEEK-class) / qthresh:1 / rate:0.3 / clairvoyant
+  (late-fire, reads the schedule). Analysis: per-regime paired deltas +
+  minimax regret vs clairvoyant.
+- Honesty constraints: learned features EXCLUDE pause_remaining/cursor/t
+  (schedule leakage); trough's in_pause obs ~ inflight==0 in deployment;
+  qthresh:1 is the clean PEEK-class arm.
+- Then: behavior-clone clairvoyant (train_warm_policy.py, self-tested) →
+  learned arm → regime-shift eval WITHOUT retuning (stoch_shift ready) —
+  the strongest honest form of "RL improves TTFT".
+- RESULTS: [gate 1 pending — sweep running 2026-08-15] [gate 2 pending]
+
+## B7. Related-work deltas (full texts read; see memory)
+
+- **HyMCache** (CXL rack, hardware): reactive, request-bound prefetch of
+  the ARRIVED request's own prefix; no queue, no speculation, no learning;
+  its write buffer flushes "when read pressure is low" — our idle-capacity
+  insight hard-coded at the device layer. Complementary; no-surgery credit
+  shared; queue-informed warming of OTHER requests under a shared budget +
+  quantified ceiling + conservation law remain ours alone.
+- **PEEK**: GPU-only queue-informed admission; has failure-mode guards but
+  no quantified denominator — our ceiling+conservation law is the missing
+  denominator. **SAE-Cache**: online-learned eviction trails LRU 12–34%
+  single-turn = in-the-wild compute-tax confirmation. **LMCache** ships
+  layer-wise pipelining → #37 resolved by citation + B1/B5 bounds.
+  **Tutti** collapses SSD miss price (economics §). **Mooncake** production
+  anchor. RAGCache = strongest classical prior on the RAG axis (PGDSF).
+
+## Part B gaps to close
+
+1. Gate-1 sweep results + regret table (running; ETA 2026-08-16 morning).
+2. Gate-2: obslog patch → BC → learned arm → shift eval (scripts staged).
+3. Multi-seed repetition of the bbL pair headline (single run per arm today;
+   direction beyond doubt at t≈12, magnitude wants a second seed).
+4. Open-loop rate-sweep bridge arm (PCR framing insurance, appendix-grade).
+5. One-paper-vs-two decision; if two, Part B title candidates: "The Byte
+   Wall" / "Warming the Cache Without Reading the Future".

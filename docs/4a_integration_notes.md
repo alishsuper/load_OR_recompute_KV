@@ -75,3 +75,22 @@ Regenerate schedule with a new seed AND shifted REGIME weights/pause range
 (e.g. burst weight 0.45->0.25, PAUSE_S (5,35)->(3,20)); rerun best-fixed
 and learned WITHOUT retuning. Headline table: minimax regret, train vs
 shifted.
+
+## 6. Step-4 patches (apply ONLY after the sweep completes — both files are
+## re-imported at every arm start)
+
+**bench_client.py — RLKV_WARM_OBSLOG**: BC training needs HOLD rows, not
+just fires. In the warmer's policy branch, after computing `_cur_obs` and
+`policy.allow(...)`, if `RLKV_WARM_OBSLOG` is set append
+`{"obs": _cur_obs, "decision": <allow result>}` as JSONL (open once,
+line-buffered). One clair run with this on produces train_warm_policy.py's
+input. Keep the tick sleep at 0.3s — ~3 rows/s is plenty.
+
+**warm_policy.py — Learned.allow overflow**: clamp before exp:
+`z = max(-30.0, min(30.0, z))`. Found by train_warm_policy's self-test
+(unclamped exp overflows on separable data). Learned is unused by the
+sweep arms, but the module is shared — do not touch it mid-sweep.
+
+**Learned feature honesty**: trainer already excludes pause_remaining /
+cursor / t (BANNED set). Keep warm_policy.Learned's weights file as the
+single source of features so the arm cannot accidentally see banned obs.
