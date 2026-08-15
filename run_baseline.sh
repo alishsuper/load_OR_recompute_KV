@@ -158,7 +158,13 @@ MODEL_ID="${RLKV_MODEL:-Qwen/Qwen2.5-7B-Instruct}"
 # passes a generic --hf-overrides JSON for anything else.
 ROPE_ARG=""
 [ -n "${RLKV_ROPE:-}" ] && ROPE_ARG="--hf-overrides ${RLKV_ROPE}"
-nohup .venv/bin/vllm serve "$MODEL_ID" $ROPE_ARG \
+# RLKV_VLLM_EXTRA: verbatim extra vllm-serve flags. Added for
+# --enforce-eager: vLLM 0.26's shm_broadcast has a lost-wakeup race that
+# wedges TP=2 init during the cudagraph-capture command broadcast (rank 0
+# captures, rank 1 never sees the command; py-spy'd 2026-08-15). Eager mode
+# removes the capture phase and with it the only trigger we ever hit.
+EXTRA_ARG="${RLKV_VLLM_EXTRA:-}"
+nohup .venv/bin/vllm serve "$MODEL_ID" $ROPE_ARG $EXTRA_ARG \
   --port "$PORT" --max-model-len 8192 --gpu-memory-utilization 0.90 \
   $SEQ_ARG $KVMEM_ARG $TP_ARG $SCHED_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
 SRV=$!

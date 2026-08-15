@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import math
 import os
 import json
 import logging
@@ -170,7 +171,28 @@ async def run_closed_loop(session, args, reqs, t0):
             return _ispec[-1][1]
     else:
         _ispec = None
-    istate = {"paused_cycle": -1, "pause_until": 0.0}
+    istate = {"paused_cycle": -1, "pause_until": 0.0, "paused_idx": -1}
+
+    # -- 4A stochastic schedule (RLKV_SCHED_FILE) ---------------------------
+    # Aperiodic per-index load from mk_stoch_sched.py: segments of
+    # (count, workers) plus pauses keyed to ABSOLUTE request indices.
+    # Index-locked exactly like RLKV_IPHASES (per-index pairing across arms
+    # survives), but aperiodic: pause lengths and burst intensities vary, so
+    # a warming policy must INFER regime from observables. Only the
+    # clairvoyant arm may read this file (warm_policy.Clairvoyant); takes
+    # precedence over RLKV_IPHASES when both are set.
+    sched_env = os.environ.get("RLKV_SCHED_FILE")
+    _sched_workers = None
+    _sched_pause: dict[int, float] = {}
+    if sched_env:
+        _sj = json.load(open(sched_env))
+        _sched_workers = [1] * len(reqs)
+        for seg in _sj["segments"]:
+            hi = min(seg["start"] + seg["count"], len(reqs))
+            for k in range(seg["start"], hi):
+                _sched_workers[k] = seg["workers"]
+        _sched_pause = {int(p["at_index"]): float(p["seconds"])
+                        for p in _sj["pauses"]}
 
     # -- P0 warming (RLKV_WARM_EVERY / RLKV_WARM_LEAD) ----------------------
     # The prefetch mechanism spike: for every WARM_EVERY-th request (odd
@@ -204,7 +226,21 @@ async def run_closed_loop(session, args, reqs, t0):
     # that document spillover cannot wash out.
     warm_log: list[dict] = []
 
-    async def warm_one(i: int):
+    # -- 4A policy hook (RLKV_WARM_POLICY) ----------------------------------
+    # The fire/hold decision each warmer tick, from queue observables only
+    # (warm_policy.py). Gate 3 fixed WHOM (the selection file); this decides
+    # WHEN. Unset -> legacy trough-only/always paths below run unchanged.
+    _policy = None
+    _pol_env = os.environ.get("RLKV_WARM_POLICY")
+    if _pol_env:
+        import warm_policy as _wp
+        _policy = _wp.from_env(_pol_env)
+        log.info("warm policy: %s", _policy.name)
+    inflight = [0]
+    last_issue = [0.0]
+    ewma = {"rate": 0.0, "last": None}
+
+    async def warm_one(i: int, obs: dict | None = None):
         body = {"model": args.model, "prompt": reqs[i]["prompt"],
                 "max_tokens": 1, "stream": False}
         # Queue-jumping warms: only sent when the server runs priority
@@ -215,6 +251,11 @@ async def run_closed_loop(session, args, reqs, t0):
             body["priority"] = int(wp)
         rec = {"i": i, "fired": time.perf_counter() - t0, "done": None,
                "ok": False}
+        if obs is not None:
+            # Fire-time observables: the Learned policy's training rows come
+            # from exactly these records (obs -> the clairvoyant's decision).
+            rec["obs"] = obs
+            rec["policy"] = _policy.name
         warm_log.append(rec)
         try:
             # No explicit timeout: aiohttp is lazily imported elsewhere in
@@ -245,7 +286,31 @@ async def run_closed_loop(session, args, reqs, t0):
             async with lock:
                 if cursor >= len(reqs):
                     return
-            if (warm_trough_only and _ispec is not None
+            _cur_obs = None
+            if _policy is not None:
+                now = time.perf_counter() - t0
+                async with lock:
+                    c_now = cursor
+                hz = min(c_now + warm_lead, len(reqs) - 1)
+                budget_left = (sum(1 for t in range(fired + 1, hz + 1)
+                                   if t in warm_set)
+                               if warm_set is not None else 0)
+                _cur_obs = {
+                    "t": now, "cursor": c_now, "inflight": inflight[0],
+                    "in_pause": now < istate["pause_until"],
+                    "pause_remaining": max(0.0,
+                                           istate["pause_until"] - now),
+                    "since_issue": now - last_issue[0],
+                    "ewma_rate": ewma["rate"], "budget_left": budget_left,
+                }
+                if not _policy.allow(_cur_obs):
+                    # Same watermark rule as the legacy gates: indices that
+                    # pass while we hold are stale, never fired late.
+                    async with lock:
+                        fired = max(fired, cursor - 1)
+                    await asyncio.sleep(0.3)
+                    continue
+            elif (warm_trough_only and _ispec is not None
                     and time.perf_counter() - t0 >= istate["pause_until"]):
                 # Index-phase mode: fire only inside the cycle-boundary
                 # pause. Same watermark rule as below.
@@ -276,7 +341,7 @@ async def run_closed_loop(session, args, reqs, t0):
                 hit = (t in warm_set) if warm_set is not None else (
                     warm_every == 1 or t % warm_every == 1)
                 if hit:
-                    asyncio.create_task(warm_one(t))
+                    asyncio.create_task(warm_one(t, _cur_obs))
                 fired = max(fired, t)
             if done:
                 return
@@ -285,7 +350,25 @@ async def run_closed_loop(session, args, reqs, t0):
     async def worker(wid: int = 0):
         nonlocal cursor
         while True:
-            if _ispec is not None:
+            if _sched_workers is not None:
+                async with lock:
+                    i = cursor
+                    if i >= len(reqs):
+                        return
+                    p = _sched_pause.get(i)
+                    if p and istate["paused_idx"] < i:
+                        # First worker to reach a pause index opens it; the
+                        # guard is under the cursor lock, so exactly once.
+                        istate["paused_idx"] = i
+                        istate["pause_until"] = (time.perf_counter() - t0
+                                                 + p)
+                if time.perf_counter() - t0 < istate["pause_until"]:
+                    await asyncio.sleep(0.3)
+                    continue
+                if wid >= _sched_workers[min(i, len(reqs) - 1)]:
+                    await asyncio.sleep(0.5)
+                    continue
+            elif _ispec is not None:
                 async with lock:
                     i = cursor
                     if i >= len(reqs):
@@ -316,9 +399,23 @@ async def run_closed_loop(session, args, reqs, t0):
                 i = cursor
                 cursor += 1
             issued = time.perf_counter() - t0
-            out.append(await one_request(session, args.base, args.model,
-                                         reqs[i], i, issued, t0,
-                                         args.max_tokens, args.timeout))
+            last_issue[0] = issued
+            inflight[0] += 1
+            try:
+                res = await one_request(session, args.base, args.model,
+                                        reqs[i], i, issued, t0,
+                                        args.max_tokens, args.timeout)
+            finally:
+                inflight[0] -= 1
+            out.append(res)
+            # EWMA completions/sec (tau ~10s): the rate observable that lets
+            # a policy tell a drain segment from a momentary lull in a burst.
+            _nowc = time.perf_counter() - t0
+            if ewma["last"] is not None:
+                _dt = max(_nowc - ewma["last"], 1e-3)
+                _a = 1.0 - math.exp(-_dt / 10.0)
+                ewma["rate"] += _a * (1.0 / _dt - ewma["rate"])
+            ewma["last"] = _nowc
 
     warm_task = (asyncio.create_task(warmer()) if warm_every else None)
     await asyncio.gather(*[asyncio.create_task(worker(w))
