@@ -925,6 +925,64 @@ def _install_store_jobs_guard() -> None:
                    "OffloadingConnectorScheduler", MARKER)
 
 
+def _install_lookup_timeout_guard(timeout_s: float = 60.0) -> None:
+    """Guard #3: resolve wedged async tier-lookups as MISS after a timeout.
+
+    Observed 2026-08-16 ~00:15 (4A arm 1, 82%): six requests parked in
+    vllm's 'deferred' admission state forever -- their AsyncLookupManager
+    LookupState.result stayed None, so the scheduler re-deferred them every
+    step while the engine sat idle (Running: 0, Waiting: 6, GPU KV 0.0%).
+    The lookup worker thread runs batch_lookup() with no exception fence in
+    sight and no log on death; after ~160 store-corruption quarantines and
+    ~700k tier evictions, results stopped arriving. Whatever the micro-cause
+    (dead worker thread or dropped result batch), the failure is 'pending
+    forever', and the safe resolution is the same: after timeout_s, treat
+    the block as a MISS. Cost is a recompute -- lossless, like guards 1-2.
+
+    The timeout counter separates the two worlds after the fact: a handful
+    of firings = rescued stragglers; an avalanche = the lookup thread died
+    and that arm's tier-hit behavior is degraded (flag for review).
+    """
+    from vllm.v1.kv_offload.tiering.async_lookup import AsyncLookupManager
+
+    if getattr(AsyncLookupManager, "_rlkv_lookup_guarded", False):
+        return
+    original = AsyncLookupManager.lookup
+
+    def lookup_guarded(mgr, key, req_context):
+        res = original(mgr, key, req_context)
+        pend = getattr(mgr, "_rlkv_pending_since", None)
+        if res is not None:
+            if pend:
+                pend.pop(key, None)
+            return res
+        if pend is None:
+            pend = {}
+            mgr._rlkv_pending_since = pend
+        now = time.monotonic()
+        first = pend.setdefault(key, now)
+        if now - first <= timeout_s:
+            return None
+        # Timed out: force-resolve the shared state so every requester of
+        # this key sees a consistent MISS from here on.
+        state = mgr._lookup_state.get(key)
+        if state is not None:
+            state.result = False
+        pend.pop(key, None)
+        n = getattr(mgr, "_rlkv_lookup_timeouts", 0) + 1
+        mgr._rlkv_lookup_timeouts = n
+        if n == 1 or n % 50 == 0:
+            logger.warning(
+                "%s: async-lookup timeout #%d (pending >%.0fs) resolved as "
+                "MISS; recompute, not a wedge", MARKER, n, timeout_s)
+        return False
+
+    AsyncLookupManager.lookup = lookup_guarded
+    AsyncLookupManager._rlkv_lookup_guarded = True
+    logger.warning("%s: async-lookup timeout guard installed (%.0fs)",
+                   MARKER, timeout_s)
+
+
 class RLKVTieringSpec(TieringOffloadingSpec):
     """TieringOffloadingSpec that installs our hooks on construction."""
 
@@ -941,6 +999,7 @@ class RLKVTieringSpec(TieringOffloadingSpec):
         PREFETCHER.install()
         _install_prepare_store_guard()
         _install_store_jobs_guard()
+        _install_lookup_timeout_guard()
         super().__init__(*args, **kwargs)
 
 
