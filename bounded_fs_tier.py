@@ -184,6 +184,33 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         }
 
         INSTANCES.append(self)
+
+        # In-memory async lookups (2026-08-16). The stock FsAsyncLookupManager
+        # answers batch_lookup with per-key os.path.exists against a disk this
+        # tier is simultaneously hammering with 1.4 GB/s of writes+unlinks;
+        # under that contention each stat costs milliseconds, the worker
+        # thread's service rate falls below the scheduler's batch arrival
+        # rate, and the backlog grows without bound -- requests then sit in
+        # 'deferred' admission forever (the 4A wedge; upstream's exception
+        # fence never fires because nothing raises, it just drowns).
+        # `_resident` already IS the answer: complete, maintained on
+        # store-complete/evict, and correctly excludes in-flight stores.
+        # Membership reads race benignly with scheduler-thread mutations
+        # (single dict ops are GIL-atomic; the just-evicted-key window is
+        # identical to the one os.path.exists always had).
+        lm = getattr(self, "_lookup_manager", None)
+        if lm is not None:
+            tier = self
+
+            def _batch_lookup_resident(keys, req_context):
+                res = tier._resident
+                out = [k in res for k in keys]
+                with tier._lock:
+                    tier.stats["mem_lookups"] = (
+                        tier.stats.get("mem_lookups", 0) + len(out))
+                return out
+
+            lm.batch_lookup = _batch_lookup_resident
         logger.warning(
             "RLKV: bounded fs tier '%s' capacity=%s blocks (%.1fGB), "
             "block=%.2fMB",

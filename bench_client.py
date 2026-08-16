@@ -236,6 +236,15 @@ async def run_closed_loop(session, args, reqs, t0):
         import warm_policy as _wp
         _policy = _wp.from_env(_pol_env)
         log.info("warm policy: %s", _policy.name)
+    # RLKV_WARM_OBSLOG: JSONL of EVERY policy evaluation (obs + decision),
+    # holds included -- the BC trainer needs negatives, and the fire-only
+    # sidecar cannot provide them. ~3 rows/s at the 0.3s tick.
+    _obslog = None
+    _obslog_path = os.environ.get("RLKV_WARM_OBSLOG")
+    if _obslog_path and _policy is not None:
+        _obslog = open(_obslog_path, "a", buffering=1)
+    _ckpt_every = int(os.environ.get("RLKV_CHECKPOINT_EVERY", "0"))
+    _ckpt_path = args.out + ".partial.json"
     inflight = [0]
     last_issue = [0.0]
     ewma = {"rate": 0.0, "last": None}
@@ -303,7 +312,11 @@ async def run_closed_loop(session, args, reqs, t0):
                     "since_issue": now - last_issue[0],
                     "ewma_rate": ewma["rate"], "budget_left": budget_left,
                 }
-                if not _policy.allow(_cur_obs):
+                _allow = _policy.allow(_cur_obs)
+                if _obslog is not None:
+                    _obslog.write(json.dumps(
+                        {"obs": _cur_obs, "decision": _allow}) + "\n")
+                if not _allow:
                     # Same watermark rule as the legacy gates: indices that
                     # pass while we hold are stale, never fired late.
                     async with lock:
@@ -422,6 +435,18 @@ async def run_closed_loop(session, args, reqs, t0):
             finally:
                 inflight[0] -= 1
             out.append(res)
+            # RLKV_CHECKPOINT_EVERY=N: atomically persist partial results so
+            # an arm that dies yields its completed prefix (salvage, never
+            # resume -- a restarted engine's cold cache makes a resumed half
+            # incomparable). analyze_4a intersects ok-indices across arms, so
+            # prefix-paired analysis needs no changes.
+            if _ckpt_every and len(out) % _ckpt_every == 0:
+                _tmp = _ckpt_path + ".tmp"
+                with open(_tmp, "w") as _cf:
+                    json.dump({"partial": True, "results": [
+                        asdict(r) for r in
+                        sorted(out, key=lambda r: r.index)]}, _cf)
+                os.replace(_tmp, _ckpt_path)
             # EWMA completions/sec (tau ~10s): the rate observable that lets
             # a policy tell a drain segment from a momentary lull in a burst.
             _nowc = time.perf_counter() - t0

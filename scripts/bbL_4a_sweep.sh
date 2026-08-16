@@ -53,13 +53,39 @@ SAMPLER=$!
   done
 ) &
 WATCHDOG=$!
-trap 'kill $SAMPLER $WATCHDOG 2>/dev/null' EXIT
+(
+  V='vllm '; B='bench_cl'; LAST=-1; STRIKES=0
+  for i in $(seq 1 2880); do
+    sleep 300
+    SLOG=$(ls -t logs/serve_standard_lru_4a_*.log 2>/dev/null | head -1)
+    [ -z "$SLOG" ] && continue
+    N=$(grep -c "200 OK" "$SLOG" 2>/dev/null || echo 0)
+    if pgrep -f "${B}ient.py" >/dev/null 2>&1 && pgrep -f "${V}serve" >/dev/null 2>&1 \
+       && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
+      STRIKES=$((STRIKES+1))
+      if [ "$STRIKES" -ge 3 ]; then
+        echo "$(date +%H:%M:%S) PROGRESS-WATCHDOG: $SLOG stuck at $N for 15min, killing arm" \
+          >> logs/4a_sweep_sampler.log
+        pkill -TERM -f "${B}ient.py" 2>/dev/null
+        sleep 5
+        pkill -9 -f "${V}serve" 2>/dev/null; K='VLLM'; pkill -9 -f "${K}::" 2>/dev/null
+        STRIKES=0
+      fi
+    else
+      STRIKES=0
+    fi
+    LAST=$N
+  done
+) &
+PROGWD=$!
+trap 'kill $SAMPLER $WATCHDOG $PROGWD 2>/dev/null' EXIT
 
 COMMON="CONCURRENCY=8 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \
 RLKV_MODEL=$PWD/models/llama-2-7b-hf \
 SSD_BYTES=429496729600 DRAM_BYTES=69793218560 KV_CACHE_BYTES=17179869184 \
 RLKV_SCHED_POLICY=priority \
-RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json"
+RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json \
+RLKV_CHECKPOINT_EVERY=200"
 WL="$PWD/data/workload/hiloc4800L/requests.jsonl"
 WARM="RLKV_WARM_INDICES=$PWD/logs/warm_sel_4a_stoch_a.json \
 RLKV_WARM_PRIORITY=-1 RLKV_WARM_LEAD=12"
@@ -115,11 +141,11 @@ run_arm() {  # $1 = arm tag, $2 = policy spec ("" = no warming)
 }
 
 run_arm none      ""
+RLKV_WARM_OBSLOG=$PWD/logs/obslog_4a_clair.jsonl \
 run_arm clair     "clair:$PWD/data/sched/stoch_a.json:12"
+unset RLKV_WARM_OBSLOG
 run_arm trough    "trough"
 run_arm qthresh1  "qthresh:1"
-run_arm rate03    "rate:0.3"
-run_arm blanket   "blanket"
 
 echo "=== 4A SWEEP COMPLETE: adaptivity-gap analysis ==="
 .venv/bin/python analyze_4a.py \
@@ -127,6 +153,4 @@ echo "=== 4A SWEEP COMPLETE: adaptivity-gap analysis ==="
   results/prefetch_ceiling/4a_clair.json \
   results/prefetch_ceiling/4a_trough.json \
   results/prefetch_ceiling/4a_qthresh1.json \
-  results/prefetch_ceiling/4a_rate03.json \
-  results/prefetch_ceiling/4a_blanket.json \
   --truth data/sched/stoch_a_truth.json
