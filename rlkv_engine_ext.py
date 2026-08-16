@@ -949,7 +949,12 @@ def _install_thread_dump_handler() -> None:
                          MARKER)
 
 
-def _install_lookup_timeout_guard(timeout_s: float = 60.0) -> None:
+def _install_lookup_timeout_guard(timeout_s: float = 180.0) -> None:
+    # 180s, not 60: with in-memory lookups the only >60s pends are batches
+    # spanning the schedule's idle gaps (flush/drain cadence follows engine
+    # steps; pauses stall it) -- the memfix smoke showed 11.7k false-MISS
+    # firings at 60s with the tier fully healthy. 180s clears every idle
+    # stretch while still catching a real wedge in minutes.
     """Guard #3: resolve wedged async tier-lookups as MISS after a timeout.
 
     Observed 2026-08-16 ~00:15 (4A arm 1, 82%): six requests parked in
