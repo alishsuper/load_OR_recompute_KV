@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 600" role="img"
+     aria-label="One policy, four decisions, each priced before betting on it. Lane one, eviction and admission: a perfect future-seeing rule beats LRU by at most 0.27 seconds per answer on the hardest test, the best practical signal recovers about 0.02 seconds of that, and PCR's queue signal adds about zero — measured, prize is small. Lane two, warming at the average: perfect foresight, first-come, and pure random tie within 0.06 seconds per answer across 4800 requests each — at the average, delay is only moved around, not removed: the conservation law — measured, zero at the mean. Lane three, warming the tail: selectors that tie at the average part ways on the slowest answers, and no selection rule targets the tail yet — open, the next target. Lane four, workload shift: the same arms are replaying now on skewed and low-repetition traffic; a frozen hand rule cannot adapt when traffic shifts, a learned one can retrain — open, running now. Takeaway: two lanes priced and closed, two open — the RL effort aims where measurements point, the slowest answers and shifting workloads, not where intuition pointed first."
+     font-family="Helvetica, Arial, sans-serif">
+
+  <rect x="0" y="0" width="1180" height="600" fill="#ffffff"/>
+
+  <text x="20" y="34" font-size="17" font-weight="bold" fill="#111827">One policy, four decisions — each priced before we bet on it</text>
+  <text x="20" y="56" font-size="11" fill="#3f4753">The cache policy makes more than one kind of decision. Rather than assume where learning pays off, we measured the prize in each lane on the live engine.</text>
+
+  <rect x="22" y="66" width="16" height="11" rx="2" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="44" y="76" font-size="11" fill="#3f4753">settled by measurement</text>
+  <rect x="196" y="66" width="16" height="11" rx="2" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="218" y="76" font-size="11" fill="#3f4753">open — where the learning goes next</text>
+
+  <!-- column headers -->
+  <text x="41" y="100" font-size="10" fill="#6b7280">the decision</text>
+  <text x="395" y="100" font-size="10" fill="#6b7280">what we measured</text>
+  <text x="1040" y="100" font-size="10" fill="#6b7280" text-anchor="middle">status</text>
+
+  <!-- lane 1: eviction -->
+  <rect x="25" y="106" width="1130" height="92" rx="8" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="41" y="132" font-size="12.5" font-weight="600" fill="#3f4753">1 · Eviction &amp; admission</text>
+  <text x="41" y="150" font-size="10.5" fill="#55606e">which blocks keep a seat</text>
+  <text x="41" y="164" font-size="10.5" fill="#55606e">in fast memory?</text>
+  <text x="395" y="136" font-size="10.5" fill="#3f4753">A perfect, future-seeing rule beats LRU by at most 0.27 s per answer (hardest test).</text>
+  <text x="395" y="152" font-size="10.5" fill="#3f4753">The best practical signal recovers ≈ 0.02 s of that; PCR's queue signal adds ≈ 0.</text>
+  <rect x="945" y="130" width="190" height="44" rx="6" fill="#ffffff" stroke="#9aa1ac"/>
+  <text x="1040" y="147" font-size="10.5" font-weight="600" fill="#3f4753" text-anchor="middle">measured</text>
+  <text x="1040" y="163" font-size="10" fill="#55606e" text-anchor="middle">prize ≈ 0.02 s</text>
+
+  <!-- lane 2: warming, mean -->
+  <rect x="25" y="208" width="1130" height="92" rx="8" fill="#f3f4f6" stroke="#9aa1ac"/>
+  <text x="41" y="234" font-size="12.5" font-weight="600" fill="#3f4753">2 · Warming — the average</text>
+  <text x="41" y="252" font-size="10.5" fill="#55606e">whose blocks get pre-warmed</text>
+  <text x="41" y="266" font-size="10.5" fill="#55606e">with spare capacity?</text>
+  <text x="395" y="232" font-size="10.5" fill="#3f4753">Perfect foresight, first-come, and pure random tie within ±0.06 s per answer</text>
+  <text x="395" y="248" font-size="10.5" fill="#3f4753">across 4,800 requests each — at the average, delay is only moved around,</text>
+  <text x="395" y="264" font-size="10.5" fill="#3f4753">not removed: the conservation law (previous slide).</text>
+  <rect x="945" y="232" width="190" height="44" rx="6" fill="#ffffff" stroke="#9aa1ac"/>
+  <text x="1040" y="249" font-size="10.5" font-weight="600" fill="#3f4753" text-anchor="middle">measured</text>
+  <text x="1040" y="265" font-size="10" fill="#55606e" text-anchor="middle">zero at the mean</text>
+
+  <!-- lane 3: warming, tail -->
+  <rect x="25" y="310" width="1130" height="92" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="41" y="336" font-size="12.5" font-weight="600" fill="#1e4e79">3 · Warming — the tail</text>
+  <text x="41" y="354" font-size="10.5" fill="#55606e">can the slowest answers</text>
+  <text x="41" y="368" font-size="10.5" fill="#55606e">be protected?</text>
+  <text x="395" y="340" font-size="10.5" fill="#3f4753">Selectors that tie at the average part ways on the slowest answers (p95/p99) —</text>
+  <text x="395" y="356" font-size="10.5" fill="#3f4753">the tie breaks exactly where users hurt most. No selection rule targets the tail yet.</text>
+  <rect x="945" y="334" width="190" height="44" rx="6" fill="#ffffff" stroke="#2b6cb0"/>
+  <text x="1040" y="351" font-size="10.5" font-weight="600" fill="#1e4e79" text-anchor="middle">open</text>
+  <text x="1040" y="367" font-size="10" fill="#55606e" text-anchor="middle">the next target</text>
+
+  <!-- lane 4: workload shift -->
+  <rect x="25" y="412" width="1130" height="92" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="41" y="438" font-size="12.5" font-weight="600" fill="#1e4e79">4 · Workload shift</text>
+  <text x="41" y="456" font-size="10.5" fill="#55606e">does a rule tuned on one traffic</text>
+  <text x="41" y="470" font-size="10.5" fill="#55606e">pattern survive another?</text>
+  <text x="395" y="442" font-size="10.5" fill="#3f4753">Running now: the same arms replayed on skewed and low-repetition traffic.</text>
+  <text x="395" y="458" font-size="10.5" fill="#3f4753">A frozen hand rule cannot adapt when traffic shifts; a learned one can retrain.</text>
+  <rect x="945" y="436" width="190" height="44" rx="6" fill="#ffffff" stroke="#2b6cb0"/>
+  <text x="1040" y="453" font-size="10.5" font-weight="600" fill="#1e4e79" text-anchor="middle">open</text>
+  <text x="1040" y="469" font-size="10" fill="#55606e" text-anchor="middle">running now</text>
+
+  <!-- takeaway -->
+  <rect x="25" y="516" width="1130" height="52" rx="8" fill="#e7f0fa" stroke="#2b6cb0"/>
+  <text x="590" y="537" font-size="11.5" font-weight="600" fill="#1e4e79" text-anchor="middle">Two lanes priced and closed, two open — this is why we built the instrument before the learner.</text>
+  <text x="590" y="555" font-size="11" fill="#3f4753" text-anchor="middle">The RL effort now aims where the measurements point — the slowest answers and shifting workloads — not where intuition pointed first (eviction).</text>
+
+  <text x="25" y="586" font-size="9.5" fill="#6b7280">Eviction ceiling: record-and-replay oracle, hiloc1200. Warming: gate 3, 4,800 requests per arm, resolution ±0.06 s. Shift arms are in flight — nothing is claimed before they land.</text>
+</svg>

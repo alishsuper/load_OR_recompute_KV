@@ -331,3 +331,18 @@ validated; the learned policy itself is the work in progress.
    answers — eviction ≈ 20 ms of a 268 ms ceiling, PCR's rule ≈ 0, warming
    selection at the mean = 0 by the conservation law — and the open lanes are
    tail-targeted selection and shifted workloads.
+
+## Part 11 — "One policy, four decisions" (four_decisions)
+
+1. The policy makes four kinds of decisions, and we priced each lane before
+   betting the learning effort on it: eviction's prize measured tiny (~0.02 s
+   of a 0.27 s ceiling), warming at the average measured zero (conservation).
+2. The two open lanes — protecting the slowest answers and surviving workload
+   shift — are where the RL effort now aims; the shift experiment is running.
+
+*If asked "why show closed lanes at all?"* — because the closures are the
+result: nobody else has priced these lanes, and the instrument that closed
+them is what makes the open bets credible.
+
+*If asked "what if the shift arms also come back flat?"* — then we say so;
+the figure claims nothing about them until they land (footnote states this).
