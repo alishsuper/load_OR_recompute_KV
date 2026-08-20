@@ -218,6 +218,25 @@ async def run_closed_loop(session, args, reqs, t0):
     if wi:
         warm_set = set(json.load(open(wi)))
         warm_every = warm_every or 1          # activate the warmer loop
+    # -- ONLINE selector (RLKV_WARM_ONLINE=1) -------------------------------
+    # Closes the warm-target-oracle hole: no indices file, no foreknowledge.
+    # WHAT to warm comes from the PAST -- a frequency/recency table of
+    # prefixes this client has already issued. When the timing policy fires,
+    # re-warm the most-frequent prefix not warmed within the cooldown. The
+    # conservation law (oracle ~= random selection at the mean) is the bet
+    # that this dumb rule loses little to the file; first occurrences are
+    # unwarmable by construction (true for any online scheme).
+    warm_online = os.environ.get("RLKV_WARM_ONLINE") == "1"
+    if warm_online and warm_set is not None:
+        raise SystemExit("RLKV_WARM_ONLINE and RLKV_WARM_INDICES are exclusive")
+    # per-key cooldown and global inter-warm gap keep volume comparable to
+    # the file-based arms (~100-300 warms/run) instead of one per tick.
+    _online_cool = float(os.environ.get("RLKV_WARM_ONLINE_COOLDOWN_S", "300"))
+    _online_gap = float(os.environ.get("RLKV_WARM_ONLINE_GAP_S", "10"))
+    _online_hist: dict = {}      # prefix_key -> {count, last_seen, last_warm, idx}
+    _online_last_fire = [0.0]
+    if warm_online:
+        warm_every = warm_every or 1          # activate the warmer loop
     # Sidecar record, one dict per warm, written to a file no downstream grep
     # can eat (iteration 1's stats line was silently filtered by
     # run_baseline.sh's output grep). Timestamps share t0 with RequestResult's
@@ -346,6 +365,32 @@ async def run_closed_loop(session, args, reqs, t0):
             async with lock:
                 c = cursor
                 done = c >= len(reqs)
+            if warm_online:
+                # Timing gates above have all passed. Pick from history:
+                # most-frequent key outside its cooldown; global gap caps
+                # volume. A miss (no candidate) is a hold, not an error.
+                _noww = time.perf_counter() - t0
+                if _noww - _online_last_fire[0] >= _online_gap:
+                    _cand = None
+                    for _k, _h in _online_hist.items():
+                        if _noww - _h["last_warm"] < _online_cool:
+                            continue
+                        if _cand is None or _h["count"] > _cand[1]["count"] \
+                           or (_h["count"] == _cand[1]["count"]
+                               and _h["last_warm"] < _cand[1]["last_warm"]):
+                            _cand = (_k, _h)
+                    if _cand is not None:
+                        _cand[1]["last_warm"] = _noww
+                        _online_last_fire[0] = _noww
+                        _obs2 = dict(_cur_obs or {})
+                        _obs2["online_key"] = str(_cand[0])
+                        _obs2["online_count"] = _cand[1]["count"]
+                        asyncio.create_task(
+                            warm_one(_cand[1]["idx"], _obs2))
+                if done:
+                    return
+                await asyncio.sleep(0.3)
+                continue
             horizon = min(c + warm_lead, len(reqs) - 1)
             for t in range(fired + 1, horizon + 1):
                 # every=1 means ALL indices; the modulo-1 form of "odd
@@ -427,6 +472,14 @@ async def run_closed_loop(session, args, reqs, t0):
             i = claimed
             issued = time.perf_counter() - t0
             last_issue[0] = issued
+            if warm_online:
+                _k = reqs[i].get("prefix_key")
+                _h = _online_hist.setdefault(
+                    _k, {"count": 0, "last_seen": 0.0, "last_warm": -1e9,
+                         "idx": i})
+                _h["count"] += 1
+                _h["last_seen"] = issued
+                _h["idx"] = i
             inflight[0] += 1
             try:
                 res = await one_request(session, args.base, args.model,
