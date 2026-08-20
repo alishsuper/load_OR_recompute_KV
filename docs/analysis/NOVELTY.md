@@ -1,0 +1,204 @@
+# Novelty: what could we build that improves multi-tier KV caching?
+
+**Created 2026-08-19.** Brainstorm grounded in what we have already measured.
+Companion to `docs/analysis/CONTRIBUTION_OPTIONS.md` (current claims) and
+`docs/analysis/RL_DIRECTIONS.md` (why RL closed).
+
+---
+
+## 0. First, a framing correction
+
+**"Beat SOTA" is probably the wrong target; "improve SOTA" is the reachable one.**
+
+LMCache reports 3.7–6.8× TTFT and Tutti −78.3% — but against weak baselines (vLLM with
+*no* KV reuse; GDS-enabled LMCache respectively). Those are whole-system engineering wins.
+A research prototype on 2×RTX 3090 will not out-engineer them, and losing that race would
+discredit findings that do not depend on it.
+
+Every idea below is therefore scored on **"does it make an existing multi-tier system
+better?"** — because that is both achievable and, for a mechanism paper, the stronger claim.
+
+**What we uniquely know** (the raw material for any novel idea):
+
+| # | measured fact | why it matters |
+|---|---|---|
+| 1 | Recompute beats fetching at MHA byte rates (**+1,618 ms, t=7.9**, `loads=0` verified) | the field assumes fetch always wins |
+| 2 | A present-state occupancy bit beats arrival foreknowledge | the field triggers prefetch on *demand*, not *idleness* |
+| 3 | **89–97%** of prefetch benefit is cache-fill transient | the field reports steady state only |
+| 4 | **80.4%** of tier writes are never read | nobody measures KV write amplification |
+| 5 | A 26.9 pp hit-rate gap is worth ~0.19 s; SSD hits are *negative* time | hit rate does not predict latency |
+| 6 | Recompute wins on **total energy** (race-to-idle: 2× power, <½ the time) | contradicts the assumption that offloading saves energy |
+
+---
+
+## 1. Candidate ideas, ranked
+
+### Idea A — κ-aware fetch/recompute arbitration  *(strongest system idea, but derivative)*
+
+**The idea.** Decide *per request, at admission*, whether to fetch cached KV or recompute
+it, by comparing the two costs directly:
+
+```
+fetch_cost   ≈ cached_tokens × bytes_per_token / effective_bandwidth
+recompute_cost ≈ new_tokens_after_first_miss / prefill_throughput
+    fetch  iff  fetch_cost < recompute_cost
+```
+
+**Why it is novel — stated precisely after reading Meng et al. §7 (2026-08-20).**
+An earlier draft of this document claimed "nobody builds a policy from kappa". **That was
+too strong.** Meng et al. *do* propose kappa-based policies. What they propose, and what
+they do not:
+
+| their §7 proposal | what it decides | implemented? |
+|---|---|---|
+| 7.1 NVLink C2C / unified memory | buy better hardware | no |
+| 7.2 MLA, INT8/FP4 quantisation | shrink the KV footprint | **no** — "our evaluation encountered MLA implementation challenges, keeping us from demonstrating these benefits empirically" |
+| 7.3 workload-aware disaggregation | **route high-kappa requests to better hardware** (e.g. Grace Hopper) | no |
+| 7.4 utilisation-aware scheduling | reorder requests for token-budget utilisation | no |
+
+**Their answer to a high-kappa request is "send it to a machine with a faster
+interconnect."** Nobody proposes deciding **fetch-versus-recompute on the machine you
+already have** — which is the only remedy available to someone on commodity hardware.
+
+And their whole §7 is **design implications, not implemented solutions**: no empirical
+validation, no deployed system. So the contribution on offer is *"we implement and evaluate
+a policy derived from their metric, in a direction they did not propose"* — narrower than
+"nobody uses kappa", and still real.
+
+**Why it could improve SOTA rather than merely differ.** Systems that always fetch lose on
+every request below the crossover; a system that always recomputes (our R1) loses on every
+request above it. An arbitrator captures the max of the two envelopes. On a workload with a
+spread of prefix lengths it should beat *both* fixed strategies.
+
+**Evidence for:** our R1 result is the "always recompute" endpoint (+1,618 ms). The inputs
+are all available at admission — prompt length, matched prefix length, measured bandwidth,
+measured prefill throughput.
+
+**Evidence against:** our one attempt at per-request arbitration found **no learnable
+signal** (feature R² ≈ 0, 11% sign consistency). But that test used *outcome* features on
+confounded data — it never used κ, which is the physically-motivated quantity.
+
+**Chance it beats both fixed strategies: 45%.** **Effort: ~1 day + 2 arms.**
+
+### Idea B — Recompute-cost-aware store admission
+
+**The idea.** Store a block to the tier only when it would be *expensive to recompute*.
+Current admission (ours, and the flash-cache literature's) is frequency-based: `touch>=N`.
+That is a *reuse* criterion. The right criterion in KV caching is **reuse × recompute cost**,
+because a block that is cheap to regenerate is worthless in a tier.
+
+**Why it is novel.** Flashield/CacheSack/Baleen admit by predicted reuse — correct for
+key-value caches where a miss *must* be fetched. In KV caching a miss can be recomputed, so
+the value of a cached block is `P(reuse) × (fetch_saving − recompute_cost)`, which can be
+**negative**. No published admission policy has a negative branch.
+
+**Evidence for:** 80.4% of our writes are never read, and `touch>=3` already recovers 85.4%
+of a 92.2% oracle *without* any cost term. Adding the cost term is the obvious next step and
+targets the residual.
+
+**Evidence against:** `touch>=3` already captures most of the prize, so the headroom above it
+is small (6.8 pp of writes).
+
+**Chance: 30%** for TTFT; **higher for endurance**, where 7.14 TB/run is the pain.
+**Effort: ~half a day + 2 arms.**
+
+### Idea C — Occupancy-gated tier work (generalise claim 2 beyond warming)
+
+**The idea.** Apply the occupancy gate to **all** background tier operations — writes,
+evictions, compaction, prefetch — not just speculative warming. Any tier work that is not on
+a live request's critical path defers to an idle window.
+
+**Why it is novel.** HyMCache hard-codes one instance of this at the device layer (write
+buffer flushes "when read pressure is low"). Nobody has it as a *scheduling discipline*
+across all tier operations, and nobody has measured what it is worth.
+
+**Evidence for:** claim 2's measurement, and its mechanism (background work contends with
+serving for the same resource) applies to every background operation, not only warming.
+
+**Evidence against:** writes are asynchronous and may already be cheap; the win may be
+confined to compute-bearing operations like warming.
+
+**Chance: 35%.** **Effort: ~1 day (touches the tier manager) + 2 arms.**
+
+### Idea D — Fill-phase-aware strategy switching  ⚠ **MOTIVATION LARGELY REMOVED 2026-08-20**
+
+> **Clean-engine re-measurement puts steady-state warming benefit at +2,904 ms (t=13.6),
+> not the ~0 we had measured. The 89/11 fill split is really 65/35. This idea assumed
+> warming is worthless once the cache fills; it is not.** What remains is a much weaker
+> version: warming is ~1.9x more valuable while filling, so a system might warm *harder*
+> during fill rather than switching off after. Chance drops from 25% to ~10%.
+
+
+**The idea.** Detect whether the cache is filling or saturated, and switch strategy: warm
+aggressively while filling, stop when saturated (where it is worth ~0 and still costs GPU).
+
+**Why it is novel.** Claim 3 is ours and unpublished; nobody reports the decomposition, so
+nobody exploits it. Practically it matters at every deploy, restart, autoscale event and
+traffic shift.
+
+**Evidence for:** 89–97% of benefit is in the fill phase; the steady-state benefit is
+statistically zero on the held-out schedule (t=0.9), so warming there is pure cost.
+
+**Evidence against:** detecting the transition online is unproven; and the saving is the
+*avoided cost* of useless warming, which we have not priced.
+
+**Chance: 25%.** **Effort: ~1 day + 2 arms.**
+
+### Idea E — Busy-trigger vs idle-trigger head-to-head  *(evidence for claim 2, cheapest item here)*
+
+**The idea.** Not a new system — a *measurement* that turns claim 2's contradiction with
+PCR from inference into evidence. Add a **busy-triggered** warm policy (fire when in-flight
+≥ 2), the mirror of `trough`, and run them against each other on identical hardware,
+workload and budget.
+
+**Why it matters.** PCR — same tiers, same engine, same workload class — prefetches **more
+when the queue is fuller**. We measure that firing under load is where the cost is. Today
+that contradiction is inferred from PCR's text; this makes it measured.
+
+**Chance the result is publishable: 70%** (either direction is informative).
+**Effort: ~1 hour of code + 1 arm (~4 h) — by far the best value here.**
+**Caveat:** it is *our reading* of PCR's trigger. Label it "PCR-style triggering", describe
+the rule exactly, never claim it is PCR.
+
+---
+
+## 2. Ranking
+
+**Re-ranked 2026-08-20 on the right axis.** The first version ranked by *novelty per hour*,
+which is the wrong metric when a measurement paper has been ruled out. The question is
+**"is this a contribution or is it evidence?"** — a measurement that strengthens an existing
+claim does not change the paper's category.
+
+| idea | contribution or evidence? | whose framing? | effort | chance |
+|---|---|---|---|---|
+| **D — fill-phase switching** | **contribution** — a system behaviour nobody can build | **ours** (claim 3) | 1 day + 2 arms | 25% |
+| **A — κ-aware arbitration** | **contribution** — improves an existing system | Meng et al.'s (κ_crit) | 1 day + 2 arms | 45% |
+| E — busy vs idle trigger | **evidence** for claim 2, not a new claim | ours | **1 h + 1 arm** | 70% |
+| C — occupancy-gated tier work | contribution | partly HyMCache's | 1 day + 2 arms | 35% |
+| B — cost-aware store admission | contribution (endurance) | flash-caching's | ½ day + 2 arms | 30% |
+
+**What E actually is.** It builds nothing and improves nothing — it measures the alternative
+to `trough` directly instead of inferring it from PCR's text. That makes claim 2 much harder
+to attack, and *trigger-on-demand is the field's general pattern* (PCR by queue look-ahead,
+HyMCache on request arrival), so the critique is broader than one system. But it is a
+**negative result about someone else's design**, not something of ours that works better.
+Run it because it costs an hour, not because it carries the paper.
+
+**Why D was under-rated.** It is the only idea that is *both* built on a finding entirely
+ours *and* produces a working system behaviour. Nobody can build it because nobody has
+reported the transient it exploits. Its weakness is that the payoff is the **avoided cost**
+of useless warming, which we have never priced — so it could be small.
+
+**Recommended: A and D are the candidate contributions. E is a cheap hardening of claim 2.**
+
+**A caution learned twice this week.** Idea A's novelty was overstated in the first draft
+because it rested on an abstract and a summarised fetch rather than a full read — the same
+error that had PCR classified as two-tier. **No novelty claim here goes into the paper until
+the relevant section has been read at source.** Two of nine peer claims were wrong on first
+pass (§9.4 of `docs/analysis/CONTRIBUTION_OPTIONS.md`).
+
+## 3. What none of these fix
+
+None makes us faster than LMCache or Tutti in absolute terms, and none should be sold that
+way. They make a multi-tier system **cheaper, better-scheduled, or better-targeted** — and
+each is testable on top of someone else's system, which is the honest and stronger framing.

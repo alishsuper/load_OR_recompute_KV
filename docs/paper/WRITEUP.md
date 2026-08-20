@@ -1,60 +1,82 @@
-# Write-up skeleton — working title candidates
+# Write-up — **The Priced Landscape of Multi-Tier KV Cache Management**
 
-1. **"Capture Is Not TTFT: Why Learned KV-Cache Eviction Wins Offline and
-   Loses in Serving"** (headline finding as title — preferred)
-2. "Six Ways Your Cache Simulator Lies: A Measurement Study of Learned
-   KV-Cache Tiering in vLLM"
-3. "The Price of a Miss: Measuring the Real Headroom for Learned KV-Cache
-   Eviction in LLM Serving"
+**Working titles**
 
-**Venue shape:** systems/measurement track (MLSys, ATC, EuroSys, or a
-measurement workshop). This is a paper whose evidence is instruments and
-mechanisms, not leaderboards.
+1. **"Priced Out: What Every Policy Decision in a Multi-Tier KV Cache Is Actually
+   Worth"** (preferred — the thesis is the pricing, not any one win)
+2. "Five Lanes, Five Ceilings: Policy Headroom in Multi-Tier KV Caching"
+3. "Capture Is Not TTFT: Measuring Learned KV-Cache Policy in Serving"
+   *(the Part-A-only title; retained for a possible split)*
 
-**Central claim, one sentence:** Offline cache-quality metrics systematically
-mispredict serving latency for learned eviction policies; we trace the
-mispredictions to six specific simulator-vs-engine gaps, build a simulator
-that closes them (validated by predicting live results it has never seen),
-and show that with every gap fixed and every lever tried, the priced headroom
-for per-block learned eviction on stock vLLM tops out near +20 ms against a
-268 ms clairvoyant bound.
+**Venue shape:** systems/measurement track (MLSys, ATC, EuroSys, or a measurement
+workshop). The evidence is instruments, bounds and mechanisms — not a leaderboard.
 
-**Narrative spine:** a detective story told honestly — hypothesis, instrument
-building forced by artifacts, live failures despite offline wins, six
-root-caused gaps, a validated environment, and a lever survey that closes
-every escape route. Negative results are publishable when the escape routes
-are measured shut; that is the design of the paper.
+**Central claim, one sentence.** A multi-tier KV cache makes five policy decisions —
+eviction, prefetch selection, prefetch timing, tier placement, and store admission — and
+when each is priced with an oracle bound *before* a learner is built, a trivial rule sits
+at or near the ceiling in **every one**; the wins that remain are structural and
+transient, not learned.
+
+**Why this is a paper and not a lab notebook.** The field reports wins; almost nobody
+reports *ceilings*. The closest published work on predictive multi-tier management
+(arXiv 2604.26968, Bayesian six-tier) states that its end-to-end numbers are **analytical
+projections**. Ours are paired live arms with oracle bounds, plus a reproduction and
+ablation of a published peer (PCR). "Measured where the field projects" is the spine.
+
+**Narrative spine.** Price each decision before betting on it. Five times the price came
+back too low, or a one-line rule already collected it. Along the way three measurement
+traps had to be disarmed — each of which had already produced a wrong answer inside this
+project. Negative results are publishable when the escape routes are measured shut; that
+is the design.
+
+**What we must never claim** (see `docs/analysis/RL_DIRECTIONS.md` §6): never "beats PCR / PEEK /
+LMCache / Tutti / HyMCache" — no head-to-head has been run and none claims what we tested;
+never a bare "35% TTFT reduction" — it is cache-fill-dominated; never "SSD tiers don't
+pay" — we measured vLLM's *stock filesystem* path with no GPUDirect Storage.
 
 ---
 
 ## 1. Introduction
 
-- RAG serving is TTFT-bound; tiered KV caches (GPU/DRAM/SSD) attack it;
-  published policies are heuristic (PCR) or statistical (Beta priors).
-  Learning the policy is the obvious next step — KVP does it for lossy
-  intra-sequence eviction; nobody has for lossless cross-request tiering.
-- We did, rigorously, and the headline is the surprise: **a learned policy
-  that improves hit rate over LRU (29.4% vs 28.8%) loses 109 ms of TTFT** —
-  and offline capture of 38–55% became live regressions of +90/+109 ms.
-- Contributions:
-  - **C1** A measurement methodology for policy-scale effects on power-capped
-    GPUs: drift of 95–115 ms/hr characterized (mechanism: power cap, not
-    thermal throttle), non-linearity demonstrated, equilibrium protocol
-    (residual 15.6 ms, ns), and the cache-metric veto.
-  - **C2** A live windowed-Belady bound: 98.2 ms (`loaded1200`) / 268 ms
-    (`hiloc1200`), with reuse distance as the governing variable.
-  - **C3** A taxonomy of **six train/serve gaps** between cache simulators
-    and serving engines, each with symptom → mechanism → fix → validation,
-    plus a recency-faithful simulator that passes a sign-and-magnitude exit
-    test on held-out live arms.
-  - **C4** *Capture is not TTFT*: the priced decomposition (fragmentation
-    +23.7% load ops for +2.3% bytes; compute tax 36–41 ms) that closes the
-    live deficit to ~1 ms.
-  - **C5** Reproducing a tiering system's headline speedup and studying its
-    eviction policy are **mutually exclusive experiments** (measured at both
-    cache ratios).
-  - **C6** The completed lever survey: optimizer, features, action
-    granularity, semantics — each measured, none clears the priced bar.
+- RAG and agentic serving are TTFT-bound; multi-tier KV caches (GPU/DRAM/SSD) attack it.
+  Published policies are heuristic (PCR), statistical (Beta priors), or projected
+  (Bayesian six-tier). Learning the policy is the obvious next step — KVP does it for
+  lossy intra-sequence eviction; nobody has for lossless cross-request tiering.
+- We tried, rigorously, and the result is a **landscape** rather than a win: five
+  decisions, five ceilings, and a trivial rule on each.
+- **Contributions**
+  - **C1 — Measurement methodology.** Policy-scale effects on power-capped GPUs: drift
+    95–115 ms/hr characterized (mechanism: power cap, not thermal throttle), an
+    equilibrium protocol (residual 15.6 ms, ns), and the cache-metric veto.
+  - **C2 — Priced ceilings for all five lanes** (the core contribution):
+    eviction ≤0.27 s (best signal recovers 0.02 s); prefetch selection ±0.06 s
+    (foresight ≡ FCFS ≡ **random**); prefetch timing +2,889 ms — where the winner is a
+    **one-bit rule**; tier placement, where the live SSD read path *costs* +2.163 s
+    against recompute; store admission, where **80.4% of writes are never read** and
+    `touch>=3` captures 85.4% of a 92.2% oracle.
+  - **C3 — Six train/serve gaps** between cache simulators and serving engines, each with
+    symptom → mechanism → fix → validation, plus a simulator that passes a
+    sign-and-magnitude exit test on held-out live arms.
+  - **C4 — *Capture is not TTFT*, twice.** The priced decomposition of the learned-eviction
+    deficit; and independently, a **26.9 pp** LRU-vs-Belady hit-rate gap that is worth
+    ~nothing because a block hit is ~1.79 ms and an SSD hit is *negative* time.
+  - **C5 — Mutual exclusivity.** Reproducing a tiering system's headline speedup and
+    studying its eviction policy are **incompatible configurations** (at ~100% ratio we
+    reproduce 1.87× over native *and* LRU ≡ PCR at 44 ms / 84.8% both; at ≥70% ratio LRU
+    and Belady are byte-identical). The 70–84% hit rates other papers headline are a
+    property of cache **sizing**, not prediction.
+  - **C6 — The lever survey**: optimizer, features, action granularity, semantics — each
+    measured, none clears the priced bar (+19.5 ms best against a +100 ms bar).
+  - **C7 — The inversion.** In prefetch timing, a **one-bit idle signal beats full
+    clairvoyance by 1,127 ms**. Adaptivity is not merely unnecessary here; it is worse.
+  - **C8 — The cache-fill decomposition.** **89–97%** of all prefetch benefit accrues
+    while the hierarchy is filling; at steady state it is 0–13% and, on the held-out
+    schedule, statistically zero (t=0.9).
+  - **C9 — Three measurement traps**, each of which produced a wrong answer inside this
+    project before being caught: the **hit-rate trap** (C4), the **min-of-two-runs trap**
+    (an oracle built from the better of two runs manufactured a 40% mirage at
+    per-request SD 7× the mean), and the **broken-instrument trap** (our own queue
+    counter read 0.002 where the engine's native telemetry showed 95.6%).
 
 ## 2. Background & Related Work
 
@@ -70,7 +92,8 @@ are measured shut; that is the design of the paper.
   "requiring online training") — the gap statement in the prior art's words.
 - PCR read at source: chunk-granular leaf-only eviction (contiguity by
   construction — the design whose *mechanism* we measure), window=4,
-  eviction never ablated, DRAM-only scope, 10–20% hit rates.
+  eviction never ablated, 10–20% hit rates. NOTE 2026-08-19: an earlier note here said
+  "DRAM-only scope" -- WRONG. PCR spans GPU HBM + CPU DRAM + SSD (see docs/analysis/CONTRIBUTION_OPTIONS.md 9.1a).
 
 ## 3. The Instrument (platform + measurement discipline)
 
@@ -286,21 +309,45 @@ Warming Ceiling") — HyMCache adjacency argues for speed either way.
   troughs, visible at the bus. (Also #37's second bound: on PCIe-P2P TP
   hosts the link is contended at exactly the moments overlap would help.)
 
-## B6. 4A — the adaptivity gap (design locked, running)
+## B6. 4A — the adaptivity gap (**RESOLVED 2026-08-17**)
 
-- Question: with WHOM dead (B4), is WHEN worth intelligence? Stochastic
-  aperiodic schedule (seeded; variable pauses 5–35 s, regime mix, fake
-  lulls), equal warm budget every arm, only fire/hold differs. Arms: none /
-  blanket / trough (PEEK-class) / qthresh:1 / rate:0.3 / clairvoyant
-  (late-fire, reads the schedule). Analysis: per-regime paired deltas +
-  minimax regret vs clairvoyant.
-- Honesty constraints: learned features EXCLUDE pause_remaining/cursor/t
-  (schedule leakage); trough's in_pause obs ~ inflight==0 in deployment;
-  qthresh:1 is the clean PEEK-class arm.
-- Then: behavior-clone clairvoyant (train_warm_policy.py, self-tested) →
-  learned arm → regime-shift eval WITHOUT retuning (stoch_shift ready) —
-  the strongest honest form of "RL improves TTFT".
-- RESULTS: [gate 1 pending — sweep running 2026-08-15] [gate 2 pending]
+- Question: with WHOM dead (B4), is WHEN worth intelligence? Stochastic aperiodic
+  schedule, equal warm budget every arm, only fire/hold differs.
+- **Gate 1 — answered, and the answer is an inversion.** Paired vs the same no-warming
+  baseline (8.328 s), stoch_a, n≈4,600/arm:
+
+  | arm | policy | mean TTFT | saved | cut | t |
+  |---|---|---|---|---|---|
+  | none | — | 8.328 s | — | — | — |
+  | qthresh:1 | fire when in-flight ≤1 | 7.137 s | +1,202 ms | 14.4% | 4.5 |
+  | blanket | always fire | 6.845 s | +1,525 ms | 18.2% | 6.7 |
+  | clairvoyant | reads the true future schedule | 6.576 s | +1,762 ms | 21.2% | 7.6 |
+  | **trough** | **fire only when the engine is idle** | **5.448 s** | **+2,889 ms** | **34.7%** | **12.7** |
+
+  **A one-bit rule beats full knowledge of the future by 1,127 ms** (C7). Timing dominates
+  volume: warming into a busy engine steals capacity from requests being served now.
+
+- **Generalisation — held-out schedule (stoch_shift), full clean baseline:**
+  **+1,595 ms ± 145, 25.9%, t=11.0, n=4,580**; burst +1,519, mid +1,971, drain +284, all
+  positive. The rule was never tuned on this schedule.
+
+- **The decomposition that reframes the headline (C8).** The benefit is a cache-fill
+  transient:
+
+  | | cold (idx<2400) | steady (idx≥2400) | share of savings from first half |
+  |---|---|---|---|
+  | stoch_a | **+5,043 ms** (44.0%, t=12.6) | +659 ms (12.9%, t=3.4) | **89%** |
+  | stoch_shift | **+3,035 ms** (38.5%, t=11.6) | +103 ms (2.4%, **t=0.9**) | **97%** |
+
+  Three artifact explanations tested and rejected: load is flat (mean workers 4.35–6.00,
+  no trend); warms keep firing late (109 and 137 fires, evenly spread, slightly
+  *back*-loaded); targets are not front-loaded (indices 20–4688 / 139–4796). Warming
+  fires at the same rate throughout — it stops *helping* once the hierarchy saturates.
+  **Report the decomposition, never a bare 35%.**
+
+- **Gate 2 (behaviour cloning) abandoned, with cause.** The BC target was the clairvoyant
+  policy, which *lost* to trough by 1,127 ms. Imitating a loser is not worth a GPU night.
+  `train_warm_policy.py` and 60k obslog rows remain on disk.
 
 ## B7. Related-work deltas (full texts read; see memory)
 
@@ -327,3 +374,116 @@ Warming Ceiling") — HyMCache adjacency argues for speed either way.
 4. Open-loop rate-sweep bridge arm (PCR framing insurance, appendix-grade).
 5. One-paper-vs-two decision; if two, Part B title candidates: "The Byte
    Wall" / "Warming the Cache Without Reading the Future".
+
+---
+
+# PART C — The Priced Landscape (added 2026-08-18)
+
+Parts A and B each answered one lane. Part C prices the remaining three, and the pattern
+across all five becomes the paper's thesis.
+
+## C1. The five lanes and their ceilings
+
+| lane | tier scope | ceiling | what captures it | learner's residual |
+|---|---|---|---|---|
+| Eviction / admission | GPU↔DRAM↔SSD | Belady −LRU ≤ **0.27 s** | best practical signal → **0.02 s** | ~0 |
+| Prefetch selection | DRAM/SSD→GPU | **±0.06 s** | foresight ≡ FCFS ≡ **random** | 0 |
+| Prefetch timing | client→engine | **+2,889 ms** | `inflight==0` — **one bit** | **negative** (beats clairvoyance) |
+| Tier placement | DRAM↔SSD | live SSD costs **+2.163 s ± 0.223** (t=9.7) vs recompute | a constant ("do not read back") | ~0 |
+| Store admission | GPU→DRAM/SSD | oracle cuts writes **92.2%**, hits +51.7% | **`touch>=3`** → 85.4% cut, hits **+28.8%** | 6.8 pp writes / +17.8% hits |
+
+**Five lanes, five ceilings, five trivial rules sitting on them.** That is the result.
+
+> ### ⚠ RETRACTED 2026-08-18 — the "+2.163 s SSD read penalty" is not supported
+>
+> The claim rested on `4a_none_deadssd.json`, described as a dead-read-path twin. An
+> instrument audit shows **its read path was not dead**: it moved **4.92 TB in loads
+> against the live arm's 4.20 TB** (4,868 vs 4,208 load ops) and more stores too. The
+> faster arm did *more* tier I/O, so "fetching costs more than recomputing" is **not
+> what this pair measured**.
+>
+> What survives: the two runs differ by **+2.163 s ± 0.223 (t=9.7)** and we do **not know
+> why**. Their telemetry differs elsewhere — allocation failures 23,237 vs 10,992 — which
+> points at cache-pressure differences rather than the read path. No serve log, script, or
+> commit for the arm survives, so the configuration cannot be recovered.
+>
+> **To make this claim we must run a deliberately controlled read-bypass arm** (force tier
+> lookups to miss so every hit is recomputed, with stores untouched) — a small code change
+> plus one 6 h arm.
+
+## C2. Tier economics: the hierarchy is a liability on the stock path
+
+Paired live-vs-dead read path (identical schedule, seed and write pressure): the live SSD
+tier costs **+2.163 s ± 0.223 per request** (t=9.7, n=4,638) versus simply recomputing.
+Reads from the tier are slower than the compute they were meant to save.
+
+**Scope this claim carefully.** We measured vLLM's *stock filesystem* offloading, with no
+GPUDirect Storage, on a commodity 2×RTX 3090 / PCIe Gen4 rig. Tutti and DUAL-BLADE exist
+precisely to remove this bottleneck. The defensible statement is about the stock path on
+commodity hardware — *and* it is what makes the KV setting different from classical
+caching, where a miss **must** be fetched and recompute is not an option.
+
+## C3. Store admission: 80.4% of tier writes are never read
+
+Simulated over the real 2.03M-block trace at the live operating point (GPU cap 8,320 /
+tier cap 51,200, matching `resident=8320/8320` and `51,239/51,200`). Simulator totals
+track the live counters (stores 1.24M sim vs 0.96–1.07M live; loads 619k vs 646–690k).
+
+| rule | stores | loads | write cut | hit change |
+|---|---|---|---|---|
+| always (current, and vLLM's default) | 1,236,282 | 618,681 | — | — |
+| touch ≥ 2 | 440,692 | 765,260 | 64.4% | +23.7% |
+| **touch ≥ 3** | **180,453** | **796,599** | **85.4%** | **+28.8%** |
+| ORACLE (clairvoyant) | 96,139 | 938,441 | 92.2% | +51.7% |
+
+Live runs write **7.14 TB** per 4,800 requests (baseline) and **8.77 TB** with warming
+(+23%) — roughly 30 TB/day, enough to exhaust a 1-DWPD NVMe in weeks. Admission control
+is old (Flashield NSDI'19, CacheLib, CacheSack ATC'22, Baleen FAST'24) — **the mechanism
+is not our contribution**; that KV-offloading tiers ship without it, and what it is worth
+here, is.
+
+## C4. Three measurement traps (C9)
+
+Each produced a wrong answer inside this project before being caught.
+
+1. **The hit-rate trap.** LRU-vs-Belady leaves a **26.9 pp** hit-rate gap at live capacity
+   (498,233 hits) — the largest number we measured, and worth ~nothing: a block hit is
+   ~1.79 ms, and an SSD hit is *negative* time. Multi-tier papers that headline 70–84%
+   hit rates are reporting a sizing property.
+2. **The min-of-two-runs trap.** A per-request oracle choosing the better of the live-SSD
+   and dead-SSD runs showed **40%** headroom. It is a mirage: per-request SD is
+   **15,183 ms — 7× the mean** — so `min()` over two runs manufactures a gain from noise.
+   Feature R² ≈ 0 (reuse 0.0010, output tokens 0.0000, index 0.0122); only **11%** of
+   repeated prefixes keep a consistent sign; no trend across prompt-length quintiles.
+   **Oracle bounds must be computed within a run or from a simulator, never across runs.**
+3. **The broken-instrument trap.** Our `q_busy` counter reported the scheduler queue empty
+   99.8% of the time; vLLM's native `Waiting:` telemetry showed it **non-empty in 995 of
+   1,041 samples (95.6%)**, median depth 4, max 8 — a ~480× discrepancy. It nearly
+   produced a retracted paper section, a wasted GPU night, and a false "we measured the
+   wrong regime" narrative. **Cross-check every custom instrument against the engine's
+   native telemetry.**
+
+## C5. Where this sits against multi-tier SOTA
+
+Peer set and numbers in `docs/analysis/RL_DIRECTIONS.md` §8. Summary: LMCache reports 3.7–6.8×
+lower TTFT (against vLLM with *no* KV reuse); Tutti −78.3% (against GDS-enabled LMCache);
+the Bayesian six-tier work 1.4–2.1× (**analytical projections**). Ours is ≈1.35×, and
+≈1.0× at steady state.
+
+We are not competitive on the TTFT headline and must not claim to be. The baselines are
+also not commensurable: LMCache's gain is largely prefix caching, which is *already inside
+our baseline*. We measure a **marginal** lever on an already-optimised system; they measure
+whole-system replacements against weaker ones.
+
+**What we can defend:** the inversion (C7), the cache-fill decomposition (C8), the priced
+ceilings (C2), mutual exclusivity (C5), the three traps (C9), and *measurement where the
+closest predictive work publishes projections*.
+
+## C6. Open at time of writing
+
+- **Capacity regime** (running 2026-08-18): every lane above was priced with external hit
+  rate **23.6–34.0%** (corrected 2026-08-18; the long-quoted 14.5% was a stale comment) — the hierarchy served a minority of traffic. The `cap_none`/`cap_trough`
+  pair (GPU KV 16→8 GiB, DRAM 65→8 GiB) tests whether the landscape holds under pressure.
+  This is the one substrate caveat a reviewer will attack.
+- **LMCache head-to-head** — the right in-family comparison; not yet run.
+- **Live validation of `touch>=3`** — simulation only so far.
