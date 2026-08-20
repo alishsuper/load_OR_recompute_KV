@@ -202,15 +202,39 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if lm is not None:
             tier = self
 
+            # RLKV_TIER_READ_BYPASS=1 makes every membership answer False, so
+            # a block that IS resident is reported missing and the engine
+            # recomputes it instead of loading it. Stores, evictions and byte
+            # traffic are untouched -- only the READ side is disabled.
+            #
+            # WHY: the pre-2026-08-16 arm banked as `4a_none_deadssd` was 2.163s
+            # FASTER than the post-fix baseline. It ran with the old per-key
+            # os.path.exists lookup and a 60s guard that avalanched into ~202k
+            # forced misses -- i.e. it accidentally recomputed instead of
+            # fetching. That suggests fetching may cost more than recomputing at
+            # MHA byte rates, but the comparison is confounded by two commits
+            # (0e3dce9 in-memory lookups, 6c1c57c timeout 60->180s) that landed
+            # between the two runs. This flag makes the same condition a
+            # DELIBERATE control, against a baseline on identical code.
+            read_bypass = os.environ.get("RLKV_TIER_READ_BYPASS") == "1"
+
             def _batch_lookup_resident(keys, req_context):
                 res = tier._resident
-                out = [k in res for k in keys]
+                out = [False] * len(keys) if read_bypass else [k in res for k in keys]
                 with tier._lock:
                     tier.stats["mem_lookups"] = (
                         tier.stats.get("mem_lookups", 0) + len(out))
+                    if read_bypass:
+                        tier.stats["read_bypass_suppressed"] = (
+                            tier.stats.get("read_bypass_suppressed", 0)
+                            + sum(1 for k in keys if k in res))
                 return out
 
             lm.batch_lookup = _batch_lookup_resident
+            if read_bypass:
+                logger.warning(
+                    "RLKV: TIER READ BYPASS ACTIVE -- all tier lookups report "
+                    "MISS; hits are recomputed. Stores/evictions unchanged.")
         logger.warning(
             "RLKV: bounded fs tier '%s' capacity=%s blocks (%.1fGB), "
             "block=%.2fMB",

@@ -827,6 +827,82 @@ def _install_prepare_store_guard() -> None:
                    "TieringOffloadingManager", MARKER)
 
 
+def _install_storable_chunks_clamp() -> None:
+    """ROOT-CAUSE FIX for the vLLM 0.26 _build_store_jobs assertion.
+
+    MECHANISM (traced 2026-08-19). `_build_store_jobs` asserts
+
+        len(offload_keys) == len(offload_block_ids)
+
+    where offload_keys has (num_chunks - start) entries and offload_block_ids
+    slices block_ids every blocks_per_chunk. The assert therefore requires
+    block_ids to hold at least num_chunks * blocks_per_chunk entries.
+
+    But `storable_chunks()` derives num_chunks from the TOKEN COUNT alone --
+    `num_offloadable_tokens // tokens_per_chunk` -- and never consults
+    block_ids. Meanwhile `get_num_new_matched_tokens()` CLEARS block_ids on
+    every scheduler evaluation of the request (scheduler.py:744), including
+    the repeated re-queries that happen whenever a lookup returns "needs more
+    time". Token count and next_stored_chunk_idx are not reset. So after a
+    clear, num_chunks still implies N chunks while block_ids is empty or only
+    partially refilled -> the slice is short -> assert.
+
+    That also explains the policy correlation we measured: arms that warm into
+    a busy engine create more concurrent requests, hence more deferred
+    lookups, hence more re-queries and more clears. Assertions per run:
+    4a_none 90, trough 117, clairv2 196 -- i.e. the defect fires DIFFERENTIALLY
+    by policy, which biases the very comparisons the project rests on.
+
+    THE FIX. Clamp num_chunks to the chunks whose blocks are actually present:
+    storing must wait for block_ids to catch up. This is correct, not merely
+    defensive -- a chunk whose blocks are absent has nothing to store, and
+    because next_stored_chunk_idx does not advance past it, it is reconsidered
+    on a later step once block_ids is repopulated. Alignment is preserved for
+    the same reason: we only ever read indices that exist.
+
+    Non-destructive, unlike the quarantine guard below (which deletes request
+    state or zeroes max_offload_tokens, and whose repeated firings degrade the
+    connector's bookkeeping until the engine stops scheduling -- the wedge that
+    killed s2_none on 2026-08-17 and clairv2 on 2026-08-19).
+    """
+    try:
+        from vllm.distributed.kv_transfer.kv_connector.v1.offloading.scheduler \
+            import RequestOffloadState
+    except Exception:  # noqa: BLE001
+        logger.warning("RLKV: storable_chunks clamp not installed (import failed)")
+        return
+    if getattr(RequestOffloadState, "_rlkv_chunks_clamped", False):
+        return
+    original = RequestOffloadState.storable_chunks
+    counter = {"n": 0}
+
+    def storable_chunks_clamped(self, group_config, num_offloadable_tokens):
+        n = original(self, group_config, num_offloadable_tokens)
+        try:
+            bpc = self.config.blocks_per_chunk
+            if not bpc:
+                return n
+            # Conservative across groups: a chunk is storable only if EVERY
+            # group has its blocks. Exact for single-group configs.
+            avail = min(len(gs.block_ids) // bpc for gs in self.group_states)
+        except Exception:  # noqa: BLE001 -- never break the hot path
+            return n
+        if avail < n:
+            counter["n"] += 1
+            if counter["n"] == 1 or counter["n"] % 500 == 0:
+                logger.warning(
+                    "RLKV: storable_chunks clamped %d -> %d (block_ids lag; "
+                    "firing #%d) -- chunk deferred, not dropped",
+                    n, avail, counter["n"])
+            return avail
+        return n
+
+    RequestOffloadState.storable_chunks = storable_chunks_clamped
+    RequestOffloadState._rlkv_chunks_clamped = True
+    logger.warning("RLKV: storable_chunks clamp ACTIVE (root-cause fix for the "
+                   "_build_store_jobs assertion)")
+
+
 def _install_store_jobs_guard() -> None:
     """Quarantine per-request store-state corruption instead of dying.
 
@@ -1027,6 +1103,7 @@ class RLKVTieringSpec(TieringOffloadingSpec):
         belady_oracle.ARRIVALS.install()
         PREFETCHER.install()
         _install_prepare_store_guard()
+        _install_storable_chunks_clamp()
         _install_store_jobs_guard()
         _install_lookup_timeout_guard()
         _install_thread_dump_handler()

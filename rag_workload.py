@@ -195,7 +195,18 @@ def build(args: argparse.Namespace) -> None:
     # PCR dataset 2: full sampling, no oversampling.
     requests = list(base)
     if args.oversample > 0:
-        requests += [dict(rng.choice(base)) for _ in range(args.oversample)]
+        if args.zipf_alpha > 0:
+            # Zipfian query popularity: hot queries recur at short reuse
+            # distances (GPU-resident, low warm value), mid-rank at tier
+            # distances, cold at recompute distances -- the within-window
+            # benefit VARIANCE that uniform oversampling (hiloc: value
+            # concentrated but spillover-flat; lorep: value uniform) failed
+            # to produce, and the precondition for selection to matter.
+            w = [1.0 / (i + 1) ** args.zipf_alpha for i in range(len(base))]
+            requests += [dict(x) for x in
+                         rng.choices(base, weights=w, k=args.oversample)]
+        else:
+            requests += [dict(rng.choice(base)) for _ in range(args.oversample)]
     rng.shuffle(requests)
     if args.n_requests:
         requests = requests[:args.n_requests]
@@ -296,6 +307,9 @@ def main() -> None:
     # margin. (Smoke run with 8k chars produced 6,121 tokens vs 6,800 target.)
     p.add_argument("--min-doc-chars", type=int, default=20000)
     p.add_argument("--tokenizer", default=SERVING_MODEL)
+    p.add_argument("--zipf-alpha", type=float, default=0.0,
+                   help="0 = uniform oversampling (original behavior); >0 "
+                        "= Zipf-weighted query popularity with this exponent")
     p.add_argument("--seed", type=int, default=0)
     build(p.parse_args())
 

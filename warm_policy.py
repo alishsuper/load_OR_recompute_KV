@@ -100,6 +100,38 @@ class Clairvoyant(Policy):
         return obs["cursor"] in self.drain
 
 
+class ClairvoyantV2(Clairvoyant):
+    """Clairvoyance done FAIRLY: occupancy gate UNION schedule knowledge.
+
+    WHY THIS EXISTS. v1 lost to a one-bit occupancy rule by 1,127 ms, which is
+    the project's headline claim -- but v1 has two documented defects that make
+    it a straw man:
+      (a) LATE-FIRE: inside a pause it fires only in the final `late_s` seconds,
+          so a 35 s pause had ~23 s of free capacity thrown away;
+      (b) NARROW FIRE-SET: outside pauses it fires only in pre-burst `drain`
+          segments, ignoring mid-segment lulls where inflight happens to be 0.
+    So v1 fires LESS than trough and at worse moments. "One bit beats
+    clairvoyance" is only defensible against an oracle that is not crippled.
+
+    v2 has STRICTLY MORE information than trough: it fires on the same
+    occupancy signal, plus the schedule's pre-burst drains even when busy.
+      v2 ~ trough  -> foresight adds nothing beyond occupancy (claim STRENGTHENS
+                      and sharpens: the extra information is worthless)
+      v2 >> trough -> foresight does pay; the inversion dissolves and the claim
+                      must be withdrawn.
+    """
+    def __init__(self, sched_path: str, late_s: float = 12.0):
+        super().__init__(sched_path, late_s)
+        self.name = "clairv2"
+
+    def allow(self, obs):
+        # occupancy gate -- identical to Trough
+        if obs["in_pause"] or obs["inflight"] == 0:
+            return True
+        # plus what only the schedule can know: a burst is imminent
+        return obs["cursor"] in self.drain
+
+
 class Learned(Policy):
     """Linear scorer over the observable vector, weights from JSON:
     {"w": {...}, "b": float}. Trained first by behavior-cloning the
@@ -136,6 +168,9 @@ def from_env(spec: str) -> Policy:
     if head == "clair":
         path, _, late = rest.partition(":")
         return Clairvoyant(path, float(late) if late else 12.0)
+    if head == "clairv2":
+        path, _, late = rest.partition(":")
+        return ClairvoyantV2(path, float(late) if late else 12.0)
     if head == "learned":
         return Learned(rest)
     raise ValueError(f"unknown RLKV_WARM_POLICY: {spec!r}")
