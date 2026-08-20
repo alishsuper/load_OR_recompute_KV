@@ -1,0 +1,72 @@
+# Experiment Ledger — every arm, in order, with its outcome
+
+One line per banked result (file mtimes are the bank times; all times local/Taiwan).
+**Engine build**: `pre-fix` = before the storable_chunks clamp (2026-08-19 14:14) — the
+vLLM 0.26 store-path defect fired differentially by policy and its damage accumulated over
+each run; `clean` = clamp active, zero assertions. **Pre-fix magnitudes are superseded by
+their clean re-runs; directions all survived re-measurement.**
+
+## Era 0 — Qwen2.5-7B (GQA), eviction program (through ~2026-08-11)
+Detailed in `docs/paper/WRITEUP.md` Parts 1–8. Verdicts that still stand: live windowed-
+Belady eviction ceiling ≤0.27 s with ~7% practically recovered; PCR reproduced (1.87×)
+and its eviction ≡ LRU; capture ≠ TTFT; policy compute is first-order. Warming headroom on
+Qwen: +234 ms — the reason the project moved to Llama/MHA.
+
+## Era 1 — Llama-2-7B (MHA): selection & budget (08-12 → 08-13)
+| banked | arm(s) | outcome |
+|---|---|---|
+| 08-12 day | p0*–p2* probes | warming primitive bring-up on Llama; parking cost measured |
+| 08-12 eve | bb0–bb2 pairs | oracle-warming pairs; byte-wall confirmed (~9× Qwen KV bytes) |
+| 08-12→13 | bb3/bb4 nowarm, oracle, first8, rand8, deep (budget 3) | **conservation law**: selection ties at the mean — oracle ≈ first ≈ random (±0.06 s); selection lane closed |
+| 08-13→14 | bbL smokes, bbL_nowarm, bbL_b3_oracle | periodic-schedule Llama pair: +1,262 ms; PCIe smoothing p90 15.8→6.3 GB/s |
+
+## Era 2 — timing (4A program), pre-fix engine (08-14 → 08-17)
+| banked | arm | outcome |
+|---|---|---|
+| 08-14 23:38/53 | q4a_trough, q4a_clair | smoke pair for the 4A harness |
+| 08-16 05:46 | 4a_none_deadssd | **later DISCREDITED (08-18)**: not a dead-read-path arm — a pre-fix run whose lookup timeouts force-missed; the +2.163 s "SSD penalty" built on it was retracted, then re-established properly by `readbypass` |
+| 08-16 13:22 | memfix_smoke | in-memory lookup fix validated (the wedge fix) |
+| 08-16→17 | **4a_none / clair / trough / qthresh1** | **gate 1**: trough +2,889 ms beats clairvoyant +1,762 — the inversion, first sighting |
+| 08-17 15:32 | 4a_blanket | dose-response completed; blanket +1,525 |
+| 08-17 23:27 | s2_none (salvaged @3,947) | first shift baseline — engine sickened mid-run (the defect's slow-strangle signature) |
+| 08-18 05:49 | s2_trough | shift trough; with v3 baseline → +1,595 ms t=11.0 |
+| 08-18 06:07 | s2_none_v2 (400 rows) | killed by MY stale watchdog — process lesson |
+| 08-18 11:26 | s2_none_v3 | clean full shift baseline; revised shift verdict 25.9% |
+| 08-18 16:02 | load8 (400 rows, stopped) | load-sweep premise retracted same day: q_busy counter was broken ~480× (queue was real all along) |
+
+## Era 3 — read-path & controls, pre-fix engine (08-18 → 08-19)
+| banked | arm | outcome |
+|---|---|---|
+| 08-18 20:50 | **readbypass** | R1 designed control: +1,618 ms, `loads=0` verified — replaced the deadssd artifact |
+| 08-19 01:53 | combined | +3,548 ms "42.4%, 79% additive" — **later withdrawn** (clean engine: no composition) |
+| 08-19 05:49 | qthresh0 | **claim 2 reworded**: queue-empty bit is worth nothing (−439 ms); `in_pause` carries it |
+| 08-19 14:12 | clairv2 (salvaged @3,600) | fair oracle, pre-fix: −3,077 ms clean-region — arm degraded (198 assertions), prompting the root-cause hunt |
+| 08-19 14:23 | s2_bypass (discarded) | ran 1 minute on mixed engine builds — unusable by design |
+
+**08-19 14:14 — THE ENGINE FIX** (`storable_chunks` clamp): root cause traced
+(`block_ids` cleared on re-query vs token-derived chunk count), unit-verified, deployed.
+
+## Era 4 — the clean set, fixed engine (08-19 14:25 → 08-20 13:29)
+| banked | arm | outcome |
+|---|---|---|
+| 08-19 17:46 | **none_fx** | clean baseline 8.651 s; 0 errors; reproduces old baseline at full-run level (+135 ms, n.s.) |
+| 08-20 00:25 | **trough_fx** | **+4,159 ms, 48.4%, t=19.2**; steady-state +2,904 ms t=13.6 → **claim 3's 89/11 falls to 65/35** |
+| 08-20 04:08 | **clairv2_fx** | foresight on top of occupancy: **−1,753 ms, t=−10.3** → claim 2 confirmed causally |
+| 08-20 07:39 | **bypass_fx** | claim 1 clean: **+1,985 ms, 22.9%, t=8.5**, `loads=0` |
+| 08-20 07:51 | (combined_fx attempt) | aborted by preflight: NVIDIA driver upgraded under us (595.71→595.84); reboot |
+| 08-20 13:29 | **combined_fx** | **+1,758 ms — R1+R2 do NOT compose**; 109 identical warm fires both arms ⇒ **warming is tier-mediated**; 42.4% headline withdrawn |
+
+## Era 5 — in flight (08-20 →)
+| launched | arm | question |
+|---|---|---|
+| 08-20 ~15:05 | s2_none_fx → s2_trough_fx | claim 2 replication + claim 3 split on the held-out schedule, clean engine |
+| queued | belady_rec → belady_live | live Llama eviction ceiling (sim predicts 570–730 ms; Qwen live was ≤270 ms) |
+| next | LMCache composition (3 arms) | external demonstration |
+
+## Non-experiment events that changed conclusions
+| date | event |
+|---|---|
+| 08-18 | instrument audit: q_busy broken (~480×), external-hit-rate note stale (14.5% → 23.6–34%), pairing + TTFT clock verified sound |
+| 08-18 | min-of-two-runs trap caught: a "40% arbitration oracle" was pure noise (per-request SD 7× the mean) |
+| 08-19 | deadssd discredited by telemetry (it moved MORE load bytes than the "live" arm) |
+| 08-20 | source-verification of all 9 peers: PCR is three-tier (not DRAM-only), Tutti needs no GDS — 2 of 9 claims wrong on first pass |
