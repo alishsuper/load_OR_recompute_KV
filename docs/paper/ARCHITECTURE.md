@@ -95,7 +95,7 @@ priority −1 (yields to real traffic). No engine modification anywhere.
 |---|---|
 | before every engine start | `hw_etiquette.py` preflight: GPU clear, DRAM budget, disk, /dev/shm (caught a live NVIDIA driver upgrade mid-queue) |
 | per arm | progress watchdog (3×5 min zero-progress → kill client), atomic checkpoints every 200 reqs, salvage-not-resume on death |
-| pairing | same schedule + seed; paired per-index deltas; **never across engine builds** |
+| pairing | same schedule + seed; paired per-index deltas; **never across engine builds, never across driver builds** (the 08-20 reboot made both post-reboot warm arms anomalous), never across sub-run windows |
 | instruments | cross-checked against vLLM-native telemetry (this audit caught a 480× q_busy error and two stale constants) |
 | provenance | every arm in `docs/notes/experiment_ledger.md` with bank time, engine build, outcome |
 

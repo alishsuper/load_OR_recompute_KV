@@ -56,12 +56,28 @@ Qwen: +234 ms — the reason the project moved to Llama/MHA.
 | 08-20 07:51 | (combined_fx attempt) | aborted by preflight: NVIDIA driver upgraded under us (595.71→595.84); reboot |
 | 08-20 13:29 | **combined_fx** | **+1,758 ms — R1+R2 do NOT compose**; 109 identical warm fires both arms ⇒ **warming is tier-mediated**; 42.4% headline withdrawn |
 
-## Era 5 — in flight (08-20 →)
-| launched | arm | question |
+## Era 5 — post-reboot (driver 595.84; 08-20 →)
+**08-20 ~10:30 — REBOOT** for the driver mismatch: NVIDIA 595.71 → 595.84. This is a new
+comparability boundary (see rule below).
+
+| banked | arm | outcome |
 |---|---|---|
-| 08-20 ~15:05 | s2_none_fx → s2_trough_fx | claim 2 replication + claim 3 split on the held-out schedule, clean engine |
-| queued | belady_rec → belady_live | live Llama eviction ceiling (sim predicts 570–730 ms; Qwen live was ≤270 ms) |
-| next | LMCache composition (3 arms) | external demonstration |
+| 08-20 13:29 | combined_fx | +1,758 ms "no composition" — **⚠ cross-driver comparison, suspect** |
+| 08-21 ~18:44 | s2_none_fx | clean shift baseline 7.273 s; 0 assertions; **+1,108 ms slower than its buggy twin** — evidence the old defect *shed* tier work |
+| 08-21 ~22:00 | s2_trough_fx | **ANOMALY: −889 ms (t=−3.8)** vs +1,595 on the buggy engine; deficit grows monotonically, 0 errors/assertions; warming verified firing (~150 warms) |
+| in flight | **trough_fx_v2 (A/A′)** | byte-identical re-run of the 48.4% arm on the new driver — separates driver-artifact from real replication failure |
+| paused | belady_rec → belady_live | resumes after the A/A′ |
+| queued | LMCache composition, online selector, Qwen pairs | **frozen for warm arms until the A/A′ verdict** |
+
+## Comparability rules (each learned the hard way)
+
+1. **Never compare across engine builds** (pre/post the storable_chunks clamp): the defect
+   fired differentially by policy — magnitudes shifted seconds.
+2. **Never compare across driver builds** (595.71 vs 595.84, the 08-20 reboot): both
+   post-reboot warm arms are anomalous while no-warm looks normal; under investigation.
+3. **Never compare sub-run index windows across runs**: same-config runs swing 2–5 s per
+   window from traversal-speed differences; only full-run paired deltas are safe.
+4. Oracle bounds are computed **within** a run or in a simulator, never as min-of-two-runs.
 
 ## Non-experiment events that changed conclusions
 | date | event |
