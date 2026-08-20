@@ -827,6 +827,105 @@ def _install_prepare_store_guard() -> None:
                    "TieringOffloadingManager", MARKER)
 
 
+def _install_transfer_stuck_guard(stuck_s: float | None = None) -> None:
+    """GUARD #4: requests deferring on stuck transfer jobs (the 600s stalls).
+
+    MECHANISM (traced 2026-08-21). `get_num_new_matched_tokens` returns
+    (None, False) while `req_status.transfer_jobs` is nonempty ("delaying
+    request ... in-flight transfers", scheduler.py:746). When a store job's
+    completion never arrives from the worker side, the owning request defers
+    on EVERY scheduler pass -- engine idles at Running:0/Deferred:8 -- until
+    the client's 600s timeout reaps it. In a 1-worker schedule segment that
+    is a 10-minute whole-run stall; trough_fx accumulated 267min of such
+    stalls vs 67min for its baseline, and the resulting traversal divergence
+    is what contaminated per-index pairing in both directions.
+
+    THE GUARD. Track how long each request has been deferring on the same
+    job set. Past RLKV_TRANSFER_STUCK_S (default 60s -- store jobs normally
+    complete in seconds; the 60s lookup-guard avalanche does not apply here
+    because clearing affects only the stuck request's own jobs), force-release:
+    drop the job ids from transfer_jobs (recorded in _rlkv_cleared_jobs) and
+    re-invoke the original so the request proceeds -- semantically "the store
+    is declined", same family as guard #1.
+
+    COMPLETION-SIDE TOLERANCE. If a cleared job later completes,
+    update_connector_output would KeyError (transfer_jobs.remove) or hit a
+    deleted req_status. The wrapper pre-handles cleared jobs: bookkeeping-only
+    removal (_remove_pending_job + del _jobs + drop from meta.completed_jobs),
+    never manager.complete_store -- a store stuck >60s is treated as lost.
+    """
+    try:
+        from vllm.distributed.kv_transfer.kv_connector.v1.offloading.scheduler \
+            import OffloadingConnectorScheduler as Sched
+    except Exception:  # noqa: BLE001
+        logger.warning("RLKV: transfer-stuck guard NOT installed")
+        return
+    if getattr(Sched, "_rlkv_transfer_guarded", False):
+        return
+    import time as _t
+    T = stuck_s if stuck_s is not None else float(
+        os.environ.get("RLKV_TRANSFER_STUCK_S", "60"))
+    orig_get = Sched.get_num_new_matched_tokens
+    orig_upd = Sched.update_connector_output
+    state: dict = {"first": {}, "n": 0}
+
+    def get_guarded(self, request, num_computed_tokens):
+        res = orig_get(self, request, num_computed_tokens)
+        rid = request.request_id
+        rs = self._req_status.get(rid)
+        deferring = (res[0] is None and rs is not None and rs.transfer_jobs)
+        if not deferring:
+            state["first"].pop(rid, None)
+            return res
+        now = _t.monotonic()
+        t0 = state["first"].setdefault(rid, now)
+        if now - t0 < T:
+            return res
+        # stuck: force-release and retry once
+        jobs = set(rs.transfer_jobs)
+        cleared = getattr(self, "_rlkv_cleared_jobs", None)
+        if cleared is None:
+            cleared = self._rlkv_cleared_jobs = set()
+        cleared.update(jobs)
+        rs.transfer_jobs.clear()
+        state["first"].pop(rid, None)
+        state["n"] += 1
+        if state["n"] == 1 or state["n"] % 10 == 0:
+            logger.warning(
+                "RLKV: transfer-stuck guard #%d released req %s from %d job(s) "
+                "stuck %.0fs -- store treated as lost, request proceeds",
+                state["n"], rid, len(jobs), now - t0)
+        return orig_get(self, request, num_computed_tokens)
+
+    def upd_guarded(self, connector_output):
+        cleared = getattr(self, "_rlkv_cleared_jobs", None)
+        if cleared:
+            meta = getattr(connector_output, "kv_connector_worker_meta", None)
+            cj = getattr(meta, "completed_jobs", None)
+            if isinstance(cj, dict):
+                for jid in [j for j in list(cj) if j in cleared]:
+                    js = self._jobs.get(jid)
+                    if js is not None:
+                        js.pending_count -= cj[jid]
+                        if js.pending_count <= 0:
+                            if self._block_id_to_pending_jobs:
+                                self._remove_pending_job(
+                                    jid, js.sliding_window_block_ids)
+                                self._remove_pending_job(
+                                    jid, js.non_sliding_window_block_ids)
+                            del self._jobs[jid]
+                            cleared.discard(jid)
+                    # consumed by the guard either way: the original must not
+                    # see a completion for a job its req no longer tracks.
+                    del cj[jid]
+        return orig_upd(self, connector_output)
+
+    Sched.get_num_new_matched_tokens = get_guarded
+    Sched.update_connector_output = upd_guarded
+    Sched._rlkv_transfer_guarded = True
+    logger.warning("RLKV: transfer-stuck guard ACTIVE (threshold %.0fs)", T)
+
+
 def _install_storable_chunks_clamp() -> None:
     """ROOT-CAUSE FIX for the vLLM 0.26 _build_store_jobs assertion.
 
@@ -1104,6 +1203,7 @@ class RLKVTieringSpec(TieringOffloadingSpec):
         PREFETCHER.install()
         _install_prepare_store_guard()
         _install_storable_chunks_clamp()
+        _install_transfer_stuck_guard()
         _install_store_jobs_guard()
         _install_lookup_timeout_guard()
         _install_thread_dump_handler()
