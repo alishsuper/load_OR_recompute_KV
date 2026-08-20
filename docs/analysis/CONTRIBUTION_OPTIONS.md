@@ -5,6 +5,10 @@ metric of a multi-tier KV cache we can improve, novelly, with or without RL.*
 
 Everything here is derived from measurements already banked. Nothing assumes RL.
 
+> **This document is a layered working record — it keeps its own corrections and
+> retractions on purpose. For the current authoritative numbers, read
+> `docs/meetings/meeting_2026-08-31.md` first; where they conflict, the brief wins.**
+
 ## Novelty verdict — after reading the closest works at source
 
 *Updated 2026-08-19: PCR corrected to a three-tier peer; every tier claim source-checked in §9.4.*
@@ -107,8 +111,9 @@ attackable.
 > **Every multi-tier KV cache assumes fetching from a tier beats recomputing. We tested it
 > and it is false: turning SSD-tier reads OFF made TTFT 19.4% BETTER.**
 
-**+1,618 ms ± 206, t=7.9, n=4,702**, with `loads=0` verified on the SSD tier and the DRAM
-tier still serving (0.82 TB still moved). **CONFIRMED by a designed control** — this
+**Clean engine (2026-08-20): +1,985 ms ± 234, 22.9%, t=8.5** (`bypass_fx`; buggy-engine
+first measurement was +1,618 ms), `loads=0` verified on the SSD tier with the DRAM tier
+still serving. **CONFIRMED by a designed control** — this
 replaces the discredited `4a_none_deadssd` artifact, which was a pre-fix run whose read
 path was never dead.
 

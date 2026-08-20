@@ -22,9 +22,9 @@ better?"** — because that is both achievable and, for a mechanism paper, the s
 
 | # | measured fact | why it matters |
 |---|---|---|
-| 1 | Recompute beats fetching at MHA byte rates (**+1,618 ms, t=7.9**, `loads=0` verified) | the field assumes fetch always wins |
+| 1 | Recompute beats fetching at MHA byte rates on an **unwarmed** tier (**+1,985 ms, t=8.5** clean engine, `loads=0` verified) | the field assumes fetch always wins |
 | 2 | A present-state occupancy bit beats arrival foreknowledge | the field triggers prefetch on *demand*, not *idleness* |
-| 3 | **89–97%** of prefetch benefit is cache-fill transient | the field reports steady state only |
+| 3 | Warming benefit is fill-concentrated — **65/35** on the clean engine (the earlier 89–97% was a defect artifact) | the field reports steady state only |
 | 4 | **80.4%** of tier writes are never read | nobody measures KV write amplification |
 | 5 | A 26.9 pp hit-rate gap is worth ~0.19 s; SSD hits are *negative* time | hit rate does not predict latency |
 | 6 | Recompute wins on **total energy** (race-to-idle: 2× power, <½ the time) | contradicts the assumption that offloading saves energy |

@@ -4,7 +4,7 @@
 |---|---|
 | `paper/` | the write-up skeleton (`WRITEUP.md`) and the original project spec |
 | `analysis/` | living analysis documents: claims & their evidence (`CONTRIBUTION_OPTIONS.md`), why RL closed (`RL_DIRECTIONS.md`), candidate directions (`NOVELTY.md`) |
-| `meetings/` | material prepared for advisor meetings |
+| `meetings/` | material for advisor meetings — **start with `meeting_2026-08-31.md`, the authoritative current-numbers brief** |
 | `notes/` | working notes tied to specific experiment programs |
 
 Experiment evidence lives in `results/prefetch_ceiling/` (final `.json` per arm; the

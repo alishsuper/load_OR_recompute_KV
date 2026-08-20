@@ -1,3 +1,6 @@
+> **NOTE 2026-08-20: numbers in this draft are superseded where they conflict with
+> `meeting_2026-08-31.md` (the clean-engine set). Update before sending.**
+
 **Subject: Why RL on eviction and prefetch did not improve TTFT**
 
 Dear Professor [name],
@@ -37,9 +40,9 @@ So RL had nowhere to go. A learner approximates the best achievable policy, and 
 policy is either worth 0.02 s, or is a single conditional that additional information
 actively degrades.
 
-The same experiments produced a positive result: combining the idle-gated prefetch rule with
-recompute-instead-of-fetch yields **+3,548 ms — a 42.4% TTFT reduction (t=17.8)**. I can
-walk through the full measurements whenever convenient.
+The same experiments produced a positive result: the idle-gated prefetch rule alone yields
+**+4,159 ms — a 48.4% TTFT reduction (t=19.2)** on a defect-free engine build. I can walk
+through the full measurements whenever convenient.
 
 Best regards,
 [name]

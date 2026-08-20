@@ -30,11 +30,11 @@ policy win (the oracle ceiling), and how much does a *trivial* policy already co
 **Important — what this report does NOT say.** It does **not** say these decisions are
 unimportant for TTFT. Two of them are worth a great deal:
 
-| policy | lane | TTFT saved |
+| policy | lane | TTFT saved (clean engine, 2026-08-20) |
 |---|---|---|
-| `trough` | timing | **+2,889 ms (34.7%)** |
-| read-bypass | placement | +1,618 ms (19.4%) |
-| **both together** | — | **+3,548 ms (42.4%, t=17.8)** |
+| **`trough`** | timing | **+4,159 ms (48.4%, t=19.2)** |
+| read-bypass | placement | +1,985 ms (22.9%, t=8.5) |
+| both together | — | +1,758 ms — **they do not compose**: warming is tier-mediated, so the two are *alternatives* |
 
 The finding is narrower and more interesting than "policies don't help":
 
@@ -106,9 +106,13 @@ decision differed.
 | `qthresh:0` | queue is empty | **−439 ms** | −1.6 |
 | `qthresh:1` | ≤1 request in flight | +1,202 ms | 4.5 |
 | `blanket` | nothing — always fires | +1,525 ms | 6.7 |
-| `clairvoyant` | **the entire future arrival schedule** | +1,762 ms | 7.6 |
-| **`trough`** | **one present-state bit: "have I stopped issuing?"** | **+2,889 ms** | **12.7** |
-| `clairv2` | trough's bit **plus** genuine foreknowledge | **2,366 ms WORSE than trough** | −7.1 |
+| `clairvoyant` v1 | **the entire future arrival schedule** | +1,762 ms | 7.6 |
+| `clairv2` ⁺ | trough's bit **plus** genuine foreknowledge | +2,435 ms | 10.9 |
+| **`trough`** ⁺ | **one present-state bit: "have I stopped issuing?"** | **+4,159 ms (48.4%)** | **19.2** |
+
+⁺ = clean-engine numbers (2026-08-20 five-arm set; foresight's marginal value on top of
+occupancy: **−1,753 ms, t=−10.3**). The unmarked rows are from the pre-fix engine and are
+retained for shape only — every policy's relative order was preserved by the re-run.
 
 **Three findings:**
 
@@ -179,12 +183,15 @@ the reason we trust the numbers above.
 The same experiments that closed RL produced three positive results, detailed in
 `docs/analysis/CONTRIBUTION_OPTIONS.md`:
 
-- **Recomputing beats fetching** from the SSD tier: **+1,618 ms (19.4%)**, verified with
-  `loads=0`. Combined with idle-gated warming: **+3,548 ms (42.4%), t=17.8**.
+- **Recomputing beats fetching** from the SSD tier: **+1,985 ms (22.9%, t=8.5)** on the
+  clean engine, verified with `loads=0` — *on an unwarmed tier*. (An earlier "42.4%
+  combined system" figure is withdrawn: on the clean engine the two rules do not compose —
+  warming's benefit is tier-mediated, so they are alternatives.)
 - **A present-state idle signal beats foreknowledge** — the inversion in §4, which is also
   the cleanest explanation of why RL had no room.
-- **89–97% of prefetch benefit is a cache-fill transient**, statistically zero at steady
-  state — a decomposition no multi-tier paper reports.
+- **Warming benefit concentrates in the cache-fill phase** — 65/35 split on the clean
+  engine (the earlier "89–97%, zero at steady state" was an engine-defect artifact, caught
+  by our own audit; steady state is +2,904 ms, t=13.6).
 
 **The honest summary for this project:** RL was a reasonable hypothesis, aimed at the one
 lane we had not yet priced. Pricing it — and the four lanes beside it — is what produced

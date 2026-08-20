@@ -1,5 +1,15 @@
 # Write-up — **The Priced Landscape of Multi-Tier KV Cache Management**
 
+> **STATUS 2026-08-20 — read this first.** All effect sizes below that predate the engine
+> fix (the `storable_chunks` clamp) are superseded by the **clean set**; the authoritative
+> numbers live in `docs/meetings/meeting_2026-08-31.md`. Headline changes: trough is
+> **+4,159 ms / 48.4% / t=19.2** (was 2,889/34.7); bypass **+1,985 ms / 22.9%** (was
+> 1,618/19.4); foresight's marginal value **−1,753 ms / t=−10.3**; the combined system is
+> **withdrawn** (the rules do not compose — warming is tier-mediated); **C8's 89–97%
+> fill-transient is withdrawn** (defect artifact; clean split 65/35, steady state
+> +2,904 ms t=13.6). C7 (the inversion) and the traps (C9) are confirmed and stronger.
+
+
 **Working titles**
 
 1. **"Priced Out: What Every Policy Decision in a Multi-Tier KV Cache Is Actually
