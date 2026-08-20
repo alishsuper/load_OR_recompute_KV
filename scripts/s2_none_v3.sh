@@ -67,7 +67,7 @@ json.dump({'summary':{'label':'standard_lru','n_requests':len(rows),'n_ok':len(o
 print('salvaged v3:',len(rows),'rows',len(ok),'ok')" >> $LOG 2>&1
 fi
 echo "=== S2_NONE_V3 DONE $(date +%H:%M) ===" >> $LOG
-.venv/bin/python analyze_4a.py results/prefetch_ceiling/s2_none_v3.json \
+PYTHONPATH=. .venv/bin/python tools/analyze_4a.py results/prefetch_ceiling/s2_none_v3.json \
   results/prefetch_ceiling/s2_trough.json \
   --truth data/sched/stoch_shift_truth.json >> $LOG 2>&1
 echo "=== V3 ANALYSIS COMPLETE ===" >> $LOG

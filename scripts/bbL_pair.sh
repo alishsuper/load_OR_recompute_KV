@@ -79,7 +79,7 @@ grep -c "prepare_store KeyError" logs/bbL_b3_oracle.out || echo "guard fired 0x 
 [ -s results/prefetch_ceiling/bbL_b3_oracle.json ] || { echo "LEG1 FAILED"; exit 1; }
 
 echo "=== BBL PAIR FINISHED ==="
-.venv/bin/python analyze_bb3.py \
+PYTHONPATH=. .venv/bin/python tools/analyze_bb3.py \
   results/prefetch_ceiling/bbL_b3_oracle.json \
   results/prefetch_ceiling/bbL_nowarm.json \
   logs/warm_sel_bbL_b3_oracle.json \

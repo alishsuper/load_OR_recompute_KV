@@ -21,7 +21,9 @@ from bench_client import RequestResult, run_closed_loop
 def make_args(concurrency, n_reqs=20):
     return SimpleNamespace(
         base="http://x", model="m", max_tokens=16, timeout=10.0,
-        concurrency=concurrency), [{"prefix_key": str(i)} for i in range(n_reqs)]
+        # out: required since the RLKV_CHECKPOINT_EVERY feature (bench_client
+        # derives the checkpoint path from args.out at closed-loop startup).
+        concurrency=concurrency, out=""), [{"prefix_key": str(i)} for i in range(n_reqs)]
 
 
 class TestClosedLoop(unittest.IsolatedAsyncioTestCase):

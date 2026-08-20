@@ -148,7 +148,7 @@ run_arm trough    "trough"
 run_arm qthresh1  "qthresh:1"
 
 echo "=== 4A SWEEP COMPLETE: adaptivity-gap analysis ==="
-.venv/bin/python analyze_4a.py \
+PYTHONPATH=. .venv/bin/python tools/analyze_4a.py \
   results/prefetch_ceiling/4a_none.json \
   results/prefetch_ceiling/4a_clair.json \
   results/prefetch_ceiling/4a_trough.json \

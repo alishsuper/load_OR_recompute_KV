@@ -113,7 +113,7 @@ print('salvaged v2:',len(rows),'rows',len(ok),'ok')
 fi
 
 echo "=== S2_NONE_V2 DONE $(date +%H:%M) ===" >> $LOG
-.venv/bin/python analyze_4a.py results/prefetch_ceiling/s2_none_v2.json \
+PYTHONPATH=. .venv/bin/python tools/analyze_4a.py results/prefetch_ceiling/s2_none_v2.json \
   results/prefetch_ceiling/s2_trough.json \
   --truth data/sched/stoch_shift_truth.json >> $LOG 2>&1
 echo "=== V2 ANALYSIS COMPLETE ===" >> $LOG

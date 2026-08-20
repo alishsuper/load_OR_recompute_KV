@@ -94,7 +94,7 @@ run_arm cap_none   ""
 run_arm cap_trough "trough"
 
 echo "=== CAP PAIR DONE $(date +%H:%M) ===" >> $LOG
-.venv/bin/python analyze_4a.py results/prefetch_ceiling/cap_none.json \
+PYTHONPATH=. .venv/bin/python tools/analyze_4a.py results/prefetch_ceiling/cap_none.json \
   results/prefetch_ceiling/cap_trough.json \
   --truth data/sched/stoch_a_truth.json >> $LOG 2>&1
 echo "=== CAP ANALYSIS COMPLETE ===" >> $LOG
