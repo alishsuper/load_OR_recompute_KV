@@ -46,6 +46,11 @@ flowchart TB
 
 ## 2. What a request pays (the cost model our results price)
 
+**This flow is stock vLLM + OffloadingConnector behavior — we did not build it.** Our
+contributions are interventions on it: warming moves a request onto the top branch by
+paying the prefill early; read-bypass forces the recompute branch over the fetch branch;
+the tier-mediation finding shows warming's value travels through the fetch branch.
+
 ```mermaid
 flowchart LR
     R["request arrives"] --> H{"prefix in<br/>GPU cache?"}
