@@ -17,3 +17,12 @@ data/traces/
 data/workload/**/*.jsonl
 data/workload/_corpus_cache/
 models/
+
+# Isolated venv for the LMCache comparison (5.5GB, pip-reproducible:
+# lmcache 0.5.3 + its own vllm/torch; see docs/analysis/CONTRIBUTION_OPTIONS.md 9.6)
+.venv_lmcache/
+
+# Mid-run checkpoint files (RLKV_CHECKPOINT_EVERY). Transient: superseded by
+# the final <name>.json, or promoted INTO a final json by the salvage step.
+# Salvaged results are always renamed without the .partial suffix.
+results/**/*.partial.json
