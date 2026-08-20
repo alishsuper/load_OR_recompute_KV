@@ -1,7 +1,7 @@
 """Behavior-clone the clairvoyant's fire/hold decisions into a Learned policy.
 
 Input: obslog JSONL rows (one per policy evaluation tick, from bench_client's
-RLKV_WARM_OBSLOG mode -- see docs/4a_integration_notes.md step-4 patch):
+RLKV_WARM_OBSLOG mode -- see docs/notes/4a_integration_notes.md step-4 patch):
   {"obs": {...}, "decision": true/false}
 produced by a clair-policy run. Output: weights JSON for warm_policy.Learned.
 

@@ -1,7 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Bash(PYTHONPATH=. .venv/bin/python3 -m unittest test_belady_oracle -v)"
+      "Bash(PYTHONPATH=. .venv/bin/python3 -m unittest test_belady_oracle -v)",
+      "Read(//home/alisher/.claude/jobs/2bfd88a5/tmp/**)",
+      "Bash(.venv/bin/python -c \"import sentencepiece, google.protobuf; print\\('sentencepiece+protobuf ok'\\)\")",
+      "WebFetch(domain:arxiv.org)"
     ]
   }
 }
