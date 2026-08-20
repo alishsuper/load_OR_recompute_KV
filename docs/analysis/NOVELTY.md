@@ -202,3 +202,36 @@ pass (§9.4 of `docs/analysis/CONTRIBUTION_OPTIONS.md`).
 None makes us faster than LMCache or Tutti in absolute terms, and none should be sold that
 way. They make a multi-tier system **cheaper, better-scheduled, or better-targeted** — and
 each is testable on top of someone else's system, which is the honest and stronger framing.
+
+---
+
+## 4. The LP framing (labmate proposal, 2026-08-20) — where it dies and where it lives
+
+**The proposal:** treat multi-tier KV management as a linear program — minimize a cost
+objective (TTFT, resource spend) subject to capacity/bandwidth constraints — and compare
+LP against RL as a research study.
+
+**Where it dies, with a measured bound.** An LP schedules against a *demand forecast*, so
+its ceiling is the perfect-forecast case — which is exactly our clairvoyant arms.
+Measured on the clean engine: occupancy + the true future schedule is **1,753 ms worse**
+than the one-bit occupancy rule (t=−10.3). Any forecast-driven optimizer — LP, MPC, or RL
+— is dominated by an oracle that already lost. The other lanes an LP would optimize are
+priced at 0.02 s (eviction), ±0.06 s (selection), and a constant (placement). A head-to-
+head "LP vs RL" study on this substrate therefore has a known ending: **both lose to
+`if idle: warm`**, and it would prove our negative result twice at GPU-week prices.
+
+**Where it lives.** Constrained cost-model optimization — LP-style thinking, if not a
+literal solver — fits the two lanes where trade-offs are real and no one-line rule is
+provably at the ceiling:
+
+- **Store admission / write endurance (= Idea B).** Already an LP in disguise: *minimize
+  bytes written s.t. TTFT ≤ baseline + ε*. `touch>=3` captures 85.4% of the 92.2% oracle;
+  the residual (6.8 pp writes, +17.8% hits) is the one place a cost-model optimizer might
+  still collect. Respectable ancestry: Google's **CacheSack** does flash admission as a
+  knapsack optimization.
+- **κ-aware fetch/recompute arbitration (= Idea A).** A per-request cost comparison — a
+  degenerate LP with measured coefficients (bytes/bandwidth vs tokens/throughput).
+
+**The one-line reply to the labmate:** *LP over arrival forecasts is upper-bounded by
+clairvoyance, which we measured to lose; LP as constrained optimization on the
+write/admission side is live, and it is Ideas A/B here.*
