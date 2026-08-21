@@ -53,16 +53,43 @@ json.dump({'summary':{'label':'standard_lru','n_requests':len(rows),'n_ok':len(o
   open('results/prefetch_ceiling/belady_rec_v3.json','w'))" >> $LOG 2>&1
 fi
 echo "=== belady_rec_v3 DONE ===" >> $LOG
+
+# --- pass 2 on the SAME substrate: oracle replay of the recorded trace -----
+V='vllm '
+while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done
+sleep 120
+.venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED (live_v3)"; exit 1; }
+echo "=== belady_live_v3 START $(date +%H:%M) ===" >> $LOG
+env CONCURRENCY=8 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \
+  RLKV_MODEL=$PWD/models/llama-2-7b-hf \
+  SSD_BYTES=429496729600 DRAM_BYTES=69793218560 KV_CACHE_BYTES=17179869184 \
+  RLKV_SCHED_POLICY=priority RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json \
+  RLKV_CHECKPOINT_EVERY=200 RLKV_TRACE_IN=$PWD/data/traces/llama_belady.jsonl \
+  RUN_TAG=belady_live_v3 \
+  bash run_baseline.sh belady_oracle 8055 \
+  "$PWD/data/workload/hiloc4800L/requests.jsonl" \
+  "$PWD/results/prefetch_ceiling/belady_live_v3.json" >> logs/belady_live_v3.out 2>&1
+say "belady_live_v3 exit $?"
+if [ ! -s results/prefetch_ceiling/belady_live_v3.json ] \
+   && [ -s results/prefetch_ceiling/belady_live_v3.json.partial.json ]; then
+  .venv/bin/python -c "
+import json, statistics as st
+rows=json.load(open('results/prefetch_ceiling/belady_live_v3.json.partial.json'))['results']
+ok=[r for r in rows if r.get('error') is None and r.get('ttft') is not None]
+json.dump({'summary':{'label':'belady_oracle','n_requests':len(rows),'n_ok':len(ok),
+  'ttft_mean':st.mean([r['ttft'] for r in ok]),'SALVAGED':True},'results':rows},
+  open('results/prefetch_ceiling/belady_live_v3.json','w'))" >> $LOG 2>&1
+fi
 .venv/bin/python - <<'PYX' >> $LOG 2>&1
 import json, math, statistics as st
 def load(p):
     d=json.load(open(p))["results"]
     return {r["index"]: r["ttft"] for r in d if r.get("error") is None and r.get("ttft") is not None}
 b=load("results/prefetch_ceiling/belady_rec_v3.json")
-a=load("results/prefetch_ceiling/belady_live.json")
+a=load("results/prefetch_ceiling/belady_live_v3.json")
 c=sorted(set(b)&set(a)); d=[b[i]-a[i] for i in c]
 m=st.mean(d); se=st.stdev(d)/math.sqrt(len(d))
-print("LIVE LLAMA EVICTION CEILING — matched substrate (guard#4 both arms)")
+print("LIVE LLAMA EVICTION CEILING — matched substrate v3.1 (both passes)")
 print(f"  n={len(c)}  LRU={st.mean([b[i] for i in c]):.3f}s  Belady={st.mean([a[i] for i in c]):.3f}s")
 print(f"  oracle headroom: {m*1000:+.0f}ms +/- {se*1000:.0f}  t={m/se:.1f}")
 print(f"  sim bound 570-730ms | Qwen live <=270ms (7% recovered)")
