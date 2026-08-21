@@ -22,7 +22,7 @@ flowchart TB
     end
 
     subgraph EXT["rlkv_engine_ext.py — RLKVTieringSpec (loaded via spec_module_path)"]
-        CLAMP["storable_chunks CLAMP + guards #4/#4b<br/>(store-path assertion; owner- and<br/>victim-side 600s deferral stalls)"]
+        CLAMP["storable_chunks CLAMP + guards #4/#4b<br/>(store-path assertion; owner-/victim-side<br/>stalls — belt-and-braces since v4)"]
         GUARDS["survival guards<br/>prepare_store · store-jobs · lookup-timeout"]
         POL["PolicyBackedCachePolicy<br/>eviction: standard_lru / pcr_lookahead / belady_oracle …"]
         QI["queue_inspector<br/>(cross-checked vs native telemetry)"]
@@ -30,7 +30,7 @@ flowchart TB
 
     subgraph TIERS["memory hierarchy"]
         DRAM["DRAM tier — 65 GiB<br/>/dev/shm mmap staging"]
-        SSD["SSD tier — 400 GiB bounded<br/>BoundedFileSystemTierManager<br/>in-memory batch_lookup<br/>RLKV_TIER_READ_BYPASS hook"]
+        SSD["SSD tier — 400 GiB bounded<br/>BoundedFileSystemTierManager (v4):<br/>SYNCHRONOUS in-memory lookup (no async RETRY)<br/>store BACKPRESSURE (bounded write queue)<br/>RLKV_TIER_READ_BYPASS hook"]
     end
 
     W -->|"real requests"| API
@@ -80,7 +80,9 @@ idle moment so the real request takes the top branch (claim 2); warming's benefi
 ## 4. Warming — the deployable mechanism
 
 Client-side only. A warm is **a normal API request**: the same prompt, `max_tokens=1`,
-priority −1 (yields to real traffic). No engine modification anywhere.
+priority −1 (vLLM serves *smaller* priority values first, so warms jump the waiting queue
+— see `request_queue.py:136`; running requests are unaffected, preemption only triggers
+under KV-memory pressure, dormant at our occupancy). No engine modification anywhere.
 
 - **WHEN** (the result): fire only when the client is idle — `in_pause or inflight == 0`.
   Beats blanket, thresholds, and *both* clairvoyant variants.

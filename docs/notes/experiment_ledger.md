@@ -100,6 +100,19 @@ comparability boundary (see rule below).
 | 08-21 14:15 | **v3 core launched** (5 arms, v3.1): the TRUE warming numbers, lands Sat ~17:00 |
 | 08-21 | `tools/check_pairing.py` gate + tests; user mandate: every fix ships with tests |
 
+### Era 6b — the true root cause and substrate v4 (08-21 evening)
+| when | event |
+|---|---|
+| 19:46 | trough_v3 degrading (errors 3→40, 65 stall-min at 21%) with guards nearly silent → chain stopped per the stop-early rule |
+| ~20:00 | **the pivotal arithmetic**: guard #3's counter normalized per request = **~29 forced lookup timeouts/request in EVERY arm** — the async lookup machine is chronically saturated by design; store queue found to be an unbounded deque |
+| 21:01 | **SUBSTRATE v4**: synchronous in-memory lookup (no RETRY protocol, TTL hit-pin) + store backpressure (4 GB cap, decline-with-failed-job); `tests/test_v4_tier.py`; expected impact pre-registered in the commit |
+| 21:0x | v4 program queued: core (5 arms, Sat night) → ext (bypass_v4 + combined_v4, Sun AM — claim 1's re-test) → belady v4 pair (Sun PM) |
+| — | v3 arms abandoned (none_v3 banked but superseded; trough_v3 invalid partial kept for forensics) |
+
+**Trap #6 — un-normalized counters.** An absolute counter ("timeout #138,150") read as
+background noise for a week; divided by work done ("29 per request") it was the loudest
+number in the project. Normalize every counter per unit of work.
+
 ## Ops actions (2026-08-21)
 | action | status |
 |---|---|
