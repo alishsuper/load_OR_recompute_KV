@@ -1,5 +1,10 @@
 # Beyond a Measurement Paper: What Could We Actually *Improve*?
 
+> **Framing decision (2026-08-21, advisor-aligned):** the paper leads with the TTFT
+> improvement (idle-gated warming + selector, both architectures, SOTA engaged) and the
+> RL closure; the substrate fixes and traps are the validity section. See the meeting
+> brief's "The story" block for the canonical ordering.
+
 **Written 2026-08-18** in response to: *a measurement paper is not acceptable — find a
 metric of a multi-tier KV cache we can improve, novelly, with or without RL.*
 

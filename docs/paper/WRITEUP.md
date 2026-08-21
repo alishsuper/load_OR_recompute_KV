@@ -1,4 +1,7 @@
-# Write-up — **The Priced Landscape of Multi-Tier KV Cache Management**
+# Write-up — **One Bit Beats Foresight: Improving Multi-Tier KV Cache TTFT with Idle-Gated Client-Side Warming**
+
+*(working title, improvement-first per the 2026-08-21 framing decision; the priced
+landscape is the evidence spine, not the headline)*
 
 > **STATUS 2026-08-21 (v4) — supersedes the note below:** two root-caused defects found
 > in vLLM's shipped SSD tiering (chronically saturated async lookups — ~29 forced
@@ -27,11 +30,11 @@
 **Venue shape:** systems/measurement track (MLSys, ATC, EuroSys, or a measurement
 workshop). The evidence is instruments, bounds and mechanisms — not a leaderboard.
 
-**Central claim, one sentence.** A multi-tier KV cache makes five policy decisions —
-eviction, prefetch selection, prefetch timing, tier placement, and store admission — and
-when each is priced with an oracle bound *before* a learner is built, a trivial rule sits
-at or near the ceiling in **every one**; the wins that remain are structural and
-transient, not learned.
+**Central claim, one sentence.** A one-bit, client-side, idle-gated warming rule —
+deployable against stock engines with no foreknowledge — improves multi-tier KV cache
+TTFT by X% (Llama/MHA) and Y% (Qwen/GQA), and it **beats full clairvoyance**; pricing
+every other policy lane with oracle bounds shows nothing smarter (including RL) has
+headroom to add, which closes the learned-policy question this project began with.
 
 **Why this is a paper and not a lab notebook.** The field reports wins; almost nobody
 reports *ceilings*. The closest published work on predictive multi-tier management
