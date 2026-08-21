@@ -86,3 +86,10 @@ comparability boundary (see rule below).
 | 08-18 | min-of-two-runs trap caught: a "40% arbitration oracle" was pure noise (per-request SD 7× the mean) |
 | 08-19 | deadssd discredited by telemetry (it moved MORE load bytes than the "live" arm) |
 | 08-20 | source-verification of all 9 peers: PCR is three-tier (not DRAM-only), Tutti needs no GDS — 2 of 9 claims wrong on first pass |
+
+## Ops actions (2026-08-21)
+| action | status |
+|---|---|
+| `apt-mark hold nvidia-driver-595` | **done** — the mid-chain driver upgrade (cause of the 08-20 reboot and driver-confound) cannot recur |
+| `/etc/fstab`: `tmpfs /dev/shm tmpfs defaults,size=150G` | **done** — shm survives future reboots at 150G; live remount deferred to the LMCache set boundary (current 95G cap is unbinding: usage flat at 68GB) |
+| substrate-change rule | engine-ext changes are staged and applied only at set boundaries, never mid-chain (learned via the belady mid-pair guard#4 commit) |
