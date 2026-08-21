@@ -58,6 +58,7 @@ from collections.abc import Collection, Iterable
 
 from vllm.logger import init_logger
 from vllm.v1.kv_offload.base import OffloadKey, ReqContext
+from vllm.v1.kv_offload.tiering.base import JobResult, LookupResult
 from vllm.v1.kv_offload.tiering.fs.manager import FileSystemTierManager
 
 logger = init_logger(__name__)
@@ -235,6 +236,31 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 logger.warning(
                     "RLKV: TIER READ BYPASS ACTIVE -- all tier lookups report "
                     "MISS; hits are recomputed. Stores/evictions unchanged.")
+        # ---- SUBSTRATE v4 --------------------------------------------------
+        # (1) SYNCHRONOUS LOOKUP. The shipped async lookup protocol defers a
+        # request at least one scheduler step per new key, and under load its
+        # worker starves: guard #3 measured lookups pending >180s ~29x per
+        # request in EVERY arm -- each firing threw away a real tier hit and
+        # recomputed it. Membership lives in `_resident` (in-memory, O(1)), so
+        # the machinery is pure overhead: answer HIT/MISS immediately, never
+        # RETRY. RLKV_SYNC_LOOKUP=0 restores the async path for A/B.
+        # (2) STORE BACKPRESSURE. The write pool's queue is unbounded; a warm
+        # enqueues ~3.2GB instantly and jobs buried there are the "stuck
+        # transfers" of guards #4/#4b. Past RLKV_STORE_BACKLOG_CAP_BYTES of
+        # in-flight store bytes, submit_store SKIPS the enqueue and reports
+        # the job as failed (upstream's store_failed path -- decline semantics
+        # with a reason).
+        self._sync_lookup = os.environ.get("RLKV_SYNC_LOOKUP", "1") == "1"
+        self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
+        self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
+        self._store_backlog_cap = int(os.environ.get(
+            "RLKV_STORE_BACKLOG_CAP_BYTES", str(4 * 1024**3)))
+        self._inflight_store_bytes = 0
+        self._synthetic_finished: list = []
+        if self._sync_lookup:
+            logger.warning("RLKV: SYNC LOOKUP ACTIVE (async lookup machine "
+                           "bypassed); store backlog cap %.1fGB",
+                           self._store_backlog_cap / 1e9)
         logger.warning(
             "RLKV: bounded fs tier '%s' capacity=%s blocks (%.1fGB), "
             "block=%.2fMB",
@@ -245,6 +271,30 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         )
 
     # ---- pinning ---------------------------------------------------------
+
+    def lookup(self, key: OffloadKey, req_context: ReqContext) -> LookupResult:
+        if not self._sync_lookup:
+            return super().lookup(key, req_context)
+        import time as _t
+        if key in self._resident:
+            # Pin the hit briefly: the async protocol's _lookup_state pinning
+            # protected the window between a HIT answer and the load's
+            # submit-time pin; the TTL set replaces it.
+            now = _t.monotonic()
+            self._recent_hits[key] = now
+            self._recent_hits.move_to_end(key)
+            while self._recent_hits:
+                k0, t0 = next(iter(self._recent_hits.items()))
+                if now - t0 > self._recent_hits_ttl:
+                    del self._recent_hits[k0]
+                else:
+                    break
+            with self._lock:
+                self.stats["sync_hits"] = self.stats.get("sync_hits", 0) + 1
+            return LookupResult.HIT
+        with self._lock:
+            self.stats["sync_misses"] = self.stats.get("sync_misses", 0) + 1
+        return LookupResult.MISS
 
     def _lookup_pinned(self) -> Collection[OffloadKey]:
         """Keys some live request has asked about.
@@ -264,7 +314,13 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         return state
 
     def _pinned(self, key: OffloadKey, lookup_state: Collection) -> bool:
-        return self._job_pins[key] > 0 or key in lookup_state
+        if self._job_pins[key] > 0 or key in lookup_state:
+            return True
+        t0 = self._recent_hits.get(key)
+        if t0 is None:
+            return False
+        import time as _t
+        return (_t.monotonic() - t0) <= self._recent_hits_ttl
 
     # ---- job tracking ----------------------------------------------------
 
@@ -275,6 +331,20 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # there) and must not be conflated: provenance answers "where does this
         # block sit in a prompt", req_id answers "who touched it just now",
         # which is what drives prev_interval and n_requests.
+        nbytes = len(keys) * self._block_size
+        with self._lock:
+            over = self._inflight_store_bytes > self._store_backlog_cap
+            if not over:
+                self._inflight_store_bytes += nbytes
+        if over:
+            # Backpressure: decline instead of burying the job in the
+            # unbounded write queue. Upstream treats it as a failed store.
+            with self._lock:
+                self.stats["store_declined_backpressure"] = (
+                    self.stats.get("store_declined_backpressure", 0) + 1)
+            self._synthetic_finished.append(
+                JobResult(job_id=job_metadata.job_id, success=False))
+            return
         self._jobs[job_metadata.job_id] = ("store", keys, _req_id_of(job_metadata))
         self._job_pins.update(keys)
         super().submit_store(job_metadata)
@@ -287,11 +357,18 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
 
     def get_finished_jobs(self) -> Iterable:
         results = list(super().get_finished_jobs())
+        if self._synthetic_finished:
+            results.extend(self._synthetic_finished)
+            self._synthetic_finished = []
         for result in results:
             entry = self._jobs.pop(result.job_id, None)
             if entry is None:
                 continue
             kind, keys, req_id = entry
+            if kind == "store":
+                with self._lock:
+                    self._inflight_store_bytes = max(
+                        0, self._inflight_store_bytes - len(keys) * self._block_size)
             for key in keys:
                 self._job_pins[key] -= 1
                 if self._job_pins[key] <= 0:
