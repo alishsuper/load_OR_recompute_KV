@@ -22,7 +22,7 @@ flowchart TB
     end
 
     subgraph EXT["rlkv_engine_ext.py — RLKVTieringSpec (loaded via spec_module_path)"]
-        CLAMP["storable_chunks CLAMP<br/>root-cause fix for the vLLM 0.26<br/>store-path assertion"]
+        CLAMP["storable_chunks CLAMP + guards #4/#4b<br/>(store-path assertion; owner- and<br/>victim-side 600s deferral stalls)"]
         GUARDS["survival guards<br/>prepare_store · store-jobs · lookup-timeout"]
         POL["PolicyBackedCachePolicy<br/>eviction: standard_lru / pcr_lookahead / belady_oracle …"]
         QI["queue_inspector<br/>(cross-checked vs native telemetry)"]
@@ -95,7 +95,7 @@ priority −1 (yields to real traffic). No engine modification anywhere.
 |---|---|
 | before every engine start | `hw_etiquette.py` preflight: GPU clear, DRAM budget, disk, /dev/shm (caught a live NVIDIA driver upgrade mid-queue) |
 | per arm | progress watchdog (3×5 min zero-progress → kill client), atomic checkpoints every 200 reqs, salvage-not-resume on death |
-| pairing | same schedule + seed; paired per-index deltas; **never across engine builds, never across driver builds** (the 08-20 reboot made both post-reboot warm arms anomalous), never across sub-run windows |
+| pairing | same schedule + seed; paired per-index deltas; **never across engine or driver builds, never across sub-run windows**; every pair must pass `tools/check_pairing.py` (alignment, error rates, stall census, **traversal divergence**) |
 | instruments | cross-checked against vLLM-native telemetry (this audit caught a 480× q_busy error and two stale constants) |
 | provenance | every arm in `docs/notes/experiment_ledger.md` with bank time, engine build, outcome |
 

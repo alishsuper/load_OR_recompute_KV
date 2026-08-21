@@ -5,6 +5,11 @@ metric of a multi-tier KV cache we can improve, novelly, with or without RL.*
 
 Everything here is derived from measurements already banked. Nothing assumes RL.
 
+> **⚠ 2026-08-21: every warm-arm magnitude in this document is under re-measurement**
+> (600s-stall traversal contamination, root-caused and fixed as substrate v3.1; clean
+> five-arm numbers land Sat ~17:00 — see the meeting brief banner for the mechanism).
+> Directions expected to hold; do not quote magnitudes until the v3 refresh.
+
 > **This document is a layered working record — it keeps its own corrections and
 > retractions on purpose. For the current authoritative numbers, read
 > `docs/meetings/meeting_2026-08-31.md` first; where they conflict, the brief wins.**

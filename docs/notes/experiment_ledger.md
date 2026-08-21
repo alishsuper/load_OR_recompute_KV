@@ -87,6 +87,19 @@ comparability boundary (see rule below).
 | 08-19 | deadssd discredited by telemetry (it moved MORE load bytes than the "live" arm) |
 | 08-20 | source-verification of all 9 peers: PCR is three-tier (not DRAM-only), Tutti needs no GDS — 2 of 9 claims wrong on first pass |
 
+## Era 6 — the stall family and substrate v3.1 (08-21)
+| when | event |
+|---|---|
+| 08-21 05:12 | **A/A′ verdict**: trough_fx_v2 (new driver) +3,568 ms — substrate did not collapse; driver drift only +563 ms |
+| 08-21 05:20–06:00 | forensics: shift deficit is **all bystander-inflicted, late-run**; SSD-churn and shm hypotheses killed; **traversal divergence found** (trough 3 h behind on stoch_a, 82 min ahead on shift — sign matches the measured benefit) |
+| 08-21 ~05:45 | root cause: **600 s deferral stalls** (stuck transfer jobs; 9×600 s stalls, 267 min total in trough_fx); errors excluded from pairing hid it |
+| 08-21 08:20 | **guard #4** (owner-side release) — committed MID-BELADY-PAIR (rule violation, owned; repair pair queued) |
+| 08-21 13:40 | belady_live showed 3×601 s stalls WITH #4 → second head found: victim-side `_chunks_being_loaded` |
+| 08-21 13:50 | **guard #4b** (chunk-set aging) → **substrate v3.1**; regression tests `tests/test_guards.py` |
+| 08-21 14:12 | belady pair (provisional, cross-substrate): oracle headroom **+2,737 ms t=11.2** — pairing gate retro-FAILS it (99.6 min divergence); clean v3.1 pair Sat night; **even discounted, the Llama eviction ceiling looks ≫ Qwen's 270 ms** |
+| 08-21 14:15 | **v3 core launched** (5 arms, v3.1): the TRUE warming numbers, lands Sat ~17:00 |
+| 08-21 | `tools/check_pairing.py` gate + tests; user mandate: every fix ships with tests |
+
 ## Ops actions (2026-08-21)
 | action | status |
 |---|---|
