@@ -113,6 +113,22 @@ comparability boundary (see rule below).
 background noise for a week; divided by work done ("29 per request") it was the loudest
 number in the project. Normalize every counter per unit of work.
 
+### Era 7 — the v4 verdict begins (08-22)
+| when | event |
+|---|---|
+| 01:21 | **none_v4**: cleanest arm ever — 0 stalls, 8 errors, hit rate **40.6%** (was 23–30), wall **165 min** (was 205; ≈ **+24% throughput** from the fixes). Mean TTFT 10.9 s vs 7.4 s pre-v4 = accounting change: stalls used to park the client and hide queueing; v4 measures honest continuous-load queueing |
+| 04:22 | **trough_v4: −863 ms (t=−3.8), −7.9% — warming HURTS on the healthy substrate.** Gate PASS (0 stalls both arms, 7.3 min divergence). Pre-registered prediction (warming grows) FALSIFIED |
+
+**Mechanistic reading (provisional until clairv2_v4/s2 land):** warming's measured benefit
+all project long lived in the sick substrate's slack — stalls idled the engine
+(manufacturing "troughs") and forced misses created rescue opportunities. On v4 the
+closed loop saturates MAX_NUM_SEQS continuously: no spare capacity, so every warm steals
+1:1 from live traffic (the conservation law with no idle to hide in), while warming's
+old benefit channels (finding forced-missed blocks; filling idle windows) are gone.
+**Implication: warming pays iff utilization leaves real slack — an operating-point
+boundary, not a universal win.** Proposed experiment: low-load pair (reduced concurrency /
+open-loop rate) to measure the boundary directly.
+
 ## Ops actions (2026-08-21)
 | action | status |
 |---|---|
