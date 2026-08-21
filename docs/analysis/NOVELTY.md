@@ -1,3 +1,7 @@
+> **v4 note (2026-08-21):** claim numbers cited below are pre-v4 and superseded; Idea
+> A's premise (claim 1) is under re-test — if fetching WINS on the healthy tier, the
+> arbitration idea becomes MORE interesting, not less (a real crossover to sit on).
+
 # Novelty: what could we build that improves multi-tier KV caching?
 
 **Created 2026-08-19.** Brainstorm grounded in what we have already measured.

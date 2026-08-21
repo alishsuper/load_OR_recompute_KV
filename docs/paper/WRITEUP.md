@@ -1,5 +1,11 @@
 # Write-up — **The Priced Landscape of Multi-Tier KV Cache Management**
 
+> **STATUS 2026-08-21 (v4) — supersedes the note below:** two root-caused defects found
+> in vLLM's shipped SSD tiering (chronically saturated async lookups — ~29 forced
+> timeouts/request in every arm; unbounded store write queue). Substrate v4 fixes both;
+> ALL tier-involving magnitudes re-measure this weekend, and the before/after becomes a
+> core contribution. The traps section grows to six (un-normalized counters).
+
 > **STATUS 2026-08-20 — read this first.** All effect sizes below that predate the engine
 > fix (the `storable_chunks` clamp) are superseded by the **clean set**; the authoritative
 > numbers live in `docs/meetings/meeting_2026-08-31.md`. Headline changes: trough is

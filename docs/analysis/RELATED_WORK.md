@@ -70,7 +70,7 @@ code runnable on 2×RTX 3090.
 
 | target | verdict |
 |---|---|
-| **vLLM + stock OffloadingConnector** | **already done — and worth stating in the paper.** Our substrate IS vLLM's official offloading stack; trough improves it 48.4% with zero engine changes. That is a system people run today |
+| **vLLM + stock OffloadingConnector** | **already done — and worth stating in the paper.** Our substrate IS vLLM's official offloading stack; trough improved it 48.4% pre-v4 (re-measuring on the healthy tier this weekend) with zero engine changes — and v4 adds two root-caused fixes to this stack's shipped tiering. That is a system people run today |
 | **LMCache** | primary external target (composition queued) |
 | **SGLang HiCache** | **the best second target**: hierarchical (DRAM/disk) cache in SGLang, open source, single-node, OpenAI-compatible API — our client harness points at it unchanged. Cost ≈ LMCache's (separate venv + 3 arms) |
 | Mooncake | in principle, but needs a cluster — cite, don't run |

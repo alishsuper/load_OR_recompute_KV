@@ -1,5 +1,10 @@
 # Why RL Did Not Improve TTFT in a Multi-Tier KV Cache
 
+> **v4 note (2026-08-21):** all tier-involving magnitudes below are superseded by the v4
+> re-measurement running this weekend (see the meeting brief banner); directions are
+> expected to hold. The Llama eviction-ceiling scope note near lane 1 carries the
+> provisional live number.
+
 **A measurement report.** 2026-08-19 · vLLM 0.26 · Llama-2-7B (MHA) · TP=2 on 2×RTX 3090
 GPU KV 16 GiB → DRAM 65 GiB → SSD 400 GiB · 4,800-request RAG workload, two schedules
 

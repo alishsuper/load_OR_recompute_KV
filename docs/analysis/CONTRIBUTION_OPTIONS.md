@@ -5,6 +5,11 @@ metric of a multi-tier KV cache we can improve, novelly, with or without RL.*
 
 Everything here is derived from measurements already banked. Nothing assumes RL.
 
+> **⚠ 2026-08-21 v4: every TIER-INVOLVING magnitude here is superseded** — the true
+> root cause (chronically saturated async lookups, ~29 forced timeouts/request in every
+> arm; unbounded store queue) means **claim 1 is the most exposed**: part of the bypass
+> win was the broken lookup machine. bypass_v4 re-tests it Sun AM. *(older banner below)*
+
 > **⚠ 2026-08-21: every warm-arm magnitude in this document is under re-measurement**
 > (600s-stall traversal contamination, root-caused and fixed as substrate v3.1; clean
 > five-arm numbers land Sat ~17:00 — see the meeting brief banner for the mechanism).
