@@ -873,6 +873,32 @@ def _install_transfer_stuck_guard(stuck_s: float | None = None) -> None:
         res = orig_get(self, request, num_computed_tokens)
         rid = request.request_id
         rs = self._req_status.get(rid)
+        # GUARD #4b: the second deferral branch (scheduler.py:690) -- requests
+        # whose hit chunks sit in _chunks_being_loaded. A stuck LOAD job never
+        # removes its keys, so VICTIM requests (not the job's owner) defer to
+        # the 600s client timeout; belady_live showed 3x601s stalls with
+        # guard#4 active. Age the chunk set: any key continuously in-flight
+        # for >T is purged (difference_update tolerates late completions).
+        if res[0] is None:
+            cbl = getattr(self, "_chunks_being_loaded", None)
+            if cbl:
+                import time as _tt
+                now2 = _tt.monotonic()
+                snap = state.get("chunks_snap")
+                if snap is None:
+                    state["chunks_snap"] = (now2, frozenset(cbl))
+                elif now2 - snap[0] > T:
+                    stale = snap[1] & set(cbl)
+                    if stale:
+                        cbl.difference_update(stale)
+                        state["n4b"] = state.get("n4b", 0) + 1
+                        logger.warning(
+                            "RLKV: chunk-load-stuck guard #%d purged %d key(s) "
+                            "in-flight >%.0fs from _chunks_being_loaded",
+                            state["n4b"], len(stale), now2 - snap[0])
+                    state["chunks_snap"] = (now2, frozenset(cbl))
+            else:
+                state["chunks_snap"] = None
         deferring = (res[0] is None and rs is not None and rs.transfer_jobs)
         if not deferring:
             state["first"].pop(rid, None)
