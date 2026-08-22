@@ -40,7 +40,8 @@ import numpy as np
 
 from rl_agent import Scorer
 from rl_env import extract_features_np
-from rl_env2 import BatchedCacheEnv, lru_ranker, make_scorer_ranker
+from rl_env2 import (BatchedCacheEnv, env_geometry_from_env, lru_ranker,
+                     make_scorer_ranker)
 from rl_train import rloo_advantages, to_scorer
 from stage3_train import A_MS_PER_MISS, B_MS_PER_OP, LIVE_RANK_TAX_MS
 
@@ -105,7 +106,8 @@ def train_rloo_v2(reqs, *, init: Scorer, rounds: int = 12, rollouts: int = 4,
     import torch
 
     torch.manual_seed(seed)
-    env_kw = env_kw or dict(tier_blocks=10672, dram_blocks=5336)
+    env_kw = env_kw or env_geometry_from_env()
+    print(f"env geometry {env_kw}", flush=True)
     env = BatchedCacheEnv(reqs, seed=seed, **env_kw)
     lru_stats = env.run(lru_ranker)
 
@@ -224,8 +226,7 @@ def train_rloo_segments(reqs, *, init: Scorer, rounds: int = 30,
     # segment and RLOO advantages subtract constants away.
     lru_seg = [e.run(lru_ranker) for e in segenvs]
 
-    full_env = BatchedCacheEnv(reqs, seed=seed,
-                               tier_blocks=10672, dram_blocks=5336)
+    full_env = BatchedCacheEnv(reqs, seed=seed, **env_geometry_from_env())
     full_lru = full_env.run(lru_ranker)
 
     net = torch.nn.Sequential(torch.nn.Linear(8, 32), torch.nn.ReLU(),

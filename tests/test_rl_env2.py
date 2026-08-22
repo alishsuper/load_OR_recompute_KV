@@ -5,6 +5,7 @@ Each test pins one of the mechanisms v1 got wrong, so a regression here is a
 regression to the exact defect that made the simulator predict the wrong sign
 for both live arms.
 """
+import os
 import unittest
 
 from rl_env2 import BatchedCacheEnv, lru_ranker, make_belady_ranker
@@ -178,3 +179,23 @@ class TestChunkPcrRanker(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEnvGeometry(unittest.TestCase):
+    """Tier geometry is overridable per model family (Llama: 4096/8320/51200)."""
+    def tearDown(self):
+        for k in ("RLKV_ENV_GPU_BLOCKS", "RLKV_ENV_DRAM_BLOCKS", "RLKV_ENV_TIER_BLOCKS"):
+            os.environ.pop(k, None)
+
+    def test_defaults_are_qwen_geometry(self):
+        from rl_env2 import env_geometry_from_env
+        self.assertEqual(env_geometry_from_env(),
+                         dict(gpu_blocks=1755, dram_blocks=5336, tier_blocks=10672))
+
+    def test_env_overrides_apply(self):
+        from rl_env2 import env_geometry_from_env
+        os.environ["RLKV_ENV_GPU_BLOCKS"] = "4096"
+        os.environ["RLKV_ENV_DRAM_BLOCKS"] = "8320"
+        os.environ["RLKV_ENV_TIER_BLOCKS"] = "51200"
+        self.assertEqual(env_geometry_from_env(),
+                         dict(gpu_blocks=4096, dram_blocks=8320, tier_blocks=51200))

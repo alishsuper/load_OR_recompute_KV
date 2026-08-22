@@ -40,8 +40,8 @@ import numpy as np
 
 from rl_agent import Scorer, train
 from rl_env import extract_features_np
-from rl_env2 import (BatchedCacheEnv, lru_ranker, make_belady_ranker,
-                     make_scorer_ranker)
+from rl_env2 import (BatchedCacheEnv, env_geometry_from_env, lru_ranker,
+                     make_belady_ranker, make_scorer_ranker)
 
 # Pricing from the #42 fit (belady_tax=10 midpoint), v2-op units.
 A_MS_PER_MISS = 0.013723
@@ -85,7 +85,9 @@ def priced_win(env: BatchedCacheEnv, scorer: Scorer, lru_stats) -> tuple[float, 
 
 
 def run_seed(reqs, seed: int, out_dir: str, epochs: int, dagger: int):
-    env = BatchedCacheEnv(reqs, tier_blocks=10672, dram_blocks=5336, seed=seed)
+    geo = env_geometry_from_env()
+    print(f"[s{seed}] env geometry {geo}", flush=True)
+    env = BatchedCacheEnv(reqs, seed=seed, **geo)
     lru_stats = env.run(lru_ranker)
 
     t0 = time.time()

@@ -58,6 +58,24 @@ from tier_tracker import Tier, TierTracker
 _BLOCK_BYTES = 1
 
 
+def env_geometry_from_env(defaults: dict | None = None) -> dict:
+    """Tier geometry for the offline env, overridable per model family.
+
+    Qwen era (default): gpu 1755 / dram 5336 / tier 10672 blocks.
+    Llama-2-7B live config: gpu 4096 / dram 8320 / tier 51200 (MHA, 16-token
+    blocks). Set RLKV_ENV_GPU_BLOCKS / RLKV_ENV_DRAM_BLOCKS / RLKV_ENV_TIER_BLOCKS.
+    """
+    import os
+    kw = dict(defaults or dict(gpu_blocks=1755, dram_blocks=5336, tier_blocks=10672))
+    for name, key in (("RLKV_ENV_GPU_BLOCKS", "gpu_blocks"),
+                      ("RLKV_ENV_DRAM_BLOCKS", "dram_blocks"),
+                      ("RLKV_ENV_TIER_BLOCKS", "tier_blocks")):
+        v = os.environ.get(name)
+        if v:
+            kw[key] = int(v)
+    return kw
+
+
 class BatchedCacheEnv:
     def __init__(self, requests, *, gpu_blocks: int = 1755,
                  tier_blocks: int, dram_blocks: int, window: int = 256,
