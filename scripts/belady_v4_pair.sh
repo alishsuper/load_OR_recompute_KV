@@ -9,12 +9,12 @@ cd /home/alisher/RL_KV
 LOG=logs/belady_rec_v4_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
-say "waiting for the v4 extension arms"
+say "waiting for the low-load pair"
 for i in $(seq 1 700); do
-  grep -q "V4EXT ANALYSIS COMPLETE" logs/v3_core_chain.log 2>/dev/null && break
+  grep -q "LOWLOAD ANALYSIS COMPLETE" logs/lowload_chain.log 2>/dev/null && break
   sleep 180
 done
-say "v4 ext done; starting belady_rec_v4"
+say "low-load pair done; starting belady_rec_v4"
 V='vllm '
 while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done
 sleep 120

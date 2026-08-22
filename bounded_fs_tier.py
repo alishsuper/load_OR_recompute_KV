@@ -251,6 +251,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # the job as failed (upstream's store_failed path -- decline semantics
         # with a reason).
         self._sync_lookup = os.environ.get("RLKV_SYNC_LOOKUP", "1") == "1"
+        # The read-bypass control must hold on the sync path too. It did not in
+        # v4.0: bypass_v4 (08-22) reported sync_hits == loads == baseline -- the
+        # flag only lived in the async _batch_lookup_resident override, so the
+        # arm was an A/A' of none_v4. Caught by the hit==load invariant check.
+        self._read_bypass = os.environ.get("RLKV_TIER_READ_BYPASS") == "1"
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -276,6 +281,15 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if not self._sync_lookup:
             return super().lookup(key, req_context)
         import time as _t
+        if self._read_bypass:
+            # Deliberate control: report MISS even for resident keys so the
+            # engine recomputes instead of loading. Stores/evictions unchanged.
+            with self._lock:
+                self.stats["sync_misses"] = self.stats.get("sync_misses", 0) + 1
+                if key in self._resident:
+                    self.stats["read_bypass_suppressed"] = (
+                        self.stats.get("read_bypass_suppressed", 0) + 1)
+            return LookupResult.MISS
         if key in self._resident:
             # Pin the hit briefly: the async protocol's _lookup_state pinning
             # protected the window between a HIT answer and the load's

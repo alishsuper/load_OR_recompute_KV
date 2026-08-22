@@ -16,6 +16,7 @@ def _bare(sync="1", cap=None):
     t._lock = threading.Lock()
     t.stats = {}
     t._sync_lookup = sync == "1"
+    t._read_bypass = os.environ.get("RLKV_TIER_READ_BYPASS") == "1"
     t._recent_hits = OrderedDict()
     t._recent_hits_ttl = 60.0
     t._store_backlog_cap = cap if cap is not None else 4 * 1024**3
@@ -50,6 +51,31 @@ class TestSyncLookup(unittest.TestCase):
         self.assertTrue(t._pinned("k1", ()))          # fresh hit -> pinned
         t._recent_hits["k1"] = time.monotonic() - 999  # expire
         self.assertFalse(t._pinned("k1", ()))
+
+
+class TestReadBypassOnSyncPath(unittest.TestCase):
+    """Regression for the inert-flag defect of 08-22: bypass_v4 ran with
+    RLKV_TIER_READ_BYPASS=1 yet sync_hits == loads == baseline, because the
+    flag only lived in the async override. The sync lookup must honour it."""
+    def tearDown(self):
+        os.environ.pop("RLKV_TIER_READ_BYPASS", None)
+
+    def test_bypass_reports_miss_for_resident_key_and_counts_it(self):
+        os.environ["RLKV_TIER_READ_BYPASS"] = "1"
+        t = _bare()
+        t._resident["k1"] = None
+        self.assertEqual(t.lookup("k1", Ctx()), LookupResult.MISS)
+        self.assertEqual(t.lookup("absent", Ctx()), LookupResult.MISS)
+        self.assertEqual(t.stats["read_bypass_suppressed"], 1)
+        self.assertEqual(t.stats.get("sync_hits", 0), 0)   # no hit ever answered
+        self.assertFalse(t._pinned("k1", ()))              # and nothing pinned
+
+    def test_flag_off_path_unchanged(self):
+        os.environ.pop("RLKV_TIER_READ_BYPASS", None)
+        t = _bare()
+        t._resident["k1"] = None
+        self.assertEqual(t.lookup("k1", Ctx()), LookupResult.HIT)
+        self.assertNotIn("read_bypass_suppressed", t.stats)
 
 
 class TestStoreBackpressure(unittest.TestCase):
