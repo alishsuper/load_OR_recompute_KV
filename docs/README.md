@@ -4,7 +4,7 @@
 |---|---|
 | `guide/` | **how the code works** — a beginner-oriented walkthrough of the implementation, especially the vLLM integration. Start at `guide/README.md` |
 | `paper/` | the write-up skeleton (`WRITEUP.md`) and the original project spec |
-| `analysis/` | living analysis documents: claims & their evidence (`CONTRIBUTION_OPTIONS.md`), why RL closed (`RL_DIRECTIONS.md`), candidate directions (`NOVELTY.md`) |
+| `analysis/` | living analysis documents: claims & their evidence (`CONTRIBUTION_OPTIONS.md`), why RL closed (`RL_DIRECTIONS.md`), **KVP tested on our problem, both models (`KVP_ASSESSMENT.md`)**, candidate directions (`NOVELTY.md`) |
 | `meetings/` | material for advisor meetings — **start with `meeting_2026-08-31.md`, the authoritative current-numbers brief** |
 | `notes/` | working notes tied to specific experiment programs — `experiment_ledger.md` (every arm, chronologically) and `substrate_versions.md` (every engine defect: how found, how fixed, and the evidence the current v4 substrate is sound) |
 
