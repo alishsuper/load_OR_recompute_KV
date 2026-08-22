@@ -118,8 +118,22 @@ number in the project. Normalize every counter per unit of work.
 |---|---|
 | 01:21 | **none_v4**: cleanest arm ever — 0 stalls, 8 errors, hit rate **40.6%** (was 23–30), wall **165 min** (was 205; ≈ **+24% throughput** from the fixes). Mean TTFT 10.9 s vs 7.4 s pre-v4 = accounting change: stalls used to park the client and hide queueing; v4 measures honest continuous-load queueing |
 | 04:22 | **trough_v4: −863 ms (t=−3.8), −7.9% — warming HURTS on the healthy substrate.** Gate PASS (0 stalls both arms, 7.3 min divergence). Pre-registered prediction (warming grows) FALSIFIED |
+| 04:23 | Session process tree SIGKILLed (exit 137) by a client-connection drop; chain unaffected (separate login scope). Kernel OOM, systemd-oomd, memory pressure all excluded by inspection |
+| 07:04 | **clairv2_v4: +202 ms ± 200 (t=1.0) — zero.** Gate PASS (2.1 min divergence). The v3 "inversion" (foresight +1,090 ms worse than occupancy, t=5.0) does NOT reproduce: on v4 trough and clairv2 are indistinguishable from each other and from baseline → the inversion was a substrate artifact |
+| 09:56 | s2_none_v4b (shift baseline): 4,800/4,800, 0 errors, mean 10.160 s |
+| 12:50 | **s2_trough_v4: −364 ms ± 218 (t=−1.7), −3.6%** on the shift schedule. Gate PASS (4,797 paired, 0 stalls, 2.1 min). **Pooled over both schedules: −607 ms ± 156, t=−3.9.** Warming-hurts replicates in sign; the pre-v4 "schedule-dependent" puzzle (+4,159 stoch_a vs −914 shift) was the sick substrate manufacturing different slack per schedule |
+| 12:51 | V4 CORE ANALYSIS COMPLETE; v4_ext (bypass_v4 → combined_v4) launched automatically |
 
-**Mechanistic reading (provisional until clairv2_v4/s2 land):** warming's measured benefit
+**Night-run verification (12:00):** all four arms re-checked from artifacts — 4,800 unique
+indices each, `SYNC LOOKUP ACTIVE` in every engine log, 0 tracebacks / guard firings /
+forced timeouts / clamps / mid-run restarts, preflight pass before every arm, warm policies
+fired (109 trough, 136 clairv2, all ok). The 18 client errors are `ServerDisconnectedError`
+at the *same schedule indices* across arms run hours apart (stale keep-alive after a pause),
+excluded from pairing by the gate. Headline deltas recomputed independently from raw JSON:
+identical. Known cosmetic: the chain log's "stuck-releases=3" counts the 3 guard-ACTIVE
+startup banners, not firings (true count 0) — fix at the next set boundary.
+
+**Mechanistic reading (now supported by clairv2_v4 and the s2 replication):** warming's measured benefit
 all project long lived in the sick substrate's slack — stalls idled the engine
 (manufacturing "troughs") and forced misses created rescue opportunities. On v4 the
 closed loop saturates MAX_NUM_SEQS continuously: no spare capacity, so every warm steals
