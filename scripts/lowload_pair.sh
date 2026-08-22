@@ -12,18 +12,18 @@
 # Pre-registered expectation (08-22 13:30): small positive (+100..+400 ms), because the
 # v4 tier already serves 40% hits and warms can only add hits for blocks not yet resident.
 #
-# Runs AFTER v4 ext B (waits on its completion marker); the Belady v4 pair follows. Wall ~330 min/arm.
+# Runs AFTER the protocol open-loop pair (waits on its marker); the Belady v4 pair follows. Wall ~330 min/arm.
 set -u
 cd /home/alisher/RL_KV
 LOG=logs/lowload_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
-say "waiting for v4 ext B (bypass_v4b -> combined_v4b)"
+say "waiting for the protocol open-loop pair"
 for i in $(seq 1 900); do
-  grep -q "V4EXTB ANALYSIS COMPLETE" logs/v4_ext_b_chain.log 2>/dev/null && break
+  grep -q "PROTOCOL ANALYSIS COMPLETE" logs/protocol_ol_chain.log 2>/dev/null && break
   sleep 120
 done
-say "ext B done; starting low-load pair"
+say "protocol pair done; starting low-load pair"
 
 run() { # tag extra
   ARM=$1; EXTRA=${2:-}
