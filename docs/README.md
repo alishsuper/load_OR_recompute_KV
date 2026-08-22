@@ -6,7 +6,7 @@
 | `paper/` | the write-up skeleton (`WRITEUP.md`) and the original project spec |
 | `analysis/` | living analysis documents: claims & their evidence (`CONTRIBUTION_OPTIONS.md`), why RL closed (`RL_DIRECTIONS.md`), candidate directions (`NOVELTY.md`) |
 | `meetings/` | material for advisor meetings — **start with `meeting_2026-08-31.md`, the authoritative current-numbers brief** |
-| `notes/` | working notes tied to specific experiment programs |
+| `notes/` | working notes tied to specific experiment programs — `experiment_ledger.md` (every arm, chronologically) and `substrate_versions.md` (every engine defect: how found, how fixed, and the evidence the current v4 substrate is sound) |
 
 `guide/` answers *what the code does and why it is shaped that way*; everything else
 answers *what we found and what we claim*. `paper/ARCHITECTURE.md` is the
