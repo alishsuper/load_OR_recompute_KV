@@ -239,3 +239,50 @@ provably at the ceiling:
 **The one-line reply to the labmate:** *LP over arrival forecasts is upper-bounded by
 clairvoyance, which we measured to lose; LP as constrained optimization on the
 write/admission side is live, and it is Ideas A/B here.*
+
+
+---
+
+## Novelty risk register for the final claims (added 2026-08-24, after the crossover result)
+
+"Are we 100% sure it's novel?" — no one can be; novelty is a negative claim over all
+literature. This section records what was checked, what adjacent prior art exists, and the
+exact wording our claims must use to stay honest.
+
+### The tradeoff itself is KNOWN — never claim it as ours
+- **vLLM preemption** chooses recompute-vs-swap for preempted sequences (two-way, not per-tier).
+- **HCache (EuroSys'25)** stores hidden states and recomputes KV from them — a design *built
+  on* the transfer-vs-compute tradeoff.
+- **CacheGen (SIGCOMM'24 line)** compares loading compressed KV vs recomputing over networks.
+- **CacheTune (arXiv 2605.24022)** tunes a recomputation *ratio* hardware-awarely — but for
+  quality recovery of position-shifted chunk reuse (CacheBlend line), not tier serving.
+- Engineering posts (backend.ai 2026-04, StorageReview, Mooncake SSD blog) discuss the
+  load-vs-recompute crossover qualitatively by context length and storage speed.
+
+### What remains ours (the deltas, stated narrowly)
+1. **The live, measured byte-rate crossover by model architecture** inside one shipped
+   three-tier stack: identical block geometry and request sequence on both sides; SSD
+   bypass −35% TTFT on MHA (8.4 MB blocks, t=21) vs +31% on GQA (0.92 MB, t=−48). No paper
+   or system read/found measures the crossover, and none makes the per-tier
+   fetch-vs-recompute decision at hit-serving time.
+2. **Policy value is downstream of the fetch asymmetry**: warming flips sign at the same
+   crossover (−863 ms MHA / +56 ms GQA); an accidental partial bypass (forced misses) wins
+   at fixed load; eviction ceilings are small. Competing works propose policies without
+   pricing the fetch itself.
+3. **RL/KVP closure by pre-registered measurement** on both models (749 ms / ≤270 ms
+   ceilings; recipe nets +45/+20 ms vs +100 ms bar). KVP names the setting as future work.
+
+### Checked at source (full read): PCR, LMCache, PEEK, Tutti, HyMCache, Meng 2601.19910,
+KVP, SAE-Cache, RAGCache, Flashield/CacheLib/CacheSack/Baleen.
+
+### MUST READ before the meeting (writing week, ~3 h)
+| paper | why it could bite |
+|---|---|
+| **KVDrive** (arXiv 2605.18071, SIGMOD/PACMMOD) | newest holistic 3-tier system; abstract = placement/pipeline/coordination, no recompute decision or crossover — verify in body |
+| **HCache** (EuroSys'25) | the hybrid state-restoration design; position our rule against it |
+| **CacheTune** (arXiv 2605.24022) | "hardware-aware adaptive recomputation-ratio" — closest phrase to ours; different problem — verify |
+| **CacheGen / CacheBlend** | transfer-vs-recompute over networks / partial recompute for quality |
+| **Mooncake** (SSD offloading) | production system; check whether any fetch/recompute gate exists |
+| Springer 2025 "Multi-tier dynamic storage of KV cache" | unknown; skim |
+
+Sources: [KVDrive](https://arxiv.org/abs/2605.18071) · [CacheTune](https://arxiv.org/abs/2605.24022) · [HCache](https://chenyoumin1993.github.io/papers/eurosys25-hcache.pdf) · [backend.ai on operating conditions](https://www.backend.ai/blog/2026-04-how-to-save-gpu-memory-in-llm-serving-kv-cache-offloading) · [Mooncake SSD offloading](https://kvcache.ai/blog/scaling-kv-cache-beyond-memory/) · [Tutti](https://arxiv.org/pdf/2605.03375) · [PCR](https://arxiv.org/pdf/2603.23049)
