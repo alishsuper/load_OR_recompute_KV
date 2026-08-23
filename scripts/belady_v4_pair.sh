@@ -55,11 +55,22 @@ fi
 echo "=== belady_rec_v4 DONE ===" >> $LOG
 
 # --- pass 2 on the SAME substrate: oracle replay of the recorded trace -----
+kill $WD 2>/dev/null   # the record-pass watchdog must NOT outlive its arm (it killed the live pass on 08-23: stale-log trap)
 V='vllm '
 while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done
 sleep 120
 .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED (live_v3)"; exit 1; }
 echo "=== belady_live_v4 START $(date +%H:%M) ===" >> $LOG
+( LAST=-1; ST=0; B='bench_cl'
+  for i in $(seq 1 250); do sleep 300
+    S=logs/serve_belady_oracle_belady_live_v4.log; [ -f "$S" ] || continue
+    N=$(grep -c "200 OK" "$S" 2>/dev/null || echo 0)
+    if pgrep -f "${B}ient.py" >/dev/null 2>&1 && pgrep -f "${V}serve" >/dev/null 2>&1 \
+       && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
+      ST=$((ST+1)); say "  live watchdog strike $ST at n=$N"
+      [ "$ST" -ge 3 ] && { say "  WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
+    else ST=0; fi; LAST=$N
+  done ) & WD=$!
 env CONCURRENCY=8 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \
   RLKV_MODEL=$PWD/models/llama-2-7b-hf \
   SSD_BYTES=429496729600 DRAM_BYTES=69793218560 KV_CACHE_BYTES=17179869184 \
