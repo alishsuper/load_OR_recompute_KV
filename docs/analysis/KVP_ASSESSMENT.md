@@ -1,8 +1,9 @@
 # KVP and multi-tier KV caching — tested, with evidence
 
-*Status 2026-08-22 23:00. One number still pending: the live Llama eviction ceiling
-(Belady v4 pair, lands Sun 08-23 ~14:30). Its effect on the verdict is pre-registered in §5
-so it cannot be bent after the fact.*
+*Status 2026-08-24 07:20. Complete — the live Llama ceiling landed (matched v4.1 pair,
+Era 8): **+749 ms ± 208, t=3.6**, inside the simulation's 570–730 ms band. Applying the §5
+pre-registered arithmetic: net ≈ 0.06 × 749 ≈ **+45 ms, below the +100 ms bar → no live
+learned-eviction arm is earned. RL/KVP is closed on both models by measurement.***
 
 **Question from the lab:** KVP ("Learning to Evict from Key-Value Cache", Moschella,
 Manduchi, Sener — Apple, ICML 2026, arXiv:2602.10238) shows RL works for KV-cache
@@ -82,7 +83,7 @@ measured it two ways.
 | Qwen2.5-7B | offline sim, hiloc1200 | 268 ms / request | WRITEUP §8 |
 | Llama-2-7B (MHA) | offline membership sim, Llama cost constant (5.2–6.8 ms/block) | **570–730 ms / request** (DRAM stage) | `RL_DIRECTIONS.md` scope note |
 | Llama-2-7B | live record/replay, sick substrate (cross-substrate pair, gate FAIL) | +2,737 ms — **provisional, discounted** | ledger 08-21 |
-| Llama-2-7B | **live, clean substrate (v4.1)** | **pending — Sun 08-23 ~14:30** (`belady_v4` pair) | — |
+| Llama-2-7B | **live, clean substrate (v4.1, Era 8, matched pair)** | **+749 ms ± 208 (t=3.6), gate-passed** — the final number | ledger 08-24 07:16 |
 
 Everything a learned eviction policy can earn lives inside that headroom. On Qwen it is
 a quarter of a second per request; ~7% of it was practically recoverable live.
@@ -124,6 +125,8 @@ Written before the live ceiling is known (08-22 18:57, ledger):
   (72 ms gross → 19.5 ms net); so **net ≈ 0.06 × live ceiling**;
 - with the simulated ceiling of 570–730 ms: **net ≈ 35–45 ms** → below the +100 ms bar →
   no live arm;
+- **MEASURED (08-24): live ceiling +749 ms → net ≈ +45 ms — below the bar. Verdict: no
+  live arm; the recipe cannot pay on Llama either.**
 - a live ceiling **≳ 1.7 s** would clear the bar and earn a live learned-eviction arm on
   Llama (~3 h GPU). We will run it if that happens.
 
