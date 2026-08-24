@@ -57,6 +57,14 @@ LM_CPU_GB=16          # PER WORKER (32 GB aggregate). 32 was tried 08-24 23:04 a
                       # memory was wrong again. 16 is the conservative setting AND the
                       # measurement: memory.peak from this run gives the fixed overhead, so
                       # the 32 GB decision becomes arithmetic instead of a third guess.
+LM_REQS=2400          # HALVED after 08-25 03:30. LMCache's disk LRU evicted a chunk while a
+                      # read was in flight -> FileNotFoundError -> EngineCore died at
+                      # request 1053 (vLLM cannot tolerate a failed transfer; our own tier
+                      # pins blocks during in-flight loads precisely to avoid this).
+                      # Measured growth 3.4 files/req x 64 MB = 1.0 TB at 4800 requests,
+                      # which FORCES eviction. At 2400 it is ~512 GB under a 600 GB cap, so
+                      # the LRU never fires and the race cannot occur. All LMCache arms
+                      # share the count, so the in-pair comparison is unaffected.
 LM_MEM_MAX=120G       # GUARD 2 -- kernel kills OUR engine here, long before the box suffers
 
 say "starting LMCache probe (cpu=${LM_CPU_GB}GB/worker, MemoryMax=${LM_MEM_MAX})"
@@ -91,6 +99,9 @@ run() { # tag disk_on extra_env
 
 start_arm() { # tag disk_on extra_env
   ARM=$1; DISK=$2; EXTRA=${3:-}
+  if [ -s "results/prefetch_ceiling/${ARM}.json" ]; then
+    say "$ARM already banked -- skipping"; return 0
+  fi
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 60
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   # GUARD 1 -- arithmetic. Refuse a start whose pinned demand could wedge the box.
@@ -109,7 +120,7 @@ start_arm() { # tag disk_on extra_env
   env LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB \
     VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
-    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=400" ) \
+    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=600" ) \
     nohup systemd-run --user --scope --quiet --unit=rlkv-lm-${ARM} \
       -p MemoryMax=${LM_MEM_MAX} -p MemorySwapMax=0 \
       .venv_lmcache/bin/vllm serve "$MODEL" \
@@ -148,6 +159,7 @@ start_arm() { # tag disk_on extra_env
       else ST=0; fi; LAST=$N
     done ) & WD=$!
   RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json RLKV_CHECKPOINT_EVERY=200 \
+  RLKV_LIMIT=$LM_REQS \
   .venv/bin/python3 bench_client.py \
     --requests "$PWD/data/workload/hiloc4800L/requests.jsonl" \
     --base http://localhost:8056 --model "$MODEL" \
