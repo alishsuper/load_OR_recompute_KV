@@ -286,3 +286,31 @@ KVP, SAE-Cache, RAGCache, Flashield/CacheLib/CacheSack/Baleen.
 | Springer 2025 "Multi-tier dynamic storage of KV cache" | unknown; skim |
 
 Sources: [KVDrive](https://arxiv.org/abs/2605.18071) · [CacheTune](https://arxiv.org/abs/2605.24022) · [HCache](https://chenyoumin1993.github.io/papers/eurosys25-hcache.pdf) · [backend.ai on operating conditions](https://www.backend.ai/blog/2026-04-how-to-save-gpu-memory-in-llm-serving-kv-cache-offloading) · [Mooncake SSD offloading](https://kvcache.ai/blog/scaling-kv-cache-beyond-memory/) · [Tutti](https://arxiv.org/pdf/2605.03375) · [PCR](https://arxiv.org/pdf/2603.23049)
+
+### Second sweep (2026-08-24, after the per-tier accounting result)
+
+Searched for prior reports of *offloading making TTFT worse* and of the p50/tail decomposition.
+
+**Known and acknowledged (never claim as ours):**
+- vLLM's own offloading-connector blog states the design assumption: transfers are async so
+  offloading has "minimal effect on TTFT for cache misses".
+- [LLM Inference Handbook](https://bentoml.com/llm/inference-optimization/kv-cache-offloading):
+  "if the storage tier is too slow, the overhead of transferring KV data back to the GPU may
+  negate the benefits" — the caveat, stated conditionally, never measured.
+- Fetch contention degrading tails is acknowledged: [llm-d P2P](https://llm-d.ai/blog/p2p-kv-cache-sharing-llm-d)
+  ("document owners become queueing hotspots"); [CacheFlow](https://arxiv.org/html/2604.25080v1)
+  adds batch-aware scheduling to mitigate cross-request contention.
+
+**Not found in any source (our contribution, stated this way):**
+1. A correctly-functioning tier measured as making end-to-end TTFT **worse** (ours: mean
+   11.09 → 6.67 s, +39.9%, t=22.2, Llama).
+2. The **decomposition**: tier hits buy median and sell tail — SSD p50 −1.77 s / p95 +33.9 s;
+   DRAM p50 −0.37 s / p95 +1.2 s. The externality framing (the hit pays its own request and
+   charges everyone else).
+3. The **architecture crossover**: same hardware, same workload, one knob, opposite signs
+   (MHA −35% / GQA +31%).
+
+**Cannot prove a negative.** Two web sweeps + ten papers read at source is evidence, not
+proof. **Writing-week task: search the vLLM and LMCache GitHub issue trackers for
+"offloading hurts TTFT" reports** — grey literature is where this finding would surface
+first. If it exists, cite it; our delta becomes the quantified cross-architecture version.
