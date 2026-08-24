@@ -1,0 +1,46 @@
+#!/bin/bash
+# CHAIN WATCHDOG — detects a DEAD or STALLED experiment chain.
+#
+# WHY. The memory guards protect the machine; nothing watched whether the experiment was
+# still running. On 08-24 the LMCache smoke test failed at 23:40 and the box then sat idle
+# until 00:09 -- 28 minutes of a shared GPU wasted, invisible until someone asked. Earlier
+# the same night, 4 h were lost the same way. The loss is never the failure itself; it is
+# the silence afterwards.
+#
+# WHAT IT DOES. Every 2 min it asks two questions:
+#   1. is any chain script alive?        (lmcache_probe / byte_dose / openloop_gate / fetch_gate)
+#   2. is the GPU doing anything?        (a vllm serve process)
+# If neither, for 3 consecutive checks (~6 min), it writes a loud IDLE record with the last
+# lines of every chain log, so the next status check surfaces it immediately.
+#
+# It deliberately does NOT auto-restart. Blindly restarting a failing arm is what wedged
+# the box a second time on 08-24; a human (or Claude) decides what to relaunch.
+set -u
+cd /home/alisher/RL_KV
+POLL=${1:-120}
+STRIKES=${2:-3}
+LOG=logs/chain_watchdog.log
+FLAG=logs/CHAIN_IDLE          # presence of this file = chain is down, check it
+say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
+say "chain_watchdog start (poll=${POLL}s, alert after ${STRIKES} idle checks)"
+IDLE=0
+while true; do
+  CHAIN=$(pgrep -fc 'scripts/(lmcache_probe|byte_dose|openloop_gate|fetch_gate)\.sh' 2>/dev/null || echo 0)
+  ENGINE=$(pgrep -fc 'vllm serve' 2>/dev/null || echo 0)
+  if [ "$CHAIN" -eq 0 ] && [ "$ENGINE" -eq 0 ]; then
+    IDLE=$((IDLE+1))
+    if [ "$IDLE" -eq "$STRIKES" ]; then
+      say "=== CHAIN IDLE: no experiment script and no engine for $((STRIKES*POLL/60)) min ==="
+      for f in logs/lmcache_chain.log logs/byte_dose_chain.log logs/openloop_gate_chain.log; do
+        [ -f "$f" ] && say "  $(basename $f): $(tail -1 $f | cut -c1-100)"
+      done
+      say "  GPUs: $(nvidia-smi --query-gpu=memory.used --format=csv,noheader | tr '\n' ' ')"
+      say "  ACTION NEEDED: nothing is running. Decide what to relaunch (no auto-restart by design)."
+      date '+%m-%d %H:%M:%S' > $FLAG
+    fi
+  else
+    if [ "$IDLE" -ge "$STRIKES" ]; then say "chain alive again (chain=$CHAIN engine=$ENGINE)"; rm -f $FLAG; fi
+    IDLE=0
+  fi
+  sleep "$POLL"
+done
