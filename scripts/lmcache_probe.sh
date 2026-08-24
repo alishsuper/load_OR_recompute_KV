@@ -14,9 +14,9 @@ cd /home/alisher/RL_KV
 LOG=logs/lmcache_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
-say "waiting for the tier-accounting set"
+say "waiting for the fetch-gate arms (method claim runs first)"
 for i in $(seq 1 400); do
-  grep -q "TIER ACCOUNTING COMPLETE" logs/tier_accounting_chain.log 2>/dev/null && break
+  grep -q "FETCH GATE ANALYSIS COMPLETE" logs/fetch_gate_chain.log 2>/dev/null && break
   sleep 120
 done
 say "starting LMCache probe"
