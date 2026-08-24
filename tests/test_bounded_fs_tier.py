@@ -53,6 +53,8 @@ def make_tier(capacity_blocks, block_size=1024):
     # substrate v4 attributes (always set by the real __init__)
     tier._sync_lookup = True
     tier._read_bypass = False
+    tier._fetch_gate_bytes = 0
+    tier._inflight_load_bytes = 0
     tier._recent_hits = OrderedDict()
     tier._recent_hits_ttl = 60.0
     tier._store_backlog_cap = 4 * 1024**3

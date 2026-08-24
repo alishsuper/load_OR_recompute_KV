@@ -256,6 +256,22 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # flag only lived in the async _batch_lookup_resident override, so the
         # arm was an A/A' of none_v4. Caught by the hit==load invariant check.
         self._read_bypass = os.environ.get("RLKV_TIER_READ_BYPASS") == "1"
+        # CONGESTION-GATED FETCH (the method claim, 2026-08-24). A tier hit is
+        # served by moving bytes over a shared path; under congestion that
+        # transfer delays OTHER requests far more than it saves this one -- the
+        # externality measured in the per-tier accounting (SSD on MHA: p50
+        # -1.77s but p95 +33.9s). The gate keeps the median win and drops the
+        # tail cost: answer HIT while the load path is quiet, MISS (recompute)
+        # once in-flight load bytes exceed the cap. Local signal only.
+        # Cap default = 256 MB ~ 30 Llama blocks ~ one burst of concurrent
+        # loads; RLKV_FETCH_GATE_BYTES=0 disables the gate (always fetch).
+        self._fetch_gate_bytes = int(os.environ.get(
+            "RLKV_FETCH_GATE_BYTES", "0"))
+        self._inflight_load_bytes = 0
+        if self._fetch_gate_bytes:
+            logger.warning("RLKV: CONGESTION-GATED FETCH ACTIVE (cap %.0fMB "
+                           "in-flight load bytes; over cap -> recompute)",
+                           self._fetch_gate_bytes / 1e6)
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -290,6 +306,15 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     self.stats["read_bypass_suppressed"] = (
                         self.stats.get("read_bypass_suppressed", 0) + 1)
             return LookupResult.MISS
+        if key in self._resident and self._fetch_gate_bytes:
+            # Congestion gate: the block IS resident, but fetching it now would
+            # queue behind in-flight loads and charge the delay to everyone.
+            if self._inflight_load_bytes > self._fetch_gate_bytes:
+                with self._lock:
+                    self.stats["sync_misses"] = self.stats.get("sync_misses", 0) + 1
+                    self.stats["fetch_gate_deferred"] = (
+                        self.stats.get("fetch_gate_deferred", 0) + 1)
+                return LookupResult.MISS
         if key in self._resident:
             # Pin the hit briefly: the async protocol's _lookup_state pinning
             # protected the window between a HIT answer and the load's
@@ -367,6 +392,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         keys = list(job_metadata.keys)
         self._jobs[job_metadata.job_id] = ("load", keys, _req_id_of(job_metadata))
         self._job_pins.update(keys)
+        with self._lock:
+            self._inflight_load_bytes += len(keys) * self._block_size
         super().submit_load(job_metadata)
 
     def get_finished_jobs(self) -> Iterable:
@@ -383,6 +410,10 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 with self._lock:
                     self._inflight_store_bytes = max(
                         0, self._inflight_store_bytes - len(keys) * self._block_size)
+            elif kind == "load":
+                with self._lock:
+                    self._inflight_load_bytes = max(
+                        0, self._inflight_load_bytes - len(keys) * self._block_size)
             for key in keys:
                 self._job_pins[key] -= 1
                 if self._job_pins[key] <= 0:
