@@ -1,8 +1,13 @@
 #!/bin/bash
 # LMCACHE FETCH-COST PROBE (goal 4): does LMCache's disk tier sit on the wrong side of the
 # fetch-vs-recompute line on MHA, like vLLM's stack does?
-#   lm_cpuonly : LMCache GPU + CPU (65 GB), no disk            [baseline]
-#   lm_disk    : LMCache GPU + CPU (65 GB) + local disk 400 GB [the probe]
+#   lm_cpuonly     : LMCache GPU + CPU (65 GB), no disk               [baseline]
+#   lm_disk        : LMCache GPU + CPU (65 GB) + local disk 400 GB    [does SOTA pay the tax?]
+#   lm_disk_gated  : lm_disk + OUR congestion gate inside LMCache     [do we fix it?]
+# The third arm is the SOTA-improvement claim: our rule installed into LMCache's own
+# LocalDiskBackend.contains() via lmcache_hook/ (PYTHONPATH sitecustomize; nothing in the
+# LMCache package or venv is modified). Lossless -- it changes WHEN a hit is served, not
+# WHAT is served. Contract tests: tests/test_lmcache_gate.py.
 # Same workload/schedule/geometry as the Llama v4 set; Llama-2-7B TP=2, conc 8 / 4 slots.
 # Pre-registered (08-24 08:20): on MHA the disk tier makes TTFT WORSE (its hits cost more
 # than recompute) -> claim 1's gate, applied to LMCache, is a measured SOTA improvement.
@@ -22,14 +27,15 @@ done
 say "starting LMCache probe"
 
 MODEL=$PWD/models/llama-2-7b-hf
-run() { # tag disk_on
-  ARM=$1; DISK=$2
+run() { # tag disk_on extra_env
+  ARM=$1; DISK=$2; EXTRA=${3:-}
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 60
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   rm -rf data/lmcache_disk; mkdir -p data/lmcache_disk
   SL=logs/serve_lmcache_${ARM}.log
   echo "=== $ARM START $(date +%H:%M) ===" >> $LOG
   env LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=65 \
+    PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
     $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=400" ) \
     nohup .venv_lmcache/bin/vllm serve "$MODEL" \
       --port 8056 --max-model-len 8192 --gpu-memory-utilization 0.90 \
@@ -69,21 +75,45 @@ json.dump({'summary':{'label':'lmcache','n_requests':len(rows),'n_ok':len(ok),
   fi
 }
 
-run lm_cpuonly 0
-run lm_disk    1
+run lm_cpuonly    0
+run lm_disk       1
+run lm_disk_gated 1 "RLKV_LMCACHE_GATE_BYTES=268435456" 
 
 say "analysis"
-.venv/bin/python - >> $LOG 2>&1 <<'PY'
-import json, statistics as st, math
+.venv/bin/python - >> $LOG 2>&1 <<'PYX'
+import json, statistics as st, math, os
 def load(a):
-    d=json.load(open(f"results/prefetch_ceiling/{a}.json"))["results"]
+    p=f"results/prefetch_ceiling/{a}.json"
+    if not os.path.exists(p): return None
+    d=json.load(open(p))["results"]
     return {r["index"]:r["ttft"] for r in d if not r.get("error")}
-b=load("lm_cpuonly"); t=load("lm_disk"); c=sorted(set(b)&set(t))
-dl=[b[i]-t[i] for i in c]; m=st.mean(dl); se=st.stdev(dl)/math.sqrt(len(dl))
-print(f"LMCACHE PROBE (Llama MHA, lmcache 0.5.3 / vllm 0.27.1, no c_ops): n={len(c)}")
-print(f"  cpuonly={st.mean(b[i] for i in c):.3f}s  +disk={st.mean(t[i] for i in c):.3f}s")
-print(f"  disk-tier effect: {-m*1000:+.0f}ms per request (negative = disk tier HURTS)  t={-m/se:.1f}")
-print(f"  vLLM-stack reference (our engine): SSD tier costs 3,865 ms on MHA / pays 1,434 ms on GQA")
-PY
-PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py results/prefetch_ceiling/lm_cpuonly.json results/prefetch_ceiling/lm_disk.json >> $LOG 2>&1
+def pct(v,q):
+    v=sorted(v); return v[min(int(q*len(v)),len(v)-1)]
+def pair(base, arm):
+    b,t = load(base), load(arm)
+    if b is None or t is None: return f"  {arm} vs {base}: (arm missing)"
+    c=sorted(set(b)&set(t)); dl=[b[i]-t[i] for i in c]
+    m=st.mean(dl); se=st.stdev(dl)/math.sqrt(len(dl))
+    return (f"  {arm} vs {base}: {m*1000:+.0f}ms +/-{se*1000:.0f} t={m/se:.1f} "
+            f"({100*m/st.mean(b[i] for i in c):+.1f}%) n={len(c)}   [+ = {arm} faster]")
+print("LMCACHE PROBE + GATE (Llama MHA; lmcache 0.5.3 / vllm 0.27.1, no c_ops)")
+print(f"{'arm':<16}{'mean':>8}{'p50':>8}{'p95':>8}{'p99':>8}")
+for a in ["lm_cpuonly","lm_disk","lm_disk_gated"]:
+    v=load(a)
+    if v is None:
+        print(f"{a:<16}   (not run)"); continue
+    v=list(v.values())
+    print(f"{a:<16}{st.mean(v):>7.2f}s{pct(v,.5):>7.2f}s{pct(v,.95):>7.1f}s{pct(v,.99):>7.1f}s")
+print()
+print("Q1: does SOTA pay the fetch tax on MHA?")
+print(pair("lm_disk","lm_cpuonly"), "   (+ => the disk tier HURTS LMCache)")
+print("Q2: does OUR gate fix it, inside LMCache?")
+print(pair("lm_disk","lm_disk_gated"), "   (+ => our rule improves LMCache)")
+print(pair("lm_cpuonly","lm_disk_gated"), "   (+ => gated disk beats no disk at all)")
+print()
+print("our own stack, same rule: gate beat every static config, +667 ms over the best (t=9.5)")
+PYX
+for pr in lm_cpuonly:lm_disk lm_disk:lm_disk_gated; do A=${pr%%:*}; B=${pr##*:}
+  PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py results/prefetch_ceiling/$A.json results/prefetch_ceiling/$B.json >> $LOG 2>&1
+done
 echo "=== LMCACHE PROBE COMPLETE ===" >> $LOG
