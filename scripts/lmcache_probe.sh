@@ -27,7 +27,23 @@ done
 say "starting LMCache probe"
 
 MODEL=$PWD/models/llama-2-7b-hf
+# RETRY-ON-HANG. vLLM TP=2 wedges in the cudagraph-capture shared-memory broadcast on a
+# minority of starts ("No available shared memory broadcast block found in 60 seconds",
+# forever). On 08-24 this burned 4 h and produced zero rows because the old code waited
+# 900 s and then exited the whole chain. Now: 450 s per attempt, kill everything, retry up
+# to 3 times, and only then give up on THIS arm (the rest of the chain still runs).
 run() { # tag disk_on extra_env
+  local tag=$1
+  for ATTEMPT in 1 2 3; do
+    start_arm "$@" && return 0
+    say "$tag engine wedged on attempt $ATTEMPT; killing and retrying"
+    pkill -f 'vllm serve' 2>/dev/null; sleep 45
+  done
+  say "$tag GAVE UP after 3 attempts -- continuing the chain without it"
+  return 1
+}
+
+start_arm() { # tag disk_on extra_env
   ARM=$1; DISK=$2; EXTRA=${3:-}
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 60
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
@@ -44,9 +60,10 @@ run() { # tag disk_on extra_env
       --kv-transfer-config '{"kv_connector":"LMCacheConnectorV1","kv_role":"kv_both"}' \
       > "$SL" 2>&1 &
   SRV=$!
-  for i in $(seq 1 90); do grep -q "Application startup complete" "$SL" 2>/dev/null && break; sleep 10; done
-  grep -q "Application startup complete" "$SL" || { say "$ARM ENGINE FAILED TO START"; kill $SRV 2>/dev/null; exit 1; }
-  say "$ARM engine up"
+  for i in $(seq 1 45); do grep -q "Application startup complete" "$SL" 2>/dev/null && break; sleep 10; done
+  say "$ARM engine start attempt $ATTEMPT: $(grep -c 'Application startup complete' "$SL") ready, $(grep -c 'No available shared memory broadcast' "$SL") shm-broadcast stalls"
+  grep -q "Application startup complete" "$SL" || return 7
+  say "$ARM engine up (attempt $ATTEMPT)"
   ( LAST=-1; ST=0
     for i in $(seq 1 300); do sleep 300
       N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
@@ -73,6 +90,7 @@ json.dump({'summary':{'label':'lmcache','n_requests':len(rows),'n_ok':len(ok),
   'ttft_mean':st.mean([r['ttft'] for r in ok]),'SALVAGED':True},'results':rows},
   open('results/prefetch_ceiling/${ARM}.json','w'))" >> $LOG 2>&1
   fi
+  return 0
 }
 
 run lm_cpuonly    0

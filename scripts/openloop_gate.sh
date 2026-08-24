@@ -26,9 +26,9 @@ cd /home/alisher/RL_KV
 LOG=logs/openloop_gate_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
-say "waiting for the LMCache probe"
+say "waiting for the byte-dose sweep"
 for i in $(seq 1 400); do
-  grep -q "LMCACHE PROBE COMPLETE" logs/lmcache_chain.log 2>/dev/null && break
+  grep -q "BYTE DOSE ANALYSIS COMPLETE" logs/byte_dose_chain.log 2>/dev/null && break
   sleep 120
 done
 say "starting open-loop gate pair"

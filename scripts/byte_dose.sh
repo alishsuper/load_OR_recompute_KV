@@ -30,15 +30,15 @@
 # claim 1 must be restated as a per-model empirical finding, not a byte-rate law.
 # That outcome is publishable too, and we report it either way.
 #
-# Runs after the open-loop gate pair. Wall ~100 min/arm (Qwen pace 48 req/min) + pad I/O.
+# Runs after the LMCache probe. Wall ~100 min/arm (Qwen pace 48 req/min) + pad I/O.
 set -u
 cd /home/alisher/RL_KV
 LOG=logs/byte_dose_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
-say "waiting for the open-loop gate pair"
+say "waiting for the LMCache probe"
 for i in $(seq 1 400); do
-  grep -q "OPENLOOP GATE ANALYSIS COMPLETE" logs/openloop_gate_chain.log 2>/dev/null && break
+  grep -q "LMCACHE PROBE COMPLETE" logs/lmcache_chain.log 2>/dev/null && break
   sleep 120
 done
 say "starting byte-dose sweep"
