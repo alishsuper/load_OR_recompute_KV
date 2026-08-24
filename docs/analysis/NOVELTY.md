@@ -341,3 +341,40 @@ measured result that it beats **both** static extremes (+667 ms over the best st
 t=9.5) and even beats always-fetch on p50 (4.66 s vs 6.33 s) because the externality was
 taxing the hits themselves. The contribution is rule + measurement + the both-extremes
 result; the gate alone is the cheap part.
+
+### CacheTune READ AT SOURCE (2026-08-24 17:25) — verdict: NO CONFLICT, but nearest neighbour
+
+Fetched arXiv:2605.24022 (html v1) and checked the six questions that decide overlap:
+
+| question | CacheTune | us |
+|---|---|---|
+| what triggers the recompute decision | **offline**: "a single profiling-and-calibration pass at deployment time yields the r*"; golden-section search over profiled tc/ti/to, then applied consistently during serving | **runtime**, per hit, on in-flight transfer bytes |
+| tiers | **multi-tier** — GPU + DRAM + HDD (A100 box) / SSD (4090 box) | GPU + DRAM + SSD |
+| lossless? | **lossy** — "maintains 94.8% of the generation quality" | **lossless**, bit-identical output |
+| ever declines a present lower-tier hit due to load? | **no** — "does not indicate that the system dynamically decides at cache-hit time whether to fetch versus recompute based on instantaneous system congestion" | yes, that is the mechanism |
+| headline | 3.72–4.86× TTFT; baselines incl. **Full Recompute** and **Full KV Reuse** (our two static extremes), CacheBlend, EPIC, CacheSlide, KVLink, vLLM prefix caching | +667 ms over the best static config (t=9.5) |
+| bytes/token or MHA-vs-GQA as a factor | **not addressed** | the central finding |
+
+**Verdict.** No conflict with either claim. The mechanism differs on the axis that matters
+(offline calibrated ratio vs runtime congestion signal), it is lossy where we are lossless,
+and it never studies the architecture crossover. **But it is the nearest neighbour and must
+be cited prominently**, because it also balances compute against data movement across tiers
+using a hardware-profiled model — conceptually adjacent to our byte-rate rule. Two things
+to say explicitly in related work: (a) CacheTune picks a *fixed fraction* of tokens to
+recompute, chosen offline for quality; we make a *per-hit* decision at serving time, chosen
+by congestion, for latency; (b) it already uses "Full Recompute" and "Full KV Reuse" as
+baselines — the same two extremes we beat — which is useful precedent for our comparison
+design and means we should report against those names.
+
+### SCOPING RULE (2026-08-24, user directive): compare ONLY against multi-tier KV caches
+
+The paper's comparison set is systems that place KV **across a memory hierarchy**:
+
+**In scope (comparators):** vLLM OffloadingConnector (our substrate), LMCache, PCR,
+Tutti, KVDrive, CacheTune (lossy, cite as nearest), HCache, Mooncake SSD offloading.
+
+**Out of scope (related work only, never a baseline — single-tier or different problem):**
+KVP (GPU-only lossy token eviction), H2O / SnapKV / StreamingLLM (GPU-only compression),
+KIVI / KVQuant (GPU quantisation), PEEK, SAE-Cache. These change *what is kept in GPU*,
+not *where KV lives across tiers*, so "miss" does not denote the same event and there is no
+shared axis. Same argument already used for KVP in `KVP_ASSESSMENT.md` §1.
