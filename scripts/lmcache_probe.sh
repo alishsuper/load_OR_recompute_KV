@@ -99,7 +99,15 @@ start_arm() { # tag disk_on extra_env
   rm -rf data/lmcache_disk; mkdir -p data/lmcache_disk
   SL=logs/serve_lmcache_${ARM}.log
   echo "=== $ARM START $(date +%H:%M) ===" >> $LOG
+  # VLLM_USE_FLASHINFER_SAMPLER=0 -- vLLM 0.27.1 defaults its top-k/top-p sampler to
+  # FlashInfer, which JIT-COMPILES at first use and needs nvcc; this box has no CUDA
+  # toolkit, so the engine died in compile_or_warm_up_model (08-24 23:31,
+  # topk_topp_sampler.py:508 -> flashinfer/jit/cpp_ext.py: "Could not find nvcc").
+  # The PyTorch-native sampler is used instead. This cannot affect the measurement:
+  # sampling happens AFTER first token, TTFT is unaffected, and all LMCache arms share
+  # the setting. Our vLLM 0.26 stack never hits this path.
   env LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB \
+    VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
     $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=400" ) \
     nohup systemd-run --user --scope --quiet --unit=rlkv-lm-${ARM} \
