@@ -36,11 +36,11 @@ cd /home/alisher/RL_KV
 LOG=logs/byte_dose_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
-say "waiting for the LMCache probe"
-for i in $(seq 1 400); do
-  grep -q "LMCACHE PROBE COMPLETE" logs/lmcache_chain.log 2>/dev/null && break
-  sleep 120
-done
+# 08-24 23:40: promoted ahead of the LMCache probe. That arm failed four separate ways
+# tonight (2x box wedge from a per-worker memory error, 1x self-inflicted cgroup OOM,
+# 1x flashinfer JIT needing nvcc) and must not hold the GPU while it is debugged.
+# This sweep runs on the vLLM 0.26 stack that has been stable all day, Qwen at TP=1,
+# so it cannot hit the TP=2 shared-memory wedge at all.
 say "starting byte-dose sweep"
 
 BLOCK=917504
