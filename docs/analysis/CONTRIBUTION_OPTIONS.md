@@ -1,9 +1,14 @@
 # Beyond a Measurement Paper: What Could We Actually *Improve*?
 
-> **Framing decision (2026-08-21, advisor-aligned):** the paper leads with the TTFT
-> improvement (idle-gated warming + selector, both architectures, SOTA engaged) and the
-> RL closure; the substrate fixes and traps are the validity section. See the meeting
-> brief's "The story" block for the canonical ordering.
+> **SUPERSEDED FRAMING — final claims as of 2026-08-24** (see `meetings/meeting_2026-08-31.md`,
+> the authoritative doc): the paper leads with **claim 1, the byte-rate rule** (fetch-vs-
+> recompute per tier; crossover measured live: SSD bypass −35% TTFT on MHA vs +31% on GQA)
+> and **claim 2, policy value downstream of the fetch asymmetry** (warming flips sign at
+> the same crossover: −863 ms MHA / +56 ms GQA). Idle-gated warming as an improvement claim
+> is DEAD (its 48.4% was a sick-substrate artifact; on v4.1 it is negative at saturation
+> and ~0 with slack). RL/KVP closure moved out of the paper to the lab deliverable
+> `KVP_ASSESSMENT.md` (user decision 08-24). The options analysis below is kept as history
+> of how the claims evolved; where it contradicts the brief, the brief wins.
 
 **Written 2026-08-18** in response to: *a measurement paper is not acceptable — find a
 metric of a multi-tier KV cache we can improve, novelly, with or without RL.*
