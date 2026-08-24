@@ -1,8 +1,15 @@
 #!/bin/bash
 # LMCACHE FETCH-COST PROBE (goal 4): does LMCache's disk tier sit on the wrong side of the
 # fetch-vs-recompute line on MHA, like vLLM's stack does?
-#   lm_cpuonly     : LMCache GPU + CPU (65 GB), no disk               [baseline]
-#   lm_disk        : LMCache GPU + CPU (65 GB) + local disk 400 GB    [does SOTA pay the tax?]
+#   lm_cpuonly     : LMCache GPU + CPU, no disk                       [baseline]
+#   lm_disk        : LMCache GPU + CPU + local disk 400 GB            [does SOTA pay the tax?]
+#
+# CPU TIER SIZE (08-24, after wedging the box twice). LMCACHE_MAX_LOCAL_CPU_SIZE is applied
+# PER WORKER. The first attempt used 65 -- the AGGREGATE figure -- so TP=2 asked for 130 GB
+# of PINNED (unreclaimable) host memory on a 188 GB shared machine; the kernel could not
+# recover and a labmate had to reboot it. 32 GB/worker = 64 GB aggregate = 131,072 tokens
+# of cache = 19.4 requests, which matches our own vLLM DRAM tier (133,120 tokens, 19.7
+# requests) so the two systems are provisioned comparably.
 #   lm_disk_gated  : lm_disk + OUR congestion gate inside LMCache     [do we fix it?]
 # The third arm is the SOTA-improvement claim: our rule installed into LMCache's own
 # LocalDiskBackend.contains() via lmcache_hook/ (PYTHONPATH sitecustomize; nothing in the
@@ -24,9 +31,44 @@ for i in $(seq 1 400); do
   grep -q "FETCH GATE ANALYSIS COMPLETE" logs/fetch_gate_chain.log 2>/dev/null && break
   sleep 120
 done
-say "starting LMCache probe"
+hard_teardown() {
+  pkill -TERM -f 'vllm serve'            2>/dev/null
+  pkill -TERM -f 'VLLM::EngineCore'      2>/dev/null
+  pkill -TERM -f 'VLLM::Worker'          2>/dev/null
+  sleep 10
+  pkill -9 -f 'vllm serve'               2>/dev/null
+  pkill -9 -f 'VLLM::EngineCore'         2>/dev/null
+  pkill -9 -f 'VLLM::Worker'             2>/dev/null
+  pkill -9 -f 'from multiprocessing.spawn' 2>/dev/null
+  sleep 10
+  # Do not proceed until the GPUs are actually clear -- a leftover context wedges the next
+  # start too, and on shared hardware it blocks everyone else.
+  for i in $(seq 1 30); do
+    BUSY=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | wc -l)
+    [ "$BUSY" = "0" ] && return 0
+    sleep 10
+  done
+  say "  WARNING: GPUs still busy after teardown -- refusing to start another engine"
+  return 1
+}
+
+LM_CPU_GB=32          # PER WORKER (see header); 64 GB aggregate
+LM_MEM_MAX=120G       # GUARD 2 -- kernel kills OUR engine here, long before the box suffers
+
+say "starting LMCache probe (cpu=${LM_CPU_GB}GB/worker, MemoryMax=${LM_MEM_MAX})"
+# GUARD 3 -- independent watchdog, outside this chain, kills vLLM if RAM runs low.
+pkill -f 'scripts/mem_guard.sh' 2>/dev/null
+setsid scripts/mem_guard.sh 30 5 >/dev/null 2>&1 < /dev/null &
+say "mem_guard started (floor 30GB)"
+hard_teardown || say "  NOTE: GPUs were not clean at chain start"
 
 MODEL=$PWD/models/llama-2-7b-hf
+
+# HARD TEARDOWN. `kill $SRV` only reaps the `vllm serve` parent; the EngineCore and
+# Worker_TP* processes are SEPARATE and survive it. On 08-24 a wedged TP=2 start left
+# EngineCore spinning on shm-broadcast for ~4 h after our script had given up, the box went
+# unresponsive, and a labmate had to reboot a SHARED server. Never leave workers behind.
+
 # RETRY-ON-HANG. vLLM TP=2 wedges in the cudagraph-capture shared-memory broadcast on a
 # minority of starts ("No available shared memory broadcast block found in 60 seconds",
 # forever). On 08-24 this burned 4 h and produced zero rows because the old code waited
@@ -36,8 +78,8 @@ run() { # tag disk_on extra_env
   local tag=$1
   for ATTEMPT in 1 2 3; do
     start_arm "$@" && return 0
-    say "$tag engine wedged on attempt $ATTEMPT; killing and retrying"
-    pkill -f 'vllm serve' 2>/dev/null; sleep 45
+    say "$tag engine wedged on attempt $ATTEMPT; hard teardown then retry"
+    hard_teardown || { say "$tag ABORTING: could not free the GPUs"; return 1; }
   done
   say "$tag GAVE UP after 3 attempts -- continuing the chain without it"
   return 1
@@ -47,13 +89,18 @@ start_arm() { # tag disk_on extra_env
   ARM=$1; DISK=$2; EXTRA=${3:-}
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 60
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
+  # GUARD 1 -- arithmetic. Refuse a start whose pinned demand could wedge the box.
+  .venv/bin/python3 tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp 2 >> $LOG 2>&1 \
+    || { say "MEM BUDGET REFUSED for $ARM -- not starting"; return 1; }
   rm -rf data/lmcache_disk; mkdir -p data/lmcache_disk
   SL=logs/serve_lmcache_${ARM}.log
   echo "=== $ARM START $(date +%H:%M) ===" >> $LOG
-  env LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=65 \
+  env LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
     $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=400" ) \
-    nohup .venv_lmcache/bin/vllm serve "$MODEL" \
+    nohup systemd-run --user --scope --quiet \
+      -p MemoryMax=${LM_MEM_MAX} -p MemorySwapMax=0 \
+      .venv_lmcache/bin/vllm serve "$MODEL" \
       --port 8056 --max-model-len 8192 --gpu-memory-utilization 0.90 \
       --max-num-seqs 4 --kv-cache-memory-bytes 17179869184 \
       --tensor-parallel-size 2 --scheduling-policy priority \
@@ -80,7 +127,7 @@ start_arm() { # tag disk_on extra_env
     --out "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
   say "$ARM client exit $?"
   kill $WD 2>/dev/null
-  kill -TERM $SRV 2>/dev/null; sleep 20; pkill -f "${V}serve" 2>/dev/null
+  kill -TERM $SRV 2>/dev/null; sleep 20; hard_teardown
   if [ ! -s "results/prefetch_ceiling/${ARM}.json" ] && [ -s "results/prefetch_ceiling/${ARM}.json.partial.json" ]; then
     .venv/bin/python -c "
 import json, statistics as st
@@ -134,4 +181,6 @@ PYX
 for pr in lm_cpuonly:lm_disk lm_disk:lm_disk_gated; do A=${pr%%:*}; B=${pr##*:}
   PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py results/prefetch_ceiling/$A.json results/prefetch_ceiling/$B.json >> $LOG 2>&1
 done
+pkill -f 'scripts/mem_guard.sh' 2>/dev/null
+say "mem_guard stopped"
 echo "=== LMCACHE PROBE COMPLETE ===" >> $LOG
