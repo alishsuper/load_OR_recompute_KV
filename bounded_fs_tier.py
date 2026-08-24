@@ -152,6 +152,128 @@ def set_tier_observer(on_store=None, on_evict=None) -> None:
     _on_store, _on_evict = on_store, on_evict
 
 
+# ---------------------------------------------------------------------------
+# BYTE-DOSE INSTRUMENT (RLKV_TIER_PAD_FACTOR=N)
+# ---------------------------------------------------------------------------
+# Claim 1 says the fetch-vs-recompute decision is set by bytes moved per block.
+# The evidence so far is two points from two MODELS (Llama 8.4MB/block costs
+# 4.4s; Qwen 0.92MB/block pays 1.7s) -- so "bytes caused the flip" is inference,
+# not measurement: the models differ in more than bytes.
+#
+# This instrument makes bytes a knob on ONE model. On store we write the real
+# block followed by (N-1) blocks of filler; on load we read the WHOLE padded
+# object and hand back only the real block. The engine therefore receives
+# byte-identical KV -- outputs stay bit-identical, no accuracy risk -- while the
+# tier moves N x the bytes. Everything else (model, prefill cost, workload,
+# schedule, hit rate, tier capacity IN BLOCKS) is unchanged, so a sign flip as N
+# rises is caused by bytes alone, and the crossing point is the threshold the
+# analytical model must predict.
+#
+# Honest scope, stated in the paper: this inflates the TRANSFER term only. It
+# does not change GPU memory pressure, block count, or add quantise/dequantise
+# compute. That is the point -- exactly one term moves.
+#
+# Implementation notes:
+#  * The filler is DISTINCT bytes at distinct offsets, not a re-read of the same
+#    block, so the drive cannot serve it from an internal cache and the device
+#    genuinely moves N x the bytes.
+#  * vLLM's io.store_block/load_block use O_DIRECT, so the buffer address, file
+#    offset and length must be 512-byte aligned. Padding by an integer multiple
+#    of an already-aligned block keeps every read aligned, and the scratch
+#    buffer is mmap-backed (page aligned).
+#  * Patching targets the names as bound in vLLM's manager module, because
+#    submit_store/submit_load look them up there via functools.partial.
+_PAD_FACTOR = int(os.environ.get("RLKV_TIER_PAD_FACTOR", "1"))
+_pad_scratch = threading.local()
+
+
+def _aligned_scratch(nbytes: int):
+    """Per-worker page-aligned buffer, grown on demand (O_DIRECT needs it)."""
+    buf = getattr(_pad_scratch, "buf", None)
+    if buf is None or len(buf) < nbytes:
+        import mmap as _mmap
+        buf = _mmap.mmap(-1, nbytes)          # anonymous => page aligned
+        _pad_scratch.buf = buf
+    return buf
+
+
+def install_pad_instrument() -> None:
+    """Multiply bytes moved per block by RLKV_TIER_PAD_FACTOR, losslessly."""
+    if _PAD_FACTOR <= 1:
+        return
+    from vllm.v1.kv_offload.tiering.fs import io as _io
+    from vllm.v1.kv_offload.tiering.fs import manager as _mgr
+
+    _real_store, _real_load = _mgr.store_block, _mgr.load_block
+    _O_DIRECT = _io.O_DIRECT
+
+    filler_cache: dict[int, bytes] = {}
+
+    def _filler(block_size: int) -> bytes:
+        """(N-1) blocks of distinct bytes, built ONCE per block size.
+
+        Distinct per 4 KiB page so neither the page cache nor the drive's own
+        cache can serve the padding cheaply; built once because this runs on
+        the store hot path and generating ~1 MB per call in Python would
+        dominate the very transfer cost we are trying to measure."""
+        cached = filler_cache.get(block_size)
+        if cached is None:
+            page = 4096
+            # 8 distinct 4 KiB pages, then rotated per slot so that no two pad
+            # slots hold the same bytes -- identical slots could be deduped or
+            # served from the drive's cache, and the arm would move fewer bytes
+            # than it reports (test_padding_is_not_a_repeat_of_the_block).
+            pages = [bytes(((p * 37 + i) & 0xFF) for i in range(page))
+                     for p in range(8)]
+            slots = []
+            for slot in range(1, _PAD_FACTOR):
+                rot = pages[slot % 8:] + pages[:slot % 8]
+                body = b"".join(rot)
+                one = (body * ((block_size // len(body)) + 1))[:block_size]
+                # Stamp the slot index so even a same-rotation collision differs.
+                one = bytes([slot & 0xFF]) + one[1:]
+                slots.append(one)
+            cached = b"".join(slots)
+            filler_cache[block_size] = cached
+        return cached
+
+    def padded_store(dest_path, buffer, offset, block_size):
+        if os.path.exists(dest_path):
+            return
+        _real_store(dest_path, buffer, offset, block_size)
+        # Append (N-1) blocks of filler so the object on disk is N x block_size.
+        with open(dest_path, "r+b") as f:
+            f.seek(0, os.SEEK_END)
+            f.write(_filler(block_size))
+
+    def padded_load(source_path, view, offset, block_size):
+        total = block_size * _PAD_FACTOR
+        scratch = _aligned_scratch(total)
+        fd = None
+        try:
+            fd = os.open(source_path, os.O_RDONLY | _O_DIRECT)
+            got = os.readv(fd, [memoryview(scratch)[:total]])
+            if got < block_size:
+                raise OSError(f"Short read: expected >={block_size}, read {got}")
+        except Exception:
+            try:
+                os.remove(source_path)
+            except OSError:
+                pass
+            raise
+        finally:
+            if fd is not None:
+                os.close(fd)
+        # Only the real block reaches the engine; the filler is discarded.
+        view.cast("B")[offset:offset + block_size] = \
+            memoryview(scratch)[:block_size]
+
+    _mgr.store_block, _mgr.load_block = padded_store, padded_load
+    logger.warning("RLKV: BYTE-DOSE PAD INSTRUMENT ACTIVE (factor %dx; tier "
+                   "moves %dx bytes per block, KV data unchanged)",
+                   _PAD_FACTOR, _PAD_FACTOR)
+
+
 class BoundedFileSystemTierManager(FileSystemTierManager):
     """FileSystemTierManager with a byte capacity and an eviction policy."""
 
@@ -185,6 +307,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         }
 
         INSTANCES.append(self)
+        # Byte-dose instrument: patch the tier's block I/O before any job runs.
+        install_pad_instrument()
 
         # In-memory async lookups (2026-08-16). The stock FsAsyncLookupManager
         # answers batch_lookup with per-key os.path.exists against a disk this
