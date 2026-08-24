@@ -52,7 +52,11 @@ hard_teardown() {
   return 1
 }
 
-LM_CPU_GB=32          # PER WORKER (see header); 64 GB aggregate
+LM_CPU_GB=16          # PER WORKER (32 GB aggregate). 32 was tried 08-24 23:04 and the
+                      # cgroup cap killed it: the engine wanted >120 GB, i.e. my model of its
+                      # memory was wrong again. 16 is the conservative setting AND the
+                      # measurement: memory.peak from this run gives the fixed overhead, so
+                      # the 32 GB decision becomes arithmetic instead of a third guess.
 LM_MEM_MAX=120G       # GUARD 2 -- kernel kills OUR engine here, long before the box suffers
 
 say "starting LMCache probe (cpu=${LM_CPU_GB}GB/worker, MemoryMax=${LM_MEM_MAX})"
@@ -98,7 +102,7 @@ start_arm() { # tag disk_on extra_env
   env LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
     $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=400" ) \
-    nohup systemd-run --user --scope --quiet \
+    nohup systemd-run --user --scope --quiet --unit=rlkv-lm-${ARM} \
       -p MemoryMax=${LM_MEM_MAX} -p MemorySwapMax=0 \
       .venv_lmcache/bin/vllm serve "$MODEL" \
       --port 8056 --max-model-len 8192 --gpu-memory-utilization 0.90 \
@@ -111,6 +115,10 @@ start_arm() { # tag disk_on extra_env
   say "$ARM engine start attempt $ATTEMPT: $(grep -c 'Application startup complete' "$SL") ready, $(grep -c 'No available shared memory broadcast' "$SL") shm-broadcast stalls"
   grep -q "Application startup complete" "$SL" || return 7
   say "$ARM engine up (attempt $ATTEMPT)"
+  # MEASUREMENT: the cgroup's own high-water mark. This is the number that has been
+  # guessed wrong twice; with it, sizing the CPU tier becomes arithmetic.
+  CG=$(find /sys/fs/cgroup -maxdepth 6 -name "rlkv-lm-${ARM}.scope" -type d 2>/dev/null | head -1)
+  [ -n "$CG" ] && say "  cgroup peak at startup: $(( $(cat $CG/memory.peak 2>/dev/null || echo 0) / 1073741824 )) GB of ${LM_MEM_MAX}"
   ( LAST=-1; ST=0
     for i in $(seq 1 300); do sleep 300
       N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
@@ -126,6 +134,8 @@ start_arm() { # tag disk_on extra_env
     --rate 0.10 --burst 1 --concurrency 8 --label lmcache \
     --out "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
   say "$ARM client exit $?"
+  CG=$(find /sys/fs/cgroup -maxdepth 6 -name "rlkv-lm-${ARM}.scope" -type d 2>/dev/null | head -1)
+  [ -n "$CG" ] && say "  cgroup PEAK for $ARM: $(( $(cat $CG/memory.peak 2>/dev/null || echo 0) / 1073741824 )) GB (cap ${LM_MEM_MAX}, cpu tier ${LM_CPU_GB}GB/worker)"
   kill $WD 2>/dev/null
   kill -TERM $SRV 2>/dev/null; sleep 20; hard_teardown
   if [ ! -s "results/prefetch_ceiling/${ARM}.json" ] && [ -s "results/prefetch_ceiling/${ARM}.json.partial.json" ]; then
