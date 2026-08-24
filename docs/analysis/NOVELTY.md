@@ -314,3 +314,30 @@ Searched for prior reports of *offloading making TTFT worse* and of the p50/tail
 proof. **Writing-week task: search the vLLM and LMCache GitHub issue trackers for
 "offloading hurts TTFT" reports** — grey literature is where this finding would surface
 first. If it exists, cite it; our delta becomes the quantified cross-architecture version.
+
+### Third sweep (2026-08-24 17:15) — the METHOD's neighbourhood, after gated_v4 landed
+
+Searched specifically for load/congestion-aware fetch-vs-recompute in LLM serving. **This
+neighbourhood is more populated than the finding's**, and three papers must be read at
+source BEFORE the method is described as novel:
+
+| paper | why it is close | status |
+|---|---|---|
+| **CacheTune** (arXiv 2605.24022) | "hardware-aware adaptive **recomputation-ratio** search that balances computation and data movement across heterogeneous storage tiers" — the nearest phrase to ours in the literature. Believed different (its recompute selection is *semantic*, for quality recovery in the CacheBlend chunk-reuse line, and the ratio appears calibrated offline rather than driven by a runtime congestion signal) — **but this is inference from the abstract, not a read** | **MUST READ — blocking** |
+| **eLLM** (CDS Macau) | "adaptively storing partial tokens with KV caches while dynamically recomputing non-cached tokens" — partial-cache + recompute, memory-driven rather than congestion-driven | MUST READ |
+| **KVServe** (arXiv 2605.13734) | "Service-Aware Online Controller combining an analytical latency model with a lightweight bandit" — online adaptation against a latency model, for compression profiles in disaggregated serving | MUST READ |
+| Service-Induced Congestion (2606.15555) | congestion in LLM serving, but GPU-memory/eviction dynamics — theoretical, no tier fetch decision | read (abstract); not a conflict |
+| llm-d P2P; CacheFlow | load-aware *placement*; batch-aware scheduling to mitigate contention | known, cite |
+
+**Also acknowledge the general precedent**: throttling prefetch/IO under congestion is
+decades old in storage and networking (readahead throttling, adaptive prefetch in buffer
+pools, congestion control). We never claim the *idea* of backing off under load.
+
+**Therefore the defensible framing of the method is NOT "we invented congestion-aware
+fetching."** It is: the byte-rate rule tells you *which side of the fetch/recompute line a
+tier sits on*, and the gate is its minimal runtime instantiation — decided per hit, at
+hit-serving time, on one local signal (in-flight transfer bytes), losslessly, with the
+measured result that it beats **both** static extremes (+667 ms over the best static,
+t=9.5) and even beats always-fetch on p50 (4.66 s vs 6.33 s) because the externality was
+taxing the hits themselves. The contribution is rule + measurement + the both-extremes
+result; the gate alone is the cheap part.
