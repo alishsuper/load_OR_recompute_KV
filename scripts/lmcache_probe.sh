@@ -57,12 +57,20 @@ LM_CPU_GB=16          # PER WORKER (32 GB aggregate). 32 was tried 08-24 23:04 a
                       # memory was wrong again. 16 is the conservative setting AND the
                       # measurement: memory.peak from this run gives the fixed overhead, so
                       # the 32 GB decision becomes arithmetic instead of a third guess.
-LM_REQS=2400          # Passed as bench_client --limit (a CLI FLAG). The 03:45 attempt set
+LM_REQS=1000          # Passed as bench_client --limit (a CLI FLAG). The 03:45 attempt set
                       # RLKV_LIMIT instead, which only run_baseline.sh reads -- this runner
                       # calls bench_client directly, so the cap was INERT and lm_disk died
                       # again at request 1158, matching the earlier 1053. Trap #7 again:
                       # verify a control by its EFFECT, never by its presence.
-                      # HALVED after 08-25 03:30. LMCache's disk LRU evicted a chunk while a
+                      # SIZED FROM MEASURED GROWTH, not a guess. Each request is ~6,770
+                      # tokens = 26 LMCache chunks; at 78% prefix reuse ~5.7 chunks are NEW,
+                      # x 64 MB x 2 TP workers = ~730 MB of fresh disk PER REQUEST (observed
+                      # 214-524 MB/req across two runs). The full 4,800-request workload
+                      # would need ~3.5 TB, so any large run overflows the disk, LMCache's
+                      # LRU evicts, and the eviction/read race kills EngineCore -- observed
+                      # at requests 1053, 1158 and 1220. 1000 requests x 524 MB = ~512 GB
+                      # under an 800 GB cap, so the LRU never fires. All LMCache arms share
+                      # the count; lm_cpuonly's 4,800 rows cover it, so pairing is unaffected. LMCache's disk LRU evicted a chunk while a
                       # read was in flight -> FileNotFoundError -> EngineCore died at
                       # request 1053 (vLLM cannot tolerate a failed transfer; our own tier
                       # pins blocks during in-flight loads precisely to avoid this).
@@ -125,7 +133,7 @@ start_arm() { # tag disk_on extra_env
   env LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB \
     VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
-    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=600" ) \
+    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=800" ) \
     nohup systemd-run --user --scope --quiet --unit=rlkv-lm-${ARM} \
       -p MemoryMax=${LM_MEM_MAX} -p MemorySwapMax=0 \
       .venv_lmcache/bin/vllm serve "$MODEL" \
