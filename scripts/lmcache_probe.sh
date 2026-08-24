@@ -111,7 +111,19 @@ start_arm() { # tag disk_on extra_env
       --kv-transfer-config '{"kv_connector":"LMCacheConnectorV1","kv_role":"kv_both"}' \
       > "$SL" 2>&1 &
   SRV=$!
-  for i in $(seq 1 45); do grep -q "Application startup complete" "$SL" 2>/dev/null && break; sleep 10; done
+  # STARTUP WAIT. 450 s was too short (08-24 23:27): pinning tens of GB of host memory for
+  # the LMCache CPU tier takes minutes, and the arm was torn down mid-allocation reporting
+  # "0 ready, 0 shm stalls" -- alive and working, just unfinished. Wait up to 25 min, but
+  # bail early if the log stops growing for 5 min, which is what a real wedge looks like.
+  LAST_SZ=0; STUCK=0
+  for i in $(seq 1 150); do
+    grep -q "Application startup complete" "$SL" 2>/dev/null && break
+    SZ=$(stat -c%s "$SL" 2>/dev/null || echo 0)
+    if [ "$SZ" = "$LAST_SZ" ]; then STUCK=$((STUCK+1)); else STUCK=0; fi
+    LAST_SZ=$SZ
+    if [ "$STUCK" -ge 30 ]; then say "  $ARM: log frozen 5 min -> treating as wedged"; break; fi
+    sleep 10
+  done
   say "$ARM engine start attempt $ATTEMPT: $(grep -c 'Application startup complete' "$SL") ready, $(grep -c 'No available shared memory broadcast' "$SL") shm-broadcast stalls"
   grep -q "Application startup complete" "$SL" || return 7
   say "$ARM engine up (attempt $ATTEMPT)"
