@@ -57,7 +57,12 @@ LM_CPU_GB=16          # PER WORKER (32 GB aggregate). 32 was tried 08-24 23:04 a
                       # memory was wrong again. 16 is the conservative setting AND the
                       # measurement: memory.peak from this run gives the fixed overhead, so
                       # the 32 GB decision becomes arithmetic instead of a third guess.
-LM_REQS=2400          # HALVED after 08-25 03:30. LMCache's disk LRU evicted a chunk while a
+LM_REQS=2400          # Passed as bench_client --limit (a CLI FLAG). The 03:45 attempt set
+                      # RLKV_LIMIT instead, which only run_baseline.sh reads -- this runner
+                      # calls bench_client directly, so the cap was INERT and lm_disk died
+                      # again at request 1158, matching the earlier 1053. Trap #7 again:
+                      # verify a control by its EFFECT, never by its presence.
+                      # HALVED after 08-25 03:30. LMCache's disk LRU evicted a chunk while a
                       # read was in flight -> FileNotFoundError -> EngineCore died at
                       # request 1053 (vLLM cannot tolerate a failed transfer; our own tier
                       # pins blocks during in-flight loads precisely to avoid this).
@@ -159,11 +164,10 @@ start_arm() { # tag disk_on extra_env
       else ST=0; fi; LAST=$N
     done ) & WD=$!
   RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json RLKV_CHECKPOINT_EVERY=200 \
-  RLKV_LIMIT=$LM_REQS \
   .venv/bin/python3 bench_client.py \
     --requests "$PWD/data/workload/hiloc4800L/requests.jsonl" \
     --base http://localhost:8056 --model "$MODEL" \
-    --rate 0.10 --burst 1 --concurrency 8 --label lmcache \
+    --rate 0.10 --burst 1 --concurrency 8 --label lmcache --limit $LM_REQS \
     --out "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
   say "$ARM client exit $?"
   CG=$(find /sys/fs/cgroup -maxdepth 6 -name "rlkv-lm-${ARM}.scope" -type d 2>/dev/null | head -1)
