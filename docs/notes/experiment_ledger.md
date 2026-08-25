@@ -190,6 +190,39 @@ open-loop rate) to measure the boundary directly.
 | `/etc/fstab`: `tmpfs /dev/shm tmpfs defaults,size=150G` | **done** — shm survives future reboots at 150G; live remount deferred to the LMCache set boundary (current 95G cap is unbinding: usage flat at 68GB) |
 | substrate-change rule | engine-ext changes are staged and applied only at set boundaries, never mid-chain (learned via the belady mid-pair guard#4 commit) |
 
+### 08-26 05:30 — Qwen TP=2 pair: the SECOND explanation falsified
+
+| config | keep | bypass | tier value | t | gate |
+|---|---|---|---|---|---|
+| TP=1 | 4.60 s | 6.03 s | **+1,434 ± 30** | 48.3 | PASS |
+| TP=2 | 4.19 s | 5.57 s | **+1,376 ± 26** | 52.2 | WARN 27.6 min |
+
+Verified by effect: both arms logged `Worker_TP0 Worker_TP1` and `capacity=51200`. TP=2 made
+BOTH arms ~0.44 s faster — prefill really did speed up — but the DIFFERENCE moved only 58 ms
+(4%). Pre-registered threshold was a drop below ~+700 ms. **Recompute throughput is not the
+discriminator.**
+
+**Two pre-registered explanations, two falsifications:**
+
+| candidate | test | share of tier value |
+|---|---|---|
+| bytes per block | 8× padding sweep | 13% — rejected |
+| recompute throughput | Qwen TP=1 → TP=2 | 4% — rejected |
+
+**LIMITATION OF THE PADDING INSTRUMENT, found 08-26 05:40.** A tier fetch is a TWO-leg path:
+disk → host, then host → GPU over PCIe. `RLKV_TIER_PAD_FACTOR` inflates only the FIRST leg —
+the filler is discarded before the block crosses PCIe, so the second leg carried unpadded
+bytes in every sweep arm. The Llama/Qwen difference on that second leg is untouched and
+still 9.5× (8.39 vs 0.88 MB per block). **So the sweep answered "does disk I/O volume drive
+the decision?" (no, 13%) but never tested the PCIe leg**, which is where the architectural
+byte difference actually lives. Padding cannot reach it losslessly: inflating the PCIe leg
+would mean inflating the real KV tensor, which changes the model.
+
+**Honest position.** The mechanism behind the 5.6 s Llama/Qwen gap is NOT identified. Two
+candidates eliminated by pre-registered test; one (PCIe leg volume) untested because the
+instrument cannot reach it. The FINDING and the METHOD stand on their own measurements and
+do not depend on the mechanism being known.
+
 ### 08-25 — byte-dose sweep (the causal test of claim 1)
 
 **Instrument defect caught before it reached a claim (13:58).** The runner scaled `SSD_BYTES`
