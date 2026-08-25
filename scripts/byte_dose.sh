@@ -50,7 +50,15 @@ run() { # tag pad_factor extra_env
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   # Padded objects are PAD x larger on disk; capacity in BLOCKS is unchanged so
   # the hit rate is identical across the sweep -- only bytes moved differ.
-  SSD=$((51200 * BLOCK * PAD)); DRAM=$((8320 * BLOCK)); KV=$((4096 * BLOCK))
+  # CAPACITY MUST NOT SCALE WITH PAD. The tier derives its block capacity as
+  # capacity_bytes / block_size using the UNPADDED block size, so multiplying SSD_BYTES by
+  # PAD silently doubled/quadrupled the CACHE as well as the bytes per fetch. Measured
+  # 08-25 13:58: q_pad2 ran at capacity=102400 blocks vs q_none's 51200, its keep-arm got
+  # FASTER (4.60 -> 3.95 s) because it cached twice as much, and the tier's apparent value
+  # ROSE (+1,434 -> +2,083 ms) — the exact confound this sweep exists to avoid. Holding
+  # SSD_BYTES fixed keeps capacity at 51,200 blocks at every dose; only bytes-in-flight and
+  # the on-disk footprint (up to 376 GB at 8x, of 1.3 TB free) change.
+  SSD=$((51200 * BLOCK)); DRAM=$((8320 * BLOCK)); KV=$((4096 * BLOCK))
   df -B1 --output=avail / | tail -1 | awk -v need=$SSD '{if ($1 < need*1.1) print "  WARNING: disk headroom tight for pad="'"$PAD"'}' >> $LOG
   echo "=== $ARM START $(date +%H:%M) (pad=${PAD}x, block $(echo "scale=2; $BLOCK*$PAD/1048576" | bc) MB) ===" >> $LOG
   ( LAST=-1; ST=0; B='bench_cl'
@@ -76,6 +84,11 @@ run() { # tag pad_factor extra_env
   # Launch check by EVIDENCE, not banner (trap #7): a padded object on disk must
   # actually be PAD x block_size, and the engine must report the instrument.
   say "  banner=$(grep -c 'BYTE-DOSE PAD INSTRUMENT ACTIVE' logs/serve_standard_lru_${ARM}.log)"
+  # VERIFY BY EFFECT: block capacity must be 51,200 at EVERY dose, else the arm varied two
+  # things at once and its point on the curve is meaningless.
+  CAP=$(grep -ohE 'capacity=[0-9]+ blocks' logs/serve_standard_lru_${ARM}.log 2>/dev/null | grep -oE '[0-9]+' | sort -rn | head -1)
+  say "  tier block capacity: ${CAP:-unknown} (MUST be 51200)"
+  [ "${CAP:-0}" = "51200" ] || say "  *** CAPACITY WRONG for $ARM -- this dose point is CONFOUNDED ***"
   SAMPLE=$(find "$PWD/data/ssd_tier" -type f -name '*' -size +1k 2>/dev/null | head -1)
   [ -n "$SAMPLE" ] && say "  sample object $(stat -c%s "$SAMPLE") bytes (expect $((BLOCK*PAD)))"
   if [ ! -s "results/prefetch_ceiling/${ARM}.json" ] && [ -s "results/prefetch_ceiling/${ARM}.json.partial.json" ]; then
