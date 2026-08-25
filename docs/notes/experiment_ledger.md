@@ -190,6 +190,35 @@ open-loop rate) to measure the boundary directly.
 | `/etc/fstab`: `tmpfs /dev/shm tmpfs defaults,size=150G` | **done** — shm survives future reboots at 150G; live remount deferred to the LMCache set boundary (current 95G cap is unbinding: usage flat at 68GB) |
 | substrate-change rule | engine-ext changes are staged and applied only at set boundaries, never mid-chain (learned via the belady mid-pair guard#4 commit) |
 
+### 08-25 — byte-dose sweep (the causal test of claim 1)
+
+**Instrument defect caught before it reached a claim (13:58).** The runner scaled `SSD_BYTES`
+by the pad factor, but the tier derives block capacity as `capacity_bytes / block_size` using
+the UNPADDED block size — so padding doubled the CACHE as well as the bytes per fetch
+(`capacity=102400` vs `51200`, confirmed in the engine log). The 2× keep-arm therefore got
+FASTER (4.60 → 3.95 s) and the tier's apparent value ROSE (+1,434 → +2,083 ms). Caught by the
+sanity check that padding can only ever slow an arm down. Fixed (capacity held at 51,200 at
+every dose) plus a per-arm assertion that marks a dose CONFOUNDED if the engine reports
+anything else. Bad arms quarantined as `*_CONFOUNDED_capacity102400.json`. Third instrument
+defect this project has caught pre-claim, after the inert bypass flag and the inert
+`RLKV_LIMIT`; same lesson each time — verify the control by its effect on the artifact.
+
+| dose | MB/block | keep | bypass | tier value (bypass − keep) | t | gate |
+|---|---|---|---|---|---|---|
+| 1× | 0.88 | 4.60 s | 6.03 s | **+1,434 ± 30** (tier PAYS) | 48.3 | PASS |
+| 2× | 1.75 | 4.68 s | 6.06 s | **+1,377 ± 30** (tier PAYS) | 46.4 | WARN 29.2 min |
+| 4× | 3.50 | | | *pending ~21:15* | | |
+| 8× | 7.00 | | | *pending ~00:30* | | |
+
+**Reading so far (one point, stated cautiously).** Direction matches the pre-registration
+(decline) but the magnitude does not: doubling bytes costs the tier only **57 ms ± 42
+(t ≈ 1.4)** of its value. Linear extrapolation puts 8× near **+1,250 ms — still paying**,
+far from the pre-registered zero crossing between 4× and 8×. **If 4× and 8× confirm this
+flatness, the runner's FALSIFIER triggers**: bytes alone do not explain the Llama/Qwen flip,
+and claim 1 must be restated as a per-model empirical finding with bytes as one contributing
+term rather than a byte-rate law. Caveat against over-reading: transfer cost often has a knee
+rather than a slope, so a collapse between 4× and 8× remains possible.
+
 ### 08-25 — LMCache probe (goal 4, the SOTA leg)
 
 | when | event |
