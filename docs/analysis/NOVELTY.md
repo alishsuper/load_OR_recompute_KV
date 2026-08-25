@@ -481,3 +481,26 @@ not predict our measurements, which is independent support for deciding at runti
 
 **The one-sentence separation:** CacheTune picks *how much* to recompute, offline, for
 quality; we pick *whether* to fetch, per hit, at runtime, for latency — and we are lossless.
+
+### Publication status and code availability of the in-scope comparators (checked 08-26)
+
+| system | venue | code | what that means for us |
+|---|---|---|---|
+| **CacheTune** (2605.24022) | **unpublished arXiv preprint** — Comments read only "14 pages, Machine Learning"; no journal-ref; v1 only, 20 May 2026 | **none** — no repo, no project page | Counts as **prior art for novelty** (public and dated) but cannot be an **empirical baseline**: nothing to run |
+| **KVDrive** (2605.18071) | **unpublished arXiv preprint** — no acceptance note, no journal-ref, no DOI; v1 only, 18 May 2026 | **none listed** | same: cite, cannot reproduce |
+| **HCache** | **EuroSys '25**, peer-reviewed, DOI 10.1145/3689031.3696072 | not located | out of scope anyway (two-level, hidden states) |
+| **LMCache** | shipped open-source system, v0.5.3 | **yes — and we ran it** | the only comparator we can and did measure against |
+| **PCR**, **Tutti** | preprints | none located | cite only |
+
+**Consequence for how we write related work.** The two nearest in-scope systems are both
+unpublished preprints from May 2026 with no released code. That does NOT weaken their status
+as prior art — a dated public preprint establishes precedence and we cite both. But it does
+mean the only SOTA system we can *empirically* engage is LMCache, which is exactly what we
+did (their disk tier costs +190 ms on MHA; our gate inside their `LocalDiskBackend` recovers
++557 ms). We should say plainly that head-to-head comparison against CacheTune and KVDrive
+is not possible for lack of artifacts, rather than implying we chose not to.
+
+Note also the asymmetry in claim type: CacheTune and KVDrive both report only improvements
+against their own baselines. Neither reports a configuration in which their tiering made
+end-to-end TTFT worse — which is the observation our paper is built on — and neither reports
+tail latency or cross-request interference at all.
