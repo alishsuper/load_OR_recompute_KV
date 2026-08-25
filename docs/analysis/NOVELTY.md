@@ -406,7 +406,7 @@ measurement of fetch-vs-recompute.
 | **KVDrive** (2605.18071, full text) | **yes** — "GPU memory, host DRAM, and SSD" | no | no — "matches the full-attention baseline" | no tail analysis, no contention | **in scope**; no conflict |
 | **CacheTune** (2605.24022, full text) | **yes** — GPU+DRAM+HDD (A100) / SSD (4090) | no — offline calibrated ratio | no | no | **in scope**; nearest neighbour on mechanism |
 | **KVServe** (2605.13734) | **no** — disaggregated over network | n/a | no | no | out of scope |
-| **eLLM** | **UNVERIFIED** — abstract only; appears to be GPU-memory management (partial tokens + recompute), not a storage hierarchy | memory-driven, not load | no | no | **scope unconfirmed**; low risk either way |
+| **eLLM** (2506.15155, full text) | **NO — GPU + CPU DRAM only**, "CPU memory as an extensible buffer"; no disk tier | no — assumes CPU-resident blocks are always fetched back | no (TTFT improves; it notes a TPOT cost only) | no percentile breakdown, no intra-batch interference | out of scope (two-level); no conflict |
 | **Mooncake** SSD offloading | **UNVERIFIED** — SSD tier confirmed, DRAM tier not checked | no | **no** — "SSD offloading significantly reduces TTFT" | no | no conflict |
 | vLLM issue **#22605** | yes — the OffloadingConnector stack | **no** | yes, ~10% throughput overhead, blamed on CPU/worker contention | **no tail-vs-median** | ecosystem knows the cost; nobody gates on it |
 | LMCache issue **#1938** | yes — CPU + disk config | no | title claims TTFT 2× slower vs plain vLLM, but **no benchmark data in the body**, unanswered | none | anecdote, not evidence |
@@ -445,11 +445,39 @@ and issue #22605, llm-d, CacheFlow.
 
 **Scope of the comparator set after this pass:** genuinely multi-tier and in scope — vLLM
 OffloadingConnector (our substrate), LMCache, KVDrive, CacheTune, PCR, Tutti. Related work
-only — HCache (two-level, hidden states), KVServe (disaggregated), eLLM and Mooncake (tiering
-unconfirmed), plus the single-tier GPU line (KVP, H2O/SnapKV/StreamingLLM, KIVI/KVQuant,
+only — HCache (two-level, hidden states), KVServe (disaggregated), eLLM (GPU+CPU only),
+Mooncake (tiering unconfirmed), plus the single-tier GPU line (KVP, H2O/SnapKV/StreamingLLM, KIVI/KVQuant,
 PEEK, SAE-Cache).
 
 **Residual risk, stated:** searches plus six full reads are evidence, not proof. The
 strongest remaining unknown is unindexed grey literature (internal benchmarks at serving
 companies). If a prior report surfaces, our delta narrows to the quantified,
 decomposed, cross-deployment version — which still stands.
+
+### CACHETUNE vs US — the closest system, read at source, difference by difference
+
+CacheTune is the only in-scope multi-tier system that also trades compute against data
+movement, so the paper must draw this distinction explicitly.
+
+| axis | CacheTune | ours |
+|---|---|---|
+| **what is decided** | a *ratio*: what FRACTION of tokens to recompute | a *binary, per-hit* choice: serve this block or recompute it |
+| **when** | **once, at deployment.** "a single profiling-and-calibration pass at deployment time yields the r*"; `r* = argmin f(r)` by golden-section search over a calibration set | **at hit time, every hit**, from live state |
+| **on what signal** | offline **frequency-domain (FFT)** analysis picking "the KV pairs most critical to global semantic recovery" + hardware profiling (`r0 = ti/(tc+ti)`) | **in-flight transfer bytes** — a runtime congestion measurement, no offline profiling |
+| **reacts to load?** | **no.** "No per-request adaptation to queue depth, load, or contention is reported" | that is the entire mechanism |
+| **lossless?** | **no** — "retaining on average 94.8% of the generation quality" | **yes**, bit-identical; changes WHEN a hit is served, never WHAT |
+| **goal of recomputing** | recover *quality* lost by chunk reuse (CacheBlend line) | avoid *latency* imposed on other requests |
+| **tail / interference** | **not reported** — mean TTFT and throughput only | the central finding: p50 −1.77 s vs p95 +33.9 s |
+| **tier ever harmful?** | never reported | measured at ~40% worse mean TTFT |
+| **tiers** | GPU + CPU + SSD (~535 MB/s) / HDD (~205 MB/s) | GPU + DRAM + SSD |
+| **headline** | 3.72–4.86x TTFT vs **full recompute** | +667 ms vs the **best static config**; +557 ms inside LMCache |
+
+Two things to take from it rather than only distinguish against. Its baselines are named
+**"Full Recompute"** and **"Full KV Reuse"** — precisely our two static extremes — so we
+should adopt that naming for immediate legibility. And its analytical prior
+`r0 = ti/(tc+ti)` (transfer time over transfer-plus-compute) is the byte-rate intuition we
+tried and falsified; worth noting that a deployment-time constant of exactly this form does
+not predict our measurements, which is independent support for deciding at runtime.
+
+**The one-sentence separation:** CacheTune picks *how much* to recompute, offline, for
+quality; we pick *whether* to fetch, per hit, at runtime, for latency — and we are lossless.
