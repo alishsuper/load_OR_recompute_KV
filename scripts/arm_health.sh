@@ -22,7 +22,26 @@ LOG=logs/arm_health.log
 FLAG=logs/ARM_ALERT
 say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
 
-newest_partial() { ls -t results/prefetch_ceiling/*.json.partial.json 2>/dev/null | head -1; }
+# A partial whose FINAL .json exists belongs to a COMPLETED arm -- it stopped growing
+# because the arm finished, not because it hung. Skipping those fixes the false STALLED
+# alert of 08-26 05:43, which fired on q_tp2_byp (4800/4800, banked 13 min earlier) while
+# the next arm's engine was starting. Third guard defect this week, same root shape as the
+# chain_watchdog counting bug: the detector keyed on a proxy (file not growing) instead of
+# the condition it means to catch (an arm that should be progressing and is not).
+# A partial is only the CURRENT arm if (a) its final .json does not exist -- otherwise the
+# arm completed and the file stopped growing for a good reason -- and (b) it was written
+# recently. Without (a) the watcher flagged the just-finished q_tp2_byp as STALLED on
+# 08-26 05:43; without (b) it would latch onto abandoned partials forever (cap_none's is
+# from 08-18, 7 days stale). Same root shape as the chain_watchdog counting bug: key on the
+# condition you mean to catch, not on a proxy.
+newest_partial() {
+  local now=$(date +%s)
+  for f in $(ls -t results/prefetch_ceiling/*.json.partial.json 2>/dev/null); do
+    [ -s "${f%.partial.json}" ] && continue                       # completed arm
+    [ $(( (now - $(stat -c %Y "$f")) / 60 )) -gt 30 ] && continue # abandoned/stale
+    echo "$f"; return
+  done
+}
 rows_of() { [ -f "$1" ] && grep -o '"index"' "$1" 2>/dev/null | wc -l || echo 0; }
 
 say "arm_health start (poll=${POLL}s stall=${STALL_N} err>${ERR_PCT}% disk<${DISK_GB}G shm<${SHM_GB}G)"
