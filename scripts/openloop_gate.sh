@@ -47,7 +47,21 @@ run() { # tag extra
         ST=$((ST+1)); [ "$ST" -ge 4 ] && { say "$ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
       else ST=0; fi; LAST=$N
     done ) & WD=$!
-  env CONCURRENCY=0 RATE=0.35 BURST=1 RLKV_LIMIT=2400 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \
+  # KEEP-ALIVE FIX, applied at this boundary and only here. Root cause of every
+  # ServerDisconnectedError in the project (08-25 22:40): uvicorn's keep-alive defaults to 5 s
+  # (vLLM's VLLM_HTTP_TIMEOUT_KEEP_ALIVE), but the stochastic schedule idles up to 37 s. The
+  # server closes all CONCURRENCY pooled sockets during a pause; aiohttp still believes they
+  # are live, so the next burst grabs N dead sockets and fails together -- which is why the
+  # errors always appeared as bursts at consecutive indices (q_pad8: exactly 8 at t+1190s,
+  # after a 10.7 s gap), never as scattered singles. 120 s covers the worst gap 3x.
+  #
+  # Applied HERE rather than earlier because this pair is self-contained: both ol_ arms get
+  # it together and neither cross-compares to an arm banked at keep-alive=5. Changing it
+  # mid-pair (q_pad8 / q_pad8_byp) or before the TP=2 pair -- whose whole purpose is
+  # comparison against TP=1 arms already banked -- would have confounded the very
+  # comparisons those arms exist to make.
+  env VLLM_HTTP_TIMEOUT_KEEP_ALIVE=120 \
+    CONCURRENCY=0 RATE=0.35 BURST=1 RLKV_LIMIT=2400 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \
     RLKV_MODEL=$PWD/models/llama-2-7b-hf \
     SSD_BYTES=429496729600 DRAM_BYTES=69793218560 KV_CACHE_BYTES=17179869184 \
     RLKV_SCHED_POLICY=priority \
@@ -56,6 +70,8 @@ run() { # tag extra
     "$PWD/data/workload/hiloc4800L/requests.jsonl" \
     "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
   say "$ARM exit $?"
+  # VERIFY BY EFFECT (trap #7): the fix must show up as ZERO disconnects, not as a set env var.
+  say "  ServerDisconnected errors: $(grep -c 'ServerDisconnectedError' logs/${ARM}.out 2>/dev/null || echo 0) (was 0.2-0.6% at keep-alive=5)"
   kill $WD 2>/dev/null
   if [ ! -s "results/prefetch_ceiling/${ARM}.json" ] && [ -s "results/prefetch_ceiling/${ARM}.json.partial.json" ]; then
     .venv/bin/python -c "
