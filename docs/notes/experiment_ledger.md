@@ -208,7 +208,33 @@ defect this project has caught pre-claim, after the inert bypass flag and the in
 | 1× | 0.88 | 4.60 s | 6.03 s | **+1,434 ± 30** (tier PAYS) | 48.3 | PASS |
 | 2× | 1.75 | 4.68 s | 6.06 s | **+1,377 ± 30** (tier PAYS) | 46.4 | WARN 29.2 min |
 | 4× | 3.50 | 4.75 s | 6.11 s | **+1,361 ± 30** (tier PAYS) | 44.7 | WARN 28.2 min |
-| 8× | 7.00 | | | *pending ~00:30* | | |
+| 8× | 7.00 | 4.86 s | 6.11 s | **+1,252 ± 40** (tier PAYS) | 31.0 | WARN 29.2 min |
+
+**08-26 01:53 — SWEEP COMPLETE. THE BYTE-RATE LAW IS FALSIFIED, QUANTITATIVELY.**
+All four arms verified at `capacity=51200`. Decline is monotone (direction as pre-registered)
+but the magnitude is not: **8× the bytes costs 182 ms, 13% of the tier's value**, and the
+tier still pays +1,252 ms at 7.00 MB/block. Linear fit: **−27.5 ms per MB/block, zero
+crossing extrapolated at 53 MB/block** — 6.3× beyond Llama's actual 8.39 MB. The decisive
+number: **the fit predicts Llama's tier should PAY +1,215 ms; it actually COSTS 4,238 ms — a
+5.45 s miss, the entire size of the effect.** Bytes explain ~0% of the Llama/Qwen gap.
+
+Consistent with the I/O arithmetic taken independently: at 129 SSD block-loads per request
+Llama fetches ~1.08 GB = ~360 ms of NVMe time, against a 4,238 ms penalty — **~92% of the
+penalty is not I/O time at all**. The dominant term is congestion (fetches occupying the
+transfer path and delaying other requests), which is load-dependent, not byte-linear — and
+which is exactly what the per-tier decomposition showed (SSD buys 1.77 s of median, sells
+33.9 s of p95).
+
+**Consequences.** Claim 1's MEASUREMENTS stand untouched (bypass −35.4% Llama / +31.2% Qwen;
+per-tier accounting; the gate beating every static config on our stack and inside LMCache).
+The byte-rate EXPLANATION is withdrawn. Claim 1 is restated as a per-deployment finding with
+byte volume as a minor contributing term. The planned analytical model (bytes ÷ bandwidth vs
+prefill rate) cannot be written in its byte-only form. **This strengthens claim 3**: a static
+rule computed offline would be unreliable precisely because the dominant term is
+load-dependent congestion — which is the argument for measuring congestion at runtime, and
+the reason an adaptive gate beats any fixed threshold.
+
+**Superseded reading below.**
 
 **08-25 22:00 — THE PRE-REGISTERED PREDICTION IS FALSIFIED (pending 8×).** Declines:
 1×→2× −57 ms, 2×→4× **−16 ms**. Quadrupling the bytes moved costs the tier **73 ms of
