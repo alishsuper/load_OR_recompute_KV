@@ -389,19 +389,30 @@ decide AT HIT TIME, from runtime load, not to fetch a resident block and recompu
 (b) does it report a working tier making end-to-end TTFT WORSE? (c) does it decompose into
 median vs tail, or discuss fetches delaying OTHER requests? (d) lossless? (e) multi-tier?
 
-| source | hit-time load-based recompute? | reports tier making TTFT worse? | median/tail or contention? | verdict |
-|---|---|---|---|---|
-| **HCache** (EuroSys'25, full text) | no — fixed by design | **measures fetch-vs-recompute directly** (see below) | no; per-request, in isolation | **most important prior art — cite prominently** |
-| **KVDrive** (2605.18071, full text) | no | no — "matches the full-attention baseline" | no tail analysis, no contention | no conflict |
-| **CacheTune** (2605.24022, full text) | no — offline calibrated ratio | no | no | no conflict; nearest neighbour on mechanism |
-| **KVServe** (2605.13734) | n/a | no | no | out of scope: disaggregated/network + compression |
-| **eLLM** | partial-cache split is memory-driven | no | no | no conflict (abstract only; low risk) |
-| **Mooncake** SSD offloading | no | **no** — "SSD offloading significantly reduces TTFT" | no | no conflict |
-| vLLM issue **#22605** | **no** | yes, ~10% throughput overhead, blamed on CPU/worker contention | **no tail-vs-median** | ecosystem knows the cost; nobody gates on it |
-| LMCache issue **#1938** | no | title claims TTFT 2× slower vs plain vLLM, but **no benchmark data in the body**, unanswered | none | anecdote, not evidence |
-| LMCache issue **#2535** | n/a | NVMe offload regression (blocks not offloaded at all) | none | functional bug, unrelated |
+**SCOPING CORRECTION (08-26, after checking rather than assuming).** I initially listed
+HCache as multi-tier prior art. It is not. Verified at source: *"our storage manager utilizes
+SSDs as the back-end storage devices... In environments lacking SSDs, host DRAM can be used
+as an alternative"* — SSD **or** DRAM, not both — and it explicitly names hierarchical
+storage as someone else's problem: *"Previous research has suggested using a hierarchical
+storage backend that combines host DRAM and SSDs [19]... Contextual state caching is
+orthogonal to our work."* It also stores **hidden states, not KV** (half the size, KV
+recomputed from them by GEMM), so it is not a KV cache tier at all. Under our scoping rule
+it is **related work, not a comparator** — while remaining the most relevant external
+measurement of fetch-vs-recompute.
 
-### HCACHE — the one that matters, and it CONTRADICTS us productively
+| source | multi-tier (GPU+DRAM+disk)? | hit-time load-based recompute? | reports tier making TTFT worse? | median/tail or contention? | verdict |
+|---|---|---|---|---|
+| **HCache** (EuroSys'25, full text) | **NO — GPU + ONE host tier (SSD *or* DRAM); stores hidden states, not KV** | no — fixed by design | **measures fetch-vs-recompute directly** (see below) | no; per-request, in isolation | related work, not a comparator; **most relevant external measurement** |
+| **KVDrive** (2605.18071, full text) | **yes** — "GPU memory, host DRAM, and SSD" | no | no — "matches the full-attention baseline" | no tail analysis, no contention | **in scope**; no conflict |
+| **CacheTune** (2605.24022, full text) | **yes** — GPU+DRAM+HDD (A100) / SSD (4090) | no — offline calibrated ratio | no | no | **in scope**; nearest neighbour on mechanism |
+| **KVServe** (2605.13734) | **no** — disaggregated over network | n/a | no | no | out of scope |
+| **eLLM** | **UNVERIFIED** — abstract only; appears to be GPU-memory management (partial tokens + recompute), not a storage hierarchy | memory-driven, not load | no | no | **scope unconfirmed**; low risk either way |
+| **Mooncake** SSD offloading | **UNVERIFIED** — SSD tier confirmed, DRAM tier not checked | no | **no** — "SSD offloading significantly reduces TTFT" | no | no conflict |
+| vLLM issue **#22605** | yes — the OffloadingConnector stack | **no** | yes, ~10% throughput overhead, blamed on CPU/worker contention | **no tail-vs-median** | ecosystem knows the cost; nobody gates on it |
+| LMCache issue **#1938** | yes — CPU + disk config | no | title claims TTFT 2× slower vs plain vLLM, but **no benchmark data in the body**, unanswered | none | anecdote, not evidence |
+| LMCache issue **#2535** | yes | n/a | NVMe offload regression (blocks not offloaded at all) | none | functional bug, unrelated |
+
+### HCACHE — not a comparator, but the most relevant external measurement
 
 HCache measures fetch-vs-recompute head-on, on Llama-2-7B among others (A100-40G,
 PM9A3 enterprise SSDs):
@@ -410,8 +421,10 @@ PM9A3 enterprise SSDs):
 > 6.5-13.0x slower."
 
 **On their hardware offloading BEATS recomputation by 2-3x — the opposite sign to our Llama
-result, on the same model.** This is not a threat; it is the strongest external support we
-have, because of HOW they measured: per-request restoration overhead against an ideal, in
+result, on the same model.** Note the scope difference: this is GPU + ONE host tier, storing
+hidden states rather than KV, so it is not a multi-tier KV cache and does not belong in a
+results table with us. It is still the strongest external support we have, because of HOW
+they measured: per-request restoration overhead against an ideal, in
 isolation. **Our p50 agrees with them exactly** (the tier buys 1.77 s of median). We differ
 at the SYSTEM level under concurrency, where the transfer delays other requests and the sign
 flips. HCache measured the payment; we measured the payment AND the charge.
@@ -429,6 +442,12 @@ Nobody found who: (1) reports a correctly-functioning tier degrading end-to-end 
 is downstream of that asymmetry. The tradeoff itself, the folklore caveats, and the
 contention concern are all prior art and must be cited — HCache, CacheTune, vLLM's own docs
 and issue #22605, llm-d, CacheFlow.
+
+**Scope of the comparator set after this pass:** genuinely multi-tier and in scope — vLLM
+OffloadingConnector (our substrate), LMCache, KVDrive, CacheTune, PCR, Tutti. Related work
+only — HCache (two-level, hidden states), KVServe (disaggregated), eLLM and Mooncake (tiering
+unconfirmed), plus the single-tier GPU line (KVP, H2O/SnapKV/StreamingLLM, KIVI/KVQuant,
+PEEK, SAE-Cache).
 
 **Residual risk, stated:** searches plus six full reads are evidence, not proof. The
 strongest remaining unknown is unindexed grey literature (internal benchmarks at serving
