@@ -378,3 +378,59 @@ KVP (GPU-only lossy token eviction), H2O / SnapKV / StreamingLLM (GPU-only compr
 KIVI / KVQuant (GPU quantisation), PEEK, SAE-Cache. These change *what is kept in GPU*,
 not *where KV lives across tiers*, so "miss" does not denote the same event and there is no
 shared axis. Same argument already used for KVP in `KVP_ASSESSMENT.md` §1.
+
+---
+
+## Must-read list CLOSED (2026-08-26) + issue-tracker sweep
+
+Run against the CURRENT claim set (the byte-rate framing was withdrawn 08-25 when the
+padding sweep falsified it). Discriminating questions asked of every source: (a) does it
+decide AT HIT TIME, from runtime load, not to fetch a resident block and recompute instead?
+(b) does it report a working tier making end-to-end TTFT WORSE? (c) does it decompose into
+median vs tail, or discuss fetches delaying OTHER requests? (d) lossless? (e) multi-tier?
+
+| source | hit-time load-based recompute? | reports tier making TTFT worse? | median/tail or contention? | verdict |
+|---|---|---|---|---|
+| **HCache** (EuroSys'25, full text) | no — fixed by design | **measures fetch-vs-recompute directly** (see below) | no; per-request, in isolation | **most important prior art — cite prominently** |
+| **KVDrive** (2605.18071, full text) | no | no — "matches the full-attention baseline" | no tail analysis, no contention | no conflict |
+| **CacheTune** (2605.24022, full text) | no — offline calibrated ratio | no | no | no conflict; nearest neighbour on mechanism |
+| **KVServe** (2605.13734) | n/a | no | no | out of scope: disaggregated/network + compression |
+| **eLLM** | partial-cache split is memory-driven | no | no | no conflict (abstract only; low risk) |
+| **Mooncake** SSD offloading | no | **no** — "SSD offloading significantly reduces TTFT" | no | no conflict |
+| vLLM issue **#22605** | **no** | yes, ~10% throughput overhead, blamed on CPU/worker contention | **no tail-vs-median** | ecosystem knows the cost; nobody gates on it |
+| LMCache issue **#1938** | no | title claims TTFT 2× slower vs plain vLLM, but **no benchmark data in the body**, unanswered | none | anecdote, not evidence |
+| LMCache issue **#2535** | n/a | NVMe offload regression (blocks not offloaded at all) | none | functional bug, unrelated |
+
+### HCACHE — the one that matters, and it CONTRADICTS us productively
+
+HCache measures fetch-vs-recompute head-on, on Llama-2-7B among others (A100-40G,
+PM9A3 enterprise SSDs):
+
+> "the TTFT for recomputation is 20.0-26.0x slower than the ideal, while KV offloading is
+> 6.5-13.0x slower."
+
+**On their hardware offloading BEATS recomputation by 2-3x — the opposite sign to our Llama
+result, on the same model.** This is not a threat; it is the strongest external support we
+have, because of HOW they measured: per-request restoration overhead against an ideal, in
+isolation. **Our p50 agrees with them exactly** (the tier buys 1.77 s of median). We differ
+at the SYSTEM level under concurrency, where the transfer delays other requests and the sign
+flips. HCache measured the payment; we measured the payment AND the charge.
+
+It also settles a question our own failed tests raised: two independent measurements on
+Llama-2-7B reaching opposite conclusions is direct evidence the sign is **deployment- and
+load-dependent, not model-dependent** — consistent with bytes (13%) and TP (4%) both failing
+to explain the gap.
+
+### Net position after closing the list
+
+Nobody found who: (1) reports a correctly-functioning tier degrading end-to-end TTFT ~40%;
+(2) decomposes tier benefit into median-gain vs tail-loss (an externality across requests);
+(3) decides per hit at serving time on runtime congestion, losslessly; (4) shows policy value
+is downstream of that asymmetry. The tradeoff itself, the folklore caveats, and the
+contention concern are all prior art and must be cited — HCache, CacheTune, vLLM's own docs
+and issue #22605, llm-d, CacheFlow.
+
+**Residual risk, stated:** searches plus six full reads are evidence, not proof. The
+strongest remaining unknown is unindexed grey literature (internal benchmarks at serving
+companies). If a prior report surfaces, our delta narrows to the quantified,
+decomposed, cross-deployment version — which still stands.
