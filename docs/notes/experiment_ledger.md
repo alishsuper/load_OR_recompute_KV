@@ -207,10 +207,29 @@ defect this project has caught pre-claim, after the inert bypass flag and the in
 |---|---|---|---|---|---|---|
 | 1× | 0.88 | 4.60 s | 6.03 s | **+1,434 ± 30** (tier PAYS) | 48.3 | PASS |
 | 2× | 1.75 | 4.68 s | 6.06 s | **+1,377 ± 30** (tier PAYS) | 46.4 | WARN 29.2 min |
-| 4× | 3.50 | | | *pending ~21:15* | | |
+| 4× | 3.50 | 4.75 s | 6.11 s | **+1,361 ± 30** (tier PAYS) | 44.7 | WARN 28.2 min |
 | 8× | 7.00 | | | *pending ~00:30* | | |
 
-**Reading so far (one point, stated cautiously).** Direction matches the pre-registration
+**08-25 22:00 — THE PRE-REGISTERED PREDICTION IS FALSIFIED (pending 8×).** Declines:
+1×→2× −57 ms, 2×→4× **−16 ms**. Quadrupling the bytes moved costs the tier **73 ms of
+1,434 (5%)**, and the decline is DECELERATING. For 8× to cross zero it would have to shed
+1,361 ms in one doubling after shedding 16 in the previous one. **Bytes-per-block are a
+real but minor term; they do not explain the Llama/Qwen sign flip.** Claim 1's measurements
+are untouched (bypass −35.4% on Llama / +31.2% on Qwen; per-tier accounting; the gate beating
+every static config on our stack and on LMCache) — what falls is the byte-rate EXPLANATION
+attached to them. Claim 1 must be restated as a per-deployment finding with byte volume as
+one contributing factor, not a governing law. 8× runs to completion regardless: a
+falsification test is not stopped early because its direction is visible.
+
+**Leading alternative to test (arithmetic, not yet measured):** at 8× padding Qwen moves
+3.16 GB of KV per request, essentially Llama's 3.55 GB — so if the tier still pays there,
+fetch VOLUME is not the discriminator and the asymmetry sits on the RECOMPUTE side. Llama
+runs TP=2 (prefill across two GPUs), Qwen TP=1, so Llama's recompute is ~2× cheaper, which
+would make its fetches look correspondingly worse. Testable with one Qwen TP=2 pair (~3.5 h).
+This is a confound in the original two-model comparison that padding cannot reach, because
+padding only moves the fetch side.
+
+**Earlier reading (superseded by the 4× point).** Direction matches the pre-registration
 (decline) but the magnitude does not: doubling bytes costs the tier only **57 ms ± 42
 (t ≈ 1.4)** of its value. Linear extrapolation puts 8× near **+1,250 ms — still paying**,
 far from the pre-registered zero crossing between 4× and 8×. **If 4× and 8× confirm this
