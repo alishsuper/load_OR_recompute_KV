@@ -189,3 +189,22 @@ open-loop rate) to measure the boundary directly.
 | `apt-mark hold nvidia-driver-595` | **done** — the mid-chain driver upgrade (cause of the 08-20 reboot and driver-confound) cannot recur |
 | `/etc/fstab`: `tmpfs /dev/shm tmpfs defaults,size=150G` | **done** — shm survives future reboots at 150G; live remount deferred to the LMCache set boundary (current 95G cap is unbinding: usage flat at 68GB) |
 | substrate-change rule | engine-ext changes are staged and applied only at set boundaries, never mid-chain (learned via the belady mid-pair guard#4 commit) |
+
+### 08-25 — LMCache probe (goal 4, the SOTA leg)
+
+| when | event |
+|---|---|
+| 00:10–02:52 | **lm_cpuonly banked**: 4,800 rows, 0 errors, mean 7.57 s. LMCache GPU+CPU baseline, clean |
+| 03:30 / 04:37 / 05:41 | **lm_disk died three times** at requests 1,053 / 1,158 / 1,220. Cause each time: `FileNotFoundError` on a disk-tier file — **LMCache's disk LRU evicted a chunk while a read was in flight**; vLLM cannot tolerate a failed transfer so EngineCore died. Our own tier pins blocks during in-flight loads precisely to prevent this. My two contributing errors: (a) the 03:45 cap was set via `RLKV_LIMIT`, which only `run_baseline.sh` reads — this runner calls `bench_client` directly, so it was **inert** (trap #7 again: verify a control by its effect); (b) the 2,400 cap was a guess, not arithmetic |
+| 05:44 | **Sized from measurement**: ~6,770 tokens/request = 26 LMCache chunks; at 78% reuse ~5.7 are new × 64 MB × 2 TP workers ≈ **730 MB of fresh disk per request**. Full 4,800-request workload needs **~3.5 TB**, so any large run overflows and the LRU race is inevitable. **1,000 requests ≈ 512 GB under an 800 GB cap** keeps the LRU dormant |
+| 06:18 | **lm_disk banked** (1,000/1,000, 0 errors) |
+| 06:51 | **lm_disk_gated banked** (1,000/1,000, 0 errors) |
+| **06:52** | **RESULT — goal 4. Llama MHA, lmcache 0.5.3 / vllm 0.27.1, n=1,000 paired, both gates PASS:**
+|  | | arm | mean | p50 | p95 | p99 |
+|  | | lm_cpuonly (GPU+CPU) | 7.57 s | 9.62 | 10.6 | 12.3 |
+|  | | lm_disk (+disk tier) | 8.34 s | 9.39 | 12.1 | 15.3 |
+|  | | **lm_disk_gated (+our gate)** | **7.79 s** | **9.08** | 10.9 | 12.7 |
+| 06:52 | **Q1 — does SOTA pay the fetch tax on MHA? YES: the disk tier costs LMCache +190 ms ± 79, t=2.4 (2.3%).** Same sign as our own stack, on a different codebase and a different vLLM. **Q2 — does our rule fix it inside LMCache? YES: +557 ms ± 82, t=6.8 (6.7%).** And **gated-disk beats no-disk-at-all by +367 ms ± 26, t=14.1** — the gate keeps the tier's capacity benefit (better p50 than cpuonly: 9.08 vs 9.62) while removing its tail cost (p99 12.7 vs 15.3). That is the strongest form of the claim: not "turn the tier off", but "keep it and gate the fetch" |
+| 06:52–10:11 | **3h19m of idle GPU, unflagged.** The chain watchdog written the night before had a counting bug: `pgrep -c` prints 0 *and* exits 1 when nothing matches, so `|| echo 0` appended a second zero, `CHAIN` became `"0\n0"`, the `-eq` test errored and the idle branch was never taken. Fixed to `pgrep -f ... | wc -l`. The guard built to catch silent idleness was itself silently broken — it needed a test, like every other control |
+| 10:13 | byte-dose sweep started (the novelty claim) |
+

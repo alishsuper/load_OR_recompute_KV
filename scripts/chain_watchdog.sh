@@ -25,8 +25,12 @@ say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
 say "chain_watchdog start (poll=${POLL}s, alert after ${STRIKES} idle checks)"
 IDLE=0
 while true; do
-  CHAIN=$(pgrep -fc 'scripts/(lmcache_probe|byte_dose|openloop_gate|fetch_gate)\.sh' 2>/dev/null || echo 0)
-  ENGINE=$(pgrep -fc 'vllm serve' 2>/dev/null || echo 0)
+  # `pgrep -c` PRINTS 0 and EXITS 1 when nothing matches, so `|| echo 0` appended a
+  # SECOND zero: CHAIN became "0\\n0", the -eq test errored, and the idle branch was
+  # never taken. That is why 3h19m of idle GPU went unflagged on 08-25 06:52-10:11.
+  # Count with pgrep | wc -l, which always yields exactly one integer.
+  CHAIN=$(pgrep -f 'scripts/(lmcache_probe|byte_dose|openloop_gate|fetch_gate)\.sh' 2>/dev/null | wc -l)
+  ENGINE=$(pgrep -f 'vllm serve' 2>/dev/null | wc -l)
   if [ "$CHAIN" -eq 0 ] && [ "$ENGINE" -eq 0 ]; then
     IDLE=$((IDLE+1))
     if [ "$IDLE" -eq "$STRIKES" ]; then
