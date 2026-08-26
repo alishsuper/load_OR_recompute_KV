@@ -39,9 +39,9 @@ LOG=logs/gate_sweep_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
 
-say "waiting for the PCIe dose curve"
+say "waiting for the TP x bytes interaction test"
 for i in $(seq 1 500); do
-  grep -qE "PCIE CURVE (COMPLETE|ABORTED|FAILED)" logs/pcie_curve_chain.log 2>/dev/null && break
+  grep -qE "TP INTERACTION (COMPLETE|FAILED)" logs/tp_interaction_chain.log 2>/dev/null && break
   sleep 120
 done
 say "starting the gate load sweep"

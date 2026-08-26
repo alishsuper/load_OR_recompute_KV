@@ -168,5 +168,5 @@ if len(curve)>=3:
     print("  as a per-deployment finding with no transferable rule.")
 PY
 echo "=== PCIE CURVE COMPLETE ===" >> $LOG
-say "launching the gate load sweep"
-nohup setsid bash scripts/gate_load_sweep.sh > logs/gate_sweep_launch.out 2>&1 < /dev/null &
+say "launching the TP x bytes interaction test"
+nohup setsid bash scripts/tp_interaction.sh > logs/gate_sweep_launch.out 2>&1 < /dev/null &
