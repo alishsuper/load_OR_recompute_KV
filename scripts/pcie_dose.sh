@@ -43,7 +43,7 @@ say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 
 say "waiting for the Era-8 low-load baseline"
 for i in $(seq 1 400); do
-  grep -q "ERA8 LOW2 COMPLETE" logs/era8_low2_chain.log 2>/dev/null && break
+  grep -qE "ERA8 LOW2 (COMPLETE|FAILED)" logs/era8_low2_chain.log 2>/dev/null && break
   sleep 120
 done
 say "starting the PCIe dose sweep"
@@ -53,6 +53,10 @@ PAD=${RLKV_PCIE_N:-8}
 run() { # tag extra_env
   ARM=$1; EXTRA=${2:-}
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
+  # Reap orphaned /dev/shm regions BEFORE the preflight: a leak from a pkill -9
+  # teardown is 65 GB of a 150 GB tmpfs, and three of them wedged the chain on
+  # 2026-08-26 13:45 (OSError: Bad address in SharedOffloadRegion).
+  tools/reap_shm.sh >> $LOG 2>&1
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   # Capacity is in BLOCKS and must NOT move with the dose -- the disk sweep's q_pad2
   # scaled SSD_BYTES by PAD, doubled the cache, and made the keep arm FASTER. This dose
@@ -145,7 +149,17 @@ PY
 PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py \
   results/prefetch_ceiling/q_pcie${PAD}.json \
   results/prefetch_ceiling/q_pcie${PAD}_byp.json >> $LOG 2>&1
-echo "=== PCIE DOSE COMPLETE ===" >> $LOG
+# A runner must NOT announce COMPLETE when its arm never banked. On 2026-08-26 13:45
+# none_low2_v8 died 90 s in (shm exhausted) and this line fired anyway, releasing the next
+# script onto a broken box and parking the two behind it on markers that never came. The
+# marker now reports what actually happened; downstream waits accept either word, so a
+# failure surfaces instead of deadlocking, and its own preflight still guards the restart.
+if [ -s "results/prefetch_ceiling/q_pcie${PAD}_byp.json" ]; then
+  echo "=== PCIE DOSE COMPLETE ===" >> $LOG
+else
+  echo "=== PCIE DOSE FAILED: q_pcie${PAD}_byp did not bank ===" >> $LOG
+  echo "ARM_FAILED q_pcie${PAD}_byp $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
+fi
 
 # stock_tier_control is re-chained by scripts/era8_trough.sh, which runs next.
 # Not relaunched here: two waiting scripts would both see a free GPU and race.

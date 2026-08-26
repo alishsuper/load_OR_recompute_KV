@@ -41,7 +41,7 @@ say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 
 say "waiting for the PCIe dose curve"
 for i in $(seq 1 500); do
-  grep -qE "PCIE CURVE (COMPLETE|ABORTED)" logs/pcie_curve_chain.log 2>/dev/null && break
+  grep -qE "PCIE CURVE (COMPLETE|ABORTED|FAILED)" logs/pcie_curve_chain.log 2>/dev/null && break
   sleep 120
 done
 say "starting the gate load sweep"
@@ -50,6 +50,10 @@ GATE="RLKV_FETCH_GATE_BYTES=268435456"
 run() { # tag rate extra_env
   ARM=$1; RATE=$2; EXTRA=${3:-}
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
+  # Reap orphaned /dev/shm regions BEFORE the preflight: a leak from a pkill -9
+  # teardown is 65 GB of a 150 GB tmpfs, and three of them wedged the chain on
+  # 2026-08-26 13:45 (OSError: Bad address in SharedOffloadRegion).
+  tools/reap_shm.sh >> $LOG 2>&1
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   echo "=== $ARM START $(date +%H:%M) (open loop, RATE=$RATE) ===" >> $LOG
   ( LAST=-1; ST=0; B='bench_cl'
@@ -121,7 +125,17 @@ for p in ol40_full:ol40_gated ol44_full:ol44_gated; do A=${p%%:*}; B=${p##*:}
   PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py \
     results/prefetch_ceiling/$A.json results/prefetch_ceiling/$B.json >> $LOG 2>&1
 done
-echo "=== GATE SWEEP COMPLETE ===" >> $LOG
+# A runner must NOT announce COMPLETE when its arm never banked. On 2026-08-26 13:45
+# none_low2_v8 died 90 s in (shm exhausted) and this line fired anyway, releasing the next
+# script onto a broken box and parking the two behind it on markers that never came. The
+# marker now reports what actually happened; downstream waits accept either word, so a
+# failure surfaces instead of deadlocking, and its own preflight still guards the restart.
+if [ -s "results/prefetch_ceiling/ol44_gated.json" ]; then
+  echo "=== GATE SWEEP COMPLETE ===" >> $LOG
+else
+  echo "=== GATE SWEEP FAILED: ol44_gated did not bank ===" >> $LOG
+  echo "ARM_FAILED ol44_gated $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
+fi
 
 say "re-launching stock_tier_control (last in the queue)"
 nohup setsid bash scripts/stock_tier_control.sh > logs/stock_relaunch.out 2>&1 < /dev/null &

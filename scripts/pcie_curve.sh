@@ -37,7 +37,7 @@ say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 
 say "waiting for the Era-8 warming arm"
 for i in $(seq 1 500); do
-  grep -q "ERA8 TROUGH COMPLETE" logs/era8_trough_chain.log 2>/dev/null && break
+  grep -qE "ERA8 TROUGH (COMPLETE|FAILED)" logs/era8_trough_chain.log 2>/dev/null && break
   sleep 120
 done
 
@@ -82,6 +82,10 @@ BLOCK=917504
 run() { # tag pad extra_env
   ARM=$1; PAD=$2; EXTRA=${3:-}
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
+  # Reap orphaned /dev/shm regions BEFORE the preflight: a leak from a pkill -9
+  # teardown is 65 GB of a 150 GB tmpfs, and three of them wedged the chain on
+  # 2026-08-26 13:45 (OSError: Bad address in SharedOffloadRegion).
+  tools/reap_shm.sh >> $LOG 2>&1
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   SSD=$((51200 * BLOCK)); DRAM=$((8320 * BLOCK)); KV=$((4096 * BLOCK))
   echo "=== $ARM START $(date +%H:%M) (Qwen, PCIe dose ${PAD}x) ===" >> $LOG

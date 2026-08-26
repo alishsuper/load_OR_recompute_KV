@@ -40,14 +40,18 @@ say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 
 say "waiting for the PCIe dose sweep"
 for i in $(seq 1 400); do
-  grep -q "PCIE DOSE COMPLETE" logs/pcie_dose_chain.log 2>/dev/null && break
+  grep -qE "PCIE DOSE (COMPLETE|FAILED)" logs/pcie_dose_chain.log 2>/dev/null && break
   sleep 120
 done
 say "PCIe dose done; starting the Era-8 warming arm"
 
 ARM=trough_v8
 V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
-.venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
+# Reap orphaned /dev/shm regions BEFORE the preflight: a leak from a pkill -9
+  # teardown is 65 GB of a 150 GB tmpfs, and three of them wedged the chain on
+  # 2026-08-26 13:45 (OSError: Bad address in SharedOffloadRegion).
+  tools/reap_shm.sh >> $LOG 2>&1
+  .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
 echo "=== $ARM START $(date +%H:%M) (Llama conc=8, warming ON, Era 8) ===" >> $LOG
 
 ( LAST=-1; ST=0; B='bench_cl'
@@ -113,7 +117,17 @@ PY
 PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py \
   results/prefetch_ceiling/belady_rec_v4.json \
   results/prefetch_ceiling/trough_v8.json >> $LOG 2>&1
-echo "=== ERA8 TROUGH COMPLETE ===" >> $LOG
+# A runner must NOT announce COMPLETE when its arm never banked. On 2026-08-26 13:45
+# none_low2_v8 died 90 s in (shm exhausted) and this line fired anyway, releasing the next
+# script onto a broken box and parking the two behind it on markers that never came. The
+# marker now reports what actually happened; downstream waits accept either word, so a
+# failure surfaces instead of deadlocking, and its own preflight still guards the restart.
+if [ -s "results/prefetch_ceiling/trough_v8.json" ]; then
+  echo "=== ERA8 TROUGH COMPLETE ===" >> $LOG
+else
+  echo "=== ERA8 TROUGH FAILED: trough_v8 did not bank ===" >> $LOG
+  echo "ARM_FAILED trough_v8 $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
+fi
 
 # stock_tier_control is re-chained at the END of the queue by gate_load_sweep.sh.
 # Not relaunched here: two waiting scripts would both see a free GPU and race.
