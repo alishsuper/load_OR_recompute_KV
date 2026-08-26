@@ -69,6 +69,10 @@ run() { # tag extra_env
         ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "$ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
       else ST=0; fi; LAST=$N
     done ) & WD=$!
+  # Idle sampler: records the GPU duty cycle beside the arm so a tier-ON arm can be
+  # compared against its bypass twin. 250 ms deliberately -- faster polling takes a driver
+  # lock often enough to add latency to CUDA calls, i.e. to CREATE the stall it measures.
+  nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &
   # Config copied verbatim from belady_v4_pair.sh so the comparison against belady_rec_v4
   # and bypass_v4c is exact; the ONLY additions are the dose and its hook.
   env CONCURRENCY=8 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \
@@ -82,6 +86,7 @@ run() { # tag extra_env
     "$PWD/data/workload/hiloc4800L/requests.jsonl" \
     "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
   say "$ARM exit $?"; kill $WD 2>/dev/null
+  pkill -f "idle_sampler.sh $ARM" 2>/dev/null
 }
 
 run l_pcie${PAD}      ""

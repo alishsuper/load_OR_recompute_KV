@@ -98,6 +98,10 @@ run() { # tag pad extra_env
         ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "$ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
       else ST=0; fi; LAST=$N
     done ) & WD=$!
+  # Idle sampler: records the GPU duty cycle beside the arm so a tier-ON arm can be
+  # compared against its bypass twin. 250 ms deliberately -- faster polling takes a driver
+  # lock often enough to add latency to CUDA calls, i.e. to CREATE the stall it measures.
+  nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &
   env CONCURRENCY=8 MAX_NUM_SEQS=4 TENSOR_PARALLEL=1 \
     RLKV_MODEL=Qwen/Qwen2.5-7B-Instruct \
     SSD_BYTES=$SSD DRAM_BYTES=$DRAM KV_CACHE_BYTES=$KV \
@@ -109,6 +113,7 @@ run() { # tag pad extra_env
     "$PWD/data/workload/hiloc4800/requests.jsonl" \
     "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
   say "$ARM exit $?"; kill $WD 2>/dev/null
+  pkill -f "idle_sampler.sh $ARM" 2>/dev/null
 }
 
 BYP="RLKV_TIER_READ_BYPASS=1"

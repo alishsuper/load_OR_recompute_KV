@@ -65,6 +65,10 @@ run() { # tag rate extra_env
         ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "$ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
       else ST=0; fi; LAST=$N
     done ) & WD=$!
+  # Idle sampler: records the GPU duty cycle beside the arm so a tier-ON arm can be
+  # compared against its bypass twin. 250 ms deliberately -- faster polling takes a driver
+  # lock often enough to add latency to CUDA calls, i.e. to CREATE the stall it measures.
+  nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &
   env VLLM_HTTP_TIMEOUT_KEEP_ALIVE=120 \
     CONCURRENCY=0 RATE=$RATE BURST=1 RLKV_LIMIT=2400 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \
     RLKV_MODEL=$PWD/models/llama-2-7b-hf \
@@ -75,6 +79,7 @@ run() { # tag rate extra_env
     "$PWD/data/workload/hiloc4800L/requests.jsonl" \
     "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
   say "$ARM exit $?"; kill $WD 2>/dev/null
+  pkill -f "idle_sampler.sh $ARM" 2>/dev/null
   # VERIFY BY EFFECT: the keep-alive fix must show as ZERO disconnects, not a set env var.
   say "  disconnects: $(grep -c 'ServerDisconnected' logs/${ARM}.out 2>/dev/null)"
   # VERIFY BY EFFECT: the client must have KEPT UP, else the offered load was not RATE.
