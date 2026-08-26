@@ -828,3 +828,74 @@ conc=8, tier ON, no warming — as `belady_rec_v8b`. ~2.9 h.
 
 The second branch is the one that matters, and it is why this control cannot wait: `belady_rec_v4`
 is the baseline under claim 1 as well as claim 2.
+
+---
+
+## 2026-08-27 02:19 — CONTROL: claim 2 SURVIVES; claim 1's headline is now UNVERIFIED
+
+`belady_rec_v8b` banked 4,800/4,800 on the first attempt, 0 errors, 0 faults, no warm
+sidecar (correct for a no-warming arm). **PAIRING WARN** (traversal 24.7 min, limit 30).
+
+| arm | banked | TTFT | thr | p99 |
+|---|---|---|---|---|
+| belady_rec_v4 | 08-23 22:35 | 11.088 | 0.467 | 70.34 |
+| trough_v8 | 08-26 23:32 | 9.834 | 0.512 | 48.76 |
+| **belady_rec_v8b** | **08-27 02:18** | **7.392** | **0.608** | **43.79** |
+
+### Reading 1 — claim 2's falsification is REVERSED, and the claim gets stronger
+
+Same-day pair, only warming differs:
+
+    trough_v8 - belady_rec_v8b = +2,442 ms +/- 155, t = +15.8, thr 0.608 -> 0.512 (-15.7%)
+
+**Warming COSTS 2,442 ms** — the same sign as Era 7's 863 ms and nearly 3x larger.
+**Claim 2's Llama leg survives.** Last night's "falsifier tripped" was an artefact of pairing
+against a stale baseline, and the confound flagged at 23:32 was the right call: it would have
+removed a valid claim from the paper.
+
+### Reading 2 — and this is the serious one
+
+    belady_rec_v4 -> belady_rec_v8b = -3,710 ms +/- 210, t = -17.7, thr +30.1%
+
+**The identical config is 3.7 s faster and 30% higher throughput than it was on 08-23.** Same
+era by the kernel rule, and **no serving-path commits landed between belady_rec_v4 and
+bypass_v4c** (checked: the first is 08-24 12:33, after bypass_v4c banked at 12:09). So this is
+not a code change.
+
+**The likely cause is the power outage.** Timing against recovery (08-23 14:07):
+
+| arm | hours after recovery |
+|---|---|
+| belady_rec_v4 | **8 h** |
+| gpuonly_v4 | 19 h |
+| bypass_v4c | **22 h** |
+| gated_v4 | 26 h |
+| belady_rec_v8b | 84 h |
+
+An unclean power loss triggers SSD garbage collection and filesystem recovery that degrade I/O
+for hours to days. **Every Llama arm behind claim 1 and claim 3 was banked within 26 hours of
+that recovery.** The "Era 8" rule was written to protect against the kernel change and does
+exactly nothing about this.
+
+### Consequence for claim 1
+
+The headline is `belady_rec_v4` (11.088) vs `bypass_v4c` (6.854) = **tier costs 4,238 ms**.
+If the keep arm's true value is nearer 7.392, the same subtraction gives **538 ms**. But
+`bypass_v4c` is *also* a post-outage arm and may have drifted by a similar amount, in which
+case the difference survives. **We cannot tell which from banked data.**
+
+**Claim 1's magnitude is UNVERIFIED until a same-day bypass arm exists.** Not wrong —
+unverified. The cross-model SIGN (MHA costs, GQA pays) is unaffected: the Qwen pair
+(q_none/q_bypass, both 08-24) is same-day and internally clean, as are the gate pairs.
+
+### REQUIRED, not yet queued
+`bypass_v4c`'s config re-run now as **`bypass_v8b`** (~2.4 h). With `belady_rec_v8b` it
+re-derives claim 1's Llama headline on two same-day arms.
+* tier cost stays near 4,238 ms  => both arms drifted together, the headline stands.
+* tier cost collapses toward 538 ms => the headline was inflated by post-outage I/O
+  degradation and must be restated.
+
+### Rule this establishes, and it should have existed already
+**Comparability requires same-day arms, not merely same-era.** A 3.7 s drift over four days
+in an identical config is larger than most effects in this paper. Going forward, every claim
+pair must be run within one session, or carry a measured drift control.
