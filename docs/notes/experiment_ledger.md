@@ -649,3 +649,67 @@ TP=1 (Qwen). **Llama has never run at TP=1.** Under TP=2 both workers must recei
 shards before the batch proceeds — a synchronisation barrier that does not exist at TP=1 and
 would defeat exactly the transfer/compute overlap that Qwen evidently enjoys. If the effect
 is an interaction, every single-factor test would come back null exactly as these did.
+
+---
+
+## 2026-08-26 23:00 — NOVELTY SWEEP (no GPU): nearest prior art found, and a new mechanism lead
+
+No arms run. Literature sweep triggered by the question "has anyone done RL for multi-tier KV
+caching?" Answer: **no one has** — nearest are statistical (Bayesian priors, a Markov counter),
+and KVP is single-tier and names multi-tier as its own future work.
+
+**But the sweep found the nearest prior art to claim 3, and it narrows us.** **MTDS** (Springer,
+*Complex & Intell. Syst.* 2025, DOI 10.1007/s40747-025-02200-4) is three-tier GPU→DRAM→SSD on
+vLLM, peer-reviewed, and its Policy #3 declines to fetch *"if the transfer time for the match
+exceeds the recomputation time."* **"Nobody decides fetch-vs-recompute" is now FALSE.** What
+survives: per-hit-from-measurement vs their per-request-from-estimate; and our PCIe dose already
+falsified that class of estimator (8× verified dose → 8% of tier value).
+
+**Most protective fact for claim 1:** MTDS evaluates Llama-2-7B (MHA), Llama-3-8B and Qwen-3-14B
+(GQA) side by side and **never compares their architectures**. The crossover was in their own
+results, unlooked at.
+
+**NEW MECHANISM CANDIDATE, offline and free.** MTDS reports that *"KV cache loading time exhibits
+a non-linear slow-then-fast growth trend, while recomputation time grows linearly."* We have
+assumed linearity. A knee would give a large asymmetry from a small byte ratio — **the exact
+shape four dose tests failed to explain** — and no dose test could catch it, because doses scale
+magnitude, not position on a curve. Checkable from banked transfer counters, no GPU.
+
+**Pre-registration integrity:** `scripts/tp_interaction.sh` is UNCHANGED. Context found after it
+was written lives in `scripts/tp_interaction.sh.notes`, dated.
+
+Full handoff: `docs/notes/handoff_2026-08-26_novelty_and_mechanism.md`.
+Full novelty read: `docs/analysis/NOVELTY.md` § "Fourth sweep (2026-08-26 22:39)".
+
+---
+
+## 2026-08-26 23:2x — Non-linearity lead (MTDS) tested offline and CLOSED
+
+A parallel session read MTDS (Springer, DOI 10.1007/s40747-025-02200-4) and flagged its claim
+that **KV load time grows non-linearly (slow-then-fast) in reusable tokens while recompute
+grows linearly** — see `docs/notes/handoff_2026-08-26_novelty_and_mechanism.md` §3. A knee
+would produce a large asymmetry from a small byte ratio, which is exactly the shape four dose
+tests failed to explain, and **no dose test could have found it, because doses scale magnitude
+rather than position on a curve.**
+
+**Tested from the engines' own metric scrapes**, which report bytes AND seconds of CPU→GPU work
+per window — more direct than the proposed token proxy, since it assumes nothing about how
+tokens map to bytes. Effective bandwidth by quintile of window size:
+
+| arm | window bytes Q1 → Q5 | GB/s Q1 → Q5 | Q5/Q1 |
+|---|---|---|---|
+| Llama MHA (928 scrapes) | 1,900 → 13,714 MB | 12.26 → 11.33 | **0.92×** |
+| Qwen GQA (546) | 421 → 1,996 MB | 11.00 → 11.65 | 1.06× |
+| Llama conc=2 (939) | 2,393 → 12,116 MB | 11.68 → 12.00 | 1.03× |
+
+**Load time is linear in bytes across a 7× range of window sizes.** Llama's 8% droop is in the
+knee's direction but is orders of magnitude too small to yield a 42.8× amplification; Qwen and
+Llama-at-conc=2 show none at all.
+
+**Caveat:** per-window aggregates, not per-transfer. A knee at single-transfer granularity could
+be masked — but the windows span 7× with flat bandwidth, so any knee sits outside the range our
+effect lives in.
+
+**Fifth candidate examined and closed, at zero GPU cost.** MTDS may see a knee on their hardware
+and prefix lengths; we do not on ours. The amplification asymmetry (42.8× Llama vs 2.2× Qwen)
+remains unexplained, and Thursday's TP × bytes interaction is still the live candidate.

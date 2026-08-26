@@ -1,0 +1,52 @@
+# CONTEXT ADDED 2026-08-26 23:0x — AFTER the pre-registration above, which is UNCHANGED.
+# This note exists so the Thursday result can be read against external evidence; it does not
+# alter the pre-registered prediction or the falsifier, both written 21:0x before either arm ran.
+#
+# MTDS (Springer, Complex & Intell. Syst. 2025, DOI 10.1007/s40747-025-02200-4), read at source
+# tonight, runs Llama-2-7B WITHOUT tensor parallelism ("Qwen 14B requires tensor parallelism
+# across two GPUs, while other models run without TP") and still reports that loading can exceed
+# recomputation.
+#
+# THIS DOES NOT PRE-EMPT THE HYPOTHESIS. MTDS observes the FIRST-ORDER crossover — for long
+# enough prefixes, transfer time > recompute time. That is arithmetic and needs no amplification.
+# Our hypothesis is about the AMPLIFICATION: ~99 ms/req of critical-path transfer producing
+# 4,238 ms of TTFT (42.8x) on Llama vs 70 ms/req producing 151 ms (2.2x) on Qwen. MTDS never
+# measures that quantity, reports no numeric thresholds, and reports no cross-request
+# interference or tail latency at all.
+#
+# HOW TO READ THURSDAY AGAINST IT:
+#   * Interaction CONFIRMED (fourth cell falls sharply / negative) -> MTDS is unaffected; they
+#     were measuring a different, first-order thing at TP=1.
+#   * Interaction REJECTED (fifth null, still > +1,000 ms) -> MTDS's TP=1 observation supports
+#     the reading that bytes explain the SIDE at first order while the amplification is a
+#     separate, still-unidentified phenomenon. That is close to what the PCIe dose already said.
+#
+# SEPARATE LEAD from the same paper, cheaper than any GPU arm: MTDS reports load time growing
+# NON-LINEARLY (slow-then-fast) in reusable tokens while recompute grows linearly. We have
+# assumed linearity. A knee would produce a large asymmetry from a small byte ratio -- the shape
+# four dose tests failed to explain -- and no dose test could catch it, because doses scale
+# magnitude, not position on a curve. Checkable offline from banked transfer counters.
+
+# NON-LINEARITY LEAD TESTED AND CLOSED 2026-08-26 23:2x — pre-registration above still UNCHANGED.
+#
+# The §3 lead (MTDS: load time grows non-linearly, slow-then-fast, in reusable tokens) does NOT
+# reproduce on our stack. Tested offline from the engines' own metric scrapes, which report the
+# bytes AND seconds of CPU->GPU work per window -- a more direct test than the token proxy, since
+# it needs no assumption about how tokens map to bytes.
+#
+#   Llama MHA  (928 scrapes)  1,900 -> 13,714 MB/window : 12.26 -> 11.33 GB/s   Q5/Q1 = 0.92x
+#   Qwen GQA   (546 scrapes)    421 ->  1,996 MB/window : 11.00 -> 11.65 GB/s   Q5/Q1 = 1.06x
+#   Llama conc=2 (939)        2,393 -> 12,116 MB/window : 11.68 -> 12.00 GB/s   Q5/Q1 = 1.03x
+#
+# Load time is LINEAR in bytes across a 7x range of window sizes on Llama. The 8% bandwidth
+# droop on Llama is in the knee's direction but is three orders of magnitude too small to
+# produce a 42.8x amplification. Qwen and Llama-at-conc=2 show none at all.
+#
+# CAVEAT: these are per-window aggregates, not per-transfer. A knee at single-transfer
+# granularity could be masked. But the windows span 7x with flat bandwidth, so any knee would
+# have to sit outside that range -- i.e. not where our effect lives.
+#
+# CONSEQUENCE: a fifth candidate examined and closed for the cost of two minutes of log parsing.
+# MTDS may well see a knee on their hardware and prefix lengths; we do not on ours. The
+# amplification asymmetry remains unexplained, and Thursday's interaction test is still the
+# live candidate.
