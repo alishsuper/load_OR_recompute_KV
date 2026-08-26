@@ -29,7 +29,14 @@ count_real() {
   for p in $(pgrep -f "$pat" 2>/dev/null); do
     [ -r "/proc/$p/comm" ] || continue
     comm=$(cat "/proc/$p/comm" 2>/dev/null)
-    case "$comm" in python*|VLLM*) n=$((n+1)) ;; esac
+    # comm values observed in production, and why each is needed:
+    #   python3  bench_client.py, and vLLM worker/engine children
+    #   vllm     the API server -- python names the process from .venv/bin/vllm, LOWERCASE.
+    #            Missing this was a live FALSE POSITIVE at 08-27 00:20: the guard reported
+    #            "no engine" while both GPUs sat at 100% with 23.7 GB each, because the
+    #            first version only accepted python* and VLLM*.
+    #   VLLM::*  EngineCore and Worker_TP, which set their own names.
+    case "$comm" in python*|vllm*|VLLM*) n=$((n+1)) ;; esac
   done
   echo "$n"
 }

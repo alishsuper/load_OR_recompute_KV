@@ -52,6 +52,25 @@ class OrphanedClientCheckTest(unittest.TestCase):
         finally:
             proc.kill(); proc.wait(timeout=10)
 
+    def test_a_running_engine_is_counted(self):
+        """The regression that fired in production at 08-27 00:20. The API server's comm
+        is 'vllm' (lowercase) because python names the process from .venv/bin/vllm; the
+        first filter accepted only python* and VLLM*, so a live engine counted as zero and
+        the guard reported an orphaned client while both GPUs ran at 100%.
+
+        This test does not need a real engine: it asserts the FILTER accepts every comm
+        value we have actually observed, which is the thing that broke."""
+        import re
+        body = open(os.path.join(REPO, "tools", "orphaned_client_check.sh")).read()
+        m = re.search(r'case "\$comm" in ([^)]*)\)', body)
+        self.assertIsNotNone(m, "comm filter not found — was the script restructured?")
+        pats = m.group(1)
+        for observed in ("python3", "vllm", "VLLM::EngineCore"):
+            ok = any(
+                observed.startswith(p.rstrip("*")) for p in pats.split("|")
+            )
+            self.assertTrue(ok, f"comm {observed!r} would not be counted by {pats!r}")
+
     def test_quiet_box_is_not_an_alert(self):
         """Between arms there is no engine AND no client. Flagging that would fire on
         every chain handover."""
