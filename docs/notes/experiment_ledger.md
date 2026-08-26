@@ -538,3 +538,57 @@ entire worth is the number it produces for doses nobody has run:
 Dosing host->GPU bytes by N is equivalent to dividing effective bandwidth by N, so the
 curve multiplies kappa by N without touching the model or the workload. That is what
 makes it a bandwidth law rather than four more data points.
+
+---
+
+## 2026-08-26 16:53 — LOAD DEPENDENCE, Era-8 clean pair. Falsifier NOT tripped; magnitude wrong
+
+`none_low2_v8` banked 4,800/4,800, 0 errors. **PAIRING WARN** (traversal 12.4 min, limit 30;
+alignment 4,798 common, 0 errors both arms, 0 stalls).
+
+| load | keep | bypass | tier value | t | throughput |
+|---|---|---|---|---|---|
+| conc=8 saturation | belady_rec_v4 11.088 s | bypass_v4c 6.854 s | **−4,238 ms** | −21.2 | 0.467 vs 0.551 = **−15.2%** |
+| conc=2 slack | none_low2_v8 3.062 s | bypass_low2 2.217 s | **−845 ms** | −18.1 | 0.472 vs 0.508 = **−7.2%** |
+
+**Pre-registered 09:58:** cost collapses ~40× to roughly −100 ms.
+**Observed:** collapses **5.0×** to −845 ms. The **falsifier (>1 s) is NOT tripped**, but the
+predicted magnitude is wrong by 8×. Load dependence is real and large; the amplifier does not
+vanish.
+
+    amplification = TTFT delta / extra critical-path transfer per request
+      conc=8:  4,238 / (114 − 15 ms) = 42.8x
+      conc=2:    845 / (107 − 13 ms) =  9.0x
+
+Transfer work per request is confirmed constant across load, as pre-registered: tier ON
+1,315 → 1,271 MB/req (114 → 107 ms); tier OFF 139 → 140 MB/req (15 → 13 ms). So the 5× swing
+is entirely in the amplifier, not the work.
+
+### CORRECTION — an earlier reading of this result was contaminated
+
+At 13:42, using the only conc=2 arm then available (`none_low2`, **pre-outage**), the pair
+read −1,992 ms with throughput −25.9%, and was reported as showing the tier costing MORE at
+low load. **That was the era effect, not the signal.** Measured now:
+
+    none_low2    (E7)  ttft 4.209 s  thr 0.376
+    none_low2_v8 (E8)  ttft 3.062 s  thr 0.472
+    era effect at conc=2: -1,147 ms, +25.3% throughput
+
+My estimate of the era effect had been **+169 ms**, taken from the conc=8 pair
+(`none_v4`/`belady_rec_v4`). At conc=2 it is **−1,147 ms** — 7× larger and the OPPOSITE sign.
+The era rule was right to forbid the pairing; my sizing of the exposure was not, because I
+assumed an era effect measured at one operating point transfers to another. **It does not.**
+The corrected result reverses the earlier claim: the tier costs *less* at low load, in both
+TTFT (−845 vs −4,238) and throughput (−7.2% vs −15.2%).
+
+### The caveat that limits what this arm can settle
+The tier-ON arm gets **0.472 req/s at conc=2 and 0.467 at conc=8** — the same throughput. It
+is transfer-bound in both conditions, so conc=2 did not actually deliver slack *for that arm*;
+only the bypass arm gained from concurrency (0.508 → 0.551). Its tail stays heavy at conc=2
+(p99/p50 = 9.0× vs the bypass arm's 2.2×). So this measures load dependence over a narrower
+range of true utilisation than the design intended, and the amplifier's residual 9.0× at
+conc=2 may be a floor set by that, not by queueing.
+
+**Standing:** disk I/O eliminated (0.8% at 8×), recompute throughput eliminated (4%),
+queueing amplification **supported but insufficient** (5× of a 42.8× effect). Critical-path
+bytes remain, tested tonight by the PCIe dose against a pre-registered −2,966 ms at 8×.
