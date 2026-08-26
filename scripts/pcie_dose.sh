@@ -147,5 +147,5 @@ PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py \
   results/prefetch_ceiling/q_pcie${PAD}_byp.json >> $LOG 2>&1
 echo "=== PCIE DOSE COMPLETE ===" >> $LOG
 
-say "re-launching stock_tier_control"
-nohup setsid bash scripts/stock_tier_control.sh > logs/stock_relaunch.out 2>&1 < /dev/null &
+# stock_tier_control is re-chained by scripts/era8_trough.sh, which runs next.
+# Not relaunched here: two waiting scripts would both see a free GPU and race.
