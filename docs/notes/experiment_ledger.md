@@ -434,3 +434,52 @@ work does not:
 ### Consequent action
 The decisive experiment is now a **PCIe-leg dose** (inflate host→GPU bytes on one model),
 which no arm has yet run. Queued for design after `bypass_low2`.
+
+---
+
+## 2026-08-26 13:25 — Known benign artifact: `ServerDisconnectedError` on idle-gap arms
+
+Diagnosed from `bypass_low2`'s 2 errors in 4,200 rows. **Client-side HTTP, not a system
+fault** — the engine log contains no error, timeout or traceback at the moment it happens,
+and the engine is healthy and idle.
+
+**Mechanism.** vLLM's default HTTP keep-alive is **5 s**. The stochastic schedule idles
+longer than that (`bypass_low2`: **64 gaps over 5 s, max 38.4 s**). After an idle gap the
+client's pooled connections have already been closed server-side, so the next request(s)
+on them fail; the client reopens and continues. The trace is unambiguous:
+
+```
+idx 3400  t=6561.0  gap +8.4s   ok
+idx 3401  t=6569.3  gap +8.3s   ERROR   <- stale connection
+idx 3402  t=6569.3  gap  0.0s   ERROR   <- stale connection
+idx 3403  t=6569.3  gap  0.0s   ok      <- reopened, same timestamp
+```
+
+**Cross-arm evidence.** The arms carrying `VLLM_HTTP_TIMEOUT_KEEP_ALIVE=120` have zero:
+
+| arm | flag | errors |
+|---|---|---|
+| ol_full, ol_gated | **set** | **0** |
+| bypass_low2 | unset | 2 |
+| q_pad8 | unset | 8 |
+| gated_v4 | unset | 10 |
+| bypass_v4c | unset | **0** |
+
+`bypass_v4c` confirms the mechanism rather than contradicting it: no flag, but conc=8
+saturation means the engine never idles long enough for a connection to go stale. Only
+arms with real idle gaps are exposed — which makes the **conc=2 arms the most exposed**.
+
+**Impact: nil.** 0.05% of rows, and `check_pairing`/the analysis scripts compare on the
+index INTERSECTION, so the same indices drop from BOTH arms. No bias: a disconnect after
+an idle gap is uncorrelated with request difficulty. `gated_v4`'s 10 are already reflected
+in its reported n=4,790.
+
+**Deliberately NOT fixed in the queued arms.** Adding the flag to `none_low2_v8` would
+make it differ from `bypass_low2` (which ran without it), and to `trough_v8` would make it
+differ from `belady_rec_v4`. Config identity inside a pair is worth more than 2 rows in
+4,800. The flag goes to NEW pairs where both arms can carry it from the start — the same
+reasoning that put it in `openloop_gate.sh`, where it was first diagnosed and then not
+propagated.
+
+**Do not re-diagnose this at 3 a.m.** An arm with a handful of `ServerDisconnectedError`
+and a clean engine log is this, and it is harmless.
