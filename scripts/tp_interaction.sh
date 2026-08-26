@@ -155,5 +155,5 @@ else
   echo "=== TP INTERACTION FAILED: q_tp2_pcie8_byp did not bank ===" >> $LOG
   echo "ARM_FAILED q_tp2_pcie8_byp $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
 fi
-say "launching the gate load sweep"
-nohup setsid bash scripts/gate_load_sweep.sh > logs/gate_sweep_launch.out 2>&1 < /dev/null &
+say "launching the Llama PCIe dose"
+nohup setsid bash scripts/llama_pcie_dose.sh > logs/llama_dose_launch.out 2>&1 < /dev/null &
