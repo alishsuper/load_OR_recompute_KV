@@ -26,7 +26,11 @@ LOG="$PROJ/logs/serve_${POLICY}${RUN_TAG:+_$RUN_TAG}.log"
 
 cd "$PROJ" || exit 1
 source ./serve_env.sh
-export PYTHONPATH="$PROJ"
+# RLKV_PYTHONPATH_PREPEND lets an arm inject a sitecustomize hook into the ENGINE and
+# its TP WORKERS (e.g. pcie_hook, which patches the CPU->GPU transfer path -- that
+# code runs in the worker process, so a patch applied anywhere else is inert, which
+# is trap #7 and has already voided three arms). Unset => behaviour unchanged.
+export PYTHONPATH="${RLKV_PYTHONPATH_PREPEND:+$RLKV_PYTHONPATH_PREPEND:}$PROJ"
 export RLKV_POLICY="$POLICY"
 # Prefetch budget per scheduler step, read at import time inside EngineCore.
 # Exported explicitly (not left to inheritance) so the value used is visible in

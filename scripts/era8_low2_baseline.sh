@@ -104,6 +104,6 @@ PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py \
   results/prefetch_ceiling/bypass_low2.json >> $LOG 2>&1
 echo "=== ERA8 LOW2 COMPLETE ===" >> $LOG
 
-# Re-chain the stock-tier control, which was stopped so it could not race this arm.
-say "re-launching stock_tier_control"
-nohup setsid bash scripts/stock_tier_control.sh > logs/stock_relaunch.out 2>&1 < /dev/null &
+# The stock-tier control is re-chained by scripts/pcie_dose.sh, which runs next.
+# It is NOT relaunched here: two waiting scripts would both see a free GPU at the
+# same moment and race to start an engine.
