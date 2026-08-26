@@ -258,6 +258,14 @@ exact wording our claims must use to stay honest.
   quality recovery of position-shifted chunk reuse (CacheBlend line), not tier serving.
 - Engineering posts (backend.ai 2026-04, StorageReview, Mooncake SSD blog) discuss the
   load-vs-recompute crossover qualitatively by context length and storage speed.
+- **The bytes/token variable itself is published** — arXiv 2604.26968 states an 8–57× spread
+  across MHA/GQA/MQA/MLA and uses it for tier sizing. Ours is that the variable flips the
+  **sign** of a tier's value, not that the variable exists. See the fourth sweep (08-26 22:39).
+- **MTDS (Springer 2025, DOI 10.1007/s40747-025-02200-4)** — the strongest member of this list.
+  Three-tier GPU→DRAM→SSD, peer-reviewed, and its Policy #3 declines to load *"if the transfer
+  time for the match exceeds the recomputation time"*. **Never say "nobody decides
+  fetch-vs-recompute".** Ours is per-hit and from measurement; theirs is per-request and from an
+  estimate. Read at source 08-26 22:55 — see the fourth sweep.
 
 ### What remains ours (the deltas, stated narrowly)
 1. **The live, measured byte-rate crossover by model architecture** inside one shipped
@@ -482,12 +490,53 @@ not predict our measurements, which is independent support for deciding at runti
 **The one-sentence separation:** CacheTune picks *how much* to recompute, offline, for
 quality; we pick *whether* to fetch, per hit, at runtime, for latency — and we are lossless.
 
+### MTDS vs us — same phenomenon, different bottleneck (added 2026-08-26 23:5x)
+
+The sharpest answer to "MTDS already did this." Both papers observe that a KV tier can hurt,
+and both build a fetch/no-fetch decision. **They are not the same finding, because the two
+systems are bottlenecked on different resources — and each of us has the experiment that
+proves it about our own stack.**
+
+| | MTDS | this paper |
+|---|---|---|
+| storage | **SSD ~535 MB/s / HDD ~205 MB/s** | NVMe, multi-GB/s |
+| is storage the bottleneck? | **yes** — the paper's stated motivation is *"limited data transfer bandwidth at the edge"* | **no, and measured**: an 8× disk dose moved throughput **0.8%** |
+| regime the effect lives in | transfer time **>** recompute time (first-order arithmetic) | transfer time **5.9× cheaper** than recompute (κ = 0.169) — *and the tier still costs 4,238 ms* |
+| would their rule fire on our workload? | — | **no.** Policy #3 triggers on transfer > recompute; that condition is never met here |
+| decision point | per request, **at prefill**, from an **estimated** transfer time | per hit, **at serving time**, from **measured** in-flight bytes |
+| their own estimator, tested by us | `r0 = ti/(tc+ti)` | the same class of byte-rate estimator; **falsified** — a verified 7.08× transfer-time dose moved tier value **8%** |
+| attribution | **edge bandwidth** — a deployment limitation | **architectural** — the sign flips between two models on identical hardware, geometry and request sequence |
+| tail / cross-request interference | not reported | claim 2: a hit buys p50 (−1.77 s) and sells p95 (+33.9 s) |
+
+**Consequence.** MTDS's rule is correct for MTDS's hardware. It is *silent* in the regime our
+effect occupies, and the estimator it is built on is one we measured to be non-predictive.
+That is a technical separation defensible with data, and it is much stronger than the novelty
+claim it replaces ("nobody decides fetch-vs-recompute" — **false, retract it**).
+
+**Adopt from them rather than only distinguish:** their baselines are named **"Full Recompute"**
+and **"Full KV Reuse"** — precisely our two static extremes. Use that naming; it is
+peer-reviewed and immediately legible.
+
+**Where they may be right and we simply cannot see it.** MTDS reports load time growing
+non-linearly (slow-then-fast) in *reusable tokens*. We tested for a knee and found effective
+bandwidth flat across a 7× range of window sizes — **but on the bytes axis, not the tokens
+axis**, and at 535 MB/s a non-linearity could arise from storage queueing or read-ahead that
+never appears on NVMe. **Both results can hold.** Write it as *"we do not observe it on a stack
+where disk is not the bottleneck"*, never as a refutation.
+
+**What it gives risk 5 (hardware generalisation).** They saw a tier hurt on **4× A10**; we see
+it on **2× RTX 3090**. That is our only cross-hardware corroboration, and it is peer-reviewed —
+but it corroborates the *direction* only, since their instance is first-order and storage-bound
+while ours survives an 8× disk dose. Useful in the framing paragraph; not a substitute for
+dosing Llama ourselves.
+
 ### Publication status and code availability of the in-scope comparators (checked 08-26)
 
 | system | venue | code | what that means for us |
 |---|---|---|---|
 | **CacheTune** (2605.24022) | **unpublished arXiv preprint** — Comments read only "14 pages, Machine Learning"; no journal-ref; v1 only, 20 May 2026 | **none** — no repo, no project page | Counts as **prior art for novelty** (public and dated) but cannot be an **empirical baseline**: nothing to run |
 | **KVDrive** (2605.18071) | **unpublished arXiv preprint** — no acceptance note, no journal-ref, no DOI; v1 only, 18 May 2026 | **none listed** | same: cite, cannot reproduce |
+| **MTDS** (10.1007/s40747-025-02200-4) | **Springer, *Complex & Intelligent Systems*, peer-reviewed** — the only peer-reviewed system in the near neighbourhood | **none** — datasets released (ShareGPT, Wikipedia-random), no repository | **Nearest prior art to claim 3.** Cite prominently; cannot reproduce. It baselines against vLLM, Mooncake and LMCache — validating our comparator choice |
 | **HCache** | **EuroSys '25**, peer-reviewed, DOI 10.1145/3689031.3696072 | not located | out of scope anyway (two-level, hidden states) |
 | **LMCache** | shipped open-source system, v0.5.3 | **yes — and we ran it** | the only comparator we can and did measure against |
 | **PCR**, **Tutti** | preprints | none located | cite only |
@@ -504,3 +553,200 @@ Note also the asymmetry in claim type: CacheTune and KVDrive both report only im
 against their own baselines. Neither reports a configuration in which their tiering made
 end-to-end TTFT worse — which is the observation our paper is built on — and neither reports
 tail latency or cross-request interference at all.
+
+---
+
+## Fourth sweep (2026-08-26 22:39) — "has anyone done RL for multi-tier KV caching?"
+
+**Trigger.** A direct question: the deck asserts RL is closed, and the absence of RL work in
+this space was read as evidence that others had already reached the same conclusion. That
+inference needed testing, because if the field *had* concluded it, our RL paragraph is
+redundant; and if it had not, the absence is worth stating explicitly.
+
+**Answer: no one has.** No RL, and no trained policy of any kind, in any multi-tier KV cache.
+
+| system | tiers | its policy | is it learned? |
+|---|---|---|---|
+| **Predictive Multi-Tier** (arXiv 2604.26968) | 6 (HBM→DRAM→CXL→NVMe→RDMA→PFS) | Bayesian reuse prediction, Beta conjugate priors updated online; EMA importance scoring | **No** — statistical, no network, no training |
+| **CacheScout** (arXiv 2608.14624) | GPU + CPU | online first-order Markov chain over agent transitions; a single transition counter per observed edge | **No** — counting |
+| **MTDS** (Springer, *Complex & Intell. Syst.* 2025, DOI 10.1007/s40747-025-02200-4) | GPU → hierarchical storage | "dynamic storage access control" keyed on predicted future cache-hit probability | **Unclear — UNREAD, see action below** |
+| **KVP** (arXiv 2602.10238) | **GPU only** | per-head RL agents, PL ranking + RLOO | Yes — but single-tier, and it **names multi-tier as its own future work** |
+
+**Consequence, and it cuts both ways.** The absence is *not* evidence that the field priced
+this lane and gave up — the multi-tier KV literature is essentially 2024–2026 (Mooncake 2407;
+Tutti, KVDrive, CacheTune all 2605; HyMCache 2607), and nobody has had time to try and fail.
+The analogue is flash caching, where learned admission (Flashield, CacheSack, Baleen) arrived
+years *after* the systems matured. So RL-for-multi-tier-KV is plausibly the next thing someone
+attempts, and our contribution is that we priced it first. **State it as a bound, in one
+paragraph. Do not let it become the paper's headline** — measurement framing is already
+rejected, and "first to publish a negative" is a weak position.
+
+### ⚠ Prior-art hit on claim 1's variable — the wording must change
+
+**arXiv 2604.26968 already publishes the quantity our claim 1 is built on.** It computes KV
+bytes/token per attention mechanism (MHA / GQA / MQA / MLA) and states the spread as
+**8× to 57× differences in bytes per token** — the same variable, at the same magnitude we
+measure (our own 8.39 vs 0.92 MB per block is 9.1×).
+
+What it does with it: **tier sizing** — `Mtotal = Bs × L × B(nmax)`, where `B(n)` depends on
+the attention mechanism. What it does *not* do:
+
+- it never asks whether a tier hit is worth **fetching**;
+- it never studies fetch-vs-recompute at all ("assumes KV blocks should always be retained and
+  fetched when needed");
+- it reports **monotonic** throughput improvement across tiers and **no case where adding a
+  tier hurts** — its Table IV, plus an asserted "sub-millisecond TTFT for hot entries".
+
+**Required wording change.** Never claim novelty on *"MHA and GQA differ in bytes/token"* — that
+is published, dated, and easy for a reviewer to find. Our claim is that **this known variable
+flips the SIGN of a tier's value**, which nobody has connected. Volunteer the citation rather
+than being caught by it; the concession costs nothing and the delta survives it intact.
+
+Note also that this paper is, by our own earlier read, "analytical projections + component
+tests" — so its monotonicity claim is *projected*, not measured end-to-end. That is a fair
+distinction to draw, but draw it carefully and only after conceding the variable.
+
+### CacheScout (2608.14624) — cite it; it corroborates, and it constrains our wording
+
+It has a gate, and it measures the cost of removing it: *"disabling the gate increases per-turn
+latency by up to 22% at small cache sizes because unnecessary background warmup competes with
+foreground inference for GPU resources."*
+
+Different decision, different resource: it gates **background warmup** contending for the
+**GPU**, where we gate **fetch-on-hit** contending for the **transfer path**. So it is not a
+conflict — and it is independent external corroboration of our own idle-gating result (claim 2's
+conservation law: ungated warming steals capacity from live requests).
+
+**Constraint it imposes:** claim 3 must always be worded as gating *the fetch of a tier hit on
+the transfer path*, never as "congestion gating" in the abstract. The general idea now has a
+2026 neighbour.
+
+### ACTION — MTDS is the one unread paper that could narrow claim 3
+
+*Multi-tier dynamic storage of KV cache for LLM inference under resource-constrained
+conditions*, Springer, *Complex & Intelligent Systems*, 2025.
+
+Reported: **>25% reduction in first-token latency**, and up to 20% higher multi-tier hit rate,
+via (a) **selective KV cache reuse** that "dynamically adjusts policies based on cache hit
+length and other request characteristics", and (b) a **dynamic storage access control
+mechanism** that "regulates offloading behavior and adjusts storage priority according to
+predicted future cache hit probability".
+
+**(a) is fetch-selectivity and (b) is offload throttling.** On the abstract alone this is the
+nearest thing to our gate that exists, and it is *peer-reviewed*, unlike CacheTune and KVDrive.
+Springer paywalls the full text; a ResearchGate PDF exists (publication/400116559).
+
+### MTDS READ AT SOURCE (2026-08-26 22:55) — it narrows us. Concede it first.
+
+| question | answer at source |
+|---|---|
+| Does it recompute instead of fetching? | **YES.** *"Policy #3: No Load. If a request does not match any existing KV cache in the database, **or if the transfer time for the match exceeds the recomputation time**, it is assigned to Class #3."* Three strategies: full load, partial load, full recomputation |
+| Congestion-keyed, or hit-probability-keyed? | **Hit-probability.** *"MTDS employs dynamic storage access control in scenarios where multiple GPUs attempt to offload simultaneously... dynamically adjusts the offloading priority of each GPU's KV cache based on the predicted cache hit probability."* This is **offload priority across GPUs**, not a gate on the read path |
+| Per hit, or per request? | **Per incoming request at prefill onset.** *"When the LLM inference framework receives a user request, it is first processed by the tokenizer... then passed to the selective KV cache loader for metadata collection and strategy selection"* |
+| Does it report a tier making latency worse? | **YES, and it is the paper's motivation.** *"Although reusing KV cache during the prefill stage can reduce TTFT, limited data transfer bandwidth at the edge may lead to excessive loading latency, offsetting the intended performance gains"* |
+| Hardware / tiers | 4× NVIDIA A10 (24 GB), 64 GB DRAM, 2 TB SSD, PCIe Gen4. GPU VRAM → CPU DRAM → SSD |
+
+**Consequence — three sentences that must change.**
+
+1. **"Nobody decides fetch-vs-recompute" is FALSE.** MTDS does, on three tiers, peer-reviewed,
+   published before us. Remove it from the talk and the paper. Add MTDS to the "tradeoff is
+   KNOWN" list above — it is the strongest member of that list, stronger than vLLM preemption
+   (two-way, not per-tier) or HCache (design-time).
+2. **"Every deployed system fetches every hit unconditionally" must be scoped** to "every system
+   we can run" (vLLM OffloadingConnector, LMCache, PCR, Tutti, Mooncake, KVDrive — verified).
+3. **Claim 3's differentiator narrows** from *"nobody decides"* to *"nobody decides per hit, from
+   measurement."*
+
+**What survives, and why it is still a real delta.**
+
+- **Granularity.** MTDS: per incoming request, at prefill onset, from request metadata. Ours:
+  per hit, at serving time, from in-flight bytes.
+- **Signal class, and we have evidence theirs is the wrong one.** MTDS compares an *estimated*
+  transfer time against an *estimated* recompute time — a bytes-and-bandwidth formula. Our PCIe
+  dose test (08-26 20:51) falsified exactly this class of estimator on our stack: an 8× dose
+  verified at 7.08× moved the tier's value **8%**. Bytes predict the side, not the magnitude, so
+  a transfer-time estimate of that form mispredicts. This is the same objection we already
+  recorded against CacheTune's `r0 = ti/(tc+ti)`. **Two independent systems use the analytical
+  form; we have the measurement showing it is insufficient.** That is a contribution.
+- **Attribution.** MTDS attributes the loss to **edge bandwidth** — a deployment limitation.
+  We show the sign flips between two models on **identical hardware, identical block geometry,
+  identical request sequence**, which makes it **architectural**. Nobody has the crossover.
+- **The externality.** No evidence MTDS measures cross-request interference. Our claim 2 (a hit
+  buys median and sells tail: SSD p50 −1.77 s, p95 +33.9 s) is untouched.
+- **Their control plane is a different axis.** Offload priority across GPUs by predicted hit
+  probability is a *write-side* scheduler keyed on a **hit-rate proxy** — the metric our own
+  hit-rate trap says does not predict latency. It is not a congestion gate on the read path.
+
+### MTDS — the four facts that decide how much it costs us
+
+| fact | source | what it means for us |
+|---|---|---|
+| **No code released** | Data Availability names ShareGPT + a Wikipedia random set; no repository. "MTDS using PyTorch and Python", "integrated into the vLLM inference framework" | Prior art we **cite and cannot run**, same status as CacheTune and KVDrive. LMCache stays the only comparator we can empirically engage |
+| **It baselines against vLLM, Mooncake and LMCache** | evaluation section | Independent confirmation that **LMCache is the right SOTA target**. Our choice of comparator is validated by the nearest prior work |
+| **It evaluates GPT-2 1.5B, Llama-2-7B, Llama-3-8B, Qwen-3-14B — and never compares their attention architectures** | model list; the paper does not state MHA/GQA/MQA for any model | **The single most protective fact for claim 1.** They had MHA (Llama-2-7B — the same model we use) and GQA (Llama-3-8B, Qwen-3-14B) on one machine and attributed the loading cost to *edge bandwidth* throughout. The crossover was in their own results, unlooked at |
+| **Llama-2-7B runs at TP=1 there** | *"Qwen 14B requires tensor parallelism across two GPUs, while other models run without TP"* | Relevant to Thursday, but **it does not pre-empt us** — see below |
+
+### What MTDS does NOT establish, and why Thursday still matters
+
+MTDS observes the **first-order** crossover: for long enough prefixes, transfer time exceeds
+recompute time. That is arithmetic, and it needs no amplification. **Our effect is the
+amplification** — ~99 ms/request of critical-path transfer producing 4,238 ms of TTFT (42.8×)
+on Llama while 70 ms/request produces 151 ms (2.2×) on Qwen. MTDS never measures anything of
+that kind, reports no numeric thresholds (Figure 6 marks NoT1/NoT2/NoT3 qualitatively), and
+reports no cross-request interference or tail latency at all.
+
+So their Llama-2-7B-at-TP=1 result does **not** falsify the TP × bytes hypothesis, because they
+never measured the quantity the hypothesis is about. It is, however, useful **interpretation
+context** if Thursday returns a fifth null: an external observation that the first-order
+crossover exists at TP=1 would push the reading toward *"bytes explain the side at first order;
+the amplification is a separate, still-unidentified phenomenon"* — which is close to what the
+PCIe dose already showed.
+
+### A MECHANISM LEAD FROM MTDS — TESTED 2026-08-26 23:30, and it is LINEAR
+
+> *"Empirical results show that as the number of reusable tokens increases, the KV cache loading
+> time exhibits a **non-linear slow-then-fast growth trend**, while the KV cache recomputation
+> time grows **linearly**."*
+
+We have assumed load time is roughly linear in bytes. If it has a knee, then at our prefix
+lengths (~6,800 tokens of retrieved documents) Llama could sit past it and Qwen before it —
+which would produce a large asymmetry from a small byte ratio, i.e. **exactly the shape the four
+dose tests failed to explain.** No dose test would have caught this: doses scale magnitude, not
+position on a non-linear curve.
+
+**Checked the same night, and the answer is linear.** `tools/analyze_load_linearity.py` over all
+93 banked arms: **Qwen fits `time = 3.20 ms + 0.0738 ms/MB x size` with R^2 = 0.9678 over 32
+arms**, and ms/MB *falls* slightly with transfer size (ratio 0.879 across a 2.44x lever) — the
+ordinary fixed-overhead signature, the opposite of a knee. Cross-model, over a 9.2x size range,
+ms/MB is flat to 10%. **Candidate ELIMINATED on the load-execution leg** (the counter times the
+transfer, not the requesting sequence's wait — it says nothing about queueing). Llama is formally
+inconclusive within-model: no two banked Llama arms differ by 2x in mean transfer size.
+
+**This is still worth reporting.** A competitor's empirical claim about load-time shape does not
+reproduce on our stack, we tested it for free, and it is a fifth candidate closed. Ledger
+2026-08-26 23:30.
+
+### Also worth adopting: Policy #2, "partial load"
+
+> *"If a request partially matches a prefix in the KV cache database, and the transfer time for
+> that prefix is less than recomputation, it is classified as Class #2. In this case, the loader
+> partially loads the matching prefix into GPU memory. The GPU then recomputes the remaining
+> unmatched tokens (i.e., an incremental prefill)."*
+
+**We have only two options: fetch the whole hit, or recompute the whole thing.** MTDS has three.
+Partial load composes with our gate rather than competing with it — a congestion-gated *partial*
+fetch is a strictly larger action space than either system has. State this as a limitation and
+as the strongest future-work line we have; do not claim it.
+
+**Net: claims 2 and 4 untouched; claim 1 narrows from "the phenomenon" to "the architectural
+crossover"; claim 3 narrows from "nobody decides" to "nobody decides per hit from measurement."**
+All four still stand, stated that way. Deck figures `05_crossover` and `10_related_work` updated
+08-26; MTDS now appears as its own station on the decision-timing spectrum.
+
+### Kareto (arXiv 2603.08739) — checked 08-26, NO CONFLICT
+
+Simulation-driven Pareto optimisation of tier *capacity configuration* (HBM/DRAM/remote) from
+historical traces, applied offline "to guide resource provisioning for the subsequent period".
+No fetch-vs-recompute. No bytes/token or attention-variant study — it abstracts KV as "salted
+hash blocks (16 tokens per block)". No case where a tier worsens latency; the nearest is
+diminishing returns. Cite as tier-sizing work only.

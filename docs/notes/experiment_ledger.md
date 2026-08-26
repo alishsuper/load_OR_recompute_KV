@@ -710,6 +710,73 @@ Llama-at-conc=2 show none at all.
 be masked — but the windows span 7× with flat bandwidth, so any knee sits outside the range our
 effect lives in.
 
-**Fifth candidate examined and closed, at zero GPU cost.** MTDS may see a knee on their hardware
-and prefix lengths; we do not on ours. The amplification asymmetry (42.8× Llama vs 2.2× Qwen)
+**Fifth candidate examined and closed, at zero GPU cost — but scope the claim carefully.**
+We tested the **bytes** axis; MTDS claims the **tokens** axis, and their storage is ~535 MB/s
+against our NVMe. A non-linearity from storage queueing or read-ahead at that speed would not
+appear on our stack at all. **Both results can hold.** State it as *we do not observe a knee on
+a stack where disk is not the bottleneck*, never as a refutation of their measurement. The amplification asymmetry (42.8× Llama vs 2.2× Qwen)
 remains unexplained, and Thursday's TP × bytes interaction is still the live candidate.
+
+---
+
+## 2026-08-26 23:30 — LOAD NON-LINEARITY: candidate ELIMINATED on the execution leg (offline)
+
+The MTDS lead, tested. **No GPU used** — this is banked vLLM offloading counters only, so it
+ran alongside `trough_v8` without contending for anything.
+
+**The hypothesis.** MTDS reports *"KV cache loading time exhibits a non-linear slow-then-fast
+growth trend, while the KV cache recomputation time grows linearly."* If load time knees, Llama's
+transfers could sit past the knee and Qwen's before it — a large asymmetry from a small byte
+ratio, which is the shape four dose tests failed to explain. No dose test could catch it: a dose
+scales magnitude, not position on a curve.
+
+**Instrument.** `tools/analyze_load_linearity.py` (+ `tests/test_analyze_load_linearity.py`,
+26 tests). The counters give aggregate load bytes, load time, transfer count and an 11-bucket
+size histogram per arm — but **no per-transfer (size, time) pairs**, so no curve can be fitted
+within one arm. The lever is instead *across* arms: under linearity ms/MB is invariant to the
+size distribution; under a slow-then-fast knee, arms with larger mean transfers must show
+**higher** ms/MB.
+
+**PRE-REGISTERED, with a disclosure.** Two arms (`none_v4`, `q_none`) were inspected before the
+threshold was written — they read 0.0864 and 0.0869 ms/MB. The threshold is therefore **not
+blind for those two**; it is pre-registered for the other 91 arms and for the within-model trend,
+which is what carries the verdict.
+* Supports the knee: ms/MB rises >= 1.5x across a mean-size range of >= 2x.
+* Falsifier: ms/MB agrees within +/-20% across a >= 2x size range.
+* Inconclusive: < 2 arms per model over the transfer-count floor, or size range < 2x.
+
+### Result
+
+| model | arms used | mean-size range | ms/MB ratio | verdict |
+|---|---|---|---|---|
+| **Qwen** | 32 (6 dropped, 8 dosed excluded) | **2.44x** | **0.879** | **LINEAR — eliminated** |
+| Llama | 45 | 1.60x | — | **INCONCLUSIVE** (lever below the 2x floor) |
+
+**Qwen fit over 32 arms: `time = 3.20 ms + 0.0738 ms/MB x size`, R^2 = 0.9678.**
+One line, small positive intercept, 32 arms. A slow-then-fast knee cannot produce that. The
+ms/MB ratio of 0.879 is *below* 1.0 — ms/MB **falls** slightly with size, which is the ordinary
+fixed-overhead-plus-linear signature and the **opposite** of the hypothesised shape.
+
+**Cross-model (confounded — different model, TP, geometry, so read as suggestive only):**
+Qwen `q_tp2` at 113.67 MB/transfer reads 0.0971 ms/MB; Llama `4a_blanket` at 1043.84 MB/transfer
+reads 0.0871. **Over a 9.2x size range ms/MB is flat to 10%, and lower at the big end.** Under
+a knee the big end should be dramatically higher.
+
+### Scope — this is one leg, and the verdict must be quoted with it
+
+The counter times the **transfer execution**, not the requesting sequence's **wait** for it. This
+eliminates the non-linearity candidate for execution and says **nothing about queueing**. Same
+"each on its own leg" discipline as the other four eliminations. Llama remains formally
+inconclusive within-model because no pair of banked Llama arms differs by 2x in mean transfer
+size — that is a lever we could create, but the cross-model point makes it low-value.
+
+**Standing: the mechanism is still UNIDENTIFIED.** The interaction test (`tp_interaction`,
+Thursday AM) remains the last live candidate, and its pre-registration is untouched.
+
+**Traps avoided, both already documented in this project.** (1) Dosed arms are excluded by name —
+their byte counters tally real descriptors only while real volume is 8x larger, so including them
+would manufacture a knee (`q_pcie8` reads 0.617 ms/MB against a population of ~0.087). This is
+the instrument error that made the disk sweep read as a falsification of claim 1 for a day.
+(2) A transfer-count floor of 200 — `q_tp2_byp` has 28 transfers and reads 0.874 ms/MB, a 10x
+artefact of fixed per-transfer overhead at low n. Before the floor it was picked as an endpoint
+and made every run AMBIGUOUS. Both are pinned by regression tests.
