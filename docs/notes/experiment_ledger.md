@@ -190,6 +190,47 @@ open-loop rate) to measure the boundary directly.
 | `/etc/fstab`: `tmpfs /dev/shm tmpfs defaults,size=150G` | **done** — shm survives future reboots at 150G; live remount deferred to the LMCache set boundary (current 95G cap is unbinding: usage flat at 68GB) |
 | substrate-change rule | engine-ext changes are staged and applied only at set boundaries, never mid-chain (learned via the belady mid-pair guard#4 commit) |
 
+### 08-26 09:32 — Open-loop gate pair: THE 44% HEADLINE DOES NOT SURVIVE
+
+| open loop, fixed 0.344 req/s, n=2,400 | mean | p50 | p95 | p99 | errors |
+|---|---|---|---|---|---|
+| ol_full (always fetch) | **2.059 s** | 1.75 | 4.0 | 6.0 | 0 |
+| ol_gated (our gate) | 2.223 s | 1.76 | 4.9 | 7.3 | 0 |
+
+**GATED vs ALWAYS-FETCH: −164 ms ± 22, t=−7.3 (−8.0%). The gate is WORSE.**
+Gate verdict: **PAIRING PASS, traversal divergence 0.0 min** — the cleanest pair in the
+project. Keep-alive fix held on both arms (0 disconnects, vs 0.2–0.6% previously).
+
+**Consequence: the +4,913 ms / +44.3% closed-loop figure is WITHDRAWN as a headline.** Its
+own pair FAILED the traversal gate (37.3 min) and the open-loop re-measure reverses the sign.
+It may be reported only as a saturated-regime observation with both caveats attached.
+
+**Design flaw in MY open-loop arm, stated.** For an open-loop pair to be valid both arms must
+be stable, so I set the rate below the SLOWER arm's capacity: 0.344 req/s against
+always-fetch's 0.468 req/s closed-loop capacity = **74% utilisation**, mean TTFT 2.06 s
+versus 11.09 s at saturation. **That is precisely the regime where the congestion effect does
+not exist.** The design that makes the pair gate-clean also removes the phenomenon it was
+meant to re-measure. A valid saturated open-loop pair would need a rate above always-fetch's
+capacity, which makes its queue grow without bound — so this comparison may not be cleanly
+measurable in open loop at all.
+
+**But it is a THIRD data point for the congestion hypothesis, and it was collected blind.**
+The gate's benefit tracks congestion, not the model:
+
+| setting | congestion | gate's effect |
+|---|---|---|
+| Llama, closed loop conc=8 | saturated (mean 11.09 s) | **+4,913 ms** (helps hugely) |
+| Llama, open loop 0.344 req/s | 74% util (mean 2.06 s) | **−164 ms** (hurts) |
+| Qwen, closed loop conc=8 | fires 0.03×/req | **−128 ms** (hurts) |
+
+Three regimes, one ordering: the gate pays exactly where the transfer path congests. This
+was measured before the congestion test ran and **predicts its outcome** — if congestion is
+causal, Llama's tier at conc=2 should stop costing and start paying.
+
+**What survives as the method's headline:** +667 ms vs the best static configuration
+(t=9.5, gate WARN 12.8 min, inside limit) and +557 ms inside LMCache (gate PASS). Both are
+saturated-regime results and must be scoped as such.
+
 ### 08-26 05:30 — Qwen TP=2 pair: the SECOND explanation falsified
 
 | config | keep | bypass | tier value | t | gate |
