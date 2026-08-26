@@ -106,6 +106,20 @@ while true; do
     fi
   fi
 
+  # --- ORPHANED CLIENT: engine dead, client still hanging ----------------------
+  # 08-25 03:30 and again 08-26 23:50. The STALLED check above needs a partial to stop
+  # growing for STALL_N polls (8 min) before it fires, and NEVER_READY only covers
+  # engines that never started. Neither names the condition itself, which is cheap to
+  # test directly: a client with nothing to talk to.
+  VERDICT=$(tools/orphaned_client_check.sh 2>/dev/null)
+  case "$VERDICT" in
+    ALERT*)
+      say "=== ORPHANED CLIENT: ${VERDICT#ALERT } ==="
+      say "  ACTION: the arm is dead but will not exit on its own. Kill the client so the"
+      say "          runner returns, reap, then relaunch. Teardown kills the SCRIPT first."
+      echo "ORPHANED_CLIENT $(date '+%m-%d %H:%M')" > $FLAG ;;
+  esac
+
   # --- resource floors --------------------------------------------------------
   DFREE=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
   [ "$DFREE" -lt "$DISK_GB" ] && { say "=== DISK LOW: ${DFREE}G free on / (floor ${DISK_GB}G) ==="; echo "DISK_LOW ${DFREE}G $(date '+%m-%d %H:%M')" > $FLAG; }
