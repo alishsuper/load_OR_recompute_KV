@@ -899,3 +899,38 @@ re-derives claim 1's Llama headline on two same-day arms.
 **Comparability requires same-day arms, not merely same-era.** A 3.7 s drift over four days
 in an identical config is larger than most effects in this paper. Going forward, every claim
 pair must be run within one session, or carry a measured drift control.
+
+---
+
+## 2026-08-27 03:23 — Chain deadlock from an operator kill; 1 h of GPU lost
+
+`chain_watchdog` raised **CHAIN_IDLE at 02:23** and was right. Cause, entirely self-inflicted:
+
+`pcie_curve.sh` was killed at 08-26 23:36 to free the GPU for the `belady_rec_v8b` control.
+That was the correct call on merit — `q_pcie2` was at 0 requests and tracing a dose curve
+through an 8% null buys nothing — but **killing a script mid-chain removes the only writer of
+its completion marker**, and `tp_interaction.sh` (plus `llama_pcie_dose.sh` behind it) blocks
+on exactly that marker. The chain could not advance and would have sat until the wait loop
+expired at ~19:00.
+
+**The conditional-marker fix from 08-26 13:45 does not cover this.** That fix makes a runner
+write COMPLETE-or-FAILED when *its own arm* fails. It cannot help when the runner is killed,
+because a killed process writes nothing at all.
+
+Released by writing the marker by hand, recorded in `logs/pcie_curve_chain.log` as
+**"ABORTED (cancelled by operator, stage not run)"** so it can never be read as a result.
+Each released script still runs its own preflight.
+
+**A second fault surfaced on release:** TWO `tp_interaction.sh` instances were parked on that
+marker (00:01:28 and 02:19:19 — the second launched by the control's completion path) and both
+started within 9 seconds of each other. Their `while pgrep vllm serve` guard would have
+serialised them rather than colliding, but the second would then have re-run the same two arms
+and overwritten the first's results. Killed the older; one instance remains.
+
+### Rules this establishes
+1. **Killing a chained script requires writing its marker by hand**, or the chain deadlocks
+   silently. Add it to any teardown that removes a runner rather than an arm.
+2. **Before relaunching a chained script, check whether one is already parked.** The chain
+   scripts are idempotent about the GPU but not about their results.
+3. `chain_watchdog` did its job — CHAIN_IDLE fired 4 minutes after the GPU went quiet. The gap
+   was that nobody was awake to read it, which is what the hourly check is for.
