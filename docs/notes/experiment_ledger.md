@@ -356,3 +356,81 @@ rather than a slope, so a collapse between 4× and 8× remains possible.
 | 06:52–10:11 | **3h19m of idle GPU, unflagged.** The chain watchdog written the night before had a counting bug: `pgrep -c` prints 0 *and* exits 1 when nothing matches, so `|| echo 0` appended a second zero, `CHAIN` became `"0\n0"`, the `-eq` test errored and the idle branch was never taken. Fixed to `pgrep -f ... | wc -l`. The guard built to catch silent idleness was itself silently broken — it needed a test, like every other control |
 | 10:13 | byte-dose sweep started (the novelty claim) |
 
+
+---
+
+## 2026-08-26 09:58 — AUDIT: the byte hypothesis was tested on the wrong leg (correction)
+
+Triggered by "are the results correct and do they align with other papers?". Re-derived
+every headline from the raw `kv_offload` counters instead of TTFT alone.
+
+**Hardware check first.** All arms achieve 9.5–11.6 GB/s on CPU→GPU, consistent across
+models and arms. `nvidia-smi` briefly showed GPU1 at PCIe gen 1 — that is idle
+downclocking (0% util, 210 MHz SM), not a degraded slot. Both GPUs negotiate **x8 of a
+max x16**, so the rig has half the PCIe width of an ideal one. Real caveat, not a defect,
+and it does not differ between arms.
+
+**The correction.** `RLKV_TIER_PAD_FACTOR=8` moved the PCIe leg by **1.04×**, not 8×:
+
+| arm | CPU→GPU bytes | CPU→GPU time |
+|---|---|---|
+| q_none (pad 1×) | 0.641 TB | 56 s |
+| q_pad8 (pad 8×) | 0.664 TB | 58 s |
+
+The whole 8× dose landed on the **disk→host** leg; the engine only ever receives the real
+block, so **host→GPU was unchanged by construction**. The limitation was noted when the
+instrument was built and then wrongly forgotten when the null was read.
+
+* What the sweep DID establish, cleanly: **disk I/O is not the bottleneck.** 8× the disk
+  bytes cost 0.8% of throughput. Keep this result.
+* What the sweep did NOT establish: that transfer bytes are not causal. **The byte
+  hypothesis is UN-falsified and returns to the table**, now located on the PCIe leg.
+
+**What the counters show instead.** Fetch *counts* are nearly equal (Llama 143
+blocks/req, Qwen 130); fetch *bytes* are not (1,311 vs 133 MB/req = **9.9×**, matching the
+8.39/0.92 MB MHA-vs-GQA block ratio). Legs are not symmetric: **loads are on the critical
+path, stores are not.**
+
+| Llama, tier ON vs OFF | |
+|---|---|
+| extra load (CPU→GPU) bytes | 5.62 TB |
+| extra load TIME — on critical path | **+473 s** |
+| extra store TIME — off critical path | −870 s |
+| total transfer time | ON 1,761 s vs OFF 2,158 s (**favours the tier arm**) |
+| wall-clock difference | +1,208 s (tier arm slower) |
+
+Aggregate I/O time points the *wrong way*; only the critical-path leg explains the sign.
+473 s is **39%** of the slowdown, the rest being queueing amplification (2.6× on wall
+clock, **41×** on per-request TTFT).
+
+**The metric caveat that must reach the paper.** In closed loop at N=8, TTFT is largely a
+restatement of throughput. The tier costs **12–14% throughput** and **59–64% TTFT** — the
+same effect, amplified ~5×. Report both; a reviewer reproducing at moderate load will see
+the 12–14%, not the 4.2 s.
+
+**Literature alignment (now good).** Qwen/GQA: tier PAYS +29.5% throughput, agreeing with
+HCache, CacheTune, LMCache, Mooncake. Llama/MHA: tier COSTS 12–14%, agreeing with vLLM
+issue #22605 (~10% throughput loss from offloading). We do not contradict the field — the
+field and we sit on opposite sides of one axis, **critical-path KV bytes per token**, and
+MHA vs GQA straddles it.
+
+### PRE-REGISTERED 2026-08-26 09:58, while `bypass_low2` is running (0 requests served)
+
+`none_low2` (banked): conc=2, TTFT 4.209 s, thr 0.376, **1,326 MB/req, 108 ms/req** of
+CPU→GPU — i.e. transfer work per request is unchanged from conc=8 (1,311 MB, 99 ms).
+
+The amplification model predicts the tier's cost collapses with load while the transfer
+work does not:
+
+* **Prediction:** `bypass_low2` TTFT lands within **±300 ms of 4.209 s**; the tier's value
+  moves from −4,070 ms (conc=8) to roughly **−100 ms**, a ~40× collapse, because the
+  amplifier falls toward 1× while the 108 ms/req of transfer stays.
+* **Throughput prediction:** the two arms differ by <5% (thr ≈ 0.376), since at conc=2 the
+  system is not capacity-limited.
+* **FALSIFIER:** if `bypass_low2` beats `none_low2` by **more than 1 s** (TTFT < 3.2 s),
+  the amplifier account is wrong — something other than queueing scales with load, and
+  claim 1 loses its mechanism again.
+
+### Consequent action
+The decisive experiment is now a **PCIe-leg dose** (inflate host→GPU bytes on one model),
+which no arm has yet run. Queued for design after `bypass_low2`.
