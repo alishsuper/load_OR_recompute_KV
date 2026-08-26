@@ -99,10 +99,21 @@ for lab,b,y in [("conc=8 (saturation)","belady_rec_v4","bypass_v4c"),
     except FileNotFoundError:
         print(f"{lab:>22}   (not run)")
 print()
-print("  pre-registered: a swing >2 s toward PAYS at conc=2 establishes load/congestion as")
-print("  first-order and makes claim 1 predictive in congestion terms. No swing => congestion")
-print("  is ALSO rejected and we report a finding with no identified mechanism.")
-print("  Rejected already: bytes (13% over 8x) and recompute throughput (4%, TP=1->TP=2).")
+print("  PRE-REGISTERED 2026-08-26 09:58, while bypass_low2 stood at 0 requests:")
+print("    none_low2 moves 1,326 MB/req and 108 ms/req over CPU->GPU -- the same transfer")
+print("    work as conc=8 (1,311 MB, 99 ms). So the WORK is constant and only the queueing")
+print("    amplifier should move (41x on TTFT at conc=8).")
+print("    * predict bypass_low2 TTFT within +/-300 ms of none_low2's 4.209 s, i.e. the")
+print("      tier's cost collapses from -4,071 ms to roughly -100 ms (~40x).")
+print("    * predict the two arms differ by <5% in throughput (thr ~ 0.376).")
+print("    * FALSIFIER: bypass_low2 beating none_low2 by MORE than 1 s (TTFT < 3.2 s) kills")
+print("      the amplifier account -- something other than queueing scales with load.")
+print()
+print("  Standing eliminations: recompute throughput (4%, TP=1->TP=2).")
+print("  RETRACTED 2026-08-26: the 8x padding sweep did NOT eliminate bytes. It moved the")
+print("  PCIe leg by 1.04x (0.641 -> 0.664 TB) because padding inflates disk->host only;")
+print("  the engine receives the real block. It DID prove disk I/O is not the bottleneck")
+print("  (0.8% throughput at 8x). The byte hypothesis is un-falsified, on the PCIe leg.")
 PY
 PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py results/prefetch_ceiling/none_low2.json results/prefetch_ceiling/bypass_low2.json >> $LOG 2>&1
 echo "=== CONGESTION TEST COMPLETE ===" >> $LOG

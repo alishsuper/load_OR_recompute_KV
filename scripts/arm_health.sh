@@ -18,6 +18,7 @@
 set -u
 cd /home/alisher/RL_KV
 POLL=${1:-120}; STALL_N=${2:-4}; ERR_PCT=${3:-5}; DISK_GB=${4:-100}; SHM_GB=${5:-20}
+READY_MIN=${6:-25}   # minutes an engine may take to report startup-complete
 LOG=logs/arm_health.log
 FLAG=logs/ARM_ALERT
 say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
@@ -44,7 +45,7 @@ newest_partial() {
 }
 rows_of() { [ -f "$1" ] && grep -o '"index"' "$1" 2>/dev/null | wc -l || echo 0; }
 
-say "arm_health start (poll=${POLL}s stall=${STALL_N} err>${ERR_PCT}% disk<${DISK_GB}G shm<${SHM_GB}G)"
+say "arm_health start (poll=${POLL}s stall=${STALL_N} err>${ERR_PCT}% disk<${DISK_GB}G shm<${SHM_GB}G ready<${READY_MIN}m)"
 LAST_FILE=""; LAST_ROWS=-1; STALL=0
 while true; do
   P=$(newest_partial)
@@ -76,6 +77,32 @@ while true; do
         say "=== DEGRADED: $(basename $P) has ${ERRS}/${R} errors (${PCT}%) ==="
         echo "DEGRADED $(basename $P) ${PCT}% errors $(date '+%m-%d %H:%M')" > $FLAG
       fi
+    fi
+  fi
+
+  # --- NEVER READY: an engine that should have come up and has not -------------
+  # 08-26 09:35: bypass_low2's Worker_TP1 died in cudagraph capture (CUDA error:
+  # invalid argument). EngineCore stayed alive spinning on the dead peer for 79
+  # minutes. This watcher missed it because the STALLED arm above needs a
+  # .partial.json, and none exists before the first request -- so when an arm never
+  # starts at all, the entire block is skipped. Fourth guard defect this week with
+  # the same shape: key on the CONDITION (an engine that should be ready and is
+  # not), never on a proxy. Decision logic lives in tools/never_ready_check.sh so
+  # it can be unit-tested (tests/test_never_ready_check.py).
+  if [ "$ENGINE" -gt 0 ] && [ -z "$P" ]; then
+    EPID=$(pgrep -f 'vllm serve' 2>/dev/null | head -1)
+    EUP=$(ps -o etimes= -p "${EPID:-0}" 2>/dev/null | tr -dc '0-9')
+    SLOG=$(ls -t logs/serve_*.log 2>/dev/null | head -1)
+    if [ -n "${EUP:-}" ] && [ -n "${SLOG:-}" ]; then
+      VERDICT=$(tools/never_ready_check.sh "$SLOG" "$EUP" "$READY_MIN" 2>/dev/null)
+      case "$VERDICT" in
+        ALERT*)
+          say "=== NEVER READY: $(basename $SLOG) -- ${VERDICT#ALERT } ==="
+          say "  engine pid $EPID up $((EUP/60)) min, no startup-complete, no partial file"
+          say "  ACTION: check for a dead Worker_TP; teardown must kill the SCRIPT first so"
+          say "          the chain cannot write a false COMPLETE (08-26 11:00)"
+          echo "NEVER_READY $(basename $SLOG) $(date '+%m-%d %H:%M')" > $FLAG ;;
+      esac
     fi
   fi
 
