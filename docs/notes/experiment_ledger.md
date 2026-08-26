@@ -483,3 +483,58 @@ propagated.
 
 **Do not re-diagnose this at 3 a.m.** An arm with a handful of `ServerDisconnectedError`
 and a clean engine log is this, and it is harmless.
+
+---
+
+## 2026-08-26 14:45 — Analytical model, and a PRE-REGISTERED out-of-sample prediction
+
+Built `tools/crossover_model.py` (7 contract tests) to answer the question a
+per-deployment measurement cannot: **does the crossover transfer to hardware we do not
+own?** Our box is two consumer 3090s on a PCIe gen4 **x8** link; HCache reports tiers
+winning on A100 + enterprise NVMe. A rule in bytes, bandwidth and prefill rate can be
+evaluated by a reader for their own machine. A measurement cannot.
+
+**First-order rule, no fitted parameters.** Serving a hit costs a transfer; discarding it
+costs a recompute:
+
+    kappa = (bytes_per_token / bandwidth) / (1 / prefill_rate)
+
+| model | B/token | BW GB/s | prefill tok/s | t_fetch | t_recompute | kappa | rule says |
+|---|---|---|---|---|---|---|---|
+| Llama-2-7B MHA | 512K | 11.5 | 3,723 | 45.5 us | 268.6 us | **0.169** | tier PAYS |
+| Qwen2.5-7B GQA | 56K | 11.5 | 4,058 | 5.0 us | 246.4 us | **0.020** | tier PAYS |
+
+**The rule is right on GQA and wrong on MHA**, and that is the finding, not a nuisance:
+
+| model | marginal MB/req | predicted | measured | residual |
+|---|---|---|---|---|
+| Llama MHA | 1,176 | **+500** | **−4,238** | **−4,739** |
+| Qwen GQA | 117 | +495 | +1,434 | +939 |
+
+Both models have kappa far below 1, so first-order arithmetic says fetch on both and
+cannot tell them apart at all. A second term is present, it is large, and it grows with
+bytes moved. **This is why the byte-rate rule needed the PCIe dose and not more arms.**
+
+### PRE-REGISTERED 2026-08-26 14:45, before q_pcie2 / q_pcie4 / q_pcie8 ran
+
+Fitting the residual as `1569 − 5.36 x marginal_MB` on the two banked models — two points,
+two parameters, so the fit is **exact by construction and proves nothing by itself**. Its
+entire worth is the number it produces for doses nobody has run:
+
+| dose | marginal MB/req | PREDICTED tier value |
+|---|---|---|
+| 1x | 117 | **+1,444** (banked: +1,434 — the anchor, and the check that caught a sign error) |
+| 2x | 235 | **+814** |
+| 4x | 470 | **−446** |
+| 8x | 940 | **−2,966** |
+
+* **The crossover falls between 2x and 4x**, and at 8x the tier should COST about
+  **2,966 ms** — reproducing Llama's SIGN inside one model, on one box, with model,
+  workload and fetch count held fixed.
+* **FALSIFIER:** a measured 8x value that is still positive, or a non-monotone curve.
+  Then the byte account is wrong, and claim 1 carries no transferable rule — it is
+  reported as a per-deployment empirical finding, honestly and more weakly.
+
+Dosing host->GPU bytes by N is equivalent to dividing effective bandwidth by N, so the
+curve multiplies kappa by N without touching the model or the workload. That is what
+makes it a bandwidth law rather than four more data points.
