@@ -934,3 +934,59 @@ and overwritten the first's results. Killed the older; one instance remains.
    scripts are idempotent about the GPU but not about their results.
 3. `chain_watchdog` did its job — CHAIN_IDLE fired 4 minutes after the GPU went quiet. The gap
    was that nobody was awake to read it, which is what the hourly check is for.
+
+---
+
+## 2026-08-27 07:00 — TP × BYTES INTERACTION REJECTED. Fifth null; we stop hunting
+
+`q_tp2_pcie8_byp` banked 4,798 usable rows, 1 error, 0 faults. **Dose verified by effect on
+the keep arm: CPU→GPU time 11 → 87 ms/req = 7.66× at TP=2** (TP=1 reached 7.08×), byte
+counters flat by design. The hook reaches both TP=2 workers, so both arms are valid.
+
+### The 2×2, complete, on one model
+
+| cell | tier value | t | n | thr keep | thr byp |
+|---|---|---|---|---|---|
+| TP=1, 1× | +1,434 ± 30 | 48.3 | 4,800 | 0.801 | 0.618 |
+| TP=1, 8× | +1,316 ± 31 | 42.0 | 4,800 | 0.787 | 0.618 |
+| TP=2, 1× | +1,376 ± 26 | 52.2 | 4,799 | 0.877 | 0.673 |
+| **TP=2, 8×** | **+1,361 ± 28** | 48.9 | 4,798 | 0.867 | 0.670 |
+
+Pre-registered: *if the mechanism is TP × bytes, the fourth cell falls sharply out of the
++1,300..+1,450 band and plausibly turns negative.* **Observed +1,361 — dead centre of the
+band. FALSIFIER TRIPPED. The interaction is rejected.**
+
+The whole 2×2 spans **118 ms** (1,316 to 1,434) while doubling parallelism and multiplying
+verified transfer time sevenfold. Neither factor, alone or together, moves the tier's value.
+
+### Five candidates eliminated, each on its correct leg, each pre-registered
+
+| candidate | test | contribution |
+|---|---|---|
+| disk I/O | 8× disk dose | 0.8% of throughput |
+| recompute throughput | Qwen TP=1 → TP=2 | 4% of tier value |
+| queueing amplification | conc=8 → conc=2 | 5× of a 42.8× effect |
+| critical-path PCIe bytes | 8× PCIe dose, 7.08× verified | 8% of tier value |
+| **TP × bytes interaction** | **the 2×2, 7.66× verified at TP=2** | **1% of tier value** |
+
+**By the terms written before the arm ran, we stop looking.** Claim 1's mechanism is reported
+as unidentified, with these five eliminations as the contribution — they are individually
+useful negatives for anyone else chasing this.
+
+### What survives, and it is the sharpest statement we have
+The asymmetry is real and unexplained: **~100 ms/request of verified critical-path transfer
+costs Qwen ~50-150 ms of TTFT (amplification 0.6-2.2×) and Llama 4,238 ms (42.8×)** — same
+code, same tier, same instrument, both at TP=2. Whatever governs it is not disk, not compute,
+not queueing, not bytes, and not parallelism.
+
+The remaining lead is the **idle sampler**: `trough_v8` (Llama, tier ON) showed the GPU
+neither computing nor moving data ~43% of the time, with `wait-xfer` at 0.0%. The Llama dose
+pair now running samples both a keep and a bypass arm, which is the first direct test of
+whether the tier causes that stall.
+
+### Chain hygiene
+Killed a duplicate `llama_pcie_dose.sh`: the instance parked since 08-26 22:37 and a second
+launched by `tp_interaction`'s completion path both released on the same marker. Same fault as
+03:23. **Each runner launches its successor unconditionally without checking whether one is
+already parked** — that is a design flaw in the chaining, not a one-off, and it has now
+produced two duplicates in four hours.
