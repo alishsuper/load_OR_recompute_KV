@@ -83,7 +83,17 @@ else
   TIER_JSON="{\"type\":\"fs\",\"root_dir\":\"$PROJ/data/ssd_tier\"}"
 fi
 
-KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"RLKVTieringSpec\",\"spec_module_path\":\"rlkv_engine_ext\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"eviction_policy\":\"rlkv\",\"secondary_tiers\":[$TIER_JSON]}}"
+# STOCK_TIER=1 runs vLLM's OWN shipped TieringOffloadingSpec instead of ours -- the
+# out-of-the-box multi-tier stack, with its async lookup protocol, unbounded store queue and
+# built-in LRU, and NONE of our hooks. It exists to answer the reviewer question our results
+# invite: "is the 40% degradation a property of multi-tier KV caching, or of YOUR tier?"
+# RLKVTieringSpec subclasses TieringOffloadingSpec, so this swaps only the spec.
+if [ "${STOCK_TIER:-0}" = "1" ]; then
+  KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"TieringOffloadingSpec\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"secondary_tiers\":[{\"type\":\"fs\",\"root_dir\":\"$PROJ/data/ssd_tier\"}]}}"
+  echo "=== [$POLICY] STOCK_TIER: vLLM's own TieringOffloadingSpec, no RLKV hooks ==="
+else
+  KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"RLKVTieringSpec\",\"spec_module_path\":\"rlkv_engine_ext\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"eviction_policy\":\"rlkv\",\"secondary_tiers\":[$TIER_JSON]}}"
+fi
 
 echo "=== [$POLICY] starting server on :$PORT (dram=$DRAM_BYTES ssd=${SSD_BYTES:-unbounded} gpu_kv=${KV_CACHE_BYTES:-default} seqs=${MAX_NUM_SEQS:-unset} burst=${BURST:-1} conc=${CONCURRENCY:-0} pf_budget=$RLKV_PREFETCH_PER_STEP evict_window=$RLKV_EVICT_WINDOW) ==="
 # NOTE ON KV CACHE SIZING -- do not shrink this to "force eviction".
