@@ -592,3 +592,60 @@ conc=2 may be a floor set by that, not by queueing.
 **Standing:** disk I/O eliminated (0.8% at 8×), recompute throughput eliminated (4%),
 queueing amplification **supported but insufficient** (5× of a 42.8× effect). Critical-path
 bytes remain, tested tonight by the PCIe dose against a pre-registered −2,966 ms at 8×.
+
+---
+
+## 2026-08-26 20:51 — PCIe DOSE: the byte hypothesis is FALSIFIED on its own leg
+
+The experiment the disk sweep was supposed to be. **Dose verified by effect on BOTH arms**,
+so this is not another inert control:
+
+| arm | CPU→GPU TB | time | MB/req | ms/req | × vs 1× |
+|---|---|---|---|---|---|
+| q_none (1× keep) | 0.641 | 56 s | 133 | 12 | 1.00× |
+| **q_pcie8 (8× keep)** | 0.639 | **394 s** | 133 | **82** | **7.08×** |
+| q_bypass (1× bypass) | 0.077 | 7 s | 16 | 1 | 1.00× |
+| **q_pcie8_byp (8× bypass)** | 0.077 | **48 s** | 16 | **10** | **6.85×** |
+
+Byte counters stay flat (real descriptors only) while transfer TIME scales ~7×, exactly as
+designed. Compare the disk instrument's 1.04× on this leg.
+
+### The result
+
+| dose | tier value | t | n | throughput |
+|---|---|---|---|---|
+| 1× | +1,434 ± 30 | 48.3 | 4,800 | +29.5% |
+| **8×** | **+1,316 ± 31** | **42.0** | 4,800 | **+27.3%** |
+
+**PAIRING WARN** (traversal 27.8 min, limit 30; alignment 4,800 common, 0 errors both arms).
+
+**Pre-registered 14:45: −2,966 ms. Observed +1,316 ms. FALSIFIER TRIPPED** (>+1,100 ms).
+The tier still pays at 8×; the decline is **8% over an 8× dose**. The prediction was wrong
+by 4,282 ms, and the residual model that produced it is wrong.
+
+### What the null actually shows
+
+Adding **70 ms/request** of verified critical-path transfer cost the keep arm **151 ms of
+TTFT and 1.7% of throughput** — an amplification of **2.2×**. The same ~99 ms/request on
+Llama produces **4,238 ms**, an amplification of **42.8×**. Same code, same tier, same
+instrument. **Transfer time on Qwen is almost entirely overlapped with compute; on Llama it
+is not.** Bytes are the input to something, but they are not the thing.
+
+### Standing after four eliminations, each on its correct leg
+
+| candidate | test | contribution |
+|---|---|---|
+| disk I/O | 8× disk dose | 0.8% throughput |
+| recompute throughput | Qwen TP=1 → TP=2 | 4% |
+| queueing amplification | conc=8 → conc=2 | 5× of a 42.8× effect |
+| **critical-path PCIe bytes** | **8× PCIe dose, verified 7.08×** | **8%** |
+
+Claim 1's MEASUREMENT is untouched and remains era-clean. Claim 1's MECHANISM is now
+unidentified, and we report it that way.
+
+### The interaction nobody has tested
+Every elimination above is SINGLE-FACTOR: TP was varied on small blocks (Qwen), bytes on
+TP=1 (Qwen). **Llama has never run at TP=1.** Under TP=2 both workers must receive their KV
+shards before the batch proceeds — a synchronisation barrier that does not exist at TP=1 and
+would defeat exactly the transfer/compute overlap that Qwen evidently enjoys. If the effect
+is an interaction, every single-factor test would come back null exactly as these did.
