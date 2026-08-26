@@ -115,5 +115,5 @@ PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py \
   results/prefetch_ceiling/trough_v8.json >> $LOG 2>&1
 echo "=== ERA8 TROUGH COMPLETE ===" >> $LOG
 
-say "re-launching stock_tier_control"
-nohup setsid bash scripts/stock_tier_control.sh > logs/stock_relaunch.out 2>&1 < /dev/null &
+# stock_tier_control is re-chained at the END of the queue by gate_load_sweep.sh.
+# Not relaunched here: two waiting scripts would both see a free GPU and race.
