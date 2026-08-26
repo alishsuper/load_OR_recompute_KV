@@ -780,3 +780,51 @@ the instrument error that made the disk sweep read as a falsification of claim 1
 (2) A transfer-count floor of 200 — `q_tp2_byp` has 28 transfers and reads 0.874 ms/MB, a 10x
 artefact of fixed per-transfer overhead at low n. Before the floor it was picked as an endpoint
 and made every run AMBIGUOUS. Both are pinned by regression tests.
+
+---
+
+## 2026-08-26 23:32 — CLAIM 2's LLAMA LEG: FALSIFIER TRIPPED. Warming PAYS on Era 8
+
+**Verified by effect first:** `logs/warm_trough_v8.json` holds **109 warm records**, exactly
+matching the Era-7 run. The knob was active; this is not an A/A′.
+
+| era | no-warming | warming | delta | t |
+|---|---|---|---|---|
+| Era 7 | none_v4 10.919 s | trough_v4 11.772 s | **warming COSTS 853 ms** | +3.8 |
+| **Era 8** | belady_rec_v4 11.088 s | **trough_v8 9.834 s** | **warming PAYS 1,263 ms ± 207** | **−6.1** |
+
+Throughput moves with it: **0.467 → 0.512 req/s (+9.6%)**; p99 70.34 → 48.76.
+**PAIRING WARN** (traversal 14.6 min, limit 30; 0 errors both arms).
+
+Pre-registered 11:51: *warming COSTS 400–1,300 ms, same sign as Era 7. FALSIFIER: warming PAYS
+(t < −2) ⇒ claim 2's Llama leg does not survive the kernel change and the claim leaves the
+paper.* Observed **−1,263 ms at t = −6.1**. **The falsifier is tripped, and by the terms
+written before the arm ran, claim 2 as stated comes out.**
+
+This is exactly the exposure the arm was built to test (11:51 entry): every one of claim 2's
+Llama arms was pre-outage while only its Qwen arm was Era 8, so the sign-flip story compared an
+E7 Llama delta against an E8 Qwen delta. Measured in-era, **the Llama delta reverses**. Both
+models now show warming paying, so the crossover claim 2 rests on does not exist.
+
+### CONFOUND — this result is not yet clean, and must not be reported as final
+
+`belady_rec_v4` was banked **08-23 22:35**; `trough_v8` **08-26 23:32**. Same era by the kernel
+rule, but **three days and substantial code churn apart** — the congestion gate, the byte-dose
+instrument, the PCIe hook and the stock-tier branch all landed between them. Each is inert
+unless switched on, and none should touch the `standard_lru` path, but "should" is not
+"measured". `trough_v8` also ran with the idle sampler polling `nvidia-smi` every 250 ms, which
+`belady_rec_v4` did not.
+
+The numbers admit a second reading: `trough_v8` at 9.834 s is faster than **every** banked
+Llama arm, including the Era-7 no-warming one (10.919 s). Either warming genuinely pays by
+~1.2 s on Era 8, or the substrate got faster between 08-23 and 08-26 and the delta is drift.
+
+**REQUIRED CONTROL, not yet queued:** re-run `belady_rec_v4`'s exact config **now** — Llama,
+conc=8, tier ON, no warming — as `belady_rec_v8b`. ~2.9 h.
+* lands near **11.1 s** ⇒ warming genuinely pays, claim 2's Llama leg is dead, falsifier stands.
+* lands near **9.8 s** ⇒ the substrate drifted, the warming delta is spurious, and **every
+  Era-8 comparison against `belady_rec_v4` needs re-examining** — including claim 1's headline
+  −4,238 ms, which uses it as the keep arm.
+
+The second branch is the one that matters, and it is why this control cannot wait: `belady_rec_v4`
+is the baseline under claim 1 as well as claim 2.
