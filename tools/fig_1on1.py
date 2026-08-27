@@ -131,7 +131,7 @@ def fig_tier_value(out):
     s.text(40, 78, "Value of switching SSD reads OFF (recompute instead): mean TTFT change, ms. Negative = the tier was costing. Bars: ± 1 s.e.", 15, fill=MUTED)
     data = [(lab, delta_ms(a, b)) for lab, a, b in TIER_PAIRS]
     data = [(lab, d) for lab, d in data if d is not None]
-    x0, x1, y0, y1 = 300, 1080, 120, 640   # right margin leaves room for the value labels
+    x0, x1, y0, y1 = 300, 1080, 120, 610   # right margin leaves room for the value labels
     lo = min(min(d[0] - d[1] for _, d in data), -100); hi = max(max(d[0] + d[1] for _, d in data), 100)
     lo, hi = math.floor(lo / 500) * 500, math.ceil(hi / 500) * 500
     sx = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
@@ -146,7 +146,9 @@ def fig_tier_value(out):
         s.rect(min(sx(0), sx(m)), yc - rowh * 0.3, abs(sx(m) - sx(0)), rowh * 0.6, col, 0.85)
         s.line(sx(m - se), yc, sx(m + se), yc, INK, 2)
         s.text(x0 - 12, yc + 5, lab, 14, "end")
-        s.text(sx(m) + (10 if m >= 0 else -10), yc + 5, f"{_fmt(m)} ms  t={t:+.0f}", 12, "start" if m >= 0 else "end", INK)
+        # positive bars: label past the bar end; negative bars: label in the empty space right
+        # of zero, so it never collides with the row label on the left
+        s.text((sx(m) if m >= 0 else sx(0)) + 10, yc + 5, f"{_fmt(m)} ms  t={t:+.0f}", 12, "start", INK)
     s.text(40, 682, "Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.", 12, fill=MUTED)
     s.text(40, 700, "Llama's magnitude moves with substrate (0.4–4.0 s); its sign does not.", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
@@ -217,7 +219,7 @@ def fig_lookup_wait(out):
     s.text(40, 98, "and the slow substrate from the fast one — is the wait per secondary-tier lookup.", 14, fill=MUTED)
     bars = [("Qwen (GQA)", "q_none", BLUE), ("Llama (MHA), fast substrate 8b", "belady_rec_v8b", RED), ("Llama (MHA), slow substrate 8a", "belady_rec_v4", RED)]
     vals = [(lab, lookup_wait(a), col) for lab, a, col in bars]
-    x0, x1, y0, y1 = 360, 760, 130, 420
+    x0, x1, y0, y1 = 360, 660, 130, 420   # bars end before the right-hand stall panel
     vmax = max(v for _, v, _ in vals if v) * 1.15
     sx = lambda v: x0 + v / vmax * (x1 - x0)
     rowh = (y1 - y0) / len(vals)

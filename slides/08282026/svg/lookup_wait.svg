@@ -3,15 +3,15 @@
 <text x="40.0" y="48.0" font-size="28" text-anchor="start" fill="#1f2a30" font-weight="bold">Where the MHA cost lives: waiting on the secondary tier, not moving bytes</text>
 <text x="40.0" y="78.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">Same PCIe rate (11.5 GB/s) and same hit counts across arms. The one quantity that separates the models —</text>
 <text x="40.0" y="98.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">and the slow substrate from the fast one — is the wait per secondary-tier lookup.</text>
-<rect x="360.0" y="151.3" width="65.2" height="54.1" fill="#2f6fb8" opacity="0.85"/>
+<rect x="360.0" y="151.3" width="48.9" height="54.1" fill="#2f6fb8" opacity="0.85"/>
 <text x="348.0" y="183.3" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen (GQA)</text>
-<text x="435.2" y="183.3" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">2.7 s per lookup</text>
-<rect x="360.0" y="247.9" width="207.8" height="54.1" fill="#b8432f" opacity="0.85"/>
+<text x="418.9" y="183.3" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">2.7 s per lookup</text>
+<rect x="360.0" y="247.9" width="155.9" height="54.1" fill="#b8432f" opacity="0.85"/>
 <text x="348.0" y="280.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama (MHA), fast substrate 8b</text>
-<text x="577.8" y="280.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">8.6 s per lookup</text>
-<rect x="360.0" y="344.6" width="347.8" height="54.1" fill="#b8432f" opacity="0.85"/>
+<text x="525.9" y="280.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">8.6 s per lookup</text>
+<rect x="360.0" y="344.6" width="260.9" height="54.1" fill="#b8432f" opacity="0.85"/>
 <text x="348.0" y="376.7" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama (MHA), slow substrate 8a</text>
-<text x="717.8" y="376.7" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">14.3 s per lookup</text>
+<text x="630.9" y="376.7" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">14.3 s per lookup</text>
 <text x="360.0" y="444.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">mean wait per secondary-tier lookup (vLLM's own lookup_async_delay counter)</text>
 <text x="820.0" y="150.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">GPU fully stalled (sm = 0 and mem = 0)</text>
 <text x="820.0" y="190.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">Llama</text>
