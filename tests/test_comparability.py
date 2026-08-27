@@ -1,0 +1,115 @@
+"""check_pairing's comparability gate: contract tests.
+
+This check exists because checks 1-4 all PASSED on belady_rec_v4 vs bypass_v4c for four days
+while those arms sat 14 h apart inside a post-outage window, and an identical config later
+re-measured 3,710 ms faster. Alignment is not comparability.
+
+Its dangerous failure is a FALSE PASS -- letting an uncontrolled pair through is exactly the
+hole it was built to close. Every test here asserts that a bad pair is caught, and the
+degradation path (arms banked before stamping existed) WARNs rather than silently passing.
+"""
+import json
+import os
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.sys.path.insert(0, os.path.join(REPO, "tools"))
+os.chdir(REPO)
+
+import check_pairing as cp          # noqa: E402
+
+
+def arm(tmp, name, epoch, sha="abc123", dirty=False, config=None, n=50):
+    """A minimal banked arm with a provenance stamp."""
+    p = os.path.join(tmp, f"{name}.json")
+    json.dump({
+        "summary": {"provenance": {
+            "epoch": epoch, "git_sha": sha, "git_dirty": dirty,
+            "config": config if config is not None else {"CONCURRENCY": "8"},
+        }},
+        "results": [{"index": i, "ttft": 1.0, "error": None,
+                     "scheduled_at": float(i)} for i in range(n)],
+    }, open(p, "w"))
+    return p
+
+
+class ComparabilityTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.flags = {}
+
+    def flag(self, name, level, msg):
+        self.flags[name] = (level, msg)
+
+    def run_check(self, a, b, **kw):
+        self.flags = {}
+        cp.check_comparability(a, b, self.flag, **kw)
+        return self.flags
+
+    # -- the failure this exists to catch -----------------------------------
+    def test_arms_days_apart_FAIL(self):
+        a = arm(self.tmp, "a", 1_000_000)
+        b = arm(self.tmp, "b", 1_000_000 + 4 * 86400)   # 4 days later
+        f = self.run_check(a, b)
+        self.assertEqual(f["age_gap"][0], "FAIL", f["age_gap"][1])
+
+    def test_same_session_PASS(self):
+        a = arm(self.tmp, "a", 1_000_000)
+        b = arm(self.tmp, "b", 1_000_000 + 3600)        # 1 h later
+        self.assertEqual(self.run_check(a, b)["age_gap"][0], "PASS")
+
+    def test_different_commit_FAIL(self):
+        a = arm(self.tmp, "a", 1_000_000, sha="aaa")
+        b = arm(self.tmp, "b", 1_000_000 + 60, sha="bbb")
+        self.assertEqual(self.run_check(a, b)["code_version"][0], "FAIL")
+
+    def test_dirty_tree_WARNs_even_on_matching_sha(self):
+        """A dirty tree means the arm cannot be reproduced from the recorded SHA."""
+        a = arm(self.tmp, "a", 1_000_000, sha="aaa", dirty=True)
+        b = arm(self.tmp, "b", 1_000_000 + 60, sha="aaa")
+        self.assertEqual(self.run_check(a, b)["code_version"][0], "WARN")
+
+    # -- one variable at a time ---------------------------------------------
+    def test_exactly_one_config_difference_PASS(self):
+        a = arm(self.tmp, "a", 1_000_000, config={"C": "8", "BYPASS": "0"})
+        b = arm(self.tmp, "b", 1_000_000 + 60, config={"C": "8", "BYPASS": "1"})
+        self.assertEqual(self.run_check(a, b)["one_variable"][0], "PASS")
+
+    def test_two_config_differences_FAIL(self):
+        """The capacity confound that voided the first disk sweep was exactly this."""
+        a = arm(self.tmp, "a", 1_000_000, config={"C": "8", "BYPASS": "0", "SSD": "1"})
+        b = arm(self.tmp, "b", 1_000_000 + 60, config={"C": "8", "BYPASS": "1", "SSD": "2"})
+        f = self.run_check(a, b)
+        self.assertEqual(f["one_variable"][0], "FAIL")
+        self.assertIn("SSD", f["one_variable"][1])
+
+    def test_identical_configs_WARN_as_possible_A_A(self):
+        a = arm(self.tmp, "a", 1_000_000, config={"C": "8"})
+        b = arm(self.tmp, "b", 1_000_000 + 60, config={"C": "8"})
+        self.assertEqual(self.run_check(a, b)["one_variable"][0], "WARN")
+
+    # -- degradation must never be a silent pass ----------------------------
+    def test_unstamped_arms_WARN_not_PASS(self):
+        p = os.path.join(self.tmp, "old.json")
+        json.dump({"summary": {}, "results": [{"index": 0, "ttft": 1.0, "error": None}]},
+                  open(p, "w"))
+        f = self.run_check(p, p)
+        self.assertEqual(f["code_version"][0], "WARN")
+        self.assertEqual(f["one_variable"][0], "WARN")
+
+    def test_mtime_fallback_is_labelled_inferred(self):
+        p = os.path.join(self.tmp, "old.json")
+        json.dump({"summary": {}, "results": [{"index": 0, "ttft": 1.0, "error": None}]},
+                  open(p, "w"))
+        self.assertIn("inferred", self.run_check(p, p)["age_gap"][1])
+
+    def test_unreadable_file_does_not_crash(self):
+        bad = os.path.join(self.tmp, "bad.json")
+        open(bad, "w").write("{not json")
+        f = self.run_check(bad, bad)
+        self.assertEqual(f["comparability"][0], "WARN")
+
+
+if __name__ == "__main__":
+    unittest.main()

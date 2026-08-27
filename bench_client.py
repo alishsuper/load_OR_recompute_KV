@@ -80,6 +80,11 @@ class BenchSummary:
     # Closed-loop worker count, 0 for open-loop Poisson. See run_closed_loop.
     concurrency: int = 0
     kv_offload: dict = field(default_factory=dict)
+    # Provenance: git SHA, wall clock, kernel, and the env that defines what this arm
+    # measured. Added 2026-08-27 because two of the week's five claim reversals came from
+    # comparing arms banked days apart under different code, and NOTHING recorded either
+    # fact -- provenance was inferred from file mtime, which had already lied once.
+    provenance: dict = field(default_factory=dict)
 
 
 def percentile(values: list[float], pct: float) -> float:
@@ -714,6 +719,13 @@ async def run_bench(args: argparse.Namespace) -> BenchSummary:
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         with Path(args.out).open("w") as f:
+            try:
+                import sys as _sys, os as _os
+                _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tools"))
+                import provenance as _prov
+                summary.provenance = _prov.stamp()
+            except Exception as _e:      # never lose a banked arm to a stamp failure
+                summary.provenance = {"error": repr(_e)}
             json.dump({"summary": asdict(summary),
                        "results": [asdict(r) for r in results]}, f, indent=2)
         log.info("wrote %s", args.out)

@@ -10,6 +10,13 @@ Checks:
   2. error rates per arm      (errors are excluded rows AND stall events)
   3. stall census             (inter-issue gaps >stall_s; total stall time)
   4. traversal divergence     (wall-time gap at matched quantile indices)
+  5. COMPARABILITY            (added 2026-08-27) — when the arms ran, under what code,
+     and whether more than one variable differs between them.
+
+Check 5 exists because checks 1-4 all PASSED on `belady_rec_v4` vs `bypass_v4c` for four
+days, while those arms were 14 h apart inside a post-outage window in which an identical
+config later re-measured 3,710 ms faster. Two of the week's five claim reversals came from
+comparing arms across time, and nothing here looked. Alignment is not comparability.
 
 Usage: PYTHONPATH=. python tools/check_pairing.py A.json B.json [--max-div-min 30]
 Exit: 0 PASS/WARN, 2 FAIL.
@@ -23,6 +30,65 @@ import sys
 
 def _rows(path: str):
     return json.load(open(path))["results"]
+
+
+def _prov(path):
+    """Provenance if the arm carries it; otherwise fall back to file mtime, flagged as
+    inferred. mtime is NOT reliable: a salvaged partial (trough_low2) had a post-outage
+    mtime over pre-outage data, which put it in the wrong era."""
+    try:
+        s = json.load(open(path))["summary"]
+    except Exception:
+        return {}, "unreadable"
+    p = s.get("provenance") or {}
+    if p.get("epoch"):
+        return p, "stamped"
+    import os
+    return {"epoch": os.path.getmtime(path), "config": {}}, "inferred-from-mtime"
+
+
+def check_comparability(path_a, path_b, flag, max_gap_h=12.0):
+    """Same session, same code, one variable — the three things checks 1-4 never looked at."""
+    pa, sa = _prov(path_a)
+    pb, sb = _prov(path_b)
+
+    if "unreadable" in (sa, sb):
+        flag("comparability", "WARN", "could not read summaries for provenance")
+        return
+
+    gap_h = abs(pa.get("epoch", 0) - pb.get("epoch", 0)) / 3600.0
+    src = "stamped" if sa == sb == "stamped" else f"{sa}/{sb}"
+    if gap_h > max_gap_h:
+        flag("age_gap", "FAIL",
+             f"arms banked {gap_h:.1f} h apart (limit {max_gap_h:.0f} h, {src}) — "
+             f"an identical config drifted 3,710 ms over 4 days on 08-27; re-run the control "
+             f"in the same session rather than comparing across time")
+    else:
+        flag("age_gap", "PASS", f"{gap_h:.1f} h apart ({src})")
+
+    ga, gb = pa.get("git_sha"), pb.get("git_sha")
+    if ga and gb:
+        if ga != gb:
+            flag("code_version", "FAIL", f"different commits: {ga} vs {gb}")
+        elif pa.get("git_dirty") or pb.get("git_dirty"):
+            flag("code_version", "WARN", f"{ga}, but the tree was dirty — not reproducible")
+        else:
+            flag("code_version", "PASS", ga)
+    else:
+        flag("code_version", "WARN", "no git SHA recorded (arm predates provenance stamping)")
+
+    ca, cb = pa.get("config") or {}, pb.get("config") or {}
+    if ca or cb:
+        diff = sorted(k for k in set(ca) | set(cb) if ca.get(k) != cb.get(k))
+        if len(diff) > 1:
+            flag("one_variable", "FAIL",
+                 f"{len(diff)} config differences, not 1: {', '.join(diff)}")
+        elif diff:
+            flag("one_variable", "PASS", f"exactly one variable differs: {diff[0]}")
+        else:
+            flag("one_variable", "WARN", "configs identical — is this an A/A pair?")
+    else:
+        flag("one_variable", "WARN", "no config recorded (arm predates provenance stamping)")
 
 
 def check_pair(path_a: str, path_b: str, max_div_min: float = 30.0,
@@ -77,6 +143,7 @@ def check_pair(path_a: str, path_b: str, max_div_min: float = 30.0,
          ("WARN" if worst > max_div_min / 3 else "PASS"),
          f"worst wall divergence at quantile indices: {worst:.1f}min "
          f"(limit {max_div_min:.0f})")
+    check_comparability(path_a, path_b, flag)
     return out
 
 
