@@ -65,8 +65,9 @@
 
   <rect x="456" y="556" width="368" height="100" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
   <text x="482" y="584" font-size="17" font-weight="bold" fill="#111827">Llama, open loop (slide 8)</text>
-  <text x="482" y="612" font-size="18" font-weight="bold" fill="#b91c1c">74% util: −164 ms · it costs</text>
-  <text x="482" y="640" font-size="18" font-weight="bold" fill="#15803d">84% util: +1,753 ms · it pays</text>
+  <text x="482" y="606" font-size="15" font-weight="bold" fill="#b91c1c">74% util: −164 ms · it costs</text>
+  <text x="482" y="628" font-size="15" font-weight="bold" fill="#15803d">84%: +1,753 · 92%: +1,996 ms · it pays</text>
+  <text x="482" y="648" font-size="13" fill="#6b7280">zero crossing between 74% and 84% (0.375 pt Sat)</text>
 
   <rect x="852" y="556" width="368" height="100" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
   <text x="878" y="584" font-size="17" font-weight="bold" fill="#111827">Qwen, saturated</text>

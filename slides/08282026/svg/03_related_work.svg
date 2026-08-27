@@ -25,14 +25,18 @@
   <text x="930" y="191" font-size="13" fill="#1e4e79">measured signal: fetch or recompute</text>
 
   <!-- row 2: LMCache -->
-  <text x="66" y="238" font-size="16" font-weight="bold" fill="#111827">LMCache</text>
-  <text x="66" y="257" font-size="12" fill="#6b7280">production SOTA on vLLM · runnable</text>
-  <text x="290" y="238" font-size="13" fill="#3f4753">CPU + local disk + remote tiers; the same</text>
-  <text x="290" y="257" font-size="13" fill="#3f4753">unconditional fetch</text>
-  <text x="590" y="238" font-size="13" fill="#3f4753">its local disk tier costs +190 ms on MHA in our</text>
-  <text x="590" y="257" font-size="13" fill="#3f4753">measurement (t = 2.4)</text>
-  <text x="930" y="238" font-size="13" fill="#1e4e79">our rule inside its LocalDiskBackend: a</text>
-  <text x="930" y="257" font-size="13" fill="#1e4e79">defect and its fix, in their code (slide 9)</text>
+  <text x="66" y="234" font-size="16" font-weight="bold" fill="#111827">LMCache</text>
+  <text x="66" y="253" font-size="12" fill="#6b7280">production SOTA on vLLM · runnable</text>
+  <text x="66" y="269" font-size="12" fill="#6b7280">paper arXiv 2510.09665 (Dec 2025)</text>
+  <text x="290" y="230" font-size="13" fill="#3f4753">CPU + local disk + remote tiers; the same</text>
+  <text x="290" y="248" font-size="13" fill="#3f4753">unconditional fetch. Headline eval: 500 GB</text>
+  <text x="290" y="266" font-size="13" fill="#3f4753">DRAM on 8× H100 — no SSD arm</text>
+  <text x="590" y="230" font-size="13" fill="#3f4753">its disk tier costs +190 ms on MHA here (t = 2.4).</text>
+  <text x="590" y="248" font-size="13" fill="#3f4753">Its own paper (§8.4) says adaptive load-vs-prefill</text>
+  <text x="590" y="266" font-size="13" fill="#3f4753">decisions "need to be made" — and implements none</text>
+  <text x="930" y="230" font-size="13" fill="#1e4e79">our rule inside its LocalDiskBackend: a</text>
+  <text x="930" y="248" font-size="13" fill="#1e4e79">defect and its fix, in their code (slide 9);</text>
+  <text x="930" y="266" font-size="13" fill="#1e4e79">the tier regime their paper skips is ours</text>
 
   <!-- row 3: MTDS -->
   <rect x="60" y="278" width="1160" height="66" fill="#f9fafb"/>
@@ -41,9 +45,9 @@
   <text x="290" y="296" font-size="13" fill="#3f4753">nearest prior art: 3-tier on vLLM; "No Load"</text>
   <text x="290" y="314" font-size="13" fill="#3f4753">skips a fetch when the estimated transfer</text>
   <text x="290" y="332" font-size="13" fill="#3f4753">time exceeds the recompute time</text>
-  <text x="590" y="296" font-size="13" fill="#3f4753">estimator = a constant ratio (0.17 MHA, 0.02 GQA</text>
-  <text x="590" y="314" font-size="13" fill="#3f4753">here): it declines nothing, yet the tier costs</text>
-  <text x="590" y="332" font-size="13" fill="#3f4753">seconds. Runs Llama and Qwen; never compares them</text>
+  <text x="590" y="296" font-size="13" fill="#3f4753">estimator ratio is 0.17 (MHA) / 0.02 (GQA) here:</text>
+  <text x="590" y="314" font-size="13" fill="#3f4753">it declines nothing, yet the tier costs seconds; its</text>
+  <text x="590" y="332" font-size="13" fill="#3f4753">Eq. 9 cannot even produce its own "decline large hits"</text>
   <text x="930" y="296" font-size="13" fill="#1e4e79">measured in-flight bytes instead of an</text>
   <text x="930" y="314" font-size="13" fill="#1e4e79">estimate; the architecture comparison</text>
   <text x="930" y="332" font-size="13" fill="#1e4e79">is our result (slide 6)</text>
@@ -70,14 +74,17 @@
   <text x="930" y="455" font-size="13" fill="#1e4e79">sign depends on architecture; none tests it</text>
 
   <!-- row 6: PEEK -->
-  <text x="66" y="502" font-size="16" font-weight="bold" fill="#111827">PEEK</text>
-  <text x="66" y="521" font-size="12" fill="#6b7280">7.9× TTFT on vLLM · public code</text>
-  <text x="290" y="502" font-size="13" fill="#3f4753">admission ordering over the pending</text>
-  <text x="290" y="521" font-size="13" fill="#3f4753">request queue</text>
-  <text x="590" y="502" font-size="13" fill="#3f4753">GPU-only, single tier — a different axis,</text>
-  <text x="590" y="521" font-size="13" fill="#3f4753">not a defect</text>
-  <text x="930" y="502" font-size="13" fill="#1e4e79">we do not claim a TTFT win against it;</text>
-  <text x="930" y="521" font-size="13" fill="#1e4e79">our axis is the tier decision</text>
+  <text x="66" y="502" font-size="16" font-weight="bold" fill="#111827">Cache-Craft</text>
+  <text x="66" y="521" font-size="12" fill="#6b7280">SIGMOD '25, Adobe · no code</text>
+  <text x="290" y="494" font-size="13" fill="#3f4753">3-tier chunk cache for RAG; hides the load by</text>
+  <text x="290" y="512" font-size="13" fill="#3f4753">layer-wise preloading; claims higher load</text>
+  <text x="290" y="530" font-size="13" fill="#3f4753">"can completely mask the loading time"</text>
+  <text x="590" y="494" font-size="13" fill="#3f4753">its hot set fits GPU memory (119 of 135 GB), so the</text>
+  <text x="590" y="512" font-size="13" fill="#3f4753">decision never binds for it; lossy (~10% ROUGE); a</text>
+  <text x="590" y="530" font-size="13" fill="#3f4753">missed preload pays the bytes and the recompute</text>
+  <text x="930" y="494" font-size="13" fill="#1e4e79">measured: load amplified the always-fetch tail</text>
+  <text x="930" y="512" font-size="13" fill="#1e4e79">(p99 5.9 → 61–78 s) — it did not mask it; and</text>
+  <text x="930" y="530" font-size="13" fill="#1e4e79">our cost is a CPU-bound wait pipelining can't hide</text>
 
   <!-- row 7: KVP -->
   <rect x="60" y="542" width="1160" height="66" fill="#f9fafb"/>
