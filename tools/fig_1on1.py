@@ -335,7 +335,7 @@ def fig_lookup_wait(out):
         y = ty + 50 + i * 23
         s.text(cx[0], y, cand, 14); s.text(cx[1], y, dose, 14); s.text(cx[2], y, share, 14, weight="bold")
     s.text(40, 648, "What this says: bytes predict which side a deployment lands on; the magnitude is set by how long the engine waits on the tier —", 13, fill=MUTED)
-    s.text(40, 668, "and that wait moved 1.7× between two boots of the same machine with identical code (the host variable is being named tonight).", 13, fill=MUTED)
+    s.text(40, 668, "and that wait is CPU-bound: the CPU's power state alone moves it 1.58× (9.3 → 14.7 s/lookup), reproducing the slow boot; TRIM and the drive were eliminated.", 13, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 

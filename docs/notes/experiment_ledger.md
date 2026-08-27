@@ -1403,3 +1403,38 @@ SQuAD is already our query source; NQ is the same geometry. HotpotQA is the one 
 the serving-trace geometry (several relevant + distractor passages per prompt). Plan: generator
 gains a top-k knob (4–6 passages, same reuse/length targets, canonical order), then tier on/off
 on both models same-session (~9 h), gate pair optional (~4 h). After the adaptive-threshold arm.
+
+## 2026-08-27 23:17 — DRIFT A/B/D VERDICT: **CPU POWER STATE NAMED**; TRIM and the drive eliminated
+
+Four short arms of `belady_rec_v4`'s config (1,000 requests, same boot, back to back), pre-registered
+thresholds written before any ran. Readout: mean wait per secondary-tier lookup.
+
+| arm | condition | s/lookup | thr | mean TTFT | Kingston T1 throttle clock during the arm | nvme0 / nvme1 composite |
+|---|---|---|---|---|---|---|
+| A | as-is (`balanced`, EPP balance_performance) | **9.3** | 0.661 | 7.75 s | +1,134 s of 28 min | 68 / 63 °C |
+| B | `power-saver` (EPP=power, verified) | **14.7** | 0.548 | 10.52 s | +1,773 s | 70 / 66 |
+| C | after `fstrim -v /` (1.2 TiB trimmed) | 9.7 | 0.648 | 7.83 s | +1,088 s | 68 / 64 |
+| D | tier on the Crucial (`/dev/nvme1n1`, verified by df) | 13.5 | 0.607 | 9.40 s | +40 s (Kingston idle) | 62 / **70** |
+| ref | boot 8a (`belady_rec_v4`) / 8b (`belady_rec_v8b`) | 14.3 / 8.6 | | | | |
+
+- **B/A = 1.58× ≥ 1.3 → CPU power state is the variable.** Power-saver reproduces the slow
+  boot almost exactly (14.7 vs 14.3 s/lookup), with the same throughput and TTFT signature
+  (−17%, +2.8 s). The 8a → 8b drift was a change in the CPU's energy-performance state between
+  boots — unknowable after the fact for 8a, but now recreated on demand. The tier's read path is
+  CPU-bound (EngineCore 74%, workers 89%); the GPU-bound bypass arm never moved.
+- **C/A = 1.04× → untrimmed drive state eliminated**, even though the trim reclaimed 1.2 TiB.
+- **D/A = 1.46× → the drive itself eliminated — and the Crucial is the *slower* tier drive**
+  (13.5 s/lookup) despite running 15 °C cooler and never throttling. The hot, throttling
+  Kingston is the better tier disk on this box. The Kingston's throttle clock advanced in every
+  arm it served (~19 min of T1 per 28-min arm) without changing the wait (A vs C), so throttling
+  is real but not the driver.
+
+**Protocol from 23:17:** profile pinned to `performance` (pre-registered mapping; the substrate
+boundary is recorded in `data/system_events.json`). `tools/profile_keeper.sh` holds it across
+runners whose exit traps restore `balanced`. `claim1_pair_v9` picked it up automatically
+(`PROFILE='performance'`). Tier stays on the OS drive; `/mnt/tier` remains available for the
+Llama-3 weights and as a spare.
+
+Risk 1 (no portable mechanism) moves from "locus" to "named host variable": C3 can now be
+stated as *the MHA cost is the secondary-tier lookup wait, which is CPU-bound and scales with
+the CPU's power state* — the condition a reader can check on their own hardware.

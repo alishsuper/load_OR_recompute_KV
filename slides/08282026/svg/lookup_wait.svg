@@ -51,5 +51,5 @@
 <text x="400.0" y="594.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">TP=2 at 8× PCIe (the 2×2)</text>
 <text x="760.0" y="594.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">1%</text>
 <text x="40.0" y="648.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">What this says: bytes predict which side a deployment lands on; the magnitude is set by how long the engine waits on the tier —</text>
-<text x="40.0" y="668.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">and that wait moved 1.7× between two boots of the same machine with identical code (the host variable is being named tonight).</text>
+<text x="40.0" y="668.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">and that wait is CPU-bound: the CPU's power state alone moves it 1.58× (9.3 → 14.7 s/lookup), reproducing the slow boot; TRIM and the drive were eliminated.</text>
 </svg>
