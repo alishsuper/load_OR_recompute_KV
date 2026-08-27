@@ -1489,3 +1489,50 @@ Fixed: PCR gets its own row (replacing KVP, which the 1:1 does not cover); the G
 narrowed to the two papers verified in PDFs (CacheTune, Tutti); HCache and Mooncake are marked
 "per abstract — verify" because we hold no PDF for either. **Open item:** verify HCache and
 Mooncake model lists before any paper text claims GQA-only.
+
+## 2026-08-28 04:00 — CLAIM-1 PAIR v9 BANKED (same session, `performance` profile): tier value on Llama **−100 ± 105 ms, t=−1.0 — NULL on the mean**
+
+`belady_rec_v9` (23:22–01:30) → `bypass_v9` (01:31–03:59), config verbatim from `belady_rec_v4`,
+profile pinned `performance` (EPP verified), bypass verified `loads=0`, PAIRING WARN only
+(traversal 20.2 min = the effect), n=4,797.
+
+| | mean TTFT | p50 | p95 | p99 | throughput |
+|---|---|---|---|---|---|
+| keep (tier reads on) | 7.016 s | **5.50** | 16.85 | **44.39** | **0.636** |
+| bypass (reads off) | 6.915 s | 8.11 | 10.90 | 12.82 | 0.547 |
+| paired delta (bypass − keep) | **−100 ± 105 ms** (t=−1.0) | **+486 ms median** | | | **+16%** with the tier |
+
+**Outside both pre-registered bands** (−300..−1,500 fast; −3,500..−4,500 slow). The falsifier
+(positive at t>2) did not trip; neither did "negative". The mean is a wash because two large,
+opposite effects cancel:
+- **By phase:** first 1,000 requests (cache fill) the tier **costs −2,104 ± 361 ms**; middle
+  1,000 it **pays +1,097 ± 118**; last 1,000 **+882 ± 97**. At steady state the tier pays ~+1 s on
+  Llama at this CPU state.
+- **By quantile:** the tier **pays the median** (5.50 vs 8.11 s, −2.6 s) and **costs the tail**
+  (p95 16.9 vs 10.9; p99 44.4 vs 12.8, 3.5×). 823 requests were >5 s slower without the tier;
+  390 were >5 s slower with it.
+
+**The series across CPU power states, same config:** slow boot (14.3 s/lookup) −4,238 →
+`balanced` (8.6) −375 → `performance` (7.9) **−100**. The MHA *mean* cost is a monotone function
+of the CPU's power state and reaches zero on a well-powered host. What does **not** go away is
+the tail: on Llama the tier trades a 2.6 s median gain for a 3.5× p99; on Qwen the tier pays the
+median *and* leaves the tail alone (p99 10.05 vs 9.67). **That is the architecture effect once
+the host is controlled: GQA pays everywhere; MHA pays the median and bills the tail.**
+
+Consequences (to carry into the brief and Monday):
+- **C1 restated.** "The tier's sign flips with architecture" holds for the mean only when the
+  host is under-powered; on a controlled host it holds for the *tail*. Honest form: *GQA pays
+  (+1.4 s mean, tail unchanged); MHA is neutral on the mean, pays the median, and costs the
+  tail 3.5× — and at lower CPU power states the MHA mean cost grows to seconds.*
+- **C3 unchanged and strengthened:** the lookup wait is the tail's origin, and it is what the
+  CPU state moves.
+- **C7 becomes the load-bearing result:** the gate's value *is* tail removal at equal
+  throughput (p99 7× / 5× in the open-loop sweep). On MHA the tier's remaining cost is exactly
+  the tail; the closed-loop gate pair (Friday #4, `belady_rec_g9` vs `gated_g9`, same profile)
+  is now the decisive experiment — expectation: gate keeps the median win and cuts p99, turning
+  the mean positive.
+- The older Llama numbers (−4,008 Era 7; −1,426 at 2× PCIe; −845 at conc 2) are not wrong;
+  they were measured at a lower CPU power state (Era 7 / boot 8a ≈ power-saver-like) or under
+  dose; the paper reports the CPU-state series as the condition.
+- `ctx_sweep`'s pre-registration assumed a negative ×1 value; the ×1 reference is now −100.
+  Its readout (wait vs length, sign at S and XL) stands; interpret against −100, not −4,000.

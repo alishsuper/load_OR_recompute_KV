@@ -64,7 +64,7 @@ TIER_PAIRS = [  # label, control (tier ON), treatment (tier reads OFF); value = 
     ("Llama · boot C · 2× PCIe dose",    "l_pcie2",       "l_pcie2_byp"),
     ("Llama · boot C · concurrency 2",   "none_low2_v8",  "bypass_low2"),
     ("Llama · boot C · baseline",        "belady_rec_v8b", "bypass_v8b"),
-    ("Llama · same session (08-28)",     "belady_rec_v9", "bypass_v9"),
+    ("Llama · boot C · performance profile", "belady_rec_v9", "bypass_v9"),
 ]
 
 GROUPS = [  # prefix, header, colour
@@ -171,7 +171,7 @@ class Svg:
 # ----------------------------------------------------------------------------- figures
 def fig_tier_value(out):
     s = Svg("Tier value by model: the SSD tier pays on Qwen (GQA) and costs on Llama (MHA), on identical hardware")
-    s.text(40, 48, "One tier, two signs — tier value by model and condition", 28, weight="bold")
+    s.text(40, 48, "One tier, two behaviours — tier value by model and condition", 28, weight="bold")
     s.text(40, 78, "Tier value = mean TTFT with SSD reads off − with them on, ms. Positive: the tier pays (removing it hurt). Negative: it costs. Bars ± 1 s.e.", 15, fill=MUTED)
     data = [(lab, delta_ms(a, b)) for lab, a, b in TIER_PAIRS]
     data = [(lab, d) for lab, d in data if d is not None]
@@ -206,8 +206,8 @@ def fig_tier_value(out):
         # of zero, so it never collides with the row label on the left
         s.text((sx(m) if m >= 0 else sx(0)) + 10, yc + 5, f"{_fmt(m)} ms  t={t:+.0f}", 14, "start", INK)
     s.text(40, 672, "Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.", 12, fill=MUTED)
-    s.text(40, 690, "Boot A / B / C: three boots of the same machine, identical code. A and B agree (tier costs −4.0 s on Llama); C is the outlier — its wait per lookup", 12, fill=MUTED)
-    s.text(40, 708, "is 1.7× lower (slide 7). Llama's magnitude moves with the boot (0.4–4.0 s); its sign does not.", 12, fill=MUTED)
+    s.text(40, 690, "Llama's mean cost tracks the CPU power state, same config: −4,008 (slow boot) → −375 (balanced) → −100 ms (performance, t=−1, not significant).", 12, fill=MUTED)
+    s.text(40, 708, "At performance the tier still pays the median (5.5 vs 8.1 s) and costs p99 3.5× (44 vs 13 s): on MHA the architecture effect is a tail effect. Qwen's tail is unchanged.", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
