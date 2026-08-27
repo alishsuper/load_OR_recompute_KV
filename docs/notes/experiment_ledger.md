@@ -1324,3 +1324,21 @@ owned by alisher, 870 GB free. `run_baseline.sh` takes `RLKV_SSD_DIR=/mnt/tier/s
 device name. Tonight's drift arm D runs on it; if D names the drive, every arm after moves.
 **This is a deliberate substrate boundary**: arms on /mnt/tier are not pairable with arms on
 the OS drive, and `data/system_events.json` gets an entry the moment the first arm lands.
+
+## 2026-08-27 18:20 — Llama-3-8B pair PREPARED (risk 5, step 1); runs Saturday on `touch logs/LLAMA3_GO`
+
+- Weights: `NousResearch/Meta-Llama-3-8B` (ungated byte-identical mirror of Meta's base
+  model; official repo is gated and no HF token is on the box), 16.1 GB on `/mnt/tier`,
+  symlinked `models/llama-3-8b-hf`. Geometry 32 layers, 32 heads, **8 KV heads** (GQA) —
+  per-token KV 131,072 B = ¼ of Llama-2-7B's 524,288.
+- Tier sizes by the block rule every banked arm used (`tools/tier_geometry.py`, pinned to the
+  Llama-2 and Qwen banked numbers by test): block 2 MiB → KV 4 GiB per GPU (TP=2), DRAM
+  16.25 GiB, SSD 100 GiB.
+- Tokenizer: the same 4,800 prompts are **5,694 tokens mean on Llama-3 vs 6,770 on Llama-2**
+  (−16%; max 6,119, none over the 8,192 budget). So per-request KV bytes fall 4 × 0.84 = 4.75×
+  and prefill compute falls ~16%. The comparison is *same text, same tier geometry*; state
+  the token difference beside the result.
+- Runner `scripts/llama3_pair.sh`: smoke (200 req, gates the pair by effect: banks, loads>0,
+  no tracebacks) → `belady_rec_l3` → `bypass_l3` (verified `loads=0`), disk temperature and
+  throttle clock per arm, pairing gate at the end. **Pre-registered:** tier value POSITIVE
+  (pays, GQA side; κ ≈ 0.04); **falsifier:** costs at t < −2 ⇒ architecture attribution fails.
