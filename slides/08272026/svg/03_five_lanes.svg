@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="Five decisions a multi-tier KV cache makes, each priced by an oracle ceiling against what a one-line rule already gets. Four leave no room for a learner; the fifth, fetch versus recompute, is where the headroom was."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <text x="60" y="62" font-size="30" font-weight="bold" fill="#111827">Price the decision before you build the agent</text>
+  <text x="60" y="98" font-size="18" fill="#3f4753">For each decision: what could perfect play win, and what does a one-line rule already take?</text>
+
+  <!-- header -->
+  <line x1="60" y1="132" x2="1220" y2="132" stroke="#111827" stroke-width="2"/>
+  <text x="72" y="160" font-size="14" font-weight="600" fill="#6b7280" letter-spacing="1.2">THE DECISION</text>
+  <text x="466" y="160" font-size="14" font-weight="600" fill="#6b7280" letter-spacing="1.2">PERFECT PLAY IS WORTH</text>
+  <text x="796" y="160" font-size="14" font-weight="600" fill="#6b7280" letter-spacing="1.2">A ONE-LINE RULE GETS</text>
+  <text x="1208" y="160" font-size="14" font-weight="600" fill="#6b7280" letter-spacing="1.2" text-anchor="end">ROOM LEFT</text>
+  <line x1="60" y1="174" x2="1220" y2="174" stroke="#d1d5db" stroke-width="1.5"/>
+
+  <!-- row 1 -->
+  <text x="72" y="212" font-size="19" font-weight="600" fill="#111827">1 · Eviction</text>
+  <text x="72" y="236" font-size="15" fill="#6b7280">which block leaves the GPU?</text>
+  <text x="466" y="212" font-size="19" fill="#3f4753">749 ms Llama</text>
+  <text x="466" y="236" font-size="15" fill="#6b7280">≤270 ms Qwen · live Belady</text>
+  <text x="796" y="212" font-size="19" fill="#3f4753">+45 / +20 ms</text>
+  <text x="796" y="236" font-size="15" fill="#6b7280">KVP's recipe, ported</text>
+  <text x="1208" y="222" font-size="22" font-weight="bold" fill="#b91c1c" text-anchor="end">~0</text>
+  <line x1="60" y1="256" x2="1220" y2="256" stroke="#e5e7eb" stroke-width="1.5"/>
+
+  <!-- row 2 -->
+  <text x="72" y="294" font-size="19" font-weight="600" fill="#111827">2 · Prefetch selection</text>
+  <text x="72" y="318" font-size="15" fill="#6b7280">whose blocks do we warm?</text>
+  <text x="466" y="294" font-size="19" fill="#3f4753">±60 ms</text>
+  <text x="466" y="318" font-size="15" fill="#6b7280">perfect foresight</text>
+  <text x="796" y="294" font-size="19" fill="#3f4753">random ties foresight</text>
+  <text x="796" y="318" font-size="15" fill="#6b7280">so does first-come</text>
+  <text x="1208" y="304" font-size="22" font-weight="bold" fill="#b91c1c" text-anchor="end">0</text>
+  <line x1="60" y1="338" x2="1220" y2="338" stroke="#e5e7eb" stroke-width="1.5"/>
+
+  <!-- row 3 -->
+  <text x="72" y="376" font-size="19" font-weight="600" fill="#111827">3 · Prefetch timing</text>
+  <text x="72" y="400" font-size="15" fill="#6b7280">when do we warm?</text>
+  <text x="466" y="376" font-size="19" fill="#3f4753">+202 ms ± 200</text>
+  <text x="466" y="400" font-size="15" fill="#6b7280">live clairvoyant arm · t = 1.0</text>
+  <text x="796" y="376" font-size="19" fill="#3f4753">the same, within noise</text>
+  <text x="796" y="400" font-size="15" fill="#6b7280">rule, oracle and baseline all tie</text>
+  <text x="1208" y="386" font-size="22" font-weight="bold" fill="#b91c1c" text-anchor="end">0</text>
+  <line x1="60" y1="420" x2="1220" y2="420" stroke="#e5e7eb" stroke-width="1.5"/>
+
+  <!-- row 4 — highlighted -->
+  <rect x="60" y="422" width="1160" height="84" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
+  <text x="72" y="458" font-size="19" font-weight="bold" fill="#1e4e79">4 · Fetch or recompute</text>
+  <text x="72" y="482" font-size="15" fill="#1e4e79">is a tier hit worth collecting?</text>
+  <text x="466" y="458" font-size="19" font-weight="bold" fill="#1e4e79">seconds per request</text>
+  <text x="466" y="482" font-size="15" fill="#1e4e79">and it can go either way</text>
+  <text x="796" y="458" font-size="19" fill="#1e4e79">nobody asks —</text>
+  <text x="796" y="482" font-size="15" fill="#1e4e79">every system fetches, always</text>
+  <text x="1208" y="470" font-size="22" font-weight="bold" fill="#1e4e79" text-anchor="end">ALL OF IT</text>
+
+  <!-- row 5 -->
+  <text x="72" y="544" font-size="19" font-weight="600" fill="#111827">5 · Store admission</text>
+  <text x="72" y="568" font-size="15" fill="#6b7280">what do we write down a tier?</text>
+  <text x="466" y="544" font-size="19" fill="#3f4753">92.2% of writes</text>
+  <text x="466" y="568" font-size="15" fill="#6b7280">are never read back</text>
+  <text x="796" y="544" font-size="19" fill="#3f4753">85.4%</text>
+  <text x="796" y="568" font-size="15" fill="#6b7280">rule: "written 3 times?"</text>
+  <text x="1208" y="554" font-size="22" font-weight="bold" fill="#b45309" text-anchor="end">6.8 pp</text>
+  <line x1="60" y1="590" x2="1220" y2="590" stroke="#111827" stroke-width="2"/>
+
+  <text x="60" y="638" font-size="22" font-weight="600" fill="#111827">Four of the five leave a learner nothing. The fifth is not a policy question at all.</text>
+  <text x="60" y="670" font-size="17" fill="#6b7280">Oracle bounds cost CPU-hours. Building the agent first would have cost GPU-weeks.</text>
+  <text x="60" y="698" font-size="14" fill="#9aa1ac">Rows 1, 3, 4 measured live on substrate v4.1. Rows 2 and 5 measured pre-v4.1 — direction unchanged, magnitudes not re-measured.</text>
+</svg>

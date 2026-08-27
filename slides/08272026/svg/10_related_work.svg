@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="Positioning: multi-tier KV caches ordered by when they decide fetch versus recompute — never, at design time, once offline, per request from an estimate, or per hit from live congestion, which is where this work sits."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <text x="60" y="56" font-size="29" font-weight="bold" fill="#111827">Where we sit: when is "fetch or recompute" decided?</text>
+  <text x="60" y="90" font-size="17" fill="#3f4753">Comparators are multi-tier KV caches only — systems where a block can live on GPU, in DRAM, or on disk.</text>
+
+  <rect x="60" y="130" width="210" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="165" y="160" font-size="18" font-weight="bold" fill="#111827" text-anchor="middle">Never</text>
+  <text x="165" y="184" font-size="14" fill="#3f4753" text-anchor="middle">every hit is fetched,</text>
+  <text x="165" y="203" font-size="14" fill="#3f4753" text-anchor="middle">unconditionally</text>
+
+  <rect x="285" y="130" width="195" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="382" y="160" font-size="18" font-weight="bold" fill="#111827" text-anchor="middle">At design time</text>
+  <text x="382" y="184" font-size="14" fill="#3f4753" text-anchor="middle">built into the</text>
+  <text x="382" y="203" font-size="14" fill="#3f4753" text-anchor="middle">architecture</text>
+
+  <rect x="495" y="130" width="195" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="592" y="160" font-size="18" font-weight="bold" fill="#111827" text-anchor="middle">Once, offline</text>
+  <text x="592" y="184" font-size="14" fill="#3f4753" text-anchor="middle">one calibration</text>
+  <text x="592" y="203" font-size="14" fill="#3f4753" text-anchor="middle">pass at deployment</text>
+
+  <rect x="705" y="130" width="230" height="88" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+  <text x="820" y="160" font-size="18" font-weight="bold" fill="#92400e" text-anchor="middle">Per request</text>
+  <text x="820" y="184" font-size="14" fill="#78350f" text-anchor="middle">estimated transfer time</text>
+  <text x="820" y="203" font-size="14" fill="#78350f" text-anchor="middle">vs recompute time</text>
+
+  <rect x="950" y="124" width="270" height="100" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="3"/>
+  <text x="1085" y="156" font-size="18" font-weight="bold" fill="#1e4e79" text-anchor="middle">Per hit, at runtime</text>
+  <text x="1085" y="180" font-size="14" fill="#1e4e79" text-anchor="middle">from measured congestion</text>
+  <text x="1085" y="202" font-size="14" font-weight="bold" fill="#1e4e79" text-anchor="middle">on the transfer path</text>
+
+  <line x1="100" y1="246" x2="1200" y2="246" stroke="#111827" stroke-width="3"/>
+  <polygon points="1200,246 1184,238 1184,254" fill="#111827"/>
+  <circle cx="165" cy="246" r="8" fill="#9aa1ac"/>
+  <circle cx="382" cy="246" r="8" fill="#9aa1ac"/>
+  <circle cx="592" cy="246" r="8" fill="#9aa1ac"/>
+  <circle cx="820" cy="246" r="9" fill="#b45309"/>
+  <circle cx="1085" cy="246" r="10" fill="#2b6cb0"/>
+  <text x="100" y="276" font-size="14" font-weight="600" fill="#6b7280">earlier / coarser</text>
+  <text x="1200" y="276" font-size="14" font-weight="600" fill="#6b7280" text-anchor="end">later / finer</text>
+
+  <text x="165" y="312" font-size="15" fill="#3f4753" text-anchor="middle">vLLM OffloadingConnector</text>
+  <text x="165" y="334" font-size="15" fill="#3f4753" text-anchor="middle">LMCache · PCR · Tutti</text>
+  <text x="165" y="356" font-size="15" fill="#3f4753" text-anchor="middle">Mooncake · KVDrive</text>
+
+  <text x="382" y="312" font-size="15" fill="#3f4753" text-anchor="middle">HCache</text>
+
+  <text x="592" y="312" font-size="15" font-weight="600" fill="#3f4753" text-anchor="middle">CacheTune</text>
+  <text x="592" y="334" font-size="13" fill="#b91c1c" text-anchor="middle">lossy — 94.8% quality</text>
+
+  <text x="820" y="312" font-size="16" font-weight="bold" fill="#92400e" text-anchor="middle">MTDS (2025)</text>
+  <text x="820" y="334" font-size="13" fill="#78350f" text-anchor="middle">nearest prior art — peer-reviewed, 3-tier,</text>
+  <text x="820" y="353" font-size="13" fill="#78350f" text-anchor="middle">on vLLM, and it reports fetching losing</text>
+  <text x="820" y="372" font-size="13" fill="#b91c1c" text-anchor="middle">no code released</text>
+
+  <text x="1085" y="312" font-size="19" font-weight="bold" fill="#1e4e79" text-anchor="middle">THIS WORK</text>
+  <text x="1085" y="336" font-size="14" fill="#1e4e79" text-anchor="middle">fully lossless</text>
+
+  <line x1="60" y1="408" x2="1220" y2="408" stroke="#e5e7eb" stroke-width="2"/>
+
+  <rect x="60" y="428" width="560" height="172" rx="10" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="88" y="460" font-size="14" font-weight="600" fill="#6b7280" letter-spacing="1.3">WHAT WE NEVER CLAIM</text>
+  <text x="88" y="492" font-size="15" fill="#3f4753">1 · Fetch-vs-recompute as a tradeoff — vLLM, HCache, CacheGen</text>
+  <text x="88" y="524" font-size="15" fill="#3f4753">2 · That fetching can lose to recompute on a 3-tier stack — MTDS</text>
+  <text x="88" y="556" font-size="15" fill="#3f4753">3 · Bytes/token 8–57× by architecture — published, used for sizing</text>
+  <text x="88" y="588" font-size="15" fill="#3f4753">4 · Throttling I/O under congestion — decades old</text>
+
+  <rect x="660" y="428" width="560" height="172" rx="10" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
+  <text x="688" y="460" font-size="14" font-weight="600" fill="#1e4e79" letter-spacing="1.3">WHAT IS OURS, STATED NARROWLY</text>
+  <text x="688" y="492" font-size="15" fill="#1e4e79">1 · The sign flip is architectural — both sides, one knob</text>
+  <text x="688" y="524" font-size="15" fill="#1e4e79">2 · A tier hit buys median and sells tail</text>
+  <text x="688" y="556" font-size="15" fill="#1e4e79">3 · Per HIT from live congestion, not per request from an estimate</text>
+  <text x="688" y="588" font-size="15" fill="#1e4e79">4 · Policy value is downstream of the asymmetry</text>
+
+  <rect x="60" y="620" width="1160" height="76" rx="8" fill="#111827"/>
+  <text x="88" y="648" font-size="17" fill="#ffffff">MTDS evaluates Llama-2-7B (MHA), Llama-3-8B and Qwen-3-14B (GQA) — side by side, on one machine.</text>
+  <text x="88" y="676" font-size="18" font-weight="bold" fill="#fbbf24">It never compares their architectures. The crossover was sitting in their own results, unlooked at.</text>
+</svg>

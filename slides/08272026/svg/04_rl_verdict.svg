@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="The learned eviction verdict: on both models the priced net win from KVP's recipe lands far below the pre-registered 100 millisecond bar, well inside the oracle ceiling."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <text x="60" y="62" font-size="30" font-weight="bold" fill="#111827">We ran the learning recipe anyway. It closed.</text>
+  <text x="60" y="98" font-size="18" fill="#3f4753">KVP's own method — ranking, Gumbel sampling, REINFORCE — ported to block placement, both models.</text>
+
+  <!-- axis -->
+  <line x1="400" y1="186" x2="1180" y2="186" stroke="#9aa1ac" stroke-width="1.5"/>
+  <line x1="400" y1="180" x2="400" y2="192" stroke="#9aa1ac" stroke-width="1.5"/>
+  <line x1="595" y1="180" x2="595" y2="192" stroke="#9aa1ac" stroke-width="1.5"/>
+  <line x1="790" y1="180" x2="790" y2="192" stroke="#9aa1ac" stroke-width="1.5"/>
+  <line x1="985" y1="180" x2="985" y2="192" stroke="#9aa1ac" stroke-width="1.5"/>
+  <line x1="1180" y1="180" x2="1180" y2="192" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="400" y="172" font-size="14" fill="#6b7280" text-anchor="middle">0</text>
+  <text x="595" y="172" font-size="14" fill="#6b7280" text-anchor="middle">200</text>
+  <text x="790" y="172" font-size="14" fill="#6b7280" text-anchor="middle">400</text>
+  <text x="985" y="172" font-size="14" fill="#6b7280" text-anchor="middle">600</text>
+  <text x="1180" y="172" font-size="14" fill="#6b7280" text-anchor="middle">800</text>
+  <text x="790" y="146" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.2" text-anchor="middle">MILLISECONDS OF TTFT PER REQUEST</text>
+
+  <!-- the bar -->
+  <line x1="497" y1="200" x2="497" y2="480" stroke="#b45309" stroke-width="3" stroke-dasharray="9,6"/>
+  <rect x="437" y="486" width="122" height="26" rx="5" fill="#b45309"/>
+  <text x="498" y="505" font-size="15" font-weight="bold" fill="#ffffff" text-anchor="middle">+100 ms bar</text>
+  <text x="498" y="534" font-size="14" fill="#92400e" text-anchor="middle">pre-registered, before</text>
+  <text x="498" y="552" font-size="14" fill="#92400e" text-anchor="middle">the ceilings were known</text>
+
+  <!-- llama row -->
+  <text x="72" y="248" font-size="21" font-weight="600" fill="#111827">Llama-2-7B</text>
+  <text x="72" y="274" font-size="15" fill="#6b7280">MHA · live Belady pair</text>
+  <rect x="400" y="222" width="730" height="58" rx="4" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <rect x="400" y="222" width="44" height="58" rx="0" fill="#b91c1c"/>
+  <text x="1114" y="258" font-size="19" font-weight="600" fill="#3f4753" text-anchor="end">ceiling: 749 ms — what perfect eviction is worth</text>
+  <text x="400" y="305" font-size="20" font-weight="bold" fill="#b91c1c">+45 ms</text>
+  <text x="566" y="305" font-size="17" fill="#b91c1c">what the learned policy actually nets</text>
+
+  <!-- qwen row -->
+  <text x="72" y="382" font-size="21" font-weight="600" fill="#111827">Qwen2.5-7B</text>
+  <text x="72" y="408" font-size="15" fill="#6b7280">GQA · live record/replay</text>
+  <rect x="400" y="356" width="263" height="58" rx="4" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <rect x="400" y="356" width="20" height="58" rx="0" fill="#b91c1c"/>
+  <text x="647" y="392" font-size="19" font-weight="600" fill="#3f4753" text-anchor="end">ceiling: 270 ms</text>
+  <text x="400" y="439" font-size="20" font-weight="bold" fill="#b91c1c">+20 ms</text>
+
+  <!-- findings -->
+  <line x1="60" y1="586" x2="1220" y2="586" stroke="#e5e7eb" stroke-width="2"/>
+
+  <text x="72" y="626" font-size="19" font-weight="600" fill="#111827">Imitating the oracle captured 21–30%.</text>
+  <text x="72" y="654" font-size="17" fill="#6b7280">Then RL added nothing on top — on either model.</text>
+
+  <text x="700" y="626" font-size="19" font-weight="600" fill="#111827">The landscape is flat.</text>
+  <text x="700" y="654" font-size="17" fill="#6b7280">There is nothing here for a learner to climb.</text>
+
+  <text x="72" y="700" font-size="17" font-style="italic" fill="#1e4e79">A result about the problem, not a failure of the method.</text>
+</svg>

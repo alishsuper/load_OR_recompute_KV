@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="Congestion-gated fetch: when a tier hit is available, serve it only if the transfer path is quiet; otherwise recompute the prefill. One local signal, decided per hit, lossless."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <text x="60" y="62" font-size="30" font-weight="bold" fill="#111827">The method: gate the fetch, keep the tier</text>
+  <text x="60" y="98" font-size="18" fill="#3f4753">Not "switch tiering off". Decide, per hit, whether collecting it is worth what it costs the queue.</text>
+
+  <!-- flow -->
+  <rect x="60" y="220" width="230" height="100" rx="10" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="175" y="262" font-size="20" font-weight="600" fill="#111827" text-anchor="middle">A tier hit</text>
+  <text x="175" y="290" font-size="20" font-weight="600" fill="#111827" text-anchor="middle">is available</text>
+
+  <line x1="300" y1="270" x2="342" y2="270" stroke="#111827" stroke-width="3"/>
+  <polygon points="342,270 331,263 331,277" fill="#111827"/>
+
+  <rect x="356" y="204" width="286" height="132" rx="10" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="3"/>
+  <text x="499" y="242" font-size="15" font-weight="600" fill="#1e4e79" letter-spacing="1.2" text-anchor="middle">THE GATE</text>
+  <text x="499" y="278" font-size="21" font-weight="bold" fill="#1e4e79" text-anchor="middle">how many bytes are</text>
+  <text x="499" y="306" font-size="21" font-weight="bold" fill="#1e4e79" text-anchor="middle">in flight right now?</text>
+
+  <!-- quiet branch -->
+  <path d="M652,248 L720,248 L720,180 L742,180" fill="none" stroke="#15803d" stroke-width="3"/>
+  <polygon points="742,180 731,173 731,187" fill="#15803d"/>
+  <text x="710" y="212" font-size="15" font-weight="bold" fill="#15803d" text-anchor="end">quiet</text>
+
+  <rect x="756" y="140" width="200" height="80" rx="10" fill="#e6f4ea" stroke="#15803d" stroke-width="2.5"/>
+  <text x="856" y="190" font-size="24" font-weight="bold" fill="#166534" text-anchor="middle">FETCH IT</text>
+  <text x="980" y="172" font-size="17" fill="#3f4753">the hit is nearly free —</text>
+  <text x="980" y="196" font-size="17" fill="#3f4753">take the saved prefill</text>
+
+  <!-- busy branch -->
+  <path d="M652,292 L720,292 L720,382 L742,382" fill="none" stroke="#b45309" stroke-width="3"/>
+  <polygon points="742,382 731,375 731,389" fill="#b45309"/>
+  <text x="710" y="362" font-size="15" font-weight="bold" fill="#b45309" text-anchor="end">backed up</text>
+
+  <rect x="756" y="342" width="200" height="80" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+  <text x="856" y="380" font-size="22" font-weight="bold" fill="#92400e" text-anchor="middle">RECOMPUTE</text>
+  <text x="856" y="404" font-size="15" fill="#78350f" text-anchor="middle">the prefill instead</text>
+  <text x="980" y="374" font-size="17" fill="#3f4753">spend GPU we have,</text>
+  <text x="980" y="398" font-size="17" fill="#3f4753">not queue we don't</text>
+
+  <!-- properties -->
+  <line x1="60" y1="450" x2="1220" y2="450" stroke="#e5e7eb" stroke-width="2"/>
+
+  <rect x="60" y="468" width="272" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="196" y="500" font-size="19" font-weight="bold" fill="#111827" text-anchor="middle">One local signal</text>
+  <text x="196" y="526" font-size="15" fill="#6b7280" text-anchor="middle">in-flight bytes. No model,</text>
+  <text x="196" y="546" font-size="15" fill="#6b7280" text-anchor="middle">no training, no forecast.</text>
+
+  <rect x="356" y="468" width="272" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="492" y="500" font-size="19" font-weight="bold" fill="#111827" text-anchor="middle">Decided per hit</text>
+  <text x="492" y="526" font-size="15" fill="#6b7280" text-anchor="middle">not a config knob set</text>
+  <text x="492" y="546" font-size="15" fill="#6b7280" text-anchor="middle">once at deploy time.</text>
+
+  <rect x="652" y="468" width="272" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="788" y="500" font-size="19" font-weight="bold" fill="#111827" text-anchor="middle">Fully lossless</text>
+  <text x="788" y="526" font-size="15" fill="#6b7280" text-anchor="middle">recompute returns the</text>
+  <text x="788" y="546" font-size="15" fill="#6b7280" text-anchor="middle">same KV, bit for bit.</text>
+
+  <rect x="948" y="468" width="272" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="1084" y="500" font-size="19" font-weight="bold" fill="#111827" text-anchor="middle">Nearly free</text>
+  <text x="1084" y="526" font-size="15" fill="#6b7280" text-anchor="middle">a per-tier gate on the</text>
+  <text x="1084" y="546" font-size="15" fill="#6b7280" text-anchor="middle">read path. That is all.</text>
+
+  <!-- nearest prior art -->
+  <rect x="60" y="572" width="1160" height="78" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+  <text x="86" y="596" font-size="14" font-weight="600" fill="#92400e" letter-spacing="1.2">WE ARE NOT THE FIRST TO DECIDE — MTDS (2025) DECIDES TOO</text>
+  <text x="86" y="620" font-size="17" fill="#78350f">MTDS chooses fetch-vs-recompute per REQUEST, at prefill, from an ESTIMATED transfer time.</text>
+  <text x="86" y="642" font-size="17" font-weight="bold" fill="#78350f">We choose per HIT, at serving time, from MEASURED bytes — because our 8× dose showed bytes do not predict the magnitude.</text>
+
+  <!-- signal check -->
+  <rect x="60" y="662" width="1160" height="46" rx="8" fill="#111827"/>
+  <text x="86" y="691" font-size="17" fill="#ffffff">The signal validates itself: it fires 1.5×/request on Llama and 0.03×/request on Qwen. Nobody told it which model it was running on.</text>
+</svg>
