@@ -18,14 +18,20 @@
 #   A  as-is                      -> today's reference
 #   B  powerprofilesctl power-saver, restored to balanced after   (EPP verified BY EFFECT)
 #   C  after `fstrim -v /`                                        (bytes trimmed logged)
+#   D  tier on the OTHER drive (Crucial P5 Plus at /mnt/tier, continuous discard, 66 C idle)
+#      via RLKV_SSD_DIR -- skipped if /mnt/tier is not a mountpoint. Added 16:20 after the
+#      Kingston's HCTM thresholds read 76/79 C composite against a 74 C peak on a LIGHT arm.
 #
-# PRE-REGISTERED 2026-08-27 16:05:
+# PRE-REGISTERED 2026-08-27 16:05 (D added 16:20, before any arm ran):
 #   * B/A >= 1.3x  => CPU power is the variable; every Llama number gets a stated profile.
-#   * C/A <= 0.77x => drive state is the variable; trim before every arm becomes protocol.
-#   * neither      => both candidates ELIMINATED, variable stays unnamed, and the paper
-#                     reports claim 1 as a range (0.4-4.0 s) with the sign. Also reportable.
+#   * C/A <= 0.77x => drive STATE (untrimmed) is the variable; trim before every arm.
+#   * D/A <= 0.77x => the DRIVE is the variable (thermal or hardware); the tier moves to
+#                     /mnt/tier for every arm from here on. D with C flat => thermal, not trim.
+#   * none         => all ELIMINATED, variable stays unnamed, and the paper reports claim 1
+#                     as a range (0.4-4.0 s) with the sign. Also reportable.
 #   * A itself far from 8.6 s/lookup (>11) => today's drive is already in the slow state and
-#     C is the decisive arm.
+#     C/D are the decisive arms. The throttle clock (T1/T2 delta) across A says directly
+#     whether the Kingston throttled during a normal arm.
 #
 # QUEUE SAFETY: waits for the gate sweep's marker, then for the box to be free of any engine
 # for 5 continuous minutes -- stock_tier_control (if it runs) starts its engine within ~3
@@ -59,14 +65,14 @@ thermal() {
                END{gsub(/[ \t]/,"",t1); gsub(/[ \t]/,"",t2); sub(/^[ \t]*/,"",w); sub(/ .*/,"",w); printf "t1=%s t2=%s written_units=%s", t1?t1:"?", t2?t2:"?", w?w:"?"}'
 }
 
-run_arm() {  # $1 = arm tag
-  local ARM=$1 B='bench_cl'
+run_arm() {  # $1 = arm tag; $2 = optional SSD tier dir (RLKV_SSD_DIR), default = project dir
+  local ARM=$1 B='bench_cl' TIER_DIR=${2:-}
   while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 30
   tools/reap_shm.sh >> $LOG 2>&1
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json"
   local TH0; TH0=$(thermal)
-  say "=== $ARM START (epp=$(epp) profile=$(powerprofilesctl get 2>/dev/null) nvme=$(temps) thermal_before: $TH0) ==="
+  say "=== $ARM START (tier=${TIER_DIR:-data/ssd_tier} epp=$(epp) profile=$(powerprofilesctl get 2>/dev/null) nvme=$(temps) thermal_before: $TH0) ==="
   nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &
   ( for i in $(seq 1 90); do sleep 60
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && ! pgrep -f "${V}serve" >/dev/null 2>&1; then
@@ -78,6 +84,7 @@ run_arm() {  # $1 = arm tag
     SSD_BYTES=429496729600 DRAM_BYTES=69793218560 KV_CACHE_BYTES=17179869184 \
     RLKV_SCHED_POLICY=priority RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json \
     RLKV_CHECKPOINT_EVERY=200 RLKV_LIMIT=1000 RUN_TAG="$ARM" \
+    ${TIER_DIR:+RLKV_SSD_DIR="$TIER_DIR"} \
     bash run_baseline.sh standard_lru 8055 \
     "$PWD/data/workload/hiloc4800L/requests.jsonl" \
     "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
@@ -110,6 +117,15 @@ else
   say "C SKIPPED: cannot run fstrim (sudo) — add '/usr/sbin/fstrim' to /etc/sudoers.d/rlkv-ssd"
 fi
 
+# D: same arm, tier on the other drive. VERIFY BY EFFECT: the mount must exist and the tier
+# dir must fill on THAT filesystem (checked after the arm by df on the dir).
+if mountpoint -q /mnt/tier && [ -w /mnt/tier ]; then
+  run_arm drift_d /mnt/tier/ssd_tier
+  say "  D tier landed on: $(df --output=source /mnt/tier/ssd_tier 2>/dev/null | tail -1) (must NOT be the OS drive)"
+else
+  say "D SKIPPED: /mnt/tier is not a writable mountpoint"
+fi
+
 say "analysis"
-.venv/bin/python tools/drift_ab_report.py results/prefetch_ceiling/drift_a.json results/prefetch_ceiling/drift_b.json results/prefetch_ceiling/drift_c.json >> $LOG 2>&1
+.venv/bin/python tools/drift_ab_report.py results/prefetch_ceiling/drift_a.json results/prefetch_ceiling/drift_b.json results/prefetch_ceiling/drift_c.json results/prefetch_ceiling/drift_d.json >> $LOG 2>&1
 echo "=== DRIFT AB COMPLETE ===" >> $LOG

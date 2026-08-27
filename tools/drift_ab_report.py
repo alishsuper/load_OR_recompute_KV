@@ -34,8 +34,8 @@ def arm_stats(path):
 REFERENCE = {"belady_rec_v4 (8a, slow)": 14.3, "belady_rec_v8b (8b, fast)": 8.6}
 
 
-def verdict(a, b, c, min_lookups=300):
-    """Pre-registered on 08-27, before any arm ran. Returns (line, tag)."""
+def verdict(a, b, c, d=None, min_lookups=300):
+    """Pre-registered on 08-27 (D added 16:20), before any arm ran. Returns (line, tag)."""
     def ok(x):
         return x is not None and x["lookups"] >= min_lookups
     if not ok(a):
@@ -53,13 +53,19 @@ def verdict(a, b, c, min_lookups=300):
                    else "drive state ELIMINATED: fstrim moved the wait %.2fx (needs <=0.77x)" % r)
     else:
         out.append("C missing/short: drive state untested")
+    if ok(d):
+        r = d["wait_per_lookup_s"] / a["wait_per_lookup_s"]
+        out.append(("DRIVE NAMED: the other drive lowers the wait to %.2fx" % r) if r <= 0.77
+                   else "drive ELIMINATED: the other drive moved the wait %.2fx (needs <=0.77x)" % r)
+    else:
+        out.append("D missing/short: other drive untested")
     tag = "NAMED" if any("NAMED" in o for o in out) else "OPEN"
     return "; ".join(out), tag
 
 
 def main(paths):
     arms = {}
-    for tag, p in zip("ABC", list(paths) + [None] * 3):
+    for tag, p in zip("ABCD", list(paths) + [None] * 4):
         arms[tag] = arm_stats(p) if p and os.path.exists(p) else None
     print(f"{'arm':<4}{'n_ok':>6}{'thr':>7}{'ttft':>7}{'lookups':>9}{'s/lookup':>10}"
           f"{'MB/load':>9}{'PCIe GB/s':>11}")
@@ -71,10 +77,10 @@ def main(paths):
             print(f"{tag:<4} MISSING")
     for k, val in REFERENCE.items():
         print(f"ref {k:<28} s/lookup {val}")
-    line, tag = verdict(arms["A"], arms["B"], arms["C"])
+    line, tag = verdict(arms["A"], arms["B"], arms["C"], arms["D"])
     print(f"VERDICT [{tag}]: {line}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:4]))
+    sys.exit(main(sys.argv[1:5]))

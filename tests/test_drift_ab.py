@@ -53,6 +53,12 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(tag, "OPEN")
         self.assertEqual(line.count("ELIMINATED"), 2)
 
+    def test_other_drive_lowering_the_wait_names_the_drive(self):
+        a, d = r.arm_stats(_arm(self.d, "a", 14.0)), r.arm_stats(_arm(self.d, "d", 8.6))
+        line, tag = r.verdict(a, None, None, d)
+        self.assertEqual(tag, "NAMED")
+        self.assertIn("DRIVE NAMED", line)
+
     def test_too_few_lookups_is_void_not_a_verdict(self):
         a = r.arm_stats(_arm(self.d, "a", 8.6, lookups=50))
         _, tag = r.verdict(a, None, None)
@@ -87,6 +93,13 @@ class RunnerInvariantsTest(unittest.TestCase):
         self.assertIn("Thermal Management T1 Total Time", self.body)
         self.assertIn("thermal_before:", self.body)
         self.assertIn("thermal_after:", self.body)
+
+    def test_d_runs_only_on_a_real_mount_and_is_verified_by_df(self):
+        """D must not silently land on the OS drive: gated on mountpoint, checked with df."""
+        self.assertIn("mountpoint -q /mnt/tier", self.body)
+        self.assertIn("run_arm drift_d /mnt/tier/ssd_tier", self.body)
+        self.assertIn('${TIER_DIR:+RLKV_SSD_DIR="$TIER_DIR"}', self.body)
+        self.assertIn("df --output=source /mnt/tier/ssd_tier", self.body)
 
     def test_never_launches_while_an_engine_is_up(self):
         self.assertIn('while pgrep -f "${V}serve"', self.body)

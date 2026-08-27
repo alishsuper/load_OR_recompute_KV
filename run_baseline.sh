@@ -64,8 +64,17 @@ export RLKV_TRACE_IN="${RLKV_TRACE_IN:-}"
 echo "=== [$POLICY] preflight ==="
 .venv/bin/python3 hw_etiquette.py || { echo "PREFLIGHT FAILED"; exit 1; }
 
-echo "=== [$POLICY] clearing SSD tier (cold start) ==="
-rm -rf "$PROJ"/data/ssd_tier/* 2>/dev/null || true
+# SSD tier location. Default is the project dir on the OS drive (Kingston SFYRD2000G), which
+# on 08-27 turned out to throttle at 76/79 C composite under our ~10 TB/arm churn and to hold
+# no TRIM between weekly fstrims. RLKV_SSD_DIR moves the tier to another filesystem (the
+# Crucial P5 Plus at /mnt/tier, mounted with continuous discard) for an arm at a time, so
+# drive-vs-drive can be tested inside ONE session. The path must be absolute and never a
+# filesystem root, because it is cleared with rm -rf below.
+SSD_DIR="${RLKV_SSD_DIR:-$PROJ/data/ssd_tier}"
+case "$SSD_DIR" in /*/*) ;; *) echo "REFUSING: RLKV_SSD_DIR='$SSD_DIR' is not an absolute path below a mount"; exit 1;; esac
+mkdir -p "$SSD_DIR" || { echo "cannot create $SSD_DIR"; exit 1; }
+echo "=== [$POLICY] clearing SSD tier at $SSD_DIR (cold start) ==="
+rm -rf "${SSD_DIR:?}"/* 2>/dev/null || true
 
 # DRAM tier size. 8GB (the Phase 1 default) holds 9,362 blocks = 35.7% of the
 # 26,203-block unique working set; the sweep shrinks this to put the tier below
@@ -82,9 +91,9 @@ DRAM_BYTES="${DRAM_BYTES:-8589934592}"
 # the LRU-to-Belady gap is 9,067 blocks = 162ms/request.
 SSD_BYTES="${SSD_BYTES:-}"
 if [ -n "$SSD_BYTES" ]; then
-  TIER_JSON="{\"type\":\"rlkv_fs\",\"root_dir\":\"$PROJ/data/ssd_tier\",\"capacity_bytes\":$SSD_BYTES}"
+  TIER_JSON="{\"type\":\"rlkv_fs\",\"root_dir\":\"$SSD_DIR\",\"capacity_bytes\":$SSD_BYTES}"
 else
-  TIER_JSON="{\"type\":\"fs\",\"root_dir\":\"$PROJ/data/ssd_tier\"}"
+  TIER_JSON="{\"type\":\"fs\",\"root_dir\":\"$SSD_DIR\"}"
 fi
 
 # STOCK_TIER=1 runs vLLM's OWN shipped TieringOffloadingSpec instead of ours -- the
@@ -93,7 +102,7 @@ fi
 # invite: "is the 40% degradation a property of multi-tier KV caching, or of YOUR tier?"
 # RLKVTieringSpec subclasses TieringOffloadingSpec, so this swaps only the spec.
 if [ "${STOCK_TIER:-0}" = "1" ]; then
-  KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"TieringOffloadingSpec\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"secondary_tiers\":[{\"type\":\"fs\",\"root_dir\":\"$PROJ/data/ssd_tier\"}]}}"
+  KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"TieringOffloadingSpec\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"secondary_tiers\":[{\"type\":\"fs\",\"root_dir\":\"$SSD_DIR\"}]}}"
   echo "=== [$POLICY] STOCK_TIER: vLLM's own TieringOffloadingSpec, no RLKV hooks ==="
 else
   KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"RLKVTieringSpec\",\"spec_module_path\":\"rlkv_engine_ext\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"eviction_policy\":\"rlkv\",\"secondary_tiers\":[$TIER_JSON]}}"
