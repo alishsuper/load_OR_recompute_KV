@@ -281,8 +281,9 @@ def fig_gate_vs_load(out):
         s.text(px, 416, f"At 0.40: median unchanged; p99 falls {sf['ttft_p99'] / sg['ttft_p99']:.0f}×.", 15, weight="bold")
         s.text(px, 440, "The gate declined 1.2% of fetches — only during", 13, fill=MUTED)
         s.text(px, 458, "bursts — at identical achieved rate.", 13, fill=MUTED)
-    s.text(px, 500, "Achieved rates matched in every pair (0.344 / 0.393 / 0.431 in both arms):", 13, fill=MUTED)
-    s.text(px, 518, "each point is an equal-load comparison — tail removal, not capacity.", 13, fill=MUTED)
+    s.text(px, 500, "Achieved rates matched in every pair", 13, fill=MUTED)
+    s.text(px, 518, "(0.344 / 0.393 / 0.431 in both arms): each point is", 13, fill=MUTED)
+    s.text(px, 536, "an equal-load comparison — tail removal, not capacity.", 13, fill=MUTED)
     s.text(40, 690, "Pre-registered before the arms ran: value rises with rate and crosses zero between 0.35 and 0.467. Both arms same session, PAIRING PASS, drive temperature matched (72 °C both arms).", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
