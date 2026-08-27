@@ -53,10 +53,11 @@
   <text x="940" y="487" font-size="26" font-weight="bold" fill="#ffffff" text-anchor="middle">THE TIER WAS A SUBSIDY</text>
 
   <!-- footer -->
-  <rect x="60" y="558" width="1160" height="72" rx="8" fill="#111827"/>
-  <text x="640" y="592" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">Every system we can run fetches every hit unconditionally — so one of these two is always wrong.</text>
-  <text x="640" y="616" font-size="16" fill="#d1d5db" text-anchor="middle">One paper does decide (MTDS, 2025) — per request, from an estimated transfer time. Nobody decides per hit.</text>
+  <rect x="60" y="552" width="1160" height="100" rx="8" fill="#111827"/>
+  <text x="640" y="584" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">Every system we can run fetches every hit unconditionally — so one of these two is always wrong.</text>
+  <text x="640" y="612" font-size="18" font-weight="600" fill="#7dd3a0" text-anchor="middle">Not two conflicting results — two points on one axis: 9.1× in KV bytes per block.</text>
+  <text x="640" y="638" font-size="16" fill="#d1d5db" text-anchor="middle">One paper does decide (MTDS, 2025) — per request, from an estimated transfer time. Nobody decides per hit.</text>
 
-  <text x="60" y="666" font-size="16" fill="#6b7280">Always quote both halves: TTFT and throughput are one effect, amplified about 5× by the closed loop at 8 concurrent.</text>
-  <text x="60" y="694" font-size="16" fill="#6b7280">A reviewer reproducing at moderate load measures the 12–14%, not the seconds.</text>
+  <text x="60" y="682" font-size="16" fill="#6b7280">Always quote both halves: TTFT and throughput are one effect, amplified about 5× by the closed loop at 8 concurrent.</text>
+  <text x="60" y="706" font-size="16" fill="#6b7280">A reviewer reproducing at moderate load measures the 12–14%, not the seconds.</text>
 </svg>

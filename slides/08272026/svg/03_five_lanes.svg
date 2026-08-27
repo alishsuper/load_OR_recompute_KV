@@ -61,10 +61,10 @@
   <text x="466" y="568" font-size="15" fill="#6b7280">are never read back</text>
   <text x="796" y="544" font-size="19" fill="#3f4753">85.4%</text>
   <text x="796" y="568" font-size="15" fill="#6b7280">rule: "written 3 times?"</text>
-  <text x="1208" y="554" font-size="22" font-weight="bold" fill="#b45309" text-anchor="end">6.8 pp †</text>
+  <text x="1208" y="554" font-size="22" font-weight="bold" fill="#b91c1c" text-anchor="end">~0 †</text>
   <line x1="60" y1="590" x2="1220" y2="590" stroke="#111827" stroke-width="2"/>
 
-  <text x="60" y="638" font-size="22" font-weight="600" fill="#111827">Three lanes leave a learner nothing. Lane 1 leaves 704 ms; lane 4 leaves 1,105 ms.</text>
-  <text x="60" y="670" font-size="17" fill="#6b7280">* Belady residual — but realizable policies reach only 6–7% here (KVP +45 ms), vs 38% in lane 4.  † writes, not TTFT.</text>
-  <text x="60" y="698" font-size="14" fill="#9aa1ac">Lanes 2 and 3: a live ORACLE ties a trivial policy — the strongest closures here. Lane 4: only MTDS asks it, at prefill. Ceilings are loose upper bounds.</text>
+  <text x="60" y="638" font-size="22" font-weight="600" fill="#111827">Three lanes leave nothing. Lane 1's 704 ms is information, not headroom — lane 4 is the opening.</text>
+  <text x="60" y="670" font-size="17" fill="#6b7280">* Belady residual — realizable policies reach only 6–7% here, vs 38% in lane 4.   † 6.8 points of WRITES, not TTFT.</text>
+  <text x="60" y="698" font-size="14" fill="#9aa1ac">† Stores are off the critical path: the bypass arm writes MORE (2,088 s vs 1,218 s) and is still faster. Lane 5's value is endurance, not TTFT.</text>
 </svg>
