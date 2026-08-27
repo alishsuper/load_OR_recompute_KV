@@ -1438,3 +1438,33 @@ Llama-3 weights and as a spare.
 Risk 1 (no portable mechanism) moves from "locus" to "named host variable": C3 can now be
 stated as *the MHA cost is the secondary-tier lookup wait, which is CPU-bound and scales with
 the CPU's power state* — the condition a reader can check on their own hardware.
+
+## 2026-08-27 23:50 — Reference-corpus pass (parallel session, 21 papers) — what I take from it, and why
+
+Read `docs/notes/handoff_2026-08-27_reference_corpus_pass.md` and the MTDS, LMCache, Cache-Craft
+notes at source. Adopted, with my own check on each:
+
+1. **LMCache §8.4/§8.7 becomes C6's "the field names this gap" citation.** Verified in the note's
+   quotes: the incumbent calls the adaptive load-vs-prefill decision a needed capability and measures
+   a crossover (32 Gbps: loading wins only above 256K tokens on B200) without implementing a rule.
+   Their §8.8 (Company C, +22–32% from a 1 GBps store) is quoted beside it: our claim is *where* a
+   hit fails to pay, never that it generally does.
+2. **Cache-Craft's queue-slack rebuttal is retracted; the measured answer replaces it.** They say
+   higher load masks the transfer. Our open-loop sweep is the experiment: 0.35 → 0.44 req/s took the
+   always-fetch arm's p99 from 5.9 s to 61–78 s while the gated arm held 7–11 s. On this box load
+   amplifies, it does not mask. Plus the scoping facts (their hot set fits GPU; lossy; deadline-miss
+   fallback pays twice). Added as risk 7 with that mitigation.
+3. **Load-shape question: already answered, and against MTDS.** `analyze_load_linearity` over 32
+   arms: linear, 3.20 ms + 0.0738 ms/MB, R² 0.97, ms/MB ratio 0.88 across a 2.4× size range and
+   0.90 across 9.2× cross-model. MTDS's region 3 (decline very large hits because load time is
+   convex) has no basis on this path. Caveat kept: execution leg only; the *wait* per lookup is where
+   our non-linearity lives, and tonight named its driver (CPU power state). Report the shape.
+4. **MTDS-rule arm: not run, resolved by arithmetic.** Eq. 9 declines iff κ ≥ 1 and is linear in
+   tokens, so the verdict is size-independent; κ = 0.169 / 0.020 here ⇒ it loads every hit on both
+   models ⇒ identical to the banked always-fetch arms. Zero GPU; the table row is filled.
+5. **Idea E (busy vs idle trigger)** queued for next week after HotpotQA, not promoted above the
+   adaptive threshold: it is evidence for C2 on a lane already closed by measurement.
+6. **Lane 4 design must cite MTDS's eviction section** (two-level adaptive thresholds, U1/U2,
+   sliding-window LRU with weight ξ) as prior art for an adaptive threshold — noted in the
+   next-week row.
+Not adopted: nothing in the pass changes a banked number or a queued arm.

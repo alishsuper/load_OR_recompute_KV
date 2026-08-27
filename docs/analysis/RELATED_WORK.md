@@ -1,12 +1,67 @@
 # Related Work — the full map
 
-**Created 2026-08-20.** Every entry marked **[read]** was verified at source (paper or
-repo) during this project; **[abstract]** = only the abstract checked; **[unread]** = do
-not cite until read. This discipline exists because 2 of 9 tier claims were wrong on first
-pass (PCR "DRAM-only", Tutti "needs GDS") — see CONTRIBUTION_OPTIONS §9.4.
+**Created 2026-08-20. Revised 2026-08-27** after a full-text pass over the 62-PDF
+`reference_papers/` corpus (gitignored; see `reference_notes/INVENTORY.md` and the per-paper
+notes beside it). Every entry marked **[read]** was verified at source (paper or repo) during
+this project; **[abstract]** = only the abstract checked; **[unread]** = do not cite until read.
+This discipline exists because 2 of 9 tier claims were wrong on first pass (PCR "DRAM-only",
+Tutti "needs GDS") — see CONTRIBUTION_OPTIONS §9.4. **See §0 before writing any novelty sentence.**
 
 Our system for reference: vLLM 0.26 stock OffloadingConnector, GPU 16 GiB → DRAM 65 GiB →
 SSD 400 GiB, RAG workload, client-side idle-gated warming (no engine modification).
+
+---
+
+## 0. Claims this corpus retired (read first)
+
+**Attribution, so nobody double-counts.** Two of the three rows below were **already** established
+in `NOVELTY.md` before this pass: **IMPRESS** was found by the user and read at source (its
+retraction wording is in NOVELTY §"Consequences — these wordings must change everywhere"), and
+**MTDS** was read at source on 2026-08-26 22:55 ("it narrows us. Concede it first."). They are
+restated here because this is the map people read first — **not** as new findings. The genuinely new
+retirement from the 08-27 pass is **row 3 (PBKV)**, which had zero mentions in any project doc, plus
+the **Cache-Craft** objection in §4 and the KVDrive/CacheTune full reads that close NOVELTY's
+MUST-READ list.
+
+| we used to say | what the corpus says | what remains ours |
+|---|---|---|
+| "**No one decides whether a hit is worth taking.**" *(already conceded in NOVELTY 08-26)* | **MTDS** (China Telecom, *Complex & Intelligent Systems* 12:104, Jan 2026) does exactly this — a Selective KV Cache Loader that classifies every request into Full Load / Partial Load / **No Load**, where No Load fires when "the transfer time for the match exceeds the recomputation time". Lossless, on vLLM, GPU+DRAM+SSD, A10-class GPUs | The **signal**: MTDS compares *this request's* load vs recompute in isolation, using a nominal-bandwidth model (`V/B_w`) it explicitly admits ignores setup overhead and chunking. Ours acts on **queue congestion**, on a **measured** transfer cost. And nobody bounds the decision against a **clairvoyant optimum** |
+| "**An SSD hit being worse than recompute is a new observation.**" *(already retracted in NOVELTY)* | **IMPRESS** (FAST'25) states it in its abstract — "reusing them does not always reduce TTFT" — measures SSD→GPU I/O at **51–98% of TTFT**, and reports baselines whose I/O time "sometimes exceed[s] ReComp's TTFT". **MTDS** and **Cache-Craft** (SIGMOD'25) both state it too | The effect is now **co-citable, not novel**. What is ours is the **lossless** treatment (IMPRESS pays in dropped tokens) and the **quantified ceiling** |
+| "**Idle-gating the warming is our insight.**" **← new on 08-27** | **PBKV** (2605.06472) argues it from our exact asymmetry — "a prefetch always pays its cost while the benefit materializes only when the prediction is correct" — and restricts prefetching to "otherwise-idle GPU space and PCIe bandwidth", gated to pure-decode batches, dosed as `Bandwidth × StepDuration` | PBKV is GPU↔DRAM only, engine-side, and never faces the tier asymmetry. It is **independent validation of our mechanism** and a powerful ally against PCR's queue-depth trigger — worth more to us as a citation than it cost us as a claim |
+
+**Also retired:** the sentence "our substrate is vLLM's shipped stack, therefore not a strawman" needs
+LMCache's own words attached — their paper says vLLM's built-in CPU offloading uses "per-layer and
+per-16-token transmission and is unable to fully utilize the loading bandwidth". That helps us (it is
+third-party evidence the shipped path is improvable) and disciplines us (part of any win is
+transfer-efficiency headroom someone else already named).
+
+### ⚠ The best citation in the corpus, found on the 08-27 full read: LMCache asks for our rule
+
+LMCache's own paper (2510.09665, §8.4) — the deployment SOTA, the system we compose with:
+
+> *"the **loading delay may even surpass the prefill delay**, particularly when the input context is
+> short or model is small … **Thus, adaptive decisions between KV cache loading and prefilling need
+> to be made** when KV cache resides in a remote storage server."*
+
+And §8.7 **measures the crossover**: at 32 Gbps, loading beats prefill *only above 256K tokens*; at
+64/128 Gbps it always wins — *"LMCACHE's KV cache loading **should be adaptive**"*. They name the
+mechanism, measure the crossover, and do not implement the rule. **This supersedes KVP's future-work
+line as our "the field names this gap" citation** — it is on our exact axis, from the incumbent.
+
+Two disciplines it imposes: (a) their §8.8 lesson runs the *other* way — Company C gets **22–32%
+lower TTFT** loading from a ~1 GBps object store — so scope our claim to *where* the hit fails to pay;
+(b) their prefill is measured on **B200**, where prefill is fast. On 3090s prefill is slow, which
+favours the *cache*. Say that first: our hardware is favourable to loading and we still find regimes
+where it loses.
+
+**The defensible one-sentence contribution after this pass:**
+
+> The fetch-or-recompute decision exists in the literature as a nominal-bandwidth heuristic (MTDS) and
+> as a lossy token diet (IMPRESS); the idle-gated prefetch exists as an agent-workflow heuristic
+> (PBKV). **We measure what these decisions are actually worth — against a clairvoyant bound, on a
+> measured rather than modelled transfer cost, on the tier where the asymmetry is largest — and we
+> show that the field's two answers to prefetch timing (PCR: when busy; PBKV: when idle) disagree,
+> and which one the hardware supports.**
 
 ---
 
@@ -15,7 +70,10 @@ SSD 400 GiB, RAG workload, client-side idle-gated warming (no engine modificatio
 | work | what it is | relation to us | could our rules improve it? |
 |---|---|---|---|
 | **PCR** (2603.23049) **[read]** | prefix-tree cache + look-ahead LRU over the pending queue + **queue-based SSD→DRAM prefetch**; vLLM, RAG. ~15% avg TTFT, up to 2.47× | **nearest neighbour.** We reproduced its 1.87× and showed its eviction ≡ LRU (44 ms). It triggers prefetch on *queue depth* — the opposite of our measured optimum | **yes in principle** — its prefetch timing is the thing we measure to be backwards; no public code found, so the comparison stays analytical |
-| **LMCache** (repo) **[read]** | production KV layer: CPU RAM + local disk + remote (Redis/Mooncake/S3/GDS); on vLLM. 3.7–6.8× vs vLLM *without KV reuse* | deployment SOTA; Tutti's own baseline | **PRIMARY TARGET — composition running next.** Our warming is client-side, needs zero LMCache changes; tier-mediation finding says its tier is exactly what warming needs |
+| **MTDS** (Complex & Intell. Syst. 12:104, 01/2026) **[read]** | GPU+DRAM+SSD on **vLLM**; a *Selective KV Cache Loader* predicts load time vs recompute time per request and picks Full Load / Partial Load / **No Load**. Lossless. 4× A10 24 GB, 64 GB DRAM, 2 TB SSD; beats vLLM, Mooncake **and** LMCache. TTFT −25–31% | **nearest neighbour on the decision axis** — the one paper that declines a hit. Cold-start rule is `T_saved ≤ V/B_w`, a *nominal* PCIe model they admit ignores setup and chunking overheads | **no code published.** Their Eq. 9 rule is ~10 lines against our harness — run it as an arm beside our rule and the Belady bound |
+| **IMPRESS** (FAST'25) **[read]** | GPU+CPU+disk prefix KV store; loads only *important* tokens. 1× A100 80 GB, OPT-6.7B/13B/30B. 1.2–2.8× TTFT, <1% accuracy drop | co-citation for claim 1: measures SSD→GPU I/O at **51–98% of TTFT** and reports baselines exceeding recompute. **Lossy** — buys the win with token retention of 25–50% | not directly; it is the lossy answer to our question |
+| **Cache-Craft** (SIGMOD'25, Adobe) **[read]** | GPU+CPU+SSD chunk-cache store for production RAG; **layer-wise preloading** with depth `L_p = f(1 − T_prefill/T_load)`. 8× A100, LLaMA-3-8B/70B. −51% redundant compute vs prefix caching | **the sharpest objection to us:** it hides the SSD load rather than declining it, and reports beating recompute even "when the system is idle". Note their masking is paid out of *queue slack* — the resource that vanishes under the congestion our rule keys on | no code; the defence is scope (stock vLLM path) + the congestion regime |
+| **LMCache** (repo + paper 2510.09665) **[read]** | production KV layer: CPU RAM + local disk + remote (Redis/Mooncake/S3/GDS); on vLLM **and SGLang**. Paper: 1.9–8.1× TTFT, 2.3–14× query rate vs vLLM's *own* CPU offloading, on **8× H100 with 500 GB DRAM — no SSD arm** | deployment SOTA; Tutti's own baseline. Its paper calls stock vLLM offloading "per-layer and per-16-token … unable to fully utilize the loading bandwidth" — cite this for why our substrate is improvable | **PRIMARY TARGET — composition running next.** Our warming is client-side, needs zero LMCache changes; tier-mediation finding says its tier is exactly what warming needs |
 | **Mooncake** (2407.00079 + repo) **[abstract+repo]** | disaggregated KVCache pool over cluster CPU/DRAM/SSD; production (Kimi) | production anchor citation | in principle yes (it exposes a store our warming would populate) — but multi-node; **not runnable on one 2×3090 box** |
 | **Bayesian multi-tier** (2604.26968) **[read]** | 6 tiers, Beta-conjugate reuse prediction | closest "predictive multi-tier management" — but its end-to-end numbers are **analytical projections**; we measure | nothing to run |
 
@@ -29,7 +87,26 @@ SSD 400 GiB, RAG workload, client-side idle-gated warming (no engine modificatio
 | **HotCarbon '26** (Mao & Zhou) **[read]** | GPU+DRAM, energy | offloading saves energy above ~90% KV-utilization threshold; assumes offloading *avoids* recompute; GQA only |
 | **CHEOPS '25** (Ren et al.) **[read-summary]** | model+KV → NVMe | pure I/O characterization (block sizes, libaio vs POSIX); no policy, no recompute comparison |
 | **KVSwap** (2511.11907) **[unread]** | on-device disk offloading | flagged, unread |
-| **KVDrive** (2605.18071), **DUAL-BLADE** (2604.26557), **CacheFlow** (2604.25080) **[unread]** | SSD-path engineering | cite-with-care only after reading |
+| **KVDrive** (2605.18071) **[read]** | GPU HBM + DRAM + **SSD** | the strongest three-tier system in the corpus, and **not a competitor** — it is *decode-side* (sparse critical-entry fetch per decoding step) and measures **throughput**, not TTFT. Lossy. L20 / H20 / **RTX 4090**. Up to 1.74×. See the decode-vs-prefill split below |
+| **CacheTune** (2605.24022) **[read]** | GPU+CPU+**SSD/HDD** | *hardware-aware adaptive recomputation ratio*: "HDD-based reuse benefits from a larger recomputation ratio, since direct reuse can make I/O the dominant cost". **2.34–2.36× TTFT on I/O-bound SSD/HDD.** Evaluated on 2× A100-40GB (HDD) and **2× RTX 4090-24GB (SSD)** — the closest hardware match to our box. Lossy (PIC line): the ratio is spent on cross-chunk quality, and is chosen per *medium* (static) not per *request* (dynamic) |
+| **DUAL-BLADE** (2604.26557), **CacheFlow** (2604.25080) **[unread]** | SSD-path engineering | not in `reference_papers/`; cite-with-care only after reading |
+
+**The split that retires the "multi-tier KV is already solved" objection.** Two different problems
+share the phrase:
+
+> **Decode-side offloading** (KVDrive, InfiniGen, the sparse-attention line) moves *one sequence's own*
+> KV between tiers, every decoding step, to fit a long context. The question is "which entries do I
+> need next?" — a *sparsity* question — and **recompute is not available**, because those tokens are
+> already generated.
+>
+> **Prefill-side prefix/document reuse** (ours, PCR, MTDS, IMPRESS, RAGCache, Cache-Craft, LMCache)
+> moves *another request's* KV between tiers, once, before prefill. The question is "is this hit worth
+> taking?" — an *admission* question — and **recompute is always available**, because prefill can just
+> run.
+
+The recompute alternative is what lets a cached block have **negative** value in our setting and
+structurally non-negative value in theirs. It is also why the classical flash-admission transfer (§6)
+applies to us and not to them.
 
 ## 3. GPU-only scheduling / eviction (adjacent, not peers)
 
@@ -38,21 +115,95 @@ SSD 400 GiB, RAG workload, client-side idle-gated warming (no engine modificatio
 | **PEEK** (2607.02525) **[read]** | radix tree over pending queue, admits "cluster pioneers"; up to 7.9× TTFT on vLLM. **Single-tier, no prefetching, no idle-gating** (verified in full text). The TTFT-headline adjacent work we must position against, never race |
 | **SAE-Cache** (2605.18825) **[read]** | online-learned semantic eviction, GPU-only; trails LRU 12–34% on single-turn workloads = in-the-wild instance of our compute-tax finding |
 | **KVP** (2602.10238) **[read]** | per-head RL agents rank tokens for **lossy** deletion within one sequence; GPU-only; reward = future attention from offline traces. **Why RL works there and not here**: lossy ⇒ a real quality gradient exists; our lossless setting has only latency signal, whose ceiling we measured. Names multi-tier as its own future work |
-| **EvicPress, ForesightKV, CacheTune** **[abstract/unread]** | compression+eviction line; engage only if a reviewer raises them |
+| **The GPU-only eviction line** **[read]** | H2O (2306.14048), StreamingLLM (2309.17453), SnapKV (2404.14469), LOOK-M (2406.18139), LaProx (2605.07234), AnDPro, VASE (2606.03928), ChunkAttention (2402.15220). All lossy, all single-tier, all scoring token importance. **This line is the structural proof the advisor asked for**: learned scoring works there because a *quality gradient* exists (AnDPro holds 96% accuracy at a 3.44% budget); our lossless decision has no quality dimension at all and only a latency signal whose noise floor (±2–2.5 pp) is comparable to the effect size. See `reference_notes/gpu-eviction-line.md` |
+| **EvicPress, ForesightKV** **[abstract/unread]** | compression+eviction line; engage only if a reviewer raises them. **CacheTune was mislisted here — it is a multi-tier SSD/HDD TTFT system; moved to §2** |
 
 ## 4. RAG-axis caching
 
-**RAGCache** (2404.12457) **[read]**: knowledge-tree cache over GPU+host RAM, PGDSF-family
-eviction, 4× TTFT vs vLLM+Faiss — strongest classical prior on our workload axis.
-**CacheBlend / PromptCache / TurboRAG / CacheGen** **[abstract]**: prefix/KV reuse
-variants; cite as the reuse-generation background.
+Two lines share the "RAG KV cache" name. **Tier-serving** (where a document's KV lives and what
+happens on a hit) is our axis. **Reuse-generation** (how to reuse a chunk's KV out of position, by
+recomputing some tokens) is background: every paper in it changes the model's output. Checked
+08-27 on the labmate's list; full-text reads are marked.
+
+| work | what it does | tiers | lossless? | decides fetch-vs-recompute? | code | relation to ours |
+|---|---|---|---|---|---|---|
+| **RAGCache** (2404.12457 → ACM TOCS) **[read]** | per-document KV in a knowledge tree; PGDSF eviction (clock + freq × cost ÷ size); speculative pipelining overlaps vector search with prefill; Mistral-7B, LLaMA2-7B on one A10G | GPU + host DRAM (192 GiB). **No SSD/disk anywhere in the paper** | yes | no — always loads | none | strongest classical prior on our workload; decides *what to keep*, we decide *whether to fetch*. Slide 3b of the 08-28 deck |
+| **Shared RAG-DCache** (2504.11765) **[HTML read]** | per-document KV on a disk shared by several LLM instances; a generator prefetches KV for queries that have waited in the queue past a threshold; custom engine (not vLLM); OPT-1.3B/2.7B/6.7B and Llama-3.2-1B on 2× RTX 2080 SUPER (8 GB), 970 EVO NVMe | GPU + CPU RAM + NVMe — **the only one of the six with a real disk tier** | **no**: documents are encoded independently, "we do not calculate cross-attention between the documents"; accuracy below plain RAG at top-k > 1 | no — always loads; asserts load + cached prefill is "typically much less" than prefill | none | nearest thing to a "multi-tier RAG KV cache with SSD". Reports its own caching "sometimes incurred overhead that offset its benefit" when one GPU is shared (295 s vs 208 s), attributed to GPU saturation, not to the tier. 12–29% gains on 1–7B models on 8 GB cards; no fetch-or-recompute rule; no architecture comparison |
+| **CacheBlend** (2405.16444, EuroSys'25) **[HTML read]** | position-independent chunk reuse; recomputes 5–18% of tokens per layer for cross-chunk attention; the recompute ratio is chosen so T_recompute = T_load, which hides slower storage; Mistral-7B, Yi-34B, Llama-70B on A40, NVMe at 4.8 GB/s | GPU + CPU RAM + NVMe | near: ≤ 0.002 F1 / Rouge-L loss, not bit-identical | partly — picks *how much* to recompute to hide the load; never declines a load | in LMCache | prior art for "recompute against load time", but the recompute is for **quality**, sized to the load, and **in addition to** the load. Ours recomputes **instead of** loading, for the **queue's latency**, on a congestion signal |
+| **CacheClip** (2510.10129) **[HTML read]** | CacheBlend line; a 135M auxiliary model picks the tokens to recompute; Qwen2.5-14B on L20 | GPU (+ CPU for the aux model); no disk | no (79–95% of full-attention quality at 20% recompute) | no | none | reuse-generation; not a tier system |
+| **QCFuse** (2604.08585, 03/2026) **[HTML read]** | CacheBlend line on SGLang; query-centric token selection, 40% recompute; Llama3.1-8B, Qwen3-8B, Mistral-7B on one A100 | precomputed KV on SSD, anchor tokens in CPU RAM | no (≈ full computation at 40% recompute) | no — loads unconditionally | not stated | reuse-generation; stores on SSD but never asks whether the load pays |
+| **SubGCache** (2505.10951) **[HTML read]** | graph-RAG: clusters queries, precomputes the KV of one representative merged subgraph per cluster and reuses it for every query in the cluster; Llama-3.2-3B, Llama-2-7B, Mistral-7B, Falcon-7B on 2× A100 | GPU only | no — the context itself is swapped for the cluster's representative | no | none | different problem: changes what the model reads |
+| **Beyond RAG / task-aware KV compression** (2503.04973) **[HTML read]** | compresses the corpus KV 30× task-aware and reasons over it instead of retrieving; Llama-3.1-8B, Qwen2.5-7B | not a serving paper; no tiers, no loading discussed | no (lossy compression) | no | none | orthogonal: replaces retrieval, not caching |
+
+**What the six add up to.** None **of these six** decides whether a hit is worth taking — a claim
+that must now be stated with that scope, because **MTDS (§1) does**, outside this set. The one with a real
+SSD tier and a serving loop (Shared RAG-DCache) loads unconditionally, on 1–7B models and 8 GB
+GPUs, and reports its own overhead offsetting its benefit without naming the tier as the cause.
+The CacheBlend line is the closest *phrase* ("recompute vs load") but recomputes for quality,
+sized to hide the load, never instead of it. **PromptCache (2311.04934), TurboRAG (2410.07590),
+CacheGen (2310.07240), KVLink (2502.16002), REFRAG (2509.01092), ProphetKV (2602.02579), Native-PIC
+encoder (2602.01519), CAG (2412.15605)** **[read — see `reference_notes/pic-reuse-generation-line.md`]**:
+same reuse-generation background. Two cautions from that pass — **REFRAG is from Meta and headlines
+30.85× TTFT**, so apply the PEEK rule and never race a TTFT number; and **KVLink requires training**,
+which is the line's endpoint and the thing a serving-layer contribution must stay clear of.
+
+**The pipelining objection, and our answer.** The strongest systems response to claim 1 is not to
+decide — it is to *hide*. **Cache-Craft** (SIGMOD'25) sets preload depth from `1 − T_prefill/T_load`
+and drives SSD overhead from 0.32 s to 0.12 s, claiming it beats recompute even "when the system is
+idle". **FusionRAG** (SIGMOD'26, DISK–CPU–GPU, 4× L20 + 7 TB NVMe) removes GPU idle by overlapping
+I/O with compute. **LayerKV** (via the 2603.20397 survey) picks how many layers to keep on the GPU so
+that `offload time ≤ prefill time`. A reviewer will say the problem is an engineering one, already
+solved.
+
+Three-part answer, all of it citable:
+1. **Scope.** Our ceiling is measured on vLLM's shipped `OffloadingConnector`, which LMCache's own
+   paper describes as per-layer, per-16-token, and bandwidth-underutilising. The gap is an
+   implementation gap in the stack people actually run — which is what makes it worth fixing.
+2. **Bandwidth, not time — the queue-slack rebuttal is dead, do not use it.** Cache-Craft
+   **explicitly anticipates it**: *"For higher loads, the queue time can completely mask the loading
+   time, even from the SSD."* Their reasoning holds on its own terms — queue wait grows with load, so
+   there is *more* wall-clock time to hide a transfer in. What their argument omits is that
+   concurrent preloads contend for one SSD→GPU path: masking improves only if queue time grows
+   faster than per-request available bandwidth falls, and the hidden traffic still competes with
+   executing prefills (our claim-2 externality). **The literature already disagrees with itself here**
+   — IMPRESS (FAST'25) reports AS-like disk reuse at p99 **9.3 s vs ReComp's 3.9 s** and says disk
+   reuse *"may fail under heavy request loads"*, while Cache-Craft (SIGMOD'25) says load makes
+   masking better. **That contradiction is ours to settle, and it is a measurement, not an argument.**
+3. **Their hot set fits in GPU memory — the better scoping argument.** Cache-Craft's own workload
+   data: 85% of Sys-X requests hit **13.5% of chunks**, a stable **119 GB** hot set inside a **135 GB**
+   free GPU budget on 4× A100-80GB. Their SSD numbers describe a cold tail. Our regime (16 GiB GPU,
+   working set ≫ GPU) is where the tier decision binds, and by their own data it does not bind for them.
+4. **They are lossy; we are not.** Cache-Craft's headline is quoted at 30% recompute and **~90% of
+   base ROUGE F1** — roughly 10% quality loss. We have no such currency, so hiding is our only
+   alternative to deciding, and hiding has a bandwidth ceiling.
+5. **And Cache-Craft does decline loads — badly.** *"If the caches are available in GPU memory when
+   the request is ready to be executed, Cache-Craft uses it; otherwise, it defaults to prefill from
+   scratch."* That is a **deadline miss**, not a choice: it never declines to *start* the transfer, so
+   a miss pays the bytes **and** the recompute. The strongest argument for deciding before spending
+   the bandwidth rather than after.
 
 ## 5. Agentic / client-side
 
 **Keepalive Economics** (2607.19214) **[read]**: client-side prefix replay against provider
 TTLs — closest *mechanism* to our warming, but no contention (elastic remote cache) and no
-occupancy decision. **PBKV** (2605.06472), **KVFlow** **[abstract]**: workflow-step
-prediction for agent caches.
+occupancy decision.
+
+**PBKV** (2605.06472) **[read — was `[abstract]`, and that under-read was costly]**: prediction-based
+KV management for dynamic agent workflows, 8× A6000, 1.85× over LRU. **It is the closest published
+work to our idle-gated warming, and it argues for it from our exact asymmetry:**
+
+> "Conservative prefetching is motivated by the asymmetry that **a prefetch always pays its cost while
+> the benefit materializes only when the prediction is correct**. PBKV therefore **restricts
+> prefetching to otherwise-idle GPU space and PCIe bandwidth**."
+
+Mechanically: never evicts active cache for a prefetch; activates prefetching **only on pure-decode
+batches** (>90% of batches); doses the transfer as `S_bw = Bandwidth × StepDuration` from runtime
+averages — the same shape as our `pcie_dose` budget. **What it gives us is worth more than what it
+costs**: an independent group reaching the same design on a different workload, and a citable ally
+against PCR. The literature now openly disagrees about prefetch timing — **PCR prefetches on queue
+depth (when busy), PBKV prefetches only when idle** — and our measurement is the arbitration. It has
+**no SSD tier**, so it never meets the tier asymmetry, and it is engine-side where we are client-side.
+**KVFlow** **[abstract]**: workflow-step prediction for agent caches.
 
 ## 6. Classical flash-cache admission (the prior art for our store-admission result)
 
@@ -85,10 +236,35 @@ across serving engines", which is the difference between a good evaluation and a
 unarguable one. Recommended: run LMCache; run HiCache only if it lands cleanly in a day;
 never claim beyond what ran.
 
-## 8. The one-line competitor summary (for the meeting)
+## 8. The one-line competitor summary (for the meeting) — rewritten 08-27
 
-> Nearest neighbour **PCR** prefetches when the queue is full — we measure that to be
-> backwards. Deployment SOTA **LMCache** is a tier our rule should compose with — being
-> tested now. Headline-adjacent **PEEK** is single-tier and does not prefetch. Framing
-> work **Meng et al.** proves transfers dominate but never asks whether to transfer.
-> Everything else is either a different substrate (CXL, cluster, lossy) or unread.
+> **MTDS** already declines a hit when its *modelled* transfer time beats recompute — on vLLM, on
+> A10s — so the decision is not ours; **what it is worth**, measured against a clairvoyant bound and a
+> *real* transfer cost, still is. **IMPRESS** (FAST'25) and **Cache-Craft** (SIGMOD'25) both report
+> that an SSD hit can lose to recompute; IMPRESS pays with dropped tokens, Cache-Craft hides the
+> load in queue slack — neither option exists for us under congestion, losslessly. The field
+> contradicts itself on prefetch timing — **PCR** fires when the queue is full, **PBKV** only when the
+> system is idle — and we measured which way the hardware votes. **LMCache** is the tier we compose
+> with, and its own paper says the stock vLLM offload path wastes bandwidth. **KVDrive** and the
+> offloading line are decode-side sparsity, a different question with no recompute alternative.
+> **PEEK** and **REFRAG** own the TTFT headlines; we never race them.
+
+## 9. Papers named by this corpus that we do not have
+
+From reference lists and survey sections during the 08-27 pass. Ranked by what they would change.
+
+| paper | why | named by |
+|---|---|---|
+| **AttentionStore** | stores KV on local disk and **pre-loads into CPU memory from the scheduler's predictions of future requests** — after PCR, the closest prior work on *prefetch timing*, and IMPRESS says it is **not open-source** and had to be reimplemented | IMPRESS [5] |
+| **LayerKV** | keeps the minimum layers on GPU such that `offload time ≤ prefill time`, plus an **SLO-aware admission scheduler** — a load-vs-compute inequality used for placement | 2603.20397 survey [24] |
+| **InfiniGen** | predictive prefetching CPU→GPU using an approximate next-layer query vector; the canonical decode-side speculative prefetch | 2603.20397 survey [23] |
+| **EPIC** / **KVShare** | named as SOTA position-independent reuse by ProphetKV and CacheSlide; we cite the line but have neither | ProphetKV, CacheSlide |
+| **INF2** | computational-storage SSDs (FPGA near storage) computing attention next to the KV — the hardware endpoint of "don't move the bytes" | 2603.20397 survey [25] |
+| **MemServe** | listed beside Mooncake/LMCache as production tiered KV serving | Kareto 2603.08739 |
+| **ContextCache** | the PDC exemplar CacheSlide positions against | CacheSlide |
+| **ReComp** | the "recompute everything" baseline IMPRESS compares to | IMPRESS [35] |
+
+**Already flagged elsewhere and still missing:** KVSwap (2511.11907), DUAL-BLADE (2604.26557),
+CacheFlow (2604.25080), Mooncake (2407.00079, we have repo + abstract only), HyMCache (2607.18141),
+PEEK (2607.02525), SAE-Cache (2605.18825), Keepalive Economics (2607.19214) — several of these are
+cited above as **[read]** from HTML/source rather than from a PDF in the folder.
