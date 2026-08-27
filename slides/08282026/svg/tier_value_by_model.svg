@@ -1,78 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Tier value by model: removing SSD reads costs Qwen and pays Llama">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Tier value by model: the SSD tier pays on Qwen (GQA) and costs on Llama (MHA), on identical hardware">
 <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
 <text x="40.0" y="48.0" font-size="28" text-anchor="start" fill="#1f2a30" font-weight="bold">One tier, two signs — tier value by model and condition</text>
-<text x="40.0" y="78.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Value of switching SSD reads OFF (recompute instead): mean TTFT change, ms. Negative = the tier was costing. Bars: ± 1 s.e.</text>
-<line x1="300.0" y1="120.0" x2="300.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="300.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-4,500</text>
-<line x1="365.0" y1="120.0" x2="365.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="365.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-4,000</text>
-<line x1="430.0" y1="120.0" x2="430.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="430.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-3,500</text>
-<line x1="495.0" y1="120.0" x2="495.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="495.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-3,000</text>
-<line x1="560.0" y1="120.0" x2="560.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="560.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-2,500</text>
-<line x1="625.0" y1="120.0" x2="625.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="625.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-2,000</text>
-<line x1="690.0" y1="120.0" x2="690.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="690.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-1,500</text>
-<line x1="755.0" y1="120.0" x2="755.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="755.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-1,000</text>
-<line x1="820.0" y1="120.0" x2="820.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="820.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-500</text>
-<line x1="885.0" y1="120.0" x2="885.0" y2="610.0" stroke="#1f2a30" stroke-width="1.5"/>
-<text x="885.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">0</text>
-<line x1="950.0" y1="120.0" x2="950.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="950.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+500</text>
-<line x1="1015.0" y1="120.0" x2="1015.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="1015.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+1,000</text>
-<line x1="1080.0" y1="120.0" x2="1080.0" y2="610.0" stroke="#d9dfe3" stroke-width="1"/>
-<text x="1080.0" y="630.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+1,500</text>
-<text x="690.0" y="654.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">tier value, ms  (← the tier costs · the tier pays →)</text>
-<rect x="885.0" y="128.9" width="186.4" height="26.7" fill="#2f6fb8" opacity="0.85"/>
-<line x1="1067.5" y1="142.3" x2="1075.2" y2="142.3" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="147.3" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen · 1×</text>
-<text x="1081.4" y="147.3" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,434 ms  t=+48</text>
-<rect x="885.0" y="173.5" width="179.0" height="26.7" fill="#2f6fb8" opacity="0.85"/>
-<line x1="1060.1" y1="186.8" x2="1067.8" y2="186.8" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="191.8" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen · 2× disk</text>
-<text x="1074.0" y="191.8" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,377 ms  t=+46</text>
-<rect x="885.0" y="218.0" width="176.9" height="26.7" fill="#2f6fb8" opacity="0.85"/>
-<line x1="1057.9" y1="231.4" x2="1065.9" y2="231.4" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="236.4" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen · 4× disk</text>
-<text x="1071.9" y="236.4" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,361 ms  t=+45</text>
-<rect x="885.0" y="262.5" width="162.7" height="26.7" fill="#2f6fb8" opacity="0.85"/>
-<line x1="1042.5" y1="275.9" x2="1053.0" y2="275.9" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="280.9" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen · 8× disk</text>
-<text x="1057.7" y="280.9" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,252 ms  t=+31</text>
-<rect x="885.0" y="307.1" width="171.1" height="26.7" fill="#2f6fb8" opacity="0.85"/>
-<line x1="1052.1" y1="320.5" x2="1060.2" y2="320.5" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="325.5" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen · 8× PCIe</text>
-<text x="1066.1" y="325.5" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,316 ms  t=+42</text>
-<rect x="885.0" y="351.6" width="178.9" height="26.7" fill="#2f6fb8" opacity="0.85"/>
-<line x1="1060.5" y1="365.0" x2="1067.4" y2="365.0" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="370.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen · TP=2</text>
-<text x="1073.9" y="370.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,376 ms  t=+52</text>
-<rect x="885.0" y="396.2" width="176.9" height="26.7" fill="#2f6fb8" opacity="0.85"/>
-<line x1="1058.3" y1="409.5" x2="1065.5" y2="409.5" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="414.5" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen · TP=2 × 8×</text>
-<text x="1071.9" y="414.5" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,361 ms  t=+49</text>
-<rect x="364.0" y="440.7" width="521.0" height="26.7" fill="#b8432f" opacity="0.85"/>
-<line x1="339.7" y1="454.1" x2="388.3" y2="454.1" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="459.1" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama · substrate 7</text>
-<text x="895.0" y="459.1" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">−4,008 ms  t=-21</text>
-<rect x="699.7" y="485.3" width="185.3" height="26.7" fill="#b8432f" opacity="0.85"/>
-<line x1="683.3" y1="498.6" x2="716.0" y2="498.6" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="503.6" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama · 8b, 2× PCIe</text>
-<text x="895.0" y="503.6" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">−1,426 ms  t=-11</text>
-<rect x="775.1" y="529.8" width="109.9" height="26.7" fill="#b8432f" opacity="0.85"/>
-<line x1="769.0" y1="543.2" x2="781.2" y2="543.2" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="548.2" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama · 8b, conc 2</text>
-<text x="895.0" y="548.2" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">−845 ms  t=-18</text>
-<rect x="836.3" y="574.4" width="48.7" height="26.7" fill="#b8432f" opacity="0.85"/>
-<line x1="821.6" y1="587.7" x2="851.0" y2="587.7" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="592.7" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama · 8b, 1×</text>
-<text x="895.0" y="592.7" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">−375 ms  t=-3</text>
-<text x="40.0" y="682.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.</text>
-<text x="40.0" y="700.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Llama's magnitude moves with substrate (0.4–4.0 s); its sign does not.</text>
+<text x="40.0" y="78.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Tier value = mean TTFT with SSD reads off − with them on, ms. Positive: the tier pays (removing it hurt). Negative: it costs. Bars ± 1 s.e.</text>
+<line x1="300.0" y1="112.0" x2="300.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="300.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-4,500</text>
+<line x1="365.0" y1="112.0" x2="365.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="365.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-4,000</text>
+<line x1="430.0" y1="112.0" x2="430.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="430.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-3,500</text>
+<line x1="495.0" y1="112.0" x2="495.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="495.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-3,000</text>
+<line x1="560.0" y1="112.0" x2="560.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="560.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-2,500</text>
+<line x1="625.0" y1="112.0" x2="625.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="625.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-2,000</text>
+<line x1="690.0" y1="112.0" x2="690.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="690.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-1,500</text>
+<line x1="755.0" y1="112.0" x2="755.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="755.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-1,000</text>
+<line x1="820.0" y1="112.0" x2="820.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="820.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-500</text>
+<line x1="885.0" y1="112.0" x2="885.0" y2="612.0" stroke="#1f2a30" stroke-width="1.5"/>
+<text x="885.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">0</text>
+<line x1="950.0" y1="112.0" x2="950.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="950.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+500</text>
+<line x1="1015.0" y1="112.0" x2="1015.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="1015.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+1,000</text>
+<line x1="1080.0" y1="112.0" x2="1080.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="1080.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+1,500</text>
+<text x="690.0" y="656.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">tier value, ms  (← the tier costs · the tier pays →)</text>
+<text x="40.0" y="136.2" font-size="14" text-anchor="start" fill="#2f6fb8" font-weight="bold">Qwen2.5-7B — GQA, 0.92 MB per block</text>
+<rect x="885.0" y="158.2" width="186.4" height="23.1" fill="#4e85c3"/>
+<line x1="1067.5" y1="169.7" x2="1075.2" y2="169.7" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="174.7" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">baseline</text>
+<text x="1081.4" y="174.7" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,434 ms  t=+48</text>
+<rect x="885.0" y="196.6" width="179.0" height="23.1" fill="#4e85c3"/>
+<line x1="1060.1" y1="208.2" x2="1067.8" y2="208.2" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="213.2" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">2× disk dose</text>
+<text x="1074.0" y="213.2" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,377 ms  t=+46</text>
+<rect x="885.0" y="235.1" width="176.9" height="23.1" fill="#4e85c3"/>
+<line x1="1057.9" y1="246.6" x2="1065.9" y2="246.6" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="251.6" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">4× disk dose</text>
+<text x="1071.9" y="251.6" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,361 ms  t=+45</text>
+<rect x="885.0" y="273.5" width="162.7" height="23.1" fill="#4e85c3"/>
+<line x1="1042.5" y1="285.1" x2="1053.0" y2="285.1" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="290.1" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">8× disk dose</text>
+<text x="1057.7" y="290.1" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,252 ms  t=+31</text>
+<rect x="885.0" y="312.0" width="171.1" height="23.1" fill="#4e85c3"/>
+<line x1="1052.1" y1="323.5" x2="1060.2" y2="323.5" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="328.5" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">8× PCIe dose</text>
+<text x="1066.1" y="328.5" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,316 ms  t=+42</text>
+<rect x="885.0" y="350.5" width="178.9" height="23.1" fill="#4e85c3"/>
+<line x1="1060.5" y1="362.0" x2="1067.4" y2="362.0" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="367.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">TP=2</text>
+<text x="1073.9" y="367.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,376 ms  t=+52</text>
+<rect x="885.0" y="388.9" width="176.9" height="23.1" fill="#4e85c3"/>
+<line x1="1058.3" y1="400.5" x2="1065.5" y2="400.5" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="405.5" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">TP=2 · 8× PCIe dose</text>
+<text x="1071.9" y="405.5" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,361 ms  t=+49</text>
+<line x1="40.0" y1="419.7" x2="1080.0" y2="419.7" stroke="#d9dfe3" stroke-width="1"/>
+<text x="40.0" y="443.9" font-size="14" text-anchor="start" fill="#b8432f" font-weight="bold">Llama-2-7B — MHA, 8.4 MB per block</text>
+<rect x="364.0" y="465.8" width="521.0" height="23.1" fill="#c35f4e"/>
+<line x1="339.7" y1="477.4" x2="388.3" y2="477.4" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="482.4" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">boot A (08-22)</text>
+<text x="895.0" y="482.4" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−4,008 ms  t=-21</text>
+<rect x="699.7" y="504.3" width="185.3" height="23.1" fill="#c35f4e"/>
+<line x1="683.3" y1="515.8" x2="716.0" y2="515.8" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="520.8" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">boot C · 2× PCIe dose</text>
+<text x="895.0" y="520.8" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−1,426 ms  t=-11</text>
+<rect x="775.1" y="542.8" width="109.9" height="23.1" fill="#c35f4e"/>
+<line x1="769.0" y1="554.3" x2="781.2" y2="554.3" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="559.3" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">boot C · concurrency 2</text>
+<text x="895.0" y="559.3" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−845 ms  t=-18</text>
+<rect x="836.3" y="581.2" width="48.7" height="23.1" fill="#c35f4e"/>
+<line x1="821.6" y1="592.8" x2="851.0" y2="592.8" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="597.8" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">boot C · baseline</text>
+<text x="895.0" y="597.8" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−375 ms  t=-3</text>
+<text x="40.0" y="672.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.</text>
+<text x="40.0" y="690.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Boot A / B / C: three boots of the same machine, identical code. A and B agree (tier costs −4.0 s on Llama); C is the outlier — its wait per lookup</text>
+<text x="40.0" y="708.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">is 1.7× lower (slide 7). Llama's magnitude moves with the boot (0.4–4.0 s); its sign does not.</text>
 </svg>

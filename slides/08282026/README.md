@@ -1,0 +1,39 @@
+# Deck — 2026-08-28, noon (1:1)
+
+Self-contained: **every figure the deck uses lives here**, as `svg/` (editable source) and `png/` (what you drop
+into the deck), numbered in slide order. Nothing points at an older folder. Rebuild `png/` with `./render.sh`.
+
+- `SLIDES.md` — the slide order and what each slide says.
+- `HANDOFF.md` — how the three regenerated figures are built and what changes overnight.
+- Numbers come from `docs/meetings/one_on_one_2026-08-28.md`. That brief wins any disagreement.
+
+## Figure index
+
+| slide | png | svg | status |
+|---|---|---|---|
+| 1 hardware | `png/01_hardware.png` | `svg/01_hardware.svg` | copied from 08-27 `01_setup`, unchanged |
+| 2 dataset | `png/02_dataset.png` | `svg/02_dataset.svg` | copied from 08-27 `01b_workload`, unchanged |
+| 3 related work | `png/03_related_work.png` | `svg/03_related_work.svg` | **to make** — brief §3 table; the 08-27 maps carry retracted numbers |
+| 4 architecture + metric | `png/04a_architecture.png`, `png/04b_gate.png` | `svg/04a_architecture.svg`, `svg/04b_gate.svg` | copied from 08-27 `01c_architecture`, `08_gate`, unchanged |
+| 5 methodology | `png/05_methodology.png` | `svg/05_methodology.svg` | **to make** — brief §4 flow + §5 six steps |
+| 6 R1 tier value | `png/06_tier_value.png` | `svg/tier_value_by_model.svg` | **regenerated** by `tools/fig_1on1.py`; gains the v9 row Fri ~06:30 |
+| 7 R3/R4 lookup wait | `png/07_lookup_wait.png` | `svg/lookup_wait.svg` | **regenerated**; footnote names the host variable after ~01:00 |
+| 8 R7 gate vs load | `png/08_gate_vs_load.png` | `svg/gate_vs_load.svg` | **regenerated**; gains the 0.44 point ~21:45 |
+| 9 R5 gate + LMCache | `png/09_gate_results.png` | `svg/09_gate_results.svg` | copied from 08-27 `09_gate_results`, unchanged |
+| 10 warming | — | — | text (one line per model) |
+| 11 current & future | — | — | text (brief §7 tables) |
+
+The three regenerated SVGs keep the generator's file names (the generator is owned by the experiment session);
+`render.sh` renders them to the slide-numbered PNGs above.
+
+## Rebuild
+
+```sh
+.venv/bin/python tools/fig_1on1.py        # from the repo root: refresh the three result figures
+slides/08282026/render.sh                 # svg/ -> png/, all of them (or name one)
+```
+
+**Morning refresh (Fri ~07:00):** `tools/fig_1on1.py` → `./render.sh` → re-read slide 6 and 8 captions against
+the numbers → fill the two `[lands …]` rows in brief §6.2.
+
+Renderer constraints (ImageMagick): no `<tspan>` (overprints), no `marker-end` (draw arrowheads as `<polygon>`).

@@ -7,6 +7,11 @@ when tonight's arms land. No plotting dependency: plain SVG, 1280x720, theme-neu
 Every figure runs a self-check before it is written: the SVG must parse as XML and no <text>
 may extend past the canvas (08-26: two figures shipped with strings running off the right
 edge, and one with dangling XML from a truncated grep). A figure that fails is not written.
+
+Labels name machine boots, not internal substrate numbers (08-27 review for the 08-28 deck):
+boot A = 08-20 boot ("Era 7", pairs run 08-22), boot B = 08-23 boot ("8a"), boot C = 08-24 22:52
+boot ("8b", pairs run 08-26/27). Identical code on all three; the wait per lookup differs 1.7x
+between B and C.
 """
 import json
 import math
@@ -48,24 +53,43 @@ def delta_ms(a, b):
 
 
 TIER_PAIRS = [  # label, control (tier ON), treatment (tier reads OFF); value = OFF - ON
-    ("Qwen · 1×",            "q_none",        "q_bypass"),
-    ("Qwen · 2× disk",       "q_pad2",        "q_pad2_byp"),
-    ("Qwen · 4× disk",       "q_pad4",        "q_pad4_byp"),
-    ("Qwen · 8× disk",       "q_pad8",        "q_pad8_byp"),
-    ("Qwen · 8× PCIe",       "q_pcie8",       "q_pcie8_byp"),
-    ("Qwen · TP=2",          "q_tp2",         "q_tp2_byp"),
-    ("Qwen · TP=2 × 8×",     "q_tp2_pcie8",   "q_tp2_pcie8_byp"),
-    ("Llama · substrate 7",  "none_v4_aa",    "bypass_v4b"),
-    ("Llama · 8b, 2× PCIe",  "l_pcie2",       "l_pcie2_byp"),
-    ("Llama · 8b, conc 2",   "none_low2_v8",  "bypass_low2"),
-    ("Llama · 8b, 1×",       "belady_rec_v8b", "bypass_v8b"),
-    ("Llama · v9 (same session)", "belady_rec_v9", "bypass_v9"),
+    ("Qwen · baseline",                  "q_none",        "q_bypass"),
+    ("Qwen · 2× disk dose",              "q_pad2",        "q_pad2_byp"),
+    ("Qwen · 4× disk dose",              "q_pad4",        "q_pad4_byp"),
+    ("Qwen · 8× disk dose",              "q_pad8",        "q_pad8_byp"),
+    ("Qwen · 8× PCIe dose",              "q_pcie8",       "q_pcie8_byp"),
+    ("Qwen · TP=2",                      "q_tp2",         "q_tp2_byp"),
+    ("Qwen · TP=2 · 8× PCIe dose",       "q_tp2_pcie8",   "q_tp2_pcie8_byp"),
+    ("Llama · boot A (08-22)",           "none_v4_aa",    "bypass_v4b"),
+    ("Llama · boot C · 2× PCIe dose",    "l_pcie2",       "l_pcie2_byp"),
+    ("Llama · boot C · concurrency 2",   "none_low2_v8",  "bypass_low2"),
+    ("Llama · boot C · baseline",        "belady_rec_v8b", "bypass_v8b"),
+    ("Llama · same session (08-28)",     "belady_rec_v9", "bypass_v9"),
 ]
 
-GATE_POINTS = [  # offered rate, full arm, gated arm
-    (0.35, "ol_full", "ol_gated"),
-    (0.40, "ol40_full", "ol40_gated"),
-    (0.44, "ol44_full", "ol44_gated"),
+GROUPS = [  # prefix, header, colour
+    ("Qwen",  "Qwen2.5-7B — GQA, 0.92 MB per block", BLUE),
+    ("Llama", "Llama-2-7B — MHA, 8.4 MB per block",  RED),
+]
+
+GATE_POINTS = [  # offered rate, full arm, gated arm, placeholder if not yet banked
+    (0.35, "ol_full",   "ol_gated",   ""),
+    (0.40, "ol40_full", "ol40_gated", ""),
+    (0.44, "ol44_full", "ol44_gated", "lands ~21:45"),
+]
+
+LOOKUP_BARS = [  # label, arm, colour — the first two are the SAME boot (q_none banked 08-24 00:36, boot B)
+    ("Qwen (GQA) · boot B",  "q_none",         BLUE),
+    ("Llama (MHA) · boot B", "belady_rec_v4",  RED),
+    ("Llama (MHA) · boot C", "belady_rec_v8b", RED),
+]
+
+ELIMINATED = [  # candidate, what was dosed, share of the Llama effect it explains
+    ("disk I/O",                 "8× disk dose",                      "0.8%"),
+    ("recompute throughput",     "TP 1 → 2",                          "4%"),
+    ("queueing",                 "concurrency 8 → 2",                 "5× of a 42.8× effect"),
+    ("critical-path PCIe bytes", "8× PCIe dose (verified 7.08×)",     "8%"),
+    ("TP × bytes interaction",   "TP=2 at 8× PCIe (the 2×2)",         "1%"),
 ]
 
 
@@ -82,6 +106,14 @@ def lookup_wait(a):
 # ----------------------------------------------------------------------------- svg helpers
 def _esc(s):
     return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+
+def _blend(hex_colour, alpha):
+    """hex colour blended over white at alpha — ImageMagick, the PNG renderer, ignores
+    opacity/fill-opacity, so translucency is baked into the colour instead."""
+    r, g, b = (int(hex_colour[i:i + 2], 16) for i in (1, 3, 5))
+    mix = lambda c: round(255 + (c - 255) * alpha)
+    return f"#{mix(r):02x}{mix(g):02x}{mix(b):02x}"
 
 
 def _fmt(v):
@@ -106,8 +138,20 @@ class Svg:
         d = f' stroke-dasharray="{dash}"' if dash else ""
         self.parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{stroke}" stroke-width="{width}"{d}/>')
 
+    def dashed(self, x1, y1, x2, y2, stroke=GRID, width=1, dash=7, gap=5):
+        """A dashed line as explicit segments — ImageMagick mis-renders stroke-dasharray."""
+        L = math.hypot(x2 - x1, y2 - y1)
+        if not L:
+            return
+        ux, uy = (x2 - x1) / L, (y2 - y1) / L
+        t = 0.0
+        while t < L:
+            e = min(t + dash, L)
+            self.line(x1 + ux * t, y1 + uy * t, x1 + ux * e, y1 + uy * e, stroke, width)
+            t = e + gap
+
     def rect(self, x, y, w, h, fill, opacity=1.0):
-        self.parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{fill}" opacity="{opacity}"/>')
+        self.parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{_blend(fill, opacity)}"/>')
 
     def circle(self, x, y, r, fill):
         self.parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}"/>')
@@ -126,12 +170,19 @@ class Svg:
 
 # ----------------------------------------------------------------------------- figures
 def fig_tier_value(out):
-    s = Svg("Tier value by model: removing SSD reads costs Qwen and pays Llama")
+    s = Svg("Tier value by model: the SSD tier pays on Qwen (GQA) and costs on Llama (MHA), on identical hardware")
     s.text(40, 48, "One tier, two signs — tier value by model and condition", 28, weight="bold")
-    s.text(40, 78, "Value of switching SSD reads OFF (recompute instead): mean TTFT change, ms. Negative = the tier was costing. Bars: ± 1 s.e.", 15, fill=MUTED)
+    s.text(40, 78, "Tier value = mean TTFT with SSD reads off − with them on, ms. Positive: the tier pays (removing it hurt). Negative: it costs. Bars ± 1 s.e.", 15, fill=MUTED)
     data = [(lab, delta_ms(a, b)) for lab, a, b in TIER_PAIRS]
     data = [(lab, d) for lab, d in data if d is not None]
-    x0, x1, y0, y1 = 300, 1080, 120, 610   # right margin leaves room for the value labels
+    # slots: one header per group, then its rows
+    slots = []
+    for prefix, header, col in GROUPS:
+        rows = [(lab, d) for lab, d in data if lab.startswith(prefix)]
+        if rows:
+            slots.append(("header", header, col, None))
+            slots += [("row", lab, col, d) for lab, d in rows]
+    x0, x1, y0, y1 = 300, 1080, 112, 612   # right margin leaves room for the value labels
     lo = min(min(d[0] - d[1] for _, d in data), -100); hi = max(max(d[0] + d[1] for _, d in data), 100)
     lo, hi = math.floor(lo / 500) * 500, math.ceil(hi / 500) * 500
     sx = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
@@ -139,18 +190,24 @@ def fig_tier_value(out):
         s.line(sx(g), y0, sx(g), y1, GRID if g else INK, 1 if g else 1.5)
         s.text(sx(g), y1 + 20, f"{g:+,}" if g else "0", 12, "middle", MUTED)
     s.text((x0 + x1) / 2, y1 + 44, "tier value, ms  (← the tier costs · the tier pays →)", 13, "middle", MUTED)
-    rowh = (y1 - y0) / len(data)
-    for i, (lab, (m, se, t, n)) in enumerate(data):
+    rowh = (y1 - y0) / len(slots)
+    for i, (kind, lab, col, d) in enumerate(slots):
         yc = y0 + rowh * (i + 0.5)
-        col = BLUE if lab.startswith("Qwen") else RED
+        if kind == "header":
+            if i:
+                s.line(40, yc - rowh * 0.5, x1, yc - rowh * 0.5, GRID, 1)
+            s.text(40, yc + 5, lab, 14, "start", col, "bold")
+            continue
+        m, se, t, n = d
         s.rect(min(sx(0), sx(m)), yc - rowh * 0.3, abs(sx(m) - sx(0)), rowh * 0.6, col, 0.85)
         s.line(sx(m - se), yc, sx(m + se), yc, INK, 2)
-        s.text(x0 - 12, yc + 5, lab, 14, "end")
+        s.text(x0 - 12, yc + 5, lab.split(" · ", 1)[1], 14, "end")
         # positive bars: label past the bar end; negative bars: label in the empty space right
         # of zero, so it never collides with the row label on the left
-        s.text((sx(m) if m >= 0 else sx(0)) + 10, yc + 5, f"{_fmt(m)} ms  t={t:+.0f}", 12, "start", INK)
-    s.text(40, 682, "Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.", 12, fill=MUTED)
-    s.text(40, 700, "Llama's magnitude moves with substrate (0.4–4.0 s); its sign does not.", 12, fill=MUTED)
+        s.text((sx(m) if m >= 0 else sx(0)) + 10, yc + 5, f"{_fmt(m)} ms  t={t:+.0f}", 14, "start", INK)
+    s.text(40, 672, "Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.", 12, fill=MUTED)
+    s.text(40, 690, "Boot A / B / C: three boots of the same machine, identical code. A and B agree (tier costs −4.0 s on Llama); C is the outlier — its wait per lookup", 12, fill=MUTED)
+    s.text(40, 708, "is 1.7× lower (slide 7). Llama's magnitude moves with the boot (0.4–4.0 s); its sign does not.", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
@@ -160,54 +217,74 @@ def fig_gate_vs_load(out):
     s.text(40, 48, "The gate's value rises with load — and it is a tail effect", 28, weight="bold")
     s.text(40, 78, "Open loop, Llama, 2,400 requests per arm. Gate value = mean TTFT(always fetch) − mean TTFT(gated). Positive = the gate helps.", 15, fill=MUTED)
     pts = []
-    for rate, full, gated in GATE_POINTS:
+    for rate, full, gated, _ in GATE_POINTS:
         d = delta_ms(gated, full)  # full - gated
         if d is None:
             continue
-        sf, sg = _summary(full), _summary(gated)
-        pts.append((rate, d, sf, sg))
-    x0, x1, y0, y1 = 120, 760, 130, 600
-    rates = [p[0] for p in pts]; vals = [p[1][0] for p in pts]
+        pts.append((rate, d, _summary(full), _summary(gated)))
+    x0, x1, y0, y1 = 120, 760, 130, 580
+    vals = [p[1][0] for p in pts]
     rlo, rhi = 0.33, 0.46
     vlo = min(-500, math.floor(min(vals) / 500) * 500); vhi = max(2500, math.ceil(max(vals) / 500) * 500)
     sx = lambda r: x0 + (r - rlo) / (rhi - rlo) * (x1 - x0)
     sy = lambda v: y1 - (v - vlo) / (vhi - vlo) * (y1 - y0)
+    # the band where the sign changes: between the last losing point and the first paying one
+    for i in range(len(pts) - 1):
+        if pts[i][1][0] < 0 < pts[i + 1][1][0]:
+            s.rect(sx(pts[i][0]), y0, sx(pts[i + 1][0]) - sx(pts[i][0]), y1 - y0, GREEN, 0.10)
+            s.text((sx(pts[i][0]) + sx(pts[i + 1][0])) / 2, y0 + 16, "zero crossing lies in this band", 12, "middle", GREEN)
     for g in range(int(vlo), int(vhi) + 1, 500):
         s.line(x0, sy(g), x1, sy(g), GRID if g else INK, 1 if g else 1.5)
         s.text(x0 - 10, sy(g) + 4, f"{g:+,}" if g else "0", 12, "end", MUTED)
-    for r in (0.35, 0.40, 0.44):
-        s.line(sx(r), y1, sx(r), y1 + 6, INK)
-        s.text(sx(r), y1 + 22, f"{r:.2f} req/s", 12, "middle", MUTED)
-    s.text((x0 + x1) / 2, y1 + 46, "offered rate (tier-on arm saturates near 0.40 in this rig)", 13, "middle", MUTED)
+    for rate, full, gated, placeholder in GATE_POINTS:
+        s.line(sx(rate), y1, sx(rate), y1 + 6, INK)
+        s.text(sx(rate), y1 + 22, f"{rate:.2f} req/s offered", 12, "middle", MUTED)
+        sf, sg = _summary(full), _summary(gated)
+        ach = (f"achieved {sf.get('achieved_rate', 0):.3f} / {sg.get('achieved_rate', 0):.3f}" if sf and sg
+               else placeholder or "not run")
+        s.text(sx(rate), y1 + 38, ach, 11, "middle", MUTED)
+    s.text((x0 + x1) / 2, y1 + 62, "achieved rate under each tick: always-fetch arm / gated arm. The tier-on arm saturates near 0.40 in this rig.", 12, "middle", MUTED)
     s.text(x0 - 90, y0 - 16, "gate value, ms", 13, "start", MUTED)
     for i in range(len(pts) - 1):
-        s.line(sx(pts[i][0]), sy(pts[i][1][0]), sx(pts[i + 1][0]), sy(pts[i + 1][1][0]), GREEN, 2.5)
+        s.dashed(sx(pts[i][0]), sy(pts[i][1][0]), sx(pts[i + 1][0]), sy(pts[i + 1][1][0]), GREEN, 2.5)
     for rate, (m, se, t, n), sf, sg in pts:
         s.line(sx(rate), sy(m - se), sx(rate), sy(m + se), INK, 2)
         s.circle(sx(rate), sy(m), 7, GREEN if m > 0 else RED)
-        s.text(sx(rate) + 14, sy(m) - 10, f"{_fmt(m)} ms  t={t:+.1f}", 14, "start", INK, "bold")
-    # right panel: the tail
-    px = 820
-    s.text(px, 150, "Where the value comes from (0.40 req/s)", 17, weight="bold")
+        s.text(sx(rate) + 14, sy(m) + (24 if m < 0 else -10), f"{_fmt(m)} ms  t={t:+.1f}", 14, "start", INK, "bold")
+    # right panel: the tail, one column per rate
+    px = 800
+    s.text(px, 150, "Where the value comes from — always fetch → gated", 17, weight="bold")
+    cols = [900, 1025, 1150]
+    for (rate, full, gated, placeholder), cx in zip(GATE_POINTS, cols):
+        s.text(cx, 182, f"{rate:.2f} req/s", 13, "start", INK, "bold")
+    rows = [("mean TTFT, s", "ttft_mean"), ("p50, s", "ttft_p50"), ("p95, s", "ttft_p95"), ("p99, s", "ttft_p99"),
+            ("achieved req/s", "achieved_rate"), ("gate value, ms", None)]
+    for i, (lab, key) in enumerate(rows):
+        y = 212 + i * 30
+        s.text(px, y, lab, 13, weight="bold" if key == "ttft_p99" else "normal")
+        for (rate, full, gated, placeholder), cx in zip(GATE_POINTS, cols):
+            p = next((q for q in pts if q[0] == rate), None)
+            if p is None:
+                s.text(cx, y, placeholder if (i == 0 and placeholder) else "—", 13, "start", MUTED)
+                continue
+            _, (m, se, t, n), sf, sg = p
+            if key is None:
+                s.text(cx, y, f"{_fmt(m)} (t={t:+.1f})", 13, "start", GREEN if m > 0 else RED, "bold")
+            elif key == "achieved_rate":
+                s.text(cx, y, f"{sf.get(key, 0):.3f} → {sg.get(key, 0):.3f}", 13)
+            else:
+                s.text(cx, y, f"{sf[key]:.2f} → {sg[key]:.2f}", 13, "start", GREEN if key == "ttft_p99" else INK,
+                       "bold" if key == "ttft_p99" else "normal")
     p40 = next((p for p in pts if p[0] == 0.40), None)
     if p40:
-        _, (m, se, t, n), sf, sg = p40
-        rows = [("mean TTFT", sf["ttft_mean"], sg["ttft_mean"]), ("p50", sf["ttft_p50"], sg["ttft_p50"]),
-                ("p95", sf["ttft_p95"], sg["ttft_p95"]), ("p99", sf["ttft_p99"], sg["ttft_p99"]),
-                ("achieved req/s", sf.get("achieved_rate", 0), sg.get("achieved_rate", 0))]
-        s.text(px + 170, 185, "always fetch", 13, "end", MUTED); s.text(px + 300, 185, "gated", 13, "end", MUTED)
-        for i, (lab, a, b) in enumerate(rows):
-            y = 215 + i * 34
-            s.text(px, y, lab, 14)
-            fa = f"{a:.3f}" if lab.startswith("achieved") else f"{a:.2f} s"
-            fb = f"{b:.3f}" if lab.startswith("achieved") else f"{b:.2f} s"
-            s.text(px + 170, y, fa, 14, "end"); s.text(px + 300, y, fb, 14, "end", GREEN if lab == "p99" else INK, "bold" if lab == "p99" else "normal")
-        s.text(px, 400, "Median unchanged; p99 falls 7×.", 15, weight="bold")
-        s.text(px, 426, "The gate declined 1.2% of fetches — only", 14, fill=MUTED)
-        s.text(px, 446, "during bursts — at identical achieved rate.", 14, fill=MUTED)
-    p44 = next((p for p in pts if p[0] == 0.44), None)
-    s.text(px, 500, "0.44 req/s: " + (f"{_fmt(p44[1][0])} ms (t={p44[1][2]:+.1f}); achieved {p44[2].get('achieved_rate',0):.3f} vs {p44[3].get('achieved_rate',0):.3f}" if p44 else "lands ~21:45 — falsifier: still losing"), 14, fill=MUTED)
-    s.text(40, 690, "Pre-registered before the arms ran: value rises with rate and crosses zero between 0.35 and 0.467. Both arms same session, PAIRING PASS, drive 72 °C in both.", 12, fill=MUTED)
+        _, _, sf, sg = p40
+        s.text(px, 416, f"At 0.40: median unchanged; p99 falls {sf['ttft_p99'] / sg['ttft_p99']:.0f}×.", 15, weight="bold")
+        s.text(px, 440, "The gate declined 1.2% of fetches — only during", 13, fill=MUTED)
+        s.text(px, 458, "bursts — at identical achieved rate.", 13, fill=MUTED)
+    s.text(px, 500, "Read the achieved rates with the value: the tier-on arm", 13, fill=MUTED)
+    s.text(px, 518, "saturates near 0.40, so a point above it mixes tail", 13, fill=MUTED)
+    s.text(px, 536, "removal with a capacity difference between the arms.", 13, fill=MUTED)
+    s.text(40, 690, "Pre-registered before the arms ran: value rises with rate and crosses zero between 0.35 and 0.467. Both arms same session, PAIRING PASS, drive temperature matched (72 °C both arms).", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
@@ -215,11 +292,10 @@ def fig_gate_vs_load(out):
 def fig_lookup_wait(out):
     s = Svg("Where the MHA cost lives: the secondary-tier lookup wait")
     s.text(40, 48, "Where the MHA cost lives: waiting on the secondary tier, not moving bytes", 28, weight="bold")
-    s.text(40, 78, "Same PCIe rate (11.5 GB/s) and same hit counts across arms. The one quantity that separates the models —", 14, fill=MUTED)
-    s.text(40, 98, "and the slow substrate from the fast one — is the wait per secondary-tier lookup.", 14, fill=MUTED)
-    bars = [("Qwen (GQA)", "q_none", BLUE), ("Llama (MHA), fast substrate 8b", "belady_rec_v8b", RED), ("Llama (MHA), slow substrate 8a", "belady_rec_v4", RED)]
-    vals = [(lab, lookup_wait(a), col) for lab, a, col in bars]
-    x0, x1, y0, y1 = 360, 660, 130, 420   # bars end before the right-hand stall panel
+    s.text(40, 78, "Within a model, bytes, PCIe rate (11.5 GB/s) and hit counts are identical across arms and boots.", 14, fill=MUTED)
+    s.text(40, 98, "What moves is the wait per secondary-tier lookup — between the models, and between two boots of the same machine.", 14, fill=MUTED)
+    vals = [(lab, lookup_wait(a), col) for lab, a, col in LOOKUP_BARS]
+    x0, x1, y0, y1 = 300, 640, 128, 368   # bars end before the right-hand stall panel
     vmax = max(v for _, v, _ in vals if v) * 1.15
     sx = lambda v: x0 + v / vmax * (x1 - x0)
     rowh = (y1 - y0) / len(vals)
@@ -227,27 +303,39 @@ def fig_lookup_wait(out):
         yc = y0 + rowh * (i + 0.5)
         if v is None:
             continue
-        s.rect(x0, yc - rowh * 0.28, sx(v) - x0, rowh * 0.56, col, 0.85)
+        s.rect(x0, yc - rowh * 0.3, sx(v) - x0, rowh * 0.6, col, 0.85)
         s.text(x0 - 12, yc + 5, lab, 14, "end")
         s.text(sx(v) + 10, yc + 5, f"{v:.1f} s per lookup", 14, "start", INK, "bold")
-    s.text(x0, y1 + 24, "mean wait per secondary-tier lookup (vLLM's own lookup_async_delay counter)", 13, fill=MUTED)
+    if vals[0][1] and vals[1][1]:   # the two same-boot bars: bracket them and state the ratio
+        bx = x0 - 190
+        s.line(bx, y0 + rowh * 0.2, bx, y0 + rowh * 1.8, MUTED, 1.5)
+        s.text(bx - 6, y0 + rowh * 1.0 + 4, "same boot", 11, "end", MUTED)
+        s.text(40, 414, f"Same boot, same tier, same request sequence: Llama waits {vals[1][1] / vals[0][1]:.1f}× longer per lookup than Qwen.", 14, "start", INK, "bold")
+    s.text(x0, y1 + 20, "mean wait per secondary-tier lookup (vLLM's own lookup_async_delay counter)", 12, fill=MUTED)
     # stall panel
     px = 820
     s.text(px, 150, "GPU fully stalled (sm = 0 and mem = 0)", 17, weight="bold")
     for i, (lab, on, off) in enumerate([("Llama", 36.9, 9.9), ("Qwen", 16.2, 9.9)]):
-        y = 190 + i * 70
-        s.text(px, y, lab, 14, weight="bold")
-        s.text(px, y + 22, f"tier on  {on:.1f}%   ·   tier off  {off:.1f}%   ·   +{on-off:.1f} pp", 14)
-        s.rect(px, y + 30, 3.6 * on, 10, RED if lab == "Llama" else BLUE, 0.85)
-        s.rect(px, y + 42, 3.6 * off, 10, MUTED, 0.6)
+        y = 178 + i * 82
+        col = RED if lab == "Llama" else BLUE
+        s.text(px, y, f"{lab}   +{on - off:.1f} pp with the tier", 14, weight="bold")
+        s.rect(px, y + 8, 6 * on, 14, col, 0.85); s.text(px + 6 * on + 8, y + 19, f"{on:.1f}%  tier on", 12)
+        s.rect(px, y + 26, 6 * off, 14, MUTED, 0.6); s.text(px + 6 * off + 8, y + 37, f"{off:.1f}%  tier off", 12)
     s.text(px, 350, "Idle sampler at 250 ms, matched same-day pairs.", 12, fill=MUTED)
     s.text(px, 368, "The tier-induced stall is 4.2× larger on MHA — the", 12, fill=MUTED)
     s.text(px, 386, "same direction as the TTFT sign flip.", 12, fill=MUTED)
-    s.text(40, 480, "Five single-factor mechanisms eliminated, each pre-registered, each dosed on its own leg:", 16, weight="bold")
-    for i, (lab, res) in enumerate([("disk I/O (8× disk dose)", "0.8%"), ("recompute throughput (TP 1→2)", "4%"), ("queueing (conc 8→2)", "5× of a 42.8× effect"), ("critical-path PCIe bytes (8× dose, verified 7.08×)", "8%"), ("TP × bytes interaction", "1%")]):
-        s.text(60 + (i % 3) * 400, 512 + (i // 3) * 26, f"• {lab}: {res}", 14)
-    s.text(40, 600, "What this says: bytes predict which side a deployment lands on; the magnitude is set by how long the engine waits on the tier —", 13, fill=MUTED)
-    s.text(40, 620, "and that wait moved 1.7× between two boots of the same machine with identical code (the host variable is being named tonight).", 13, fill=MUTED)
+    # eliminated candidates, as a table
+    ty = 452
+    s.text(40, ty, "Five single-factor mechanisms eliminated, each pre-registered, each dosed on its own leg", 16, weight="bold")
+    cx = (40, 400, 760)
+    s.text(cx[0], ty + 26, "candidate", 12, "start", MUTED); s.text(cx[1], ty + 26, "what was dosed", 12, "start", MUTED)
+    s.text(cx[2], ty + 26, "share of the Llama effect it explains", 12, "start", MUTED)
+    s.line(40, ty + 32, 1240, ty + 32, GRID)
+    for i, (cand, dose, share) in enumerate(ELIMINATED):
+        y = ty + 50 + i * 23
+        s.text(cx[0], y, cand, 14); s.text(cx[1], y, dose, 14); s.text(cx[2], y, share, 14, weight="bold")
+    s.text(40, 648, "What this says: bytes predict which side a deployment lands on; the magnitude is set by how long the engine waits on the tier —", 13, fill=MUTED)
+    s.text(40, 668, "and that wait moved 1.7× between two boots of the same machine with identical code (the host variable is being named tonight).", 13, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
