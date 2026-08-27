@@ -63,7 +63,7 @@
 
   <rect x="660" y="480" width="392" height="50" rx="8" fill="#111827"/>
   <text x="856" y="513" font-size="24" font-weight="bold" fill="#ffffff" text-anchor="middle">9.1× apart</text>
-  <text x="856" y="553" font-size="14" fill="#6b7280" text-anchor="middle">8× from KV heads (32 vs 4) · ×1.14 from layers (32 vs 28)</text>
+  <text x="856" y="553" font-size="14" fill="#6b7280" text-anchor="middle">9.1 = 8 (KV heads, 32 vs 4) × 1.14 (layers, 32 vs 28)</text>
 
   <!-- footer -->
   <line x1="60" y1="590" x2="1220" y2="590" stroke="#e5e7eb" stroke-width="2"/>
