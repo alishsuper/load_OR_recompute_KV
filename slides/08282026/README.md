@@ -1,6 +1,6 @@
 # Deck — 2026-08-28, noon (1:1)
 
-> **Status (08-27 21:24): work in progress.** The open-loop gate sweep completed at 21:08 and its third point is in `png/08_gate_vs_load.png` (gate pays +1,996 ms at 0.44 req/s, t=+9.8, both arms at 0.43 achieved — see brief R7). Overnight arms (drift A/B/D ~00:20, claim-1 pair ~05:50) will refresh figures 6 and 7 and the brief; run `.venv/bin/python tools/fig_1on1.py && ./render.sh` Friday morning before touching the deck.
+> **Status (08-28 07:27): work in progress — overnight results are in.** Drift A/B named **CPU power state** (fig 7); claim-1 pair: tier on Llama at `performance` is neutral on the mean (−100 ± 105 ms), pays the median, costs p99 3.5× (fig 6, now titled *two behaviours*); LMCache equal-length set: our gate recovers −195 ms and 2 s of p99, gated disk beats no disk −303 ms (fig 9); gate sweep complete (fig 8). **Pending before noon: the closed-loop Llama gate pair (~11:15)** — it would update slide 9's left panel and the brief's §0 sentence. Run `.venv/bin/python tools/fig_1on1.py && ./render.sh` before touching the deck. The brief's new §0 is the one-page overnight summary.
 
 Self-contained: **every figure the deck uses lives here**, as `svg/` (editable source) and `png/` (what you drop
 into the deck), numbered in slide order. Nothing points at an older folder. Rebuild `png/` with `./render.sh`.
