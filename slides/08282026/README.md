@@ -12,14 +12,14 @@ into the deck), numbered in slide order. Nothing points at an older folder. Rebu
 | slide | png | svg | status |
 |---|---|---|---|
 | 1 hardware | `png/01_hardware.png` | `svg/01_hardware.svg` | copied from 08-27 `01_setup`, unchanged |
-| 2 dataset | `png/02_dataset.png` | `svg/02_dataset.svg` | copied from 08-27 `01b_workload`, unchanged |
-| 3 related work | `png/03_related_work.png` | `svg/03_related_work.svg` | **to make** — brief §3 table; the 08-27 maps carry retracted numbers |
+| 2 dataset | `png/02_dataset.png` | `svg/02_dataset.svg` | copied from 08-27 `01b_workload`; footnote adds 1,890 prefixes / 84% of requests |
+| 3 related work | `png/03_related_work.png` | `svg/03_related_work.svg` | **new 08-27** — brief §3 as a table (system · what it does · the problem we found · how we tackle it); no timeline, no retracted number |
 | 4 architecture + metric | `png/04a_architecture.png`, `png/04b_gate.png` | `svg/04a_architecture.svg`, `svg/04b_gate.svg` | copied from 08-27 `01c_architecture`, `08_gate`, unchanged |
-| 5 methodology | `png/05_methodology.png` | `svg/05_methodology.svg` | **to make** — brief §4 flow + §5 six steps |
+| 5 methodology | `png/05_methodology.png` | `svg/05_methodology.svg` | **new 08-27** — the six steps of brief §5, each with the failure it catches, plus the metric rule from §4 |
 | 6 R1 tier value | `png/06_tier_value.png` | `svg/tier_value_by_model.svg` | **regenerated** by `tools/fig_1on1.py`; gains the v9 row Fri ~06:30 |
 | 7 R3/R4 lookup wait | `png/07_lookup_wait.png` | `svg/lookup_wait.svg` | **regenerated**; footnote names the host variable after ~01:00 |
 | 8 R7 gate vs load | `png/08_gate_vs_load.png` | `svg/gate_vs_load.svg` | **regenerated**; gains the 0.44 point ~21:45 |
-| 9 R5 gate + LMCache | `png/09_gate_results.png` | `svg/09_gate_results.svg` | copied from 08-27 `09_gate_results`, unchanged |
+| 9 R5 gate + LMCache | `png/09_gate_results.png` | `svg/09_gate_results.svg` | copied from 08-27 `09_gate_results`, **revised**: always-fetch bar marked † (18 h older than the gated arm, fails the 12-h rule, shown for scale), title says LMCache defect not SOTA, scope box carries both open-loop points, R5 caveat in the footnote |
 | 10 warming | — | — | text (one line per model) |
 | 11 current & future | — | — | text (brief §7 tables) |
 

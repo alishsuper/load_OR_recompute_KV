@@ -73,5 +73,5 @@
 
   <!-- footer -->
   <line x1="60" y1="654" x2="1220" y2="654" stroke="#e5e7eb" stroke-width="2"/>
-  <text x="60" y="686" font-size="16" fill="#3f4753">4,800 requests · the same sequence on both models</text>
+  <text x="60" y="686" font-size="16" fill="#3f4753">4,800 requests · the same sequence on both models · 1,890 unique prefixes · 84% of requests share a prefix with an earlier one (78% of tokens)</text>
 </svg>

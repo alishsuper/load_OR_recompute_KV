@@ -8,14 +8,14 @@ result files by `tools/fig_1on1.py` and are rebuilt after tonight's arms land:*
 | # | slide | figure | status |
 |---|---|---|---|
 | 1 | **Hardware** — 2× RTX 3090 (TP=2), Threadripper 3960X / 188 GB, NVMe Gen4; vLLM 0.26 official offloading connector; GPU 16 GiB → DRAM 65 GiB → SSD 400 GiB; Llama-2-7B (MHA, 8.4 MB/block) vs Qwen2.5-7B (GQA, 0.92 MB/block) | `svg/01_hardware.svg` → `png/01_hardware.png` | copied in, unchanged |
-| 2 | **Dataset** — RAG trace, 4,800 × ~6,800 tokens, 1,890 unique prefixes, 84% of requests share one, two schedules, conc 8 + open-loop sweeps | `svg/02_dataset.svg` → `png/02_dataset.png` | copied in, unchanged |
-| 3 | **Related work** — the table from brief §3: what each system does, the problem we found, how we tackle it (vLLM connector, LMCache, MTDS, IMPRESS, GQA-only tier papers, PEEK, KVP) | table (brief §3) | text slide |
+| 2 | **Dataset** — RAG trace, 4,800 × ~6,800 tokens, 1,890 unique prefixes, 84% of requests share one, two schedules, conc 8 + open-loop sweeps | `svg/02_dataset.svg` → `png/02_dataset.png` | copied in, footnote extended |
+| 3 | **Related work** — the table from brief §3: what each system does, the problem we found, how we tackle it (vLLM connector, LMCache, MTDS, IMPRESS, GQA-only tier papers, PEEK, KVP) | `svg/03_related_work.svg` → `png/03_related_work.png` | new 08-27 |
 | 4 | **System architecture + the metric** — three tiers, gate on the SSD-hit path; mean TTFT beside p99 and throughput, and why | `svg/04a_architecture.svg` + `svg/04b_gate.svg` → `png/04a_*`, `png/04b_*` | copied in, unchanged |
-| 5 | **Methodology** — paired one-variable arms in one session · pre-registration with falsifiers · verify by effect · 8-check pairing gate · per-arm instrumentation · tests | brief §5 list | text slide |
+| 5 | **Methodology** — paired one-variable arms in one session · pre-registration with falsifiers · verify by effect · 8-check pairing gate · per-arm instrumentation · tests | `svg/05_methodology.svg` → `png/05_methodology.png` | new 08-27 |
 | 6 | **Result 1 — one tier, two signs** (R1) | `svg/tier_value_by_model.svg` → `png/06_tier_value.png` | (regen) — gains the v9 pair Fri ~06:30 |
 | 7 | **Result 2 — where the MHA cost lives** (R3 + R4): lookup wait, GPU stall, five eliminated candidates | `svg/lookup_wait.svg` → `png/07_lookup_wait.png` | (regen) |
 | 8 | **Result 3 — the gate: value rises with load, tail effect** (R7) | `svg/gate_vs_load.svg` → `png/08_gate_vs_load.png` | (regen) — gains the 0.44 point ~21:45 |
-| 9 | **Result 4 — it beats the static extremes and fixes a defect in LMCache** (R5) | `svg/09_gate_results.svg` → `png/09_gate_results.png` | copied in, unchanged |
+| 9 | **Result 4 — it beats the static extremes and fixes a defect in LMCache** (R5) | `svg/09_gate_results.svg` → `png/09_gate_results.png` | copied in, revised (see README) |
 | 10 | **Warming** (R2) — one line each model; optional | brief §6.1 R2 | text |
 | 11 | **Current & future work** — brief §7 tables | table | text slide |
 

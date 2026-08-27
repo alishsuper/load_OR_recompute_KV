@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
- aria-label="The gate beats every static configuration on our stack and improves LMCache inside its own disk backend, with the load and model regimes where it costs shown alongside."
+ aria-label="The gate beats every static configuration on our stack and fixes a defect in LMCache disk tier inside its own backend; the load and model regimes where it costs are shown alongside. The always-fetch bar is 18 hours older than the gated arm and shown for scale only."
  font-family="Helvetica, Arial, sans-serif">
   <rect width="1280" height="720" fill="#ffffff"/>
 
-  <text x="60" y="62" font-size="30" font-weight="bold" fill="#111827">It beats both static extremes — and it improves SOTA</text>
+  <text x="60" y="62" font-size="28" font-weight="bold" fill="#111827">It beats both static extremes — and fixes a defect in LMCache's disk tier</text>
   <text x="60" y="98" font-size="18" fill="#3f4753">Mean time to first token. Llama, saturated, 4,800 requests per arm.</text>
 
   <!-- panel A -->
   <text x="60" y="150" font-size="20" font-weight="bold" fill="#111827">Our stack</text>
 
   <text x="240" y="200" font-size="16" fill="#3f4753" text-anchor="end">always fetch</text>
-  <text x="240" y="220" font-size="14" fill="#9aa1ac" text-anchor="end">what ships today</text>
-  <rect x="250" y="184" width="314" height="34" fill="#b91c1c"/>
-  <text x="574" y="209" font-size="18" font-weight="600" fill="#111827">11.09 s</text>
+  <text x="240" y="220" font-size="14" fill="#9aa1ac" text-anchor="end">ships today · 18 h earlier †</text>
+  <rect x="250" y="184" width="314" height="34" fill="#f1c7c1" stroke="#b91c1c" stroke-width="1.5"/>
+  <text x="574" y="209" font-size="18" font-weight="600" fill="#6b7280">11.09 s †</text>
 
   <text x="240" y="262" font-size="16" fill="#3f4753" text-anchor="end">never fetch</text>
   <rect x="250" y="246" width="194" height="34" fill="#9aa1ac"/>
@@ -58,20 +58,22 @@
   <line x1="60" y1="506" x2="1220" y2="506" stroke="#111827" stroke-width="2"/>
   <text x="60" y="540" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.4">SCOPE — MEASURED, NOT ASSUMED. IT PAYS WHERE THE TRANSFER PATH CONGESTS.</text>
 
-  <rect x="60" y="556" width="368" height="112" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
-  <text x="86" y="588" font-size="17" font-weight="bold" fill="#1e4e79">Llama, saturated</text>
-  <text x="86" y="616" font-size="16" fill="#3f4753">fires 1.50× per request</text>
-  <text x="86" y="648" font-size="22" font-weight="bold" fill="#15803d">it pays</text>
+  <rect x="60" y="556" width="368" height="100" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="86" y="584" font-size="17" font-weight="bold" fill="#1e4e79">Llama, saturated</text>
+  <text x="86" y="610" font-size="16" fill="#3f4753">fires 1.50× per request</text>
+  <text x="86" y="640" font-size="22" font-weight="bold" fill="#15803d">it pays</text>
 
-  <rect x="456" y="556" width="368" height="112" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
-  <text x="482" y="588" font-size="17" font-weight="bold" fill="#111827">Llama, 74% utilisation</text>
-  <text x="482" y="616" font-size="16" fill="#3f4753">open loop, light congestion</text>
-  <text x="482" y="648" font-size="22" font-weight="bold" fill="#b91c1c">−164 ms · it costs</text>
+  <rect x="456" y="556" width="368" height="100" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="482" y="584" font-size="17" font-weight="bold" fill="#111827">Llama, open loop (slide 8)</text>
+  <text x="482" y="612" font-size="18" font-weight="bold" fill="#b91c1c">74% util: −164 ms · it costs</text>
+  <text x="482" y="640" font-size="18" font-weight="bold" fill="#15803d">84% util: +1,753 ms · it pays</text>
 
-  <rect x="852" y="556" width="368" height="112" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
-  <text x="878" y="588" font-size="17" font-weight="bold" fill="#111827">Qwen, saturated</text>
-  <text x="878" y="616" font-size="16" fill="#3f4753">fires 0.03× per request</text>
-  <text x="878" y="648" font-size="22" font-weight="bold" fill="#b91c1c">−128 ms · it costs</text>
+  <rect x="852" y="556" width="368" height="100" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="878" y="584" font-size="17" font-weight="bold" fill="#111827">Qwen, saturated</text>
+  <text x="878" y="610" font-size="16" fill="#3f4753">fires 0.03× per request</text>
+  <text x="878" y="640" font-size="22" font-weight="bold" fill="#b91c1c">−128 ms · it costs</text>
 
-  <text x="60" y="700" font-size="16" fill="#6b7280">The gate is enabled by the byte-rate rule, not run unconditionally. LMCache arms: n=1,000 paired, its own vLLM 0.27.1 — compared in-pair only, never against ours.</text>
+  <text x="60" y="676" font-size="13" fill="#6b7280">† The always-fetch arm ran 18 h before the gated arm (same boot) — it fails our 12-h pairing rule and is shown for scale. The +667 ms pair is same-day and passes.</text>
+  <text x="60" y="694" font-size="13" fill="#6b7280">The gate is enabled by the byte-rate rule, not run unconditionally. LMCache arms: n=1,000 paired, on LMCache's own vLLM 0.27.1, compared in-pair only.</text>
+  <text x="60" y="712" font-size="13" fill="#6b7280">Caveat on the LMCache set: the CPU-only arm is the first 1,000 of a 4,800-request run; an equal-length same-session re-run is queued this week.</text>
 </svg>

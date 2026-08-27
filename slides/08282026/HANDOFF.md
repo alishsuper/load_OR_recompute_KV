@@ -108,3 +108,19 @@ related-work map without the retracted number, and a methodology/system-flow fig
 - Don't touch `results/`, `logs/`, `scripts/`, or anything running. Never start an engine.
 - If you change the generator, keep `tests/test_fig_1on1.py` green and extend it for any new
   figure (project rule: every tool ships with tests in the same commit).
+
+## Revision status (figure session, 08-27 20:10) — read before the next regeneration
+
+- `tools/fig_1on1.py` was revised (design only, data paths untouched; 11 tests green, commit `e3f2d12`):
+  labels say **boot A / B / C** instead of substrate 7 / 8a / 8b (A = 08-20 boot, B = 08-23, C = 08-24 22:52);
+  group headers name GQA/MHA; the gate figure shows achieved rates under each tick and a per-rate tail table
+  (the 0.44 column fills itself when `ol44_*` bank); the lookup figure puts Qwen boot B beside Llama boot B.
+  **Fills are pre-blended via `_blend()` and dashes drawn as segments** — ImageMagick ignores
+  `opacity`/`fill-opacity` and mis-renders `stroke-dasharray`; keep using `s.rect(..., opacity=)` and
+  `s.dashed(...)`, they do the right thing.
+- The v9 row label is `Llama · same session (08-28)`; the "host variable is being named tonight" literal in
+  `fig_lookup_wait` is unchanged, replace it as planned.
+- After each regeneration run `slides/08282026/render.sh` so `png/` (the deck-drop folder) is fresh.
+- Everything the deck uses now lives in `slides/08282026/svg` + `png`, numbered in slide order (README index).
+  New: `03_related_work`, `05_methodology`. Revised copies: `02_dataset` (footnote), `09_gate_results` (†
+  on the always-fetch bar, both open-loop points in the scope box, R5 caveat).

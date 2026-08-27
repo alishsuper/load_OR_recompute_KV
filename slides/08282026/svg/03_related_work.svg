@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="Related work: seven systems or groups, what each does, the problem we found in it, and how we tackle it. None compares the same tier across attention architectures on one machine."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <text x="60" y="58" font-size="28" font-weight="bold" fill="#111827">Related work — what exists, the problem in each, how we tackle it</text>
+  <text x="60" y="92" font-size="17" fill="#3f4753">Multi-tier KV caching on vLLM and its neighbours. Only LMCache can be run; the rest are read.</text>
+
+  <!-- header -->
+  <text x="66" y="130" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="0.8">SYSTEM</text>
+  <text x="290" y="130" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="0.8">WHAT IT DOES</text>
+  <text x="590" y="130" font-size="12" font-weight="600" fill="#b91c1c" letter-spacing="0.8">THE PROBLEM WE FOUND</text>
+  <text x="930" y="130" font-size="12" font-weight="600" fill="#1e4e79" letter-spacing="0.8">HOW WE TACKLE IT</text>
+  <line x1="60" y1="142" x2="1220" y2="142" stroke="#111827" stroke-width="2"/>
+
+  <!-- row 1: vLLM OffloadingConnector -->
+  <rect x="60" y="146" width="1160" height="66" fill="#f9fafb"/>
+  <text x="66" y="172" font-size="16" font-weight="bold" fill="#111827">vLLM offload connector</text>
+  <text x="66" y="191" font-size="12" fill="#6b7280">our substrate · vLLM's official path</text>
+  <text x="290" y="172" font-size="13" fill="#3f4753">GPU → CPU → disk offload; fetches a hit</text>
+  <text x="290" y="191" font-size="13" fill="#3f4753">unconditionally</text>
+  <text x="590" y="172" font-size="13" fill="#3f4753">on MHA the fetch path costs TTFT: the GPU sits</text>
+  <text x="590" y="191" font-size="13" fill="#3f4753">idle waiting on the secondary-tier lookup</text>
+  <text x="930" y="172" font-size="13" fill="#1e4e79">decide per hit, at serving time, from a</text>
+  <text x="930" y="191" font-size="13" fill="#1e4e79">measured signal: fetch or recompute</text>
+
+  <!-- row 2: LMCache -->
+  <text x="66" y="238" font-size="16" font-weight="bold" fill="#111827">LMCache</text>
+  <text x="66" y="257" font-size="12" fill="#6b7280">production SOTA on vLLM · runnable</text>
+  <text x="290" y="238" font-size="13" fill="#3f4753">CPU + local disk + remote tiers; the same</text>
+  <text x="290" y="257" font-size="13" fill="#3f4753">unconditional fetch</text>
+  <text x="590" y="238" font-size="13" fill="#3f4753">its local disk tier costs +190 ms on MHA in our</text>
+  <text x="590" y="257" font-size="13" fill="#3f4753">measurement (t = 2.4)</text>
+  <text x="930" y="238" font-size="13" fill="#1e4e79">our rule inside its LocalDiskBackend: a</text>
+  <text x="930" y="257" font-size="13" fill="#1e4e79">defect and its fix, in their code (slide 9)</text>
+
+  <!-- row 3: MTDS -->
+  <rect x="60" y="278" width="1160" height="66" fill="#f9fafb"/>
+  <text x="66" y="304" font-size="16" font-weight="bold" fill="#111827">MTDS</text>
+  <text x="66" y="323" font-size="12" fill="#6b7280">Springer C&amp;IS 2025 · no code</text>
+  <text x="290" y="296" font-size="13" fill="#3f4753">nearest prior art: 3-tier on vLLM; "No Load"</text>
+  <text x="290" y="314" font-size="13" fill="#3f4753">skips a fetch when the estimated transfer</text>
+  <text x="290" y="332" font-size="13" fill="#3f4753">time exceeds the recompute time</text>
+  <text x="590" y="296" font-size="13" fill="#3f4753">estimator = a constant ratio (0.17 MHA, 0.02 GQA</text>
+  <text x="590" y="314" font-size="13" fill="#3f4753">here): it declines nothing, yet the tier costs</text>
+  <text x="590" y="332" font-size="13" fill="#3f4753">seconds. Runs Llama and Qwen; never compares them</text>
+  <text x="930" y="296" font-size="13" fill="#1e4e79">measured in-flight bytes instead of an</text>
+  <text x="930" y="314" font-size="13" fill="#1e4e79">estimate; the architecture comparison</text>
+  <text x="930" y="332" font-size="13" fill="#1e4e79">is our result (slide 6)</text>
+
+  <!-- row 4: IMPRESS -->
+  <text x="66" y="370" font-size="16" font-weight="bold" fill="#111827">IMPRESS</text>
+  <text x="66" y="389" font-size="12" fill="#6b7280">USENIX FAST '25 · no code</text>
+  <text x="290" y="370" font-size="13" fill="#3f4753">importance-informed multi-tier prefix</text>
+  <text x="290" y="389" font-size="13" fill="#3f4753">storage; loads a subset of the KV</text>
+  <text x="590" y="370" font-size="13" fill="#3f4753">lossy — discards low-importance KV; all-MHA</text>
+  <text x="590" y="389" font-size="13" fill="#3f4753">evaluation; decides which subset, not whether</text>
+  <text x="930" y="370" font-size="13" fill="#1e4e79">lossless; per-hit whether-to-fetch;</text>
+  <text x="930" y="389" font-size="13" fill="#1e4e79">both architectures</text>
+
+  <!-- row 5: the GQA-only tier papers -->
+  <rect x="60" y="410" width="1160" height="66" fill="#f9fafb"/>
+  <text x="66" y="436" font-size="16" font-weight="bold" fill="#111827">HCache · CacheTune</text>
+  <text x="66" y="455" font-size="16" font-weight="bold" fill="#111827">Mooncake · PCR · Tutti</text>
+  <text x="290" y="436" font-size="13" fill="#3f4753">tier engineering, prefetching, GPU-direct</text>
+  <text x="290" y="455" font-size="13" fill="#3f4753">storage bypass</text>
+  <text x="590" y="436" font-size="13" fill="#3f4753">all report tiers paying — every one is evaluated</text>
+  <text x="590" y="455" font-size="13" fill="#3f4753">on GQA models only</text>
+  <text x="930" y="436" font-size="13" fill="#1e4e79">the same tier costs on MHA, same hardware —</text>
+  <text x="930" y="455" font-size="13" fill="#1e4e79">sign depends on architecture; none tests it</text>
+
+  <!-- row 6: PEEK -->
+  <text x="66" y="502" font-size="16" font-weight="bold" fill="#111827">PEEK</text>
+  <text x="66" y="521" font-size="12" fill="#6b7280">7.9× TTFT on vLLM · public code</text>
+  <text x="290" y="502" font-size="13" fill="#3f4753">admission ordering over the pending</text>
+  <text x="290" y="521" font-size="13" fill="#3f4753">request queue</text>
+  <text x="590" y="502" font-size="13" fill="#3f4753">GPU-only, single tier — a different axis,</text>
+  <text x="590" y="521" font-size="13" fill="#3f4753">not a defect</text>
+  <text x="930" y="502" font-size="13" fill="#1e4e79">we do not claim a TTFT win against it;</text>
+  <text x="930" y="521" font-size="13" fill="#1e4e79">our axis is the tier decision</text>
+
+  <!-- row 7: KVP -->
+  <rect x="60" y="542" width="1160" height="66" fill="#f9fafb"/>
+  <text x="66" y="568" font-size="16" font-weight="bold" fill="#111827">KVP</text>
+  <text x="66" y="587" font-size="12" fill="#6b7280">RL for eviction · public code</text>
+  <text x="290" y="568" font-size="13" fill="#3f4753">per-head RL agents rank tokens for</text>
+  <text x="290" y="587" font-size="13" fill="#3f4753">deletion</text>
+  <text x="590" y="568" font-size="13" fill="#3f4753">GPU-only, lossy; its learned recipe recovers</text>
+  <text x="590" y="587" font-size="13" fill="#3f4753">+45 ms of a 749 ms eviction ceiling on our tier</text>
+  <text x="930" y="568" font-size="13" fill="#1e4e79">eviction is information-limited, not</text>
+  <text x="930" y="587" font-size="13" fill="#1e4e79">policy-limited; headroom is elsewhere (R6)</text>
+  <line x1="60" y1="612" x2="1220" y2="612" stroke="#111827" stroke-width="2"/>
+
+  <!-- the gap -->
+  <rect x="60" y="632" width="1160" height="60" rx="6" fill="#111827"/>
+  <text x="90" y="657" font-size="17" fill="#ffffff">None of them compares the same tier across attention architectures on one machine.</text>
+  <text x="90" y="681" font-size="17" font-weight="bold" fill="#fbbf24">That comparison is result 1 (slide 6). Everything after it — the locus, the gate — follows from its sign.</text>
+</svg>

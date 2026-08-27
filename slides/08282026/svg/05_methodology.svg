@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="Methodology: six steps every number passes through — paired single-variable arms in one session, pre-registration with a falsifier, verification by effect, an eight-check pairing gate, per-arm instrumentation, and tests — each with the failure it catches; then the metric rule: mean TTFT always reported with p99 and throughput."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <text x="60" y="58" font-size="28" font-weight="bold" fill="#111827">Methodology — how a number gets into this deck</text>
+  <text x="60" y="92" font-size="17" fill="#3f4753">Every result is a paired difference that survived six steps. Each box names the failure that step exists to catch.</text>
+
+  <text x="60" y="126" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="1.4">SIX STEPS, IN ORDER</text>
+
+  <!-- row 1 -->
+  <rect x="60" y="138" width="370" height="150" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
+  <circle cx="86" cy="164" r="12" fill="#2b6cb0"/><text x="86" y="169" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+  <text x="106" y="169" font-size="16" font-weight="bold" fill="#1e4e79">Paired arms, one variable</text>
+  <text x="86" y="196" font-size="13" fill="#3f4753">Treatment vs control with a single config</text>
+  <text x="86" y="214" font-size="13" fill="#3f4753">difference, run back to back in the same</text>
+  <text x="86" y="232" font-size="13" fill="#3f4753">session. Cross-session pairs are not allowed.</text>
+  <text x="86" y="258" font-size="12" fill="#b91c1c">Catches: the tier's cost moving 10× between two</text>
+  <text x="86" y="274" font-size="12" fill="#b91c1c">boots of one machine, with identical code.</text>
+
+  <rect x="455" y="138" width="370" height="150" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
+  <circle cx="481" cy="164" r="12" fill="#2b6cb0"/><text x="481" y="169" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+  <text x="501" y="169" font-size="16" font-weight="bold" fill="#1e4e79">Pre-registration with a falsifier</text>
+  <text x="481" y="196" font-size="13" fill="#3f4753">Expected outcome and falsifier are written</text>
+  <text x="481" y="214" font-size="13" fill="#3f4753">into the runner before the arm starts; the</text>
+  <text x="481" y="232" font-size="13" fill="#3f4753">decision rule cannot be re-read afterwards.</text>
+  <text x="481" y="258" font-size="12" fill="#b91c1c">Catches: a rule re-interpreted after the number</text>
+  <text x="481" y="274" font-size="12" fill="#b91c1c">is in (predicted −2,966 ms, measured +1,316: reported).</text>
+
+  <rect x="850" y="138" width="370" height="150" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
+  <circle cx="876" cy="164" r="12" fill="#2b6cb0"/><text x="876" y="169" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text>
+  <text x="896" y="169" font-size="16" font-weight="bold" fill="#1e4e79">Verify by effect, never by presence</text>
+  <text x="876" y="196" font-size="13" fill="#3f4753">A control's flag being set proves nothing:</text>
+  <text x="876" y="214" font-size="13" fill="#3f4753">the bypass arm must show loads = 0, the dose</text>
+  <text x="876" y="232" font-size="13" fill="#3f4753">arm transfer time scaling, the gate deferrals.</text>
+  <text x="876" y="258" font-size="12" fill="#b91c1c">Catches: an inert control — bypass flag set, loads</text>
+  <text x="876" y="274" font-size="12" fill="#b91c1c">unchanged; found by a counter, not by the TTFT.</text>
+
+  <!-- row 2 -->
+  <rect x="60" y="304" width="370" height="150" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <circle cx="86" cy="330" r="12" fill="#111827"/><text x="86" y="335" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">4</text>
+  <text x="106" y="335" font-size="16" font-weight="bold" fill="#111827">Pairing gate — 8 checks, every pair</text>
+  <text x="86" y="362" font-size="13" fill="#3f4753">Index alignment · error and stall census ·</text>
+  <text x="86" y="380" font-size="13" fill="#3f4753">traversal divergence · age gap (&gt; 12 h fails) ·</text>
+  <text x="86" y="398" font-size="13" fill="#3f4753">code version · one variable · boot boundary.</text>
+  <text x="86" y="424" font-size="12" fill="#b91c1c">Catches: a headline pair 18 h apart — reported</text>
+  <text x="86" y="440" font-size="12" fill="#b91c1c">with the failure printed beside it, never silently.</text>
+
+  <rect x="455" y="304" width="370" height="150" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <circle cx="481" cy="330" r="12" fill="#111827"/><text x="481" y="335" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">5</text>
+  <text x="501" y="335" font-size="16" font-weight="bold" fill="#111827">Instrumentation on every arm</text>
+  <text x="481" y="362" font-size="13" fill="#3f4753">vLLM's own transfer counters (bytes, time,</text>
+  <text x="481" y="380" font-size="13" fill="#3f4753">lookup wait); GPU duty cycle at 250 ms; since</text>
+  <text x="481" y="398" font-size="13" fill="#3f4753">08-27, disk temperature and the throttle clock.</text>
+  <text x="481" y="424" font-size="12" fill="#b91c1c">Catches: "stalled" vs "waiting on a transfer" —</text>
+  <text x="481" y="440" font-size="12" fill="#b91c1c">identical in TTFT, different in the counters.</text>
+
+  <rect x="850" y="304" width="370" height="150" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <circle cx="876" cy="330" r="12" fill="#111827"/><text x="876" y="335" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle">6</text>
+  <text x="896" y="335" font-size="16" font-weight="bold" fill="#111827">Tests with every tool</text>
+  <text x="876" y="362" font-size="13" fill="#3f4753">Every tool ships with contract tests — 384 in</text>
+  <text x="876" y="380" font-size="13" fill="#3f4753">the suite. The figure generator refuses to</text>
+  <text x="876" y="398" font-size="13" fill="#3f4753">write a figure that fails its own checks.</text>
+  <text x="876" y="424" font-size="12" fill="#b91c1c">Catches: a tool breaking silently between</text>
+  <text x="876" y="440" font-size="12" fill="#b91c1c">arms, or a control that stopped controlling.</text>
+
+  <!-- the metric -->
+  <text x="60" y="492" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="1.4">THE METRIC — AND WHY IT NEVER TRAVELS ALONE</text>
+  <rect x="60" y="504" width="1160" height="96" rx="8" fill="#e6f4ea" stroke="#15803d" stroke-width="2"/>
+  <text x="86" y="536" font-size="18" font-weight="bold" fill="#166534">Mean TTFT under load — always reported with p99 TTFT and throughput.</text>
+  <text x="86" y="562" font-size="14" fill="#3f4753">At concurrency 8 a TTFT delta is ~5× the underlying throughput delta, so the mean alone overstates what a deployment gains;</text>
+  <text x="86" y="584" font-size="14" fill="#3f4753">and the tier's cost concentrates in the tail — on Llama, p99 44 s vs 13 s against a mean gap of 0.4 s. The tail is where the gate acts (slide 8).</text>
+
+  <line x1="60" y1="640" x2="1220" y2="640" stroke="#e5e7eb" stroke-width="2"/>
+  <text x="60" y="672" font-size="15" fill="#3f4753">Numbers in this deck: 4,800-request closed-loop pairs (concurrency 8) and 2,400-request open-loop pairs. Every one is same-session and</text>
+  <text x="60" y="694" font-size="15" fill="#3f4753">pairing-gate PASS unless a caveat is printed beside it.</text>
+</svg>
