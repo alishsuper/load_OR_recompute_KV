@@ -19,13 +19,17 @@ config later re-measured 3,710 ms faster. Two of the week's five claim reversals
 comparing arms across time, and nothing here looked. Alignment is not comparability.
 
 Usage: PYTHONPATH=. python tools/check_pairing.py A.json B.json [--max-div-min 30]
+Levels: FAIL (verdict FAIL) · WARN (verdict WARN) · NOTE (informational, verdict
+unchanged — used where the RECORD is incomplete rather than the comparison defective).
 Exit: 0 PASS/WARN, 2 FAIL.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from datetime import datetime, timedelta
 
 
 def _rows(path: str):
@@ -53,7 +57,7 @@ def check_comparability(path_a, path_b, flag, max_gap_h=12.0):
     pb, sb = _prov(path_b)
 
     if "unreadable" in (sa, sb):
-        flag("comparability", "WARN", "could not read summaries for provenance")
+        flag("comparability", "NOTE", "could not read summaries for provenance")
         return
 
     gap_h = abs(pa.get("epoch", 0) - pb.get("epoch", 0)) / 3600.0
@@ -75,7 +79,7 @@ def check_comparability(path_a, path_b, flag, max_gap_h=12.0):
         else:
             flag("code_version", "PASS", ga)
     else:
-        flag("code_version", "WARN", "no git SHA recorded (arm predates provenance stamping)")
+        flag("code_version", "NOTE", "no git SHA recorded (arm predates provenance stamping)")
 
     ca, cb = pa.get("config") or {}, pb.get("config") or {}
     if ca or cb:
@@ -88,7 +92,117 @@ def check_comparability(path_a, path_b, flag, max_gap_h=12.0):
         else:
             flag("one_variable", "WARN", "configs identical — is this an A/A pair?")
     else:
-        flag("one_variable", "WARN", "no config recorded (arm predates provenance stamping)")
+        flag("one_variable", "NOTE", "no config recorded (arm predates provenance stamping)")
+
+
+# ---------------------------------------------------------------------------------------------
+# Checks 6-8: the run WINDOW, not the file. Written for the back-catalogue audit of 08-27,
+# when `last -x reboot` showed FOUR boots in the experiment period, not the one we knew about.
+# ---------------------------------------------------------------------------------------------
+_EVENTS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "data", "system_events.json")
+
+
+def load_events(path=_EVENTS_PATH):
+    """[(datetime, kind, unclean, note)], sorted. Missing file => no events (never crash)."""
+    try:
+        raw = json.load(open(path))
+    except Exception:
+        return [], 24.0
+    ev = [(datetime.strptime(e["at"], "%Y-%m-%d %H:%M"), e["kind"], bool(e.get("unclean")),
+           e.get("note", "")) for e in raw.get("events", [])]
+    return sorted(ev), float(raw.get("suspect_hours_after_unclean", 24))
+
+
+def run_window(path):
+    """(start, end) as local datetimes. bench_client's started_at is RELATIVE (t=0 at first
+    request), so the file mtime is the only absolute clock; the window is mtime - duration_s."""
+    try:
+        s = json.load(open(path))["summary"]
+    except Exception:
+        return None
+    end = datetime.fromtimestamp(os.path.getmtime(path))
+    return end - timedelta(seconds=float(s.get("duration_s") or 0)), end
+
+
+def check_system_events(path_a, path_b, flag, events=None):
+    """A reboot inside a pair's span means the two arms ran on different substrates. A
+    reboot inside ONE arm's window means the arm itself was salvaged across it."""
+    if events is None:
+        events, suspect_h = load_events()
+    else:
+        events, suspect_h = events, 24.0
+    wa, wb = run_window(path_a), run_window(path_b)
+    if not wa or not wb or not events:
+        flag("system_events", "NOTE", "no window or no event list")
+        return
+    lo, hi = min(wa[0], wb[0]), max(wa[1], wb[1])
+    inside = [(t, k) for t, k, _, _ in events if lo < t < hi]
+    crossing = [(t, k, tag) for tag, w in (("A", wa), ("B", wb))
+                for t, k, _, _ in events if w[0] < t < w[1]]
+    if crossing:
+        t, k, tag = crossing[0]
+        flag("system_events", "FAIL",
+             f"arm {tag}'s own run window contains a {k} at {t:%m-%d %H:%M} — salvaged partial?")
+    elif inside:
+        t, k = inside[0]
+        flag("system_events", "FAIL",
+             f"pair straddles a {k} at {t:%m-%d %H:%M}: the arms ran on different substrates")
+    else:
+        # both arms after the same unclean event and within the suspect window
+        recent = [t for t, k, unclean, _ in events if unclean and t < lo
+                  and (lo - t).total_seconds() < suspect_h * 3600]
+        if recent:
+            flag("system_events", "WARN",
+                 f"both arms within {suspect_h:.0f} h of an unclean shutdown at "
+                 f"{recent[-1]:%m-%d %H:%M} — I/O may still be degraded")
+        else:
+            flag("system_events", "PASS", "no reboot inside the pair's span")
+
+
+def fingerprint(path):
+    """What the summary lets us recover about the config without a provenance stamp: model,
+    KV cache bytes, concurrency, request count. Caught the CONFOUNDED_capacity102400 pair."""
+    try:
+        s = json.load(open(path))["summary"]
+    except Exception:
+        return {}
+    fp = {"concurrency": s.get("concurrency"), "n_requests": s.get("n_requests")}
+    for k in s.get("kv_offload") or {}:
+        if "model_name=" in k and "model" not in fp:
+            fp["model"] = k.split('model_name="')[1].split('"')[0].rsplit("/", 1)[-1]
+        if "cache_config_info" in k:
+            fp["kv_cache_bytes"] = k.split('kv_cache_memory_bytes="')[1].split('"')[0]
+            fp["num_gpu_blocks"] = k.split('num_gpu_blocks="')[1].split('"')[0]
+    return {k: v for k, v in fp.items() if v is not None}
+
+
+def check_fingerprint(path_a, path_b, flag):
+    fa, fb = fingerprint(path_a), fingerprint(path_b)
+    both = sorted(set(fa) & set(fb))
+    diff = [f"{k}: {fa[k]} vs {fb[k]}" for k in both if fa[k] != fb[k]]
+    if diff:
+        flag("fingerprint", "FAIL", "recoverable config differs — " + "; ".join(diff))
+    elif both:
+        flag("fingerprint", "PASS", ", ".join(f"{k}={fa[k]}" for k in both))
+    else:
+        flag("fingerprint", "NOTE", "nothing recoverable from either summary")
+
+
+def check_complete(path_a, path_b, flag, expected=None):
+    """An arm that stopped early is a different experiment: Llama's tier sign flips at n=600
+    (tools/power_check.py), and a partial has no tail."""
+    for tag, p in (("A", path_a), ("B", path_b)):
+        try:
+            s = json.load(open(p))["summary"]
+        except Exception:
+            continue
+        n, want = s.get("n_ok", 0) + s.get("n_failed", 0), expected or s.get("n_requests") or 0
+        if want and n < want:
+            flag(f"complete_{tag}", "WARN" if n >= 0.8 * want else "FAIL",
+                 f"{n}/{want} requests — arm stopped early")
+        else:
+            flag(f"complete_{tag}", "PASS", f"{n}/{want}")
 
 
 def check_pair(path_a: str, path_b: str, max_div_min: float = 30.0,
@@ -144,6 +258,9 @@ def check_pair(path_a: str, path_b: str, max_div_min: float = 30.0,
          f"worst wall divergence at quantile indices: {worst:.1f}min "
          f"(limit {max_div_min:.0f})")
     check_comparability(path_a, path_b, flag)
+    check_system_events(path_a, path_b, flag)
+    check_fingerprint(path_a, path_b, flag)
+    check_complete(path_a, path_b, flag)
     return out
 
 

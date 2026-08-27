@@ -47,5 +47,17 @@ class TestPairingGate(unittest.TestCase):
         self.assertEqual(check_pair(a, b)["verdict"], "FAIL")
 
 
+    def test_unstamped_arms_do_not_downgrade_the_verdict(self):
+        """Every arm banked before 2026-08-27 lacks provenance. If that WARNed, every
+        historical pairing would be WARN and the level would stop meaning anything."""
+        a, b = _write(_mk(200)), _write(_mk(200))
+        res = check_pair(a, b)
+        self.assertEqual(res["verdict"], "PASS")
+        # These fixtures carry no summary block at all, so the guard cannot even reach
+        # code_version/one_variable — it records the single comparability NOTE instead.
+        self.assertEqual(res["checks"]["comparability"]["level"], "NOTE")
+        self.assertNotIn("FAIL", [c["level"] for c in res["checks"].values()])
+
+
 if __name__ == "__main__":
     unittest.main()

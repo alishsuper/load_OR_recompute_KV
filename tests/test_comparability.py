@@ -90,13 +90,17 @@ class ComparabilityTest(unittest.TestCase):
         self.assertEqual(self.run_check(a, b)["one_variable"][0], "WARN")
 
     # -- degradation must never be a silent pass ----------------------------
-    def test_unstamped_arms_WARN_not_PASS(self):
+    def test_unstamped_arms_NOTE_not_silent(self):
         p = os.path.join(self.tmp, "old.json")
         json.dump({"summary": {}, "results": [{"index": 0, "ttft": 1.0, "error": None}]},
                   open(p, "w"))
         f = self.run_check(p, p)
-        self.assertEqual(f["code_version"][0], "WARN")
-        self.assertEqual(f["one_variable"][0], "WARN")
+        # NOTE, not WARN: every arm banked before stamping existed lacks provenance, so
+        # WARNing would make every historical pairing WARN and drain the level of meaning.
+        # It must still be REPORTED — silence is the failure mode this guard exists to stop.
+        self.assertEqual(f["code_version"][0], "NOTE")
+        self.assertEqual(f["one_variable"][0], "NOTE")
+        self.assertIn("predates", f["code_version"][1])
 
     def test_mtime_fallback_is_labelled_inferred(self):
         p = os.path.join(self.tmp, "old.json")
@@ -108,7 +112,7 @@ class ComparabilityTest(unittest.TestCase):
         bad = os.path.join(self.tmp, "bad.json")
         open(bad, "w").write("{not json")
         f = self.run_check(bad, bad)
-        self.assertEqual(f["comparability"][0], "WARN")
+        self.assertEqual(f["comparability"][0], "NOTE")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,62 @@
+{
+  "_what": "Every pair a claim rests on, so the gate can be re-run over the whole back catalogue in one command. Order inside a pair: [control, treatment]. 'series' are arms compared to each other as a curve (a dose curve, a sweep), where every member must share a boot.",
+  "claims": {
+    "1 tier cost on Llama (MHA)": {
+      "pairs": [
+        ["belady_rec_v4",  "bypass_v4c",  "RETRACTED 08-27 headline: -4,238 ms"],
+        ["belady_rec_v8b", "bypass_v8b",  "current headline: -375 ms"],
+        ["none_v4",        "bypass_v4b",  "meeting doc row: +3,865 ms"],
+        ["none_v4_aa",     "bypass_v4b",  "meeting doc row, 2nd baseline: +4,008 ms"],
+        ["belady_rec_v4",  "gpuonly_v4",  "meeting doc: no tiers vs all tiers +4,427 ms"],
+        ["bypass_v4c",     "gpuonly_v4",  "meeting doc: no tiers vs GPU+DRAM +187 ms"],
+        ["none_low2",      "bypass_low2", "conc=2, ERA VIOLATION known"],
+        ["none_low2_v8",   "bypass_low2", "conc=2, Era-8 replacement baseline"],
+        ["l_pcie2",        "l_pcie2_byp", "PCIe 2x dose + the 36.9% vs 9.9% stall pair"],
+        ["lm_cpuonly",     "lm_disk",     "LMCache: CPU-only vs +disk"],
+        ["lm_disk",        "lm_disk_gated", "LMCache: gate"]
+      ],
+      "series": [
+        ["belady_rec_v8b", "l_pcie2", "Llama PCIe dose curve 1x -> 2x"]
+      ]
+    },
+    "2 warming (trough prefetch)": {
+      "pairs": [
+        ["none_fx",      "trough_fx",    "Era-6 pairing (kernel 28)"],
+        ["s2_none_fx",   "s2_trough_fx", "Era-7 pairing"],
+        ["none_v4",      "trough_v4",    "Era-7 pairing"],
+        ["s2_none_v4b",  "s2_trough_v4", "Era-7 pairing"],
+        ["none_low2",    "trough_low2",  "Era-7 pairing, conc=2, treatment died at the outage (4,000/4,800)"],
+        ["belady_rec_v8b","trough_v8",   "Era-8 Llama arm (commit dd19393)"],
+        ["q_none",       "q_trough",     "Era-8 Qwen arm: +56 ms"],
+        ["none_v4",      "none_v4_aa",   "A/A' noise floor"],
+        ["none_v4",      "clairv2_v4",   "clairvoyant: +202 ms"]
+      ],
+      "series": []
+    },
+    "3 sign flip MHA vs GQA": {
+      "pairs": [
+        ["q_none",   "q_bypass",   "Qwen tier value at 1x"],
+        ["q_none",   "q_gpuonly",  "Qwen no tiers"],
+        ["q_none",   "q_gated",    "Qwen gate"],
+        ["q_pad2",   "q_pad2_byp", "disk dose 2x"],
+        ["q_pad4",   "q_pad4_byp", "disk dose 4x"],
+        ["q_pad8",   "q_pad8_byp", "disk dose 8x"],
+        ["q_tp2",    "q_tp2_byp",  "TP=2"],
+        ["q_pcie8",  "q_pcie8_byp","PCIe 8x + the 16.2% vs 9.9% stall pair"],
+        ["q_tp2_pcie8", "q_tp2_pcie8_byp", "TP=2 x PCIe 8x"]
+      ],
+      "series": [
+        ["q_none", "q_pad2", "q_pad4", "q_pad8", "Qwen disk dose curve 1x->8x"],
+        ["q_none", "q_pcie8", "Qwen PCIe dose curve 1x->8x"]
+      ]
+    },
+    "gate / congestion": {
+      "pairs": [
+        ["belady_rec_v4", "gated_v4",  "Llama gate, cited in NOVELTY + RL_DIRECTIONS"],
+        ["ol_full",       "ol_gated",  "open-loop gate"],
+        ["sync_ol",       "async_ol",  "open-loop sync vs async"]
+      ],
+      "series": []
+    }
+  }
+}

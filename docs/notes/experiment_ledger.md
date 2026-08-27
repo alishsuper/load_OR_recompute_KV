@@ -1178,3 +1178,84 @@ the two pairs carry different doses (2× vs 8×), so they are matched *within* e
 **Naming it before we know the cause would repeat the byte-rate mistake.** The next step is to
 find what the engine is waiting on — profiling during a tier-ON arm (py-spy / nsys / connector
 instrumentation), which is CPU-side work needing no new arms, only a running one to attach to.
+
+---
+
+## 2026-08-27 — RETRACTION: claim 1's headline was inflated ~11×
+
+Executed under the decision rule pre-registered in `scripts/bypass_v8b.sh` **before the arm
+ran**: *"if the new tier value differs from −4,238 ms by more than 1 s, the paper quotes the
+NEW number and the old one is retracted."* Shift is **+3,864 ms**. Rule tripped.
+
+| pair | banked | tier value | throughput (keep vs bypass) |
+|---|---|---|---|
+| `belady_rec_v4` vs `bypass_v4c` | 08-23 22:35 / 08-24 12:09, **14 h apart** | **−4,238 ± 200 ms** (t=−21.2) | 0.467 vs 0.551 |
+| `belady_rec_v8b` vs `bypass_v8b` | both 08-27, **same day** | **−375 ± 113 ms** (t=−3.3) | **0.608 vs 0.543** |
+
+The observed −375 ms sits inside noise of the pre-registered "only the keep arm drifted"
+prediction (−540 ms). The old pair straddled the 08-23 power outage's recovery window; the
+keep arm alone re-ran 3,710 ms faster with no serving-path commit in between.
+
+**What survives.** The *sign* survives — on Llama (MHA) the tier still costs mean TTFT, and
+the effect is still significant. Nothing about the sign flip between MHA and GQA depends on
+the retracted magnitude.
+
+**What changes, and it is not small.**
+1. The headline is **375 ms, not 4.2 s**. Every figure, slide, and doc quoting 4,238 ms (or
+   the 1.62× ratio derived from it) is wrong and must be restated.
+2. **Throughput reverses.** On the same-day pair the tier arm is *faster* — 0.608 vs 0.543
+   req/s, **+12%** — where the banked pair had it 15% slower. So the tier is no longer
+   "costly on both axes" on Llama; it buys throughput and pays a little mean TTFT.
+3. **The tail is where the cost actually lives**: p99 TTFT 43.79 s vs 13.52 s, a **3.2×**
+   worse tail, against a mean gap of 375 ms. A 375 ms mean with a 30 s tail gap is a
+   *variance* story, not a *bandwidth* story — and that is consistent with the stall finding
+   (36.9% vs 9.9%) in a way the byte-rate framing never was.
+
+**Why this was not caught for four days.** All four original gate checks PASSED on the bad
+pair; nothing in the data said "these arms are 14 h apart across a system event". That gap is
+now closed by check 5 (`check_comparability`, `tools/check_pairing.py`) plus the provenance
+stamp — age gap >12 h is a **FAIL**, and it fails on the retracted pair retroactively.
+
+Supersedes the 4,238 ms figure everywhere. See [[control-runs-beside-treatment]].
+
+## 2026-08-27 15:30 — BACK-CATALOGUE AUDIT (tools/catalogue_audit.py, data/claim_pairs.json)
+
+Re-ran the pairing gate — now 8 checks — over the 32 pairs the claims cite. Two things the
+record had not said:
+
+1. **Four boots, not one.** `last -x reboot`: 08-20 10:33 (kernel 28→29), 08-23 06:00 power
+   loss → 14:07 recovery (kernel 30), and **08-24 19:41 / 22:30 / 22:52** (the wedge reboots).
+   "Era 8" is two substrates: **8a** (08-23 14:07 → 08-24 19:41) and **8b** (08-24 22:52 →).
+   Boots are in `data/system_events.json`; the gate now FAILs any pair straddling one.
+2. **The 3,710 ms drift is a boot-8a → 8b effect, and it lives entirely in the tier-read path.**
+   Same config, same code: keep arm 0.467 → 0.608 req/s (−3,710 ms, t=−17.7); bypass arm
+   0.551 → 0.543 (+163 ms). Era 7 and 8a AGREE (keep 0.468–0.483, tier value −4,008 clean /
+   −4,238); 8b is the outlier. Counters: loads, bytes, PCIe rate (11.5 GB/s), stores all
+   identical across the boundary; **the async lookup wait fell 42,488 s → 24,870 s (14.5 →
+   8.6 s per lookup)**. Something in the SSD→DRAM fetch wait changed at the 08-24 reboot
+   (candidates: leaked-shm page-cache pressure — 3×65 GB regions were leaked that day; NVMe
+   state after the unclean loss; the /dev/shm 95→150 GB remount). **Unidentified.**
+
+Consequence for claim 1: the tier's cost on Llama is **−4.0 s on substrate 7/8a (clean 2.7 h
+pair, t=−21.4) and −0.4 s on 8b (12.1 h pair, t=−3.3; −1.4 s at 2× PCIe dose, clean)**. The
+sign never flips; the magnitude is at the mercy of a host variable we have not named. The
+15:05 retraction stands as written for the *headline pair*, but "inflated ~11×" was the wrong
+frame: 8a's number was real for 8a. What the paper can say today is a range and a sign.
+
+Audit verdicts (details in the tool's output):
+- Claim 1: **clean** — none_v4_aa→bypass_v4b (Era 7, −4,008), l_pcie2→l_pcie2_byp (8b 2×,
+  −1,426), none_low2_v8→bypass_low2 (8b conc=2, −845). **FAIL** — the retracted pair; the
+  current headline pair at 12.1 h; none_v4→bypass_v4b at 17 h; none_low2→bypass_low2 (straddle);
+  lm_cpuonly→lm_disk (4,800 vs 1,000 requests — not a pair).
+- Claim 2: **clean** — trough_v4 (+863, t=3.8), s2_trough_v4 (+364, t=1.7), **trough_v8 (+2,442,
+  t=15.8, 8b)**; Qwen q_trough −56 ± 14 (t=−3.9, WARN: <24 h post-outage). **FAIL** — the two
+  `_fx` pairings (traversal 82 / 190 min), none_low2→trough_low2 (straddle + truncated), and
+  the **A/A′ noise-floor pair itself is 14.4 h apart** (+149 ± 214 — still the best within-boot
+  drift bound we have: same boot, 14 h, t=0.7).
+- Claim 3: Qwen side **clean at every dose** — +1,434 (t=48), +1,316 (t=42), +1,376 (t=52);
+  all seven pairs WARN-only on traversal ≈ the effect. **FAIL** — the dose *curves* straddle the
+  08-24 reboot (within-pair deltas unaffected; curve shape is), q_gpuonly and q_gated (>12 h).
+- Gate: ol_full→ol_gated and sync_ol→async_ol clean; **belady_rec_v4→gated_v4 FAIL** (18 h +
+  traversal) — the Llama gate number in NOVELTY.md and RL_DIRECTIONS.md is unsupported.
+- Hygiene: `q_pcie2.json` is a 38-request Llama fragment mislabelled as a Qwen arm (23:50
+  08-26 = the belady_rec_v8b worker death). Not cited anywhere; rename to `_invalid`.
