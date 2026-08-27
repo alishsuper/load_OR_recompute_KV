@@ -1,36 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
- aria-label="The workload: a question retrieves two Wikipedia articles, the prompt is documents then question, different questions often retrieve the same articles so their KV is reusable, and prompts are 6762 tokens in against 16 out."
+ aria-label="The workload is a RAG pipeline: a SQuAD question goes to a retriever (MiniLM embeddings, cosine, top-2 of 200 Wikipedia articles, run once offline), the prompt is documents then question (about 6800 tokens), and the LLM (Llama-2-7B or Qwen2.5-7B on vLLM) answers in 16 tokens, where TTFT is measured. Different questions often retrieve the same articles so their KV is reusable."
  font-family="Helvetica, Arial, sans-serif">
   <rect width="1280" height="720" fill="#ffffff"/>
 
   <text x="60" y="62" font-size="30" font-weight="bold" fill="#111827">The workload</text>
-  <text x="60" y="98" font-size="18" fill="#3f4753">Answer a question using documents retrieved for it.</text>
+  <text x="60" y="98" font-size="18" fill="#3f4753">Answer a question using documents retrieved for it — retrieval-augmented generation (RAG).</text>
 
-  <!-- ============ BAND A: how one request is built ============ -->
-  <text x="60" y="152" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">HOW ONE REQUEST IS BUILT</text>
+  <!-- ============ BAND A: how one request is built (the RAG pipeline) ============ -->
+  <text x="60" y="152" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">HOW ONE REQUEST IS BUILT — RETRIEVAL-AUGMENTED GENERATION</text>
 
-  <rect x="60" y="196" width="120" height="64" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
-  <text x="120" y="235" font-size="18" font-weight="600" fill="#92400e" text-anchor="middle">a question</text>
+  <!-- question -->
+  <rect x="60" y="196" width="110" height="64" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+  <text x="115" y="235" font-size="17" font-weight="600" fill="#92400e" text-anchor="middle">a question</text>
+  <text x="115" y="302" font-size="14" fill="#6b7280" text-anchor="middle">from SQuAD</text>
 
-  <line x1="192" y1="228" x2="238" y2="228" stroke="#6b7280" stroke-width="2.5"/>
-  <polygon points="238,221 250,228 238,235" fill="#6b7280"/>
+  <line x1="180" y1="228" x2="200" y2="228" stroke="#6b7280" stroke-width="2.5"/>
+  <polygon points="200,221 212,228 200,235" fill="#6b7280"/>
 
-  <rect x="258" y="176" width="212" height="104" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
-  <text x="364" y="212" font-size="18" font-weight="600" fill="#111827" text-anchor="middle">200 Wikipedia articles</text>
-  <text x="364" y="240" font-size="16" fill="#3f4753" text-anchor="middle">keep the 2 closest</text>
-  <text x="364" y="264" font-size="14" fill="#6b7280" text-anchor="middle">to the question</text>
+  <!-- retriever -->
+  <rect x="214" y="176" width="230" height="104" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="329" y="204" font-size="17" font-weight="600" fill="#111827" text-anchor="middle">Retriever</text>
+  <text x="329" y="228" font-size="14" fill="#3f4753" text-anchor="middle">MiniLM embeddings · cosine</text>
+  <text x="329" y="250" font-size="14" fill="#3f4753" text-anchor="middle">top-2 of 200 Wikipedia articles</text>
+  <text x="329" y="271" font-size="13" fill="#6b7280" text-anchor="middle">(each cut to ~3,400 tokens)</text>
+  <text x="329" y="302" font-size="14" fill="#6b7280" text-anchor="middle">runs once, offline — not timed</text>
 
-  <line x1="482" y1="228" x2="528" y2="228" stroke="#6b7280" stroke-width="2.5"/>
-  <polygon points="528,221 540,228 528,235" fill="#6b7280"/>
+  <line x1="454" y1="228" x2="474" y2="228" stroke="#6b7280" stroke-width="2.5"/>
+  <polygon points="474,221 486,228 474,235" fill="#6b7280"/>
 
-  <rect x="556" y="196" width="252" height="64" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
-  <text x="682" y="235" font-size="18" fill="#1e4e79" text-anchor="middle">document A</text>
-  <rect x="808" y="196" width="252" height="64" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
-  <text x="934" y="235" font-size="18" fill="#1e4e79" text-anchor="middle">document B</text>
-  <rect x="1060" y="196" width="126" height="64" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
-  <text x="1123" y="235" font-size="18" fill="#92400e" text-anchor="middle">question</text>
+  <!-- the prompt -->
+  <rect x="496" y="196" width="190" height="64" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
+  <text x="591" y="235" font-size="17" fill="#1e4e79" text-anchor="middle">document A</text>
+  <rect x="686" y="196" width="190" height="64" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
+  <text x="781" y="235" font-size="17" fill="#1e4e79" text-anchor="middle">document B</text>
+  <rect x="876" y="196" width="104" height="64" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+  <text x="928" y="235" font-size="17" fill="#92400e" text-anchor="middle">question</text>
+  <text x="738" y="302" font-size="14" fill="#6b7280" text-anchor="middle">the prompt — documents first, question last · ~6,800 tokens</text>
 
-  <text x="556" y="284" font-size="15" fill="#6b7280">the prompt the model sees — documents first, question last</text>
+  <line x1="990" y1="228" x2="1010" y2="228" stroke="#6b7280" stroke-width="2.5"/>
+  <polygon points="1010,221 1022,228 1010,235" fill="#6b7280"/>
+
+  <!-- the LLM -->
+  <rect x="1030" y="176" width="190" height="104" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
+  <text x="1125" y="204" font-size="17" font-weight="600" fill="#1e4e79" text-anchor="middle">LLM</text>
+  <text x="1125" y="228" font-size="13" fill="#1e4e79" text-anchor="middle">Llama-2-7B / Qwen2.5-7B</text>
+  <text x="1125" y="248" font-size="13" fill="#1e4e79" text-anchor="middle">on vLLM (slide 1)</text>
+  <text x="1125" y="270" font-size="13" fill="#1e4e79" text-anchor="middle">answers in 16 tokens</text>
+  <text x="1125" y="302" font-size="14" font-weight="600" fill="#15803d" text-anchor="middle">TTFT is measured here</text>
 
   <!-- ============ BAND B: why the same KV comes back ============ -->
   <text x="60" y="342" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">WHY THE SAME KV COMES BACK</text>
