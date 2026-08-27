@@ -1136,3 +1136,45 @@ future work, not a Monday deliverable.
 properties predict none of the remainder. Whether the rest is reachable is an open question that
 requires per-decision instrumentation to answer." That is a stronger and more useful sentence
 than either "RL might help here" or "the lane is closed".
+
+---
+
+## 2026-08-27 12:35 — ⭐ THE TIER'S STALL COST DISCRIMINATES THE TWO MODELS
+
+The first measured quantity in six experiments that separates Llama from Qwen in the right
+direction. **Free** — collected by the idle sampler alongside arms already running.
+
+| model | keep arm stalled | bypass arm | tier adds | ratio | tier value (TTFT) |
+|---|---|---|---|---|---|
+| Llama MHA (2× dose) | **36.9%** | 9.9% | **+27.0 pp** | 3.7× | **−1,426 ms** |
+| Qwen GQA (8× dose) | **16.2%** | 9.9% | **+6.3 pp** | 1.6× | **+1,361 ms** |
+
+**Both bypass arms sit at 9.9%** — an identical stall baseline across two different models,
+which makes the difference attributable to the tier rather than to the model. The tier adds
+**4.2× more stall on Llama than on Qwen**, in the same direction as the TTFT sign flip, on arms
+matched except for the bypass flag and run the same day.
+
+"STALLED" means **sm 0 AND mem-controller 0** — neither computing nor moving data. `wait-xfer`
+(idle SMs while a transfer is in flight) is **0.0%** on every arm, so none of this is benign
+waiting on I/O. The device is blocked on something off-GPU.
+
+Dose response within Llama: tier ON at 1× stalls **27.8%**; a verified 2× dose raises it to
+**36.9%**.
+
+### A coherent account, for the first time
+    tier value = (recompute avoided) − (stall induced)
+Both models avoid comparable recompute. Llama's stall cost is 4.2× larger, which is enough to
+flip the sign. That is consistent with every result we have, including the five nulls: **doses
+and parallelism change the magnitude of transfer, not whether the pipeline stalls**, so each
+single-factor test came back flat.
+
+### What this is NOT, stated plainly
+A **symptom**, not yet a mechanism. We know the GPU is blocked; we do not know **on what**.
+Host-side scheduling, the offloading connector's synchronisation, and lock contention are all
+consistent with "sm 0 and mem 0". Two model-points is a correlation, not a causal chain, and
+the two pairs carry different doses (2× vs 8×), so they are matched *within* each pair but not
+*across* models.
+
+**Naming it before we know the cause would repeat the byte-rate mistake.** The next step is to
+find what the engine is waiting on — profiling during a tier-ON arm (py-spy / nsys / connector
+instrumentation), which is CPU-side work needing no new arms, only a running one to attach to.
