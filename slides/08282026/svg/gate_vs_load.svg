@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Gate value versus offered load">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="48.0" font-size="28" text-anchor="start" fill="#1f2a30" font-weight="bold">The gate's value rises with load — and it is a tail effect</text>
+<text x="40.0" y="78.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Open loop, Llama, 2,400 requests per arm. Gate value = mean TTFT(always fetch) − mean TTFT(gated). Positive = the gate helps.</text>
+<line x1="120.0" y1="600.0" x2="760.0" y2="600.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="110.0" y="604.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">-500</text>
+<line x1="120.0" y1="521.7" x2="760.0" y2="521.7" stroke="#1f2a30" stroke-width="1.5"/>
+<text x="110.0" y="525.7" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">0</text>
+<line x1="120.0" y1="443.3" x2="760.0" y2="443.3" stroke="#d9dfe3" stroke-width="1"/>
+<text x="110.0" y="447.3" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">+500</text>
+<line x1="120.0" y1="365.0" x2="760.0" y2="365.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="110.0" y="369.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">+1,000</text>
+<line x1="120.0" y1="286.7" x2="760.0" y2="286.7" stroke="#d9dfe3" stroke-width="1"/>
+<text x="110.0" y="290.7" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">+1,500</text>
+<line x1="120.0" y1="208.3" x2="760.0" y2="208.3" stroke="#d9dfe3" stroke-width="1"/>
+<text x="110.0" y="212.3" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">+2,000</text>
+<line x1="120.0" y1="130.0" x2="760.0" y2="130.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="110.0" y="134.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">+2,500</text>
+<line x1="218.5" y1="600.0" x2="218.5" y2="606.0" stroke="#1f2a30" stroke-width="1"/>
+<text x="218.5" y="622.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">0.35 req/s</text>
+<line x1="464.6" y1="600.0" x2="464.6" y2="606.0" stroke="#1f2a30" stroke-width="1"/>
+<text x="464.6" y="622.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">0.40 req/s</text>
+<line x1="661.5" y1="600.0" x2="661.5" y2="606.0" stroke="#1f2a30" stroke-width="1"/>
+<text x="661.5" y="622.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">0.44 req/s</text>
+<text x="440.0" y="646.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">offered rate (tier-on arm saturates near 0.40 in this rig)</text>
+<text x="30.0" y="114.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">gate value, ms</text>
+<line x1="218.5" y1="547.4" x2="464.6" y2="247.0" stroke="#2e8b57" stroke-width="2.5"/>
+<line x1="218.5" y1="550.9" x2="218.5" y2="543.8" stroke="#1f2a30" stroke-width="2"/>
+<circle cx="218.5" cy="547.4" r="7" fill="#b8432f"/>
+<text x="232.5" y="537.4" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">−164 ms  t=-7.3</text>
+<line x1="464.6" y1="283.5" x2="464.6" y2="210.5" stroke="#1f2a30" stroke-width="2"/>
+<circle cx="464.6" cy="247.0" r="7" fill="#2e8b57"/>
+<text x="478.6" y="237.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">+1,753 ms  t=+7.5</text>
+<text x="820.0" y="150.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">Where the value comes from (0.40 req/s)</text>
+<text x="990.0" y="185.0" font-size="13" text-anchor="end" fill="#6b7a83" font-weight="normal">always fetch</text>
+<text x="1120.0" y="185.0" font-size="13" text-anchor="end" fill="#6b7a83" font-weight="normal">gated</text>
+<text x="820.0" y="215.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">mean TTFT</text>
+<text x="990.0" y="215.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">4.45 s</text>
+<text x="1120.0" y="215.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">2.70 s</text>
+<text x="820.0" y="249.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">p50</text>
+<text x="990.0" y="249.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">1.98 s</text>
+<text x="1120.0" y="249.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">2.03 s</text>
+<text x="820.0" y="283.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">p95</text>
+<text x="990.0" y="283.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">9.46 s</text>
+<text x="1120.0" y="283.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">6.50 s</text>
+<text x="820.0" y="317.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">p99</text>
+<text x="990.0" y="317.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">78.52 s</text>
+<text x="1120.0" y="317.0" font-size="14" text-anchor="end" fill="#2e8b57" font-weight="bold">10.96 s</text>
+<text x="820.0" y="351.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">achieved req/s</text>
+<text x="990.0" y="351.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">0.393</text>
+<text x="1120.0" y="351.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">0.393</text>
+<text x="820.0" y="400.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">Median unchanged; p99 falls 7×.</text>
+<text x="820.0" y="426.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">The gate declined 1.2% of fetches — only</text>
+<text x="820.0" y="446.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">during bursts — at identical achieved rate.</text>
+<text x="820.0" y="500.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">0.44 req/s: lands ~21:45 — falsifier: still losing</text>
+<text x="40.0" y="690.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Pre-registered before the arms ran: value rises with rate and crosses zero between 0.35 and 0.467. Both arms same session, PAIRING PASS, drive 72 °C in both.</text>
+</svg>

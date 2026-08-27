@@ -1,0 +1,27 @@
+# 1:1 deck — Fri 2026-08-28, noon
+
+*Order set by the user on 08-27: hardware → dataset → related work → architecture + metric →
+methodology → results → current & future work. Figures marked (regen) are built from the
+result files by `tools/fig_1on1.py` and are rebuilt after tonight's arms land:*
+`.venv/bin/python tools/fig_1on1.py`. *Source text for every number: `docs/meetings/one_on_one_2026-08-28.md`.*
+
+| # | slide | figure | status |
+|---|---|---|---|
+| 1 | **Hardware** — 2× RTX 3090 (TP=2), Threadripper 3960X / 188 GB, NVMe Gen4; vLLM 0.26 official offloading connector; GPU 16 GiB → DRAM 65 GiB → SSD 400 GiB; Llama-2-7B (MHA, 8.4 MB/block) vs Qwen2.5-7B (GQA, 0.92 MB/block) | `../08272026/svg/01_setup.svg` | reuse |
+| 2 | **Dataset** — RAG trace, 4,800 × ~6,800 tokens, 1,890 unique prefixes, 84% of requests share one, two schedules, conc 8 + open-loop sweeps | `../08272026/svg/01b_workload.svg` | reuse |
+| 3 | **Related work** — the table from brief §3: what each system does, the problem we found, how we tackle it (vLLM connector, LMCache, MTDS, IMPRESS, GQA-only tier papers, PEEK, KVP) | table (brief §3) | text slide |
+| 4 | **System architecture + the metric** — three tiers, gate on the SSD-hit path; mean TTFT beside p99 and throughput, and why | `../08272026/svg/01c_architecture.svg` + `../08272026/svg/08_gate.svg` | reuse |
+| 5 | **Methodology** — paired one-variable arms in one session · pre-registration with falsifiers · verify by effect · 8-check pairing gate · per-arm instrumentation · tests | brief §5 list | text slide |
+| 6 | **Result 1 — one tier, two signs** (R1) | `svg/tier_value_by_model.svg` | (regen) — gains the v9 pair Fri ~06:30 |
+| 7 | **Result 2 — where the MHA cost lives** (R3 + R4): lookup wait, GPU stall, five eliminated candidates | `svg/lookup_wait.svg` | (regen) |
+| 8 | **Result 3 — the gate: value rises with load, tail effect** (R7) | `svg/gate_vs_load.svg` | (regen) — gains the 0.44 point ~21:45 |
+| 9 | **Result 4 — it beats the static extremes and fixes a defect in LMCache** (R5) | `../08272026/svg/09_gate_results.svg` | reuse |
+| 10 | **Warming** (R2) — one line each model; optional | brief §6.1 R2 | text |
+| 11 | **Current & future work** — brief §7 tables | table | text slide |
+
+**Do not reuse from 08-27:** `05_crossover` (carries the retracted −4,238 / 1.62× framing),
+`07_mechanism` ("UNIDENTIFIED" — superseded by the lookup-wait locus), `10_related_work`
+(contains the retracted number), the RL slides (02–04) — the 1:1 does not cover RL.
+
+**Morning refresh (Fri ~07:00):** run `tools/fig_1on1.py`; fill the two `[lands …]` rows in
+brief §6.2 (claim-1 pair, drift verdict); re-read slide 6 and 8 captions against the numbers.
