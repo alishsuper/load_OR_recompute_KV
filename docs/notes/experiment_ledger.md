@@ -1394,3 +1394,12 @@ gate's operating threshold; the drift A/B may name the variable an adaptive rule
 Sizing: rule ~20 lines + test; adaptive-vs-fixed same-session pairs, Llama ~5 h and Qwen ~4 h.
 Staged after it, only if warranted: contextual bandit on the decision log (~12–16 h GPU), then
 full RL (~30–40 h GPU + a week). Each stage must beat the previous one, not the fixed gate.
+
+## 2026-08-27 21:55 — QUEUED FOR NEXT WEEK: HotpotQA-derived workload (labmate's dataset list)
+
+Of the seven datasets on the list (NQ, SQuAD, L-Eval-NQ, LongBench, RULER, PG19, HotpotQA), five
+are accuracy benchmarks for lossy KV methods and measure nothing our lossless tier/gate changes;
+SQuAD is already our query source; NQ is the same geometry. HotpotQA is the one that changes
+the serving-trace geometry (several relevant + distractor passages per prompt). Plan: generator
+gains a top-k knob (4–6 passages, same reuse/length targets, canonical order), then tier on/off
+on both models same-session (~9 h), gate pair optional (~4 h). After the adaptive-threshold arm.
