@@ -5,7 +5,7 @@
 - `svg/` — the editable sources, one per figure.
 - `render.sh` — rebuild `png/` from `svg/`.
 
-Slides 1, 6 and 13 are text-only and have no figure.
+Slides 1, 6 and 13 are text-only and have no figure. Slide 2b is a second setup figure, not a renumbering.
 
 Numbers come from `docs/meetings/meeting_2026-08-31.md`. That brief wins any disagreement.
 
@@ -28,6 +28,8 @@ Two constraints of this renderer, learned the hard way:
 | file | slide | says |
 |---|---|---|
 | `01_setup` | 2 | Three tiers, identical block geometry, blocks 9.1× apart in bytes |
+| `01b_workload` | 2b | What a request is: question + top-2 Wikipedia articles, documents first; 78% token reuse; 6,762 in / 16 out |
+| `01c_architecture` | 2c | GPU / DRAM / SSD and the links between them; a RAG request; fetch-vs-recompute as the choice |
 | `02_rl_plan` | 3 | The serve → measure → price → train → deploy loop we set out to build |
 | `03_five_lanes` | 4 | Five decisions priced; four leave a learner nothing, the fifth is not a policy question |
 | `04_rl_verdict` | 5 | KVP's recipe nets +45 / +20 ms against a pre-registered +100 ms bar |

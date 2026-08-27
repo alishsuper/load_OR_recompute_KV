@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
- aria-label="The setup: one KV cache spread over GPU, DRAM and SSD, with identical block geometry on two models whose blocks differ nine-fold in bytes."
+ aria-label="The setup: one KV cache spread over GPU, DRAM and SSD, with identical block geometry on two models whose blocks differ nine-fold in bytes. One block is 16 tokens."
  font-family="Helvetica, Arial, sans-serif">
   <defs>
     <marker id="dn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -11,6 +11,7 @@
 
   <text x="60" y="66" font-size="30" font-weight="bold" fill="#111827">One cache, three memories — two models</text>
   <text x="60" y="102" font-size="18" fill="#3f4753">Identical block geometry on both. Only what a block weighs differs.</text>
+  <text x="60" y="132" font-size="16" fill="#6b7280">1 block = 16 tokens — vLLM's unit of allocation, eviction and transfer.</text>
 
   <!-- tier ladder -->
   <text x="60" y="160" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">WHERE KV LIVES</text>
@@ -63,8 +64,6 @@
 
   <!-- footer -->
   <line x1="60" y1="590" x2="1220" y2="590" stroke="#e5e7eb" stroke-width="2"/>
-  <text x="60" y="622" font-size="16" fill="#3f4753">vLLM 0.26 · TP=2 on 2× RTX 3090 · 4,800-request RAG workload</text>
+  <text x="60" y="622" font-size="16" fill="#3f4753">vLLM 0.26 · 2× RTX 3090 (Llama TP=2, Qwen TP=1) · 4,800-request RAG workload</text>
   <text x="60" y="650" font-size="16" font-weight="600" fill="#111827">Identical request sequence on both models · closed loop, 8 concurrent</text>
-  
-  <text x="60" y="680" font-size="15" fill="#6b7280">Lossless throughout: whatever the cache does, the model's output is bit-identical.</text>
 </svg>

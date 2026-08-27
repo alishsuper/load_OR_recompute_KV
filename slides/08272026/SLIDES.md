@@ -50,11 +50,74 @@ how**, and **what is actually ours** against the related work.
 > both models, same numbers. Identical 4,800-request RAG workload, same request sequence.
 > The only thing that differs is what a block **weighs**: Llama uses multi-head attention and
 > a block is 8.39 MB; Qwen uses grouped-query attention and a block is 0.92 MB. **9.1× apart.**
->
-> Everything the cache does is lossless. Whatever we decide, the model's output is bit-identical.
 
-**If asked:** vLLM 0.26, TP=2 on 2× RTX 3090, closed loop at 8 concurrent, every pair checked
-by an automated pairing gate (alignment, error census, stall census, traversal divergence).
+
+**If asked:** vLLM 0.26 on 2× RTX 3090, closed loop at 8 concurrent, every pair checked by an
+automated pairing gate (alignment, error census, stall census, traversal divergence).
+
+**If asked why the two models run at different TP:** Llama is TP=2 (16 GiB of KV per worker
+beside its weights is a full 24 GB card); Qwen fits on one GPU, so its headline arms are TP=1.
+**We tested that this is not the explanation** — the worry is that Llama's prefill is ~2× cheaper
+across two GPUs, making its fetches look correspondingly worse. A Qwen TP=2 pair moved the tier
+value **+1,434 → +1,376 ms, a 4% change** (ledger, 08-26 05:30). Rejected as a candidate mechanism.
+
+---
+
+## 2b · What we're serving
+
+**Figure:** `png/01b_workload.png`
+
+> Every request is a question plus the two Wikipedia articles retrieved to answer it.
+> **Documents first, question last** — that ordering is deliberate, and it is the whole reason
+> a cache exists here.
+>
+> Different questions keep pulling the same articles. When they do, the two prompts start with
+> **identical tokens**, and that prefix was already computed for an earlier request. Reusing it
+> instead of recomputing it is a cache hit. **78% of all tokens in the run are reuse** — so the
+> tier gets exercised hard, which is what makes the rest of this talk measurable.
+>
+> And look at the shape: **6,762 tokens in, 16 out.** This workload is prefill-dominated by
+> construction. That is why every number in this talk is time-to-first-token.
+
+**If asked:** 4,800 requests, corpus of 200 articles, retrieval by MiniLM embedding similarity,
+top-2 per question. Retrieved documents are sorted into a canonical order — if one request built
+`[doc7][doc3]` and another `[doc3][doc7]` they would diverge at token 0 and share nothing, so the
+sort is load-bearing, not cosmetic. The same request sequence runs on both models, retokenized
+per model (`hiloc4800` / `hiloc4800L`) so token counts are correct in each tokenizer.
+
+**If asked whether the result depends on this workload:** every arm in the deck runs this one
+workload. Reuse ratio sets *how often* the tier is exercised; claim 1 is about the **sign** of a
+tier hit, which is per-hit. That is an argument, not a measurement — a lower-reuse sweep is
+generated but unrun.
+
+---
+
+## 2c · How it fits together
+
+**Figure:** `png/01c_architecture.png`
+
+> A request is a question plus its two retrieved articles — about 6,800 tokens. It goes to
+> the GPU, because **prefill runs on the GPU and KV has to be on the GPU to be used.**
+>
+> But the GPU only holds 65,536 tokens of KV — roughly **ten of these prompts**. So KV spills
+> down: to CPU memory over **PCIe**, and from there to SSD over **NVMe**. Three levels, two
+> links, and the links are the part that matters.
+>
+> Now the whole project in one sentence. When a request needs KV that has spilled down, there
+> are exactly two ways to get it. **Fetch** — carry it back up the links. Or **recompute** —
+> throw it away and redo the prefill on the GPU.
+>
+> Every system I know of always fetches. We measured which one is actually cheaper, and the
+> answer is not the same for both models.
+
+**If asked about the software:** stock vLLM 0.26 end to end — its scheduler, its GPU cache, its
+OffloadingConnector. We add a benchmark client and three hooks: the eviction policy, the bounded
+SSD tier, and the congestion gate on the read path. We did not build the serving path.
+
+**If asked what broke:** two upstream defects fixed at source — an async tier lookup that forced
+~29 timeouts per request, **each discarding a real hit**, and an unbounded store queue behind the
+600 s stalls. Both carry regression tests. That is substrate v4.1, the validity layer, not a
+contribution.
 
 ---
 
@@ -90,8 +153,27 @@ by an automated pairing gate (alignment, error census, stall census, traversal d
 > doing nothing at all are indistinguishable from each other.
 > **Store admission** — the only lane with real room, and it's 6.8 points.
 >
-> Four of the five leave a learner nothing. And the fifth — **fetch or recompute** — is worth
-> seconds per request, and almost nobody asks it. **Every system we can run fetches every hit**
+> **Three** of the five leave a learner nothing — and lanes 2 and 3 are the strongest closures
+> here, because a **live oracle ties a trivial policy**: perfect foresight ties *random*, and the
+> clairvoyant arm ties a one-line rule. **Lane 1 is narrower than we used to say.** Its ceiling is
+> 749 ms and KVP's own recipe nets +45 ms against a +100 ms bar — that closes **KVP**, not every
+> learner, and leaves **704 ms unclaimed by anything we tested**. **Lane 5 is in a different
+> currency**: 6.8 pp of *writes*, not seconds; its latency value is bounded near zero because the
+> store leg is off the critical path — the bypass arm spends **more** time storing (2,088 s vs
+> 1,218 s) and is still faster.
+>
+> And the fifth — **fetch or recompute** — is where the value is, and we only measured its ceiling
+> on **08-27**: a per-request oracle is worth **1,769 ms** over the best constant, our
+> hand-written gate captures **665 ms — 38%**, and **1,105 ms remains (t=16.0)**, unclaimed by any
+> policy, learned or otherwise. That residual is **larger than lane 1's entire ceiling**.
+>
+> ⚠️ **Do not say "we priced every lane and a learner has nothing to win."** We priced four and,
+> until yesterday, *asserted* the fifth. The honest line is: four lanes measured and closed;
+> the fifth has a ceiling we just measured, a rule that takes 38% of it, and the rest is future
+> work. That is a better story anyway — we found the lane holding the value and built the first
+> rule for it.
+>
+> It is worth seconds per request, and almost nobody asks it. **Every system we can run fetches every hit**
 > — vLLM's OffloadingConnector, LMCache, PCR, Tutti, Mooncake, KVDrive, all verified. **One
 > prior system does ask: MTDS**, peer-reviewed, whose Policy #3 declines to fetch when estimated
 > transfer time exceeds recompute. Say that before anyone else does — and then say why it does
