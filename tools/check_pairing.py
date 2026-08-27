@@ -51,7 +51,33 @@ def _prov(path):
     return {"epoch": os.path.getmtime(path), "config": {}}, "inferred-from-mtime"
 
 
-def check_comparability(path_a, path_b, flag, max_gap_h=12.0):
+# Files whose change makes two arms different experiments. Docs, slides, tests, runner
+# scripts and analysis tools do not: they never execute inside the engine or the client.
+SERVING_PATH_PREFIXES = ("run_baseline.sh", "bench_client.py", "bounded_fs_tier.py", "rlkv_engine_ext.py",
+                         "warm_policy.py", "tier_tracker.py", "learned_policy.py", "pcie_dose.py",
+                         "pcie_hook/", "lmcache_hook/", "hw_etiquette.py", "data/sched/")
+# data/workload/ is deliberately NOT listed: a change to the workload an arm actually used shows
+# up as prefix mismatches in check 1 (alignment); adding a new workload dir is not a change.
+
+
+def _is_serving_path(f):
+    return any(f == p or f.startswith(p) for p in SERVING_PATH_PREFIXES)
+
+
+def _git_changed_files(a, b):
+    """Files changed between two commits, or None if git cannot answer (unknown sha)."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "diff", "--name-only", a, b], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                             capture_output=True, text=True, timeout=30)
+    except Exception:
+        return None
+    if out.returncode != 0:
+        return None
+    return [l.strip() for l in out.stdout.splitlines() if l.strip()]
+
+
+def check_comparability(path_a, path_b, flag, max_gap_h=12.0, diff_fn=None):
     """Same session, same code, one variable — the three things checks 1-4 never looked at."""
     pa, sa = _prov(path_a)
     pb, sb = _prov(path_b)
@@ -73,7 +99,19 @@ def check_comparability(path_a, path_b, flag, max_gap_h=12.0):
     ga, gb = pa.get("git_sha"), pb.get("git_sha")
     if ga and gb:
         if ga != gb:
-            flag("code_version", "FAIL", f"different commits: {ga} vs {gb}")
+            # Two commits are only a different EXPERIMENT if a serving-path file differs
+            # between them. ol44_full vs ol44_gated (08-27 21:08) were stamped 1836712 vs
+            # 091de10 because docs, runners and tests were committed between their bank
+            # times; that is not a config difference and must not FAIL a clean pair.
+            changed = (diff_fn or _git_changed_files)(ga, gb)
+            if changed is None:
+                flag("code_version", "WARN", f"different commits {ga} vs {gb} and git could not diff them")
+            else:
+                hit = sorted(f for f in changed if _is_serving_path(f))
+                if hit:
+                    flag("code_version", "FAIL", f"serving-path files differ between {ga} and {gb}: {', '.join(hit[:6])}")
+                else:
+                    flag("code_version", "NOTE", f"commits differ ({ga} vs {gb}) but only in non-serving files ({len(changed)})")
         elif pa.get("git_dirty") or pb.get("git_dirty"):
             flag("code_version", "WARN", f"{ga}, but the tree was dirty — not reproducible")
         else:

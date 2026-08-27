@@ -59,10 +59,24 @@ class ComparabilityTest(unittest.TestCase):
         b = arm(self.tmp, "b", 1_000_000 + 3600)        # 1 h later
         self.assertEqual(self.run_check(a, b)["age_gap"][0], "PASS")
 
-    def test_different_commit_FAIL(self):
-        a = arm(self.tmp, "a", 1_000_000, sha="aaa")
-        b = arm(self.tmp, "b", 1_000_000 + 60, sha="bbb")
-        self.assertEqual(self.run_check(a, b)["code_version"][0], "FAIL")
+    def test_serving_path_change_between_commits_FAILs(self):
+        a = arm(self.tmp, "a", 1000.0, sha="aaa"); b = arm(self.tmp, "b", 1060.0, sha="bbb")
+        f = self.run_check(a, b, diff_fn=lambda x, y: ["docs/x.md", "run_baseline.sh"])
+        self.assertEqual(f["code_version"][0], "FAIL")
+        self.assertIn("run_baseline.sh", f["code_version"][1])
+
+    def test_docs_only_change_between_commits_is_a_NOTE(self):
+        """ol44_full vs ol44_gated, 08-27 21:08: stamped 1836712 vs 091de10 because docs,
+        runners and tests were committed between their bank times. Same serving code."""
+        a = arm(self.tmp, "a", 1000.0, sha="aaa"); b = arm(self.tmp, "b", 1060.0, sha="bbb")
+        f = self.run_check(a, b, diff_fn=lambda x, y: ["docs/meetings/x.md", "scripts/new_runner.sh",
+                                                        "tests/test_new.py", "data/workload/hiloc4800XL/manifest.json"])
+        self.assertEqual(f["code_version"][0], "NOTE")
+
+    def test_undiffable_commits_WARN(self):
+        a = arm(self.tmp, "a", 1000.0, sha="aaa"); b = arm(self.tmp, "b", 1060.0, sha="bbb")
+        f = self.run_check(a, b, diff_fn=lambda x, y: None)
+        self.assertEqual(f["code_version"][0], "WARN")
 
     def test_dirty_tree_WARNs_even_on_matching_sha(self):
         """A dirty tree means the arm cannot be reproduced from the recorded SHA."""

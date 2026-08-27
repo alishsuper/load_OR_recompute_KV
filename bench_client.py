@@ -618,6 +618,19 @@ async def scrape_offload_metrics(base: str) -> dict:
 async def run_bench(args: argparse.Namespace) -> BenchSummary:
     import aiohttp
 
+    # Provenance is taken at START, not at bank time. ol44_full/ol44_gated (08-27) were
+    # stamped with different commits because docs and runners were committed while they
+    # ran; the code that served them was identical. What ran is what was checked out when
+    # the client started.
+    try:
+        import sys as _sys, os as _os
+        _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tools"))
+        import provenance as _prov
+        start_provenance = _prov.stamp()
+        start_provenance["stamped_at"] = "start"
+    except Exception as _e:      # never lose a banked arm to a stamp failure
+        start_provenance = {"error": repr(_e), "stamped_at": "start"}
+
     reqs = [json.loads(l) for l in Path(args.requests).read_text().splitlines() if l]
     if args.limit:
         reqs = reqs[:args.limit]
@@ -719,13 +732,8 @@ async def run_bench(args: argparse.Namespace) -> BenchSummary:
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         with Path(args.out).open("w") as f:
-            try:
-                import sys as _sys, os as _os
-                _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tools"))
-                import provenance as _prov
-                summary.provenance = _prov.stamp()
-            except Exception as _e:      # never lose a banked arm to a stamp failure
-                summary.provenance = {"error": repr(_e)}
+            summary.provenance = dict(start_provenance)
+            summary.provenance["bank_epoch"] = time.time()
             json.dump({"summary": asdict(summary),
                        "results": [asdict(r) for r in results]}, f, indent=2)
         log.info("wrote %s", args.out)
