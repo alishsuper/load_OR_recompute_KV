@@ -69,7 +69,25 @@ rather than only *that* it did.
 | 1 | **Eviction** — which blocks keep a seat in fast memory | **0.27 s** *(measured live on **Qwen/GQA** only — see scope note)* | LRU + best signal → **0.02 s** (7% of the oracle) | **~0 on Qwen; UNMEASURED live on Llama** |
 | 2 | **Prefetch selection** — whose blocks to warm | **±0.06 s** — perfect foresight, first-come and **random** all tie | any of them | **0** |
 | 3 | **Prefetch timing** — when to warm | **the simple rule IS the ceiling** (see §4) | `trough`, one line | **negative** |
-| 4 | **Tier placement** — DRAM vs SSD | recompute beats fetching by **1,618 ms** | a constant: "don't fetch" | **~0** |
+| 4 | **Fetch or recompute** — is a tier hit worth collecting? | **1,769 ms** — per-request oracle, measured 2026-08-27 | our gate: **665 ms (38%)** | **⚠️ 1,105 ms, t=16.0 — the LARGEST of any lane** |
+
+> ⚠️ **THIS ROW WAS WRONG AND IS CORRECTED 2026-08-27.** It previously read *"recompute beats
+> fetching by 1,618 ms · a constant: don't fetch · room left ~0"*. That verdict closed the lane
+> by ASSERTING the optimum is a constant, without measuring a ceiling — the only lane closed
+> that way. **Our own claim 3 disproves it**: the congestion gate beats the "never fetch"
+> constant by 665 ms. And the per-request oracle — min(keep, bypass) over 4,781 paired indices
+> from `belady_rec_v4` / `bypass_v4c` / `gated_v4` — puts the ceiling at **1,769 ms over the
+> best constant**, of which our hand-written rule captures **38%**.
+>
+> **1,105 ms (t=16.0) is left on the table, and no learned policy has ever been tested here.**
+> For scale: that residual is LARGER than lane 1's entire Llama eviction ceiling (749 ms), which
+> is the measurement we used to close RL. **The RL closure is incomplete in exactly the lane
+> where the value is.**
+>
+> *Caveats, stated because the bound is loose:* the oracle picks per request from two SEPARATE
+> runs, so it ignores that choosing differently changes queueing for everyone — the same
+> caveat Belady carries and we already accept. The arms are 08-24, inside the post-outage
+> window, so absolute values move with the drift re-derivation; the ratio should not.
 | 5 | **Store admission** — what to write to the tier | **92.2%** of writes avoidable | `touch>=3` → **85.4%** | **6.8 pp** |
 
 **Lane 1 is where RL was actually pointed.** The agent's action space was "pick the

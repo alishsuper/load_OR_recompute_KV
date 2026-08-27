@@ -990,3 +990,49 @@ launched by `tp_interaction`'s completion path both released on the same marker.
 03:23. **Each runner launches its successor unconditionally without checking whether one is
 already parked** — that is a design flaw in the chaining, not a one-off, and it has now
 produced two duplicates in four hours.
+
+---
+
+## 2026-08-27 11:40 — LANE 4's RL CLOSURE WAS NEVER MEASURED, and it has the most headroom
+
+Raised by the user from the deck's own figure 3, which marks lane 4 ("fetch or recompute")
+as **"ALL OF IT"** room left — while `RL_DIRECTIONS.md` marked the same lane **"~0"**. Both
+could not be right.
+
+**`RL_DIRECTIONS` was wrong.** Lanes 1, 2, 3 and 5 were each closed by *measuring an oracle
+ceiling*. Lane 4 alone was closed by **asserting** the optimum is a constant — *"a constant:
+don't fetch, room left ~0"* — with no ceiling measured. **Claim 3 disproves that assertion**:
+the gate beats the never-fetch constant by 665 ms.
+
+**The ceiling, computed offline from banked paired arms (no GPU), 4,781 common indices:**
+
+| policy | mean TTFT |
+|---|---|
+| always fetch (`belady_rec_v4`) | 11.096 s |
+| never fetch (`bypass_v4c`) — the "optimal constant" | 6.847 s |
+| our hand-written gate (`gated_v4`) | 6.183 s |
+| **per-request oracle** — min(keep, bypass) | **5.078 s** |
+
+    ceiling over the best constant : +1,769 ms
+    our gate over the best constant:   +665 ms   => the rule captures 38%
+    ROOM LEFT for any better policy : +1,105 ms  (paired, +/-69, t=16.0)
+
+**For scale: 1,105 ms is larger than lane 1's entire Llama eviction ceiling (749 ms)** — the
+measurement we used to close RL. So the RL closure is incomplete precisely where the value is,
+and **no learned policy has ever been tested on this lane.**
+
+**Caveats, because the bound is loose.** The oracle picks per request from two SEPARATE runs, so
+it ignores that a different choice changes queueing for every other request — the same caveat
+Belady carries, which we already accept as a ceiling rather than a plan. The arms are 08-24,
+inside the post-outage window, so absolute values move with the drift re-derivation; the ratio
+should be stable.
+
+### What must change in the paper
+* **Retract** "we priced every lane and a learner has nothing to win." **False.** We priced
+  four and asserted the fifth.
+* **State instead:** four lanes measured and closed; the fifth has a 1,769 ms ceiling of which
+  a one-line rule captures 38%; **the remaining 1,105 ms is untested for any policy, learned or
+  otherwise, and we name it as future work.**
+* This is also a *stronger* framing than the one it replaces: we identified the lane holding the
+  value, built the first rule for it, and quantified what is left — rather than claiming the
+  whole area is closed.
