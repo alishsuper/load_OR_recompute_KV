@@ -1036,3 +1036,51 @@ should be stable.
 * This is also a *stronger* framing than the one it replaces: we identified the lane holding the
   value, built the first rule for it, and quantified what is left — rather than claiming the
   whole area is closed.
+
+---
+
+## 2026-08-27 11:55 — AUDIT: all five lanes re-read. Three sound, two need restating
+
+Triggered by lane 4 turning out to have been closed by assertion. Each lane checked against
+its banked evidence, not against the summary table.
+
+### Sound — closed by a MEASURED oracle, learner priced against it
+
+| lane | ceiling, how established | verdict |
+|---|---|---|
+| **2 · Prefetch selection** | `bb3_oracle` / `bb3_rand8` / `bb3_first8` all banked; perfect foresight, random and first-come tie within **±60 ms** | ✅ the oracle ties with RANDOM — the lane carries no signal at all |
+| **3 · Prefetch timing** | `clairv2_v4` banked: **+202 ± 200, t=1.0** against the one-line `trough` rule | ✅ the clairvoyant arm ties the rule; ceiling reached by one line |
+
+Both are genuine: an oracle was run live and it failed to beat a trivial policy.
+
+### ⚠️ Lane 1 · Eviction — sound measurement, but the CLAIM is narrower than we say
+
+The ceiling is properly measured (`belady_live_v4`, live, matched Era-8 pair, **+749 ms ± 208,
+t=3.6, gate PASS**) and KVP's own recipe was ported and priced (**+45 ms net** against a
+pre-registered **+100 ms** bar). That is a real closure — **of KVP**.
+
+But **704 ms of the ceiling is unclaimed.** "The SOTA learned recipe nets 45 ms against a 100 ms
+bar" is a statement about *that recipe*, not about every possible learner. **Word it that way.**
+"RL is off the table" overstates what was measured; "the published learned recipe does not clear
+our deployment bar, and 704 ms of the eviction ceiling remains unclaimed by anything we tested"
+is what the data supports.
+
+### ⚠️ Lane 5 · Store admission — closed in the WRONG CURRENCY
+
+Its ceiling is **92.2% of writes avoidable**, its rule captures **85.4%**, residual **6.8 pp**.
+Every other lane's ceiling is in **seconds of TTFT**; this one is in **percent of writes**. We
+never measured what 6.8 pp of avoided writes is worth in latency, so the lane was never priced
+in the currency the other four use.
+
+**It is still defensible, and now we can say why with data.** The store leg is **off the
+critical path**: switching the tier on adds **−870 s of store time** while the arm gets slower,
+and the bypass arm spends MORE total time storing (2,088 s vs 1,218 s) yet is faster. So the
+latency value of avoiding writes is bounded near zero, and lane 5's real value is **endurance**
+(7.14 TB written per run, 80.4% never read) — a different proposition from TTFT, worth stating
+separately rather than folded into the same table.
+
+### Net effect on the RL closure
+Four lanes are genuinely closed for TTFT purposes: two by oracles that tie with trivial policies
+(2, 3), one against the published learned recipe (1, with 704 ms unclaimed by anything tested),
+one because its currency is writes and its latency value is bounded ~0 (5). **Lane 4 is not
+closed and holds 1,105 ms.** The paper must say four-and-a-half, not five.
