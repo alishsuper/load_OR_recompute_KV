@@ -69,3 +69,42 @@ After each, the experiment session re-runs the generator and commits; pull befor
 - Never write "beats PCR" or claim a TTFT win over PEEK (memory: `baseline-papers-what-they-actually-claim`, `peek-is-the-sota-competitor`).
 - The user's standing rule: every tool ships with tests in the same commit; the figure
   generator has `tests/test_fig_1on1.py` (6 tests) — extend it if you add a figure.
+
+## Two questions the user asked (08-27 19:15), answered here for the revising session
+
+**Why only SVG?** Three reasons. (1) No plotting library exists in the venv (no matplotlib) and
+the venv is the *serving* stack — installing into it risks the arms, so figures are plain SVG
+written by a script. (2) SVG is text: versioned and diffed in git, no binary blobs, rescales
+to any slide size without blur, and the number labels stay editable. (3) It matches the 08-27
+deck, which is all SVG. Rasterize when a PNG is needed:
+`convert -density 96 slides/08282026/svg/X.svg -resize 1920x1080 X.png` (ImageMagick is on
+the box; `rsvg-convert`/`inkscape` are not).
+
+**Where are the other figures?** Only the three *result* figures were generated, because they
+are the ones whose numbers change tonight. The full slide-to-figure map is in `SLIDES.md`:
+
+| slide | source | exists? |
+|---|---|---|
+| 1 hardware | `../08272026/svg/01_setup.svg` | yes, reuse |
+| 2 dataset | `../08272026/svg/01b_workload.svg` | yes, reuse |
+| 3 related work | brief §3 table | **text only** — the 08-27 `00_related_intro`/`10_related_work` carry the retracted −4,238 ms and must not be reused as-is; a cleaned map is a good thing for the revising session to make |
+| 4 architecture + metric | `../08272026/svg/01c_architecture.svg`, `08_gate.svg` | yes, reuse |
+| 5 methodology | brief §5 list | **text only** — no flow figure exists; the ASCII flow in brief §4 and the six steps in §5 are the content if one is wanted |
+| 6 tier value (R1) | `svg/tier_value_by_model.svg` | generated |
+| 7 lookup wait (R3/R4) | `svg/lookup_wait.svg` | generated |
+| 8 gate vs load (R7) | `svg/gate_vs_load.svg` | generated |
+| 9 gate + LMCache (R5) | `../08272026/svg/09_gate_results.svg` | yes, reuse (the 0.35 point on it is still right) |
+| 10 warming (R2) | brief §6.1 R2 | text |
+| 11 current & future work | brief §7 tables | text |
+
+So: 5 reused, 3 generated, 3 text tables, and two candidates for the revising session — a
+related-work map without the retracted number, and a methodology/system-flow figure.
+
+## Working alongside the experiment session (same repo, same branch)
+
+- The experiment session owns `tools/fig_1on1.py` regeneration and commits to `main` after each
+  arm lands (~21:45, ~01:00, ~06:30). Work only inside `slides/08282026/` to avoid overlap, and
+  commit your own changes there; nothing else needs coordination.
+- Don't touch `results/`, `logs/`, `scripts/`, or anything running. Never start an engine.
+- If you change the generator, keep `tests/test_fig_1on1.py` green and extend it for any new
+  figure (project rule: every tool ships with tests in the same commit).
