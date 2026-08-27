@@ -54,7 +54,7 @@ its sign convention in the subtitle and its pairing status in the footnote.
 
 | when | what | figure affected |
 |---|---|---|
-| ~21:45 Thu | `ol44_gated` banks → 0.44 gate point. **Caveat to carry into the caption:** the tier-on arm saturates near 0.40 in this rig (it achieved 0.393 of 0.40 offered; at 0.44 it is running ~0.40), so the 0.44 point mixes tail removal with a capacity difference — report the achieved rates beside the value | `gate_vs_load` |
+| ~~21:45 Thu~~ **done 21:08** | `ol44_gated` banked: +1,996 ± 204 ms (t=+9.8). The capacity caveat did NOT materialise — both arms achieved 0.432/0.431, so it is an equal-load point; p95 18.7 → 7.0 s, p99 61 → 11.5 s, 0.46% of fetches declined. Figure regenerated and rendered | `gate_vs_load` ✔ |
 | ~01:00 Fri | drift A/B/D verdict (which host variable moved the Llama cost 10×) | `lookup_wait` footnote ("the host variable is being named tonight") — replace with the named variable |
 | ~06:30 Fri | `claim1_pair_v9` banks → Llama's clean same-session number | `tier_value_by_model` (12th row, automatic); brief §6.2 |
 

@@ -1,5 +1,7 @@
 # Deck — 2026-08-28, noon (1:1)
 
+> **Status (08-27 21:24): work in progress.** The open-loop gate sweep completed at 21:08 and its third point is in `png/08_gate_vs_load.png` (gate pays +1,996 ms at 0.44 req/s, t=+9.8, both arms at 0.43 achieved — see brief R7). Overnight arms (drift A/B/D ~00:20, claim-1 pair ~05:50) will refresh figures 6 and 7 and the brief; run `.venv/bin/python tools/fig_1on1.py && ./render.sh` Friday morning before touching the deck.
+
 Self-contained: **every figure the deck uses lives here**, as `svg/` (editable source) and `png/` (what you drop
 into the deck), numbered in slide order. Nothing points at an older folder. Rebuild `png/` with `./render.sh`.
 
@@ -18,8 +20,8 @@ into the deck), numbered in slide order. Nothing points at an older folder. Rebu
 | 5 methodology | `png/05_methodology.png` | `svg/05_methodology.svg` | **new 08-27** — the six steps of brief §5, each with the failure it catches, plus the metric rule from §4 |
 | 6 R1 tier value | `png/06_tier_value.png` | `svg/tier_value_by_model.svg` | **regenerated** by `tools/fig_1on1.py`; gains the v9 row Fri ~06:30 |
 | 7 R3/R4 lookup wait | `png/07_lookup_wait.png` | `svg/lookup_wait.svg` | **regenerated**; footnote names the host variable after ~01:00 |
-| 8 R7 gate vs load | `png/08_gate_vs_load.png` | `svg/gate_vs_load.svg` | **regenerated**; gains the 0.44 point ~21:45 |
-| 9 R5 gate + LMCache | `png/09_gate_results.png` | `svg/09_gate_results.svg` | copied from 08-27 `09_gate_results`, **revised**: always-fetch bar marked † (18 h older than the gated arm, fails the 12-h rule, shown for scale), title says LMCache defect not SOTA, scope box carries both open-loop points, R5 caveat in the footnote |
+| 8 R7 gate vs load | `png/08_gate_vs_load.png` | `svg/gate_vs_load.svg` | **regenerated 21:10 with all three points** (−164 / +1,753 / +1,996 ms; sweep complete, falsifier not tripped) |
+| 9 R5 gate + LMCache | `png/09_gate_results.png` | `svg/09_gate_results.svg` | copied from 08-27 `09_gate_results`, **revised**: always-fetch bar marked † (18 h older than the gated arm, fails the 12-h rule, shown for scale), title says LMCache defect not SOTA, scope box carries both open-loop points — **now three (0.44 pays +1,996 ms); update the scope box**, R5 caveat in the footnote |
 | 10 warming | — | — | text (one line per model) |
 | 11 current & future | — | — | text (brief §7 tables) |
 

@@ -1,5 +1,7 @@
 # 1:1 deck — Fri 2026-08-28, noon
 
+> **Status (08-27 21:24): work in progress.** The open-loop gate sweep completed at 21:08 and its third point is in `png/08_gate_vs_load.png` (gate pays +1,996 ms at 0.44 req/s, t=+9.8, both arms at 0.43 achieved — see brief R7). Overnight arms (drift A/B/D ~00:20, claim-1 pair ~05:50) will refresh figures 6 and 7 and the brief; run `.venv/bin/python tools/fig_1on1.py && ./render.sh` Friday morning before touching the deck.
+
 *Order set by the user on 08-27: hardware → dataset → related work → architecture + metric →
 methodology → results → current & future work. Every figure lives in this folder (svg/ + png/, see README.md). Figures marked (regen) are built from the
 result files by `tools/fig_1on1.py` and are rebuilt after tonight's arms land:*
@@ -14,7 +16,7 @@ result files by `tools/fig_1on1.py` and are rebuilt after tonight's arms land:*
 | 5 | **Methodology** — paired one-variable arms in one session · pre-registration with falsifiers · verify by effect · 8-check pairing gate · per-arm instrumentation · tests | `svg/05_methodology.svg` → `png/05_methodology.png` | new 08-27 |
 | 6 | **Result 1 — one tier, two signs** (R1) | `svg/tier_value_by_model.svg` → `png/06_tier_value.png` | (regen) — gains the v9 pair Fri ~06:30 |
 | 7 | **Result 2 — where the MHA cost lives** (R3 + R4): lookup wait, GPU stall, five eliminated candidates | `svg/lookup_wait.svg` → `png/07_lookup_wait.png` | (regen) |
-| 8 | **Result 3 — the gate: value rises with load, tail effect** (R7) | `svg/gate_vs_load.svg` → `png/08_gate_vs_load.png` | (regen) — gains the 0.44 point ~21:45 |
+| 8 | **Result 3 — the gate: value rises with load, tail effect** (R7) | `svg/gate_vs_load.svg` → `png/08_gate_vs_load.png` | (regen) — **complete: three points, 0.44 banked 21:08** |
 | 9 | **Result 4 — it beats the static extremes and fixes a defect in LMCache** (R5) | `svg/09_gate_results.svg` → `png/09_gate_results.png` | copied in, revised (see README) |
 | 10 | **Warming** (R2) — one line each model; optional | brief §6.1 R2 | text |
 | 11 | **Current & future work** — brief §7 tables | table | text slide |
