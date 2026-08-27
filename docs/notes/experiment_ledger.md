@@ -1385,3 +1385,12 @@ between the two bank times only docs, scripts, tests and the inert `MAX_MODEL_LE
 `run_baseline.sh` changed; both arms were launched before that edit and ran the same inode.
 Fix (same evening): stamp at client *start*, and make code_version FAIL only when a
 serving-path file differs between the commits.
+
+## 2026-08-27 21:45 — QUEUED FOR NEXT WEEK: adaptive gate threshold (lane 4)
+
+User's call. Not built yet on purpose: its design conditions on numbers landing this weekend
+(the same-session closed-loop gate pair re-derives the oracle; the 0.375 point fixes the fixed
+gate's operating threshold; the drift A/B may name the variable an adaptive rule should read).
+Sizing: rule ~20 lines + test; adaptive-vs-fixed same-session pairs, Llama ~5 h and Qwen ~4 h.
+Staged after it, only if warranted: contextual bandit on the decision log (~12–16 h GPU), then
+full RL (~30–40 h GPU + a week). Each stage must beat the previous one, not the fixed gate.
