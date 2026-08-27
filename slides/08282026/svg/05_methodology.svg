@@ -72,6 +72,6 @@
   <text x="86" y="584" font-size="14" fill="#3f4753">and the tier's cost concentrates in the tail — on Llama, p99 44 s vs 13 s against a mean gap of 0.4 s. The tail is where the gate acts (slide 8).</text>
 
   <line x1="60" y1="640" x2="1220" y2="640" stroke="#e5e7eb" stroke-width="2"/>
-  <text x="60" y="672" font-size="15" fill="#3f4753">Numbers in this deck: 4,800-request closed-loop pairs (concurrency 8) and 2,400-request open-loop pairs. Every one is same-session and</text>
-  <text x="60" y="694" font-size="15" fill="#3f4753">pairing-gate PASS unless a caveat is printed beside it.</text>
+  <text x="60" y="672" font-size="15" fill="#3f4753">Numbers in this deck: 4,800-request pairs with 8 requests always in flight (the next starts when one finishes) and 2,400-request pairs at a</text>
+  <text x="60" y="694" font-size="15" fill="#3f4753">fixed arrival rate (0.35–0.44 req/s, slide 8). Every one is same-session and pairing-gate PASS unless a caveat is printed beside it.</text>
 </svg>

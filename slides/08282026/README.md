@@ -13,12 +13,12 @@ into the deck), numbered in slide order. Nothing points at an older folder. Rebu
 
 | slide | png | svg | status |
 |---|---|---|---|
-| 1 hardware | `png/01_hardware.png` | `svg/01_hardware.svg` | copied from 08-27 `01_setup`; **08-28 07:40**: the 9.1× is explained (8× from KV heads 32 vs 4, ×1.14 from layers 32 vs 28, geometry verified from the model configs) and the load is said in words (8 requests always in flight) instead of "closed loop, 8 concurrent" |
+| 1 hardware | `png/01_hardware.png` | `svg/01_hardware.svg` | copied from 08-27 `01_setup`; **08-28 07:50**: hardware facts only — tier boxes carry the device and KV budget, the 9.1× has its one-line reason (8× KV heads 32 vs 4, ×1.14 layers 32 vs 28; verified from the model configs), footer is host + stack; the load condition moved to slide 5's footer |
 | 2 dataset | `png/02_dataset.png` | `svg/02_dataset.svg` | copied from 08-27 `01b_workload`; footnote adds 1,890 prefixes / 84% of requests |
 | 3 related work | `png/03_related_work.png` | `svg/03_related_work.svg` | **new 08-27, revised 23:59** — brief §3 as a table; LMCache row carries its own paper's call for the rule (§8.4, no SSD arm in its eval); MTDS row carries the Eq. 9 contradiction; PEEK row replaced by **Cache-Craft** with the sweep-measured answer |
 | 3b RAG cache vs ours | `png/03b_rag_vs_ours.png` | `svg/03b_rag_vs_ours.svg` | **new 08-27 (evening)** — answers the labmate's "multi-tier RAG KV cache" question: RAGCache (arXiv 2404.12457) beside ours, in general terms only, no result numbers (what is cached · where it lives · on a hit · the decision · what it needs to know · built for); facts from the paper. Optional; show if the question comes up |
 | 4 architecture + metric | `png/04a_architecture.png`, `png/04b_gate.png` | `svg/04a_architecture.svg`, `svg/04b_gate.svg` | copied from 08-27 `01c_architecture`, `08_gate`, unchanged |
-| 5 methodology | `png/05_methodology.png` | `svg/05_methodology.svg` | **new 08-27** — the six steps of brief §5, each with the failure it catches, plus the metric rule from §4 |
+| 5 methodology | `png/05_methodology.png` | `svg/05_methodology.svg` | **new 08-27** — the six steps of brief §5, each with the failure it catches, plus the metric rule from §4; footer says the two load conditions in words (8 always in flight / fixed arrival rate) since 08-28 07:50 |
 | 6 R1 tier value | `png/06_tier_value.png` | `svg/tier_value_by_model.svg` | **regenerated** by `tools/fig_1on1.py`; gains the v9 row Fri ~06:30 |
 | 7 R3/R4 lookup wait | `png/07_lookup_wait.png` | `svg/lookup_wait.svg` | **regenerated**; footnote names the host variable after ~01:00 |
 | 8 R7 gate vs load | `png/08_gate_vs_load.png` | `svg/gate_vs_load.svg` | **regenerated 21:10 with all three points** (−164 / +1,753 / +1,996 ms; sweep complete, falsifier not tripped) |
