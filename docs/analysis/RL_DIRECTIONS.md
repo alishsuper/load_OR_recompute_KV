@@ -71,6 +71,21 @@ rather than only *that* it did.
 | 3 | **Prefetch timing** — when to warm | **the simple rule IS the ceiling** (see §4) | `trough`, one line | **negative** |
 | 4 | **Fetch or recompute** — is a tier hit worth collecting? | **1,769 ms** — per-request oracle, measured 2026-08-27 | our gate: **665 ms (38%)** | **⚠️ 1,105 ms, t=16.0 — the LARGEST of any lane** |
 
+> ⚠️ **READ THE RESIDUALS AS REACHABILITY, NOT HEADROOM (added 2026-08-27 12:10).** Lane 1's
+> 704 ms and lane 4's 1,105 ms are both **oracle** residuals and are NOT comparable. What
+> separates them is how much of each ceiling a realizable policy has ever reached:
+>
+> | lane | oracle ceiling | best realizable capture | reads as |
+> |---|---|---|---|
+> | 1 · eviction | 749 ms (Belady, needs the future) | **6–7%** — KVP's learned recipe +45 ms; LRU+best signal 7% on Qwen | information-limited |
+> | 4 · fetch/recompute | 1,769 ms (per-request oracle) | **38%** — one hand-written rule, live signal only | policy-limited |
+>
+> A trained RL policy and a hand-picked heuristic independently land at the **same 6–7%** on
+> lane 1. That convergence is the evidence: the unclaimed 93% is knowledge no online policy
+> has, not headroom a better learner could take. **Lane 1 is not an RL opportunity.** Lane 4
+> is the only lane where a simple policy already reaches a large fraction, which is what makes
+> its residual worth chasing.
+
 > ⚠️ **THIS ROW WAS WRONG AND IS CORRECTED 2026-08-27.** It previously read *"recompute beats
 > fetching by 1,618 ms · a constant: don't fetch · room left ~0"*. That verdict closed the lane
 > by ASSERTING the optimum is a constant, without measuring a ceiling — the only lane closed
