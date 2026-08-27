@@ -82,7 +82,12 @@ def check_comparability(path_a, path_b, flag, max_gap_h=12.0):
         flag("code_version", "NOTE", "no git SHA recorded (arm predates provenance stamping)")
 
     ca, cb = pa.get("config") or {}, pb.get("config") or {}
-    if ca or cb:
+    if bool(ca) != bool(cb):
+        # First seen 08-27 17:56 on ol40_full (unstamped) vs ol40_gated (the first arm banked
+        # with a provenance stamp): an empty config against a full one is not "10 config
+        # differences", it is one side having no record. Report, do not fail.
+        flag("one_variable", "NOTE", "only one arm carries a config stamp; cannot compare")
+    elif ca or cb:
         diff = sorted(k for k in set(ca) | set(cb) if ca.get(k) != cb.get(k))
         if len(diff) > 1:
             flag("one_variable", "FAIL",

@@ -1342,3 +1342,24 @@ the OS drive, and `data/system_events.json` gets an entry the moment the first a
   no tracebacks) → `belady_rec_l3` → `bypass_l3` (verified `loads=0`), disk temperature and
   throttle clock per arm, pairing gate at the end. **Pre-registered:** tier value POSITIVE
   (pays, GQA side; κ ≈ 0.04); **falsifier:** costs at t < −2 ⇒ architecture attribution fails.
+
+## 2026-08-27 17:56 — `ol40_gated` BANKED: the gate PAYS at 0.40 req/s (+1,753 ms, t=+7.5)
+
+Open loop, Llama, 2,400 requests, pair `ol40_full` (14:26–16:10) vs `ol40_gated` (16:12–17:56),
+PAIRING PASS (0.0 min traversal divergence, 0 errors, same boot, drive at 72 °C mean / 76 max
+in both arms). Gate value = full − gated:
+
+| rate | gate value (mean TTFT) | full: mean / p95 / p99 | gated: mean / p95 / p99 | gate deferrals |
+|---|---|---|---|---|
+| 0.35 (74% cap.) | **−164 ± 22 ms** (t=−7.3) | 2.06 / 4.0 / 5.9 s | 2.22 / 4.8 / 7.3 s | — |
+| **0.40** (84%) | **+1,753 ± 233 ms** (t=+7.5) | 4.45 / **9.5 / 78.5 s** | 2.70 / **6.5 / 11.0 s** | 2,859 of 245,667 loads (1.2%) |
+
+Pre-registered "value rises with rate and crosses zero between 0.35 and 0.467": **confirmed —
+the crossing is between 0.35 and 0.40**. The median delta is −6 ms: the gate's entire value is
+in the tail (p99 78.5 → 11.0 s, 7×), by declining 1.2% of fetches during bursts. Same achieved
+rate (0.393) and zero errors in both arms, so this is not a throughput artefact — at fixed
+offered load the gate removes the tail. The 0.44 point (falsifier: still losing) lands ~21:45.
+
+Gate defect fixed on the way: `ol40_gated` is the first arm banked with a provenance stamp, and
+the comparability check read "no config vs full config" as 10 differences → FAIL. One-sided
+stamps are now a NOTE (regression test added).

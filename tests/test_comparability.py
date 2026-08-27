@@ -115,5 +115,19 @@ class ComparabilityTest(unittest.TestCase):
         self.assertEqual(f["comparability"][0], "NOTE")
 
 
+    def test_one_sided_stamp_is_a_note_not_ten_differences(self):
+        """ol40_full (unstamped) vs ol40_gated (first stamped arm), 08-27 17:56: the gate
+        reported FAIL 'one_variable: 10 config differences'. One side having no record is
+        not a config mismatch."""
+        a = os.path.join(self.tmp, "a.json")          # no provenance at all (pre-stamp arm)
+        json.dump({"summary": {}, "results": [{"index": i, "ttft": 1.0, "error": None,
+                                               "scheduled_at": float(i)} for i in range(50)]}, open(a, "w"))
+        b = arm(self.tmp, "b", epoch=os.path.getmtime(a) + 60,
+                config={"RATE": "0.40", "RLKV_FETCH_GATE_BYTES": "268435456"})
+        f = self.run_check(a, b)
+        self.assertEqual(f["one_variable"][0], "NOTE")
+        self.assertIn("only one arm", f["one_variable"][1])
+
+
 if __name__ == "__main__":
     unittest.main()
