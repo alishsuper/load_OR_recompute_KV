@@ -1084,3 +1084,55 @@ Four lanes are genuinely closed for TTFT purposes: two by oracles that tie with 
 (2, 3), one against the published learned recipe (1, with 704 ms unclaimed by anything tested),
 one because its currency is writes and its latency value is bounded ~0 (5). **Lane 4 is not
 closed and holds 1,105 ms.** The paper must say four-and-a-half, not five.
+
+---
+
+## 2026-08-27 12:20 — LANE 4 OFFLINE CAPTURE: request features predict NOTHING. RL not recommended
+
+Ran before proposing an agent, per the project's own rule. CPU-only, no GPU touched.
+`tools/lane4_capture.py`, 4 tests.
+
+| | |
+|---|---|
+| ceiling over the best constant | **1,770 ms** |
+| fetching was the better call on | **2,300 / 4,789 = 48.0%** of requests — a coin flip |
+
+**Cross-validated single-feature threshold rules, capture of the ceiling:**
+
+| feature | capture |
+|---|---|
+| prefix reuse count | **0%** |
+| recency of this prefix | **0%** |
+| inter-arrival gap | **−3%** |
+| output tokens | **0%** |
+| **our live gate (bytes in flight)** | **38%** |
+
+**Every request-level feature we have captures nothing.** The oracle's advantage comes from
+picking correctly on a near-50/50 split, and nothing about the *request* says which side it
+falls on. Our gate's 38% therefore does not come from predicting requests — it comes from
+reading **live system state**.
+
+### The verdict, and it matches lane 1 by a different route
+On lane 1 a trained RL policy and a hand-picked heuristic independently plateaued at 6-7%, and
+that convergence was the evidence the lane is information-limited. Here every available request
+feature lands at **0%**. **An RL agent over request features would learn nothing.** Do not
+propose one.
+
+### What the result does NOT rule out, stated precisely
+Our banked rows carry only `prefix_key`, timestamps and `output_tokens`. They do **not** record
+per-request system state at decision time — queue depth, in-flight bytes, tier occupancy — so
+this analysis cannot test the feature class our own gate actually uses. The honest boundary:
+
+* **request-level features: measured, 0%.**
+* **system-state features: our fixed-threshold gate gets 38% live; whether a richer or adaptive
+  policy gets more is UNTESTED, and testing it needs instrumentation we do not have.**
+
+So the next step for lane 4 is **instrumentation, not learning** — record system state per
+decision, then re-run this capture analysis against it. That is a real piece of work and it is
+future work, not a Monday deliverable.
+
+### For the paper
+"Lane 4 has a 1,770 ms oracle ceiling; a one-line rule on live system state takes 38%; request
+properties predict none of the remainder. Whether the rest is reachable is an open question that
+requires per-decision instrumentation to answer." That is a stronger and more useful sentence
+than either "RL might help here" or "the lane is closed".
