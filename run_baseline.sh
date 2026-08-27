@@ -187,8 +187,11 @@ ROPE_ARG=""
 # captures, rank 1 never sees the command; py-spy'd 2026-08-15). Eager mode
 # removes the capture phase and with it the only trigger we ever hit.
 EXTRA_ARG="${RLKV_VLLM_EXTRA:-}"
+# MAX_MODEL_LEN: 8192 for every banked arm. The context-length sweep (08-28) serves ~10k-token
+# prompts and needs 12288; nothing else should set it.
+MAX_MODEL_LEN="${MAX_MODEL_LEN:-8192}"
 nohup .venv/bin/vllm serve "$MODEL_ID" $ROPE_ARG $EXTRA_ARG \
-  --port "$PORT" --max-model-len 8192 --gpu-memory-utilization 0.90 \
+  --port "$PORT" --max-model-len "$MAX_MODEL_LEN" --gpu-memory-utilization 0.90 \
   $SEQ_ARG $KVMEM_ARG $TP_ARG $SCHED_ARG "${KV_ARG[@]}" > "$LOG" 2>&1 &
 SRV=$!
 # Teardown on ANY exit path. The deep3 run proved the straight-line teardown
