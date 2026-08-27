@@ -64,14 +64,15 @@
 
   <!-- row 5: the GQA-only tier papers -->
   <rect x="60" y="410" width="1160" height="66" fill="#f9fafb"/>
-  <text x="66" y="436" font-size="16" font-weight="bold" fill="#111827">HCache · CacheTune</text>
-  <text x="66" y="455" font-size="16" font-weight="bold" fill="#111827">Mooncake · PCR · Tutti</text>
+  <text x="66" y="436" font-size="16" font-weight="bold" fill="#111827">CacheTune · Tutti</text>
+  <text x="66" y="455" font-size="16" font-weight="bold" fill="#111827">HCache · Mooncake</text>
   <text x="290" y="436" font-size="13" fill="#3f4753">tier engineering, prefetching, GPU-direct</text>
   <text x="290" y="455" font-size="13" fill="#3f4753">storage bypass</text>
-  <text x="590" y="436" font-size="13" fill="#3f4753">all report tiers paying — every one is evaluated</text>
-  <text x="590" y="455" font-size="13" fill="#3f4753">on GQA models only</text>
+  <text x="590" y="428" font-size="13" fill="#3f4753">all report tiers paying. CacheTune (Llama-3-8B, Mistral)</text>
+  <text x="590" y="446" font-size="13" fill="#3f4753">and Tutti (Llama-3-8B, Qwen3-32B) are GQA-only;</text>
+  <text x="590" y="464" font-size="13" fill="#3f4753">HCache and Mooncake per their abstracts (to verify)</text>
   <text x="930" y="436" font-size="13" fill="#1e4e79">the same tier costs on MHA, same hardware —</text>
-  <text x="930" y="455" font-size="13" fill="#1e4e79">sign depends on architecture; none tests it</text>
+  <text x="930" y="455" font-size="13" fill="#1e4e79">the sign depends on architecture</text>
 
   <!-- row 6: PEEK -->
   <text x="66" y="502" font-size="16" font-weight="bold" fill="#111827">Cache-Craft</text>
@@ -88,14 +89,17 @@
 
   <!-- row 7: KVP -->
   <rect x="60" y="542" width="1160" height="66" fill="#f9fafb"/>
-  <text x="66" y="568" font-size="16" font-weight="bold" fill="#111827">KVP</text>
-  <text x="66" y="587" font-size="12" fill="#6b7280">RL for eviction · public code</text>
-  <text x="290" y="568" font-size="13" fill="#3f4753">per-head RL agents rank tokens for</text>
-  <text x="290" y="587" font-size="13" fill="#3f4753">deletion</text>
-  <text x="590" y="568" font-size="13" fill="#3f4753">GPU-only, lossy; its learned recipe recovers</text>
-  <text x="590" y="587" font-size="13" fill="#3f4753">+45 ms of a 749 ms eviction ceiling on our tier</text>
-  <text x="930" y="568" font-size="13" fill="#1e4e79">eviction is information-limited, not</text>
-  <text x="930" y="587" font-size="13" fill="#1e4e79">policy-limited; headroom is elsewhere (R6)</text>
+  <text x="66" y="568" font-size="16" font-weight="bold" fill="#111827">PCR</text>
+  <text x="66" y="587" font-size="12" fill="#6b7280">arXiv 2603.23049 · no code</text>
+  <text x="290" y="560" font-size="13" fill="#3f4753">3-tier RAG cache: layer-wise overlap +</text>
+  <text x="290" y="578" font-size="13" fill="#3f4753">SSD→DRAM prefetch fired on queue depth.</text>
+  <text x="290" y="596" font-size="13" fill="#3f4753">Evaluates MHA (Llama-2) and GQA (Qwen2.5)</text>
+  <text x="590" y="560" font-size="13" fill="#3f4753">says SSD loading "can be slower than recomputation",</text>
+  <text x="590" y="578" font-size="13" fill="#3f4753">then hides it: gains vs SCCache 36–51% on MHA,</text>
+  <text x="590" y="596" font-size="13" fill="#3f4753">4–14% on GQA — bigger where the transfer is bigger</text>
+  <text x="930" y="560" font-size="13" fill="#1e4e79">same MHA/GQA asymmetry, opposite reading: we</text>
+  <text x="930" y="578" font-size="13" fill="#1e4e79">decide instead of hide; and our lane-3 result says</text>
+  <text x="930" y="596" font-size="13" fill="#1e4e79">warm when idle, not on queue depth (R2)</text>
   <line x1="60" y1="612" x2="1220" y2="612" stroke="#111827" stroke-width="2"/>
 
   <!-- the gap -->

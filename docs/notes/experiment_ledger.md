@@ -1474,3 +1474,18 @@ Not adopted: nothing in the pass changes a banked number or a queued arm.
 1. **MTDS Eq. 9 is monotone toward loading — verified in the PDF.** Eq. 7 `Ts = O(L·h·tc·t·(dk+dv) + …)` carries `tc·t`; Eq. 8 `V = O(L·h·tc·2·sizeof(fp16))` is linear in `tc`. So `Ts/V ∝ t`: κ falls as requests grow and the rule loads *more* readily at larger sizes. It therefore cannot produce their own Fig. 6 region 3 ("decline very large hits"); the analytical cold-start model and the empirical steady-state policy disagree in shape, unreconciled. One sentence in the paper's related work; the MTDS-rule "arm" stays a row filled by arithmetic.
 2. **Load-shape verdict scoped to the execution leg, deliberately.** Their Fig. 6 measures *total* load time on 4× A10 sharing one PCIe root, so its convexity is plausibly contention — living where our non-linearity lives, in the wait. Both can be true. Wording adopted: *execution leg linear (R² 0.97, 32 arms); any convexity here lives in the per-lookup wait, which is the term bytes ÷ nominal bandwidth cannot express.* **Live risk noted:** region 3 could reappear as contention-driven wait growth with hit size. `ctx_sweep` (Sat) prints wait/lookup at 3,400 / 6,800 / 10,200 tokens — that is the readout; a superlinear wait vs hit size there would be a different mechanism than MTDS gives, and reportable as such.
 3. **Risk 7 rebuttal sharpened.** "You didn't implement layer-wise preloading" is answered on two levels: pipelining hides transfer and our cost is a CPU-bound wait (A/B), and where a path is bandwidth-bound FusionRAG's own convergence statement says granularity stops mattering. Idea E stays queued last and optional — PBKV already makes the banked lane-3 result citable.
+
+## 2026-08-28 00:10 — CORRECTION (user-caught): PCR evaluates both MHA and GQA; the "GQA-only" group row was wrong for it
+
+The related-work figure and brief §3 listed PCR among papers "evaluated on GQA only". From the
+PCR PDF (2603.23049): it evaluates Llama2-7B/13B (MHA) and Qwen2.5-7B/14B, Llama3.x (GQA) and
+says so; it states that SSD loading *"can be slower than recomputation for large KV cache
+sizes"*; and its TTFT gains vs SCCache are **36.4% (Llama2-7B), 50.9% (13B) vs 3.9% (Qwen2.5-7B),
+14.2% (14B)** — larger on MHA because the transfer it hides (layer-wise overlap + queue-depth
+prefetch) is larger there. So PCR saw the same MHA/GQA asymmetry and read it as "more to hide";
+we read it as "more to decide". It belongs in the pipelining camp (risk 7) with Cache-Craft, and
+its queue-depth prefetch trigger is the busy-trigger our lane-3 result contradicts (R2).
+Fixed: PCR gets its own row (replacing KVP, which the 1:1 does not cover); the GQA-only claim is
+narrowed to the two papers verified in PDFs (CacheTune, Tutti); HCache and Mooncake are marked
+"per abstract — verify" because we hold no PDF for either. **Open item:** verify HCache and
+Mooncake model lists before any paper text claims GQA-only.
