@@ -69,6 +69,10 @@ run() { # tag rate extra_env
   # compared against its bypass twin. 250 ms deliberately -- faster polling takes a driver
   # lock often enough to add latency to CUDA calls, i.e. to CREATE the stall it measures.
   nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &
+  # Stall profiler: is the host BUSY or WAITING while the GPU idles? These arms are
+  # Llama tier-ON, the configuration where the tier adds 27 pp of stall, so they are
+  # the right place to look. Reads /proc only — the engine is never paused.
+  nohup setsid bash tools/stall_profiler.sh "$ARM" 1 > /dev/null 2>&1 &
   env VLLM_HTTP_TIMEOUT_KEEP_ALIVE=120 \
     CONCURRENCY=0 RATE=$RATE BURST=1 RLKV_LIMIT=2400 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \
     RLKV_MODEL=$PWD/models/llama-2-7b-hf \
@@ -80,6 +84,7 @@ run() { # tag rate extra_env
     "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
   say "$ARM exit $?"; kill $WD 2>/dev/null
   pkill -f "idle_sampler.sh $ARM" 2>/dev/null
+  pkill -f "stall_profiler.sh $ARM" 2>/dev/null
   # VERIFY BY EFFECT: the keep-alive fix must show as ZERO disconnects, not a set env var.
   say "  disconnects: $(grep -c 'ServerDisconnected' logs/${ARM}.out 2>/dev/null)"
   # VERIFY BY EFFECT: the client must have KEPT UP, else the offered load was not RATE.
