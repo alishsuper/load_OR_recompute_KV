@@ -39,9 +39,9 @@ LOG=logs/gate_sweep_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
 
-say "waiting for the Llama PCIe dose"
+say "waiting for bypass_v8b (claim 1 headline re-derivation)"
 for i in $(seq 1 500); do
-  grep -qE "LLAMA DOSE (COMPLETE|FAILED)" logs/llama_dose_chain.log 2>/dev/null && break
+  grep -qE "BYPASS V8B (COMPLETE|FAILED)" logs/bypass_v8b_chain.log 2>/dev/null && break
   sleep 120
 done
 say "starting the gate load sweep"
