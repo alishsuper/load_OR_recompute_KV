@@ -36,8 +36,8 @@
   <line x1="920" y1="176" x2="920" y2="412" stroke="#111827" stroke-width="2"/>
   <text x="920" y="168" font-size="14" fill="#9aa1ac" text-anchor="middle">no change</text>
 
-  <text x="680" y="205" font-size="16" fill="#3f4753">their disk tier: mean helps, tail costs</text>
-  <text x="680" y="226" font-size="14" fill="#9aa1ac">t = 3.1 · p99 11.7 → 14.4 s</text>
+  <text x="680" y="205" font-size="16" fill="#3f4753">their disk tier: tail costs</text>
+  <text x="680" y="226" font-size="14" fill="#9aa1ac">mean helps (t = 3.1) · p99 11.7 → 14.4 s</text>
   <rect x="920" y="190" width="36" height="30" fill="#9aa1ac"/>
   <text x="1215" y="214" font-size="19" font-weight="bold" fill="#3f4753" text-anchor="end">+108 ms</text>
 
