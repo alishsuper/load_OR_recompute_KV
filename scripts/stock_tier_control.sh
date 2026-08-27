@@ -46,6 +46,18 @@ for i in $(seq 1 400); do
 done
 say "congestion test done; starting the stock-vLLM tier control"
 
+# 08-27 16:30: this optional arm yields to two runners queued after the gate sweep -- the
+# drift A/B (names the substrate variable) and the same-session claim-1 pair (the paper's
+# number). Both matter for Monday; this one answers a reviewer question and can go last.
+# Each is waited on only if it is actually queued (its lock dir exists), 14 h cap each.
+for R in drift_ab:"DRIFT AB COMPLETE" claim1_pair:"CLAIM1 PAIR (COMPLETE|FAILED)"; do
+  NAME=${R%%:*}; MARK=${R#*:}
+  if [ -d "logs/.${NAME}.lock" ]; then
+    say "yielding to queued ${NAME}"
+    for i in $(seq 1 840); do grep -qE "$MARK" "logs/${NAME}_chain.log" 2>/dev/null && break; sleep 60; done
+  fi
+done
+
 ARM=stock_dram
 V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
 .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
