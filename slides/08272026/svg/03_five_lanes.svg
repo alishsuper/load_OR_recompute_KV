@@ -50,8 +50,8 @@
   <text x="72" y="482" font-size="15" fill="#1e4e79">is a tier hit worth collecting?</text>
   <text x="466" y="458" font-size="19" font-weight="bold" fill="#1e4e79">seconds per request</text>
   <text x="466" y="482" font-size="15" fill="#1e4e79">and it can go either way</text>
-  <text x="796" y="458" font-size="19" fill="#1e4e79">nobody asks —</text>
-  <text x="796" y="482" font-size="15" fill="#1e4e79">every system fetches, always</text>
+  <text x="796" y="458" font-size="19" fill="#1e4e79">only MTDS asks, at prefill —</text>
+  <text x="796" y="482" font-size="15" fill="#1e4e79">every system we can run fetches</text>
   <text x="1208" y="470" font-size="22" font-weight="bold" fill="#1e4e79" text-anchor="end">ALL OF IT</text>
 
   <!-- row 5 -->

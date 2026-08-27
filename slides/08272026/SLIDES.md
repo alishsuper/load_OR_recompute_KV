@@ -91,7 +91,12 @@ by an automated pairing gate (alignment, error census, stall census, traversal d
 > **Store admission** — the only lane with real room, and it's 6.8 points.
 >
 > Four of the five leave a learner nothing. And the fifth — **fetch or recompute** — is worth
-> seconds per request, but nobody asks it. Every deployed system fetches every hit.
+> seconds per request, and almost nobody asks it. **Every system we can run fetches every hit**
+> — vLLM's OffloadingConnector, LMCache, PCR, Tutti, Mooncake, KVDrive, all verified. **One
+> prior system does ask: MTDS**, peer-reviewed, whose Policy #3 declines to fetch when estimated
+> transfer time exceeds recompute. Say that before anyone else does — and then say why it does
+> not reach our regime: their condition is **never met in our workload** (fetching is 5.9×
+> cheaper than recompute here, κ = 0.169) and the tier still costs seconds. See slide 12.
 
 **If challenged on the ceilings:** Belady is optimal for misses, so it is a true bound, not an
 estimate. Llama's was measured live on a matched v4.1 pair, +749 ms ± 208, t=3.6, gate-passed.
