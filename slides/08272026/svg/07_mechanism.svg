@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
- aria-label="The mechanism is unidentified: four candidates have been eliminated by their own dose experiments, and the one untested cell is Llama at tensor parallel one."
+ aria-label="The mechanism is unidentified: five candidates have been eliminated by their own dose experiments, and the completed two-by-two shows the last one rejected."
  font-family="Helvetica, Arial, sans-serif">
   <rect width="1280" height="720" fill="#ffffff"/>
 
@@ -7,7 +7,7 @@
   <text x="60" y="98" font-size="18" fill="#3f4753">Bytes predict which side a deployment lands on. They do not explain the magnitude.</text>
 
   <!-- eliminated -->
-  <text x="60" y="152" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.4">FIVE ELIMINATED — EACH ON ITS OWN LEG, EACH PRE-REGISTERED</text>
+  <text x="60" y="152" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.4">FIVE ELIMINATED — EACH ON ITS OWN LEG</text>
 
   <rect x="60" y="170" width="560" height="62" rx="8" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1.5"/>
   <text x="86" y="196" font-size="19" fill="#6b7280">Disk I/O</text>
@@ -37,10 +37,11 @@
   <text x="86" y="483" font-size="14" fill="#6b7280">+ non-linear load time (offline, 93 banked arms)</text>
   <text x="86" y="504" font-size="14" fill="#6b7280">LINEAR: 3.20 ms + 0.0738 ms/MB, R² = 0.97 — execution leg only</text>
 
-  <text x="60" y="540" font-size="16" font-style="italic" fill="#7f1d1d">Each was single-factor — an interaction would produce exactly these nulls.</text>
+  <text x="60" y="540" font-size="16" font-style="italic" fill="#7f1d1d">Each single-factor, each pre-registered — an interaction would produce exactly these nulls.</text>
 
   <!-- the 2x2 -->
-  <text x="680" y="152" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.4">THE 2×2, COMPLETE — QWEN (dose verified 7.66× at TP=2)</text>
+  <text x="680" y="152" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.4">THE 2×2, COMPLETE — QWEN</text>
+  <text x="680" y="174" font-size="14" fill="#9aa1ac">dose verified 7.66× at TP=2 — the hook reaches both workers</text>
 
   <text x="880" y="200" font-size="18" font-weight="600" fill="#111827" text-anchor="middle">1× bytes</text>
   <text x="1100" y="200" font-size="18" font-weight="600" fill="#111827" text-anchor="middle">8× bytes</text>
@@ -63,8 +64,8 @@
 
   <rect x="1000" y="336" width="200" height="110" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="3"/>
   <text x="1100" y="378" font-size="20" font-weight="bold" fill="#92400e" text-anchor="middle">+1,361 ms</text>
-  <text x="1100" y="404" font-size="15" fill="#78350f" text-anchor="middle">REJECTED — dead centre</text>
-  <text x="1100" y="426" font-size="15" fill="#78350f" text-anchor="middle">of the +1,300..+1,450 band</text>
+  <text x="1100" y="404" font-size="14" fill="#78350f" text-anchor="middle">REJECTED — dead centre</text>
+  <text x="1100" y="426" font-size="14" fill="#78350f" text-anchor="middle">of the band</text>
 
   <text x="680" y="486" font-size="16" fill="#3f4753">Falsifier: a fourth cell still paying &gt; +1,000 ms rejects the</text>
   <text x="680" y="508" font-size="16" fill="#3f4753">interaction too — then we report no mechanism and stop looking.</text>
@@ -73,6 +74,6 @@
   <rect x="60" y="556" width="1160" height="142" rx="10" fill="#111827"/>
   <text x="88" y="594" font-size="15" font-weight="600" fill="#9aa1ac" letter-spacing="1.4">WHAT THE NULL ACTUALLY SHOWED</text>
   <text x="88" y="630" font-size="21" fill="#ffffff">+70 ms/request of verified transfer cost Qwen 151 ms of TTFT.</text>
-  <text x="88" y="662" font-size="21" fill="#ffffff">The same ~99 ms/request cost Llama 4,238 ms.</text>
+  <text x="88" y="662" font-size="21" fill="#ffffff">The same ~99 ms/request cost Llama 4,238 ms — magnitude re-deriving today.</text>
   <text x="88" y="692" font-size="18" font-weight="bold" fill="#fbbf24">2.2× versus 42.8×. Transfer overlaps with compute on one model and not the other.</text>
 </svg>
