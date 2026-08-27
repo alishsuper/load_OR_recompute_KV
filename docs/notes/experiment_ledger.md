@@ -1259,3 +1259,50 @@ Audit verdicts (details in the tool's output):
   traversal) — the Llama gate number in NOVELTY.md and RL_DIRECTIONS.md is unsupported.
 - Hygiene: `q_pcie2.json` is a 38-request Llama fragment mislabelled as a Qwen arm (23:50
   08-26 = the belady_rec_v8b worker death). Not cited anywhere; rename to `_invalid`.
+
+## 2026-08-27 16:10 — STEP 1 (free part) DONE: the drift variable is localized, not named
+
+Two candidates remain; everything else is eliminated from artifacts, not memory.
+
+**Verified identical between `belady_rec_v4` (8a, 14.3 s/lookup) and `belady_rec_v8b` (8b,
+8.6 s/lookup):** vLLM's own startup argument dump (byte-identical except `engine_id`); every
+serving-path file — `bounded_fs_tier.py` changed twice on 08-24 but both changes are inert at
+defaults (`RLKV_FETCH_GATE_BYTES` default `0`, pad instrument returns at factor 1, and neither
+"ACTIVE" banner appears in the 8b log); nothing under `.venv/.../vllm` modified; kernel
+7.0.0-30, microcode, 183.7 GB memory, 48 CPUs, PCIe links (NVMe 16 GT/s ×4), driver, ext4
+mount, fstab — all from the journals (`logs/journal/boot_*.log`, dumped with sudo); no
+packages installed between 08-22 07:02 and 08-26 06:12; no other user logged in; ppd running
+in every boot; 8a's 134 memory-pressure events are all inside the 08-24 wedge, none during
+the arm; free disk 1,167 vs 1,164 GB.
+
+**Timeline correction (journal):** the outage ended boot 8a's predecessor at 08-23 08:15 (not
+06:00); boot 8a ran 08-23 14:07 → 08-24 22:12; short boot 22:29–22:49; boot 8b from 22:52.
+`data/system_events.json` to be corrected accordingly.
+
+**The slow era is uniformly slow, not throttling-shaped:** per-minute SSD block loads in 10-min
+windows, 8a median 1,733 / p10 676 vs 8b median 2,702 / p10 1,053 — a 1.56× steady ratio, no
+windows collapsing toward zero.
+
+**Candidate 1 — CPU power state.** `amd-pstate-epp`, governor powersave, EPP
+`balance_performance` under profile `balanced` today; engine is 74% (EngineCore) / 89%
+(workers) CPU. A GNOME session on seat0 exists only in boot 8b (labmate logged in at the
+console at 22:52 08-24; he has since graduated, so the intent is unrecoverable). The EPP in
+force during 8a is unknowable after the fact.
+
+**Candidate 2 — drive state.** Tier drive is a Kingston SFYRD2000G (Phison E18, own DRAM,
+`hmpre 0`), 12% endurance used, 27 unsafe shutdowns, and under an open-loop arm it reads
+**composite 73–75 °C (throttle 83, crit 88) with sensor 2 at 88–89 °C**, 237 lifetime minutes
+above the warning threshold. Root fs is ext4 without `discard`; the tier churns ~10 TB/arm;
+`fstrim.timer` runs weekly (Mon ~01:00). Every slow clean arm sat 4.5–6.5 days after the
+08-17 trim; every fast arm within 3 days of the 08-24 one. `belady_live_v4` (3 h after that
+trim, still 13.5 s) is the one point that argues a trim's effect is not instant.
+
+**Instrumented from now on:** `tools/nvme_temp_sampler.sh` logs all NVMe sensors every 5 s to
+`logs/nvme_temp.csv` across arm boundaries (sysfs, no sudo). No banked arm carried a disk
+temperature, so this question could not be asked of the back catalogue.
+
+**Queued:** `scripts/drift_ab.sh` — three short `belady_rec_v4`-config arms (RLKV_LIMIT=1000,
+~45 min each) after the gate sweep: A as-is, B under `power-saver` (EPP verified by effect,
+restored on any exit), C after `fstrim -v /`. Pre-registered thresholds: B/A ≥ 1.3× names CPU
+power; C/A ≤ 0.77× names drive state; neither ⇒ both eliminated, claim 1 stays a range.
+C needs the `fstrim` sudoers line (pending).
