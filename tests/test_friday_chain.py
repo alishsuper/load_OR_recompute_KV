@@ -50,6 +50,7 @@ class RunnerInvariantsTest(unittest.TestCase):
         self.assertIn("LM_REQS=1000", b)
         for arm in ("lm2_cpuonly    0", "lm2_disk       1", "lm2_disk_gated 1"):
             self.assertIn(f"run {arm}", b)
+        self.assertIn("rm -rf data/lmcache_disk; say", b, "the set must reclaim its 700 GB disk tier when done")
 
     def test_gate_pair_llama(self):
         b = self._common("scripts/gate_pair_llama.sh", "GATE PAIR LLAMA")

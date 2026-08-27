@@ -1585,3 +1585,19 @@ false positive — the only serving-path change was `run_baseline.sh`'s STOCK_TI
 LMCache arms never execute (they launch vLLM directly). `one_variable` WARN "configs identical"
 is a stamp gap: the provenance config list does not include the `LMCACHE_*` / `RLKV_LMCACHE_*`
 variables. Both noted for the tool; neither affects the pair.
+
+## 2026-08-28 06:14 — `belady_rec_g9` died at startup (CUDA "invalid argument" in Worker_TP0); re-run queued same-session
+
+The keep arm of the closed-loop gate pair failed in engine startup (transient TP=2 init failure
+class; 4 error lines, no requests served). `gate_pair_llama.sh` has no retry and moved on to
+`gated_g9`, which started cleanly at 06:15 (gate banner present). When `gated_g9` banks alone
+(~08:40) the runner will write GATE PAIR LLAMA FAILED and raise ARM_ALERT.
+
+Salvage, parked: `scripts/gate_pair_llama_rerun.sh` waits for that marker, takes over the alert,
+re-runs `belady_rec_g9` (same config, `performance`, one retry) within a minute of the gated
+arm, then runs the pair analysis — pair complete ~11:15, still same-session. It wins the quiet-box
+race with `llama3_pair` by design (60 s vs 5 min), which then queues behind it (~+2.5 h).
+
+Also found and fixed: `lmcache_set` left its 696 GB disk tier in place after finishing, leaving
+392 GB free for the next arm's 400 GiB tier; reclaimed by hand (1.09 T free) and the runner now
+removes it when the set completes (test added).

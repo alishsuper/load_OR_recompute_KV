@@ -120,7 +120,8 @@ PY
   for p in lm2_cpuonly:lm2_disk lm2_disk:lm2_disk_gated; do
     PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py results/prefetch_ceiling/${p%%:*}.json results/prefetch_ceiling/${p##*:}.json >> $LOG 2>&1
   done
-  echo "=== LMCACHE SET COMPLETE ===" >> $LOG
+  rm -rf data/lmcache_disk; say "lmcache_disk removed after the set (08-28: a 696 GB leftover squeezed the next tier arm to 392 GB free)"
+echo "=== LMCACHE SET COMPLETE ===" >> $LOG
 else
   echo "=== LMCACHE SET FAILED: an arm did not bank ===" >> $LOG
   echo "ARM_FAILED lmcache_set $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
