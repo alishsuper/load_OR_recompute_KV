@@ -36,20 +36,20 @@
   <line x1="920" y1="176" x2="920" y2="412" stroke="#111827" stroke-width="2"/>
   <text x="920" y="168" font-size="14" fill="#9aa1ac" text-anchor="middle">no change</text>
 
-  <text x="680" y="205" font-size="16" fill="#3f4753">their disk tier costs</text>
-  <text x="680" y="226" font-size="14" fill="#9aa1ac">t = 2.4</text>
-  <rect x="857" y="190" width="63" height="30" fill="#b91c1c"/>
-  <text x="1215" y="214" font-size="19" font-weight="bold" fill="#b91c1c" text-anchor="end">−190 ms</text>
+  <text x="680" y="205" font-size="16" fill="#3f4753">their disk tier: mean helps, tail costs</text>
+  <text x="680" y="226" font-size="14" fill="#9aa1ac">t = 3.1 · p99 11.7 → 14.4 s</text>
+  <rect x="920" y="190" width="36" height="30" fill="#9aa1ac"/>
+  <text x="1215" y="214" font-size="19" font-weight="bold" fill="#3f4753" text-anchor="end">+108 ms</text>
 
   <text x="680" y="271" font-size="16" fill="#3f4753">our gate recovers</text>
-  <text x="680" y="292" font-size="14" fill="#9aa1ac">t = 6.8</text>
-  <rect x="920" y="256" width="186" height="30" fill="#2b6cb0"/>
-  <text x="1215" y="280" font-size="19" font-weight="bold" fill="#1e4e79" text-anchor="end">+557 ms</text>
+  <text x="680" y="292" font-size="14" fill="#9aa1ac">t = 5.3 · p99 back to 12.4 s</text>
+  <rect x="920" y="256" width="65" height="30" fill="#2b6cb0"/>
+  <text x="1215" y="280" font-size="19" font-weight="bold" fill="#1e4e79" text-anchor="end">+195 ms</text>
 
   <text x="680" y="337" font-size="16" fill="#3f4753">gated vs no disk</text>
-  <text x="680" y="358" font-size="14" fill="#9aa1ac">t = 14.1</text>
-  <rect x="920" y="322" width="122" height="30" fill="#15803d"/>
-  <text x="1215" y="346" font-size="19" font-weight="bold" fill="#166534" text-anchor="end">+367 ms</text>
+  <text x="680" y="358" font-size="14" fill="#9aa1ac">t = 10.6</text>
+  <rect x="920" y="322" width="101" height="30" fill="#15803d"/>
+  <text x="1215" y="346" font-size="19" font-weight="bold" fill="#166534" text-anchor="end">+303 ms</text>
 
   <rect x="680" y="424" width="540" height="52" rx="8" fill="#e6f4ea" stroke="#15803d" stroke-width="2"/>
   <text x="950" y="457" font-size="19" font-weight="bold" fill="#166534" text-anchor="middle">Keep the tier, gate the fetch</text>
@@ -76,5 +76,5 @@
 
   <text x="60" y="676" font-size="13" fill="#6b7280">† The always-fetch arm ran 18 h before the gated arm (same boot) — it fails our 12-h pairing rule and is shown for scale. The +667 ms pair is same-day and passes.</text>
   <text x="60" y="694" font-size="13" fill="#6b7280">The gate closes on bytes in flight (256 MB cap), not on a bandwidth estimate. LMCache arms: n=1,000 paired, on LMCache's own vLLM 0.27.1, compared in-pair only.</text>
-  <text x="60" y="712" font-size="13" fill="#6b7280">‡ Qwen pair is 18 h apart (fails the 12-h rule; same-session re-run Fri night). LMCache caveat: CPU-only arm is the first 1,000 of a 4,800 run; equal-length set runs Fri.</text>
+  <text x="60" y="712" font-size="13" fill="#6b7280">‡ Qwen pair is 18 h apart (fails the 12-h rule; same-session re-run Fri night). LMCache set: equal length (1,000 each), same session, 08-28 06:08, performance profile — no caveat.</text>
 </svg>

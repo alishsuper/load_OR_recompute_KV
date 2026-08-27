@@ -1556,3 +1556,32 @@ Fixes, with tests: (1) the STOCK_TIER spec is now **GPU + DRAM only** — what t
 described as; (2) `arm_health` now **ends the bench client** at the disk floor, not just flags
 it. Guard restarted. Open: the stock-vs-ours question is unanswered; re-queue `stock_dram` on the
 fixed config only if there is a slot after the weekend's priority arms.
+
+## 2026-08-28 06:08 — LMCACHE SET (equal length, same session, `performance`): the gate still fixes LMCache's disk tier; the tier's mean cost has gone, its tail cost has not
+
+Three arms of 1,000 requests, back to back, LMCache 0.5.3 on its own vLLM 0.27.1, cpu tier 16 GB/worker,
+disk tier 800 GB, gate hook verified (5 banner lines). All pairs PASS alignment / errors / stalls /
+traversal (0.6 min) / age (0.6 h) / completeness.
+
+| comparison | Δ mean TTFT | t | p99 |
+|---|---|---|---|
+| cpu-only → + disk tier | **−108 ± 34 ms** (disk *helps* the mean) | −3.1 | 11.66 → **14.38 s** (disk costs the tail) |
+| disk → disk + our gate | **−195 ± 37 ms** | −5.3 | 14.38 → 12.42 s |
+| cpu-only → gated disk | **−303 ± 28 ms** | −10.6 | 11.66 → 12.42 s |
+
+Pre-registration: t2 < −2 and t3 < −2 **hold** (gate recovers; gated disk beats no-disk). The
+first comparison **did not** hold as banked: at `performance` the disk tier no longer costs the
+mean (+190 ms on 08-25 at the old CPU state → −108 now) — the same shape as our own tier at
+04:00 (mean neutral, tail worse). The runner's summary line "all three signs as banked" is wrong
+for t1 and is corrected here. Magnitudes are smaller than the 08-25 set (−557 → −195; −367 → −303)
+for the same reason the MHA cost shrank: the CPU state.
+
+C5 restated: *LMCache's disk tier on MHA costs the tail (p99 +2.7 s) even where it helps the
+mean; our gate inside its `LocalDiskBackend` recovers 195 ms of mean and 2 s of p99, and gated
+disk beats no disk by 303 ms (t=−10.6).* The length caveat is gone.
+
+Gate notes: `code_version` FAIL between `lm2_cpuonly` (982624c) and `lm2_disk` (48348f2) is a
+false positive — the only serving-path change was `run_baseline.sh`'s STOCK_TIER branch, which
+LMCache arms never execute (they launch vLLM directly). `one_variable` WARN "configs identical"
+is a stamp gap: the provenance config list does not include the `LMCACHE_*` / `RLKV_LMCACHE_*`
+variables. Both noted for the tool; neither affects the pair.

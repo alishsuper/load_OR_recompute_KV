@@ -22,7 +22,7 @@ into the deck), numbered in slide order. Nothing points at an older folder. Rebu
 | 6 R1 tier value | `png/06_tier_value.png` | `svg/tier_value_by_model.svg` | **regenerated** by `tools/fig_1on1.py`; gains the v9 row Fri ~06:30 |
 | 7 R3/R4 lookup wait | `png/07_lookup_wait.png` | `svg/lookup_wait.svg` | **regenerated**; footnote names the host variable after ~01:00 |
 | 8 R7 gate vs load | `png/08_gate_vs_load.png` | `svg/gate_vs_load.svg` | **regenerated 21:10 with all three points** (−164 / +1,753 / +1,996 ms; sweep complete, falsifier not tripped) |
-| 9 R5 gate + LMCache | `png/09_gate_results.png` | `svg/09_gate_results.svg` | copied from 08-27 `09_gate_results`, **revised**: always-fetch bar marked † (18 h older than the gated arm, fails the 12-h rule, shown for scale), title says LMCache defect not SOTA, scope box now carries all three open-loop points (74% costs −164; 84% +1,753; 92% +1,996; crossing between 74% and 84%), R5 caveat in the footnote |
+| 9 R5 gate + LMCache | `png/09_gate_results.png` | `svg/09_gate_results.svg` | copied from 08-27 `09_gate_results`, **revised**: always-fetch bar marked † (18 h older than the gated arm, fails the 12-h rule, shown for scale), title says LMCache defect not SOTA, scope box carries all three open-loop points; **LMCache panel updated 06:08 to the equal-length same-session set** (+108 mean / p99 +2.7 s; gate +195; gated vs no disk +303) — the caveat is gone |
 | 10 warming | — | — | text (one line per model) |
 | 11 current & future | — | — | text (brief §7 tables) |
 
