@@ -684,9 +684,9 @@ Springer paywalls the full text; a ResearchGate PDF exists (publication/40011655
 | **No code released** | Data Availability names ShareGPT + a Wikipedia random set; no repository. "MTDS using PyTorch and Python", "integrated into the vLLM inference framework" | Prior art we **cite and cannot run**, same status as CacheTune and KVDrive. LMCache stays the only comparator we can empirically engage |
 | **It baselines against vLLM, Mooncake and LMCache** | evaluation section | Independent confirmation that **LMCache is the right SOTA target**. Our choice of comparator is validated by the nearest prior work |
 | **It evaluates GPT-2 1.5B, Llama-2-7B, Llama-3-8B, Qwen-3-14B — and never compares their attention architectures** | model list; the paper does not state MHA/GQA/MQA for any model | **The single most protective fact for claim 1.** They had MHA (Llama-2-7B — the same model we use) and GQA (Llama-3-8B, Qwen-3-14B) on one machine and attributed the loading cost to *edge bandwidth* throughout. The crossover was in their own results, unlooked at |
-| **Llama-2-7B runs at TP=1 there** | *"Qwen 14B requires tensor parallelism across two GPUs, while other models run without TP"* | Relevant to Thursday, but **it does not pre-empt us** — see below |
+| **Llama-2-7B runs at TP=1 there** | *"Qwen 14B requires tensor parallelism across two GPUs, while other models run without TP"* | Was relevant to the interaction test (now rejected), but **it does not pre-empt us** — see below |
 
-### What MTDS does NOT establish, and why Thursday still matters
+### What MTDS does NOT establish — and the fifth null arrived
 
 MTDS observes the **first-order** crossover: for long enough prefixes, transfer time exceeds
 recompute time. That is arithmetic, and it needs no amplification. **Our effect is the
@@ -695,12 +695,22 @@ on Llama while 70 ms/request produces 151 ms (2.2×) on Qwen. MTDS never measure
 that kind, reports no numeric thresholds (Figure 6 marks NoT1/NoT2/NoT3 qualitatively), and
 reports no cross-request interference or tail latency at all.
 
-So their Llama-2-7B-at-TP=1 result does **not** falsify the TP × bytes hypothesis, because they
-never measured the quantity the hypothesis is about. It is, however, useful **interpretation
-context** if Thursday returns a fifth null: an external observation that the first-order
-crossover exists at TP=1 would push the reading toward *"bytes explain the side at first order;
-the amplification is a separate, still-unidentified phenomenon"* — which is close to what the
-PCIe dose already showed.
+So their Llama-2-7B-at-TP=1 result did **not** falsify the TP × bytes hypothesis, because they
+never measured the quantity the hypothesis is about. It was flagged as useful **interpretation
+context** if the interaction test returned a fifth null.
+
+**It did (2026-08-27 07:00).** The 2×2 on Qwen is complete, dose verified at 7.66× at TP=2, and
+the fourth cell landed at **+1,361 ± 28 ms** — dead centre of the +1,300..+1,450 band the other
+three occupy, with the whole grid spanning 118 ms. So MTDS's TP=1 observation now reads exactly
+as anticipated: **bytes explain the SIDE at first order; the amplification is a separate and
+still-unidentified phenomenon.** That is the same conclusion the PCIe dose reached, from an
+independent direction, and it is the reading to use in the paper.
+
+**Consequence for how we position against MTDS.** With the mechanism unidentified on our side,
+the separation rests entirely on the regime table above — their rule fires when transfer >
+recompute, a condition never met in our workload (κ = 0.169), and their estimator class is one
+we falsified with a verified 7.08× dose that moved tier value 8%. Neither of those depends on us
+having an explanation, which is why that framing is the one that survives.
 
 ### A MECHANISM LEAD FROM MTDS — TESTED 2026-08-26 23:30, and it is LINEAR
 
