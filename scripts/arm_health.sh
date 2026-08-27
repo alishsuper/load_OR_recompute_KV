@@ -13,8 +13,10 @@
 #   DEGRADED  the current arm's error fraction exceeds ERR_PCT
 #   DISK LOW  root free space below DISK_GB (the LMCache disk tier ate 639 GB on 08-25)
 #   SHM LOW   /dev/shm free below SHM_GB (leaked mmap files after a killed engine)
-# It never kills anything: diagnosis is a human decision. Blind action is what wedged the
-# box twice on 08-24.
+# It never relaunches anything: diagnosis is a human decision. Blind action is what wedged the
+# box twice on 08-24. ONE protective exception since 08-28: at the DISK floor it ends the bench
+# client (the runner's own teardown path), because a writer filling the OS disk gives no time
+# for a human -- stock_dram wrote 42 GB/min. Never the engine, never a restart.
 set -u
 cd /home/alisher/RL_KV
 POLL=${1:-120}; STALL_N=${2:-4}; ERR_PCT=${3:-5}; DISK_GB=${4:-100}; SHM_GB=${5:-20}
@@ -122,7 +124,16 @@ while true; do
 
   # --- resource floors --------------------------------------------------------
   DFREE=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
-  [ "$DFREE" -lt "$DISK_GB" ] && { say "=== DISK LOW: ${DFREE}G free on / (floor ${DISK_GB}G) ==="; echo "DISK_LOW ${DFREE}G $(date '+%m-%d %H:%M')" > $FLAG; }
+  if [ "$DFREE" -lt "$DISK_GB" ]; then
+    say "=== DISK LOW: ${DFREE}G free on / (floor ${DISK_GB}G) ==="; echo "DISK_LOW ${DFREE}G $(date '+%m-%d %H:%M')" > $FLAG
+    # PROTECTIVE STOP (08-28 04:23): stock_dram's unbounded fs tier filled the OS disk at 42 GB/min;
+    # a flag alone gives ~2 min of margin at that rate and a full root disk takes every runner,
+    # the logs and git down with it. End the CLIENT (the runner's own teardown path) -- never the
+    # engine directly, and never a relaunch. The arm surfaces as not banked.
+    if pgrep -f 'bench_cl[i]ent.py' >/dev/null 2>&1; then
+      pkill -TERM -f 'bench_cl[i]ent.py' && say "  PROTECTIVE STOP: ended the bench client at ${DFREE}G free (writer must stop before the disk fills)"
+    fi
+  fi
   SFREE=$(df -BG --output=avail /dev/shm | tail -1 | tr -dc '0-9')
   [ "$SFREE" -lt "$SHM_GB" ] && { say "=== SHM LOW: ${SFREE}G free on /dev/shm (floor ${SHM_GB}G) ==="; echo "SHM_LOW ${SFREE}G $(date '+%m-%d %H:%M')" > $FLAG; }
 

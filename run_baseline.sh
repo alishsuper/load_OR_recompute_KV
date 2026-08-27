@@ -102,7 +102,11 @@ fi
 # invite: "is the 40% degradation a property of multi-tier KV caching, or of YOUR tier?"
 # RLKVTieringSpec subclasses TieringOffloadingSpec, so this swaps only the spec.
 if [ "${STOCK_TIER:-0}" = "1" ]; then
-  KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"TieringOffloadingSpec\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"secondary_tiers\":[{\"type\":\"fs\",\"root_dir\":\"$SSD_DIR\"}]}}"
+  # GPU+DRAM ONLY. The first version gave the stock spec vLLM's own "fs" tier, which has no
+  # capacity and no eviction: on 08-28 04:01 stock_dram wrote the OS disk at 42 GB/min (870 GB
+  # in 20 min) and was stopped 14 min before the root filesystem filled. Never hand an
+  # unbounded tier to a 4,800-request arm.
+  KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"TieringOffloadingSpec\",\"cpu_bytes_to_use\":$DRAM_BYTES}}"
   echo "=== [$POLICY] STOCK_TIER: vLLM's own TieringOffloadingSpec, no RLKV hooks ==="
 else
   KVCFG="{\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"spec_name\":\"RLKVTieringSpec\",\"spec_module_path\":\"rlkv_engine_ext\",\"cpu_bytes_to_use\":$DRAM_BYTES,\"eviction_policy\":\"rlkv\",\"secondary_tiers\":[$TIER_JSON]}}"

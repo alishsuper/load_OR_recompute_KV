@@ -1536,3 +1536,23 @@ Consequences (to carry into the brief and Monday):
   dose; the paper reports the CPU-state series as the condition.
 - `ctx_sweep`'s pre-registration assumed a negative ×1 value; the ×1 reference is now −100.
   Its readout (wait vs length, sign at S and XL) stands; interpret against −100, not −4,000.
+
+## 2026-08-28 04:23 — INCIDENT: `stock_dram` was writing the OS disk at 42 GB/min; stopped 14 min before it filled
+
+`run_baseline.sh`'s `STOCK_TIER=1` branch handed vLLM's own `TieringOffloadingSpec` a
+capacity-less `fs` tier (`secondary_tiers: [{"type":"fs", ...}]`). vLLM's stock fs tier has no
+capacity and no eviction; at 4,800 requests × ~2 GB of stores it needs ~10 TB. In 20 minutes it
+wrote **870 GB** (disk 1.1 T → 599 G free, measured 42 GB/min) while the engine logged 3,585
+`cannot store chunks`. The disk guard (`arm_health`, floor 100 G) only raises a flag — ~2 minutes
+of margin at that rate — and a full root filesystem takes every runner, the logs and git down.
+
+Action (04:23): ended the bench client (the runner's own teardown path; no engine kill, no
+relaunch); engine down within 25 s; tier dir cleared (870 GB reclaimed, 1.49 T free); the
+partial result renamed `stock_dram_invalid_unbounded_fs_partial.json`; the runner wrote its
+COMPLETE marker with a PAIRING FAIL (600/4,800) that nothing cites. The Friday chain started
+`lmcache_set` at 04:24 on schedule.
+
+Fixes, with tests: (1) the STOCK_TIER spec is now **GPU + DRAM only** — what the arm was always
+described as; (2) `arm_health` now **ends the bench client** at the disk floor, not just flags
+it. Guard restarted. Open: the stock-vs-ours question is unanswered; re-queue `stock_dram` on the
+fixed config only if there is a slot after the weekend's priority arms.
