@@ -49,6 +49,15 @@ while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else 
 
 epp() { cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null; }
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
+# The drive's OWN throttle clock (NVMe HCTM): "Thermal Management T1/T2 Total Time" counts
+# seconds spent throttled, lifetime. Lifetime reads 346 h T1 + 84 h T2 over 21,498 power-on
+# hours. The delta across one arm says whether the drive throttled DURING that arm -- a
+# readout no banked arm has. Needs the rlkv-ssd sudoers line; degrades to '?' without it.
+thermal() {
+  sudo -n /usr/sbin/nvme smart-log /dev/nvme0n1 2>/dev/null \
+    | awk -F: '/Thermal Management T1 Total Time/{t1=$2} /Thermal Management T2 Total Time/{t2=$2} /Data Units Written/{w=$2}
+               END{gsub(/[ \t]/,"",t1); gsub(/[ \t]/,"",t2); sub(/^[ \t]*/,"",w); sub(/ .*/,"",w); printf "t1=%s t2=%s written_units=%s", t1?t1:"?", t2?t2:"?", w?w:"?"}'
+}
 
 run_arm() {  # $1 = arm tag
   local ARM=$1 B='bench_cl'
@@ -56,7 +65,8 @@ run_arm() {  # $1 = arm tag
   tools/reap_shm.sh >> $LOG 2>&1
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json"
-  say "=== $ARM START (epp=$(epp) profile=$(powerprofilesctl get 2>/dev/null) nvme=$(temps)) ==="
+  local TH0; TH0=$(thermal)
+  say "=== $ARM START (epp=$(epp) profile=$(powerprofilesctl get 2>/dev/null) nvme=$(temps) thermal_before: $TH0) ==="
   nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &
   ( for i in $(seq 1 90); do sleep 60
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && ! pgrep -f "${V}serve" >/dev/null 2>&1; then
@@ -71,7 +81,8 @@ run_arm() {  # $1 = arm tag
     bash run_baseline.sh standard_lru 8055 \
     "$PWD/data/workload/hiloc4800L/requests.jsonl" \
     "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
-  say "  $ARM exit $? (epp at end=$(epp) nvme=$(temps))"
+  local RC=$?
+  say "  $ARM exit $RC (epp at end=$(epp) nvme=$(temps) thermal_before: $TH0 thermal_after: $(thermal))"
   kill $WD 2>/dev/null; pkill -f "idle_sampler.sh $ARM" 2>/dev/null
   [ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "  BANKED $ARM"; return 0; }
   say "  $ARM did NOT bank; reaping engine"

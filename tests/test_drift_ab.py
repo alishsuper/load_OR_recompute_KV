@@ -81,6 +81,13 @@ class RunnerInvariantsTest(unittest.TestCase):
             self.assertIn(k, self.body)
         self.assertIn("RLKV_LIMIT=1000", self.body)
 
+    def test_each_arm_records_the_drive_throttle_clock_before_and_after(self):
+        """HCTM T1/T2 total time is the drive's own record of throttling; the delta across
+        an arm is the readout no banked arm carried."""
+        self.assertIn("Thermal Management T1 Total Time", self.body)
+        self.assertIn("thermal_before:", self.body)
+        self.assertIn("thermal_after:", self.body)
+
     def test_never_launches_while_an_engine_is_up(self):
         self.assertIn('while pgrep -f "${V}serve"', self.body)
         self.assertIn("Q -lt 30", self.body, "5-minute quiet window against stock_tier's race")

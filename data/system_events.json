@@ -3,12 +3,12 @@
   "events": [
     {"at": "2026-08-20 10:33", "kind": "reboot", "kernel_after": "7.0.0-29", "unclean": false,
      "note": "planned; kernel 7.0.0-28 -> 29. trough_fx_v2 was the A/A' run across it."},
-    {"at": "2026-08-23 06:00", "kind": "power_loss", "kernel_after": null, "unclean": true,
-     "note": "journal ends 06:00:25; box dark until 14:07. trough_low2 died here at 4,000/4,800."},
+    {"at": "2026-08-23 08:15", "kind": "power_loss", "kernel_after": null, "unclean": true,
+     "note": "journal (read with sudo on 08-27) ends 08:15:01; the unprivileged listing had shown 06:00. Box dark until 14:07. trough_low2 died here at 4,000/4,800."},
     {"at": "2026-08-23 14:07", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": false,
      "note": "recovery boot after the outage; start of 'Era 8'. An identical config measured +8 h and +4 d from here differed by 3,710 ms."},
-    {"at": "2026-08-24 19:41", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": true,
-     "note": "box wedged by a blind relaunch; journal for this boot ends here. Two reboots followed."},
+    {"at": "2026-08-24 22:12", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": true,
+     "note": "box wedged by a blind relaunch; the full journal ends this boot at 22:12:15 (the unprivileged listing had shown 19:41). 134 'Under memory pressure' events from 18:35. Two reboots followed."},
     {"at": "2026-08-24 22:30", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": false, "note": "12-minute boot, rebooted again"},
     {"at": "2026-08-24 22:52", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": false,
      "note": "current boot. Every q_pad*/q_tp2*/q_pcie*/l_pcie*/ol_*/lm_*/v8* arm is on this boot; q_none/q_bypass/q_trough/q_gpuonly/q_gated/belady_rec_v4/bypass_v4c/gated_v4 are on the previous one."}
