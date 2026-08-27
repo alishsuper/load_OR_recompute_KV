@@ -1306,3 +1306,21 @@ temperature, so this question could not be asked of the back catalogue.
 restored on any exit), C after `fstrim -v /`. Pre-registered thresholds: B/A ≥ 1.3× names CPU
 power; C/A ≤ 0.77× names drive state; neither ⇒ both eliminated, claim 1 stays a range.
 C needs the `fstrim` sudoers line (pending).
+
+## 2026-08-27 16:45 — SECOND TIER DRIVE: Crucial P5 Plus at /mnt/tier
+
+The OS drive (Kingston SFYRD2000G) throttles at TMT1 76 °C / TMT2 79 °C composite
+(`nvme get-feature -f 0x10`), against a 74 °C peak on a *light* open-loop arm; lifetime 346 h
+in T1 + 84 h in T2 over 21,498 power-on hours, 440 TB written. The box's second NVMe — a
+Crucial CT1000P5PSSD8, 66 °C idle, 406 s lifetime throttling, 1% worn — held a former
+student's 2023 video datasets (Kinetics/UCF101 public copies and a `Swimming_IMG` set, last
+touched July 2023); wiped with the user's explicit OK ("nobody's now").
+
+Now: ext4, label `rlkv_tier`, mounted at **/mnt/tier** with `noatime,discard,nofail` via
+fstab (continuous TRIM — the tier's delete churn is trimmed as it happens rather than weekly),
+owned by alisher, 870 GB free. `run_baseline.sh` takes `RLKV_SSD_DIR=/mnt/tier/ssd_tier`
+(default unchanged, guarded rm -rf). The two drives swap `nvme0`/`nvme1` names across boots
+(seen in the 08-20 vs 08-23 journals), so everything addresses this disk by label, never by
+device name. Tonight's drift arm D runs on it; if D names the drive, every arm after moves.
+**This is a deliberate substrate boundary**: arms on /mnt/tier are not pairable with arms on
+the OS drive, and `data/system_events.json` gets an entry the moment the first arm lands.
