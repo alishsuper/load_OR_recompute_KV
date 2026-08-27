@@ -556,6 +556,66 @@ tail latency or cross-request interference at all.
 
 ---
 
+### ⚠️ IMPRESS (FAST '25) — READ AT SOURCE 2026-08-27. THE MOST SERIOUS PRIOR-ART HIT
+
+*Chen, He, Qu, Zhang, Yang, Chen (Zhejiang Univ.) + Zheng, Huai (Huawei Cloud), Gang Chen.*
+**23rd USENIX FAST, Feb 2025. Peer-reviewed. Found by the user, not by any of our four sweeps.**
+
+**It publishes claim 1's core observation, verbatim, a year before us:**
+
+> *"When prefix KVs need to be stored on disks due to insufficient CPU memory, **reusing them
+> does not always reduce TTFT**, as disk I/O latency is high."* — abstract
+
+And it is not a passing remark. They quantify it:
+
+> *"Our study shows that the I/O latency from SSD to GPU can be **rarely hidden by query
+> computation and accounts for 51%-98% of the total TTFT**."* — §1
+
+They run a **ReComp** baseline (*"recomputes all prefix KVs for each request without storing or
+reusing them"*), on **three tiers — GPU memory, CPU memory, and disk** — the same topology as
+ours, and report cases where the tier LOSES: *"Other systems have longer I/O times, **sometimes
+exceeding ReComp's TTFT**."* They also report **p99 tail TTFT** (RTE/OPT-30B: ReComp 3.9 s,
+AS-like 9.3 s, IMPRESS 2.95 s).
+
+**Consequences — these wordings must change everywhere:**
+
+| ✗ retract | ✓ replace with |
+|---|---|
+| "we are the first to measure a working tier making TTFT worse" | **FALSE.** IMPRESS published it at FAST '25 with a ReComp baseline. Cite it in the first paragraph of related work |
+| "nobody measures whether a hit is worth fetching" | IMPRESS measures the I/O-vs-compute breakdown directly; MTDS decides it per request. Scope to *"no system decides it per hit, at serving time, from a measured signal"* |
+| "the tail cost of a tier hit is unmeasured" | **FALSE.** They report p99 across five systems |
+
+### What survives, stated narrowly — verified against the paper, not assumed
+
+1. **The cross-architecture crossover is untouched.** IMPRESS evaluates **OPT-6.7B / 13B / 30B
+   only — all MHA**. It never compares attention architectures, never states bytes/token by
+   architecture, and never exhibits a model where the tier PAYS beside one where it COSTS.
+   Our MHA-vs-GQA **sign flip on identical hardware and geometry is not in this paper.**
+2. **Different bottleneck, and we can prove it.** Their hardware is **1× A100 80 GB, one 2 TB
+   Intel SSD measured at ~5 GB/s, PCIe 4.0 ×16**, and their whole framing is disk-bound
+   (51-98% of TTFT is SSD→GPU I/O). **We measured disk out**: an 8× disk dose moved throughput
+   **0.8%**. Same separation as MTDS — same phenomenon, different resource.
+3. **LOSSY vs LOSSLESS — the cleanest separation in the paper.** IMPRESS *discards* low-importance
+   KVs, varying retention from **50% down to 5%**, and reports an **accuracy drop of ~0.2%**
+   (< 1% vs ReComp). Our gate is **strictly lossless** — identical output, always. A deployment
+   that cannot accept any quality change cannot use IMPRESS and can use ours.
+4. **Which-subset vs whether-at-all.** IMPRESS always loads *something*; its decision is which
+   KVs are important. It never chooses recompute at hit-serving time. Ours is a binary per-hit
+   fetch-or-recompute on a measured congestion signal.
+5. **Single GPU, FlexGen substrate.** No tensor parallelism, and implemented on **FlexGen**, not
+   a production serving stack — so no cross-request interference under continuous batching, which
+   is where our claim 2 externality (p50 −1.77 s vs p95 +33.9 s) lives.
+
+### The process lesson — this is the second in-scope paper found by accident
+MTDS and IMPRESS were both surfaced by the user, not by four novelty sweeps. **Our search terms
+were keyed on our own framing** — "fetch vs recompute", "offloading hurts TTFT", "multi-tier KV
+cache" — and IMPRESS is framed as an *importance/selection* problem, so it never matched.
+**Widen the terms to the decision point, not the argument:** multi-tier KV + {importance,
+partial load, selective fetch, load selection, prefix KV storage, I/O-aware}. Venue sweep too:
+FAST, ATC, EuroSys, SOSP, OSDI 2024-2026 for "prefix KV" and "KV cache storage".
+
+---
+
 ## Fourth sweep (2026-08-26 22:39) — "has anyone done RL for multi-tier KV caching?"
 
 **Trigger.** A direct question: the deck asserts RL is closed, and the absence of RL work in
