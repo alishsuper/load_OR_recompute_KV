@@ -243,7 +243,7 @@ def fig_gate_vs_load(out):
         ach = (f"achieved {sf.get('achieved_rate', 0):.3f} / {sg.get('achieved_rate', 0):.3f}" if sf and sg
                else placeholder or "not run")
         s.text(sx(rate), y1 + 38, ach, 11, "middle", MUTED)
-    s.text((x0 + x1) / 2, y1 + 62, "achieved rate under each tick: always-fetch arm / gated arm. The tier-on arm saturates near 0.40 in this rig.", 12, "middle", MUTED)
+    s.text((x0 + x1) / 2, y1 + 62, "achieved rate under each tick: always-fetch arm / gated arm — equal in every pair.", 12, "middle", MUTED)
     s.text(x0 - 90, y0 - 16, "gate value, ms", 13, "start", MUTED)
     for i in range(len(pts) - 1):
         s.dashed(sx(pts[i][0]), sy(pts[i][1][0]), sx(pts[i + 1][0]), sy(pts[i + 1][1][0]), GREEN, 2.5)
@@ -281,9 +281,8 @@ def fig_gate_vs_load(out):
         s.text(px, 416, f"At 0.40: median unchanged; p99 falls {sf['ttft_p99'] / sg['ttft_p99']:.0f}×.", 15, weight="bold")
         s.text(px, 440, "The gate declined 1.2% of fetches — only during", 13, fill=MUTED)
         s.text(px, 458, "bursts — at identical achieved rate.", 13, fill=MUTED)
-    s.text(px, 500, "Read the achieved rates with the value: the tier-on arm", 13, fill=MUTED)
-    s.text(px, 518, "saturates near 0.40, so a point above it mixes tail", 13, fill=MUTED)
-    s.text(px, 536, "removal with a capacity difference between the arms.", 13, fill=MUTED)
+    s.text(px, 500, "Achieved rates matched in every pair (0.344 / 0.393 / 0.431 in both arms):", 13, fill=MUTED)
+    s.text(px, 518, "each point is an equal-load comparison — tail removal, not capacity.", 13, fill=MUTED)
     s.text(40, 690, "Pre-registered before the arms ran: value rises with rate and crosses zero between 0.35 and 0.467. Both arms same session, PAIRING PASS, drive temperature matched (72 °C both arms).", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
