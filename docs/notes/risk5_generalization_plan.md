@@ -26,3 +26,6 @@ vocabulary; the engine args block otherwise identical to `belady_v4_pair.sh`. Pr
 before the pair: tier value on Llama-3-8B is expected to land on the GQA side (tier PAYS, as on
 Qwen); falsifier: tier costs at t < −2 ⇒ the architecture attribution fails and R1 becomes a
 model-pair observation.
+
+
+*Added 08-27 19:50 (not a risk-5 item, queued beside these): `scripts/ol375_pair.sh` — gate value at 0.375 req/s, open loop, full + gated (~4 h), Sunday on `touch logs/OL375_GO`. Pins the gate's zero crossing between 0.35 and 0.40 for the utilisation threshold in the operating rule.*
