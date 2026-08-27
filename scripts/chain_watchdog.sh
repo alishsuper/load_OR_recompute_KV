@@ -29,13 +29,19 @@ while true; do
   # SECOND zero: CHAIN became "0\\n0", the -eq test errored, and the idle branch was
   # never taken. That is why 3h19m of idle GPU went unflagged on 08-25 06:52-10:11.
   # Count with pgrep | wc -l, which always yields exactly one integer.
-  CHAIN=$(pgrep -f 'scripts/(lmcache_probe|byte_dose|openloop_gate|fetch_gate)\.sh' 2>/dev/null | wc -l)
+  # Every runner that writes a *_chain.log. A runner parked on a marker or in its 5-minute
+  # quiet wait IS the chain being alive: on 08-27 21:14 the watchdog flagged CHAIN IDLE in the
+  # middle of drift_ab's designed quiet wait because this list did not know the new runners.
+  # tests/test_chain_watchdog.py fails when a runner is added without being listed here.
+  # Generic: any runner launched as `bash scripts/<name>.sh`, minus the guards themselves. A
+  # hand-kept list went stale the day it was written (30 runners missing on 08-27).
+  CHAIN=$(pgrep -af 'bash scripts/[a-z0-9_]+\.sh' 2>/dev/null | grep -vcE 'chain_watchdog|mem_guard|arm_health|guards_up')
   ENGINE=$(pgrep -f 'vllm serve' 2>/dev/null | wc -l)
   if [ "$CHAIN" -eq 0 ] && [ "$ENGINE" -eq 0 ]; then
     IDLE=$((IDLE+1))
     if [ "$IDLE" -eq "$STRIKES" ]; then
       say "=== CHAIN IDLE: no experiment script and no engine for $((STRIKES*POLL/60)) min ==="
-      for f in logs/lmcache_chain.log logs/byte_dose_chain.log logs/openloop_gate_chain.log; do
+      for f in $(ls -t logs/*_chain.log 2>/dev/null | head -6); do
         [ -f "$f" ] && say "  $(basename $f): $(tail -1 $f | cut -c1-100)"
       done
       say "  GPUs: $(nvidia-smi --query-gpu=memory.used --format=csv,noheader | tr '\n' ' ')"
