@@ -1363,3 +1363,25 @@ offered load the gate removes the tail. The 0.44 point (falsifier: still losing)
 Gate defect fixed on the way: `ol40_gated` is the first arm banked with a provenance stamp, and
 the comparability check read "no config vs full config" as 10 differences → FAIL. One-sided
 stamps are now a NOTE (regression test added).
+
+## 2026-08-27 21:08 — `ol44_gated` BANKED: the gate PAYS at 0.44 req/s (+1,996 ms, t=+9.8) — sweep complete
+
+| rate | gate value (mean TTFT) | full: mean / p95 / p99 · achieved | gated: mean / p95 / p99 · achieved | deferrals |
+|---|---|---|---|---|
+| 0.35 (74%) | **−164 ± 22** (t=−7.3) | 2.06 / 4.0 / 5.9 · 0.344 | 2.22 / 4.8 / 7.3 · 0.344 | — |
+| 0.40 (84%) | **+1,753 ± 233** (t=+7.5) | 4.45 / 9.5 / 78.5 · 0.393 | 2.70 / 6.5 / 11.0 · 0.393 | 2,859 (1.2%) |
+| **0.44 (92%)** | **+1,996 ± 204** (t=+9.8) | 4.96 / 18.7 / 61.2 · **0.432** | 2.96 / 7.0 / 11.5 · **0.431** | 1,139 (0.46%) |
+
+Both arms achieved 0.432/0.431 — the capacity caveat feared at 17:14 did **not** materialise: the
+tier-on arm kept up (it had run at 0.400 mid-arm, then caught up; max arrival lag 0.0 s in both).
+So 0.44 is an equal-load point like 0.40, and the value is again the tail: p95 18.7 → 7.0 s, p99
+61 → 11.5 s, median +10 ms, by declining 0.46% of fetches. Pre-registered "at 0.44 the gate
+PAYS": **confirmed**; falsifier (still losing) not tripped. Curve: −164 → +1,753 → +1,996, zero
+crossing in (0.35, 0.40); the 0.375 point (Sat) pins it. Drive 72 °C mean / 76–77 max in all arms.
+
+Pairing gate on the pair: PASS on all checks except `code_version` FAIL (commits 1836712 vs
+091de10) — a **stamp artefact, not a config difference**: the stamp is taken at bank time, and
+between the two bank times only docs, scripts, tests and the inert `MAX_MODEL_LEN` default in
+`run_baseline.sh` changed; both arms were launched before that edit and ran the same inode.
+Fix (same evening): stamp at client *start*, and make code_version FAIL only when a
+serving-path file differs between the commits.
