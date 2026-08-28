@@ -47,6 +47,7 @@ class FigTest(unittest.TestCase):
         self.assertIn("appendix A3", deck)
         self.assertIn("14.5 s/lookup", deck)          # the Llama rows are labelled by the measured CPU-state proxy
         self.assertIn("Always fetch vs always recompute", deck)
+        self.assertIn("run 2: SSD reads off", deck)   # the two arms are named on the slide
         self.assertNotIn("2× disk dose", deck)
         self.assertIn("2× disk dose", full)
 

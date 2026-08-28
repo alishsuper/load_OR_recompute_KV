@@ -2,52 +2,53 @@
 <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
 <text x="40.0" y="48.0" font-size="26" text-anchor="start" fill="#1f2a30" font-weight="bold">Does fetching from the SSD tier help? Always fetch vs always recompute, on two models</text>
 <text x="40.0" y="78.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Bar = mean TTFT with every SSD hit recomputed − with every hit fetched. Positive: fetching helps (the tier pays). Negative: it hurts. Bars ± 1 s.e.</text>
-<line x1="300.0" y1="112.0" x2="300.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="40.0" y="100.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">run 1: every SSD hit fetched  ·  run 2: SSD reads off, every SSD hit recomputed (DRAM and GPU hits used in both)  ·  bar = TTFT(run 2) − TTFT(run 1)</text>
+<line x1="300.0" y1="124.0" x2="300.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="300.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-4,500</text>
-<line x1="365.0" y1="112.0" x2="365.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="365.0" y1="124.0" x2="365.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="365.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-4,000</text>
-<line x1="430.0" y1="112.0" x2="430.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="430.0" y1="124.0" x2="430.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="430.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-3,500</text>
-<line x1="495.0" y1="112.0" x2="495.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="495.0" y1="124.0" x2="495.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="495.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-3,000</text>
-<line x1="560.0" y1="112.0" x2="560.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="560.0" y1="124.0" x2="560.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="560.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-2,500</text>
-<line x1="625.0" y1="112.0" x2="625.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="625.0" y1="124.0" x2="625.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="625.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-2,000</text>
-<line x1="690.0" y1="112.0" x2="690.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="690.0" y1="124.0" x2="690.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="690.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-1,500</text>
-<line x1="755.0" y1="112.0" x2="755.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="755.0" y1="124.0" x2="755.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="755.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-1,000</text>
-<line x1="820.0" y1="112.0" x2="820.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="820.0" y1="124.0" x2="820.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="820.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-500</text>
-<line x1="885.0" y1="112.0" x2="885.0" y2="548.0" stroke="#1f2a30" stroke-width="1.5"/>
+<line x1="885.0" y1="124.0" x2="885.0" y2="548.0" stroke="#1f2a30" stroke-width="1.5"/>
 <text x="885.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">0</text>
-<line x1="950.0" y1="112.0" x2="950.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="950.0" y1="124.0" x2="950.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="950.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+500</text>
-<line x1="1015.0" y1="112.0" x2="1015.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="1015.0" y1="124.0" x2="1015.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="1015.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+1,000</text>
-<line x1="1080.0" y1="112.0" x2="1080.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
+<line x1="1080.0" y1="124.0" x2="1080.0" y2="548.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="1080.0" y="568.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+1,500</text>
 <text x="690.0" y="592.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">tier value, ms  (← the tier costs · the tier pays →)</text>
-<text x="40.0" y="153.3" font-size="14" text-anchor="start" fill="#2f6fb8" font-weight="bold">Qwen2.5-7B — GQA, 0.92 MB per block</text>
-<rect x="885.0" y="201.0" width="186.4" height="40.0" fill="#4e85c3"/>
-<line x1="1067.5" y1="221.0" x2="1075.2" y2="221.0" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="226.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">baseline</text>
-<text x="1081.4" y="226.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,434 ms  t=+48</text>
-<line x1="40.0" y1="257.3" x2="1080.0" y2="257.3" stroke="#d9dfe3" stroke-width="1"/>
-<text x="40.0" y="298.7" font-size="14" text-anchor="start" fill="#b8432f" font-weight="bold">Llama-2-7B — MHA, 8.4 MB per block · rows differ only in the CPU's power state, shown as the wait per SSD lookup</text>
-<rect x="364.0" y="346.3" width="521.0" height="40.0" fill="#c35f4e"/>
-<line x1="339.7" y1="366.3" x2="388.3" y2="366.3" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="371.3" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">slow CPU · 14.5 s/lookup (boot A)</text>
-<text x="895.0" y="371.3" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−4,008 ms  t=-21</text>
-<rect x="836.3" y="419.0" width="48.7" height="40.0" fill="#c35f4e"/>
-<line x1="821.6" y1="439.0" x2="851.0" y2="439.0" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="444.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">balanced · 8.6 s/lookup (boot C)</text>
-<text x="895.0" y="444.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−375 ms  t=-3</text>
-<rect x="872.0" y="491.7" width="13.0" height="40.0" fill="#c35f4e"/>
-<line x1="858.3" y1="511.7" x2="885.7" y2="511.7" stroke="#1f2a30" stroke-width="2"/>
-<text x="288.0" y="516.7" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">performance · 7.9 s/lookup (boot C)</text>
-<text x="895.0" y="516.7" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−100 ms  t=-1</text>
+<text x="40.0" y="164.3" font-size="14" text-anchor="start" fill="#2f6fb8" font-weight="bold">Qwen2.5-7B — GQA, 0.92 MB per block</text>
+<rect x="885.0" y="210.0" width="186.4" height="40.0" fill="#4e85c3"/>
+<line x1="1067.5" y1="230.0" x2="1075.2" y2="230.0" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="235.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">baseline</text>
+<text x="1081.4" y="235.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">+1,434 ms  t=+48</text>
+<line x1="40.0" y1="265.3" x2="1080.0" y2="265.3" stroke="#d9dfe3" stroke-width="1"/>
+<text x="40.0" y="305.7" font-size="14" text-anchor="start" fill="#b8432f" font-weight="bold">Llama-2-7B — MHA, 8.4 MB per block · rows differ only in the CPU's power state, shown as the wait per SSD lookup</text>
+<rect x="364.0" y="351.3" width="521.0" height="40.0" fill="#c35f4e"/>
+<line x1="339.7" y1="371.3" x2="388.3" y2="371.3" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="376.3" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">slow CPU · 14.5 s/lookup (boot A)</text>
+<text x="895.0" y="376.3" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−4,008 ms  t=-21</text>
+<rect x="836.3" y="422.0" width="48.7" height="40.0" fill="#c35f4e"/>
+<line x1="821.6" y1="442.0" x2="851.0" y2="442.0" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="447.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">balanced · 8.6 s/lookup (boot C)</text>
+<text x="895.0" y="447.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−375 ms  t=-3</text>
+<rect x="872.0" y="492.7" width="13.0" height="40.0" fill="#c35f4e"/>
+<line x1="858.3" y1="512.7" x2="885.7" y2="512.7" stroke="#1f2a30" stroke-width="2"/>
+<text x="288.0" y="517.7" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">performance · 7.9 s/lookup (boot C)</text>
+<text x="895.0" y="517.7" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−100 ms  t=-1</text>
 <text x="40.0" y="654.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Same code, workload, request sequence and tier geometry on both models; every pair same-session, pairing gate PASS.</text>
 <text x="40.0" y="672.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Six more Qwen conditions (disk dose ×3, PCIe dose, TP=2) all land at +1,252…+1,434 ms; two more Llama dose arms at −845 / −1,426 ms. Full set: appendix A3.</text>
 <text x="40.0" y="690.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Llama's mean cost tracks the CPU power state, same config: −4,008 (slow boot) → −375 (balanced) → −100 ms (performance, t=−1, not significant).</text>

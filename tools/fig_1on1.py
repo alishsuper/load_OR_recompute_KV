@@ -182,6 +182,7 @@ def fig_tier_value(out, pairs=None, full=False):
     s = Svg("Tier value by model: the SSD tier pays on Qwen (GQA) and costs on Llama (MHA), on identical hardware")
     s.text(40, 48, "Does fetching from the SSD tier help? Always fetch vs always recompute, on two models", 26, weight="bold")
     s.text(40, 78, "Bar = mean TTFT with every SSD hit recomputed − with every hit fetched. Positive: fetching helps (the tier pays). Negative: it hurts. Bars ± 1 s.e.", 15, fill=MUTED)
+    s.text(40, 100, "run 1: every SSD hit fetched  ·  run 2: SSD reads off, every SSD hit recomputed (DRAM and GPU hits used in both)  ·  bar = TTFT(run 2) − TTFT(run 1)", 13, fill=INK)
     data = [(lab, delta_ms(a, b)) for lab, a, b in pairs]
     data = [(lab, d) for lab, d in data if d is not None]
     # slots: one header per group, then its rows
@@ -193,7 +194,7 @@ def fig_tier_value(out, pairs=None, full=False):
                 header += " · rows differ only in the CPU's power state, shown as the wait per SSD lookup"
             slots.append(("header", header, col, None))
             slots += [("row", lab, col, d) for lab, d in rows]
-    x0, x1, y0, y1 = 300, 1080, 112, (612 if full else 548)   # right margin leaves room for the value labels; the deck has few rows
+    x0, x1, y0, y1 = 300, 1080, 124, (612 if full else 548)   # right margin leaves room for the value labels; the deck has few rows
     lo = min(min(d[0] - d[1] for _, d in data), -100); hi = max(max(d[0] + d[1] for _, d in data), 100)
     lo, hi = math.floor(lo / 500) * 500, math.ceil(hi / 500) * 500
     sx = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
