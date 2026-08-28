@@ -1794,3 +1794,14 @@ Risk-1 note: both arms ran on the trimmed drive in the fast state (sar await 94�
 arm); the keeper's prediction held across the 4.8 h pair. The 08-27 same-state pair gave +602 — the
 difference (+355) is within what two states of the drive and 7 h of drift produce; the same-session
 number is the one to quote.
+
+## 2026-08-28 17:19 — Llama-3 smoke was healthy; refused by a traceback count that included the runner's own shutdown
+
+`l3_smoke` (Llama-3-8B, TP=2, geometry from tools/tier_geometry.py): 200/200 ok, 0 failed, TTFT mean
+4.78 s, p99 9.5 s, 11,274 loads, GPUs empty at start (the 11:44 7 GiB holder did not recur; cause still
+unknown). The only Traceback in its serve log is the API server's `EngineDeadError` at 17:19:16, raised
+while the runner's SIGTERM teardown was force-killing the EngineCore ("[shutdown] API server: shutdown
+triggered … force killing remaining processes"). The sanity check counted it and skipped the pair; the
+chain moved on to gate_pair_qwen. Fix: the count stops at the shutdown line (contract test replays the
+archived log: raw 1, bounded 0). Re-queued behind the queue's tail: `scripts/llama3_requeue.sh` waits
+for the OL375 marker (~Sat 10:30) and hands to llama3_pair.sh (~5 h).

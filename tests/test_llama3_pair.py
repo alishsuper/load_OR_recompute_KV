@@ -76,5 +76,23 @@ class RunnerInvariantsTest(unittest.TestCase):
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "llama3_pair.sh")]).returncode, 0)
 
 
+
+
+class SmokeSanityTest(unittest.TestCase):
+    """The smoke's traceback count must stop at the runner's own shutdown: 08-28 17:19 a healthy smoke
+    was refused because EngineDeadError is raised in the API server while SIGTERM tears the engine down."""
+    FIX = os.path.join(REPO, "tests", "fixtures", "l3_smoke_shutdown_traceback.log")
+
+    def test_script_bounds_the_count_at_the_shutdown_line(self):
+        b = open(os.path.join(REPO, "scripts", "llama3_pair.sh")).read()
+        self.assertIn("sed '/\\[shutdown\\] API server: shutdown triggered/,$d' logs/serve_standard_lru_l3_smoke.log", b)
+
+    def test_fixture_replay(self):
+        raw = subprocess.run(["grep", "-c", "Traceback", self.FIX], capture_output=True, text=True).stdout.strip()
+        bounded = subprocess.run("sed '/\\[shutdown\\] API server: shutdown triggered/,$d' " + self.FIX + " | grep -c Traceback",
+                                 shell=True, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(raw, "1"); self.assertEqual(bounded, "0")
+
+
 if __name__ == "__main__":
     unittest.main()

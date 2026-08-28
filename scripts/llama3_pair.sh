@@ -88,7 +88,10 @@ run_arm() {  # $1 = arm tag, $2 = extra env
 # SMOKE: 200 requests. Gate for the pair: banks, loads>0, no tracebacks.
 run_arm l3_smoke "RLKV_LIMIT=200" || { say "SMOKE FAILED — pair not run"; echo "=== LLAMA3 PAIR FAILED: smoke ===" >> $LOG; exit 1; }
 SL=$(grep -ohE 'loads=[0-9]+' logs/serve_standard_lru_l3_smoke.log 2>/dev/null | tail -1)
-TB=$(grep -c Traceback logs/serve_standard_lru_l3_smoke.log 2>/dev/null)
+# Tracebacks BEFORE the runner's own teardown only: on 08-28 17:19 the API server's output handler
+# raised EngineDeadError while the SIGTERM shutdown was force-killing the EngineCore, and a healthy
+# smoke (200/200, 11,274 loads, 4.78 s TTFT) was declared "not sane" (tests/fixtures/l3_smoke_shutdown_traceback.log).
+TB=$(sed '/\[shutdown\] API server: shutdown triggered/,$d' logs/serve_standard_lru_l3_smoke.log 2>/dev/null | grep -c Traceback)
 say "smoke: $SL tracebacks=$TB"
 if [ "${SL#loads=}" = "0" ] || [ -z "$SL" ] || [ "$TB" != "0" ]; then
   say "SMOKE NOT SANE ($SL, tracebacks=$TB) — pair not run"; echo "=== LLAMA3 PAIR FAILED: smoke not sane ===" >> $LOG; exit 1
