@@ -16,7 +16,7 @@
   <!-- row 1: vLLM OffloadingConnector -->
   <rect x="60" y="146" width="1160" height="66" fill="#f9fafb"/>
   <text x="66" y="172" font-size="16" font-weight="bold" fill="#374151">vLLM offload connector</text>
-  <text x="66" y="191" font-size="12" fill="#6b7280">our substrate · vLLM's official path</text>
+  <text x="66" y="191" font-size="12" fill="#6b7280">our substrate · vLLM 0.26 (2026), official path</text>
   <text x="290" y="172" font-size="13" fill="#6b7280">GPU → CPU → disk offload; fetches a hit</text>
   <text x="290" y="191" font-size="13" fill="#6b7280">unconditionally</text>
   <text x="590" y="172" font-size="13" fill="#6b7280">on MHA the fetch path costs TTFT: the GPU sits</text>
@@ -73,6 +73,7 @@
   <rect x="60" y="410" width="1160" height="66" fill="#f9fafb"/>
   <text x="66" y="436" font-size="16" font-weight="bold" fill="#374151">CacheTune · Tutti</text>
   <text x="66" y="455" font-size="16" font-weight="bold" fill="#374151">HCache · Mooncake</text>
+  <text x="66" y="471" font-size="12" fill="#6b7280">2026 · 2026 · EuroSys '25 · FAST '25</text>
   <text x="290" y="436" font-size="13" fill="#6b7280">tier engineering, prefetching, GPU-direct</text>
   <text x="290" y="455" font-size="13" fill="#6b7280">storage bypass</text>
   <text x="590" y="428" font-size="13" fill="#6b7280">all report tiers paying. CacheTune (Llama-3-8B, Mistral)</text>
@@ -97,7 +98,7 @@
   <!-- row 7: KVP -->
   <rect x="60" y="542" width="1160" height="66" fill="#f9fafb"/>
   <text x="66" y="568" font-size="16" font-weight="bold" fill="#374151">PCR</text>
-  <text x="66" y="587" font-size="12" fill="#6b7280">arXiv 2603.23049 · no code</text>
+  <text x="66" y="587" font-size="12" fill="#6b7280">arXiv 2603.23049 (Mar 2026) · no code</text>
   <text x="290" y="560" font-size="13" fill="#6b7280">3-tier RAG cache: layer-wise overlap +</text>
   <text x="290" y="578" font-size="13" fill="#6b7280">SSD→DRAM prefetch fired on queue depth.</text>
   <text x="290" y="596" font-size="13" fill="#6b7280">Evaluates MHA (Llama-2) and GQA (Qwen2.5)</text>
