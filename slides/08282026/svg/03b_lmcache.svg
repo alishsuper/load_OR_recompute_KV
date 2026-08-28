@@ -100,6 +100,4 @@
   <text x="880" y="568" font-size="14" fill="#1e4e79">The answer text is identical either way —</text>
   <text x="880" y="588" font-size="14" fill="#1e4e79">only when the KV is reused changes.</text>
 
-  <rect x="60" y="644" width="1160" height="48" rx="8" fill="#111827"/>
-  <text x="640" y="674" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle">Same system, same tiers, same answers — plus one question asked per disk hit. What it does to TTFT is measured on slide 9.</text>
 </svg>
