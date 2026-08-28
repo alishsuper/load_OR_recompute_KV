@@ -98,6 +98,4 @@
   <text x="880" y="576" font-size="14" fill="#1e4e79">traffic is not.</text>
   <text x="880" y="604" font-size="13" fill="#6b7280">No model, no training, no forecast. Slide 4.</text>
 
-  <rect x="60" y="644" width="1160" height="48" rx="8" fill="#111827"/>
-  <text x="640" y="674" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle">Same question as MTDS — fetch or recompute? — answered per hit from what is happening now, not per request from what usually happens.</text>
 </svg>
