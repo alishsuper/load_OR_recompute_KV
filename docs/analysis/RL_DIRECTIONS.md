@@ -244,3 +244,5 @@ fixed gate 497 ms (26%). Congestion features alone 51%, hit features alone 18%. 
 the slow-state pair 19%. Offline and optimistic (arms' queues diverge; decisions interact) — the
 online same-session pair is the test. Order: adaptive rule → contextual bandit → RL only if
 sequencing headroom remains. Ledger 2026-08-28 16:50.
+
+Plan and pre-registration for the learned controller (primary lane from 08-28): `docs/notes/learned_gate_plan.md`.
