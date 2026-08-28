@@ -126,3 +126,28 @@ unimodal) if the NVMe is enterprise-class; the controller's value present on bot
 *When to ask:* only once the runners are proven unattended here (after this weekend) and the
 controller result is in — i.e. propose a window for the week of 09-07, told to the advisor at the
 Monday meeting so he can coordinate with the other students. State: **planned, date to request Mon.**
+
+## Reorder and the T20 decision rule (agreed 2026-08-28 23:50)
+
+*Step order after the weekend:* **step 3 (slow-state robustness) BEFORE step 4 (GQA side).** The slow
+drive state is where the constant fails and where a measuring controller should shine — the
+advisor's argument in one experiment — and it can now be induced on demand (`power-saver` with
+`logs/PROFILE_HOLD` set, EPP re-verified before the engine starts). The GQA side is a scoping check
+and runs after it.
+
+*T20 decision rule (TTFT reward + richer context), decided from step 2's data, not in advance:*
+after `bandit_pair` lands, read the bandit's fitted weights and its per-arm stats
+(`bandit_w_bytes`, `bandit_w_rate`, `bandit_w_jobs`, share of deferrals, and the delta vs the adaptive
+arm).
+- If the learned delay model is essentially bytes-in-flight ÷ rate (the adaptive rule's own quantity
+  — |w_bytes| and |w_rate| dominate, w_jobs ≈ 0) AND the delta vs adaptive is < +300 ms at t > 3, the
+  delay reward is exhausted: **build T20** on Tuesday (per-request TTFT from the API layer back to the
+  tier, keyed by request id; context adds the hit's size and tier and the recent-TTFT trend) and run
+  the TTFT-reward bandit as the Wednesday pair, before step 3.
+- If the bandit clears +300 ms at t > 3, T20 is deferred; step 3 runs Wednesday as planned.
+- If the learner was inert (VOID by the runner), fix and re-run before either.
+
+*Chances, stated for the record (08-28 23:50):* step 1 ~75% to beat the constant; step 2 as built
+~40% to clear +300 ms over step 1 (its reward, the fetch delay, is close to what the rule computes);
+with the TTFT reward and richer context ~55–60%; a publishable learned-decision result (adaptive
+rule or bandit beating the constant, with the ceiling and the learned share behind it) ~85%.
