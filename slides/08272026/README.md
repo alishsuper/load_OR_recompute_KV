@@ -27,6 +27,7 @@ Two constraints of this renderer, learned the hard way:
 
 | file | slide | says |
 |---|---|---|
+| `00_related_intro` | 1b | Introduction to the field: 7 systems by what they bring, tiers, lossless, fetch decision, code. **No "this work" row** |
 | `01_setup` | 2 | Three tiers, identical block geometry, blocks 9.1× apart in bytes |
 | `01b_workload` | 2b | What a request is: question + top-2 Wikipedia articles, documents first; 78% token reuse; 6,762 in / 16 out |
 | `01c_architecture` | 2c | GPU / DRAM / SSD and the links between them; a RAG request; fetch-vs-recompute as the choice |

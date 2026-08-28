@@ -161,3 +161,8 @@ wording on four figures is not.
 **One sentence for the talk if only one thing changes:** *"We first wrote 'CPU-bound'; the host's disk
 trace shows the CPU power state acts through the SSD's service time, and a second trigger — the drive
 never being told our deleted tier blocks are free — is being tested right now with a written falsifier."*
+
+*Caveat on `sar_await_by_arm.csv`:* the `state` column is a rule (Llama keep arm, wait > 12 s), not a
+judgement. Two arms have a slow wait with a fast drive and belong outside the two clusters: `belady_live`
+(08-21, a learned-policy arm at a different queue depth, aqu 647) and drift D on the Crucial (`/mnt/tier`,
+online discard — not in the file, nvme1n1). Plot keep arms on the Kingston; mention the two as open.

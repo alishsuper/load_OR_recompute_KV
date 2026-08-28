@@ -26,3 +26,8 @@ models/
 # the final <name>.json, or promoted INTO a final json by the salvage step.
 # Salvaged results are always renamed without the .partial suffix.
 results/**/*.partial.json
+
+# Reference PDFs for the related-work map (253MB and growing). The map itself
+# (docs/analysis/RELATED_WORK.md) and the per-paper notes ARE tracked -- they
+# are the record of what was actually read.
+reference_papers/

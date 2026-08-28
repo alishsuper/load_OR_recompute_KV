@@ -38,6 +38,36 @@ how**, and **what is actually ours** against the related work.
 
 ---
 
+## 1b · The neighbourhood
+
+**Figure:** `png/00_related_intro.png`
+
+> Before anything else, here is the field. Every one of these is a **multi-tier KV cache** —
+> a system where a block of cache can live on the GPU, in DRAM, or on disk — except the last.
+>
+> Two of them are peer-reviewed and recent. **IMPRESS**, at FAST last year, loads only the KVs
+> it judges important, and it measured something worth knowing: SSD-to-GPU transfer is 51–98%
+> of time-to-first-token, so a disk hit often does not pay for itself. **MTDS** has three load
+> policies, and one of them declines to fetch at all when it estimates the transfer will cost
+> more than recomputing.
+>
+> Then the systems that just fetch: **KVDrive**, **LMCache** — LMCache being the one people
+> actually deploy. **HCache** trades I/O against compute but fixes that choice at design time.
+> **CacheTune** searches for a recompute ratio, offline, before serving starts.
+>
+> **KVP** is the odd one out and I've included it deliberately. It is single-tier, GPU only —
+> but it is **the only paper in this whole area that trains a policy**. And its own future-work
+> section names multi-tier as the open question.
+>
+> Two columns to notice. **Lossless** — three of these change the model's output to get their
+> win. And **code** — only LMCache can actually be run.
+
+*Placement note: this slide is written for an introductory audience. For the 08-31 meeting it can
+move to sit beside slide 12, or be dropped in favour of `10_related_work`, which is the same
+landscape sorted by decision point and includes our position.*
+
+---
+
 ## 2 · The setup
 
 **Figure:** `png/01_setup.png`
