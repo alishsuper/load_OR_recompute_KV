@@ -1722,3 +1722,49 @@ lookup wait < 11 s/lookup throughout; the per-pass bytes measure the churn. FALS
 await > 190 ms / wait > 12.8 s while trimmed ⇒ untrimmed churn is not the trigger; the same-state guard in
 the runner still catches it. A second, cleaner test needs the box: an arm deliberately in the slow state
 (guard-detected), then fstrim + 10 min idle, then the same arm — recovery from the slow state itself.
+
+## 2026-08-28 16:50 — Is the fetch-or-recompute decision learnable? Offline answer: yes — a policy on pre-decision features takes 59% of the ceiling, the fixed gate 26%
+
+Context: the advisor (1:1, 08-28) asked for RL/ML on the gate — a smarter per-hit decision than
+"recompute when more than 256 MB of fetches are in flight". Earlier RL lanes failed because their
+targets were information-limited (KVP: +45 ms of a 749 ms eviction ceiling). The gate's ceiling is
+large (per-request oracle), but it is a HINDSIGHT number; the question that decides the lane is what
+share of it is PREDICTABLE from state the gate can see before deciding. `tools/gate_learnability.py`
+(6 tests) answers it offline, no GPU: label = TTFT_bypass − TTFT_keep per request index (same sequence,
+same session); features = requests since the prefix was last seen (tier-level proxy), hit size (prompt
+chars, n_docs), requests in flight at start, sequence index (the clock), mean TTFT of the last 8
+completed requests (the congestion signal a deployed policy can keep); model = gradient boosting,
+5-fold out-of-fold predictions; policy = fetch iff predicted advantage > 0; scored by realised mean TTFT
+against the oracle, the best constant, and the gated arm on the same sequence.
+
+| pair | ceiling | learned policy | fixed gate |
+|---|---|---|---|
+| v9 triple (`belady_rec_v9` / `bypass_v9` / `gated_g9`, same state), all features | 1,944 ms | **1,147 ms (59%)** | 497 ms (26%) |
+| same, hit features only (no congestion) | 1,944 | 343 (18%) | — |
+| same, congestion only (in_flight, ema) | 1,944 | 985 (51%) | — |
+| same, all but the clock | 1,944 | 1,041 (54%) | — |
+| `belady_rec_v8b` / `bypass_v8b` (state flipped mid-arm) | 1,993 | 1,024 (51%) | — |
+| `l_pcie2` / `l_pcie2_byp` (2× PCIe dose) | 1,813 | 737 (41%) | — |
+| `belady_rec_v4` / `bypass_v4c` (keep arm in the slow state) | 1,770 | 341 (19%) | — |
+
+Structure, from the raw splits: with 4–6 requests in flight fetching wins +1,561 ms (71% of requests);
+with 7–8 in flight it loses −6,972 ms; SSD-resident hits (last seen > 600 requests ago) pay +850 to
++1,090 ms to fetch; the 600–1,200 phase (the SSD queue's first saturation) loses 4 s. The decision's
+value depends on congestion the system observes, and one constant cannot track it — the professor's
+case in numbers. The hit's own features carry little (18%); the congestion state carries most (51%);
+together 59%. The slow-state pair is the least predictable (19%) — with the drive in its slow state
+the advantage is dominated by the state itself, which the features do not see (another reason to give
+a policy the drive's service latency as an input, and to close risk 1 first).
+
+Caveats, stated plainly: (1) the counterfactual comes from two arms whose queue dynamics diverge —
+"in flight" is measured in the keep arm; (2) a policy acting online changes the state it observes
+(decisions interact through the queue), so this is an OFFLINE estimate, optimistic by an unknown
+margin; (3) the gated arm's 497 ms is the provisional same-state pair, not same-session. None of these
+change the conclusion that there is something to learn; they say the number must be earned online.
+
+What this settles for the plan: the lane is worth GPU. Order: adaptive-threshold pair (a hand rule on
+the congestion signal; if it reaches ~50% of the ceiling the learned part must beat that, not the
+constant) → contextual bandit with in-flight, EMA TTFT, hit tier and the drive's service latency as
+context, one same-session pair against the fixed gate → full RL only if sequencing headroom remains.
+Falsifier for the lane: a learned policy that does not beat the adaptive rule by ≥ 300 ms at t > 3 on a
+same-session pair ⇒ the contribution is "adaptive rule", reported as such.

@@ -234,3 +234,13 @@ The same experiments that closed RL produced three positive results, detailed in
 **The honest summary for this project:** RL was a reasonable hypothesis, aimed at the one
 lane we had not yet priced. Pricing it — and the four lanes beside it — is what produced
 both the negative result and the positive ones.
+
+
+## 2026-08-28 — Lane 4 learnability, offline (advisor asked for RL/ML on the gate)
+
+`tools/gate_learnability.py`: out-of-fold policy on pre-decision features vs the hindsight oracle.
+Same-state triple (v9 / bypass_v9 / gated_g9): ceiling 1,944 ms; **learned policy 1,147 ms (59%)**;
+fixed gate 497 ms (26%). Congestion features alone 51%, hit features alone 18%. Other pairs 41–51%;
+the slow-state pair 19%. Offline and optimistic (arms' queues diverge; decisions interact) — the
+online same-session pair is the test. Order: adaptive rule → contextual bandit → RL only if
+sequencing headroom remains. Ledger 2026-08-28 16:50.
