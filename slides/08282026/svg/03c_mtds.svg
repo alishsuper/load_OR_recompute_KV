@@ -26,9 +26,10 @@
   <rect x="84" y="430" width="312" height="50" rx="8" fill="#111827"/>
   <text x="240" y="461" font-size="15" font-weight="600" fill="#ffffff" text-anchor="middle">copy back, unless that looks slower</text>
 
-  <text x="80" y="518" font-size="14" fill="#3f4753">Both are the paper's own formulas (Eq. 7–9):</text>
-  <text x="80" y="536" font-size="14" fill="#3f4753">model constants × tokens, over a nominal</text>
-  <text x="80" y="554" font-size="14" fill="#3f4753">bandwidth and prefill speed.</text>
+  <text x="80" y="502" font-size="14" fill="#3f4753">Both are the paper's own formulas (Eq. 7–9).</text>
+  <text x="80" y="520" font-size="14" fill="#3f4753">Bandwidth and prefill speed are constants of</text>
+  <text x="80" y="538" font-size="14" fill="#3f4753">the machine; size and tokens are the same</text>
+  <text x="80" y="556" font-size="14" fill="#3f4753">thing in different units.</text>
   <text x="80" y="580" font-size="14" font-weight="600" fill="#111827">So the answer is one fixed number per model:</text>
   <text x="80" y="598" font-size="14" font-weight="600" fill="#111827">the same for every hit of a given prompt length,</text>
   <text x="80" y="616" font-size="14" font-weight="600" fill="#111827">and longer prompts favour copying even more.</text>
