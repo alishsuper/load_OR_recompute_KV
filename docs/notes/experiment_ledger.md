@@ -1805,3 +1805,25 @@ triggered … force killing remaining processes"). The sanity check counted it a
 chain moved on to gate_pair_qwen. Fix: the count stops at the shutdown line (contract test replays the
 archived log: raw 1, bounded 0). Re-queued behind the queue's tail: `scripts/llama3_requeue.sh` waits
 for the OL375 marker (~Sat 10:30) and hands to llama3_pair.sh (~5 h).
+
+## 2026-08-28 20:05 — Learned-controller lane, step 1 built: the adaptive fetch gate (measured load rate × wait budget)
+
+`bounded_fs_tier.py`: with `RLKV_FETCH_GATE_ADAPTIVE=1` the cap on in-flight load bytes is no longer
+the constant but `measured load throughput (bytes completed over the last 2 s) × 0.5 s wait budget`,
+clipped to 64 MB..2 GB, with the 256 MB constant as the fallback until the first loads complete. Same
+decision as the fixed gate (defer when a fetch would queue too long), computed from a MEASURED rate:
+slow drive → smaller cap → more recomputes; fast drive → the reverse. Pure helpers (`LoadRateWindow`,
+`adaptive_cap`, `gate_config_from_env`) + stats (`fetch_gate_cap_bytes/min/max`, `fetch_gate_rate_bps`,
+`fetch_gate_cap_updates`) so the arm can be verified by effect (the cap must MOVE, else A/A′). 11 tests;
+the existing tier tests unchanged and green.
+
+`scripts/adaptive_pair.sh` (derived from the guarded gate-pair runner; 6 tests): `gated_g11` (fixed
+256 MB) first, `adaptive_g11` second, exactly one variable differs, same-state guard on both. Queued as
+step 3 of the weekend chain (~Sat 05:45). PRE-REGISTERED 19:50: fixed − adaptive = +200..+600 ms at
+conc 8; adaptive reaches ~40–50% of the 1,944 ms ceiling vs 26% for the constant. FALSIFIER: adaptive ≤
+fixed at t > 2 ⇒ the congestion signal is not usable online as a hand rule; step 2 (bandit) still runs
+but must beat the fixed gate.
+
+Recovery test (risk 1, two-sided on the power-saver trigger) and the weekend chain: ledger entries above;
+runners `scripts/recovery_test.sh`, `scripts/weekend_chain.sh` (12 tests), launched 19:27 behind the
+running Qwen pair.

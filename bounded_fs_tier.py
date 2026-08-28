@@ -53,7 +53,8 @@ from __future__ import annotations
 import json
 import os
 import threading
-from collections import Counter, OrderedDict
+import time
+from collections import Counter, OrderedDict, deque
 from collections.abc import Collection, Iterable
 
 from vllm.logger import init_logger
@@ -274,6 +275,66 @@ def install_pad_instrument() -> None:
                    _PAD_FACTOR, _PAD_FACTOR)
 
 
+# ---------------------------------------------------------------------------
+# ADAPTIVE FETCH GATE (learned-controller lane, step 1; 2026-08-28). The fixed
+# gate defers a fetch when more than RLKV_FETCH_GATE_BYTES of loads are in
+# flight. That constant is right at one operating point only: the same bytes
+# take 120 ms per request on a fast drive and 230 ms on a slow one (sar, 08-28),
+# and the gate loses at 74% load and pays at 84% (open-loop sweep). The adaptive
+# rule keeps the SAME decision -- defer when the expected queueing delay of a
+# fetch is too long -- but computes the cap from the MEASURED load throughput:
+#     cap_bytes = rate_bps * wait_budget_s, clipped to [cap_min, cap_max],
+# where rate_bps is the bytes of loads completed over the last window. Slow
+# drive -> lower rate -> smaller cap -> more recomputes; fast drive -> the
+# reverse. Measured, never nominal (the sentence that separates this from
+# MTDS Eq. 9). Until the first loads complete the fixed cap is the fallback.
+# ---------------------------------------------------------------------------
+
+
+class LoadRateWindow:
+    """Aggregate load throughput: bytes completed over the last `window_s`."""
+
+    def __init__(self, window_s: float = 2.0):
+        self.window_s = float(window_s)
+        self._done: deque = deque()  # (t_finish, nbytes)
+
+    def _trim(self, now: float) -> None:
+        cutoff = now - self.window_s
+        while self._done and self._done[0][0] < cutoff:
+            self._done.popleft()
+
+    def add(self, now: float, nbytes: int) -> None:
+        self._done.append((now, nbytes))
+        self._trim(now)
+
+    def rate_bps(self, now: float):
+        """Bytes per second over the window; None before any completion."""
+        self._trim(now)
+        if not self._done:
+            return None
+        return sum(b for _, b in self._done) / self.window_s
+
+
+def adaptive_cap(rate_bps, wait_budget_s: float, fallback: int, lo: int, hi: int) -> int:
+    """Cap on in-flight load bytes so that a new fetch waits at most ~wait_budget_s."""
+    if rate_bps is None:
+        return int(fallback)
+    return int(min(hi, max(lo, rate_bps * wait_budget_s)))
+
+
+def gate_config_from_env(env=None) -> dict:
+    """Everything the gate reads from the environment, in one testable place."""
+    env = os.environ if env is None else env
+    return {
+        "cap_bytes": int(env.get("RLKV_FETCH_GATE_BYTES", "0")),
+        "adaptive": env.get("RLKV_FETCH_GATE_ADAPTIVE") == "1",
+        "wait_s": float(env.get("RLKV_FETCH_GATE_WAIT_S", "0.5")),
+        "window_s": float(env.get("RLKV_FETCH_GATE_WINDOW_S", "2.0")),
+        "cap_min": int(env.get("RLKV_FETCH_GATE_CAP_MIN", str(64 * 1024**2))),
+        "cap_max": int(env.get("RLKV_FETCH_GATE_CAP_MAX", str(2 * 1024**3))),
+    }
+
+
 class BoundedFileSystemTierManager(FileSystemTierManager):
     """FileSystemTierManager with a byte capacity and an eviction policy."""
 
@@ -389,12 +450,24 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # once in-flight load bytes exceed the cap. Local signal only.
         # Cap default = 256 MB ~ 30 Llama blocks ~ one burst of concurrent
         # loads; RLKV_FETCH_GATE_BYTES=0 disables the gate (always fetch).
-        self._fetch_gate_bytes = int(os.environ.get(
-            "RLKV_FETCH_GATE_BYTES", "0"))
+        _g = gate_config_from_env()
+        self._fetch_gate_bytes = _g["cap_bytes"]
         self._inflight_load_bytes = 0
+        self._fetch_gate_adaptive = _g["adaptive"] and self._fetch_gate_bytes > 0
+        self._fetch_gate_wait_s = _g["wait_s"]
+        self._fetch_gate_cap_lo = _g["cap_min"]
+        self._fetch_gate_cap_hi = _g["cap_max"]
+        self._load_rate = LoadRateWindow(_g["window_s"])
         if self._fetch_gate_bytes:
             logger.warning("RLKV: CONGESTION-GATED FETCH ACTIVE (cap %.0fMB "
                            "in-flight load bytes; over cap -> recompute)",
+                           self._fetch_gate_bytes / 1e6)
+        if self._fetch_gate_adaptive:
+            logger.warning("RLKV: ADAPTIVE FETCH GATE ACTIVE (cap = measured load "
+                           "rate x %.2fs wait budget over a %.1fs window, clipped "
+                           "to %.0f..%.0fMB; fallback %.0fMB until loads complete)",
+                           self._fetch_gate_wait_s, _g["window_s"],
+                           self._fetch_gate_cap_lo / 1e6, self._fetch_gate_cap_hi / 1e6,
                            self._fetch_gate_bytes / 1e6)
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
@@ -415,6 +488,23 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             self._block_size / 1e6,
         )
 
+    def _effective_gate_cap(self) -> int:
+        """The fixed cap, or the adaptive one from the measured load rate."""
+        if not getattr(self, "_fetch_gate_adaptive", False):
+            return self._fetch_gate_bytes
+        now = time.monotonic()
+        rate = self._load_rate.rate_bps(now)
+        cap = adaptive_cap(rate, self._fetch_gate_wait_s, self._fetch_gate_bytes,
+                           self._fetch_gate_cap_lo, self._fetch_gate_cap_hi)
+        st = self.stats
+        st["fetch_gate_cap_bytes"] = cap
+        st["fetch_gate_cap_min"] = min(st.get("fetch_gate_cap_min", cap), cap)
+        st["fetch_gate_cap_max"] = max(st.get("fetch_gate_cap_max", cap), cap)
+        if rate is not None:
+            st["fetch_gate_rate_bps"] = int(rate)
+            st["fetch_gate_cap_updates"] = st.get("fetch_gate_cap_updates", 0) + 1
+        return cap
+
     # ---- pinning ---------------------------------------------------------
 
     def lookup(self, key: OffloadKey, req_context: ReqContext) -> LookupResult:
@@ -433,7 +523,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if key in self._resident and self._fetch_gate_bytes:
             # Congestion gate: the block IS resident, but fetching it now would
             # queue behind in-flight loads and charge the delay to everyone.
-            if self._inflight_load_bytes > self._fetch_gate_bytes:
+            if self._inflight_load_bytes > self._effective_gate_cap():
                 with self._lock:
                     self.stats["sync_misses"] = self.stats.get("sync_misses", 0) + 1
                     self.stats["fetch_gate_deferred"] = (
@@ -538,6 +628,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 with self._lock:
                     self._inflight_load_bytes = max(
                         0, self._inflight_load_bytes - len(keys) * self._block_size)
+                    self._load_rate.add(time.monotonic(), len(keys) * self._block_size)
             for key in keys:
                 self._job_pins[key] -= 1
                 if self._job_pins[key] <= 0:
