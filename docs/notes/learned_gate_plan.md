@@ -76,3 +76,18 @@ second action. *Pre-registration to write before the arm:* drive await falls int
 store-all. *Falsifier:* TTFT worse at t > 2 ⇒ the tier needs every block and the drive's regime is the
 price. GPU ~5 h; code ~½ day (admission at `submit_store` in `bounded_fs_tier.py`, contract tests).
 State: **planned, slot TBD** (after T5/T16; candidate for Sunday if the weekend chain finishes early).
+
+## T22 — drive-only replay of the tier's I/O pattern (no GPU, exclusive disk), added 2026-08-28 23:15
+
+*Purpose:* the last step that turns "the drive switches levels on its own" from inference into
+demonstration: reproduce the tier's access pattern on the Kingston WITHOUT vLLM — ~1,600 outstanding
+128 kB requests, reads ≈ writes at ~1.5 GB/s, files created and unlinked as the tier does — for
+60–90 min while sampling per-request latency every 10 s. If the latency alternates between the
+~120–160 ms and ~190–230 ms levels with no engine, no client and no host change, the cause is the
+drive's own regime under sustained mixed load, full stop. If it never leaves one level, something in
+our stack (not the drive) makes the difference and we look there. *Tool:* fio if present, else a
+small Python O_DIRECT driver with a thread pool. *Placement:* needs the disk to itself — the first
+gap in the chain (Sunday ~05:30 after ctx_sweep, before deck work) or any aborted-arm gap. ~1.5 h.
+*Pre-registration:* both levels appear within 90 min; share of slow ≥ 30%. *Falsifier:* one level
+only for 90 min at the tier's load ⇒ the switching needs vLLM's specific pattern (then instrument the
+tier's own per-load latency and look there).
