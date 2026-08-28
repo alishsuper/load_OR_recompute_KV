@@ -69,9 +69,9 @@ TIER_PAIRS = [  # label, control (tier ON), treatment (tier reads OFF); value = 
 
 DECK_PAIRS = [  # the four rows the 1:1 deck shows (user, 08-28): one Qwen bar, the Llama CPU-power series
     ("Qwen · baseline",                          "q_none",         "q_bypass"),
-    ("Llama · boot A (08-22), slow boot",        "none_v4_aa",     "bypass_v4b"),
-    ("Llama · boot C · balanced CPU profile",    "belady_rec_v8b", "bypass_v8b"),
-    ("Llama · boot C · performance CPU profile", "belady_rec_v9",  "bypass_v9"),
+    ("Llama · slow CPU · 14.5 s/lookup (boot A)",    "none_v4_aa",     "bypass_v4b"),
+    ("Llama · balanced · 8.6 s/lookup (boot C)",     "belady_rec_v8b", "bypass_v8b"),
+    ("Llama · performance · 7.9 s/lookup (boot C)",  "belady_rec_v9",  "bypass_v9"),
 ]
 
 GROUPS = [  # prefix, header, colour
@@ -180,8 +180,8 @@ def fig_tier_value(out, pairs=None, full=False):
     """Deck version (default): DECK_PAIRS, four rows. full=True: every banked pair (appendix A3)."""
     pairs = pairs if pairs is not None else (TIER_PAIRS if full else DECK_PAIRS)
     s = Svg("Tier value by model: the SSD tier pays on Qwen (GQA) and costs on Llama (MHA), on identical hardware")
-    s.text(40, 48, "One tier, two behaviours — tier value by model and condition", 28, weight="bold")
-    s.text(40, 78, "Tier value = mean TTFT with SSD reads off − with them on, ms. Positive: the tier pays (removing it hurt). Negative: it costs. Bars ± 1 s.e.", 15, fill=MUTED)
+    s.text(40, 48, "Does fetching from the SSD tier help? Always fetch vs always recompute, on two models", 26, weight="bold")
+    s.text(40, 78, "Bar = mean TTFT with every SSD hit recomputed − with every hit fetched. Positive: fetching helps (the tier pays). Negative: it hurts. Bars ± 1 s.e.", 15, fill=MUTED)
     data = [(lab, delta_ms(a, b)) for lab, a, b in pairs]
     data = [(lab, d) for lab, d in data if d is not None]
     # slots: one header per group, then its rows
@@ -189,6 +189,8 @@ def fig_tier_value(out, pairs=None, full=False):
     for prefix, header, col in GROUPS:
         rows = [(lab, d) for lab, d in data if lab.startswith(prefix)]
         if rows:
+            if prefix == "Llama" and not full:
+                header += " · rows differ only in the CPU's power state, shown as the wait per SSD lookup"
             slots.append(("header", header, col, None))
             slots += [("row", lab, col, d) for lab, d in rows]
     x0, x1, y0, y1 = 300, 1080, 112, (612 if full else 548)   # right margin leaves room for the value labels; the deck has few rows

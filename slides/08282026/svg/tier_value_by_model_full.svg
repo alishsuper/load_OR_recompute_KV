@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Tier value by model: the SSD tier pays on Qwen (GQA) and costs on Llama (MHA), on identical hardware">
 <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
-<text x="40.0" y="48.0" font-size="28" text-anchor="start" fill="#1f2a30" font-weight="bold">One tier, two behaviours — tier value by model and condition</text>
-<text x="40.0" y="78.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Tier value = mean TTFT with SSD reads off − with them on, ms. Positive: the tier pays (removing it hurt). Negative: it costs. Bars ± 1 s.e.</text>
+<text x="40.0" y="48.0" font-size="26" text-anchor="start" fill="#1f2a30" font-weight="bold">Does fetching from the SSD tier help? Always fetch vs always recompute, on two models</text>
+<text x="40.0" y="78.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Bar = mean TTFT with every SSD hit recomputed − with every hit fetched. Positive: fetching helps (the tier pays). Negative: it hurts. Bars ± 1 s.e.</text>
 <line x1="300.0" y1="112.0" x2="300.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="300.0" y="632.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-4,500</text>
 <line x1="365.0" y1="112.0" x2="365.0" y2="612.0" stroke="#d9dfe3" stroke-width="1"/>

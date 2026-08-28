@@ -45,6 +45,8 @@ class FigTest(unittest.TestCase):
         self.assertEqual(deck.count(" ms  t="), 4)
         self.assertEqual(full.count(" ms  t="), len(f.TIER_PAIRS))
         self.assertIn("appendix A3", deck)
+        self.assertIn("14.5 s/lookup", deck)          # the Llama rows are labelled by the measured CPU-state proxy
+        self.assertIn("Always fetch vs always recompute", deck)
         self.assertNotIn("2× disk dose", deck)
         self.assertIn("2× disk dose", full)
 
