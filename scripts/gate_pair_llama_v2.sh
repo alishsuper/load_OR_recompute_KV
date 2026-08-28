@@ -102,7 +102,9 @@ run_arm() {
           [ "$M" -ge 1200 ] && awk -v w="$W" -v l="$ABS_LIMIT" 'BEGIN{exit !(w > l)}' && {
             say "  SLOW STATE on $ARM: $W s/lookup > $ABS_LIMIT at $M requests — aborting the arm"
             touch "$ABORT"; pkill -TERM -f "${B}ient.py"; break 2; }
-        else
+        elif [ "$M" -ge 1200 ]; then
+          # 08-28 14:45: the 600 milestone is fill-phase noise (keep 4.55 -> 9.05 at 1,200) and a
+          # 9-minute trim pass sat on gated_g10's first lookups: 7.84 vs 4.55 aborted a healthy arm.
           R=$(awk -v m="$M" '$1==m {print $2}' "logs/gate_v2_waits_${REFTAG}.txt" 2>/dev/null)
           [ -n "$R" ] && awk -v w="$W" -v r="$R" -v l="$REL_LIMIT" 'BEGIN{exit !(w > l*r)}' && {
             say "  STATE MISMATCH on $ARM: $W s/lookup vs $REFTAG $R at $M requests (> ${REL_LIMIT}x) — aborting the arm"
@@ -136,6 +138,8 @@ run_arm() {
 # run_guarded TAG ROLE REFTAG [extra_env]: up to two guarded attempts, then one unguarded.
 run_guarded() {
   local ARM=$1 ROLE=$2 REFTAG=$3 EXTRA=${4:-} RC
+  # RESUME (08-28 14:50): a relaunched runner must not re-run an arm that already banked.
+  [ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "$ARM already banked — skipping (resume)"; return 0; }
   for TRY in 1 2 3; do
     local G=1; [ "$TRY" = 3 ] && { G=0; say "$ARM attempt 3 runs UNGUARDED — a persistent state still yields data for check 9"; }
     run_arm "$ARM" "$ROLE" "$REFTAG" "$G" "$EXTRA"; RC=$?

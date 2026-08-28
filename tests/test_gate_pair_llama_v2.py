@@ -37,9 +37,13 @@ class GuardTest(unittest.TestCase):
     def test_first_arm_absolute_guard_waits_for_1200_requests(self):
         self.assertIn('[ "$M" -ge 1200 ] && awk -v w="$W" -v l="$ABS_LIMIT"', B)
 
-    def test_second_arm_relative_guard_uses_the_first_arms_milestone(self):
+    def test_second_arm_relative_guard_uses_the_first_arms_milestone_from_1200(self):
         self.assertIn('awk -v m="$M" \'$1==m {print $2}\' "logs/gate_v2_waits_${REFTAG}.txt"', B)
         self.assertIn("STATE MISMATCH on $ARM", B)
+        self.assertIn('elif [ "$M" -ge 1200 ]; then', B, "600 is fill-phase noise: gated_g10 was aborted at 7.84 vs 4.55")
+
+    def test_resume_skips_an_arm_that_already_banked(self):
+        self.assertIn('[ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "$ARM already banked — skipping (resume)"; return 0; }', B)
 
     def test_aborted_arm_never_banks_and_returns_2(self):
         i = B.index('if [ -f "$ABORT" ]; then')

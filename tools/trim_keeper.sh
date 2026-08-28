@@ -23,8 +23,19 @@
 # Usage: trim_keeper.sh [interval_s=1800] [mount=/] [log=logs/trim_keeper.log]
 set -u
 INTERVAL=${1:-1800}; MNT=${2:-/}; LOG=${3:-logs/trim_keeper.log}
+MIN_ENGINE_AGE=${MIN_ENGINE_AGE:-1500}   # s; 08-28 14:45: a 540 s pass right after a tier delete sat on gated_g10's fill
 cd /home/alisher/RL_KV
+engine_age() {  # seconds since the oldest vllm serve started; empty when no engine
+  [ -n "${ENGINE_AGE_OVERRIDE:-}" ] && { echo "$ENGINE_AGE_OVERRIDE"; return; }
+  local pid; pid=$(pgrep -of 'vllm serve' 2>/dev/null) || return 0
+  ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' '
+}
 while true; do
+  A=$(engine_age)
+  if [ -n "$A" ] && [ "$A" -lt "$MIN_ENGINE_AGE" ]; then
+    echo "$(date '+%m-%d %H:%M:%S') skipped: engine ${A}s old (< ${MIN_ENGINE_AGE}s) — no trim during an arm's fill" >> "$LOG"
+    sleep 300; continue
+  fi
   T0=$(date +%s)
   OUT=$(sudo -n /usr/sbin/fstrim -v "$MNT" 2>&1); RC=$?
   echo "$(date '+%m-%d %H:%M:%S') rc=$RC took=$(( $(date +%s) - T0 ))s $OUT" >> "$LOG"

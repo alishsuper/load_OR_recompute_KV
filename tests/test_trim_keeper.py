@@ -25,14 +25,26 @@ class TrimKeeperTest(unittest.TestCase):
     def test_runs_a_pass_on_a_bogus_mount_and_logs_the_failure(self):
         # A non-existent mount makes fstrim fail fast; the keeper must log rc != 0 and keep going.
         d = tempfile.mkdtemp(); log = os.path.join(d, "t.log")
-        p = subprocess.Popen(["bash", S, "1", os.path.join(d, "nope"), log])
+        p = subprocess.Popen(["bash", S, "1", os.path.join(d, "nope"), log], start_new_session=True)
         try:
             time.sleep(2.5)
         finally:
-            p.kill(); p.wait(timeout=5)
+            os.killpg(p.pid, 9); p.wait(timeout=5)
         lines = open(log).read().splitlines()
         self.assertGreaterEqual(len(lines), 1)
         self.assertIn("rc=", lines[0]); self.assertNotIn("rc=0 ", lines[0])
+
+    def test_skips_while_an_engine_is_in_its_fill_phase(self):
+        d = tempfile.mkdtemp(); log = os.path.join(d, "t.log")
+        env = dict(os.environ, ENGINE_AGE_OVERRIDE="120", MIN_ENGINE_AGE="1500")
+        p = subprocess.Popen(["bash", S, "1", os.path.join(d, "nope"), log], env=env, start_new_session=True)
+        try:
+            time.sleep(2.0)
+        finally:
+            os.killpg(p.pid, 9); p.wait(timeout=5)  # the keeper's sleep child must die too, or it holds the test runner's pipe
+        body = open(log).read()
+        self.assertIn("skipped: engine 120s old", body)
+        self.assertNotIn("rc=", body, "no fstrim may run during the fill phase")
 
     def test_syntax(self):
         self.assertEqual(subprocess.run(["bash", "-n", S]).returncode, 0)
