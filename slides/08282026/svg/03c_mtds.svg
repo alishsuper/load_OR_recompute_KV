@@ -61,9 +61,9 @@
   <text x="480" y="485.4" font-size="14" fill="#3f4753">it is the wait behind other transfers. That</text>
   <text x="480" y="508.6" font-size="14" fill="#3f4753">depends on the moment, not on the hit —</text>
   <text x="480" y="531.7" font-size="14" fill="#3f4753">so no formula in size and bandwidth can see it.</text>
-  <text x="480" y="573.4" font-size="14" font-weight="600" fill="#b91c1c">On our machine the fixed number says "fetch"</text>
-  <text x="480" y="596.5" font-size="14" font-weight="600" fill="#b91c1c">for every hit on both models. It never says no —</text>
-  <text x="480" y="619.6" font-size="14" font-weight="600" fill="#b91c1c">yet the tier costs seconds on one of them.</text>
+  <text x="480" y="573.4" font-size="14" font-weight="600" fill="#b91c1c">Here the estimate picks fetch for every hit,</text>
+  <text x="480" y="596.5" font-size="14" font-weight="600" fill="#b91c1c">on both models — MTDS never recomputes.</text>
+  <text x="480" y="619.6" font-size="14" font-weight="600" fill="#b91c1c">Yet on Llama, the fetches cost seconds.</text>
   <text x="480" y="661.3" font-size="14" fill="#6b7280">Published 2025, no code; we reproduce the rule</text>
   <text x="480" y="682.1" font-size="14" fill="#6b7280">from the paper's equations.</text>
 
