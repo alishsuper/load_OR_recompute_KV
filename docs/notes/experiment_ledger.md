@@ -1768,3 +1768,29 @@ constant) → contextual bandit with in-flight, EMA TTFT, hit tier and the drive
 context, one same-session pair against the fixed gate → full RL only if sequencing headroom remains.
 Falsifier for the lane: a learned policy that does not beat the adaptive rule by ≥ 300 ms at t > 3 on a
 same-session pair ⇒ the contribution is "adaptive rule", reported as such.
+
+## 2026-08-28 17:08 — CLOSED-LOOP LLAMA GATE PAIR BANKED, same session, same-state guarded: +957 ± 96 ms (t=+10.0)
+
+`belady_rec_g10` (always fetch, 12:20–14:26) vs `gated_g10` (fetch gated at 256 MB in flight,
+14:58–17:08), Llama-2-7B, conc 8, 4,800 requests each, one boot, pinned `performance`, drive trimmed
+every 30 min, the runner's same-state guard watching both arms (keep milestones 4.6 → 9.1 → 8.1 → 7.1
+→ 6.5 → 7.1 → 7.0 s/lookup; gated 3.6 → 5.2 → 5.1 → 5.1 → 5.0 → 5.0). Gate verified by effect: banner 1,
+1,388 deferrals.
+
+**Gate value (keep − gated, mean TTFT): +957 ± 96 ms, t=+10.0, n=4,800 — inside the pre-registered
++300..+1,200 band.** Always fetch 6.919 s mean, p99 34.87 s, thr 0.647 req/s, 7.8 s/lookup; gated
+5.962 s, **p99 18.50 s**, thr 0.626 (**−3.4%**), 6.3 s/lookup. By phase: fill +291, 600–2,400 +1,016,
+2,400–4,800 +1,079 ms — the late-phase loss of the provisional pair (−592) does not reproduce; the gate
+pays in every phase once hits begin. Reported beside the throughput: the gate trades 3.4% throughput
+(deferred fetches become recomputes) for −957 ms mean and a halved p99.
+
+Pairing gate: 13 PASS, code_version NOTE (34 non-serving files between the arms' commits), substrate
+WARN (7.8 vs 6.3 s/lookup, 1.24×: the gated arm's lookups are faster because fewer loads are in
+flight — a treatment effect in the expected direction; the WARN band exists for exactly this case).
+This pair REPLACES the provisional `belady_rec_v9 : gated_g9` (+602, 7 h apart) and the confounded
+`belady_rec_v4 : gated_v4` (+667) as the closed-loop number behind C7; catalogue updated.
+
+Risk-1 note: both arms ran on the trimmed drive in the fast state (sar await 94–172 ms during the keep
+arm); the keeper's prediction held across the 4.8 h pair. The 08-27 same-state pair gave +602 — the
+difference (+355) is within what two states of the drive and 7 h of drift produce; the same-session
+number is the one to quote.

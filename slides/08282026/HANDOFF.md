@@ -183,3 +183,12 @@ Not done, on purpose: the drive-await vs wait-per-lookup scatter from `data/sar_
 not added to slide 7 (the user wants the deck figures simple; slide 7 now has two bars and four facts).
 It would be a one-panel appendix figure (A7) if the user asks — keep arms on the Kingston, two clusters,
 `belady_live` and drift D noted as off-cluster.
+
+## 17:10 — slide 9 numbers: the same-session closed-loop pair banked
+`belady_rec_g10` (always fetch) 6.919 s mean, p99 34.9, thr 0.647 · `gated_g10` 5.962 s, p99 18.5, thr 0.626
+(−3.4%) · gate value **+957 ± 96 ms (t=10.0)**, n=4,800, in the pre-registered band; pairing gate clean
+(substrate WARN 1.24× is the treatment: fewer loads in flight). Replace 7.02 / 6.42 with 6.92 / 5.96 and
+"p99 44 → 25 s" with "35 → 18.5 s"; say "+1.0 s per request" instead of "+0.5 s". The never-fetch bar
+(6.92 from `bypass_v9`) is from a different session — either drop it from the panel or footnote it; there
+is no same-session bypass arm for this pair. Report the −3.4% throughput beside the TTFT numbers
+(closed loop: the gate trades throughput for TTFT). Source: ledger 2026-08-28 17:08.
