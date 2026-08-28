@@ -26,7 +26,7 @@ class FigTest(unittest.TestCase):
         assert p.returncode == 0, p.stderr[-800:]
 
     def test_all_three_written_and_well_formed(self):
-        for n in ("tier_value_by_model.svg", "tier_value_by_model_full.svg", "gate_vs_load.svg", "lookup_wait.svg", "lookup_wait_full.svg"):
+        for n in ("tier_value_by_model.svg", "tier_value_by_model_full.svg", "gate_vs_load.svg", "gate_vs_load_full.svg", "lookup_wait.svg", "lookup_wait_full.svg"):
             p = os.path.join(self.out, n)
             self.assertTrue(os.path.exists(p), n)
             ET.parse(p)  # raises on malformed XML
@@ -55,6 +55,7 @@ class FigTest(unittest.TestCase):
         t = _texts(os.path.join(self.out, "gate_vs_load.svg"))
         self.assertIn("−164", t)
         self.assertIn("+1,753", t)
+        self.assertIn("+1,753", _texts(os.path.join(self.out, "gate_vs_load_full.svg")))
 
     def test_lookup_figure_has_both_models(self):
         t = _texts(os.path.join(self.out, "lookup_wait.svg"))
@@ -98,18 +99,30 @@ class FigTest(unittest.TestCase):
         for must in ("Five single-factor mechanisms eliminated", "GPU fully stalled", "boot C"):
             self.assertIn(must, full)
 
-    def test_gate_figure_shows_achieved_rates_and_the_crossing_band(self):
-        t = _texts(os.path.join(self.out, "gate_vs_load.svg"))
+    def test_full_gate_figure_shows_achieved_rates_and_the_crossing_band(self):
+        t = _texts(os.path.join(self.out, "gate_vs_load_full.svg"))
         self.assertIn("achieved 0.344 / 0.344", t)
         self.assertIn("achieved 0.393 / 0.393", t)
         self.assertIn("zero crossing lies in this band", t)
         self.assertIn("78.52 → 10.96", t)        # p99 at 0.40, always fetch -> gated
 
+    def test_deck_gate_figure_is_the_short_one(self):
+        """08-28 review: slide 8 asks the question in the headline, explains the experiment in two
+        lines, shows ms values only, one card per rate and an outcome band; t-values, achieved rates,
+        the crossing band and the table are the appendix (A5)."""
+        t = _texts(os.path.join(self.out, "gate_vs_load.svg"))
+        for must in ("Does the gate help?", "two runs: always fetch vs with the gate", "−164 ms", "+1,753 ms",
+                     "0.35 req/s · quiet", "0.40 req/s · busy", "gate costs 164 ms per request · p99 6 → 7 s",
+                     "gate saves 1,753 ms per request · p99 79 → 11 s", "Median TTFT unchanged"):
+            self.assertIn(must, t)
+        for gone in ("achieved 0.344", "zero crossing", "t=+7.5", "Pre-registered", "PAIRING PASS"):
+            self.assertNotIn(gone, t)
+
     def test_fills_are_preblended_not_translucent(self):
         """ImageMagick ignores opacity; a translucent fill must be baked into the colour."""
         self.assertEqual(f._blend("#000000", 0.5), "#808080")
         self.assertEqual(f._blend("#2e8b57", 1.0), "#2e8b57")
-        for n in ("tier_value_by_model.svg", "gate_vs_load.svg", "lookup_wait.svg", "lookup_wait_full.svg"):
+        for n in ("tier_value_by_model.svg", "gate_vs_load.svg", "gate_vs_load_full.svg", "lookup_wait.svg", "lookup_wait_full.svg"):
             body = open(os.path.join(self.out, n)).read()
             self.assertNotIn("opacity=", body, n)
             self.assertNotIn("stroke-dasharray", body, n)

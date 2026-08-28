@@ -2,7 +2,7 @@
 """Figures for the 1:1 brief, generated FROM THE RESULT FILES so they rebuild in one command
 when tonight's arms land. No plotting dependency: plain SVG, 1280x720, theme-neutral.
 
-  fig_1on1.py [out_dir]     -> writes tier_value_by_model.svg (deck, 4 rows), tier_value_by_model_full.svg (appendix, all pairs), gate_vs_load.svg, lookup_wait.svg (deck, 2 bars), lookup_wait_full.svg (appendix)
+  fig_1on1.py [out_dir]     -> writes tier_value_by_model.svg (deck, 4 rows), tier_value_by_model_full.svg (appendix, all pairs), gate_vs_load.svg (deck), gate_vs_load_full.svg (appendix), lookup_wait.svg (deck, 2 bars), lookup_wait_full.svg (appendix)
 
 Every figure runs a self-check before it is written: the SVG must parse as XML and no <text>
 may extend past the canvas (08-26: two figures shipped with strings running off the right
@@ -229,7 +229,68 @@ def fig_tier_value(out, pairs=None, full=False):
     open(out, "w").write(body)
 
 
-def fig_gate_vs_load(out):
+def fig_gate_vs_load(out, full=False):
+    """Deck version (default): the three-point plot with ms values only, one card per arrival rate,
+    an outcome band. full=True is the appendix: t-values, achieved rates, the crossing band, the table."""
+    if full:
+        return _fig_gate_vs_load_full(out)
+    s = Svg("Does the gate help? Yes, once the server is busy, mostly by cutting the worst waits")
+    s.text(40, 48, "Does the gate help?", 28, weight="bold")
+    s.text(40, 82, "Yes \u2014 once the server is busy, and mostly by cutting the worst waits", 22, fill=GREEN, weight="bold")
+    s.text(40, 110, "Llama. Requests arrive at a fixed rate \u2014 0.35, 0.40 or 0.44 per second \u2014 2,400 requests per run. At each rate, two runs: always fetch vs with the gate.", 14, fill=MUTED)
+    s.text(40, 128, "Gate value = mean TTFT(always fetch) \u2212 mean TTFT(gated). Positive = the gate helps.", 14, fill=MUTED)
+    pts = []
+    for rate, full_arm, gated, _ in GATE_POINTS:
+        d = delta_ms(gated, full_arm)  # full - gated
+        if d is None:
+            continue
+        pts.append((rate, d, _summary(full_arm), _summary(gated)))
+    x0, x1, y0, y1 = 120, 690, 176, 506
+    vals = [q[1][0] for q in pts]
+    rlo, rhi = 0.33, 0.46
+    vlo = min(-500, math.floor(min(vals) / 500) * 500); vhi = max(2500, math.ceil(max(vals) / 500) * 500)
+    sx = lambda r: x0 + (r - rlo) / (rhi - rlo) * (x1 - x0)
+    sy = lambda v: y1 - (v - vlo) / (vhi - vlo) * (y1 - y0)
+    for g in range(int(vlo), int(vhi) + 1, 500):
+        s.line(x0, sy(g), x1, sy(g), GRID if g else INK, 1 if g else 1.5)
+        s.text(x0 - 10, sy(g) + 4, f"{g:+,}" if g else "0", 12, "end", MUTED)
+    s.text(x0 - 90, y0 - 14, "gate value, ms per request", 13, "start", MUTED)
+    names = {0.35: "quiet", 0.40: "busy", 0.44: "busier"}
+    for rate, _, _, _ in GATE_POINTS:
+        s.line(sx(rate), y1, sx(rate), y1 + 6, INK)
+        s.text(sx(rate), y1 + 22, f"{names.get(rate, '')} \u00b7 {rate:.2f} req/s", 13, "middle", INK)
+    for i in range(len(pts) - 1):
+        s.dashed(sx(pts[i][0]), sy(pts[i][1][0]), sx(pts[i + 1][0]), sy(pts[i + 1][1][0]), GREEN, 2.5)
+    for rate, (m, se, t, n), sf, sg in pts:
+        s.line(sx(rate), sy(m - se), sx(rate), sy(m + se), INK, 2)
+        s.circle(sx(rate), sy(m), 8, GREEN if m > 0 else RED)
+        s.text(sx(rate) + 14, sy(m) + (26 if m < 0 else -12), f"{_fmt(m)} ms", 16, "start", INK, "bold")
+    # right: one card per rate
+    px = 760
+    s.text(px, 172, "At each rate: always fetch \u2192 with the gate", 18, weight="bold")
+    for i, (rate, full_arm, gated, placeholder) in enumerate(GATE_POINTS):
+        y = 192 + i * 92
+        q = next((q for q in pts if q[0] == rate), None)
+        tint = MUTED if q is None else (GREEN if q[1][0] > 0 else RED)
+        s.rect(px, y, 480, 78, _blend(tint, 0.08)); s.rect(px, y, 5, 78, tint)
+        s.text(px + 18, y + 28, f"{rate:.2f} req/s \u00b7 {names.get(rate, '')}", 16, "start", INK, "bold")
+        if q is None:
+            s.text(px + 18, y + 56, placeholder or "not run", 14, fill=MUTED)
+            continue
+        _, (m, se, t, n), sf, sg = q
+        verb = "saves" if m > 0 else "costs"
+        s.text(px + 18, y + 56, f"gate {verb} {abs(m):,.0f} ms per request \u00b7 p99 {sf['ttft_p99']:.0f} \u2192 {sg['ttft_p99']:.0f} s", 15, fill=INK)
+    s.text(px, 488, "Median TTFT unchanged at every rate \u2014 the gate acts only during bursts", 13, fill=MUTED)
+    s.text(px, 506, "(1.2% of fetches declined at 0.40).", 13, fill=MUTED)
+    # outcome band
+    s.rect(40, 560, 1200, 108, _blend(GREEN, 0.08)); s.rect(40, 560, 6, 108, GREEN)
+    s.text(64, 602, "Quiet: the gate costs a little (\u2212164 ms). Busy: it saves about 2 s per request \u2014", 20, "start", INK, "bold")
+    s.text(64, 636, "and the slowest 1% of requests go from over a minute to 11 s.", 20, "start", INK, "bold")
+    body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
+    open(out, "w").write(body)
+
+
+def _fig_gate_vs_load_full(out):
     s = Svg("Gate value versus offered load")
     s.text(40, 48, "The gate's value rises with load — and it is a tail effect", 28, weight="bold")
     s.text(40, 78, "Open loop, Llama, 2,400 requests per arm. Gate value = mean TTFT(always fetch) − mean TTFT(gated). Positive = the gate helps.", 15, fill=MUTED)
@@ -414,7 +475,8 @@ def main(argv):
     made = []
     for name, fn in [("tier_value_by_model.svg", fig_tier_value),
                      ("tier_value_by_model_full.svg", lambda o: fig_tier_value(o, full=True)),
-                     ("gate_vs_load.svg", fig_gate_vs_load), ("lookup_wait.svg", fig_lookup_wait),
+                     ("gate_vs_load.svg", fig_gate_vs_load),
+                     ("gate_vs_load_full.svg", lambda o: fig_gate_vs_load(o, full=True)), ("lookup_wait.svg", fig_lookup_wait),
                      ("lookup_wait_full.svg", lambda o: fig_lookup_wait(o, full=True))]:
         fn(os.path.join(out, name)); made.append(name)
     print("wrote", ", ".join(made), "->", out)
