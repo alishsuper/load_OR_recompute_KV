@@ -1671,3 +1671,54 @@ ol375_pair caught it in the 1 s before the file was removed and began its own qu
 SIGKILL (no trap) and relaunched. 11:52: gate_pair_qwen alone in the quiet wait; ctx_sweep waiting for
 FRIDAY CHAIN COMPLETE; ol375_pair waiting for the real GO. Defect: a hand-off marker written from an EXIT
 trap fires on a kill too; the trap must only hand off after a natural end.
+
+## 2026-08-28 12:35 — RISK 1: the slow substrate state is the SSD's service latency at the tier's saturated queue; untrimmed churn is the leading trigger, now under test
+
+**Where the trace came from.** `sysstat` has been sampling the whole host every 10 minutes all week
+(`/var/log/sysstat/sa20–sa28`); nobody had read it. Plus the 250 ms GPU-idle traces (`logs/idle_*.csv`).
+
+**Onset is an event, not a carried-over state.** GPU fully-stalled fraction per 15 min: `belady_rec_g9`
+24, 22, then 50, 48, 46, 49 … (flip ≈ 09:10, 30 min in); `belady_rec_v8b` 22, 23, 17, 16, 13, then 38,
+41, 40, 41 (flip ≈ 01:20 on 08-27); `belady_rec_v9` 26, 33, 37, 23, 12, 23, 25, 22, 21 (never). Journal at
+09:10: nothing but `sysstat-collect`; no login, no timer, no apt; NVMe temperature unchanged.
+
+**The drive is the variable.** Every Llama tier arm drives the Kingston at ~1,600 queued 127 kB requests
+(sar `aqu-sz`, `areq-sz`), and Little's law reproduces the observed IOPS from queue ÷ await. Excluding the
+first 20 min of each arm:
+- fast keep arms (wait 7–10 s/lookup): await 121–163 ms, 7–12k IOPS, reads ≈ writes — v9 125 ms,
+  12,091 IOPS, 751/747 MB/s; v8b 153; l_pcie2 159; belady_rec 163; none_v3 161; clairv2_fx 121.
+- slow keep arms (wait 13–16): await 187–227 ms, 7–8k IOPS, reads 1.4–1.5× writes — g9 226 ms,
+  7,178 IOPS, 523/369 MB/s; all seven boot-8a arms 211–227; trough_v8 195; belady_live_v4 187.
+The drive delivers ~1.5 GB/s mixed in the fast state and ~0.9 GB/s in the slow one at the same depth and
+request size; the lookup wait follows it (~1.7× await → ~1.9× wait). Stores fall and store backpressure
+rises in the slow state (g9: 499k stores, 7,096 backpressure vs v9 777k, 4,557) — consequences, not
+causes. Thermal is not the discriminator: T1 (76 °C) throttle time accrues ~7,000 s per 2.3 h arm in every
+arm, fast or slow; T2 has not fired since before 08-27 (counter 303,503 s constant).
+
+**The CPU power-saver arm produced the same drive signature.** drift_b (`power-saver`, 21:43–22:16):
+await 230 ms, 7.4k IOPS, 559/370 MB/s at 22:00, from 119–150 ms / 11–13k IOPS under `performance` twenty
+minutes earlier. So "CPU-bound wait" (08-27 23:17) was the wrong locus: the CPU power state reaches the
+same place — the drive's per-I/O service — from the host side. C3 is restated: *the MHA cost lives in the
+secondary tier's service latency at saturation; the host's power state and the drive's state both move it.*
+Open anomaly: drift_d on the Crucial (`/mnt/tier`, ext4 `discard`) had a fast drive (await 127–140,
+11–12k IOPS) and a slow wait (13.5 s) — online discard on unlink is the suspect; not pursued.
+
+**Trigger candidate: untrimmed churn.** `/` is mounted `rw,relatime` (no discard); `fstrim.timer` is
+weekly (last 08-24 01:40: 1.5 TiB; the A/B's manual pass 08-27 22:16: 1.2 TiB). Each keep arm fills a
+400 GB tier and then evicts continuously: **v9 unlinked 6.0 TB of block files in 2.1 h, g9 3.7 TB** — two to
+three drive capacities per arm, all stale to the drive until a trim, so its effective over-provisioning
+collapses to ~0 and garbage collection competes with host I/O. Consistent with: slow onset hours into
+sustained arms; recovery after light periods (l_pcie2 fast after 5 h of Qwen arms; v9 fast one hour after
+the 1.2 TiB trim); the drive living in T1 throttle. The 08-27 verdict "drive state ELIMINATED: fstrim moved
+the wait 1.04×" compared two arms both in the FAST state (A 9.3 → C 9.7) and says nothing about recovery
+from the slow one; that elimination is withdrawn.
+
+**Test, running on this chain.** `tools/trim_keeper.sh` (fstrim `/` every 30 min, every pass logged with
+the bytes reclaimed; 5 tests) started 12:32 during `belady_rec_g10`'s fill phase (~340 requests, before any
+hit). First pass 12:34: **977.9 GiB trimmed in 111 s**, 14 h after the previous trim; the arm was unaffected
+(425 → 510 requests through the pass, wait 5.6 → 5.3 s/lookup). PRE-REGISTERED: with trims every 30 min no
+arm in the chain (Llama pair v2, Llama-3, Qwen, ctx_sweep) enters the slow state — sar await < 170 ms and
+lookup wait < 11 s/lookup throughout; the per-pass bytes measure the churn. FALSIFIER: an arm flips to
+await > 190 ms / wait > 12.8 s while trimmed ⇒ untrimmed churn is not the trigger; the same-state guard in
+the runner still catches it. A second, cleaner test needs the box: an arm deliberately in the slow state
+(guard-detected), then fstrim + 10 min idle, then the same arm — recovery from the slow state itself.

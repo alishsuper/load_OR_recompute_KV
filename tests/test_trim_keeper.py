@@ -1,0 +1,42 @@
+"""trim_keeper: periodic fstrim with every pass logged (bytes reclaimed measure the tier's churn)."""
+import os
+import subprocess
+import tempfile
+import time
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+S = os.path.join(REPO, "tools", "trim_keeper.sh")
+B = open(S).read()
+
+
+class TrimKeeperTest(unittest.TestCase):
+    def test_uses_the_sudoers_path_and_verbose_output(self):
+        self.assertIn('sudo -n /usr/sbin/fstrim -v "$MNT"', B)
+
+    def test_logs_every_pass_with_rc_duration_and_bytes(self):
+        self.assertIn('rc=$RC took=', B)
+        self.assertIn('$OUT" >> "$LOG"', B)
+
+    def test_states_hypothesis_and_falsifier(self):
+        self.assertIn("HYPOTHESIS UNDER TEST", B)
+        self.assertIn("FALSIFIER", B)
+
+    def test_runs_a_pass_on_a_bogus_mount_and_logs_the_failure(self):
+        # A non-existent mount makes fstrim fail fast; the keeper must log rc != 0 and keep going.
+        d = tempfile.mkdtemp(); log = os.path.join(d, "t.log")
+        p = subprocess.Popen(["bash", S, "1", os.path.join(d, "nope"), log])
+        try:
+            time.sleep(2.5)
+        finally:
+            p.kill(); p.wait(timeout=5)
+        lines = open(log).read().splitlines()
+        self.assertGreaterEqual(len(lines), 1)
+        self.assertIn("rc=", lines[0]); self.assertNotIn("rc=0 ", lines[0])
+
+    def test_syntax(self):
+        self.assertEqual(subprocess.run(["bash", "-n", S]).returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
