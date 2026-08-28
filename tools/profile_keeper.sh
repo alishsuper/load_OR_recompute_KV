@@ -20,7 +20,17 @@ cd /home/alisher/RL_KV
 LOG=logs/profile_keeper.log
 say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
 say "keeper start: pin=$WANT poll=${POLL}s"
+HELD=0
 while true; do
+  # HOLD (08-28 22:25): an experiment that deliberately sets another profile (the recovery test's
+  # power-saver arm) touches logs/PROFILE_HOLD; the keeper must not fight it. On 08-28 21:24:51 it
+  # re-pinned `performance` in the same second the runner set power-saver and rec_b ran as a
+  # second reference -- a guard defeating the experiment it guards.
+  if [ -f logs/PROFILE_HOLD ]; then
+    [ "$HELD" = 1 ] || { say "hold: logs/PROFILE_HOLD present, not re-pinning"; HELD=1; }
+    sleep "$POLL"; continue
+  fi
+  [ "$HELD" = 0 ] || { say "hold released"; HELD=0; }
   CUR=$(powerprofilesctl get 2>/dev/null)
   if [ -n "$CUR" ] && [ "$CUR" != "$WANT" ]; then
     if sudo -n powerprofilesctl set "$WANT" 2>>$LOG; then

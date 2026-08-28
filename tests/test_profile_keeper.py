@@ -31,5 +31,13 @@ class ProfileKeeperTest(unittest.TestCase):
                         "pinning the profile is a substrate boundary and must be in system_events.json")
 
 
+
+class HoldTest(unittest.TestCase):
+    def test_hold_marker_stops_repinning(self):
+        b = open(os.path.join(REPO, "tools", "profile_keeper.sh")).read()
+        self.assertIn("if [ -f logs/PROFILE_HOLD ]; then", b)
+        self.assertLess(b.index("if [ -f logs/PROFILE_HOLD ]"), b.index('sudo -n powerprofilesctl set "$WANT"'), "the hold check precedes the set")
+
+
 if __name__ == "__main__":
     unittest.main()

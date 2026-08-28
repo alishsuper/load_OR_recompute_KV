@@ -30,7 +30,15 @@ engine_age() {  # seconds since the oldest vllm serve started; empty when no eng
   local pid; pid=$(pgrep -of 'vllm serve' 2>/dev/null) || return 0
   ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' '
 }
+HELD=0
 while true; do
+  # HOLD (08-28 22:25): a runner that wants to place its own trims (the recovery test) touches
+  # logs/TRIM_HOLD; no pass runs while it exists. A 223 s pass overlapped rec_a's last minutes.
+  if [ -f logs/TRIM_HOLD ]; then
+    [ "$HELD" = 1 ] || { echo "$(date '+%m-%d %H:%M:%S') hold: logs/TRIM_HOLD present, no passes" >> "$LOG"; HELD=1; }
+    sleep 60; continue
+  fi
+  [ "$HELD" = 0 ] || { echo "$(date '+%m-%d %H:%M:%S') hold released" >> "$LOG"; HELD=0; }
   A=$(engine_age)
   if [ -n "$A" ] && [ "$A" -lt "$MIN_ENGINE_AGE" ]; then
     echo "$(date '+%m-%d %H:%M:%S') skipped: engine ${A}s old (< ${MIN_ENGINE_AGE}s) — no trim during an arm's fill" >> "$LOG"

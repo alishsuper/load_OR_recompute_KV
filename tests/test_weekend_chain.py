@@ -36,5 +36,20 @@ class WeekendChainTest(unittest.TestCase):
         self.assertEqual(subprocess.run(["bash", "-n", P]).returncode, 0)
 
 
+
+class WeekendChainV2Test(unittest.TestCase):
+    V2 = open(os.path.join(REPO, "scripts", "weekend_chain_v2.sh")).read()
+
+    def test_waits_for_v1_recovery_marker_then_runs_v2_first(self):
+        self.assertIn('grep -qE "RECOVERY TEST (COMPLETE|FAILED)" logs/recovery_test_chain.log', self.V2)
+        order = [self.V2.index(s) for s in ("step recovery_test_v2.sh", "step llama3_pair.sh", "step adaptive_pair.sh",
+                                             "step bandit_pair.sh", "step ol375_pair.sh", "step ctx_sweep.sh")]
+        self.assertEqual(order, sorted(order))
+
+    def test_own_lock_and_syntax(self):
+        self.assertIn("LOCK=logs/.weekend_chain_v2.lock", self.V2)
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "weekend_chain_v2.sh")]).returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
