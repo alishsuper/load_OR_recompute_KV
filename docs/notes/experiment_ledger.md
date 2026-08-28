@@ -1890,3 +1890,24 @@ actions taken, else VOID.
 worse. FALSIFIER: not ≥ +300 ms at t > 3 ⇒ the contribution is "adaptive rule"; the learner is an
 experiment, not a result. `logs/BANDIT_READY` set; the weekend chain runs it after the adaptive pair
 (~Sat 11:35) and skips it cleanly if anything fails at startup (its FAILED marker, chain continues).
+
+## 2026-08-28 22:45 — Recovery v1's third arm went slow AFTER a trim and idle: trim is not sufficient; onset is stochastic within arms
+
+v1 (VOID as a test — see 22:25) still carries a readout. Three reference-state arms in a row (all
+`performance`, all after a trim, 1,000 requests each): `rec_a` 10.81 s/lookup, `rec_b` 9.10, `rec_c`
+**12.41** (TTFT 9.65, thr 0.557) — and `rec_c` ran right after `fstrim` (264 GiB) plus 10 idle minutes.
+sar shows the onset inside the arm: 56 ms await in its fill (22:10), 136 at 22:20, **198 ms / 8.3k IOPS /
+reads > writes at 22:30** — the slow signature — with GPU stall rising 34 → 47 → 62% in its last bins;
+PSI io-full 1,193 s vs ~920 s in a and b; CPU at 2,547 MHz in all three; drive T1 throttle time
+accrued LEAST in rec_c (878 s vs 966 / 1,213). So: the CPU is not it, thermal depth is not it, and a
+trim + 10 min idle does not prevent the onset. The keeper's weekend record is now mixed — the two
+4,800-request pairs stayed fast on the trimmed drive (g10, Qwen), the short arms drift anyway.
+
+What survives: the drive's service latency is the variable (every onset is visible in await first);
+onset is stochastic within an arm and preceded by sustained mixed I/O; the fast state lasts hours in
+some arms and minutes in others with no host-side difference we can measure. Candidates still open:
+drive-internal state (pSLC exhaustion / garbage collection under a 1,600-deep mixed queue), which no
+host counter exposes. Protection unchanged: in-arm guard, check 9, every Llama number with its wait;
+the learned controller reads the drive's latency directly. v2 (running since 22:41 with both keepers
+held) will give the power-saver arm properly; its ratios are read with sar await beside them, because
+short arms carry ±30% wait variance on their own.
