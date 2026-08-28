@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="Prefill: before the first output token the model needs K and V for every prompt token. Without a cache, one forward pass over all 6,769 tokens computes them, about 1.8 seconds on Llama-2-7B and 1.7 on Qwen2.5-7B. With a prefix hit, the 422 document blocks already have KV and only the question's 1 to 2 blocks are computed; the cost then depends on where the KV lives: GPU (free), DRAM (a PCIe copy), or SSD (a disk read plus the copy, or recompute). TTFT is queue wait plus KV fetch wait plus compute of the missing tokens."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <text x="60" y="58" font-size="30" font-weight="bold" fill="#111827">Prefill — where the time to first token goes</text>
+  <text x="60" y="92" font-size="18" fill="#3f4753">Before the first output token, the model needs K and V for every prompt token — computed, or brought back from a cache.</text>
+
+  <!-- ============ BAND A: prefill without a cache ============ -->
+  <text x="60" y="136" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">1 · WITHOUT A CACHE — EVERY TOKEN IS COMPUTED</text>
+
+  <rect x="60" y="154" width="410" height="44" fill="#fde8e8" stroke="#b91c1c" stroke-width="2"/>
+  <text x="265" y="182" font-size="15" fill="#7f1d1d" text-anchor="middle">document A · 211 blocks · computed</text>
+  <rect x="470" y="154" width="410" height="44" fill="#fde8e8" stroke="#b91c1c" stroke-width="2"/>
+  <text x="675" y="182" font-size="15" fill="#7f1d1d" text-anchor="middle">document B · 211 blocks · computed</text>
+  <rect x="880" y="154" width="52" height="44" fill="#fde8e8" stroke="#b91c1c" stroke-width="2"/>
+  <text x="906" y="182" font-size="13" fill="#7f1d1d" text-anchor="middle">q</text>
+
+  <line x1="944" y1="176" x2="964" y2="176" stroke="#6b7280" stroke-width="2.5"/>
+  <polygon points="964,169 976,176 964,183" fill="#6b7280"/>
+  <rect x="984" y="150" width="236" height="52" rx="8" fill="#111827"/>
+  <text x="1102" y="172" font-size="15" font-weight="600" fill="#ffffff" text-anchor="middle">first output token</text>
+  <text x="1102" y="192" font-size="13" fill="#d1d5db" text-anchor="middle">TTFT stops here</text>
+
+  <text x="60" y="222" font-size="14" fill="#3f4753">One forward pass over all 6,769 tokens through every layer; it writes K and V for every token — the KV cache, 423 blocks — and emits the first token.</text>
+  <text x="60" y="244" font-size="14" font-weight="600" fill="#111827">Measured prefill rate: Llama-2-7B 3,723 tok/s → 1.8 s per prompt · Qwen2.5-7B 4,058 tok/s → 1.7 s.</text>
+  <text x="60" y="264" font-size="13" fill="#6b7280">Decode follows: 16 more tokens, one per step, each reading the cache — not part of TTFT.</text>
+
+  <!-- ============ BAND B: prefill with a prefix hit ============ -->
+  <text x="60" y="308" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">2 · WITH A PREFIX HIT — ONLY THE NEW TOKENS ARE COMPUTED</text>
+
+  <rect x="60" y="326" width="410" height="44" fill="#e6f4ea" stroke="#15803d" stroke-width="2"/>
+  <text x="265" y="354" font-size="15" fill="#166534" text-anchor="middle">document A · KV already exists · reused</text>
+  <rect x="470" y="326" width="410" height="44" fill="#e6f4ea" stroke="#15803d" stroke-width="2"/>
+  <text x="675" y="354" font-size="15" fill="#166534" text-anchor="middle">document B · KV already exists · reused</text>
+  <rect x="880" y="326" width="52" height="44" fill="#fde8e8" stroke="#b91c1c" stroke-width="2"/>
+  <text x="906" y="354" font-size="13" fill="#7f1d1d" text-anchor="middle">q</text>
+
+  <text x="950" y="345" font-size="14" font-weight="600" fill="#111827">422 blocks reused · 1–2 computed</text>
+  <text x="950" y="365" font-size="13" fill="#6b7280">(the question: ~19 tokens)</text>
+
+  <text x="60" y="396" font-size="14" fill="#3f4753">A block is reusable only if every block before it matches too (prefix caching) — which is why the documents go first, in a fixed order.</text>
+  <text x="60" y="416" font-size="14" fill="#3f4753">What the hit costs depends on where that KV is now:</text>
+
+  <!-- three homes for the KV -->
+  <rect x="60" y="432" width="360" height="98" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="80" y="458" font-size="16" font-weight="600" fill="#1e4e79">on the GPU</text>
+  <text x="80" y="482" font-size="14" fill="#3f4753">reused in place — nothing to move</text>
+  <text x="80" y="504" font-size="14" font-weight="600" fill="#15803d">≈ 0 s</text>
+
+  <rect x="460" y="432" width="360" height="98" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="480" y="458" font-size="16" font-weight="600" fill="#111827">in DRAM</text>
+  <text x="480" y="482" font-size="14" fill="#3f4753">copied back over PCIe at 11.5 GB/s</text>
+  <text x="480" y="504" font-size="14" font-weight="600" fill="#111827">Llama 3.5 GB → 0.3 s · Qwen 0.39 GB → 0.03 s</text>
+
+  <rect x="860" y="432" width="360" height="98" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="880" y="458" font-size="16" font-weight="600" fill="#111827">on the SSD</text>
+  <text x="880" y="482" font-size="14" fill="#3f4753">NVMe read into DRAM, then the PCIe copy —</text>
+  <text x="880" y="504" font-size="14" fill="#3f4753">or recompute (1.8 s). That choice is slide 4.</text>
+
+  <!-- ============ BAND C: what TTFT contains ============ -->
+  <text x="60" y="574" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">3 · WHAT TTFT CONTAINS UNDER LOAD</text>
+
+  <rect x="60" y="590" width="520" height="36" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="320" y="614" font-size="14" fill="#3f4753" text-anchor="middle">wait in the queue behind other requests</text>
+  <rect x="580" y="590" width="300" height="36" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="730" y="614" font-size="14" fill="#92400e" text-anchor="middle">wait for the KV to be fetched</text>
+  <rect x="880" y="590" width="280" height="36" fill="#fde8e8" stroke="#b91c1c" stroke-width="1.5"/>
+  <text x="1020" y="614" font-size="14" fill="#7f1d1d" text-anchor="middle">compute the tokens still missing</text>
+  <rect x="1160" y="590" width="60" height="36" fill="#111827"/>
+  <text x="1190" y="614" font-size="12" fill="#ffffff" text-anchor="middle">token 1</text>
+
+  <text x="60" y="654" font-size="14" fill="#3f4753">Alone, a request is the 1.8 s of compute. With 8 in flight and no tiers, mean TTFT on Llama is 6.7 s — the queue is most of it. A tier trades the red piece for the yellow one;</text>
+  <text x="60" y="674" font-size="14" fill="#3f4753">the gate (slide 4) decides, per hit, which of the two is shorter right now.</text>
+
+  <line x1="60" y1="692" x2="1220" y2="692" stroke="#e5e7eb" stroke-width="1.5"/>
+  <text x="60" y="710" font-size="12" fill="#6b7280">Prefill and PCIe rates measured on this machine (ledger 08-24). Token counts from the trace, Llama-2 tokenizer: prefix 6,750, question 19 (200 sampled requests). Block = 16 tokens.</text>
+</svg>
