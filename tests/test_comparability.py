@@ -144,15 +144,19 @@ class ComparabilityTest(unittest.TestCase):
 
 
 class SubstrateTest(unittest.TestCase):
-    """Check 9: a pair whose arms sit in different substrate states (per-lookup wait) is confounded."""
+    """Check 9: a pair whose arms sit in different substrate states (per-lookup wait) is confounded —
+    judged only when the treatment leaves the lookup path alone."""
 
-    def _arm(self, wait_s, n=100):
+    def _arm(self, wait_s, n=100, config=None, stamped=True):
         d = tempfile.mkdtemp()
         p = os.path.join(d, "a.json")
         kv = {} if wait_s is None else {"kv_offload_lookup_async_delay_seconds_sum": wait_s * n,
                                         "kv_offload_lookup_async_delay_seconds_count": n,
                                         "kv_offload_tiering_lookup_async_delay_seconds_sum": 0.0}
-        json.dump({"summary": {"kv_offload": kv}, "results": []}, open(p, "w"))
+        summary = {"kv_offload": kv}
+        if stamped:
+            summary["provenance"] = {"epoch": 1.0, "config": {"RLKV_SCHED_POLICY": "priority", **(config or {})}}
+        json.dump({"summary": summary, "results": []}, open(p, "w"))
         return p
 
     def _run(self, a, b):
@@ -160,16 +164,24 @@ class SubstrateTest(unittest.TestCase):
         cp.check_substrate(a, b, lambda name, lvl, msg: got.update({name: (lvl, msg)}))
         return got["substrate"]
 
-    def test_the_08_28_pair_fails(self):
-        lvl, msg = self._run(self._arm(8.1), self._arm(15.6))
+    def test_the_08_28_gate_pair_fails(self):
+        lvl, msg = self._run(self._arm(8.1, config={"RLKV_FETCH_GATE_BYTES": "268435456"}), self._arm(15.6))
         self.assertEqual(lvl, "FAIL"); self.assertIn("1.93x", msg); self.assertIn("confounded", msg)
 
-    def test_same_state_twins_pass(self):
-        self.assertEqual(self._run(self._arm(7.9), self._arm(8.1))[0], "PASS")
+    def test_same_state_gate_twins_pass(self):
+        self.assertEqual(self._run(self._arm(7.9), self._arm(8.1, config={"RLKV_FETCH_GATE_BYTES": "268435456"}))[0], "PASS")
 
-    def test_between_bands_warns_and_order_does_not_matter(self):
+    def test_aa_pair_is_judged_and_between_bands_warns_either_order(self):
         self.assertEqual(self._run(self._arm(8.0), self._arm(9.6))[0], "WARN")
         self.assertEqual(self._run(self._arm(9.6), self._arm(8.0))[0], "WARN")
+
+    def test_bypass_treatment_is_a_note_not_a_verdict(self):
+        lvl, msg = self._run(self._arm(8.6), self._arm(3.6, config={"RLKV_BYPASS_SSD": "1"}))
+        self.assertEqual(lvl, "NOTE"); self.assertIn("2.39x", msg); self.assertIn("RLKV_BYPASS_SSD", msg)
+
+    def test_unstamped_arms_are_a_note_with_the_ratio(self):
+        lvl, msg = self._run(self._arm(14.3, stamped=False), self._arm(7.2, stamped=False))
+        self.assertEqual(lvl, "NOTE"); self.assertIn("1.99x", msg); self.assertIn("predate", msg)
 
     def test_no_lookups_is_a_note_not_a_verdict(self):
         self.assertEqual(self._run(self._arm(None), self._arm(8.0))[0], "NOTE")

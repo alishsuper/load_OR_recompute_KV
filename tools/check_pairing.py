@@ -264,21 +264,41 @@ def lookup_wait(path):
     return v("lookup_async_delay_seconds_sum") / n if n else None
 
 
+# Treatments that leave the lookup path alone, so a wait ratio between the arms is a substrate
+# signal: the gate defers LOADS after the lookup (v9 keep 7.9 vs g9 gated 8.1 s/lookup, same
+# state). Bypass does not qualify on MHA: bypass arms sit at 3.1-3.6 s/lookup against keep arms
+# at 8.6-14.5 on the same day, because a bypassed lookup has nothing to fetch. Warming, sync/async
+# and PCIe-dose treatments change the path too, in either direction.
+LOOKUP_NEUTRAL_VARS = frozenset({"RLKV_FETCH_GATE_BYTES"})
+
+
 def check_substrate(path_a, path_b, flag, warn_ratio=1.15, fail_ratio=1.3):
     """Two arms in different substrate states are not a pair. 08-28 11:35: the closed-loop
     gate pair read +5,145 ms (t=25) because the keep arm ran at 15.6 s per SSD lookup and the
     gated arm at 8.1 -- the slow state (boot 8a, power-saver arm) recurred mid-pair with the
     CPU profile pinned. Every earlier slow-state arm sat >= 1.6x above its fast twin; same-state
-    twins agree within 1.1x (v9 7.9 vs g9-gated 8.1)."""
+    twins agree within 1.1x (v9 7.9 vs g9-gated 8.1).
+    Judged only when the treatment is lookup-path-neutral (LOOKUP_NEUTRAL_VARS) or the pair is
+    an A/A'; otherwise the ratio is reported as a NOTE, because a treatment that changes what a
+    lookup does produces the same ratio without any substrate change."""
     wa, wb = lookup_wait(path_a), lookup_wait(path_b)
     if wa is None or wb is None:
         flag("substrate", "NOTE", "lookup wait unavailable on one side (no SSD lookups or no counters) — not checked")
         return
     r = max(wa, wb) / max(min(wa, wb), 1e-9)
+    ratio = f"A {wa:.1f} s/lookup vs B {wb:.1f} ({r:.2f}x)"
+    (pa, ka), (pb, kb) = _prov(path_a), _prov(path_b)
+    ca, cb = pa.get("config") or {}, pb.get("config") or {}
+    if not (ca and cb):
+        flag("substrate", "NOTE", ratio + " — arms predate config stamps; treatment vs state cannot be separated automatically")
+        return
+    diff = sorted(k for k in set(ca) | set(cb) if ca.get(k) != cb.get(k))
+    if not set(diff) <= LOOKUP_NEUTRAL_VARS:
+        flag("substrate", "NOTE", ratio + f" — treatment ({', '.join(diff)}) changes the lookup path; ratio reported, not judged")
+        return
     lvl = "FAIL" if r > fail_ratio else ("WARN" if r > warn_ratio else "PASS")
-    flag("substrate", lvl, f"A {wa:.1f} s/lookup vs B {wb:.1f} ({r:.2f}x)"
+    flag("substrate", lvl, ratio
          + (" — arms in different substrate states; the delta is confounded" if lvl == "FAIL" else ""))
-
 
 def check_pair(path_a: str, path_b: str, max_div_min: float = 30.0,
                stall_s: float = 60.0, max_err: float = 0.05) -> dict:

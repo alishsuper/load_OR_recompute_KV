@@ -1629,3 +1629,25 @@ reported with its per-lookup wait; a pair whose arms differ by more than ~1.3× 
 same state. Candidate for the second trigger, untested: sustained-write exhaustion of the Kingston's
 pSLC cache (g9 followed 2.3 h of ~10 TB stores; v9 followed four light arms) — the store-throughput
 drop (499k vs 777k stores) points at the write path.
+
+## 2026-08-28 12:10 — A same-state closed-loop gate pair exists in the catalogue: +602 ± 120 ms (t=5.0), provisional
+
+Check 9 (substrate state, `tools/check_pairing.py`) added: a pair whose arms differ by >1.3× in mean
+SSD-lookup wait is confounded, judged only for lookup-path-neutral treatments (gate, A/A'); bypass,
+warming, sync/async and dose treatments change the lookup path themselves (bypass arms sit at
+3.1–3.6 s/lookup against keep arms at 8.6–14.5 on the same day) and get the ratio as a NOTE.
+
+Applied to the catalogue it finds that `belady_rec_v4 : gated_v4` (the closed-loop gate value cited in
+NOVELTY/RL_DIRECTIONS) is confounded the same way as today's pair: 14.3 vs 7.2 s/lookup, the keep arm
+being a boot-8a slow-state arm. And it finds the reverse: `belady_rec_v9` (keep, 08-27 23:22–01:30,
+claim-1 pair v9) and `gated_g9` (08-28 06:15–08:38) are the same config apart from the gate, both under
+the pinned `performance` profile, 6.9 h apart, one boot, no events, 4,800/4,800 each, **7.9 vs 8.1
+s/lookup (1.03×)**. Paired delta keep − gated = **+602 ± 120 ms, t=+5.0, n=4,791** — inside the
+pre-registered +300..+1,200 band; median −18 ms; p99 44.4 → 24.8 s; means 7.016 → 6.418 s. By phase:
+fill +876, 600–2,400 +2,096, 2,400–4,800 **−592 ms** — the gate pays in the late phase, when the tier is
+fullest and deferred loads become recomputes. The 13-check gate passes except code_version:
+`run_baseline.sh` changed between the arms' commits (ccc71d7 → 5366f8b) inside the `STOCK_TIER=1`
+branch only (the 04:01 runaway fix), which neither arm executes — waived by inspection, recorded here.
+Status: **provisional** — not same-session by the control-beside-treatment rule, one automated FAIL
+waived by hand. It agrees in sign and band with the open-loop sweep and the LMCache set; the
+same-session re-run stays queued and replaces it when it lands in one state.

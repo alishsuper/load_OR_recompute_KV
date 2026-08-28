@@ -52,7 +52,9 @@
     },
     "gate / congestion": {
       "pairs": [
-        ["belady_rec_v4", "gated_v4",  "Llama gate, cited in NOVELTY + RL_DIRECTIONS"],
+        ["belady_rec_v4", "gated_v4",  "Llama gate, cited in NOVELTY + RL_DIRECTIONS -- keep arm is a boot-8a slow-state arm (14.3 vs 7.2 s/lookup): confounded"],
+        ["belady_rec_v9", "gated_g9",  "closed-loop gate, same substrate state (7.9 vs 8.1 s/lookup), 7 h apart: +602 ms t=5.0; code_version FAIL is a STOCK_TIER-branch edit neither arm ran"],
+        ["gated_g9",      "belady_rec_g9", "the 08-28 pair as run: keep arm re-run fell into the slow state (15.6 s/lookup) -- CONFOUNDED, +5,145 ms not a gate value"],
         ["ol_full",       "ol_gated",  "open-loop gate"],
         ["sync_ol",       "async_ol",  "open-loop sync vs async"]
       ],
