@@ -5,6 +5,12 @@
 
   <text x="60" y="58" font-size="30" font-weight="bold" fill="#111827">Prefill — the model reads the whole prompt before it writes a word</text>
   <text x="60" y="92" font-size="18" fill="#3f4753">While reading it keeps a memory of every token (the KV cache). Time to first token is mostly reading time.</text>
+  <rect x="60" y="106" width="14" height="14" fill="#fde8e8" stroke="#b91c1c" stroke-width="1.5"/>
+  <text x="80" y="118" font-size="13" fill="#3f4753">the GPU computing (this is prefill)</text>
+  <rect x="330" y="106" width="14" height="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="350" y="118" font-size="13" fill="#3f4753">copying KV into the GPU from DRAM or SSD</text>
+  <rect x="640" y="106" width="14" height="14" fill="#111827"/>
+  <text x="660" y="118" font-size="13" fill="#3f4753">the first word appears</text>
 
   <!-- ============ A: first time ============ -->
   <text x="60" y="140" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">FIRST TIME THESE DOCUMENTS ARE SEEN</text>
@@ -30,7 +36,7 @@
 
   <rect x="450" y="176" width="570" height="44" fill="#fde8e8" stroke="#b91c1c" stroke-width="2"/>
   <text x="735" y="197" font-size="15" font-weight="600" fill="#7f1d1d" text-anchor="middle">reading every token of the prompt  =  prefill</text>
-  <text x="735" y="214" font-size="13" fill="#7f1d1d" text-anchor="middle">about 1.8 seconds for one of our prompts</text>
+  <text x="735" y="214" font-size="13" fill="#7f1d1d" text-anchor="middle">on the GPU · about 1.8 seconds for one of our prompts</text>
   <rect x="1020" y="176" width="86" height="44" fill="#111827"/>
   <text x="1063" y="203" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">first word</text>
   <rect x="1106" y="176" width="114" height="44" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
@@ -61,14 +67,14 @@
 
   <rect x="450" y="336" width="140" height="44" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
   <text x="520" y="357" font-size="13" font-weight="600" fill="#92400e" text-anchor="middle">bring the memory</text>
-  <text x="520" y="373" font-size="13" font-weight="600" fill="#92400e" text-anchor="middle">back</text>
+  <text x="520" y="373" font-size="13" font-weight="600" fill="#92400e" text-anchor="middle">back into the GPU</text>
   <rect x="590" y="336" width="30" height="44" fill="#fde8e8" stroke="#b91c1c" stroke-width="2"/>
   <rect x="620" y="336" width="86" height="44" fill="#111827"/>
   <text x="663" y="363" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">first word</text>
   <rect x="706" y="336" width="114" height="44" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
   <text x="763" y="357" font-size="13" fill="#3f4753" text-anchor="middle">writing the</text>
   <text x="763" y="373" font-size="13" fill="#3f4753" text-anchor="middle">answer (decode)</text>
-  <text x="605" y="398" font-size="12" fill="#7f1d1d" text-anchor="middle">read only</text>
+  <text x="605" y="398" font-size="12" fill="#7f1d1d" text-anchor="middle">GPU reads only</text>
   <text x="605" y="412" font-size="12" fill="#7f1d1d" text-anchor="middle">the question</text>
 
   <text x="840" y="350" font-size="14" fill="#3f4753">The documents are not read again —</text>
