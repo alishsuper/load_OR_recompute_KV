@@ -104,3 +104,25 @@ Qwen tier on/off · Llama tier on/off · Llama gate pair · Qwen gate pair · ad
 admission if it made the paper. *Cost:* ~40 h of GPU (≈ 2 days) plus a day to regenerate figures and
 tables from the fresh files. *Falsifier for the whole paper:* any pair whose sign flips against its
 banked version ⇒ that claim is reported at the weaker of the two. State: **planned, after all risks.**
+
+## T15 — A100 replication set (advisor offered access 2026-08-28; needs advance notice)
+
+*What it answers:* risk 5 (do the signs and the controller's value transfer to datacenter hardware?)
+and the hardware half of risk 1 (does the slow substrate state exist at all on an enterprise SSD?).
+
+*What we need to know about the server before asking for dates (send as a checklist):*
+GPU count and memory (A100 40/80 GB), CPU and DRAM, **the local NVMe** (model, capacity we may use —
+we need ~450 GB for the tier — enterprise or consumer, mount options), OS access (sudo for
+`powerprofilesctl`/`fstrim`/`nvme smart-log` or not; we can run without, with fewer traces), Python
+3.12 + CUDA driver for vLLM 0.26, and whether we may keep ~30 GB of model weights (Llama-2-7B,
+Qwen2.5-7B, Llama-3-8B) and ~100 GB of logs on it for a week.
+
+*What we run (same session each, all guards and watchers up, geometry from `tools/tier_geometry.py`
+recomputed for the A100's KV size):* Qwen tier on/off · Llama tier on/off · Llama gate pair (fixed) ·
+adaptive pair · bandit pair · one open-loop point — ~26 h of GPU, plus ~6 h of setup and smoke
+arms. Pre-registered before it runs: signs as on the 3090 box; the slow state absent (drive await
+unimodal) if the NVMe is enterprise-class; the controller's value present on both boxes.
+
+*When to ask:* only once the runners are proven unattended here (after this weekend) and the
+controller result is in — i.e. propose a window for the week of 09-07, told to the advisor at the
+Monday meeting so he can coordinate with the other students. State: **planned, date to request Mon.**
