@@ -67,11 +67,11 @@ TIER_PAIRS = [  # label, control (tier ON), treatment (tier reads OFF); value = 
     ("Llama · boot C · performance profile", "belady_rec_v9", "bypass_v9"),
 ]
 
-DECK_PAIRS = [  # the four rows the 1:1 deck shows (user, 08-28): one Qwen bar, the Llama CPU-power series
+DECK_PAIRS = [  # the four rows the 1:1 deck shows (user, 08-28): one Qwen bar, the Llama SSD-state series (ledger 08-28 12:35: the state is the drive's service latency)
     ("Qwen · baseline",                          "q_none",         "q_bypass"),
-    ("Llama · slow CPU · 14.5 s/lookup (boot A)",    "none_v4_aa",     "bypass_v4b"),
-    ("Llama · balanced · 8.6 s/lookup (boot C)",     "belady_rec_v8b", "bypass_v8b"),
-    ("Llama · performance · 7.9 s/lookup (boot C)",  "belady_rec_v9",  "bypass_v9"),
+    ("Llama · slow SSD · 14.5 s/lookup (boot A)",        "none_v4_aa",     "bypass_v4b"),
+    ("Llama · fast SSD · 8.6 s/lookup (boot C)",         "belady_rec_v8b", "bypass_v8b"),
+    ("Llama · fast SSD · 7.9 s/lookup (boot C)",         "belady_rec_v9",  "bypass_v9"),   # the same-session row; the footnote says so
 ]
 
 GROUPS = [  # prefix, header, colour
@@ -191,7 +191,7 @@ def fig_tier_value(out, pairs=None, full=False):
         rows = [(lab, d) for lab, d in data if lab.startswith(prefix)]
         if rows:
             if prefix == "Llama" and not full:
-                header += " · rows differ only in the CPU's power state, shown as the wait per SSD lookup"
+                header += " · rows differ only in the SSD's state, shown as the wait per SSD lookup"
             slots.append(("header", header, col, None))
             slots += [("row", lab, col, d) for lab, d in rows]
     x0, x1, y0, y1 = 300, 1080, 124, (612 if full else 548)   # right margin leaves room for the value labels; the deck has few rows
@@ -219,12 +219,12 @@ def fig_tier_value(out, pairs=None, full=False):
         # of zero, so it never collides with the row label on the left
         s.text((sx(m) if m >= 0 else sx(0)) + 10, yc + 5, f"{_fmt(m)} ms  t={t:+.0f}", 14, "start", INK)
     if full:
-        s.text(40, 672, "Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.", 12, fill=MUTED)
+        s.text(40, 672, "Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). The −100 row is same-session and gate-clean; the others are catalogue pairs.", 12, fill=MUTED)
     else:
-        s.text(40, 654, "Same code, workload, request sequence and tier geometry on both models; every pair same-session, pairing gate PASS.", 12, fill=MUTED)
+        s.text(40, 654, "Same code, workload, request sequence and tier geometry on both models. The −100 row is same-session and gate-clean; the other Llama rows are catalogue pairs shown for the trend.", 12, fill=MUTED)
         s.text(40, 672, "Six more Qwen conditions (disk dose ×3, PCIe dose, TP=2) all land at +1,252…+1,434 ms; two more Llama dose arms at −845 / −1,426 ms. Full set: appendix A3.", 12, fill=MUTED)
-    s.text(40, 690, "Llama's mean cost tracks the CPU power state, same config: −4,008 (slow boot) → −375 (balanced) → −100 ms (performance, t=−1, not significant).", 12, fill=MUTED)
-    s.text(40, 708, "At performance the tier still pays the median (5.5 vs 8.1 s) and costs p99 3.5× (44 vs 13 s): on MHA the architecture effect is a tail effect. Qwen's tail is unchanged.", 12, fill=MUTED)
+    s.text(40, 690, "Llama's mean cost tracks the SSD's service latency, same config: −4,008 (slow state) → −375 → −100 ms (fast state, t=−1, not significant).", 12, fill=MUTED)
+    s.text(40, 708, "In the fast state the tier still pays the median (5.5 vs 8.1 s) and costs p99 3.5× (44 vs 13 s): on MHA the architecture effect is a tail effect. Qwen's tail is unchanged.", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
@@ -375,7 +375,7 @@ def fig_lookup_wait(out, full=False):
     s = Svg("Why fetching hurts on Llama: the wait per SSD lookup, not the bytes")
     s.text(40, 48, "Why does fetching hurt on Llama?", 28, weight="bold")
     s.text(40, 82, "The time goes into waiting for the SSD lookup — not into moving the bytes", 22, fill=RED, weight="bold")
-    s.text(40, 110, "Same requests, same tier, same boot \u2014 the slow CPU state of slide 6\u2019s first Llama row (14.3 vs 14.5 s/lookup). \u201cWait per lookup\u201d =", 14, fill=MUTED)
+    s.text(40, 110, "Same requests, same tier, same boot \u2014 the slow SSD state of slide 6\u2019s first Llama row (14.3 vs 14.5 s/lookup). \u201cWait per lookup\u201d =", 14, fill=MUTED)
     s.text(40, 128, "how long a request waits for the SSD tier to answer \u201cis my KV here?\u201d and hand it over \u2014 vLLM\u2019s own counter, averaged over the always-fetch runs.", 14, fill=MUTED)
     # the two SAME-boot arms only; the boot letter is dropped from the label (the user, 08-28: slide 6 shows boots A and C,
     # a third letter for the same slow state only confuses) -- the subtitle names the state instead
@@ -400,20 +400,23 @@ def fig_lookup_wait(out, full=False):
     s.text(px, 172, "What we ruled out \u2014 and what moves it", 19, weight="bold")
     facts = [
         ("Not the transfer.",              "8\u00d7 more bytes over PCIe accounts for 8% of Llama\u2019s cost."),
-        ("Not the disk, not the GPU.",     "8\u00d7 more disk traffic: under 1%.  Twice the GPU (TP 1 \u2192 2): 4%."),
+        ("Not more disk traffic, not the GPU.", "8\u00d7 more disk traffic: under 1%.  Twice the GPU (TP 1 \u2192 2): 4%."),
         ("The GPU sits idle while it waits.", "fully stalled 37% of the time with the tier, 10% without (Llama)."),
-        ("What does move it: the CPU.",    "its power state alone moves the wait 1.58\u00d7 (9.3 \u2192 14.7 s)."),
+        ("What moves it: the SSD\u2019s service time.", ("121\u2013163 ms per I/O in the fast arms, 187\u2013227 ms in the slow ones.",
+                                                       "CPU power-saver acts through it: 230 ms per I/O, 1.58\u00d7 on the wait.")),
     ]
     for i, (head, body) in enumerate(facts):
         y = 216 + i * 82
         col = RED if head.startswith("What") else INK
         s.text(px, y, head, 17, "start", col, "bold")
-        s.text(px, y + 24, body, 15, fill=MUTED)
+        for j, line in enumerate((body,) if isinstance(body, str) else body):
+            s.text(px, y + 24 + j * 20, line, 15, fill=MUTED)
     # closing band
     s.rect(40, 560, 1200, 108, _blend(BLUE, 0.08))
     s.rect(40, 560, 6, 108, BLUE)
-    s.text(64, 602, "So the wait is CPU work, not bytes in flight. It is exactly the cost the gate (slide 4b) avoids:", 20, "start", INK, "bold")
-    s.text(64, 636, "when the fetch path is busy, recompute the documents instead of joining that queue.", 20, "start", INK, "bold")
+    s.text(64, 594, "So the wait is the SSD\u2019s service time under a ~1,600-deep queue \u2014 not bytes in flight.", 19, "start", INK, "bold")
+    s.text(64, 624, "It is exactly the cost the gate (slide 4b) avoids: when the fetch path is busy,", 19, "start", INK, "bold")
+    s.text(64, 654, "recompute the documents instead of joining that queue.", 19, "start", INK, "bold")
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
@@ -464,12 +467,12 @@ def _fig_lookup_wait_full(out):
         y = ty + 50 + i * 23
         s.text(cx[0], y, cand, 14); s.text(cx[1], y, dose, 14); s.text(cx[2], y, share, 14, weight="bold")
     s.text(40, 648, "What this says: bytes predict which side a deployment lands on; the magnitude is set by how long the engine waits on the tier —", 13, fill=MUTED)
-    s.text(40, 668, "and that wait is CPU-bound: the CPU's power state alone moves it 1.58× (9.3 → 14.7 s/lookup), reproducing the slow boot; TRIM and the drive were eliminated.", 13, fill=MUTED)
+    s.text(40, 668, "and that wait is the drive's service latency at its saturated queue (fast 121–163 ms per I/O, slow 187–227); CPU power-saver reproduces it (230 ms); TRIM is under test.", 13, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
 
-GATE_RESULT_ARMS = {  # slide 9 (user, 08-28: option b -- the same-state series under the pinned CPU profile, boot C)
+GATE_RESULT_ARMS = {  # slide 9 (user, 08-28: option b -- the same-state series under the pinned CPU profile, boot C); swap to belady_rec_g10/gated_g10 when gate_pair_llama_v2 banks
     "always fetch":  "belady_rec_v9",
     "never fetch":   "bypass_v9",
     "with the gate": "gated_g9",
@@ -485,7 +488,7 @@ def fig_gate_results(out):
     s.text(40, 82, "Yes \u2014 on our stack, and inside LMCache", 22, fill=GREEN, weight="bold")
     # left: our stack
     s.text(40, 128, "Our stack \u2014 Llama", 18, weight="bold")
-    s.text(40, 148, "8 requests always in flight \u00b7 4,800 requests per run \u00b7 same machine state for all three", 13, fill=MUTED)
+    s.text(40, 148, "8 requests always in flight \u00b7 4,800 requests per run \u00b7 same SSD state for all three (7.9 vs 8.1 s per lookup)", 13, fill=MUTED)
     arms = [(lab, _summary(a)) for lab, a in GATE_RESULT_ARMS.items()]
     x0, x1 = 230, 540
     vmax = max((sm["ttft_mean"] for _, sm in arms if sm), default=1) * 1.2

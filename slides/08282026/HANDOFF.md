@@ -166,3 +166,20 @@ never being told our deleted tier blocks are free — is being tested right now 
 judgement. Two arms have a slow wait with a fast drive and belong outside the two clusters: `belady_live`
 (08-21, a learned-policy arm at a different queue depth, aqu 647) and drift D on the Crucial (`/mnt/tier`,
 online discard — not in the file, nvme1n1). Plot keep arms on the Kingston; mention the two as open.
+
+## Revision done (figure session, 08-28 13:55) — every row of the table above is applied
+
+| figure | what changed | commit |
+|---|---|---|
+| slide 7 `lookup_wait.svg` | fact 4 → "What moves it: the SSD's service time." (121–163 ms per I/O fast, 187–227 slow; CPU power-saver acts through it, 230 ms, 1.58× on the wait); fact 2 → "Not more disk traffic, not the GPU."; band → "the SSD's service time under a ~1,600-deep queue — not bytes in flight"; subtitle → "slow SSD state". 14.3 / 2.7 / 5.3× kept | this commit |
+| A4 `lookup_wait_full.svg` | footer → drive's service latency at its saturated queue, CPU power-saver reproduces it, TRIM under test; five-candidates panel unchanged | this commit |
+| slide 6 `tier_value_by_model.svg` (+ A3) | labels "slow SSD · 14.5 s/lookup (boot A)" / "fast SSD · 8.6" / "fast SSD · 7.9"; header "rows differ only in the SSD's state"; caption "tracks the SSD's service latency: −4,008 (slow state) → −375 → −100 ms (fast state, t=−1)"; footer "the −100 row is same-session and gate-clean; the other Llama rows are catalogue pairs shown for the trend". "substrate" deliberately not used on slides (08-27 review: jargon; test enforces it) — "SSD state" instead | this commit |
+| slide 3 `03_related_work.svg` | Cache-Craft cell → "our cost is the SSD's service latency under a saturated queue — pipelining can't hide that" | this commit |
+| slide 9 `gate_results.svg` | subtitle "same SSD state for all three (7.9 vs 8.1 s per lookup)". The provisional / 7 h caveat is said aloud (user removed the footnote at 13:30; SLIDES.md row 9 carries it). Arms still `belady_rec_v9` / `gated_g9` — g10 was at 600 requests (4.55 s/lookup) at 12:36; swap when the chain log prints CLOSED-LOOP GATE VALUE | this commit |
+| A6 | marked DO NOT SHOW in README/SLIDES | this commit |
+| SLIDES.md / README status line | rewritten: the state is the SSD's service latency; CPU power is one of two triggers; the other (untrimmed churn) under test; the one-sentence talk line is on row 7 | this commit |
+
+Not done, on purpose: the drive-await vs wait-per-lookup scatter from `data/sar_await_by_arm.csv` was
+not added to slide 7 (the user wants the deck figures simple; slide 7 now has two bars and four facts).
+It would be a one-panel appendix figure (A7) if the user asks — keep arms on the Kingston, two clusters,
+`belady_live` and drift D noted as off-cluster.

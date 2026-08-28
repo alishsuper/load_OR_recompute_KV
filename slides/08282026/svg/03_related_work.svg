@@ -91,9 +91,9 @@
   <text x="590" y="557.3" font-size="12" fill="#6b7280">its hot set fits GPU memory (119 of 135 GB), so the</text>
   <text x="590" y="578.5" font-size="12" fill="#6b7280">decision never binds for it; lossy (~10% ROUGE); a</text>
   <text x="590" y="599.8" font-size="12" fill="#6b7280">missed preload pays the bytes and the recompute</text>
-  <text x="930" y="557.3" font-size="12" fill="#6b7280">measured: load amplified the always-fetch tail</text>
-  <text x="930" y="578.5" font-size="12" fill="#6b7280">(p99 5.9 → 61–78 s) — it did not mask it; and</text>
-  <text x="930" y="599.8" font-size="12" fill="#6b7280">our cost is a CPU-bound wait pipelining can't hide</text>
+  <text x="930" y="557.3" font-size="12" fill="#6b7280">measured: load amplified the tail (p99 6 → 61–78 s),</text>
+  <text x="930" y="578.5" font-size="12" fill="#6b7280">not masked it; our cost is the SSD's service latency</text>
+  <text x="930" y="599.8" font-size="12" fill="#6b7280">under a saturated queue — pipelining can't hide that</text>
 
   <!-- row 7: KVP -->
   <rect x="60" y="614.0" width="1160" height="78" fill="#f9fafb"/>

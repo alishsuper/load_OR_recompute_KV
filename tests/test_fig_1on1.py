@@ -45,7 +45,9 @@ class FigTest(unittest.TestCase):
         self.assertEqual(deck.count(" ms  t="), 4)
         self.assertEqual(full.count(" ms  t="), len(f.TIER_PAIRS))
         self.assertIn("appendix A3", deck)
-        self.assertIn("14.5 s/lookup", deck)          # the Llama rows are labelled by the measured CPU-state proxy
+        self.assertIn("slow SSD · 14.5 s/lookup", deck)   # the Llama rows are labelled by the SSD state (ledger 08-28 12:35), not the CPU
+        self.assertNotIn("CPU", deck)
+        self.assertIn("catalogue pairs", deck)          # the −375 row fails the age-gap check; only the −100 row is gate-clean
         self.assertIn("Always fetch vs always recompute", deck)
         self.assertIn("run 2: SSD reads off", deck)   # the two arms are named on the slide
         self.assertNotIn("2× disk dose", deck)
@@ -81,7 +83,7 @@ class FigTest(unittest.TestCase):
         self.assertIn("Llama (MHA) · boot B", full)
         deck = _texts(os.path.join(self.out, "lookup_wait.svg"))   # deck: no boot letter, the state is named instead (08-28)
         self.assertNotIn("boot B", deck)
-        self.assertIn("slow CPU state", deck)
+        self.assertIn("slow SSD state", deck)   # ledger 08-28 12:35: the state is the drive's, not the CPU's
         self.assertIn(" | Qwen (GQA) | ", deck); self.assertIn(" | Llama (MHA) | ", deck)
         self.assertRegex(deck, r"Llama waits \d\.\d× longer per lookup")
 
@@ -92,12 +94,14 @@ class FigTest(unittest.TestCase):
         full = _texts(os.path.join(self.out, "lookup_wait_full.svg"))
         self.assertEqual(deck.count("s per lookup"), 2)
         self.assertEqual(full.count("s per lookup"), len(f.LOOKUP_BARS))
-        for must in ("Why does fetching hurt on Llama?", "What we ruled out", "1.58\u00d7", "slide 4b"):
+        for must in ("Why does fetching hurt on Llama?", "What we ruled out", "1.58\u00d7", "slide 4b",
+                     "SSD\u2019s service time", "121\u2013163 ms per I/O", "slow SSD state"):   # ledger 08-28 12:35: the locus is the drive's service latency
             self.assertIn(must, deck)
-        for gone in ("Five single-factor mechanisms", "GPU fully stalled", "boot C", "42.8", "Each candidate was tested"):
+        for gone in ("Five single-factor mechanisms", "GPU fully stalled", "boot C", "42.8", "Each candidate was tested", "CPU work", "Not the disk"):
             self.assertNotIn(gone, deck)
-        for must in ("Five single-factor mechanisms eliminated", "GPU fully stalled", "boot C"):
+        for must in ("Five single-factor mechanisms eliminated", "GPU fully stalled", "boot C", "TRIM is under test"):
             self.assertIn(must, full)
+        self.assertNotIn("were eliminated", full)      # the 08-27 "TRIM and the drive were eliminated" verdict is withdrawn
 
     def test_full_gate_figure_shows_achieved_rates_and_the_crossing_band(self):
         t = _texts(os.path.join(self.out, "gate_vs_load_full.svg"))
@@ -112,7 +116,7 @@ class FigTest(unittest.TestCase):
         cards, the Qwen gate cost in the band; the old slide (11.09 s dagger bar, scope strip) is A6."""
         t = _texts(os.path.join(self.out, "gate_results.svg"))
         for must in ("Does the gate beat the simple choices?", "always fetch", "never fetch", "with the gate",
-                     "7.02 s", "6.92 s", "6.42 s", "0.5 s per request", "44 s → 25 s",
+                     "7.02 s", "6.92 s", "6.42 s", "0.5 s per request", "44 s → 25 s", "7.9 vs 8.1 s per lookup",
                      "mean 108 ms better", "a further 195 ms better", "303 ms better per request",
                      "costs 128 ms", "LMCache"):
             self.assertIn(must, t)

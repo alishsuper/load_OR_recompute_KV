@@ -81,7 +81,7 @@
 <line x1="858.3" y1="594.6" x2="885.7" y2="594.6" stroke="#1f2a30" stroke-width="2"/>
 <text x="288.0" y="599.6" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">boot C · performance profile</text>
 <text x="895.0" y="599.6" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">−100 ms  t=-1</text>
-<text x="40.0" y="672.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.</text>
-<text x="40.0" y="690.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Llama's mean cost tracks the CPU power state, same config: −4,008 (slow boot) → −375 (balanced) → −100 ms (performance, t=−1, not significant).</text>
-<text x="40.0" y="708.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">At performance the tier still pays the median (5.5 vs 8.1 s) and costs p99 3.5× (44 vs 13 s): on MHA the architecture effect is a tail effect. Qwen's tail is unchanged.</text>
+<text x="40.0" y="672.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). The −100 row is same-session and gate-clean; the others are catalogue pairs.</text>
+<text x="40.0" y="690.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Llama's mean cost tracks the SSD's service latency, same config: −4,008 (slow state) → −375 → −100 ms (fast state, t=−1, not significant).</text>
+<text x="40.0" y="708.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">In the fast state the tier still pays the median (5.5 vs 8.1 s) and costs p99 3.5× (44 vs 13 s): on MHA the architecture effect is a tail effect. Qwen's tail is unchanged.</text>
 </svg>
