@@ -110,6 +110,6 @@
   <!-- footer -->
   <line x1="60" y1="600" x2="1220" y2="600" stroke="#e5e7eb" stroke-width="2"/>
   <text x="60" y="630" font-size="17" font-weight="600" fill="#111827">Both keep documents' KV in a memory hierarchy. RAGCache chooses which documents to keep. We choose whether to bring one back.</text>
-  <text x="60" y="654" font-size="15" fill="#3f4753">Found in a lower tier, a cached document is always brought back by RAGCache. We first check whether the path is busy — if so, we read it again instead.</text>
+  <text x="60" y="654" font-size="15" fill="#3f4753">If a document's KV is in DRAM or on the SSD, not on the GPU, RAGCache always copies it back. We first check whether the path is busy — if so, we read it again.</text>
   <text x="60" y="684" font-size="12" fill="#6b7280">Neither system changes the model's answer — a cached KV is exactly what the model would have computed; both only change how long the answer takes. RAGCache as described in arXiv 2404.12457.</text>
 </svg>
