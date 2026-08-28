@@ -1844,3 +1844,21 @@ On MHA the same gate is worth +957 ms and halves p99. C7 is stated as an MHA res
 measured and reported: *the gate pays where the tier saturates the secondary device; elsewhere it should
 be off — or adaptive*, which is exactly the argument for the learned controller (the adaptive rule's cap
 would sit at its 2 GB ceiling on Qwen and never defer). Catalogue updated.
+
+## 2026-08-28 22:25 — Recovery test v1 VOID: a keeper defeated the experiment it guards; v2 queued first
+
+`rec_a` (performance, keeper-trimmed): 10.81 s/lookup, 8.760 s TTFT, thr 0.615 — a 223 s trim pass
+(484 GiB, the Qwen tier's delete) overlapped its last minutes. `rec_b` was meant to run at
+`power-saver`: the runner set it at 21:24:51 and read EPP `power`; `tools/profile_keeper.sh` re-pinned
+`performance` in the same second and the arm started at `epp=performance` → 9.10 s/lookup, 7.640 s,
+thr 0.667 — a second reference, not the trigger. `rec_c` (fstrim 264 GiB + 10 min idle, performance)
+runs as I write. The runner's own rule declares the test VOID (b/a < 1.4); nothing is banked as a result.
+
+Lesson (memory `guards-need-hold-markers`): an enforcer that does not know an experiment wants another
+state will undo it; verifying by effect once at set time is not enough. Fixes, with tests: both keepers
+honour hold markers (`logs/PROFILE_HOLD`, `logs/TRIM_HOLD`); `recovery_test_v2.sh` holds both for its
+duration, places its single trim itself, and re-verifies the EPP right before each arm's engine starts
+(mismatch ⇒ the arm is VOID and never starts). `weekend_chain_v2.sh` waits for v1's marker and runs v2
+first; the rest of the order is unchanged (+1.8 h on every ETA). Side observation worth keeping: three
+identical 1,000-request reference arms in a row read 10.8 / 9.1 / (rec_c pending) s/lookup — short arms
+are fill-phase-dominated and noisy; the 4,800-request pairs remain the unit of evidence.
