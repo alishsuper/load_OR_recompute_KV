@@ -29,3 +29,13 @@ class ArmHealthTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StallSignalTest(unittest.TestCase):
+    def test_stall_requires_both_partial_and_200ok_flat(self):
+        """08-28 08:07: a false STALLED on a healthy arm -- the 200-request checkpoint cadence
+        (~7 min) sits inside the 8-min window. The engine's 200-OK count must also be flat."""
+        b = open(AH).read()
+        self.assertIn("grep -c '200 OK'", b)
+        self.assertIn('[ "${OK:-0}" = "${LAST_OK:-x}" ]', b)
+        self.assertIn("LAST_OK=${OK:-0}", b)

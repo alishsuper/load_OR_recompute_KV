@@ -48,7 +48,7 @@ newest_partial() {
 rows_of() { [ -f "$1" ] && grep -o '"index"' "$1" 2>/dev/null | wc -l || echo 0; }
 
 say "arm_health start (poll=${POLL}s stall=${STALL_N} err>${ERR_PCT}% disk<${DISK_GB}G shm<${SHM_GB}G ready<${READY_MIN}m)"
-LAST_FILE=""; LAST_ROWS=-1; STALL=0
+LAST_FILE=""; LAST_ROWS=-1; LAST_OK=-1; STALL=0
 while true; do
   P=$(newest_partial)
   ENGINE=$(pgrep -f 'vllm serve' 2>/dev/null | wc -l)
@@ -56,7 +56,12 @@ while true; do
   # --- STALLED: engine up, partial not growing -------------------------------
   if [ -n "$P" ] && [ "$ENGINE" -gt 0 ]; then
     R=$(rows_of "$P")
-    if [ "$P" = "$LAST_FILE" ] && [ "$R" = "$LAST_ROWS" ]; then
+    # Second progress signal (08-28 08:07): the partial is checkpointed every 200 requests,
+    # ~7 min at 0.5 req/s -- inside the 8-min stall window -- so a slow stretch tripped a false
+    # STALLED on a healthy gated_g9 (partial advanced 7 s after the alert). The engine's 200-OK
+    # count moves with every completion; require BOTH to be flat before calling it a stall.
+    OK=$(cat logs/serve_*$(basename "$P" .json.partial.json)*.log 2>/dev/null | grep -c '200 OK')
+    if [ "$P" = "$LAST_FILE" ] && [ "$R" = "$LAST_ROWS" ] && [ "${OK:-0}" = "${LAST_OK:-x}" ]; then
       STALL=$((STALL+1))
       if [ "$STALL" -eq "$STALL_N" ]; then
         say "=== STALLED: $(basename $P) stuck at ${R} rows for $((STALL_N*POLL/60)) min while an engine is running ==="
@@ -69,7 +74,7 @@ while true; do
       [ "$STALL" -ge "$STALL_N" ] && { say "progress resumed on $(basename $P) ($R rows)"; rm -f $FLAG; }
       STALL=0
     fi
-    LAST_FILE=$P; LAST_ROWS=$R
+    LAST_FILE=$P; LAST_ROWS=$R; LAST_OK=${OK:-0}
 
     # --- DEGRADED: error fraction climbing ------------------------------------
     ERRS=$(grep -o '"error": *"' "$P" 2>/dev/null | wc -l)
