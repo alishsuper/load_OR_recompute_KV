@@ -6,98 +6,98 @@
   <text x="60" y="92" font-size="17" fill="#3f4753">Its paper says choices between "loading" (fetching KV back) and prefilling "need to be made" (§8.4), and makes none. We add that choice.</text>
 
   <!-- ================= panel 1 ================= -->
-  <text x="60" y="136" font-size="13" font-weight="600" fill="#6b7280" letter-spacing="1.5">1 · HOW LMCACHE WORKS</text>
-  <rect x="60" y="150" width="360" height="470" rx="10" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.5"/>
+  <text x="60" y="136.0" font-size="14" font-weight="600" fill="#6b7280" letter-spacing="1.5">1 · HOW LMCACHE WORKS</text>
+  <rect x="60" y="152.2" width="360" height="543.8" rx="10" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.5"/>
 
-  <rect x="90" y="180" width="220" height="50" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
-  <text x="200" y="211" font-size="16" font-weight="600" fill="#1e4e79" text-anchor="middle">GPU</text>
-  <rect x="90" y="252" width="220" height="50" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
-  <text x="200" y="283" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">CPU memory</text>
-  <rect x="90" y="324" width="220" height="50" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
-  <text x="200" y="355" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">local disk</text>
-  <rect x="90" y="396" width="220" height="50" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
-  <text x="200" y="427" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">remote storage</text>
+  <rect x="90" y="186.9" width="220" height="57.9" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="200" y="222.8" font-size="16" font-weight="600" fill="#1e4e79" text-anchor="middle">GPU</text>
+  <rect x="90" y="270.2" width="220" height="57.9" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="200" y="306.1" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">CPU memory</text>
+  <rect x="90" y="353.5" width="220" height="57.9" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="200" y="389.4" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">local disk</text>
+  <rect x="90" y="436.8" width="220" height="57.9" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="200" y="472.7" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">remote storage</text>
 
   <!-- the always-load arrow -->
-  <line x1="350" y1="430" x2="350" y2="240" stroke="#d97706" stroke-width="4"/>
-  <polygon points="340,244 350,222 360,244" fill="#d97706"/>
-  <text x="372" y="322" font-size="13" font-weight="600" fill="#92400e">a hit</text>
-  <text x="372" y="340" font-size="13" font-weight="600" fill="#92400e">anywhere</text>
-  <text x="372" y="358" font-size="13" font-weight="600" fill="#92400e">is fetched</text>
-  <text x="372" y="376" font-size="13" font-weight="600" fill="#92400e">back —</text>
-  <text x="372" y="394" font-size="13" font-weight="600" fill="#92400e">always</text>
+  <line x1="350" y1="476.2" x2="350" y2="256.3" stroke="#d97706" stroke-width="4"/>
+  <polygon points="340,261.0 350,235.5 360,261.0" fill="#d97706"/>
+  <text x="372" y="351.2" font-size="14" font-weight="600" fill="#92400e">a hit</text>
+  <text x="372" y="372.0" font-size="14" font-weight="600" fill="#92400e">anywhere</text>
+  <text x="372" y="392.9" font-size="14" font-weight="600" fill="#92400e">is fetched</text>
+  <text x="372" y="413.7" font-size="14" font-weight="600" fill="#92400e">back —</text>
+  <text x="372" y="434.5" font-size="14" font-weight="600" fill="#92400e">always</text>
 
-  <text x="80" y="490" font-size="14" fill="#3f4753">The KV cache spills down through four</text>
-  <text x="80" y="510" font-size="14" fill="#3f4753">tiers; whenever a prompt's KV is found,</text>
-  <text x="80" y="530" font-size="14" fill="#3f4753">it is brought back up. No question asked.</text>
-  <text x="80" y="566" font-size="14" fill="#6b7280">Its paper evaluates the memory tiers on</text>
-  <text x="80" y="586" font-size="14" fill="#6b7280">large servers; the disk tier is not measured.</text>
+  <text x="80" y="545.6" font-size="14" fill="#3f4753">The KV cache spills down through four</text>
+  <text x="80" y="568.7" font-size="14" fill="#3f4753">tiers; whenever a prompt's KV is found,</text>
+  <text x="80" y="591.9" font-size="14" fill="#3f4753">it is brought back up. No question asked.</text>
+  <text x="80" y="633.5" font-size="14" fill="#6b7280">Its paper evaluates the memory tiers on</text>
+  <text x="80" y="656.7" font-size="14" fill="#6b7280">large servers; the disk tier is not measured.</text>
 
   <!-- ================= panel 2 ================= -->
-  <text x="460" y="136" font-size="13" font-weight="600" fill="#b91c1c" letter-spacing="1.5">2 · THE PROBLEM</text>
-  <rect x="460" y="150" width="360" height="470" rx="10" fill="#fff5f5" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="460" y="136.0" font-size="14" font-weight="600" fill="#b91c1c" letter-spacing="1.5">2 · THE PROBLEM</text>
+  <rect x="460" y="152.2" width="360" height="543.8" rx="10" fill="#fff5f5" stroke="#fecaca" stroke-width="1.5"/>
 
-  <text x="480" y="182" font-size="14" font-weight="600" fill="#111827">Fetch path quiet</text>
-  <rect x="480" y="192" width="90" height="26" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="525" y="210" font-size="12" fill="#92400e" text-anchor="middle">fetch</text>
-  <rect x="570" y="192" width="56" height="26" fill="#111827"/>
-  <text x="598" y="210" font-size="11" fill="#ffffff" text-anchor="middle">first word</text>
-  <text x="640" y="210" font-size="13" fill="#15803d">fast — the hit is free</text>
+  <text x="480" y="189.2" font-size="14" font-weight="600" fill="#111827">Fetch path quiet</text>
+  <rect x="480" y="200.8" width="90" height="30.1" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="525" y="221.6" font-size="13" fill="#92400e" text-anchor="middle">fetch</text>
+  <rect x="570" y="200.8" width="56" height="30.1" fill="#111827"/>
+  <text x="598" y="221.6" font-size="11" fill="#ffffff" text-anchor="middle">first word</text>
+  <text x="640" y="221.6" font-size="14" fill="#15803d">fast — the hit is free</text>
 
-  <text x="480" y="258" font-size="14" font-weight="600" fill="#111827">Fetch path busy</text>
-  <rect x="480" y="268" width="100" height="18" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
-  <text x="530" y="281" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
-  <rect x="480" y="290" width="100" height="18" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
-  <text x="530" y="303" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
-  <rect x="480" y="312" width="100" height="18" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
-  <text x="530" y="325" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
-  <rect x="480" y="340" width="210" height="26" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="556" y="358" font-size="12" fill="#3f4753" text-anchor="middle">our hit waits behind them</text>
-  <rect x="690" y="340" width="90" height="26" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="735" y="358" font-size="12" fill="#92400e" text-anchor="middle">fetch</text>
-  <rect x="780" y="340" width="30" height="26" fill="#111827"/>
-  <line x1="640" y1="376" x2="640" y2="336" stroke="#b91c1c" stroke-width="2"/>
-  <text x="640" y="392" font-size="11" fill="#b91c1c" text-anchor="middle">recomputing the documents</text>
-  <text x="640" y="406" font-size="11" fill="#b91c1c" text-anchor="middle">would have finished here</text>
+  <text x="480" y="277.2" font-size="14" font-weight="600" fill="#111827">Fetch path busy</text>
+  <rect x="480" y="288.7" width="100" height="20.8" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="530" y="303.8" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
+  <rect x="480" y="314.2" width="100" height="20.8" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="530" y="329.2" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
+  <rect x="480" y="339.6" width="100" height="20.8" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="530" y="354.7" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
+  <rect x="480" y="372.0" width="210" height="30.1" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="556" y="392.9" font-size="13" fill="#3f4753" text-anchor="middle">our hit waits behind them</text>
+  <rect x="690" y="372.0" width="90" height="30.1" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="735" y="392.9" font-size="13" fill="#92400e" text-anchor="middle">fetch</text>
+  <rect x="780" y="372.0" width="30" height="30.1" fill="#111827"/>
+  <line x1="640" y1="413.7" x2="640" y2="367.4" stroke="#b91c1c" stroke-width="2"/>
+  <text x="640" y="432.2" font-size="11" fill="#b91c1c" text-anchor="middle">recomputing the documents</text>
+  <text x="640" y="448.4" font-size="11" fill="#b91c1c" text-anchor="middle">would have finished here</text>
 
-  <text x="480" y="452" font-size="14" fill="#3f4753">When fetches pile up, a "free" hit arrives</text>
-  <text x="480" y="472" font-size="14" fill="#3f4753">later than recomputing would have — and it</text>
-  <text x="480" y="492" font-size="14" fill="#3f4753">holds up every request queued behind it.</text>
-  <text x="480" y="512" font-size="14" fill="#3f4753">That is a tail problem: most requests are</text>
-  <text x="480" y="532" font-size="14" fill="#3f4753">fine, the slowest few get much slower.</text>
-  <text x="480" y="568" font-size="14" font-weight="600" fill="#b91c1c">Their own paper says this decision "needs</text>
-  <text x="480" y="588" font-size="14" font-weight="600" fill="#b91c1c">to be made". LMCache does not make it.</text>
+  <text x="480" y="501.6" font-size="14" fill="#3f4753">When fetches pile up, a "free" hit arrives</text>
+  <text x="480" y="524.8" font-size="14" fill="#3f4753">later than recomputing would have — and it</text>
+  <text x="480" y="547.9" font-size="14" fill="#3f4753">holds up every request queued behind it.</text>
+  <text x="480" y="571.0" font-size="14" fill="#3f4753">That is a tail problem: most requests are</text>
+  <text x="480" y="594.2" font-size="14" fill="#3f4753">fine, the slowest few get much slower.</text>
+  <text x="480" y="635.8" font-size="14" font-weight="600" fill="#b91c1c">Their own paper says this decision "needs</text>
+  <text x="480" y="659.0" font-size="14" font-weight="600" fill="#b91c1c">to be made". LMCache does not make it.</text>
 
   <!-- ================= panel 3 ================= -->
-  <text x="860" y="136" font-size="13" font-weight="600" fill="#1e4e79" letter-spacing="1.5">3 · WHAT WE CHANGE</text>
-  <rect x="860" y="150" width="360" height="470" rx="10" fill="#f0f6fc" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="860" y="136.0" font-size="14" font-weight="600" fill="#1e4e79" letter-spacing="1.5">3 · WHAT WE CHANGE</text>
+  <rect x="860" y="152.2" width="360" height="543.8" rx="10" fill="#f0f6fc" stroke="#bfdbfe" stroke-width="1.5"/>
 
-  <rect x="900" y="176" width="280" height="44" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
-  <text x="1040" y="204" font-size="15" font-weight="600" fill="#111827" text-anchor="middle">a hit on the disk tier</text>
-  <line x1="1040" y1="220" x2="1040" y2="244" stroke="#6b7280" stroke-width="2.5"/>
-  <polygon points="1033,242 1040,254 1047,242" fill="#6b7280"/>
+  <rect x="900" y="182.3" width="280" height="50.9" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
+  <text x="1040" y="214.7" font-size="15" font-weight="600" fill="#111827" text-anchor="middle">a hit on the disk tier</text>
+  <line x1="1040" y1="233.2" x2="1040" y2="261.0" stroke="#6b7280" stroke-width="2.5"/>
+  <polygon points="1033,258.6 1040,272.5 1047,258.6" fill="#6b7280"/>
 
-  <polygon points="1040,258 1180,318 1040,378 900,318" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
-  <text x="1040" y="312" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">is the fetch path</text>
-  <text x="1040" y="331" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">busy right now?</text>
+  <polygon points="1040,277.2 1180,346.6 1040,416.0 900,346.6" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
+  <text x="1040" y="339.6" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">is the fetch path</text>
+  <text x="1040" y="361.6" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">busy right now?</text>
 
-  <line x1="900" y1="318" x2="900" y2="420" stroke="#15803d" stroke-width="2.5"/>
-  <polygon points="893,418 900,430 907,418" fill="#15803d"/>
-  <text x="910" y="400" font-size="12" font-weight="600" fill="#15803d">no</text>
-  <rect x="876" y="432" width="140" height="56" rx="8" fill="#e6f4ea" stroke="#15803d" stroke-width="2.5"/>
-  <text x="946" y="456" font-size="15" font-weight="bold" fill="#15803d" text-anchor="middle">FETCH IT</text>
-  <text x="946" y="476" font-size="12" fill="#166534" text-anchor="middle">as LMCache does today</text>
+  <line x1="900" y1="346.6" x2="900" y2="464.6" stroke="#15803d" stroke-width="2.5"/>
+  <polygon points="893,462.3 900,476.2 907,462.3" fill="#15803d"/>
+  <text x="910" y="441.5" font-size="13" font-weight="600" fill="#15803d">no</text>
+  <rect x="876" y="478.5" width="140" height="64.8" rx="8" fill="#e6f4ea" stroke="#15803d" stroke-width="2.5"/>
+  <text x="946" y="506.2" font-size="15" font-weight="bold" fill="#15803d" text-anchor="middle">FETCH IT</text>
+  <text x="946" y="529.4" font-size="12" fill="#166534" text-anchor="middle">as LMCache does today</text>
 
-  <line x1="1180" y1="318" x2="1180" y2="420" stroke="#b91c1c" stroke-width="2.5"/>
-  <polygon points="1173,418 1180,430 1187,418" fill="#b91c1c"/>
-  <text x="1146" y="400" font-size="12" font-weight="600" fill="#b91c1c">yes</text>
-  <rect x="1064" y="432" width="140" height="56" rx="8" fill="#fde8e8" stroke="#b91c1c" stroke-width="2.5"/>
-  <text x="1134" y="456" font-size="15" font-weight="bold" fill="#b91c1c" text-anchor="middle">SAY "MISS"</text>
-  <text x="1134" y="476" font-size="12" fill="#7f1d1d" text-anchor="middle">vLLM recomputes</text>
+  <line x1="1180" y1="346.6" x2="1180" y2="464.6" stroke="#b91c1c" stroke-width="2.5"/>
+  <polygon points="1173,462.3 1180,476.2 1187,462.3" fill="#b91c1c"/>
+  <text x="1146" y="441.5" font-size="13" font-weight="600" fill="#b91c1c">yes</text>
+  <rect x="1064" y="478.5" width="140" height="64.8" rx="8" fill="#fde8e8" stroke="#b91c1c" stroke-width="2.5"/>
+  <text x="1134" y="506.2" font-size="15" font-weight="bold" fill="#b91c1c" text-anchor="middle">SAY “MISS”</text>
+  <text x="1134" y="529.4" font-size="13" fill="#7f1d1d" text-anchor="middle">vLLM recomputes</text>
 
-  <text x="880" y="528" font-size="14" fill="#1e4e79">About twenty lines in their LocalDiskBackend.</text>
-  <text x="880" y="548" font-size="14" fill="#1e4e79">One measurement: bytes in flight right now.</text>
-  <text x="880" y="568" font-size="14" fill="#1e4e79">The answer text is identical either way —</text>
-  <text x="880" y="588" font-size="14" fill="#1e4e79">only when the KV is reused changes.</text>
+  <text x="880" y="589.6" font-size="14" fill="#1e4e79">About twenty lines in their LocalDiskBackend.</text>
+  <text x="880" y="612.7" font-size="14" fill="#1e4e79">One measurement: bytes in flight right now.</text>
+  <text x="880" y="635.8" font-size="14" fill="#1e4e79">The answer text is identical either way —</text>
+  <text x="880" y="659.0" font-size="14" fill="#1e4e79">only when the KV is reused changes.</text>
 
 </svg>
