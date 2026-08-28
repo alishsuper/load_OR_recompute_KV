@@ -314,9 +314,11 @@ def fig_lookup_wait(out, full=False):
     s = Svg("Why fetching hurts on Llama: the wait per SSD lookup, not the bytes")
     s.text(40, 48, "Why does fetching hurt on Llama?", 28, weight="bold")
     s.text(40, 82, "The time goes into waiting for the SSD lookup — not into moving the bytes", 22, fill=RED, weight="bold")
-    s.text(40, 110, "Same requests, same tier, same boot (boot B). \u201cWait per lookup\u201d = how long a request waits for the SSD tier to answer", 14, fill=MUTED)
-    s.text(40, 128, "\u201cis my KV here?\u201d and hand it over \u2014 vLLM\u2019s own counter, averaged over every lookup of the always-fetch runs behind slide 6.", 14, fill=MUTED)
-    vals = [(lab, lookup_wait(a), col) for lab, a, col in LOOKUP_BARS[:2]]   # the two SAME-boot arms only
+    s.text(40, 110, "Same requests, same tier, same boot \u2014 the slow CPU state of slide 6\u2019s first Llama row (14.3 vs 14.5 s/lookup). \u201cWait per lookup\u201d =", 14, fill=MUTED)
+    s.text(40, 128, "how long a request waits for the SSD tier to answer \u201cis my KV here?\u201d and hand it over \u2014 vLLM\u2019s own counter, averaged over the always-fetch runs.", 14, fill=MUTED)
+    # the two SAME-boot arms only; the boot letter is dropped from the label (the user, 08-28: slide 6 shows boots A and C,
+    # a third letter for the same slow state only confuses) -- the subtitle names the state instead
+    vals = [(lab.split(" \u00b7 ")[0], lookup_wait(a), col) for lab, a, col in LOOKUP_BARS[:2]]
     x0, x1, y0, y1 = 250, 550, 168, 388
     vmax = max(v for _, v, _ in vals if v) * 1.15
     sx = lambda v: x0 + v / vmax * (x1 - x0)

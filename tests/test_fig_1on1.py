@@ -68,17 +68,21 @@ class FigTest(unittest.TestCase):
             self.assertNotIn("substrate", t, n)
             self.assertNotIn("8b", t, n)
         self.assertIn("boot A", _texts(os.path.join(self.out, "tier_value_by_model.svg")))
-        self.assertIn("boot B", _texts(os.path.join(self.out, "lookup_wait.svg")))
+        self.assertIn("boot B", _texts(os.path.join(self.out, "lookup_wait_full.svg")))
 
     def test_tier_figure_names_the_architectures(self):
         t = _texts(os.path.join(self.out, "tier_value_by_model.svg"))
         self.assertIn("GQA", t); self.assertIn("MHA", t)
 
     def test_lookup_figure_pairs_the_same_boot(self):
-        t = _texts(os.path.join(self.out, "lookup_wait.svg"))
-        self.assertIn("Qwen (GQA) · boot B", t)
-        self.assertIn("Llama (MHA) · boot B", t)
-        self.assertRegex(t, r"Llama waits \d\.\d× longer per lookup")
+        full = _texts(os.path.join(self.out, "lookup_wait_full.svg"))
+        self.assertIn("Qwen (GQA) · boot B", full)
+        self.assertIn("Llama (MHA) · boot B", full)
+        deck = _texts(os.path.join(self.out, "lookup_wait.svg"))   # deck: no boot letter, the state is named instead (08-28)
+        self.assertNotIn("boot B", deck)
+        self.assertIn("slow CPU state", deck)
+        self.assertIn(" | Qwen (GQA) | ", deck); self.assertIn(" | Llama (MHA) | ", deck)
+        self.assertRegex(deck, r"Llama waits \d\.\d× longer per lookup")
 
     def test_deck_lookup_figure_is_the_short_one_and_the_full_one_keeps_the_evidence(self):
         """08-28 review: slide 7 carried four experiments; the deck version keeps the two same-boot

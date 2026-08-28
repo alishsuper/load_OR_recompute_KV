@@ -2,13 +2,13 @@
 <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
 <text x="40.0" y="48.0" font-size="28" text-anchor="start" fill="#1f2a30" font-weight="bold">Why does fetching hurt on Llama?</text>
 <text x="40.0" y="82.0" font-size="22" text-anchor="start" fill="#b8432f" font-weight="bold">The time goes into waiting for the SSD lookup — not into moving the bytes</text>
-<text x="40.0" y="110.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">Same requests, same tier, same boot (boot B). “Wait per lookup” = how long a request waits for the SSD tier to answer</text>
-<text x="40.0" y="128.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">“is my KV here?” and hand it over — vLLM’s own counter, averaged over every lookup of the always-fetch runs behind slide 6.</text>
+<text x="40.0" y="110.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">Same requests, same tier, same boot — the slow CPU state of slide 6’s first Llama row (14.3 vs 14.5 s/lookup). “Wait per lookup” =</text>
+<text x="40.0" y="128.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">how long a request waits for the SSD tier to answer “is my KV here?” and hand it over — vLLM’s own counter, averaged over the always-fetch runs.</text>
 <rect x="250.0" y="201.0" width="48.9" height="44.0" fill="#4e85c3"/>
-<text x="238.0" y="228.0" font-size="15" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen (GQA) · boot B</text>
+<text x="238.0" y="228.0" font-size="15" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen (GQA)</text>
 <text x="308.9" y="229.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">2.7 s per lookup</text>
 <rect x="250.0" y="311.0" width="260.9" height="44.0" fill="#c35f4e"/>
-<text x="238.0" y="338.0" font-size="15" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama (MHA) · boot B</text>
+<text x="238.0" y="338.0" font-size="15" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama (MHA)</text>
 <text x="520.9" y="339.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">14.3 s per lookup</text>
 <text x="40.0" y="428.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">Llama waits 5.3× longer per lookup than Qwen —</text>
 <text x="40.0" y="450.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">same boot, same tier, same request sequence.</text>
