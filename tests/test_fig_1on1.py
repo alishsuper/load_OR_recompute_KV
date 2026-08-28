@@ -116,7 +116,7 @@ class FigTest(unittest.TestCase):
                      "mean 108 ms better", "a further 195 ms better", "303 ms better per request",
                      "costs 128 ms", "LMCache"):
             self.assertIn(must, t)
-        for gone in ("11.09", "†", "SCOPE", "18 h"):
+        for gone in ("11.09", "†", "SCOPE", "18 h", "provisional"):   # the 7 h caveat is said aloud, not printed (user, 08-28)
             self.assertNotIn(gone, t)
 
     def test_deck_gate_figure_is_the_short_one(self):

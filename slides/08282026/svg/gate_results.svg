@@ -30,10 +30,9 @@
 <rect x="640.0" y="348.0" width="5.0" height="76.0" fill="#2e8b57"/>
 <text x="658.0" y="376.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">Gated disk vs no disk</text>
 <text x="658.0" y="404.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">303 ms better per request (t = 10.6)</text>
-<rect x="40.0" y="528.0" width="1200.0" height="130.0" fill="#eef6f2"/>
-<rect x="40.0" y="528.0" width="6.0" height="130.0" fill="#2e8b57"/>
-<text x="64.0" y="566.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">Keep the tier, gate the fetch. On Llama the gate beats both always-fetch and never-fetch,</text>
-<text x="64.0" y="596.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">and removes the tail LMCache’s disk tier adds. On Qwen, where fetching already pays, the gate</text>
-<text x="64.0" y="626.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">stays idle (0.03× per request) and costs 128 ms — use it only where fetching hurts (slide 6).</text>
-<text x="40.0" y="690.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Left: three runs 7 h apart on one boot under the pinned CPU profile (7.9 / 8.1 s per SSD lookup) — provisional until the same-session re-run lands. Right: same session.</text>
+<rect x="40.0" y="536.0" width="1200.0" height="132.0" fill="#eef6f2"/>
+<rect x="40.0" y="536.0" width="6.0" height="132.0" fill="#2e8b57"/>
+<text x="64.0" y="574.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">Keep the tier, gate the fetch. On Llama the gate beats both always-fetch and never-fetch,</text>
+<text x="64.0" y="605.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">and removes the tail LMCache’s disk tier adds. On Qwen, where fetching already pays, the gate</text>
+<text x="64.0" y="636.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">stays idle (0.03× per request) and costs 128 ms — use it only where fetching hurts (slide 6).</text>
 </svg>

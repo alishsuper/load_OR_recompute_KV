@@ -527,11 +527,10 @@ def fig_gate_results(out):
     # outcome band
     dq = delta_ms(*QWEN_GATE_PAIR)
     q_cost = f"{dq[0]:.0f} ms" if dq else "a little"
-    s.rect(40, 528, 1200, 130, _blend(GREEN, 0.08)); s.rect(40, 528, 6, 130, GREEN)
-    s.text(64, 566, "Keep the tier, gate the fetch. On Llama the gate beats both always-fetch and never-fetch,", 19, "start", INK, "bold")
-    s.text(64, 596, "and removes the tail LMCache\u2019s disk tier adds. On Qwen, where fetching already pays, the gate", 19, "start", INK, "bold")
-    s.text(64, 626, f"stays idle (0.03\u00d7 per request) and costs {q_cost} \u2014 use it only where fetching hurts (slide 6).", 19, "start", INK, "bold")
-    s.text(40, 690, "Left: three runs 7 h apart on one boot under the pinned CPU profile (7.9 / 8.1 s per SSD lookup) \u2014 provisional until the same-session re-run lands. Right: same session.", 12, fill=MUTED)
+    s.rect(40, 536, 1200, 132, _blend(GREEN, 0.08)); s.rect(40, 536, 6, 132, GREEN)
+    s.text(64, 574, "Keep the tier, gate the fetch. On Llama the gate beats both always-fetch and never-fetch,", 19, "start", INK, "bold")
+    s.text(64, 605, "and removes the tail LMCache\u2019s disk tier adds. On Qwen, where fetching already pays, the gate", 19, "start", INK, "bold")
+    s.text(64, 636, f"stays idle (0.03\u00d7 per request) and costs {q_cost} \u2014 use it only where fetching hurts (slide 6).", 19, "start", INK, "bold")
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
