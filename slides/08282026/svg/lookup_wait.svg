@@ -26,5 +26,4 @@
 <rect x="40.0" y="520.0" width="6.0" height="96.0" fill="#2f6fb8"/>
 <text x="64.0" y="556.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">So the wait is CPU work, not bytes in flight. It is exactly the cost the gate (slide 4b) avoids:</text>
 <text x="64.0" y="586.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">when the fetch path is busy, recompute the documents instead of joining that queue.</text>
-<text x="40.0" y="660.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Each candidate was tested on its own run, one factor at a time, on the same machine; the CPU test is the A/B of 08-27. Full evidence: appendix A4.</text>
 </svg>

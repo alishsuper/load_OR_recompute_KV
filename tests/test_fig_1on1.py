@@ -91,9 +91,9 @@ class FigTest(unittest.TestCase):
         full = _texts(os.path.join(self.out, "lookup_wait_full.svg"))
         self.assertEqual(deck.count("s per lookup"), 2)
         self.assertEqual(full.count("s per lookup"), len(f.LOOKUP_BARS))
-        for must in ("Why does fetching hurt on Llama?", "What we ruled out", "1.58\u00d7", "appendix A4", "slide 4b"):
+        for must in ("Why does fetching hurt on Llama?", "What we ruled out", "1.58\u00d7", "slide 4b"):
             self.assertIn(must, deck)
-        for gone in ("Five single-factor mechanisms", "GPU fully stalled", "boot C", "42.8"):
+        for gone in ("Five single-factor mechanisms", "GPU fully stalled", "boot C", "42.8", "Each candidate was tested"):
             self.assertNotIn(gone, deck)
         for must in ("Five single-factor mechanisms eliminated", "GPU fully stalled", "boot C"):
             self.assertIn(must, full)

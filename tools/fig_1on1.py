@@ -353,7 +353,6 @@ def fig_lookup_wait(out, full=False):
     s.rect(40, 520, 6, 96, BLUE)
     s.text(64, 556, "So the wait is CPU work, not bytes in flight. It is exactly the cost the gate (slide 4b) avoids:", 18, "start", INK, "bold")
     s.text(64, 586, "when the fetch path is busy, recompute the documents instead of joining that queue.", 18, "start", INK, "bold")
-    s.text(40, 660, "Each candidate was tested on its own run, one factor at a time, on the same machine; the CPU test is the A/B of 08-27. Full evidence: appendix A4.", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
     open(out, "w").write(body)
 
