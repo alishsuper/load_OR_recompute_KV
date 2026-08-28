@@ -17,7 +17,7 @@ result files by `tools/fig_1on1.py` and are rebuilt after tonight's arms land:*
 | 3b | **LMCache, explained** — how it works (a hit anywhere is always loaded back) · the problem (behind other loads a hit arrives later than re-reading and holds the queue; its paper says the decision "needs to be made") · what we change (busy? → say miss, ~20 lines in its disk backend). Concept only; numbers on slide 9 | `svg/03b_lmcache.svg` → `png/03b_lmcache.png` | new 08-28 |
 | 3c | **MTDS, explained** — how it decides (estimated load vs re-read time, once per request → one fixed number) · the problem (same hit fast or slow depending on the moment; the estimate cannot see it and never says no here) · what we change (measure bytes in flight per hit, now). Concept only | `svg/03c_mtds.svg` → `png/03c_mtds.png` | new 08-28 |
 | 4 | **System architecture + the metric** — three tiers, gate on the SSD-hit path; mean TTFT beside p99 and throughput, and why | `svg/04a_architecture.svg` + `svg/04b_gate.svg` → `png/04a_*`, `png/04b_*` | copied in, unchanged |
-| 6 | **Result 1 — one tier, two behaviours** (R1: GQA pays; MHA pays the median and bills the tail; MHA mean cost tracks CPU power) | `svg/tier_value_by_model.svg` → `png/06_tier_value.png` | (regen) — **v9 row in (−100 ms at `performance`)**; title/footnotes restated 04:00 |
+| 6 | **Result 1 — one tier, two behaviours** (R1: GQA pays; MHA pays the median and bills the tail; MHA mean cost tracks CPU power) — **four bars**: Qwen baseline +1,434; Llama −4,008 (slow boot) → −375 (balanced) → −100 (performance). Say aloud: six more Qwen conditions all +1.25…+1.43 s | `svg/tier_value_by_model.svg` → `png/06_tier_value.png` | (regen) — trimmed to four rows 08-28; full set is A3 |
 | 7 | **Result 2 — where the MHA cost lives** (R3 + R4): lookup wait, GPU stall, five eliminated candidates | `svg/lookup_wait.svg` → `png/07_lookup_wait.png` | (regen) |
 | 8 | **Result 3 — the gate: value rises with load, tail effect** (R7) | `svg/gate_vs_load.svg` → `png/08_gate_vs_load.png` | (regen) — **complete: three points, 0.44 banked 21:08** |
 | 9 | **Result 4 — it beats the static extremes and fixes a defect in LMCache** (R5) | `svg/09_gate_results.svg` → `png/09_gate_results.png` | copied in, revised (see README) |
@@ -29,6 +29,7 @@ result files by `tools/fig_1on1.py` and are rebuilt after tonight's arms land:*
 | # | slide | figure | when to show |
 |---|---|---|---|
 | A1 | **Methodology** — paired one-variable arms in one session · pre-registration with falsifiers · verify by effect · 8-check pairing gate · per-arm instrumentation · tests | `svg/A1_methodology.svg` → `png/A1_methodology.png` | if asked why a number should be believed (the Llama number moved three times this week: same-session pairs, the pairing gate) — moved to backup 08-28 at the user's call; its metric line (mean TTFT always with p99 and throughput) is said aloud on slide 4a |
+| A3 | **Tier value, all twelve pairs** — the dose, TP and concurrency rows behind slide 6 | `svg/tier_value_by_model_full.svg` → `png/A3_tier_value_full.png` | if the advisor asks "is it the bytes?" — otherwise slide 7's table answers it |
 
 **Do not reuse from 08-27:** `05_crossover` (carries the retracted −4,238 / 1.62× framing),
 `07_mechanism` ("UNIDENTIFIED" — superseded by the lookup-wait locus), `10_related_work`

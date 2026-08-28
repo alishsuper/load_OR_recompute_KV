@@ -18,6 +18,7 @@ mkdir -p png
 # generator name -> slide-numbered png name
 declare -A RENAME=(
     [tier_value_by_model]=06_tier_value
+    [tier_value_by_model_full]=A3_tier_value_full
     [lookup_wait]=07_lookup_wait
     [gate_vs_load]=08_gate_vs_load
 )

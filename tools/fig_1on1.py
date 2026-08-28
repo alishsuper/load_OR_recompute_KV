@@ -2,7 +2,7 @@
 """Figures for the 1:1 brief, generated FROM THE RESULT FILES so they rebuild in one command
 when tonight's arms land. No plotting dependency: plain SVG, 1280x720, theme-neutral.
 
-  fig_1on1.py [out_dir]     -> writes tier_value_by_model.svg, gate_vs_load.svg, lookup_wait.svg
+  fig_1on1.py [out_dir]     -> writes tier_value_by_model.svg (deck, 4 rows), tier_value_by_model_full.svg (appendix, all pairs), gate_vs_load.svg, lookup_wait.svg
 
 Every figure runs a self-check before it is written: the SVG must parse as XML and no <text>
 may extend past the canvas (08-26: two figures shipped with strings running off the right
@@ -65,6 +65,13 @@ TIER_PAIRS = [  # label, control (tier ON), treatment (tier reads OFF); value = 
     ("Llama · boot C · concurrency 2",   "none_low2_v8",  "bypass_low2"),
     ("Llama · boot C · baseline",        "belady_rec_v8b", "bypass_v8b"),
     ("Llama · boot C · performance profile", "belady_rec_v9", "bypass_v9"),
+]
+
+DECK_PAIRS = [  # the four rows the 1:1 deck shows (user, 08-28): one Qwen bar, the Llama CPU-power series
+    ("Qwen · baseline",                          "q_none",         "q_bypass"),
+    ("Llama · boot A (08-22), slow boot",        "none_v4_aa",     "bypass_v4b"),
+    ("Llama · boot C · balanced CPU profile",    "belady_rec_v8b", "bypass_v8b"),
+    ("Llama · boot C · performance CPU profile", "belady_rec_v9",  "bypass_v9"),
 ]
 
 GROUPS = [  # prefix, header, colour
@@ -169,11 +176,13 @@ class Svg:
 
 
 # ----------------------------------------------------------------------------- figures
-def fig_tier_value(out):
+def fig_tier_value(out, pairs=None, full=False):
+    """Deck version (default): DECK_PAIRS, four rows. full=True: every banked pair (appendix A3)."""
+    pairs = pairs if pairs is not None else (TIER_PAIRS if full else DECK_PAIRS)
     s = Svg("Tier value by model: the SSD tier pays on Qwen (GQA) and costs on Llama (MHA), on identical hardware")
     s.text(40, 48, "One tier, two behaviours — tier value by model and condition", 28, weight="bold")
     s.text(40, 78, "Tier value = mean TTFT with SSD reads off − with them on, ms. Positive: the tier pays (removing it hurt). Negative: it costs. Bars ± 1 s.e.", 15, fill=MUTED)
-    data = [(lab, delta_ms(a, b)) for lab, a, b in TIER_PAIRS]
+    data = [(lab, delta_ms(a, b)) for lab, a, b in pairs]
     data = [(lab, d) for lab, d in data if d is not None]
     # slots: one header per group, then its rows
     slots = []
@@ -182,7 +191,7 @@ def fig_tier_value(out):
         if rows:
             slots.append(("header", header, col, None))
             slots += [("row", lab, col, d) for lab, d in rows]
-    x0, x1, y0, y1 = 300, 1080, 112, 612   # right margin leaves room for the value labels
+    x0, x1, y0, y1 = 300, 1080, 112, (612 if full else 548)   # right margin leaves room for the value labels; the deck has few rows
     lo = min(min(d[0] - d[1] for _, d in data), -100); hi = max(max(d[0] + d[1] for _, d in data), 100)
     lo, hi = math.floor(lo / 500) * 500, math.ceil(hi / 500) * 500
     sx = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
@@ -199,13 +208,18 @@ def fig_tier_value(out):
             s.text(40, yc + 5, lab, 14, "start", col, "bold")
             continue
         m, se, t, n = d
-        s.rect(min(sx(0), sx(m)), yc - rowh * 0.3, abs(sx(m) - sx(0)), rowh * 0.6, col, 0.85)
+        bh = min(rowh * 0.6, 40)          # few rows must not become slabs
+        s.rect(min(sx(0), sx(m)), yc - bh / 2, abs(sx(m) - sx(0)), bh, col, 0.85)
         s.line(sx(m - se), yc, sx(m + se), yc, INK, 2)
         s.text(x0 - 12, yc + 5, lab.split(" · ", 1)[1], 14, "end")
         # positive bars: label past the bar end; negative bars: label in the empty space right
         # of zero, so it never collides with the row label on the left
         s.text((sx(m) if m >= 0 else sx(0)) + 10, yc + 5, f"{_fmt(m)} ms  t={t:+.0f}", 14, "start", INK)
-    s.text(40, 672, "Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.", 12, fill=MUTED)
+    if full:
+        s.text(40, 672, "Same code, workload and request sequence on both models; same tier geometry (4,096 / 8,320 / 51,200 blocks). Every pair same-session; all pass the pairing gate.", 12, fill=MUTED)
+    else:
+        s.text(40, 654, "Same code, workload, request sequence and tier geometry on both models; every pair same-session, pairing gate PASS.", 12, fill=MUTED)
+        s.text(40, 672, "Six more Qwen conditions (disk dose ×3, PCIe dose, TP=2) all land at +1,252…+1,434 ms; two more Llama dose arms at −845 / −1,426 ms. Full set: appendix A3.", 12, fill=MUTED)
     s.text(40, 690, "Llama's mean cost tracks the CPU power state, same config: −4,008 (slow boot) → −375 (balanced) → −100 ms (performance, t=−1, not significant).", 12, fill=MUTED)
     s.text(40, 708, "At performance the tier still pays the median (5.5 vs 8.1 s) and costs p99 3.5× (44 vs 13 s): on MHA the architecture effect is a tail effect. Qwen's tail is unchanged.", 12, fill=MUTED)
     body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
@@ -344,7 +358,9 @@ def main(argv):
     out = argv[0] if argv else os.path.join(REPO, "slides", "08282026", "svg")
     os.makedirs(out, exist_ok=True)
     made = []
-    for name, fn in [("tier_value_by_model.svg", fig_tier_value), ("gate_vs_load.svg", fig_gate_vs_load), ("lookup_wait.svg", fig_lookup_wait)]:
+    for name, fn in [("tier_value_by_model.svg", fig_tier_value),
+                     ("tier_value_by_model_full.svg", lambda o: fig_tier_value(o, full=True)),
+                     ("gate_vs_load.svg", fig_gate_vs_load), ("lookup_wait.svg", fig_lookup_wait)]:
         fn(os.path.join(out, name)); made.append(name)
     print("wrote", ", ".join(made), "->", out)
     return 0

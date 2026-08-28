@@ -26,7 +26,7 @@ class FigTest(unittest.TestCase):
         assert p.returncode == 0, p.stderr[-800:]
 
     def test_all_three_written_and_well_formed(self):
-        for n in ("tier_value_by_model.svg", "gate_vs_load.svg", "lookup_wait.svg"):
+        for n in ("tier_value_by_model.svg", "tier_value_by_model_full.svg", "gate_vs_load.svg", "lookup_wait.svg"):
             p = os.path.join(self.out, n)
             self.assertTrue(os.path.exists(p), n)
             ET.parse(p)  # raises on malformed XML
@@ -34,8 +34,19 @@ class FigTest(unittest.TestCase):
     def test_tier_figure_carries_the_banked_numbers(self):
         t = _texts(os.path.join(self.out, "tier_value_by_model.svg"))
         self.assertIn("+1,434", t)       # Qwen 1x
-        self.assertIn("−4,008", t)       # Llama substrate 7
-        self.assertIn("−1,426", t)       # Llama 8b 2x PCIe
+        self.assertIn("−4,008", t)       # Llama boot A
+        full = _texts(os.path.join(self.out, "tier_value_by_model_full.svg"))
+        self.assertIn("−1,426", full)    # Llama boot C 2x PCIe: appendix only
+
+    def test_deck_tier_figure_has_four_rows_and_the_full_one_has_them_all(self):
+        """08-28: the deck shows one Qwen bar and the Llama CPU-power series; every pair stays in the appendix."""
+        deck = _texts(os.path.join(self.out, "tier_value_by_model.svg"))
+        full = _texts(os.path.join(self.out, "tier_value_by_model_full.svg"))
+        self.assertEqual(deck.count(" ms  t="), 4)
+        self.assertEqual(full.count(" ms  t="), len(f.TIER_PAIRS))
+        self.assertIn("appendix A3", deck)
+        self.assertNotIn("2× disk dose", deck)
+        self.assertIn("2× disk dose", full)
 
     def test_gate_figure_carries_both_banked_points(self):
         t = _texts(os.path.join(self.out, "gate_vs_load.svg"))
