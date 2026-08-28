@@ -248,6 +248,38 @@ def check_complete(path_a, path_b, flag, expected=None):
             flag(f"complete_{tag}", "PASS", f"{n}/{want}")
 
 
+def lookup_wait(path):
+    """Mean secondary-tier lookup wait (s) from the banked summary's kv_offload counters;
+    None when the arm has no lookups (no SSD tier) or no counters were banked."""
+    try:
+        k = json.load(open(path))["summary"].get("kv_offload") or {}
+    except Exception:
+        return None
+    def v(name):
+        exact = f"kv_offload_{name}"
+        if exact in k:
+            return k[exact]
+        return next((val for key, val in k.items() if name in key and "bucket" not in key), 0.0)
+    n = v("lookup_async_delay_seconds_count")
+    return v("lookup_async_delay_seconds_sum") / n if n else None
+
+
+def check_substrate(path_a, path_b, flag, warn_ratio=1.15, fail_ratio=1.3):
+    """Two arms in different substrate states are not a pair. 08-28 11:35: the closed-loop
+    gate pair read +5,145 ms (t=25) because the keep arm ran at 15.6 s per SSD lookup and the
+    gated arm at 8.1 -- the slow state (boot 8a, power-saver arm) recurred mid-pair with the
+    CPU profile pinned. Every earlier slow-state arm sat >= 1.6x above its fast twin; same-state
+    twins agree within 1.1x (v9 7.9 vs g9-gated 8.1)."""
+    wa, wb = lookup_wait(path_a), lookup_wait(path_b)
+    if wa is None or wb is None:
+        flag("substrate", "NOTE", "lookup wait unavailable on one side (no SSD lookups or no counters) — not checked")
+        return
+    r = max(wa, wb) / max(min(wa, wb), 1e-9)
+    lvl = "FAIL" if r > fail_ratio else ("WARN" if r > warn_ratio else "PASS")
+    flag("substrate", lvl, f"A {wa:.1f} s/lookup vs B {wb:.1f} ({r:.2f}x)"
+         + (" — arms in different substrate states; the delta is confounded" if lvl == "FAIL" else ""))
+
+
 def check_pair(path_a: str, path_b: str, max_div_min: float = 30.0,
                stall_s: float = 60.0, max_err: float = 0.05) -> dict:
     A, B = _rows(path_a), _rows(path_b)
@@ -304,6 +336,7 @@ def check_pair(path_a: str, path_b: str, max_div_min: float = 30.0,
     check_system_events(path_a, path_b, flag)
     check_fingerprint(path_a, path_b, flag)
     check_complete(path_a, path_b, flag)
+    check_substrate(path_a, path_b, flag)
     return out
 
 

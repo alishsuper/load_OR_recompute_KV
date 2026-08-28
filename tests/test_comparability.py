@@ -143,5 +143,40 @@ class ComparabilityTest(unittest.TestCase):
         self.assertIn("only one arm", f["one_variable"][1])
 
 
+class SubstrateTest(unittest.TestCase):
+    """Check 9: a pair whose arms sit in different substrate states (per-lookup wait) is confounded."""
+
+    def _arm(self, wait_s, n=100):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "a.json")
+        kv = {} if wait_s is None else {"kv_offload_lookup_async_delay_seconds_sum": wait_s * n,
+                                        "kv_offload_lookup_async_delay_seconds_count": n,
+                                        "kv_offload_tiering_lookup_async_delay_seconds_sum": 0.0}
+        json.dump({"summary": {"kv_offload": kv}, "results": []}, open(p, "w"))
+        return p
+
+    def _run(self, a, b):
+        got = {}
+        cp.check_substrate(a, b, lambda name, lvl, msg: got.update({name: (lvl, msg)}))
+        return got["substrate"]
+
+    def test_the_08_28_pair_fails(self):
+        lvl, msg = self._run(self._arm(8.1), self._arm(15.6))
+        self.assertEqual(lvl, "FAIL"); self.assertIn("1.93x", msg); self.assertIn("confounded", msg)
+
+    def test_same_state_twins_pass(self):
+        self.assertEqual(self._run(self._arm(7.9), self._arm(8.1))[0], "PASS")
+
+    def test_between_bands_warns_and_order_does_not_matter(self):
+        self.assertEqual(self._run(self._arm(8.0), self._arm(9.6))[0], "WARN")
+        self.assertEqual(self._run(self._arm(9.6), self._arm(8.0))[0], "WARN")
+
+    def test_no_lookups_is_a_note_not_a_verdict(self):
+        self.assertEqual(self._run(self._arm(None), self._arm(8.0))[0], "NOTE")
+
+    def test_exact_outer_key_wins_over_the_tiering_substring(self):
+        self.assertAlmostEqual(cp.lookup_wait(self._arm(12.5)), 12.5)
+
+
 if __name__ == "__main__":
     unittest.main()
