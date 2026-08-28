@@ -4,26 +4,26 @@
 <text x="40.0" y="82.0" font-size="22" text-anchor="start" fill="#b8432f" font-weight="bold">The time goes into waiting for the SSD lookup — not into moving the bytes</text>
 <text x="40.0" y="110.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">Same requests, same tier, same boot — the slow CPU state of slide 6’s first Llama row (14.3 vs 14.5 s/lookup). “Wait per lookup” =</text>
 <text x="40.0" y="128.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">how long a request waits for the SSD tier to answer “is my KV here?” and hand it over — vLLM’s own counter, averaged over the always-fetch runs.</text>
-<rect x="250.0" y="201.0" width="48.9" height="44.0" fill="#4e85c3"/>
-<text x="238.0" y="228.0" font-size="15" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen (GQA)</text>
-<text x="308.9" y="229.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">2.7 s per lookup</text>
-<rect x="250.0" y="311.0" width="260.9" height="44.0" fill="#c35f4e"/>
-<text x="238.0" y="338.0" font-size="15" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama (MHA)</text>
-<text x="520.9" y="339.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">14.3 s per lookup</text>
-<text x="40.0" y="428.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">Llama waits 5.3× longer per lookup than Qwen —</text>
-<text x="40.0" y="450.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">same boot, same tier, same request sequence.</text>
-<text x="40.0" y="476.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">mean wait per SSD lookup (vLLM’s lookup_async_delay counter)</text>
-<text x="700.0" y="168.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">What we ruled out — and what moves it</text>
-<text x="700.0" y="208.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">Not the transfer.</text>
-<text x="700.0" y="230.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">8× more bytes over PCIe accounts for 8% of Llama’s cost.</text>
-<text x="700.0" y="278.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">Not the disk, not the GPU.</text>
-<text x="700.0" y="300.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">8× more disk traffic: under 1%.  Twice the GPU (TP 1 → 2): 4%.</text>
-<text x="700.0" y="348.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">The GPU sits idle while it waits.</text>
-<text x="700.0" y="370.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">fully stalled 37% of the time with the tier, 10% without (Llama).</text>
-<text x="700.0" y="418.0" font-size="16" text-anchor="start" fill="#b8432f" font-weight="bold">What does move it: the CPU.</text>
-<text x="700.0" y="440.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">its power state alone moves the wait 1.58× (9.3 → 14.7 s).</text>
-<rect x="40.0" y="520.0" width="1200.0" height="96.0" fill="#eef3f9"/>
-<rect x="40.0" y="520.0" width="6.0" height="96.0" fill="#2f6fb8"/>
-<text x="64.0" y="556.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">So the wait is CPU work, not bytes in flight. It is exactly the cost the gate (slide 4b) avoids:</text>
-<text x="64.0" y="586.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">when the fetch path is busy, recompute the documents instead of joining that queue.</text>
+<rect x="250.0" y="208.0" width="48.9" height="52.0" fill="#4e85c3"/>
+<text x="238.0" y="240.0" font-size="17" text-anchor="end" fill="#1f2a30" font-weight="normal">Qwen (GQA)</text>
+<text x="308.9" y="241.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">2.7 s per lookup</text>
+<rect x="250.0" y="332.0" width="260.9" height="52.0" fill="#c35f4e"/>
+<text x="238.0" y="364.0" font-size="17" text-anchor="end" fill="#1f2a30" font-weight="normal">Llama (MHA)</text>
+<text x="520.9" y="365.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">14.3 s per lookup</text>
+<text x="40.0" y="466.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">Llama waits 5.3× longer per lookup than Qwen —</text>
+<text x="40.0" y="490.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">same boot, same tier, same request sequence.</text>
+<text x="40.0" y="516.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">mean wait per SSD lookup (vLLM’s lookup_async_delay counter)</text>
+<text x="700.0" y="172.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">What we ruled out — and what moves it</text>
+<text x="700.0" y="216.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">Not the transfer.</text>
+<text x="700.0" y="240.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">8× more bytes over PCIe accounts for 8% of Llama’s cost.</text>
+<text x="700.0" y="298.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">Not the disk, not the GPU.</text>
+<text x="700.0" y="322.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">8× more disk traffic: under 1%.  Twice the GPU (TP 1 → 2): 4%.</text>
+<text x="700.0" y="380.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">The GPU sits idle while it waits.</text>
+<text x="700.0" y="404.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">fully stalled 37% of the time with the tier, 10% without (Llama).</text>
+<text x="700.0" y="462.0" font-size="17" text-anchor="start" fill="#b8432f" font-weight="bold">What does move it: the CPU.</text>
+<text x="700.0" y="486.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">its power state alone moves the wait 1.58× (9.3 → 14.7 s).</text>
+<rect x="40.0" y="560.0" width="1200.0" height="108.0" fill="#eef3f9"/>
+<rect x="40.0" y="560.0" width="6.0" height="108.0" fill="#2f6fb8"/>
+<text x="64.0" y="602.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">So the wait is CPU work, not bytes in flight. It is exactly the cost the gate (slide 4b) avoids:</text>
+<text x="64.0" y="636.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">when the fetch path is busy, recompute the documents instead of joining that queue.</text>
 </svg>
