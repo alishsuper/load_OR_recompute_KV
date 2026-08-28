@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
- aria-label="Prefill explained simply: the model reads the whole prompt before it writes a word, and while reading it keeps a memory of every token, the KV cache. Time to first token is mostly reading time. If the same documents were read before, that memory is reused and only the question is read, so the first word comes much sooner. How long bringing the memory back takes depends on where it lives: GPU is instant, DRAM is a short copy, SSD is a disk read then a copy, sometimes slower than reading again."
+ aria-label="Prefill explained simply: the model reads the whole prompt before it writes a word, and while reading it keeps a memory of every token, the KV cache. Time to first token is mostly reading time. If the same documents were read before, that memory is fetched back and only the question is computed, so the first word comes much sooner. How long a fetch takes depends on where the memory is: GPU is instant, DRAM is a short fetch over PCIe, SSD is a fetch via DRAM that can be slower than recomputing."
  font-family="Helvetica, Arial, sans-serif">
   <rect width="1280" height="720" fill="#ffffff"/>
 
@@ -8,7 +8,7 @@
   <rect x="60" y="106" width="14" height="14" fill="#fde8e8" stroke="#b91c1c" stroke-width="1.5"/>
   <text x="80" y="118" font-size="13" fill="#3f4753">the GPU computing (this is prefill)</text>
   <rect x="330" y="106" width="14" height="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="350" y="118" font-size="13" fill="#3f4753">copying KV into the GPU from DRAM or SSD</text>
+  <text x="350" y="118" font-size="13" fill="#3f4753">fetching KV back into the GPU</text>
   <rect x="640" y="106" width="14" height="14" fill="#111827"/>
   <text x="660" y="118" font-size="13" fill="#3f4753">the first word appears</text>
 
@@ -66,7 +66,7 @@
   <text x="535" y="318" font-size="14" font-weight="600" fill="#15803d" text-anchor="middle">TTFT — a fraction</text>
 
   <rect x="450" y="336" width="140" height="44" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-  <text x="520" y="357" font-size="13" font-weight="600" fill="#92400e" text-anchor="middle">bring the memory</text>
+  <text x="520" y="357" font-size="13" font-weight="600" fill="#92400e" text-anchor="middle">fetch the memory</text>
   <text x="520" y="373" font-size="13" font-weight="600" fill="#92400e" text-anchor="middle">back into the GPU</text>
   <rect x="590" y="336" width="30" height="44" fill="#fde8e8" stroke="#b91c1c" stroke-width="2"/>
   <rect x="620" y="336" width="86" height="44" fill="#111827"/>
@@ -74,7 +74,7 @@
   <rect x="706" y="336" width="114" height="44" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
   <text x="763" y="357" font-size="13" fill="#3f4753" text-anchor="middle">writing the</text>
   <text x="763" y="373" font-size="13" fill="#3f4753" text-anchor="middle">answer (decode)</text>
-  <text x="605" y="398" font-size="12" fill="#7f1d1d" text-anchor="middle">GPU reads only</text>
+  <text x="605" y="398" font-size="12" fill="#7f1d1d" text-anchor="middle">GPU computes only</text>
   <text x="605" y="412" font-size="12" fill="#7f1d1d" text-anchor="middle">the question</text>
 
   <text x="840" y="350" font-size="14" fill="#3f4753">The documents are not read again —</text>
@@ -82,7 +82,7 @@
   <text x="840" y="390" font-size="14" font-weight="600" fill="#15803d">The first word comes much sooner.</text>
 
   <!-- ============ C: where the memory lives ============ -->
-  <text x="60" y="466" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">HOW LONG "BRING THE MEMORY BACK" TAKES DEPENDS ON WHERE IT IS</text>
+  <text x="60" y="466" font-size="15" font-weight="600" fill="#6b7280" letter-spacing="1.5">HOW LONG A FETCH TAKES DEPENDS ON WHERE THE MEMORY IS</text>
 
   <rect x="60" y="486" width="360" height="132" rx="8" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2"/>
   <text x="80" y="514" font-size="17" font-weight="600" fill="#1e4e79">still on the GPU</text>
@@ -93,17 +93,17 @@
   <rect x="460" y="486" width="360" height="132" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
   <text x="480" y="514" font-size="17" font-weight="600" fill="#111827">moved to DRAM</text>
   <rect x="480" y="530" width="90" height="16" fill="#d97706"/>
-  <text x="480" y="574" font-size="14" fill="#3f4753">copied back into the GPU over PCIe</text>
+  <text x="480" y="574" font-size="14" fill="#3f4753">fetched over PCIe</text>
   <text x="480" y="596" font-size="14" font-weight="600" fill="#111827">short</text>
 
   <rect x="860" y="486" width="360" height="132" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="2"/>
   <text x="880" y="514" font-size="17" font-weight="600" fill="#111827">moved to the SSD</text>
   <rect x="880" y="530" width="300" height="16" fill="#d97706"/>
-  <text x="880" y="574" font-size="14" fill="#3f4753">read from disk, then copied — can take longer</text>
-  <text x="880" y="596" font-size="14" font-weight="600" fill="#b91c1c">than reading the documents again</text>
+  <text x="880" y="574" font-size="14" fill="#3f4753">fetched from disk via DRAM — can take longer</text>
+  <text x="880" y="596" font-size="14" font-weight="600" fill="#b91c1c">than recomputing (reading the documents again)</text>
 
   <rect x="60" y="640" width="1160" height="52" rx="8" fill="#111827"/>
-  <text x="640" y="672" font-size="17" font-weight="600" fill="#ffffff" text-anchor="middle">On an SSD hit there is a choice: bring the memory back, or read the documents again. Choosing well is this work (slide 4).</text>
+  <text x="640" y="672" font-size="17" font-weight="600" fill="#ffffff" text-anchor="middle">On an SSD hit there is a choice: fetch the memory back, or recompute the documents. Choosing well is this work (slide 4).</text>
 
   <text x="60" y="712" font-size="12" fill="#6b7280">The memory is large — 8.4 MB or 0.92 MB per 16 tokens (slide 1) — which is why it spills from the GPU to DRAM and to the SSD in the first place.</text>
 </svg>

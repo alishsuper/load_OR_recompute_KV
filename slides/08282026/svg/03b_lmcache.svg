@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
- aria-label="LMCache, the production KV cache for vLLM, explained in three panels. How it works: GPU, CPU memory, local disk and remote tiers; a hit anywhere is loaded back to the GPU, always. The problem: when the load path is busy a disk hit waits behind other loads and can take longer than reading the documents again, and everyone behind it waits too; their own paper says this decision needs to be made and does not make it. What we change: about twenty lines inside their disk backend that ask whether the load path is busy; if not, load; if so, answer miss so vLLM reads the documents again. Same answer either way."
+ aria-label="LMCache, the production KV cache for vLLM, explained in three panels. How it works: GPU, CPU memory, local disk and remote tiers; a hit anywhere is fetched back to the GPU, always. The problem: when the fetch path is busy a disk hit waits behind other fetches and can take longer than recomputing the documents, and everyone behind it waits too; their own paper says this decision needs to be made and does not make it. What we change: about twenty lines inside their disk backend that ask whether the fetch path is busy; if not, fetch; if so, answer miss so vLLM recomputes. Same answer either way."
  font-family="Helvetica, Arial, sans-serif">
   <rect width="1280" height="720" fill="#ffffff"/>
-  <text x="60" y="58" font-size="28" font-weight="bold" fill="#111827">LMCache — the production system. It always copies a hit back.</text>
-  <text x="60" y="92" font-size="17" fill="#3f4753">Its paper says choices between "loading" (copying KV back) and prefilling "need to be made" (§8.4), and makes none. We add that choice.</text>
+  <text x="60" y="58" font-size="28" font-weight="bold" fill="#111827">LMCache — the production system. It always fetches a hit.</text>
+  <text x="60" y="92" font-size="17" fill="#3f4753">Its paper says choices between "loading" (fetching KV back) and prefilling "need to be made" (§8.4), and makes none. We add that choice.</text>
 
   <!-- ================= panel 1 ================= -->
   <text x="60" y="136" font-size="13" font-weight="600" fill="#6b7280" letter-spacing="1.5">1 · HOW LMCACHE WORKS</text>
@@ -23,7 +23,7 @@
   <polygon points="340,244 350,222 360,244" fill="#d97706"/>
   <text x="372" y="322" font-size="13" font-weight="600" fill="#92400e">a hit</text>
   <text x="372" y="340" font-size="13" font-weight="600" fill="#92400e">anywhere</text>
-  <text x="372" y="358" font-size="13" font-weight="600" fill="#92400e">is copied</text>
+  <text x="372" y="358" font-size="13" font-weight="600" fill="#92400e">is fetched</text>
   <text x="372" y="376" font-size="13" font-weight="600" fill="#92400e">back —</text>
   <text x="372" y="394" font-size="13" font-weight="600" fill="#92400e">always</text>
 
@@ -37,31 +37,31 @@
   <text x="460" y="136" font-size="13" font-weight="600" fill="#b91c1c" letter-spacing="1.5">2 · THE PROBLEM</text>
   <rect x="460" y="150" width="360" height="470" rx="10" fill="#fff5f5" stroke="#fecaca" stroke-width="1.5"/>
 
-  <text x="480" y="182" font-size="14" font-weight="600" fill="#111827">Path back to the GPU: quiet</text>
+  <text x="480" y="182" font-size="14" font-weight="600" fill="#111827">Fetch path quiet</text>
   <rect x="480" y="192" width="90" height="26" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="525" y="210" font-size="12" fill="#92400e" text-anchor="middle">copy</text>
+  <text x="525" y="210" font-size="12" fill="#92400e" text-anchor="middle">fetch</text>
   <rect x="570" y="192" width="56" height="26" fill="#111827"/>
   <text x="598" y="210" font-size="11" fill="#ffffff" text-anchor="middle">first word</text>
   <text x="640" y="210" font-size="13" fill="#15803d">fast — the hit is free</text>
 
-  <text x="480" y="258" font-size="14" font-weight="600" fill="#111827">Path back to the GPU: busy</text>
+  <text x="480" y="258" font-size="14" font-weight="600" fill="#111827">Fetch path busy</text>
   <rect x="480" y="268" width="100" height="18" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
-  <text x="530" y="281" font-size="10" fill="#92400e" text-anchor="middle">someone's copy</text>
+  <text x="530" y="281" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
   <rect x="480" y="290" width="100" height="18" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
-  <text x="530" y="303" font-size="10" fill="#92400e" text-anchor="middle">someone's copy</text>
+  <text x="530" y="303" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
   <rect x="480" y="312" width="100" height="18" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
-  <text x="530" y="325" font-size="10" fill="#92400e" text-anchor="middle">someone's copy</text>
+  <text x="530" y="325" font-size="10" fill="#92400e" text-anchor="middle">someone's fetch</text>
   <rect x="480" y="340" width="210" height="26" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
   <text x="556" y="358" font-size="12" fill="#3f4753" text-anchor="middle">our hit waits behind them</text>
   <rect x="690" y="340" width="90" height="26" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="735" y="358" font-size="12" fill="#92400e" text-anchor="middle">copy</text>
+  <text x="735" y="358" font-size="12" fill="#92400e" text-anchor="middle">fetch</text>
   <rect x="780" y="340" width="30" height="26" fill="#111827"/>
   <line x1="640" y1="376" x2="640" y2="336" stroke="#b91c1c" stroke-width="2"/>
-  <text x="640" y="392" font-size="11" fill="#b91c1c" text-anchor="middle">re-reading the documents</text>
+  <text x="640" y="392" font-size="11" fill="#b91c1c" text-anchor="middle">recomputing the documents</text>
   <text x="640" y="406" font-size="11" fill="#b91c1c" text-anchor="middle">would have finished here</text>
 
-  <text x="480" y="452" font-size="14" fill="#3f4753">When copies pile up, a "free" hit arrives</text>
-  <text x="480" y="472" font-size="14" fill="#3f4753">later than re-reading would have — and it</text>
+  <text x="480" y="452" font-size="14" fill="#3f4753">When fetches pile up, a "free" hit arrives</text>
+  <text x="480" y="472" font-size="14" fill="#3f4753">later than recomputing would have — and it</text>
   <text x="480" y="492" font-size="14" fill="#3f4753">holds up every request queued behind it.</text>
   <text x="480" y="512" font-size="14" fill="#3f4753">That is a tail problem: most requests are</text>
   <text x="480" y="532" font-size="14" fill="#3f4753">fine, the slowest few get much slower.</text>
@@ -78,14 +78,14 @@
   <polygon points="1033,242 1040,254 1047,242" fill="#6b7280"/>
 
   <polygon points="1040,258 1180,318 1040,378 900,318" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
-  <text x="1040" y="312" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">is the path back</text>
-  <text x="1040" y="331" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">to the GPU busy?</text>
+  <text x="1040" y="312" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">is the fetch path</text>
+  <text x="1040" y="331" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">busy right now?</text>
 
   <line x1="900" y1="318" x2="900" y2="420" stroke="#15803d" stroke-width="2.5"/>
   <polygon points="893,418 900,430 907,418" fill="#15803d"/>
   <text x="910" y="400" font-size="12" font-weight="600" fill="#15803d">no</text>
   <rect x="876" y="432" width="140" height="56" rx="8" fill="#e6f4ea" stroke="#15803d" stroke-width="2.5"/>
-  <text x="946" y="456" font-size="15" font-weight="bold" fill="#15803d" text-anchor="middle">COPY IT BACK</text>
+  <text x="946" y="456" font-size="15" font-weight="bold" fill="#15803d" text-anchor="middle">FETCH IT</text>
   <text x="946" y="476" font-size="12" fill="#166534" text-anchor="middle">as LMCache does today</text>
 
   <line x1="1180" y1="318" x2="1180" y2="420" stroke="#b91c1c" stroke-width="2.5"/>
@@ -93,7 +93,7 @@
   <text x="1146" y="400" font-size="12" font-weight="600" fill="#b91c1c">yes</text>
   <rect x="1064" y="432" width="140" height="56" rx="8" fill="#fde8e8" stroke="#b91c1c" stroke-width="2.5"/>
   <text x="1134" y="456" font-size="15" font-weight="bold" fill="#b91c1c" text-anchor="middle">SAY "MISS"</text>
-  <text x="1134" y="476" font-size="12" fill="#7f1d1d" text-anchor="middle">vLLM re-reads the docs</text>
+  <text x="1134" y="476" font-size="12" fill="#7f1d1d" text-anchor="middle">vLLM recomputes</text>
 
   <text x="880" y="528" font-size="14" fill="#1e4e79">About twenty lines in their LocalDiskBackend.</text>
   <text x="880" y="548" font-size="14" fill="#1e4e79">One measurement: bytes in flight right now.</text>

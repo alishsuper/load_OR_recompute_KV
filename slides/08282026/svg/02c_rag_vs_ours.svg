@@ -81,9 +81,9 @@
 
   <!-- ===== row 3: on a hit (y 344-400) ===== -->
   <text x="66" y="368" font-size="15" font-weight="bold" fill="#111827">What happens on a hit?</text>
-  <text x="320" y="368" font-size="13" fill="#3f4753">Always load the document's KV back to the GPU.</text>
+  <text x="320" y="368" font-size="13" fill="#3f4753">Always fetch the document's KV back to the GPU.</text>
   <text x="320" y="386" font-size="13" fill="#3f4753">A hit is assumed to be cheaper than recomputing.</text>
-  <text x="782" y="368" font-size="13" fill="#1e4e79">Load it — unless the load path is busy; then recompute</text>
+  <text x="782" y="368" font-size="13" fill="#1e4e79">Fetch it — unless the fetch path is busy; then recompute</text>
   <text x="782" y="386" font-size="13" fill="#1e4e79">the prefix instead. Same output either way.</text>
 
   <!-- ===== row 4: the decision (y 400-456) ===== -->
@@ -97,7 +97,7 @@
   <text x="66" y="480" font-size="15" font-weight="bold" fill="#111827">What it needs to know</text>
   <text x="320" y="480" font-size="13" fill="#3f4753">Each document's access frequency, size and prefill cost —</text>
   <text x="320" y="498" font-size="13" fill="#3f4753">a history of what was retrieved, and a prediction from it.</text>
-  <text x="782" y="480" font-size="13" fill="#1e4e79">How busy the load path is right now — bytes in flight.</text>
+  <text x="782" y="480" font-size="13" fill="#1e4e79">How busy the fetch path is right now — bytes in flight.</text>
   <text x="782" y="498" font-size="13" fill="#1e4e79">No history, no prediction: one number read at the hit.</text>
 
   <!-- ===== row 6: built for (y 512-568) ===== -->
@@ -109,7 +109,7 @@
 
   <!-- footer -->
   <line x1="60" y1="600" x2="1220" y2="600" stroke="#e5e7eb" stroke-width="2"/>
-  <text x="60" y="630" font-size="17" font-weight="600" fill="#111827">Both keep documents' KV in a memory hierarchy. RAGCache chooses which documents to keep. We choose whether to bring one back.</text>
-  <text x="60" y="654" font-size="15" fill="#3f4753">If a document's KV is in DRAM or on the SSD, not on the GPU, RAGCache always copies it back. We first check whether the path is busy — if so, we read it again.</text>
+  <text x="60" y="630" font-size="17" font-weight="600" fill="#111827">Both keep documents' KV in a memory hierarchy. RAGCache chooses which documents to keep. We choose whether to fetch one back.</text>
+  <text x="60" y="654" font-size="15" fill="#3f4753">If a document's KV is in DRAM or on the SSD, not on the GPU, RAGCache always fetches it. We first check whether the fetch path is busy — if so, we recompute it.</text>
   <text x="60" y="684" font-size="12" fill="#6b7280">Neither system changes the model's answer — a cached KV is exactly what the model would have computed; both only change how long the answer takes. RAGCache as described in arXiv 2404.12457.</text>
 </svg>

@@ -47,4 +47,6 @@ slides/08282026/render.sh                 # svg/ -> png/, all of them (or name o
 **Morning refresh (Fri ~07:00):** `tools/fig_1on1.py` → `./render.sh` → re-read slide 6 and 8 captions against
 the numbers → fill the two `[lands …]` rows in brief §6.2.
 
+Vocabulary (user, 08-28): **fetch** = copy stored KV back into the GPU; **recompute** = run prefill over those tokens again. Use these two words on every slide; the papers' own terms ("load", "No Load") appear only inside quotes.
+
 Renderer constraints (ImageMagick): no `<tspan>` (overprints), no `marker-end` (draw arrowheads as `<polygon>`).
