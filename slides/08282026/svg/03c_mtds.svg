@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="MTDS, the closest prior idea, explained in three panels. How it decides: for each request it estimates load time as size divided by bandwidth and re-read time as tokens divided by prefill speed, and skips the load if the estimate says loading is slower. The problem: both estimates grow with the size of the hit, so their ratio is one fixed number per machine and model, and an estimate from size cannot see the wait behind other loads, which depends on the moment, not the size. What we change: we measure instead of estimate, per hit at serving time, from bytes in flight right now; quiet means fetch, busy means recompute."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+  <text x="60" y="58" font-size="28" font-weight="bold" fill="#111827">MTDS — the closest idea. It also decides, but from an estimate.</text>
+  <text x="60" y="92" font-size="17" fill="#3f4753">Three tiers on vLLM, and a "No Load" rule: skip the fetch when the estimated load time exceeds the estimated re-read time.</text>
+
+  <!-- ================= panel 1 ================= -->
+  <text x="60" y="136" font-size="13" font-weight="600" fill="#6b7280" letter-spacing="1.5">1 · HOW MTDS DECIDES</text>
+  <rect x="60" y="150" width="360" height="470" rx="10" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.5"/>
+
+  <text x="240" y="184" font-size="13" fill="#6b7280" text-anchor="middle">once per request, before its prefill starts</text>
+
+  <rect x="84" y="200" width="312" height="70" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="240" y="226" font-size="14" font-weight="600" fill="#92400e" text-anchor="middle">estimated load time</text>
+  <text x="240" y="252" font-size="15" fill="#92400e" text-anchor="middle">= size of the hit ÷ link bandwidth</text>
+
+  <text x="240" y="300" font-size="18" font-weight="bold" fill="#111827" text-anchor="middle">vs</text>
+
+  <rect x="84" y="316" width="312" height="70" rx="8" fill="#fde8e8" stroke="#b91c1c" stroke-width="2"/>
+  <text x="240" y="342" font-size="14" font-weight="600" fill="#7f1d1d" text-anchor="middle">estimated re-read time</text>
+  <text x="240" y="368" font-size="15" fill="#7f1d1d" text-anchor="middle">= tokens in the hit ÷ prefill speed</text>
+
+  <line x1="240" y1="392" x2="240" y2="416" stroke="#6b7280" stroke-width="2.5"/>
+  <polygon points="233,414 240,426 247,414" fill="#6b7280"/>
+  <rect x="84" y="430" width="312" height="50" rx="8" fill="#111827"/>
+  <text x="240" y="461" font-size="15" font-weight="600" fill="#ffffff" text-anchor="middle">load, unless loading looks slower</text>
+
+  <text x="80" y="522" font-size="14" fill="#3f4753">Bandwidth and prefill speed are constants</text>
+  <text x="80" y="542" font-size="14" fill="#3f4753">of the machine; size and tokens are the</text>
+  <text x="80" y="562" font-size="14" fill="#3f4753">same thing in different units.</text>
+  <text x="80" y="590" font-size="14" font-weight="600" fill="#111827">So the comparison is one fixed number</text>
+  <text x="80" y="610" font-size="14" font-weight="600" fill="#111827">per model — the same for every hit.</text>
+
+  <!-- ================= panel 2 ================= -->
+  <text x="460" y="136" font-size="13" font-weight="600" fill="#b91c1c" letter-spacing="1.5">2 · THE PROBLEM</text>
+  <rect x="460" y="150" width="360" height="470" rx="10" fill="#fff5f5" stroke="#fecaca" stroke-width="1.5"/>
+
+  <text x="480" y="182" font-size="14" font-weight="600" fill="#111827">The same hit, two moments</text>
+
+  <text x="480" y="216" font-size="13" fill="#6b7280">quiet path</text>
+  <rect x="560" y="200" width="70" height="24" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="595" y="217" font-size="12" fill="#92400e" text-anchor="middle">load</text>
+  <text x="640" y="217" font-size="13" fill="#15803d">fast</text>
+
+  <text x="480" y="256" font-size="13" fill="#6b7280">busy path</text>
+  <rect x="560" y="240" width="170" height="24" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="645" y="257" font-size="12" fill="#3f4753" text-anchor="middle">waiting behind other loads</text>
+  <rect x="730" y="240" width="70" height="24" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="765" y="257" font-size="12" fill="#92400e" text-anchor="middle">load</text>
+  <text x="640" y="290" font-size="13" fill="#b91c1c">slow — slower than re-reading</text>
+
+  <rect x="480" y="312" width="320" height="62" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="640" y="337" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">the estimate: "load" — both times</text>
+  <text x="640" y="360" font-size="13" fill="#6b7280" text-anchor="middle">it sees the size; the size did not change</text>
+
+  <text x="480" y="418" font-size="14" fill="#3f4753">The cost that hurts is not the transfer,</text>
+  <text x="480" y="438" font-size="14" fill="#3f4753">it is the wait behind other transfers. That</text>
+  <text x="480" y="458" font-size="14" fill="#3f4753">depends on the moment, not on the hit —</text>
+  <text x="480" y="478" font-size="14" fill="#3f4753">so no formula in size and bandwidth can see it.</text>
+  <text x="480" y="514" font-size="14" font-weight="600" fill="#b91c1c">On our machine the fixed number says "load"</text>
+  <text x="480" y="534" font-size="14" font-weight="600" fill="#b91c1c">for every hit on both models. It never says no —</text>
+  <text x="480" y="554" font-size="14" font-weight="600" fill="#b91c1c">yet the tier costs seconds on one of them.</text>
+  <text x="480" y="590" font-size="13" fill="#6b7280">Published 2025, no code; we reproduce the rule</text>
+  <text x="480" y="608" font-size="13" fill="#6b7280">from the paper's equations.</text>
+
+  <!-- ================= panel 3 ================= -->
+  <text x="860" y="136" font-size="13" font-weight="600" fill="#1e4e79" letter-spacing="1.5">3 · WHAT WE CHANGE</text>
+  <rect x="860" y="150" width="360" height="470" rx="10" fill="#f0f6fc" stroke="#bfdbfe" stroke-width="1.5"/>
+
+  <text x="1040" y="184" font-size="13" fill="#6b7280" text-anchor="middle">for every hit, at the moment it is served</text>
+
+  <polygon points="1040,206 1180,266 1040,326 900,266" fill="#e7f0fa" stroke="#2b6cb0" stroke-width="2.5"/>
+  <text x="1040" y="258" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">how many bytes are</text>
+  <text x="1040" y="277" font-size="14" font-weight="600" fill="#1e4e79" text-anchor="middle">in flight right now?</text>
+
+  <line x1="900" y1="266" x2="900" y2="368" stroke="#15803d" stroke-width="2.5"/>
+  <polygon points="893,366 900,378 907,366" fill="#15803d"/>
+  <text x="910" y="348" font-size="12" font-weight="600" fill="#15803d">few</text>
+  <rect x="876" y="380" width="140" height="56" rx="8" fill="#e6f4ea" stroke="#15803d" stroke-width="2.5"/>
+  <text x="946" y="404" font-size="15" font-weight="bold" fill="#15803d" text-anchor="middle">FETCH</text>
+  <text x="946" y="424" font-size="12" fill="#166534" text-anchor="middle">the hit is nearly free</text>
+
+  <line x1="1180" y1="266" x2="1180" y2="368" stroke="#b91c1c" stroke-width="2.5"/>
+  <polygon points="1173,366 1180,378 1187,366" fill="#b91c1c"/>
+  <text x="1138" y="348" font-size="12" font-weight="600" fill="#b91c1c">many</text>
+  <rect x="1064" y="380" width="140" height="56" rx="8" fill="#fde8e8" stroke="#b91c1c" stroke-width="2.5"/>
+  <text x="1134" y="404" font-size="15" font-weight="bold" fill="#b91c1c" text-anchor="middle">RECOMPUTE</text>
+  <text x="1134" y="424" font-size="12" fill="#7f1d1d" text-anchor="middle">re-read the documents</text>
+
+  <text x="880" y="480" font-size="14" fill="#1e4e79">MTDS asks "how big is this hit?" once per request.</text>
+  <text x="880" y="500" font-size="14" fill="#1e4e79">We ask "how crowded is the path?" per hit, now.</text>
+  <text x="880" y="536" font-size="14" fill="#1e4e79">A timetable versus looking out of the window:</text>
+  <text x="880" y="556" font-size="14" fill="#1e4e79">the timetable is the same every day; the</text>
+  <text x="880" y="576" font-size="14" fill="#1e4e79">traffic is not.</text>
+  <text x="880" y="604" font-size="13" fill="#6b7280">No model, no training, no forecast. Slide 4.</text>
+
+  <rect x="60" y="644" width="1160" height="48" rx="8" fill="#111827"/>
+  <text x="640" y="674" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle">Same question as MTDS — fetch or recompute? — answered per hit from what is happening now, not per request from what usually happens.</text>
+</svg>
