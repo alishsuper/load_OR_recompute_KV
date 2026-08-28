@@ -1601,3 +1601,31 @@ race with `llama3_pair` by design (60 s vs 5 min), which then queues behind it (
 Also found and fixed: `lmcache_set` left its 696 GB disk tier in place after finishing, leaving
 392 GB free for the next arm's 400 GiB tier; reclaimed by hand (1.09 T free) and the runner now
 removes it when the set completes (test added).
+
+## 2026-08-28 11:35 — Closed-loop gate pair CONFOUNDED: the keep arm re-run fell back into the slow state with the profile pinned
+
+`gated_g9` (06:15–08:38): 6.418 s mean, p50 4.71, p99 24.8, thr 0.568, **8.1 s/lookup**, 1,745 deferrals.
+`belady_rec_g9` re-run (08:40–11:33, same config as `belady_rec_v9` 12 h earlier): **11.563 s mean**, p50
+6.80, p99 66.2, thr 0.466, **15.6 s/lookup**, GPU fully stalled 42.2% (v9: 25.0%, gated: 21.7%); stores
+499k vs 777k, sync_misses 3.2M vs 0.98M, store backpressure 7,096 vs 4,557 — the slow-state signature of
+boot 8a and of the power-saver arm. Raw pair delta +5,145 ± 202 ms (t=25.4) is **not a gate value**: the
+arms are in different substrate states. Not banked as a result.
+
+Checked and cleared for this recurrence: CPU profile `performance` throughout (keeper log: re-pinned
+08:38:56, no change after); EPP `performance`; CPU Tctl 62 °C, cores boosting 4.2 GHz right after the arm;
+NVMe composite 69.9 °C mean (v9: 71.0), 2% of samples ≥ TMT1 (v9: 1%); no journal throttling/oom/pressure
+messages; swap idle now (cumulative since boot: 2.7 GB out / 1.2 GB in, kswapd 15 min CPU — timing
+unknown); `carina`'s port-7860 app idle (11 min CPU in 3.5 days); load average 28 (15-min) at the arm's
+end vs 1.3 minutes later. **PSI io "full" = 111,253 s (30.9 h) since boot** — the system spends a large
+fraction of its life with all tasks stalled on I/O; whether that differs between fast and slow arms is
+unknown because nothing logged it. `tools/host_state_sampler.sh` (10 s: load1, PSI cpu/mem/io some+full,
+swap in/out, mean CPU MHz, Tctl, EPP, profile, swap used) now runs continuously.
+
+Conclusion: CPU power state is *a* reproducible cause of the slow state (A/B), not the only trigger.
+C3's wording becomes "the wait is CPU-bound; the CPU power state moves it 1.58×; a second trigger with
+the same signature recurs and is not yet named." Risk 1 returns to P1. Protocol: every Llama number is
+reported with its per-lookup wait; a pair whose arms differ by more than ~1.3× in wait is confounded
+(to be added to the pairing gate). The closed-loop gate pair must be re-run when both arms land in the
+same state. Candidate for the second trigger, untested: sustained-write exhaustion of the Kingston's
+pSLC cache (g9 followed 2.3 h of ~10 TB stores; v9 followed four light arms) — the store-throughput
+drop (499k vs 777k stores) points at the write path.
