@@ -124,3 +124,40 @@ related-work map without the retracted number, and a methodology/system-flow fig
 - Everything the deck uses now lives in `slides/08282026/svg` + `png`, numbered in slide order (README index).
   New: `03_related_work`, `05_methodology`. Revised copies: `02_dataset` (footnote), `09_gate_results` (†
   on the always-fetch bar, both open-loop points in the scope box, R5 caveat).
+
+## Revision needed after 08-28 12:35 — risk 1 relocated from "the CPU" to "the SSD's service latency"
+
+**What changed (ledger 2026-08-28 12:35, commit `f50e91e`; ask the experiment session before touching
+anything outside this folder).** The host's own 10-minute monitor (`sysstat`, `/var/log/sysstat/sa20–28`)
+had been recording all week. Read against the arms it shows: every Llama tier arm keeps the Kingston's
+queue ~1,600 requests deep (127 kB each); **fast keep arms (wait 7–10 s/lookup) get 121–163 ms per I/O,
+slow keep arms (13–16 s) get 187–227 ms**, same depth, same request size, and the lookup wait follows.
+The **CPU power-saver arm (drift B) produced the same drive signature (230 ms per I/O)** — so "CPU-bound"
+was the wrong locus: the CPU's power state slows the drive's service. Onset is an event mid-arm (g9 at
+09:10; v8b at 01:20 on 08-27). Trigger candidate under test: untrimmed churn (no `discard`, weekly trim,
+each keep arm unlinks 4–6 TB of block files; the first trim pass at 12:34 reclaimed 978 GiB). The 08-27
+"TRIM and the drive were eliminated" verdict is withdrawn. Numbers in every figure are unchanged; the
+wording on four figures is not.
+
+**Data for the revision (in this folder, regenerable by the experiment session):**
+- `data/sar_await_by_arm.csv` — per arm: wait s/lookup, drive await ms, queue depth, IOPS, read/write
+  MB/s, util, and `state` (slow/fast for Llama keep arms). This is the natural new panel for slide 7:
+  x = drive await, y = wait per lookup, one point per arm, two clusters.
+- `data/gpu_stall_15min.csv` — GPU fully-stalled % per 15 min for v9, gated_g9, g9, v8b, bypass_v9: the
+  "onset is mid-arm" evidence (g9: 24, 22, then ~50; v8b flips at bin 5).
+
+**Exact edits, by figure (proposals — the figure session decides the wording):**
+
+| figure | now says | should say |
+|---|---|---|
+| `lookup_wait.svg` (slide 7) | "So the wait is CPU work, not bytes in flight" · "What does move it: the CPU." · "its power state alone moves the wait 1.58×" | "The wait is the SSD's service time under a ~1,600-deep queue: 121–163 ms per I/O in the fast arms, 187–227 ms in the slow ones." · "What moves it: the drive's service latency — and the CPU's power state moves *that* (230 ms per I/O at power-saver, 1.58× on the wait)." Keep 14.3 / 2.7 / 5.3×. |
+| `lookup_wait_full.svg` (A4) | "and that wait is CPU-bound … TRIM and the drive were eliminated." | "and that wait is the drive's service latency at saturation; the CPU power state reproduces it (230 ms/IO); TRIM is the trigger candidate under test (978 GiB reclaimed 14 h after the last trim)." The five-candidates panel is unchanged (those legs were single-factor byte/throughput doses; none measured service latency). |
+| `tier_value_by_model.svg` (slide 6) | row labels "slow CPU · 14.5 s/lookup (boot A)", header "rows differ only in the CPU's power state", caption "Llama's mean cost tracks the CPU power state", footer "every pair same-session, pairing gate PASS" | labels "slow substrate · 14.5 s/lookup (boot A)" etc.; header "rows differ only in the substrate state, shown as the wait per SSD lookup"; caption "Llama's mean cost tracks the SSD's service latency: −4,008 (slow state) → −375 → −100 ms (fast, t=−1)". Footer: the −375 row's pair fails the age-gap check (12.1 h apart) — say "the −100 row is same-session and gate-clean; the others are catalogue pairs shown for the trend". |
+| `03_related_work.svg` (slide 3) | Cache-Craft cell: "our cost is a CPU-bound wait pipelining can't hide" | "our cost is the tier's service latency under a saturated device queue — pipelining hides transfer, not that". |
+| `gate_results.svg` (slide 9) | "same machine state for all three" | keep, add "(verified: 7.9 vs 8.1 s/lookup; arms 7 h apart — provisional until the same-session re-run, running now, lands ~17:30)". If `gate_pair_llama_v2` banks before the deck is final, replace 7.02 / 6.42 with `belady_rec_g10` / `gated_g10` (chain log `logs/gate_pair_llama_v2_chain.log`, "CLOSED-LOOP GATE VALUE" line). |
+| `A6_gate_results_full.svg` | +667 ms (`gated_v4` vs `belady_rec_v4`) | **do not show** — the pair is confounded (14.3 vs 7.2 s/lookup); already backup-only. |
+| SLIDES.md status line / slide 7 title "why fetching hurts on Llama" | "Drift A/B named CPU power state" | "Drift A/B + the disk trace: the wait is the SSD's service latency; CPU power is one of two triggers; the other (untrimmed churn) is under test". |
+
+**One sentence for the talk if only one thing changes:** *"We first wrote 'CPU-bound'; the host's disk
+trace shows the CPU power state acts through the SSD's service time, and a second trigger — the drive
+never being told our deleted tier blocks are free — is being tested right now with a written falsifier."*
