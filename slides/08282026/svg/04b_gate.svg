@@ -20,12 +20,13 @@
   <text x="499" y="306" font-size="21" font-weight="bold" fill="#1e4e79" text-anchor="middle">in flight right now?</text>
 
   <!-- how the signal is obtained -->
-  <text x="356" y="362" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="1.2">HOW IT KNOWS</text>
-  <text x="356" y="382" font-size="14" fill="#1e4e79">a running count of bytes in fetches started but</text>
-  <text x="356" y="400" font-size="14" fill="#1e4e79">not finished: + on start, − on finish. If more</text>
-  <text x="356" y="418" font-size="14" fill="#1e4e79">than 256 MB of fetches are already in progress</text>
-  <text x="356" y="436" font-size="14" fill="#1e4e79">— about one burst — the gate answers "miss" and</text>
-  <text x="356" y="454" font-size="14" fill="#1e4e79">the prefix is recomputed. Below that, it fetches.</text>
+  <text x="356" y="362" font-size="13" font-weight="600" fill="#6b7280" letter-spacing="1.2">HOW IT KNOWS</text>
+  <text x="356" y="386" font-size="16" fill="#1e4e79">a running count of bytes in fetches</text>
+  <text x="356" y="408" font-size="16" fill="#1e4e79">started but not finished: + on start,</text>
+  <text x="356" y="430" font-size="16" fill="#1e4e79">− on finish. If more than 256 MB of</text>
+  <text x="356" y="452" font-size="16" fill="#1e4e79">fetches are already in progress — about</text>
+  <text x="356" y="474" font-size="16" fill="#1e4e79">one burst — the gate answers "miss" and</text>
+  <text x="356" y="496" font-size="16" fill="#1e4e79">the prefix is recomputed. Below, it fetches.</text>
 
   <!-- quiet branch -->
   <path d="M652,248 L720,248 L720,180 L742,180" fill="none" stroke="#15803d" stroke-width="3"/>
@@ -49,26 +50,26 @@
   <text x="980" y="398" font-size="17" fill="#3f4753">not queue we don't</text>
 
   <!-- properties -->
-  <line x1="60" y1="470" x2="1220" y2="470" stroke="#e5e7eb" stroke-width="2"/>
+  <line x1="60" y1="516" x2="1220" y2="516" stroke="#e5e7eb" stroke-width="2"/>
 
-  <rect x="60" y="486" width="272" height="190" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="196" y="546" font-size="22" font-weight="bold" fill="#111827" text-anchor="middle">One local signal</text>
-  <text x="196" y="596" font-size="17" fill="#3f4753" text-anchor="middle">in-flight bytes. No model,</text>
-  <text x="196" y="624" font-size="17" fill="#3f4753" text-anchor="middle">no training, no forecast.</text>
+  <rect x="60" y="532" width="272" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="196" y="572" font-size="21" font-weight="bold" fill="#111827" text-anchor="middle">One local signal</text>
+  <text x="196" y="606" font-size="16" fill="#3f4753" text-anchor="middle">in-flight bytes. No model,</text>
+  <text x="196" y="630" font-size="16" fill="#3f4753" text-anchor="middle">no training, no forecast.</text>
 
-  <rect x="356" y="486" width="272" height="190" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="492" y="546" font-size="22" font-weight="bold" fill="#111827" text-anchor="middle">Decided per hit</text>
-  <text x="492" y="596" font-size="17" fill="#3f4753" text-anchor="middle">not a config knob set</text>
-  <text x="492" y="624" font-size="17" fill="#3f4753" text-anchor="middle">once at deploy time.</text>
+  <rect x="356" y="532" width="272" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="492" y="572" font-size="21" font-weight="bold" fill="#111827" text-anchor="middle">Decided per hit</text>
+  <text x="492" y="606" font-size="16" fill="#3f4753" text-anchor="middle">not a config knob set</text>
+  <text x="492" y="630" font-size="16" fill="#3f4753" text-anchor="middle">once at deploy time.</text>
 
-  <rect x="652" y="486" width="272" height="190" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="788" y="546" font-size="22" font-weight="bold" fill="#111827" text-anchor="middle">Fully lossless</text>
-  <text x="788" y="596" font-size="17" fill="#3f4753" text-anchor="middle">recompute returns the</text>
-  <text x="788" y="624" font-size="17" fill="#3f4753" text-anchor="middle">same KV, bit for bit.</text>
+  <rect x="652" y="532" width="272" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="788" y="572" font-size="21" font-weight="bold" fill="#111827" text-anchor="middle">Fully lossless</text>
+  <text x="788" y="606" font-size="16" fill="#3f4753" text-anchor="middle">recompute returns the</text>
+  <text x="788" y="630" font-size="16" fill="#3f4753" text-anchor="middle">same KV, bit for bit.</text>
 
-  <rect x="948" y="486" width="272" height="190" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="1084" y="546" font-size="22" font-weight="bold" fill="#111827" text-anchor="middle">Nearly free</text>
-  <text x="1084" y="596" font-size="17" fill="#3f4753" text-anchor="middle">a per-tier gate on the</text>
-  <text x="1084" y="624" font-size="17" fill="#3f4753" text-anchor="middle">read path. That is all.</text>
+  <rect x="948" y="532" width="272" height="120" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="1084" y="572" font-size="21" font-weight="bold" fill="#111827" text-anchor="middle">Nearly free</text>
+  <text x="1084" y="606" font-size="16" fill="#3f4753" text-anchor="middle">a per-tier gate on the</text>
+  <text x="1084" y="630" font-size="16" fill="#3f4753" text-anchor="middle">read path. That is all.</text>
 
 </svg>
