@@ -1862,3 +1862,31 @@ duration, places its single trim itself, and re-verifies the EPP right before ea
 first; the rest of the order is unchanged (+1.8 h on every ETA). Side observation worth keeping: three
 identical 1,000-request reference arms in a row read 10.8 / 9.1 / (rec_c pending) s/lookup — short arms
 are fill-phase-dominated and noisy; the 4,800-request pairs remain the unit of evidence.
+
+## 2026-08-28 22:30 — Learned-controller lane, step 2 built: the contextual bandit at the gate (T8)
+
+`bandit_gate.py` (7 tests) + tier integration (`RLKV_FETCH_GATE_MODE=bandit`; 4 tests; existing tier
+and adaptive tests green): per tier hit the tier builds a context — in-flight load bytes (/256 MB),
+in-flight load jobs, measured load rate (/1 GB/s), in-flight store bytes (/1 GB), bias — and a
+Bayesian linear model of the FETCH DELAY is sampled (Thompson, σ 0.3 s); fetch iff the sampled delay
+≤ the recompute cost c = 0.5 s; ε = 0.05 exploratory fetches keep feedback flowing when the model is
+pessimistic; while cold (< 20 observations) the adaptive rule decides. Feedback: when a fetched job
+completes, its measured delay (submit → finish) updates the posterior. A deferred decision yields no
+observation — a ONE-SIDED bandit whose recompute arm has the known constant reward c.
+
+Honest scope: the reward the tier can observe is the fetch delay, not the request's TTFT; a
+TTFT-based reward needs plumbing from the API layer (a later step if the delay-based learner leaves
+headroom). c = 0.5 s is the same budget as the adaptive rule; it will be revisited against the
+adaptive arm's logged cap/rate when that pair lands. The "offline replay to choose exploration"
+planned for T8 cannot be done faithfully — no banked arm logged per-lookup fetch delays — so the
+learner is validated on a synthetic delay law (learns 0.2 + 1.5 s/256 MB within 0.08 s after 300
+observations; decisions follow the learned law vs c; ε-exploration measured) and the first real data
+comes from the arm itself. Verify by effect in the runner: BANDIT banner, updates > 0, and both
+actions taken, else VOID.
+
+`scripts/bandit_pair.sh` (5 tests): `adaptive_g12` (RLKV_FETCH_GATE_MODE=adaptive) first, `bandit_g12`
+(mode=bandit) second — exactly one variable differs — same-state guard on both. PRE-REGISTERED
+23:00: adaptive − bandit = +300..+900 ms at conc 8; bandit ≥ 55% of the 1,944 ms ceiling; p99 not
+worse. FALSIFIER: not ≥ +300 ms at t > 3 ⇒ the contribution is "adaptive rule"; the learner is an
+experiment, not a result. `logs/BANDIT_READY` set; the weekend chain runs it after the adaptive pair
+(~Sat 11:35) and skips it cleanly if anything fails at startup (its FAILED marker, chain continues).

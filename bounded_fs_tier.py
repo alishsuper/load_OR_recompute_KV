@@ -325,9 +325,13 @@ def adaptive_cap(rate_bps, wait_budget_s: float, fallback: int, lo: int, hi: int
 def gate_config_from_env(env=None) -> dict:
     """Everything the gate reads from the environment, in one testable place."""
     env = os.environ if env is None else env
+    mode = env.get("RLKV_FETCH_GATE_MODE")
+    if mode not in ("fixed", "adaptive", "bandit"):
+        mode = "adaptive" if env.get("RLKV_FETCH_GATE_ADAPTIVE") == "1" else "fixed"
     return {
         "cap_bytes": int(env.get("RLKV_FETCH_GATE_BYTES", "0")),
-        "adaptive": env.get("RLKV_FETCH_GATE_ADAPTIVE") == "1",
+        "mode": mode,
+        "adaptive": mode in ("adaptive", "bandit"),   # the bandit's cold-start fallback is the adaptive rule
         "wait_s": float(env.get("RLKV_FETCH_GATE_WAIT_S", "0.5")),
         "window_s": float(env.get("RLKV_FETCH_GATE_WINDOW_S", "2.0")),
         "cap_min": int(env.get("RLKV_FETCH_GATE_CAP_MIN", str(64 * 1024**2))),
@@ -462,6 +466,17 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             logger.warning("RLKV: CONGESTION-GATED FETCH ACTIVE (cap %.0fMB "
                            "in-flight load bytes; over cap -> recompute)",
                            self._fetch_gate_bytes / 1e6)
+        self._bandit = None
+        self._bandit_ctx: dict = {}       # key -> context recorded at the HIT decision
+        self._bandit_job: dict = {}       # load job_id -> (t_submit, context)
+        if _g["mode"] == "bandit" and self._fetch_gate_bytes > 0:
+            from bandit_gate import FetchDelayBandit, config_from_env as _bandit_cfg
+            _bc = _bandit_cfg()
+            self._bandit = FetchDelayBandit(**_bc)
+            logger.warning("RLKV: BANDIT FETCH GATE ACTIVE (Thompson-sampled fetch-delay model; "
+                           "fetch iff sampled delay <= %.2fs recompute cost; sigma %.2f, epsilon %.2f, "
+                           "adaptive-rule fallback for the first %d observations)",
+                           _bc["recompute_s"], _bc["sigma"], _bc["epsilon"], _bc["min_updates"])
         if self._fetch_gate_adaptive:
             logger.warning("RLKV: ADAPTIVE FETCH GATE ACTIVE (cap = measured load "
                            "rate x %.2fs wait budget over a %.1fs window, clipped "
@@ -505,6 +520,24 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             st["fetch_gate_cap_updates"] = st.get("fetch_gate_cap_updates", 0) + 1
         return cap
 
+    def _gate_defers(self, key) -> bool:
+        """The gate's answer for a resident key: True = MISS (recompute), False = fetch."""
+        over_cap = self._inflight_load_bytes > self._effective_gate_cap()
+        bandit = getattr(self, "_bandit", None)
+        if bandit is None:
+            return over_cap
+        from bandit_gate import context as _ctx
+        x = _ctx(self._inflight_load_bytes,
+                 sum(1 for v in self._jobs.values() if v[0] == "load"),
+                 self._load_rate.rate_bps(time.monotonic()),
+                 self._inflight_store_bytes)
+        defer = bandit.decide(x, fallback_defer=over_cap)
+        if not defer:
+            self._bandit_ctx[key] = x
+        with self._lock:
+            self.stats.update(bandit.stats())
+        return defer
+
     # ---- pinning ---------------------------------------------------------
 
     def lookup(self, key: OffloadKey, req_context: ReqContext) -> LookupResult:
@@ -523,7 +556,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if key in self._resident and self._fetch_gate_bytes:
             # Congestion gate: the block IS resident, but fetching it now would
             # queue behind in-flight loads and charge the delay to everyone.
-            if self._inflight_load_bytes > self._effective_gate_cap():
+            if self._gate_defers(key):
                 with self._lock:
                     self.stats["sync_misses"] = self.stats.get("sync_misses", 0) + 1
                     self.stats["fetch_gate_deferred"] = (
@@ -608,6 +641,12 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._job_pins.update(keys)
         with self._lock:
             self._inflight_load_bytes += len(keys) * self._block_size
+        if getattr(self, "_bandit", None) is not None:
+            x = next((self._bandit_ctx.pop(k) for k in keys if k in self._bandit_ctx), None)
+            for k in keys:
+                self._bandit_ctx.pop(k, None)
+            if x is not None:
+                self._bandit_job[job_metadata.job_id] = (time.monotonic(), x)
         super().submit_load(job_metadata)
 
     def get_finished_jobs(self) -> Iterable:
@@ -629,6 +668,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     self._inflight_load_bytes = max(
                         0, self._inflight_load_bytes - len(keys) * self._block_size)
                     self._load_rate.add(time.monotonic(), len(keys) * self._block_size)
+                bandit = getattr(self, "_bandit", None)
+                if bandit is not None:
+                    rec = self._bandit_job.pop(result.job_id, None)
+                    if rec is not None:
+                        bandit.update(rec[1], time.monotonic() - rec[0])
             for key in keys:
                 self._job_pins[key] -= 1
                 if self._job_pins[key] <= 0:
