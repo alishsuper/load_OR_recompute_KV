@@ -40,7 +40,7 @@ while true; do
         *[Ll]lama*)
           if [ "$CNT" -ge "$MINL" ] && awk -v w="$W" -v l="$WARN" 'BEGIN{exit !(w > l)}' && [ "$ALERTED" = 0 ]; then
             echo "WAIT_SLOW $(date '+%m-%d %H:%M') model=$MODEL wait=${W}s over $CNT lookups (> ${WARN}s)" > "$FLAG"
-            echo "$(date '+%m-%d %H:%M:%S') WAIT_SLOW model=$MODEL wait=$W s/lookup over $CNT lookups" >> logs/wait_watch.log
+            echo "$(date '+%m-%d %H:%M:%S') WAIT_SLOW model=$MODEL wait=$W s/lookup over $CNT lookups" >> "${LOG%.csv}.log"
             ALERTED=1; A=1
           fi;;
       esac

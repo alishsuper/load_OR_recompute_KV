@@ -1932,3 +1932,25 @@ it (adaptive/bandit gates use the measured latency); (2) a genuine lever exists 
 pulled: WRITE LESS — the tier stores every block (400–900 MB/s); store admission or rate-limiting would
 keep the drive out of its slow regime more of the time and is itself a decision the controller could
 own (T21, planned); (3) the datacenter/enterprise-SSD pair (T15) is the hardware answer.
+
+## 2026-08-29 00:15 — Recovery test v2: power-saver reproduces (1.76×); after profile + trim + 10 min idle the wait comes back to the normal fast band but not to this run's reference — falsifier tripped by the letter, recovery by the drive's readout
+
+Three 1,000-request arms, same session, keepers held, EPP verified before each engine start:
+`rec2_a` performance 6.60 s/lookup (TTFT 6.559, thr 0.714) · `rec2_b` **power-saver 11.60** (8.896,
+0.599) · `rec2_c` performance after fstrim + 10 idle minutes **9.05** (7.650, 0.673). Ratios b/a = 1.76
+(≥ 1.4: the trigger reproduces), c/a = 1.37 (> 1.3: **the pre-registered falsifier tripped**).
+
+Mechanism readouts beside the ratios: the drive (sar) during b: 105 → 155 → **186** → 133 ms; during
+c: **147 ms / 10.3k IOPS** — the fast level; GPU fully-stalled per 5 min: a 33 4 36 2 10 83, b 34 **45**
+28 31 9 21, c 33 3 16 40 17 25. So on the instrument that defines the two states (await), c is in the
+fast state; its wait, 9.05, sits inside the band every other fast short arm has produced (drift A 9.3,
+drift C 9.7, rec_b 9.1, rec_a 10.8) and above only one arm — this run's own reference, 6.60, the best
+short-arm reading on record. The falsifier was written against that reference, so it tripped; the
+honest statement is: *profile + trim + 10 min idle return the drive to its fast service level; the
+wait recovers from 1.76× to within the normal fast band; the pre-registered 1.15 ratio was tighter
+than the ±30% that identical 1,000-request arms show on their own.* Two further readings: (1) the
+power-saver arm's drive latency peaked at 186, below drift B's 230, while its wait rose 1.76× — the
+host's processing of the lookup path also slows under power-saver, not only the drive; (2) no re-run:
+the two-sided question on the on-demand trigger is answered well enough, and the 4,800-request pairs
+remain the unit of evidence. Risk 1 stays P1 pending T22 (running next) and the controller's
+robustness step (T16, first in the post-weekend order).

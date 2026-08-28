@@ -33,6 +33,7 @@ class WaitWatchTest(unittest.TestCase):
     def test_slow_llama_over_min_lookups_raises_the_flag_once(self):
         rows, flag = run("/home/x/models/llama-2-7b-hf", 2000, 2000 * 15.6)
         self.assertIn("WAIT_SLOW", flag); self.assertIn("wait=15.60s", flag)
+        self.assertNotIn("/home/x/", open(os.path.join(REPO, "logs", "wait_watch.log")).read() if os.path.exists(os.path.join(REPO, "logs", "wait_watch.log")) else "", "the test must not write into the real log")
         self.assertGreaterEqual(len(rows), 2)
         self.assertEqual(sum(1 for r in rows if r.endswith(",1")), 1, "alerted once per engine, not every poll")
         self.assertTrue(all(",llama-2-7b-hf,2000,15.60," in r or "/llama-2-7b-hf,2000,15.60," in r for r in rows))
