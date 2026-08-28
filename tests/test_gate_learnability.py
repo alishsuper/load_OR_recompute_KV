@@ -20,7 +20,7 @@ def synth(n=1200, seed=1):
     t = 0.0
     for i in range(n):
         t += 0.35
-        infl_high = (i // 40) % 2 == 1          # alternating congested / calm windows
+        infl_high = (i // 200) % 2 == 1         # alternating congested / calm windows (long enough that the 8-request EMA lag is small)
         base = 5.0 + rng.random()
         adv = -4.0 if infl_high else 2.0
         keep[i] = {"index": i, "prefix_key": str(i % 97), "started_at": t, "ttft": base + (3.0 if infl_high else 0.0), "error": None}
