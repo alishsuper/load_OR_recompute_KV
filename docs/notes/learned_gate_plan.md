@@ -151,3 +151,16 @@ arm).
 ~40% to clear +300 ms over step 1 (its reward, the fetch delay, is close to what the rule computes);
 with the TTFT reward and richer context ~55–60%; a publishable learned-decision result (adaptive
 rule or bandit beating the constant, with the ceiling and the learned share behind it) ~85%.
+
+
+## T22 v3 — replay under engine contention (proposed 2026-08-29 03:20; needs the user's ordering decision)
+
+v1 (fio) and v2 (the tier's exact pattern) both ran the Kingston FAST when alone (v2: 3.3 GB/s mixed,
+~75 ms per 8 MB op, 75 min, one brief stall class). The slow state therefore needs the engine. v3 runs
+`tools/tier_replay.py` on the Kingston concurrently with `stock_dram` (T11: GPU + DRAM tiers, no SSD
+traffic from the engine, full GPU↔CPU copy traffic) for the arm's duration. Pre-registered: the
+replay's throughput drops from ~3.3 toward ~1.5 GB/s and shows the two levels while the engine runs;
+falsifier: ≥ 3 GB/s throughout ⇒ contention is not on the shared data path; next suspect is the
+tier's own I/O threads inside the worker (GIL / scheduling / NUMA). Cost ~2.5 h (T11 runs anyway).
+Proposed slot: after the bandit pair, before ol375 (Sat ~19:00). State: **proposed, awaiting the
+user's go on ordering.**

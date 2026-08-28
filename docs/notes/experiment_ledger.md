@@ -1975,3 +1975,39 @@ switching needs something beyond the I/O pattern (then the tier's own per-load l
 next instrument). Candidate explanations if v2 reproduces the two levels: whole-file 8 MB O_DIRECT
 writes with file creation/unlink (ext4 allocation and journal churn under discard-less operation)
 versus fio's in-place 128 kB random I/O — the same drive, two very different workloads.
+
+## 2026-08-29 03:14 — T22 v2 (the tier's exact pattern, no vLLM): FALSIFIER TRIPPED — the drive alone runs the tier's pattern at 3.3 GB/s; the slow state is not the drive's own regime
+
+`tools/tier_replay.py`, 32 threads, 8 MB O_DIRECT file create/read/unlink, 400 GB footprint, 75 min,
+nothing else on the box. **Mixed throughput 3.31 GB/s (p25 3.15, p75 3.67), queue depth ~1,870,
+sar await 63–80 ms, read-op latency 74 ms mean, 97% of windows fast, 3% "slow"** — the latter are
+five brief stalls (30 s each at +15 and +35 min: throughput to 0.05–0.09 GB/s, p99 op latency
+700–1,200 ms), i.e. transient drive housekeeping, not a sustained level. Pre-registered falsifier
+tripped: one level only.
+
+What this settles. The queue depth is not a symptom: 32 threads each holding an 8 MB O_DIRECT op
+in flight is ~2,000 × 128 kB block requests — the same ~1,600–1,870 seen in every arm AND in the
+replay. What differs is the time the drive takes per 8 MB round: **~77 ms alone (3.3 GB/s), ~170 ms
+under the engine in the fast state (1.5 GB/s), ~280 ms in the slow state (0.9 GB/s).** The device by
+itself, under exactly the tier's pattern, never sat in the slow level for 75 minutes. So the slow
+state is produced by something the engine adds — and the one trigger that reproduces it on demand
+is host-side (power-saver, 1.76×). Working hypothesis, now the leading one: **host-side contention
+between the engine's data movement (GPU↔CPU KV copies at up to 11.5 GB/s, DRAM-tier memcpy) and the
+NVMe path (PCIe root complex / memory controller / the worker's I/O threads), modulated by the CPU's
+power state.** It explains what the drive-regime story could not: bimodality only under the engine,
+onset tied to the engine's traffic phases (after the fill, when loads, stores and GPU copies
+coincide), no drive-internal signature, and the power-saver reproduction.
+
+T19's characterisation stands as a description of the arms' await; its attribution to the drive's
+own regime is withdrawn. The 08-28 12:35 sentence "the drive delivers 1.5 GB/s in the fast state" is
+corrected to "the tier receives 1.5 GB/s under the engine; the drive can give 3.3".
+
+Decisive next test (T22 v3, ~2.5 h, needs the GPU and no engine SSD traffic): run `tier_replay.py`
+on the Kingston WHILE a GPU+DRAM-only arm runs (`stock_dram` / T11 — full GPU↔CPU copy traffic, no
+SSD traffic from the engine). Pre-registration: the replay's mixed throughput falls from ~3.3 GB/s
+toward the arms' 1.5 and shows the two levels while the engine's copies are active; falsifier: it
+stays ≥ 3 GB/s ⇒ the contention is not on the shared data path and the tier's own threads (GIL /
+scheduling inside the worker) are next. Proposed slot: after the bandit pair, before ol375
+(Sat ~19:00); the user decides the ordering. Fix candidates if v3 confirms: pin the tier's I/O
+threads / NUMA placement, cap concurrent 8 MB ops (fewer in flight, same throughput at lower
+latency), move the tier to a drive on the other root complex — all host-side and cheap to test.
