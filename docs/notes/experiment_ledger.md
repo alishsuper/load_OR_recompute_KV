@@ -1827,3 +1827,20 @@ but must beat the fixed gate.
 Recovery test (risk 1, two-sided on the power-saver trigger) and the weekend chain: ledger entries above;
 runners `scripts/recovery_test.sh`, `scripts/weekend_chain.sh` (12 tests), launched 19:27 behind the
 running Qwen pair.
+
+## 2026-08-28 20:49 — Qwen (GQA) closed-loop gate pair banked: −85 ± 17 ms (t=−5.2) — the gate is an MHA remedy, not a GQA one
+
+`q_none_v2` (always fetch, 17:25–19:06) vs `q_gated_v2` (256 MB gate, 19:06–20:49), Qwen2.5-7B TP=1,
+conc 8, 4,800 each, same session, one boot, pinned `performance`, trimmed drive. Gate verified by
+effect: banner 1, 160 deferrals (on GQA the in-flight bytes rarely exceed 256 MB — 160 vs 1,388 on
+Llama). **Gate value (keep − gated) −85 ± 17 ms, t=−5.2, n=4,798 — inside the pre-registered
+−150..+150 band; the falsifier (< −300 at t<−2, "the gate HURTS the model it was not built for") did
+not trip.** Always fetch 4.612 s mean, p99 10.17, thr 0.800; gated 4.697, p99 10.22, thr 0.785
+(−1.9%). Pairing gate: all PASS, code_version NOTE (3 non-serving files).
+
+Reading: on GQA the tier never saturates the drive (sar: 4–42 ms await, queue 27–600), so a deferred
+fetch buys nothing and costs a recompute — a small, significant loss on mean, tail and throughput.
+On MHA the same gate is worth +957 ms and halves p99. C7 is stated as an MHA result with the GQA side
+measured and reported: *the gate pays where the tier saturates the secondary device; elsewhere it should
+be off — or adaptive*, which is exactly the argument for the learned controller (the adaptive rule's cap
+would sit at its 2 GB ceiling on Qwen and never defer). Catalogue updated.

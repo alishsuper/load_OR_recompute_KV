@@ -56,6 +56,7 @@
         ["belady_rec_v9", "gated_g9",  "closed-loop gate, same substrate state (7.9 vs 8.1 s/lookup), 7 h apart: +602 ms t=5.0; superseded by g10"],
         ["belady_rec_g10", "gated_g10", "CLOSED-LOOP GATE, same session, same-state guarded, trimmed drive: +957 +/- 96 ms t=10.0; p99 34.9 -> 18.5; thr -3.4% -- the number behind C7"],
         ["gated_g9",      "belady_rec_g9", "the 08-28 pair as run: keep arm re-run fell into the slow state (15.6 s/lookup) -- CONFOUNDED, +5,145 ms not a gate value"],
+        ["q_none_v2",     "q_gated_v2", "Qwen GQA closed-loop gate, same session: -85 +/- 17 ms t=-5.2, thr -1.9% -- in band; the gate is an MHA remedy, off or adaptive on GQA"],
         ["ol_full",       "ol_gated",  "open-loop gate"],
         ["sync_ol",       "async_ol",  "open-loop sync vs async"]
       ],
