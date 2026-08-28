@@ -111,5 +111,5 @@
   <line x1="60" y1="600" x2="1220" y2="600" stroke="#e5e7eb" stroke-width="2"/>
   <text x="60" y="630" font-size="17" font-weight="600" fill="#111827">Same cache, same kind of workload. RAGCache decides what to keep; we decide whether to fetch.</text>
   <text x="60" y="654" font-size="15" fill="#3f4753">They differ on one question — is a tier hit always worth taking? RAGCache assumes yes. We measure it, per hit, and sometimes say no.</text>
-  <text x="60" y="684" font-size="12" fill="#6b7280">RAGCache described from the paper (arXiv 2404.12457 v2, Jin et al.). Both systems are lossless: they change when a prefill is reused, never the model's output.</text>
+  <text x="60" y="684" font-size="12" fill="#6b7280">Neither system changes the model's answer — a cached KV is exactly what the model would have computed; both only change how long the answer takes. RAGCache as described in arXiv 2404.12457.</text>
 </svg>
