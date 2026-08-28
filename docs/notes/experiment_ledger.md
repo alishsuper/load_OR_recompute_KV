@@ -1911,3 +1911,24 @@ host counter exposes. Protection unchanged: in-arm guard, check 9, every Llama n
 the learned controller reads the drive's latency directly. v2 (running since 22:41 with both keepers
 held) will give the power-saver arm properly; its ratios are read with sar await beside them, because
 short arms carry ±30% wait variance on their own.
+
+## 2026-08-28 23:00 — T19 drive-state probe (no GPU): in the saturated regime the drive is bimodal all week; idle and TB-written explain little
+
+`tools/drive_state_probe.py` (4 tests) reads sysstat's 10-min nvme0n1 series for 08-20..08-28 and
+annotates each sample with the TB written since the drive's last ≥ 10-min idle and the minutes since
+idle. Restricted to the saturated hit-phase regime (reads ≥ 200 MB/s, queue ≥ 1,000: the Llama tier
+arms; 461 samples): await is **bimodal** — p25 ≈ 150 ms, p75 ≈ 235 ms — and the slow level (≥ 180 ms)
+holds **55–70% of the time in every bin beyond 1 TB written since idle**; below 1 TB it is 36% (n=12).
+By minutes since idle: 0–30 min 38% slow, then 48–69%. Twelve onsets in the week, at 3.4–12.8 TB since
+idle and 80–690 min after idle — no threshold, a weak "fresh after rest" effect only. The 08-21 20:00 →
+08-23 08:10 busy period (52 TB written, boot-8a era) was slow in 168 of 194 hit-phase samples.
+
+Reading: the drive switches between two service-latency levels on its own under sustained mixed I/O at
+~1.5 GB/s; host-side rest and trim shift the odds a little and do not control it. This is what a
+consumer TLC drive's garbage collection / SLC-cache management looks like from outside; no host counter
+exposes the state itself. Consequences: (1) "resolve" cannot mean "prevent" on this hardware; it means
+detect (guard), never bank across it (check 9), characterise it (this), and make the controller read
+it (adaptive/bandit gates use the measured latency); (2) a genuine lever exists that we have not
+pulled: WRITE LESS — the tier stores every block (400–900 MB/s); store admission or rate-limiting would
+keep the drive out of its slow regime more of the time and is itself a decision the controller could
+own (T21, planned); (3) the datacenter/enterprise-SSD pair (T15) is the hardware answer.
