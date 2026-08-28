@@ -31,7 +31,10 @@ mkdir "$LOCK" 2>/dev/null || { echo "$(date +%H:%M:%S) duplicate ctx_sweep, exit
 LOG=logs/ctx_sweep_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 restore_profile() { sudo -n powerprofilesctl set balanced 2>/dev/null; }
-trap 'restore_profile; rmdir "$LOCK" 2>/dev/null; touch logs/OL375_GO' EXIT
+# Hand-off only after a natural end: on 08-28 11:50 a killed instance's EXIT trap wrote OL375_GO and
+# ol375_pair started its quiet wait beside gate_pair_qwen (two engines within one tick).
+HANDOFF=0
+trap 'restore_profile; rmdir "$LOCK" 2>/dev/null; [ "$HANDOFF" = 1 ] && touch logs/OL375_GO' EXIT
 : > $LOG
 for w in hiloc4800S hiloc4800XL; do [ -s "data/workload/$w/requests.jsonl" ] || { say "workload $w missing — run tools/ctx_workloads.py"; exit 1; }; done
 say "waiting for FRIDAY CHAIN COMPLETE"
@@ -116,6 +119,7 @@ for lab,keep,byp,tgt in [("S  3,400 tok","keep_S","bypass_S",3400),("x1 6,800 to
     if lab.startswith("S") and m>0 and m/se>2: print("  FALSIFIER TRIPPED at S: tier PAYS on short prefixes -- a length crossover on MHA")
 print("  pre-registered: negative at all lengths, |v| growing with length")
 PY
+HANDOFF=1  # all arms attempted; the parked 0.375 point may follow whatever the verdict
 if [ -s results/prefetch_ceiling/keep_S.json ] && [ -s results/prefetch_ceiling/bypass_S.json ] && [ -s results/prefetch_ceiling/keep_XL.json ] && [ -s results/prefetch_ceiling/bypass_XL.json ]; then
   for p in keep_S:bypass_S keep_XL:bypass_XL; do PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py results/prefetch_ceiling/${p%%:*}.json results/prefetch_ceiling/${p##*:}.json >> $LOG 2>&1; done
   echo "=== CTX SWEEP COMPLETE ===" >> $LOG

@@ -30,7 +30,10 @@ class CtxSweepTest(unittest.TestCase):
 
     def test_chaining_and_handoff(self):
         self.assertIn("FRIDAY CHAIN COMPLETE", BODY)
-        self.assertIn("touch logs/OL375_GO", BODY, "hands to the parked 0.375 point on exit")
+        self.assertIn('[ "$HANDOFF" = 1 ] && touch logs/OL375_GO', BODY, "hands to the parked 0.375 point only after a natural end")
+        self.assertNotIn("2>/dev/null; touch logs/OL375_GO", BODY, "08-28: an unconditional touch in the EXIT trap fired on a kill")
+        self.assertLess(BODY.index("run_arm"), BODY.index("HANDOFF=1"), "the hand-off flag is set after the arms")
+        self.assertLess(BODY.index("HANDOFF=1"), BODY.index("CTX SWEEP COMPLETE"))
         self.assertIn("tools/claim1_substrate.py", BODY)
         self.assertRegex(BODY, r"trap 'restore_profile")
 
