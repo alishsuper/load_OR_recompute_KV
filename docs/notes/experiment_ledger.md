@@ -1954,3 +1954,24 @@ host's processing of the lookup path also slows under power-saver, not only the 
 the two-sided question on the on-demand trigger is answered well enough, and the 4,800-request pairs
 remain the unit of evidence. Risk 1 stays P1 pending T22 (running next) and the controller's
 robustness step (T16, first in the post-weekend order).
+
+## 2026-08-29 01:54 — T22 v1 (fio) FALSIFIER TRIPPED, and it means the raw device is not the limit: the tier's queue comes from the tier's own pattern
+
+fio, random 128 kB O_DIRECT, 50/50, rate-capped at ~1.5 GB/s (the arms' delivered level), 400 GB of
+preallocated files, 90 min, nothing else on the box: **540 of 540 windows fast — mean completion
+latency 0 ms, queue depth 3, 12.2k IOPS, 760/760 MB/s** (sar 00:30–01:50). Pre-registered falsifier
+tripped by design: one level only. Reading: at the throughput the arms deliver, the Kingston serves
+that pattern with an empty queue; the 1,600-deep queue and the 120–230 ms await in the arms are
+produced by the tier's own way of driving the disk, not by the device's raw capacity at 1.5 GB/s.
+What the tier actually does (verified in vLLM's `fs/io.py` and `bounded_fs_tier.py`): 16 read + 16
+write threads per worker, each STORE creates an 8 MB file and writes it whole with O_DIRECT
+(`O_CREAT|O_EXCL|O_WRONLY|O_TRUNC|O_DIRECT`), each LOAD reads a whole file with O_DIRECT `readv`,
+evicted files are unlinked, no rate cap; dirty pages stay at 26–133 MB (sar -r kbdirty — an earlier
+"44 GB dirty" reading in this ledger was the *inactive* column, corrected here), so the page cache
+is not involved. v2 (`tools/tier_replay.py`, `scripts/tier_replay.sh`) reproduces exactly that
+pattern from 32 threads on a 400 GB footprint for 75 min, started 01:59; pre-registered: both
+throughput levels (≥ 30% of windows ≤ 1.0 GB/s, ≥ 20% ≥ 1.3 GB/s); falsifier: one level only ⇒ the
+switching needs something beyond the I/O pattern (then the tier's own per-load latency is the
+next instrument). Candidate explanations if v2 reproduces the two levels: whole-file 8 MB O_DIRECT
+writes with file creation/unlink (ext4 allocation and journal churn under discard-less operation)
+versus fio's in-place 128 kB random I/O — the same drive, two very different workloads.
