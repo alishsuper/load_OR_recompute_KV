@@ -29,9 +29,9 @@
   <text x="80" y="518" font-size="14" fill="#3f4753">Both are the paper's own formulas (Eq. 7–9):</text>
   <text x="80" y="536" font-size="14" fill="#3f4753">model constants × tokens, over a nominal</text>
   <text x="80" y="554" font-size="14" fill="#3f4753">bandwidth and prefill speed.</text>
-  <text x="80" y="580" font-size="14" font-weight="600" fill="#111827">So for prompts of one length it is one fixed</text>
-  <text x="80" y="598" font-size="14" font-weight="600" fill="#111827">number per model, the same for every hit;</text>
-  <text x="80" y="616" font-size="14" font-weight="600" fill="#111827">longer prompts only tilt it toward copying.</text>
+  <text x="80" y="580" font-size="14" font-weight="600" fill="#111827">So the answer is one fixed number per model:</text>
+  <text x="80" y="598" font-size="14" font-weight="600" fill="#111827">the same for every hit of a given prompt length,</text>
+  <text x="80" y="616" font-size="14" font-weight="600" fill="#111827">and longer prompts favour copying even more.</text>
 
   <!-- ================= panel 2 ================= -->
   <text x="460" y="136" font-size="13" font-weight="600" fill="#b91c1c" letter-spacing="1.5">2 · THE PROBLEM</text>
