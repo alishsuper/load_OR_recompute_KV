@@ -26,11 +26,12 @@
   <rect x="84" y="430" width="312" height="50" rx="8" fill="#111827"/>
   <text x="240" y="461" font-size="15" font-weight="600" fill="#ffffff" text-anchor="middle">copy back, unless that looks slower</text>
 
-  <text x="80" y="522" font-size="14" fill="#3f4753">Bandwidth and prefill speed are constants</text>
-  <text x="80" y="542" font-size="14" fill="#3f4753">of the machine; size and tokens are the</text>
-  <text x="80" y="562" font-size="14" fill="#3f4753">same thing in different units.</text>
-  <text x="80" y="590" font-size="14" font-weight="600" fill="#111827">So the comparison is one fixed number</text>
-  <text x="80" y="610" font-size="14" font-weight="600" fill="#111827">per model — the same for every hit.</text>
+  <text x="80" y="518" font-size="14" fill="#3f4753">Both are the paper's own formulas (Eq. 7–9):</text>
+  <text x="80" y="536" font-size="14" fill="#3f4753">model constants × tokens, over a nominal</text>
+  <text x="80" y="554" font-size="14" fill="#3f4753">bandwidth and prefill speed.</text>
+  <text x="80" y="580" font-size="14" font-weight="600" fill="#111827">So for prompts of one length it is one fixed</text>
+  <text x="80" y="598" font-size="14" font-weight="600" fill="#111827">number per model, the same for every hit;</text>
+  <text x="80" y="616" font-size="14" font-weight="600" fill="#111827">longer prompts only tilt it toward copying.</text>
 
   <!-- ================= panel 2 ================= -->
   <text x="460" y="136" font-size="13" font-weight="600" fill="#b91c1c" letter-spacing="1.5">2 · THE PROBLEM</text>
