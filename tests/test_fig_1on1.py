@@ -26,7 +26,7 @@ class FigTest(unittest.TestCase):
         assert p.returncode == 0, p.stderr[-800:]
 
     def test_all_three_written_and_well_formed(self):
-        for n in ("tier_value_by_model.svg", "tier_value_by_model_full.svg", "gate_vs_load.svg", "lookup_wait.svg"):
+        for n in ("tier_value_by_model.svg", "tier_value_by_model_full.svg", "gate_vs_load.svg", "lookup_wait.svg", "lookup_wait_full.svg"):
             p = os.path.join(self.out, n)
             self.assertTrue(os.path.exists(p), n)
             ET.parse(p)  # raises on malformed XML
@@ -80,6 +80,20 @@ class FigTest(unittest.TestCase):
         self.assertIn("Llama (MHA) · boot B", t)
         self.assertRegex(t, r"Llama waits \d\.\d× longer per lookup")
 
+    def test_deck_lookup_figure_is_the_short_one_and_the_full_one_keeps_the_evidence(self):
+        """08-28 review: slide 7 carried four experiments; the deck version keeps the two same-boot
+        bars and four one-line facts, the appendix (A4) keeps the stall panel and the five-candidate table."""
+        deck = _texts(os.path.join(self.out, "lookup_wait.svg"))
+        full = _texts(os.path.join(self.out, "lookup_wait_full.svg"))
+        self.assertEqual(deck.count("s per lookup"), 2)
+        self.assertEqual(full.count("s per lookup"), len(f.LOOKUP_BARS))
+        for must in ("Why does fetching hurt on Llama?", "What we ruled out", "1.58\u00d7", "appendix A4", "slide 4b"):
+            self.assertIn(must, deck)
+        for gone in ("Five single-factor mechanisms", "GPU fully stalled", "boot C", "42.8"):
+            self.assertNotIn(gone, deck)
+        for must in ("Five single-factor mechanisms eliminated", "GPU fully stalled", "boot C"):
+            self.assertIn(must, full)
+
     def test_gate_figure_shows_achieved_rates_and_the_crossing_band(self):
         t = _texts(os.path.join(self.out, "gate_vs_load.svg"))
         self.assertIn("achieved 0.344 / 0.344", t)
@@ -91,7 +105,7 @@ class FigTest(unittest.TestCase):
         """ImageMagick ignores opacity; a translucent fill must be baked into the colour."""
         self.assertEqual(f._blend("#000000", 0.5), "#808080")
         self.assertEqual(f._blend("#2e8b57", 1.0), "#2e8b57")
-        for n in ("tier_value_by_model.svg", "gate_vs_load.svg", "lookup_wait.svg"):
+        for n in ("tier_value_by_model.svg", "gate_vs_load.svg", "lookup_wait.svg", "lookup_wait_full.svg"):
             body = open(os.path.join(self.out, n)).read()
             self.assertNotIn("opacity=", body, n)
             self.assertNotIn("stroke-dasharray", body, n)

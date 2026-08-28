@@ -2,7 +2,7 @@
 """Figures for the 1:1 brief, generated FROM THE RESULT FILES so they rebuild in one command
 when tonight's arms land. No plotting dependency: plain SVG, 1280x720, theme-neutral.
 
-  fig_1on1.py [out_dir]     -> writes tier_value_by_model.svg (deck, 4 rows), tier_value_by_model_full.svg (appendix, all pairs), gate_vs_load.svg, lookup_wait.svg
+  fig_1on1.py [out_dir]     -> writes tier_value_by_model.svg (deck, 4 rows), tier_value_by_model_full.svg (appendix, all pairs), gate_vs_load.svg, lookup_wait.svg (deck, 2 bars), lookup_wait_full.svg (appendix)
 
 Every figure runs a self-check before it is written: the SVG must parse as XML and no <text>
 may extend past the canvas (08-26: two figures shipped with strings running off the right
@@ -306,7 +306,57 @@ def fig_gate_vs_load(out):
     open(out, "w").write(body)
 
 
-def fig_lookup_wait(out):
+def fig_lookup_wait(out, full=False):
+    """Deck version (default): two same-boot bars and four one-line facts — for a reader new to the
+    project. full=True is the appendix: three bars, the GPU-stall panel and the five-candidate table."""
+    if full:
+        return _fig_lookup_wait_full(out)
+    s = Svg("Why fetching hurts on Llama: the wait per SSD lookup, not the bytes")
+    s.text(40, 48, "Why does fetching hurt on Llama?", 28, weight="bold")
+    s.text(40, 82, "The time goes into waiting for the SSD lookup — not into moving the bytes", 22, fill=RED, weight="bold")
+    s.text(40, 110, "Same requests, same tier, same boot (boot B). \u201cWait per lookup\u201d = how long a request waits for the SSD tier to answer", 14, fill=MUTED)
+    s.text(40, 128, "\u201cis my KV here?\u201d and hand it over \u2014 vLLM\u2019s own counter, averaged over every lookup of the always-fetch runs behind slide 6.", 14, fill=MUTED)
+    vals = [(lab, lookup_wait(a), col) for lab, a, col in LOOKUP_BARS[:2]]   # the two SAME-boot arms only
+    x0, x1, y0, y1 = 250, 550, 168, 388
+    vmax = max(v for _, v, _ in vals if v) * 1.15
+    sx = lambda v: x0 + v / vmax * (x1 - x0)
+    rowh = (y1 - y0) / len(vals)
+    for i, (lab, v, col) in enumerate(vals):
+        yc = y0 + rowh * (i + 0.5)
+        if v is None:
+            continue
+        s.rect(x0, yc - 22, sx(v) - x0, 44, col, 0.85)
+        s.text(x0 - 12, yc + 5, lab, 15, "end")
+        s.text(sx(v) + 10, yc + 6, f"{v:.1f} s per lookup", 16, "start", INK, "bold")
+    if vals[0][1] and vals[1][1]:
+        s.text(40, 428, f"Llama waits {vals[1][1] / vals[0][1]:.1f}\u00d7 longer per lookup than Qwen \u2014", 16, "start", INK, "bold")
+        s.text(40, 450, "same boot, same tier, same request sequence.", 16, "start", INK, "bold")
+    s.text(40, 476, "mean wait per SSD lookup (vLLM\u2019s lookup_async_delay counter)", 12, fill=MUTED)
+    # right: what was ruled out, and what moves the wait
+    px = 700
+    s.text(px, 168, "What we ruled out \u2014 and what moves it", 18, weight="bold")
+    facts = [
+        ("Not the transfer.",              "8\u00d7 more bytes over PCIe accounts for 8% of Llama\u2019s cost."),
+        ("Not the disk, not the GPU.",     "8\u00d7 more disk traffic: under 1%.  Twice the GPU (TP 1 \u2192 2): 4%."),
+        ("The GPU sits idle while it waits.", "fully stalled 37% of the time with the tier, 10% without (Llama)."),
+        ("What does move it: the CPU.",    "its power state alone moves the wait 1.58\u00d7 (9.3 \u2192 14.7 s)."),
+    ]
+    for i, (head, body) in enumerate(facts):
+        y = 208 + i * 70
+        col = RED if head.startswith("What") else INK
+        s.text(px, y, head, 16, "start", col, "bold")
+        s.text(px, y + 22, body, 14, fill=MUTED)
+    # closing band
+    s.rect(40, 520, 1200, 96, _blend(BLUE, 0.08))
+    s.rect(40, 520, 6, 96, BLUE)
+    s.text(64, 556, "So the wait is CPU work, not bytes in flight. It is exactly the cost the gate (slide 4b) avoids:", 18, "start", INK, "bold")
+    s.text(64, 586, "when the fetch path is busy, recompute the documents instead of joining that queue.", 18, "start", INK, "bold")
+    s.text(40, 660, "Each candidate was tested on its own run, one factor at a time, on the same machine; the CPU test is the A/B of 08-27. Full evidence: appendix A4.", 12, fill=MUTED)
+    body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
+    open(out, "w").write(body)
+
+
+def _fig_lookup_wait_full(out):
     s = Svg("Where the MHA cost lives: the secondary-tier lookup wait")
     s.text(40, 48, "Where the MHA cost lives: waiting on the secondary tier, not moving bytes", 28, weight="bold")
     s.text(40, 78, "Within a model, bytes, PCIe rate (11.5 GB/s) and hit counts are identical across arms and boots.", 14, fill=MUTED)
@@ -363,7 +413,8 @@ def main(argv):
     made = []
     for name, fn in [("tier_value_by_model.svg", fig_tier_value),
                      ("tier_value_by_model_full.svg", lambda o: fig_tier_value(o, full=True)),
-                     ("gate_vs_load.svg", fig_gate_vs_load), ("lookup_wait.svg", fig_lookup_wait)]:
+                     ("gate_vs_load.svg", fig_gate_vs_load), ("lookup_wait.svg", fig_lookup_wait),
+                     ("lookup_wait_full.svg", lambda o: fig_lookup_wait(o, full=True))]:
         fn(os.path.join(out, name)); made.append(name)
     print("wrote", ", ".join(made), "->", out)
     return 0

@@ -22,7 +22,7 @@ into the deck), numbered in slide order. Nothing points at an older folder. Rebu
 | 3c MTDS, explained | `png/03c_mtds.png` | `svg/03c_mtds.svg` | **new 08-28 09:10** — concept only: how MTDS decides (estimated load time vs estimated re-read time, once per request; both scale with size so the ratio is one fixed number), the problem (the same hit is fast on a quiet path and slow on a busy one, the estimate says load both times; on our machine it never says no), what we change (bytes in flight, per hit, now — timetable vs looking out of the window). No numbers |
 | 4 architecture + metric | `png/04a_architecture.png`, `png/04b_gate.png` | `svg/04a_architecture.svg`, `svg/04b_gate.svg` | copied from 08-27 `01c_architecture`, `08_gate`, unchanged |
 | 6 R1 tier value | `png/06_tier_value.png` | `svg/tier_value_by_model.svg` | **regenerated** by `tools/fig_1on1.py`; **deck version since 08-28 10:30: four rows** — Qwen baseline and the Llama CPU-power series (boot A slow boot → boot C balanced → boot C performance); the other eight pairs are appendix A3 |
-| 7 R3/R4 lookup wait | `png/07_lookup_wait.png` | `svg/lookup_wait.svg` | **regenerated**; footnote names the host variable after ~01:00 |
+| 7 R3/R4 lookup wait | `png/07_lookup_wait.png` | `svg/lookup_wait.svg` | **regenerated**; **deck version since 08-28 12:10: two same-boot bars** (Qwen 2.7 s vs Llama 14.3 s per lookup) + four one-line facts (not the transfer / not the disk or GPU / GPU idle while waiting / the CPU's power state moves it 1.58×) and a closing band tying the wait to the gate; headline is the question it answers. The stall panel and the five-candidate table are appendix A4 |
 | 8 R7 gate vs load | `png/08_gate_vs_load.png` | `svg/gate_vs_load.svg` | **regenerated 21:10 with all three points** (−164 / +1,753 / +1,996 ms; sweep complete, falsifier not tripped) |
 | 9 R5 gate + LMCache | `png/09_gate_results.png` | `svg/09_gate_results.svg` | copied from 08-27 `09_gate_results`, **revised**: always-fetch bar marked † (18 h older than the gated arm, fails the 12-h rule, shown for scale), title says LMCache defect not SOTA, scope box carries all three open-loop points; **LMCache panel updated 06:08 to the equal-length same-session set** (+108 mean / p99 +2.7 s; gate +195; gated vs no disk +303) — the caveat is gone |
 | 10 warming | — | — | text (one line per model) |
@@ -34,8 +34,9 @@ into the deck), numbered in slide order. Nothing points at an older folder. Rebu
 |---|---|---|---|
 | A1 methodology | `png/A1_methodology.png` | `svg/A1_methodology.svg` | **backup since 08-28 09:40** (too detailed for the 1:1; show if asked why a number should be believed). new 08-27 — the six steps of brief §5, each with the failure it catches, plus the metric rule from §4; footer says the two load conditions in words (8 always in flight / fixed arrival rate) since 08-28 07:50 |
 | A3 tier value, all pairs | `png/A3_tier_value_full.png` | `svg/tier_value_by_model_full.svg` | **regenerated** with figure 6 (`fig_tier_value(full=True)`): all twelve banked pairs — the Qwen dose/TP rows and the Llama dose/concurrency rows the deck version leaves out |
+| A4 lookup wait, full evidence | `png/A4_lookup_wait_full.png` | `svg/lookup_wait_full.svg` | **regenerated** with figure 7 (`fig_lookup_wait(full=True)`): the three bars (both boots), the GPU-stall panel (36.9 / 9.9 %, 16.2 / 9.9 %) and the five single-factor candidates with the share each explains |
 
-The regenerated SVGs (three deck figures plus the A3 appendix) keep the generator's file names (the generator is owned by the experiment session);
+The regenerated SVGs (three deck figures plus the A3 and A4 appendices) keep the generator's file names (the generator is owned by the experiment session);
 `render.sh` renders them to the slide-numbered PNGs above.
 
 ## Rebuild
