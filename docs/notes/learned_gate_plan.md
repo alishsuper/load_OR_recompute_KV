@@ -58,3 +58,21 @@ resolved by arithmetic to "always fetch" on our hardware, ledger 08-28) · oracl
 Step 1 ~5 h GPU (Sat evening, after the recovery test), step 2 ~5 h (Tue), step 3 ~3 h, step 4 ~4 h.
 Code: adaptive rule ~½ day; bandit ~1½ days with tests; both are inside `bounded_fs_tier.py`'s
 decision point plus a small learner module with contract tests. First learned result: Tue/Wed 09-01/02.
+
+## T21 — store admission (write less), added 2026-08-28 23:05
+
+*Why:* T19 shows the drive switching into its slow service level on its own under ~1.5 GB/s of
+sustained mixed I/O, 55–70% of the time once busy. The tier stores EVERY evicted block (400–900 MB/s
+of writes); most stored blocks are never fetched (v9: 777k stores vs 129k loads on Qwen-scale numbers,
+6.0 TB evicted in 2 h). Writing less keeps the drive in its fast regime more of the time AND is itself
+a per-block decision the controller can own — the write-side twin of fetch-or-recompute.
+
+*Design, cheapest first:* (1) a hand rule — store only blocks whose prefix was seen ≥ 2 times
+(reuse-gated admission, as flash caches do: Flashield/CacheLib prior art for the mechanism) or store
+at most X MB/s (rate cap); (2) the same-state pair store-all vs admission-gated on Llama, 4,800 each,
+gate fixed; (3) if the drive's await drops and TTFT does not rise, the learned controller gets a
+second action. *Pre-registration to write before the arm:* drive await falls into the fast band
+(< 165 ms) for the whole arm; hit rate falls by less than the fetch-wait gain; TTFT not worse than
+store-all. *Falsifier:* TTFT worse at t > 2 ⇒ the tier needs every block and the drive's regime is the
+price. GPU ~5 h; code ~½ day (admission at `submit_store` in `bounded_fs_tier.py`, contract tests).
+State: **planned, slot TBD** (after T5/T16; candidate for Sunday if the weekend chain finishes early).
