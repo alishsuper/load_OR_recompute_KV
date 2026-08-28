@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
- aria-label="Related work: seven systems or groups, what each does, the problem we found in it, and how we tackle it. Two rows are highlighted as closest: LMCache, the production system we run and fix, and MTDS, the only prior system that also decides fetch versus recompute. None compares the same tier across attention architectures on one machine."
+ aria-label="Related work: seven systems or groups, what each does, the problem we found in it, and how we tackle it. Two rows are highlighted as closest: LMCache, the production system we run and fix, and MTDS, the only prior system that also decides fetch versus recompute."
  font-family="Helvetica, Arial, sans-serif">
   <rect width="1280" height="720" fill="#ffffff"/>
 
@@ -111,7 +111,4 @@
   <line x1="60" y1="612" x2="1220" y2="612" stroke="#111827" stroke-width="2"/>
 
   <!-- the gap -->
-  <rect x="60" y="632" width="1160" height="60" rx="6" fill="#111827"/>
-  <text x="90" y="657" font-size="17" fill="#ffffff">None of them asks whether the same tier pays on one attention architecture and costs on the other. PCR and MTDS ran both — neither compared.</text>
-  <text x="90" y="681" font-size="17" font-weight="bold" fill="#fbbf24">That comparison is result 1 (slide 6). Everything after it — the locus, the gate — follows from its sign.</text>
 </svg>
