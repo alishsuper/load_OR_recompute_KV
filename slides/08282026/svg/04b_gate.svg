@@ -64,6 +64,8 @@
   <text x="1084" y="574" font-size="16" fill="#3f4753" text-anchor="middle">read path. That is all.</text>
 
   <!-- signal check -->
-  <rect x="60" y="644" width="1160" height="52" rx="8" fill="#111827"/>
-  <text x="86" y="676" font-size="17" fill="#ffffff">The signal validates itself: it fires 1.5×/request on Llama and 0.03×/request on Qwen. Nobody told it which model it was running on.</text>
+  <rect x="60" y="632" width="1160" height="76" rx="8" fill="#111827"/>
+  <text x="86" y="660" font-size="16" font-weight="bold" fill="#fbbf24">How we know:</text>
+  <text x="196" y="660" font-size="16" fill="#ffffff">a running count of bytes in fetches started but not finished (+ on start, − on finish). Over 256 MB — one burst — it says "miss".</text>
+  <text x="86" y="690" font-size="15" fill="#d1d5db">The signal validates itself: it fires 1.5×/request on Llama and 0.03×/request on Qwen. Nobody told it which model it was running on.</text>
 </svg>
