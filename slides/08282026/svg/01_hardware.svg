@@ -68,5 +68,5 @@
   <!-- footer -->
   <line x1="60" y1="590" x2="1220" y2="590" stroke="#e5e7eb" stroke-width="2"/>
   <text x="60" y="622" font-size="16" font-weight="600" fill="#111827">2× NVIDIA RTX 3090, 24 GB each (Llama TP=2, Qwen TP=1) · AMD Threadripper 3960X, 48 threads · 188 GB DRAM · NVMe Gen4 SSD</text>
-  <text x="60" y="650" font-size="16" fill="#3f4753">vLLM 0.26 with its official offloading connector; the three capacities above are the KV budgets it was given.</text>
+  <text x="60" y="650" font-size="16" fill="#3f4753">vLLM 0.26 with its built-in hook for moving KV off the GPU and back (no fork); the three capacities above are the KV budgets it was given.</text>
 </svg>
