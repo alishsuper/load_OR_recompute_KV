@@ -2,8 +2,8 @@
 <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
 <text x="40.0" y="48.0" font-size="28" text-anchor="start" fill="#1f2a30" font-weight="bold">Does the gate help?</text>
 <text x="40.0" y="82.0" font-size="22" text-anchor="start" fill="#2e8b57" font-weight="bold">Yes — once the server is busy, and mostly by cutting the worst waits</text>
-<text x="40.0" y="110.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">Llama. Requests arrive at a fixed rate — 0.35, 0.40 or 0.44 per second — 2,400 requests per run. At each rate, two runs: always fetch vs with the gate.</text>
-<text x="40.0" y="128.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">Gate value = mean TTFT(always fetch) − mean TTFT(gated). Positive = the gate helps.</text>
+<text x="40.0" y="110.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">Our stack (vLLM’s built-in tiering + our gate), not LMCache. Llama. Requests arrive at a fixed rate — 0.35, 0.40 or 0.44 per second — 2,400 per run.</text>
+<text x="40.0" y="128.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">At each rate, two runs: always fetch vs with the gate. Gate value = mean TTFT(always fetch) − mean TTFT(gated). Positive = the gate helps.</text>
 <line x1="120.0" y1="506.0" x2="690.0" y2="506.0" stroke="#d9dfe3" stroke-width="1"/>
 <text x="110.0" y="510.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">-500</text>
 <line x1="120.0" y1="451.0" x2="690.0" y2="451.0" stroke="#1f2a30" stroke-width="1.5"/>

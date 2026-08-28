@@ -26,7 +26,7 @@ class FigTest(unittest.TestCase):
         assert p.returncode == 0, p.stderr[-800:]
 
     def test_all_three_written_and_well_formed(self):
-        for n in ("tier_value_by_model.svg", "tier_value_by_model_full.svg", "gate_vs_load.svg", "gate_vs_load_full.svg", "lookup_wait.svg", "lookup_wait_full.svg"):
+        for n in ("tier_value_by_model.svg", "tier_value_by_model_full.svg", "gate_vs_load.svg", "gate_vs_load_full.svg", "lookup_wait.svg", "lookup_wait_full.svg", "gate_results.svg"):
             p = os.path.join(self.out, n)
             self.assertTrue(os.path.exists(p), n)
             ET.parse(p)  # raises on malformed XML
@@ -106,12 +106,25 @@ class FigTest(unittest.TestCase):
         self.assertIn("zero crossing lies in this band", t)
         self.assertIn("78.52 → 10.96", t)        # p99 at 0.40, always fetch -> gated
 
+    def test_gate_results_figure_is_the_same_state_series_and_the_lmcache_set(self):
+        """08-28 slide 9 (user: option b): always fetch / never fetch / gated under the pinned CPU
+        profile on one boot (belady_rec_v9 / bypass_v9 / gated_g9), the 06:08 LMCache set as three
+        cards, the Qwen gate cost in the band; the old slide (11.09 s dagger bar, scope strip) is A6."""
+        t = _texts(os.path.join(self.out, "gate_results.svg"))
+        for must in ("Does the gate beat the simple choices?", "always fetch", "never fetch", "with the gate",
+                     "7.02 s", "6.92 s", "6.42 s", "0.5 s per request", "44 s → 25 s",
+                     "mean 108 ms better", "a further 195 ms better", "303 ms better per request",
+                     "costs 128 ms", "LMCache"):
+            self.assertIn(must, t)
+        for gone in ("11.09", "†", "SCOPE", "18 h"):
+            self.assertNotIn(gone, t)
+
     def test_deck_gate_figure_is_the_short_one(self):
         """08-28 review: slide 8 asks the question in the headline, explains the experiment in two
         lines, shows ms values only, one card per rate and an outcome band; t-values, achieved rates,
         the crossing band and the table are the appendix (A5)."""
         t = _texts(os.path.join(self.out, "gate_vs_load.svg"))
-        for must in ("Does the gate help?", "two runs: always fetch vs with the gate", "−164 ms", "+1,753 ms",
+        for must in ("Does the gate help?", "Our stack", "not LMCache", "two runs: always fetch vs with the gate", "−164 ms", "+1,753 ms",
                      "0.35 req/s · quiet", "0.40 req/s · busy", "gate costs 164 ms per request · p99 6 → 7 s",
                      "gate saves 1,753 ms per request · p99 79 → 11 s", "Median TTFT unchanged"):
             self.assertIn(must, t)
@@ -122,7 +135,7 @@ class FigTest(unittest.TestCase):
         """ImageMagick ignores opacity; a translucent fill must be baked into the colour."""
         self.assertEqual(f._blend("#000000", 0.5), "#808080")
         self.assertEqual(f._blend("#2e8b57", 1.0), "#2e8b57")
-        for n in ("tier_value_by_model.svg", "gate_vs_load.svg", "gate_vs_load_full.svg", "lookup_wait.svg", "lookup_wait_full.svg"):
+        for n in ("tier_value_by_model.svg", "gate_vs_load.svg", "gate_vs_load_full.svg", "lookup_wait.svg", "lookup_wait_full.svg", "gate_results.svg"):
             body = open(os.path.join(self.out, n)).read()
             self.assertNotIn("opacity=", body, n)
             self.assertNotIn("stroke-dasharray", body, n)

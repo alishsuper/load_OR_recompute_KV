@@ -2,7 +2,7 @@
 """Figures for the 1:1 brief, generated FROM THE RESULT FILES so they rebuild in one command
 when tonight's arms land. No plotting dependency: plain SVG, 1280x720, theme-neutral.
 
-  fig_1on1.py [out_dir]     -> writes tier_value_by_model.svg (deck, 4 rows), tier_value_by_model_full.svg (appendix, all pairs), gate_vs_load.svg (deck), gate_vs_load_full.svg (appendix), lookup_wait.svg (deck, 2 bars), lookup_wait_full.svg (appendix)
+  fig_1on1.py [out_dir]     -> writes tier_value_by_model.svg (deck, 4 rows), tier_value_by_model_full.svg (appendix, all pairs), gate_vs_load.svg (deck), gate_vs_load_full.svg (appendix), lookup_wait.svg (deck, 2 bars), lookup_wait_full.svg (appendix), gate_results.svg (slide 9)
 
 Every figure runs a self-check before it is written: the SVG must parse as XML and no <text>
 may extend past the canvas (08-26: two figures shipped with strings running off the right
@@ -237,8 +237,8 @@ def fig_gate_vs_load(out, full=False):
     s = Svg("Does the gate help? Yes, once the server is busy, mostly by cutting the worst waits")
     s.text(40, 48, "Does the gate help?", 28, weight="bold")
     s.text(40, 82, "Yes \u2014 once the server is busy, and mostly by cutting the worst waits", 22, fill=GREEN, weight="bold")
-    s.text(40, 110, "Llama. Requests arrive at a fixed rate \u2014 0.35, 0.40 or 0.44 per second \u2014 2,400 requests per run. At each rate, two runs: always fetch vs with the gate.", 14, fill=MUTED)
-    s.text(40, 128, "Gate value = mean TTFT(always fetch) \u2212 mean TTFT(gated). Positive = the gate helps.", 14, fill=MUTED)
+    s.text(40, 110, "Our stack (vLLM\u2019s built-in tiering + our gate), not LMCache. Llama. Requests arrive at a fixed rate \u2014 0.35, 0.40 or 0.44 per second \u2014 2,400 per run.", 14, fill=MUTED)
+    s.text(40, 128, "At each rate, two runs: always fetch vs with the gate. Gate value = mean TTFT(always fetch) \u2212 mean TTFT(gated). Positive = the gate helps.", 14, fill=MUTED)
     pts = []
     for rate, full_arm, gated, _ in GATE_POINTS:
         d = delta_ms(gated, full_arm)  # full - gated
@@ -469,6 +469,73 @@ def _fig_lookup_wait_full(out):
     open(out, "w").write(body)
 
 
+GATE_RESULT_ARMS = {  # slide 9 (user, 08-28: option b -- the same-state series under the pinned CPU profile, boot C)
+    "always fetch":  "belady_rec_v9",
+    "never fetch":   "bypass_v9",
+    "with the gate": "gated_g9",
+}
+LMCACHE_ARMS = ("lm2_cpuonly", "lm2_disk", "lm2_disk_gated")   # 08-28 06:08 set: no disk / disk / disk + our gate
+QWEN_GATE_PAIR = ("q_none", "q_gated")
+
+
+def fig_gate_results(out):
+    """Slide 9: the gate against the two simple choices on our stack, and inside LMCache's disk tier."""
+    s = Svg("Does the gate beat the simple choices? Yes, on our stack and inside LMCache")
+    s.text(40, 48, "Does the gate beat the simple choices?", 28, weight="bold")
+    s.text(40, 82, "Yes \u2014 on our stack, and inside LMCache", 22, fill=GREEN, weight="bold")
+    # left: our stack
+    s.text(40, 128, "Our stack \u2014 Llama", 18, weight="bold")
+    s.text(40, 148, "8 requests always in flight \u00b7 4,800 requests per run \u00b7 same machine state for all three", 13, fill=MUTED)
+    arms = [(lab, _summary(a)) for lab, a in GATE_RESULT_ARMS.items()]
+    x0, x1 = 230, 540
+    vmax = max((sm["ttft_mean"] for _, sm in arms if sm), default=1) * 1.2
+    cols = {"always fetch": RED, "never fetch": MUTED, "with the gate": BLUE}
+    for i, (lab, sm) in enumerate(arms):
+        yc = 200 + i * 78
+        s.text(x0 - 14, yc + 6, lab, 16, "end", INK, "bold" if lab == "with the gate" else "normal")
+        if not sm:
+            s.text(x0, yc + 6, "not run", 14, fill=MUTED); continue
+        w = sm["ttft_mean"] / vmax * (x1 - x0)
+        s.rect(x0, yc - 22, w, 44, cols[lab], 0.85)
+        s.text(x0 + w + 10, yc + 6, f"{sm['ttft_mean']:.2f} s", 17, "start", INK, "bold")
+    s.text(x0, 440, "mean time to first token", 12, fill=MUTED)
+    d_never = delta_ms(GATE_RESULT_ARMS["never fetch"], GATE_RESULT_ARMS["with the gate"])
+    d_always = delta_ms(GATE_RESULT_ARMS["always fetch"], GATE_RESULT_ARMS["with the gate"])
+    sa, sg = _summary(GATE_RESULT_ARMS["always fetch"]), _summary(GATE_RESULT_ARMS["with the gate"])
+    if d_never and d_always and sa and sg:
+        s.text(40, 472, f"The gate beats the better simple choice by {-d_never[0] / 1000:.1f} s per request", 15, "start", INK, "bold")
+        s.text(40, 494, f"(and always-fetch by {-d_always[0] / 1000:.1f} s); the slowest 1%: {sa['ttft_p99']:.0f} s \u2192 {sg['ttft_p99']:.0f} s.", 15, "start", INK, "bold")
+    # right: LMCache
+    px = 640
+    s.text(px, 128, "LMCache \u2014 Llama, our gate dropped into their disk tier", 18, weight="bold")
+    s.text(px, 148, "1,000 requests per run, same session \u00b7 LMCache 0.5.3 on its own vLLM 0.27.1", 13, fill=MUTED)
+    cpu, disk, gated = LMCACHE_ARMS
+    d1, d2, d3 = delta_ms(cpu, disk), delta_ms(disk, gated), delta_ms(cpu, gated)
+    sc, sd, sgd = _summary(cpu), _summary(disk), _summary(gated)
+    cards = []
+    if d1 and sc and sd:
+        cards.append(("Their disk tier alone", f"mean {-d1[0]:.0f} ms better \u2014 but the slowest 1% {sd['ttft_p99'] - sc['ttft_p99']:.1f} s worse ({sc['ttft_p99']:.1f} \u2192 {sd['ttft_p99']:.1f} s)", RED))
+    if d2 and sd and sgd:
+        cards.append(("With our gate inside it", f"a further {-d2[0]:.0f} ms better, and the tail back down ({sd['ttft_p99']:.1f} \u2192 {sgd['ttft_p99']:.1f} s)", BLUE))
+    if d3:
+        cards.append(("Gated disk vs no disk", f"{-d3[0]:.0f} ms better per request (t = {-d3[2]:.1f})", GREEN))
+    for i, (head, body, tint) in enumerate(cards):
+        y = 168 + i * 90
+        s.rect(px, y, 600, 76, _blend(tint, 0.08)); s.rect(px, y, 5, 76, tint)
+        s.text(px + 18, y + 28, head, 16, "start", INK, "bold")
+        s.text(px + 18, y + 56, body, 14, fill=INK)
+    # outcome band
+    dq = delta_ms(*QWEN_GATE_PAIR)
+    q_cost = f"{dq[0]:.0f} ms" if dq else "a little"
+    s.rect(40, 528, 1200, 130, _blend(GREEN, 0.08)); s.rect(40, 528, 6, 130, GREEN)
+    s.text(64, 566, "Keep the tier, gate the fetch. On Llama the gate beats both always-fetch and never-fetch,", 19, "start", INK, "bold")
+    s.text(64, 596, "and removes the tail LMCache\u2019s disk tier adds. On Qwen, where fetching already pays, the gate", 19, "start", INK, "bold")
+    s.text(64, 626, f"stays idle (0.03\u00d7 per request) and costs {q_cost} \u2014 use it only where fetching hurts (slide 6).", 19, "start", INK, "bold")
+    s.text(40, 690, "Left: three runs 7 h apart on one boot under the pinned CPU profile (7.9 / 8.1 s per SSD lookup) \u2014 provisional until the same-session re-run lands. Right: same session.", 12, fill=MUTED)
+    body = s.check()          # check BEFORE opening: a failed figure must not leave an empty file
+    open(out, "w").write(body)
+
+
 def main(argv):
     out = argv[0] if argv else os.path.join(REPO, "slides", "08282026", "svg")
     os.makedirs(out, exist_ok=True)
@@ -477,6 +544,7 @@ def main(argv):
                      ("tier_value_by_model_full.svg", lambda o: fig_tier_value(o, full=True)),
                      ("gate_vs_load.svg", fig_gate_vs_load),
                      ("gate_vs_load_full.svg", lambda o: fig_gate_vs_load(o, full=True)), ("lookup_wait.svg", fig_lookup_wait),
+                     ("gate_results.svg", fig_gate_results),
                      ("lookup_wait_full.svg", lambda o: fig_lookup_wait(o, full=True))]:
         fn(os.path.join(out, name)); made.append(name)
     print("wrote", ", ".join(made), "->", out)

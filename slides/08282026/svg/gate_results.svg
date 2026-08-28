@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Does the gate beat the simple choices? Yes, on our stack and inside LMCache">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="48.0" font-size="28" text-anchor="start" fill="#1f2a30" font-weight="bold">Does the gate beat the simple choices?</text>
+<text x="40.0" y="82.0" font-size="22" text-anchor="start" fill="#2e8b57" font-weight="bold">Yes — on our stack, and inside LMCache</text>
+<text x="40.0" y="128.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">Our stack — Llama</text>
+<text x="40.0" y="148.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">8 requests always in flight · 4,800 requests per run · same machine state for all three</text>
+<text x="216.0" y="206.0" font-size="16" text-anchor="end" fill="#1f2a30" font-weight="normal">always fetch</text>
+<rect x="230.0" y="178.0" width="258.3" height="44.0" fill="#c35f4e"/>
+<text x="498.3" y="206.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">7.02 s</text>
+<text x="216.0" y="284.0" font-size="16" text-anchor="end" fill="#1f2a30" font-weight="normal">never fetch</text>
+<rect x="230.0" y="256.0" width="254.6" height="44.0" fill="#818e96"/>
+<text x="494.6" y="284.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">6.92 s</text>
+<text x="216.0" y="362.0" font-size="16" text-anchor="end" fill="#1f2a30" font-weight="bold">with the gate</text>
+<rect x="230.0" y="334.0" width="236.3" height="44.0" fill="#4e85c3"/>
+<text x="476.3" y="362.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">6.42 s</text>
+<text x="230.0" y="440.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">mean time to first token</text>
+<text x="40.0" y="472.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">The gate beats the better simple choice by 0.5 s per request</text>
+<text x="40.0" y="494.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">(and always-fetch by 0.6 s); the slowest 1%: 44 s → 25 s.</text>
+<text x="640.0" y="128.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">LMCache — Llama, our gate dropped into their disk tier</text>
+<text x="640.0" y="148.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">1,000 requests per run, same session · LMCache 0.5.3 on its own vLLM 0.27.1</text>
+<rect x="640.0" y="168.0" width="600.0" height="76.0" fill="#f9f0ee"/>
+<rect x="640.0" y="168.0" width="5.0" height="76.0" fill="#b8432f"/>
+<text x="658.0" y="196.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">Their disk tier alone</text>
+<text x="658.0" y="224.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">mean 108 ms better — but the slowest 1% 2.7 s worse (11.7 → 14.4 s)</text>
+<rect x="640.0" y="258.0" width="600.0" height="76.0" fill="#eef3f9"/>
+<rect x="640.0" y="258.0" width="5.0" height="76.0" fill="#2f6fb8"/>
+<text x="658.0" y="286.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">With our gate inside it</text>
+<text x="658.0" y="314.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">a further 195 ms better, and the tail back down (14.4 → 12.4 s)</text>
+<rect x="640.0" y="348.0" width="600.0" height="76.0" fill="#eef6f2"/>
+<rect x="640.0" y="348.0" width="5.0" height="76.0" fill="#2e8b57"/>
+<text x="658.0" y="376.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">Gated disk vs no disk</text>
+<text x="658.0" y="404.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">303 ms better per request (t = 10.6)</text>
+<rect x="40.0" y="528.0" width="1200.0" height="130.0" fill="#eef6f2"/>
+<rect x="40.0" y="528.0" width="6.0" height="130.0" fill="#2e8b57"/>
+<text x="64.0" y="566.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">Keep the tier, gate the fetch. On Llama the gate beats both always-fetch and never-fetch,</text>
+<text x="64.0" y="596.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">and removes the tail LMCache’s disk tier adds. On Qwen, where fetching already pays, the gate</text>
+<text x="64.0" y="626.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">stays idle (0.03× per request) and costs 128 ms — use it only where fetching hurts (slide 6).</text>
+<text x="40.0" y="690.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Left: three runs 7 h apart on one boot under the pinned CPU profile (7.9 / 8.1 s per SSD lookup) — provisional until the same-session re-run lands. Right: same session.</text>
+</svg>
