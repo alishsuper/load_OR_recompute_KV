@@ -1651,3 +1651,23 @@ branch only (the 04:01 runaway fix), which neither arm executes — waived by in
 Status: **provisional** — not same-session by the control-beside-treatment rule, one automated FAIL
 waived by hand. It agrees in sign and band with the open-loop sweep and the LMCache set; the
 same-session re-run stays queued and replaces it when it lands in one state.
+
+## 2026-08-28 11:45–11:52 — Llama-3 smoke failed on GPU memory; ctx_sweep jumped the queue; two operator stops
+
+`l3_smoke` (Llama-3-8B, TP=2) died 39 s after its engine started: vLLM's startup check found **16.3 of
+23.56 GiB free on each GPU** against the requested 0.90 (21.2 GiB) — 7.2 GiB per GPU was in use at
+11:44:59, right after NCCL init and before any RLKV code ran. The preflight at 11:44:20 checks compute
+processes on GPU 0, not memory in use, and reported the GPU clear; belady_rec_g9's engine had been reaped
+at 11:35 and the GPUs read 15/110 MiB at 11:50. Whatever held 7 GiB was transient and symmetric across
+both GPUs. Nothing logged GPU memory over time; a 1 s `nvidia-smi` trace now runs (`logs/gpu_mem.csv`).
+The pair did not run (smoke gate). Retry to be queued once the holder is identified.
+
+`ctx_sweep` then started `bypass_S` at 11:46 — its 14 h cap on waiting for FRIDAY CHAIN COMPLETE expired
+at 11:41 — while `gate_pair_qwen` (next in the agreed order) was already in its quiet wait. Two runners on
+the same "5 quiet minutes" rule would have started engines within one 10 s tick of each other at the end
+of the sweep (ol375_pair and gate_pair_qwen), the 08-24 wedge shape. Stopped ctx_sweep at 6 min, discarded
+the bypass_S partial, relaunched it behind the marker. Its EXIT trap touched `OL375_GO` on the kill;
+ol375_pair caught it in the 1 s before the file was removed and began its own quiet wait — killed with
+SIGKILL (no trap) and relaunched. 11:52: gate_pair_qwen alone in the quiet wait; ctx_sweep waiting for
+FRIDAY CHAIN COMPLETE; ol375_pair waiting for the real GO. Defect: a hand-off marker written from an EXIT
+trap fires on a kill too; the trap must only hand off after a natural end.
