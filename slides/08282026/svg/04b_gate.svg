@@ -43,33 +43,27 @@
   <!-- properties -->
   <line x1="60" y1="450" x2="1220" y2="450" stroke="#e5e7eb" stroke-width="2"/>
 
-  <rect x="60" y="468" width="272" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="196" y="500" font-size="19" font-weight="bold" fill="#111827" text-anchor="middle">One local signal</text>
-  <text x="196" y="526" font-size="15" fill="#6b7280" text-anchor="middle">in-flight bytes. No model,</text>
-  <text x="196" y="546" font-size="15" fill="#6b7280" text-anchor="middle">no training, no forecast.</text>
+  <rect x="60" y="468" width="272" height="150" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="196" y="508" font-size="21" font-weight="bold" fill="#111827" text-anchor="middle">One local signal</text>
+  <text x="196" y="548" font-size="16" fill="#3f4753" text-anchor="middle">in-flight bytes. No model,</text>
+  <text x="196" y="574" font-size="16" fill="#3f4753" text-anchor="middle">no training, no forecast.</text>
 
-  <rect x="356" y="468" width="272" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="492" y="500" font-size="19" font-weight="bold" fill="#111827" text-anchor="middle">Decided per hit</text>
-  <text x="492" y="526" font-size="15" fill="#6b7280" text-anchor="middle">not a config knob set</text>
-  <text x="492" y="546" font-size="15" fill="#6b7280" text-anchor="middle">once at deploy time.</text>
+  <rect x="356" y="468" width="272" height="150" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="492" y="508" font-size="21" font-weight="bold" fill="#111827" text-anchor="middle">Decided per hit</text>
+  <text x="492" y="548" font-size="16" fill="#3f4753" text-anchor="middle">not a config knob set</text>
+  <text x="492" y="574" font-size="16" fill="#3f4753" text-anchor="middle">once at deploy time.</text>
 
-  <rect x="652" y="468" width="272" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="788" y="500" font-size="19" font-weight="bold" fill="#111827" text-anchor="middle">Fully lossless</text>
-  <text x="788" y="526" font-size="15" fill="#6b7280" text-anchor="middle">recompute returns the</text>
-  <text x="788" y="546" font-size="15" fill="#6b7280" text-anchor="middle">same KV, bit for bit.</text>
+  <rect x="652" y="468" width="272" height="150" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="788" y="508" font-size="21" font-weight="bold" fill="#111827" text-anchor="middle">Fully lossless</text>
+  <text x="788" y="548" font-size="16" fill="#3f4753" text-anchor="middle">recompute returns the</text>
+  <text x="788" y="574" font-size="16" fill="#3f4753" text-anchor="middle">same KV, bit for bit.</text>
 
-  <rect x="948" y="468" width="272" height="88" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
-  <text x="1084" y="500" font-size="19" font-weight="bold" fill="#111827" text-anchor="middle">Nearly free</text>
-  <text x="1084" y="526" font-size="15" fill="#6b7280" text-anchor="middle">a per-tier gate on the</text>
-  <text x="1084" y="546" font-size="15" fill="#6b7280" text-anchor="middle">read path. That is all.</text>
-
-  <!-- nearest prior art -->
-  <rect x="60" y="572" width="1160" height="78" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
-  <text x="86" y="596" font-size="14" font-weight="600" fill="#92400e" letter-spacing="1.2">WE ARE NOT THE FIRST TO DECIDE — MTDS (2025) DECIDES TOO</text>
-  <text x="86" y="620" font-size="17" fill="#78350f">MTDS chooses fetch-vs-recompute per REQUEST, at prefill, from an ESTIMATED transfer time.</text>
-  <text x="86" y="642" font-size="17" font-weight="bold" fill="#78350f">We choose per HIT, at serving time, from MEASURED bytes — because our 8× dose showed bytes do not predict the magnitude.</text>
+  <rect x="948" y="468" width="272" height="150" rx="8" fill="#f3f4f6" stroke="#9aa1ac" stroke-width="1.5"/>
+  <text x="1084" y="508" font-size="21" font-weight="bold" fill="#111827" text-anchor="middle">Nearly free</text>
+  <text x="1084" y="548" font-size="16" fill="#3f4753" text-anchor="middle">a per-tier gate on the</text>
+  <text x="1084" y="574" font-size="16" fill="#3f4753" text-anchor="middle">read path. That is all.</text>
 
   <!-- signal check -->
-  <rect x="60" y="662" width="1160" height="46" rx="8" fill="#111827"/>
-  <text x="86" y="691" font-size="17" fill="#ffffff">The signal validates itself: it fires 1.5×/request on Llama and 0.03×/request on Qwen. Nobody told it which model it was running on.</text>
+  <rect x="60" y="644" width="1160" height="52" rx="8" fill="#111827"/>
+  <text x="86" y="676" font-size="17" fill="#ffffff">The signal validates itself: it fires 1.5×/request on Llama and 0.03×/request on Qwen. Nobody told it which model it was running on.</text>
 </svg>
