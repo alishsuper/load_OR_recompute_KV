@@ -31,8 +31,8 @@ into the deck), numbered in slide order. Nothing points at an older folder. Rebu
 
 | slide | png | svg | status |
 |---|---|---|---|
-| 2c RAG cache vs ours | `png/02c_rag_vs_ours.png` | `svg/02c_rag_vs_ours.svg` | **new 08-27 (evening)** — answers the labmate's "multi-tier RAG KV cache" question: RAGCache (arXiv 2404.12457) beside ours, in general terms only, no result numbers (what is cached · where it lives · on a hit · the decision · what it needs to know · built for); facts from the paper. Optional; show if the question comes up | — moved after the dataset slides 08-28 (was 3b)
-| 5 methodology | `png/05_methodology.png` | `svg/05_methodology.svg` | **backup since 08-28 09:40** (too detailed for the 1:1; show if asked why a number should be believed). new 08-27 — the six steps of brief §5, each with the failure it catches, plus the metric rule from §4; footer says the two load conditions in words (8 always in flight / fixed arrival rate) since 08-28 07:50 |
+| A1 methodology | `png/A1_methodology.png` | `svg/A1_methodology.svg` | **backup since 08-28 09:40** (too detailed for the 1:1; show if asked why a number should be believed). new 08-27 — the six steps of brief §5, each with the failure it catches, plus the metric rule from §4; footer says the two load conditions in words (8 always in flight / fixed arrival rate) since 08-28 07:50 |
+| A2 RAG cache vs ours | `png/A2_rag_vs_ours.png` | `svg/A2_rag_vs_ours.svg` | **new 08-27 (evening)** — answers the labmate's "multi-tier RAG KV cache" question: RAGCache (arXiv 2404.12457) beside ours, in general terms only, no result numbers (what is cached · where it lives · on a hit · the decision · what it needs to know · built for); facts from the paper. Optional; show if the question comes up | — moved after the dataset slides 08-28 (was 3b)
 
 The three regenerated SVGs keep the generator's file names (the generator is owned by the experiment session);
 `render.sh` renders them to the slide-numbered PNGs above.
