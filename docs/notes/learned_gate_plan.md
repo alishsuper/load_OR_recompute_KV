@@ -91,3 +91,16 @@ gap in the chain (Sunday ~05:30 after ctx_sweep, before deck work) or any aborte
 *Pre-registration:* both levels appear within 90 min; share of slow ≥ 30%. *Falsifier:* one level
 only for 90 min at the tier's load ⇒ the switching needs vLLM's specific pattern (then instrument the
 tier's own per-load latency and look there).
+
+## T23 — the final paper run, added 2026-08-28 23:30 (user)
+
+*When:* after every queued task is done and every open risk is closed or scoped. *What:* one
+clean, continuous re-run of every pair the paper cites — same code version (tagged), same boot,
+pinned profile, trimmed drive, all watchers and guards up, every arm same-session with its control,
+pre-registration restated from the banked numbers, check 9 on every pair — so that every number in
+the paper comes from one reproducible chain and every result can be explained on the spot. Pairs:
+Qwen tier on/off · Llama tier on/off · Llama gate pair · Qwen gate pair · adaptive pair · bandit pair
+· LMCache 3-arm set · open-loop sweep (3 points) · Llama-3 pair · warming (Llama + Qwen) · T21 store
+admission if it made the paper. *Cost:* ~40 h of GPU (≈ 2 days) plus a day to regenerate figures and
+tables from the fresh files. *Falsifier for the whole paper:* any pair whose sign flips against its
+banked version ⇒ that claim is reported at the weaker of the two. State: **planned, after all risks.**

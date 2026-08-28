@@ -10,5 +10,6 @@ cd /home/alisher/RL_KV
 pgrep -f '^(/bin/)?bash scripts/mem_guard\.sh [0-9]'      >/dev/null || { setsid nohup scripts/mem_guard.sh 30 5 >/dev/null 2>&1 </dev/null & }
 pgrep -f '^(/bin/)?bash scripts/chain_watchdog\.sh [0-9]' >/dev/null || { setsid nohup scripts/chain_watchdog.sh 120 3 >/dev/null 2>&1 </dev/null & }
 pgrep -f '^(/bin/)?bash scripts/arm_health\.sh [0-9]'      >/dev/null || { setsid nohup scripts/arm_health.sh 120 4 5 100 20 25 >/dev/null 2>&1 </dev/null & }
+pgrep -f '^(/bin/)?bash scripts/wait_watch\.sh [0-9]'      >/dev/null || { setsid nohup scripts/wait_watch.sh 120 12.8 1200 8055 >/dev/null 2>&1 </dev/null & echo "started wait_watch"; }
 sleep 1
-echo "mem_guard: $(pgrep -cf '^(/bin/)?bash scripts/mem_guard\.sh [0-9]') | chain_watchdog: $(pgrep -cf '^(/bin/)?bash scripts/chain_watchdog\.sh [0-9]') | arm_health: $(pgrep -cf '^(/bin/)?bash scripts/arm_health\.sh [0-9]')"
+echo "wait_watch: $(pgrep -cf '^(/bin/)?bash scripts/wait_watch\.sh [0-9]') | " "mem_guard: $(pgrep -cf '^(/bin/)?bash scripts/mem_guard\.sh [0-9]') | chain_watchdog: $(pgrep -cf '^(/bin/)?bash scripts/chain_watchdog\.sh [0-9]') | arm_health: $(pgrep -cf '^(/bin/)?bash scripts/arm_health\.sh [0-9]')"

@@ -33,5 +33,13 @@ class GuardsUpTest(unittest.TestCase):
         self.assertEqual(subprocess.run(["bash", "-n", GU]).returncode, 0)
 
 
+
+class WaitWatchGuardTest(unittest.TestCase):
+    def test_guards_up_starts_the_wait_watch_with_anchored_pattern(self):
+        b = open(os.path.join(REPO, "scripts", "guards_up.sh")).read()
+        self.assertIn("pgrep -f '^(/bin/)?bash scripts/wait_watch\\.sh [0-9]'", b)
+        self.assertIn("scripts/wait_watch.sh 120 12.8 1200 8055", b)
+
+
 if __name__ == "__main__":
     unittest.main()
