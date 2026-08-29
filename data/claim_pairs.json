@@ -43,7 +43,8 @@
         ["q_pad8",   "q_pad8_byp", "disk dose 8x"],
         ["q_tp2",    "q_tp2_byp",  "TP=2"],
         ["q_pcie8",  "q_pcie8_byp","PCIe 8x + the 16.2% vs 9.9% stall pair"],
-        ["q_tp2_pcie8", "q_tp2_pcie8_byp", "TP=2 x PCIe 8x"]
+        ["q_tp2_pcie8", "q_tp2_pcie8_byp", "TP=2 x PCIe 8x"],
+        ["belady_rec_l3", "bypass_l3", "Llama-3-8B (GQA, 8 KV heads, Llama family): tier PAYS +1,496 +/- 28 ms t=54, thr +36% -- the sign follows KV geometry, not the family; traversal 31.3 min = the effect (bypass arm 36% slower); C1 on three models"]
       ],
       "series": [
         ["q_none", "q_pad2", "q_pad4", "q_pad8", "Qwen disk dose curve 1x->8x"],

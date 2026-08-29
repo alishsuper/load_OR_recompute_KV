@@ -13,12 +13,14 @@ prefill; a hit saves prefill only if fetching it is faster than recomputing it *
 Figure: `04a_architecture` (three tiers, decision point on the SSD-hit path).
 
 ## 2. The problem, measured (2.5 min)
-Same code, workload and tier on two 7B models: **GQA (Qwen2.5-7B) pays for the tier, +1,434 ms
-per request (t=48, seven pairs); MHA (Llama-2-7B) does not pay on the mean but bills the tail**
-(p99 3.5× worse). Why: an MHA request pulls ~10× the bytes; the tier saturates the SSD's service
+Same code, workload and tier on three 7B-class models: **GQA pays for the tier — Qwen2.5-7B
++1,434 ms per request (t=48, seven pairs), Llama-3-8B +1,496 ms (t=54, banked 08-29 06:51);
+MHA (Llama-2-7B) does not pay on the mean but bills the tail** (p99 3.5× worse). Llama-3 shares
+Llama-2's family and differs in KV heads (8 vs 32): the sign went with the geometry. Why: an MHA
+request pulls ~10× the bytes; the tier saturates the SSD's service
 rate (queue ~1,600 deep, 120–230 ms per request); GQA never does. The value of a fetch depends on
 a device state the host cannot see but can measure. Figure: `tier_value_by_model` (relabelled per
-HANDOFF: "substrate state", not "CPU state") + one panel from `data/sar_await_by_arm.csv`.
+HANDOFF: "substrate state", not "CPU state") + one panel from `data/sar_await_by_arm.csv` (Llama-3 keep arm: queue 35 / 7 ms; Llama-2: 1,532 / 200 ms).
 
 ## 3. A simple decision already works — and shows its limit (2.5 min)
 The congestion gate: recompute when > 256 MB of fetches are in flight. **Closed loop, same
@@ -47,8 +49,8 @@ asks for this decision; KVP shows RL on eviction is information-limited — ours
 measured headroom. Figure: one diagram — context → learner → fetch/recompute → outcome.
 
 ## 6. Plan and asks (2 min)
-Next two weeks: slow-state robustness and the GQA side of the controller; Llama-3 (same family,
-GQA) [lands tonight]; store admission (write less); HotpotQA workload. **Ask: an A100 window in
+Next two weeks: slow-state robustness and the GQA side of the controller; Llama-3 (same family, GQA) is
+banked — see slide 2; store admission (write less); HotpotQA workload. **Ask: an A100 window in
 the week of 09-07** for the replication set (signs transfer; enterprise SSD removes the device
 state) — ~1.5 days exclusive GPU + local NVMe. Risks stated in one line: the device-state
 variance is measured and guarded (three layers), not assumed away.

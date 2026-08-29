@@ -13,3 +13,11 @@ Read `OUTLINE.md` first: six slides, 15 minutes, proposal shape. Reuse figures f
 Every figure lives in this folder as svg + png, numbered in slide order, with render.sh and an
 index (meeting-folder rule). The experiment session refreshes the numbers in OUTLINE.md as the
 weekend arms land; do not change numbers by hand.
+
+## 08-29 08:20 — Llama-3-8B pair banked: third bar for `tier_value_by_model`
+Add Llama-3-8B (GQA, 8 KV heads) to the tier-value-by-model figure: **+1,496 ± 28 ms (t=54),
+n=4,792**, keep 3.894 s vs bypass 5.389 s TTFT; source `results/prefetch_ceiling/belady_rec_l3.json`
+/ `bypass_l3.json`. Order the bars by KV heads (Qwen 4 → Llama-3 8 → Llama-2 32) so the sign change
+reads as a geometry axis. Slide-2 caption: "three 7B-class models, two signs, one variable — KV heads".
+For the sar panel, the Llama-3 keep arm ran the drive at queue 35 / 7 ms await; Llama-2 arms
+1,500+ / 120–230 ms (numbers in the ledger entry 08-29 08:20).

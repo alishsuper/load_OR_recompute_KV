@@ -2011,3 +2011,43 @@ scheduling inside the worker) are next. Proposed slot: after the bandit pair, be
 (Sat ~19:00); the user decides the ordering. Fix candidates if v3 confirms: pin the tier's I/O
 threads / NUMA placement, cap concurrent 8 MB ops (fewer in flight, same throughput at lower
 latency), move the tier to a drive on the other root complex — all host-side and cheap to test.
+
+## 2026-08-29 08:20 — T3 Llama-3-8B pair (GQA, Llama family): the tier PAYS +1,496 ± 28 ms (t=54) — the sign follows KV geometry, not the model family; C1 now rests on three models
+
+Banked 06:51 while the session was disconnected; recorded here at 08:20. `belady_rec_l3` (keep,
+03:25–04:52) vs `bypass_l3` (`RLKV_TIER_READ_BYPASS=1`, 04:53–06:52), 4,800 requests each, same
+session, back to back, TP=2, tiers in blocks (GPU 4,096 / DRAM 8,320 / SSD 51,200; Llama-3's block
+is 2 MiB, so 4 GiB / 16.25 GiB / 100 GiB). Verified by effect: the bypass arm's engine reports
+`loads=0` (the keep arm 559,559 loads); the smoke arm passed on the bounded traceback count
+(03:24, 200/200, 11,350 loads, 0 tracebacks).
+
+| arm | TTFT mean | p50 | p99 | throughput | lookup wait |
+|---|---|---|---|---|---|
+| keep (`belady_rec_l3`) | **3.894 s** | 3.69 | 8.90 | 0.927 req/s | 2.5 s/lookup |
+| bypass (`bypass_l3`) | 5.389 s | 6.45 | 9.11 | 0.680 req/s | 2.7 |
+
+**Tier value +1,496 ± 28 ms per request, t = +54.1, n = 4,792 paired; throughput +36%.** The
+pre-registration of 08-27 18:10 (tier PAYS on Llama-3-8B, as on Qwen; falsifier: tier COSTS at
+t < −2) is met. Beside the other two: Qwen2.5-7B (GQA, 4 KV heads) +1,434 ± 30 (t=48);
+Llama-2-7B (MHA, 32 KV heads) −100 ± 105 on the pinned host (median +486, p99 3.5× worse) and
+−375 … −4,238 at lower CPU power states. Llama-3-8B shares Llama-2's family, tokenizer lineage,
+size class and every line of code and workload; it differs in KV geometry (8 KV heads, 4× fewer
+bytes per token). The sign went with the geometry. Risk 5's "one model pair" half is retired; the
+"single machine" half is T15 (A100).
+
+Mechanism readout, same instrument as the Llama-2 arms (sar, nvme0n1, 10-min samples): under the
+Llama-3 keep arm the drive ran at 0.23 GB/s read + 0.38 GB/s write with **queue 35 and 7 ms
+await**; the bypass arm 0.28 GB/s write only, 8 ms. The Llama-2 arm running at the same hour
+this morning (`gated_g11`, 06:58–08:10): 0.40 + 0.64 GB/s, **queue 1,532, 200 ms await**. GQA
+never saturates the tier's service; MHA lives in it. That is C3's sentence measured on a third
+model, and why Llama-3's lookup wait (2.5 s) is a third of Llama-2's same-state reference (8.0).
+
+Pairing gate: 13 checks PASS, **traversal FAIL by the letter (31.3 min, limit 30)** — the wall
+divergence is the treatment's own effect (the bypass arm runs 36% slower, 7,051 vs 5,170 s), as
+in the 08-27 pair recorded at "traversal 20.2 min = the effect"; substrate NOTE 1.10× (the
+treatment changes the lookup path, ratio reported not judged); code_version WARN only because
+another session's untracked slide files made the tree dirty (`e610477` is the code). Recorded in
+`data/claim_pairs.json` under "3 sign flip MHA vs GQA" as `belady_rec_l3 : bypass_l3`.
+
+For Monday (slide 2): "three 7B models, two signs, one variable — KV heads". The figure session
+adds the third bar to `tier_value_by_model` (HANDOFF 08312026).
