@@ -159,6 +159,25 @@ the online congestion signal is usable, the hand rule is a real baseline, and th
 clear over it is now a hard target (a better fill-phase policy alone is worth ~270 ms per request over
 600 requests). The bandit pair started 11:17.
 
+**Step 2 RESULT (08-29 15:58, `adaptive_g12 : bandit_g12`, same session, same-state guarded): FALSIFIER
+TRIPPED — the fetch-delay bandit LOSES to the adaptive rule by −887 ± 68 ms (t = −13, n = 4,800)**,
+throughput −12.8%; p50 4.56 → 8.00 s but p99 22.3 → 14.3 s. Verified by effect: banner, 1,991 delay
+observations, both actions (29,896 fetch / 32,376 defer, 1,745 explorations). The learner deferred 52% of
+SSD hits and cut the drive's reads by 94% (sar 24 vs 427 MB/s) — it removed the tail by recomputing
+almost everything, and the median paid. Why: its recompute arm's reward was the CONSTANT c = 0.5 s
+(the one-sided design), while the fitted fetch-delay prediction sat at ~1.2 s, so "defer" won nearly
+every comparison; the true recompute cost is roughly twice c (the offline data: SSD-resident hits pay
++850..+1,090 ms to fetch). The learner learned the delay well — weights w_bytes 0.49, w_rate −0.64,
+w_jobs 0.02: the model collapsed onto bytes ÷ rate, the adaptive rule's own quantity — and then compared
+it against a nominal constant. That is the MTDS Eq.-9 failure inside our own controller, and the reason
+T20 exists. **T20 rule: both conditions met (delay model = bytes/rate, delta < +300 at t > 3) → run the
+TTFT-reward bandit (built 13:30) as the Sunday pair.** Step 3 with `bandit` is moot; `robust_pair.sh ttft`
+follows if T20 wins. Pairing: 12 PASS, WARN traversal 18.5 min (the effect), WARN substrate 1.25× (the
+treatment lowers the wait), **FAIL code_version by the letter** — the T20 commit (13:30) changed
+`bounded_fs_tier.py` / `bench_client.py` between the arms; the changes are inert in bandit mode (the
+`ttft` branch is never entered, the client sends no header without `RLKV_TTFT_FEED`), but the rule is
+the rule: recorded as FAIL, and no serving-path commit will land mid-pair again.
+
 *Chances, stated for the record (08-28 23:50):* step 1 ~75% to beat the constant; step 2 as built
 ~40% to clear +300 ms over step 1 (its reward, the fetch delay, is close to what the rule computes);
 with the TTFT reward and richer context ~55–60%; a publishable learned-decision result (adaptive
@@ -231,6 +250,6 @@ banked pairs, index-paired) at t > 3; falsifier: smaller ⇒ the drive-state sig
 Note: `wait_watch` will raise `WAIT_SLOW` on these arms by design (the state is induced); the flag is
 informational and is cleared by hand. Tests: `tests/test_sunday_runners.py` (9).
 
-*Sunday choice (after the bandit lands ~16:40):* bandit ≥ +300 → `robust_pair.sh bandit`; below →
+*Sunday choice, DECIDED 15:58 by the T20 rule:* `ttft_bandit_pair.sh` first (~5 h), then `robust_pair.sh ttft` if it wins; `SUNDAY_PLAN` written, `SUNDAY_GO` is the user's. Previous text: bandit ≥ +300 → `robust_pair.sh bandit`; below →
 `ttft_bandit_pair.sh` first, then `robust_pair.sh ttft` if it wins and time allows; T11 `stock_dram`
 clean control if a slot remains. The user writes `SUNDAY_PLAN` and touches `SUNDAY_GO` (or asks me to).

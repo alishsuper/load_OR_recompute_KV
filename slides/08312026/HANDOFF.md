@@ -27,3 +27,10 @@ Add a third bar or row to the closed-loop gate figure: **fixed 256 MB gate 6.088
 5.847 s (+241 ± 68 ms, t=3.5), p99 20.7 → 18.0, thr +6.4%**; source `results/prefetch_ceiling/gated_g11.json`
 / `adaptive_g11.json`. A per-segment inset is worth it: fill −270 ms, 600–2,400 +278, 2,400–4,800 +340
 (the learned-controller argument in one picture: the hand rule loses where the state changes fastest).
+
+## 08-29 16:05 — bandit pair banked (slide 5): add the bandit bar, keep it honest
+Closed-loop gate figure, fourth bar: **fetch-delay bandit 6.844 s (−887 ± 68 vs the adaptive rule's 5.957)**,
+with p99 14.3 vs 22.3 shown beside it (the bar loses on the mean, wins on the tail). Source
+`results/prefetch_ceiling/adaptive_g12.json` / `bandit_g12.json`. If a small diagnostic panel fits: the
+bandit deferred 52% of SSD hits vs the rule's ~3% (`gate_deferred` 1,936 of ~62k), SSD reads 24 vs 427 MB/s.
+Sunday's TTFT-reward bandit (`ttft_g13`) would be the fifth bar if it lands before the deck freezes.

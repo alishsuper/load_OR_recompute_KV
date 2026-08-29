@@ -59,6 +59,7 @@
         ["gated_g9",      "belady_rec_g9", "the 08-28 pair as run: keep arm re-run fell into the slow state (15.6 s/lookup) -- CONFOUNDED, +5,145 ms not a gate value"],
         ["q_none_v2",     "q_gated_v2", "Qwen GQA closed-loop gate, same session: -85 +/- 17 ms t=-5.2, thr -1.9% -- in band; the gate is an MHA remedy, off or adaptive on GQA"],
         ["gated_g11",     "adaptive_g11", "LEARNED-CONTROLLER STEP 1: fixed 256 MB gate vs adaptive cap (rate x 0.5 s), same session, same-state guarded: +241 +/- 68 ms t=3.5, p99 20.7 -> 18.0, thr +6.4%; fill -270, steady +278/+340; in the pre-registered band (+200..+600, t>3) at its low end"],
+        ["adaptive_g12",  "bandit_g12", "LEARNED-CONTROLLER STEP 2 (FALSIFIER TRIPPED): adaptive rule vs fetch-delay bandit, same session, same-state guarded: -887 +/- 68 ms t=-13, p50 4.56 -> 8.00 but p99 22.3 -> 14.3, thr -12.8%; the learner deferred 52% of hits (SSD reads -94%) because its recompute arm was the constant c=0.5 s (true recompute cost ~2x that) -- the nominal-constant failure; weights collapsed onto bytes/rate (w_jobs 0.016): T20 rule fires. code_version FAIL by the letter: T20 code committed between the arms (inert in bandit mode)"],
         ["ol_full",       "ol_gated",  "open-loop gate"],
         ["sync_ol",       "async_ol",  "open-loop sync vs async"]
       ],

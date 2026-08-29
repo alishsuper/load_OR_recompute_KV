@@ -2167,3 +2167,50 @@ future-work line, not a Monday number) and prepare both Sunday candidates so the
 
 Also fixed on the way: the provenance stamp now records the gate-mode variables (the adaptive pair had
 read as an A/A to check 9) — 11:18, before the bandit pair's first arm.
+
+## 2026-08-29 15:58 — Learned-controller step 2 (T5): FALSIFIER TRIPPED — the fetch-delay bandit loses to the adaptive rule (−887 ± 68 ms, t = −13); T20 rule fires; the diagnosis is the paper's own thesis
+
+`adaptive_g12` (adaptive rule, 11:22–13:31) vs `bandit_g12` (`RLKV_FETCH_GATE_MODE=bandit`, 13:31–15:58),
+same session, same-state guarded, 4,800 each, `performance` pinned.
+
+| arm | TTFT | p50 | p95 | p99 | thr | lookup wait | drive (sar) |
+|---|---|---|---|---|---|---|---|
+| adaptive rule | **5.957 s** | 4.56 | 13.85 | 22.29 | 0.635 | 6.4 s/lookup | R 427 + W 718 MB/s, queue 1,431, await 180 ms |
+| fetch-delay bandit | 6.844 s | 8.00 | 11.25 | **14.28** | 0.554 (−12.8%) | 5.1 | R **24** + W 613 MB/s, queue 1,293, await 450 ms |
+
+**Bandit value −887 ± 68 ms per request, t = −13.0, n = 4,800**; by segment −930 / −1,092 / −722. The
+pre-registered band was +300..+900; the falsifier ("not ≥ +300 at t > 3 ⇒ the contribution is the
+adaptive rule") is tripped decisively. Verified by effect: BANDIT banner; 1,991 delay observations;
+29,896 fetch / 32,376 defer decisions, 1,745 explorations, 4,643 cold-start fallbacks. Milestone waits
+2.9 → 4.3 → 5.2 → 4.7 → 4.5 → 4.2 → 3.8 vs the rule's 5.1 → 5.8 → 5.8 → 5.4 → 5.2 → 5.2 → 4.9 — same
+state, guard silent throughout.
+
+**What happened.** The learner deferred 52% of SSD hits (the rule: ~3%, 1,936 deferrals) and cut the
+drive's reads by 94%. That removed the tail — p99 22.3 → 14.3, p95 13.9 → 11.3 — and charged the
+median: 4.56 → 8.00 s, because a recompute costs more than the 0.5 s the learner was told. Its fitted
+delay model is good and is exactly the adaptive rule's quantity — **w_bytes 0.49, w_rate −0.64,
+w_jobs 0.02** (predicted fetch delay ~1.2 s at the end) — and it compared that measured prediction
+against a NOMINAL constant for the other arm (the one-sided design: a deferred decision yields no
+observation, so the recompute arm's reward is c = 0.5 s). The offline data already said SSD-resident
+hits pay +850..+1,090 ms to fetch, i.e. the true recompute cost is about twice c. The bandit did what
+a nominal estimate does: it lost to a measurement. This is the MTDS Eq.-9 failure reproduced inside our
+own controller, and it is the reason T20 was designed: reward BOTH arms with the request's measured
+TTFT. **T20 rule (08-28 23:50): both conditions met — the delay model collapsed onto bytes ÷ rate and
+the delta is < +300 at t > 3 → run the TTFT-reward bandit.** It was built at 13:30 (`ttft_bandit_pair.sh`,
+`adaptive_g13 : ttft_g13`) and is the Sunday pair; `robust_pair.sh ttft` follows if it wins.
+`logs/SUNDAY_PLAN` written accordingly; `SUNDAY_GO` is the user's.
+
+A drive datum for risk 1, free of charge: with reads at 24 MB/s the Kingston's await under the engine
+was **450 ms at queue 1,293 on a write-only 613 MB/s stream** — the same drive that ran 3.3 GB/s mixed
+at 63–80 ms alone (T22 v2). T22 v3 (running now, 15:59) is the test of that contrast.
+
+**Pairing: FAIL by the letter (code_version).** 12 PASS, WARN traversal 18.5 min (the effect — the
+bandit arm ran 18 min longer), WARN substrate 1.25× (the treatment lowers the wait; judged, as
+gate-mode variables are stamped since 11:18). `code_version` FAIL: the T20 commit `2364054` at 13:30
+changed `bounded_fs_tier.py` and `bench_client.py` between the two arms; `bandit_g12`'s engine loaded
+the new files. The change is inert for this arm — the `ttft` branch is entered only when
+`RLKV_FETCH_GATE_MODE=ttft` (`_ttft` is None otherwise; one `getattr` per `get_finished_jobs`), and the
+client adds a header only when `RLKV_TTFT_FEED` is set (it was not) — and a −887 ms, t = −13 effect has
+no plausible route through it. The verdict stays FAIL in the record, the number is cited with that
+note, and the process defect is mine: **no serving-path commit lands while a pair is in flight**
+(memory note written). Recorded in `data/claim_pairs.json` (gate / congestion).

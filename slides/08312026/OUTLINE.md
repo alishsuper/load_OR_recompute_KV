@@ -46,7 +46,12 @@ pre-registered with falsifiers (step 1 adaptive rule: +200..+600 ms over the con
 bandit: ≥ +300 ms over the adaptive rule, t > 3). **Step 1 banked Sat 11:17: the adaptive rule beats
 the constant by +241 ± 68 ms (t=3.5), p99 20.7 → 18.0 s, throughput +6.4% — in the pre-registered band;
 it loses the fill phase (−270) and wins steady state (+278 / +340), which is exactly the room a learned
-policy has.** [Bandit pair lands Sat ~16:40; replaces this sentence.] Position: MTDS decides by a nominal estimate; LMCache's own paper
+policy has.** **Step 2 (Sat 15:58): the fetch-delay bandit LOST to the rule, −887 ± 68 ms (t=−13) — it learned the
+delay correctly (weights collapsed onto bytes ÷ rate) but compared it to a nominal recompute constant
+(0.5 s, ~half the true cost) and recomputed 52% of hits: tail 22.3 → 14.3 s, median 4.6 → 8.0 s. The
+lesson is the paper's own thesis — a nominal constant loses to a measurement — so the next learner is
+rewarded with the request's measured TTFT on both arms (T20, built; runs Sunday).** [Sunday result
+replaces this sentence if it lands in time.] Position: MTDS decides by a nominal estimate; LMCache's own paper
 asks for this decision; KVP shows RL on eviction is information-limited — ours is the decision with
 measured headroom. Figure: one diagram — context → learner → fetch/recompute → outcome.
 
