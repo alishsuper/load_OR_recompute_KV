@@ -49,7 +49,7 @@ def stamp(extra_env=()):
         # of these is not a controlled comparison.
         keys = ("RLKV_MODEL", "CONCURRENCY", "RATE", "TENSOR_PARALLEL", "MAX_NUM_SEQS",
                 "KV_CACHE_BYTES", "DRAM_BYTES", "SSD_BYTES", "RLKV_TIER_READ_BYPASS",
-                "RLKV_FETCH_GATE_BYTES", "RLKV_PCIE_PAD_FACTOR", "RLKV_TIER_PAD_FACTOR",
+                "RLKV_FETCH_GATE_BYTES", "RLKV_FETCH_GATE_ADAPTIVE", "RLKV_FETCH_GATE_MODE", "RLKV_PCIE_PAD_FACTOR", "RLKV_TIER_PAD_FACTOR",
                 "RLKV_WARM_POLICY", "RLKV_SCHED_FILE", "RLKV_SCHED_POLICY",
                 "RLKV_PYTHONPATH_PREPEND") + tuple(extra_env)
         p["config"] = {k: os.environ[k] for k in keys if k in os.environ}

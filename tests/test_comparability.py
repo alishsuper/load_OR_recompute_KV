@@ -192,6 +192,20 @@ class SubstrateTest(unittest.TestCase):
         self.assertEqual(self._run(self._arm(5.9, concurrency=0), self._arm(9.0, concurrency=0))[0], "FAIL")
         self.assertEqual(self._run(self._arm(8.1, config={"RLKV_FETCH_GATE_BYTES": "268435456"}), self._arm(15.6))[0], "FAIL")
 
+    def test_gate_mode_treatments_are_stamped_and_judged(self):
+        import os as _os, sys as _sys
+        _sys.path.insert(0, _os.path.join(REPO, "tools")); import provenance
+        _os.environ["RLKV_FETCH_GATE_MODE"] = "bandit"; _os.environ["RLKV_FETCH_GATE_ADAPTIVE"] = "1"
+        try:
+            cfg = provenance.stamp().get("config", {})
+        finally:
+            del _os.environ["RLKV_FETCH_GATE_MODE"], _os.environ["RLKV_FETCH_GATE_ADAPTIVE"]
+        self.assertEqual((cfg.get("RLKV_FETCH_GATE_MODE"), cfg.get("RLKV_FETCH_GATE_ADAPTIVE")), ("bandit", "1"))
+        base = {"RLKV_FETCH_GATE_BYTES": "268435456"}
+        self.assertEqual(self._run(self._arm(6.9, config=base), self._arm(6.0, config={**base, "RLKV_FETCH_GATE_ADAPTIVE": "1"}))[0], "WARN")
+        self.assertEqual(self._run(self._arm(6.0, config={**base, "RLKV_FETCH_GATE_MODE": "adaptive"}),
+                                   self._arm(11.0, config={**base, "RLKV_FETCH_GATE_MODE": "bandit"}))[0], "FAIL")
+
     def test_no_lookups_is_a_note_not_a_verdict(self):
         self.assertEqual(self._run(self._arm(None), self._arm(8.0))[0], "NOTE")
 

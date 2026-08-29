@@ -269,7 +269,9 @@ def lookup_wait(path):
 # state). Bypass does not qualify on MHA: bypass arms sit at 3.1-3.6 s/lookup against keep arms
 # at 8.6-14.5 on the same day, because a bypassed lookup has nothing to fetch. Warming, sync/async
 # and PCIe-dose treatments change the path too, in either direction.
-LOOKUP_NEUTRAL_VARS = frozenset({"RLKV_FETCH_GATE_BYTES"})
+# 08-29 11:20: the gate MODE variables (adaptive rule, bandit) change how much is deferred, as the cap
+# does -- the same lookup path. They were missing from the stamp, so the adaptive pair read as an A/A.
+LOOKUP_NEUTRAL_VARS = frozenset({"RLKV_FETCH_GATE_BYTES", "RLKV_FETCH_GATE_ADAPTIVE", "RLKV_FETCH_GATE_MODE"})
 
 
 def _summary(path):

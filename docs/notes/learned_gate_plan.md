@@ -147,6 +147,18 @@ arm).
 - If the bandit clears +300 ms at t > 3, T20 is deferred; step 3 runs Wednesday as planned.
 - If the learner was inert (VOID by the runner), fix and re-run before either.
 
+**Step 1 RESULT (08-29 11:17, `gated_g11 : adaptive_g11`, same session, same-state guarded):** the
+adaptive rule beats the constant by **+241 ± 68 ms (t = 3.5, n = 4,796)**, p99 20.7 → 18.0 s, throughput
++6.4%; both arms' waits 6.9 / 6.0 s/lookup (check 9 WARN 1.16×, the treatment lowers the wait as the
+gate does). By segment: fill 0–600 **−270** (the 256 MB fallback until loads complete, then a cap that
+opens toward 2 GB while the fill rate is high), steady 600–2,400 +278, 2,400–4,800 +340. Verified by
+effect: ADAPTIVE banner, cap moved 64 MB … 1.94 GB over 156,674 updates, 1,116 deferrals (fixed arm
+1,462), measured load rate ~0.9 GB/s. Pre-registered +200..+600 at t > 3: **consistent, at the low end**;
+the ceiling share is ~38% (constant 26% + 12%), short of the hoped 40–50%. What it says for step 2:
+the online congestion signal is usable, the hand rule is a real baseline, and the +300 the bandit must
+clear over it is now a hard target (a better fill-phase policy alone is worth ~270 ms per request over
+600 requests). The bandit pair started 11:17.
+
 *Chances, stated for the record (08-28 23:50):* step 1 ~75% to beat the constant; step 2 as built
 ~40% to clear +300 ms over step 1 (its reward, the fetch delay, is close to what the rule computes);
 with the TTFT reward and richer context ~55–60%; a publishable learned-decision result (adaptive

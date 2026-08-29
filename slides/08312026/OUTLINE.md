@@ -43,8 +43,10 @@ Per hit, a contextual bandit over measured context (bytes and requests in flight
 hit tier and size, **the SSD's service latency**) with the request's outcome as reward; adaptive
 rule as the hand baseline it must beat; full RL only if sequencing headroom remains. Built and
 pre-registered with falsifiers (step 1 adaptive rule: +200..+600 ms over the constant; step 2
-bandit: ≥ +300 ms over the adaptive rule, t > 3). [Weekend: adaptive-pair and bandit-pair results
-replace this bullet with numbers.] Position: MTDS decides by a nominal estimate; LMCache's own paper
+bandit: ≥ +300 ms over the adaptive rule, t > 3). **Step 1 banked Sat 11:17: the adaptive rule beats
+the constant by +241 ± 68 ms (t=3.5), p99 20.7 → 18.0 s, throughput +6.4% — in the pre-registered band;
+it loses the fill phase (−270) and wins steady state (+278 / +340), which is exactly the room a learned
+policy has.** [Bandit pair lands Sat ~16:40; replaces this sentence.] Position: MTDS decides by a nominal estimate; LMCache's own paper
 asks for this decision; KVP shows RL on eviction is information-limited — ours is the decision with
 measured headroom. Figure: one diagram — context → learner → fetch/recompute → outcome.
 

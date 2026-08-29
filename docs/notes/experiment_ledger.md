@@ -2106,3 +2106,41 @@ its fast twin — full 1.5 × 5.34 = **8.0 s/lookup**, gated 1.5 × 2.14 = **3.2
 prints both waits beside the delta. `ctx_sweep` (a length series, not a pair) keeps wait_watch as its
 only cover; its reference waits are not banked, so a guard there would be a guess. Tests: 3 in
 `tests/test_ol375_pair.py`, 2 in `tests/test_comparability.py` (SubstrateTest).
+
+## 2026-08-29 11:17 — Learned-controller step 1 (T4): the adaptive rule beats the constant, +241 ± 68 ms (t=3.5) — in band, low end; the stamp missed the gate-mode variable (fixed)
+
+`gated_g11` (fixed 256 MB gate, 06:57–09:11) vs `adaptive_g11` (`RLKV_FETCH_GATE_ADAPTIVE=1`: cap =
+measured load rate × 0.5 s, clipped 64 MB..2 GB, 256 MB fallback until loads complete; 09:11–11:17), same
+session, same-state guarded, 4,800 each, `performance` pinned.
+
+| arm | TTFT | p50 | p95 | p99 | thr | lookup wait | drive (sar) |
+|---|---|---|---|---|---|---|---|
+| fixed gate | 6.088 s | 4.62 | 15.33 | 20.66 | 0.609 req/s | 6.9 s/lookup | 1.06 GB/s, queue 1,438, await 182 ms |
+| adaptive | **5.847 s** | 4.57 | 13.57 | 18.00 | 0.648 (+6.4%) | 6.0 | 1.36 GB/s, queue 1,400, await 140 ms |
+
+**Adaptive value +241 ± 68 ms per request, t = +3.5, n = 4,796.** By segment: fill 0–600 **−270 ms**;
+600–2,400 **+278**; 2,400–4,800 **+340**. Pre-registered +200..+600 ms at t > 3 (plan step 1): consistent,
+at the low end; the falsifier (adaptive ≤ fixed at t > 2) is far. Verified by effect: both banners; the
+cap moved (min 64 MB, max 1.94 GB, 156,674 updates); 1,116 deferrals vs the fixed arm's 1,462; measured
+load rate ~0.9 GB/s at the end. Milestone waits: fixed 4.9 → 6.0 → 5.7 → 5.6 → 5.5 → 5.3 → 5.1; adaptive
+6.5 → 6.0 → 5.2 → 4.8 → 4.6 → 4.5 → 4.2 — same state throughout, guard silent. Note the drive: the
+adaptive arm pushed 28% more bytes through the Kingston at a *lower* per-request latency (140 vs 182 ms)
+— the rule keeps the in-flight bytes near what the drive is currently delivering, so the queue serves
+faster; the fixed cap either starves (steady state) or over-admits (fill).
+
+Reading. The online congestion signal is usable as a hand rule; the constant is beaten by a rule with
+no learning. It is a modest win — ~38% of the offline ceiling against the constant's 26%, below the
+40–50% hoped — and its shape is the argument for step 2: the rule loses the fill phase, where the
+state changes fastest (the 256 MB fallback, then a cap that opens toward 2 GB while the fill rate is
+high), and wins steady state. A learned policy that handles the transition alone is worth ~270 ms
+per request over 600 requests. The bandit pair (step 2, T5) started 11:17; it must clear +300 over
+this arm at t > 3, and the T20 rule then decides whether the TTFT-reward bandit is built.
+
+Pairing: 12 PASS; NOTE code_version (non-serving files only); WARN substrate 1.16× (6.9 vs 6.0 — the
+treatment lowers the wait as the gate itself does); **WARN one_variable "configs identical — is this
+an A/A?"** — a defect: `tools/provenance.py` did not stamp `RLKV_FETCH_GATE_ADAPTIVE` / `RLKV_FETCH_GATE_MODE`,
+so the two arms looked identical to the gate. Fixed 11:18 (both variables stamped; both added to
+`LOOKUP_NEUTRAL_VARS` so check 9 stays judged for gate-mode pairs, as for the cap), before the bandit
+pair's first arm started, so that pair will read "exactly one variable differs". The adaptive pair's
+own stamps stay as written (the variable is in the runner's log and the serve banner). Test in
+`tests/test_comparability.py`. Recorded in `data/claim_pairs.json` (gate / congestion).

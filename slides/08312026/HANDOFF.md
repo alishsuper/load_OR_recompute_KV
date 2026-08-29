@@ -21,3 +21,9 @@ n=4,792**, keep 3.894 s vs bypass 5.389 s TTFT; source `results/prefetch_ceiling
 reads as a geometry axis. Slide-2 caption: "three 7B-class models, two signs, one variable — KV heads".
 For the sar panel, the Llama-3 keep arm ran the drive at queue 35 / 7 ms await; Llama-2 arms
 1,500+ / 120–230 ms (numbers in the ledger entry 08-29 08:20).
+
+## 08-29 11:25 — adaptive pair banked (slide 5 / slide 3 figure `gate_results`)
+Add a third bar or row to the closed-loop gate figure: **fixed 256 MB gate 6.088 s → adaptive cap
+5.847 s (+241 ± 68 ms, t=3.5), p99 20.7 → 18.0, thr +6.4%**; source `results/prefetch_ceiling/gated_g11.json`
+/ `adaptive_g11.json`. A per-segment inset is worth it: fill −270 ms, 600–2,400 +278, 2,400–4,800 +340
+(the learned-controller argument in one picture: the hand rule loses where the state changes fastest).
