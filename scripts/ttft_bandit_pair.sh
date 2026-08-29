@@ -15,14 +15,20 @@
 #
 # PRE-REGISTERED 2026-08-29 13:20, before any arm ran (docs/notes/learned_gate_plan.md, T20):
 #   * value (adaptive minus ttft-bandit, mean TTFT) >= +300 ms at t > 3 at conc 8; p99 not worse.
+#   * Context amended 08-29 17:25, before any arm ran: the rule's own wait estimate (bytes/rate) added
+#     as a 7th feature after the offline dry run (tools/ttft_dry_run.py) showed the learner cannot beat
+#     the constant on proxies that lack it. Defaults sigma 1.0, epsilon 0.05, min_updates 20 (the dry
+#     run's best grid point on both pairs).
 #   * FALSIFIER: not >= +300 at t > 3 => a TTFT reward with this context does not beat the hand rule
 #     either; the contribution is the measured-state decision (adaptive rule), the learners are reported
 #     as experiments. Segments (fill / steady) and both arms' waits beside the delta.
 set -u
 cd /home/alisher/RL_KV
-LOCK=logs/.ttft_bandit_pair.lock
-mkdir "$LOCK" 2>/dev/null || { echo "$(date +%H:%M:%S) duplicate ttft_bandit_pair, exiting" >> logs/ttft_bandit_pair_chain.log; exit 0; }
-LOG=logs/ttft_bandit_pair_chain.log
+# SUFFIX names the pair (g13 = the pre-registered pair; g14 = a second seed for the Sunday auto-fill); SEED seeds the learner.
+SUFFIX=${1:-g13}; SEED=${2:-0}; SFX=""; [ "$SUFFIX" = g13 ] || SFX="_$SUFFIX"
+LOCK=logs/.ttft_bandit_pair${SFX}.lock
+mkdir "$LOCK" 2>/dev/null || { echo "$(date +%H:%M:%S) duplicate ttft_bandit_pair${SFX}, exiting" >> logs/ttft_bandit_pair${SFX}_chain.log; exit 0; }
+LOG=logs/ttft_bandit_pair${SFX}_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 restore_profile() { sudo -n powerprofilesctl set balanced 2>/dev/null; }
 trap 'restore_profile; rmdir "$LOCK" 2>/dev/null' EXIT
@@ -40,9 +46,9 @@ REF_WAIT=8.0      # s/lookup, same-state reference: belady_rec_v9 7.9, gated_g9 
 ABS_LIMIT=12.8    # 1.6 x REF_WAIT; slow-state arms sit at 14.3-15.6
 REL_LIMIT=1.4     # second arm vs first arm at the same milestone
 MILESTONES="600 1200 1800 2400 3000 3600 4200"
-KEEP=adaptive_g13; GATE=ttft_g13
+KEEP=adaptive_$SUFFIX; GATE=ttft_$SUFFIX
 FIXED_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=adaptive"
-GATE_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=ttft RLKV_TTFT_FEED=$PWD/logs/ttft_feed_ttft_g13.jsonl"
+GATE_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=ttft RLKV_TTFT_FEED=$PWD/logs/ttft_feed_ttft_${SUFFIX}.jsonl RLKV_TTFT_BANDIT_SEED=$SEED"
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
 thermal() {

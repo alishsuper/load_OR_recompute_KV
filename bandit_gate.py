@@ -134,18 +134,24 @@ class FetchDelayBandit:
 # Context adds the recent TTFT trend (EMA of the fed-back TTFTs). Decisions are sticky per request
 # (one action for all of a request's SSD hits), which is the unit the reward is measured on.
 # ---------------------------------------------------------------------------------------------
-D_TTFT = 6
+D_TTFT = 7
 ARMS = ("fetch", "defer")
 
 
 def context_ttft(inflight_load_bytes: int, inflight_load_jobs: int, rate_bps, inflight_store_bytes: int,
                  ttft_ema_s):
+    """Dim 6 (added 08-29 17:25, before any T20 arm ran): the adaptive rule's own quantity, the wait a
+    fetch would face = bytes in flight / delivered rate (s, clipped at 10, scaled by 5). A linear model
+    cannot form that ratio from bytes and rate separately; the rule proved online that it carries the
+    signal (+241 ms over the constant), so the learner gets it as a feature."""
+    wait = 0.0 if not rate_bps else min(inflight_load_bytes / rate_bps, 10.0)
     return np.array([1.0,
                      inflight_load_bytes / (256 * 1024 ** 2),
                      float(inflight_load_jobs),
                      0.0 if rate_bps is None else rate_bps / 1e9,
                      inflight_store_bytes / (1024 ** 3),
-                     0.0 if ttft_ema_s is None else ttft_ema_s / 5.0], dtype=float)
+                     0.0 if ttft_ema_s is None else ttft_ema_s / 5.0,
+                     wait / 5.0], dtype=float)
 
 
 def ttft_config_from_env(env=None) -> dict:
@@ -164,12 +170,13 @@ class TTFTBandit:
     arm with the lower sampled TTFT; the caller's fallback rule decides until BOTH arms have
     min_updates observations (the fallback takes both actions over time, so both arms warm up)."""
 
-    def __init__(self, sigma=1.0, epsilon=0.05, lam=1.0, min_updates=20, seed=0):
+    def __init__(self, sigma=1.0, epsilon=0.05, lam=1.0, min_updates=20, seed=0, dim=D_TTFT):
         self.sigma = float(sigma)
         self.epsilon = float(epsilon)
         self.min_updates = int(min_updates)
-        self.A = {a: lam * np.eye(D_TTFT) for a in ARMS}
-        self.b = {a: np.zeros(D_TTFT) for a in ARMS}
+        self.dim = int(dim)
+        self.A = {a: lam * np.eye(self.dim) for a in ARMS}
+        self.b = {a: np.zeros(self.dim) for a in ARMS}
         self.n = {a: 0 for a in ARMS}
         self.n_fetch = self.n_defer = self.n_explore = self.n_fallback = 0
         self.last_pred = None
@@ -224,6 +231,8 @@ class TTFTBandit:
             w = self.mean(arm)
             out[f"ttft_{tag}_bytes"] = round(float(w[1]), 4); out[f"ttft_{tag}_jobs"] = round(float(w[2]), 4)
             out[f"ttft_{tag}_rate"] = round(float(w[3]), 4); out[f"ttft_{tag}_ema"] = round(float(w[5]), 4)
+            if self.dim > 6:
+                out[f"ttft_{tag}_wait"] = round(float(w[6]), 4)
         if self.last_pred is not None:
             out["ttft_pred_fetch_ms"] = int(self.last_pred[0] * 1000); out["ttft_pred_defer_ms"] = int(self.last_pred[1] * 1000)
         if self.last_ttft is not None:

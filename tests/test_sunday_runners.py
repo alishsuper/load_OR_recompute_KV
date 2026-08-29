@@ -39,8 +39,10 @@ class RobustPairTest(unittest.TestCase):
 
 class TTFTBanditPairTest(unittest.TestCase):
     def test_one_variable_plus_the_feed_and_verification_by_effect(self):
-        self.assertIn("KEEP=adaptive_g13; GATE=ttft_g13", T)
-        self.assertIn("RLKV_FETCH_GATE_MODE=ttft RLKV_TTFT_FEED=$PWD/logs/ttft_feed_ttft_g13.jsonl", T)
+        self.assertIn("KEEP=adaptive_$SUFFIX; GATE=ttft_$SUFFIX", T)
+        self.assertIn('SUFFIX=${1:-g13}; SEED=${2:-0}', T)
+        self.assertIn("RLKV_FETCH_GATE_MODE=ttft RLKV_TTFT_FEED=$PWD/logs/ttft_feed_ttft_${SUFFIX}.jsonl RLKV_TTFT_BANDIT_SEED=$SEED", T)
+        self.assertIn('[ "$SUFFIX" = g13 ] || SFX="_$SUFFIX"', T, "the pre-registered pair keeps its log/lock names; other seeds get suffixed ones")
         self.assertIn("TTFT-REWARD BANDIT ACTIVE", T)
         self.assertIn("'ttft_updates=[0-9]+'", T)
         self.assertIn('[ "${FEED:-0}" -gt 0 ] && GD=$UP', T, "no feed lines -> the learner never saw a reward -> VOID")
@@ -94,3 +96,38 @@ class WeekendChainV7Test(unittest.TestCase):
     def test_own_lock_and_syntax(self):
         self.assertIn("LOCK=logs/.weekend_chain_v7.lock", self.V7)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "weekend_chain_v7.sh")]).returncode, 0)
+
+
+class StockDramV2Test(unittest.TestCase):
+    S = open(os.path.join(REPO, "scripts", "stock_dram_v2.sh")).read()
+
+    def test_stock_config_no_fs_tier_and_verification(self):
+        env = self.S[self.S.index("env CONCURRENCY=8"):self.S.index("bash run_baseline.sh")]
+        self.assertIn("STOCK_TIER=1", env); self.assertNotIn("SSD_BYTES", env)
+        self.assertIn("RLKV hooks present (MUST be 0)", self.S)
+        self.assertIn("already banked — skipping (resume)", self.S)
+        self.assertIn("STOCK DRAM COMPLETE", self.S); self.assertIn("ARM_FAILED stock_dram_v2", self.S)
+        self.assertIn('vs("stock_dram_replay"', self.S, "T22 v3's contaminated arm reported beside, not instead")
+        self.assertNotIn("CONGESTION TEST COMPLETE", self.S, "no waits on dead-chain markers")
+
+    def test_syntax(self):
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "stock_dram_v2.sh")]).returncode, 0)
+
+
+class WeekendChainV8Test(unittest.TestCase):
+    V8 = open(os.path.join(REPO, "scripts", "weekend_chain_v8.sh")).read()
+
+    def test_two_branches_and_no_idle_gap_before_the_go(self):
+        body = self.V8.split("set -u")[1]
+        win = body[body.index("win branch"):body.index("else")]
+        lose = body[body.index("fallback branch"):body.index("waiting for logs/SUNDAY_GO")]
+        for s in ("step robust_pair.sh robust_pair_chain.log ttft", "step ol375_pair.sh", "ttft_bandit_pair.sh ttft_bandit_pair_g14_chain.log g14 1", "step stock_dram_v2.sh"):
+            self.assertIn(s, win, s)
+        for s in ("step ol375_pair.sh", "step robust_pair.sh robust_pair_chain.log adaptive", "step stock_dram_v2.sh"):
+            self.assertIn(s, lose, s)
+        self.assertLess(body.index("step ttft_bandit_pair.sh ttft_bandit_pair_chain.log"), body.index("win branch"))
+        self.assertNotIn("ctx_sweep", body)
+
+    def test_own_lock_and_syntax(self):
+        self.assertIn("LOCK=logs/.weekend_chain_v8.lock", self.V8)
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "weekend_chain_v8.sh")]).returncode, 0)

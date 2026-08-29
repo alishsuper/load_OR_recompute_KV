@@ -253,3 +253,28 @@ informational and is cleared by hand. Tests: `tests/test_sunday_runners.py` (9).
 *Sunday choice, DECIDED 15:58 by the T20 rule:* `ttft_bandit_pair.sh` first (~5 h), then `robust_pair.sh ttft` if it wins; `SUNDAY_PLAN` written, `SUNDAY_GO` is the user's. Previous text: bandit ≥ +300 → `robust_pair.sh bandit`; below →
 `ttft_bandit_pair.sh` first, then `robust_pair.sh ttft` if it wins and time allows; T11 `stock_dram`
 clean control if a slot remains. The user writes `SUNDAY_PLAN` and touches `SUNDAY_GO` (or asks me to).
+
+## T20 dry run and the Sunday auto-fill (2026-08-29 17:45)
+
+**Dry run (`tools/ttft_dry_run.py`, CPU, before the GPU pair):** the TTFT-reward learner replayed
+offline on the v9 and v8b keep/bypass pairs (both outcomes known per request; reward = the outcome of
+the arm it chose; fallback alternates so both arms warm). Result: **it does not beat the best constant
+on either pair — v9 −244 ms, v8b −45 ms on the steady half, every grid point (σ 0.3–3, ε 0.02–0.1,
+20/50 warm-up) — and a quadratic basis does not rescue it (−228 / −38).** Its weights say why: on the
+offline proxies (requests in flight, since-last-seen, hit size, recent TTFT) the recompute arm's TTFT
+rises *faster* with load than the fetch arm's, a counterfactual artefact of two diverging timelines,
+and no linear combination of those proxies separates the arms. The GBM policy that took 59% used the
+same proxies nonlinearly with both labels per row — a batch luxury the online learner does not have.
+The proxies also lack the one signal the adaptive rule proved online: bytes in flight ÷ delivered
+rate. Chosen defaults (σ 1.0, ε 0.05, 20 observations per arm) are the grid's best on both pairs.
+Synthetic check: on a separable label the learner takes 76% of the steady ceiling within 40 requests.
+
+**Change before any T20 arm ran (17:25):** `context_ttft` gains a 7th feature, the rule's own wait
+estimate (bytes / rate, clipped 10 s), so the linear model can express TTFT_fetch ≈ a + b·wait; the
+runner header records it. **Revised chance for T20 tonight: ~35%** (was 50%) — the dry run is a weak
+proxy for the online context, but it is the only evidence we have and it points down.
+
+**Auto-fill (user's yes at 16:50), chain v8:** after T20 — win: robust ttft → ol375 → second seed
+(`adaptive_g14 : ttft_g14`, seed 1) → `stock_dram_v2` (T11, chain-ready); not win: ol375 → `robust_pair
+adaptive` (the measured rule under the induced slow state — the thesis where it matters) → `stock_dram_v2`;
+then `SUNDAY_GO` for extras. `ttft_bandit_pair.sh` takes SUFFIX and SEED. 6 tests.

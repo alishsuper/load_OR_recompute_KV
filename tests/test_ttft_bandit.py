@@ -62,6 +62,14 @@ class LearnerTest(unittest.TestCase):
             b.update("defer", x, 1.0)
         self.assertTrue(b.warm); self.assertEqual(b.stats()["ttft_fallback"], 2)
 
+    def test_context_carries_the_rules_own_quantity(self):
+        x = context_ttft(500 * MB, 3, 1e9, 0, 2.0)
+        self.assertEqual(len(x), 7); self.assertAlmostEqual(x[6], (500 * MB / 1e9) / 5.0)
+        self.assertEqual(context_ttft(500 * MB, 3, None, 0, None)[6], 0.0, "no rate yet -> no wait estimate")
+        self.assertAlmostEqual(context_ttft(10 ** 12, 3, 1.0, 0, None)[6], 2.0, "clipped at 10 s")
+        b = TTFTBandit(min_updates=1); b.update("fetch", x, 1.0); b.update("defer", x, 1.0)
+        self.assertIn("ttft_wf_wait", b.stats())
+
     def test_config_and_mode(self):
         c = ttft_config_from_env({"RLKV_TTFT_BANDIT_EPSILON": "0.1"}); self.assertEqual(c["epsilon"], 0.1)
         g = gate_config_from_env({"RLKV_FETCH_GATE_MODE": "ttft", "RLKV_TTFT_FEED": "/x/feed.jsonl"})
