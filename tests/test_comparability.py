@@ -147,13 +147,13 @@ class SubstrateTest(unittest.TestCase):
     """Check 9: a pair whose arms sit in different substrate states (per-lookup wait) is confounded —
     judged only when the treatment leaves the lookup path alone."""
 
-    def _arm(self, wait_s, n=100, config=None, stamped=True):
+    def _arm(self, wait_s, n=100, config=None, stamped=True, concurrency=8):
         d = tempfile.mkdtemp()
         p = os.path.join(d, "a.json")
         kv = {} if wait_s is None else {"kv_offload_lookup_async_delay_seconds_sum": wait_s * n,
                                         "kv_offload_lookup_async_delay_seconds_count": n,
                                         "kv_offload_tiering_lookup_async_delay_seconds_sum": 0.0}
-        summary = {"kv_offload": kv}
+        summary = {"kv_offload": kv, "concurrency": concurrency}
         if stamped:
             summary["provenance"] = {"epoch": 1.0, "config": {"RLKV_SCHED_POLICY": "priority", **(config or {})}}
         json.dump({"summary": summary, "results": []}, open(p, "w"))
@@ -182,6 +182,15 @@ class SubstrateTest(unittest.TestCase):
     def test_unstamped_arms_are_a_note_with_the_ratio(self):
         lvl, msg = self._run(self._arm(14.3, stamped=False), self._arm(7.2, stamped=False))
         self.assertEqual(lvl, "NOTE"); self.assertIn("1.99x", msg); self.assertIn("predate", msg)
+
+    def test_open_loop_gate_pair_is_a_note_the_ol44_false_fail(self):
+        lvl, msg = self._run(self._arm(5.9, concurrency=0),
+                             self._arm(2.5, config={"RLKV_FETCH_GATE_BYTES": "268435456"}, concurrency=0))
+        self.assertEqual(lvl, "NOTE"); self.assertIn("2.36x", msg); self.assertIn("open loop", msg)
+
+    def test_open_loop_aa_is_still_judged_and_closed_loop_gate_pairs_too(self):
+        self.assertEqual(self._run(self._arm(5.9, concurrency=0), self._arm(9.0, concurrency=0))[0], "FAIL")
+        self.assertEqual(self._run(self._arm(8.1, config={"RLKV_FETCH_GATE_BYTES": "268435456"}), self._arm(15.6))[0], "FAIL")
 
     def test_no_lookups_is_a_note_not_a_verdict(self):
         self.assertEqual(self._run(self._arm(None), self._arm(8.0))[0], "NOTE")

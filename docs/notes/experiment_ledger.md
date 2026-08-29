@@ -2082,3 +2082,27 @@ while its adaptive_pair step ran — the runner, engine and client were verified
 (`gated_g11` at 3,000 requests, 5.47 s/lookup, fast state). ETA: adaptive pair ~12:00, bandit pair
 ~17:30, **T22 v3 ~17:45 → ~20:30**, ol375 after. Tests: `tests/test_tier_replay_v3.py` (6) and three
 phase/stop-file tests in `tests/test_tier_replay.py`.
+
+## 2026-08-29 09:15 — Same-state guard ported to `ol375_pair.sh` before it runs; check 9 was judging open-loop gate pairs on the treatment (ol44 false FAIL)
+
+The user asked whether wait_watch + the runner guard + check 9 are enough for risk 1. For the
+closed-loop pairs, yes; `ol375_pair.sh` (tonight, ~20:45) and `ctx_sweep.sh` had no milestone guard —
+a slow-state arm there would run to the end and fail only at banking. Ported at the user's go.
+
+What open loop changes. In the banked sweep the gate itself shortens the queue and with it the
+lookup wait: 0.40 full 5.34 vs gated 2.14 s/lookup (2.5×), 0.44 5.86 vs 2.46, both in one session and
+one state. So (a) a full-vs-gated *relative* guard measures the treatment, not the state, and is not
+used; (b) **check 9 was judging these pairs**: `ol44_full : ol44_gated` read substrate FAIL at 2.38×
+for the same reason — a false FAIL. Fix in `tools/check_pairing.py`: a gate treatment on an open-loop
+arm (`summary.concurrency == 0`) is reported as a NOTE with the ratio; open-loop A/A′ and closed-loop
+gate pairs stay judged (the +957 pair's 1.24× WARN and the 08-28 1.93× FAIL are unchanged). ol44's
+remaining FAIL is its pre-existing `code_version` check (run_baseline.sh changed between its arms).
+
+The ol375 guard: per-arm **absolute** limits from the sweep's 0.40 bracket — a normal-state 0.375 arm
+cannot wait longer than the 0.40 arm of the same treatment, and every slow-state arm sat ≥ 1.6× above
+its fast twin — full 1.5 × 5.34 = **8.0 s/lookup**, gated 1.5 × 2.14 = **3.2**; milestones 600 / 1,200 /
+1,800 of 2,400 requests, judged from 1,200; an aborted arm's partial is deleted, the engine reaped,
+10 idle minutes, retry (two guarded, third unguarded); a relaunch skips banked arms; the analysis
+prints both waits beside the delta. `ctx_sweep` (a length series, not a pair) keeps wait_watch as its
+only cover; its reference waits are not banked, so a guard there would be a guess. Tests: 3 in
+`tests/test_ol375_pair.py`, 2 in `tests/test_comparability.py` (SubstrateTest).

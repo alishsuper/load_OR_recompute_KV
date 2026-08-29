@@ -272,6 +272,13 @@ def lookup_wait(path):
 LOOKUP_NEUTRAL_VARS = frozenset({"RLKV_FETCH_GATE_BYTES"})
 
 
+def _summary(path):
+    try:
+        return json.load(open(path)).get("summary") or {}
+    except Exception:
+        return {}
+
+
 def check_substrate(path_a, path_b, flag, warn_ratio=1.15, fail_ratio=1.3):
     """Two arms in different substrate states are not a pair. 08-28 11:35: the closed-loop
     gate pair read +5,145 ms (t=25) because the keep arm ran at 15.6 s per SSD lookup and the
@@ -295,6 +302,13 @@ def check_substrate(path_a, path_b, flag, warn_ratio=1.15, fail_ratio=1.3):
     diff = sorted(k for k in set(ca) | set(cb) if ca.get(k) != cb.get(k))
     if not set(diff) <= LOOKUP_NEUTRAL_VARS:
         flag("substrate", "NOTE", ratio + f" — treatment ({', '.join(diff)}) changes the lookup path; ratio reported, not judged")
+        return
+    # 08-29 09:10: in OPEN loop the gate shortens the queue and with it the wait itself (0.40 sweep:
+    # full 5.3 vs gated 2.1 s/lookup, 2.5x in the same state), so a gate treatment is not
+    # wait-neutral there; the ol44 pair was a false FAIL. Judged only for closed-loop pairs or
+    # open-loop A/A' (no treatment).
+    if diff and any(_summary(q).get("concurrency") == 0 for q in (path_a, path_b)):
+        flag("substrate", "NOTE", ratio + f" — open loop: the gate ({', '.join(diff)}) changes the queue and the wait; ratio reported, not judged (the runner's per-arm limits guard the state)")
         return
     lvl = "FAIL" if r > fail_ratio else ("WARN" if r > warn_ratio else "PASS")
     flag("substrate", lvl, ratio

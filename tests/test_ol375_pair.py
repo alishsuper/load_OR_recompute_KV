@@ -20,7 +20,7 @@ class Ol375Test(unittest.TestCase):
         self.assertIn("RATE=0.375", BODY)
 
     def test_full_then_gated_same_session(self):
-        self.assertLess(BODY.index("run ol375_full"), BODY.index('run ol375_gated "$GATE"'))
+        self.assertLess(BODY.index('run_guarded ol375_full'), BODY.index('run_guarded ol375_gated "$GATED_LIMIT" "$GATE"'))
 
     def test_manual_go_and_quiet_box(self):
         self.assertIn("logs/OL375_GO", BODY)
@@ -34,6 +34,27 @@ class Ol375Test(unittest.TestCase):
     def test_never_writes_complete_without_both_arms(self):
         self.assertIn("OL375 PAIR FAILED", BODY)
         self.assertIn("logs/ARM_ALERT", BODY)
+
+    def test_same_state_guard_per_arm_absolute_limits_from_the_040_bracket(self):
+        self.assertIn('MILESTONES="600 1200 1800"', BODY)
+        self.assertIn("FULL_LIMIT=8.0", BODY); self.assertIn("GATED_LIMIT=3.2", BODY)
+        self.assertIn("wait_now()", BODY)
+        self.assertIn('[ "$M" -ge 1200 ] && awk -v w="$W" -v l="$LIMIT"', BODY, "judged from 1,200 only")
+        self.assertNotIn("REL_LIMIT", BODY, "no relative guard: in open loop the gate itself changes the wait")
+        self.assertIn('run_guarded ol375_full "$FULL_LIMIT"', BODY)
+        self.assertIn('run_guarded ol375_gated "$GATED_LIMIT" "$GATE"', BODY)
+
+    def test_aborted_arm_never_banks_and_a_relaunch_resumes(self):
+        i = BODY.index('if [ -f "$ABORT" ]; then')
+        block = BODY[i:i + 400]
+        self.assertIn('rm -f "results/prefetch_ceiling/${ARM}.json"', block)
+        self.assertIn("return 2", block)
+        self.assertIn("already banked — skipping (resume)", BODY)
+        self.assertIn("attempt 3 runs UNGUARDED", BODY)
+        self.assertIn("sleep 600; continue", BODY)
+
+    def test_analysis_prints_both_waits_beside_the_delta(self):
+        self.assertIn("lookup wait: full", BODY)
 
     def test_syntax(self):
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "ol375_pair.sh")]).returncode, 0)
