@@ -2327,3 +2327,26 @@ regime (waits 1.2–1.6 s/lookup) and the gate has nothing to do there; 0.40 is 
 Pairing WARN (code_version: the tree was dirty — the figure session's untracked files); substrate NOTE 1.05×
 (open loop, reported not judged, as fixed yesterday). Recorded in `data/claim_pairs.json`, NUMBERS.md, and
 `slides/08312026/data/gate_vs_load.csv`. Chain v9 moved on to `robust_pair adaptive` at 03:25.
+
+## 2026-08-30 06:48 — Step 3 (robust adaptive): the guard aborted `adaptive_ps` — the induced state had DEEPENED between the arms (thermal throttle under power-saver); re-timed behind the stock control with the drive cooled
+
+`gated_ps` (fixed gate, induced slow state, 03:30–06:10) banked: TTFT 7.158 s, p50 4.83, **p99 41.9 s**,
+thr 0.506, **wait 14.3 s/lookup** (the fast-state twin: 6.09 s / p99 20.7 / 6.9 s/lookup). `adaptive_ps` started
+06:11 under the same profile and read 18.5 s/lookup at 600 and **19.4 at 1,200 vs gated_ps's 4.1 / 10.0 —
+1.94×, the relative guard aborted it** (never banked, engine reaped). The guard was right: sar shows the
+drive at **54 + 90 MB/s, await 1,381 ms** under `adaptive_ps` vs 205 + 256 MB/s, await 661 ms in gated_ps's
+first 35 minutes — the substrate was not the same. Why: under power-saver the drive's thermal state matters
+in a way it did not in `performance` (recovery v2): gated_ps started at 51 °C and spent 58% of its 2 h 40 in
+T1 throttle (t1 +9,266 s); adaptive_ps started at 70 °C and was in T1 100% of its 36 min (+2,207 s). Await
+went 661 → 1,381 ms; the "slow state" had doubled. The runner's protocol (10 idle min, retry) would not have
+cooled the drive; the third attempt would have run unguarded into a confounded pair.
+
+Fix within the queue, no new arms: the runner was ended during its idle (SIGTERM — its trap restored
+`performance` and released the hold); chain v9 moved on to `stock_dram_v2` (T11, DRAM-only, no SSD
+traffic, ~2.5 h — the drive cools meanwhile); `SUNDAY_PLAN` = `robust_pair.sh adaptive` and `SUNDAY_GO`
+set, so v9 re-runs the robustness pair after the stock control: resume skips the banked `gated_ps` and runs
+`adaptive_ps` alone, guarded against gated_ps's milestones, from a drive at ~50 °C as gated_ps was. If it
+aborts again the state is not reproducible arm-to-arm under power-saver and step 3 needs both arms
+interleaved in one induced window (shorter arms) — that would be the write-up. Observation for risk 1: in
+the induced state the drive's service collapses far below the natural slow state (await 661–1,381 ms vs
+187–227) and it is thermal-sensitive there; the natural slow state (performance profile) was not.
