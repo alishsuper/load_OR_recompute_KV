@@ -164,6 +164,18 @@ clear over it is now a hard target (a better fill-phase policy alone is worth ~2
 with the TTFT reward and richer context ~55–60%; a publishable learned-decision result (adaptive
 rule or bandit beating the constant, with the ceiling and the learned share behind it) ~85%.
 
+*Chances revised 08-29 11:35, after step 1 landed in band (user's ask):* step 1 — done, +241 (t=3.5).
+Step 2 as built **~45%** (was 40%) to clear +300 ms over the adaptive rule at t > 3: the preconditions
+for learning are now shown online (the decision's value moves with a measurable state and acting on
+it pays), but the bandit's reward is the fetch delay, close to what the rule already computes, and the
+fill phase — the rule's visible weakness — is only ~+35 ms per request on the mean; the +300 must come
+from steady state, where the offline learned policy's 59% vs the rule's ~38% of the ceiling leaves
+roughly +400 ms if the online learner matches it. With the TTFT reward and the drive's service latency
+in the context (steps 3–4, T20) **~55–60%** (unchanged). A publishable learned-decision result **~90%**
+(was 85%): the measured-state decision now has a closed-loop number against the constant whatever the
+bandit does, and each of the bandit's three outcomes (≥ +300; 0..+300; ≤ 0 with the T20 diagnosis) is
+a reportable result. Full sequential RL: no evidence of sequencing headroom; not promised.
+
 
 ## T22 v3 — replay under engine contention (proposed 2026-08-29 03:20; needs the user's ordering decision)
 
