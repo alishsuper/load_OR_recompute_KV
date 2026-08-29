@@ -1,19 +1,30 @@
-# HANDOFF — 08-31 deck (figure session)
+# HANDOFF — 08-31 deck (figure session) — v2, Saturday 19:10
 
-Read `OUTLINE.md` first: six slides, 15 minutes, proposal shape. Reuse figures from
-`../08282026/svg` for slides 1–3 (with the wording edits in `../08282026/HANDOFF.md`, sections
-"Revision needed after 08-28 12:35" and "17:10"). New figures needed:
-- slide 4: four bars — oracle 1,944 · learned policy 1,147 (59%) · fixed gate 497 (26%) · [adaptive
-  rule, weekend] — source `docs/notes/experiment_ledger.md` 2026-08-28 16:50 and
-  `tools/gate_learnability.py`;
-- slide 5: one diagram of the controller (measured context → learner → fetch / recompute → outcome
-  feeds back), no numbers;
-- slide 2 (optional panel): drive await vs lookup wait per arm from
-  `../08282026/data/sar_await_by_arm.csv`, two clusters.
-Every figure lives in this folder as svg + png, numbered in slide order, with render.sh and an
-index (meeting-folder rule). The experiment session refreshes the numbers in OUTLINE.md as the
-weekend arms land; do not change numbers by hand.
+Read `OUTLINE.md` (six slides, 15 min) and take every number from `NUMBERS.md` / `data/*.csv` — never
+retype from chat. Meeting-folder rule: every figure lives here as svg + png, numbered in slide order,
+with `render.sh` and an index; reuse from `../08282026/svg` only by copying into this folder. The
+experiment session refreshes numbers Sunday ~17:00; figures marked [Sun] get one more data row then.
 
+## Figure list, in slide order
+| # | figure | status | source / notes |
+|---|---|---|---|
+| 01 | architecture with the decision point on the SSD-hit path | reuse `04a_architecture` | no numbers |
+| 02 | tier value by model — three bars ordered by KV heads (Qwen 4, Llama-3 8, Llama-2 32), error bars, t on each | update `tier_value_by_model` | `data/tier_value_by_model.csv`; caption "three 7B-class models, two signs, one variable — KV heads" |
+| 02b | (optional panel) drive await vs lookup wait per arm, two clusters + the Llama-3 point (queue 35 / 7 ms) | new/update | `data/sar_await_by_arm.csv` + NUMBERS.md |
+| 03 | the gate ladder — bars: no gate 6.92 · fixed 5.96 · adaptive 5.85 · fetch-delay bandit 6.84 · [Sun: TTFT learner]; deltas vs the previous step with ± and t; p99 as a small marker | new (replaces `gate_results`) | `data/gate_ladder.csv` |
+| 03b | inset: adaptive vs fixed by segment — fill −270 / 600–2,400 +278 / 2,400–4,800 +340 | new | NUMBERS.md slide 3 |
+| 03c | (optional) open-loop `gate_vs_load` — keep from 08282026 | reuse | — |
+| 04 | learnability — four bars: oracle 1,944 · learned 1,147 (59%) · adaptive rule (~38%, online) · constant 497 (26%) | new | `data/learnability.csv` |
+| 05 | controller diagram: measured context → learner → fetch / recompute → measured TTFT feeds back; the adaptive rule drawn as the default path with the learner as a guarded override (the T24 floor) | new, no numbers | — |
+| B1 | risk-1 mechanism: replay throughput vs time, shaded "DRAM-only engine running" (min 0–143), flat 0.85 → 3.9 GB/s; reference line 3.3 (alone) | new | `data/tier_replay_v3_phases.csv` (steady = r_ops > 0; mixed = read+write MB/s / 1000) |
+| B2 | methodology / pairing gate | reuse `A1_methodology` | add "check 9: substrate (per-lookup wait ratio)" |
+| B3 | LMCache set | reuse (08282026 numbers) | −108 / −195 / −303 |
+| B5 | bandit diagnostic: defer share 52% vs ~3%, SSD reads 24 vs 427 MB/s, p50 / p99 both arms | new, small | NUMBERS.md slide 5 |
+
+Wording rules for every caption: "fail condition met / not met" (not "falsifier"); never "beats PCR" or a
+TTFT win over PEEK; the controller results are Llama-2 (MHA) results, scoped so.
+
+## History of incremental notes (superseded by the table above; kept for provenance)
 ## 08-29 08:20 — Llama-3-8B pair banked: third bar for `tier_value_by_model`
 Add Llama-3-8B (GQA, 8 KV heads) to the tier-value-by-model figure: **+1,496 ± 28 ms (t=54),
 n=4,792**, keep 3.894 s vs bypass 5.389 s TTFT; source `results/prefetch_ceiling/belady_rec_l3.json`

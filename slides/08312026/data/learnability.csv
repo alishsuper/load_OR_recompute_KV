@@ -1,0 +1,6 @@
+bar,gain_ms_over_best_constant,share_of_ceiling,source
+per-request oracle (hindsight),1944,1.00,ledger 08-28 16:50 (v9 triple)
+learned policy (pre-decision features; out of fold),1147,0.59,tools/gate_learnability.py --features all
+congestion features only,,0.51,tools/gate_learnability.py --features congestion
+hit features only,,0.18,tools/gate_learnability.py --features hit
+fixed gate 256 MB (gated_g9 on the v9 sequence),497,0.26,ledger 08-28 16:50
