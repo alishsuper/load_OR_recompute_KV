@@ -202,3 +202,35 @@ separate planned run. Phases in one session: replay from "server ready" until no
 (`analyze_phases`): CONSISTENT during ≤ 2.0 GB/s with after ≥ 2.8; FALSIFIER during ≥ 3.0 or ≥ 90% of
 after; PARTIAL between; INCONCLUSIVE if no recovery; needs ≥ 180 steady windows (30 min) under the
 engine, else FAILED. Cost ~2.7 h (engine ~2.4 h + 15 min tail).
+
+## Sunday runners, prepared 2026-08-29 13:30 (user's decisions at 13:00: defer ctx_sweep; prepare both)
+
+`ctx_sweep` (T7) is deferred to next week; chain v6 runs bandit pair → T22 v3 → ol375 → waits for
+`logs/SUNDAY_GO` and runs the runner(s) named in `logs/SUNDAY_PLAN`. Nothing starts without the GO.
+
+**T20 — the TTFT-reward bandit (`scripts/ttft_bandit_pair.sh`, `adaptive_g13 : ttft_g13`).** Built
+today rather than Tuesday so it can run Sunday if step 2 lands below +300. `bandit_gate.TTFTBandit`:
+two Bayesian linear TTFT models, one per arm (fetch / recompute), Thompson sampling picks the arm with
+the lower sampled TTFT; **one decision per request** (sticky for its SSD hits — the unit the reward is
+measured on); reward = the request's own TTFT, fed back by `bench_client.py` (header
+`X-Request-Id: rlkv<index>`, which vLLM embeds in its `cmpl-…` request id; one JSON line per request into
+`RLKV_TTFT_FEED`), matched by the tier at `get_finished_jobs` by substring on the scheduler's request
+id. Both arms get observations — the recompute arm is no longer the constant c. Context = step 2's plus
+the recent-TTFT EMA. Cold start: the adaptive rule decides until both arms have 20 observations.
+Pre-registered ≥ +300 ms over the adaptive rule at t > 3; falsifier: not ≥ +300 ⇒ a TTFT reward with
+this context does not beat the hand rule either. Verified by effect: banner, `ttft_updates > 0`, both
+actions, feed lines > 0. Tests: `tests/test_ttft_bandit.py` (6).
+
+**Step 3 — slow-state robustness (`scripts/robust_pair.sh [bandit|ttft|adaptive]`, `gated_ps : <mode>_ps`).**
+Fixed 256 MB gate vs the learned controller under the induced slow state: `power-saver` with
+`PROFILE_HOLD` set (the keeper does not re-pin), EPP re-verified right before each engine starts (a
+mismatch VOIDs the arm), `performance` restored on exit. Absolute guard lifted to 20 s/lookup (the
+induced state sits at 11–12), relative guard 1.4× kept. Pre-registered: the controller's advantage
+over the fixed gate in the slow state exceeds its fast-state advantage (computed at analysis from the
+banked pairs, index-paired) at t > 3; falsifier: smaller ⇒ the drive-state signal is not being used.
+Note: `wait_watch` will raise `WAIT_SLOW` on these arms by design (the state is induced); the flag is
+informational and is cleared by hand. Tests: `tests/test_sunday_runners.py` (9).
+
+*Sunday choice (after the bandit lands ~16:40):* bandit ≥ +300 → `robust_pair.sh bandit`; below →
+`ttft_bandit_pair.sh` first, then `robust_pair.sh ttft` if it wins and time allows; T11 `stock_dram`
+clean control if a slot remains. The user writes `SUNDAY_PLAN` and touches `SUNDAY_GO` (or asks me to).

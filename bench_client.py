@@ -536,6 +536,19 @@ async def run_closed_loop(session, args, reqs, t0):
     return out, duration
 
 
+def _ttft_feed_append(path: str, rid: str, ttft: float) -> None:
+    """T20: hand the request's measured TTFT back to the tier's TTFT-reward bandit (RLKV_TTFT_FEED)."""
+    try:
+        with open(path, "a") as f:
+            f.write(json.dumps({"rid": rid, "ttft": ttft}) + "\n")
+    except OSError:
+        pass
+
+
+def _ttft_rid(index: int) -> str:
+    return f"rlkv{index:06d}"   # fixed width: never a substring of another index's id
+
+
 async def one_request(session, base: str, model: str, req: dict, index: int,
                       scheduled_at: float, t0: float, max_tokens: int,
                       timeout: float) -> RequestResult:
@@ -551,8 +564,10 @@ async def one_request(session, base: str, model: str, req: dict, index: int,
     started = time.perf_counter() - t0
     ttft = None
     ntok = 0
+    feed = os.environ.get("RLKV_TTFT_FEED")
+    headers = {"X-Request-Id": _ttft_rid(index)} if feed else None
     try:
-        async with session.post(f"{base}/v1/completions", json=body,
+        async with session.post(f"{base}/v1/completions", json=body, headers=headers,
                                 timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
             if resp.status != 200:
                 text = await resp.text()
@@ -578,6 +593,8 @@ async def one_request(session, base: str, model: str, req: dict, index: int,
                     ntok += 1
                     if ttft is None:
                         ttft = time.perf_counter() - t0 - started
+                        if feed:
+                            _ttft_feed_append(feed, _ttft_rid(index), ttft)
     except Exception as e:  # noqa: BLE001 - report, don't crash the run
         return RequestResult(index, req["prefix_key"], scheduled_at, started,
                              None, None, ntok, error=f"{type(e).__name__}: {e}")

@@ -2144,3 +2144,26 @@ so the two arms looked identical to the gate. Fixed 11:18 (both variables stampe
 pair's first arm started, so that pair will read "exactly one variable differs". The adaptive pair's
 own stamps stay as written (the variable is in the runner's log and the serve banner). Test in
 `tests/test_comparability.py`. Recorded in `data/claim_pairs.json` (gate / congestion).
+
+## 2026-08-29 13:30 — ctx_sweep deferred; Sunday runners prepared: T20 TTFT-reward bandit built, step-3 robustness runner; chain v6
+
+The user's decisions at 13:00: defer `ctx_sweep` (T7, a 9 h prefix-length series that serves a
+future-work line, not a Monday number) and prepare both Sunday candidates so the bandit verdict at
+~16:40 picks one. Built and tested (15 tests), nothing launched:
+
+* **T20 built early.** `bandit_gate.TTFTBandit` — a two-arm learner rewarded with the request's own
+  TTFT for BOTH actions (the step-2 bandit only observes fetches, and its delay reward is close to the
+  adaptive rule's own quantity); one sticky decision per request; TTFT fed back from the bench client
+  through `X-Request-Id` (`rlkv<index>`, fixed width so no id is a substring of another) and a JSON feed
+  file the tier polls each step; EMA of fed-back TTFTs as an extra context feature; mode
+  `RLKV_FETCH_GATE_MODE=ttft`, banner `TTFT-REWARD BANDIT ACTIVE`. Runner `ttft_bandit_pair.sh`
+  (`adaptive_g13 : ttft_g13`), pre-registered ≥ +300 at t > 3.
+* **Step 3 runner** `robust_pair.sh MODE`: fixed gate vs the controller under induced power-saver
+  (hold + EPP verify + restore), guard limits lifted to 20 / 1.4×, pre-registered "slow-state advantage
+  > fast-state advantage" with the reference computed from the banked pairs at analysis time.
+* **Chain v6** replaces v5 (SIGKILL at its bandit step; `bandit_pair.sh` verified alive after, engine and
+  client untouched): bandit pair → T22 v3 → ol375 → `SUNDAY_GO` + `SUNDAY_PLAN` → the named runner(s).
+  No `FRIDAY CHAIN COMPLETE` marker (ctx_sweep keyed on it).
+
+Also fixed on the way: the provenance stamp now records the gate-mode variables (the adaptive pair had
+read as an A/A to check 9) — 11:18, before the bandit pair's first arm.

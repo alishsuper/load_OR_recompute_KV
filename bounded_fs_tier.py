@@ -326,12 +326,13 @@ def gate_config_from_env(env=None) -> dict:
     """Everything the gate reads from the environment, in one testable place."""
     env = os.environ if env is None else env
     mode = env.get("RLKV_FETCH_GATE_MODE")
-    if mode not in ("fixed", "adaptive", "bandit"):
+    if mode not in ("fixed", "adaptive", "bandit", "ttft"):
         mode = "adaptive" if env.get("RLKV_FETCH_GATE_ADAPTIVE") == "1" else "fixed"
     return {
         "cap_bytes": int(env.get("RLKV_FETCH_GATE_BYTES", "0")),
         "mode": mode,
-        "adaptive": mode in ("adaptive", "bandit"),   # the bandit's cold-start fallback is the adaptive rule
+        "adaptive": mode in ("adaptive", "bandit", "ttft"),   # the bandits' cold-start fallback is the adaptive rule
+        "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
         "wait_s": float(env.get("RLKV_FETCH_GATE_WAIT_S", "0.5")),
         "window_s": float(env.get("RLKV_FETCH_GATE_WINDOW_S", "2.0")),
         "cap_min": int(env.get("RLKV_FETCH_GATE_CAP_MIN", str(64 * 1024**2))),
@@ -477,6 +478,23 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                            "fetch iff sampled delay <= %.2fs recompute cost; sigma %.2f, epsilon %.2f, "
                            "adaptive-rule fallback for the first %d observations)",
                            _bc["recompute_s"], _bc["sigma"], _bc["epsilon"], _bc["min_updates"])
+        # T20: the TTFT-reward bandit (two arms, reward = the request's own TTFT fed back by the client).
+        self._ttft = None
+        self._req_decision: dict = {}     # req_id -> (arm, context, t_decided)
+        self._ttft_feed = _g["ttft_feed"]
+        self._ttft_feed_pos = 0
+        self._ttft_ema = None
+        self._ttft_sticky_s = 120.0
+        self._ttft_feed_err = 0
+        if _g["mode"] == "ttft" and self._fetch_gate_bytes > 0:
+            from bandit_gate import TTFTBandit, ttft_config_from_env as _tcfg
+            _tc = _tcfg()
+            self._ttft = TTFTBandit(**_tc)
+            logger.warning("RLKV: TTFT-REWARD BANDIT ACTIVE (two-arm Thompson-sampled TTFT model, one decision "
+                           "per request, reward fed back from %s; sigma %.2f, epsilon %.2f, adaptive-rule "
+                           "fallback until %d observations per arm)",
+                           self._ttft_feed or "<no feed: RLKV_TTFT_FEED unset -- the learner will stay cold>",
+                           _tc["sigma"], _tc["epsilon"], _tc["min_updates"])
         if self._fetch_gate_adaptive:
             logger.warning("RLKV: ADAPTIVE FETCH GATE ACTIVE (cap = measured load "
                            "rate x %.2fs wait budget over a %.1fs window, clipped "
@@ -520,9 +538,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             st["fetch_gate_cap_updates"] = st.get("fetch_gate_cap_updates", 0) + 1
         return cap
 
-    def _gate_defers(self, key) -> bool:
+    def _gate_defers(self, key, req_id=None) -> bool:
         """The gate's answer for a resident key: True = MISS (recompute), False = fetch."""
         over_cap = self._inflight_load_bytes > self._effective_gate_cap()
+        if getattr(self, "_ttft", None) is not None:
+            return self._ttft_defers(req_id, over_cap)
         bandit = getattr(self, "_bandit", None)
         if bandit is None:
             return over_cap
@@ -537,6 +557,72 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         with self._lock:
             self.stats.update(bandit.stats())
         return defer
+
+    def _ttft_defers(self, req_id, over_cap: bool) -> bool:
+        """One decision per request (sticky for _ttft_sticky_s), rewarded later by that request's TTFT."""
+        now = time.monotonic()
+        rec = self._req_decision.get(req_id) if req_id is not None else None
+        if rec is not None and now - rec[2] < self._ttft_sticky_s:
+            defer = rec[0] == "defer"
+        else:
+            from bandit_gate import context_ttft as _ctx
+            x = _ctx(self._inflight_load_bytes,
+                     sum(1 for v in self._jobs.values() if v[0] == "load"),
+                     self._load_rate.rate_bps(now), self._inflight_store_bytes, self._ttft_ema)
+            defer = self._ttft.decide(x, fallback_defer=over_cap)
+            if req_id is not None:
+                self._req_decision[req_id] = ("defer" if defer else "fetch", x, now)
+        with self._lock:
+            self.stats.update(self._ttft.stats())
+        return defer
+
+    def _poll_ttft_feed(self) -> int:
+        """Read new `{"rid","ttft"}` lines from the client's feed; reward the matching decisions.
+        The client's rid is a fixed-width token (rlkv000123) that vLLM embeds in its request id, so a
+        decision keyed by the scheduler's id matches by substring. Never raises on the hot path."""
+        feed = getattr(self, "_ttft_feed", None)
+        if not feed or self._ttft is None:
+            return 0
+        n = 0
+        try:
+            with open(feed, "rb") as f:
+                f.seek(self._ttft_feed_pos)
+                data = f.read()
+                if not data:
+                    return 0
+                lines = data.split(b"\n")
+                if not data.endswith(b"\n"):
+                    lines, tail = lines[:-1], lines[-1]
+                    self._ttft_feed_pos += len(data) - len(tail)
+                else:
+                    self._ttft_feed_pos += len(data)
+            now = time.monotonic()
+            for raw in lines:
+                if not raw.strip():
+                    continue
+                try:
+                    rec = json.loads(raw)
+                    rid, ttft = str(rec["rid"]), float(rec["ttft"])
+                except (ValueError, KeyError, TypeError):
+                    continue
+                self._ttft_ema = ttft if self._ttft_ema is None else 0.9 * self._ttft_ema + 0.1 * ttft
+                hit = rid if rid in self._req_decision else next(
+                    (k for k in self._req_decision if rid in str(k)), None)
+                if hit is None:
+                    continue
+                arm, x, _t = self._req_decision.pop(hit)
+                self._ttft.update(arm, x, ttft)
+                n += 1
+            if len(self._req_decision) > 4096:
+                for k in [k for k, v in self._req_decision.items() if now - v[2] > 900.0]:
+                    self._req_decision.pop(k, None)
+            if n:
+                with self._lock:
+                    self.stats.update(self._ttft.stats())
+                    self.stats["ttft_ema_ms"] = int((self._ttft_ema or 0.0) * 1000)
+        except OSError:
+            self._ttft_feed_err += 1
+        return n
 
     # ---- pinning ---------------------------------------------------------
 
@@ -556,7 +642,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if key in self._resident and self._fetch_gate_bytes:
             # Congestion gate: the block IS resident, but fetching it now would
             # queue behind in-flight loads and charge the delay to everyone.
-            if self._gate_defers(key):
+            if self._gate_defers(key, getattr(req_context, "req_id", None)):
                 with self._lock:
                     self.stats["sync_misses"] = self.stats.get("sync_misses", 0) + 1
                     self.stats["fetch_gate_deferred"] = (
@@ -650,6 +736,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         super().submit_load(job_metadata)
 
     def get_finished_jobs(self) -> Iterable:
+        if getattr(self, "_ttft", None) is not None:
+            self._poll_ttft_feed()
         results = list(super().get_finished_jobs())
         if self._synthetic_finished:
             results.extend(self._synthetic_finished)

@@ -122,3 +122,110 @@ class FetchDelayBandit:
         if self.last_delay is not None:
             out["bandit_delay_ms"] = int(self.last_delay * 1000)
         return out
+
+
+# ---------------------------------------------------------------------------------------------
+# T20 (08-29 13:10): the TTFT-reward bandit. The fetch-delay bandit above is one-sided -- only a
+# FETCH yields an observation, and the delay it learns is close to what the adaptive rule already
+# computes (bytes in flight / rate). This learner is rewarded with the REQUEST'S OWN TTFT, observed
+# at the API layer for BOTH actions (the bench client feeds `{"rid", "ttft"}` lines into the file
+# named by RLKV_TTFT_FEED; the tier maps them back to the decision it took for that request), so it
+# holds one linear TTFT model per arm and picks, per request, the arm whose sampled TTFT is lower.
+# Context adds the recent TTFT trend (EMA of the fed-back TTFTs). Decisions are sticky per request
+# (one action for all of a request's SSD hits), which is the unit the reward is measured on.
+# ---------------------------------------------------------------------------------------------
+D_TTFT = 6
+ARMS = ("fetch", "defer")
+
+
+def context_ttft(inflight_load_bytes: int, inflight_load_jobs: int, rate_bps, inflight_store_bytes: int,
+                 ttft_ema_s):
+    return np.array([1.0,
+                     inflight_load_bytes / (256 * 1024 ** 2),
+                     float(inflight_load_jobs),
+                     0.0 if rate_bps is None else rate_bps / 1e9,
+                     inflight_store_bytes / (1024 ** 3),
+                     0.0 if ttft_ema_s is None else ttft_ema_s / 5.0], dtype=float)
+
+
+def ttft_config_from_env(env=None) -> dict:
+    env = os.environ if env is None else env
+    return {
+        "sigma": float(env.get("RLKV_TTFT_BANDIT_SIGMA", "1.0")),
+        "epsilon": float(env.get("RLKV_TTFT_BANDIT_EPSILON", "0.05")),
+        "lam": float(env.get("RLKV_TTFT_BANDIT_LAMBDA", "1.0")),
+        "min_updates": int(env.get("RLKV_TTFT_BANDIT_MIN_UPDATES", "20")),
+        "seed": int(env.get("RLKV_TTFT_BANDIT_SEED", "0")),
+    }
+
+
+class TTFTBandit:
+    """Two-arm contextual bandit: TTFT ~ w_a . x for a in {fetch, defer}; Thompson sampling picks the
+    arm with the lower sampled TTFT; the caller's fallback rule decides until BOTH arms have
+    min_updates observations (the fallback takes both actions over time, so both arms warm up)."""
+
+    def __init__(self, sigma=1.0, epsilon=0.05, lam=1.0, min_updates=20, seed=0):
+        self.sigma = float(sigma)
+        self.epsilon = float(epsilon)
+        self.min_updates = int(min_updates)
+        self.A = {a: lam * np.eye(D_TTFT) for a in ARMS}
+        self.b = {a: np.zeros(D_TTFT) for a in ARMS}
+        self.n = {a: 0 for a in ARMS}
+        self.n_fetch = self.n_defer = self.n_explore = self.n_fallback = 0
+        self.last_pred = None
+        self.last_ttft = None
+        self._rng = np.random.default_rng(seed)
+        self._py = random.Random(seed)
+
+    @property
+    def warm(self) -> bool:
+        return min(self.n.values()) >= self.min_updates
+
+    def mean(self, arm):
+        return np.linalg.solve(self.A[arm], self.b[arm])
+
+    def predict(self, arm, x) -> float:
+        return float(self.mean(arm) @ x)
+
+    def sample_predict(self, arm, x) -> float:
+        cov = self.sigma ** 2 * np.linalg.inv(self.A[arm])
+        return float(self._rng.multivariate_normal(self.mean(arm), cov) @ x)
+
+    def update(self, arm, x, ttft_s: float) -> None:
+        x = np.asarray(x, dtype=float)
+        self.A[arm] += np.outer(x, x)
+        self.b[arm] += x * float(ttft_s)
+        self.n[arm] += 1
+        self.last_ttft = float(ttft_s)
+
+    def decide(self, x, fallback_defer: bool) -> bool:
+        """True = DEFER (recompute), False = FETCH."""
+        if not self.warm:
+            self.n_fallback += 1
+            defer = fallback_defer
+        else:
+            pf, pd = self.sample_predict("fetch", x), self.sample_predict("defer", x)
+            self.last_pred = (pf, pd)
+            defer = pd < pf
+            if self._py.random() < self.epsilon:
+                defer = not defer
+                self.n_explore += 1
+        if defer:
+            self.n_defer += 1
+        else:
+            self.n_fetch += 1
+        return defer
+
+    def stats(self) -> dict:
+        out = {"ttft_fetch": self.n_fetch, "ttft_defer": self.n_defer, "ttft_explore": self.n_explore,
+               "ttft_updates": self.n["fetch"] + self.n["defer"], "ttft_obs_fetch": self.n["fetch"],
+               "ttft_obs_defer": self.n["defer"], "ttft_fallback": self.n_fallback}
+        for arm, tag in (("fetch", "wf"), ("defer", "wd")):
+            w = self.mean(arm)
+            out[f"ttft_{tag}_bytes"] = round(float(w[1]), 4); out[f"ttft_{tag}_jobs"] = round(float(w[2]), 4)
+            out[f"ttft_{tag}_rate"] = round(float(w[3]), 4); out[f"ttft_{tag}_ema"] = round(float(w[5]), 4)
+        if self.last_pred is not None:
+            out["ttft_pred_fetch_ms"] = int(self.last_pred[0] * 1000); out["ttft_pred_defer_ms"] = int(self.last_pred[1] * 1000)
+        if self.last_ttft is not None:
+            out["ttft_last_ms"] = int(self.last_ttft * 1000)
+        return out
