@@ -2313,3 +2313,17 @@ reward designs both lost to it, each for a named reason — which is the honest 
 Chain: paused after T20 at the user's request (v8 ended; v9 = the remainder, prepared, not launched). The
 GPU is idle from 23:29 until the user decides the night's order.
 23:35:33 chain v9 launched (user: go C) — fallback branch: ol375 → robust_pair adaptive → stock_dram_v2 → SUNDAY_GO. (First launch refused: the T20 marker had not been written after the hand analysis; written, relaunched.)
+
+## 2026-08-30 03:24 — T6 ol375: the gate is neutral at 0.375 req/s (−71 ± 59 ms, t = −1.2); the crossing is in (0.375, 0.40)
+
+`ol375_full` (23:42–01:32) vs `ol375_gated` (01:34–03:24), open loop at 0.375 req/s, 2,400 requests each,
+same session, both arms achieved 0.368 (within the 3% tolerance, max lag 0), the new per-arm same-state guard
+silent (waits 2.8 → 1.4 and 1.3 → 1.4 s/lookup; limits 8.0 / 3.2). Full 2.244 s (p99 9.45) vs gated 2.315 s
+(p99 7.43): **gate value −71 ± 59 ms, t = −1.2** — neutral on the mean, the tail a little better (the gate
+deferred 1,240 hits). With 0.35 → −164 (t=−7.3) and 0.40 → +1,753 (t=+7.5), **the zero crossing lies in
+(0.375, 0.40) req/s, i.e. between ~80% and ~84% of the tier-on arm's open-loop ceiling**; the operating rule
+for the paper is a band: enable the gate above ~80% utilisation. Both 0.35 and 0.375 sit in the unsaturated
+regime (waits 1.2–1.6 s/lookup) and the gate has nothing to do there; 0.40 is where the queue forms (5.3).
+Pairing WARN (code_version: the tree was dirty — the figure session's untracked files); substrate NOTE 1.05×
+(open loop, reported not judged, as fixed yesterday). Recorded in `data/claim_pairs.json`, NUMBERS.md, and
+`slides/08312026/data/gate_vs_load.csv`. Chain v9 moved on to `robust_pair adaptive` at 03:25.

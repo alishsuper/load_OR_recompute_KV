@@ -19,7 +19,7 @@ Caption: three 7B-class models, two signs, one variable — KV heads. Optional p
 | adaptive rule (rate × 0.5 s) | 5.85 s | 18.0 | 0.648 | **+241 ± 68 (t=3.5)**; fill −270, steady +278 / +340 |
 | fetch-delay bandit | 6.84 s | 14.3 | 0.554 | **−887 ± 68 (t=−13)**; deferred 52% of hits |
 | TTFT-reward learner (measured TTFT, both arms) | 6.81 s | 20.0 | 0.553 | **−853 ± 69 (t=−12.4)**; recomputed 89% of hits |
-Open loop (sweep): −164 at 0.35 req/s · +1,753 at 0.40 · +1,996 at 0.44 (p99 78 → 11 s). Qwen fixed gate: −85 ± 17 (t=−5.2).
+Open loop (sweep, `data/gate_vs_load.csv`): −164 at 0.35 req/s · **−71 ± 59 (t=−1.2) at 0.375 (banked Sun 03:24)** · +1,753 at 0.40 · +1,996 at 0.44 (p99 78 → 11 s) — the crossing is in (0.375, 0.40): the gate pays from ~80% of the tier-on ceiling upward. Qwen fixed gate: −85 ± 17 (t=−5.2).
 
 ## Slide 4 — learnability (`data/learnability.csv`)
 ceiling 1,944 ms · learned policy 1,147 (59%) · congestion-only 51% · hit-only 18% · fixed gate 497 (26%).

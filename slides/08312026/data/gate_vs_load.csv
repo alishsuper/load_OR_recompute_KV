@@ -1,0 +1,5 @@
+rate_req_s,load_pct_of_ceiling,gate_value_ms,se_ms,t,pair,note
+0.35,74,-164,,-7.3,ol_full:ol_gated,loses
+0.375,80,-71,59,-1.2,ol375_full:ol375_gated,neutral (banked 08-30 03:24)
+0.40,84,1753,,7.5,ol40_full:ol40_gated,pays
+0.44,92,1996,,9.8,ol44_full:ol44_gated,pays; at/above the tier-on ceiling
