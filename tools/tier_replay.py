@@ -110,7 +110,9 @@ class Replay:
                 if not self._read_one(buf):
                     self._write_one(buf)
 
-    def run(self, duration_s, sample_s, csv_path, fill_fraction=1.0, log=print):
+    def run(self, duration_s, sample_s, csv_path, fill_fraction=1.0, log=print, stop_file=None):
+        """Runs for duration_s, or until stop_file appears (checked once per sample) -- v3 ends the
+        replay from the runner when the engine has been gone for the tail window."""
         threads = [threading.Thread(target=self._worker, args=(self.footprint * fill_fraction,), daemon=True)
                    for _ in range(self.n_threads)]
         for t in threads:
@@ -121,7 +123,7 @@ class Replay:
             w.writerow(["t", "files", "footprint_gb", "read_MBps", "write_MBps", "r_ops", "w_ops",
                         "r_lat_mean_ms", "r_lat_p99_ms", "w_lat_mean_ms", "w_lat_p99_ms"])
             last = time.monotonic()
-            while time.monotonic() < t_end:
+            while time.monotonic() < t_end and not (stop_file and os.path.exists(stop_file)):
                 time.sleep(sample_s)
                 now = time.monotonic()
                 with self.lock:
@@ -177,6 +179,50 @@ def analyze(csv_path, fast_gbps=1.3, slow_gbps=1.0, warmup_rows=0):
             "r_lat_mean_ms": st.mean(float(r["r_lat_mean_ms"]) for r in steady)}
 
 
+def analyze_phases(csv_path, t_engine_start, t_engine_end, fast_gbps=1.3, slow_gbps=1.0,
+                   drop_gbps=2.0, alone_gbps=2.8, falsifier_gbps=3.0):
+    """T22 v3: split the replay's steady windows into before / during / after an engine that moves
+    KV between GPU and DRAM but never touches the SSD. Pre-registered 2026-08-29 09:00:
+      CONSISTENT  -- during-engine mixed throughput <= drop_gbps (toward the arms' 1.5 GB/s) while the
+                     drive returns to >= alone_gbps once the engine is gone (the drive is not the cause);
+      FALSIFIER   -- during >= falsifier_gbps or >= 90% of the after level: the engine's data movement
+                     does not touch the drive's service; next suspect is the tier's own I/O threads;
+      PARTIAL     -- between the two: contention exists but does not reach the arms' level;
+      INCONCLUSIVE-- the drive never returns to its alone level: drive state, not the engine."""
+    rows = list(csv.DictReader(open(csv_path)))
+    steady = [r for r in rows if float(r["r_ops"]) > 0]
+
+    def stats(sub):
+        if not sub:
+            return {"n": 0}
+        tot = [(float(r["read_MBps"]) + float(r["write_MBps"])) / 1000 for r in sub]
+        return {"n": len(sub), "mean_gbps": st.mean(tot), "p25_gbps": sorted(tot)[len(tot) // 4],
+                "p75_gbps": sorted(tot)[3 * len(tot) // 4],
+                "fast_share": sum(1 for x in tot if x >= fast_gbps) / len(tot),
+                "slow_share": sum(1 for x in tot if x <= slow_gbps) / len(tot),
+                "r_lat_mean_ms": st.mean(float(r["r_lat_mean_ms"]) for r in sub)}
+    ph = {"before": stats([r for r in steady if float(r["t"]) < t_engine_start]),
+          "during": stats([r for r in steady if t_engine_start <= float(r["t"]) <= t_engine_end]),
+          "after": stats([r for r in steady if float(r["t"]) > t_engine_end])}
+    d, a = ph["during"], ph["after"]
+    if not d["n"]:
+        v = "NO DATA: no steady replay windows while the engine was up"
+    elif not a["n"] or a["mean_gbps"] < alone_gbps:
+        v = (f"INCONCLUSIVE: the drive did not return to its alone level after the engine "
+             f"(after {a.get('mean_gbps', 0):.2f} GB/s < {alone_gbps}) -- drive state, not the engine, may explain the during level")
+    elif d["mean_gbps"] >= falsifier_gbps or d["mean_gbps"] >= 0.9 * a["mean_gbps"]:
+        v = (f"FALSIFIER TRIPPED: the replay kept its alone throughput under the engine ({d['mean_gbps']:.2f} vs {a['mean_gbps']:.2f} GB/s after) "
+             "-- the engine's GPU<->CPU data movement does not touch the drive's service; next suspect: the tier's own I/O threads inside the worker")
+    elif d["mean_gbps"] <= drop_gbps:
+        v = (f"CONSISTENT: an engine with no SSD traffic pulls the drive from {a['mean_gbps']:.2f} to {d['mean_gbps']:.2f} GB/s "
+             "-- host-side contention on the shared data path")
+    else:
+        v = (f"PARTIAL: the engine costs the drive throughput ({a['mean_gbps']:.2f} -> {d['mean_gbps']:.2f} GB/s) "
+             f"but not down to the arms' level (<= {drop_gbps})")
+    ph["verdict"] = v
+    return ph
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir"); ap.add_argument("--footprint-gb", type=float, default=400)
@@ -185,7 +231,23 @@ def main(argv=None) -> int:
     ap.add_argument("--sample-s", type=float, default=10); ap.add_argument("--csv", default="logs/tier_replay/replay.csv")
     ap.add_argument("--analyze"); ap.add_argument("--fast-gbps", type=float, default=1.3); ap.add_argument("--slow-gbps", type=float, default=1.0)
     ap.add_argument("--keep-files", action="store_true")
+    ap.add_argument("--stop-file", help="end the run early when this file appears (checked every sample)")
+    ap.add_argument("--engine-window", nargs=2, type=float, metavar=("T0", "T1"),
+                    help="with --analyze: epoch seconds the engine was up; splits windows before/during/after (T22 v3)")
     a = ap.parse_args(argv)
+    if a.analyze and a.engine_window:
+        ph = analyze_phases(a.analyze, a.engine_window[0], a.engine_window[1], a.fast_gbps, a.slow_gbps)
+        for k in ("before", "during", "after"):
+            r = ph[k]
+            if r["n"]:
+                print(f"TIER REPLAY V3 {k:<7}: {r['n']:4d} steady windows; mixed {r['mean_gbps']:.2f} GB/s (p25 {r['p25_gbps']:.2f}, p75 {r['p75_gbps']:.2f}); "
+                      f"fast {100*r['fast_share']:.0f}%  slow {100*r['slow_share']:.0f}%; read op {r['r_lat_mean_ms']:.0f} ms")
+            else:
+                print(f"TIER REPLAY V3 {k:<7}: no steady windows")
+        print(f"V3 DURING_N={ph['during']['n']} AFTER_N={ph['after']['n']}")
+        print("  pre-registered 2026-08-29 09:00: during <= 2.0 GB/s with after >= 2.8 => CONSISTENT; during >= 3.0 or >= 90% of after => FALSIFIER.")
+        print("  " + ph["verdict"])
+        return 0
     if a.analyze:
         r = analyze(a.analyze, a.fast_gbps, a.slow_gbps)
         if not r["n"]:
@@ -203,7 +265,7 @@ def main(argv=None) -> int:
     os.makedirs(os.path.dirname(a.csv) or ".", exist_ok=True)
     rp = Replay(a.dir, int(a.footprint_gb * 1e9), int(a.block_mb * 1e6), a.threads, a.read_ratio)
     try:
-        rp.run(a.duration_s, a.sample_s, a.csv)
+        rp.run(a.duration_s, a.sample_s, a.csv, stop_file=a.stop_file)
     finally:
         if not a.keep_files:
             rp.cleanup()

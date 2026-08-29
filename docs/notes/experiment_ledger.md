@@ -2051,3 +2051,34 @@ another session's untracked slide files made the tree dirty (`e610477` is the co
 
 For Monday (slide 2): "three 7B models, two signs, one variable — KV heads". The figure session
 adds the third bar to `tier_value_by_model` (HANDOFF 08312026).
+
+## 2026-08-29 08:25 — T22 v3 QUEUED after the bandit pair (user's go): the tier's pattern on the Kingston while a GPU+DRAM-only engine runs
+
+Session disconnect overnight: nothing on the box died (chain v4, four guards, two keepers, samplers
+all kept their pids); only the session-local hourly cron was lost and is recreated. The Llama-3 pair
+banked at 06:51 during the gap and is recorded above (08:20).
+
+The user's go at 08:45 (their time; 08:25 on this clock's log): "queue T22 v3 after the bandit pair".
+Built and queued: `scripts/tier_replay_v3.sh` runs vLLM's own `TieringOffloadingSpec` with a DRAM tier
+and **no fs tier** (`STOCK_TIER=1`, no `SSD_BYTES` — the config `run_baseline.sh` gained after the
+08-28 04:23 unbounded-fs incident; verified by effect in the runner: no RLKV hook banner, `data/ssd_tier`
+empty) — the one engine on this stack that moves KV between GPU and DRAM at full rate and sends the SSD
+nothing — and keeps `tools/tier_replay.py` (32 threads, 8 MB O_DIRECT create/read/unlink, 400 GB
+footprint) running on the Kingston from the engine's "server ready" until 15 min after the engine is
+gone. Same-session phases: *during* (engine up) vs *after* (drive alone). `tier_replay.py` gained
+`--stop-file` (the runner ends the replay) and `analyze_phases` / `--engine-window T0 T1`.
+
+**Pre-registered 2026-08-29 09:00, before it runs:** CONSISTENT — during-engine mixed throughput
+≤ 2.0 GB/s (toward the arms' 1.5) AND after ≥ 2.8 GB/s (the drive recovers once the engine is gone);
+FALSIFIER — during ≥ 3.0 GB/s or ≥ 90% of the after level ⇒ the engine's GPU↔CPU data movement does not
+touch the drive's service and the next suspect is the tier's own I/O threads inside the worker;
+PARTIAL (between) and INCONCLUSIVE (no recovery) reported as such; the verdict needs ≥ 180 steady
+windows (30 min) under a live engine, else FAILED with `ARM_FAILED tier_replay_v3`. The arm banks as
+`stock_dram_replay` (reverse-direction readout only; T11's clean stock control stays planned).
+
+Hand-over: `weekend_chain_v5.sh` started 08:25 (waits for `ADAPTIVE PAIR (COMPLETE|FAILED)`, then
+bandit pair → **tier_replay_v3** → `OL375_GO` → ol375 → ctx_sweep); v4 ended with SIGKILL (no trap)
+while its adaptive_pair step ran — the runner, engine and client were verified alive afterwards
+(`gated_g11` at 3,000 requests, 5.47 s/lookup, fast state). ETA: adaptive pair ~12:00, bandit pair
+~17:30, **T22 v3 ~17:45 → ~20:30**, ol375 after. Tests: `tests/test_tier_replay_v3.py` (6) and three
+phase/stop-file tests in `tests/test_tier_replay.py`.

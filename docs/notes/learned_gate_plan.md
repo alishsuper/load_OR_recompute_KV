@@ -162,5 +162,19 @@ traffic from the engine, full GPU↔CPU copy traffic) for the arm's duration. Pr
 replay's throughput drops from ~3.3 toward ~1.5 GB/s and shows the two levels while the engine runs;
 falsifier: ≥ 3 GB/s throughout ⇒ contention is not on the shared data path; next suspect is the
 tier's own I/O threads inside the worker (GIL / scheduling / NUMA). Cost ~2.5 h (T11 runs anyway).
-Proposed slot: after the bandit pair, before ol375 (Sat ~19:00). State: **proposed, awaiting the
-user's go on ordering.**
+Proposed slot: after the bandit pair, before ol375 (Sat ~19:00). State: **QUEUED 08-29 08:25** — the
+user's go at 08:45 ("queue T22 v3 after the bandit pair"); `scripts/tier_replay_v3.sh`, chain v5.
+
+*Engine choice, decided at build time.* The plan named `stock_dram` (T11). Its first run (08-28 04:01)
+was stopped because `STOCK_TIER=1` without `SSD_BYTES` handed vLLM's unbounded fs tier to the arm;
+`run_baseline.sh` was fixed the same night so that `STOCK_TIER=1` now means vLLM's own
+`TieringOffloadingSpec` with a DRAM tier only and **no fs tier at all** — the only config on this stack
+with full GPU↔CPU KV movement and zero engine SSD traffic (our `bypass` arms still store to the SSD:
+0.28 GB/s of writes on `bypass_l3`). The v3 arm therefore runs that config, tagged `stock_dram_replay`;
+its TTFT is the reverse-direction readout (does disk traffic cost a DRAM-only engine? coarse compare
+with `gpuonly_v4` 6.67 s / `bypass_v4c` 6.85 s, other sessions). T11's clean stock number stays a
+separate planned run. Phases in one session: replay from "server ready" until no vLLM process remains
+(during), then 15 min alone (after). Verdict by `tools/tier_replay.py --analyze --engine-window T0 T1`
+(`analyze_phases`): CONSISTENT during ≤ 2.0 GB/s with after ≥ 2.8; FALSIFIER during ≥ 3.0 or ≥ 90% of
+after; PARTIAL between; INCONCLUSIVE if no recovery; needs ≥ 180 steady windows (30 min) under the
+engine, else FAILED. Cost ~2.7 h (engine ~2.4 h + 15 min tail).
