@@ -54,8 +54,11 @@ arm at a **nominal** 0.5 s, about half the true cost, deferred 52% of hits and *
 (t=−13)**. A nominal estimate losing to a measurement is this project's own thesis, reproduced inside
 our own controller. (2) *What we changed:* the reward, not the learner — both arms are now rewarded
 with the request's own measured TTFT, one decision per request, with the rule's wait estimate as a
-feature. [Sun: the card states the measured delta and whether the pre-registered fail condition was met;
-it fills itself.] (3) *What cannot lose:* the rule as the floor — the learner overrides only with a
+feature. **Sat night: it also lost — −853 ± 69 ms (t=−12.4), 89% of hits recomputed; fail condition met.** Why: a
+request's TTFT is mostly shared-queue state, not the decision's cost; a mean-linear model of a bimodal payoff
+calls fetching expensive everywhere; and once it stops fetching it starves its own fetch model. The reward that
+is actually the decision's is its own measured cost on both arms — fetch = load delay, recompute = the prefill
+time of the declined blocks (T26, proposed). (3) *What cannot lose:* the rule as the floor — the learner overrides only with a
 confident margin, under a cap, and hands the decision back for a hold when its overrides realise worse
 TTFT than its own estimate of the rule. Margin 0 = the rule, exactly.
 Position, one sentence: MTDS decides by a nominal estimate; LMCache's paper asks for this decision and

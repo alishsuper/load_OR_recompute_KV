@@ -18,7 +18,7 @@ Caption: three 7B-class models, two signs, one variable — KV heads. Optional p
 | fixed gate 256 MB | 5.96 s | 18.5 | 0.626 | **+957 ± 96 (t=10)** |
 | adaptive rule (rate × 0.5 s) | 5.85 s | 18.0 | 0.648 | **+241 ± 68 (t=3.5)**; fill −270, steady +278 / +340 |
 | fetch-delay bandit | 6.84 s | 14.3 | 0.554 | **−887 ± 68 (t=−13)**; deferred 52% of hits |
-| TTFT-reward learner | Sat night | | | ≥ +300 expected; fail < +300 |
+| TTFT-reward learner (measured TTFT, both arms) | 6.81 s | 20.0 | 0.553 | **−853 ± 69 (t=−12.4)**; recomputed 89% of hits |
 Open loop (sweep): −164 at 0.35 req/s · +1,753 at 0.40 · +1,996 at 0.44 (p99 78 → 11 s). Qwen fixed gate: −85 ± 17 (t=−5.2).
 
 ## Slide 4 — learnability (`data/learnability.csv`)
@@ -29,7 +29,7 @@ Online so far: constant 26% → adaptive rule ~38% of the same ceiling.
 Step 2 bandit: learned the fetch delay correctly (weights w_bytes 0.49, w_rate −0.64, w_jobs 0.02 = bytes ÷ rate),
 priced recompute with a nominal 0.5 s (≈ half the true cost), recomputed 52% of hits: p50 4.6 → 8.0 s, p99 22.3 → 14.3 s,
 SSD reads 427 → 24 MB/s. Offline dry run of the TTFT learner: −244 (v9) / −45 (v8b) on proxies lacking the bytes/rate signal.
-T20 (tonight): both arms rewarded with the request's measured TTFT; context + the rule's own wait estimate.
+T20 (Sat night): both arms rewarded with the request's measured TTFT — lost −853 (t=−12.4), recomputed 89%; the fetch arm starved itself (288 vs 2,619 observations) and its wait weight drifted +2.9 → −2.6. Root cause: TTFT is a shared-queue signal; a mean-linear model of a bimodal payoff calls fetching expensive; feedback trap. Next: the action's own measured cost on both arms (T26) under the T24 floor.
 T24 (built): the rule as the floor — overrides only with a confident margin, capped, self-check revert.
 
 ## Backup — risk 1 mechanism (`data/tier_replay_v3_phases.csv`)

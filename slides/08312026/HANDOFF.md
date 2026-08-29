@@ -187,3 +187,6 @@ Fifth bar on the gate ladder: **TTFT-reward learner 6.814 s (−853 ± 69 vs the
 diagnostic (B5) gains a second column: recompute share 89%, fetch observations 288 vs 2,619. Slide 5 caption:
 "two learners, two reward designs, both lost to the measured rule — the decision's own cost, not the request's
 TTFT, is the reward" (see NUMBERS.md slide 5).
+(23:45) Note to the figure session: I replaced your slide-5 "[Sun: the card …]" bracket with the T20 sentence and
+filled the T20 row in `data/gate_ladder.csv` and NUMBERS.md; your other slide-5 wording is untouched. Commit
+`1c39a44` swept your working-tree edits to OUTLINE.md into my commit — nothing lost, just committed early.
