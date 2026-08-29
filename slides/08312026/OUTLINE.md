@@ -36,7 +36,8 @@ Three steps, each a same-session paired difference against the one above. No gat
 +957 ± 96 ms (t=10), p99 34.9 → 18.5 s** → **adaptive cap (delivered rate × 0.5 s) +241 ± 68 ms (t=3.5),
 p99 18.0, throughput +6.4%**. A measured threshold beats a constant; the constant already beats no gate.
 Two honesty lines, said not read: on Qwen the same gate costs 85 ms (t=−5.2) — a saturation remedy, not
-a universal one; open loop it loses at 0.35 req/s and saves ~2 s at 0.40–0.44.
+a universal one; open loop it loses at 0.35 req/s, is neutral at 0.375 (−71 ± 59, banked Sunday) and saves
+~2 s at 0.40–0.44 — the crossing is pinned to 80–84% of the tier-on ceiling; the operating rule is a band.
 **Then the strip at the bottom, which is the bridge:** the rule loses the fill phase (−270) and wins
 steady state (+278 / +340). Its cap comes from the last 2 seconds, so it is stale exactly where the
 state moves fastest. *That is the case for learning the decision rather than writing it down.*
