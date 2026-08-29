@@ -293,3 +293,11 @@ Known framing: conservative / safe bandits — improve on a baseline policy with
 not worse than the rule (≥ −100 ms) and overrides pay (> 0 at t > 2); fail condition: worse by > 100 ms
 at t > 3 ⇒ the floor mechanism failed. Margin 0 leaves T20 unchanged. Tests: 5 in
 `tests/test_ttft_bandit.py`, 2 in `tests/test_sunday_runners.py`. Not in any chain; the user decides.
+
+## T25 — controller neutrality on Llama-3-8B (planned 2026-08-29 17:10, not queued)
+
+The controller results (C6–C7) are Llama-2 (MHA) results, by design: the decision matters where the
+tier saturates the device. Step 4 (T16, Qwen) tests "do no harm" on GQA; T25 repeats it on Llama-3-8B
+(gate / adaptive / learner arms on the `belady_rec_l3` config, ~4.5 h) so that neutrality is shown to
+be a GQA property, not a Qwen quirk. Pre-registered as step 4: within ±150 ms of the fixed gate; fail
+condition < −300 ms ⇒ the controller is MHA-only and is scoped so. Serves C6, C7, risk 5.
