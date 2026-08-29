@@ -495,6 +495,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                            "fallback until %d observations per arm)",
                            self._ttft_feed or "<no feed: RLKV_TTFT_FEED unset -- the learner will stay cold>",
                            _tc["sigma"], _tc["epsilon"], _tc["min_updates"])
+            if _tc["margin_s"] > 0:
+                logger.warning("RLKV: CONSERVATIVE LEARNER ACTIVE (the adaptive rule decides; the learner overrides "
+                               "only with a posterior-mean gap >= %.2fs, override share <= %.0f%%, self-check revert "
+                               "window %d / hold %d)", _tc["margin_s"], 100 * _tc["override_cap"],
+                               _tc["revert_window"], _tc["revert_hold"])
         if self._fetch_gate_adaptive:
             logger.warning("RLKV: ADAPTIVE FETCH GATE ACTIVE (cap = measured load "
                            "rate x %.2fs wait budget over a %.1fs window, clipped "
@@ -571,7 +576,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                      self._load_rate.rate_bps(now), self._inflight_store_bytes, self._ttft_ema)
             defer = self._ttft.decide(x, fallback_defer=over_cap)
             if req_id is not None:
-                self._req_decision[req_id] = ("defer" if defer else "fetch", x, now)
+                self._req_decision[req_id] = ("defer" if defer else "fetch", x, now, self._ttft.last_decision)
         with self._lock:
             self.stats.update(self._ttft.stats())
         return defer
@@ -610,8 +615,9 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     (k for k in self._req_decision if rid in str(k)), None)
                 if hit is None:
                     continue
-                arm, x, _t = self._req_decision.pop(hit)
-                self._ttft.update(arm, x, ttft)
+                rec = self._req_decision.pop(hit)
+                arm, x = rec[0], rec[1]
+                self._ttft.update(arm, x, ttft, rec[3] if len(rec) > 3 else None)
                 n += 1
             if len(self._req_decision) > 4096:
                 for k in [k for k, v in self._req_decision.items() if now - v[2] > 900.0]:

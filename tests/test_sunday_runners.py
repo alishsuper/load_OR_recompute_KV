@@ -131,3 +131,21 @@ class WeekendChainV8Test(unittest.TestCase):
     def test_own_lock_and_syntax(self):
         self.assertIn("LOCK=logs/.weekend_chain_v8.lock", self.V8)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "weekend_chain_v8.sh")]).returncode, 0)
+
+
+class SafeTTFTPairTest(unittest.TestCase):
+    P = open(os.path.join(REPO, "scripts", "safe_ttft_pair.sh")).read()
+
+    def test_rule_is_the_floor_and_the_learner_is_a_capped_override(self):
+        self.assertIn('SUFFIX=${1:-s1}; SEED=${2:-0}; MARGIN=${3:-0.3}; CAP=${4:-0.3}', self.P)
+        self.assertIn("KEEP=adaptive_$SUFFIX; GATE=safe_$SUFFIX", self.P)
+        self.assertIn("RLKV_TTFT_BANDIT_MARGIN_S=$MARGIN RLKV_TTFT_BANDIT_OVERRIDE_CAP=$CAP", self.P)
+        self.assertIn("CONSERVATIVE LEARNER ACTIVE", self.P)
+        self.assertIn('[ "${OV:-0}" -gt 0 ] && GD=$UP', self.P, "no overrides -> the learner never acted -> VOID")
+        self.assertIn("PRE-REGISTERED 2026-08-29 17:05", self.P)
+        self.assertIn("FAIL CONDITION MET: the floor failed", self.P)
+        self.assertIn("SAFE TTFT PAIR COMPLETE", self.P); self.assertIn("ARM_FAILED safe_ttft_pair", self.P)
+        self.assertIn("PLANNED, not queued", self.P)
+
+    def test_syntax(self):
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "safe_ttft_pair.sh")]).returncode, 0)

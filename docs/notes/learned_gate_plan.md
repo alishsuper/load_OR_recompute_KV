@@ -278,3 +278,18 @@ proxy for the online context, but it is the only evidence we have and it points 
 (`adaptive_g14 : ttft_g14`, seed 1) → `stock_dram_v2` (T11, chain-ready); not win: ol375 → `robust_pair
 adaptive` (the measured rule under the induced slow state — the thesis where it matters) → `stock_dram_v2`;
 then `SUNDAY_GO` for extras. `ttft_bandit_pair.sh` takes SUFFIX and SEED. 6 tests.
+
+## T24 — the conservative (safe) learner: the rule as the floor (built 2026-08-29 17:05; PLANNED, not queued)
+
+The user's requirement for RL on this lane (16:55): it must not degrade the adaptive rule. Built as a
+mode of the TTFT-reward learner (`bandit_gate.TTFTBandit`, `RLKV_TTFT_BANDIT_MARGIN_S > 0`): the
+adaptive rule decides by default; the learner overrides only when its posterior-mean TTFT gap in
+favour of the other action is ≥ the margin (default 0.3 s) and its override share is under a cap
+(default 30%); a self-check reverts to the rule for a hold (200 requests) whenever the last window of
+overrides realised worse TTFT than the learner's own estimate of the rule's action. Banner
+`CONSERVATIVE LEARNER ACTIVE`; stats `ttft_override / ttft_follow / ttft_reverts / ttft_override_regret_ms`.
+Known framing: conservative / safe bandits — improve on a baseline policy with a floor. Runner
+`scripts/safe_ttft_pair.sh [SUFFIX] [SEED] [MARGIN] [CAP]` (`adaptive_s1 : safe_s1`), pre-registered:
+not worse than the rule (≥ −100 ms) and overrides pay (> 0 at t > 2); fail condition: worse by > 100 ms
+at t > 3 ⇒ the floor mechanism failed. Margin 0 leaves T20 unchanged. Tests: 5 in
+`tests/test_ttft_bandit.py`, 2 in `tests/test_sunday_runners.py`. Not in any chain; the user decides.

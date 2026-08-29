@@ -162,6 +162,14 @@ def ttft_config_from_env(env=None) -> dict:
         "lam": float(env.get("RLKV_TTFT_BANDIT_LAMBDA", "1.0")),
         "min_updates": int(env.get("RLKV_TTFT_BANDIT_MIN_UPDATES", "20")),
         "seed": int(env.get("RLKV_TTFT_BANDIT_SEED", "0")),
+        # CONSERVATIVE mode (08-29 17:00, T24; all defaults = unconstrained learner, T20 unchanged):
+        # override the hand rule only when the posterior-mean gap in favour of the learner's action is
+        # >= margin_s; cap the override share; revert to the rule when overrides realise worse TTFT
+        # than the model's own estimate of the rule's action (self-check), for revert_hold requests.
+        "margin_s": float(env.get("RLKV_TTFT_BANDIT_MARGIN_S", "0")),
+        "override_cap": float(env.get("RLKV_TTFT_BANDIT_OVERRIDE_CAP", "1.0")),
+        "revert_window": int(env.get("RLKV_TTFT_BANDIT_REVERT_WINDOW", "100")),
+        "revert_hold": int(env.get("RLKV_TTFT_BANDIT_REVERT_HOLD", "200")),
     }
 
 
@@ -170,11 +178,21 @@ class TTFTBandit:
     arm with the lower sampled TTFT; the caller's fallback rule decides until BOTH arms have
     min_updates observations (the fallback takes both actions over time, so both arms warm up)."""
 
-    def __init__(self, sigma=1.0, epsilon=0.05, lam=1.0, min_updates=20, seed=0, dim=D_TTFT):
+    def __init__(self, sigma=1.0, epsilon=0.05, lam=1.0, min_updates=20, seed=0, dim=D_TTFT,
+                 margin_s=0.0, override_cap=1.0, revert_window=100, revert_hold=200):
         self.sigma = float(sigma)
         self.epsilon = float(epsilon)
         self.min_updates = int(min_updates)
         self.dim = int(dim)
+        # conservative mode: margin_s > 0 makes the hand rule the default and the learner an override
+        self.margin_s = float(margin_s)
+        self.override_cap = float(override_cap)
+        self.revert_window = int(revert_window)
+        self.revert_hold = int(revert_hold)
+        self.n_override = self.n_follow = self.n_reverts = 0
+        self.reverted_until = 0
+        self._override_hist = []          # realised TTFT - predicted TTFT of the rule's action, per override
+        self.last_decision = None         # {"override": bool, "pred_rule": float} for the tier to attach to the record
         self.A = {a: lam * np.eye(self.dim) for a in ARMS}
         self.b = {a: np.zeros(self.dim) for a in ARMS}
         self.n = {a: 0 for a in ARMS}
@@ -198,18 +216,47 @@ class TTFTBandit:
         cov = self.sigma ** 2 * np.linalg.inv(self.A[arm])
         return float(self._rng.multivariate_normal(self.mean(arm), cov) @ x)
 
-    def update(self, arm, x, ttft_s: float) -> None:
+    def update(self, arm, x, ttft_s: float, meta=None) -> None:
         x = np.asarray(x, dtype=float)
         self.A[arm] += np.outer(x, x)
         self.b[arm] += x * float(ttft_s)
         self.n[arm] += 1
         self.last_ttft = float(ttft_s)
+        if meta and meta.get("override"):
+            # self-check: did overriding the rule pay, against the model's own estimate of the rule?
+            self._override_hist.append(float(ttft_s) - float(meta["pred_rule"]))
+            self._override_hist = self._override_hist[-self.revert_window:]
+            n_total = self.n["fetch"] + self.n["defer"]
+            if (len(self._override_hist) >= self.revert_window // 2 and np.mean(self._override_hist) > 0
+                    and n_total >= self.reverted_until):
+                self.n_reverts += 1
+                self.reverted_until = n_total + self.revert_hold
+                self._override_hist = []
+
+    @property
+    def conservative(self) -> bool:
+        return self.margin_s > 0
 
     def decide(self, x, fallback_defer: bool) -> bool:
-        """True = DEFER (recompute), False = FETCH."""
+        """True = DEFER (recompute), False = FETCH. Conservative mode: the rule decides unless the learner
+        is confident by margin_s, the override share is under the cap, and no revert is in force."""
+        self.last_decision = None
         if not self.warm:
             self.n_fallback += 1
             defer = fallback_defer
+        elif self.conservative:
+            mf, md = self.predict("fetch", x), self.predict("defer", x)
+            self.last_pred = (mf, md)
+            learner_defer = md < mf
+            gap = abs(md - mf)
+            n_dec = self.n_override + self.n_follow
+            reverted = (self.n["fetch"] + self.n["defer"]) < self.reverted_until
+            capped = n_dec > 0 and self.n_override / n_dec >= self.override_cap
+            if learner_defer != fallback_defer and gap >= self.margin_s and not reverted and not capped:
+                defer = learner_defer; self.n_override += 1
+                self.last_decision = {"override": True, "pred_rule": md if fallback_defer else mf}
+            else:
+                defer = fallback_defer; self.n_follow += 1
         else:
             pf, pd = self.sample_predict("fetch", x), self.sample_predict("defer", x)
             self.last_pred = (pf, pd)
@@ -233,6 +280,9 @@ class TTFTBandit:
             out[f"ttft_{tag}_rate"] = round(float(w[3]), 4); out[f"ttft_{tag}_ema"] = round(float(w[5]), 4)
             if self.dim > 6:
                 out[f"ttft_{tag}_wait"] = round(float(w[6]), 4)
+        if self.conservative:
+            out.update({"ttft_override": self.n_override, "ttft_follow": self.n_follow, "ttft_reverts": self.n_reverts,
+                        "ttft_override_regret_ms": int(1000 * np.mean(self._override_hist)) if self._override_hist else 0})
         if self.last_pred is not None:
             out["ttft_pred_fetch_ms"] = int(self.last_pred[0] * 1000); out["ttft_pred_defer_ms"] = int(self.last_pred[1] * 1000)
         if self.last_ttft is not None:
