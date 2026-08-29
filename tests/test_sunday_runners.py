@@ -74,3 +74,23 @@ class WeekendChainV6Test(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WeekendChainV7Test(unittest.TestCase):
+    V7 = open(os.path.join(REPO, "scripts", "weekend_chain_v7.sh")).read()
+
+    def test_risks_9_and_1_first_then_ol375_last(self):
+        body = self.V7.split("set -u")[1]
+        self.assertIn('grep -qE "TIER REPLAY V3 (COMPLETE|FAILED)" logs/tier_replay_v3_chain.log', body)
+        order = [body.index(s) for s in ("step ttft_bandit_pair.sh", "at t > 3. consistent", "step robust_pair.sh robust_pair_chain.log ttft",
+                                          "touch logs/OL375_GO", "step ol375_pair.sh", "waiting for logs/SUNDAY_GO")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("robust_pair.sh ttft skipped: T20 did not meet its expected outcome", body)
+        self.assertNotIn("ctx_sweep", body)
+        # the gate the chain keys on is exactly what the T20 runner prints on a win
+        T20 = open(os.path.join(REPO, "scripts", "ttft_bandit_pair.sh")).read()
+        self.assertIn('print("  pre-registered >= +300 ms at t > 3.", "consistent" if', T20)
+
+    def test_own_lock_and_syntax(self):
+        self.assertIn("LOCK=logs/.weekend_chain_v7.lock", self.V7)
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "weekend_chain_v7.sh")]).returncode, 0)

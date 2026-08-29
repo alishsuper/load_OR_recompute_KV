@@ -2214,3 +2214,14 @@ client adds a header only when `RLKV_TTFT_FEED` is set (it was not) — and a �
 no plausible route through it. The verdict stays FAIL in the record, the number is cited with that
 note, and the process defect is mine: **no serving-path commit lands while a pair is in flight**
 (memory note written). Recorded in `data/claim_pairs.json` (gate / congestion).
+
+## 2026-08-29 16:25 — Weekend order changed for risks 9 and 1 (user's decision): T20 right after T22 v3, step 3 conditional on it, ol375 moved to the end
+
+Chain v7 (v6 ended at its T22 v3 step; the replay runner, engine and replay verified alive after):
+T22 v3 → **T20 `ttft_bandit_pair.sh`** (starts automatically when v3's marker lands, ~18:45; lands
+~23:30) → `robust_pair.sh ttft` only if T20 prints its expected outcome (≥ +300 at t > 3), else skipped
+with a log line → `OL375_GO` + `ol375_pair.sh` (kept, last) → `SUNDAY_GO` for anything extra
+(`SUNDAY_PLAN` now empty). Rationale: ol375 refines an already-banked operating rule (slide 3 stands on
+the sweep); three hours earlier for T20 gives the one remaining shot at risk 9 before Monday and, if it
+wins, the slow-state robustness pair (risks 9 and 1 together) overnight, with Sunday daytime free to
+react. Tests: 2 in `tests/test_sunday_runners.py`.
