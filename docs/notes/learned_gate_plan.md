@@ -205,7 +205,9 @@ traffic from the engine, full GPU↔CPU copy traffic) for the arm's duration. Pr
 replay's throughput drops from ~3.3 toward ~1.5 GB/s and shows the two levels while the engine runs;
 falsifier: ≥ 3 GB/s throughout ⇒ contention is not on the shared data path; next suspect is the
 tier's own I/O threads inside the worker (GIL / scheduling / NUMA). Cost ~2.5 h (T11 runs anyway).
-Proposed slot: after the bandit pair, before ol375 (Sat ~19:00). State: **QUEUED 08-29 08:25** — the
+Proposed slot: after the bandit pair, before ol375 (Sat ~19:00). **RESULT 08-29 18:44: CONSISTENT — during
+the DRAM-only engine 0.92 GB/s (98% slow windows, await 265 ms), after it 2.94 → 3.94 GB/s within minutes;
+the slow state is host-side contention from the engine's data movement (ledger 18:44). Risk 1 → 🟡.** State was: **QUEUED 08-29 08:25** — the
 user's go at 08:45 ("queue T22 v3 after the bandit pair"); `scripts/tier_replay_v3.sh`, chain v5.
 
 *Engine choice, decided at build time.* The plan named `stock_dram` (T11). Its first run (08-28 04:01)

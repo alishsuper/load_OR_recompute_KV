@@ -2225,3 +2225,47 @@ with a log line → `OL375_GO` + `ol375_pair.sh` (kept, last) → `SUNDAY_GO` fo
 the sweep); three hours earlier for T20 gives the one remaining shot at risk 9 before Monday and, if it
 wins, the slow-state robustness pair (risks 9 and 1 together) overnight, with Sunday daytime free to
 react. Tests: 2 in `tests/test_sunday_runners.py`.
+
+## 2026-08-29 18:44 — T22 v3 CONSISTENT: an engine that never touches the SSD pulls the drive from 3.9 to 0.85 GB/s — the slow state is host-side contention from the engine's own data movement; risk 1 is a mechanism now, not a mystery
+
+`scripts/tier_replay_v3.sh`: `tools/tier_replay.py` (32 threads, 8 MB O_DIRECT create/read/unlink, 400 GB
+footprint) on the Kingston while `stock_dram_replay` ran — vLLM's OWN `TieringOffloadingSpec`, DRAM tier
+only, **no fs tier** (verified by effect: STOCK banner 1, RLKV hook banners 0, tier dir 4 KB) — from
+"server ready" (16:05:55) until the engine was gone (18:28:44), then 15 min alone.
+
+| phase | steady windows | mixed throughput | fast / slow share | read-op latency | sar (nvme0n1) |
+|---|---|---|---|---|---|
+| during the engine (2 h 23 min) | 844 | **0.92 GB/s** (p25 0.83, p75 0.87); flat 0.85 from minute 10 to 133 | 2% / **98%** | 296 ms | R 421 + W 421 MB/s, queue 1,781, **await 265 ms** |
+| after the engine (15 min) | 91 | **2.94 GB/s** mean; 2.22 in the first 10 min (ramp), **3.94** in the last | 77% / 20% | 129 ms | 2.8 GB/s at **await 81 ms** (18:40) |
+
+Pre-registered 09:00: CONSISTENT if during ≤ 2.0 GB/s and after ≥ 2.8; fail condition ≥ 3.0 or ≥ 90%
+of after. **Consistent, by a wide margin — and the recovery happens within minutes of the engine
+leaving.** The drive under an engine that sends it nothing sat at exactly the arms' slow level (0.85 GB/s,
+~265 ms await, the 187–227 ms band and below) for the entire arm, then returned to its alone level
+(T22 v2: 3.3 GB/s at 63–80 ms) as soon as the engine stopped. Same drive, same minute, same file set.
+
+What this settles for risk 1. The slow substrate state is not the drive's regime (T22 v1/v2), not
+trim, not thermal, not a boot — it is **host-side contention: the engine's GPU↔CPU / DRAM-tier data
+movement starves the NVMe path**, and it is modulated by the CPU's power state (recovery v2: 1.76×
+under power-saver). Every earlier observation fits: bimodality only under an engine, onset with the
+engine's traffic phases (more copies → slower drive), no drive-internal signature, power-saver as the
+on-demand trigger. The arms' "fast state" (1.5 GB/s under the tier) is then the drive under *less*
+copy traffic, not a different drive regime. What the exact shared resource is (PCIe root complex,
+memory-controller bandwidth, the NVMe interrupt cores under a lower power state) is not separated by
+this test; it does not need to be for the paper — the condition a reader can check is "the drive's
+service under the engine's copy traffic", and the guard/detect/never-bank layers cover measurement.
+Levers: T15 (a box whose NVMe sits on its own root complex / an enterprise drive — the A100 ask),
+T21 (write less). Risk 1 moves to 🟡: characterised, reproducible on demand, guarded, hardware axis
+pending.
+
+The reverse direction, free of charge: the DRAM-only engine under 0.85 GB/s of foreign disk traffic ran
+**6.710 s TTFT — +43 ± 15 ms vs `gpuonly_v4` (6.667, t = 2.8) and −144 vs `bypass_v4c` (6.854, t = −9.8)**
+(other sessions; coarse). The contention is asymmetric: the engine starves the drive, the drive does
+not slow the engine. This is also T11's first reading — vLLM's own DRAM-only stack costs about what no
+tiers costs (+43 ms), i.e. the DRAM-tier cost is small and belongs to multi-tier caching, not to our
+implementation (pre-registration's first outcome); the clean `stock_dram` (T11) is queued in chain v8.
+
+Drive temperature 55 → 75 °C over the arm, 53 °C fifteen minutes later; the after-phase recovery
+happened while the drive was still hot, so temperature is not the lever either. For Monday (backup /
+risk register): the replay time series `slides/08312026/data/tier_replay_v3_phases.csv` — 0.85 GB/s
+flat for 2 h under the engine, 3.9 the moment it leaves — is the one-panel proof of the mechanism.

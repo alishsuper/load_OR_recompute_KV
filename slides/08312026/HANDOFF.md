@@ -34,3 +34,11 @@ with p99 14.3 vs 22.3 shown beside it (the bar loses on the mean, wins on the ta
 `results/prefetch_ceiling/adaptive_g12.json` / `bandit_g12.json`. If a small diagnostic panel fits: the
 bandit deferred 52% of SSD hits vs the rule's ~3% (`gate_deferred` 1,936 of ~62k), SSD reads 24 vs 427 MB/s.
 Sunday's TTFT-reward bandit (`ttft_g13`) would be the fifth bar if it lands before the deck freezes.
+
+## 08-29 18:50 — risk-1 mechanism panel (backup slide / risk register): T22 v3
+One line chart from `data/tier_replay_v3_phases.csv` (columns t, read_MBps, write_MBps; steady windows
+= r_ops > 0): mixed GB/s vs minutes, with a shaded band "DRAM-only engine running" (minute 0–143) — the
+drive sits flat at 0.85 GB/s under an engine that sends it nothing, and climbs to 3.9 GB/s within minutes
+of the engine stopping. Caption: "the slow state is the engine's own data movement starving the NVMe
+path — reproduced without any SSD traffic from the engine". Reference line at 3.3 GB/s (the drive alone,
+T22 v2) if it fits.
