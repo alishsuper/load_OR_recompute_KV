@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="The gate ladder: no gate, a constant, and a measured threshold">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Fetch or recompute: no gate → a constant → a measured threshold</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Llama-2-7B (MHA), closed loop, 8 requests always in flight, 4,800 requests per arm, CPU governor pinned.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Each delta is a paired difference against the step above it, measured in its own same-session pair. The absolute TTFT column comes from different sessions.</text>
+<text x="836.0" y="140.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">mean TTFT</text>
+<text x="986.0" y="140.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">p99 TTFT</text>
+<text x="1146.0" y="140.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">throughput</text>
+<rect x="40.0" y="152.0" width="700.0" height="72.0" rx="8" fill="#f2f2f3"/>
+<rect x="40.0" y="152.0" width="6.0" height="72.0" rx="3" fill="#1f2a30"/>
+<text x="66.0" y="178.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">no gate</text>
+<text x="66.0" y="200.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">vLLM's connector as shipped — every SSD hit is fetched</text>
+<text x="836.0" y="192.0" font-size="18" text-anchor="middle" fill="#1f2a30" font-weight="bold">6.92 s</text>
+<text x="986.0" y="192.0" font-size="18" text-anchor="middle" fill="#1f2a30" font-weight="normal">34.9 s</text>
+<text x="1146.0" y="192.0" font-size="16" text-anchor="middle" fill="#1f2a30" font-weight="normal">0.647 req/s</text>
+<rect x="40.0" y="256.0" width="700.0" height="72.0" rx="8" fill="#f2f8f5"/>
+<rect x="40.0" y="256.0" width="6.0" height="72.0" rx="3" fill="#2e8b57"/>
+<text x="66.0" y="282.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">fixed gate 256 MB</text>
+<text x="66.0" y="304.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">recompute while more than 256 MB of fetches are in flight</text>
+<text x="836.0" y="296.0" font-size="18" text-anchor="middle" fill="#1f2a30" font-weight="bold">5.96 s</text>
+<text x="986.0" y="296.0" font-size="18" text-anchor="middle" fill="#1f2a30" font-weight="normal">18.5 s</text>
+<text x="1146.0" y="296.0" font-size="16" text-anchor="middle" fill="#1f2a30" font-weight="normal">0.626 req/s</text>
+<polygon points="51.0,233.0 65.0,233.0 58.0,247.0" fill="#2e8b57"/>
+<text x="78.0" y="246.0" font-size="16" text-anchor="start" fill="#2e8b57" font-weight="bold">+957 ± 96 ms   t = +10.0</text>
+<rect x="40.0" y="360.0" width="700.0" height="72.0" rx="8" fill="#f2f8f5"/>
+<rect x="40.0" y="360.0" width="6.0" height="72.0" rx="3" fill="#2e8b57"/>
+<text x="66.0" y="386.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">adaptive rule</text>
+<text x="66.0" y="408.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">cap = what the drive actually delivered in the last 2 s × 0.5 s</text>
+<text x="836.0" y="400.0" font-size="18" text-anchor="middle" fill="#1f2a30" font-weight="bold">5.85 s</text>
+<text x="986.0" y="400.0" font-size="18" text-anchor="middle" fill="#1f2a30" font-weight="normal">18.0 s</text>
+<text x="1146.0" y="400.0" font-size="16" text-anchor="middle" fill="#1f2a30" font-weight="normal">0.648 req/s</text>
+<polygon points="51.0,337.0 65.0,337.0 58.0,351.0" fill="#2e8b57"/>
+<text x="78.0" y="350.0" font-size="16" text-anchor="start" fill="#2e8b57" font-weight="bold">+241 ± 68 ms   t = +3.5</text>
+<text x="40.0" y="468.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">AND WHERE THE MEASURED RULE STILL LOSES — the same pair, split by phase of the run</text>
+<rect x="40.0" y="482.0" width="384.0" height="74.0" rx="8" fill="#faf2f0"/>
+<rect x="40.0" y="482.0" width="5.0" height="74.0" rx="3" fill="#b8432f"/>
+<text x="60.0" y="512.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">requests 1–600</text>
+<text x="60.0" y="536.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">the tier is still filling</text>
+<text x="406.0" y="528.0" font-size="23" text-anchor="end" fill="#b8432f" font-weight="bold">−270 ms</text>
+<rect x="448.0" y="482.0" width="384.0" height="74.0" rx="8" fill="#f0f7f3"/>
+<rect x="448.0" y="482.0" width="5.0" height="74.0" rx="3" fill="#2e8b57"/>
+<text x="468.0" y="512.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">600–2,400</text>
+<text x="468.0" y="536.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">steady state</text>
+<text x="814.0" y="528.0" font-size="23" text-anchor="end" fill="#2e8b57" font-weight="bold">+278 ms</text>
+<rect x="856.0" y="482.0" width="384.0" height="74.0" rx="8" fill="#f0f7f3"/>
+<rect x="856.0" y="482.0" width="5.0" height="74.0" rx="3" fill="#2e8b57"/>
+<text x="876.0" y="512.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">2,400–4,800</text>
+<text x="876.0" y="536.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">steady state</text>
+<text x="1222.0" y="528.0" font-size="23" text-anchor="end" fill="#2e8b57" font-weight="bold">+340 ms</text>
+<line x1="40.0" y1="578.0" x2="1240.0" y2="578.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="606.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">A measured threshold beats a constant — and the constant already beats no gate.</text>
+<text x="40.0" y="634.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Open loop (fixed arrival rate, 2,400 requests): the fixed gate costs 164 ms at 0.35 req/s, saves 1,753 at 0.40 and 1,996 at 0.44 (p99 78 → 11 s).</text>
+<text x="40.0" y="656.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">On Qwen, where fetching already pays, the same gate costs 85 ± 17 ms (t = −5.2): this is a saturation remedy, not a universal one.</text>
+<text x="40.0" y="678.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">And the rule loses where the state moves fastest: its cap comes from the rate the drive delivered over the last 2 s, which is stale while the tier fills.</text>
+<text x="40.0" y="704.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">That is the case for learning the decision rather than writing it down — next slide. Sources: data/gate_ladder.csv · pairs belady_rec_g10:gated_g10, gated_g11:adaptive_g11.</text>
+</svg>

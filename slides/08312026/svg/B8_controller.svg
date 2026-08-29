@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="The controller: the measured rule decides by default, the learner overrides only under guards">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">The controller — and the design that cannot lose</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">One decision at each SSD hit: fetch the stored KV back, or recompute it on the GPU. The rule is the default path, the learner a guarded override.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Margin 0 and cap 0 reduce the controller to exactly the adaptive rule — the rule is the floor, by construction.</text>
+<rect x="40.0" y="148.0" width="320.0" height="300.0" rx="8" fill="#f0f5fa" stroke="#2f6fb8" stroke-width="2"/>
+<text x="60.0" y="178.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold">WHAT IT SEES AT THE HIT</text>
+<circle cx="70.0" cy="203.0" r="3" fill="#2f6fb8"/>
+<text x="84.0" y="208.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">bytes in flight to the drive</text>
+<circle cx="70.0" cy="235.0" r="3" fill="#2f6fb8"/>
+<text x="84.0" y="240.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">fetch jobs in flight</text>
+<circle cx="70.0" cy="267.0" r="3" fill="#2f6fb8"/>
+<text x="84.0" y="272.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">the drive's delivered rate (last 2 s)</text>
+<circle cx="70.0" cy="299.0" r="3" fill="#2f6fb8"/>
+<text x="84.0" y="304.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">store (write) traffic</text>
+<circle cx="70.0" cy="331.0" r="3" fill="#2f6fb8"/>
+<text x="84.0" y="336.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">recent TTFT under this load</text>
+<circle cx="70.0" cy="363.0" r="3" fill="#2f6fb8"/>
+<text x="84.0" y="368.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">the hit's own size</text>
+<circle cx="70.0" cy="395.0" r="3" fill="#2f6fb8"/>
+<text x="84.0" y="400.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">the rule's own wait estimate: bytes ÷ rate</text>
+<text x="60.0" y="432.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">all measured, none estimated</text>
+<line x1="360.0" y1="248.0" x2="384.0" y2="248.0" stroke="#6b7a83" stroke-width="3"/>
+<polygon points="383.0,239.0 383.0,257.0 401.0,248.0" fill="#6b7a83"/>
+<line x1="360.0" y1="406.0" x2="384.0" y2="406.0" stroke="#6b7a83" stroke-width="3"/>
+<polygon points="383.0,397.0 383.0,415.0 401.0,406.0" fill="#6b7a83"/>
+<rect x="404.0" y="190.0" width="430.0" height="116.0" rx="8" fill="#eaf3ee" stroke="#2e8b57" stroke-width="3"/>
+<text x="426.0" y="222.0" font-size="17" text-anchor="start" fill="#1d6b41" font-weight="bold">THE RULE decides — by default</text>
+<text x="426.0" y="250.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">cap = delivered rate × 0.5 s; recompute while more</text>
+<text x="426.0" y="272.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">bytes than that are already in flight</text>
+<text x="426.0" y="294.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">banked: +241 ± 68 ms over the fixed gate (t = 3.5)</text>
+<rect x="404.0" y="330.0" width="430.0" height="152.0" rx="8" fill="#f3f2f8" stroke="#6d5aa8" stroke-width="2"/>
+<text x="426.0" y="360.0" font-size="17" text-anchor="start" fill="#6d5aa8" font-weight="bold">THE LEARNER may override — under guards</text>
+<text x="426.0" y="386.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">· overrides only when the posterior-mean gap clears a margin</text>
+<text x="426.0" y="408.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">· the share of overridden decisions is capped</text>
+<text x="426.0" y="430.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">· self-check: if its overrides realise worse TTFT than its own</text>
+<text x="426.0" y="452.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">  estimate of the rule, it hands the decision back for a hold</text>
+<text x="426.0" y="472.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">contextual bandit, updated once per request</text>
+<line x1="748.0" y1="330.0" x2="748.0" y2="316.0" stroke="#6d5aa8" stroke-width="3"/>
+<polygon points="741.0,320.0 755.0,320.0 748.0,304.0" fill="#6d5aa8"/>
+<text x="762.0" y="324.0" font-size="13" text-anchor="start" fill="#6d5aa8" font-weight="bold">override</text>
+<line x1="834.0" y1="238.0" x2="856.0" y2="238.0" stroke="#6b7a83" stroke-width="3"/>
+<polygon points="855.0,229.0 855.0,247.0 873.0,238.0" fill="#6b7a83"/>
+<rect x="876.0" y="190.0" width="300.0" height="96.0" rx="8" fill="#eaf3ee" stroke="#2e8b57" stroke-width="2.5"/>
+<text x="1026.0" y="228.0" font-size="20" text-anchor="middle" fill="#1d6b41" font-weight="bold">FETCH</text>
+<text x="1026.0" y="258.0" font-size="14" text-anchor="middle" fill="#1f2a30" font-weight="normal">carry the stored KV back up</text>
+<rect x="876.0" y="316.0" width="300.0" height="96.0" rx="8" fill="#f6eae1" stroke="#b45309" stroke-width="2.5"/>
+<text x="1026.0" y="354.0" font-size="20" text-anchor="middle" fill="#8a4708" font-weight="bold">RECOMPUTE</text>
+<text x="1026.0" y="384.0" font-size="14" text-anchor="middle" fill="#1f2a30" font-weight="normal">run the prefill again on the GPU</text>
+<line x1="846.0" y1="270.0" x2="846.0" y2="364.0" stroke="#6b7a83" stroke-width="3"/>
+<line x1="834.0" y1="270.0" x2="846.0" y2="270.0" stroke="#6b7a83" stroke-width="3"/>
+<line x1="846.0" y1="364.0" x2="856.0" y2="364.0" stroke="#6b7a83" stroke-width="3"/>
+<polygon points="855.0,355.0 855.0,373.0 873.0,364.0" fill="#6b7a83"/>
+<line x1="1176.0" y1="238.0" x2="1206.0" y2="238.0" stroke="#6d5aa8" stroke-width="3"/>
+<line x1="1176.0" y1="364.0" x2="1206.0" y2="364.0" stroke="#6d5aa8" stroke-width="3"/>
+<line x1="1206.0" y1="238.0" x2="1206.0" y2="524.0" stroke="#6d5aa8" stroke-width="3"/>
+<line x1="1206.0" y1="524.0" x2="500.0" y2="524.0" stroke="#6d5aa8" stroke-width="3"/>
+<line x1="500.0" y1="524.0" x2="500.0" y2="494.0" stroke="#6d5aa8" stroke-width="3"/>
+<polygon points="493.0,500.0 507.0,500.0 500.0,484.0" fill="#6d5aa8"/>
+<text x="700.0" y="552.0" font-size="14" text-anchor="middle" fill="#6d5aa8" font-weight="bold">reward = the request's own measured TTFT, for whichever arm was taken</text>
+<line x1="40.0" y1="584.0" x2="1240.0" y2="584.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="612.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">What changed after the first learner: the reward, not the learner.</text>
+<text x="40.0" y="640.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">Step 2 predicted the fetch delay correctly — its weights collapsed onto bytes ÷ rate, the rule's own quantity — and then compared that measurement</text>
+<text x="40.0" y="662.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">with a nominal 0.5 s price for recompute, about half the true cost. It recomputed 52% of hits and lost 887 ms per request. A nominal estimate</text>
+<text x="40.0" y="684.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">losing to a measurement is this project's own thesis, reproduced inside our controller. Both arms are now rewarded with measured TTFT.</text>
+<text x="40.0" y="710.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Built and tested, not yet run as an arm: the margin / cap / self-check floor (T24, 7 tests).</text>
+</svg>

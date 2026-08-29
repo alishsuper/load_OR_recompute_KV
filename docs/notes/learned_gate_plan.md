@@ -281,6 +281,34 @@ proxy for the online context, but it is the only evidence we have and it points 
 adaptive` (the measured rule under the induced slow state — the thesis where it matters) → `stock_dram_v2`;
 then `SUNDAY_GO` for extras. `ttft_bandit_pair.sh` takes SUFFIX and SEED. 6 tests.
 
+## T20 RESULT (08-29 23:26): FAIL CONDITION MET — the TTFT-reward learner loses to the rule by −853 ± 69 ms (t = −12.4)
+
+`adaptive_g13` 5.959 s (p50 4.73, p99 21.0, thr 0.632, wait 6.4) vs `ttft_g13` 6.814 s (p50 7.40, p99 20.0,
+thr 0.553 −12.5%, wait 8.3); by segment −487 / −886 / −920. Verified by effect: both banners, 4,796 TTFTs fed
+back, 2,907 updates, both arms observed (288 fetch / 2,619 recompute). The learner recomputed 89% of hits.
+Its fetch-arm wait weight went +2.0 → +2.9 → −2.6 over the arm: once it stopped fetching, the fetch arm
+starved (288 observations against 2,619) and its model drifted; 5% exploration could not recover it.
+Check 9 FAIL at 1.31× (6.4 vs 8.3 s/lookup): the treatment changes the lookup stream (89% recompute), and the
+equal-state partial at 800 requests was already −540 — the state is not the story; the runner's automatic
+re-run (`ttft_g13_r`) was stopped by hand 40 s into engine start at the user's pause.
+
+**Root cause (three, stacked).** (1) The reward is mostly not caused by the decision: a request's TTFT is
+shared-queue state + prefill + (if fetched) load wait; the learner fits noise. (2) The fetch arm's payoff is
+bimodal (offline: +1.6 s at 4–6 in flight, −7 s at 7–8); a mean-linear model is dragged up by the tail, so
+"fetch" looks expensive almost everywhere; minimising predicted mean TTFT then says "recompute" — the right
+answer to the wrong model. (3) The feedback trap: recompute-heavy → no fetch observations → the fetch model
+drifts → more recompute. The delay bandit leaned the same way for a different reason (a nominal recompute
+cost); this one talks itself into it. **What "measured on both arms" should have meant:** the decision's own
+cost, observable per request without shared-queue noise — the load delay for a fetch (measured already) and
+the prefill time of exactly those tokens for a recompute (a scheduler-side quantity; not plumbed yet).
+That is T26; run under the T24 floor so it cannot lose. The T20 rule's branch is closed: both learners with
+the reward designs we had are negative; the measured rule stands as the lane's result.
+
+**T26 (proposed, not built):** reward = measured cost of the action taken, both arms (fetch: load delay;
+recompute: prefill time of the declined blocks, plumbed from the scheduler per request), one model of the
+*advantage* around the rule's threshold rather than two TTFT models; T24's floor on top. ~2–3 h of code
+with tests; a same-session pair after.
+
 ## T24 — the conservative (safe) learner: the rule as the floor (built 2026-08-29 17:05; PLANNED, not queued)
 
 The user's requirement for RL on this lane (16:55): it must not degrade the adaptive rule. Built as a

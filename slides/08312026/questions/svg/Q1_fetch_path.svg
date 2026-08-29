@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="The fetch path is SSD to DRAM to GPU, and about nine fetches in ten really come from the SSD">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Where does a fetch actually come from?</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">There is no SSD → GPU path in this stack. A block reaches the GPU from DRAM; a block reaches DRAM from the SSD. Two hops, always.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">So the question is how often DRAM already had it. On this workload, almost never — which is why the decision we gate is an SSD decision.</text>
+<text x="40.0" y="148.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">1 · THE PATH, AS BUILT</text>
+<rect x="150.0" y="168.0" width="400.0" height="96.0" rx="8" fill="#ecf2f9" stroke="#2f6fb8" stroke-width="2.2"/>
+<text x="174.0" y="200.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">GPU</text>
+<text x="174.0" y="224.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">2× RTX 3090</text>
+<text x="526.0" y="200.0" font-size="16" text-anchor="end" fill="#1f2a30" font-weight="bold">4,096 blocks</text>
+<text x="526.0" y="224.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">65,536 tokens ≈ 10 prompts</text>
+<rect x="150.0" y="300.0" width="400.0" height="96.0" rx="8" fill="#f2f3f4" stroke="#6b7a83" stroke-width="2.2"/>
+<text x="174.0" y="332.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">CPU DRAM</text>
+<text x="174.0" y="356.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">host memory</text>
+<text x="526.0" y="332.0" font-size="16" text-anchor="end" fill="#1f2a30" font-weight="bold">8,320 blocks</text>
+<text x="526.0" y="356.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">65 GiB on Llama-2</text>
+<line x1="350.0" y1="294.0" x2="350.0" y2="274.0" stroke="#1f2a30" stroke-width="3"/>
+<polygon points="342.0,276.0 358.0,276.0 350.0,262.0" fill="#1f2a30"/>
+<text x="372.0" y="286.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">PCIe</text>
+<rect x="150.0" y="432.0" width="400.0" height="96.0" rx="8" fill="#f9eeec" stroke="#b8432f" stroke-width="2.2"/>
+<text x="174.0" y="464.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">SSD</text>
+<text x="174.0" y="488.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">one NVMe drive</text>
+<text x="526.0" y="464.0" font-size="16" text-anchor="end" fill="#1f2a30" font-weight="bold">51,200 blocks</text>
+<text x="526.0" y="488.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="normal">400 GiB on Llama-2</text>
+<line x1="350.0" y1="426.0" x2="350.0" y2="406.0" stroke="#1f2a30" stroke-width="3"/>
+<polygon points="342.0,408.0 358.0,408.0 350.0,394.0" fill="#1f2a30"/>
+<text x="372.0" y="418.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">NVMe</text>
+<line x1="112.0" y1="216.0" x2="112.0" y2="224.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="230.0" x2="112.0" y2="238.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="244.0" x2="112.0" y2="252.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="258.0" x2="112.0" y2="266.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="272.0" x2="112.0" y2="280.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="286.0" x2="112.0" y2="294.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="300.0" x2="112.0" y2="308.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="314.0" x2="112.0" y2="322.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="328.0" x2="112.0" y2="336.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="342.0" x2="112.0" y2="350.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="356.0" x2="112.0" y2="364.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="370.0" x2="112.0" y2="378.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="384.0" x2="112.0" y2="392.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="398.0" x2="112.0" y2="406.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="412.0" x2="112.0" y2="420.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="426.0" x2="112.0" y2="434.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="440.0" x2="112.0" y2="448.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="454.0" x2="112.0" y2="462.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="468.0" x2="112.0" y2="476.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="216.0" x2="120.0" y2="216.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="126.0" y1="216.0" x2="134.0" y2="216.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="140.0" y1="216.0" x2="146.0" y2="216.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="112.0" y1="480.0" x2="120.0" y2="480.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="126.0" y1="480.0" x2="134.0" y2="480.0" stroke="#b8432f" stroke-width="2"/>
+<line x1="140.0" y1="480.0" x2="146.0" y2="480.0" stroke="#b8432f" stroke-width="2"/>
+<rect x="96.0" y="332.0" width="32.0" height="32.0" fill="#ffffff"/>
+<line x1="101.0" y1="337.0" x2="123.0" y2="359.0" stroke="#b8432f" stroke-width="3"/>
+<line x1="101.0" y1="359.0" x2="123.0" y2="337.0" stroke="#b8432f" stroke-width="3"/>
+<text x="150.0" y="560.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">vLLM's tiering manager states it as a design principle: “the primary</text>
+<text x="150.0" y="580.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">tier is the gateway — secondary tiers cannot access GPU memory</text>
+<text x="150.0" y="600.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">directly; all data flows through the CPU primary tier.”</text>
+<text x="150.0" y="624.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">The hardware agrees: an NVMe read lands in host memory unless the</text>
+<text x="150.0" y="642.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">stack uses GPUDirect Storage, and this one does not.</text>
+<text x="98.0" y="342.0" font-size="13" text-anchor="end" fill="#b8432f" font-weight="bold">no direct</text>
+<text x="98.0" y="360.0" font-size="13" text-anchor="end" fill="#b8432f" font-weight="bold">SSD→GPU</text>
+<text x="620.0" y="148.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">2 · SO WHERE DID THE BLOCKS ACTUALLY COME FROM?</text>
+<text x="620.0" y="172.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">Every block that reached the GPU from the tiers, one 4,800-request arm per model.</text>
+<text x="620.0" y="202.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">Llama-2-7B  ·  MHA</text>
+<rect x="620.0" y="214.0" width="471.6" height="34.0" fill="#c35f4e"/>
+<rect x="1091.6" y="214.0" width="48.4" height="34.0" fill="#cbd0d4"/>
+<text x="634.0" y="237.0" font-size="15" text-anchor="start" fill="#ffffff" font-weight="bold">came from the SSD</text>
+<text x="1154.0" y="238.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">91%</text>
+<text x="620.0" y="268.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">672,568 of 741,633 blocks were promoted from the SSD first; the rest were already in DRAM.</text>
+<text x="620.0" y="306.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">Llama-3-8B  ·  GQA</text>
+<rect x="620.0" y="318.0" width="455.2" height="34.0" fill="#c35f4e"/>
+<rect x="1075.2" y="318.0" width="64.8" height="34.0" fill="#cbd0d4"/>
+<text x="634.0" y="341.0" font-size="15" text-anchor="start" fill="#ffffff" font-weight="bold">came from the SSD</text>
+<text x="1154.0" y="342.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">88%</text>
+<text x="620.0" y="372.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">559,559 of 639,205 blocks were promoted from the SSD first; the rest were already in DRAM.</text>
+<text x="620.0" y="410.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">Qwen2.5-7B  ·  GQA</text>
+<rect x="620.0" y="422.0" width="463.8" height="34.0" fill="#c35f4e"/>
+<rect x="1083.8" y="422.0" width="56.2" height="34.0" fill="#cbd0d4"/>
+<text x="634.0" y="445.0" font-size="15" text-anchor="start" fill="#ffffff" font-weight="bold">came from the SSD</text>
+<text x="1154.0" y="446.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">89%</text>
+<text x="620.0" y="476.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">622,815 of 698,317 blocks were promoted from the SSD first; the rest were already in DRAM.</text>
+<text x="620.0" y="528.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Why so few DRAM hits: DRAM holds 8,320 blocks and one request needs ≈ 423 of them,</text>
+<text x="620.0" y="548.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">with 1,890 distinct prefixes cycling through. DRAM is 14% of the capacity below the GPU;</text>
+<text x="620.0" y="568.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">the SSD is the other 86%, so the SSD is where the reuse actually lives.</text>
+<rect x="620.0" y="590.0" width="620.0" height="56.0" rx="8" fill="#eef6f2" stroke="#2e8b57" stroke-width="2"/>
+<text x="644.0" y="614.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">And the experiment isolates it: the bypass arm turns off SSD reads</text>
+<text x="644.0" y="634.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">only — loads 672,568 → 0, with DRAM and GPU hits live in both arms.</text>
+<line x1="40.0" y1="668.0" x2="1240.0" y2="668.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">A “fetch” means an SSD read about nine times in ten.</text>
+<text x="1240.0" y="692.0" font-size="14" text-anchor="end" fill="#6b7a83" font-weight="normal">The gate fires only at an SSD lookup; a DRAM hit is never gated.</text>
+<text x="40.0" y="712.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Blocks to GPU = kv_offload load bytes ÷ block size; SSD promotions from the arm's tier counter (data/fetch_origin.csv). Writes are not controlled: both arms store.</text>
+</svg>

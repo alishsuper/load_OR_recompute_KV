@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Backup B3: the same decision inside LMCache's own disk tier">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Backup B3 — the same decision inside LMCache</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Equal-length arms on LMCache's LocalDiskBackend, Llama-2-7B, 1,000 requests per run, same session. Our change is ~20 lines in their disk backend.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">On a disk hit, if the load path is busy, report a miss and let the engine recompute. Every number below is a mean-TTFT improvement per request.</text>
+<rect x="40.0" y="170.0" width="1160.0" height="90.0" rx="8" fill="#f9f0ee"/>
+<rect x="40.0" y="170.0" width="6.0" height="90.0" rx="3" fill="#b8432f"/>
+<text x="72.0" y="206.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">LMCache's own disk tier, switched on</text>
+<text x="72.0" y="236.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">108 ms faster on the mean (t = 3.1) — but the slowest 1% 2.7 s worse (11.7 → 14.4 s)</text>
+<rect x="40.0" y="278.0" width="1160.0" height="90.0" rx="8" fill="#eef3f9"/>
+<rect x="40.0" y="278.0" width="6.0" height="90.0" rx="3" fill="#2f6fb8"/>
+<text x="72.0" y="314.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">with our gate inside it</text>
+<text x="72.0" y="344.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">a further 195 ms faster (t = 5.3), and the tail comes back down (14.4 → 12.4 s)</text>
+<rect x="40.0" y="386.0" width="1160.0" height="90.0" rx="8" fill="#eef6f2"/>
+<rect x="40.0" y="386.0" width="6.0" height="90.0" rx="3" fill="#2e8b57"/>
+<text x="72.0" y="422.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">gated disk tier vs no disk tier at all</text>
+<text x="72.0" y="452.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">303 ms faster per request (t = 10.6) — the decision pays on top of the tier, not instead of it</text>
+<line x1="40.0" y1="520.0" x2="1240.0" y2="520.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="550.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">The decision is portable: it is a property of the tier, not of our implementation.</text>
+<text x="40.0" y="580.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">LMCache's own paper (§8.4) names this decision and does not make it; its evaluation has no SSD arm. Dropping the gate into their backend</text>
+<text x="40.0" y="602.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">reproduces the direction we measure on vLLM's connector: the disk tier helps the mean and hurts the tail, and the gate keeps both.</text>
+<text x="40.0" y="632.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">What this set does not show: a TTFT win over PEEK or a claim against PCR — neither is tested here, and neither is claimed anywhere in this deck.</text>
+<text x="40.0" y="668.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Scope: 1,000-request arms (a tenth of the closed-loop pairs), one session, LMCache 0.5.3 on its own vLLM 0.27.1 — a portability check, not a headline.</text>
+<text x="40.0" y="690.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Source: results/prefetch_ceiling/lm2_cpuonly.json, lm2_disk.json, lm2_disk_gated.json (08-28 06:08 set) — computed, not retyped.</text>
+</svg>

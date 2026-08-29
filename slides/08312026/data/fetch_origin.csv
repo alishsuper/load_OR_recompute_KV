@@ -1,0 +1,4 @@
+model,attention,arm,block_mib,ssd_loads,ssd_sync_hits,blocks_to_gpu,ssd_share,log
+Llama-2-7B,MHA,belady_rec_v9,8.0,672568,672568,741633,0.9069,serve_standard_lru_belady_rec_v9.log
+Llama-3-8B,GQA,belady_rec_l3,2.0,559559,559559,639205,0.8754,serve_standard_lru_belady_rec_l3.log
+Qwen2.5-7B,GQA,q_none,0.875,622815,622815,698317,0.8919,serve_standard_lru_q_none.log

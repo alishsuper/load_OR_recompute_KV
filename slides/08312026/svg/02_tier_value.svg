@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Tier value by model: the SSD tier pays on both GQA models and is neutral-to-harmful on MHA">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Does the SSD tier pay? The sign follows the KV geometry, not the model family</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Bar = mean TTFT with every SSD hit recomputed − with every hit fetched. Positive: fetching pays. Negative: recomputing would have been faster.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Same code, workload, request sequence and tier geometry on all three models. 4,800-request arms, run back to back in one session. Bars ± 1 s.e.</text>
+<line x1="380.0" y1="140.0" x2="380.0" y2="470.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="380.0" y="492.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">-500</text>
+<line x1="528.0" y1="140.0" x2="528.0" y2="470.0" stroke="#1f2a30" stroke-width="1.6"/>
+<text x="528.0" y="492.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">0</text>
+<line x1="676.0" y1="140.0" x2="676.0" y2="470.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="676.0" y="492.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+500</text>
+<line x1="824.0" y1="140.0" x2="824.0" y2="470.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="824.0" y="492.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+1,000</text>
+<line x1="972.0" y1="140.0" x2="972.0" y2="470.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="972.0" y="492.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+1,500</text>
+<line x1="1120.0" y1="140.0" x2="1120.0" y2="470.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="1120.0" y="492.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">+2,000</text>
+<text x="750.0" y="516.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">tier value, ms per request   (← the tier costs  ·  the tier pays →)</text>
+<text x="40.0" y="171.0" font-size="19" text-anchor="start" fill="#2f6fb8" font-weight="bold">Qwen2.5-7B</text>
+<text x="40.0" y="196.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">GQA  ·  4 KV heads</text>
+<text x="40.0" y="219.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">drive under the keep arm: queue 74, 32 ms per I/O</text>
+<rect x="528.0" y="178.0" width="424.5" height="34.0" fill="#4e85c3"/>
+<line x1="943.6" y1="195.0" x2="961.3" y2="195.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="943.6" y1="188.0" x2="943.6" y2="202.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="961.3" y1="188.0" x2="961.3" y2="202.0" stroke="#1f2a30" stroke-width="2"/>
+<text x="977.3" y="201.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">+1,434 ± 30 ms   t = +48</text>
+<line x1="40.0" y1="250.0" x2="1120.0" y2="250.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="40.0" y="281.0" font-size="19" text-anchor="start" fill="#2f6fb8" font-weight="bold">Llama-3-8B</text>
+<text x="40.0" y="306.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">GQA  ·  8 KV heads</text>
+<text x="40.0" y="329.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">drive under the keep arm: queue 35, 7 ms per I/O</text>
+<rect x="528.0" y="288.0" width="442.8" height="34.0" fill="#4e85c3"/>
+<line x1="962.5" y1="305.0" x2="979.1" y2="305.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="962.5" y1="298.0" x2="962.5" y2="312.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="979.1" y1="298.0" x2="979.1" y2="312.0" stroke="#1f2a30" stroke-width="2"/>
+<text x="995.1" y="311.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">+1,496 ± 28 ms   t = +54</text>
+<line x1="40.0" y1="360.0" x2="1120.0" y2="360.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="40.0" y="391.0" font-size="19" text-anchor="start" fill="#b8432f" font-weight="bold">Llama-2-7B</text>
+<text x="40.0" y="416.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">MHA  ·  32 KV heads</text>
+<text x="40.0" y="439.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">drive under the keep arm: queue ~1,500, 120–230 ms per I/O</text>
+<rect x="498.4" y="398.0" width="29.6" height="34.0" fill="#c35f4e"/>
+<line x1="467.3" y1="415.0" x2="529.5" y2="415.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="467.3" y1="408.0" x2="467.3" y2="422.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="529.5" y1="408.0" x2="529.5" y2="422.0" stroke="#1f2a30" stroke-width="2"/>
+<text x="542.0" y="421.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">−100 ± 105 ms   t = −1</text>
+<line x1="40.0" y1="538.0" x2="1240.0" y2="538.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="566.0" font-size="19" text-anchor="start" fill="#1f2a30" font-weight="bold">Three 7B-class models, two signs, one variable — KV heads.</text>
+<text x="40.0" y="594.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">Llama-3-8B shares Llama-2's family, size class and every line of our code and workload; it differs in KV geometry — 8 KV heads vs 32.</text>
+<text x="40.0" y="618.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Mechanism: an MHA request pulls ≈10× the KV bytes, so the tier saturates the drive's service. Llama-2: queue ~1,500, 120–230 ms per I/O. Llama-3: queue 35, 7 ms.</text>
+<text x="40.0" y="642.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">On MHA the tier is neutral on the mean (t = −1.0) but pays the median (+486 ms) and bills the tail: p99 44.4 s vs 12.8 s — 3.5× worse.</text>
+<text x="40.0" y="666.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Qwen holds one sign across seven conditions (disk dose ×3, PCIe dose, TP=2, TP=2 × PCIe dose): +1,252 … +1,434 ms.</text>
+<text x="40.0" y="692.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Verified by effect, not by a flag: the recompute arm's engine reports loads = 0 while the fetch arm reports 559,559 (Llama-3 pair).</text>
+<text x="40.0" y="710.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Sources: data/tier_value_by_model.csv · pairs q_none:q_bypass, belady_rec_l3:bypass_l3, claim-1 v9 pair (CPU governor pinned to performance).</text>
+</svg>

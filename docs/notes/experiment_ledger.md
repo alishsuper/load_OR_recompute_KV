@@ -2269,3 +2269,46 @@ Drive temperature 55 → 75 °C over the arm, 53 °C fifteen minutes later; the 
 happened while the drive was still hot, so temperature is not the lever either. For Monday (backup /
 risk register): the replay time series `slides/08312026/data/tier_replay_v3_phases.csv` — 0.85 GB/s
 flat for 2 h under the engine, 3.9 the moment it leaves — is the one-panel proof of the mechanism.
+
+## 2026-08-29 23:26 — T20 FAIL CONDITION MET: the measured-TTFT learner loses to the adaptive rule (−853 ± 69 ms, t = −12.4); the re-run stopped by hand at the user's pause; root cause named
+
+`adaptive_g13` (rule, 18:50–20:58) vs `ttft_g13` (`RLKV_FETCH_GATE_MODE=ttft`, feed `X-Request-Id` → TTFT per
+request, 20:59–23:26), same session, same-state guarded, 4,800 each.
+
+| arm | TTFT | p50 | p95 | p99 | thr | lookup wait |
+|---|---|---|---|---|---|---|
+| adaptive rule | **5.959 s** | 4.73 | 14.09 | 21.05 | 0.632 | 6.4 s/lookup |
+| TTFT-reward learner | 6.814 s | 7.40 | 11.49 | 20.00 | 0.553 (−12.5%) | 8.3 |
+
+**−853 ± 69 ms per request, t = −12.4, n = 4,796**; fill −487, 600–2,400 −886, 2,400–4,800 −920. Pre-registered
+≥ +300 at t > 3 (13:20): **fail condition met.** Verified by effect: TTFT-REWARD banner, 4,796 feed lines,
+2,907 updates, both arms observed (288 fetch / 2,619 recompute, 172 explorations). The learner recomputed 89%
+of hits; its fetch-arm weight on the wait feature went +2.0 (600) → +2.9 (800) → −1.3 (2,900) → −2.6 (end).
+Pairing: 12 PASS, WARN traversal 17.9 min (the effect), NOTE code_version (non-serving files: the deck), **FAIL
+substrate 1.31×** (6.4 vs 8.3): the treatment changes the lookup stream (recomputing 89% of hits leaves the
+lookups that do happen behind a different queue), and the equal-state partial at 800 requests was already
+−540 ± 190 (t = −2.8) — the state is not the story. The runner's automatic check-9 re-run (`ttft_g13_r`) was
+stopped 40 s into its engine start: the user had asked for a pause after T20, and a re-run cannot change a
+−853 verdict. (Stopping it took two attempts: the first command self-killed on a `pkill -f` literal — exit
+144 — before the reap ran; the second, by pid only, cleaned up. Rule written to memory.)
+
+**Root cause — three things stacked.** (1) A request's TTFT is mostly not caused by the decision: with eight
+requests in flight it is shared-queue state + prefill + (if fetched) load wait; the learner fits noise, and
+its wait weight wandering from +2.9 to −2.6 is that noise. (2) The fetch arm's payoff is bimodal (offline:
++1.6 s with 4–6 in flight, −7 s with 7–8); a mean-linear TTFT model is dragged up by the tail, so fetching
+looks expensive nearly everywhere and minimising predicted mean TTFT says "recompute" — the right answer to
+the wrong model; the rule is immune because it *is* the threshold on the one separating quantity. (3) The
+feedback trap: recompute-heavy → almost no fetch observations → the fetch model drifts → more recompute;
+5% exploration cannot recover it. The delay bandit (T5) leaned the same way for a different reason (a nominal
+recompute cost); this one talks itself into it.
+
+**What follows.** "Measured on both arms" was right; TTFT was the wrong quantity. The decision's own cost is
+observable per request without the shared-queue term: the load delay for a fetch (already measured) and the
+prefill time of exactly the declined blocks for a recompute (scheduler-side; not plumbed yet). That is **T26**
+(proposed): one model of the advantage around the rule's threshold, rewarded with the action's measured cost,
+run under **T24's floor** so the rule stays in charge unless the learner is confident. The lane's banked result
+tonight is the measured rule (+241 over the constant, +957 + 241 over always-fetch); two learners with two
+reward designs both lost to it, each for a named reason — which is the honest slide 5.
+
+Chain: paused after T20 at the user's request (v8 ended; v9 = the remainder, prepared, not launched). The
+GPU is idle from 23:29 until the user decides the night's order.
