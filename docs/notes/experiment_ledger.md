@@ -2312,3 +2312,4 @@ reward designs both lost to it, each for a named reason — which is the honest 
 
 Chain: paused after T20 at the user's request (v8 ended; v9 = the remainder, prepared, not launched). The
 GPU is idle from 23:29 until the user decides the night's order.
+23:35:33 chain v9 launched (user: go C) — fallback branch: ol375 → robust_pair adaptive → stock_dram_v2 → SUNDAY_GO. (First launch refused: the T20 marker had not been written after the hand analysis; written, relaunched.)
