@@ -2462,3 +2462,4 @@ afternoon is not among the ones we log; the night (00–02h clocks 2,850 MHz, dr
 is this box's fast-state window. Chain v13 holds T25 → T28 → T26 → T27 → T29 behind `logs/NIGHT_GO` (to be touched
 ~21:00; a one-shot reminder is set). Open question for risk 1/8: whether the Llama-3 limit (6.0) is too tight for an arm
 whose wait grows over the run even in a healthy state — attempt 2's trajectory will be compared with tonight's.
+18:54:15 NIGHT_GO touched by hand (user: start now, 18:30); canary = T25's guard
