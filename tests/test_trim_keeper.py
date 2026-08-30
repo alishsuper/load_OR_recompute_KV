@@ -25,7 +25,7 @@ class TrimKeeperTest(unittest.TestCase):
     def test_runs_a_pass_on_a_bogus_mount_and_logs_the_failure(self):
         # A non-existent mount makes fstrim fail fast; the keeper must log rc != 0 and keep going.
         d = tempfile.mkdtemp(); log = os.path.join(d, "t.log")
-        env = dict(os.environ, ENGINE_AGE_OVERRIDE="99999")   # a live engine on the box must not turn this into a skip
+        env = dict(os.environ, ENGINE_AGE_OVERRIDE="-")   # "-" = no engine; a live engine on the box must not turn this into a skip
         p = subprocess.Popen(["bash", S, "1", os.path.join(d, "nope"), log], env=env, start_new_session=True)
         try:
             time.sleep(2.5)
@@ -44,8 +44,20 @@ class TrimKeeperTest(unittest.TestCase):
         finally:
             os.killpg(p.pid, 9); p.wait(timeout=5)  # the keeper's sleep child must die too, or it holds the test runner's pipe
         body = open(log).read()
-        self.assertIn("skipped: engine 120s old", body)
-        self.assertNotIn("rc=", body, "no fstrim may run during the fill phase")
+        self.assertIn("skipped: engine up (120s old)", body)
+        self.assertNotIn("rc=", body, "no fstrim may run while an engine is up")
+
+    def test_skips_while_any_engine_is_up_whatever_its_age(self):
+        # 08-30 12:42: a 440 GiB, 1,437 s pass on a 26-minute-old engine confounded adaptive_c1; age no longer matters
+        d = tempfile.mkdtemp(); log = os.path.join(d, "t.log")
+        env = dict(os.environ, ENGINE_AGE_OVERRIDE="99999")
+        p = subprocess.Popen(["bash", S, "1", os.path.join(d, "nope"), log], env=env, start_new_session=True)
+        try:
+            time.sleep(2.0)
+        finally:
+            os.killpg(p.pid, 9); p.wait(timeout=5)
+        body = open(log).read()
+        self.assertIn("skipped: engine up (99999s old)", body); self.assertNotIn("rc=", body)
 
     def test_syntax(self):
         self.assertEqual(subprocess.run(["bash", "-n", S]).returncode, 0)

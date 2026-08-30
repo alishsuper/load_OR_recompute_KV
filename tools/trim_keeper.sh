@@ -26,7 +26,7 @@ INTERVAL=${1:-1800}; MNT=${2:-/}; LOG=${3:-logs/trim_keeper.log}
 MIN_ENGINE_AGE=${MIN_ENGINE_AGE:-1500}   # s; 08-28 14:45: a 540 s pass right after a tier delete sat on gated_g10's fill
 cd /home/alisher/RL_KV
 engine_age() {  # seconds since the oldest vllm serve started; empty when no engine
-  [ -n "${ENGINE_AGE_OVERRIDE:-}" ] && { echo "$ENGINE_AGE_OVERRIDE"; return; }
+  [ -n "${ENGINE_AGE_OVERRIDE:-}" ] && { [ "$ENGINE_AGE_OVERRIDE" = "-" ] && return 0; echo "$ENGINE_AGE_OVERRIDE"; return; }
   local pid; pid=$(pgrep -of 'vllm serve' 2>/dev/null) || return 0
   ps -o etimes= -p "$pid" 2>/dev/null | tr -d ' '
 }
@@ -40,8 +40,12 @@ while true; do
   fi
   [ "$HELD" = 0 ] || { echo "$(date '+%m-%d %H:%M:%S') hold released" >> "$LOG"; HELD=0; }
   A=$(engine_age)
-  if [ -n "$A" ] && [ "$A" -lt "$MIN_ENGINE_AGE" ]; then
-    echo "$(date '+%m-%d %H:%M:%S') skipped: engine ${A}s old (< ${MIN_ENGINE_AGE}s) — no trim during an arm's fill" >> "$LOG"
+  # 08-30 13:20: NO pass while any engine is up. The age rule (fill phase only) let a 440 GiB pass start
+  # at 12:42 on adaptive_c1 (engine 26 min old); under the engine's contention it took 1,437 s and held
+  # the drive at ~100 MB/s / 1,100 ms await for 24 minutes -- a confounded arm. Trims now happen only in
+  # the quiet windows between runners (or where a runner places its own with TRIM=1 / TRIM_HOLD).
+  if [ -n "$A" ]; then
+    echo "$(date '+%m-%d %H:%M:%S') skipped: engine up (${A}s old) — no trim while an engine runs" >> "$LOG"
     sleep 300; continue
   fi
   T0=$(date +%s)
