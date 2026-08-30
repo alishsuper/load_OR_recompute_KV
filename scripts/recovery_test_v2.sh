@@ -49,6 +49,7 @@ run_arm() {  # $1 = arm tag, $2 = required EPP ('performance' | 'power')
   local ARM=$1 WANT_EPP=$2 B='bench_cl'
   while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 30
   tools/reap_shm.sh >> $LOG 2>&1
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json"
   [ "$(epp)" = "$WANT_EPP" ] || { say "$ARM VOID: EPP reads '$(epp)', wanted '$WANT_EPP' — a keeper or another process changed the profile; not starting"; return 1; }

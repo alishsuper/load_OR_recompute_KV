@@ -11,6 +11,7 @@ A='run_base'; while pgrep -f "${A}line.sh" > /dev/null 2>&1; do sleep 60; done
 V='vllm '; while pgrep -f "${V}serve" > /dev/null 2>&1; do sleep 30; done
 sleep 15
 
+tools/cool_down.sh 45 1200 /dev/null   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
 .venv/bin/python hw_etiquette.py || { echo "PREFLIGHT FAILED"; exit 1; }
 
 echo "=== LLAMA TP=2 SMOKE5: 500-request baseline, 65GiB/rank pool + guard ==="

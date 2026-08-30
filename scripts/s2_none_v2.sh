@@ -59,6 +59,7 @@ for i in $(seq 1 60); do
   sleep 10
 done
 sleep 120
+tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
 .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
 
 # 5. progress watchdog for the re-run (15 min of zero completions => wedged)

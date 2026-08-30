@@ -57,6 +57,7 @@ run() { # tag extra_env
   # teardown is 65 GB of a 150 GB tmpfs, and three of them wedged the chain on
   # 2026-08-26 13:45 (OSError: Bad address in SharedOffloadRegion).
   tools/reap_shm.sh >> $LOG 2>&1
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   # Capacity is in BLOCKS and must NOT move with the dose -- the disk sweep's q_pad2
   # scaled SSD_BYTES by PAD, doubled the cache, and made the keep arm FASTER. This dose

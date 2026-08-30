@@ -60,6 +60,7 @@ done
 
 ARM=stock_dram
 V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
+tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
 .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
 rm -rf data/ssd_tier; mkdir -p data/ssd_tier
 echo "=== $ARM START $(date +%H:%M) (vLLM's own TieringOffloadingSpec, GPU+DRAM only) ===" >> $LOG

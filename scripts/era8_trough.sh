@@ -51,6 +51,7 @@ V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 
   # teardown is 65 GB of a 150 GB tmpfs, and three of them wedged the chain on
   # 2026-08-26 13:45 (OSError: Bad address in SharedOffloadRegion).
   tools/reap_shm.sh >> $LOG 2>&1
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
 echo "=== $ARM START $(date +%H:%M) (Llama conc=8, warming ON, Era 8) ===" >> $LOG
 

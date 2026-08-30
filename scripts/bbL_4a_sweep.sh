@@ -95,6 +95,7 @@ run_arm() {  # $1 = arm tag, $2 = policy spec ("" = no warming)
   SLOG="logs/serve_standard_lru_4a_${ARM}.log"
   for ATTEMPT in 1 2 3 4; do
     settle
+    tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
     .venv/bin/python hw_etiquette.py || { echo "PREFLIGHT FAILED ($ARM)"; exit 1; }
     echo "=== 4A ARM: $ARM attempt $ATTEMPT ($(date +%H:%M:%S)) ==="
     if [ -z "$POL" ]; then

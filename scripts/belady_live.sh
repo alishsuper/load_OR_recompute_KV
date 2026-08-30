@@ -42,6 +42,7 @@ settle() {
 run_arm() {   # $1 tag  $2 policy  $3 extra env
   ARM=$1; POL=$2; EXTRA=${3:-}
   settle
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED ($ARM)"; exit 1; }
   say "ARM $ARM start (policy=$POL)"
   echo "=== $ARM START $(date +%H:%M) ===" >> $LOG

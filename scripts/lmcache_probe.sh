@@ -116,6 +116,7 @@ start_arm() { # tag disk_on extra_env
     say "$ARM already banked -- skipping"; return 0
   fi
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 60
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   # GUARD 1 -- arithmetic. Refuse a start whose pinned demand could wedge the box.
   .venv/bin/python3 tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp 2 >> $LOG 2>&1 \

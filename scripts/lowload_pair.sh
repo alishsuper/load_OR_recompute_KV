@@ -28,6 +28,7 @@ say "protocol pair done; starting low-load pair"
 run() { # tag extra
   ARM=$1; EXTRA=${2:-}
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   echo "=== $ARM START $(date +%H:%M) ===" >> $LOG
   ( LAST=-1; ST=0; B='bench_cl'

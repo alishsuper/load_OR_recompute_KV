@@ -9,6 +9,7 @@ set -u
 cd /home/alisher/RL_KV
 V='vllm '
 while pgrep -f "${V}serve" > /dev/null 2>&1; do sleep 10; done
+tools/cool_down.sh 45 1200 /dev/null   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
 .venv/bin/python hw_etiquette.py || { echo "PREFLIGHT FAILED"; exit 1; }
 
 env CONCURRENCY=8 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 \

@@ -65,6 +65,7 @@ run() {
   local WAITS=logs/ol375_waits_${ARM}.txt ABORT=logs/.ol375_abort_${ARM}
   while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
   tools/reap_shm.sh >> $LOG 2>&1
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; return 1; }
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "$ABORT"; : > "$WAITS"
   echo "=== $ARM START $(date +%H:%M) (open loop, RATE=$RATE, guard=$GUARD limit=$LIMIT s/lookup, nvme=$(tail -1 logs/nvme_temp.csv 2>/dev/null)) ===" >> $LOG

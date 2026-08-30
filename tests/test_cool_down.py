@@ -24,10 +24,13 @@ class CoolDownTest(unittest.TestCase):
         self.assertIn("still 70 C after 2s", body); self.assertIn("starting anyway", body)
 
     def test_runners_call_it_before_the_preflight(self):
-        for name in ("nogate_adaptive_pair.sh", "cost_pair.sh", "cap_sweep.sh", "robust_pair.sh", "safe_ttft_pair.sh"):
-            b = open(os.path.join(REPO, "scripts", name)).read()
-            i = b.index('tools/cool_down.sh 45 1200 "$LOG"'); j = b.index("hw_etiquette.py")
-            self.assertLess(i, j, name)
+        import glob, re
+        for p in sorted(glob.glob(os.path.join(REPO, "scripts", "*.sh"))):
+            b = open(p).read()
+            if "hw_etiquette.py" not in b or re.search(r"weekend_chain|friday_chain|drive_replay|tier_replay", p):
+                continue
+            self.assertIn("tools/cool_down.sh 45 1200", b, os.path.basename(p))
+            self.assertLess(b.index("tools/cool_down.sh 45 1200"), b.index("hw_etiquette.py"), os.path.basename(p))
 
     def test_syntax(self):
         self.assertEqual(subprocess.run(["bash", "-n", S]).returncode, 0)

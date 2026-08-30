@@ -46,6 +46,7 @@ SAMPLER=$!
 WATCHDOG=$!
 trap 'kill $SAMPLER $WATCHDOG 2>/dev/null' EXIT
 
+tools/cool_down.sh 45 1200 /dev/null   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
 .venv/bin/python hw_etiquette.py || { echo "PREFLIGHT FAILED"; exit 1; }
 echo "=== LEG 1: bbL_b3_oracle ==="
 env $COMMON RUN_TAG=bbL_b3_oracle \

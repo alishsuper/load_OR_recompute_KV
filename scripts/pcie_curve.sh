@@ -86,6 +86,7 @@ run() { # tag pad extra_env
   # teardown is 65 GB of a 150 GB tmpfs, and three of them wedged the chain on
   # 2026-08-26 13:45 (OSError: Bad address in SharedOffloadRegion).
   tools/reap_shm.sh >> $LOG 2>&1
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   SSD=$((51200 * BLOCK)); DRAM=$((8320 * BLOCK)); KV=$((4096 * BLOCK))
   echo "=== $ARM START $(date +%H:%M) (Qwen, PCIe dose ${PAD}x) ===" >> $LOG

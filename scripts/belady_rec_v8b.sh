@@ -48,6 +48,7 @@ for TRY in $(seq 1 $MAX_TRY); do
   say "=== attempt $TRY of $MAX_TRY ==="
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 60
   tools/reap_shm.sh >> $LOG 2>&1
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json"
   echo "=== $ARM START $(date +%H:%M) attempt $TRY (Llama conc=8, tier ON, NO warming) ===" >> $LOG

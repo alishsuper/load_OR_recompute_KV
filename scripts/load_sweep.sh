@@ -35,6 +35,7 @@ settle() {
 run_load() {  # $1 = concurrency
   N=$1; ARM="load${N}"
   settle
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED ($ARM)"; exit 1; }
   say "ARM $ARM (concurrency=$N) start"
   ( # watchdog: child of this script, keyed to THIS arm's log

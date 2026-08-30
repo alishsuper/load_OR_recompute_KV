@@ -34,6 +34,7 @@ for ARM in trough clair; do
     POL="trough"
   fi
   settle
+  tools/cool_down.sh 45 1200 /dev/null   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py || { echo "PREFLIGHT FAILED ($ARM)"; exit 1; }
   echo "=== Q4A SMOKE ARM: $ARM ==="
   env $COMMON RUN_TAG="q4a_$ARM" RLKV_WARM_POLICY="$POL" \
