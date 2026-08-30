@@ -2350,3 +2350,17 @@ aborts again the state is not reproducible arm-to-arm under power-saver and step
 interleaved in one induced window (shorter arms) — that would be the write-up. Observation for risk 1: in
 the induced state the drive's service collapses far below the natural slow state (await 661–1,381 ms vs
 187–227) and it is thermal-sensitive there; the natural slow state (performance profile) was not.
+
+## 2026-08-30 09:18 — T11 stock control: vLLM's own DRAM tier costs +30 ± 14 ms vs no tiers — the DRAM-tier cost is small and the shipped stack's, not ours
+
+`stock_dram` (`STOCK_TIER=1`: vLLM's own `TieringOffloadingSpec`, GPU + DRAM, no fs tier — verified: STOCK
+banner, zero RLKV hook banners, tier dir 4 KB), clean box, `performance`, 06:54–09:18, 4,800/4,800: TTFT
+**6.696 s** (p50 8.05, p99 11.59, thr 0.563). Against `gpuonly_v4` (native vLLM, no connector, 6.667 s):
+**+30 ± 14 ms, t = 2.1**; the same config under T22 v3's disk hammering: +43 ± 15 (`stock_dram_replay`). Our
+tier with reads bypassed (`bypass_v4c`, still storing to SSD): +187 ± 17. Pre-registration (08-26 08:20):
+"similar cost ⇒ the effect belongs to multi-tier KV caching, not to our implementation" — that is the
+outcome; the DRAM tier is a ~30 ms matter either way, and the paper's effects (+957 gate value, +1,434 /
++1,496 tier value, −887 / −853 learners) are 30–50× it and live in the SSD tier and the decision. Pairing FAIL
+by the letter (age gap 141 h to the 08-24 reference, a reboot between; the reference predates stamps) — a
+cross-session control by nature, cited as such. Reviewer's question ("is it your tier?") answered: no.
+Chain v9 then took the Sunday plan: `robust_pair adaptive` restarted 09:18 (resume: `adaptive_ps` only).

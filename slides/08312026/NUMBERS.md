@@ -39,3 +39,9 @@ The engine itself under that disk load: +43 ± 15 ms vs no tiers (asymmetric). P
 
 ## Backup — LMCache set (equal length)
 −108 (t=−3.1) · with our gate −195 (t=−5.3) · −303 (t=−10.6).
+
+## Backup — stock-tier control (T11, banked Sun 09:18)
+gpuonly_v4 (native vLLM, no tiers) 6.67 s · vLLM's own DRAM tier (`stock_dram`, clean box) 6.70 s = **+30 ± 14 ms (t=2.1)** ·
+the same under T22 v3's disk load 6.71 (+43) · our tier with reads bypassed (`bypass_v4c`) 6.85 (+187). Reading: the
+DRAM tier of the shipped stack costs ~30 ms; the effects this paper is about (+957 gate, +1,434 / +1,496 tier value) are
+30–50× that — they belong to the SSD tier and the decision, not to our implementation. Cross-session reference (08-24).

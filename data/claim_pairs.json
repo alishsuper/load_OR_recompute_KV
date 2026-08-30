@@ -9,6 +9,7 @@
         ["none_v4_aa",     "bypass_v4b",  "meeting doc row, 2nd baseline: +4,008 ms"],
         ["belady_rec_v4",  "gpuonly_v4",  "meeting doc: no tiers vs all tiers +4,427 ms"],
         ["bypass_v4c",     "gpuonly_v4",  "meeting doc: no tiers vs GPU+DRAM +187 ms"],
+        ["gpuonly_v4",     "stock_dram",  "T11 stock control (08-30 09:18): vLLM's OWN TieringOffloadingSpec, GPU+DRAM, no fs tier, clean box: 6.696 s = +30 +/- 14 ms vs no tiers (t=2.1); under T22 v3 disk load +43 (stock_dram_replay). Cross-session by nature (gpuonly_v4 is 08-24; age/reboot checks FAIL by the letter): the DRAM-tier cost of the shipped stack is small; our headline effects are 30x it"],
         ["none_low2",      "bypass_low2", "conc=2, ERA VIOLATION known"],
         ["none_low2_v8",   "bypass_low2", "conc=2, Era-8 replacement baseline"],
         ["l_pcie2",        "l_pcie2_byp", "PCIe 2x dose + the 36.9% vs 9.9% stall pair"],
