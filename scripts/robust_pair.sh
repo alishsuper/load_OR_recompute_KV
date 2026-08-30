@@ -82,6 +82,7 @@ run_arm() {
   [ "$TRIM" = "1" ] && { T=$(sudo -n /usr/sbin/fstrim -v / 2>>$LOG) && say "fstrim: $T"; sleep 60; }
   [ "$(epp)" = "power" ] || { say "$ARM VOID: EPP reads '$(epp)', wanted power -- the keeper or another process changed the profile; not starting"; return 1; }
   rm -f "logs/ttft_feed_${ARM}.jsonl"   # fresh feed per attempt (ttft mode)
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: both arms start from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "$ABORT"; : > "$WAITS"
   local TH0; TH0=$(thermal)

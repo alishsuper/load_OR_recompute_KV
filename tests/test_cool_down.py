@@ -1,0 +1,37 @@
+"""cool_down.sh: wait for the drive's temperature, not for a clock; give up after MAXWAIT."""
+import os
+import subprocess
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+S = os.path.join(REPO, "tools", "cool_down.sh")
+
+
+class CoolDownTest(unittest.TestCase):
+    def _run(self, temp, maxc="45", maxwait="2"):
+        d = tempfile.mkdtemp(); csv = os.path.join(d, "t.csv"); log = os.path.join(d, "l.log")
+        open(csv, "w").write(f"1,{temp},88\n")
+        env = dict(os.environ, NVME_TEMP_CSV=csv, COOL_POLL="1")
+        subprocess.run(["bash", S, maxc, maxwait, log], env=env, cwd=REPO, timeout=30)
+        return open(log).read()
+
+    def test_returns_at_once_when_cool(self):
+        self.assertIn("drive 40 C <= 45 after 0s", self._run("40"))
+
+    def test_waits_then_starts_anyway_at_maxwait(self):
+        body = self._run("70", maxwait="2")
+        self.assertIn("still 70 C after 2s", body); self.assertIn("starting anyway", body)
+
+    def test_runners_call_it_before_the_preflight(self):
+        for name in ("nogate_adaptive_pair.sh", "cost_pair.sh", "cap_sweep.sh", "robust_pair.sh", "safe_ttft_pair.sh"):
+            b = open(os.path.join(REPO, "scripts", name)).read()
+            i = b.index('tools/cool_down.sh 45 1200 "$LOG"'); j = b.index("hw_etiquette.py")
+            self.assertLess(i, j, name)
+
+    def test_syntax(self):
+        self.assertEqual(subprocess.run(["bash", "-n", S]).returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

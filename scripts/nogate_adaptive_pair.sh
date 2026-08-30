@@ -74,6 +74,7 @@ run_arm() {
   while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 30
   tools/reap_shm.sh >> $LOG 2>&1
   [ "$TRIM" = "1" ] && { T=$(sudo -n /usr/sbin/fstrim -v / 2>>$LOG) && say "fstrim: $T"; sleep 60; }
+  tools/cool_down.sh 45 1200 "$LOG"   # 08-30: both arms start from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "$ABORT"; : > "$WAITS"
   local TH0; TH0=$(thermal)
