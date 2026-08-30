@@ -1,4 +1,4 @@
-# NUMBERS for the 08-31 deck — single source for the figure session (08-29 19:10; refreshed Sun ~17:00)
+# NUMBERS for the 08-31 deck — single source for the figure session (v4: refreshed Sun 08-30 14:45)
 
 All Llama numbers: Llama-2-7B, TP=2, concurrency 8, hiloc4800L, `performance` pinned, same-session pairs
 unless noted. Files in `data/` are the plotting inputs; do not retype.
@@ -55,3 +55,24 @@ bursty drive (0.14–0.9 GB/s under contention) its 2-s rate window swings the c
 budget cannot say whether recomputing was cheaper. Fail condition met (the pre-registered "larger advantage in the slow state"). Reading:
 the rule's +241 is a fast-state effect (opening the cap when the drive is fast); its remaining guess — the wait budget — and its noisy rate
 estimate are what the fully measured rule (T30) replaces. Fast-state twin for the same arms: 6.09 / 5.85 s, p99 20.7 / 18.0.
+
+## Status at the 14:45 refresh — what is final, what lands tonight
+FINAL: everything above (T1–T6, T9, T11, T16, T20, T22). PENDING, chain v11 (order set by the substrate: the afternoon
+box runs hot — drive sensor 89 °C, throttled; the night is the fast state): T25 Llama-3 no-gate vs rule (~18:30),
+T28 Qwen (~22:00), T26 cost-reward learner under the floor (~02:30 Mon), T27 Llama-2 no-gate vs rule (~07:00 Mon).
+Pre-registrations: T25/T28 within ±150 ms (fail < −300); T26 floor holds (≥ −100) and overrides pay (> 0, t>2), stretch
+≥ +300; T27 +900..+1,500 (fail < +600). If a number is not in when the deck freezes, the slide says "running" with
+the pre-registered outcome — never a guess.
+
+## The story in five lines (risk 6 — say it this way)
+1. The tier's sign follows KV geometry (three models); MHA saturates the drive, GQA never does.
+2. Deciding per hit pays: constant +957; a measured threshold adds +241 where the drive is fast and ties where it is slow.
+3. The rule takes ~half the hindsight ceiling; hindsight itself reaches 59% — learning's room is the last ~5 points.
+4. Two learners lost for named reward reasons (a nominal cost; a shared-queue signal); the reward must be the decision's own cost.
+5. Next: a rule with zero constants (both terms measured), and a floored learner on top — nothing derived by hand.
+
+## Risk register for B4 (text)
+9 learned controller (🟠 P1: T26 tonight, T30 this week) · 6 framing (🟠: the five lines above) · 5 single machine / GQA scope
+(🟠: T25/T28 tonight, A100 after Thursday) · 1 slow substrate state (🟡: host contention, located, guarded; hardware axis pending)
+· 8 ops defects (🟡: keeper and runner rules fixed this weekend) · 7 pipelining-not-deciding (🟡) · 3 saturation-only (🟢 closed
+by ol375) · 4 low-load caveat (🟡 accepted) · 2 (✅).

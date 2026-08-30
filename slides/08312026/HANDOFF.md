@@ -190,3 +190,21 @@ TTFT, is the reward" (see NUMBERS.md slide 5).
 (23:45) Note to the figure session: I replaced your slide-5 "[Sun: the card …]" bracket with the T20 sentence and
 filled the T20 row in `data/gate_ladder.csv` and NUMBERS.md; your other slide-5 wording is untouched. Commit
 `1c39a44` swept your working-tree edits to OUTLINE.md into my commit — nothing lost, just committed early.
+
+## 08-30 14:45 — v4 REFRESH (experiment session): numbers final except four pending; regenerate figures
+`NUMBERS.md` and `data/` are refreshed; `START_HERE.md` added for the slide session. Regenerate:
+`.venv/bin/python tools/fig_0831.py && slides/08312026/render.sh`, then `tests.test_fig_0831`. What changed for figures:
+- **04 / B7 (headroom):** `data/learnability.csv` now carries the online shares as ranges — constant 26–49% (three arms),
+  adaptive rule 49–55% (three arms), learners 4% / 5% — replace the "adaptive ~38%" bar with the range (or the best arm 55%
+  with the range in the label). Hindsight 59% stays.
+- **03 / B6 (ladder):** unchanged fast-state rows; the learner row (`ttft_g13`) fills from the result files (−853). For B6 add
+  the two slow-state rows from `data/slow_state_pair.csv` (fixed 7.158 / adaptive 7.368, p99 41.9 / 49.4) as a second group
+  labelled "induced slow state".
+- **03c (open loop):** `data/gate_vs_load.csv` has the 0.375 point (−71 ± 59); the crossing band 80–84%.
+- **B9 (new, backup):** the slow-state pair — four bars (fast fixed / fast rule / slow fixed / slow rule) with p99 markers;
+  caption: "the rule adds +241 where the drive is fast and ties where it is slow — its least-measured term".
+- **B10 (new, backup, text or three bars):** stock-tier control — gpuonly 6.67 · vLLM's own DRAM tier 6.70 (+30 ± 14) ·
+  the same under disk load 6.71 · our bypass 6.85 (+187).
+- **B4 (text):** the risk register block is in NUMBERS.md.
+Pending rows (T25, T28, T26, T27) will be appended here with the time they land; the slide session should not wait for
+them to start — the deck reads "running" until then.

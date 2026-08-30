@@ -41,14 +41,15 @@
 <polygon points="51.0,406.0 65.0,406.0 58.0,420.0" fill="#b8432f"/>
 <text x="78.0" y="419.0" font-size="16" text-anchor="start" fill="#b8432f" font-weight="bold">−887 ± 68 ms   t = −13.0</text>
 <text x="330.0" y="419.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">loses the mean, wins the tail — it deferred 52% of hits (backup B5)</text>
-<rect x="40.0" y="520.0" width="700.0" height="62.0" rx="8" fill="#f9fafa"/>
-<rect x="40.0" y="520.0" width="6.0" height="62.0" rx="3" fill="#6b7a83"/>
+<rect x="40.0" y="520.0" width="700.0" height="62.0" rx="8" fill="#fbf4f3"/>
+<rect x="40.0" y="520.0" width="6.0" height="62.0" rx="3" fill="#b8432f"/>
 <text x="66.0" y="546.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">TTFT-reward learner</text>
-<text x="66.0" y="568.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">both arms rewarded with the request's own measured TTFT</text>
-<text x="836.0" y="560.0" font-size="16" text-anchor="middle" fill="#6b7a83" font-weight="normal">running</text>
-<text x="1066.0" y="560.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">result lands Sunday — the deck refreshes</text>
-<polygon points="51.0,498.0 65.0,498.0 58.0,512.0" fill="#6b7a83"/>
-<text x="78.0" y="511.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="bold">fail condition: below +300 ms over the rule at t &gt; 3</text>
+<text x="66.0" y="568.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal"></text>
+<text x="836.0" y="560.0" font-size="18" text-anchor="middle" fill="#1f2a30" font-weight="bold">6.81 s</text>
+<text x="986.0" y="560.0" font-size="18" text-anchor="middle" fill="#1f2a30" font-weight="normal">20.0 s</text>
+<text x="1146.0" y="560.0" font-size="16" text-anchor="middle" fill="#1f2a30" font-weight="normal">0.553 req/s</text>
+<polygon points="51.0,498.0 65.0,498.0 58.0,512.0" fill="#b8432f"/>
+<text x="78.0" y="511.0" font-size="16" text-anchor="start" fill="#b8432f" font-weight="bold">−853 ± 69 ms   t = −12.4</text>
 <line x1="40.0" y1="604.0" x2="1240.0" y2="604.0" stroke="#d9dfe3" stroke-width="2"/>
 <text x="40.0" y="632.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">A measured threshold beats a constant — and the constant already beats no gate.</text>
 <text x="40.0" y="658.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Open loop (fixed arrival rate, 2,400 requests): the fixed gate costs 164 ms at 0.35 req/s, saves 1,753 at 0.40 and 1,996 at 0.44 (p99 78 → 11 s).</text>

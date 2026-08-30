@@ -52,7 +52,7 @@
 <text x="666.0" y="354.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Both arms are now rewarded with the request's own measured</text>
 <text x="666.0" y="373.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">TTFT, fed back from the client, one decision per request, with</text>
 <text x="666.0" y="392.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">the rule's own wait estimate as a feature.</text>
-<text x="666.0" y="411.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Running tonight. Fail condition: below +300 ms at t &gt; 3.</text>
+<text x="666.0" y="411.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Result: −853 ± 69 ms over the rule (t = −12.4) — fail condition met.</text>
 <rect x="640.0" y="434.0" width="600.0" height="118.0" rx="8" fill="#f0f7f3"/>
 <rect x="640.0" y="434.0" width="5.0" height="118.0" rx="3" fill="#2e8b57"/>
 <text x="666.0" y="462.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">3 · What cannot lose — the rule as the floor</text>
