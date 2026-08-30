@@ -2364,3 +2364,28 @@ outcome; the DRAM tier is a ~30 ms matter either way, and the paper's effects (+
 by the letter (age gap 141 h to the 08-24 reference, a reboot between; the reference predates stamps) — a
 cross-session control by nature, cited as such. Reviewer's question ("is it your tier?") answered: no.
 Chain v9 then took the Sunday plan: `robust_pair adaptive` restarted 09:18 (resume: `adaptive_ps` only).
+
+## 2026-08-30 10:45 — T9: every banked controller scored against the offline ceiling on the same request sequence — the rule takes 49–55% of the ceiling; the offline learned policy's 59% leaves ~5 points of learnable room, not 20
+
+`tools/gate_learnability.py belady_rec_v9 bypass_v9 --gated ARM` scores each arm's realised mean TTFT on the
+hiloc4800L sequence against the v9 pair's best constant (ceiling 1,944 ms over it; out-of-fold learned policy
+1,147 = 59%). Cross-session by construction (the v9 pair is 08-27; the arms below are 08-28/29), so the
+absolute shares carry session drift — the same-session pairs (+957, +241, −887, −853) are the comparisons.
+
+| arm | controller | gain over the v9 constant | share of the ceiling |
+|---|---|---|---|
+| gated_g9 | fixed 256 MB (08-27 session) | 497 ms | 26% (the deck's number) |
+| gated_g10 / gated_g11 | fixed 256 MB (08-28 / 08-29) | 952 / 826 ms | 49% / 42% |
+| adaptive_g11 / g12 / g13 | adaptive rule (three sessions) | 1,067 / 956 / 954 ms | **55% / 49% / 49%** |
+| bandit_g12 | fetch-delay bandit | 70 ms | 4% |
+| ttft_g13 | measured-TTFT learner | 99 ms | 5% |
+
+Two readings. (1) The fixed gate's share ranges 26–49% across sessions — the substrate state moves it as
+much as the controller does; only same-session pairs are citable, and slide 4's "constant 26%" becomes
+"constant 26–49%, rule 49–55% (three arms each)". (2) The offline learned policy (59%, a batch model that
+saw both outcomes for every request) sits only ~5 points above the rule's best arm (55%). **The learnable
+headroom above the measured rule, even with hindsight labels, is small** — consistent with two online
+learners giving nearly all of it back (4–5%). This is the strongest evidence yet for the "rule near the
+online-learnable frontier" reading, and it lowers the expectation for T26: a positive result there is an
+override that pays on a minority of requests, not a second +241. Recorded in NUMBERS.md (slide 4) and
+`slides/08312026/data/learnability.csv`.

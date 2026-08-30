@@ -22,8 +22,10 @@ Caption: three 7B-class models, two signs, one variable — KV heads. Optional p
 Open loop (sweep, `data/gate_vs_load.csv`): −164 at 0.35 req/s · **−71 ± 59 (t=−1.2) at 0.375 (banked Sun 03:24)** · +1,753 at 0.40 · +1,996 at 0.44 (p99 78 → 11 s) — the crossing is in (0.375, 0.40): the gate pays from ~80% of the tier-on ceiling upward. Qwen fixed gate: −85 ± 17 (t=−5.2).
 
 ## Slide 4 — learnability (`data/learnability.csv`)
-ceiling 1,944 ms · learned policy 1,147 (59%) · congestion-only 51% · hit-only 18% · fixed gate 497 (26%).
-Online so far: constant 26% → adaptive rule ~38% of the same ceiling.
+ceiling 1,944 ms · learned policy 1,147 (59%) · congestion-only 51% · hit-only 18%.
+Online, scored on the same sequence against the v9 constant (T9, Sun 10:45; cross-session, so ranges): **fixed gate 26–49%
+(three arms) · adaptive rule 49–55% (three arms) · fetch-delay bandit 4% · measured-TTFT learner 5%.** The offline learned
+policy (59%, hindsight labels) sits ~5 points above the rule's best arm: the learnable room above the measured rule is small.
 
 ## Slide 5 — the learner: what happened
 Step 2 bandit: learned the fetch delay correctly (weights w_bytes 0.49, w_rate −0.64, w_jobs 0.02 = bytes ÷ rate),
