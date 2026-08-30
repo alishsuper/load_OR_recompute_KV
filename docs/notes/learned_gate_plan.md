@@ -343,7 +343,7 @@ robustness pair's marker (no serving-path change while a pair is in flight), the
 ~16:30, before the 17:00 deck refresh. Pre-registered (10:10): floor holds (≥ −100 ms) and overrides pay (> 0
 at t > 2); stretch ≥ +300 at t > 3; fail: worse than the rule by > 100 at t > 3; VOID if `cost_obs_defer = 0`.
 
-## T29 — cap sweep around the 256 MB constant (planned 2026-08-30 11:40, user's ask; P2, after tonight's three)
+## T29 — cap sweep around the 256 MB constant (QUEUED 2026-08-30 14:55 after T27, chain v12 — `scripts/cap_sweep.sh`; ~9.5 h, lands ~16:30 Mon; T30 discussed after it)
 
 The constant was set by hand on 08-27 ("~30 Llama blocks in flight"); its sensitivity was never measured. Three
 arms, same session, fast state, Llama-2 conc 8, config verbatim from `gate_pair_llama_v2.sh`, one variable
