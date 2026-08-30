@@ -354,3 +354,30 @@ state and settled ~256 MB in the slow state). Pre-registered: TTFT is convex in 
 well above 256 MB in the fast state (512 or 1,024 better than 256 by > +100 ms at t > 3); fail condition:
 256 is the best of the four ⇒ the rule's +241 came from the transitions, not the level. Serves C7, risk 6
 (the "why 256?" question), and the argument that a measured cap is needed at all.
+
+## T30 — the fully measured rule (IDEA, recorded 2026-08-30 11:55; not built, not scheduled; decide before Thursday)
+
+*The advisor's objection (08-28, restated by the user 08-30): a presented constant is a guess; the controller
+must adapt to any infrastructure state and be the best one for it, with nothing derived by hand.* Count of
+guesses: fixed gate 1 (the cap); adaptive rule 1 (the 0.5 s wait budget, plus clip bounds); **T30: none.**
+
+**Rule:** fetch iff `bytes_in_flight / measured_delivered_rate < measured_recompute_cost(hit)` — the wait a
+fetch would face (already measured, the adaptive rule's quantity) against the cost of recomputing *this* hit
+(prefill time × the hit's share of computed tokens, measured per request by T26's scheduler-side plumbing,
+`record_prefill`), tracked as a running estimate per hit size / GPU load. Zero constants; valid on any
+drive/GPU pair; the floor a learner (T26) would then sit on.
+
+**Dependencies, in order of weight:**
+1. **T26 (today):** whether the measured recompute cost is a clean, usable signal (its fitted recompute-cost
+   model's shape; VOID ⇒ fix the plumbing first). Decides *whether T30 can work*.
+2. **T16 (today):** the rule's limit in the slow state is the fixed 0.5 s budget — the term T30 removes.
+   Decides *whether T30 is needed*.
+3. **T25 / T28 (tonight):** the rule on GQA — neutral or harmful; T30's GQA pre-registration is written from
+   these (a measured budget closes the cap earlier where recompute is cheap).
+4. **T27 (tonight):** the no-gate baseline for T30's headline.
+5. **T29 (planned):** the cap loss surface — how precise the measured budget must be, how much is gainable.
+6. **T15 (after Thursday):** the hardware test of "any infra" — both measured terms change, nothing retuned.
+
+**Cost when built:** ~1 h on top of T26's plumbing (a running per-size recompute-cost estimate in the tier;
+`RLKV_FETCH_GATE_MODE=measured`), tests, one same-session pair vs the adaptive rule (~4.5 h). To be planned
+before Thursday's meeting once 1–4 are read; may change.
