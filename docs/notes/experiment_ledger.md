@@ -2485,3 +2485,19 @@ GQA member: the controller pays where the tier saturates the device and stays ne
 repeats this tonight. Runner defect fixed on landing: the analysis block referenced `{M}` instead of `{M_}` (NameError;
 value computed by hand; test added). The first adaptive attempt's guard trip (3.24 vs 1.53 at 1,200) was the evening's
 drift — the drive at 69 °C at its start vs 39 for the no-gate arm — which is what the new per-arm cool-down removes.
+
+## 2026-08-31 03:17 — T26 HELD: both guarded attempts at its reference arm aborted in a night slow state deeper than any this weekend; not a learner result; the chain moved to Qwen
+
+`adaptive_c1` attempt 1 (23:45, cooled start at 45 °C): 3.38 → 7.97 → 12.58 → **13.11 at 3,000 — aborted**; attempt 2
+(01:37, cooled start): 3.10 → 6.38 → 9.62 → 11.95 → **13.70 at 3,000 — aborted**. Per the policy set with the user
+(15:35), the runner was stopped during its idle rather than allowed an unguarded third attempt; the COST PAIR marker
+records "held — not a learner result". The learner itself was never reached; nothing about T26's design is tested by
+this. sar over tonight's arm: the drive under the engine delivered **145 + 138 MB/s at await 794 ms** (queue 1,589) —
+against 424 + 733 MB/s at 182 ms for yesterday evening's twin (`adaptive_g13`) at the same queue depth; CPU clocks
+−6%; no stray processes, GPUs empty between arms, memory clean, drive fast alone and cool-started. The host-contention
+state has deepened through the weekend and no logged host variable explains it; the working list for Monday: the
+drive's sustained-write internal state (a 45-s alone probe cannot see it; a long alone run like T22 v2's 75 min would),
+and a host/PCIe state that a reboot would reset (the box is up 6 days; the "boot 8a/8b" era showed boot-to-boot state
+differences). Chain v14 moved on to T28 (Qwen, drive-light — T25's twin ran cleanly tonight) at 03:17; T27 and T29
+(Llama-2) follow and their guards will decide; the same no-unguarded-third policy applies. T26 remains queued for the
+first state that passes the guard — possibly after a reboot or the fan (T31 discussion, Monday).
