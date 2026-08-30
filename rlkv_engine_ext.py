@@ -1028,6 +1028,60 @@ def _install_storable_chunks_clamp() -> None:
                    "_build_store_jobs assertion)")
 
 
+def _install_prefill_cost_hooks() -> None:
+    """T26 (08-30): feed the tier the two quantities the cost-reward learner needs, from the scheduler side
+    of the connector (same process): each request's prompt length at its first lookup
+    (bounded_fs_tier.record_request) and its prefill wall time once the prompt is fully computed
+    (bounded_fs_tier.record_prefill). Installed only for RLKV_FETCH_GATE_MODE=cost; inert otherwise."""
+    if os.environ.get("RLKV_FETCH_GATE_MODE") != "cost":
+        return
+    from vllm.distributed.kv_transfer.kv_connector.v1.offloading.scheduler \
+        import OffloadingConnectorScheduler as Sched
+    if getattr(Sched, "_rlkv_prefill_cost_hooked", False):
+        return
+    import bounded_fs_tier as _bft
+    import time as _t
+    orig_get = Sched.get_num_new_matched_tokens
+    orig_meta = Sched.build_connector_meta
+    st: dict = {"t0": {}, "done": set()}
+
+    def get_hooked(self, request, num_computed_tokens):
+        try:
+            _bft.record_request(request.request_id, getattr(request, "num_prompt_tokens", 0))
+        except Exception:  # noqa: BLE001
+            pass
+        return orig_get(self, request, num_computed_tokens)
+
+    def meta_hooked(self, scheduler_output):
+        try:
+            now = _t.monotonic()
+            for rid in list(scheduler_output.num_scheduled_tokens):
+                rs = self._req_status.get(rid)
+                req = getattr(rs, "req", None)
+                if req is None or rid in st["done"]:
+                    continue
+                if rid not in st["t0"]:
+                    st["t0"][rid] = (now, int(req.num_computed_tokens))
+                    continue
+                npt = int(getattr(req, "num_prompt_tokens", 0) or 0)
+                if npt and int(req.num_computed_tokens) >= npt:
+                    t0, c0 = st["t0"].pop(rid)
+                    st["done"].add(rid)
+                    _bft.record_prefill(rid, now - t0, max(1, npt - c0))
+            for rid in (scheduler_output.finished_req_ids or ()):
+                st["t0"].pop(rid, None); st["done"].discard(rid)
+            if len(st["done"]) > 8192:
+                st["done"] = set(list(st["done"])[-2048:])
+        except Exception:  # noqa: BLE001
+            pass
+        return orig_meta(self, scheduler_output)
+
+    Sched.get_num_new_matched_tokens = get_hooked
+    Sched.build_connector_meta = meta_hooked
+    Sched._rlkv_prefill_cost_hooked = True
+    logger.warning("%s: prefill-cost hooks installed (T26 cost-reward learner)", MARKER)
+
+
 def _install_store_jobs_guard() -> None:
     """Quarantine per-request store-state corruption instead of dying.
 
@@ -1231,6 +1285,7 @@ class RLKVTieringSpec(TieringOffloadingSpec):
         _install_storable_chunks_clamp()
         _install_transfer_stuck_guard()
         _install_store_jobs_guard()
+        _install_prefill_cost_hooks()
         _install_lookup_timeout_guard()
         _install_thread_dump_handler()
         super().__init__(*args, **kwargs)

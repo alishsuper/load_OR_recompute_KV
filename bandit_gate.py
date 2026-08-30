@@ -154,6 +154,17 @@ def context_ttft(inflight_load_bytes: int, inflight_load_jobs: int, rate_bps, in
                      wait / 5.0], dtype=float)
 
 
+D_COST = 8
+
+
+def context_cost(inflight_load_bytes: int, inflight_load_jobs: int, rate_bps, inflight_store_bytes: int,
+                 ttft_ema_s, prompt_tokens):
+    """T26 context = the TTFT context + the request's prompt length (the recompute cost scales with the hit,
+    which scales with the prompt), scaled by 8k tokens."""
+    x = context_ttft(inflight_load_bytes, inflight_load_jobs, rate_bps, inflight_store_bytes, ttft_ema_s)
+    return np.append(x, 0.0 if not prompt_tokens else float(prompt_tokens) / 8192.0)
+
+
 def ttft_config_from_env(env=None) -> dict:
     env = os.environ if env is None else env
     return {
@@ -179,7 +190,8 @@ class TTFTBandit:
     min_updates observations (the fallback takes both actions over time, so both arms warm up)."""
 
     def __init__(self, sigma=1.0, epsilon=0.05, lam=1.0, min_updates=20, seed=0, dim=D_TTFT,
-                 margin_s=0.0, override_cap=1.0, revert_window=100, revert_hold=200):
+                 margin_s=0.0, override_cap=1.0, revert_window=100, revert_hold=200, prefix="ttft"):
+        self.prefix = prefix              # stats key prefix: "ttft" (T20) or "cost" (T26)
         self.sigma = float(sigma)
         self.epsilon = float(epsilon)
         self.min_updates = int(min_updates)
@@ -271,6 +283,10 @@ class TTFTBandit:
         return defer
 
     def stats(self) -> dict:
+        out = self._stats()
+        return out if self.prefix == "ttft" else {k.replace("ttft_", self.prefix + "_", 1): v for k, v in out.items()}
+
+    def _stats(self) -> dict:
         out = {"ttft_fetch": self.n_fetch, "ttft_defer": self.n_defer, "ttft_explore": self.n_explore,
                "ttft_updates": self.n["fetch"] + self.n["defer"], "ttft_obs_fetch": self.n["fetch"],
                "ttft_obs_defer": self.n["defer"], "ttft_fallback": self.n_fallback}
