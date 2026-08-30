@@ -2389,3 +2389,33 @@ learners giving nearly all of it back (4–5%). This is the strongest evidence y
 online-learnable frontier" reading, and it lowers the expectation for T26: a positive result there is an
 override that pays on a minority of requests, not a second +241. Recorded in NUMBERS.md (slide 4) and
 `slides/08312026/data/learnability.csv`.
+
+## 2026-08-30 12:08 — Step 3 (T16): in the induced slow state the adaptive rule TIES the constant (−217 ± 171 ms, t = −1.3) — fail condition met; the rule's remaining guess and its noisy rate estimate are named
+
+`gated_ps` (fixed 256 MB gate, 03:30–06:10) vs `adaptive_ps` (re-run from a cooled drive, 09:23–12:08), both under
+`power-saver` with the keeper held and EPP verified, same session; check 9 **PASS** (14.3 vs 16.1 s/lookup, 1.13×);
+milestone ratios 1.04–1.15× throughout — the re-timing fixed the deepened-state problem of the first attempt.
+
+| arm | TTFT | p50 | p99 | thr | wait | deferrals | cap |
+|---|---|---|---|---|---|---|---|
+| fixed gate | **7.158 s** | 4.83 | 41.9 | 0.505 | 14.3 s/lookup | 4,012 | 256 MB |
+| adaptive rule | 7.368 s | 4.70 | 49.4 | 0.490 (−2.9%) | 16.1 | **7,140** | 64 MB … 1.8 GB (111,656 updates) |
+
+**Value −217 ± 171 ms, t = −1.3 — a tie**, slightly against the rule; by segment −117 / −242 / −224. The
+pre-registration (the rule's advantage in the slow state exceeds its fast-state +241, at t > 3): **fail condition
+met.** The fast-state twins of these arms: 6.09 → 5.85 s (p99 20.7 → 18.0).
+
+What the arms say. Under host contention the drive's delivered rate is bursty (0.14–0.9 GB/s over minutes), so the
+rule's 2-second rate window swings its cap across the whole clip range and it deferred 78% more hits than the
+constant — with its fixed 0.5 s wait budget it cannot tell whether recomputing those hits was cheaper than the
+wait, so the extra deferrals bought nothing and cost the tail (p99 49 vs 42). The constant happens to be right *on
+average* in this state (0.5 GB/s × 0.5 s ≈ 250 MB). So the rule's +241 is a **fast-state** effect — opening the cap
+when the drive is fast — and its two weaknesses in the slow state are exactly the two unmeasured things left in it:
+the wait budget (a guessed 0.5 s standing in for the hit's recompute cost) and a rate estimate too short for a bursty
+drive. Both go to T30's design (measured recompute cost per hit; a smoothed / robust rate estimate). For Monday: the
+rule adapts to the state, and where the constant is already right it cannot beat it; the honest sentence.
+
+Runner defect found on landing: `robust_pair.sh`'s derived verify step grepped the literal `'$BANNER'` (single
+quotes) and declared the adaptive arm inert, skipping the analysis — done by hand (above), the runner fixed with a
+test. The pair itself is clean (both arms banked, PAIRING PASS). Chain v9 completed; T26 (`cost_pair.sh`) launched
+by hand 12:10 after merging branch `t26` into main (no pair in flight at the merge; suites green).

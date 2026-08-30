@@ -160,7 +160,7 @@ run_guarded "$GATE" second "$KEEP" "$GATE_ENV"
 
 verify_gate() {  # $1 = bandit tag -> sets GB (banner) and GD (0 unless updates > 0 AND both actions taken)
   local AB; AB=$(grep -c 'CONGESTION-GATED FETCH ACTIVE' "logs/serve_standard_lru_$KEEP.log" 2>/dev/null)
-  GB=$(grep -c '$BANNER' "logs/serve_standard_lru_$1.log" 2>/dev/null)
+  GB=$(grep -c "$BANNER" "logs/serve_standard_lru_$1.log" 2>/dev/null)   # 08-30: was single-quoted -> grepped the literal '$BANNER' -> false VOID
   local UP F DF; UP=$(grep -oE '$STATP_updates=[0-9]+' "logs/serve_standard_lru_$1.log" 2>/dev/null | tail -1 | cut -d= -f2)
   F=$(grep -oE '$STATP_fetch=[0-9]+' "logs/serve_standard_lru_$1.log" 2>/dev/null | tail -1 | cut -d= -f2)
   DF=$(grep -oE '$STATP_defer=[0-9]+' "logs/serve_standard_lru_$1.log" 2>/dev/null | tail -1 | cut -d= -f2)

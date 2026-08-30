@@ -47,3 +47,11 @@ gpuonly_v4 (native vLLM, no tiers) 6.67 s · vLLM's own DRAM tier (`stock_dram`,
 the same under T22 v3's disk load 6.71 (+43) · our tier with reads bypassed (`bypass_v4c`) 6.85 (+187). Reading: the
 DRAM tier of the shipped stack costs ~30 ms; the effects this paper is about (+957 gate, +1,434 / +1,496 tier value) are
 30–50× that — they belong to the SSD tier and the decision, not to our implementation. Cross-session reference (08-24).
+
+## Slide 3/6 — the rule in the induced slow state (T16, banked Sun 12:08)
+Both arms under power-saver (the on-demand slow state; EPP verified; same session): **fixed gate 7.158 s (p99 41.9, wait 14.3 s/lookup)
+vs adaptive rule 7.368 s (p99 49.4, wait 16.1) → −217 ± 171 ms (t=−1.3): a tie.** The rule deferred 78% more hits (7,140 vs 4,012): on a
+bursty drive (0.14–0.9 GB/s under contention) its 2-s rate window swings the cap 64 MB–1.8 GB and over-defers, while its fixed 0.5 s wait
+budget cannot say whether recomputing was cheaper. Fail condition met (the pre-registered "larger advantage in the slow state"). Reading:
+the rule's +241 is a fast-state effect (opening the cap when the drive is fast); its remaining guess — the wait budget — and its noisy rate
+estimate are what the fully measured rule (T30) replaces. Fast-state twin for the same arms: 6.09 / 5.85 s, p99 20.7 / 18.0.

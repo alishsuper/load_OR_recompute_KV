@@ -27,6 +27,10 @@ class RobustPairTest(unittest.TestCase):
         for m in ("bandit)", "ttft)", "adaptive)"):
             self.assertIn(m, R)
 
+    def test_verify_expands_the_mode_banner(self):
+        self.assertIn('GB=$(grep -c "$BANNER"', R, "single quotes grepped the literal $BANNER and voided a good pair on 08-30")
+        self.assertNotIn("grep -c '$BANNER'", R)
+
     def test_pre_registration_against_the_fast_state_reference(self):
         self.assertIn("PRE-REGISTERED 2026-08-29 13:20", R)
         self.assertIn('pair_delta("gated_g11", "adaptive_g11")', R)
