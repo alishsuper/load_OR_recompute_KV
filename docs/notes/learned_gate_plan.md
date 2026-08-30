@@ -331,3 +331,14 @@ tier saturates the device. Step 4 (T16, Qwen) tests "do no harm" on GQA; T25 rep
 (gate / adaptive / learner arms on the `belady_rec_l3` config, ~4.5 h) so that neutrality is shown to
 be a GQA property, not a Qwen quirk. Pre-registered as step 4: within ±150 ms of the fixed gate; fail
 condition < −300 ms ⇒ the controller is MHA-only and is scoped so. Serves C6, C7, risk 5.
+
+## T26 QUEUED (user's "add it", 2026-08-30 09:45)
+
+Built and tested on branch `t26` (`0537e15`): `bandit_gate.context_cost` (8 dims), `TTFTBandit(dim, prefix)`,
+tier mode `cost` (one sticky decision per request; fetch reward = the request's load delay at job completion;
+recompute reward = prefill wall time × declined blocks' share of computed tokens, fed by scheduler-side
+hooks `record_request` / `record_prefill` installed only in cost mode), `scripts/cost_pair.sh` (`adaptive_c1 :
+cost_c1`, under the T24 floor: margin 0.3 s, cap 30%, self-check revert). Merge into main only after the
+robustness pair's marker (no serving-path change while a pair is in flight), then launch by hand: ~12:00 →
+~16:30, before the 17:00 deck refresh. Pre-registered (10:10): floor holds (≥ −100 ms) and overrides pay (> 0
+at t > 2); stretch ≥ +300 at t > 3; fail: worse than the rule by > 100 at t > 3; VOID if `cost_obs_defer = 0`.
