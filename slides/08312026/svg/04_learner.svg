@@ -11,10 +11,10 @@
 <text x="52.0" y="250.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">a policy on pre-decision state</text>
 <text x="588.0" y="250.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">1,147 ms   59%</text>
 <rect x="52.0" y="260.0" width="294.8" height="20.0" fill="#4d9c70"/>
-<text x="52.0" y="310.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">the adaptive rule, online</text>
-<text x="588.0" y="310.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">739 ms   38%</text>
-<rect x="52.0" y="320.0" width="189.9" height="20.0" fill="#4e85c3"/>
-<rect x="52.0" y="320.0" width="189.9" height="20.0" fill="#ffffff"/>
+<text x="52.0" y="310.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">the adaptive rule, online (49–55%)</text>
+<text x="588.0" y="310.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">1,069 ms   55%</text>
+<rect x="52.0" y="320.0" width="274.8" height="20.0" fill="#4e85c3"/>
+<rect x="52.0" y="320.0" width="274.8" height="20.0" fill="#ffffff"/>
 <line x1="64.0" y1="320.0" x2="52.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
 <line x1="79.0" y1="320.0" x2="67.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
 <line x1="94.0" y1="320.0" x2="82.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
@@ -27,9 +27,15 @@
 <line x1="199.0" y1="320.0" x2="187.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
 <line x1="214.0" y1="320.0" x2="202.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
 <line x1="229.0" y1="320.0" x2="217.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
-<line x1="52.0" y1="320.0" x2="241.9" y2="320.0" stroke="#2f6fb8" stroke-width="1.5"/>
-<line x1="52.0" y1="340.0" x2="241.9" y2="340.0" stroke="#2f6fb8" stroke-width="1.5"/>
-<line x1="241.9" y1="320.0" x2="241.9" y2="340.0" stroke="#2f6fb8" stroke-width="1.5"/>
+<line x1="244.0" y1="320.0" x2="232.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
+<line x1="259.0" y1="320.0" x2="247.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
+<line x1="274.0" y1="320.0" x2="262.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
+<line x1="289.0" y1="320.0" x2="277.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
+<line x1="304.0" y1="320.0" x2="292.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
+<line x1="319.0" y1="320.0" x2="307.0" y2="340.0" stroke="#2f6fb8" stroke-width="1.3"/>
+<line x1="52.0" y1="320.0" x2="326.8" y2="320.0" stroke="#2f6fb8" stroke-width="1.5"/>
+<line x1="52.0" y1="340.0" x2="326.8" y2="340.0" stroke="#2f6fb8" stroke-width="1.5"/>
+<line x1="326.8" y1="320.0" x2="326.8" y2="340.0" stroke="#2f6fb8" stroke-width="1.5"/>
 <text x="52.0" y="370.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">the best fixed threshold</text>
 <text x="588.0" y="370.0" font-size="14" text-anchor="end" fill="#1f2a30" font-weight="normal">497 ms   26%</text>
 <rect x="52.0" y="380.0" width="127.7" height="20.0" fill="#818e96"/>

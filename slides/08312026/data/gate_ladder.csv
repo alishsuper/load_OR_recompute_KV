@@ -3,4 +3,4 @@ no gate (always fetch),belady_rec_g10,6.919,34.87,0.647,,,,,reference arm of the
 fixed gate 256 MB,gated_g10,5.962,18.50,0.626,957,96,10.0,belady_rec_g10:gated_g10,same session 08-28
 adaptive rule (rate x 0.5 s),adaptive_g11,5.847,18.00,0.648,241,68,3.5,gated_g11:adaptive_g11,same session 08-29 (fixed arm gated_g11 6.088)
 fetch-delay bandit (nominal recompute 0.5 s),bandit_g12,6.844,14.28,0.554,-887,68,-13.0,adaptive_g12:bandit_g12,same session 08-29 (rule arm adaptive_g12 5.957)
-TTFT-reward learner (measured TTFT both arms),ttft_g13,6.814,20.00,0.553,-853,69,-12.4,adaptive_g13:ttft_g13,same session 08-29 night (rule arm adaptive_g13 5.959); recomputed 89% of hits
+TTFT-reward learner (measured TTFT both arms),ttft_g13,,,,,,,adaptive_g13:ttft_g13,auto-filled by tools/fig_0831.py from results/prefetch_ceiling (banked 08-29 23:26: 6.814 s, -853 +/- 69, t=-12.4; recomputed 89% of hits)

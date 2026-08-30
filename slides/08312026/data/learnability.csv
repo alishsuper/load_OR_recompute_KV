@@ -4,7 +4,10 @@ learned policy (pre-decision features; out of fold),1147,0.59,tools/gate_learnab
 congestion features only,,0.51,tools/gate_learnability.py --features congestion
 hit features only,,0.18,tools/gate_learnability.py --features hit
 fixed gate 256 MB (gated_g9 on the v9 sequence),497,0.26,ledger 08-28 16:50
-adaptive rule online (adaptive_g11 / g12 / g13; cross-session vs the v9 constant),1067 / 956 / 954,0.55 / 0.49 / 0.49,tools/gate_learnability.py --gated (T9 08-30)
-fixed gate online (gated_g9 / g10 / g11; cross-session),497 / 952 / 826,0.26 / 0.49 / 0.42,same
+adaptive rule online (adaptive_g11; cross-session vs the v9 constant),1067,0.55,tools/gate_learnability.py --gated (T9 08-30)
+adaptive rule online (adaptive_g12),956,0.49,same
+adaptive rule online (adaptive_g13),954,0.49,same
+fixed gate online (gated_g10),952,0.49,same
+fixed gate online (gated_g11),826,0.42,same
 fetch-delay bandit (bandit_g12),70,0.04,same
 measured-TTFT learner (ttft_g13),99,0.05,same
