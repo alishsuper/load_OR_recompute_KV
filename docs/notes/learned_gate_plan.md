@@ -342,3 +342,15 @@ cost_c1`, under the T24 floor: margin 0.3 s, cap 30%, self-check revert). Merge 
 robustness pair's marker (no serving-path change while a pair is in flight), then launch by hand: ~12:00 →
 ~16:30, before the 17:00 deck refresh. Pre-registered (10:10): floor holds (≥ −100 ms) and overrides pay (> 0
 at t > 2); stretch ≥ +300 at t > 3; fail: worse than the rule by > 100 at t > 3; VOID if `cost_obs_defer = 0`.
+
+## T29 — cap sweep around the 256 MB constant (planned 2026-08-30 11:40, user's ask; P2, after tonight's three)
+
+The constant was set by hand on 08-27 ("~30 Llama blocks in flight"); its sensitivity was never measured. Three
+arms, same session, fast state, Llama-2 conc 8, config verbatim from `gate_pair_llama_v2.sh`, one variable
+(`RLKV_FETCH_GATE_BYTES`): 128 MB / 512 MB / 1,024 MB, each paired against a fresh 256 MB arm in the same
+session (or against the banked `gated_g11`-class arm if the guard confirms the same state), ~2.4 h per arm.
+Reads: the shape of the loss surface the adaptive rule navigates (the rule's cap ran 64 MB–2 GB in the fast
+state and settled ~256 MB in the slow state). Pre-registered: TTFT is convex in the cap with the optimum
+well above 256 MB in the fast state (512 or 1,024 better than 256 by > +100 ms at t > 3); fail condition:
+256 is the best of the four ⇒ the rule's +241 came from the transitions, not the level. Serves C7, risk 6
+(the "why 256?" question), and the argument that a measured cap is needed at all.
