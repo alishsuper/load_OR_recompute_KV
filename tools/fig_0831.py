@@ -365,7 +365,7 @@ def fig_learnability(out):
     rule(s, 596)
     s.text(40, 626, "There is something left to learn, and we know what carries it — the drive's delivered rate.", 18, weight="bold")
     s.text(40, 654, "Congestion alone reaches 51%; the hit's own features 18%. Scored inside the slow drive state the same policy keeps only 19% — the substrate", 14)
-    s.text(40, 676, "state has to be an input, not an assumption. Online (T9, three sessions each): the constant captures 26–49% of this ceiling, the adaptive rule 49–55%; the two learners 4–5%.", 14)
+    s.text(40, 676, "state has to be an input, not an assumption. Online (T9): the constant takes 26–49%, the adaptive rule 49–55%, the learners 4–5%.", 14)
     s.text(40, 702, "Source: data/learnability.csv · tools/gate_learnability.py on the v9 sequence. Hindsight ceiling and constant from the 08-28 16:50 ledger entry.", 12, fill=MUTED)
     write(s, out)
 
