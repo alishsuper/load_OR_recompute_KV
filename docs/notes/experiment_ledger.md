@@ -2419,3 +2419,18 @@ Runner defect found on landing: `robust_pair.sh`'s derived verify step grepped t
 quotes) and declared the adaptive arm inert, skipping the analysis — done by hand (above), the runner fixed with a
 test. The pair itself is clean (both arms banked, PAIRING PASS). Chain v9 completed; T26 (`cost_pair.sh`) launched
 by hand 12:10 after merging branch `t26` into main (no pair in flight at the merge; suites green).
+
+## 2026-08-30 13:34 — T26's reference arm confounded by our own trim keeper (a 440 GiB, 24-minute pass under the engine); keeper fixed; arm aborted by hand and re-run
+
+`adaptive_c1` (T26's rule arm) started 12:16 in the fast state (4.16 s/lookup at 600). At 12:42 the trim keeper
+— whose rule was "skip only while the engine is < 25 min old" — started an fstrim: after the induced-state runs
+and the stock control there were **440 GiB to trim, and under the engine's contention the pass took 1,437 s**
+(yesterday's passes took seconds). sar over the pass: 95–110 MB/s read and write, await 1,100 ms; the arm's wait
+went 4.2 → 9.1 → 12.5 → 12.2 s/lookup. The guard's absolute line (12.8 from 1,200) was not crossed, so the runner
+would have kept the arm — with a 24-minute slow patch in the *reference* arm of a pre-registered pair, which
+would bias the delta toward the learner and inflate the milestones the second arm's relative guard is judged
+against. Aborted by hand through the runner's own abort path (13:33; nothing banked, engine reaped); the runner
+idles 10 minutes and re-runs the arm guarded. Keeper fixed 13:16 (`82f8b4d`): **no pass while any engine is up**;
+trims now fall in the quiet windows between runners. Cost: ~1.3 h; T26 lands ~18:00 instead of ~16:45. Lesson
+for risk 8: every keeper's "safe" window must be *no engine at all*, not an age — the 08-28 rule protected the
+fill and nothing else.
