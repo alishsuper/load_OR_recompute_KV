@@ -381,3 +381,14 @@ drive/GPU pair; the floor a learner (T26) would then sit on.
 **Cost when built:** ~1 h on top of T26's plumbing (a running per-size recompute-cost estimate in the tier;
 `RLKV_FETCH_GATE_MODE=measured`), tests, one same-session pair vs the adaptive rule (~4.5 h). To be planned
 before Thursday's meeting once 1–4 are read; may change.
+
+## T31 — daytime drive A/B: Kingston (throttled) vs Crucial `/mnt/tier` (planned 2026-08-30 17:55; discuss after Monday's meeting)
+
+The 08-28 A/B (drift D, night, healthy Kingston) made the Crucial the slower tier drive (13.5 s/lookup vs ~7) despite
+running 15 °C cooler and never throttling. The afternoon of 08-30 showed the Kingston throttled 85–95% of the time
+and the host in a slow state that aborted even a Llama-3 arm. T31 repeats the A/B in the daytime window: two arms of one
+config (the fixed gate on Llama-2, `gate_pair_llama_v2` env), same session, `RLKV_SSD_DIR` the only variable, ~5 h.
+Pre-registered: if the Crucial's lookup wait is ≤ the Kingston's by day, daytime pairs move to the Crucial and the
+Kingston keeps the nights; fail condition: the Crucial is ≥ 1.3× slower by day too ⇒ the tier stays on the Kingston and
+daytime is not usable for Llama-2 pairs until the physical fix (heatsink + airflow). Serves risk 1, risk 8 (scheduling),
+C3. Physical fixes noted 17:45: M.2 heatsink with a fan; side panel + desk fan on the M.2 area; the tier's write stream (T21).
