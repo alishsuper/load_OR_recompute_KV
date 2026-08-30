@@ -2446,3 +2446,19 @@ abort/retry loop into the same heat. Stopped (runner, client, engine reaped; not
 **now** `nogate_adaptive llama3` (T25) → `qwen` (T28) — GQA pairs, whose drives never saturate; **tonight**
 `cost_pair` (T26) → `nogate_adaptive llama2` (T27). Deck refresh after T25/T28 (~22:00) with T26 "running";
 T26's number added when it lands (~02:30). Chain v10 retired (never ran anything).
+
+## 2026-08-30 17:30 — Afternoon host slow state: T25's guarded attempts aborted twice; the unguarded third stopped by hand; the night plan held behind NIGHT_GO
+
+`llama3_nogate_n1` attempt 1 (14:34) was aborted at 2,400 requests (6.11 s/lookup > the 6.0 line set from yesterday's
+Llama-3 arm, which ran flat at 1.4–1.8); attempt 2 (15:36, after the runner's 10-min idle) read 1.5 → 2.3 → 3.35 →
+5.85 → **6.13 at 4,200** and was aborted 600 requests from the end; the runner then started attempt 3 UNGUARDED (its
+protocol) and was stopped by hand at 17:24 (agreed policy: no unguarded arm into this state). What the afternoon
+is: the drive alone probes at 3.8–7 GB/s (yesterday's reference); under the engine the Llama-3 arm queued 10× deeper
+than yesterday's at the same bytes (312 vs 35, await 128 vs 7 ms); CPU clocks under load within ~3% of yesterday's, no
+frequency cap, no memory pressure; composite drive temperature no higher than yesterday, the controller sensor pinned
+at its throttle set point (88–89 °C) all weekend — T1 throttle accrued 85–95% of the time in every Llama-2 arm, fast
+ones included, and 0 s in yesterday's night-time Llama-3 arms vs 85% in today's. The host variable that differs this
+afternoon is not among the ones we log; the night (00–02h clocks 2,850 MHz, drive 10 °C cooler, T1 = 0 on Llama-3)
+is this box's fast-state window. Chain v13 holds T25 → T28 → T26 → T27 → T29 behind `logs/NIGHT_GO` (to be touched
+~21:00; a one-shot reminder is set). Open question for risk 1/8: whether the Llama-3 limit (6.0) is too tight for an arm
+whose wait grows over the run even in a healthy state — attempt 2's trajectory will be compared with tonight's.
