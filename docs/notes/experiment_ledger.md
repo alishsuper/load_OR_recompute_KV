@@ -2501,3 +2501,20 @@ and a host/PCIe state that a reboot would reset (the box is up 6 days; the "boot
 differences). Chain v14 moved on to T28 (Qwen, drive-light — T25's twin ran cleanly tonight) at 03:17; T27 and T29
 (Llama-2) follow and their guards will decide; the same no-unguarded-third policy applies. T26 remains queued for the
 first state that passes the guard — possibly after a reboot or the fan (T31 discussion, Monday).
+
+## 2026-08-31 07:03 — T28: on Qwen the adaptive rule costs a small, significant −113 ± 17 ms (t = −6.4) — inside the pre-registered ±150 band, but not the Llama-3 zero
+
+`qwen_nogate_n1` (always fetch, 03:25–05:10) vs `qwen_adaptive_n1` (the rule, 05:19–07:03), same session, cooled
+starts, 4,800 each; check 9 PASS (2.7 vs 2.9 s/lookup); both arms' waits flat all run (1.5–1.6 vs 1.6–1.8) — the
+Qwen pairs are untouched by the weekend's slow state. Always-fetch 4.636 s vs the rule 4.749: **−113 ± 17 ms,
+t = −6.4**, even across segments (−77 / −119 / −117), throughput −2.2%. Verified by effect: no gate banner in the
+keep arm; ADAPTIVE banner with a moving cap (64–335 MB) and 184 deferrals in the rule arm.
+
+Reading beside T25 (Llama-3: −0 ± 38): the pre-registration ("within ±150 = no harm") is met on both GQA models,
+so the scope sentence stands — but honestly stated, on Qwen the rule leaves a small significant cost, the same
+order as the fixed gate's −85. The mechanism is visible in the arms: Qwen's drive never queues, yet the cap still
+deferred 184 hits — each a pure loss (recompute bought nothing). This is precisely the residual T30's measured
+recompute cost would remove: a rule that knows recompute is expensive relative to a free fetch declines to defer at
+all. For the paper: "no harm within tolerance on GQA; the residual cost is the deferrals a wait-budget rule cannot
+price — removed by measuring the recompute cost" — T30's motivation now has a number on the GQA side too. T27
+(Llama-2, the headline pair) started 07:15 into the morning window; its guard decides.
