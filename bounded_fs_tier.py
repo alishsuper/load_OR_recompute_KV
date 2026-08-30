@@ -147,6 +147,30 @@ def _req_id_of(job_metadata) -> str | None:
     return None if ctx is None else getattr(ctx, "req_id", None)
 
 
+# ---------------------------------------------------------------------------
+# T26 (08-30): the decision's OWN cost, measured on both arms. The scheduler side of the connector
+# (rlkv_engine_ext, same EngineCore process) records each request's prompt length when it is first
+# looked up and its prefill wall time when its prompt is fully computed; the tier turns those into
+# the recompute cost of the blocks it declined (prefill_s x declined_tokens / computed_tokens) and
+# pairs it with the measured load delay of the requests it fetched for.
+# ---------------------------------------------------------------------------
+REQ_INFO: dict = {}                 # req_id -> {"prompt_tokens": int, "t": monotonic}
+PREFILL_DONE: "deque" = deque()     # (req_id, prefill_s, computed_tokens)
+
+
+def record_request(req_id, prompt_tokens: int) -> None:
+    REQ_INFO[req_id] = {"prompt_tokens": int(prompt_tokens), "t": time.monotonic()}
+    if len(REQ_INFO) > 8192:                      # bounded: drop the oldest
+        for k in list(REQ_INFO)[:2048]:
+            REQ_INFO.pop(k, None)
+
+
+def record_prefill(req_id, prefill_s: float, computed_tokens: int) -> None:
+    PREFILL_DONE.append((req_id, float(prefill_s), int(computed_tokens)))
+    while len(PREFILL_DONE) > 8192:
+        PREFILL_DONE.popleft()
+
+
 def set_tier_observer(on_store=None, on_evict=None) -> None:
     """Install residency callbacks: on_store(keys, req_id), on_evict(key)."""
     global _on_store, _on_evict
@@ -326,12 +350,13 @@ def gate_config_from_env(env=None) -> dict:
     """Everything the gate reads from the environment, in one testable place."""
     env = os.environ if env is None else env
     mode = env.get("RLKV_FETCH_GATE_MODE")
-    if mode not in ("fixed", "adaptive", "bandit", "ttft"):
+    if mode not in ("fixed", "adaptive", "bandit", "ttft", "cost"):
         mode = "adaptive" if env.get("RLKV_FETCH_GATE_ADAPTIVE") == "1" else "fixed"
     return {
         "cap_bytes": int(env.get("RLKV_FETCH_GATE_BYTES", "0")),
         "mode": mode,
-        "adaptive": mode in ("adaptive", "bandit", "ttft"),   # the bandits' cold-start fallback is the adaptive rule
+        "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule
+        "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
         "wait_s": float(env.get("RLKV_FETCH_GATE_WAIT_S", "0.5")),
         "window_s": float(env.get("RLKV_FETCH_GATE_WINDOW_S", "2.0")),
@@ -500,6 +525,27 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                                "only with a posterior-mean gap >= %.2fs, override share <= %.0f%%, self-check revert "
                                "window %d / hold %d)", _tc["margin_s"], 100 * _tc["override_cap"],
                                _tc["revert_window"], _tc["revert_hold"])
+        # T26: the cost-reward learner (reuses the two-arm TTFTBandit machinery with the cost context).
+        self._cost = None
+        self._cost_tokens_per_block = _g["tokens_per_block"]
+        self._cost_req_keys: dict = {}     # req_id -> number of resident keys seen (declined or fetched)
+        self._cost_job_req: dict = {}      # load job_id -> (t_submit, req_id)
+        if _g["mode"] == "cost" and self._fetch_gate_bytes > 0:
+            from bandit_gate import TTFTBandit, ttft_config_from_env as _tcfg, D_COST
+            _tc = _tcfg()
+            self._cost = TTFTBandit(dim=D_COST, prefix="cost", **_tc)
+            self._req_decision = self._req_decision if hasattr(self, "_req_decision") else {}
+            self._ttft_ema = None; self._ttft_sticky_s = 120.0
+            logger.warning("RLKV: COST-REWARD LEARNER ACTIVE (two-arm model of the decision's OWN cost: fetch = "
+                           "measured load delay, recompute = prefill time x declined share, both per request; one "
+                           "decision per request; %d tokens/block; sigma %.2f, epsilon %.2f, adaptive-rule fallback "
+                           "until %d observations per arm)", self._cost_tokens_per_block, _tc["sigma"], _tc["epsilon"],
+                           _tc["min_updates"])
+            if _tc["margin_s"] > 0:
+                logger.warning("RLKV: CONSERVATIVE LEARNER ACTIVE (the adaptive rule decides; the learner overrides "
+                               "only with a posterior-mean gap >= %.2fs, override share <= %.0f%%, self-check revert "
+                               "window %d / hold %d)", _tc["margin_s"], 100 * _tc["override_cap"],
+                               _tc["revert_window"], _tc["revert_hold"])
         if self._fetch_gate_adaptive:
             logger.warning("RLKV: ADAPTIVE FETCH GATE ACTIVE (cap = measured load "
                            "rate x %.2fs wait budget over a %.1fs window, clipped "
@@ -546,6 +592,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
     def _gate_defers(self, key, req_id=None) -> bool:
         """The gate's answer for a resident key: True = MISS (recompute), False = fetch."""
         over_cap = self._inflight_load_bytes > self._effective_gate_cap()
+        if getattr(self, "_cost", None) is not None:
+            return self._cost_defers(req_id, over_cap)
         if getattr(self, "_ttft", None) is not None:
             return self._ttft_defers(req_id, over_cap)
         bandit = getattr(self, "_bandit", None)
@@ -580,6 +628,63 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         with self._lock:
             self.stats.update(self._ttft.stats())
         return defer
+
+    def _cost_defers(self, req_id, over_cap: bool) -> bool:
+        """T26: one decision per request; every resident key of the request is counted so the recompute
+        cost can be attributed to the declined share later."""
+        now = time.monotonic()
+        if req_id is not None:
+            self._cost_req_keys[req_id] = self._cost_req_keys.get(req_id, 0) + 1
+        rec = self._req_decision.get(req_id) if req_id is not None else None
+        if rec is not None and now - rec[2] < self._ttft_sticky_s:
+            defer = rec[0] == "defer"
+        else:
+            from bandit_gate import context_cost as _ctx
+            info = REQ_INFO.get(req_id) if req_id is not None else None
+            x = _ctx(self._inflight_load_bytes,
+                     sum(1 for v in self._jobs.values() if v[0] == "load"),
+                     self._load_rate.rate_bps(now), self._inflight_store_bytes, self._ttft_ema,
+                     info["prompt_tokens"] if info else 0)
+            defer = self._cost.decide(x, fallback_defer=over_cap)
+            if req_id is not None:
+                self._req_decision[req_id] = ("defer" if defer else "fetch", x, now, self._cost.last_decision)
+        with self._lock:
+            self.stats.update(self._cost.stats())
+        return defer
+
+    def _cost_reward_fetch(self, req_id, delay_s: float) -> None:
+        rec = self._req_decision.get(req_id)
+        if rec is None or rec[0] != "fetch":
+            return
+        self._cost.update("fetch", rec[1], delay_s, rec[3])
+        self._ttft_ema = delay_s if self._ttft_ema is None else 0.9 * self._ttft_ema + 0.1 * delay_s
+        with self._lock:
+            self.stats.update(self._cost.stats()); self.stats["cost_last_fetch_ms"] = int(delay_s * 1000)
+
+    def _poll_prefill_done(self) -> int:
+        """Drain the scheduler side's prefill records; reward the recompute decisions with the declined share."""
+        n = 0
+        now = time.monotonic()
+        while PREFILL_DONE:
+            rid, prefill_s, computed = PREFILL_DONE.popleft()
+            rec = self._req_decision.pop(rid, None)
+            keys = self._cost_req_keys.pop(rid, 0)
+            REQ_INFO.pop(rid, None)
+            if rec is None or rec[0] != "defer" or computed <= 0:
+                continue
+            share = min(1.0, keys * self._cost_tokens_per_block / float(computed))
+            cost = prefill_s * share
+            self._cost.update("defer", rec[1], cost, rec[3])
+            n += 1
+            with self._lock:
+                self.stats["cost_last_recompute_ms"] = int(cost * 1000)
+        if n:
+            with self._lock:
+                self.stats.update(self._cost.stats())
+        if len(self._req_decision) > 4096:
+            for k in [k for k, v in self._req_decision.items() if now - v[2] > 900.0]:
+                self._req_decision.pop(k, None); self._cost_req_keys.pop(k, None)
+        return n
 
     def _poll_ttft_feed(self) -> int:
         """Read new `{"rid","ttft"}` lines from the client's feed; reward the matching decisions.
@@ -733,6 +838,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._job_pins.update(keys)
         with self._lock:
             self._inflight_load_bytes += len(keys) * self._block_size
+        if getattr(self, "_cost", None) is not None:
+            self._cost_job_req[job_metadata.job_id] = (time.monotonic(), _req_id_of(job_metadata))
         if getattr(self, "_bandit", None) is not None:
             x = next((self._bandit_ctx.pop(k) for k in keys if k in self._bandit_ctx), None)
             for k in keys:
@@ -744,6 +851,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
     def get_finished_jobs(self) -> Iterable:
         if getattr(self, "_ttft", None) is not None:
             self._poll_ttft_feed()
+        if getattr(self, "_cost", None) is not None:
+            self._poll_prefill_done()
         results = list(super().get_finished_jobs())
         if self._synthetic_finished:
             results.extend(self._synthetic_finished)
@@ -767,6 +876,10 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     rec = self._bandit_job.pop(result.job_id, None)
                     if rec is not None:
                         bandit.update(rec[1], time.monotonic() - rec[0])
+                if getattr(self, "_cost", None) is not None:
+                    cj = self._cost_job_req.pop(result.job_id, None)
+                    if cj is not None and cj[1] is not None:
+                        self._cost_reward_fetch(cj[1], time.monotonic() - cj[0])
             for key in keys:
                 self._job_pins[key] -= 1
                 if self._job_pins[key] <= 0:
