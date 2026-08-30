@@ -48,3 +48,17 @@ class ChainV10Test(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChainV11Test(unittest.TestCase):
+    V11 = open(os.path.join(REPO, "scripts", "weekend_chain_v11.sh")).read()
+
+    def test_gqa_pairs_in_the_hot_afternoon_then_llama2_pairs_at_night(self):
+        body = self.V11.split("set -u")[1]
+        order = [body.index(s) for s in ("nogate_adaptive_llama3_chain.log llama3", "nogate_adaptive_qwen_chain.log qwen",
+                                          "step cost_pair.sh", "nogate_adaptive_llama2_chain.log llama2")]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("TONIGHT_GO", body)
+
+    def test_syntax(self):
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "weekend_chain_v11.sh")]).returncode, 0)

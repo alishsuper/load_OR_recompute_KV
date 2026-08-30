@@ -2434,3 +2434,15 @@ idles 10 minutes and re-runs the arm guarded. Keeper fixed 13:16 (`82f8b4d`): **
 trims now fall in the quiet windows between runners. Cost: ~1.3 h; T26 lands ~18:00 instead of ~16:45. Lesson
 for risk 8: every keeper's "safe" window must be *no engine at all*, not an age — the 08-28 rule protected the
 fill and nothing else.
+
+## 2026-08-30 14:30 — T26 stopped by hand; the afternoon is a hot slow state; order swapped to match the substrate (user's decision)
+
+`adaptive_c1`'s re-run (13:45) climbed 4.1 → 8.6 s/lookup by 1,200 with no trim this time: the Kingston's controller
+sensor at 89 °C (composite 73), T1-throttled ~85% of the time (t1 +1,879 s in 37 min), and the CPU's clocks
+~10% below yesterday's at the same hours (host_state: 2,250–2,350 vs 2,400–2,540 MHz; Tctl 90–95 both days).
+Last night 00–02h the clocks were 2,850 MHz — the night is this box's fast-state window; the afternoon is not.
+A T26 pair in this state would not be the fast-state test we pre-registered, and the guard was heading for an
+abort/retry loop into the same heat. Stopped (runner, client, engine reaped; nothing banked). Chain v11:
+**now** `nogate_adaptive llama3` (T25) → `qwen` (T28) — GQA pairs, whose drives never saturate; **tonight**
+`cost_pair` (T26) → `nogate_adaptive llama2` (T27). Deck refresh after T25/T28 (~22:00) with T26 "running";
+T26's number added when it lands (~02:30). Chain v10 retired (never ran anything).
