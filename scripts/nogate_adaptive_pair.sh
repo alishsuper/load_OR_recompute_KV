@@ -189,19 +189,18 @@ if [ -s "results/prefetch_ceiling/$KEEP.json" ] && [ -s "results/prefetch_ceilin
   .venv/bin/python - "$KEEP" "$GATE" "$M" >> $LOG 2>&1 <<'PY'
 import json, math, statistics as st, sys
 sys.path.insert(0, "tools"); import check_pairing as cp
-K, G = sys.argv[1], sys.argv[2]
+K, G, M_ = sys.argv[1], sys.argv[2], sys.argv[3]
 def rows(a): return {r["index"]: r["ttft"] for r in json.load(open(f"results/prefetch_ceiling/{a}.json"))["results"] if not r.get("error") and r.get("ttft") is not None}
 def s(a): return json.load(open(f"results/prefetch_ceiling/{a}.json"))["summary"]
 A, B = rows(K), rows(G); c = sorted(set(A) & set(B)); d = [A[i] - B[i] for i in c]
 m = st.mean(d); se = st.stdev(d) / math.sqrt(len(c)); sa, sg = s(K), s(G)
 ta, tg = sa['n_ok'] / sa['duration_s'], sg['n_ok'] / sg['duration_s']
 wk, wg = cp.lookup_wait(f"results/prefetch_ceiling/{K}.json"), cp.lookup_wait(f"results/prefetch_ceiling/{G}.json")
-print(f"ADAPTIVE RULE vs NO GATE ({M}, conc 8, same session, same-state guarded; no-gate minus adaptive): {m*1000:+.0f} +/- {se*1000:.0f} ms, t={m/se:+.1f}, n={len(c)}")
+print(f"ADAPTIVE RULE vs NO GATE ({M_}, conc 8, same session, same-state guarded; no-gate minus adaptive): {m*1000:+.0f} +/- {se*1000:.0f} ms, t={m/se:+.1f}, n={len(c)}")
 print(f"  no gate      {K}: ttft {sa['ttft_mean']:.3f}  p99 {sa['ttft_p99']:.2f}  thr {ta:.3f}  wait {wk:.1f} s/lookup")
 print(f"  adaptive     {G}: ttft {sg['ttft_mean']:.3f}  p99 {sg['ttft_p99']:.2f}  thr {tg:.3f}  wait {wg:.1f} s/lookup  (throughput {100*(tg/ta-1):+.1f}%)")
 for lo, hi, lab in ((0, 600, "fill 0-600"), (600, 2400, "600-2400"), (2400, 4800, "2400-4800")):
     dd = [A[i] - B[i] for i in c if lo <= i < hi]; print(f"  {lab:<12}{st.mean(dd)*1000:+7.0f} ms  n={len(dd)}")
-M_ = sys.argv[3]
 if M_ == "llama2":
     print("  pre-registered +900..+1,500 ms at t > 5.", "consistent" if (900 <= m*1000 <= 1500 and m/se > 5) else ("FAIL CONDITION MET: < +600" if m*1000 < 600 else "outside the band -- report as measured"))
 else:

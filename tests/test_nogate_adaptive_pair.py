@@ -31,6 +31,14 @@ class NogateAdaptivePairTest(unittest.TestCase):
         self.assertIn("=== NOGATE ADAPTIVE PAIR $M COMPLETE", B); self.assertIn("ARM_FAILED nogate_adaptive_$M", B)
         self.assertIn("REL_LIMIT=1.4", B)
 
+    def test_analysis_block_binds_the_model_name_before_using_it(self):
+        # 08-30 23:32: `{M}` in the f-string raised NameError and the T25 value was not printed
+        body = B[B.index("K, G, M_ = sys.argv[1], sys.argv[2], sys.argv[3]"):]
+        self.assertNotIn("{M}", body); self.assertIn("({M_}, conc 8", body)
+        import ast
+        py = B[B.index("<<'PY'") + 6:B.index("\nPY\n")]
+        ast.parse(py)
+
     def test_syntax(self):
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "nogate_adaptive_pair.sh")]).returncode, 0)
 

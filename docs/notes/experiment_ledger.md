@@ -2463,3 +2463,25 @@ is this box's fast-state window. Chain v13 holds T25 → T28 → T26 → T27 →
 ~21:00; a one-shot reminder is set). Open question for risk 1/8: whether the Llama-3 limit (6.0) is too tight for an arm
 whose wait grows over the run even in a healthy state — attempt 2's trajectory will be compared with tonight's.
 18:54:15 NIGHT_GO touched by hand (user: start now, 18:30); canary = T25's guard
+
+## 2026-08-30 23:32 — T25: on Llama-3-8B (GQA) the adaptive rule does NO HARM — −0 ± 38 ms (t = 0.0) vs always-fetch; pre-registration met
+
+`llama3_nogate_n1` (gate off = always fetch, 19:00–20:30, drive 39 → 68 °C) vs `llama3_adaptive_n1` (the rule, re-run
+from a cooled drive 21:52–23:31 after the first attempt tripped the relative guard on the evening's thermal drift), same
+session, 4,800 each; check 9 **PASS** (3.9 vs 3.9 s/lookup); milestone waits 1.5–2.9 vs 1.8–2.6.
+
+| arm | TTFT | p50 | p99 | thr | wait | deferrals | drive (sar) |
+|---|---|---|---|---|---|---|---|
+| always fetch | 4.436 s | 4.08 | 12.27 | 0.876 | 3.9 | 0 | R 220 + W 301 MB/s, queue 191, await 57 ms |
+| adaptive rule | 4.436 s | 3.80 | 11.61 | 0.809 (−7.7%) | 3.9 | 822 (cap 64–565 MB) | R 141 + W 279 MB/s, queue 290, await 100 ms |
+
+**Value −0 ± 38 ms, t = 0.0, n = 4,792** — the pre-registration ("within ±150 ms: the rule does no harm where fetching
+is cheap") is met exactly. The shape under the zero: the rule loses early (fill −167, 600–2,400 −324) and wins late
+(2,400–4,800 +285) — its 822 deferrals cost prefill early and pay off once the drive's queue builds in the second
+half (queue 191 → 290); p50 and p99 both improve, throughput drops 7.7% (the deferred hits are recomputed on the GPU).
+On GQA the rule is neither a remedy nor a harm — the fixed gate had cost −85 on Qwen; the measured cap opens when the
+drive delivers and closes only when it does not. Scope sentence for the paper, now with evidence on the Llama family's
+GQA member: the controller pays where the tier saturates the device and stays neutral where it does not. T28 (Qwen)
+repeats this tonight. Runner defect fixed on landing: the analysis block referenced `{M}` instead of `{M_}` (NameError;
+value computed by hand; test added). The first adaptive attempt's guard trip (3.24 vs 1.53 at 1,200) was the evening's
+drift — the drive at 69 °C at its start vs 39 for the no-gate arm — which is what the new per-arm cool-down removes.
