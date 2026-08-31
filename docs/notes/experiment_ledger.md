@@ -2678,3 +2678,48 @@ so moving the tier there is a usable free fix but is a substrate boundary — ev
 and key pairs would have to be re-run. The decisive remaining measurement is the 400 GB drive-alone replay
 (running next), which repeats 08-29's identical 3.31 GB/s test on the Kingston at the footprint our arms actually
 use.
+
+## 2026-09-01 02:48 — ROOT CAUSE FOUND: the Kingston degrades at the tier's working footprint. Same drive, same 400 GB test, three days apart — the floor fell out
+
+`tools/tier_replay.py`, 32 threads, 8 MB O_DIRECT create/read/unlink, **400 GB footprint** (the tier's own size),
+40 min, drive alone, no GPU, no engine — byte-identical parameters to the 08-29 03:14 run.
+
+| metric | 08-29 | 09-01 | change |
+|---|---|---|---|
+| mixed throughput, mean | 3.31 GB/s | **2.48 GB/s** | −25% |
+| p25 (the floor) | 3.15 | **1.22** | **−61%** |
+| p75 (the peak) | 3.67 | 3.86 | unchanged |
+| read-op latency, mean | 74 ms | **242 ms** | **3.3×** |
+| fast windows (≥ 1.3 GB/s) | 97% | 72% | |
+| slow windows (≤ 1.0 GB/s) | 3% | **21%** | **7×** |
+
+The peak is intact — the drive still bursts to 4.8 GB/s — but it now spends a fifth of its time in deep stalls
+(0.22–0.34 GB/s, read latency to 1,061 ms), and the stalls recur every 60–90 s once the footprint is full
+(the level-run string alternates F6–F11 with S1–S5 for the whole run). During the fill phase it is fast to
+~230 GB and collapses the first time at ~300 GB. This is the textbook signature of a consumer SSD whose SLC
+write cache can no longer keep ahead of folding/garbage collection at a full working set: bursts at cache
+speed, then stalls while the controller relocates data. (The "FALSIFIER TRIPPED" line the analyser prints is
+the old T22 v2 pre-registration about two *sustained* levels; it does not apply to this comparison.)
+
+**Why this explains everything the host-side hypotheses could not.**
+- *Progressive within an arm*: the tier's footprint grows through an arm; the stalls begin once it is full, and
+  each stall leaves queue behind, so the lookup wait ratchets upward — exactly the monotonic climb (3.3 → 9.4 →
+  14.9) that defines the degraded arms.
+- *Invisible to every short test*: our 20–100 GB probes never reach the footprint where the stalls start
+  (3.0–3.8 GB/s, all three of them, including tonight's).
+- *Immune to reboots and cold power cycles*: it is the drive's internal state and fill level, not host state.
+- *Independent of temperature*: 37 °C cold starts collapse the same way.
+- *Absent on GQA arms*: Llama-3/Qwen write ~10× less and never reach the failing footprint — those pairs ran
+  clean all weekend (T25 −0 ± 38, T28 −113 ± 17).
+- *Absent on the Crucial*: tonight's identical arm on the other drive is flat (11.83 12.77 12.27 11.94).
+- *Not our code*: e610477 ran **slower** than HEAD tonight on the Kingston.
+
+**The drive:** KINGSTON SFYRD2000G (Fury Renegade 2 TB, consumer), **604 TB written**, 21,603 power-on hours
+(2.5 years), 18% of rated endurance, 104 error-log entries, 28 unsafe shutdowns, 0 media errors. Our workload
+writes ~5 TB per Llama-2 arm.
+
+**Consequences.** (1) Every Llama-2 arm from 08-30 12:16 onward ran on a degrading substrate; all of them were
+either aborted by the guard or stopped by hand, so **no banked number is contaminated** — the guard did its job.
+(2) The weekend's banked results (T3, T4, T5, T6, T9, T11, T16, T20, T25, T28) predate or are unaffected by the
+degradation; the GQA pairs are unaffected by construction. (3) The fix is a substrate change, and the options
+are in `docs/notes/ssd_purchase_case.md`.
