@@ -20,6 +20,16 @@ def _bare(sync="1", cap=None):
     t._read_bypass = os.environ.get("RLKV_TIER_READ_BYPASS") == "1"
     t._fetch_gate_bytes = int(os.environ.get("RLKV_FETCH_GATE_BYTES", "0"))
     t._inflight_load_bytes = 0
+    # 08-31: this hand-built fixture predates the adaptive gate (08-28), whose completion path feeds the
+    # load-rate window on every finished load. Production sets these unconditionally in __init__
+    # (bounded_fs_tier.py: self._load_rate = LoadRateWindow(...)); the fixture must too, or
+    # get_finished_jobs raises AttributeError here and nowhere else.
+    from bounded_fs_tier import LoadRateWindow
+    t._load_rate = LoadRateWindow(2.0)
+    t._fetch_gate_adaptive = False
+    t._fetch_gate_wait_s = 0.5
+    t._fetch_gate_cap_lo = 64 * 1024**2
+    t._fetch_gate_cap_hi = 2 * 1024**3
     t._recent_hits = OrderedDict()
     t._recent_hits_ttl = 60.0
     t._store_backlog_cap = cap if cap is not None else 4 * 1024**3

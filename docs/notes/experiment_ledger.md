@@ -2583,3 +2583,33 @@ heat at onset (cool starts), not memory/CPU caps/stray tenants. Remaining hypoth
 4. Platform-level (PCIe/NUMA topology under the engine): the A100 box (T15) answers by contrast.
 Policy: attempt 2 runs guarded (automatic); no unguarded third; then hold until the 22:00 night test.
 The runner's attempt 2 is the last daytime attempt; chain v15 (T29, T26) stays waiting behind T27's marker.
+
+## 2026-08-31 20:40 — Post-cold-boot check-up (user: "be 100% sure"): one real defect found and fixed, two evidence corrections, machine clean
+
+**Defect (ops, risk 8).** After the 16:43 cold boot the four guards came back on the `@reboot` cron, but the
+keepers and samplers were **silently absent for four hours**: the bring-up used `pgrep -f tools/X || start`,
+and `pgrep` matched its own backgrounded subshell (the pattern is in that subshell's argv), so every start was
+skipped *while the check reported 1 for each*. Nothing was running, so no data was lost — but an arm would have
+run unmonitored. This is the third appearance of the self-matching-pattern family (08-28 guards_up, 08-29 pkill
+self-kill, today). Fixes: `scripts/keepers_up.sh` (anchored `^bash tools/x.sh` detection, and a report that is
+**verified by effect** — each sampler's file must have been written in the last 120 s, else exit 1);
+`tools/gpu_mem_trace.sh` (the GPU trace was an inline `bash -c` loop nothing could find or restart); both in the
+`@reboot` cron beside `guards_up.sh`. Tests: `tests/test_keepers_up.py` (5). Also fixed: `tests/test_v4_tier.py`'s
+hand-built fixture predated the adaptive gate and lacked `_load_rate`, so `get_finished_jobs` raised
+AttributeError in the test and nowhere else (production sets it unconditionally in `__init__`, verified).
+
+**Evidence corrections.**
+1. The Kingston's "Temperature Sensor 2 = 89 °C" read **89 °C seconds after a full PSU-off power cycle** — it is a
+   stuck sensor, not a temperature. Every earlier reading of it (including "the controller is pinned at its
+   throttle point all weekend") is withdrawn; only the composite (43 °C at rest today) is meaningful. The T1
+   throttle-time counter remains valid and still shows real throttling in Llama-2 arms.
+2. `tools/host_canary.sh` is a **failed detector**: 3.58 GB/s (degraded, 6.6 d uptime) → 5.96 (after the warm
+   reboot that fixed nothing) → 3.83 (after the cold boot). It moves opposite to the arms, so bulk pinned copies
+   do not reproduce what the engine does. Not to be used as the reboot signal; the first arm's 1,200-milestone
+   wait remains the only trustworthy indicator.
+
+**Machine state after the cold boot:** preflight all-pass; both RTX 3090s idle and clear; no Xid / PCIe AER /
+NVMe messages since boot; no D-state processes; Kingston 18% life used, Crucial 1%, zero media errors; `/` 1.5 TB
+free after clearing 402 GB of stale tier files; fstrim of 439 GB took **15 s** (yesterday: 1,437 s under an
+engine, 49 s idle) — the drive at rest is healthy and fast. Everything is idle and ready; no arm started, per the
+user's instruction to confirm health first.

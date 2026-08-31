@@ -1,0 +1,30 @@
+#!/bin/bash
+# KEEPERS AND SAMPLERS UP — the companion to guards_up.sh, written 08-31 20:35 after a cold boot left all
+# five silently absent for 4 hours: the bring-up used `pgrep -f tools/X || start`, and pgrep matched its OWN
+# backgrounded subshell (the command line contains the pattern), so every start was skipped while the check
+# reported success. Two rules encoded here:
+#   1. detection is ANCHORED to the process's own argv ('^bash tools/x.sh'), never a bare substring;
+#   2. the report is VERIFIED BY EFFECT -- each sampler's output file must have been written in the last
+#      120 s -- because a live pid that is not writing is the failure mode that matters.
+# Idempotent; safe from an @reboot cron entry and from any session.
+cd /home/alisher/RL_KV
+start() {  # start "<anchored pattern>" cmd...
+  local pat=$1; shift
+  pgrep -f "$pat" > /dev/null || { setsid nohup "$@" > /dev/null 2>&1 < /dev/null & }
+}
+start '^bash tools/profile_keeper\.sh'    bash tools/profile_keeper.sh performance 30
+start '^bash tools/trim_keeper\.sh'       bash tools/trim_keeper.sh 1800 / logs/trim_keeper.log
+start '^bash tools/host_state_sampler\.sh' bash tools/host_state_sampler.sh 10 logs/host_state.csv
+start '^bash tools/nvme_temp_sampler\.sh'  bash tools/nvme_temp_sampler.sh 5 logs/nvme_temp.csv
+start '^bash tools/gpu_mem_trace\.sh'      bash tools/gpu_mem_trace.sh logs/gpu_mem.csv 1
+sudo -n powerprofilesctl set performance 2>/dev/null
+sleep 15
+NOW=$(date +%s); RC=0
+for f in logs/host_state.csv logs/nvme_temp.csv logs/gpu_mem.csv; do
+  AGE=$(( NOW - $(stat -c %Y "$f" 2>/dev/null || echo 0) ))
+  if [ "$AGE" -gt 120 ]; then echo "STALE: $f last written ${AGE}s ago — sampler not writing"; RC=1
+  else echo "ok: $f written ${AGE}s ago"; fi
+done
+echo "profile: $(powerprofilesctl get 2>/dev/null) epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
+echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh')"
+exit $RC
