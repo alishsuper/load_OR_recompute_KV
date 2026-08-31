@@ -2646,3 +2646,35 @@ left the old serving path in the tree (the test had enforced the buggy form; bot
 `git status --porcelain`). And a fourth self-kill (exit 144): a cleanup command that ran `tools/reap_engine.sh`
 alongside process literals killed my own shell mid-way — the standing rule is to run the reap in a command whose
 text contains none of the patterns it greps.
+
+## 2026-09-01 02:05 — TIER-DIRECTORY A/B: the degradation is KINGSTON-SPECIFIC. The same arm on the Crucial is flat; both Kingston arms nearly triple
+
+Three arms tonight, identical in everything but the named variable (same workload, schedule, geometry, no-gate
+config, cool-down to ≤ 45 °C, same milestones):
+
+| arm | 600 | 1,200 | 1,800 | 2,400 | shape |
+|---|---|---|---|---|---|
+| HEAD code, tier on the **Kingston** (22:42) | 3.33 | 9.35 | 14.94 | — | **+181% by 1,200; aborted** |
+| e610477 code, tier on the **Kingston** (00:00) | 6.80 | 19.93 | — | — | **+193% by 1,200; stopped** |
+| HEAD code, tier on the **Crucial** (01:00) | 11.83 | 12.77 | 12.27 | 11.94 | **+8% then declining — flat** |
+
+The Crucial sits at its own historically higher level (the 08-28 drive A/B measured it at 13.5 s/lookup against
+the Kingston's ~7 when both were healthy), but it does not degrade: the trajectory peaks at 1,200 and settles,
+which is the shape every healthy arm has had (`gated_g11`: 4.90 6.04 5.66 5.60 5.47 5.34 5.11). The signature of
+the degraded state — a monotonic climb past 12.8 within 1,200–1,800 requests — is **absent on a different drive
+in the same machine, under the same engine, on the same night.**
+
+That eliminates the last non-drive hypotheses. The full elimination table: not our serving-path code (e610477 ran
+*slower* than HEAD tonight), not the drive-alone at small footprints (3.0–3.8 GB/s, three tests), not raw GPU↔CPU
+copy bandwidth (3.6–6.0 GB/s under 12.5 GB/s of copies), not heat at onset (37 °C cold starts collapse anyway),
+not memory or CPU caps, not stray tenants, not kernel-visible faults, not host state resettable by a warm reboot
+**or** a cold power cycle, not the time of day, and now **not the host at all** — the same host serves the Crucial
+arm perfectly. What is left is the Kingston itself: a 2.5-year-old consumer drive with **604 TB written**, 21,603
+power-on hours, 18% of rated endurance consumed and 104 error-log entries, whose degradation is *progressive
+within an arm* (which is why every short spot-check passed and every long arm failed).
+
+Consequence for the substrate: the Crucial is **stable but slower** (≈12 vs the Kingston's healthy ≈6 s/lookup),
+so moving the tier there is a usable free fix but is a substrate boundary — every banked number is Kingston-based
+and key pairs would have to be re-run. The decisive remaining measurement is the 400 GB drive-alone replay
+(running next), which repeats 08-29's identical 3.31 GB/s test on the Kingston at the footprint our arms actually
+use.
