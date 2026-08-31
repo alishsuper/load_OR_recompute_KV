@@ -14,7 +14,8 @@ class CodeAbArmTest(unittest.TestCase):
         # 09-01: `git checkout -- $FILES` restores from the index, which `git checkout $REF -- $FILES` has
         # already filled with the OLD versions -- HEAD must be named explicitly
         self.assertIn("git checkout HEAD -- $FILES", B)
-        self.assertNotIn("git checkout -- $FILES", B)
+        code = "\n".join(l for l in B.splitlines() if not l.lstrip().startswith("#"))
+        self.assertNotIn("git checkout -- $FILES", code)
         self.assertIn("git status --porcelain -- $FILES", B, "verify the restore by effect, not by diff")
         self.assertIn('git diff --quiet -- $FILES || { say "REFUSING: serving-path files already differ', B)
 
