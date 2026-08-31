@@ -1,19 +1,60 @@
 {
   "_source": "last -x reboot / journalctl --list-boots, read 2026-08-27. Local time (CST). A boot is a comparability boundary: kernel, page cache, SSD/filesystem state, and driver state all reset, and an UNCLEAN one (power loss) degrades I/O for days. Any pair with one arm on each side of a boot is not one experiment.",
   "events": [
-    {"at": "2026-08-20 10:33", "kind": "reboot", "kernel_after": "7.0.0-29", "unclean": false,
-     "note": "planned; kernel 7.0.0-28 -> 29. trough_fx_v2 was the A/A' run across it."},
-    {"at": "2026-08-23 08:15", "kind": "power_loss", "kernel_after": null, "unclean": true,
-     "note": "journal (read with sudo on 08-27) ends 08:15:01; the unprivileged listing had shown 06:00. Box dark until 14:07. trough_low2 died here at 4,000/4,800."},
-    {"at": "2026-08-23 14:07", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": false,
-     "note": "recovery boot after the outage; start of 'Era 8'. An identical config measured +8 h and +4 d from here differed by 3,710 ms."},
-    {"at": "2026-08-24 22:12", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": true,
-     "note": "box wedged by a blind relaunch; the full journal ends this boot at 22:12:15 (the unprivileged listing had shown 19:41). 134 'Under memory pressure' events from 18:35. Two reboots followed."},
-    {"at": "2026-08-24 22:30", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": false, "note": "12-minute boot, rebooted again"},
-    {"at": "2026-08-24 22:52", "kind": "reboot", "kernel_after": "7.0.0-30", "unclean": false,
-     "note": "current boot. Every q_pad*/q_tp2*/q_pcie*/l_pcie*/ol_*/lm_*/v8* arm is on this boot; q_none/q_bypass/q_trough/q_gpuonly/q_gated/belady_rec_v4/bypass_v4c/gated_v4 are on the previous one."},
-    {"at": "2026-08-27 23:17", "kind": "power_profile", "kernel_after": null, "unclean": false,
-     "note": "CPU power profile pinned to `performance` (tools/profile_keeper.sh) after the drift A/B named CPU power state: power-saver raised the SSD-lookup wait 1.58x (9.3 -> 14.7 s/lookup), reproducing the slow boot 8a. Arms before this ran at `balanced` (EPP balance_performance); an arm on each side of this line is not one experiment."}
+    {
+      "at": "2026-08-20 10:33",
+      "kind": "reboot",
+      "kernel_after": "7.0.0-29",
+      "unclean": false,
+      "note": "planned; kernel 7.0.0-28 -> 29. trough_fx_v2 was the A/A' run across it."
+    },
+    {
+      "at": "2026-08-23 08:15",
+      "kind": "power_loss",
+      "kernel_after": null,
+      "unclean": true,
+      "note": "journal (read with sudo on 08-27) ends 08:15:01; the unprivileged listing had shown 06:00. Box dark until 14:07. trough_low2 died here at 4,000/4,800."
+    },
+    {
+      "at": "2026-08-23 14:07",
+      "kind": "reboot",
+      "kernel_after": "7.0.0-30",
+      "unclean": false,
+      "note": "recovery boot after the outage; start of 'Era 8'. An identical config measured +8 h and +4 d from here differed by 3,710 ms."
+    },
+    {
+      "at": "2026-08-24 22:12",
+      "kind": "reboot",
+      "kernel_after": "7.0.0-30",
+      "unclean": true,
+      "note": "box wedged by a blind relaunch; the full journal ends this boot at 22:12:15 (the unprivileged listing had shown 19:41). 134 'Under memory pressure' events from 18:35. Two reboots followed."
+    },
+    {
+      "at": "2026-08-24 22:30",
+      "kind": "reboot",
+      "kernel_after": "7.0.0-30",
+      "unclean": false,
+      "note": "12-minute boot, rebooted again"
+    },
+    {
+      "at": "2026-08-24 22:52",
+      "kind": "reboot",
+      "kernel_after": "7.0.0-30",
+      "unclean": false,
+      "note": "current boot. Every q_pad*/q_tp2*/q_pcie*/l_pcie*/ol_*/lm_*/v8* arm is on this boot; q_none/q_bypass/q_trough/q_gpuonly/q_gated/belady_rec_v4/bypass_v4c/gated_v4 are on the previous one."
+    },
+    {
+      "at": "2026-08-27 23:17",
+      "kind": "power_profile",
+      "kernel_after": null,
+      "unclean": false,
+      "note": "CPU power profile pinned to `performance` (tools/profile_keeper.sh) after the drift A/B named CPU power state: power-saver raised the SSD-lookup wait 1.58x (9.3 -> 14.7 s/lookup), reproducing the slow boot 8a. Arms before this ran at `balanced` (EPP balance_performance); an arm on each side of this line is not one experiment."
+    },
+    {
+      "at": "2026-08-31 15:29",
+      "kind": "reboot",
+      "note": "PLANNED clean reboot by the user (at the lab) + a fan placed on the M.2 area. Purpose: reset the engine-induced host state that degraded Llama-2 arms from ~6 to 13-17 s/lookup over the 6.6-day uptime (ledger 08-31 12:40: drive exonerated twice, raw copy bandwidth exonerated). Every pair must stay on one side of this boundary."
+    }
   ],
   "suspect_hours_after_unclean": 24
 }

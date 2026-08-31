@@ -2549,3 +2549,18 @@ host state", pending the reboot). Canary caveat recorded: as built (steady copie
 degraded state, so its value as a reboot detector must be validated after the reboot — if a future slow day
 shows a healthy canary beside slow arms, the canary needs an engine-like load, not plain copies. csv:
 `logs/host_canary.csv` (one verified line, 12:34).
+
+## 2026-08-31 15:30 — PLANNED REBOOT (user at the lab; fan onto the M.2 area). Post-boot checklist for the resumed session:
+
+1. Verify the four guards (the `@reboot` cron starts guards_up.sh at +60 s); restart by hand: profile_keeper
+   (`setsid nohup bash tools/profile_keeper.sh performance 30`), trim_keeper (`... tools/trim_keeper.sh 1800 / logs/trim_keeper.log`),
+   host_state_sampler (`... tools/host_state_sampler.sh 10 logs/host_state.csv`), nvme_temp_sampler
+   (`... tools/nvme_temp_sampler.sh 5 logs/nvme_temp.csv`), the 1-s GPU-memory trace, and re-pin `performance`.
+2. Recreate the hourly cron (session-only, dies with the session) per the standing order.
+3. `tools/host_canary.sh 120` → the post-boot BASELINE line in logs/host_canary.csv (compare: pre-reboot 3.58 GB/s
+   under 12.4 GB/s copies — which read HEALTHY while arms were slow; the canary needs validating against the arm).
+4. The decisive test: one canary Llama-2 arm — `nogate_adaptive_pair.sh llama2` runs its no-gate arm first;
+   its 1,200-milestone wait ≈ 6 s/lookup ⇒ the state was resettable: let the runner continue and resume the held
+   queue T27 (this pair IS T27) → T29 (`cap_sweep.sh`) → T26 (`cost_pair.sh`). Still ≥ 13 ⇒ abort per guard,
+   hold everything, plan shifts to T31/A100 — write it up for Thursday.
+5. The weekend's banked set is untouched; the deck was frozen for today's meeting; results since go to the ledger.
