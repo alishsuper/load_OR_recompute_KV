@@ -11,7 +11,11 @@ B = open(os.path.join(REPO, "scripts", "code_ab_arm.sh")).read()
 class CodeAbArmTest(unittest.TestCase):
     def test_restores_head_on_every_exit_path(self):
         self.assertIn("trap restore EXIT INT TERM", B)
-        self.assertIn("git checkout -- $FILES", B)
+        # 09-01: `git checkout -- $FILES` restores from the index, which `git checkout $REF -- $FILES` has
+        # already filled with the OLD versions -- HEAD must be named explicitly
+        self.assertIn("git checkout HEAD -- $FILES", B)
+        self.assertNotIn("git checkout -- $FILES", B)
+        self.assertIn("git status --porcelain -- $FILES", B, "verify the restore by effect, not by diff")
         self.assertIn('git diff --quiet -- $FILES || { say "REFUSING: serving-path files already differ', B)
 
     def test_refuses_while_an_engine_runs(self):

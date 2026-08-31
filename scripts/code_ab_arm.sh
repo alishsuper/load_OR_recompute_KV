@@ -23,7 +23,10 @@ say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 : > $LOG
 git diff --quiet -- $FILES || { say "REFUSING: serving-path files already differ from HEAD"; exit 1; }
 pgrep -f 'vll[m] serv[e]' > /dev/null && { say "REFUSING: an engine is running"; exit 1; }
-restore() { cd /home/alisher/RL_KV; git checkout -- $FILES 2>/dev/null; say "restored HEAD serving path: $(git diff --stat -- $FILES | wc -l) files differ (0 = clean)"; }
+# 09-01 00:50: `git checkout -- $FILES` restores from the INDEX, and `git checkout $REF -- $FILES` stages
+# the OLD versions there -- so that form would have "restored" the old code. HEAD must be named explicitly;
+# it resets both the index and the working tree.
+restore() { cd /home/alisher/RL_KV; git checkout HEAD -- $FILES 2>/dev/null; say "restored HEAD serving path: $(git status --porcelain -- $FILES | wc -l) files still modified (0 = clean)"; }
 trap restore EXIT INT TERM
 git checkout "$REF" -- $FILES || { say "checkout of $REF failed"; exit 1; }
 say "=== CODE A/B: serving path at $REF ($(git log -1 --format=%h --date=short $REF)), arm $TAG, $LIMIT requests ==="
