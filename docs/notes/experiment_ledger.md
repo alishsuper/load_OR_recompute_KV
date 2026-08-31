@@ -2613,3 +2613,36 @@ NVMe messages since boot; no D-state processes; Kingston 18% life used, Crucial 
 free after clearing 402 GB of stale tier files; fstrim of 439 GB took **15 s** (yesterday: 1,437 s under an
 engine, 49 s idle) — the drive at rest is healthy and fast. Everything is idle and ready; no arm started, per the
 user's instruction to confirm health first.
+
+## 2026-09-01 00:50 — CODE A/B: our serving-path changes are EXONERATED; the old code is slower than HEAD on the same degraded machine
+
+The suspicion was reasonable — every degraded Llama-2 arm falls after the T26 merge (08-30 12:10) and none before
+it — so `scripts/code_ab_arm.sh` ran one no-gate arm with the three files that differ (`bounded_fs_tier.py`,
+`rlkv_engine_ext.py`, `bench_client.py`) checked out at **e610477** (08-29 03:16, the HEAD under which six
+consecutive fast arms ran). Everything else identical: same tier directory, workload, schedule, geometry,
+cool-down, milestones.
+
+| milestone | HEAD serving path (08-31 22:42, cold-booted machine) | e610477 serving path (09-01 00:00) |
+|---|---|---|
+| 600 | 3.33 | 6.80 |
+| 1,200 | 9.35 | **19.93** |
+| 1,800 | 14.94 → aborted | (stopped: answer obtained) |
+
+**The old code is twice as slow as HEAD tonight.** Our weekend commits did not cause the degradation, and the
+weekend's Llama-2 results need no re-checking on that account. Combined with tonight's HEAD arm (which collapsed
+on a cold-booted, six-hours-idle machine at midnight from a 37 °C drive), the elimination table is now: not the
+drive alone (3.0–3.8 GB/s sustained, twice), not raw GPU↔CPU copy bandwidth, not heat at onset, not memory/CPU
+caps or stray tenants, not kernel-visible faults, not accumulated host state resettable by a warm reboot **or a
+cold power cycle**, not the time of day, **and not our code**.
+
+What remains untested: (a) the **root filesystem / the Kingston itself** — every arm's tier lives on
+`data/ssd_tier` on `/` (ext4 on the Kingston, in the GPU-sandwich M.2 slot, churned for weeks); the same arm with
+`RLKV_SSD_DIR=/mnt/tier/...` puts the tier on a different filesystem *and* a different drive (the Crucial, 33 °C
+cooler, 1% life used) and separates them in one hour; (b) the platform itself (the A100 contrast, T15).
+
+Two defects found and fixed while running this: `code_ab_arm.sh`'s restore used `git checkout -- $FILES`, which
+restores from the index that `git checkout $REF -- $FILES` had just filled with the OLD versions — it would have
+left the old serving path in the tree (the test had enforced the buggy form; both fixed, HEAD verified restored by
+`git status --porcelain`). And a fourth self-kill (exit 144): a cleanup command that ran `tools/reap_engine.sh`
+alongside process literals killed my own shell mid-way — the standing rule is to run the reap in a command whose
+text contains none of the patterns it greps.
