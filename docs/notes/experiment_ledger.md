@@ -2518,3 +2518,14 @@ recompute cost would remove: a rule that knows recompute is expensive relative t
 all. For the paper: "no harm within tolerance on GQA; the residual cost is the deferrals a wait-budget rule cannot
 price — removed by measuring the recompute cost" — T30's motivation now has a number on the GQA side too. T27
 (Llama-2, the headline pair) started 07:15 into the morning window; its guard decides.
+
+## 2026-08-31 09:26 — T27 held after two guarded aborts (16.9 / then again at 1,200); the unguarded third stopped; T29 held; GPU idle awaiting the reboot
+
+`llama2_nogate_n1` attempt 1 (07:15, cooled start): 16.89 s/lookup at 1,200 — aborted; attempt 2 (08:13, cooled
+start): aborted at 09:00; the runner's unguarded attempt 3 (09:11) was stopped at 09:26 per the standing policy.
+The host slow state now blocks Llama-2 arms in every window (morning 6 → 17 s/lookup across the weekend at the
+same hour); GQA arms are unaffected (T25/T28 clean overnight). Chain v14 ended; T27, T29 and T26 are HELD. The
+user goes to the lab today: reboot (the box is 6 days up; boot-era state differences are documented — the primary
+hypothesis reset) and a fan on the M.2 area (the afternoon aggravator). After boot: guards/keepers/samplers up,
+`performance` re-pinned, a short canary Llama-2 arm decides whether the state cleared; then T27 → T29 → T26 by
+daylight. The weekend's banked set is unaffected.
