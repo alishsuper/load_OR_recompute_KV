@@ -1,0 +1,88 @@
+# The tier SSD: evidence, options, and a recommendation
+*Written 2026-09-01 03:00 for the advisor / lab purchase decision. Every number below is from a test in this
+repository and can be re-run in 40 minutes.*
+
+## 1. What broke
+
+Since 08-30 midday, every Llama-2 (MHA) experiment on this machine has failed: the tier's per-lookup wait climbs
+monotonically through an arm (3.3 → 9.4 → 14.9 s/lookup) until the pairing guard aborts it. Nine arms were lost.
+GQA experiments (Qwen, Llama-3) are unaffected — they write ~10× less to the tier.
+
+## 2. What we eliminated, by measurement
+
+| hypothesis | test | verdict |
+|---|---|---|
+| our serving-path code | ran the arm with the code at `e610477` (the commit under which six consecutive fast arms ran) | **eliminated** — old code ran *slower* (19.93 vs 9.35 at 1,200) |
+| accumulated host state | warm reboot, then a full **cold power cycle** (PSU off) | **eliminated** — collapse identical after both |
+| temperature | arms cold-started at 37 °C; a per-arm cool-down added | **eliminated** — cold starts collapse the same |
+| CPU / memory / other tenants | governor, clocks, PSI, swap, `ps`, GPU tenants, journal | **eliminated** — all normal, no kernel faults |
+| bulk PCIe/memory contention | 12.5 GB/s of GPU↔CPU copies beside the drive | **eliminated** — drive held 3.6–6.0 GB/s |
+| the host in general | the same arm with the tier on the **other drive** | **eliminated** — flat (11.83 → 12.77 → 12.27 → 11.94) |
+
+## 3. What we found: the drive degrades at the tier's working footprint
+
+The tier's exact I/O pattern (32 threads, 8 MB O_DIRECT create/read/unlink, **400 GB** footprint — the tier's own
+size), run **alone, with no GPU and no engine**, on the same drive with byte-identical parameters, three days apart:
+
+| metric | 08-29 | 09-01 | change |
+|---|---|---|---|
+| mixed throughput, mean | 3.31 GB/s | **2.48 GB/s** | −25% |
+| **p25 (the floor)** | 3.15 | **1.22** | **−61%** |
+| p75 (the peak) | 3.67 | 3.86 | unchanged |
+| read-op latency, mean | 74 ms | **242 ms** | 3.3× |
+| time in deep stalls (≤ 1.0 GB/s) | 3% | **21%** | 7× |
+
+The peak is intact — the drive still bursts to 4.8 GB/s — but it now spends a fifth of its time stalled at
+0.22–0.34 GB/s with read latencies past 1 second, recurring every 60–90 s once the footprint is full. This is the
+known behaviour of a consumer SSD whose SLC write cache can no longer stay ahead of folding and garbage collection
+at a full working set. It explains every observation: it is *progressive within an arm* (the footprint grows as
+the arm runs), *invisible to short tests* (our 20–100 GB probes never reach the failing footprint), *immune to
+reboots* (it is the drive's internal state), *independent of temperature*, and *absent on GQA arms and on the
+second drive*.
+
+**The drive:** KINGSTON SFYRD2000G (Fury Renegade 2 TB, consumer), **604 TB written**, **21,603 power-on hours
+(2.5 years)**, 18% of rated endurance consumed, 104 error-log entries, 28 unsafe shutdowns, 0 media errors. It is
+also the OS drive, and it sits in the M.2 slot between the two GPUs. Our workload adds ~5 TB per Llama-2 arm; the
+final paper run alone (~40 h) will add 50–100 TB.
+
+## 4. Options
+
+**Option 0 — free: move the tier to the existing Crucial P5 Plus (1 TB, 80 hours, 2% used).**
+Tested tonight: stable, no degradation. But it is **slower in absolute terms** (≈12 vs the Kingston's healthy
+≈6 s/lookup, measured in the 08-28 drive A/B), and switching drives is a substrate boundary — every banked number
+is Kingston-based, so the headline pairs would have to be re-run on it. Usable immediately; costs experiment time
+instead of money.
+
+**Option 1 — free: write less (T21, store admission).** Already planned for scientific reasons; cuts tier writes
+by up to ~92%, which delays reaching the failing footprint. A mitigation, not a fix, and it changes the workload
+we are studying.
+
+**Option 2 — buy a datacenter NVMe.** The property we need is *specified sustained* write performance that does
+not collapse at high fill — real over-provisioning and a DRAM-backed FTL, which consumer drives do not have.
+Prices are approximate (pre-2026 knowledge, Taiwan pricing will differ) — check locally:
+
+| drive | capacity | form factor | notes | ~USD |
+|---|---|---|---|---|
+| **Micron 7450 PRO** | 1.92 TB | **M.2 2280** — fits the existing slot | datacenter TLC, PLP, DRAM FTL, ~1 DWPD | 200–260 |
+| Samsung PM9A3 | 1.92 TB | M.2 **22110** (110 mm — verify the board's slot) or U.2 | same class, often cheapest | 180–250 |
+| Solidigm D7-P5520 | 1.92 TB | U.2 (+ ~$30 adapter) | best sustained-write consistency | 250–300 |
+| *(not recommended)* 990 Pro / SN850X | 2 TB | M.2 2280 | fast on paper, same SLC-cliff design — would likely reproduce the fault | 150–180 |
+
+## 5. Recommendation
+
+**Buy the Micron 7450 PRO 1.92 TB (M.2 2280, ~$230)** and use it as a dedicated tier drive, keeping the Kingston
+as the OS disk. Reasons, in order of weight:
+
+1. **It is the measured fault.** One reproducible 40-minute test, two dates, one drive: the floor dropped 61% and
+   stall time rose 7×. Nothing else in the machine changed.
+2. **The current drive is a consumed consumable.** 604 TB written, 2.5 years, 18% of rated life — and the
+   experiments still to run will write another 50–100 TB to it.
+3. **Scientific validity.** This paper's central claim is about *SSD-tier behaviour*. Producing those numbers on a
+   worn consumer drive with a documented performance collapse is a reviewer risk; a datacenter drive with specified
+   sustained performance is defensible and is what the deployments we compare against (LMCache, MTDS) actually use.
+4. **A dedicated tier drive also removes a confound** we have carried all along: the tier currently shares a device
+   with the operating system, so OS I/O and the tier compete.
+5. **Proportionality.** ~$230 against the GPU-months already invested, and against three days lost to this fault.
+
+Free fallback if the purchase is refused: Option 0 (tier on the Crucial) plus Option 1 (write less), accepting a
+slower substrate and re-running the headline pairs.
