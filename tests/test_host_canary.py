@@ -1,0 +1,25 @@
+"""host_canary.sh: the reboot detector -- drive throughput under a GPU<->CPU copy load, one csv line per run."""
+import os
+import subprocess
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+B = open(os.path.join(REPO, "tools", "host_canary.sh")).read()
+
+
+class HostCanaryTest(unittest.TestCase):
+    def test_refuses_when_an_engine_or_gpu_tenant_runs(self):
+        self.assertIn('pgrep -f "vllm serve"', B); self.assertIn("GPU busy — refusing", B)
+
+    def test_measures_under_copies_and_appends_one_csv_line(self):
+        self.assertIn("pin_memory=True", B)
+        self.assertIn("tools/tier_replay.py --dir data/host_canary", B)
+        self.assertIn('echo "$(date +%s),$MIX,$CP,${T:-0},$UP" >> logs/host_canary.csv', B)
+        self.assertIn("sleep 10   # let the copies reach steady state", B)
+
+    def test_syntax(self):
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "tools", "host_canary.sh")]).returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
