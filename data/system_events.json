@@ -54,6 +54,11 @@
       "at": "2026-08-31 15:29",
       "kind": "reboot",
       "note": "PLANNED clean reboot by the user (at the lab) + a fan placed on the M.2 area. Purpose: reset the engine-induced host state that degraded Llama-2 arms from ~6 to 13-17 s/lookup over the 6.6-day uptime (ledger 08-31 12:40: drive exonerated twice, raw copy bandwidth exonerated). Every pair must stay on one side of this boundary."
+    },
+    {
+      "at": "2026-08-31 16:33",
+      "kind": "cold-power-cycle",
+      "note": "PLANNED full shutdown + PSU off ~30 s (user at the lab). The 15:33 warm reboot did NOT clear the engine-induced state (post-boot arm aborted at 12.95 s/lookup); a cold cycle fully power-cycles the NVMe controller, whose sensor 2 stayed pinned at 88-89 C through idle and the warm boot."
     }
   ],
   "suspect_hours_after_unclean": 24
