@@ -2529,3 +2529,23 @@ user goes to the lab today: reboot (the box is 6 days up; boot-era state differe
 hypothesis reset) and a fan on the M.2 area (the afternoon aggravator). After boot: guards/keepers/samplers up,
 `performance` re-pinned, a short canary Llama-2 arm decides whether the state cleared; then T27 → T29 → T26 by
 daylight. The weekend's banked set is unaffected.
+
+## 2026-08-31 12:40 — Pre-reboot diagnostics: the drive is exonerated twice over, and raw GPU↔CPU bandwidth does NOT reproduce the contention — the degraded state is engine-specific host state
+
+Three measurements while everything is held for the 16:00 reboot + fan:
+1. **Drive alone, sustained** (the T22 v2 pattern, 32 threads, 100 GB, 30 min): **3.03 GB/s mixed**, 87% fast
+   windows (Saturday's 400 GB run: 3.31, 97%) — no sustained-write degradation worth the name.
+2. **Host canary** (new `tools/host_canary.sh`, verified copy rate): the drive ran **3.58 GB/s mixed while
+   12.4 GB/s of steady pinned GPU↔CPU copies** saturated the same host paths — no measurable contention.
+3. Real Llama-2 arms this morning, cool-started: 13–17 s/lookup at 1,200 (Saturday same hour: ~6).
+
+Together: the weekend's degradation is **not** the drive, not heat, and not raw PCIe/memory bandwidth
+contention. Whatever T22 v3 measured (a DRAM-only *engine* pulled the drive to 0.9 GB/s) involves something the
+engine does that steady large copies do not — allocator/driver behaviour across ~100 engine lifecycles, many
+small transfers, interrupt or NUMA effects — i.e. precisely the kind of host state a reboot resets. This
+sharpens the 16:00 reboot as the decisive test and honestly weakens the simple "bandwidth contention" wording of
+the mechanism (the ledger's T22 v3 entry stands as the observation; the mechanism's name is now "engine-induced
+host state", pending the reboot). Canary caveat recorded: as built (steady copies) it did not reproduce the
+degraded state, so its value as a reboot detector must be validated after the reboot — if a future slow day
+shows a healthy canary beside slow arms, the canary needs an engine-like load, not plain copies. csv:
+`logs/host_canary.csv` (one verified line, 12:34).
