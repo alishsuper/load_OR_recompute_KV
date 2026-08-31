@@ -11,7 +11,7 @@ DUR=${1:-120}
 pgrep -f "vllm serve" >/dev/null 2>&1 && { echo "engine running — refusing"; exit 1; }
 [ "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c .)" = 0 ] || { echo "GPU busy — refusing"; exit 1; }
 mkdir -p data/host_canary logs
-COPY_LOG=$(mktemp)
+COPY_LOG=logs/host_canary_copy.log; : > "$COPY_LOG"
 .venv/bin/python - "$DUR" > "$COPY_LOG" 2>&1 <<'PY' &
 import sys, time, torch
 dur = float(sys.argv[1]); dev = torch.device("cuda:0")
@@ -27,7 +27,7 @@ COPY_PID=$!
 sleep 10   # let the copies reach steady state
 .venv/bin/python tools/tier_replay.py --dir data/host_canary --footprint-gb 20 --block-mb 8 --threads 32 \
   --read-ratio 0.5 --duration-s "$DUR" --sample-s 5 --csv logs/host_canary_last.csv > /dev/null 2>&1
-kill $COPY_PID 2>/dev/null; wait $COPY_PID 2>/dev/null
+kill $COPY_PID 2>/dev/null; wait $COPY_PID 2>/dev/null   # the kill can beat the FINAL print; the periodic lines carry the rate
 rm -rf data/host_canary
 MIX=$(.venv/bin/python - <<'PY'
 import csv, statistics as st
@@ -35,7 +35,8 @@ rows=[r for r in csv.DictReader(open("logs/host_canary_last.csv")) if float(r["r
 print(f"{st.mean((float(r['read_MBps'])+float(r['write_MBps']))/1000 for r in rows[len(rows)//3:]):.2f}" if rows else "0")
 PY
 )
-CP=$(grep -oE 'FINAL copy_GBps=[0-9.]+' "$COPY_LOG" | cut -d= -f2); rm -f "$COPY_LOG"
+CP=$(grep -oE 'copy_GBps=[0-9.]+' "$COPY_LOG" | tail -1 | cut -d= -f2)
+[ -n "$CP" ] || { echo "host_canary VOID: the copy load never reported a rate (see $COPY_LOG) — no csv line written"; exit 1; }
 T=$(tail -1 logs/nvme_temp.csv 2>/dev/null | cut -d, -f2)
 UP=$(awk '{printf "%.1f", $1/86400}' /proc/uptime)
 echo "$(date +%s),$MIX,$CP,${T:-0},$UP" >> logs/host_canary.csv

@@ -16,6 +16,8 @@ class HostCanaryTest(unittest.TestCase):
         self.assertIn("tools/tier_replay.py --dir data/host_canary", B)
         self.assertIn('echo "$(date +%s),$MIX,$CP,${T:-0},$UP" >> logs/host_canary.csv', B)
         self.assertIn("sleep 10   # let the copies reach steady state", B)
+        self.assertIn("copy_GBps=[0-9.]+' \"$COPY_LOG\" | tail -1", B, "the kill can beat the FINAL print; take the last periodic rate")
+        self.assertIn("host_canary VOID: the copy load never reported a rate", B)
 
     def test_syntax(self):
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "tools", "host_canary.sh")]).returncode, 0)
