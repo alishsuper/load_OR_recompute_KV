@@ -2564,3 +2564,22 @@ shows a healthy canary beside slow arms, the canary needs an engine-like load, n
    queue T27 (this pair IS T27) → T29 (`cap_sweep.sh`) → T26 (`cost_pair.sh`). Still ≥ 13 ⇒ abort per guard,
    hold everything, plan shifts to T31/A100 — write it up for Thursday.
 5. The weekend's banked set is untouched; the deck was frozen for today's meeting; results since go to the ledger.
+
+## 2026-08-31 16:25 — THE REBOOT DID NOT FIX IT: the post-boot canary Llama-2 arm aborted at 1,200 (12.95 s/lookup) on a fresh boot, cool drive, quiet host
+
+Post-boot state was as clean as this box gets: 40-min-old boot, drive cool-started at 40 °C, `performance`
+pinned, GPUs empty, canary baseline 5.96 GB/s under 12.6 GB/s of copies (best reading yet). The arm still
+climbed 2.99 (600) → 12.95 (1,200) — the same collapse, marginally shallower than yesterday's 16.9. The
+elimination table now reads: not the drive alone (3.0–3.3 GB/s sustained, twice), not raw copy bandwidth
+(3.6–6.0 GB/s under 12.5 GB/s of copies), not accumulated *resettable* host state (fresh warm boot), not
+heat at onset (cool starts), not memory/CPU caps/stray tenants. Remaining hypotheses, in test order:
+1. **Warm vs cold boot:** `sudo reboot` may not fully power-cycle the NVMe controller (sensor 2 has been
+   pinned at 88–89 °C through idle and boot — possibly a controller state a cold power-off would reset).
+   Test: full shutdown + PSU off 30 s on the user's next visit.
+2. **Environment/afternoon:** every post-degradation test has run in daytime; Saturday's fast arms included
+   14:58–21:00 though. Test tonight: relaunch the same arm ~22:00 unchanged; fast-at-night ⇒ environmental.
+3. **The drive's controller under co-activity** (throttled Kingston in the GPU-sandwich slot; identified
+   physically today — the Crucial runs 33 °C cooler): T31's swap/A/B becomes the decisive experiment.
+4. Platform-level (PCIe/NUMA topology under the engine): the A100 box (T15) answers by contrast.
+Policy: attempt 2 runs guarded (automatic); no unguarded third; then hold until the 22:00 night test.
+The runner's attempt 2 is the last daytime attempt; chain v15 (T29, T26) stays waiting behind T27's marker.
