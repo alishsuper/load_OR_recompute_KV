@@ -68,6 +68,24 @@ Prices are approximate (pre-2026 knowledge, Taiwan pricing will differ) — chec
 | Solidigm D7-P5520 | 1.92 TB | U.2 (+ ~$30 adapter) | best sustained-write consistency | 250–300 |
 | *(not recommended)* 990 Pro / SN850X | 2 TB | M.2 2280 | fast on paper, same SLC-cliff design — would likely reproduce the fault | 150–180 |
 
+## 4b. Follow-up tests (09-01): both free options are now ruled out
+
+| run | mean | p25 (floor) | fast ≥1.3 | slow ≤1.0 |
+|---|---|---|---|---|
+| Kingston 08-29 (healthy) | 3.31 | 3.15 | 97% | 3% |
+| Kingston 09-01, after 3 days of arms | 2.48 | 1.22 | 72% | 21% |
+| **Kingston 09-01, after 7.5 h idle** | 2.51 | 1.64 | 78% | 19% |
+| **Crucial 09-01 (nearly new)** | 1.21 | 1.21 | 3% | 7% |
+
+* **Idle time does not repair the Kingston** — 7.5 hours of complete idleness moved it from 2.48 to 2.51 GB/s.
+  There is no free scheduling fix.
+* **A nearly-new consumer drive is stable but slow** — the Crucial holds a flat 1.21–1.27 GB/s with no stalls
+  (which is why the experiment arm on it was flat), but that is ~⅓ of the Kingston's healthy speed. Option 0
+  therefore costs roughly 3× in experiment wall-clock and still requires re-running the headline pairs.
+
+Neither consumer drive provides what the experiments need — **fast *and* stable**. That combination is precisely
+what datacenter parts specify.
+
 ## 5. Recommendation
 
 **Buy the Micron 7450 PRO 1.92 TB (M.2 2280, ~$230)** and use it as a dedicated tier drive, keeping the Kingston

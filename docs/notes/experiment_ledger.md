@@ -2723,3 +2723,40 @@ either aborted by the guard or stopped by hand, so **no banked number is contami
 (2) The weekend's banked results (T3, T4, T5, T6, T9, T11, T16, T20, T25, T28) predate or are unaffected by the
 degradation; the GQA pairs are unaffected by construction. (3) The fix is a substrate change, and the options
 are in `docs/notes/ssd_purchase_case.md`.
+
+## 2026-09-01 12:10 — Idle does NOT repair the Kingston; and a nearly-new consumer drive is stable but only 1.2 GB/s. Neither consumer drive gives us a fast AND stable substrate
+
+Two 40-minute drive-alone replays at the tier's real 400 GB footprint (no GPU, no engine, identical script):
+
+| run | mean | p25 (floor) | p75 (peak) | fast ≥1.3 | slow ≤1.0 | read lat |
+|---|---|---|---|---|---|---|
+| Kingston 08-29 (healthy) | 3.31 | 3.15 | 3.67 | 97% | 3% | 74 ms |
+| Kingston 09-01 02:06 (after 3 days of arms) | 2.48 | 1.22 | 3.86 | 72% | 21% | 242 ms |
+| **Kingston 09-01 10:15 (after 7.5 h idle)** | **2.51** | **1.64** | 3.45 | 78% | 19% | 230 ms |
+| **Crucial 09-01 10:55 (nearly new, 80 h)** | **1.21** | **1.21** | **1.27** | 3% | 7% | 211 ms |
+
+**Test 1 — idle does not repair it.** After 7.5 hours idle the Kingston is 2.51/1.64/78% against last night's
+2.48/1.22/72% — a marginal lift, nowhere near the 3.31/3.15/97% of 08-29. The free "schedule idle windows between
+arms" fix is dead. (An earlier optimistic read of the live samples was wrong: the fast stretches were the early
+windows; the stalls return periodically.)
+
+**Test 2 — the Crucial is the mirror image: slow but immovable.** p25 1.21, p75 1.27 — the whole run sits inside a
+0.06 GB/s band, with no bursts and no stalls. That is exactly why last night's Crucial *arm* was flat (11.83 12.77
+12.27 11.94) while the Kingston's climbed: a steady 1.2 GB/s produces a steady wait; a drive that bursts to 3.5 and
+stalls to 0.3 produces a ratcheting one. For pair-based experiments **stability matters more than mean throughput**,
+which makes the Crucial usable today and the Kingston not.
+
+**The conclusion for hardware.** Neither consumer drive now offers what the experiments need — *fast and stable*.
+The Kingston averages 2.5 GB/s but with 19% of its time in deep stalls; the Crucial is rock-steady at 1.2 GB/s,
+roughly a third of the Kingston's healthy 08-29 speed. A datacenter NVMe is specified for exactly this combination
+(sustained write rates at any fill, real over-provisioning, DRAM-backed FTL), and it is the only option that
+restores the 08-29 operating point rather than trading one deficiency for another.
+
+Caveat recorded: the two drives are not perfectly matched — the Crucial is a 1 TB drive at 40% fill holding the same
+400 GB footprint, the Kingston a 2 TB drive with far more free space. The qualitative contrast (bursty-with-stalls
+vs flat) is unaffected by that.
+
+Ops defect (fifth of its family): the monitor's wait loop `while pgrep -f 'tier_replay.py --dir /mnt/tier/...'`
+matched **its own command line**, so it waited on itself and never reported; the replay had finished on time at
+11:35 and was found idle at 12:07. Same root cause as the pkill self-kills: any pattern that appears in the text of
+the command doing the matching will match that command. Rule extended in memory to pgrep wait loops.
