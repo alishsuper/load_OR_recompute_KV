@@ -61,12 +61,29 @@ we are studying.
 not collapse at high fill — real over-provisioning and a DRAM-backed FTL, which consumer drives do not have.
 Prices are approximate (pre-2026 knowledge, Taiwan pricing will differ) — check locally:
 
-| drive | capacity | form factor | notes | ~USD |
-|---|---|---|---|---|
-| **Micron 7450 PRO** | 1.92 TB | **M.2 2280** — fits the existing slot | datacenter TLC, PLP, DRAM FTL, ~1 DWPD | 200–260 |
-| Samsung PM9A3 | 1.92 TB | M.2 **22110** (110 mm — verify the board's slot) or U.2 | same class, often cheapest | 180–250 |
-| Solidigm D7-P5520 | 1.92 TB | U.2 (+ ~$30 adapter) | best sustained-write consistency | 250–300 |
-| *(not recommended)* 990 Pro / SN850X | 2 TB | M.2 2280 | fast on paper, same SLC-cliff design — would likely reproduce the fault | 150–180 |
+| drive | part number | capacity | form factor | endurance | ~USD |
+|---|---|---|---|---|---|
+| **Micron 7450 PRO** | **MTFDKBG1T9TFR** | 1.92 TB | M.2 **22110** | **3,650 TBW**, 1 DWPD | 230–300 |
+| Micron 7450 PRO | MTFDKBA960TFR | 960 GB | M.2 **2280** | 1,700 TBW | ~254 |
+| Micron 7400 PRO | MTFDKBA960TDZ | 960 GB | M.2 **2280** | 1,700 TBW | 150–200 |
+| Samsung PM9A3 | MZ1L21T9HCLS | 1.92 TB | M.2 22110 or U.2 | 1 DWPD | 180–250 |
+| Solidigm D7-P5520 | SSDPF2KX019T1 | 1.92 TB | U.2 (+ ~$30 adapter) | 1 DWPD | 250–300 |
+| *(not recommended)* 990 Pro / SN850X / Crucial P310 | `CT…SSD8` etc. | 2 TB | M.2 2280 | 600–1,200 TBW | 150–180 — same SLC-cliff design, would reproduce the fault |
+
+**On the headline speed — stated honestly.** The 7450 PRO's specified sequential write is 2,400 MB/s, *below* the
+Kingston's healthy 3.31 GB/s mean. That is the correct trade: 2,400 MB/s is a **specified steady-state floor**,
+whereas the Kingston's figure was a burst that decayed to a 1.22 GB/s p25 with 21% deep stalls. Our arms are
+bounded by the floor, not the peak — the guard fires on climbing per-lookup wait, which is a floor phenomenon.
+Sequential read is specified at 5,000 MB/s, and the tier is read-dominated at serving time.
+
+**Micron part-number decoding** (the fastest way to screen a listing): `MTFDKB**A**…` = M.2 2280 ·
+`MTFDKB**G**…` = M.2 22110 · `MTFDKC**C/B/E**…` = U.3 2.5in · `CT…SSD8` = **Crucial consumer, reject**.
+
+**Board compatibility — verified 09-01, not assumed.** The host is a Gigabyte TRX40 AORUS XTREME with four M.2
+slots, three of which accept type 22110 (M2M, M2Q, M2P); only M2C_SOCKET is 2280-only. Two slots are currently
+occupied (Kingston `nvme0` at `21:00.0`, Crucial `nvme1` at `22:00.0`), both linked at PCIe 4.0 x4, so **two free
+slots remain and the 22110 part fits without an adapter**. The board also ships with an AORUS Gen4 AIC carrier for
+four more M.2 up to 22110. No U.2 adapter is required; the U.2 rows above are alternatives on availability only.
 
 ## 4b. Follow-up tests (09-01): both free options are now ruled out
 
@@ -93,8 +110,10 @@ what datacenter parts specify.
 
 ## 5. Recommendation
 
-**Buy the Micron 7450 PRO 1.92 TB (M.2 2280, ~$230)** and use it as a dedicated tier drive, keeping the Kingston
-as the OS disk. Reasons, in order of weight:
+**Buy the Micron 7450 PRO 1.92 TB, M.2 22110, part `MTFDKBG1T9TFR` (~$230–300)** and use it as a dedicated tier
+drive, keeping the Kingston as the OS disk. The 960 GB `MTFDKBA960TFR` (M.2 2280, ~$254) is the fallback if only a
+2280 slot is free, but it is not cheaper and carries less than half the endurance — at our measured write rate
+(~5 TB per Llama-2 arm) its 1,700 TBW is the weaker choice. Reasons, in order of weight:
 
 1. **It is the measured fault.** One reproducible 40-minute test, two dates, one drive: the floor dropped 61% and
    stall time rose 7×. Nothing else in the machine changed.
@@ -109,3 +128,18 @@ as the OS disk. Reasons, in order of weight:
 
 Free fallback if the purchase is refused: Option 0 (tier on the Crucial) plus Option 1 (write less), accepting a
 slower substrate and re-running the headline pairs.
+
+## 6. Sourcing in Taiwan (checked 09-01)
+
+Consumer retailers (PChome, Yahoo, Momo) do not stock these parts — their Micron/Crucial listings are all the
+`CT…SSD8` consumer line. Three channels that do:
+
+1. **青雲國際 Albatron BMD** (`albatronbmd.com.tw`) — the official Micron/Crucial brand distributor for Taiwan,
+   and it lists the 7450 series directly. **This is the first call for a quote.**
+2. **大聯大 WPG Holdings** (`wpgholdings.com`) — also carries the Micron line as an authorised distributor.
+3. Server-parts resellers and 露天/蝦皮 listings of server pulls. If buying used, verify on arrival with
+   `sudo nvme smart-log /dev/nvmeXn1`: `percentage_used` under 10% and `data_units_written` consistent with it.
+
+Google search strings that returned real listings: `MTFDKBG1T9TFR`, `MTFDKBA960TFR`, `Micron 7450 PRO 台灣`,
+`美光 7450 企業級 SSD 代理商`. Searching the bare part number works far better than any category phrase, because
+the part number appears only in genuine enterprise listings.
