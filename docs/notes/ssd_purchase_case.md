@@ -133,11 +133,19 @@ design load. **This is a workload property, and it follows us to any new drive.*
 |---|---|---|
 | Micron 7450 PRO 1.92 TB | 3,650 | **104 days** |
 | Micron 7450 PRO 960 GB | 1,700 | 48 days |
-| Kingston KC3000 2 TB (the drive that failed) | 1,600 | 46 days |
+| Kingston FURY Renegade 2 TB (the drive that failed) | 2,000 | 57 days |
 | Crucial P5 Plus 1 TB (the spare, 4.7 TB used) | 600 | **17 days** |
 
 The 7450 PRO is specified for 1 DWPD. We are running 17.5 DWPD. **A new drive alone buys about three months,
 not years.**
+
+**What this table is and is not.** It is a *forward* endurance budget for a new drive at our write rate. It is
+**not** a post-mortem of the Kingston, which did not run out of life: it has written 612.53 TB against a
+2,000 TBW rating, `percentage_used` reads **18%**, `available_spare` **100%**, `media_errors` **0**. The drive
+is reliable and still perfectly serviceable as an OS disk. What we destroyed was its **speed**, not its
+**endurance** — two independent axes, and it failed on the one no datasheet quotes. Keep the two arguments
+separate when presenting: *why this drive died* is §3 (sustained-load performance collapse at working
+footprint), and *why the next one needs headroom* is this section.
 
 **Therefore the purchase must be paired with a write-rate reduction.** The tier currently stores every block and
 fetches few — that asymmetry is what generates 35 TB/day, and it is what experiment **T21 (store admission)** was
