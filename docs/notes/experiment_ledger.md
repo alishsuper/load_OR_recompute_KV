@@ -2893,3 +2893,83 @@ result is attributed to "a slower substrate", never to the device alone.
 
 **Cost:** two arms ≈ 10 TB of the Crucial's 595 TB remaining rated life (~1.7%). The new write-budget keeper
 (09-01, `tools/write_budget_keeper.sh`) watches both drives at a 10 TB/day budget for the first time.
+
+## 2026-09-01 19:05 — T31 BANKED: the gate pays 3.1× MORE on a second drive — +2,932 ± 100 ms (t=29.4)
+
+Pre-registered 14:05 (ledger above), run 14:15–19:05 on the Crucial P5 Plus at `/mnt/tier`, both arms
+guarded, `scripts/t31_drive_ab.sh`. **Directional prediction MET.**
+
+| | always fetch `belady_rec_cr` | gated `gated_cr` | Kingston 08-28 reference |
+|---|---|---|---|
+| TTFT mean | 8.870 s | **5.938 s** | 6.919 → **5.962** |
+| p99 | 26.40 | 18.31 | 34.90 → 18.50 |
+| throughput | 0.576 | 0.636 (**+10.4%**) | 0.647 → 0.626 (−3.4%) |
+| lookup wait | 12.0 s | 6.5 s | 7.8 → 6.3 |
+| **gate value** | | **+2,932 ± 100 ms, t=29.4, n=4,800** | **+957 ± 96, t=10.0** |
+
+Phases +2,617 / +3,099 / +2,886 — consistent, not a fill artefact. Gate fired: banner 1, `gate_deferred=1154`.
+Arm trajectories both flat: keep 11.84 12.65 12.47 11.80 11.97 11.72 11.40; gated 5.29 5.31 5.14 5.09 5.12
+5.06 4.95. Neither approached the pre-registered guard of 20.
+
+**The mechanism, and it is the interesting part.** The two *always-fetch* arms differ by 1.95 s (8.870 vs
+6.919) — the substrate. The two *gated* arms differ by **0.024 s** (5.938 vs 5.962, 0.4%), and their p99s land
+at 18.31 and 18.50. The gate caps in-flight fetch bytes at 256 MB, which bounds queue depth; deferred hits
+become recomputes, which are GPU-bound and identical on both machines. **The gate converts a
+substrate-dependent cost into a substrate-independent one** — it does not merely help more on a slow disk, it
+normalises TTFT to the same floor. That is a stronger statement of C7 than we had, and it is now measured on
+two physically different devices (Phison E18 vs Micron, 3.3 vs 1.2 GB/s, bursty vs flat).
+
+Risk 1's hardware axis is **retired without the A100**. C3 and C7 now rest on two drives.
+
+**Honest notes, all recorded before or at analysis time:**
+1. When the first arm banked (16:36) I flagged that its p99 (26.40) was *lower* than the Kingston's (34.90),
+   which undercut the tail-lengthening reasoning behind the directional prediction. The result came in
+   anyway, by the other channel: the mean lookup wait was higher (12.0 vs 7.8), so each fetch cost more, and
+   that dominated. The prediction was right; part of its stated reasoning was not.
+2. The cool-down **timed out** before arm 2: arm 1 started at 45 °C, arm 2 at 50 °C after the full 1,200 s
+   wait. Within the runner's design (it starts anyway), but the arms did not begin from identical thermal
+   states. 50 °C is far below any throttle point on this drive.
+3. `/mnt/tier` carries `discard`; the Kingston tier did not. T31 therefore tests portability to a second
+   SUBSTRATE (device + mount), as pre-registered, not to the device alone.
+4. Pairing: **WARN** — 11 PASS, traversal WARN 13.1 min (limit 30), code_version WARN "tree was dirty". The
+   dirt was the two arms' own untracked result JSONs; no commit landed between the arms (deliberately), so
+   both ran identical code at `63f8356`.
+
+## 2026-09-01 19:20 — check 9's wait-neutrality premise was Kingston-specific; fixed with the safety half kept
+
+check 9 FAILed this pair (1.84×) and the runner began re-running `belady_rec_cr` as `belady_rec_cr_r`, guarded
+at 1.4× against a gated arm running 5.31 — an arm that **could not pass**, and would have burned ~5 h of GPU
+across two aborts and one unguarded third attempt. Stopped by hand at 19:06; both arms intact, nothing
+overwritten, GPU idle.
+
+The check's own comment states its premise: the gate is "lookup-path-neutral … the gate defers LOADS after the
+lookup (v9 keep 7.9 vs g9 gated 8.1, same state)". **That was measured on one drive.** On a slower substrate
+in-flight bytes stay above the cap far longer, the gate defers far more (1,154 hits), and a deferred load never
+enters the lookup-wait accounting — so the gate moved the wait 12.0 → 6.5.
+
+Ratio alone cannot separate this from the 08-28 confound (15.6 vs 8.1, **1.93×** — nearly the same number),
+because separating them needs each arm's expected band *for its substrate*, which `check_pairing` does not
+have. The one discrimination physics allows: **a gate only defers loads, so it can only lower the gated arm's
+wait, never raise it.** If the more restrictive arm is the faster one, the ratio is explained by the treatment
+→ NOTE. If it is the slower one, deferral cannot explain it → judged as before. Cap sweeps rank by cap size;
+A/A' pairs stay judged.
+
+What covers the case this gives up: the runner's **per-arm same-state guard**, built on 08-28 in response to
+that very confound and absent when check 9 was written. It judges every milestone against a per-substrate
+absolute limit and a 1.4× relative limit, and an aborted arm never banks — strictly stronger than one
+end-of-run ratio. 08-28's keep arm would abort at 1,200 today and never reach check 9.
+
+8 tests (`tests/test_check_pairing_gate_substrate.py`) pin both halves, including the inverted case.
+
+## 2026-09-01 19:25 — write-budget keeper: alerted on a projection, now alerts on volume
+
+Fired at 14:34 on its first day: a 30-minute window during a healthy arm projected 62 TB/day and tripped a
+10 TB/day budget, while the entire T31 pair spent **15.04 TB**. A monitor that shouts during every arm gets
+ignored. The alert now triggers on the **actual volume written in the trailing 24 h**; the projected rate is
+reported as context. The 14:34 alert is archived as `logs/WRITE_BUDGET_ALERT.false_09-01`.
+
+Deferred deliberately until the pair's marker: any commit between arms changes the `code_version` stamp and
+fails check 9 by the letter (08-29 precedent), and editing a running bash script can corrupt its execution.
+
+Useful datum from the corrected reading: **one Llama-2 pair costs 15.04 TB** — 2.5% of the Crucial's remaining
+595 TB, so roughly **39 more pairs** at today's write rate, before T21.

@@ -13,8 +13,13 @@
 # raises a flag when the PROJECTED daily write rate exceeds a budget. It never kills anything — like
 # wait_watch, it reports and lets a human decide.
 #
-# Budget rationale: the replacement (Micron 7450 PRO 1.92 TB) is rated 3,650 TBW. At 10 TB/day it lasts a
-# year; at our 08-27..09-01 rate it lasts 104 days. 10 TB/day is therefore the default.
+# Budget rationale: 10 TB/day is the rate at which a 3,650 TBW drive lasts a year; the Crucial's remaining
+# 595 TB lasts ~2 months. It is a DAILY VOLUME, not an instantaneous rate.
+#
+# 09-01 15:24, first day in service: it fired during a healthy arm. A 30-minute window at 62 TB/day
+# projected "OVER" while the whole T31 pair only used ~13 TB -- 2% of the Crucial's remaining life. A
+# monitor that shouts during every arm is a monitor that gets ignored, so the ALERT now triggers on the
+# ACTUAL volume written in the trailing 24 h, and the projected rate is reported as context only.
 #
 # Usage:  write_budget_keeper.sh [interval_s] [out_csv]        loop (default 300 s, logs/write_budget.csv)
 #         write_budget_keeper.sh --check [csv] [budget_tb]     one-shot; prints per-device rate, exit 1 if over
@@ -25,7 +30,7 @@ set -u
 OUT_DEFAULT=logs/write_budget.csv
 BUDGET_TB_DEFAULT=10
 WINDOW_S=86400      # look back at most 24 h
-MIN_SPAN_S=1800     # need >= 30 min of same-boot samples before judging
+MIN_SPAN_S=300      # need a couple of samples before the projection means anything
 ALERT=logs/WRITE_BUDGET_ALERT
 ALERT_COOLDOWN_S=3600
 
@@ -71,9 +76,11 @@ check() {  # read csv, print projected TB/day per device, exit 1 if any over bud
         tb = (newest_ws[dev] - ows) * 512 / 1e12
         if (tb < 0) { printf "%-8s counter went backwards — skipped\n", dev; continue }
         daily = tb / span * 86400
-        flag = (daily > budget) ? "OVER" : "ok"
-        printf "%-8s %8.2f TB over %5.1f h -> %7.2f TB/day  budget %g  %s\n", dev, tb, span/3600, daily, budget, flag
-        if (daily > budget) over=1
+        # ALERT on the ACTUAL volume in the window, never on the projection: a busy 30 minutes
+        # projects to a huge daily rate while spending almost nothing (09-01 false alarm).
+        flag = (tb >= budget) ? "OVER" : "ok"
+        printf "%-8s %8.2f TB in %5.1f h (rate %7.2f TB/day)  budget %g TB/24h  %s\n", dev, tb, span/3600, daily, budget, flag
+        if (tb >= budget) over=1
       }
       exit over
     }' "$csv"

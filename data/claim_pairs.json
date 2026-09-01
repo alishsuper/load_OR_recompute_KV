@@ -3,71 +3,270 @@
   "claims": {
     "1 tier cost on Llama (MHA)": {
       "pairs": [
-        ["belady_rec_v4",  "bypass_v4c",  "RETRACTED 08-27 headline: -4,238 ms"],
-        ["belady_rec_v8b", "bypass_v8b",  "current headline: -375 ms"],
-        ["none_v4",        "bypass_v4b",  "meeting doc row: +3,865 ms"],
-        ["none_v4_aa",     "bypass_v4b",  "meeting doc row, 2nd baseline: +4,008 ms"],
-        ["belady_rec_v4",  "gpuonly_v4",  "meeting doc: no tiers vs all tiers +4,427 ms"],
-        ["bypass_v4c",     "gpuonly_v4",  "meeting doc: no tiers vs GPU+DRAM +187 ms"],
-        ["gpuonly_v4",     "stock_dram",  "T11 stock control (08-30 09:18): vLLM's OWN TieringOffloadingSpec, GPU+DRAM, no fs tier, clean box: 6.696 s = +30 +/- 14 ms vs no tiers (t=2.1); under T22 v3 disk load +43 (stock_dram_replay). Cross-session by nature (gpuonly_v4 is 08-24; age/reboot checks FAIL by the letter): the DRAM-tier cost of the shipped stack is small; our headline effects are 30x it"],
-        ["none_low2",      "bypass_low2", "conc=2, ERA VIOLATION known"],
-        ["none_low2_v8",   "bypass_low2", "conc=2, Era-8 replacement baseline"],
-        ["l_pcie2",        "l_pcie2_byp", "PCIe 2x dose + the 36.9% vs 9.9% stall pair"],
-        ["lm_cpuonly",     "lm_disk",     "LMCache: CPU-only vs +disk"],
-        ["lm_disk",        "lm_disk_gated", "LMCache: gate"]
+        [
+          "belady_rec_v4",
+          "bypass_v4c",
+          "RETRACTED 08-27 headline: -4,238 ms"
+        ],
+        [
+          "belady_rec_v8b",
+          "bypass_v8b",
+          "current headline: -375 ms"
+        ],
+        [
+          "none_v4",
+          "bypass_v4b",
+          "meeting doc row: +3,865 ms"
+        ],
+        [
+          "none_v4_aa",
+          "bypass_v4b",
+          "meeting doc row, 2nd baseline: +4,008 ms"
+        ],
+        [
+          "belady_rec_v4",
+          "gpuonly_v4",
+          "meeting doc: no tiers vs all tiers +4,427 ms"
+        ],
+        [
+          "bypass_v4c",
+          "gpuonly_v4",
+          "meeting doc: no tiers vs GPU+DRAM +187 ms"
+        ],
+        [
+          "gpuonly_v4",
+          "stock_dram",
+          "T11 stock control (08-30 09:18): vLLM's OWN TieringOffloadingSpec, GPU+DRAM, no fs tier, clean box: 6.696 s = +30 +/- 14 ms vs no tiers (t=2.1); under T22 v3 disk load +43 (stock_dram_replay). Cross-session by nature (gpuonly_v4 is 08-24; age/reboot checks FAIL by the letter): the DRAM-tier cost of the shipped stack is small; our headline effects are 30x it"
+        ],
+        [
+          "none_low2",
+          "bypass_low2",
+          "conc=2, ERA VIOLATION known"
+        ],
+        [
+          "none_low2_v8",
+          "bypass_low2",
+          "conc=2, Era-8 replacement baseline"
+        ],
+        [
+          "l_pcie2",
+          "l_pcie2_byp",
+          "PCIe 2x dose + the 36.9% vs 9.9% stall pair"
+        ],
+        [
+          "lm_cpuonly",
+          "lm_disk",
+          "LMCache: CPU-only vs +disk"
+        ],
+        [
+          "lm_disk",
+          "lm_disk_gated",
+          "LMCache: gate"
+        ]
       ],
       "series": [
-        ["belady_rec_v8b", "l_pcie2", "Llama PCIe dose curve 1x -> 2x"]
+        [
+          "belady_rec_v8b",
+          "l_pcie2",
+          "Llama PCIe dose curve 1x -> 2x"
+        ]
       ]
     },
     "2 warming (trough prefetch)": {
       "pairs": [
-        ["none_fx",      "trough_fx",    "Era-6 pairing (kernel 28)"],
-        ["s2_none_fx",   "s2_trough_fx", "Era-7 pairing"],
-        ["none_v4",      "trough_v4",    "Era-7 pairing"],
-        ["s2_none_v4b",  "s2_trough_v4", "Era-7 pairing"],
-        ["none_low2",    "trough_low2",  "Era-7 pairing, conc=2, treatment died at the outage (4,000/4,800)"],
-        ["belady_rec_v8b","trough_v8",   "Era-8 Llama arm (commit dd19393)"],
-        ["q_none",       "q_trough",     "Era-8 Qwen arm: +56 ms"],
-        ["none_v4",      "none_v4_aa",   "A/A' noise floor"],
-        ["none_v4",      "clairv2_v4",   "clairvoyant: +202 ms"]
+        [
+          "none_fx",
+          "trough_fx",
+          "Era-6 pairing (kernel 28)"
+        ],
+        [
+          "s2_none_fx",
+          "s2_trough_fx",
+          "Era-7 pairing"
+        ],
+        [
+          "none_v4",
+          "trough_v4",
+          "Era-7 pairing"
+        ],
+        [
+          "s2_none_v4b",
+          "s2_trough_v4",
+          "Era-7 pairing"
+        ],
+        [
+          "none_low2",
+          "trough_low2",
+          "Era-7 pairing, conc=2, treatment died at the outage (4,000/4,800)"
+        ],
+        [
+          "belady_rec_v8b",
+          "trough_v8",
+          "Era-8 Llama arm (commit dd19393)"
+        ],
+        [
+          "q_none",
+          "q_trough",
+          "Era-8 Qwen arm: +56 ms"
+        ],
+        [
+          "none_v4",
+          "none_v4_aa",
+          "A/A' noise floor"
+        ],
+        [
+          "none_v4",
+          "clairv2_v4",
+          "clairvoyant: +202 ms"
+        ]
       ],
       "series": []
     },
     "3 sign flip MHA vs GQA": {
       "pairs": [
-        ["q_none",   "q_bypass",   "Qwen tier value at 1x"],
-        ["q_none",   "q_gpuonly",  "Qwen no tiers"],
-        ["q_none",   "q_gated",    "Qwen gate"],
-        ["q_pad2",   "q_pad2_byp", "disk dose 2x"],
-        ["q_pad4",   "q_pad4_byp", "disk dose 4x"],
-        ["q_pad8",   "q_pad8_byp", "disk dose 8x"],
-        ["q_tp2",    "q_tp2_byp",  "TP=2"],
-        ["q_pcie8",  "q_pcie8_byp","PCIe 8x + the 16.2% vs 9.9% stall pair"],
-        ["q_tp2_pcie8", "q_tp2_pcie8_byp", "TP=2 x PCIe 8x"],
-        ["belady_rec_l3", "bypass_l3", "Llama-3-8B (GQA, 8 KV heads, Llama family): tier PAYS +1,496 +/- 28 ms t=54, thr +36% -- the sign follows KV geometry, not the family; traversal 31.3 min = the effect (bypass arm 36% slower); C1 on three models"]
+        [
+          "q_none",
+          "q_bypass",
+          "Qwen tier value at 1x"
+        ],
+        [
+          "q_none",
+          "q_gpuonly",
+          "Qwen no tiers"
+        ],
+        [
+          "q_none",
+          "q_gated",
+          "Qwen gate"
+        ],
+        [
+          "q_pad2",
+          "q_pad2_byp",
+          "disk dose 2x"
+        ],
+        [
+          "q_pad4",
+          "q_pad4_byp",
+          "disk dose 4x"
+        ],
+        [
+          "q_pad8",
+          "q_pad8_byp",
+          "disk dose 8x"
+        ],
+        [
+          "q_tp2",
+          "q_tp2_byp",
+          "TP=2"
+        ],
+        [
+          "q_pcie8",
+          "q_pcie8_byp",
+          "PCIe 8x + the 16.2% vs 9.9% stall pair"
+        ],
+        [
+          "q_tp2_pcie8",
+          "q_tp2_pcie8_byp",
+          "TP=2 x PCIe 8x"
+        ],
+        [
+          "belady_rec_l3",
+          "bypass_l3",
+          "Llama-3-8B (GQA, 8 KV heads, Llama family): tier PAYS +1,496 +/- 28 ms t=54, thr +36% -- the sign follows KV geometry, not the family; traversal 31.3 min = the effect (bypass arm 36% slower); C1 on three models"
+        ]
       ],
       "series": [
-        ["q_none", "q_pad2", "q_pad4", "q_pad8", "Qwen disk dose curve 1x->8x"],
-        ["q_none", "q_pcie8", "Qwen PCIe dose curve 1x->8x"]
+        [
+          "q_none",
+          "q_pad2",
+          "q_pad4",
+          "q_pad8",
+          "Qwen disk dose curve 1x->8x"
+        ],
+        [
+          "q_none",
+          "q_pcie8",
+          "Qwen PCIe dose curve 1x->8x"
+        ]
       ]
     },
     "gate / congestion": {
       "pairs": [
-        ["belady_rec_v4", "gated_v4",  "Llama gate, cited in NOVELTY + RL_DIRECTIONS -- keep arm is a boot-8a slow-state arm (14.3 vs 7.2 s/lookup): confounded"],
-        ["belady_rec_v9", "gated_g9",  "closed-loop gate, same substrate state (7.9 vs 8.1 s/lookup), 7 h apart: +602 ms t=5.0; superseded by g10"],
-        ["belady_rec_g10", "gated_g10", "CLOSED-LOOP GATE, same session, same-state guarded, trimmed drive: +957 +/- 96 ms t=10.0; p99 34.9 -> 18.5; thr -3.4% -- the number behind C7"],
-        ["gated_g9",      "belady_rec_g9", "the 08-28 pair as run: keep arm re-run fell into the slow state (15.6 s/lookup) -- CONFOUNDED, +5,145 ms not a gate value"],
-        ["q_none_v2",     "q_gated_v2", "Qwen GQA closed-loop gate, same session: -85 +/- 17 ms t=-5.2, thr -1.9% -- in band; the gate is an MHA remedy, off or adaptive on GQA"],
-        ["gated_g11",     "adaptive_g11", "LEARNED-CONTROLLER STEP 1: fixed 256 MB gate vs adaptive cap (rate x 0.5 s), same session, same-state guarded: +241 +/- 68 ms t=3.5, p99 20.7 -> 18.0, thr +6.4%; fill -270, steady +278/+340; in the pre-registered band (+200..+600, t>3) at its low end"],
-        ["adaptive_g12",  "bandit_g12", "LEARNED-CONTROLLER STEP 2 (FALSIFIER TRIPPED): adaptive rule vs fetch-delay bandit, same session, same-state guarded: -887 +/- 68 ms t=-13, p50 4.56 -> 8.00 but p99 22.3 -> 14.3, thr -12.8%; the learner deferred 52% of hits (SSD reads -94%) because its recompute arm was the constant c=0.5 s (true recompute cost ~2x that) -- the nominal-constant failure; weights collapsed onto bytes/rate (w_jobs 0.016): T20 rule fires. code_version FAIL by the letter: T20 code committed between the arms (inert in bandit mode)"],
-        ["adaptive_g13",  "ttft_g13", "T20 TTFT-REWARD LEARNER (FAIL CONDITION MET): adaptive rule vs two-arm learner rewarded with the request's measured TTFT, same session: -853 +/- 69 ms t=-12.4, thr -12.5%, p50 4.73 -> 7.40, p99 21.0 -> 20.0; it recomputed 89% of hits and its fetch arm, starved of observations, lost the wait signal (weight +2.9 -> -2.6) -- TTFT is a shared-queue signal, not the decision's cost; check 9 FAIL 1.31x (the treatment changes the lookup stream; the early equal-state partial was already -540); the check-9 re-run was stopped by hand at the user's pause"],
-        ["gated_ps",      "adaptive_ps", "STEP 3 (T16) INDUCED SLOW STATE (power-saver, EPP verified, same session): fixed gate vs the adaptive rule: -217 +/- 171 ms t=-1.3 (tie), p99 41.9 -> 49.4, thr -2.9%; the rule deferred 7,140 vs 4,012 hits -- its cap swung 64 MB..1.8 GB on a bursty measured rate and over-deferred; the constant happens to be right on average there. Fail condition met (advantage not larger than the fast state's +241). check 9 PASS 1.13x; first attempt aborted by the guard (state deepened), re-run from a cooled drive"],
-        ["llama3_nogate_n1", "llama3_adaptive_n1", "T25 (08-30 23:32) Llama-3-8B (GQA): always-fetch vs the adaptive rule, same session, both arms from a cooled drive: -0 +/- 38 ms t=0.0 -- NO HARM (pre-registered within +/-150: consistent); p50 4.08 -> 3.80, p99 12.3 -> 11.6, thr -7.7%; fill -167, 600-2400 -324, 2400-4800 +285; the rule deferred 822 hits (cap 64-565 MB); check 9 PASS 3.9/3.9"],
-        ["qwen_nogate_n1", "qwen_adaptive_n1", "T28 (08-31 07:03) Qwen2.5-7B (GQA): always-fetch vs the adaptive rule, same session, cooled starts: -113 +/- 17 ms t=-6.4 -- inside the pre-registered +/-150 band (consistent) but a significant small cost, like the fixed gate's -85; flat waits 1.5 vs 1.7; 184 deferrals (cap 64-335 MB) on a drive that never queues -- the residual T30's measured recompute cost would remove; check 9 PASS 2.7/2.9; thr -2.2%"],
-        ["ol375_full",    "ol375_gated", "open-loop gate at 0.375 req/s (T6, 08-30 03:24): -71 +/- 59 ms t=-1.2 -- neutral; both arms achieved 0.368 (within 3%); crossing in (0.375, 0.40); waits 1.5 / 1.6 s/lookup, unsaturated like 0.35"],
-        ["ol_full",       "ol_gated",  "open-loop gate"],
-        ["sync_ol",       "async_ol",  "open-loop sync vs async"]
+        [
+          "belady_rec_v4",
+          "gated_v4",
+          "Llama gate, cited in NOVELTY + RL_DIRECTIONS -- keep arm is a boot-8a slow-state arm (14.3 vs 7.2 s/lookup): confounded"
+        ],
+        [
+          "belady_rec_v9",
+          "gated_g9",
+          "closed-loop gate, same substrate state (7.9 vs 8.1 s/lookup), 7 h apart: +602 ms t=5.0; superseded by g10"
+        ],
+        [
+          "belady_rec_g10",
+          "gated_g10",
+          "CLOSED-LOOP GATE, same session, same-state guarded, trimmed drive: +957 +/- 96 ms t=10.0; p99 34.9 -> 18.5; thr -3.4% -- the number behind C7"
+        ],
+        [
+          "gated_g9",
+          "belady_rec_g9",
+          "the 08-28 pair as run: keep arm re-run fell into the slow state (15.6 s/lookup) -- CONFOUNDED, +5,145 ms not a gate value"
+        ],
+        [
+          "q_none_v2",
+          "q_gated_v2",
+          "Qwen GQA closed-loop gate, same session: -85 +/- 17 ms t=-5.2, thr -1.9% -- in band; the gate is an MHA remedy, off or adaptive on GQA"
+        ],
+        [
+          "gated_g11",
+          "adaptive_g11",
+          "LEARNED-CONTROLLER STEP 1: fixed 256 MB gate vs adaptive cap (rate x 0.5 s), same session, same-state guarded: +241 +/- 68 ms t=3.5, p99 20.7 -> 18.0, thr +6.4%; fill -270, steady +278/+340; in the pre-registered band (+200..+600, t>3) at its low end"
+        ],
+        [
+          "adaptive_g12",
+          "bandit_g12",
+          "LEARNED-CONTROLLER STEP 2 (FALSIFIER TRIPPED): adaptive rule vs fetch-delay bandit, same session, same-state guarded: -887 +/- 68 ms t=-13, p50 4.56 -> 8.00 but p99 22.3 -> 14.3, thr -12.8%; the learner deferred 52% of hits (SSD reads -94%) because its recompute arm was the constant c=0.5 s (true recompute cost ~2x that) -- the nominal-constant failure; weights collapsed onto bytes/rate (w_jobs 0.016): T20 rule fires. code_version FAIL by the letter: T20 code committed between the arms (inert in bandit mode)"
+        ],
+        [
+          "adaptive_g13",
+          "ttft_g13",
+          "T20 TTFT-REWARD LEARNER (FAIL CONDITION MET): adaptive rule vs two-arm learner rewarded with the request's measured TTFT, same session: -853 +/- 69 ms t=-12.4, thr -12.5%, p50 4.73 -> 7.40, p99 21.0 -> 20.0; it recomputed 89% of hits and its fetch arm, starved of observations, lost the wait signal (weight +2.9 -> -2.6) -- TTFT is a shared-queue signal, not the decision's cost; check 9 FAIL 1.31x (the treatment changes the lookup stream; the early equal-state partial was already -540); the check-9 re-run was stopped by hand at the user's pause"
+        ],
+        [
+          "gated_ps",
+          "adaptive_ps",
+          "STEP 3 (T16) INDUCED SLOW STATE (power-saver, EPP verified, same session): fixed gate vs the adaptive rule: -217 +/- 171 ms t=-1.3 (tie), p99 41.9 -> 49.4, thr -2.9%; the rule deferred 7,140 vs 4,012 hits -- its cap swung 64 MB..1.8 GB on a bursty measured rate and over-deferred; the constant happens to be right on average there. Fail condition met (advantage not larger than the fast state's +241). check 9 PASS 1.13x; first attempt aborted by the guard (state deepened), re-run from a cooled drive"
+        ],
+        [
+          "llama3_nogate_n1",
+          "llama3_adaptive_n1",
+          "T25 (08-30 23:32) Llama-3-8B (GQA): always-fetch vs the adaptive rule, same session, both arms from a cooled drive: -0 +/- 38 ms t=0.0 -- NO HARM (pre-registered within +/-150: consistent); p50 4.08 -> 3.80, p99 12.3 -> 11.6, thr -7.7%; fill -167, 600-2400 -324, 2400-4800 +285; the rule deferred 822 hits (cap 64-565 MB); check 9 PASS 3.9/3.9"
+        ],
+        [
+          "qwen_nogate_n1",
+          "qwen_adaptive_n1",
+          "T28 (08-31 07:03) Qwen2.5-7B (GQA): always-fetch vs the adaptive rule, same session, cooled starts: -113 +/- 17 ms t=-6.4 -- inside the pre-registered +/-150 band (consistent) but a significant small cost, like the fixed gate's -85; flat waits 1.5 vs 1.7; 184 deferrals (cap 64-335 MB) on a drive that never queues -- the residual T30's measured recompute cost would remove; check 9 PASS 2.7/2.9; thr -2.2%"
+        ],
+        [
+          "ol375_full",
+          "ol375_gated",
+          "open-loop gate at 0.375 req/s (T6, 08-30 03:24): -71 +/- 59 ms t=-1.2 -- neutral; both arms achieved 0.368 (within 3%); crossing in (0.375, 0.40); waits 1.5 / 1.6 s/lookup, unsaturated like 0.35"
+        ],
+        [
+          "ol_full",
+          "ol_gated",
+          "open-loop gate"
+        ],
+        [
+          "sync_ol",
+          "async_ol",
+          "open-loop sync vs async"
+        ],
+        [
+          "belady_rec_cr",
+          "gated_cr",
+          "T31 drive A/B (09-01 19:05): the gate on a SECOND drive (Crucial P5 Plus, /mnt/tier) pays +2,932 +/- 100 ms (t=29.4, n=4,800) vs +957 +/- 96 on the Kingston -- 3.1x, intervals disjoint, DIRECTIONAL PREDICTION MET. thr +10.4% (Kingston -3.4%), p99 26.40 -> 18.31. The gated arms on the two drives land within 0.4% of each other (5.938 vs 5.962 s) while the always-fetch arms differ by 1.95 s: the gate converts a substrate-dependent cost into a substrate-independent one. Pairing WARN (traversal 13.1 min, code_version dirty tree = the arms' own result files); substrate NOTE 1.84x -- check 9's wait-neutrality premise was Kingston-specific and is fixed."
+        ]
       ],
       "series": []
     }

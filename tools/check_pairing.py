@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from datetime import datetime, timedelta
@@ -281,6 +282,34 @@ def _summary(path):
         return {}
 
 
+def _gate_cap(cfg):
+    """How restrictive an arm's fetch gate is: smaller cap = more deferral. None = no gate."""
+    v = cfg.get("RLKV_FETCH_GATE_BYTES")
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        v = None
+    if v is not None and v > 0:
+        return v
+    # a mode/adaptive gate with no explicit cap still defers; treat as restrictive but unranked
+    if str(cfg.get("RLKV_FETCH_GATE_ADAPTIVE") or "") not in ("", "0") or \
+       str(cfg.get("RLKV_FETCH_GATE_MODE") or "fixed") not in ("", "fixed"):
+        return math.inf
+    return None
+
+
+def _gate_explains_ratio(ca, cb, wa, wb):
+    """True iff the MORE restrictive arm is the FASTER one, so deferral explains the wait gap.
+
+    A gate defers loads; it never adds any. So it can only lower the gated arm's per-lookup wait.
+    If the gated arm is instead the slower one, the gap is not the treatment and must be judged."""
+    ga, gb = _gate_cap(ca), _gate_cap(cb)
+    if ga == gb:
+        return False                      # same gate on both sides: an A/A', judge it
+    if ga is None or gb is None:          # one arm ungated: the gated arm must be the faster one
+        return (wb < wa) if ga is None else (wa < wb)
+    return (wa < wb) if ga < gb else (wb < wa)   # smaller cap = more deferral = should be faster
+
 def check_substrate(path_a, path_b, flag, warn_ratio=1.15, fail_ratio=1.3):
     """Two arms in different substrate states are not a pair. 08-28 11:35: the closed-loop
     gate pair read +5,145 ms (t=25) because the keep arm ran at 15.6 s per SSD lookup and the
@@ -311,6 +340,24 @@ def check_substrate(path_a, path_b, flag, warn_ratio=1.15, fail_ratio=1.3):
     # open-loop A/A' (no treatment).
     if diff and any(_summary(q).get("concurrency") == 0 for q in (path_a, path_b)):
         flag("substrate", "NOTE", ratio + f" — open loop: the gate ({', '.join(diff)}) changes the queue and the wait; ratio reported, not judged (the runner's per-arm limits guard the state)")
+        return
+    # 09-01 (T31): the "gate is wait-neutral" premise above was measured on ONE drive and does not
+    # hold in general. On the Crucial the same closed-loop 256 MB gate took the wait 12.0 -> 6.5
+    # (1.84x) with both arms flat and healthy at every milestone: a slower substrate keeps in-flight
+    # bytes above the cap for longer, so the gate defers far more (1,154 hits) and a deferred load
+    # never enters the lookup-wait accounting. The ratio was indistinguishable from the 08-28 slow-state
+    # confound (15.6 vs 8.1, 1.93x) -- ratio alone cannot separate them, because separating them needs
+    # each arm's expected band FOR ITS SUBSTRATE, which this function does not have.
+    # Physics gives the one discrimination available here: a gate only ever DEFERS loads, so it can only
+    # LOWER the gated arm's wait, never raise it. If the more restrictive arm is the faster one the ratio
+    # is fully explained by the treatment -> NOTE. If it is the SLOWER one, deferral cannot explain it and
+    # the state is judged as before.
+    # What now guards the case this gives up: the runner's per-arm same-state guard -- built on 08-28 in
+    # response to that very confound, and absent when this check was written. It judges EVERY milestone
+    # against a per-substrate absolute limit and a 1.4x relative limit, and an aborted arm never banks.
+    # That is strictly stronger than one end-of-run ratio: 08-28's keep arm would abort at 1,200 today.
+    if diff and _gate_explains_ratio(ca, cb, wa, wb):
+        flag("substrate", "NOTE", ratio + f" — closed loop: the gate ({', '.join(diff)}) deferred loads on the faster arm, which lowers its wait by construction; ratio reported, not judged (the runner's per-arm same-state guard judges the state)")
         return
     lvl = "FAIL" if r > fail_ratio else ("WARN" if r > warn_ratio else "PASS")
     flag("substrate", lvl, ratio

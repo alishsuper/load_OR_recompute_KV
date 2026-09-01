@@ -2,8 +2,12 @@
 
 The keeper exists because nothing counted our writes while we put 172.5 TB through a consumer
 drive in 4.9 days (09-01 ledger). These tests pin the parts that decide whether it speaks up:
-the projected-rate arithmetic, the reboot/counter-reset case, and the refusal to judge a window
-too short to mean anything.
+the trailing-volume arithmetic, the reboot/counter-reset case, and the refusal to cry wolf on a
+short burst.
+
+09-01: the first version alerted on a PROJECTED daily rate, so a 30-minute window during a healthy
+arm projected 62 TB/day and fired, while the whole pair spent 13 TB. The alert now triggers on the
+ACTUAL volume written in the trailing 24 h; the projection is reported as context only.
 """
 import subprocess
 import unittest
@@ -37,7 +41,7 @@ class TestWriteBudgetKeeper(unittest.TestCase):
         self.csv = self.tmp / "wb.csv"
 
     def test_over_budget_exits_1_and_says_OVER(self):
-        # 35 TB across 24 h -- the rate that killed the Kingston -- against a 10 TB/day budget
+        # 35 TB across 24 h -- the rate that killed the Kingston -- against a 10 TB budget
         write_csv(self.csv, [
             (1_000_000, "nvme0n1", 0, 999),
             (1_000_000 + 86400, "nvme0n1", 35 * SECTORS_PER_TB, 999),
@@ -45,7 +49,20 @@ class TestWriteBudgetKeeper(unittest.TestCase):
         rc, out = check(self.csv, 10)
         self.assertEqual(rc, 1, out)
         self.assertIn("OVER", out)
-        self.assertIn("35.0", out.replace("34.99", "35.0"))
+        self.assertRegex(out, r"3[45]\.\d\d TB in")
+
+    def test_short_burst_does_NOT_alert(self):
+        """THE 09-01 REGRESSION. 30 min at a 62 TB/day rate is only 1.3 TB actually written --
+        a normal arm. The old projection-based rule fired here; the volume-based rule must not."""
+        write_csv(self.csv, [
+            (1_000_000, "nvme1n1", 0, 999),
+            (1_000_000 + 1800, "nvme1n1", 1.3 * SECTORS_PER_TB, 999),
+        ])
+        rc, out = check(self.csv, 10)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ok", out)
+        self.assertNotIn("OVER", out)
+        self.assertIn("TB/day", out)   # the projection is still reported as context
 
     def test_under_budget_exits_0(self):
         write_csv(self.csv, [
@@ -66,20 +83,20 @@ class TestWriteBudgetKeeper(unittest.TestCase):
             (1_000_000 + 3600 + 7200, "nvme0n1", 2 * SECTORS_PER_TB, 222),
         ])
         rc, out = check(self.csv, 10)
-        self.assertNotIn("-", out.split("->")[-1] if "->" in out else "")
         self.assertNotIn("backwards", out)
-        # 1 TB in 2 h = 12 TB/day -> over a 10 TB budget, computed only within the new boot
-        self.assertEqual(rc, 1, out)
-        self.assertIn("12.00 TB/day", out)
+        # only the new boot is differenced: 1 TB written, under a 10 TB budget
+        self.assertEqual(rc, 0, out)
+        self.assertIn("1.00 TB in", out)
 
-    def test_short_span_is_not_judged(self):
+    def test_a_genuinely_huge_short_burst_still_alerts(self):
+        """Volume, not rate: 12 TB in ten minutes really has spent the day's budget."""
         write_csv(self.csv, [
             (1_000_000, "nvme0n1", 0, 999),
-            (1_000_000 + 600, "nvme0n1", 5 * SECTORS_PER_TB, 999),  # 10 min, absurd rate
+            (1_000_000 + 600, "nvme0n1", 12 * SECTORS_PER_TB, 999),
         ])
         rc, out = check(self.csv, 10)
-        self.assertEqual(rc, 0, out)
-        self.assertIn("before judging", out)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("OVER", out)
 
     def test_samples_older_than_the_window_are_excluded(self):
         # a quiet 48 h ago must not dilute a busy last 24 h
@@ -90,7 +107,7 @@ class TestWriteBudgetKeeper(unittest.TestCase):
         ])
         rc, out = check(self.csv, 10)
         self.assertEqual(rc, 1, out)
-        self.assertIn("35.00 TB/day", out)   # the last 24 h only, not the 3-day average
+        self.assertIn("35.00 TB in", out)   # the last 24 h only, not the 3-day average
 
     def test_each_device_is_judged_separately(self):
         write_csv(self.csv, [
