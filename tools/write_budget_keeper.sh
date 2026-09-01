@@ -1,0 +1,99 @@
+#!/bin/bash
+# WRITE BUDGET KEEPER — nothing in this system was counting how much we write, and that is the gap
+# that cost us the tier drive.
+#
+# 09-01 13:35: the Kingston's own counter read 612.53 TB written against 440 TB on 08-27 16:45 — 172.5 TB
+# in 118 power-on hours = 35 TB/day = 17.5 drive-writes per day on a 2 TB consumer part, 71x the drive's
+# own lifetime average rate and 28% of every byte it had ever written, laid down in five days. Its
+# sustained-load performance collapsed (p25 3.15 -> 1.22 GB/s, deep stalls 3% -> 21%) while every
+# reliability counter stayed clean, so no existing guard saw anything: percentage_used still reads 18%.
+# We ran at seventy times the design load for five days and the box never said a word.
+#
+# This keeper says the word. It samples the kernel's own write counters (no sudo, no perturbation) and
+# raises a flag when the PROJECTED daily write rate exceeds a budget. It never kills anything — like
+# wait_watch, it reports and lets a human decide.
+#
+# Budget rationale: the replacement (Micron 7450 PRO 1.92 TB) is rated 3,650 TBW. At 10 TB/day it lasts a
+# year; at our 08-27..09-01 rate it lasts 104 days. 10 TB/day is therefore the default.
+#
+# Usage:  write_budget_keeper.sh [interval_s] [out_csv]        loop (default 300 s, logs/write_budget.csv)
+#         write_budget_keeper.sh --check [csv] [budget_tb]     one-shot; prints per-device rate, exit 1 if over
+#         write_budget_keeper.sh --sample-once [csv]            append one row per device and exit
+#
+# CSV columns: t,dev,write_sectors,boot_s   (write_sectors is cumulative since boot, 512 B units)
+set -u
+OUT_DEFAULT=logs/write_budget.csv
+BUDGET_TB_DEFAULT=10
+WINDOW_S=86400      # look back at most 24 h
+MIN_SPAN_S=1800     # need >= 30 min of same-boot samples before judging
+ALERT=logs/WRITE_BUDGET_ALERT
+ALERT_COOLDOWN_S=3600
+
+devs() { for d in /sys/block/nvme*n1; do [ -e "$d/stat" ] && basename "$d"; done; }
+boot_s() { awk '/^btime/{print $2}' /proc/stat; }
+
+sample() {  # append one row per device
+  local out=$1 now bs
+  now=$(date +%s); bs=$(boot_s)
+  [ -s "$out" ] || echo "t,dev,write_sectors,boot_s" > "$out"
+  local d ws
+  for d in $(devs); do
+    ws=$(awk '{print $7}' "/sys/block/$d/stat" 2>/dev/null) || continue
+    [ -n "$ws" ] && echo "$now,$d,$ws,$bs" >> "$out"
+  done
+}
+
+check() {  # read csv, print projected TB/day per device, exit 1 if any over budget
+  local csv=$1 budget=$2
+  [ -s "$csv" ] || { echo "no samples yet: $csv"; return 0; }
+  awk -F, -v budget="$budget" -v win="$WINDOW_S" -v minspan="$MIN_SPAN_S" '
+    NR==1 { next }
+    { t=$1+0; dev=$2; ws=$3+0; bs=$4+0
+      if (t > newest_t[dev]) { newest_t[dev]=t; newest_ws[dev]=ws; newest_bs[dev]=bs }
+      rows[NR]=$0 }
+    END {
+      over=0
+      for (dev in newest_t) {
+        # oldest sample within the window that shares the newest sample s boot epoch
+        ot=0; ows=0
+        for (i=2; i<=NR; i++) {
+          split(rows[i], f, ",")
+          if (f[2] != dev) continue
+          if (f[4]+0 != newest_bs[dev]) continue          # different boot: counter reset, skip
+          if (newest_t[dev] - (f[1]+0) > win) continue    # outside the 24 h window
+          if (ot == 0 || (f[1]+0) < ot) { ot=f[1]+0; ows=f[3]+0 }
+        }
+        span = newest_t[dev] - ot
+        if (ot == 0 || span < minspan) {
+          printf "%-8s span %5ds  (need %ds before judging)\n", dev, span, minspan
+          continue
+        }
+        tb = (newest_ws[dev] - ows) * 512 / 1e12
+        if (tb < 0) { printf "%-8s counter went backwards — skipped\n", dev; continue }
+        daily = tb / span * 86400
+        flag = (daily > budget) ? "OVER" : "ok"
+        printf "%-8s %8.2f TB over %5.1f h -> %7.2f TB/day  budget %g  %s\n", dev, tb, span/3600, daily, budget, flag
+        if (daily > budget) over=1
+      }
+      exit over
+    }' "$csv"
+}
+
+case "${1:-}" in
+  --check)
+    check "${2:-$OUT_DEFAULT}" "${3:-$BUDGET_TB_DEFAULT}"; exit $?;;
+  --sample-once)
+    sample "${2:-$OUT_DEFAULT}"; exit 0;;
+esac
+
+IV=${1:-300}; OUT=${2:-$OUT_DEFAULT}; BUDGET=${RLKV_WRITE_BUDGET_TB:-$BUDGET_TB_DEFAULT}
+while true; do
+  sample "$OUT"
+  if ! REPORT=$(check "$OUT" "$BUDGET"); then
+    AGE=$(( $(date +%s) - $(stat -c %Y "$ALERT" 2>/dev/null || echo 0) ))
+    if [ "$AGE" -gt "$ALERT_COOLDOWN_S" ]; then
+      { echo "$(date +'%F %T') WRITE BUDGET EXCEEDED (budget ${BUDGET} TB/day)"; echo "$REPORT"; } >> "$ALERT"
+    fi
+  fi
+  sleep "$IV"
+done

@@ -17,14 +17,18 @@ start '^bash tools/trim_keeper\.sh'       bash tools/trim_keeper.sh 1800 / logs/
 start '^bash tools/host_state_sampler\.sh' bash tools/host_state_sampler.sh 10 logs/host_state.csv
 start '^bash tools/nvme_temp_sampler\.sh'  bash tools/nvme_temp_sampler.sh 5 logs/nvme_temp.csv
 start '^bash tools/gpu_mem_trace\.sh'      bash tools/gpu_mem_trace.sh logs/gpu_mem.csv 1
+start '^bash tools/write_budget_keeper\.sh' bash tools/write_budget_keeper.sh 300 logs/write_budget.csv
 sudo -n powerprofilesctl set performance 2>/dev/null
 sleep 15
 NOW=$(date +%s); RC=0
-for f in logs/host_state.csv logs/nvme_temp.csv logs/gpu_mem.csv; do
+# file:max_age_s -- write_budget.csv samples every 300 s, so it gets its own bound
+for spec in logs/host_state.csv:120 logs/nvme_temp.csv:120 logs/gpu_mem.csv:120 logs/write_budget.csv:400; do
+  f=${spec%:*}; MAX=${spec##*:}
   AGE=$(( NOW - $(stat -c %Y "$f" 2>/dev/null || echo 0) ))
-  if [ "$AGE" -gt 120 ]; then echo "STALE: $f last written ${AGE}s ago — sampler not writing"; RC=1
+  if [ "$AGE" -gt "$MAX" ]; then echo "STALE: $f last written ${AGE}s ago (max ${MAX}s) — sampler not writing"; RC=1
   else echo "ok: $f written ${AGE}s ago"; fi
 done
 echo "profile: $(powerprofilesctl get 2>/dev/null) epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
-echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh')"
+echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh')"
+bash tools/write_budget_keeper.sh --check logs/write_budget.csv "${RLKV_WRITE_BUDGET_TB:-10}" | sed 's/^/write budget: /'
 exit $RC
