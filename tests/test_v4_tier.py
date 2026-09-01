@@ -38,6 +38,12 @@ def _bare(sync="1", cap=None):
     t._jobs = {}
     t._job_pins = Counter()
     t._block_size = 8 * 1024 * 1024
+    # 09-01: same trap as the adaptive-gate one above -- T21's store admission adds attributes that
+    # production sets unconditionally in __init__, so this fixture must set them too or lookup()
+    # and submit_store() raise AttributeError here and nowhere else. Default OFF = store everything.
+    t._admit_min_seen = int(os.environ.get("RLKV_STORE_ADMIT_SEEN", "0"))
+    t._admit_track = 500000
+    t._seen = OrderedDict()
     return t
 
 

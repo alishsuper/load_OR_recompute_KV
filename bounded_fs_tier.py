@@ -557,12 +557,30 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
             "RLKV_STORE_BACKLOG_CAP_BYTES", str(4 * 1024**3)))
+        # T21 STORE ADMISSION (write less). The tier stores EVERY evicted block while fetching
+        # few of them (v9: 777k stores vs 129k loads), and that write volume is what destroyed the
+        # Kingston: 172.5 TB in 4.9 days = 17.5 DWPD, 71x its own lifetime rate (09-01 ledger).
+        # Reuse-gated admission is the flash-cache answer (Flashield/CacheLib are prior art for the
+        # MECHANISM -- our angle is the recompute asymmetry, never the mechanism itself): a block
+        # earns SSD residency by being asked for more than once. A block seen exactly once has been
+        # computed and evicted without anyone wanting it again, and storing it costs a write for a
+        # read that never comes.
+        #   RLKV_STORE_ADMIT_SEEN=0  -> off, store everything (DEFAULT: nothing changes)
+        #   RLKV_STORE_ADMIT_SEEN=2  -> store only keys looked up at least twice
+        self._admit_min_seen = int(os.environ.get("RLKV_STORE_ADMIT_SEEN", "0"))
+        # Bounded: the sighting table must not outgrow the tier it guards.
+        self._admit_track = int(os.environ.get("RLKV_STORE_ADMIT_TRACK", "500000"))
+        self._seen: OrderedDict = OrderedDict()
         self._inflight_store_bytes = 0
         self._synthetic_finished: list = []
         if self._sync_lookup:
             logger.warning("RLKV: SYNC LOOKUP ACTIVE (async lookup machine "
                            "bypassed); store backlog cap %.1fGB",
                            self._store_backlog_cap / 1e9)
+        if self._admit_min_seen > 0:
+            logger.warning("RLKV: STORE ADMISSION ACTIVE (reuse-gated: a key is stored only "
+                           "after >= %d lookups; tracking %d keys)",
+                           self._admit_min_seen, self._admit_track)
         logger.warning(
             "RLKV: bounded fs tier '%s' capacity=%s blocks (%.1fGB), "
             "block=%.2fMB",
@@ -737,7 +755,25 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
 
     # ---- pinning ---------------------------------------------------------
 
+    def _note_seen(self, key) -> int:
+        """Count how many times the engine has ASKED for this key. Bounded LRU.
+
+        Counted on lookup, hit or miss: a miss is still demand. A block's first store follows the
+        miss that caused it to be computed, so an unreused block sits at exactly 1 sighting and
+        admission declines it; a block asked for a second time reaches the threshold and is kept."""
+        if self._admit_min_seen <= 0:
+            return 0
+        with self._lock:
+            n = self._seen.get(key, 0) + 1
+            self._seen[key] = n
+            self._seen.move_to_end(key)
+            while len(self._seen) > self._admit_track:
+                self._seen.popitem(last=False)
+            self.stats["admit_tracked"] = len(self._seen)
+        return n
+
     def lookup(self, key: OffloadKey, req_context: ReqContext) -> LookupResult:
+        self._note_seen(key)
         if not self._sync_lookup:
             return super().lookup(key, req_context)
         import time as _t
@@ -815,6 +851,23 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # block sit in a prompt", req_id answers "who touched it just now",
         # which is what drives prev_interval and n_requests.
         nbytes = len(keys) * self._block_size
+        # T21: decline a store whose keys nobody has asked for twice. A store job's keys are a
+        # contiguous prefix run, so ANY key reaching the threshold admits the run -- deliberately
+        # permissive, because storing a block we did not need costs one write while dropping a
+        # block we did need costs a recompute on the critical path. The measured write reduction is
+        # therefore a LOWER bound on what a per-key rule could achieve.
+        if self._admit_min_seen > 0:
+            with self._lock:
+                admit = any(self._seen.get(k, 0) >= self._admit_min_seen for k in keys)
+            if not admit:
+                with self._lock:
+                    self.stats["store_declined_admission"] = (
+                        self.stats.get("store_declined_admission", 0) + 1)
+                    self.stats["store_declined_admission_bytes"] = (
+                        self.stats.get("store_declined_admission_bytes", 0) + nbytes)
+                self._synthetic_finished.append(
+                    JobResult(job_id=job_metadata.job_id, success=False))
+                return
         with self._lock:
             over = self._inflight_store_bytes > self._store_backlog_cap
             if not over:

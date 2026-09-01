@@ -2973,3 +2973,52 @@ fails check 9 by the letter (08-29 precedent), and editing a running bash script
 
 Useful datum from the corrected reading: **one Llama-2 pair costs 15.04 TB** — 2.5% of the Crucial's remaining
 595 TB, so roughly **39 more pairs** at today's write rate, before T21.
+
+## 2026-09-01 20:05 — T21 PRE-REGISTERED (before any arm): store admission, the write-side decision
+
+**Why now.** The tier stores every evicted block and fetches few of them (v9: 777k stores vs 129k
+loads). That write volume is not a detail — it destroyed the Kingston: **172.5 TB in 4.9 days =
+17.5 DWPD**, 71× the drive's own lifetime rate, while every reliability counter read healthy
+(09-01 13:40). T21 is simultaneously (a) the mitigation that makes any drive survive this workload,
+(b) the write-side twin of fetch-or-recompute — a per-block decision the controller can own, and
+(c) risk 10's only task.
+
+**The rule (hand rule first, per the plan's cheapest-first ordering).** `RLKV_STORE_ADMIT_SEEN=2`:
+a key is stored only after the engine has asked for it at least twice. Sightings are counted in
+`lookup()`, hit or miss — a miss is still demand — in a bounded LRU table
+(`RLKV_STORE_ADMIT_TRACK=500000`). A block's first store follows the miss that caused it to be
+computed, so an unreused block sits at exactly one sighting and is declined; a block asked for a
+second time is kept. A declined store reports a failed `JobResult` upstream, the same path
+backpressure already uses, so nothing wedges in vLLM's 'deferred' state. **Default is OFF (0).**
+Prior art for the mechanism is Flashield/CacheLib (see [[flash-cache-admission-prior-art]]); our
+angle is the recompute asymmetry, never the mechanism.
+
+**Deliberately permissive:** ANY key in a store job reaching the threshold admits the whole run,
+because dropping a needed block costs a recompute on the critical path while storing an unneeded one
+costs a write. **The measured write saving is therefore a LOWER bound** on what a per-key rule
+could achieve.
+
+**The pair.** `scripts/t21_admission_pair.sh`, Llama-2-7B, conc 8, 4,800 requests each, on the
+Crucial (`/mnt/tier/ssd_tier`), fetch gate fixed at 256 MB in BOTH arms. One variable differs:
+`RLKV_STORE_ADMIT_SEEN`. Arms `storeall_t21` (control, 0) then `admit_t21` (treatment, 2). Both run
+in the same session with the control beside the treatment — never against `gated_cr`, which banked
+five hours earlier ([[control-runs-beside-treatment]]).
+
+| | pre-registration |
+|---|---|
+| **PRIMARY** | **bytes written to the tier device fall ≥ 30%** across the arm (measured independently two ways: the tier's own `store_declined_admission_bytes`, and `/sys/block/nvme1n1/stat` write sectors over the arm's wall-clock window via the write-budget keeper) |
+| **CONSTRAINT** | **TTFT does not rise**: the admission arm is within −150 ms of the control, i.e. not worse by more than 150 ms |
+| **SECONDARY** | drive await falls, and the per-lookup wait does not rise (fewer writes ⇒ less contention on the read path) |
+| **FAIL A** | TTFT rises by **> 300 ms at t > 2** ⇒ admission is not free; the write saving is paid for in latency and the rule needs the reuse signal, not a count |
+| **FAIL B** | write reduction **< 10%** ⇒ the permissive any-key rule admits nearly everything; a per-key or rate-capped rule is required instead |
+| **VOID** | the banner `STORE ADMISSION ACTIVE` absent, or `store_declined_admission == 0` ⇒ the arm is an A/A' |
+
+**Guard, unchanged from T31 and pre-registered here:** `ABS_LIMIT=20` s/lookup (the Crucial's
+measured Llama-2 band is 11.4–12.8), `REL_LIMIT=1.4`, milestones 600…4200, an aborted arm never
+banks, two guarded attempts then one unguarded (which is stopped by hand, per the user's policy).
+
+**Not claimed by this run:** any comparison against a Kingston-era number. Both arms are Crucial and
+stamp it (`summary.provenance.tier`, added 09-01 19:30).
+
+**Cost:** ~15 TB on the control arm, less on the treatment — about 2.5% of the Crucial's remaining
+580 TB. Expected wall clock ~5 h.
