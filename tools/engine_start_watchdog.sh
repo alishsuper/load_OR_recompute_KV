@@ -20,6 +20,11 @@ set -u
 cd /home/alisher/RL_KV
 DEADLINE=${1:-900}; POLL=${2:-30}
 LOG=${ENGINE_WD_LOG:-logs/engine_start_watchdog.log}
+# 09-02: overridable so a TEST cannot write into the production alert file. The first test run did,
+# and a stale monitor reported ENGINE_WEDGED on port 50231 — an ephemeral test port, age 1s — which
+# read exactly like a real incident for a minute. A guard that can be forged by its own test is a
+# guard you stop trusting.
+FLAG=${ENGINE_WD_FLAG:-logs/ARM_ALERT}
 say() { echo "$(date +'%m-%d %H:%M:%S') $*" >> "$LOG"; }
 say "watchdog up (deadline ${DEADLINE}s, poll ${POLL}s)"
 declare -A SEEN_HEALTHY
@@ -37,7 +42,7 @@ while true; do
     # alive, not healthy. Only act past the deadline, and only if it was never healthy.
     if [ -z "${SEEN_HEALTHY[$PID]:-}" ] && [ "$AGE" -gt "$DEADLINE" ]; then
       say "WEDGED START: pid $PID port $PORT alive ${AGE}s and never healthy (> ${DEADLINE}s) — SIGTERM so the runner can retry"
-      echo "ENGINE_WEDGED $(date '+%m-%d %H:%M') pid=$PID port=$PORT age=${AGE}s — killed so run_baseline exits and the arm retries" >> logs/ARM_ALERT
+      echo "ENGINE_WEDGED $(date '+%m-%d %H:%M') pid=$PID port=$PORT age=${AGE}s — killed so run_baseline exits and the arm retries" >> "$FLAG"
       kill -TERM "$PID" 2>/dev/null
       sleep 30
       kill -0 "$PID" 2>/dev/null && { say "pid $PID still up after SIGTERM; leaving it — a human should look"; }

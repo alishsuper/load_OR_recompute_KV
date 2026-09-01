@@ -3176,3 +3176,45 @@ An exemption requires adding to an explicit set with a written reason, and a tes
 is empty. A further test guards against the scanner matching nothing and passing vacuously.
 
 **A variable the tier reads but does not stamp is a treatment the pairing gate is blind to.**
+
+## 2026-09-02 00:30 — T27 STOPPED before its first engine: two defects in a generated runner
+
+Chain v16 started T27 at 00:23. Four minutes in it had written **no log**, which is wrong — its first
+action is a log line. Stopped it (and the chain) at 00:28, before any engine started, so the cost was
+zero. Two defects, and the second is the serious one.
+
+**(1) LOG and LOCK kept the originals' variable-based names.** The generator's regex matched literal
+paths only, and the source uses `LOG=logs/nogate_adaptive_${M}_chain.log`. So T27 wrote the
+**Kingston-era** log while chain v16 waited on `t27_nogate_rule_crucial_chain.log` — a file that would
+never exist. The chain would have hung for its full 12 h timeout and never run T26. It also
+**truncated** (`: > $LOG`) the Kingston log holding the 08-31 aborted-attempt record; the substance
+survives in this ledger's 08-31 09:26 entry.
+
+**(2) The guard was still the Kingston's.** The runner logged `abs_limit=12.8`. `ABS_LIMIT=20` was set
+at line 41, but the per-model `case` at line 48 re-set it to **12.8** for llama2, thirty lines below
+and silently. T27 would have judged Crucial arms against the Kingston's limit — **the exact
+false-abort trap the re-registration existed to prevent** (T31 read 12.77 at the 1,200 milestone,
+clearing the old limit by 0.03 s). Every arm would have aborted around half the time, all night.
+
+**Why the existing tests missed it.** `test_chain_v16.py` checked the chain's step paths; nothing
+checked that a runner *writes* the log the chain *waits on*. And the guard assertion was textual —
+the text said `ABS_LIMIT=20` and was correct; only the *evaluated* value was wrong.
+
+`tests/test_crucial_runners.py` (8 tests) now pins both, and reads the **effective** value by
+executing the runner's assignment block rather than searching its text. Also pinned: the Kingston
+originals still evaluate to 12.8, and no chained runner uses a `${VAR}` in its log path.
+
+**Third defect found while fixing: a stale lock.** The hand-stopped runner left
+`logs/.nogate_adaptive_llama2.lock`; the relaunch would have hit `mkdir "$LOCK"` failing and exited
+**0** as a "duplicate" — indistinguishable from success. `chain_v16.sh` now clears a stale lock before
+each step, but **only when no process is running that script** (a lock with a live owner stays), with
+a test.
+
+**Fourth, in my own test harness.** `tests/test_engine_start_watchdog.py` wrote to the production
+`logs/ARM_ALERT`, and a stale monitor reported `ENGINE_WEDGED ... port=50231 age=1s` — an ephemeral
+test port on a one-second-old process. It read like a real incident for a minute. The production
+watchdog had never fired (its log has zero WEDGED entries). The flag path is now `ENGINE_WD_FLAG`,
+the test uses a temp file, and a test asserts the production path is not hardcoded. **A guard its own
+test can forge is a guard you stop trusting.**
+
+Nothing banked, nothing contaminated, GPU idle throughout. Relaunching the chain from T27.

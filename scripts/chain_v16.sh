@@ -46,9 +46,24 @@ clear_tier() {
   [ "${free:-0}" -ge 500 ] || { say "ABORT: only ${free}G free after clearing"; return 1; }
 }
 
+# 09-02 00:52: a runner stopped by hand left its lock behind, and the next launch would have hit
+# `mkdir "$LOCK"` failing and exited 0 as a "duplicate" -- silently, looking exactly like success.
+# Clear a lock ONLY when no process is running that script; a lock with a live owner stays.
+clear_stale_lock() {
+  local sh=$1 base lock
+  base=$(basename "$sh" .sh)
+  if pgrep -f "^bash $sh" > /dev/null 2>&1; then say "$base already running — not touching its lock"; return 1; fi
+  for lock in logs/.${base}*.lock; do
+    [ -d "$lock" ] || continue
+    rmdir "$lock" 2>/dev/null && say "cleared stale lock $lock (no $base process alive)"
+  done
+  return 0
+}
+
 step() {  # step <script> <logfile> <marker-regex> <label>
   local sh=$1 f=$2 pat=$3 label=$4
   [ -e logs/CHAIN_HOLD ] && { say "CHAIN_HOLD present — stopping before $label"; return 1; }
+  clear_stale_lock "$sh" || return 1
   clear_tier || return 1
   say "=== starting $label ($sh) ==="
   setsid nohup bash "$sh" > /dev/null 2>&1 < /dev/null &

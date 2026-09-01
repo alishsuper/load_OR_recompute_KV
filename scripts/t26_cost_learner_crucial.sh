@@ -19,13 +19,16 @@
 #     at t > 2; stretch: >= +300 at t > 3.
 #   * FAIL CONDITION: worse than the rule by > 100 ms at t > 3 => the floor failed (report, tune margin);
 #     cost_obs_defer = 0 => the recompute cost never reached the learner => VOID (plumbing), not a result.
+# 09-02: LOG/LOCK renamed off the originals so the chain watches the file this runner writes
+# (T27's copy had kept the original names and would have hung the chain). ABS_LIMIT=20 here has
+# no per-model override to undo it -- verified, and pinned by tests/test_crucial_runners.py.
 set -u
 cd /home/alisher/RL_KV
 # SUFFIX names the pair (g13 = the pre-registered pair; g14 = a second seed for the Sunday auto-fill); SEED seeds the learner.
 SUFFIX=${1:-c1}; SEED=${2:-0}; MARGIN=${3:-0.3}; CAP=${4:-0.3}; SFX=""; [ "$SUFFIX" = c1 ] || SFX="_$SUFFIX"
-LOCK=logs/.cost_pair${SFX}.lock
-mkdir "$LOCK" 2>/dev/null || { echo "$(date +%H:%M:%S) duplicate cost_pair${SFX}, exiting" >> logs/cost_pair${SFX}_chain.log; exit 0; }
-LOG=logs/cost_pair${SFX}_chain.log
+LOCK=logs/.t26_cost_learner_crucial${SFX}.lock
+mkdir "$LOCK" 2>/dev/null || { echo "$(date +%H:%M:%S) duplicate t26_cost_learner_crucial${SFX}, exiting" >> logs/t26_cost_learner_crucial_chain.log; exit 0; }
+LOG=logs/t26_cost_learner_crucial_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 restore_profile() { sudo -n powerprofilesctl set balanced 2>/dev/null; }
 trap 'restore_profile; rmdir "$LOCK" 2>/dev/null' EXIT

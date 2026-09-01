@@ -12,13 +12,23 @@
 #   llama2: value (no-gate minus adaptive) +900..+1,500 ms at t > 5; FAIL CONDITION: < +600.
 #   llama3, qwen: value within +/-150 ms (the rule does no harm where fetching is cheap); FAIL CONDITION:
 #            < -300 ms at t > 3 => the rule harms GQA and is scoped to MHA / saturated tiers.
+# 09-02 00:30 — TWO DEFECTS in the first generated copy of this runner, both caught before an
+# engine started, one of them serious:
+#   (1) LOG and LOCK kept the ORIGINAL variable-based names (logs/nogate_adaptive_${M}_chain.log),
+#       because the generator's regex only matched literal paths. The chain waited on a file that
+#       would never exist -- it would have hung for its full 12 h timeout and never run T26. It also
+#       TRUNCATED the Kingston-era log of the 08-31 aborted attempt.
+#   (2) WORSE: the per-model `case` below re-set ABS_LIMIT=12.8 for llama2, silently overriding the
+#       20 set above. This runner would have judged Crucial arms against the KINGSTON's guard -- the
+#       exact false-abort trap the re-registration existed to prevent (T31 read 12.77 at 1,200).
+# A generated runner is not a reviewed runner. tests/test_crucial_runners.py now pins both.
 set -u
 cd /home/alisher/RL_KV
 M=${1:-llama2}
 case "$M" in llama2|llama3|qwen) ;; *) echo "unknown model $M"; exit 1;; esac
-LOCK=logs/.nogate_adaptive_${M}.lock
-mkdir "$LOCK" 2>/dev/null || { echo "$(date +%H:%M:%S) duplicate nogate_adaptive_${M}, exiting" >> logs/nogate_adaptive_${M}_chain.log; exit 0; }
-LOG=logs/nogate_adaptive_${M}_chain.log
+LOCK=logs/.t27_nogate_rule_crucial_${M}.lock
+mkdir "$LOCK" 2>/dev/null || { echo "$(date +%H:%M:%S) duplicate t27_nogate_rule_crucial_${M}, exiting" >> logs/t27_nogate_rule_crucial_chain.log; exit 0; }
+LOG=logs/t27_nogate_rule_crucial_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 restore_profile() { sudo -n powerprofilesctl set balanced 2>/dev/null; }
 trap 'restore_profile; rmdir "$LOCK" 2>/dev/null' EXIT
@@ -45,9 +55,9 @@ MILESTONES="600 1200 1800 2400 3000 3600 4200"
 KEEP=${M}_nogate_n1; GATE=${M}_adaptive_n1
 case "$M" in
   llama2) MODEL_PATH=$PWD/models/llama-2-7b-hf; TP=2; WORKLOAD=hiloc4800L
-          SSD_BYTES=429496729600; DRAM_BYTES=69793218560; KV_CACHE_BYTES=17179869184; ABS_LIMIT=12.8 ;;
+          SSD_BYTES=429496729600; DRAM_BYTES=69793218560; KV_CACHE_BYTES=17179869184; ABS_LIMIT=20 ;;   # CRUCIAL, not the Kingston's 12.8
   llama3) MODEL_PATH=$PWD/models/llama-3-8b-hf; TP=2; WORKLOAD=hiloc4800L
-          eval "$(.venv/bin/python tools/tier_geometry.py "$MODEL_PATH" 2)"; ABS_LIMIT=6.0 ;;
+          eval "$(.venv/bin/python tools/tier_geometry.py "$MODEL_PATH" 2)"; ABS_LIMIT=6.0 ;;   # GQA: UNVALIDATED on the Crucial; this runner is used for llama2
   qwen)   MODEL_PATH=Qwen/Qwen2.5-7B-Instruct; TP=1; WORKLOAD=hiloc4800; BLOCK=917504
           SSD_BYTES=$((51200*BLOCK)); DRAM_BYTES=$((8320*BLOCK)); KV_CACHE_BYTES=$((4096*BLOCK)); ABS_LIMIT=6.0 ;;
 esac

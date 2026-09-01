@@ -24,9 +24,12 @@ class TestChainV16(unittest.TestCase):
             self.assertNotRegex(CODE, rf"pgrep[^\n]*{step}",
                                 f"waits on the {step} process name — self-match risk")
 
-    def test_the_only_pgrep_is_the_bracketed_engine_check(self):
+    def test_every_pgrep_is_bracketed_or_anchored(self):
+        """Two safe forms: a bracketed literal (vll[m]) or a ^-anchored argv prefix. The chain's own
+        command line is `bash scripts/chain_v16.sh`, so `^bash scripts/t27_...` cannot match it."""
         for m in re.findall(r"pgrep[^\n]*", CODE):
-            self.assertIn("vll[m] serv[e]", m, f"unbracketed pgrep: {m}")
+            safe = "vll[m] serv[e]" in m or re.search(r'pgrep -f "\^', m) or re.search(r"pgrep -f '\^", m)
+            self.assertTrue(safe, f"pgrep is neither bracketed nor anchored: {m}")
 
     def test_each_step_clears_the_tier_before_starting(self):
         self.assertIn("clear_tier || return 1", CODE)
@@ -54,6 +57,18 @@ class TestChainV16(unittest.TestCase):
         i26 = CODE.index("scripts/t26_cost_learner_crucial.sh")
         self.assertLess(i21, i27)
         self.assertLess(i27, i26)
+
+    def test_it_clears_a_stale_lock_but_only_when_nothing_owns_it(self):
+        """09-02: a hand-stopped runner left its lock; the relaunch would have exited 0 as a
+        'duplicate', which looks exactly like success. Clearing must check for a live owner."""
+        self.assertIn("clear_stale_lock", CODE)
+        self.assertIn('clear_stale_lock "$sh" || return 1', CODE)
+        # the guard: a lock whose owner is alive must NOT be removed
+        self.assertIn('pgrep -f "^bash $sh"', CODE)
+        self.assertIn("not touching its lock", CODE)
+        # and the removal must be rmdir of a .lock, never a blanket rm -rf
+        self.assertIn('rmdir "$lock"', CODE)
+        self.assertNotIn("rm -rf logs/.", CODE)
 
     def test_it_is_single_instance(self):
         self.assertIn('mkdir "$LOCK"', CODE)

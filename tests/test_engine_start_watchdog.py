@@ -64,9 +64,10 @@ class FakeEngine:
             pass
 
 
-def run_watchdog(deadline, seconds, log):
+def run_watchdog(deadline, seconds, log, flag=None):
     p = subprocess.Popen(["bash", str(WD), str(deadline), "1"], cwd=REPO,
-                         env={**os.environ, "ENGINE_WD_LOG": str(log)},
+                         env={**os.environ, "ENGINE_WD_LOG": str(log),
+                              "ENGINE_WD_FLAG": str(flag or Path(log).parent / "ARM_ALERT")},
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(seconds)
     p.send_signal(signal.SIGTERM)
@@ -77,12 +78,8 @@ class TestWatchdog(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.log = self.tmp / "wd.log"
-        self.alert = REPO / "logs" / "ARM_ALERT"
-        self.alert_existed = self.alert.exists()
-
-    def tearDown(self):
-        if not self.alert_existed and self.alert.exists():
-            self.alert.unlink()
+        # NEVER the production flag: a test that writes logs/ARM_ALERT forges a real incident.
+        self.alert = self.tmp / "ARM_ALERT"
 
     def test_a_HEALTHY_engine_is_never_killed(self):
         """THE DANGEROUS CASE. Killing a good engine loses a 2 h arm."""
@@ -114,10 +111,15 @@ class TestWatchdog(unittest.TestCase):
         finally:
             e.stop()
 
+    def test_it_never_writes_the_production_flag_during_tests(self):
+        """The flag path must be overridable, or the test suite forges ARM_ALERT."""
+        self.assertIn("ENGINE_WD_FLAG", WD.read_text())
+        self.assertNotIn(">> logs/ARM_ALERT", WD.read_text())
+
     def test_it_raises_ARM_ALERT_so_the_hourly_check_sees_it(self):
         e = FakeEngine(free_port(), healthy=False)
         try:
-            run_watchdog(deadline=0, seconds=8, log=self.log)
+            run_watchdog(deadline=0, seconds=8, log=self.log, flag=self.alert)
             self.assertTrue(self.alert.exists())
             self.assertIn("ENGINE_WEDGED", self.alert.read_text())
         finally:
