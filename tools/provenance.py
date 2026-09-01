@@ -81,7 +81,17 @@ def stamp(extra_env=()):
                 # were indistinguishable in provenance and check_pairing's one_variable check could
                 # not see a cross-substrate pair at all. Same class of defect as the 08-29 gate-mode
                 # omission (the adaptive pair read as an A/A). The tier moved drives on 09-01.
-                "RLKV_SSD_DIR") + tuple(extra_env)
+                "RLKV_SSD_DIR",
+                # 09-02: THIRD time a tier variable was missing from this list. 08-29 the gate-mode
+                # vars were absent and the adaptive pair read as an A/A; 09-01 RLKV_SSD_DIR was
+                # absent and Kingston vs Crucial arms looked identical; 09-02 T21's admission vars
+                # were absent and the pairing gate asked "is this an A/A pair?" of a pair whose
+                # treatment declined 7,348 store jobs. A variable the tier READS but does not STAMP
+                # is a treatment the pairing gate cannot see. tests/test_provenance_covers_tier.py
+                # now enforces the invariant instead of relying on whoever adds the next feature.
+                "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
+                "RLKV_SYNC_LOOKUP", "RLKV_EVICT_WINDOW", "RLKV_HIT_PIN_TTL_S",
+                "RLKV_DECISION_LOG") + tuple(extra_env)
         p["config"] = {k: os.environ[k] for k in keys if k in os.environ}
         # The path alone is not the substrate: resolve it to a device and a model string, so an
         # arm says WHICH DISK it ran on even if the path is later remounted or renamed.

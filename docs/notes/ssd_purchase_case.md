@@ -190,3 +190,45 @@ Consumer retailers (PChome, Yahoo, Momo) do not stock these parts — their Micr
 Google search strings that returned real listings: `MTFDKBG1T9TFR`, `MTFDKBA960TFR`, `Micron 7450 PRO 台灣`,
 `美光 7450 企業級 SSD 代理商`. Searching the bare part number works far better than any category phrase, because
 the part number appears only in genuine enterprise listings.
+
+## 7. RECOMMENDATION WITHDRAWN (2026-09-01 21:15) — no purchase is needed
+
+This memo asked for a datacenter NVMe. **That ask is withdrawn.** Three things changed after it was
+written, all of them measured rather than assumed.
+
+**1. The spare drive covers the entire remaining plan, with a wide margin.**
+
+| | |
+|---|---|
+| Crucial P5 Plus remaining rated life | **~576 TB** |
+| Remaining experiment plan — T21, T27, T26, T30, T29, T24 (13 arms) | **98 TB** |
+| Plus 50% headroom for re-runs and second seeds | 147 TB |
+| **Margin** | **3.9×** — it outlasts the plan by 429 TB |
+
+That is *before* T21. A 2× write reduction takes the margin to 8×, a 5× reduction to 20×.
+
+**2. The Crucial is not merely adequate — it is a better experimental substrate than the drive it
+replaced.** T31 (09-01) ran a full Llama-2 pair on it: 4,800/4,800 requests on both arms, a flat
+11.4–12.8 s/lookup on the always-fetch arm and 4.95–5.31 on the gated one, and a **shorter p99 than
+the Kingston ever produced** (26.40 vs 34.90). It is ~28% slower on the mean and completely stable,
+which is the trade an experiment wants: slow costs wall-clock, unstable costs validity.
+
+**3. The part is not procurable under the lab's rules.** Established by direct search, not
+assumption: PChome and Coolpc price lists were parsed in full (Coolpc: 152 SSD rows, **zero**
+enterprise parts; 43 Micron/Crucial rows, all consumer). The Micron 7450 PRO in M.2 and U.3, the
+Kingston DC1500M and the Samsung PM9A3 were each either unavailable or quoted above what the work
+justifies. Used server pulls — the one cheap route to enterprise NVMe in Taiwan — **cannot be
+reimbursed by the school**, which removes the last option.
+
+**So the constraint is availability, not specification, and the correct response to an availability
+constraint is to not need the part.** T21 (store admission) is that response, and it was already on
+the critical path as the write-side half of the fetch-or-recompute decision.
+
+**If a drive is ever genuinely needed**, the procurement path is a **new part with an invoice from a
+distributor** — 青雲國際 Albatron (the Micron/Crucial distributor for Taiwan) or whichever vendor
+supplies the lab's A100 servers — not retail and not a marketplace. Nothing about that is urgent.
+
+**The recommendation on specifications is unchanged and stands if the situation changes:** Micron
+7450 PRO 1.92 TB (`MTFDKBG1T9TFR` M.2 22110, or `MTFDKCC1T9TFR` U.3), or an equivalent 1 DWPD
+datacenter part with power-loss protection and ≥ 3,000 TBW. Sections 1–6 remain the record of why a
+consumer drive failed and what the class difference is.

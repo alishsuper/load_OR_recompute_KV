@@ -266,6 +266,11 @@
           "belady_rec_cr",
           "gated_cr",
           "T31 drive A/B (09-01 19:05): the gate on a SECOND drive (Crucial P5 Plus, /mnt/tier) pays +2,932 +/- 100 ms (t=29.4, n=4,800) vs +957 +/- 96 on the Kingston -- 3.1x, intervals disjoint, DIRECTIONAL PREDICTION MET. thr +10.4% (Kingston -3.4%), p99 26.40 -> 18.31. The gated arms on the two drives land within 0.4% of each other (5.938 vs 5.962 s) while the always-fetch arms differ by 1.95 s: the gate converts a substrate-dependent cost into a substrate-independent one. Pairing WARN (traversal 13.1 min, code_version dirty tree = the arms' own result files); substrate NOTE 1.84x -- check 9's wait-neutrality premise was Kingston-specific and is fixed."
+        ],
+        [
+          "storeall_t21",
+          "admit_t21",
+          "T21 store admission (09-02 00:23): reuse-gated admission writes 51.4% fewer DEVICE bytes (7.59 -> 3.69 TB, measured from /sys/block/nvme1n1/stat, not the tier's self-report) AND is +227 +/- 58 ms FASTER (t=3.9, n=4,800); p99 18.07 -> 14.32, thr +4.5%, wait 6.47 -> 5.22. Pre-registered primary >= 30% met; constraint was only 'TTFT does not rise'. Writing less removes write contention from the read path, so risk 10's mitigation is a second win, not a tax. Pairing WARN; one_variable read as A/A because RLKV_STORE_ADMIT_SEEN was unstamped (third such incident, now enforced by tests/test_provenance_covers_tier.py)."
         ]
       ],
       "series": []

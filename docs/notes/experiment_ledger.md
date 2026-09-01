@@ -3022,3 +3022,157 @@ stamp it (`summary.provenance.tier`, added 09-01 19:30).
 
 **Cost:** ~15 TB on the control arm, less on the treatment — about 2.5% of the Crucial's remaining
 580 TB. Expected wall clock ~5 h.
+
+## 2026-09-01 20:15 — T27 and T26 RE-REGISTERED for the Crucial; chain v16 queued behind T21
+
+The user asked for the night to be filled ("no tasks after 2am"). **T30 is deliberately NOT in the
+chain**: the zero-constant rule is unbuilt (it needs new serving-path code), and queueing an unbuilt
+experiment only idles the GPU differently. The chain is **T21 → T27 → T26**, ~15 h, landing
+mid-morning 09-02.
+
+Both runners were Kingston-era and carried `ABS_LIMIT=12.8`, which would abort a healthy Crucial arm
+roughly half the time — T31 read **12.77** at the 1,200 milestone and cleared the old limit by
+0.03 s. New runners `scripts/t27_nogate_rule_crucial.sh` and `scripts/t26_cost_learner_crucial.sh`
+are copies with the substrate **fixed** (not inherited from the Kingston-era drift A/B verdict),
+`REF_WAIT=12.5`, `ABS_LIMIT=20`, `REL_LIMIT=1.4` unchanged, cool-down on field 4 (the tier drive),
+and their own ports and locks. The originals are left untouched as the record of what produced the
+banked Kingston arms.
+
+**T27 — re-registered band, derived from measurement rather than guessed.** T27 measures
+*no-gate − adaptive rule*. Its old band (+900..+1,500) came from the Kingston, where the fixed gate
+was worth +957 and the adaptive rule added +241 on top. On the Crucial, T31 measured *no-gate −
+fixed gate* = **+2,932 ± 100**. So
+
+> T27 = T31 + (fixed gate − adaptive rule) = 2,932 + (−the rule's own advantage)
+
+and the rule's advantage was +241 on the Kingston (T4) and **a tie in a slow state** (T16, −217 ± 171).
+Re-registered: **+2,700 .. +3,500 ms at t > 5**. **FAIL CONDITION: < +2,000** ⇒ on this substrate the
+adaptive rule actively hurts relative to the fixed gate, which would be a real result about the rule.
+
+**T26 — pre-registration transfers UNCHANGED, and this is worth stating.** T26's registration is
+*"not worse than the rule (≥ −100 ms); overrides pay (> 0 at t > 2); FAIL if worse by > 100 ms at
+t > 3"*. Every term is a comparison against its own control in the same session, so it carries no
+absolute level and is **substrate-independent by construction**. Only the guard needed re-scaling.
+That is the general lesson from this week: a pre-registration stated as a within-pair comparison
+survives a substrate change; one stated as an absolute band does not.
+
+**Chain v16 (`scripts/chain_v16.sh`, 11 tests).** Two rules encoded, both learned the hard way:
+(1) it waits on **marker lines in logs**, never on a runner's process name — the fifth self-match on
+09-01 was a wait loop that matched its own command line and sat for 30 minutes after the work had
+finished; the only `pgrep` in the file is the bracketed engine check. (2) Each step **clears the tier
+and re-verifies the substrate itself** rather than trusting the handover — the 402 GB left by T31 is
+exactly what blocked T21's first launch at 19:46 (its free-space guard refused, correctly). A
+`logs/CHAIN_HOLD` marker stops it; every wait has a 12 h timeout that leaves the GPU idle rather
+than hanging.
+
+**Commits are held until T21's marker**: a commit between two arms changes the `code_version` stamp
+and fails the pair by the letter (08-29 precedent, the bandit pair). The chain runs uncommitted and
+everything lands in one commit after T21 banks.
+
+## 2026-09-01 21:35 — Crucial health tracking from day one (user: "I'm wondering how long Crucial can survive")
+
+The Kingston gave two warnings before it aborted an arm and we read neither as a trend at the time.
+`tools/drive_health.py` (7 tests) computes both, for any device, against the Kingston's measured
+decline curve.
+
+**Signal 1 — slow-sample fraction** (`sar -d`, busy = read+write > 300 MB/s, slow = await > 200 ms):
+
+| | 08-24 | 08-25 | 08-26 | 08-27 | 08-28 | 08-29 | 08-30 | 08-31 | 09-01 |
+|---|---|---|---|---|---|---|---|---|---|
+| Kingston | 48% | **0%** | 15% | 23% | 34% | 30% | 21% | 43% | 17% |
+| **Crucial** | — | — | — | 0% (n=4) | — | — | — | — | **2%** (n=56, mean 2,865 MB/s) |
+
+First real data point for the Crucial: **2% of busy samples slow, after 19.78 TB written today** —
+one full Llama-2 pair. The Kingston's *best* day was 0% and it was at 15% the next day.
+
+**Signal 2 — arm slope.** Every Crucial arm so far settles: `belady_rec_cr` (11.84→11.40),
+`gated_cr` (5.29→4.95), `storeall_t21` (4.67→5.05, running). The tool correctly flags the four arms
+that actually degraded (`adaptive_c1`, `llama2_nogate_n1`, `adaptive_ps`) **and `llama3_adaptive_n1`**
+— T25's treatment arm, whose 1.76→2.59 climb never approached the 6.0 GQA guard and so banked with
+the degraded shape. That is the caveat T25 must carry beside its number (its bias runs *against* the
+claim, so the "no harm on GQA" conclusion is conservative; see 09-01 20:xx analysis).
+
+**Too early to answer "how long".** One day of Crucial data against nine of Kingston. What is now in
+place is the instrument: two independent signals, a reference curve, and a classifier tested on the
+real trajectories. The tool is run as part of each hourly check from here.
+
+**Read the trend, never the level** — the Crucial is *slower* than the Kingston and healthy; a test
+pins that a high-but-flat trajectory must never be flagged.
+
+## 2026-09-02 00:23 — T21 BANKED: store admission halves the writes AND is 227 ms FASTER
+
+Pre-registered 09-01 20:05 before any arm. Both arms on the Crucial, fetch gate fixed at 256 MB in
+both, one variable: `RLKV_STORE_ADMIT_SEEN`. **Primary met, constraint met and exceeded.**
+
+| | `storeall_t21` (control) | `admit_t21` (reuse-gated) |
+|---|---|---|
+| TTFT mean | 5.893 s | **5.666 s** |
+| p50 | 4.62 | 4.51 |
+| p99 | 18.07 | **14.32** |
+| throughput | 0.641 | **0.670 (+4.5%)** |
+| lookup wait | 6.47 s/lookup | **5.22** |
+| stores | 1,156,202 | 698,888 |
+| evict_bytes | 7.43 TB | 3.29 TB |
+| duration | 125 min | 119 min |
+
+**ADMISSION COST: +227 ± 58 ms, t = +3.9, n = 4,800** — positive means admission is *faster*.
+Phases −124 (fill) / +317 / +247: it costs a little while the tier is filling and pays thereafter.
+
+**PRIMARY MET — measured independently of the feature.** The pre-registration deliberately used the
+kernel's own counters (`/sys/block/nvme1n1/stat` via `logs/write_budget.csv`) over each arm's wall
+window, not the tier's self-report:
+
+> store-all **7.59 TB** → admission **3.69 TB** = **51.4% fewer device bytes written**
+
+against a ≥ 30% target. The tier's own count (7,348 jobs declined, 5.66 TB) is consistent in
+direction and larger in magnitude, which is why the device measurement was the pre-registered one.
+
+**CONSTRAINT MET, and better than "not worse".** The registration asked only that TTFT not rise
+(within −150 ms). It fell by 227 ms, p99 fell 18.07 → 14.32, throughput rose 4.5%, and the
+per-lookup wait fell 6.47 → 5.22. **FAIL A** (TTFT +300 ms at t>2) and **FAIL B** (< 10% saving) both
+not met.
+
+**Why faster, not merely cheaper.** Writing half as much removes write contention from the read
+path, so the loads that do happen are quicker. This is the same mechanism as C3 read from the other
+side: the MHA cost lives in the tier's service latency, and write volume is one of the things that
+sets it. **Risk 10's mitigation is not a tax — it is a second win.**
+
+**Arm shapes, and a limitation of `drive_health` this pair exposed.** Control 4.67 5.25 5.02 4.98
+5.05 5.04 5.00 (peak-then-settle). Treatment 2.33 3.07 3.20 3.35 3.44 3.46 3.53 — **monotone, which
+the classifier flags as the degraded shape.** It is not: admission stores less, so the tier is still
+filling at 4,200 requests and hits keep rising with it. **"Substrate degrading" and "tier still
+filling because we store less" produce the same monotone trajectory**, and the classifier cannot
+separate them from the wait alone — it needs the store rate as context. Recorded, not fixed tonight.
+Evidence it was the benign case: the control ran flat on the same drive two hours earlier, and the
+Crucial sits at 2% slow samples against the Kingston's 17% on the same date.
+
+**Pairing: WARN** — traversal PASS (5.3 min), age_gap PASS (2.5 h), substrate WARN 1.24×,
+`code_version` WARN (dirty tree = the arms' own result files), and **`one_variable: configs
+identical — is this an A/A pair?`**, which was a real defect, below.
+
+## 2026-09-02 00:35 — THIRD unstamped-variable incident; the invariant is now a test, not a habit
+
+The pairing gate could not see T21's treatment: `RLKV_STORE_ADMIT_SEEN` was never added to
+`provenance.stamp()`'s key list when the feature was built earlier that evening, so both arms
+stamped identical configs and check 9's `one_variable` asked whether a pair that declined 7,348
+store jobs was an A/A.
+
+This is the **third** occurrence of one defect:
+
+| | variable | consequence |
+|---|---|---|
+| 08-29 | gate MODE vars | the adaptive pair read as an A/A |
+| 09-01 | `RLKV_SSD_DIR` | Kingston and Crucial arms carried identical provenance |
+| **09-02** | `RLKV_STORE_ADMIT_*` | T21's treatment invisible to the pairing gate |
+
+Each time the *arm* was fine — verify-by-effect (banner + counters) caught what provenance missed —
+and each time the fix was "remember to add it next time". That has now failed three times.
+
+A scan showed **six** unstamped tier variables, not two, including `RLKV_SYNC_LOOKUP`, which
+switches the entire lookup protocol. All six are stamped now, and
+`tests/test_provenance_covers_tier.py` enforces the invariant mechanically: it parses every
+`os.environ[...]("RLKV_*")` out of `bounded_fs_tier.py` and asserts each appears in the stamp list.
+An exemption requires adding to an explicit set with a written reason, and a test asserts that set
+is empty. A further test guards against the scanner matching nothing and passing vacuously.
+
+**A variable the tier reads but does not stamp is a treatment the pairing gate is blind to.**
