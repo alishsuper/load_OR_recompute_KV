@@ -2760,3 +2760,27 @@ Ops defect (fifth of its family): the monitor's wait loop `while pgrep -f 'tier_
 matched **its own command line**, so it waited on itself and never reported; the replay had finished on time at
 11:35 and was found idle at 12:07. Same root cause as the pkill self-kills: any pattern that appears in the text of
 the command doing the matching will match that command. Rule extended in memory to pgrep wait loops.
+
+## 2026-09-01 12:49 — Footprint test: there is NO usable tier size on the Kingston. The degradation is present at every footprint; size only modulates its severity
+
+`scripts/footprint_cliff.sh` ran the tier's pattern alone (no GPU, no engine) at 200 GB with a pass bar of
+mean ≥ 2.8 GB/s **and** < 8% deep stalls — i.e. near the 08-29 operating point, not merely "better than 400 GB".
+
+| footprint (all 09-01, drive alone) | mean | p25 | fast ≥1.3 | **slow ≤1.0** |
+|---|---|---|---|---|
+| 20 GB (canary) | 3.83 | — | — | — |
+| 100 GB | 3.03 | 2.72 | 87% | **9%** |
+| 200 GB | 3.16 | 2.08 | 83% | **13%** |
+| 400 GB | 2.48 / 2.51 | 1.22 / 1.64 | 72 / 78% | **19–21%** |
+| *(400 GB on 08-29, healthy)* | *3.31* | *3.15* | *97%* | ***3%*** |
+
+**200 GB FAILED** (13% stalls), so 300 and 350 were not run. The decisive comparison is the last row: on 08-29 the
+drive did the **full 400 GB** with only 3% stall windows; today it cannot do even **100 GB** with less than 9%.
+The stall regime is therefore present at every footprint we can use, growing with size (9% → 13% → 20%) — a
+gradient, not a cliff. Shrinking the tier would buy a milder version of the same instability while costing a
+substrate boundary (re-running every headline pair at a new block count). **The "use a smaller tier" fix is dead.**
+
+Remaining options: (a) the Crucial as the working substrate — stable at a flat 1.21–1.27 GB/s, usable today;
+(b) a clean power cycle (Thursday — the 08-31 one was a hard cut mid-run, journal shows no shutdown sequence);
+(c) a full secure erase, which requires migrating the OS off the drive; (d) a datacenter NVMe. Only (d) restores
+"fast and stable" permanently.

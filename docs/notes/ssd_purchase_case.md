@@ -86,6 +86,11 @@ Prices are approximate (pre-2026 knowledge, Taiwan pricing will differ) — chec
 Neither consumer drive provides what the experiments need — **fast *and* stable**. That combination is precisely
 what datacenter parts specify.
 
+* **Shrinking the tier does not help either** (tested 09-01): at 200 GB the Kingston still spends 13% of its time
+  in deep stalls, and at 100 GB 9% — against 3% for the *full 400 GB* when it was healthy on 08-29. The stall
+  regime is present at every usable footprint; size only modulates it. Re-scoping the experiment would buy a
+  milder version of the same instability and cost a substrate boundary.
+
 ## 5. Recommendation
 
 **Buy the Micron 7450 PRO 1.92 TB (M.2 2280, ~$230)** and use it as a dedicated tier drive, keeping the Kingston
