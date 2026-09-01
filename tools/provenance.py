@@ -29,6 +29,31 @@ def _run(cmd, default=""):
         return default
 
 
+def _tier_identity(path):
+    """Which physical disk the tier sat on. Best-effort; never raises."""
+    out = {"dir": path}
+    try:
+        out["dir"] = os.path.abspath(path)
+        probe = out["dir"]
+        while probe and not os.path.exists(probe):      # the dir may not exist yet at stamp time
+            probe = os.path.dirname(probe)
+        src = _run(["findmnt", "-no", "SOURCE", "--target", probe])
+        if src:
+            out["device"] = src
+            base = os.path.basename(src)
+            for cand in (base, base.rstrip("0123456789").rstrip("p")):
+                model = _run(["cat", f"/sys/class/block/{cand}/device/model"]) or \
+                        _run(["lsblk", "-ndo", "MODEL", src])
+                if model:
+                    out["model"] = model.strip()
+                    break
+        mnt = _run(["findmnt", "-no", "TARGET,OPTIONS", "--target", probe])
+        if mnt:
+            out["mount"] = mnt
+    except Exception as e:
+        out["error"] = repr(e)
+    return out
+
 def stamp(extra_env=()):
     """Best-effort provenance. Never raises — losing a 3 h arm to a stamp bug is unacceptable."""
     p = {}
@@ -51,8 +76,16 @@ def stamp(extra_env=()):
                 "KV_CACHE_BYTES", "DRAM_BYTES", "SSD_BYTES", "RLKV_TIER_READ_BYPASS",
                 "RLKV_FETCH_GATE_BYTES", "RLKV_FETCH_GATE_ADAPTIVE", "RLKV_FETCH_GATE_MODE", "RLKV_PCIE_PAD_FACTOR", "RLKV_TIER_PAD_FACTOR",
                 "RLKV_WARM_POLICY", "RLKV_SCHED_FILE", "RLKV_SCHED_POLICY",
-                "RLKV_PYTHONPATH_PREPEND") + tuple(extra_env)
+                "RLKV_PYTHONPATH_PREPEND",
+                # 09-01: the tier's LOCATION was never stamped, so a Kingston arm and a Crucial arm
+                # were indistinguishable in provenance and check_pairing's one_variable check could
+                # not see a cross-substrate pair at all. Same class of defect as the 08-29 gate-mode
+                # omission (the adaptive pair read as an A/A). The tier moved drives on 09-01.
+                "RLKV_SSD_DIR") + tuple(extra_env)
         p["config"] = {k: os.environ[k] for k in keys if k in os.environ}
+        # The path alone is not the substrate: resolve it to a device and a model string, so an
+        # arm says WHICH DISK it ran on even if the path is later remounted or renamed.
+        p["tier"] = _tier_identity(os.environ.get("RLKV_SSD_DIR") or "data/ssd_tier")
     except Exception as e:
         p["error"] = repr(e)
     return p

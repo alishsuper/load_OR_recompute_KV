@@ -1,0 +1,18 @@
+{
+  "_what": "Which physical drive each BANKED arm's tier sat on. Arms banked before 2026-09-01 19:30 carry no substrate in their provenance (tools/provenance.py did not stamp RLKV_SSD_DIR until then), so this file is the record for them. Arms banked after that stamp themselves under summary.provenance.tier and this file is not needed for them. Never infer a substrate from a tag name: '_cr' is a convention, not a guarantee.",
+  "drives": {
+    "kingston": {"device": "/dev/nvme0n1p2", "model": "KINGSTON SFYRD2000G", "mount": "/ rw,relatime",
+                 "note": "OS disk; was the tier until 2026-09-01. Degraded at working footprint after 172.5 TB in 4.9 days; healthy band ~8.6 s/lookup on Llama-2, 3.3 GB/s."},
+    "crucial":  {"device": "/dev/nvme1n1", "model": "CT1000P5PSSD8", "mount": "/mnt/tier rw,noatime,discard",
+                 "note": "tier from 2026-09-01. Flat 1.21-1.27 GB/s, no deep stalls; Llama-2 band 11.4-12.8 s/lookup."}
+  },
+  "default": "kingston",
+  "default_applies_to": "every arm banked before 2026-09-01T14:15+08:00 that is not listed under 'crucial'",
+  "crucial": [
+    "drift_d",
+    "llama2_ab_crucial",
+    "belady_rec_cr",
+    "gated_cr"
+  ],
+  "boundary": "2026-09-01T14:15+08:00 (T31's first arm). Arms on opposite sides are NOT pairable; only within-pair deltas cross this line. Recorded in data/system_events.json as kind=tier_substrate_change."
+}
