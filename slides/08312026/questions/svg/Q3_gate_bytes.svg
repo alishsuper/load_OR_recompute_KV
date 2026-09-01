@@ -45,15 +45,15 @@
 <rect x="976.0" y="192.0" width="22.0" height="40.0" fill="#c35f4e"/>
 <rect x="1002.0" y="192.0" width="22.0" height="40.0" fill="#c35f4e"/>
 <line x1="1034.0" y1="168.0" x2="1034.0" y2="256.0" stroke="#b45309" stroke-width="3"/>
-<text x="1030.0" y="162.0" font-size="14" text-anchor="end" fill="#b45309" font-weight="bold">cap = 256 MiB</text>
+<text x="1030.0" y="162.0" font-size="14" text-anchor="end" fill="#b45309" font-weight="bold">limit = 256 MiB</text>
 <text x="535.0" y="272.0" font-size="15" text-anchor="middle" fill="#1f2a30" font-weight="bold">This is exactly what 256 MiB is on Llama-2: 32 blocks — 512 tokens of KV — already asked for and not yet arrived.</text>
 <text x="535.0" y="294.0" font-size="14" text-anchor="middle" fill="#1f2a30" font-weight="normal">One more block on top of these, and the next SSD hit is answered MISS and recomputed instead.</text>
 <text x="40.0" y="334.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">2 · THE RULE, IN FULL</text>
 <rect x="40.0" y="352.0" width="560.0" height="130.0" rx="8" fill="#f4f4f5"/>
 <text x="64.0" y="384.0" font-size="14" text-anchor="start" fill="#6b7a83" font-weight="normal">when a request hits a block on the SSD:</text>
-<text x="64.0" y="414.0" font-size="16" text-anchor="start" fill="#b45309" font-weight="bold">if bytes-in-flight  &gt;  cap   →   answer MISS  (recompute it)</text>
+<text x="64.0" y="414.0" font-size="16" text-anchor="start" fill="#b45309" font-weight="bold">if bytes-in-flight  &gt;  limit   →   answer MISS  (recompute it)</text>
 <text x="64.0" y="444.0" font-size="16" text-anchor="start" fill="#2e8b57" font-weight="bold">else                        →   answer HIT   (fetch it)</text>
-<text x="64.0" y="470.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">The fixed gate sets cap = 256 MiB (268,435,456 bytes), always.</text>
+<text x="64.0" y="470.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">The fixed gate sets the limit = 256 MiB (268,435,456 bytes), always.</text>
 <text x="636.0" y="334.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">3 · THE SAME 256 MiB, ON THREE MODELS</text>
 <text x="636.0" y="362.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">block size</text>
 <text x="950.0" y="362.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">256 MiB is</text>
@@ -74,7 +74,7 @@
 <text x="636.0" y="520.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">That is why the counter is in bytes, not in blocks or in requests.</text>
 <text x="40.0" y="552.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">4 · AND WHY THE CONSTANT IS THE WRONG NUMBER</text>
 <rect x="40.0" y="568.0" width="1200.0" height="92.0" rx="8" fill="#f0f7f3" stroke="#2e8b57" stroke-width="2"/>
-<text x="64.0" y="596.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">cap  =  ( bytes the drive actually delivered in the last 2 s )  ×  0.5 s        clipped to 64 MiB … 2 GiB</text>
+<text x="64.0" y="596.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">limit  =  ( bytes the drive delivered in the last 2 s )  ×  0.5 s        clipped to 64 MiB … 2 GiB</text>
 <text x="64.0" y="622.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">In words: as many bytes as this drive can really deliver in half a second, right now.</text>
 <text x="64.0" y="646.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="normal">Fast drive (3.3 GB/s) → cap 1.65 GB, so fetch more. Slow drive (0.85 GB/s) → cap 425 MB, so recompute more. The constant cannot move.</text>
 <line x1="40.0" y1="674.0" x2="1240.0" y2="674.0" stroke="#d9dfe3" stroke-width="2"/>

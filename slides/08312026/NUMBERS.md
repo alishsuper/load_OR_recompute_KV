@@ -3,12 +3,25 @@
 All Llama numbers: Llama-2-7B, TP=2, concurrency 8, hiloc4800L, `performance` pinned, same-session pairs
 unless noted. Files in `data/` are the plotting inputs; do not retype.
 
+## The token panel (figures 00 and 02) — what a request weighs
+Llama-2 KV per token = 512 B × 32 layers × 32 KV heads = **512 KiB**; one 6,762-token prompt = **3.3 GiB of KV**
+(derived from `config.json`, never typed — see the test). The prompt *text* is **25.4 KiB** mean (19.5–30.6),
+measured over all 4,800 prompts of `data/workload/hiloc4800L/requests.jsonl`: the KV is **~136,000× the input**.
+If asked "do you pass the prompt size in bytes?" — no. The client posts the string (`bench_client.py:559`), vLLM
+counts tokens, the tiers count 16-token blocks; the only bytes anywhere are KV bytes, including the gate's budget.
+
 ## Slide 2 — tier value by model (`data/tier_value_by_model.csv`)
 | model | KV heads | tier value per request | drive under the keep arm |
 |---|---|---|---|
 | Qwen2.5-7B (GQA) | 4 | **+1,434 ± 30 ms (t=48)**, seven pairs one sign | never saturates |
 | Llama-3-8B (GQA, Llama family) | 8 | **+1,496 ± 28 ms (t=54)** | queue 35, await 7 ms |
-| Llama-2-7B (MHA) | 32 | **−100 ± 105 ms (t=−1.0)**; median +486; p99 44.4 vs 12.8 s | queue ~1,500, await 120–230 ms |
+| Llama-2-7B (MHA) | 32 | **−100 ± 105 ms (t=−1.0)**; p50 5.5 s fetched vs 8.1 s recomputed (**+2,606 ms** difference of medians); p95 16.8 vs 10.9 s; p99 **44.4 vs 12.8 s**; the two arms cross at the **81st percentile** | queue ~1,500, await 120–230 ms |
+
+> **Two different "median" numbers, do not mix them.** The ledger's **+486 ms** is the *median of the
+> per-request paired differences* (the same request in both arms, differenced, then the median taken).
+> Slide 1 plots each arm's own sorted curve, so the number on it is the *difference of the two arms'
+> medians*, **+2,606 ms**. Both are correct and they answer different questions; the figure and any
+> sentence beside it must use the same one. Quote **+2,606 / 5.5 vs 8.1 s** when pointing at slide 1.
 Caption: three 7B-class models, two signs, one variable — KV heads. Optional panel: `data/sar_await_by_arm.csv`.
 
 ## Slide 3 — the gate ladder (`data/gate_ladder.csv`)

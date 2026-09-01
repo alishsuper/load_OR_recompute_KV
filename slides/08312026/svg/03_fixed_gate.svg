@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="The fixed gate: recompute while more than 256 MiB of SSD reads are still on their way">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">The gate: one number, one comparison</text>
+<text x="40.0" y="86.0" font-size="17" text-anchor="start" fill="#6b7a83" font-weight="normal">On every SSD hit we look at one number — the bytes already asked of the SSD that have not arrived yet — and compare it with a limit.</text>
+<text x="40.0" y="112.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="normal">Nothing else is consulted: not the request, not the model, not how many requests are waiting.</text>
+<text x="40.0" y="152.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">1 · THE NUMBER: BYTES ASKED FOR, NOT YET ARRIVED</text>
+<rect x="40.0" y="172.0" width="150.0" height="84.0" rx="8" fill="#f9eeec" stroke="#b8432f" stroke-width="2"/>
+<text x="115.0" y="206.0" font-size="21" text-anchor="middle" fill="#1f2a30" font-weight="bold">SSD</text>
+<text x="115.0" y="232.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">reads submitted</text>
+<rect x="1090.0" y="172.0" width="150.0" height="84.0" rx="8" fill="#edeff0" stroke="#6b7a83" stroke-width="2"/>
+<text x="1165.0" y="206.0" font-size="21" text-anchor="middle" fill="#1f2a30" font-weight="bold">DRAM</text>
+<text x="1165.0" y="232.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">then the GPU</text>
+<rect x="200.0" y="178.0" width="840.0" height="72.0" fill="#f4f6f7"/>
+<rect x="206.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="232.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="258.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="284.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="310.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="336.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="362.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="388.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="414.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="440.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="466.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="492.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="518.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="544.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="570.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="596.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="622.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="648.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="674.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="700.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="726.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="752.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="778.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="804.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="830.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="856.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="882.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="908.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="934.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="960.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="986.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<rect x="1012.0" y="190.0" width="22.0" height="48.0" fill="#c35f4e"/>
+<line x1="1044.0" y1="166.0" x2="1044.0" y2="262.0" stroke="#b45309" stroke-width="3"/>
+<text x="1040.0" y="160.0" font-size="15" text-anchor="end" fill="#b45309" font-weight="bold">the limit</text>
+<text x="620.0" y="290.0" font-size="16" text-anchor="middle" fill="#1f2a30" font-weight="bold">One block is 8 MiB of Llama-2 KV. The limit of 256 MiB is 32 of them — 512 tokens — already asked for and still on their way.</text>
+<text x="40.0" y="336.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">2 · THE RULE, IN FULL</text>
+<rect x="40.0" y="354.0" width="1200.0" height="124.0" rx="8" fill="#f4f4f5"/>
+<text x="72.0" y="388.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">when a request hits a block that is on the SSD:</text>
+<text x="72.0" y="424.0" font-size="22" text-anchor="start" fill="#b45309" font-weight="bold">bytes in flight  &gt;  limit  →    MISS — recompute it</text>
+<text x="72.0" y="460.0" font-size="22" text-anchor="start" fill="#2e8b57" font-weight="bold">otherwise                  →    HIT  — fetch it</text>
+<rect x="40.0" y="502.0" width="1200.0" height="186.0" rx="10" fill="#eef6f2" stroke="#2e8b57" stroke-width="2.5"/>
+<text x="72.0" y="530.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold">WHAT IT IS WORTH — TIME TO FIRST TOKEN</text>
+<text x="520.0" y="564.0" font-size="15" text-anchor="middle" fill="#b8432f" font-weight="bold">no gate</text>
+<text x="760.0" y="564.0" font-size="15" text-anchor="middle" fill="#2e8b57" font-weight="bold">with the gate</text>
+<text x="72.0" y="602.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">mean</text>
+<text x="520.0" y="602.0" font-size="20" text-anchor="middle" fill="#1f2a30" font-weight="normal">6.92 s</text>
+<text x="760.0" y="602.0" font-size="20" text-anchor="middle" fill="#1f2a30" font-weight="normal">5.96 s</text>
+<text x="880.0" y="602.0" font-size="17" text-anchor="start" fill="#2e8b57" font-weight="bold">957 ms faster  (± 96, t = 10)</text>
+<text x="72.0" y="638.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">slowest 5%</text>
+<text x="520.0" y="638.0" font-size="20" text-anchor="middle" fill="#1f2a30" font-weight="normal">18.3 s</text>
+<text x="760.0" y="638.0" font-size="20" text-anchor="middle" fill="#1f2a30" font-weight="normal">14.2 s</text>
+<text x="880.0" y="638.0" font-size="17" text-anchor="start" fill="#2e8b57" font-weight="bold">4.1 s faster</text>
+<text x="72.0" y="674.0" font-size="18" text-anchor="start" fill="#1f2a30" font-weight="bold">slowest 1%</text>
+<text x="520.0" y="674.0" font-size="20" text-anchor="middle" fill="#1f2a30" font-weight="normal">34.9 s</text>
+<text x="760.0" y="674.0" font-size="20" text-anchor="middle" fill="#1f2a30" font-weight="normal">18.5 s</text>
+<text x="880.0" y="674.0" font-size="17" text-anchor="start" fill="#2e8b57" font-weight="bold">16.4 s faster</text>
+</svg>

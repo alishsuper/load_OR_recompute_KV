@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Always fetching wins the typical request on Llama-2 and loses the slowest ones badly">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Always fetching is right for most requests — and very wrong for the rest</text>
+<text x="40.0" y="88.0" font-size="17" text-anchor="start" fill="#6b7a83" font-weight="normal">Llama-2-7B. Every request's time-to-first-token, sorted fastest to slowest. Same 4,800 requests, same code, same tier.</text>
+<text x="40.0" y="116.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="normal">The only difference between the two runs: whether a hit on the SSD is fetched, or recomputed on the GPU.</text>
+<rect x="750.4" y="168.0" width="149.6" height="344.0" fill="#fbf6f5"/>
+<line x1="110.0" y1="494.8" x2="900.0" y2="494.8" stroke="#d9dfe3" stroke-width="1"/>
+<text x="98.0" y="499.8" font-size="13" text-anchor="end" fill="#6b7a83" font-weight="normal">1 s</text>
+<line x1="110.0" y1="441.5" x2="900.0" y2="441.5" stroke="#d9dfe3" stroke-width="1"/>
+<text x="98.0" y="446.5" font-size="13" text-anchor="end" fill="#6b7a83" font-weight="normal">2 s</text>
+<line x1="110.0" y1="371.0" x2="900.0" y2="371.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="98.0" y="376.0" font-size="13" text-anchor="end" fill="#6b7a83" font-weight="normal">5 s</text>
+<line x1="110.0" y1="317.7" x2="900.0" y2="317.7" stroke="#d9dfe3" stroke-width="1"/>
+<text x="98.0" y="322.7" font-size="13" text-anchor="end" fill="#6b7a83" font-weight="normal">10 s</text>
+<line x1="110.0" y1="264.4" x2="900.0" y2="264.4" stroke="#d9dfe3" stroke-width="1"/>
+<text x="98.0" y="269.4" font-size="13" text-anchor="end" fill="#6b7a83" font-weight="normal">20 s</text>
+<line x1="110.0" y1="193.9" x2="900.0" y2="193.9" stroke="#d9dfe3" stroke-width="1"/>
+<text x="98.0" y="198.9" font-size="13" text-anchor="end" fill="#6b7a83" font-weight="normal">50 s</text>
+<line x1="110.0" y1="168.0" x2="110.0" y2="512.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="110.0" y="538.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">0%</text>
+<line x1="268.0" y1="168.0" x2="268.0" y2="512.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="268.0" y="538.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">20%</text>
+<line x1="426.0" y1="168.0" x2="426.0" y2="512.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="426.0" y="538.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">40%</text>
+<line x1="584.0" y1="168.0" x2="584.0" y2="512.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="584.0" y="538.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">60%</text>
+<line x1="742.0" y1="168.0" x2="742.0" y2="512.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="742.0" y="538.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">80%</text>
+<line x1="900.0" y1="168.0" x2="900.0" y2="512.0" stroke="#d9dfe3" stroke-width="1"/>
+<text x="900.0" y="538.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">100%</text>
+<text x="40.0" y="154.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">time to first token</text>
+<polyline points="110.0,512.0 114.0,502.2 117.9,499.4 121.8,493.9 125.8,471.1 129.8,455.2 133.7,454.6 137.7,453.7 141.6,452.7 145.6,452.4 149.5,452.2 153.4,452.0 157.4,451.7 161.3,451.4 165.3,450.7 169.2,450.3 173.2,449.8 177.2,449.5 181.1,447.2 185.1,443.1 189.0,440.9 192.9,439.9 196.9,438.3 200.9,437.9 204.8,437.6 208.8,437.4 212.7,437.3 216.7,436.9 220.6,436.6 224.6,435.8 228.5,432.3 232.4,430.3 236.4,426.6 240.3,425.1 244.3,424.6 248.2,422.2 252.2,420.3 256.1,419.1 260.1,416.7 264.1,415.5 268.0,413.4 271.9,411.8 275.9,411.2 279.9,411.0 283.8,410.3 287.8,408.5 291.7,407.5 295.6,407.0 299.6,406.6 303.5,405.8 307.5,400.1 311.5,398.3 315.4,397.0 319.4,396.1 323.3,395.5 327.2,394.9 331.2,392.5 335.1,389.1 339.1,384.5 343.0,378.3 347.0,373.5 350.9,369.6 354.9,368.1 358.9,365.1 362.8,361.6 366.8,357.9 370.7,355.9 374.7,354.3 378.6,353.5 382.5,352.4 386.5,350.5 390.4,348.4 394.4,346.8 398.3,345.7 402.3,345.0 406.2,344.5 410.2,343.9 414.2,343.6 418.1,343.3 422.1,342.9 426.0,342.3 430.0,341.6 433.9,340.6 437.8,340.0 441.8,339.5 445.8,339.1 449.7,338.5 453.6,337.4 457.6,336.5 461.6,336.1 465.5,335.6 469.4,335.3 473.4,335.1 477.4,335.0 481.3,334.9 485.2,334.7 489.2,334.6 493.1,334.4 497.1,334.2 501.1,334.0 505.0,333.8 508.9,333.5 512.9,333.2 516.9,332.9 520.8,332.6 524.8,332.1 528.7,331.8 532.7,331.6 536.6,331.5 540.5,331.3 544.5,330.9 548.5,330.6 552.4,330.1 556.3,329.7 560.3,329.3 564.2,328.8 568.2,328.5 572.1,328.2 576.1,328.0 580.0,327.7 584.0,327.6 588.0,327.5 591.9,327.4 595.8,327.3 599.8,327.3 603.8,327.2 607.7,327.2 611.7,327.1 615.6,327.1 619.5,327.0 623.5,326.9 627.5,326.8 631.4,326.7 635.4,326.6 639.3,326.4 643.2,326.0 647.2,325.8 651.2,325.6 655.1,325.5 659.0,325.3 663.0,325.2 666.9,325.0 670.9,324.9 674.9,324.8 678.8,324.7 682.8,324.6 686.7,324.6 690.6,324.5 694.6,324.4 698.5,324.4 702.5,324.3 706.5,324.2 710.4,324.0 714.4,323.8 718.3,323.5 722.2,323.1 726.2,322.9 730.1,322.6 734.1,322.2 738.1,321.9 742.0,321.7 746.0,321.6 749.9,321.4 753.8,321.3 757.8,321.1 761.8,320.9 765.7,320.7 769.6,320.5 773.6,320.4 777.5,320.3 781.5,320.2 785.4,320.1 789.4,320.1 793.4,320.0 797.3,319.8 801.2,319.7 805.2,319.3 809.1,318.9 813.1,318.3 817.1,317.6 821.0,317.1 825.0,316.6 828.9,316.3 832.9,315.7 836.8,315.2 840.8,314.6 844.7,314.2 848.7,313.5 852.6,312.9 856.5,312.1 860.5,311.0 864.4,309.6 868.4,308.7 872.4,307.4 876.3,306.6 880.2,305.3 884.2,303.8 888.1,302.0 892.1,298.6 896.0,294.1 900.0,272.4" fill="none" stroke="#2e8b57" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="110.0,512.0 114.0,512.0 117.9,503.1 121.8,501.9 125.8,500.9 129.8,499.9 133.7,498.2 137.7,494.2 141.6,491.4 145.6,486.2 149.5,477.9 153.4,470.0 157.4,459.1 161.3,455.4 165.3,454.4 169.2,454.0 173.2,453.8 177.2,453.6 181.1,453.4 185.1,453.2 189.0,453.0 192.9,452.8 196.9,452.4 200.9,452.0 204.8,451.7 208.8,451.4 212.7,451.2 216.7,450.8 220.6,450.5 224.6,450.2 228.5,450.0 232.4,449.7 236.4,449.3 240.3,448.7 244.3,448.0 248.2,446.5 252.2,444.9 256.1,442.8 260.1,441.1 264.1,439.6 268.0,438.7 271.9,438.0 275.9,437.0 279.9,436.0 283.8,435.4 287.8,434.0 291.7,432.5 295.6,431.0 299.6,428.6 303.5,425.9 307.5,424.6 311.5,422.8 315.4,421.6 319.4,420.8 323.3,420.3 327.2,419.7 331.2,418.9 335.1,417.8 339.1,416.2 343.0,414.9 347.0,413.5 350.9,411.8 354.9,411.1 358.9,409.6 362.8,408.1 366.8,406.8 370.7,405.1 374.7,403.4 378.6,401.7 382.5,400.4 386.5,399.3 390.4,398.0 394.4,396.8 398.3,395.3 402.3,394.1 406.2,393.1 410.2,391.9 414.2,390.4 418.1,389.3 422.1,387.5 426.0,386.3 430.0,385.1 433.9,384.0 437.8,382.4 441.8,380.9 445.8,379.6 449.7,378.5 453.6,377.4 457.6,376.1 461.6,374.9 465.5,373.8 469.4,372.9 473.4,371.8 477.4,371.1 481.3,369.9 485.2,368.4 489.2,367.4 493.1,366.2 497.1,365.4 501.1,364.4 505.0,363.6 508.9,362.5 512.9,361.4 516.9,360.6 520.8,359.8 524.8,358.8 528.7,357.8 532.7,357.0 536.6,356.2 540.5,355.0 544.5,354.5 548.5,353.8 552.4,352.7 556.3,352.1 560.3,351.4 564.2,350.7 568.2,350.0 572.1,349.4 576.1,348.6 580.0,347.8 584.0,347.2 588.0,346.4 591.9,345.7 595.8,344.8 599.8,344.1 603.8,343.5 607.7,342.9 611.7,342.3 615.6,341.8 619.5,341.2 623.5,340.6 627.5,339.8 631.4,339.2 635.4,338.4 639.3,337.8 643.2,337.2 647.2,336.7 651.2,336.1 655.1,335.4 659.0,334.7 663.0,334.4 666.9,333.9 670.9,333.4 674.9,332.9 678.8,332.1 682.8,331.5 686.7,330.8 690.6,330.2 694.6,329.7 698.5,329.1 702.5,328.5 706.5,328.1 710.4,327.5 714.4,326.9 718.3,326.5 722.2,325.7 726.2,325.1 730.1,324.6 734.1,323.9 738.1,323.3 742.0,322.8 746.0,322.2 749.9,321.4 753.8,320.4 757.8,320.0 761.8,319.2 765.7,318.5 769.6,317.5 773.6,316.8 777.5,315.9 781.5,315.3 785.4,314.8 789.4,313.8 793.4,313.1 797.3,312.1 801.2,311.2 805.2,310.3 809.1,309.6 813.1,308.5 817.1,307.2 821.0,306.0 825.0,305.1 828.9,303.7 832.9,302.4 836.8,301.1 840.8,299.1 844.7,296.8 848.7,294.2 852.6,291.1 856.5,286.5 860.5,277.6 864.4,266.8 868.4,250.5 872.4,243.9 876.3,232.8 880.2,226.5 884.2,218.0 888.1,211.7 892.1,203.0 896.0,193.3 900.0,170.7" fill="none" stroke="#b8432f" stroke-width="3" stroke-linejoin="round"/>
+<line x1="750.4" y1="168.0" x2="750.4" y2="175.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="180.0" x2="750.4" y2="187.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="192.0" x2="750.4" y2="199.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="204.0" x2="750.4" y2="211.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="216.0" x2="750.4" y2="223.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="228.0" x2="750.4" y2="235.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="240.0" x2="750.4" y2="247.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="252.0" x2="750.4" y2="259.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="264.0" x2="750.4" y2="271.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="276.0" x2="750.4" y2="283.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="288.0" x2="750.4" y2="295.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="300.0" x2="750.4" y2="307.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="312.0" x2="750.4" y2="319.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="324.0" x2="750.4" y2="331.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="336.0" x2="750.4" y2="343.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="348.0" x2="750.4" y2="355.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="360.0" x2="750.4" y2="367.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="372.0" x2="750.4" y2="379.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="384.0" x2="750.4" y2="391.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="396.0" x2="750.4" y2="403.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="408.0" x2="750.4" y2="415.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="420.0" x2="750.4" y2="427.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="432.0" x2="750.4" y2="439.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="444.0" x2="750.4" y2="451.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="456.0" x2="750.4" y2="463.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="468.0" x2="750.4" y2="475.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="480.0" x2="750.4" y2="487.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="492.0" x2="750.4" y2="499.0" stroke="#1f2a30" stroke-width="2"/>
+<line x1="750.4" y1="504.0" x2="750.4" y2="511.0" stroke="#1f2a30" stroke-width="2"/>
+<text x="736.4" y="190.0" font-size="15" text-anchor="end" fill="#1f2a30" font-weight="bold">they cross at the 81st percentile</text>
+<text x="764.4" y="190.0" font-size="15" text-anchor="start" fill="#b8432f" font-weight="bold">fetching loses here</text>
+<text x="347.0" y="443.5" font-size="17" text-anchor="middle" fill="#b8432f" font-weight="bold">always fetch</text>
+<text x="347.0" y="357.5" font-size="17" text-anchor="middle" fill="#2e8b57" font-weight="bold">always recompute</text>
+<text x="950.0" y="192.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">AT THREE POINTS OF THE RUN</text>
+<text x="1092.0" y="218.0" font-size="13" text-anchor="middle" fill="#2e8b57" font-weight="bold">recompute</text>
+<text x="1196.0" y="218.0" font-size="13" text-anchor="middle" fill="#b8432f" font-weight="bold">fetch</text>
+<text x="950.0" y="252.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">median</text>
+<text x="1092.0" y="252.0" font-size="17" text-anchor="middle" fill="#1f2a30" font-weight="normal">8.1 s</text>
+<text x="1196.0" y="252.0" font-size="17" text-anchor="middle" fill="#1f2a30" font-weight="normal">5.5 s</text>
+<text x="950.0" y="278.0" font-size="14" text-anchor="start" fill="#2e8b57" font-weight="bold">fetching is 2.6 s faster</text>
+<text x="950.0" y="326.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">slowest 5%</text>
+<text x="1092.0" y="326.0" font-size="17" text-anchor="middle" fill="#1f2a30" font-weight="normal">10.9 s</text>
+<text x="1196.0" y="326.0" font-size="17" text-anchor="middle" fill="#1f2a30" font-weight="normal">16.8 s</text>
+<text x="950.0" y="352.0" font-size="14" text-anchor="start" fill="#b8432f" font-weight="bold">fetching is 5.9 s slower</text>
+<text x="950.0" y="400.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">slowest 1%</text>
+<text x="1092.0" y="400.0" font-size="17" text-anchor="middle" fill="#1f2a30" font-weight="normal">12.8 s</text>
+<text x="1196.0" y="400.0" font-size="17" text-anchor="middle" fill="#1f2a30" font-weight="normal">44.4 s</text>
+<text x="950.0" y="426.0" font-size="14" text-anchor="start" fill="#b8432f" font-weight="bold">fetching is 31.6 s slower</text>
+<line x1="40.0" y1="560.0" x2="1240.0" y2="560.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="592.0" font-size="22" text-anchor="start" fill="#1f2a30" font-weight="bold">Fetching helps 6 out of 10 requests, and hurts the other 4 — harder than it helps.</text>
+<rect x="40.0" y="608.0" width="1200.0" height="96.0" rx="10" fill="#f8eee6" stroke="#b45309" stroke-width="2.5"/>
+<text x="68.0" y="636.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold">OUR MOTIVATION FOR THIS WORK</text>
+<text x="68.0" y="668.0" font-size="21" text-anchor="start" fill="#1f2a30" font-weight="bold">Nothing in the system knows which side of that line a request is on — it always fetches.</text>
+<text x="68.0" y="692.0" font-size="21" text-anchor="start" fill="#1f2a30" font-weight="bold">That is the decision we add.</text>
+</svg>

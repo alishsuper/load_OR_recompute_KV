@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img"
+ aria-label="Introduction to the related work: seven systems in multi-tier KV caching plus KVP, compared by what they bring, how many tiers, whether they are lossless, when they decide fetch versus recompute, and whether code is available."
+ font-family="Helvetica, Arial, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+
+  <text x="60" y="58" font-size="28" font-weight="bold" fill="#111827">The neighbourhood</text>
+  <text x="60" y="92" font-size="17" fill="#3f4753">Multi-tier KV caching — a block can live on GPU, in DRAM, or on disk — plus the one learned-policy paper.</text>
+
+  <!-- header -->
+  <text x="66" y="136" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="0.8">SYSTEM</text>
+  <text x="258" y="136" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="0.8">WHAT IT BRINGS</text>
+  <text x="668" y="136" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="0.8">TIERS</text>
+  <text x="806" y="136" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="0.8">LOSSLESS?</text>
+  <text x="908" y="136" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="0.8">FETCH DECISION</text>
+  <text x="1128" y="136" font-size="12" font-weight="600" fill="#6b7280" letter-spacing="0.8">CODE?</text>
+  <line x1="60" y1="150" x2="1220" y2="150" stroke="#111827" stroke-width="2"/>
+
+  <!-- row 1 IMPRESS -->
+  <rect x="60" y="156" width="1160" height="68" fill="#f9fafb"/>
+  <text x="66" y="184" font-size="17" font-weight="bold" fill="#111827">IMPRESS</text>
+  <text x="66" y="205" font-size="13" fill="#6b7280">USENIX FAST '25</text>
+  <text x="258" y="182" font-size="14" fill="#3f4753">Load only the KVs that matter. Measures that SSD→GPU I/O is</text>
+  <text x="258" y="204" font-size="14" fill="#3f4753">51–98% of TTFT — so a disk hit often does not pay.</text>
+  <text x="668" y="194" font-size="13" fill="#3f4753">GPU · CPU · disk</text>
+  <text x="806" y="188" font-size="15" font-weight="bold" fill="#b91c1c">No</text>
+  <text x="806" y="208" font-size="12" fill="#6b7280">~0.2% accuracy</text>
+  <text x="908" y="188" font-size="13" fill="#3f4753">which subset to load —</text>
+  <text x="908" y="207" font-size="13" fill="#3f4753">it always loads something</text>
+  <text x="1128" y="194" font-size="15" fill="#6b7280">—</text>
+
+  <!-- row 2 MTDS -->
+  <text x="66" y="252" font-size="17" font-weight="bold" fill="#111827">MTDS</text>
+  <text x="66" y="273" font-size="13" fill="#6b7280">Springer C&amp;IS '25</text>
+  <text x="258" y="250" font-size="14" fill="#3f4753">Three load policies, including "No Load" — skip the fetch</text>
+  <text x="258" y="272" font-size="14" fill="#3f4753">when estimated transfer time exceeds recompute time.</text>
+  <text x="668" y="262" font-size="13" fill="#3f4753">GPU · DRAM · SSD</text>
+  <text x="806" y="262" font-size="15" font-weight="bold" fill="#15803d">Yes</text>
+  <text x="908" y="256" font-size="13" fill="#3f4753">per request, at prefill,</text>
+  <text x="908" y="275" font-size="13" fill="#3f4753">from an estimate</text>
+  <text x="1128" y="262" font-size="15" fill="#b91c1c">no</text>
+
+  <!-- row 3 HCache -->
+  <rect x="60" y="292" width="1160" height="68" fill="#f9fafb"/>
+  <text x="66" y="320" font-size="17" font-weight="bold" fill="#111827">HCache</text>
+  <text x="66" y="341" font-size="13" fill="#6b7280">EuroSys '25</text>
+  <text x="258" y="318" font-size="14" fill="#3f4753">Restores state from saved hidden states instead of KV,</text>
+  <text x="258" y="340" font-size="14" fill="#3f4753">trading I/O against compute.</text>
+  <text x="668" y="330" font-size="13" fill="#3f4753">GPU + 1 host</text>
+  <text x="806" y="330" font-size="15" font-weight="bold" fill="#15803d">Yes</text>
+  <text x="908" y="330" font-size="13" fill="#3f4753">fixed at design time</text>
+  <text x="1128" y="330" font-size="15" fill="#6b7280">—</text>
+
+  <!-- row 4 CacheTune -->
+  <text x="66" y="388" font-size="17" font-weight="bold" fill="#111827">CacheTune</text>
+  <text x="66" y="409" font-size="13" fill="#6b7280">arXiv '26</text>
+  <text x="258" y="386" font-size="14" fill="#3f4753">Hardware-aware search for a recomputation ratio that</text>
+  <text x="258" y="408" font-size="14" fill="#3f4753">balances compute against data movement across tiers.</text>
+  <text x="668" y="398" font-size="13" fill="#3f4753">GPU · DRAM · disk</text>
+  <text x="806" y="392" font-size="15" font-weight="bold" fill="#b91c1c">No</text>
+  <text x="806" y="412" font-size="12" fill="#6b7280">94.8% quality</text>
+  <text x="908" y="392" font-size="13" fill="#3f4753">an offline-calibrated ratio,</text>
+  <text x="908" y="411" font-size="13" fill="#3f4753">fixed before serving</text>
+  <text x="1128" y="398" font-size="15" fill="#b91c1c">no</text>
+
+  <!-- row 5 KVDrive -->
+  <rect x="60" y="428" width="1160" height="68" fill="#f9fafb"/>
+  <text x="66" y="456" font-size="17" font-weight="bold" fill="#111827">KVDrive</text>
+  <text x="66" y="477" font-size="13" fill="#6b7280">arXiv '26</text>
+  <text x="258" y="454" font-size="14" fill="#3f4753">Holistic three-tier design: placement, pipelining and</text>
+  <text x="258" y="476" font-size="14" fill="#3f4753">cross-layer coordination.</text>
+  <text x="668" y="466" font-size="13" fill="#3f4753">GPU · DRAM · SSD</text>
+  <text x="806" y="466" font-size="15" font-weight="bold" fill="#15803d">Yes</text>
+  <text x="908" y="466" font-size="13" fill="#3f4753">never — every hit is fetched</text>
+  <text x="1128" y="466" font-size="15" fill="#b91c1c">no</text>
+
+  <!-- row 6 LMCache -->
+  <text x="66" y="524" font-size="17" font-weight="bold" fill="#111827">LMCache</text>
+  <text x="66" y="545" font-size="13" fill="#6b7280">open source, v0.5.3</text>
+  <text x="258" y="522" font-size="14" fill="#3f4753">The deployed multi-tier KV cache for vLLM — CPU and disk</text>
+  <text x="258" y="544" font-size="14" fill="#3f4753">backends, chunk-level prefix reuse.</text>
+  <text x="668" y="534" font-size="13" fill="#3f4753">GPU · CPU · disk</text>
+  <text x="806" y="534" font-size="15" font-weight="bold" fill="#15803d">Yes</text>
+  <text x="908" y="534" font-size="13" fill="#3f4753">never — every hit is fetched</text>
+  <text x="1128" y="534" font-size="15" font-weight="bold" fill="#15803d">yes</text>
+
+  <!-- row 7 KVP -->
+  <rect x="60" y="564" width="1160" height="68" fill="#f9fafb"/>
+  <text x="66" y="592" font-size="17" font-weight="bold" fill="#111827">KVP</text>
+  <text x="66" y="613" font-size="13" fill="#6b7280">ICML '26</text>
+  <text x="258" y="590" font-size="14" fill="#3f4753">Learned per-head KV eviction (Plackett–Luce + RLOO) —</text>
+  <text x="258" y="612" font-size="14" fill="#3f4753">the only trained policy anywhere in this literature.</text>
+  <text x="668" y="602" font-size="13" fill="#3f4753">GPU only</text>
+  <text x="806" y="596" font-size="15" font-weight="bold" fill="#b91c1c">No</text>
+  <text x="806" y="616" font-size="12" fill="#6b7280">drops tokens</text>
+  <text x="908" y="602" font-size="13" fill="#3f4753">n/a — single tier</text>
+  <text x="1128" y="602" font-size="15" font-weight="bold" fill="#15803d">yes</text>
+
+  <line x1="60" y1="632" x2="1220" y2="632" stroke="#111827" stroke-width="2"/>
+
+  <text x="60" y="660" font-size="14" fill="#6b7280">Tiers = where a block can physically live.  ·  Lossless = the model's output is unchanged.  ·  &#8212; = no code located.</text>
+  <text x="60" y="684" font-size="14" fill="#6b7280">KVP is single-tier. It is here because it is the only reinforcement-learning policy in this literature — and it names multi-tier as its own future work.</text>
+  <text x="60" y="708" font-size="14" font-weight="600" fill="#111827">Only LMCache can actually be run. Everything else is cited, not measured against.</text>
+</svg>

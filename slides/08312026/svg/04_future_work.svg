@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="What comes next: an adaptive limit, learning the decision, and more than one dataset">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">What comes next</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Two of these remove a number we choose by hand; the third removes a caveat.</text>
+<rect x="40.0" y="124.0" width="1200.0" height="150.0" rx="10" fill="#f8fafc" stroke="#9aa1ac" stroke-width="2"/>
+<circle cx="76.0" cy="155.0" r="15" fill="#4a5a63"/>
+<text x="76.0" y="161.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<text x="104.0" y="162.0" font-size="21" text-anchor="start" fill="#1f2a30" font-weight="bold">Make the limit adapt</text>
+<text x="62.0" y="196.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">The gate's limit is one number, chosen by hand for one drive — and a drive's speed</text>
+<text x="62.0" y="218.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">changes with load, with heat, and with whatever else is running on the box.</text>
+<text x="62.0" y="252.0" font-size="15" text-anchor="start" fill="#2e8b57" font-weight="bold">→ derive the limit from the rate the drive is showing now.</text>
+<rect x="40.0" y="292.0" width="1200.0" height="150.0" rx="10" fill="#f8fafc" stroke="#9aa1ac" stroke-width="2"/>
+<circle cx="76.0" cy="323.0" r="15" fill="#4a5a63"/>
+<text x="76.0" y="329.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<text x="104.0" y="330.0" font-size="21" text-anchor="start" fill="#1f2a30" font-weight="bold">Learn the decision</text>
+<text x="62.0" y="364.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">A hand-written rule is a shape we picked: one signal and one threshold.</text>
+<text x="62.0" y="386.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">Which hits are worth fetching may depend on more than that.</text>
+<text x="62.0" y="420.0" font-size="15" text-anchor="start" fill="#2e8b57" font-weight="bold">→ learn it from what each decision actually cost.</text>
+<rect x="40.0" y="460.0" width="1200.0" height="150.0" rx="10" fill="#f8fafc" stroke="#9aa1ac" stroke-width="2"/>
+<circle cx="76.0" cy="491.0" r="15" fill="#4a5a63"/>
+<text x="76.0" y="497.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<text x="104.0" y="498.0" font-size="21" text-anchor="start" fill="#1f2a30" font-weight="bold">Beyond one dataset</text>
+<text x="62.0" y="532.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">Everything here is one workload: Wikipedia articles and SQuAD questions. Reuse and</text>
+<text x="62.0" y="554.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="normal">prompt length are what the decision turns on — and this workload fixes both.</text>
+<text x="62.0" y="588.0" font-size="15" text-anchor="start" fill="#2e8b57" font-weight="bold">→ other corpora and shapes: long documents, code, chat.</text>
+<line x1="40.0" y1="642.0" x2="1240.0" y2="642.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="682.0" font-size="20" text-anchor="start" fill="#1f2a30" font-weight="bold">Everything measured so far is one workload. 3 is what makes the answer general.</text>
+</svg>

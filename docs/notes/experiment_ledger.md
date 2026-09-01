@@ -2853,3 +2853,43 @@ the purchase**, and the purchase memo must say so, or we repeat this in December
 so much is that it stores every block and fetches few — the asymmetry T21 was written to fix.
 
 Recorded because it changes the plan, not only the diagnosis.
+
+## 2026-09-01 14:05 — T31 PRE-REGISTERED (before any arm): the gate pair on a second drive
+
+Every closed-loop number in the deck was measured on one storage device, and we have just destroyed that
+device. Risk 1 reads "slow substrate state … hardware axis pending"; its two vehicles were T15 (an A100 box,
+unavailable) and T31 (a second drive). The Crucial P5 Plus at `/mnt/tier` is the second drive — a physically
+different device (Micron controller, flat ~1.2 GB/s vs the Kingston's bursty 3.3, 2% worn vs 18%). The user's
+instruction (09-01): use it where it helps claims and risks.
+
+**The run.** `scripts/t31_drive_ab.sh` is `gate_pair_llama_v2.sh` with the tier moved and the guard re-scaled;
+model, tier geometry, workload, concurrency, request count, same-state guard and pairing gate are verbatim
+(pinned by `tests/test_t31_drive_ab.py`). Arms `belady_rec_cr` (always fetch) then `gated_cr` (fixed 256 MB).
+
+**Reference:** the 08-28 17:08 Kingston pair, **+957 ± 96 ms** (t=10.0, n=4,800).
+
+| | pre-registration |
+|---|---|
+| PRIMARY | the gate **pays** on the Crucial: gate value > 0 at t > 2 |
+| DIRECTIONAL | it pays **more than +957 ms** — the gate removes the fetch tail, and a slower substrate lengthens that tail, so the same decision should be worth more |
+| **FAIL A** | gate value ≤ 0 at t < −2 ⇒ **C7 is device-specific**; the closed-loop gate claim is restricted to one drive and the deck's headline changes |
+| **FAIL B** | pays, but below +957 with non-overlapping intervals ⇒ the value is not tail-removal; C3/C7's mechanism needs restating |
+| VOID | the gate must fire (banner + `gate_deferred` > 0), else the pair is an A/A' |
+
+**Not claimed:** any absolute TTFT comparable to a banked Kingston number. The substrate boundary is recorded
+in `data/system_events.json`; only the within-pair delta crosses it.
+
+**Guard, re-registered with the rest.** The Crucial's measured Llama-2 band is 11.8–12.8 s/lookup (09-01 02:05
+tierdir A/B: 11.83 12.77 12.27 11.94 — a healthy peak-then-settle shape). The Kingston's `ABS_LIMIT=12.8` would
+abort a healthy Crucial arm about half the time, so it moves to **20** = 1.6 × a 12.5 reference, the same ratio
+the Kingston guard used. `REL_LIMIT` stays 1.4 — it compares the arms to each other and needs no re-scaling.
+
+**Known substrate difference, stated not hidden.** `/mnt/tier` is mounted `discard` (continuous TRIM); the
+Kingston tier was on `/` without it. We are deliberately not changing a mount hours before an arm. T31
+therefore tests portability to a second *substrate* (device + mount), which is what risk 1 asks. The 08-27
+anomaly — `drift_d` showed 13.5 s/lookup on a fast-looking Crucial, with online discard on unlink the suspect —
+is a limitation on the record; it pushes the Crucial slower, i.e. toward the predicted direction, so a positive
+result is attributed to "a slower substrate", never to the device alone.
+
+**Cost:** two arms ≈ 10 TB of the Crucial's 595 TB remaining rated life (~1.7%). The new write-budget keeper
+(09-01, `tools/write_budget_keeper.sh`) watches both drives at a 10 TB/day budget for the first time.

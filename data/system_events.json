@@ -59,6 +59,11 @@
       "at": "2026-08-31 16:33",
       "kind": "cold-power-cycle",
       "note": "PLANNED full shutdown + PSU off ~30 s (user at the lab). The 15:33 warm reboot did NOT clear the engine-induced state (post-boot arm aborted at 12.95 s/lookup); a cold cycle fully power-cycles the NVMe controller, whose sensor 2 stayed pinned at 88-89 C through idle and the warm boot."
+    },
+    {
+      "at": "2026-09-01 14:09",
+      "kind": "tier_substrate_change",
+      "note": "T31: the tier moves from a directory on the OS drive (Kingston FURY Renegade nvme0n1, `/` rw,relatime, keeper-trimmed) to /mnt/tier/ssd_tier (Crucial P5 Plus nvme1n1, ext4 rw,noatime,discard). DELIBERATE and pre-registered: the Kingston's sustained-load performance collapsed after 172.5 TB in 4.9 days (p25 3.15 -> 1.22 GB/s, stalls 3% -> 21%) and does not recover with idle, trim, reboot or a cold power cycle. Arms on the two substrates are NOT pairable: only the within-pair delta ports across this line. The Crucial's measured Llama-2 band is 11.8-12.8 s/lookup vs the Kingston's healthy ~8.6, so the absolute guard is re-registered 12.8 -> 20 for arms on this side."
     }
   ],
   "suspect_hours_after_unclean": 24

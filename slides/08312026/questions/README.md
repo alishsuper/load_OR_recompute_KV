@@ -1,6 +1,6 @@
 # Questions — figures answering the professor's questions of 2026-08-29
 
-**Not deck figures.** The talk is five slides in `../` and does not use these. Each one answers a
+**Not deck figures.** The talk is six slides in `../` and does not use these. Each one answers a
 question the professor asked, in one page, so it can be opened live if the question comes up or sent
 on afterwards. Same 1280×720 house style; `svg/` is the source, `png/` is what you drop into a slide
 or a mail.
@@ -27,3 +27,10 @@ Q5 was not asked (the professor's list skips it).
 - **No visual claims a result it does not have.** Q6's two timelines are drawn the same total length on
   purpose — which one finishes first is the measurement — and a test enforces it. Q2's three grids share
   one pitch, so the printed area really is the weight.
+
+## From the 08-30 slide review (not on the professor's list)
+
+| question | figure | the answer in one line |
+| --- | --- | --- |
+| "During the run do we send requests at the same speed? Or do we change it so it becomes slow?" | `png/Q9_request_rate.png` | Neither, on slide 1's arms. They are **closed-loop**: 8 workers, each sending its next request when its own previous one returns, so the rate is an outcome (0.64 req/s fetching, 0.55 recomputing) rather than a setting. Open-loop Poisson at a fixed rate is the other generator, used for the load sweep (`03c`); phases exist for deliberate bursts. Congestion on slide 1 is not induced — it emerges. |
+
