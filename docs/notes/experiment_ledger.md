@@ -2784,3 +2784,72 @@ Remaining options: (a) the Crucial as the working substrate — stable at a flat
 (b) a clean power cycle (Thursday — the 08-31 one was a hard cut mid-run, journal shows no shutdown sequence);
 (c) a full secure erase, which requires migrating the OS off the drive; (d) a datacenter NVMe. Only (d) restores
 "fast and stable" permanently.
+
+## 2026-09-01 13:40 — WRITE-DOSE AUDIT: it was not a cliff, and it was us. 172 TB in five days at 17.5 DWPD
+
+The user pushed back on "it worked three days ago and then stopped": a wear story should be a ramp, not a
+step. It is a ramp — the step was in the *arms*, not the drive. Nine days of `sar -d` telemetry
+(`/var/log/sysstat/sa24…sa01`, 10-min samples) and the drive's own counters say so.
+
+**1. The drive's slow regime is not new.** Fraction of busy samples (read+write > 300 MB/s) with await > 200 ms:
+
+| day | 08-24 | 08-25 | 08-26 | 08-27 | 08-28 | 08-29 | 08-30 | 08-31 | 09-01 |
+|---|---|---|---|---|---|---|---|---|---|
+| slow > 200 ms | 48% | **0%** | 15% | 23% | 34% | 30% | 21% | 43% | 17% |
+| mean MB/s | 777 | 844 | 941 | 1016 | 1006 | 1121 | 682 | 1087 | 1606 |
+
+From the clean 08-25 the slow fraction climbs 0 → 15 → 23 → 34%. T19 (08-28 23:09) already reported this
+("slow 55–70% of the time in every bin beyond 1 TB written since idle"). **The degradation was visible in
+telemetry three days before it broke an arm.** No event separates 08-29 from 08-30.
+
+**2. What changed was which side of the guard the arms fell on.** Llama-2 closed-loop wait trajectories:
+
+| arm | date | 600 | 1200 | 1800 | 2400 | 3000 | 3600 | 4200 | shape |
+|---|---|---|---|---|---|---|---|---|---|
+| gated_g10 | 08-28 15:14 | 3.60 | 5.24 | 5.07 | 5.09 | 4.97 | 4.96 | 4.75 | settles |
+| gated_g11 | 08-29 07:14 | 4.90 | 6.04 | 5.66 | 5.60 | 5.47 | 5.34 | 5.11 | settles |
+| adaptive_g11 | 08-29 09:28 | 6.49 | 5.99 | 5.15 | 4.84 | 4.60 | 4.45 | 4.19 | settles |
+| adaptive_g12 | 08-29 11:39 | 5.14 | 5.83 | 5.75 | 5.42 | 5.19 | 5.16 | 4.90 | settles |
+| bandit_g12 | 08-29 13:50 | 2.90 | 4.26 | 5.24 | 4.72 | 4.45 | 4.16 | 3.80 | settles |
+| adaptive_g13 | 08-29 19:06 | 3.79 | 6.54 | 5.87 | 5.39 | 5.08 | 4.81 | 4.60 | settles |
+| **ttft_g13** | **08-29 21:17** | 4.01 | 5.17 | 5.93 | 6.41 | 6.65 | 6.41 | 5.95 | **last healthy arm** |
+| adaptive_ps | 08-30 09:41 | 4.39 | 9.85 | 13.51 | 13.74 | 13.45 | 14.53 | 14.01 | climbs (*induced* power-saver, T16 — expected) |
+| **adaptive_c1** | **08-31 00:01** | 3.38 | 7.97 | 11.49 | 12.58 | 13.11 | — | — | **first un-induced climb** |
+
+The healthy signature is peak-then-settle; the degraded one climbs and never turns over. The last healthy
+Llama-2 arm ended **08-29 23:05**; the first un-induced degraded arm began **08-31 00:01**.
+
+**3. The dose. This is the finding.** Drive counters, two reference points:
+
+* 08-27 16:45 (ledger §2026-08-27 16:45): **440 TB** written, 21,498 power-on h
+* 09-01 13:35 (`nvme smart-log`): **612.53 TB** written, 21,616 power-on h
+
+→ **172.5 TB written in 118 hours = 35 TB/day = 1.46 TB/h = 17.5 DWPD on a 2 TB drive.**
+That is **71× the drive's own lifetime average rate** (0.0205 TB/h over its prior 2.45 years), and it added
+**28% of every byte the drive has ever written, in 4.9 days.** Independent check: integrating `sar` wkB/s over
+08-27→09-01 gives ~178 TB, consistent with the counter delta.
+
+**We drained it.** Not age: a 2.5-year-old drive at 18% rated life should not collapse. The answer to
+"too old, or did our experiments do it?" is now quantitative and it is the second one.
+
+**4. Why idle and trim do not repair it.** A transient GC backlog would clear with rest; 7.5 h of idle moved
+p25 from 1.22 to 1.64 GB/s and nothing else, and a trim of 439 GB in 15 s changed nothing. Persistent across
+idle, trim, warm reboot and a hard power cut points at wear-lengthened program/erase times rather than a
+recoverable queue. `percentage_used` (18%) is a warranty estimate against rated TBW, not a performance
+guarantee, and it is not a useful predictor here.
+
+**5. Consequence for the purchase — the memo's recommendation is necessary but NOT sufficient.**
+At 35 TB/day the candidate drives last:
+
+| drive | rated TBW | days at our current rate |
+|---|---|---|
+| Micron 7450 PRO 1.92 TB | 3,650 | **104** |
+| Micron 7450 PRO 960 GB | 1,700 | 48 |
+| Kingston KC3000 2 TB (the one that died) | 1,600 | 46 |
+
+The 7450 PRO is specified for **1 DWPD**; we are asking for **17.5 DWPD**. A new drive buys ~3.5 months, not
+years. **T21 (store admission — write less) is therefore promoted from "next-week queue" to a precondition of
+the purchase**, and the purchase memo must say so, or we repeat this in December. The reason the tier writes
+so much is that it stores every block and fetches few — the asymmetry T21 was written to fix.
+
+Recorded because it changes the plan, not only the diagnosis.
