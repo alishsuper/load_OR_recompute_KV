@@ -108,6 +108,43 @@ what datacenter parts specify.
   regime is present at every usable footprint; size only modulates it. Re-scoping the experiment would buy a
   milder version of the same instability and cost a substrate boundary.
 
+## 4c. The write dose (09-01): our workload, not the drive's age — and it constrains the purchase
+
+The obvious objection to a wear story is that the failure looked abrupt. It was not. Nine days of `sar -d`
+telemetry show the drive's slow-sample fraction (await > 200 ms under load) climbing steadily — 0% on 08-25,
+then 15% · 23% · 34% on 08-26/27/28 — with no event separating the last good day from the first bad one. What
+stepped was the *arms*: they crossed the guard threshold, on a drive that had been sliding for a week.
+
+The cause is the dose. Two readings of the drive's own counter, five days apart:
+
+| | written | power-on hours |
+|---|---|---|
+| 08-27 16:45 | 440 TB | 21,498 |
+| 09-01 13:35 | 612.53 TB | 21,616 |
+
+**172.5 TB in 118 hours = 35 TB/day = 17.5 drive-writes per day on a 2 TB drive.** That is **71× the drive's own
+lifetime average rate**, and it is **28% of every byte the drive has ever written, laid down in 4.9 days**.
+Integrating `sar` write throughput over the same window gives ~178 TB independently.
+
+So the drive did not fail of old age at 18% rated life; it was asked to absorb five days at seventy times its
+design load. **This is a workload property, and it follows us to any new drive.**
+
+| drive | rated TBW | lifetime at our current 35 TB/day |
+|---|---|---|
+| Micron 7450 PRO 1.92 TB | 3,650 | **104 days** |
+| Micron 7450 PRO 960 GB | 1,700 | 48 days |
+| Kingston KC3000 2 TB (the drive that failed) | 1,600 | 46 days |
+| Crucial P5 Plus 1 TB (the spare, 4.7 TB used) | 600 | **17 days** |
+
+The 7450 PRO is specified for 1 DWPD. We are running 17.5 DWPD. **A new drive alone buys about three months,
+not years.**
+
+**Therefore the purchase must be paired with a write-rate reduction.** The tier currently stores every block and
+fetches few — that asymmetry is what generates 35 TB/day, and it is what experiment **T21 (store admission)** was
+written to address: admit blocks to the SSD tier by reuse likelihood or under a rate cap, rather than storing
+unconditionally. T21 moves from the next-week queue to a **precondition of the purchase**. Whatever factor it
+achieves multiplies the new drive's life directly: a 5× reduction turns 104 days into 18 months.
+
 ## 5. Recommendation
 
 **Buy the Micron 7450 PRO 1.92 TB, M.2 22110, part `MTFDKBG1T9TFR` (~$230–300)** and use it as a dedicated tier
@@ -115,6 +152,8 @@ drive, keeping the Kingston as the OS disk. The 960 GB `MTFDKBA960TFR` (M.2 2280
 2280 slot is free, but it is not cheaper and carries less than half the endurance — at our measured write rate
 (~5 TB per Llama-2 arm) its 1,700 TBW is the weaker choice. Reasons, in order of weight:
 
+0. **With the condition in §4c.** The drive is necessary but not sufficient: without a write-rate reduction it
+   is consumed in ~104 days. Buy it *and* land T21.
 1. **It is the measured fault.** One reproducible 40-minute test, two dates, one drive: the floor dropped 61% and
    stall time rose 7×. Nothing else in the machine changed.
 2. **The current drive is a consumed consumable.** 604 TB written, 2.5 years, 18% of rated life — and the
