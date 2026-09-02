@@ -25,12 +25,13 @@ MAXC_IN=${1:-auto}; MAXWAIT=${2:-1200}; LOG=${3:-/dev/stdout}
 CSV=${NVME_TEMP_CSV:-logs/nvme_temp.csv}
 HERE=$(dirname "$0")
 
-FIELD=${NVME_TEMP_FIELD:-}; FLOOR=""
-if [ -z "$FIELD" ] || [ "$MAXC_IN" = auto ]; then
-  eval "$("$HERE/tier_ident.sh" "${RLKV_SSD_DIR:-data/ssd_tier}" 2>/dev/null)" || true
-  FIELD=${FIELD:-${TIER_TEMP_FIELD:-}}
-  FLOOR=${TIER_COOL_C:-}
-fi
+# Resolve the drive ALWAYS, not only when the caller left things blank: 19 runners pass BOTH
+# an explicit NVME_TEMP_FIELD and the Kingston's 45, which used to skip this block entirely and
+# silently bypass the floor correction below (found 09-02 while launching T38's re-run).
+FIELD=${NVME_TEMP_FIELD:-}
+eval "$("$HERE/tier_ident.sh" "${TIER_DIR:-${RLKV_SSD_DIR:-data/ssd_tier}}" 2>/dev/null)" || true
+FIELD=${FIELD:-${TIER_TEMP_FIELD:-}}
+FLOOR=${TIER_COOL_C:-}
 FIELD=${FIELD:-2}
 if [ "$MAXC_IN" = auto ]; then
   MAXC=${FLOOR:-45}

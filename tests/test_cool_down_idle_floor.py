@@ -59,5 +59,16 @@ class IdleFloor(unittest.TestCase):
         self.assertIn("floors at 48", out, f"caller's wrong ceiling was not corrected: {out}")
 
 
+    def test_floor_is_resolved_even_when_the_caller_sets_the_field_too(self):
+        """The REAL runner invocation: `NVME_TEMP_FIELD=4 tools/cool_down.sh 45 1200 $LOG`.
+        Setting both used to skip the drive resolution entirely and bypass the correction,
+        so the Crucial would burn the whole budget against a ceiling it can never reach.
+        Found 09-02 while launching T38's re-run, after T32 had already shipped."""
+        el, out = _run(_csv(73, 48), ["45", "8", "/dev/stdout", "1"],
+                       {"TIER_DIR": "/mnt/tier/ssd_tier", "NVME_TEMP_FIELD": "4"})
+        self.assertIn("floors at 48", out, f"correction bypassed when the field is preset: {out}")
+        self.assertIn("<= 48", out)
+
+
 if __name__ == "__main__":
     unittest.main()
