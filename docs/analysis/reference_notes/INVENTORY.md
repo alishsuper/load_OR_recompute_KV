@@ -27,6 +27,7 @@ in-press + published (30 vs 17 pp), ML System Extensibility paper + slides.
 | `02_LMCache.pdf` | LMCache paper (2510.09665) | `lmcache-paper-2510.09665.md` |
 | `I_O_for_LLM_Inference.pdf` | I/O survey (Oracle) | `io-survey-oracle.md` |
 | `Some Related Thinking…PI….pdf` + `Unified_Distributed_Tensor_Runtime.pdf` | the PI's proposal | `pi-proposal-context.md` |
+| `strata-2508.18572.pdf` | Strata (2508.18572, SGLang, Stanford/NVIDIA) | `strata-2508.18572.md` — targeted read 09-02, not top-10 |
 
 ## Tier B — read, covered in consolidated notes
 

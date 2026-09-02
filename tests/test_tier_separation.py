@@ -112,6 +112,23 @@ class PairingRefusesCrossDrive(unittest.TestCase):
             self.assertEqual(self._flags(self.cp.check_tier_temp, a, b)["tier_temp"][0], "NOTE")
 
 
+    def test_a_runner_that_sets_tier_dir_must_export_it(self):
+        """T39: TIER_DIR was set but not exported, so the cool_down.sh SUBPROCESS read it empty,
+        fell back to data/ssd_tier and resolved the KINGSTON -- ceiling 45 instead of the Crucial's
+        48. thermal() escaped this only because its tier_ident call expands $TIER_DIR in the
+        runner's own shell and passes it as an argument. Found 09-02 by watching T38's first
+        cool-down, hours after the T32 fix it silently defeated: running the tool directly proved
+        nothing about the path that actually calls it.
+        """
+        import re
+        bad = []
+        for p in (REPO / "scripts").glob("*.sh"):
+            txt = p.read_text()
+            if re.search(r"^TIER_DIR=", txt, re.M) and not re.search(r"^export TIER_DIR=", txt, re.M):
+                bad.append(p.name)
+        self.assertEqual(bad, [], f"TIER_DIR set but not exported (subprocesses will resolve the wrong drive): {bad}")
+
+
 class NoRunnerCarriesAnotherDrivesConstant(unittest.TestCase):
     def test_no_hardcoded_kingston_device_in_thermal(self):
         bad = [p.name for p in (REPO / "scripts").glob("*.sh")

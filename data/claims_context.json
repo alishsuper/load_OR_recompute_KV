@@ -1,0 +1,60 @@
+{
+  "_what": "Per-claim competitive context for table 3 of the summary feature. Each claim carries its NEAREST published work and our delta against it, so no novelty sentence is written without the competitor beside it. Added 2026-09-02 at the user's request. Source of record: docs/analysis/RELATED_WORK.md (read sec 0 and the 'TWO CLOSEST WORKS' section first).",
+  "_render": "Table 3 columns: id | claim | status | nearest published work | how ours differs. Keep 'nearest' to ONE named work where possible; name the venue so peer-reviewed and preprint are distinguishable.",
+  "claims": {
+    "C1": {
+      "claim": "Measurement methodology — policy-scale effects on power-capped GPUs",
+      "status": "holds",
+      "nearest": "KV-Cache SSD Offloading in LMCache (IEEE IMNS 2026); HBF Sucks? (arXiv 2608.11668)",
+      "delta": "Both characterise storage; neither varies a POLICY. IMNS is block-layer only and says 'we do not propose a new KV policy'; HBF Sucks is SIMULATED (TokenSim + 3D-ICE, H100/B200 profiles). We measure policy-scale effects on real hardware, and we quantified a host-state confound (CPU power state alone moves the tier wait 1.58x) that neither can see. HBF's f≈1% is an end-to-end number on a 55-219 GB/s SSD pool; its own Fig. 4 shows TTFT 2.65x worse, and our exposed load wait is >=31% of TTFT on a 1.2-3.3 GB/s device."
+    },
+    "C2": {
+      "claim": "Priced ceilings for all five lanes (THE CORE CONTRIBUTION)",
+      "status": "holds; lane 4 (fetch-vs-recompute) still has NO valid bound - T37",
+      "nearest": "Cake (ICML 2025); MTDS (Complex & Intell. Syst. 2026)",
+      "delta": "NOBODY BOUNDS THE DECISION. Cake says 'optimal' seven times and proves nothing (no bound, no oracle; the merge point is emergent) -- and its own Tables 4-5 lose on both sides (0.99x vs compute-only at 4k/7 Gbps; 0.80-0.98x vs I/O-only on GQA models), naming our fallback twice without building it; MTDS has a nominal-bandwidth FORMULA, not a ceiling -- and the formula prices the DRAM->GPU PCIe hop, never the SSD (full re-read 09-02); it does not even isolate what its own decision is worth. This is the clearest unclaimed ground we have - and lane 4 is the piece none of the ten nearest works attempts. HBF Sucks? (read in full 09-02) bounds the DEVICE-SPEED lever (ΔT/T ≤ f, f≈1% in its simulation) -- the nearest thing to a priced ceiling in the ten, and it prices a device, not a decision. PBKV (re-read 09-02) proves a Lipschitz regret bound on its EVICTION under prediction error -- a robustness bound under an eviction-only abstraction, not a priced ceiling; say so before a reviewer does."
+    },
+    "C3": {
+      "claim": "Six train/serve gaps between cache simulators and serving engines",
+      "status": "holds",
+      "nearest": "none found on this axis (the learned-eviction line, incl. KVP 2602.10238, trains in simulators without naming the gaps)",
+      "delta": "Unique so far. Caveat: 'no competitor found' is weaker evidence than a competitor beaten - a forward-citation pass on the simulator line has NOT been run for this claim."
+    },
+    "C4": {
+      "claim": "'Capture is not TTFT', twice",
+      "status": "holds",
+      "nearest": "KVP (2602.10238) and the GPU-only learned-eviction line, which optimise capture/hit rate",
+      "delta": "They optimise the proxy; we price the gap between the proxy and TTFT and show it inverts twice. Offline claim - not substrate-sensitive, so the Kingston/Crucial split does not touch it."
+    },
+    "C5": {
+      "claim": "Mutual exclusivity - reproducing a tiering system's headline speedup",
+      "status": "holds, but the numbers are LMCache 0.5.3 (superseded) on the Kingston, and read instrumentation was absent - T34",
+      "nearest": "LMCache (arXiv 2510.09665); PCR (2603.23049)",
+      "delta": "We reproduce and then compose: our gate inside LMCache's own LocalDiskBackend. LMCache's headline eval is 500 GB DRAM on 8xH100 with NO SSD arm - the regime it skips is ours. Their sec 8.4/8.7 asks for our rule and does not build it."
+    },
+    "C6": {
+      "claim": "The lever survey - optimizer, features, action granularity, semantics",
+      "status": "holds",
+      "nearest": "CacheTune (2605.24022) 'hardware-aware adaptive recomputation-ratio'; KVP (2602.10238)",
+      "delta": "CacheTune's recompute selection is SEMANTIC (quality recovery in the CacheBlend line) and its ratio is calibrated offline; ours is a runtime congestion signal. We report the survey's NEGATIVE results, which the lever papers do not."
+    },
+    "C7": {
+      "claim": "The inversion - a one-bit idle signal beats full foresight",
+      "status": "confirmed and STRONGER after the clean set",
+      "nearest": "PBKV (2605.06472); PCR (2603.23049)",
+      "delta": "PBKV argues idle-gating from our exact asymmetry but is GPU<->DRAM only, engine-side, and never faces the tier asymmetry - it RETIRED our idle-gating novelty and is now independent validation. PCR triggers prefetch on QUEUE DEPTH, which we measure to be backwards. The inversion against clairvoyance (1,127 ms) remains ours."
+    },
+    "C8": {
+      "claim": "The cache-fill decomposition",
+      "status": "89-97% WITHDRAWN (defect artifact); clean split 65/35, steady state +2,904 ms (t=13.6)",
+      "nearest": "n/a - the withdrawn form had no competitor; the surviving form is a decomposition, not a claim of priority",
+      "delta": "Kept in the register as a worked example of a retraction, which is part of C1's methodology story."
+    },
+    "C9": {
+      "claim": "Measurement traps, each of which produced a wrong answer inside this project",
+      "status": "confirmed; grew 3 -> 6, and T26 nearly produced a 7th",
+      "nearest": "KV-Cache SSD Offloading in LMCache (IEEE IMNS 2026) - its flush_ram experiment is a trap of exactly this kind",
+      "delta": "They found ONE storage-layer trap (page-cache warmth hiding SSD reads) and reported it as a finding. We catalogue six that each produced a WRONG ANSWER we had to retract - including the min-of-two-runs trap that manufactured 40% headroom from noise. Co-cite them for the page-cache trap."
+    }
+  }
+}

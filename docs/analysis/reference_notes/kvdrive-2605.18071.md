@@ -1,7 +1,7 @@
 # KVDrive — Holistic Multi-Tier KV Cache Management (arXiv 2605.18071, 05/2026)
 
 **File** `2605.18071v1.pdf` · Lin, Mi, Hong, Guo et al., HKUST + XJTU · 25 pp, ACM format ·
-**[read: abstract, §1 intro, §5 multi-tier storage, §9 eval setup]** — was **[unread]** in
+`reference_papers/top10/kvdrive-2605.18071.pdf` · **[read: full text 2026-08-27 (addendum below); re-read in full 2026-09-02, every quotation verified — all verify]** — was **[unread]** in
 RELATED_WORK §2, now read.
 
 | axis | answer |
@@ -61,3 +61,26 @@ Useful precedent when defending our 2× RTX 3090 setup.
    together) plus **layer–head partitioning** (each {layer, head} gets a dedicated SSD segment,
    extents contiguous within it), turning random access into sequential transfer. If our SSD tier
    ever shows random-access penalties, this is the published fix.
+
+---
+
+# SECOND FULL READ — 2026-09-02 (quote-verification pass; assessment unchanged, four facts added)
+
+All quotations verify. Nothing in the paper moves it toward our axis: no fetch-vs-recompute decision,
+no TTFT metric, no bound. Four facts worth holding:
+
+1. **The SSD tier costs them 40 % of throughput.** §9.3: *"when using SSD as a component of the storage
+   hierarchy, KVDrive sustains high throughput with only a 40% reduction compared to the DRAM-only
+   configuration, while supporting larger batch sizes."* The drives are *"NVMe U.2 SSDs"* (§9.1), bandwidth
+   unspecified. Their FlexGen-style memmap strawman drops to *"<1 token/s"* (Finding 3) — the SSD tier
+   is a capacity extension paid for in throughput, never a per-request choice.
+2. **Prefill is untouched.** Fig. 22: *"KVDrive matches the performance of the full-attention baseline
+   (Original) across all context lengths"* on prefill latency — their tiering acts only in decode.
+   Confirms the decode/prefill split in the main note is the paper's own framing.
+3. **Roofline argument for GPU-side attention (§6.3)**: with ~80 % of critical entries served from the
+   in-GPU cache, operational intensity stays above the CPU–GPU bandwidth knee. A reusable argument
+   shape if we ever discuss where the decision should execute.
+4. **Scale of the artifact**: ~9,000 lines Python, 1,000 C++, 3,000 CUDA; numpy.memmap for the SSD
+   tier; models also include Qwen3-14B. Cites IMPRESS, Strata, and Ren et al. (CHEOPS'25, an I/O
+   characterization of NVMe offloading) — the last is cited by three of our ten and should be in the
+   corpus if it is not.

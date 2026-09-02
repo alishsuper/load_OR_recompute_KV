@@ -1,7 +1,7 @@
 # IMPRESS — Importance-Informed Multi-Tier Prefix KV Storage (FAST'25)
 
 **File** `fast25-chen-weijian-impress.pdf` · Chen, He et al., Zhejiang Univ + Huawei Cloud ·
-USENIX FAST'25 · **[read: abstract, §2.2 motivation, §3 design, §6 eval]**
+USENIX FAST'25 · `reference_papers/top10/impress-fast25.pdf` · **[read: full text 2026-08-27 (addendum below); re-read in full 2026-09-02, every quotation verified against the PDF — all verify]**
 
 | axis | answer |
 |---|---|
@@ -113,3 +113,39 @@ and measure that the answer usually survives (<0.2% accuracy drop).
 - **Their related work confirms the gap we occupy:** prior cross-request prefix reuse works *"load
   entire prefix KVs, causing high I/O latency when KVs are on disk."* Nobody in their citation set
   declines the load; IMPRESS's answer is to shrink it.
+
+---
+
+# SECOND FULL READ — 2026-09-02 (quote-verification pass + what the addendum missed)
+
+All quotations above verify against the PDF text. Three facts the earlier passes did not record, all
+of which sharpen the separation:
+
+## 1. It is built on FlexGen, not a serving engine — and the caches are pre-warmed
+
+§5: *"We chose to implement IMPRESS on top of FlexGen [32] because its white-box model implementation
+facilitates the development of our I/O-efficient KV identification method."* §6.2: *"We pre-warm both
+CPU and GPU caches for all systems, except ReComp … before evaluating TTFT."* There is no arrival
+process, no continuous batching in the measurement, no queue. **Every IMPRESS number is single-stream
+I/O latency.** So "an SSD hit loses to recompute" is established by them *before* any congestion
+exists — and what congestion adds, which is the thing our gate reads, is not in their paper at all.
+That is a cleaner separation than "they have no queueing story": they measured the floor of the
+effect; we measure its load-dependence and act on it per request.
+
+## 2. The SSD is fast, and the hit still loses
+
+§6.1: *"one 2TB Intel SSD whose measured read throughput is around 5GB/s"* — a datacenter-class
+drive, 4× our Crucial's healthy rate. The effect is not a slow-drive artefact. Co-cite exactly this
+way: even at 5 GB/s, single-stream, the SSD hit loses to recompute on one A100.
+
+## 3. The baseline behind the 9.3 s p99 is AttentionStore with its prefetch disabled
+
+§6.1: *"we disable its scheduler-aware optimizations to make it more suitable for general scenarios,
+such as preemptive scheduling environments."* When we cite the 2.4× tail penalty (9.3 s vs 3.9 s),
+say "AttentionStore-style reuse without scheduler-aware prefetch"; a reviewer who knows the paper
+will otherwise point out the handicap. The reuse pattern is also synthetic: few-shot prompts as
+prefixes with *"reuse frequency following a normal distribution"*, not a trace.
+
+Smaller: read amplification 2.2× at 46 % important-per-chunk (§3.2); score-based caching lifts the
+GPU hit ratio 68 % → 80 % (§6.3); the similarity threshold uses α = 0.6 (§4.3); retention 25 % (50 %
+on COPA) in the headline runs (§6.2). Code: not released; FlexGen fork.

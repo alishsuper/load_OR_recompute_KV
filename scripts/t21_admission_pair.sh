@@ -36,7 +36,7 @@ restore_profile() { sudo -n powerprofilesctl set balanced 2>/dev/null; }
 trap 'restore_profile; rmdir "$LOCK" 2>/dev/null' EXIT
 : > $LOG
 # T31 fixes the substrate rather than inheriting it: this run IS the substrate variable.
-TIER_DIR=/mnt/tier/ssd_tier; TRIM=0; PROFILE=performance
+export TIER_DIR=/mnt/tier/ssd_tier; TRIM=0; PROFILE=performance
 mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted — T21 has no tier"; exit 1; }
 [ "$(findmnt -no SOURCE /mnt/tier)" = /dev/nvme1n1 ] || { say "ABORT: /mnt/tier is not nvme1n1"; exit 1; }
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)

@@ -35,7 +35,7 @@ trap 'restore_profile; rmdir "$LOCK" 2>/dev/null' EXIT
 : > $LOG
 # 09-01: the substrate is FIXED here, not inherited from the drift A/B verdict (which is Kingston-era
 # logic). The Kingston degraded under our write load and is now the OS disk only.
-TIER_DIR=/mnt/tier/ssd_tier; TRIM=0; PROFILE=performance
+export TIER_DIR=/mnt/tier/ssd_tier; TRIM=0; PROFILE=performance
 mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
 [ "$(findmnt -no SOURCE /mnt/tier)" = /dev/nvme1n1 ] || { say "ABORT: /mnt/tier is not nvme1n1"; exit 1; }
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)

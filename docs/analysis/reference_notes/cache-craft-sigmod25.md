@@ -1,7 +1,7 @@
 # Cache-Craft — Managing Chunk-Caches for Efficient RAG (SIGMOD 2025, Adobe Research)
 
 **File** `[4] 3725273.pdf` · Agarwal, Sundaresan, Mitra et al., Adobe Research + IIT Bombay/Kanpur ·
-Proc. ACM Manag. Data 3(3), Article 136 · 28 pp · **[read: abstract, §1, §3.4.2 preloading, §5.3 eval]**
+Proc. ACM Manag. Data 3(3), Article 136 · 28 pp (arXiv 2502.15734 v1 = 15 pp, `reference_papers/top10/cache-craft-2502.15734.pdf`) · **[read: full text 2026-08-27 (addendum below); re-read in full 2026-09-02 on the arXiv version, every quotation verified — one number corrected, see the last section]**
 
 > ### ⚠ The strongest published counter-argument to a naive reading of claim 1. Read the pipelining section.
 
@@ -150,3 +150,39 @@ operating point. Worth stating precisely: their speedup is bought with measurabl
 - Production RAG retrieves **5–15 chunks per query**; **60–98% of prompt tokens** come from retrieved
   chunks (25 sessions of Sys-X). Good corroboration for our RAG workload geometry.
 - Continuous batching via **ORCA**, token budget 150k, arrival patterns from public traces.
+
+---
+
+# SECOND FULL READ — 2026-09-02 (quote-verification pass on arXiv v1; one correction, three additions)
+
+All quotations verify against the arXiv text (the §3.5 block differs from the ACM typesetting by a few
+articles; substance identical). **One number in the first-pass note was wrong:**
+
+## ⚠ Correction: the SSD load overhead is 0.59 s → 0.27 s → 0.12 s, not "0.32 s → 0.12 s"
+
+§5.3.2: *"Cache loading takes 0.03s from the CPU and 0.59s from the SSD … With an average queue wait
+time of 0.32s (for Sys-X), asynchronous preloading eliminates CPU overhead and reduces SSD overhead
+to 0.27s, as 0.32s overlaps with queue time. Through layer-wise preloading, loading only the first 24
+(out of a total of 32) layers in advance further reduces SSD overhead to 0.12s."* The 0.32 s is the
+**queue wait**, not the SSD overhead. Fixed above by this note; the RELATED_WORK row never carried
+the number.
+
+## 1. Their SSD delivers 16 GB/s — 13× our Crucial
+
+§5.1.1: *"an 8 TB NVMe SSD with a read throughput of 16 GB/s"*, PCIe 4.0 ×16 at 64 GB/s, on a
+p4de.24xlarge. Five chunk-caches load in 0.59 s at that rate. On our 1.2 GB/s device the same bytes
+take ~8 s, which is longer than their **high-load queue wait**. So:
+
+## 2. The queue-masking claim now has numbers, and they are a ratio
+
+§5.3.1: wait time is *"≈7.15s on average"* at high load (120 QPM, 70B) and *"≈2.15s"* at medium. Their
+SSD load is 0.59 s. **Load/queue = 8 % at high load, 27 % at medium.** The claim "queue time can
+completely mask the loading time even from the SSD" holds when that ratio is small. On a saturated
+consumer NVMe our per-lookup wait is 4–12 s, i.e. the ratio is ≥ 1 at their own queue waits. This is
+the quantitative form of the rebuttal in addendum §1: masking is a function of load/queue, and their
+device keeps the ratio an order of magnitude below ours. Cite the two numbers side by side.
+
+## 3. Two smaller facts
+- *"Cache-Craft provides 3× reduction in the 99th percentile TTFT latency"* vs Prefix-Cache on the
+  Sys-X trace (§5.4.1) — a p99 number to set beside IMPRESS's 9.3 s vs 3.9 s.
+- Code: the paper says *"plan to open-source it"* (§1); nothing public as of 09-02. Keep "not released".

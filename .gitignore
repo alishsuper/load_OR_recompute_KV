@@ -29,5 +29,7 @@ results/**/*.partial.json
 
 # Reference PDFs for the related-work map (253MB and growing). The map itself
 # (docs/analysis/RELATED_WORK.md) and the per-paper notes ARE tracked -- they
-# are the record of what was actually read.
+# are the record of what was actually read.  reference_papers/top10/ holds the
+# ten closest works' PDFs; its index is data/related_top10.json (tracked) and
+# `tools/top10_pdfs.py readme` regenerates the folder's README.
 reference_papers/

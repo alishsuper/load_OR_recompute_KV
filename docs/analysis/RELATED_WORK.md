@@ -65,15 +65,63 @@ where it loses.
 
 ---
 
+### ⚠⚠ THE TWO CLOSEST WORKS — read both before writing any contribution sentence (added 2026-09-02)
+
+They are closest for **opposite** reasons, and they do not overlap. Cake is nearest by **substrate and
+question**; MTDS is nearest by **mechanism**. Our position sits between them.
+
+| | **Cake** — *Compute or Load KV Cache? Why Not Both?* | **MTDS** — Selective KV Cache Loader |
+|---|---|---|
+| cite | Jin, Liu, Zhang, Mao (Michigan) · **ICML 2025**, PMLR v267 · arXiv 2410.03065 | China Telecom · *Complex & Intelligent Systems* 12:104, Jan 2026 |
+| substrate | **extends LMCache + vLLM, ~1,000 LOC** — the same composition point we use | vLLM, GPU+DRAM+SSD, 4× A10 |
+| tiers | GPU ~2 TB/s → CPU ~25 GB/s → **disk 0.5–4 GB/s, ~26 TB** | GPU + DRAM + SSD in the box — but **the loader prices only the DRAM→GPU PCIe hop**; the SSD is the eviction sink and never enters Eq. 9 (full re-read 09-02) |
+| the decision | **never decides.** Bidirectional scheduling: compute forward from the first chunk, load backward from the last, meet in the middle | **decides.** Full Load / Partial Load / **No Load**, where No Load fires when transfer time exceeds recompute time. Lossless |
+| signal | none — it is a scheduler | **nominal PCIe-bandwidth model** (`T_saved ≤ V/B_w`, `B_w` = PCIe), which they admit ignores setup and chunking overhead. Declines a **DRAM** hit under PCIe contention, never an SSD hit under saturation |
+| result | 2.6× TTFT vs compute-only and I/O-only | TTFT −25–31%; beats vLLM, Mooncake **and** LMCache — attributed by the authors to *hit rate*; the loader's own value is never isolated |
+| ceiling | **none** — says "optimal" seven times and proves nothing: no bound, no oracle, the merge point is emergent. (The "does not formulate a theoretical optimality bound" sentence quoted here before 09-02 is **not in the paper** — a summariser wrote it; corrected on the full read) | none |
+| code | **not published** (checked PMLR + OpenReview, 09-02) | not published |
+| eval regime | **the disk does not exist**: a delay simulator pauses each chunk transfer for size/bandwidth (§5.1), 7–100 Gbps; **every KV precomputed** (100 % hits, no writes); GPU share emulated by token budget; 4K–16K contexts on 2×A100 / H100 | 4× A10 24 GB, 64 GB DRAM, 2 TB SSD |
+
+**Cake's own limitations section names our rule as future work** — the second incumbent to do so after
+LMCache §8.4/§8.7:
+
+> *"There is a single scenario where Cake underperforms compared to compute-only methods … **when the
+> sequence is short**."*
+> *"For future work … **If one resource significantly outperforms the other, Cake could adaptively fall
+> back to a single-resource mode**, utilizing only the more efficient resource to minimize overhead."*
+
+**And Cake's own tables lose on both sides** (full read 09-02): Table 4, 2×A100 at 7 Gbps / 100 % —
+**0.99×** vs compute-only at 4k and parity across the row; Table 5, GQA models at 16k — **0.98×** (Llama-3.1-8B)
+and **0.80–0.99×** (Llama-3.1-70B) vs I/O-only. §5.4 prescribes the fallback a second time. Its gain over
+the *better* single resource is ≤2× by construction and runs 0.80–2.0× in its grid: **choose first (ours),
+split only when balanced (Cake)** — complementary, not competing.
+
+**What remains ours against both:**
+1. **The signal.** Cake does not decide; MTDS decides on a nominal model. We decide on **measured
+   congestion**.
+2. **The ceiling.** Neither bounds the decision. C2's priced lanes — and lane 4 in particular — are
+   unclaimed by either.
+3. **A real saturated device.** Cake never touches a device (simulated delay, 100 % precomputed hits, no
+   writes); MTDS has a 2 TB SSD in the box but its decision never looks at it — the loader prices the PCIe
+   hop, and the SSD is only where evictions go. We saturate a real consumer NVMe at a 400 GB working footprint, where the wait is
+   CPU-bound and the tail explodes (p99 5.9 → 61–78 s), and we destroyed a drive establishing it.
+
+**Discipline this imposes:** never write "no one decides whether a hit is worth taking" (MTDS does — a DRAM hit, on PCIe; say "no one declines an SSD hit on a measured device signal" instead) and
+never write "no one has considered compute-versus-load" (Cake's title is exactly that). The defensible
+sentence is about the **signal** and the **bound**, not the existence of the question.
+See `reference_notes/cake-2410.03065.md` and `reference_notes/mtds-s40747-2026.md`.
+
 ## 1. True three-tier peers (GPU / DRAM / SSD)
 
 | work | what it is | relation to us | could our rules improve it? |
 |---|---|---|---|
 | **PCR** (2603.23049) **[read]** | prefix-tree cache + look-ahead LRU over the pending queue + **queue-based SSD→DRAM prefetch**; vLLM, RAG. ~15% avg TTFT, up to 2.47× | **nearest neighbour.** We reproduced its 1.87× and showed its eviction ≡ LRU (44 ms). It triggers prefetch on *queue depth* — the opposite of our measured optimum | **yes in principle** — its prefetch timing is the thing we measure to be backwards; no public code found, so the comparison stays analytical |
-| **MTDS** (Complex & Intell. Syst. 12:104, 01/2026) **[read]** | GPU+DRAM+SSD on **vLLM**; a *Selective KV Cache Loader* predicts load time vs recompute time per request and picks Full Load / Partial Load / **No Load**. Lossless. 4× A10 24 GB, 64 GB DRAM, 2 TB SSD; beats vLLM, Mooncake **and** LMCache. TTFT −25–31% | **nearest neighbour on the decision axis** — the one paper that declines a hit. Cold-start rule is `T_saved ≤ V/B_w`, a *nominal* PCIe model they admit ignores setup and chunking overheads | **no code published.** Their Eq. 9 rule is ~10 lines against our harness — run it as an arm beside our rule and the Belady bound |
-| **IMPRESS** (FAST'25) **[read]** | GPU+CPU+disk prefix KV store; loads only *important* tokens. 1× A100 80 GB, OPT-6.7B/13B/30B. 1.2–2.8× TTFT, <1% accuracy drop | co-citation for claim 1: measures SSD→GPU I/O at **51–98% of TTFT** and reports baselines exceeding recompute. **Lossy** — buys the win with token retention of 25–50% | not directly; it is the lossy answer to our question |
-| **Cache-Craft** (SIGMOD'25, Adobe) **[read]** | GPU+CPU+SSD chunk-cache store for production RAG; **layer-wise preloading** with depth `L_p = f(1 − T_prefill/T_load)`. 8× A100, LLaMA-3-8B/70B. −51% redundant compute vs prefix caching | **the sharpest objection to us:** it hides the SSD load rather than declining it, and reports beating recompute even "when the system is idle". Note their masking is paid out of *queue slack* — the resource that vanishes under the congestion our rule keys on | no code; the defence is scope (stock vLLM path) + the congestion regime |
-| **LMCache** (repo + paper 2510.09665) **[read]** | production KV layer: CPU RAM + local disk + remote (Redis/Mooncake/S3/GDS); on vLLM **and SGLang**. Paper: 1.9–8.1× TTFT, 2.3–14× query rate vs vLLM's *own* CPU offloading, on **8× H100 with 500 GB DRAM — no SSD arm** | deployment SOTA; Tutti's own baseline. Its paper calls stock vLLM offloading "per-layer and per-16-token … unable to fully utilize the loading bandwidth" — cite this for why our substrate is improvable | **PRIMARY TARGET — composition running next.** Our warming is client-side, needs zero LMCache changes; tier-mediation finding says its tier is exactly what warming needs |
+| **Cake** (ICML'25, arXiv 2410.03065) **[read full 09-02]** | *"Compute or Load KV Cache? Why Not Both?"* — **extends LMCache + vLLM (~1,000 LOC)**; GPU/CPU/**disk**; bidirectional scheduling computes forward from the first chunk while loading backward from the last until the pointers meet. 2.6× TTFT vs compute-only and I/O-only | **closest by substrate and question.** It answers "why not both?" by *never deciding* — and its own limitations concede both loses "when the sequence is short", proposing our adaptive fallback as FUTURE WORK (twice: §5.3, §5.4). Claims optimality, proves no bound; the disk is a **delay simulator** (§5.1) with every KV precomputed; loses **0.99×** vs compute-only at 4k/7 Gbps and **0.80–0.98×** vs I/O-only on GQA models (Tables 4–5) | **no public code** (PMLR + OpenReview checked 09-02), so the comparison stays analytical — and reimplementing a scheduler to beat it is a losing move. Cite as the parallelism baseline and separate on regime |
+| **MTDS** (Complex & Intell. Syst. 12:104, 01/2026) **[read full; quotes verified 09-02]** | GPU+DRAM+SSD on **vLLM** (the loader prices only the DRAM→GPU PCIe hop; the SSD is an eviction sink absent from its cost model); a *Selective KV Cache Loader* predicts load time vs recompute time per request and picks Full Load / Partial Load / **No Load**. Lossless. 4× A10 24 GB, 64 GB DRAM, 2 TB SSD; beats vLLM, Mooncake **and** LMCache. TTFT −25–31% | **nearest neighbour on the decision axis** — the one paper that declines a hit. Cold-start rule is `T_saved ≤ V/B_w`, a *nominal* PCIe model they admit ignores setup and chunking overheads | **no code published.** Their Eq. 9 rule is ~10 lines against our harness — run it as an arm beside our rule and the Belady bound |
+| **HBF Sucks?** (arXiv 2608.11668, 08/2026) **[read full 09-02]** | *"A faster storage device should make serving faster. We find the opposite."* Swaps the SSD tier of a Mooncake-style offload stack for package-local High-Bandwidth Flash — **in simulation** (TokenSim + 3D-ICE, 8× H100/B200, four 2-h Qwen-Bailian traces, 2028–2030 hardware). E2E 2–5.5× worse; **writes outnumber reads on every trace (1.14–4.90× by bytes)**; thermal limit binds at 202 GB/s per stack; wears out at 0.56× the SSD pool. Bounds the **device-speed lever** (ΔT/T ≤ f, f≈1 % of E2E) | **corroboration, not competition.** Its three findings on the write side are our T21 / keeper / cool-down motivations measured elsewhere, and its synthesis names *reuse-aware admission, write budgeting, thermal-aware coordination* as required and builds none. Its SSD pool is 55–219 GB/s — never a bottleneck, so it has no per-lookup wait and no decision. ⚠ a reviewer may quote "f≈1 %" against "tier I/O matters": that is an E2E number (its own Fig. 4 has TTFT 2.65× worse); ours is TTFT on a 1.2–3.3 GB/s device | **yes, all three** — it is the paper that says so. Not runnable (simulated, projected hardware); cite for the write/read ratio, the thermal ceiling, and the "fixed-bandwidth scheduler mispredicts" sentence against nominal models |
+| **IMPRESS** (FAST'25) **[read full; quotes verified 09-02]** | GPU+CPU+disk prefix KV store; loads only *important* tokens. Built on **FlexGen** with **pre-warmed caches** — single-stream, no arrival process, no queue; 2 TB Intel SSD at ~5 GB/s and the hit still loses to recompute. 1× A100 80 GB, OPT-6.7B/13B/30B. 1.2–2.8× TTFT, <1% accuracy drop | co-citation for claim 1: measures SSD→GPU I/O at **51–98% of TTFT** and reports baselines exceeding recompute. **Lossy** — buys the win with token retention of 25–50% | not directly; it is the lossy answer to our question |
+| **Cache-Craft** (SIGMOD'25, Adobe) **[read full; quotes verified 09-02; SSD is 16 GB/s, load/queue 8 % at high load]** | GPU+CPU+SSD chunk-cache store for production RAG; **layer-wise preloading** with depth `L_p = f(1 − T_prefill/T_load)`. 8× A100, LLaMA-3-8B/70B. −51% redundant compute vs prefix caching | **the sharpest objection to us:** it hides the SSD load rather than declining it, and reports beating recompute even "when the system is idle". Note their masking is paid out of *queue slack* — the resource that vanishes under the congestion our rule keys on | no code; the defence is scope (stock vLLM path) + the congestion regime |
+| **LMCache** (repo + paper 2510.09665) **[read full; quotes verified 09-02]** | production KV layer: CPU RAM + local disk + remote (Redis/Mooncake/S3/GDS); on vLLM **and SGLang**. Paper evaluates **v0.3.6**; its one low-bandwidth arm is a **15 Gbps remote server (§8.4) = 1.9 GB/s, our SSD tier's bandwidth** — and that is where it calls for the adaptive rule. Connector API has a **defer** lever (`get_num_new_matched_tokens` → None, re-queue) but no **decline** lever. Paper: 1.9–8.1× TTFT, 2.3–14× query rate vs vLLM's *own* CPU offloading, on **8× H100 with 500 GB DRAM — no SSD arm** | deployment SOTA; Tutti's own baseline. Its paper calls stock vLLM offloading "per-layer and per-16-token … unable to fully utilize the loading bandwidth" — cite this for why our substrate is improvable | **PRIMARY TARGET — composition running next.** Our warming is client-side, needs zero LMCache changes; tier-mediation finding says its tier is exactly what warming needs |
 | **Mooncake** (2407.00079 + repo) **[abstract+repo]** | disaggregated KVCache pool over cluster CPU/DRAM/SSD; production (Kimi) | production anchor citation | in principle yes (it exposes a store our warming would populate) — but multi-node; **not runnable on one 2×3090 box** |
 | **Bayesian multi-tier** (2604.26968) **[read]** | 6 tiers, Beta-conjugate reuse prediction | closest "predictive multi-tier management" — but its end-to-end numbers are **analytical projections**; we measure | nothing to run |
 
@@ -87,8 +135,8 @@ where it loses.
 | **HotCarbon '26** (Mao & Zhou) **[read]** | GPU+DRAM, energy | offloading saves energy above ~90% KV-utilization threshold; assumes offloading *avoids* recompute; GQA only |
 | **CHEOPS '25** (Ren et al.) **[read-summary]** | model+KV → NVMe | pure I/O characterization (block sizes, libaio vs POSIX); no policy, no recompute comparison |
 | **KVSwap** (2511.11907) **[unread]** | on-device disk offloading | flagged, unread |
-| **KVDrive** (2605.18071) **[read]** | GPU HBM + DRAM + **SSD** | the strongest three-tier system in the corpus, and **not a competitor** — it is *decode-side* (sparse critical-entry fetch per decoding step) and measures **throughput**, not TTFT. Lossy. L20 / H20 / **RTX 4090**. Up to 1.74×. See the decode-vs-prefill split below |
-| **CacheTune** (2605.24022) **[read]** | GPU+CPU+**SSD/HDD** | *hardware-aware adaptive recomputation ratio*: "HDD-based reuse benefits from a larger recomputation ratio, since direct reuse can make I/O the dominant cost". **2.34–2.36× TTFT on I/O-bound SSD/HDD.** Evaluated on 2× A100-40GB (HDD) and **2× RTX 4090-24GB (SSD)** — the closest hardware match to our box. Lossy (PIC line): the ratio is spent on cross-chunk quality, and is chosen per *medium* (static) not per *request* (dynamic) |
+| **KVDrive** (2605.18071) **[read full; quotes verified 09-02]** | GPU HBM + DRAM + **SSD** | the strongest three-tier system in the corpus, and **not a competitor** — it is *decode-side* (sparse critical-entry fetch per decoding step) and measures **throughput**, not TTFT. Lossy. L20 / H20 / **RTX 4090**. Up to 1.74×. See the decode-vs-prefill split below |
+| **CacheTune** (2605.24022) **[read full; quotes verified 09-02]** | GPU+CPU+**SSD/HDD** | *hardware-aware adaptive recomputation ratio*: "HDD-based reuse benefits from a larger recomputation ratio, since direct reuse can make I/O the dominant cost". **2.34–2.36× TTFT on I/O-bound SSD/HDD.** Evaluated on 2× A100-40GB (HDD) and **2× RTX 4090-24GB (SSD)** — the closest hardware match to our box. Lossy (PIC line): the ratio is spent on cross-chunk quality, and is chosen per *medium* (static) not per *request* (dynamic) |
 | **DUAL-BLADE** (2604.26557), **CacheFlow** (2604.25080) **[unread]** | SSD-path engineering | not in `reference_papers/`; cite-with-care only after reading |
 
 **The split that retires the "multi-tier KV is already solved" objection.** Two different problems

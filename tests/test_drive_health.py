@@ -73,3 +73,50 @@ class TestItRuns(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestArmsAreFilteredByDrive(unittest.TestCase):
+    """A Kingston arm must never appear under the Crucial's header (found 2026-09-02: adaptive_c1's
+    +342% climb was listed under nvme1n1 with no way to tell)."""
+
+    def _fixture(self, tmp):
+        import json, os
+        logs = os.path.join(tmp, "logs"); res = os.path.join(tmp, "results"); os.makedirs(logs); os.makedirs(res)
+        lines = []
+        for arm, w in (("on_crucial", [5.0, 5.1, 4.9]), ("on_kingston", [3.0, 9.0, 14.0]), ("unbanked", [4.0, 4.1, 4.0])):
+            for i, v in enumerate(w, 1):
+                lines.append(f"01:00:0{i}   {arm} wait at {600*i} requests: {v:.2f} s/lookup")
+        open(os.path.join(logs, "x_chain.log"), "w").write("\n".join(lines) + "\n")
+        for arm, dev in (("on_crucial", "/dev/nvme1n1"), ("on_kingston", "/dev/nvme0n1")):
+            json.dump({"summary": {"provenance": {"tier": {"device": dev}}}, "results": []},
+                      open(os.path.join(res, f"{arm}.json"), "w"))
+        # unstamped but banked, attributed by the registry exactly as arm_banked.sh does it
+        for arm in ("reg_crucial", "reg_kingston"):
+            lines = [f"01:00:0{i}   {arm} wait at {600*i} requests: 4.0{i} s/lookup" for i in (1, 2, 3)]
+            open(os.path.join(logs, "x_chain.log"), "a").write("\n".join(lines) + "\n")
+            json.dump({"summary": {"provenance": {}}, "results": []}, open(os.path.join(res, f"{arm}.json"), "w"))
+        reg = os.path.join(tmp, "arm_substrate.json")
+        json.dump({"crucial": ["reg_crucial"], "default": "kingston"}, open(reg, "w"))
+        return logs, res, reg
+
+    def test_only_this_drives_arms_are_listed_and_unbanked_are_marked(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            logs, res, reg = self._fixture(tmp)
+            names = [r[1] for r in dh.arm_slopes("nvme1n1", logs_dir=logs, results_dir=res, registry=reg)]
+            self.assertIn("on_crucial", names)
+            self.assertIn("reg_crucial", names)
+            self.assertNotIn("on_kingston", names)
+            self.assertNotIn("reg_kingston", names)
+            self.assertIn("unbanked ?", names)
+            names0 = [r[1] for r in dh.arm_slopes("nvme0n1", logs_dir=logs, results_dir=res, registry=reg)]
+            self.assertIn("on_kingston", names0)
+            self.assertIn("reg_kingston", names0)
+            self.assertNotIn("on_crucial", names0)
+
+    def test_the_kingston_climb_is_not_reported_as_the_crucials(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            logs, res, reg = self._fixture(tmp)
+            verdicts = {r[1]: r[3] for r in dh.arm_slopes("nvme1n1", logs_dir=logs, results_dir=res, registry=reg)}
+            self.assertFalse(any("CLIMBING" in v for v in verdicts.values()), verdicts)

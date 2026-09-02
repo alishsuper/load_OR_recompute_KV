@@ -1,7 +1,7 @@
 # LMCache — the paper (arXiv 2510.09665v2, Dec 2025)
 
 **File** `02_LMCache.pdf` · Liu, Yao, Cheng, Jiang et al., **Tensormesh Inc. + University of Chicago** ·
-**[read: abstract, §1, §8 evaluation, §9 deployment experiences]** — RELATED_WORK previously cited
+`reference_papers/top10/lmcache-2510.09665.pdf` · **[read: full text 2026-08-27 (addendum below); re-read in full 2026-09-02, every quotation verified against the PDF — all verify]** — RELATED_WORK previously cited
 only the **repo**; this is the paper, and it changes two things for us.
 
 | axis | answer |
@@ -148,3 +148,44 @@ launches, event sync, allocator) as a real and large term.
   Valkey), 4 processor families (NVIDIA, AMD, Ascend, TPU), 2 engines.
 - Async compute/IO overlap reduces end-to-end delay by **1.46×**; PD disaggregation beats vLLM native
   by 1.53–1.84× mean TTFT.
+
+---
+
+# SECOND FULL READ — 2026-09-02 (quote-verification pass + four facts the addendum missed)
+
+All quotations above verify. Four things the earlier passes did not record:
+
+## 1. The paper evaluates LMCache v0.3.6 — and the remote link in §8.4 is 15 Gbps
+
+§8.1: *"We compare LMCACHE v0.3.6 with several baselines"*. Our R5/R6 ran on 0.5.3 and the current
+stable is 0.5.4, so the paper's numbers are two minor versions behind ours — say so when comparing.
+§8.4: the centralized storage server *"is connected to the GPU instance with a bandwidth of 15 Gbps"*.
+**That is 1.9 GB/s — between our Crucial (1.2 GB/s) and our healthy Kingston (3.3 GB/s).** The
+setting in which LMCache itself says *"adaptive decisions between KV cache loading and prefilling need
+to be made"* is, in bandwidth, our SSD tier. Their §8.7 sweep then puts the 32 Gbps crossover at
+256K tokens on B200; at 15 Gbps and on 3090-class prefill the crossover moves, which is exactly the
+point of measuring it per deployment.
+
+## 2. The connector API already contains a "not now" — but not a "never"
+
+Table 2 / §6: `get_num_new_matched_tokens` *"Returns None if the LMCACHE decides to let vLLM process
+other requests first and put this request back to waiting queue"* — *"overlapping this request's I/O
+with other requests' computation."* So the shipped API has a **defer** lever (re-queue while loading)
+but no **decline** lever (recompute instead of loading). Our gate is the missing branch on the same
+interface. Relevant to the vLLM request-lifecycle walkthrough (meeting point 3): this is where the
+decision sits in the engine.
+
+## 3. LMCache prefetches queued requests' KV during their queue wait
+
+§5.2 *Asynchronous compute & prefetch*: *"LMCACHE exploits this idle interval to prefetch the queued
+queries' KV cache from slower storage tiers into faster ones"* — a queue-wait-triggered prefetch, the
+same family as PCR's queue-depth trigger. Co-cite on the prefetch-timing axis (C7): the incumbent
+prefetches *on arrival into the queue*; PBKV gates on idle capacity; we measured which side is right
+under tier saturation.
+
+## 4. Cake is in LMCache's own bibliography
+
+References: *Jin, Liu, Zhang, Mao. Compute or load KV cache? why not both? ICML 2025.* The paper our
+corpus missed for a year was cited by the incumbent we compose with. Backward-citation passes over
+the incumbents' reference lists are the cheapest prior-art instrument we have, and we had not run one.
+Strata is cited too (Xie et al. 2025, for the 1–2 MB PCIe efficiency point).

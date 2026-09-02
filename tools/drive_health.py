@@ -16,6 +16,7 @@ the Kingston's known decline curve. Usage:
 """
 import argparse
 import glob
+import json
 import os
 import re
 import subprocess
@@ -57,12 +58,49 @@ def slow_fraction(dev, days):
     return dict(list(out.items())[-days:])
 
 
-def arm_slopes(substrate_dev="nvme1n1"):
-    """Every arm's milestone trajectory, newest last, with a settle/climb verdict."""
+def arm_device(arm, results_dir=None, registry=None):
+    """Which drive an arm's banked result belongs to ('nvme1n1'), or None if unbanked.
+
+    Mirrors tools/arm_banked.sh exactly: the provenance stamp wins; an unstamped banked arm falls
+    back to data/arm_substrate.json (listed under 'crucial' -> Crucial, else the registry default,
+    Kingston). The START line in the chain log is NOT used: on 2026-09-01/02 it printed
+    `tier=data/ssd_tier` for a pair whose data went to the Crucial (TIER_DIR unset in the log
+    line only). Unbanked arms (no readable result) return None so a live arm is never hidden.
+    """
+    results_dir = results_dir or os.path.join(REPO, "results", "prefetch_ceiling")
+    registry = registry or os.path.join(REPO, "data", "arm_substrate.json")
+    try:
+        with open(os.path.join(results_dir, f"{arm}.json")) as fh:
+            summary = json.load(fh)["summary"]
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+    dev = ((summary.get("provenance") or {}).get("tier") or {}).get("device")
+    if dev:
+        return "nvme1n1" if "nvme1" in os.path.basename(dev) else "nvme0n1"
+    try:
+        with open(registry) as fh:
+            reg = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    have = "crucial" if arm in reg.get("crucial", []) else reg.get("default", "kingston")
+    return "nvme1n1" if have == "crucial" else "nvme0n1"
+
+
+def arm_slopes(substrate_dev="nvme1n1", logs_dir=None, results_dir=None, registry=None):
+    """Every arm's milestone trajectory ON THIS DRIVE, newest last, with a settle/climb verdict.
+
+    Arms stamped on another drive are dropped -- a Kingston-era climb shown under the Crucial's
+    header is exactly the cross-drive confusion T32 exists to prevent. Unbanked arms (still
+    running, or never stamped) are kept and marked '?' so a live arm is never hidden.
+    """
+    logs_dir = logs_dir or os.path.join(REPO, "logs")
     rows = []
-    for log in glob.glob(os.path.join(REPO, "logs", "*_chain.log")):
+    for log in glob.glob(os.path.join(logs_dir, "*_chain.log")):
         txt = open(log, errors="replace").read()
         for arm in sorted(set(re.findall(r"  (\w+) wait at \d+ requests", txt))):
+            dev = arm_device(arm, results_dir, registry)
+            if dev is not None and dev != substrate_dev:
+                continue
             ms = [(int(a), float(b)) for a, b in
                   re.findall(rf"  {re.escape(arm)} wait at (\d+) requests: ([\d.]+)", txt)]
             if len(ms) < 3:
@@ -71,7 +109,8 @@ def arm_slopes(substrate_dev="nvme1n1"):
             w = [v for _, v in ms]
             peak = w.index(max(w))
             climbing = peak >= len(w) - 2 and w[-1] > w[0] * 1.15
-            rows.append((os.path.getmtime(log), arm, w,
+            label = arm if dev is not None else arm + " ?"
+            rows.append((os.path.getmtime(log), label, w,
                          "CLIMBING — the degraded shape" if climbing else "settles"))
     rows.sort()
     return rows
@@ -96,8 +135,8 @@ def main():
     print("\nREAD THIS AS A TREND, NOT A LEVEL. The Kingston went 0 -> 15 -> 23 -> 34% over four days")
     print("and aborted an arm three days after the climb began.\n")
 
-    print("=== ARM TRAJECTORIES (the second signal) ===")
-    for _, arm, w, verdict in arm_slopes()[-12:]:
+    print(f"=== ARM TRAJECTORIES on {a.dev} (the second signal; '?' = unbanked, drive unverified) ===")
+    for _, arm, w, verdict in arm_slopes(a.dev)[-12:]:
         print(f"  {arm:<22}{'  '.join(f'{x:5.2f}' for x in w)}   {verdict}")
 
 

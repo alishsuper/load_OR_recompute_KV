@@ -1,7 +1,7 @@
 # CacheTune — Adaptive KV Cache Reuse for Fast Long-Context Serving (arXiv 2605.24022, 05/2026)
 
 **File** `[10] 2605.24022v1.pdf` · Li, Liu, Cui, Nie, Wang, Wu — **Xi'an Jiaotong University** + HUST ·
-cs.AR · **[read: abstract, §1, §3 tier analysis, §5 scheduler, §6 eval setup]** — was listed as
+cs.AR · `reference_papers/top10/cachetune-2605.24022.pdf` · **[read: full text 2026-08-27 (addendum below); re-read in full 2026-09-02, every quotation verified — one bracketed paraphrase corrected below]** — was listed as
 `CacheTune [abstract/unread]` in RELATED_WORK §3; that listing was wrong about what it is.
 
 | axis | answer |
@@ -103,3 +103,38 @@ remaining distinctions must be stated more carefully:
   (α = 0.5, stable for α ∈ [0.3, 0.7]), L2-norm scores into a TopK selector. Also does **cross-layer
   asynchronous prefetching** and deferred positional-encoding recovery.
 - Stack: Ubuntu 22.04.1, kernel 6.8.0, PyTorch 2.2.1, CUDA 12.4.
+
+---
+
+# SECOND FULL READ — 2026-09-02 (quote-verification pass; one paraphrase corrected, the separation sharpened)
+
+All quotations verify except one bracketed paraphrase in the first section: the Fig. 4 caption reads
+*"CPU-memory cache favors low recomputation ratios, while HDD cache requires more recomputation to
+reduce I/O overhead"* — CPU memory, not "[SSD cache]". Corrected here; the substance (ratio rises
+with slower media) is unchanged.
+
+## 1. They say their cost model is workload-independent — by design
+
+§4.3: *"The profiled quantities t_c, t_i, and t_o are determined by the model architecture and the
+target hardware/storage path, rather than by the particular downstream workload. Therefore, a single
+profiling-and-calibration pass at deployment time yields the r*."* And §5.3.2: the search *"took about
+3–4 minutes for each hardware/storage configuration"* on *"the first 10 samples from the SAMSum
+dataset"*, after which *"the resulting recomputation ratio can be reused for subsequent inference
+requests."* **That is the cleanest separation sentence available: CacheTune's transfer cost is
+load-blind by construction; ours exists because it is not.** Their own limitations concede the edge:
+*"When the external storage bandwidth is extremely low or the asynchronous overlap window is
+insufficient, the system may still be limited by I/O"*, and future work lists *"higher concurrency"* —
+the tier experiments were not run under load.
+
+## 2. The numbers behind the headline
+- Calibrated ratios: **36.4 % (HDD) and 30.9 % (SSD)**; a fixed 15 % gives only **1.92× / 2.05×** on
+  HDD / SSD vs the adaptive **2.36× / 2.34×** (§5.3.2). So the "adaptive" contribution on slow media is
+  +0.3–0.4× of speedup, bought with 2× the recompute.
+- Index generation: ~0.69 ms per 3K-token chunk, offline, reusable (§5.2).
+- CPU-pool comparison (Table 2): CacheTune cuts mean TTFT by 25.3 % / 11.9 % / **74.4 %** vs
+  CacheBlend / CacheSlide / vLLM Prefix Caching under the same offload — the 74 % is against lossless
+  prefix caching's *coverage* problem, not its I/O.
+
+## 3. Bibliography
+Cites Cache-Craft, LMCache, Mooncake, CacheSlide (FAST'26), CacheClip, and **Ren et al. CHEOPS'25**
+(the NVMe-offload I/O characterization) — now cited by four of our ten; it must enter the corpus.
