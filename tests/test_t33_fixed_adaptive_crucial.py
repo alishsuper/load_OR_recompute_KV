@@ -46,7 +46,14 @@ class FreeSpaceCheckSeesTheSpaceTheRunWillHave(unittest.TestCase):
         clear = B.index('rm -rf "${TIER_DIR:?}"/*'); check = B.index('[ "${FREE:-0}" -ge 500 ]')
         self.assertLess(clear, check, "the clear must precede the free-space check")
         self.assertLess(B.index('case "$TIER_DIR" in /mnt/tier/*) ;; *)'), clear, "guard the path before rm -rf")
-        self.assertLess(B.index("if ! pgrep -f 'vllm serve'"), clear, "never clear under a running engine")
+        self.assertLess(B.index('if ! pgrep -f "${V}serve"'), clear, "never clear under a running engine")
+
+    def test_no_self_matching_literals_anywhere_in_the_runner(self):
+        """17:28: the guard read `pgrep -f 'vllm serve'` and matched the LAUNCHING shell, whose argv carried
+        the literal; the clear was skipped and the runner aborted a second time. The memory rule
+        (pkill-self-kill-literals) is now a test: the engine and client names are only ever split."""
+        for lit in ("vllm serve", "bench_client"):
+            self.assertNotIn(lit, B, f"literal {lit!r} in the runner can match a launcher or a pkill")
         self.assertIn("=== [$POLICY] clearing SSD tier at $SSD_DIR (cold start) ===", (REPO / "run_baseline.sh").read_text(),
                       "the engine's own cold-start clear is what makes the residue dead data")
 

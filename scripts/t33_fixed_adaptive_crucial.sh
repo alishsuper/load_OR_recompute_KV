@@ -40,7 +40,8 @@ mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
 # check was measuring space the run would never lack. Clear it first, with the same guard run_baseline uses,
 # and only when no engine is running; then check the space the run will actually have.
 case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR' (not under /mnt/tier)"; exit 1;; esac
-if ! pgrep -f 'vllm serve' >/dev/null 2>&1; then
+V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name (a launcher, a pkill, this file's tests) must not read as an engine
+if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
   RES=$(du -sBG "$TIER_DIR" 2>/dev/null | cut -f1); rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true
   say "cleared stale tier residue in $TIER_DIR (${RES:-?} before; run_baseline clears it again at each engine start)"
 fi
