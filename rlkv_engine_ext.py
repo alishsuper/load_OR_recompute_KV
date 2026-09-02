@@ -1061,7 +1061,22 @@ def _install_prefill_cost_hooks() -> None:
                 if req is None or rid in st["done"]:
                     continue
                 if rid not in st["t0"]:
-                    st["t0"][rid] = (now, int(req.num_computed_tokens))
+                    # 09-02 (T38): a request whose prompt is ALREADY fully computed the first time
+                    # we see it never prefilled anything here -- with prefix caching on and a
+                    # high-locality workload that is common. The old code still stamped t0 and then,
+                    # one scheduler step later, recorded `now - t0` (ONE step, 3-5 ms) as the prefill
+                    # wall time with computed clamped to max(1, 0) = 1 token. share then evaluates to
+                    # min(1.0, keys*tpb/1) = 1.0, so the recompute reward became a flat ~3 ms
+                    # regardless of request size -- which is exactly what T26 banked
+                    # (cost_last_recompute_ms 3..5 against fetches of 1097..6684). The learner
+                    # concluded deferring was free, deferred 1528 vs 1137, and lost 208 ms.
+                    # There is no prefill to measure here: record nothing.
+                    npt0 = int(getattr(req, "num_prompt_tokens", 0) or 0)
+                    c_now = int(req.num_computed_tokens)
+                    if npt0 and c_now >= npt0:
+                        st["done"].add(rid)
+                        continue
+                    st["t0"][rid] = (now, c_now)
                     continue
                 npt = int(getattr(req, "num_prompt_tokens", 0) or 0)
                 if npt and int(req.num_computed_tokens) >= npt:

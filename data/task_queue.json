@@ -37,7 +37,7 @@
     {
       "id": "T32",
       "order": 1,
-      "status": "running",
+      "status": "done",
       "title": "Substrate-separation fixes: no runner may reference a drive it is not running on",
       "why": "The professor-level mandate is a clear separation between the Kingston and the Crucial. Identity is currently RECORDED but not ENFORCED, and every Crucial result so far was produced by runners without these checks.",
       "claims": [
@@ -67,10 +67,11 @@
       "priority": "P1",
       "blocked_by_short": "",
       "priority_why": "enforces the Kingston/Crucial separation the professors asked for; every other result's validity rests on it",
-      "lands": "started 10:58",
+      "lands": "COMMITTED 11:35",
       "claims_why": "cross-drive contamination is a new measurement trap of exactly the C9 kind, and the fix is C1's methodology layer",
       "approved": "user approved 09-02: (1) minimum idle floor so both arms get identical recovery time, temperature as ceiling not early exit; (2) check_pairing flags arms differing by > ~2 C",
-      "eta_end": "Wed 02 13:58"
+      "eta_end": "Wed 02 13:58",
+      "result": "7 holes closed, 25 new tests, zero new breakage vs a stashed 907-test baseline; all 4 banked Crucial pairs machine-verify same-drive"
     },
     {
       "id": "T33",
@@ -169,7 +170,7 @@
     {
       "id": "T38",
       "order": 2,
-      "status": "queued",
+      "status": "running",
       "priority": "P1",
       "title": "Fix the floor's self-check and the recompute reward signal (found by T26)",
       "why": "T26 exposed two defects that make its negative result uninterpretable as an RL verdict. (1) cost_reverts=0 over 4,800 requests while the learner's own cost_override_regret_ms reached -2909: the self-check that should revert to the rule never engaged. (2) the recompute cost the learner is fed reads 3-5 ms against fetches of 1,097-6,684 ms, so deferring looks free and the learner defers 1,528 vs 1,137 \u2014 a real prefill of declined blocks cannot be 3 ms. Until both are fixed, 'the learner loses' is a measurement of our plumbing, not of learning. Same family as the retracted 40%-headroom result.",
@@ -181,14 +182,12 @@
       "risks": [
         "3"
       ],
-      "blocked_by": [
-        "T32"
-      ],
+      "blocked_by": [],
       "blocked_by_short": "",
       "priority_why": "P1: it gates T24, and it decides whether T26 is an RL verdict or a plumbing bug \u2014 the advisor's goal 2 turns on that distinction",
       "work_hours": 6.0,
       "machine_hours": 5.0,
-      "lands": "after T33",
+      "lands": "started 11:37",
       "registration": "re-run T26's pair after the fix; the falsifier is that the learner still loses with a CORRECT recompute cost and a working revert \u2014 that WOULD be an RL verdict",
       "gating": [
         "verify record_prefill / the declined-blocks share in rlkv_engine_ext.py before assuming the hook is wrong"

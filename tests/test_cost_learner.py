@@ -144,6 +144,50 @@ class SchedulerHookTest(unittest.TestCase):
             s.build_connector_meta(so)                                      # idempotent
         self.assertEqual(list(bounded_fs_tier.PREFILL_DONE), [("cmpl-1", 2.5, 800)], "prefill 2.5 s over the 800 tokens actually computed")
 
+    def test_a_request_with_nothing_to_prefill_records_no_reward(self):
+        """T38 (09-02): the defect behind T26's -208 ms.
+
+        With prefix caching on and a high-locality workload, a request can arrive with its
+        prompt ALREADY fully computed. The old hook stamped t0 anyway and, one scheduler step
+        later, recorded that single step (3-5 ms) as the prefill wall time with computed
+        clamped to max(1, 0) = 1 token. `share` then evaluated to min(1.0, keys*tpb/1) = 1.0,
+        so the recompute reward became a flat ~3 ms regardless of request size -- exactly what
+        T26 banked (cost_last_recompute_ms 3..5 against fetches of 1097..6684). The learner
+        concluded deferring was free, deferred 1528 vs 1137, and lost 208 ms to the rule.
+        """
+        Sched = self._install()
+        s = Sched()
+        req = mock.Mock(request_id="cmpl-9", num_prompt_tokens=1000, num_computed_tokens=1000)
+        s._req_status["cmpl-9"] = mock.Mock(req=req)
+        so = mock.Mock(num_scheduled_tokens={"cmpl-9": 1}, finished_req_ids=set())
+        with mock.patch("time.monotonic", return_value=10.0):
+            s.build_connector_meta(so)
+        with mock.patch("time.monotonic", return_value=10.003):     # one scheduler step later
+            s.build_connector_meta(so)
+        self.assertEqual(list(bounded_fs_tier.PREFILL_DONE), [],
+                         "a request with nothing to prefill must not fabricate a ~0 ms reward")
+
+    def test_a_partially_cached_request_is_still_measured(self):
+        """Guard against over-fixing: a genuine prefill after a PARTIAL prefix hit must still
+        be rewarded, and with the tokens actually computed -- not the whole prompt."""
+        Sched = self._install()
+        s = Sched()
+        req = mock.Mock(request_id="cmpl-8", num_prompt_tokens=1000, num_computed_tokens=900)
+        s._req_status["cmpl-8"] = mock.Mock(req=req)
+        so = mock.Mock(num_scheduled_tokens={"cmpl-8": 100}, finished_req_ids=set())
+        with mock.patch("time.monotonic", return_value=20.0):
+            s.build_connector_meta(so)
+        req.num_computed_tokens = 1000
+        with mock.patch("time.monotonic", return_value=20.4):
+            s.build_connector_meta(so)
+        rec = list(bounded_fs_tier.PREFILL_DONE)
+        self.assertEqual(len(rec), 1, "a genuine prefill must still be rewarded")
+        rid, secs, computed = rec[0]
+        self.assertEqual(rid, "cmpl-8")
+        self.assertAlmostEqual(secs, 0.4, places=6)
+        self.assertEqual(computed, 100, "must be the tokens actually computed, not the whole prompt")
+
+
     def test_not_installed_outside_cost_mode(self):
         import rlkv_engine_ext as ext
         with mock.patch.dict(os.environ, {"RLKV_FETCH_GATE_MODE": "adaptive"}):
