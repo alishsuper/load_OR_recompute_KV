@@ -104,12 +104,11 @@
       "script": "scripts/t33_fixed_adaptive_crucial.sh c3",
       "start": "Wed 02 17:30",
       "result": "TIE (banked 2026-09-02 22:31, Crucial): adaptive rule minus fixed 256 MB constant = -50 +/- 58 ms (t=-0.9, n=4800); fixed ttft 5.901 s / p99 18.79 / wait 6.5 s per lookup vs adaptive 5.952 / 17.85 / 6.6; fill 0-600 -221 ms, 600-2400 -33, 2400-4800 -21; prior V=-211+/-141 (T27 vs T31, Kingston). Registered reading: a null is evidence FOR a constant sufficing -- on both drives the adaptive cap does not beat the constant on mean TTFT (it improves p99 by ~0.9 s). Pairing: check 9 PASS (6.5 vs 6.6 s/lookup, 1.03x), one_variable PASS (RLKV_FETCH_GATE_MODE), tier_device PASS (crucial), WARN tier_temp 46 vs 56 C at the client stamps (stamp-timing artefact -> T42), WARN code_version (tree held dirty for the pair; committed right after the marker).",
-      "eta_end_actual": "Wed 02 22:40",
-      "ended": "2026-09-02 22:31"
+      "landed": "2026-09-02 22:31"
     },
     {
       "id": "T34a",
-      "order": 2,
+      "order": 1,
       "status": "queued",
       "title": "Crucial re-run, half 1 (tonight after T33): the LMCache set on 0.5.4 + the R6 oracle triple, with device-read sampling",
       "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
@@ -169,7 +168,7 @@
     },
     {
       "id": "T34b",
-      "order": 5,
+      "order": 4,
       "status": "blocked",
       "title": "Crucial re-run, half 2 (the following night, after a day's slope read): claim 1's remaining device-bound arms + the Qwen gate magnitude",
       "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
@@ -228,7 +227,7 @@
     },
     {
       "id": "T37",
-      "order": 3,
+      "order": 2,
       "status": "queued",
       "priority": "P1",
       "title": "Lane 4 (fetch-vs-recompute): a VALID within-run clairvoyant bound",
@@ -286,7 +285,7 @@
     },
     {
       "id": "T36",
-      "order": 4,
+      "order": 3,
       "status": "queued",
       "priority": "P1",
       "title": "Re-run T21 (store admission) for gate attestation",
@@ -314,7 +313,7 @@
     },
     {
       "id": "T29",
-      "order": 7,
+      "order": 5,
       "status": "queued",
       "title": "Gate cap sweep",
       "claims": [
@@ -342,7 +341,7 @@
     },
     {
       "id": "T15",
-      "order": 12,
+      "order": 10,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -372,7 +371,7 @@
     },
     {
       "id": "T30",
-      "order": 10,
+      "order": 8,
       "status": "blocked",
       "title": "Zero-constant rule (needs new serving-path code — UNBUILT)",
       "why": "Asks the same question as T33 but indirectly, and needs ~4 h of serving-path code before a single arm can run. Demoted below T33 for that reason.",
@@ -404,7 +403,7 @@
     },
     {
       "id": "T24",
-      "order": 9,
+      "order": 7,
       "status": "queued",
       "title": "T24: rule + TTFT-reward learner (hybrid) vs the rule alone",
       "claims": [
@@ -493,8 +492,8 @@
     },
     {
       "id": "T40",
-      "order": 6,
-      "status": "partially done",
+      "order": 5,
+      "status": "done",
       "priority": "P1",
       "title": "Prior-art refresh: 129 papers now cite LMCache (was 44 this morning); five owed full reads + four acquisitions",
       "why": "09-02: a FORWARD-CITATION search on LMCache (arXiv 2510.09665) -- the method that should have been used first -- returns 44 citing papers. Our RELATED_WORK corpus pass closed 2026-08-27 and at least one directly relevant paper landed 2026-08-28, ONE DAY LATER: 'Characterizing Predictability-Latency Trade-offs of KV-Cache SSD Offloading in LMCache' (SNIA). Keyword searches had missed it three times. MUST READ AT SOURCE before any novelty sentence (project rule: [unread] = do not cite). What is known so far, from secondary sources only: it is a vendor-neutral BLOCK-LAYER CHARACTERIZATION of SSD-backed KV offloading using LMCache+vLLM. It appears NOT to implement a load-vs-recompute policy, so our RULE's novelty likely survives -- but it overlaps our MEASUREMENT layer, which is the part the advisor already rejected as a standalone framing.",
@@ -528,7 +527,7 @@
       "resolved": "PAGE-CACHE CONFOUND LARGELY DEFUSED: they compare LMCache 0.3.0 (buffered I/O) vs 0.3.16 (O_DIRECT). We measured on 0.5.3, past both, so our runs are on the O_DIRECT side. STILL VERIFY which backend our LMCache config selected before relying on this.",
       "new_lead": "Their ref [36] is CAKE (arXiv 2410.03065, 'Compute or load KV cache? Why not both?', Jin/Liu/Zhang/Mao, Oct 2024) -- ZERO mentions in our corpus despite predating it by a year. It does BOTH IN PARALLEL (bidirectional scheduling, 2.6x TTFT), so it is NOT prior art for our decision -- but it is the sharpest published instance of risk 7 'pipelining, not deciding', and a reviewer can cite its TITLE as the answer to our framing. MUST READ IN FULL: does it use SSD or only DRAM/network? vLLM/LMCache integration? any bound? || READ IN FULL 09-02 -- answers: NO SSD (a delay simulator, 7-100 Gbps, every KV precomputed, no writes); extends LMCache 0.1.4 + vLLM 0.6.2; NO bound (claims optimal 7x, proves none; the 'optimality bound' quote we carried was fabricated by a summariser -- corrected everywhere). Loses on both sides in its own Tables 4-5 and names our fallback twice. Note: docs/analysis/reference_notes/cake-2410.03065.md || HBF SUCKS? READ IN FULL 09-02: simulated (TokenSim+3D-ICE), SSD pool 55-219 GB/s (never a bottleneck), write/read 1.14-4.90x by bytes on every trace, thermal limit at 202 GB/s per stack, bounds the device lever (f~1%, E2E) not the decision; names our three write-side mechanisms as requirements, builds none. Leads to check: Strata 2508.18572, FlashAccel 2607.10186, H3 (IEEE CAL 2026). || Strata 2508.18572 checked 09-02: NOT top-10 (GPU+DRAM only, schedules not decides, SGLang); recorded in related_top10 _considered. FlashAccel not admitted (hardware co-design). Still unread leads: H3 (IEEE CAL 2026), KVCache Cache in the Wild (ATC'25). || MTDS RE-READ IN FULL 09-02, all quotes verified: its Selective Loader prices only the DRAM->GPU PCIe hop (Eq. 9 B_w = PCIe), the SSD is an eviction sink absent from the cost model; the decision's own value is never isolated. Separation sentence: 'MTDS declines a DRAM hit under PCIe contention; we decline an SSD hit under device saturation.' || IMPRESS RE-READ IN FULL 09-02, all quotes verified: built on FlexGen with pre-warmed caches (single-stream, no queue), 2 TB Intel SSD ~5 GB/s, AS-like baseline has its prefetch disabled. Separation: they measured the floor of the effect; we measure its load-dependence. || LMCACHE PAPER RE-READ IN FULL 09-02, all quotes verified: evaluates v0.3.6; the §8.4 remote arm is 15 Gbps = 1.9 GB/s = our SSD tier's bandwidth; connector API has defer (return None) but no decline; LMCache prefetches queued requests' KV during queue wait; Cake and Strata are in its bibliography (backward-citation pass owed). || CACHE-CRAFT RE-READ IN FULL 09-02 (arXiv v1), quotes verified, one number corrected (SSD overhead 0.59->0.27->0.12 s; 0.32 s was the queue wait). Their SSD is 16 GB/s; load/queue = 8% at high load vs >=1 for us -- the masking claim is a ratio. || KVDRIVE RE-READ IN FULL 09-02, quotes verified, assessment unchanged (decode-side; SSD tier costs 40% throughput; prefill untouched). Lead: Ren et al. CHEOPS'25 'An I/O Characterizing Study of Offloading LLM Models and KV Caches to NVMe SSD' is cited by KVDrive, MTDS and LMCache -- check corpus. || PBKV RE-READ IN FULL 09-02 incl. App. G, quotes verified: its theorem is an eviction-regret robustness bound (eviction-only abstraction, tier-agnostic), not a ceiling; 'supplementary code' exists, no public repo; prefetch lever costs 0.64 ms/decision. || CACHETUNE RE-READ IN FULL 09-02, quotes verified, one paraphrase corrected: its cost model is workload-independent by its own statement (profiled once per hardware path, 3-4 min, 10 SAMSum samples); adaptive ratio adds +0.3-0.4x over fixed 15% on 205-535 MB/s media. ALL TEN CLOSEST WORKS NOW READ IN FULL AND QUOTE-VERIFIED. Ren et al. CHEOPS'25 cited by 4 of 10 -- acquire. || BACKWARD-CITATION PASS 09-02: CachedAttention/AttentionStore (ATC'24) cited by 8 of 10, read in full, ADMITTED at #8 (KVDrive displaced). Other >=4-cite candidates not held: KIVI, KVQuant (compression, off-axis), Sarathi-Serve, DistServe (scheduling/PD, off-axis), DeepSeek disk context-cache doc (production SSD KV evidence -- cite), CHEOPS'25 (ACM only).",
       "remaining": [
-        "REMAINING: LPC only (needs the user's PDF: OpenReview Vj48eXaQDM). Everything else on the 09-02 list is read and recorded.",
+        "REMAINING: nothing -- LPC read 09-03 01:10 (the last item).",
         "C3's axis: READ LPC (NeurIPS 2025, held: reference_papers/lpc-learned-prefix-caching-neurips25.pdf) -- C3 stays WEAK until judged",
         "read KVCache Cache in the Wild (ATC'25, held now: reference_papers/kvcache-cache-in-the-wild-atc25.pdf) -- the reuse-skew / production trace reference used by HBF",
         "C3's own forward pass: citers of KVP 2602.10238 and of the learned-eviction line (Semantic Scholar rate-limited at 20:30; retry)",
@@ -542,13 +541,16 @@
         "DONE 09-02 21:10: Bounded-State Restoration read in full -> not admitted; C9 LMCache-path witness (serial FS loads, whole-hit staging)",
         "DONE 09-02 21:15: KVCache Cache in the Wild read in full -> not admitted; NEW RISK R13 (DRAM suffices for GQA chat/API on production traces; name the tier's regime); C3 in-engine case; Cake-line tail caveat",
         "DONE 09-02 21:15: C3 forward pass over KVP's citers ran (Semantic Scholar recovered): 5 citers, 3 off-axis (token compression x2, robot memory), 2 to judge (above)",
-        "DONE 09-02 21:20: KVP-citer verdicts -- WG-KV 2512.17452 = token-level write admission (compression line, off-axis; name clash with our store admission, do not confuse); CacheCraft 2608.14555 = LLM-evolved prefill eviction scorer (off-axis; name clash with SIGMOD Cache-Craft)"
+        "DONE 09-02 21:20: KVP-citer verdicts -- WG-KV 2512.17452 = token-level write admission (compression line, off-axis; name clash with our store admission, do not confuse); CacheCraft 2608.14555 = LLM-evolved prefill eviction scorer (off-axis; name clash with SIGMOD Cache-Craft)",
+        "DONE 09-03 01:10: LPC read in full -> not admitted; C4 canonical proxy case; C3 re-graded WEAK -> SUPPORTED, GAP (LPC names one gap; nobody measures any)"
       ],
-      "start": "ongoing (parallel)"
+      "start": "ongoing (parallel)",
+      "landed": "2026-09-03 01:10",
+      "result": "Stale-corpus refresh complete: 129 LMCache citers triaged; backward pass over the ten; 16 papers read in full with every quotation grepped (CHEOPS, H3, InKubeator, LLM-Prefetch, LCR, CacheScout, Dual-Blade, Unified KV Pooling, CacheFlow, Bounded-State Restoration, KVCache Cache in the Wild, LPC + the earlier full reads); CacheFlow ADMITTED #2 (CacheTune displaced), AttentionStore #9 (KVDrive displaced); C2 narrowed ('nobody measures the ceiling in-run on a real tier'; R6 oracle is a choice-oracle), C3 re-graded SUPPORTED, GAP, C7 STRONGER (three-vs-three prefetch-timing camps, gate ablated by CacheScout); NEW RISK R13 (DRAM suffices for GQA chat/API on production traces); KVP forward pass: 5 citers, all off-axis."
     },
     {
       "id": "T41",
-      "order": 8,
+      "order": 6,
       "status": "queued",
       "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
       "claims": [
@@ -586,7 +588,7 @@
     },
     {
       "id": "T42",
-      "order": 11,
+      "order": 9,
       "status": "queued",
       "title": "tier_temp stamp at runner START, not at client init (check 9 WARN 49 vs 57 C was stamp timing)",
       "claims": [

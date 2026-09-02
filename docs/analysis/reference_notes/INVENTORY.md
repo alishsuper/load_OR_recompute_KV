@@ -40,6 +40,7 @@ in-press + published (30 vs 17 pp), ML System Extensibility paper + slides.
 | `top10/cacheflow-2604.25080.pdf` | CacheFlow (UIUC/NUS, on vLLM+LMCache): 3D two-pointer restore, batch-aware I/O allocation | `cacheflow-2604.25080.md` — full read 09-02, ADMITTED #2 (displaces CacheTune); narrows C2 |
 | `bounded-state-restoration-2608.17826.pdf` | Bounded-State Restoration: LMCache whole-plan restore stages the whole hit; serial FS loads | `bounded-state-restoration-2608.17826.md` — full read 09-02, not admitted; C9 LMCache-path witness |
 | `kvcache-cache-in-the-wild-atc25.pdf` | KVCache Cache in the Wild (SJTU/Alibaba, ATC'25): production KV$ trace characterization | `kvcache-cache-in-the-wild-atc25.md` — full read 09-02, not admitted; NEW RISK R13 (DRAM suffices for GQA chat/API) |
+| `lpc-learned-prefix-caching-neurips25.pdf` | LPC (Princeton, NeurIPS 2025): learned GPU prefix-cache eviction in vLLM | `lpc-neurips25.md` — full read 09-03, not admitted; C4 canonical proxy case; C3 re-graded |
 
 ## Tier B — read, covered in consolidated notes
 

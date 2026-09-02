@@ -268,6 +268,12 @@
    "date": "2026-09-02",
    "source": "held since 09-02; cited by HBF, LCR, LLM-Prefetch",
    "verdict": "NOT ADMITTED (read in full 09-02): production trace characterization + GPU/CPU eviction in vLLM; no SSD, no decision. Required citation: motivation (RISK R13: DRAM of 2-4x HBM suffices for GQA chat/API -- name the regimes where a tier is needed), C3 (in-engine profiled policy), C2 (tail-caching caveat on the Cake line). Note: reference_notes/kvcache-cache-in-the-wild-atc25.md"
+  },
+  {
+   "work": "LPC -- Learned Prefix Caching (NeurIPS 2025)",
+   "date": "2026-09-03",
+   "source": "LLM-Prefetch [10]; user supplied the PDF",
+   "verdict": "NOT ADMITTED (read in full 09-03): supervised continuation predictor driving GPU prefix-cache eviction in vLLM; no tier, no decision; TTFT inferred from an emulated microbenchmark. Required citation: C4 (canonical proxy case), C3 (names one gap: synthetic timestamps), C2 (oracle-ceiling framing on hit ratio). Note: reference_notes/lpc-neurips25.md"
   }
  ]
 }

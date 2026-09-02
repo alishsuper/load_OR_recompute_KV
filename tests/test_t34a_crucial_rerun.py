@@ -107,3 +107,24 @@ class MarkersAndLiterals(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EnospcGuard(unittest.TestCase):
+    """2026-09-03: belady_rec_c4 ran on a drive filled by the 827 GB LMCache residue of lm3_disk_gated. ENOSPC from
+    minute two, every tier store failed, and the run looked healthy from the outside. The vLLM phase must clear the
+    LMCache directory and re-check free space before EVERY engine, not once at launch."""
+
+    def _run_arm_body(self):
+        ra = B.index("run_arm() {")
+        return B[ra:B.index('say "=== $ARM START', ra)]
+
+    def test_every_vllm_arm_clears_lmcache_residue_and_rechecks_free_space(self):
+        body = self._run_arm_body()
+        self.assertIn('rm -rf "${LM_DISK_DIR:?}"/*', body, "the LMCache residue must be cleared inside run_arm")
+        self.assertIn("-ge 500", body, "free space must be re-checked before each vLLM engine")
+        self.assertIn('say "free space before $ARM', body)
+        k = body.index("-ge 500")
+        self.assertIn("return 1", body[k:k + 200], "a full drive must abort the arm, not run it")
+
+    def test_the_clear_is_guarded_to_the_crucial_mount(self):
+        self.assertIn('case "$LM_DISK_DIR" in /mnt/tier/*)', self._run_arm_body())
