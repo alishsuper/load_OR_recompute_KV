@@ -35,8 +35,17 @@ trap 'restore_profile; rmdir "$LOCK" 2>/dev/null' EXIT
 export TIER_DIR=/mnt/tier/ssd_tier; TRIM=0; PROFILE=performance
 mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
 [ "$(findmnt -no SOURCE /mnt/tier)" = /dev/nvme1n1 ] || { say "ABORT: /mnt/tier is not nvme1n1"; exit 1; }
+# 09-02 17:27: the first launch aborted here with 453G free -- the 402G residue of the previous arm's tier.
+# run_baseline.sh clears the tier at every engine start (cold start), so the residue is dead data and the
+# check was measuring space the run would never lack. Clear it first, with the same guard run_baseline uses,
+# and only when no engine is running; then check the space the run will actually have.
+case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR' (not under /mnt/tier)"; exit 1;; esac
+if ! pgrep -f 'vllm serve' >/dev/null 2>&1; then
+  RES=$(du -sBG "$TIER_DIR" 2>/dev/null | cut -f1); rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true
+  say "cleared stale tier residue in $TIER_DIR (${RES:-?} before; run_baseline clears it again at each engine start)"
+fi
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
-[ "${FREE:-0}" -ge 500 ] || { say "ABORT: /mnt/tier has only ${FREE}G free, need >= 500G"; exit 1; }
+[ "${FREE:-0}" -ge 500 ] || { say "ABORT: /mnt/tier has only ${FREE}G free after clearing the tier, need >= 500G"; exit 1; }
 say "substrate PRE-REGISTERED (Crucial): TIER_DIR='$TIER_DIR' on $(findmnt -no SOURCE,OPTIONS /mnt/tier), ${FREE}G free"
 if [ -n "$PROFILE" ]; then sudo -n powerprofilesctl set "$PROFILE" 2>>$LOG && say "profile set: $(powerprofilesctl get)"; fi
 V='vllm '; Q=0

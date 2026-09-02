@@ -39,6 +39,18 @@ class ConfigIsTheReviewedCrucialConfig(unittest.TestCase):
         self.assertIn(".venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say \"PREFLIGHT FAILED for $ARM\"; return 1; }", B)
 
 
+class FreeSpaceCheckSeesTheSpaceTheRunWillHave(unittest.TestCase):
+    """17:27 abort: 453G free with 402G of the previous arm's tier residue, which the engine clears anyway."""
+
+    def test_residue_is_cleared_before_the_check_only_under_the_mount_and_only_with_no_engine(self):
+        clear = B.index('rm -rf "${TIER_DIR:?}"/*'); check = B.index('[ "${FREE:-0}" -ge 500 ]')
+        self.assertLess(clear, check, "the clear must precede the free-space check")
+        self.assertLess(B.index('case "$TIER_DIR" in /mnt/tier/*) ;; *)'), clear, "guard the path before rm -rf")
+        self.assertLess(B.index("if ! pgrep -f 'vllm serve'"), clear, "never clear under a running engine")
+        self.assertIn("=== [$POLICY] clearing SSD tier at $SSD_DIR (cold start) ===", (REPO / "run_baseline.sh").read_text(),
+                      "the engine's own cold-start clear is what makes the residue dead data")
+
+
 class ExactlyOneVariableDiffers(unittest.TestCase):
     def test_arms_and_envs(self):
         self.assertIn("KEEP=fixed_$SUFFIX; GATE=adaptive_$SUFFIX", B)
