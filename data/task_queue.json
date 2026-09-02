@@ -75,7 +75,7 @@
     },
     {
       "id": "T33",
-      "order": 3,
+      "order": 1,
       "status": "running",
       "title": "Direct fixed-vs-adaptive gate pair on the Crucial (within-pair)",
       "why": "T27 landed +2,721 vs T31's +2,932 for the FIXED gate on the same drive: the adaptive rule appears to sit BEHIND the 256 MB constant. That is a cross-pair inference across two nights and the error bars do not compose. This is the sharpest available answer to the advisor's 'something smarter than a 256 MB constant', and a null result is evidence FOR the proof they asked for, not a failure.",
@@ -105,7 +105,7 @@
     },
     {
       "id": "T34",
-      "order": 3,
+      "order": 2,
       "status": "queued",
       "title": "Crucial re-run, scoped: re-run where a MAGNITUDE is cited, label where only a SIGN is cited",
       "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
@@ -148,7 +148,7 @@
     },
     {
       "id": "T37",
-      "order": 4,
+      "order": 3,
       "status": "queued",
       "priority": "P1",
       "title": "Lane 4 (fetch-vs-recompute): a VALID within-run clairvoyant bound",
@@ -204,7 +204,7 @@
     },
     {
       "id": "T36",
-      "order": 6,
+      "order": 5,
       "status": "queued",
       "priority": "P2",
       "title": "Re-run T21 (store admission) for gate attestation",
@@ -230,7 +230,7 @@
     },
     {
       "id": "T29",
-      "order": 7,
+      "order": 6,
       "status": "queued",
       "title": "Gate cap sweep",
       "claims": [
@@ -257,7 +257,7 @@
     },
     {
       "id": "T15",
-      "order": 9,
+      "order": 8,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -315,7 +315,7 @@
     },
     {
       "id": "T24",
-      "order": 11,
+      "order": 9,
       "status": "queued",
       "title": "T24: rule + TTFT-reward learner (hybrid) vs the rule alone",
       "claims": [
@@ -340,7 +340,7 @@
     },
     {
       "id": "T35",
-      "order": 12,
+      "order": 11,
       "status": "queued",
       "title": "C-id collision cleanup",
       "why": "WRITEUP.md and data/claim_pairs.json both use C1-C9 for different claims, so a claim id is currently ambiguous in writing.",
@@ -400,7 +400,7 @@
     },
     {
       "id": "T40",
-      "order": 96,
+      "order": 4,
       "status": "partially done",
       "priority": "P1",
       "title": "Prior-art refresh: 44 papers now cite LMCache; our corpus pass is stale by one day",
@@ -443,7 +443,7 @@
     },
     {
       "id": "T41",
-      "order": 8,
+      "order": 7,
       "status": "queued",
       "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
       "claims": [
@@ -480,7 +480,7 @@
     },
     {
       "id": "T42",
-      "order": 13,
+      "order": 12,
       "status": "queued",
       "title": "tier_temp stamp at runner START, not at client init (check 9 WARN 49 vs 57 C was stamp timing)",
       "claims": [
@@ -511,7 +511,7 @@
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
   "_priority": "P1 | P2 | P3 — grounded in the risk register in docs/meetings/one_on_one_2026-08-28.md (and the professors' LMCache directive), never assigned by feel. 'blocked' always carries blocked_by_short.",
-  "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '· Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'.",
+  "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '· Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status.",
   "_scheduling": "No deadline drives this queue (user, 2026-09-02: the Thursday meeting is not important). Engine-bound items run sequentially in priority order; off-engine work (T30's build, T35) overlaps a running arm. Landing times are projections from T26's marker, not commitments.",
   "_claim_index": {
     "C1": "Measurement methodology — policy-scale effects on power-capped GPUs",
@@ -524,5 +524,6 @@
     "C8": "The cache-fill decomposition (89-97% WITHDRAWN; clean split 65/35)",
     "C9": "Measurement traps, each of which produced a wrong answer inside this project"
   },
-  "_deadline_note": "2026-09-02: the user says the next professor meeting is in TWO WEEKS (possibly next Friday). No deadline pressure -- do the prior-art read properly rather than fast."
+  "_deadline_note": "2026-09-02: the user says the next professor meeting is in TWO WEEKS (possibly next Friday). No deadline pressure -- do the prior-art read properly rather than fast.",
+  "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'."
 }
