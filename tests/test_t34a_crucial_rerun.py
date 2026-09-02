@@ -64,7 +64,7 @@ class Arms(unittest.TestCase):
         self.assertNotIn("lm2_", B.replace("lm2_disk.json", ""), "Kingston-era labels must not be reused on the Crucial")
 
     def test_r6_triple_envs_and_order(self):
-        self.assertIn("KEEP=belady_rec_$SUFFIX; BYP=bypass_$SUFFIX; GATE=gated_$SUFFIX", B)
+        self.assertIn("KEEP=belady_rec_$SUFFIX; BYP=bypass_$SUFFIX; GATE=gated_$SUFFIX; ADAPT=gated_adaptive_$SUFFIX", B)
         self.assertIn('FIXED_ENV=""', B)
         self.assertIn('BYP_ENV="RLKV_TIER_READ_BYPASS=1"', B)
         self.assertIn('GATE_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=fixed"', B)
@@ -97,7 +97,7 @@ class MarkersAndLiterals(unittest.TestCase):
     def test_names_and_markers(self):
         self.assertIn("LOG=logs/t34a_crucial_rerun_chain.log", B)
         self.assertIn("LOCK=logs/.t34a_crucial_rerun${SFX}.lock", B)
-        self.assertIn("=== T34A COMPLETE (lm3 set + $KEEP/$BYP/$GATE) ===", B)
+        self.assertIn("=== T34A COMPLETE (lm3 set + $KEEP/$BYP/$GATE/$ADAPT) ===", B)
         self.assertIn("=== T34A FAILED", B); self.assertIn("ARM_FAILED t34a_crucial_rerun", B)
 
     def test_no_self_matching_literals(self):
@@ -128,3 +128,20 @@ class EnospcGuard(unittest.TestCase):
 
     def test_the_clear_is_guarded_to_the_crucial_mount(self):
         self.assertIn('case "$LM_DISK_DIR" in /mnt/tier/*)', self._run_arm_body())
+
+
+class FourthArmTheRule(unittest.TestCase):
+    """USER 2026-09-03 07:20: the adaptive rule is the paper's method, so it runs beside the Kingston-comparable fixed cap."""
+
+    def test_adaptive_arm_env_order_and_verification(self):
+        self.assertIn('ADAPT_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=adaptive"', B)
+        g = B.index('run_guarded "$GATE" second "$KEEP" "$GATE_ENV"'); a = B.index('run_guarded "$ADAPT" second "$KEEP" "$ADAPT_ENV"')
+        self.assertLess(g, a, "the rule runs after the fixed gate, both guarded against the keep arm")
+        for k in ("ADAPTIVE FETCH GATE ACTIVE' \"logs/serve_standard_lru_$ADAPT.log\"", "fetch_gate_cap_min=", "fetch_gate_cap_max=", '[ "$MN" != "$MX" ]', 'ADOK=1'):
+            self.assertIn(k, B, k)
+        self.assertIn('[ "$ADOK" = 1 ]; then', B, "a rule arm whose cap never moved must VOID the analysis")
+
+    def test_rule_analysis_is_pre_registered_and_paired(self):
+        for k in ("(C) THE RULE on the R6 triple", "RULE VALUE (fixed 256 MB minus adaptive rule", "SHARE(rule)", "T33 prior -50 +/- 58", "share(rule) < 20%",
+                  'check_pairing.py "results/prefetch_ceiling/$GATE.json" "results/prefetch_ceiling/$ADAPT.json"'):
+            self.assertIn(k, B, k)

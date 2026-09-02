@@ -316,11 +316,22 @@ def install_pad_instrument() -> None:
 
 
 class LoadRateWindow:
-    """Aggregate load throughput: bytes completed over the last `window_s`."""
+    """Aggregate load throughput: bytes completed over the last `window_s`.
 
-    def __init__(self, window_s: float = 2.0):
+    hold=True (2026-09-03): when the window is EMPTY -- no load completed in the last window_s -- keep
+    reporting the last rate that had completions instead of None. Measured on every banked adaptive arm
+    (Kingston and Crucial, three models): with hold=False the rule fell back to the fixed 256 MB cap at
+    55-63% of its decisions, because loads complete in bursts and a 2 s window is empty between them,
+    so "the adaptive rule" was the constant more than half the time. Holding the last measured rate
+    keeps the cap measured, never nominal; `held` says whether the last answer was a hold.
+    """
+
+    def __init__(self, window_s: float = 2.0, hold: bool = False):
         self.window_s = float(window_s)
+        self.hold = bool(hold)
         self._done: deque = deque()  # (t_finish, nbytes)
+        self._last_rate = None
+        self.held = False
 
     def _trim(self, now: float) -> None:
         cutoff = now - self.window_s
@@ -332,11 +343,21 @@ class LoadRateWindow:
         self._trim(now)
 
     def rate_bps(self, now: float):
-        """Bytes per second over the window; None before any completion."""
+        """Bytes per second over the window; None before any completion.
+
+        With hold=True an empty window returns the last non-empty rate (held=True); the first-ever
+        call before any completion is still None, so the fixed cap remains the cold-start fallback.
+        """
         self._trim(now)
         if not self._done:
+            if self.hold and self._last_rate is not None:
+                self.held = True
+                return self._last_rate
+            self.held = False
             return None
-        return sum(b for _, b in self._done) / self.window_s
+        self.held = False
+        self._last_rate = sum(b for _, b in self._done) / self.window_s
+        return self._last_rate
 
 
 def adaptive_cap(rate_bps, wait_budget_s: float, fallback: int, lo: int, hi: int) -> int:
@@ -360,6 +381,9 @@ def gate_config_from_env(env=None) -> dict:
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
         "wait_s": float(env.get("RLKV_FETCH_GATE_WAIT_S", "0.5")),
         "window_s": float(env.get("RLKV_FETCH_GATE_WINDOW_S", "2.0")),
+        # hold the last measured rate across empty windows (default ON since 2026-09-03; 0 restores the
+        # 08-28 behaviour that fell back to the fixed cap at 55-63% of decisions)
+        "hold": env.get("RLKV_FETCH_GATE_HOLD", "1") == "1",
         "cap_min": int(env.get("RLKV_FETCH_GATE_CAP_MIN", str(64 * 1024**2))),
         "cap_max": int(env.get("RLKV_FETCH_GATE_CAP_MAX", str(2 * 1024**3))),
     }
@@ -487,7 +511,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._fetch_gate_wait_s = _g["wait_s"]
         self._fetch_gate_cap_lo = _g["cap_min"]
         self._fetch_gate_cap_hi = _g["cap_max"]
-        self._load_rate = LoadRateWindow(_g["window_s"])
+        self._load_rate = LoadRateWindow(_g["window_s"], hold=_g["hold"])
         if self._fetch_gate_bytes:
             logger.warning("RLKV: CONGESTION-GATED FETCH ACTIVE (cap %.0fMB "
                            "in-flight load bytes; over cap -> recompute)",
@@ -549,10 +573,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if self._fetch_gate_adaptive:
             logger.warning("RLKV: ADAPTIVE FETCH GATE ACTIVE (cap = measured load "
                            "rate x %.2fs wait budget over a %.1fs window, clipped "
-                           "to %.0f..%.0fMB; fallback %.0fMB until loads complete)",
+                           "to %.0f..%.0fMB; fallback %.0fMB until loads complete; "
+                           "hold last rate across empty windows: %s)",
                            self._fetch_gate_wait_s, _g["window_s"],
                            self._fetch_gate_cap_lo / 1e6, self._fetch_gate_cap_hi / 1e6,
-                           self._fetch_gate_bytes / 1e6)
+                           self._fetch_gate_bytes / 1e6, "ON" if _g["hold"] else "OFF")
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -605,6 +630,10 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if rate is not None:
             st["fetch_gate_rate_bps"] = int(rate)
             st["fetch_gate_cap_updates"] = st.get("fetch_gate_cap_updates", 0) + 1
+            if self._load_rate.held:
+                st["fetch_gate_rate_held"] = st.get("fetch_gate_rate_held", 0) + 1
+        else:
+            st["fetch_gate_fallbacks"] = st.get("fetch_gate_fallbacks", 0) + 1
         return cap
 
     def _gate_defers(self, key, req_id=None) -> bool:

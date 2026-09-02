@@ -68,6 +68,11 @@ def make_tier(capacity_blocks, block_size=1024):
     tier._bandit_job = {}
     tier._inflight_store_bytes = 0
     tier._synthetic_finished = []
+    # store-admission attributes (T21, always set by the real __init__; the fixture lagged behind and every
+    # lookup() in these suites errored on _note_seen -- found 2026-09-03 while adding the hold-last-rate tests)
+    tier._admit_min_seen = 0
+    tier._admit_track = 0
+    tier._seen = OrderedDict()
     tier.stats = {k: 0 for k in (
         "stores", "store_failed", "loads", "evicted", "evict_bytes",
         "evict_short", "unlink_failed", "resident_peak")}

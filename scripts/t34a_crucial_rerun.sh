@@ -63,10 +63,16 @@ REF_WAIT=12.5     # s/lookup, the CRUCIAL's measured Llama-2 band (09-01: 11.4-1
 ABS_LIMIT=20      # the Crucial's guard (1.6 x a 12.5 reference); the Kingston's 12.8 would abort healthy arms
 REL_LIMIT=1.4     # second arm vs first arm at the same milestone
 MILESTONES="600 1200 1800 2400 3000 3600 4200"
-KEEP=belady_rec_$SUFFIX; BYP=bypass_$SUFFIX; GATE=gated_$SUFFIX
+KEEP=belady_rec_$SUFFIX; BYP=bypass_$SUFFIX; GATE=gated_$SUFFIX; ADAPT=gated_adaptive_$SUFFIX
 FIXED_ENV=""                                                               # always fetch: no gate variable at all (T31's keep arm)
 BYP_ENV="RLKV_TIER_READ_BYPASS=1"                                          # never fetch (congestion_test.sh's bypass arm)
-GATE_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=fixed"     # the fixed 256 MB constant
+GATE_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=fixed"
+# 4th arm (USER 2026-09-03 07:20): the adaptive RULE is the paper's method; run it beside the Kingston-comparable fixed cap.
+# Pre-registered from T33 (Crucial, same workload): fixed minus adaptive = -50 +/- 58 ms => expect a TIE band (|V| <= 100 ms) and
+# an adaptive SHARE within noise of the fixed share; FALSIFIER for the rule: adaptive share < 20% or V < -100 at t < -3.
+# ESTIMATOR FIX (2026-09-03): RLKV_FETCH_GATE_HOLD=1 (default) holds the last measured rate across empty 2 s windows; on every
+# banked adaptive arm the old estimator fell back to the fixed 256 MB cap at 55-63% of decisions (cap log, 248 samples/arm).
+ADAPT_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=adaptive"     # the fixed 256 MB constant
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
 # 09-02 (T32): thermal() read /dev/nvme0n1 unconditionally, so every Crucial arm recorded the
@@ -258,6 +264,7 @@ LMB=$(grep -ciE 'RLKV.*GATE ACTIVE' logs/serve_lmcache_lm3_disk_gated.log 2>/dev
 run_guarded "$KEEP" first none "$FIXED_ENV"
 run_guarded "$BYP"  second "$KEEP" "$BYP_ENV"
 run_guarded "$GATE" second "$KEEP" "$GATE_ENV"
+run_guarded "$ADAPT" second "$KEEP" "$ADAPT_ENV"
 
 lookup_wait() { PYTHONPATH=.:tools .venv/bin/python -c "import check_pairing as cp,sys; w=cp.lookup_wait(sys.argv[1]); print('' if w is None else f'{w:.1f}')" "results/prefetch_ceiling/$1.json" 2>/dev/null; }
 verify_r6() {
@@ -265,14 +272,23 @@ verify_r6() {
   GB=$(grep -c 'CONGESTION-GATED FETCH ACTIVE' "logs/serve_standard_lru_$GATE.log" 2>/dev/null)
   DG=$(grep -oE 'gate_deferred=[0-9]+' "logs/serve_standard_lru_$GATE.log" 2>/dev/null | tail -1 | cut -d= -f2)
   local WB; WB=$(lookup_wait "$BYP")
+  local AB DA MN MX; AB=$(grep -c 'ADAPTIVE FETCH GATE ACTIVE' "logs/serve_standard_lru_$ADAPT.log" 2>/dev/null)
+  DA=$(grep -oE 'gate_deferred=[0-9]+' "logs/serve_standard_lru_$ADAPT.log" 2>/dev/null | tail -1 | cut -d= -f2)
+  MN=$(grep -oE 'fetch_gate_cap_min=[0-9]+' "logs/serve_standard_lru_$ADAPT.log" 2>/dev/null | tail -1 | cut -d= -f2)
+  MX=$(grep -oE 'fetch_gate_cap_max=[0-9]+' "logs/serve_standard_lru_$ADAPT.log" 2>/dev/null | tail -1 | cut -d= -f2)
+  local AF; AF=$(grep -c 'ADAPTIVE FETCH GATE ACTIVE' "logs/serve_standard_lru_$GATE.log" 2>/dev/null)
   say "  R6 verify: keep gate banner=${KB:-0} (must be 0); gated banner=${GB:-0} deferred=${DG:-0} (both > 0); bypass lookup wait='${WB:-none}' (must be empty or ~0)"
+  say "  rule verify: adaptive banner=${AB:-0} deferred=${DA:-0} cap ${MN:-?}..${MX:-?} bytes in $ADAPT (banner, deferrals and a MOVING cap required); adaptive-banner-in-fixed=${AF:-0} (must be 0)"
+  local HL FB UP; HL=$(grep -oE 'fetch_gate_rate_held=[0-9]+' "logs/serve_standard_lru_$ADAPT.log" 2>/dev/null | tail -1 | cut -d= -f2); FB=$(grep -oE 'fetch_gate_fallbacks=[0-9]+' "logs/serve_standard_lru_$ADAPT.log" 2>/dev/null | tail -1 | cut -d= -f2); UP=$(grep -oE 'fetch_gate_cap_updates=[0-9]+' "logs/serve_standard_lru_$ADAPT.log" 2>/dev/null | tail -1 | cut -d= -f2)
+  say "  rule estimator: cap updates=${UP:-0} of which held=${HL:-0}, cold-start fallbacks=${FB:-0} (pre-registered: fallbacks < 5% of updates -- the 08-28 estimator fell back at 55-63% of decisions)"
   R6OK=0; [ "${KB:-0}" = 0 ] && [ "${GB:-0}" -gt 0 ] && [ "${DG:-0}" -gt 0 ] && R6OK=1
+  ADOK=0; [ "${AB:-0}" -gt 0 ] && [ "${DA:-0}" -gt 0 ] && [ -n "$MN" ] && [ -n "$MX" ] && [ "$MN" != "$MX" ] && [ "${AF:-0}" = 0 ] && ADOK=1
 }
 verify_r6
-ALL=1; for A in lm3_cpuonly lm3_disk lm3_disk_gated "$KEEP" "$BYP" "$GATE"; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
-if [ "$ALL" = 1 ] && [ "${LMB:-0}" -gt 0 ] && [ "$R6OK" = 1 ]; then
+ALL=1; for A in lm3_cpuonly lm3_disk lm3_disk_gated "$KEEP" "$BYP" "$GATE" "$ADAPT"; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
+if [ "$ALL" = 1 ] && [ "${LMB:-0}" -gt 0 ] && [ "$R6OK" = 1 ] && [ "$ADOK" = 1 ]; then
   say "analysis"
-  .venv/bin/python - "$KEEP" "$BYP" "$GATE" >> $LOG 2>&1 <<'PY'
+  .venv/bin/python - "$KEEP" "$BYP" "$GATE" "$ADAPT" >> $LOG 2>&1 <<'PY'
 import json, math, statistics as st, sys
 sys.path.insert(0, "tools"); import check_pairing as cp
 def rows(a): return {r["index"]: r["ttft"] for r in json.load(open(f"results/prefetch_ceiling/{a}.json"))["results"] if not r.get("error") and r.get("ttft") is not None}
@@ -295,10 +311,16 @@ print(f"(B) R6 on the Crucial: keep {mk*1000:.0f} ms, bypass {mb*1000:.0f} ms, g
 for a in (K,Y,G): print(f"  {a:<16}{dev(a)}  wait {cp.lookup_wait(f'results/prefetch_ceiling/{a}.json')}")
 print(f"  ceiling over the best constant: +{ceil*1000:.0f} ms (Kingston: +1,769); our gate over the best constant: +{gate*1000:.0f} ms (Kingston: +665); SHARE = {100*share:.0f}% (Kingston: 38%)")
 print("  pre-registered: ceiling larger than the Kingston's; share is the comparison; FALSIFIER: share < 20%.", "FALSIFIER TRIPPED" if share < 0.20 else "share holds")
+AD=sys.argv[4]; D=rows(AD); ca=sorted(set(A)&set(Bp)&set(C)&set(D)); ma=st.mean([D[i] for i in ca]); orca=st.mean([min(A[i],Bp[i]) for i in ca]); besta=min(st.mean([A[i] for i in ca]),st.mean([Bp[i] for i in ca]))
+ceila=besta-orca; rule=besta-ma; sharea=rule/ceila if ceila>0 else float('nan'); dv=[C[i]-D[i] for i in ca]; V=st.mean(dv); se=st.stdev(dv)/math.sqrt(len(ca))
+print(f"(C) THE RULE on the R6 triple: adaptive {ma*1000:.0f} ms; rule over the best constant: +{rule*1000:.0f} ms; SHARE(rule) = {100*sharea:.0f}% vs SHARE(fixed) = {100*share:.0f}%  {dev(AD)}  wait {cp.lookup_wait(f'results/prefetch_ceiling/{AD}.json')}")
+print(f"  RULE VALUE (fixed 256 MB minus adaptive rule, Llama, conc 8, Crucial, same session, same-state guarded): {V*1000:+.0f} +/- {se*1000:.0f} ms, t={V/se:+.1f}, n={len(ca)}")
+print("  pre-registered (T33 prior -50 +/- 58): TIE band |V| <= 100 ms and SHARE(rule) within noise of SHARE(fixed); FALSIFIER for the rule: share(rule) < 20% or V < -100 at t < -3.", "FALSIFIER TRIPPED for the rule" if (sharea < 0.20 or (V < -0.100 and V/se < -3)) else "the rule holds")
 PY
   PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/lm3_disk.json" "results/prefetch_ceiling/lm3_disk_gated.json" >> $LOG 2>&1
   PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$KEEP.json" "results/prefetch_ceiling/$GATE.json" >> $LOG 2>&1
-  echo "=== T34A COMPLETE (lm3 set + $KEEP/$BYP/$GATE) ===" >> $LOG
+  PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$GATE.json" "results/prefetch_ceiling/$ADAPT.json" >> $LOG 2>&1
+  echo "=== T34A COMPLETE (lm3 set + $KEEP/$BYP/$GATE/$ADAPT) ===" >> $LOG
 else
   echo "=== T34A FAILED: an arm did not bank, or a gate never acted (VOID) ===" >> $LOG
   echo "ARM_FAILED t34a_crucial_rerun $(date '+%m-%d %H:%M')" > logs/ARM_ALERT

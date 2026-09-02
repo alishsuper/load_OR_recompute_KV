@@ -117,3 +117,44 @@ class AdaptiveGateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HoldLastRateTest(unittest.TestCase):
+    """2026-09-03: every banked adaptive arm fell back to the fixed cap at 55-63% of decisions because a 2 s window
+    is empty between load bursts. With hold=True the last measured rate carries across empty windows."""
+
+    def test_empty_window_holds_the_last_rate_and_says_so(self):
+        w = LoadRateWindow(2.0, hold=True)
+        self.assertIsNone(w.rate_bps(10.0))                          # cold start: still the fixed-cap fallback
+        self.assertFalse(w.held)
+        w.add(10.0, 100 * MB); w.add(11.0, 100 * MB)
+        self.assertAlmostEqual(w.rate_bps(11.0), 100 * MB); self.assertFalse(w.held)
+        self.assertAlmostEqual(w.rate_bps(20.0), 100 * MB)           # window empty -> held, not None
+        self.assertTrue(w.held)
+        w.add(30.0, 50 * MB)
+        self.assertAlmostEqual(w.rate_bps(30.0), 25 * MB); self.assertFalse(w.held)   # fresh completions win
+
+    def test_hold_off_keeps_the_08_28_semantics(self):
+        w = LoadRateWindow(2.0, hold=False)
+        w.add(10.0, 100 * MB)
+        self.assertIsNone(w.rate_bps(20.0)); self.assertFalse(w.held)
+
+    def test_env_default_is_hold_on_and_zero_turns_it_off(self):
+        self.assertTrue(gate_config_from_env({})["hold"])
+        self.assertFalse(gate_config_from_env({"RLKV_FETCH_GATE_HOLD": "0"})["hold"])
+        self.assertTrue(gate_config_from_env({"RLKV_FETCH_GATE_HOLD": "1"})["hold"])
+
+    def test_tier_counts_holds_and_fallbacks_for_verify_by_effect(self):
+        tier, key = adaptive_tier()
+        tier._load_rate = LoadRateWindow(2.0, hold=True)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            tier._effective_gate_cap()                               # cold start -> fallback counted
+            self.assertEqual(tier.stats.get("fetch_gate_fallbacks", 0), 1)
+            tier._load_rate.add(100.0, 800 * MB)                     # 400 MB/s -> cap 200 MB
+            self.assertEqual(tier._effective_gate_cap(), 200 * MB)
+            self.assertEqual(tier.stats.get("fetch_gate_rate_held", 0), 0)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=130.0):   # window long empty
+            cap = tier._effective_gate_cap()
+        self.assertEqual(cap, 200 * MB, "a held rate must keep the measured cap, not collapse to the fixed 256 MB")
+        self.assertEqual(tier.stats.get("fetch_gate_rate_held", 0), 1)
+        self.assertEqual(tier.stats.get("fetch_gate_fallbacks", 0), 1)
