@@ -277,11 +277,12 @@
         "request at Thursday's meeting"
       ],
       "priority": "P2",
-      "blocked_by_short": "advisor request, Thu",
+      "blocked_by_short": "advisor approval; user expects it next week at the earliest",
       "priority_why": "risk 5 is the worst on the register and nothing local fixes it",
       "lands": "whenever the advisor is asked — no longer tied to Thursday",
       "claims_why": "a second machine is the only test of whether the prices generalise",
-      "eta_end": "advisor request"
+      "eta_end": "next week at the earliest (advisor approval pending)",
+      "pin": "USER 2026-09-02 17:45: keep T15 as the LAST P2 task until the user says the advisor approved the A100; do not move it up, do not schedule it"
     },
     {
       "id": "T30",
@@ -525,5 +526,5 @@
     "C9": "Measurement traps, each of which produced a wrong answer inside this project"
   },
   "_deadline_note": "2026-09-02: the user says the next professor meeting is in TWO WEEKS (possibly next Friday). No deadline pressure -- do the prior-art read properly rather than fast.",
-  "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'."
+  "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval."
 }

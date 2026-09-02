@@ -66,3 +66,14 @@ class Hygiene(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Pins(unittest.TestCase):
+    def test_t15_is_the_last_p2_task_until_the_user_reports_approval(self):
+        """User, 2026-09-02 17:45: 'T15 might be only done next week, keep it as a last task of P2
+        before I tell you that I got an approval.'"""
+        p2 = sorted((t for t in LIVE if t["priority"] == "P2"), key=lambda t: t["order"])
+        t15 = next(t for t in Q["tasks"] if t["id"] == "T15")
+        if t15["status"] != "done" and "pin" in t15:
+            self.assertEqual(p2[-1]["id"], "T15", [t["id"] for t in p2])
+            self.assertEqual(t15["status"], "blocked")
