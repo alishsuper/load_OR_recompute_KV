@@ -1,0 +1,68 @@
+"""The task queue's two user rules (2026-09-02), as tests rather than habits.
+
+  17:35  table 2 is ordered P1, then P2, then P3 (parallel exceptions only with the user's confirmation)
+  17:40  a task inherits at least the highest priority of the risks it addresses: a P1 risk => a P1 task
+"""
+import json
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+Q = json.loads((REPO / "data" / "task_queue.json").read_text())
+R = json.loads((REPO / "data" / "risk_register.json").read_text())
+RANK = {"P1": 0, "P2": 1, "P3": 2}
+RISK_PRI = {r["id"]: r["priority"] for r in R["risks"]}
+LIVE = [t for t in Q["tasks"] if t["status"] != "done"]
+
+
+def risk_ids(task):
+    return [str(r).split(" ")[0] for r in task["risks"]]
+
+
+class RiskInheritance(unittest.TestCase):
+    def test_every_live_task_names_only_registered_risks(self):
+        for t in LIVE:
+            for r in risk_ids(t):
+                self.assertIn(r, RISK_PRI, f"{t['id']} cites risk {r}, not in data/risk_register.json")
+
+    def test_a_task_is_at_least_as_urgent_as_its_most_urgent_risk(self):
+        for t in LIVE:
+            pris = [RISK_PRI[r] for r in risk_ids(t) if RISK_PRI.get(r) in RANK]
+            if not pris:
+                continue
+            need = min(RANK[p] for p in pris)
+            self.assertLessEqual(RANK[t["priority"]], need,
+                                 f"{t['id']} is {t['priority']} but addresses a {['P1','P2','P3'][need]} risk {risk_ids(t)}")
+
+
+class Ordering(unittest.TestCase):
+    def test_table_2_is_sorted_by_priority_then_order(self):
+        rows = sorted(LIVE, key=lambda t: t["order"])
+        ranks = [RANK[t["priority"]] for t in rows]
+        self.assertEqual(ranks, sorted(ranks), "a lower-priority task sits above a higher one: "
+                         + ", ".join(f"{t['id']}:{t['priority']}" for t in rows))
+
+    def test_orders_are_unique_and_dense(self):
+        orders = sorted(t["order"] for t in LIVE)
+        self.assertEqual(orders, list(range(1, len(LIVE) + 1)), orders)
+
+    def test_a_parallel_exception_is_marked_confirmed_or_pending(self):
+        for t in LIVE:
+            if "parallel_exception" in t:
+                self.assertRegex(t["parallel_exception"], r"confirmed \d{4}-\d{2}-\d{2}|pending your confirmation", t["id"])
+
+
+class Hygiene(unittest.TestCase):
+    def test_blocked_tasks_say_why(self):
+        for t in LIVE:
+            if t["status"] == "blocked":
+                self.assertTrue(t.get("blocked_by_short"), f"{t['id']} is blocked without blocked_by_short")
+
+    def test_done_tasks_carry_a_result(self):
+        for t in Q["tasks"]:
+            if t["status"] == "done":
+                self.assertTrue(t.get("result"), f"{t['id']} is done without a result")
+
+
+if __name__ == "__main__":
+    unittest.main()

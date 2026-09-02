@@ -1,0 +1,77 @@
+{
+  "_what": "The risk register (from docs/meetings/one_on_one_2026-08-28.md, extended 09-02). Rendered as summary table 4. USER RULE 2026-09-02 17:40: a task that addresses a risk inherits at least that risk's priority -- if the risk is P1, the task is P1.",
+  "risks": [
+    {
+      "id": "1",
+      "risk": "No portable mechanism",
+      "priority": "P2",
+      "state": "named: CPU power state"
+    },
+    {
+      "id": "2",
+      "risk": "Banked prediction fails",
+      "priority": "closed",
+      "state": "closed"
+    },
+    {
+      "id": "3",
+      "risk": "Claim 3 proven only at saturation",
+      "priority": "P1",
+      "state": "T33 running; T37/T24 queued"
+    },
+    {
+      "id": "4",
+      "risk": "Load-dependence never reached low load",
+      "priority": "P3",
+      "state": "caveat stands"
+    },
+    {
+      "id": "5",
+      "risk": "Single machine, consumer GPUs",
+      "priority": "P2",
+      "state": "worst; only T15"
+    },
+    {
+      "id": "6",
+      "risk": "Naming",
+      "priority": "P3",
+      "state": "T35"
+    },
+    {
+      "id": "7",
+      "risk": "'Pipelining, not deciding'",
+      "priority": "P2",
+      "state": "defused twice: Cake's own tables; Cache-Craft's masking is a ratio"
+    },
+    {
+      "id": "8",
+      "risk": "Substrate split (Kingston/Crucial)",
+      "priority": "P1",
+      "state": "enforced by T32; T42 fixes the temp-stamp timing; T34 scopes re-runs"
+    },
+    {
+      "id": "9",
+      "risk": "LMCache version drift + page-cache",
+      "priority": "P2",
+      "state": "page-cache half defused by IMNS; version half = T34"
+    },
+    {
+      "id": "10",
+      "risk": "Prior-art map stale",
+      "priority": "P1",
+      "state": "ten full reads done; CHEOPS'25 + backward-citation pass owed; T41 turns the MTDS comparison from analytical to measured"
+    },
+    {
+      "id": "11",
+      "risk": "Fabricated or drifted quotations",
+      "priority": "P3",
+      "state": "all ten notes verified; test-enforced"
+    },
+    {
+      "id": "12",
+      "risk": "Self-matching literals in guards",
+      "priority": "P3",
+      "state": "third variant found and tested"
+    }
+  ]
+}
