@@ -78,6 +78,70 @@ def _git_changed_files(a, b):
     return [l.strip() for l in out.stdout.splitlines() if l.strip()]
 
 
+_SUBSTRATE_PATH = "data/arm_substrate.json"
+
+
+def _tier_of(path):
+    """(drive_name, device, temp_c) for an arm. Falls back to data/arm_substrate.json for
+    arms banked before 2026-09-01 19:30, which carry no tier stamp."""
+    prov, _ = _prov(path)
+    t = prov.get("tier") or {}
+    dev = t.get("device")
+    temp = t.get("temp_c")
+    if dev:
+        base = os.path.basename(dev).rstrip("0123456789").rstrip("p")
+        return ("crucial" if "nvme1" in base else "kingston"), dev, temp
+    arm = os.path.basename(path)[:-5] if path.endswith(".json") else os.path.basename(path)
+    try:
+        reg = json.load(open(_SUBSTRATE_PATH))
+        return (("crucial" if arm in reg.get("crucial", []) else reg.get("default", "kingston")),
+                None, None)
+    except Exception:
+        return None, None, None
+
+
+def check_tier_device(path_a, path_b, flag):
+    """The two arms must have run on the SAME physical drive.
+
+    09-02: there was no such check. Provenance stamped the drive from 09-01 19:30 and NOTHING
+    compared it, so a Kingston-vs-Crucial pair passed all 13 checks and reported a clean delta.
+    On this hardware that delta would carry ~7 s/lookup of drive and attribute it to the policy:
+    the same config reads 12.8 s/lookup on the Kingston and 5.1 on the Crucial. The user's
+    standing requirement is a clear separation between the two SSDs; this is where it is enforced.
+    """
+    da, deva, _ = _tier_of(path_a)
+    db, devb, _ = _tier_of(path_b)
+    if da is None or db is None:
+        flag("tier_device", "NOTE", "tier unresolvable on one side — not checked")
+        return
+    if da != db:
+        flag("tier_device", "FAIL",
+             f"arms ran on DIFFERENT drives: {da} ({deva or 'from arm_substrate'}) vs "
+             f"{db} ({devb or 'from arm_substrate'}) — not a pair; the delta is the drive")
+        return
+    src = "stamped" if (deva and devb) else "from arm_substrate.json"
+    flag("tier_device", "PASS", f"both arms on {da} ({src})")
+
+
+def check_tier_temp(path_a, path_b, flag, max_delta_c=2.0):
+    """Both arms should START from the same thermal state — the cool-down's whole purpose.
+
+    09-02: cool_down.sh logged 'starting anyway' into the runner log where no gate read it, so
+    T27's pair started 45 C vs 49 C and passed everything. Not retroactive: arms banked before
+    T32 recorded the Kingston's idle temperature regardless of which drive the tier was on.
+    """
+    _, _, ta = _tier_of(path_a)
+    _, _, tb = _tier_of(path_b)
+    if ta is None or tb is None:
+        flag("tier_temp", "NOTE",
+             "no tier temperature stamped on one side — arms predate T32; cool-down not verifiable")
+        return
+    d = abs(ta - tb)
+    flag("tier_temp", "WARN" if d > max_delta_c else "PASS",
+         f"arms started at {ta} C vs {tb} C ({d:.0f} C apart, limit {max_delta_c:.0f})"
+         + (" — the cool-down did not equalise the arms" if d > max_delta_c else ""))
+
+
 def check_comparability(path_a, path_b, flag, max_gap_h=12.0, diff_fn=None):
     """Same session, same code, one variable — the three things checks 1-4 never looked at."""
     pa, sa = _prov(path_a)
@@ -420,6 +484,8 @@ def check_pair(path_a: str, path_b: str, max_div_min: float = 30.0,
     check_fingerprint(path_a, path_b, flag)
     check_complete(path_a, path_b, flag)
     check_substrate(path_a, path_b, flag)
+    check_tier_device(path_a, path_b, flag)
+    check_tier_temp(path_a, path_b, flag)
     return out
 
 

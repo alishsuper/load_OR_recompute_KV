@@ -46,7 +46,7 @@ say "byte-dose done; starting Qwen TP=2 pair"
 BLOCK=917504
 run() { # tag extra
   ARM=$1; EXTRA=${2:-}
-  [ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "$ARM already banked -- skipping"; return 0; }
+  tools/arm_banked.sh "$ARM" "${TIER_DIR:-}" && { say "$ARM already banked ON THIS DRIVE -- skipping"; return 0; }
   V='vllm '; while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 90
   tools/cool_down.sh 45 1200 "$LOG"   # 08-30: every arm starts from a cool drive (<= 45 C, at most 20 min)
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED"; exit 1; }

@@ -20,7 +20,7 @@ trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 ARM=stock_dram; V='vllm '; B='bench_cl'; Q=0
 say "waiting for 5 quiet minutes (no engine)"
 while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else Q=$((Q+1)); fi; sleep 10; done
-[ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "$ARM already banked — skipping (resume)"; echo "=== STOCK DRAM COMPLETE (already banked) ===" >> $LOG; exit 0; }
+tools/arm_banked.sh "$ARM" "${TIER_DIR:-}" && { say "$ARM already banked ON THIS DRIVE — skipping (resume)"; echo "=== STOCK DRAM COMPLETE (already banked) ===" >> $LOG; exit 0; }
 tools/reap_shm.sh >> $LOG 2>&1
 rm -f "results/prefetch_ceiling/${ARM}.json.partial.json"
 say "=== $ARM START (vLLM's own TieringOffloadingSpec, GPU+DRAM, no fs tier; nvme=$(tail -1 logs/nvme_temp.csv 2>/dev/null)) ==="

@@ -13,7 +13,7 @@ class AdaptivePairTest(unittest.TestCase):
     def test_config_verbatim_from_the_guarded_gate_pair(self):
         for k in ("SSD_BYTES=429496729600", "DRAM_BYTES=69793218560", "KV_CACHE_BYTES=17179869184",
                   "CONCURRENCY=8 MAX_NUM_SEQS=4 TENSOR_PARALLEL=2", "hiloc4800L/requests.jsonl",
-                  "REF_WAIT=8.0", "ABS_LIMIT=12.8", "REL_LIMIT=1.4", 'elif [ "$M" -ge 1200 ]; then'):
+                  "REF_WAIT=8.0", "ABS_LIMIT=${ABS_LIMIT:-12.8}", "REL_LIMIT=1.4", 'elif [ "$M" -ge 1200 ]; then'):
             self.assertIn(k, V2, k); self.assertIn(k, B, k)
 
     def test_exactly_one_variable_differs_between_the_arms(self):

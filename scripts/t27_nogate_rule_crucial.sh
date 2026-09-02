@@ -66,8 +66,12 @@ FIXED_ENV="RLKV_FETCH_GATE_BYTES=0 RLKV_FETCH_GATE_MODE=adaptive"   # gate OFF: 
 GATE_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=adaptive"
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
+# 09-02 (T32): thermal() read /dev/nvme0n1 unconditionally, so every Crucial arm recorded the
+# KINGSTON's throttle counters. Resolve the tier's own device once, here.
+TIER_NVME=$(tools/tier_ident.sh "${TIER_DIR:-${RLKV_SSD_DIR:-data/ssd_tier}}" 2>/dev/null | sed -n 's/^TIER_DEVICE=//p')
+TIER_NVME=${TIER_NVME:-/dev/nvme0n1}
 thermal() {
-  sudo -n /usr/sbin/nvme smart-log /dev/nvme0n1 2>/dev/null \
+  sudo -n /usr/sbin/nvme smart-log "${TIER_NVME:-/dev/nvme0n1}" 2>/dev/null \
     | awk -F: '/Thermal Management T1 Total Time/{t1=$2} /Thermal Management T2 Total Time/{t2=$2}
                END{gsub(/[ \t]/,"",t1); gsub(/[ \t]/,"",t2); printf "t1=%s t2=%s", t1?t1:"?", t2?t2:"?"}'
 }
@@ -153,7 +157,7 @@ run_arm() {
 run_guarded() {
   local ARM=$1 ROLE=$2 REFTAG=$3 EXTRA=${4:-} RC
   # RESUME (08-28 14:50): a relaunched runner must not re-run an arm that already banked.
-  [ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "$ARM already banked — skipping (resume)"; return 0; }
+  tools/arm_banked.sh "$ARM" "${TIER_DIR:-}" && { say "$ARM already banked ON THIS DRIVE — skipping (resume)"; return 0; }
   for TRY in 1 2 3; do
     local G=1; [ "$TRY" = 3 ] && { G=0; say "$ARM attempt 3 runs UNGUARDED — a persistent state still yields data for check 9"; }
     run_arm "$ARM" "$ROLE" "$REFTAG" "$G" "$EXTRA"; RC=$?

@@ -59,8 +59,12 @@ temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
 # seconds spent throttled, lifetime. Lifetime reads 346 h T1 + 84 h T2 over 21,498 power-on
 # hours. The delta across one arm says whether the drive throttled DURING that arm -- a
 # readout no banked arm has. Needs the rlkv-ssd sudoers line; degrades to '?' without it.
+# 09-02 (T32): thermal() read /dev/nvme0n1 unconditionally, so every Crucial arm recorded the
+# KINGSTON's throttle counters. Resolve the tier's own device once, here.
+TIER_NVME=$(tools/tier_ident.sh "${TIER_DIR:-${RLKV_SSD_DIR:-data/ssd_tier}}" 2>/dev/null | sed -n 's/^TIER_DEVICE=//p')
+TIER_NVME=${TIER_NVME:-/dev/nvme0n1}
 thermal() {
-  sudo -n /usr/sbin/nvme smart-log /dev/nvme0n1 2>/dev/null \
+  sudo -n /usr/sbin/nvme smart-log "${TIER_NVME:-/dev/nvme0n1}" 2>/dev/null \
     | awk -F: '/Thermal Management T1 Total Time/{t1=$2} /Thermal Management T2 Total Time/{t2=$2} /Data Units Written/{w=$2}
                END{gsub(/[ \t]/,"",t1); gsub(/[ \t]/,"",t2); sub(/^[ \t]*/,"",w); sub(/ .*/,"",w); printf "t1=%s t2=%s written_units=%s", t1?t1:"?", t2?t2:"?", w?w:"?"}'
 }

@@ -16,6 +16,7 @@ hours to run.
 """
 import json
 import os
+import re
 import socket
 import subprocess
 import time
@@ -27,6 +28,36 @@ def _run(cmd, default=""):
                               cwd=os.path.dirname(os.path.abspath(__file__)) + "/..").stdout.strip() or default
     except Exception:
         return default
+
+
+def _tier_temp_c(device):
+    """Composite temperature of the tier's own drive, from logs/nvme_temp.csv.
+
+    The column is chosen by DEVICE, never by a hard-coded index: every Crucial arm banked
+    before today recorded the Kingston's idle temperature because the field was pinned to 2.
+    """
+    if not device:
+        return None
+    try:
+        m = re.match(r"(nvme\d+)", os.path.basename(device))   # nvme1n1 / nvme0n1p2 -> nvme1 / nvme0
+        if not m:
+            return None
+        base = m.group(1)
+        path = os.environ.get("NVME_TEMP_CSV", "logs/nvme_temp.csv")
+        with open(path) as f:
+            head = f.readline().strip().split(",")
+            last = None
+            for line in f:
+                if line.strip():
+                    last = line.strip().split(",")
+        if not last:
+            return None
+        for i, name in enumerate(head):
+            if name.startswith(base) and name.endswith("Composite"):
+                return int(last[i])
+    except Exception:
+        return None
+    return None
 
 
 def _tier_identity(path):
@@ -50,6 +81,13 @@ def _tier_identity(path):
         mnt = _run(["findmnt", "-no", "TARGET,OPTIONS", "--target", probe])
         if mnt:
             out["mount"] = mnt
+        # 09-02 (T32): stamp THIS drive's temperature. The cool-down measured it and logged
+        # "starting anyway" into the runner log, where no gate ever read it -- so a pair whose
+        # arms started 4 C apart (T27: 45 vs 49) passed every check. Fourth instance of the same
+        # class: measured, logged, never stamped. check_pairing compares this across the arms.
+        t = _tier_temp_c(out.get("device"))
+        if t is not None:
+            out["temp_c"] = t
     except Exception as e:
         out["error"] = repr(e)
     return out

@@ -39,8 +39,13 @@ class TestT31Substrate(unittest.TestCase):
                              "ABS_LIMIT must be the pre-registered 20")
         self.assertIsNone(re.search(r"^ABS_LIMIT=12\.8\b", c, re.M),
                           "the Kingston guard would abort a healthy Crucial arm")
-        self.assertIsNotNone(re.search(r"^ABS_LIMIT=12\.8\b", code(REF), re.M),
-                             "reference should still be 12.8")
+        # 09-02 (T32): the reference no longer CARRIES 12.8 -- it DERIVES the limit from the tier
+        # drive, with 12.8 only as the fallback. The invariant this line protects is unchanged:
+        # the reference must not silently acquire the Crucial's 20 when it runs on the Kingston.
+        ref = code(REF)
+        self.assertIn("TIER_ABS_LIMIT", ref, "reference must derive its guard from the tier drive")
+        self.assertIsNotNone(re.search(r"^ABS_LIMIT=\$\{ABS_LIMIT:-12\.8\}", ref, re.M),
+                             "the reference's fallback must remain the Kingston's 12.8")
         # the relative guard compares the arms to each other and must NOT be re-scaled
         self.assertIn("REL_LIMIT=1.4", c)
 

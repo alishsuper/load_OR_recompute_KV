@@ -17,7 +17,9 @@ class NogateAdaptivePairTest(unittest.TestCase):
 
     def test_per_model_config_verbatim(self):
         self.assertIn("MODEL_PATH=$PWD/models/llama-2-7b-hf; TP=2; WORKLOAD=hiloc4800L", B)
-        self.assertIn("SSD_BYTES=429496729600; DRAM_BYTES=69793218560; KV_CACHE_BYTES=17179869184; ABS_LIMIT=12.8", B)
+        # 09-02 (T32): the per-model case must NOT clobber the derived limit. Hardcoding 12.8 here is
+        # the exact defect that would have made T27 judge Crucial arms by the Kingston's guard.
+        self.assertIn("SSD_BYTES=429496729600; DRAM_BYTES=69793218560; KV_CACHE_BYTES=17179869184; ABS_LIMIT=${ABS_LIMIT:-12.8}", B)
         self.assertIn('eval "$(.venv/bin/python tools/tier_geometry.py "$MODEL_PATH" 2)"; ABS_LIMIT=6.0', B)
         self.assertIn("MODEL_PATH=Qwen/Qwen2.5-7B-Instruct; TP=1; WORKLOAD=hiloc4800; BLOCK=917504", B)
         self.assertIn("SSD_BYTES=$((51200*BLOCK)); DRAM_BYTES=$((8320*BLOCK)); KV_CACHE_BYTES=$((4096*BLOCK))", B)

@@ -28,7 +28,18 @@
 # CSV columns: t,dev,write_sectors,boot_s   (write_sectors is cumulative since boot, 512 B units)
 set -u
 OUT_DEFAULT=logs/write_budget.csv
-BUDGET_TB_DEFAULT=10
+# 09-02 (T32): 10 -> 90 TB, set from the MAXIMUM SUSTAINED RATE we actually produce, not from a
+# per-arm estimate. Rolling windows over logs/write_budget.csv during back-to-back arms:
+#     1 h  95.7 TB/day-equivalent      4 h  83.4      12 h  69.1
+# So normal operation sustains ~69 TB/day and bursts near 96. The old 10 TB budget sat below the
+# cost of a SINGLE PAIR and fired hourly through every normal night (from 00:36 on 09-02) -- the
+# exact 'monitor that shouts during every arm gets ignored' failure this file's header warns about.
+# A first pass at 45 TB was ALSO below a normal night and was rejected the same day.
+# 90 TB is ~30% above the worst sustained 12 h rate: only something pathological reaches it.
+#
+# Drive LIFE is a separate question and must not be an alarm -- at 69 TB/day a 535 TB remainder is
+# ~8 days of continuous running, so the report prints days-left as information, every time.
+BUDGET_TB_DEFAULT=90
 WINDOW_S=86400      # look back at most 24 h
 MIN_SPAN_S=300      # need a couple of samples before the projection means anything
 ALERT=logs/WRITE_BUDGET_ALERT

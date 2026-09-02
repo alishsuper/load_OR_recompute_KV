@@ -25,7 +25,7 @@ class ConfigTest(unittest.TestCase):
 class GuardTest(unittest.TestCase):
     def test_reference_and_limits_come_from_the_measured_states(self):
         self.assertIn("REF_WAIT=8.0", B)        # v9 7.9, gated_g9 8.1
-        self.assertIn("ABS_LIMIT=12.8", B)      # 1.6x, below the 14.3-15.6 of slow-state arms
+        self.assertIn("ABS_LIMIT=${ABS_LIMIT:-12.8}", B)      # 1.6x, below the 14.3-15.6 of slow-state arms
         self.assertIn("REL_LIMIT=1.4", B)       # states differ 1.7-2.0x, twins < 1.1x
         self.assertIn("MILESTONES=\"600 1200 1800 2400 3000 3600 4200\"", B)
 
@@ -43,7 +43,7 @@ class GuardTest(unittest.TestCase):
         self.assertIn('elif [ "$M" -ge 1200 ]; then', B, "600 is fill-phase noise: gated_g10 was aborted at 7.84 vs 4.55")
 
     def test_resume_skips_an_arm_that_already_banked(self):
-        self.assertIn('[ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "$ARM already banked — skipping (resume)"; return 0; }', B)
+        self.assertIn('tools/arm_banked.sh "$ARM" "${TIER_DIR:-}" && { say "$ARM already banked ON THIS DRIVE — skipping (resume)"; return 0; }', B)
 
     def test_aborted_arm_never_banks_and_returns_2(self):
         i = B.index('if [ -f "$ABORT" ]; then')

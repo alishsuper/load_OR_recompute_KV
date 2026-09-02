@@ -120,7 +120,7 @@ print(f\"achieved {s.get('achieved_rate',0):.3f} vs nominal ${RATE}, max lag {s.
 # run_guarded TAG LIMIT [extra_env]: up to two guarded attempts (10 idle minutes after an abort), then one unguarded.
 run_guarded() {
   local ARM=$1 LIMIT=$2 EXTRA=${3:-} RC
-  [ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "$ARM already banked — skipping (resume)"; return 0; }
+  tools/arm_banked.sh "$ARM" "${TIER_DIR:-}" && { say "$ARM already banked ON THIS DRIVE — skipping (resume)"; return 0; }
   for TRY in 1 2 3; do
     local G=1; [ "$TRY" = 3 ] && { G=0; say "$ARM attempt 3 runs UNGUARDED — a persistent state still yields data for check 9"; }
     run "$ARM" "$LIMIT" "$G" "$EXTRA"; RC=$?

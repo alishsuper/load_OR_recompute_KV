@@ -1,0 +1,374 @@
+{
+  "_what": "The durable task queue. Until 2026-09-02 the queue lived only in session context, so it shrank whenever a session dropped (the user noticed: 'the task queue became much smaller'). Every task carries the claim and risk it serves, because a task that maps to neither should not be queued (the user: 'why in task queue we don't show what claim, risk is about?'). The queue holds RUNNING, queued and blocked work; completed tasks move to docs/notes/experiment_ledger.md. Order agreed with the user 2026-09-02; the user decides when each is worked on.",
+  "_claim_ids": "C1-C9 as defined in docs/paper/WRITEUP.md sec.'Contributions'. NOTE: data/claim_pairs.json uses its own keys ('1 tier cost on Llama (MHA)', '2 warming', '3 sign flip MHA vs GQA', 'gate / congestion') for the SAME letter space. Until T35 lands, a bare 'C1' is ambiguous in prose; in THIS file it always means the WRITEUP id.",
+  "_risk_ids": "docs/meetings/one_on_one_2026-08-28.md appendix 'risk register' (risks 1-7). Not to be confused with the meeting doc's R1-R7 RESULT rows.",
+  "_status": "queued | blocked | running | done | held",
+  "tasks": [
+    {
+      "id": "T26",
+      "order": 0,
+      "status": "done",
+      "priority": "P1",
+      "title": "Cost-learner vs adaptive rule pair on the Crucial",
+      "why": "Does a learner beat the hand rule? The advisor's question in its original form. Control (adaptive_c1) banked 08:17; treatment (cost_c1) running.",
+      "claims": [
+        "C2",
+        "C6"
+      ],
+      "claims_why": "scores a learner against the ceiling (C2) and adds it to the lever survey (C6)",
+      "risks": [
+        "3"
+      ],
+      "blocked_by": [],
+      "blocked_by_short": "",
+      "priority_why": "the running arm; everything else is sequenced behind its marker",
+      "work_hours": 5.0,
+      "machine_hours": 5.0,
+      "lands": "BANKED 10:51",
+      "registration": "PRE-REGISTERED: floor holds (>= -100 ms) AND overrides pay (> 0 at t > 2); stretch >= +300 at t > 3; FAIL if worse than the rule by > 100 ms at t > 3; VOID if cost_obs_defer = 0. Re-registered 09-01 for the Crucial (within-pair, unchanged).",
+      "gating": [],
+      "on_landing": [
+        "CHECK cost_obs_defer > 0 FIRST \u2014 the pair is VOID if it is zero",
+        "read the floor criterion before the delta: the floor is the mechanism T24 inherits"
+      ],
+      "result": "-208 +/- 56 ms, t=-3.7, n=4800; FAIL CONDITION MET (floor failed). Pairing WARN (dirty tree only); one_variable PASS, substrate PASS 1.06x, 4800/4800, 0 errors. Loss GROWS: -147 fill / -194 mid / -233 late. TWO DEFECTS FOUND: (a) floor cap enforced (override share pinned at 30.0%: 780/2598) but cost_reverts=0 across 4,800 requests while cost_override_regret_ms=-2909 \u2014 the self-check never engaged; (b) reward signal implausible: cost_pred_defer_ms=3, cost_last_recompute_ms=3..5 vs fetch 1097..6684. A 3 ms prefill of declined blocks cannot be real. DOES NOT establish 'RL is off the table' \u2014 the learner was fed a recompute cost of ~0.",
+      "eta_end": "done"
+    },
+    {
+      "id": "T32",
+      "order": 1,
+      "status": "running",
+      "title": "Substrate-separation fixes: no runner may reference a drive it is not running on",
+      "why": "The professor-level mandate is a clear separation between the Kingston and the Crucial. Identity is currently RECORDED but not ENFORCED, and every Crucial result so far was produced by runners without these checks.",
+      "claims": [
+        "C1",
+        "C9"
+      ],
+      "risks": [
+        "5 (single machine / substrate generalisation)"
+      ],
+      "blocked_by": [
+        "T26 pair marker (no serving-path commits mid-pair)"
+      ],
+      "subtasks": [
+        "check_pairing.py: FAIL a pair whose arms disagree on provenance.tier.device (currently no such check \u2014 a cross-drive pair passes all 13)",
+        "resume guard: compare drive, not existence (15 runners, shared helper) \u2014 today a Crucial arm matching a banked Kingston label is silently SKIPPED",
+        "bench_client.py ~L749: archive-before-write, tagged with the drive+bank time the PRIOR file recorded (adaptive_c1.json named both drives on 09-02)",
+        "derive temps()/TIER_DIR/ABS_LIMIT from TIER_DIR at runtime (20/17/9 runners carry Kingston defaults; all four Crucial runners read the Kingston's SMART)",
+        "cool_down: a bare target change (45 -> 48) was considered and REJECTED 09-02 \u2014 it makes the timeout fire less often but does not fix the asymmetry, because the arms differ in thermal HISTORY, not just threshold. T27: control exited early at 780 s / 45 C, treatment ran the full 1200 s / 49 C. A higher target makes the early-exiting arm exit even sooner and WIDENS the gap. Two changes instead: (a) a MINIMUM IDLE FLOOR so every arm gets identical recovery time (temperature becomes the ceiling condition, never an early exit) \u2014 780 s vs 1200 s is 7 min of difference in SLC-fold/GC recovery, the very mechanism we think degraded the Kingston; (b) check_pairing compares the arms' recorded START TEMPERATURES and flags a pair differing by > ~2 C. Today cool_down logs 'starting anyway' into the runner log and NOTHING downstream reads it \u2014 the gate never learns the arms started differently. Derive the per-drive ceiling from TIER_DIR as with ABS_LIMIT/temps().",
+        "write budget 10 -> 45 TB/24h (measured 6-8 TB/arm, ~14/pair, 22-32/night; old threshold sat below one pair)",
+        "then re-run check_pairing over the 9 banked Crucial results to convert hand-verification into a machine check",
+        "PREREQ for the start-temperature check (user approved 09-02): provenance carries NO temperature today (keys: wall_clock, epoch, host, git_sha, git_dirty, kernel, vllm, config, tier, stamped_at, bank_epoch) and check_pairing reads only the banked JSON, so it cannot see the runner log's 'nvme=' line. Stamp the TIER's start/end temperature into provenance, and fix temps() first (hole 4) or the gate compares the Kingston. NOT retroactive: T31/T21/T27/T26 recorded the Kingston's idle temperature, so no start-temp comparison is possible for them \u2014 the check begins with the first pair after T32."
+      ],
+      "deliverable": "one commit, one invariant, a test per hole",
+      "work_hours": 3.0,
+      "machine_hours": 0.3,
+      "gating": [],
+      "priority": "P1",
+      "blocked_by_short": "",
+      "priority_why": "enforces the Kingston/Crucial separation the professors asked for; every other result's validity rests on it",
+      "lands": "started 10:58",
+      "claims_why": "cross-drive contamination is a new measurement trap of exactly the C9 kind, and the fix is C1's methodology layer",
+      "approved": "user approved 09-02: (1) minimum idle floor so both arms get identical recovery time, temperature as ceiling not early exit; (2) check_pairing flags arms differing by > ~2 C",
+      "eta_end": "Wed 02 13:58"
+    },
+    {
+      "id": "T33",
+      "order": 3,
+      "status": "queued",
+      "title": "Direct fixed-vs-adaptive gate pair on the Crucial (within-pair)",
+      "why": "T27 landed +2,721 vs T31's +2,932 for the FIXED gate on the same drive: the adaptive rule appears to sit BEHIND the 256 MB constant. That is a cross-pair inference across two nights and the error bars do not compose. This is the sharpest available answer to the advisor's 'something smarter than a 256 MB constant', and a null result is evidence FOR the proof they asked for, not a failure.",
+      "claims": [
+        "C2",
+        "C7"
+      ],
+      "risks": [
+        "3 (claim 3 proven only at saturation)"
+      ],
+      "blocked_by": [
+        "T38"
+      ],
+      "pre_registration": "TO BE WRITTEN BEFORE ANY ARM RUNS. Expectation from the cross-pair inference: adaptive minus fixed = -211 ms +/- ~140. Register a band and a falsifier first.",
+      "deliverable": "one same-session guarded pair, RLKV_FETCH_GATE_MODE the only variable",
+      "work_hours": 5.0,
+      "machine_hours": 4.5,
+      "gating": [
+        "pre-registration must be written first"
+      ],
+      "priority": "P1",
+      "blocked_by_short": "",
+      "priority_why": "answers the advisor's 'smarter than a 256 MB constant' directly; risk 3 is P1",
+      "lands": "Wed ~17:30",
+      "claims_why": "prices the adaptive rule against the constant (C2's lane 4) and tests whether the simple signal wins again (C7)",
+      "eta_end": "Thu 03 00:58"
+    },
+    {
+      "id": "T34",
+      "order": 3,
+      "status": "queued",
+      "title": "Crucial re-run, scoped: re-run where a MAGNITUDE is cited, label where only a SIGN is cited",
+      "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
+      "claims": [
+        "C5",
+        "C1"
+      ],
+      "risks": [
+        "5 (single machine / substrate generalisation)"
+      ],
+      "blocked_by": [
+        "T32"
+      ],
+      "open_question": "Re-run the LMCache set only (~1 night) and label everything else explicitly as Kingston-substrate, or a wider re-run? The full 162 is not feasible before the meeting. Assistant's instinct is LMCache-only + explicit labelling, but this is a judgement about what the professors want to see.",
+      "work_hours": 24.0,
+      "machine_hours": 24.0,
+      "gating": [
+        "scope is the user's call"
+      ],
+      "priority": "P1",
+      "blocked_by_short": "",
+      "priority_why": "P1: the LMCache half is the stated focus and its numbers are on the drive that collapsed",
+      "lands": "after T33/T36",
+      "claims_why": "the LMCache set IS C5's reproduction claim; re-measuring it on a known substrate is C1",
+      "scope_in": [
+        "LMCache set (R5/R6) \u2014 the spine after the professors' LMCache directive, ~6 arms, ~1 night",
+        "claim 1 (tier cost on Llama MHA) \u2014 7 device-bound arms, ~15 h; the drive IS the measurement here",
+        "gate/congestion pairs still cited whose headline was not already re-measured by T31/T27"
+      ],
+      "scope_out": [
+        "claim 2 (warming) and claim 3 (sign flip) \u2014 24 device-bound arms, but only the SIGN is asserted; label as Kingston-substrate",
+        "the ~106 non-device-bound arms \u2014 the substrate did not enter the measurement"
+      ],
+      "eta_end": "Fri 04 00:58"
+    },
+    {
+      "id": "T37",
+      "order": 4,
+      "status": "queued",
+      "priority": "P1",
+      "title": "Lane 4 (fetch-vs-recompute): a VALID within-run clairvoyant bound",
+      "why": "The one lane of C2's five with NO valid ceiling, and the lane the deck marks 'ALL OF IT'. The single attempt showed 40% headroom and was RETRACTED as the min-of-two-runs trap (RL_DIRECTIONS.md:214 \u2014 per-request SD 15,183 ms, 7x the mean, so min() manufactures a gain from noise). Until it is closed, 'RL can't help' is proven only where nothing was at stake, which is exactly the advisor's goal 2. Must be computed WITHIN a run or in a simulator, NEVER across runs; scripts/clairv2.sh is the existing pattern.",
+      "claims": [
+        "C2"
+      ],
+      "claims_why": "C2 is priced ceilings for all five lanes; lane 4 is the one price we do not have",
+      "risks": [
+        "3"
+      ],
+      "blocked_by": [],
+      "blocked_by_short": "",
+      "priority_why": "P1: advisor goal 2 (prove RL is off the table WITH EVIDENCE) cannot be met without it; it is the gap, not a refinement",
+      "work_hours": 8.0,
+      "machine_hours": 2.0,
+      "lands": "build overlaps a running arm",
+      "registration": "state the estimator and its within-run guarantee BEFORE computing it; the retracted attempt failed on method, not on the number",
+      "gating": [
+        "confirm what oracle tooling exists \u2014 scripts/clairv2.sh is present, tools/belady_oracle.py is NOT"
+      ],
+      "eta_end": "Fri 04 08:58"
+    },
+    {
+      "id": "T38",
+      "order": 2,
+      "status": "queued",
+      "priority": "P1",
+      "title": "Fix the floor's self-check and the recompute reward signal (found by T26)",
+      "why": "T26 exposed two defects that make its negative result uninterpretable as an RL verdict. (1) cost_reverts=0 over 4,800 requests while the learner's own cost_override_regret_ms reached -2909: the self-check that should revert to the rule never engaged. (2) the recompute cost the learner is fed reads 3-5 ms against fetches of 1,097-6,684 ms, so deferring looks free and the learner defers 1,528 vs 1,137 \u2014 a real prefill of declined blocks cannot be 3 ms. Until both are fixed, 'the learner loses' is a measurement of our plumbing, not of learning. Same family as the retracted 40%-headroom result.",
+      "claims": [
+        "C2",
+        "C6"
+      ],
+      "claims_why": "C2's lane-4 price and C6's lever survey both rest on learners being fed a correct cost",
+      "risks": [
+        "3"
+      ],
+      "blocked_by": [
+        "T32"
+      ],
+      "blocked_by_short": "",
+      "priority_why": "P1: it gates T24, and it decides whether T26 is an RL verdict or a plumbing bug \u2014 the advisor's goal 2 turns on that distinction",
+      "work_hours": 6.0,
+      "machine_hours": 5.0,
+      "lands": "after T33",
+      "registration": "re-run T26's pair after the fix; the falsifier is that the learner still loses with a CORRECT recompute cost and a working revert \u2014 that WOULD be an RL verdict",
+      "gating": [
+        "verify record_prefill / the declined-blocks share in rlkv_engine_ext.py before assuming the hook is wrong"
+      ],
+      "eta_end": "Wed 02 19:58"
+    },
+    {
+      "id": "T36",
+      "order": 6,
+      "status": "queued",
+      "priority": "P2",
+      "title": "Re-run T21 (store admission) for gate attestation",
+      "why": "T21's one_variable check was blind: RLKV_STORE_ADMIT_SEEN entered provenance at 00:27, four minutes AFTER admit_t21 banked at 00:23, so the gate reported 'configs identical \u2014 is this an A/A pair?'. The result is source-attested (the runner passes one BASE_ENV to both arms and appends GATE_ENV to the second) and effect-attested (banner=1, 7,348 declines, 5.66 TB not written), and its PRIMARY endpoint (-51.4% device bytes) came from /sys/block sampling outside the engine. Expect the same number; this buys attestation, not information.",
+      "claims": [
+        "C2"
+      ],
+      "claims_why": "store admission is one of C2's five lanes, and C2's ceiling put that lane at ~0 room while T21 measured +227 ms and half the writes \u2014 a result that refines the core contribution should be gate-attested",
+      "risks": [
+        "8"
+      ],
+      "blocked_by": [
+        "T32"
+      ],
+      "blocked_by_short": "",
+      "priority_why": "defensive, not informational: P2 because no claim is currently wrong, but C2 is the core contribution",
+      "work_hours": 5.0,
+      "machine_hours": 5.0,
+      "lands": "after T33",
+      "registration": "none needed \u2014 a replication, not a new registration. Falsifier: a delta outside T21's +227 +/- 58 would mean the original was confounded.",
+      "gating": [],
+      "eta_end": "Fri 04 13:58"
+    },
+    {
+      "id": "T29",
+      "order": 7,
+      "status": "queued",
+      "title": "Gate cap sweep",
+      "claims": [
+        "C2",
+        "C7"
+      ],
+      "risks": [
+        "3",
+        "4 (load-dependence never reached low load)"
+      ],
+      "why": "Where the cap should sit; complements T7's load sweep.",
+      "blocked_by": [
+        "T33"
+      ],
+      "work_hours": 6.0,
+      "machine_hours": 6.0,
+      "gating": [],
+      "priority": "P2",
+      "blocked_by_short": "",
+      "priority_why": "risk 3 + risk 4",
+      "lands": "Thu ~07:30",
+      "claims_why": "where the cap sits prices the same lane",
+      "eta_end": "Fri 04 19:58"
+    },
+    {
+      "id": "T15",
+      "order": 8,
+      "status": "blocked",
+      "title": "A100 generalisation arm (advisor lends a server on advance notice)",
+      "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
+      "claims": [
+        "C1",
+        "C2"
+      ],
+      "risks": [
+        "5"
+      ],
+      "blocked_by": [
+        "ask the advisor at the Thursday meeting"
+      ],
+      "work_hours": 0.0,
+      "machine_hours": 0.0,
+      "gating": [
+        "request at Thursday's meeting"
+      ],
+      "priority": "P2",
+      "blocked_by_short": "advisor request, Thu",
+      "priority_why": "risk 5 is the worst on the register and nothing local fixes it",
+      "lands": "whenever the advisor is asked \u2014 no longer tied to Thursday",
+      "claims_why": "a second machine is the only test of whether the prices generalise",
+      "eta_end": "advisor request"
+    },
+    {
+      "id": "T30",
+      "order": 9,
+      "status": "blocked",
+      "title": "Zero-constant rule (needs new serving-path code \u2014 UNBUILT)",
+      "why": "Asks the same question as T33 but indirectly, and needs ~4 h of serving-path code before a single arm can run. Demoted below T33 for that reason.",
+      "claims": [
+        "C6",
+        "C7"
+      ],
+      "risks": [
+        "3",
+        "6 (naming)"
+      ],
+      "blocked_by": [
+        "T33 verdict",
+        "~4 h serving-path build"
+      ],
+      "work_hours": 9.0,
+      "machine_hours": 5.0,
+      "gating": [
+        "~4 h serving-path code before any arm"
+      ],
+      "priority": "P3",
+      "blocked_by_short": "~4 h serving-path build",
+      "priority_why": "kept at P3 09-02 after review: it asks T33's question indirectly and needs ~4 h of serving-path code first. The user approved an earlier order that placed it 3rd; demoted on evidence, flagged rather than done silently. Revisit if T33's result makes the zero-constant variant interesting.",
+      "lands": "Thu ~17:30 (build overlaps T33/T34)",
+      "claims_why": "another lever in the survey",
+      "eta_end": "after T33 verdict + 4 h build"
+    },
+    {
+      "id": "T24",
+      "order": 10,
+      "status": "blocked",
+      "title": "T24 standalone: TTFT-reward learner under the same floor (safe_ttft_pair.sh)",
+      "claims": [
+        "C2",
+        "C6"
+      ],
+      "risks": [
+        "3"
+      ],
+      "why": "T26's verdict landed 10:51: the floor's revert never fired (cost_reverts=0 against -2,909 ms regret). T24 runs the TTFT-reward learner on THAT SAME floor, so it would inherit the same broken safety valve. Pointless until T38 fixes it.",
+      "blocked_by": [
+        "T38 (fix the revert + the recompute reward)"
+      ],
+      "work_hours": 5.0,
+      "machine_hours": 5.0,
+      "gating": [],
+      "priority": "P3",
+      "blocked_by_short": "T38 \u2014 same broken floor",
+      "priority_why": "demoted from P2 09-02: T26 already exercises this floor, and T24's learner is one of the reward designs already found negative. If T26's floor holds, T24 adds a second data point on a mechanism already shown to work; if T26's floor FAILS, T24 on the same floor is pointless.",
+      "lands": "conditional on T26",
+      "claims_why": "a floored learner is a lever variant (C6) scored against the ceiling (C2)",
+      "eta_end": "after T38's verdict"
+    },
+    {
+      "id": "T35",
+      "order": 11,
+      "status": "queued",
+      "title": "C-id collision cleanup",
+      "why": "WRITEUP.md and data/claim_pairs.json both use C1-C9 for different claims, so a claim id is currently ambiguous in writing.",
+      "claims": [
+        "C1"
+      ],
+      "risks": [
+        "6 (naming)"
+      ],
+      "blocked_by": [],
+      "work_hours": 1.0,
+      "machine_hours": 0.0,
+      "gating": [],
+      "priority": "P3",
+      "blocked_by_short": "",
+      "priority_why": "risk 6 (naming); no engine, no dependency",
+      "lands": "any time",
+      "claims_why": "the id space itself is a methodology defect",
+      "eta_end": "any time (no engine)"
+    }
+  ],
+  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
+  "_priority": "P1 | P2 | P3 \u2014 grounded in the risk register in docs/meetings/one_on_one_2026-08-28.md (and the professors' LMCache directive), never assigned by feel. 'blocked' always carries blocked_by_short.",
+  "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '\u00b7 Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'.",
+  "_scheduling": "No deadline drives this queue (user, 2026-09-02: the Thursday meeting is not important). Engine-bound items run sequentially in priority order; off-engine work (T30's build, T35) overlaps a running arm. Landing times are projections from T26's marker, not commitments.",
+  "_claim_index": {
+    "C1": "Measurement methodology \u2014 policy-scale effects on power-capped GPUs",
+    "C2": "Priced ceilings for all five lanes (core contribution)",
+    "C3": "Six train/serve gaps between simulators and serving engines",
+    "C4": "'Capture is not TTFT', twice",
+    "C5": "Mutual exclusivity \u2014 reproducing a tiering system's headline speedup",
+    "C6": "The lever survey \u2014 optimizer, features, action granularity, semantics",
+    "C7": "The inversion \u2014 a one-bit idle signal beats full foresight",
+    "C8": "The cache-fill decomposition (89-97% WITHDRAWN; clean split 65/35)",
+    "C9": "Measurement traps, each of which produced a wrong answer inside this project"
+  }
+}

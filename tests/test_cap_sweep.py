@@ -15,7 +15,7 @@ class CapSweepTest(unittest.TestCase):
         self.assertIn('run_guarded "$KEEP" first none "$(cap_env 256)"', B)
         self.assertIn('for C in $CAPS; do run_guarded "cap${C}_s1" second "$KEEP" "$(cap_env $C)"; done', B)
         self.assertNotIn("GATE_ENV", B); self.assertNotIn("RLKV_FETCH_GATE_ADAPTIVE", B)
-        self.assertIn("REL_LIMIT=1.4", B); self.assertIn("ABS_LIMIT=12.8", B)
+        self.assertIn("REL_LIMIT=1.4", B); self.assertIn("ABS_LIMIT=${ABS_LIMIT:-12.8}", B)
 
     def test_pre_registration_analysis_and_markers(self):
         self.assertIn("PRE-REGISTERED 2026-08-30 14:55", B)

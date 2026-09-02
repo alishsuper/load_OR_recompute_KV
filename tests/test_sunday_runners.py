@@ -109,7 +109,9 @@ class StockDramV2Test(unittest.TestCase):
         env = self.S[self.S.index("env CONCURRENCY=8"):self.S.index("bash run_baseline.sh")]
         self.assertIn("STOCK_TIER=1", env); self.assertNotIn("SSD_BYTES", env)
         self.assertIn("RLKV hooks present (MUST be 0)", self.S)
-        self.assertIn("already banked — skipping (resume)", self.S)
+        # 09-02 (T32): drive-aware resume guard
+        self.assertIn("already banked ON THIS DRIVE — skipping (resume)", self.S)
+        self.assertIn("tools/arm_banked.sh", self.S)
         self.assertIn("STOCK DRAM COMPLETE", self.S); self.assertIn("ARM_FAILED stock_dram_v2", self.S)
         self.assertIn('vs("stock_dram_replay"', self.S, "T22 v3's contaminated arm reported beside, not instead")
         self.assertNotIn("CONGESTION TEST COMPLETE", self.S, "no waits on dead-chain markers")

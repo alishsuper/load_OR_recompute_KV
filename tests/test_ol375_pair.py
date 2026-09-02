@@ -49,7 +49,10 @@ class Ol375Test(unittest.TestCase):
         block = BODY[i:i + 400]
         self.assertIn('rm -f "results/prefetch_ceiling/${ARM}.json"', block)
         self.assertIn("return 2", block)
-        self.assertIn("already banked — skipping (resume)", BODY)
+        # 09-02 (T32): the resume guard consults the DRIVE, not just file existence -- a Crucial arm
+        # whose label matches a banked Kingston arm must re-run, not be silently skipped.
+        self.assertIn("already banked ON THIS DRIVE — skipping (resume)", BODY)
+        self.assertIn("tools/arm_banked.sh", BODY)
         self.assertIn("attempt 3 runs UNGUARDED", BODY)
         self.assertIn("sleep 600; continue", BODY)
 

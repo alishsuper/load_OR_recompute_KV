@@ -748,6 +748,7 @@ async def run_bench(args: argparse.Namespace) -> BenchSummary:
 
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        _archive_existing(Path(args.out), log)
         with Path(args.out).open("w") as f:
             summary.provenance = dict(start_provenance)
             summary.provenance["bank_epoch"] = time.time()
@@ -755,6 +756,42 @@ async def run_bench(args: argparse.Namespace) -> BenchSummary:
                        "results": [asdict(r) for r in results]}, f, indent=2)
         log.info("wrote %s", args.out)
     return summary
+
+
+def _archive_existing(out: Path, log) -> None:
+    """Never silently overwrite a banked result.
+
+    Arm labels are reused across drives -- the Kingston and Crucial runs of T26 both bank as
+    `adaptive_c1` -- so one path can name two different experiments. On 2026-09-02 the Crucial
+    run overwrote the Kingston file; nothing was lost only because both Kingston attempts had
+    guard-aborted with nothing banked. Move any COMPLETED prior run aside, tagged with the drive
+    and bank time IT recorded for itself (not this run's), then write the new one.
+
+    Partials and unreadable files are left alone: an aborted arm's leftovers are not a result,
+    and archiving them on every guard retry would bury the directory.
+    """
+    if not out.exists():
+        return
+    try:
+        prior = json.loads(out.read_text())
+        s = prior.get("summary") or {}
+    except (OSError, ValueError):
+        return
+    if not s:
+        return
+    prov = s.get("provenance") or {}
+    dev = ((prov.get("tier") or {}).get("device") or "unknown")
+    dev = os.path.basename(dev) or "unknown"
+    when = prov.get("bank_epoch") or out.stat().st_mtime
+    stamp = time.strftime("%Y%m%dT%H%M%S", time.localtime(when))
+    dest = out.with_name(f"{out.stem}.{dev}.{stamp}{out.suffix}")
+    n = 0
+    while dest.exists():
+        n += 1
+        dest = out.with_name(f"{out.stem}.{dev}.{stamp}.{n}{out.suffix}")
+    out.rename(dest)
+    log.warning("ARCHIVED prior result %s -> %s (drive %s); results are never overwritten",
+                out, dest.name, dev)
 
 
 def print_summary(s: BenchSummary) -> None:
