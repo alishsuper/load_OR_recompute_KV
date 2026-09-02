@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="What makes LMCache fast: batched data movement, compute/I-O overlap, and a connector the engine cannot break">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">What makes LMCache fast — the paper's three contributions</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">All three make loading faster. None of them asks whether loading is the right thing to do.</text>
+<rect x="40.0" y="110.0" width="400.0" height="540.0" rx="8" fill="#f5f8fb" stroke="#d9dfe3" stroke-width="2"/>
+<text x="60.0" y="140.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold" letter-spacing="1.5">1 · BATCHED DATA MOVEMENT</text>
+<rect x="440.0" y="110.0" width="400.0" height="540.0" rx="8" fill="#f5f9f7" stroke="#d9dfe3" stroke-width="2"/>
+<text x="460.0" y="140.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">2 · COMPUTE AND I/O OVERLAP</text>
+<rect x="840.0" y="110.0" width="400.0" height="540.0" rx="8" fill="#fbf6f3" stroke="#d9dfe3" stroke-width="2"/>
+<text x="860.0" y="140.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">3 · A STANDARD CONNECTOR</text>
+<text x="60.0" y="170.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">vLLM's native offloading moves KV page by page</text>
+<rect x="60.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="65.0,208.0 73.0,208.0 69.0,216.0" fill="#6b7a83"/>
+<rect x="82.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="87.0,208.0 95.0,208.0 91.0,216.0" fill="#6b7a83"/>
+<rect x="104.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="109.0,208.0 117.0,208.0 113.0,216.0" fill="#6b7a83"/>
+<rect x="126.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="131.0,208.0 139.0,208.0 135.0,216.0" fill="#6b7a83"/>
+<rect x="148.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="153.0,208.0 161.0,208.0 157.0,216.0" fill="#6b7a83"/>
+<rect x="170.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="175.0,208.0 183.0,208.0 179.0,216.0" fill="#6b7a83"/>
+<rect x="192.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="197.0,208.0 205.0,208.0 201.0,216.0" fill="#6b7a83"/>
+<rect x="214.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="219.0,208.0 227.0,208.0 223.0,216.0" fill="#6b7a83"/>
+<rect x="236.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="241.0,208.0 249.0,208.0 245.0,216.0" fill="#6b7a83"/>
+<rect x="258.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="263.0,208.0 271.0,208.0 267.0,216.0" fill="#6b7a83"/>
+<rect x="280.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="285.0,208.0 293.0,208.0 289.0,216.0" fill="#6b7a83"/>
+<rect x="302.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="307.0,208.0 315.0,208.0 311.0,216.0" fill="#6b7a83"/>
+<rect x="324.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="329.0,208.0 337.0,208.0 333.0,216.0" fill="#6b7a83"/>
+<rect x="346.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="351.0,208.0 359.0,208.0 355.0,216.0" fill="#6b7a83"/>
+<rect x="368.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="373.0,208.0 381.0,208.0 377.0,216.0" fill="#6b7a83"/>
+<rect x="390.0" y="182.0" width="18.0" height="18.0" fill="#b6cde6"/>
+<polygon points="395.0,208.0 403.0,208.0 399.0,216.0" fill="#6b7a83"/>
+<text x="60.0" y="236.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">16 tokens of one layer per copy — one CUDA copy each, with</text>
+<text x="60.0" y="251.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">its own setup and completion signal.</text>
+<text x="60.0" y="286.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">LMCache gathers pages into a 256-token chunk first</text>
+<rect x="60.0" y="298.0" width="350.0" height="18.0" fill="#4e85c3"/>
+<polygon points="228.0,323.0 242.0,323.0 235.0,337.0" fill="#1f2a30"/>
+<text x="60.0" y="354.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">one contiguous copy through a streaming GPU buffer, then one</text>
+<text x="60.0" y="369.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">DMA move to the tier.</text>
+<rect x="60.0" y="394.0" width="360.0" height="104.0" rx="6" fill="#ffffff" stroke="#d9dfe3" stroke-width="1.5"/>
+<text x="76.0" y="420.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Loading bandwidth from CPU memory (their Table 5)</text>
+<text x="76.0" y="456.0" font-size="26" text-anchor="start" fill="#2f6fb8" font-weight="bold">400 Gbps</text>
+<text x="240.0" y="456.0" font-size="20" text-anchor="start" fill="#6b7a83" font-weight="bold">vs  88 Gbps</text>
+<text x="76.0" y="484.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">LMCache vs vLLM's own CPU offloading — 4.5×</text>
+<text x="60.0" y="524.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">On vLLM's own offloading, in their words:</text>
+<text x="60.0" y="540.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“per-layer and per-16-token transmission and is unable to</text>
+<text x="60.0" y="555.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">fully utilize the loading bandwidth”</text>
+<text x="60.0" y="610.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">That is the stack our own earlier work was built on.</text>
+<text x="460.0" y="170.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Load the next layer while this one computes</text>
+<rect x="460.0" y="184.0" width="82.0" height="18.0" fill="#4d9c70"/>
+<text x="502.5" y="197.0" font-size="10" text-anchor="middle" fill="#ffffff" font-weight="bold">layer 1</text>
+<rect x="545.0" y="208.0" width="82.0" height="18.0" fill="#4d9c70"/>
+<text x="587.5" y="221.0" font-size="10" text-anchor="middle" fill="#ffffff" font-weight="bold">layer 2</text>
+<rect x="480.0" y="208.0" width="55.0" height="18.0" fill="#d6a078"/>
+<rect x="630.0" y="232.0" width="82.0" height="18.0" fill="#4d9c70"/>
+<text x="672.5" y="245.0" font-size="10" text-anchor="middle" fill="#ffffff" font-weight="bold">layer 3</text>
+<rect x="565.0" y="232.0" width="55.0" height="18.0" fill="#d6a078"/>
+<rect x="715.0" y="256.0" width="82.0" height="18.0" fill="#4d9c70"/>
+<text x="757.5" y="269.0" font-size="10" text-anchor="middle" fill="#ffffff" font-weight="bold">layer 4</text>
+<rect x="650.0" y="256.0" width="55.0" height="18.0" fill="#d6a078"/>
+<text x="460.0" y="294.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">amber: the load of layer i+1, hidden under the compute of layer i</text>
+<text x="460.0" y="334.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Prefetch while the request waits in the queue</text>
+<text x="460.0" y="356.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">A request that arrives while the engine is busy waits.</text>
+<text x="460.0" y="373.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">LMCache uses that wait to pull its KV from a slow tier</text>
+<text x="460.0" y="390.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">into a faster one, so the load is short by the time the</text>
+<text x="460.0" y="407.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">request is admitted. In their words:</text>
+<text x="460.0" y="444.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“exploits this idle interval to prefetch the queued queries’</text>
+<text x="460.0" y="459.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">KV cache from slower storage tiers into faster ones”</text>
+<rect x="460.0" y="494.0" width="360.0" height="70.0" rx="6" fill="#ffffff" stroke="#d9dfe3" stroke-width="1.5"/>
+<text x="476.0" y="520.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Asynchronous compute (their §8.6)</text>
+<text x="476.0" y="550.0" font-size="18" text-anchor="start" fill="#2e8b57" font-weight="bold">end-to-end delay 1.46× lower</text>
+<text x="460.0" y="610.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">Both overlap the load with work. Neither shortens it.</text>
+<text x="860.0" y="170.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">The engine changes every week</text>
+<text x="860.0" y="190.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">Their count: “15–20 new open-weight models are released</text>
+<text x="860.0" y="205.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">every week in 2025”.</text>
+<text x="860.0" y="220.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">Each can change the KV layout in GPU memory.</text>
+<rect x="860.0" y="250.0" width="100.0" height="56.0" rx="6" fill="#e4ecf6" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="910.0" y="284.0" font-size="13" text-anchor="middle" fill="#2f6fb8" font-weight="bold">engine</text>
+<rect x="990.0" y="250.0" width="100.0" height="56.0" rx="6" fill="#f5e9df" stroke="#b45309" stroke-width="1.5"/>
+<text x="1040.0" y="276.0" font-size="13" text-anchor="middle" fill="#92400e" font-weight="bold">connector</text>
+<text x="1040.0" y="296.0" font-size="11" text-anchor="middle" fill="#1f2a30" font-weight="normal">7 functions</text>
+<line x1="960.0" y1="278.0" x2="983.0" y2="278.0" stroke="#1f2a30" stroke-width="2.5"/>
+<polygon points="976.0,271.0 976.0,285.0 990.0,278.0" fill="#1f2a30"/>
+<rect x="1120.0" y="250.0" width="100.0" height="56.0" rx="6" fill="#f5e9df" stroke="#b45309" stroke-width="1.5"/>
+<text x="1170.0" y="284.0" font-size="13" text-anchor="middle" fill="#92400e" font-weight="bold">LMCache</text>
+<line x1="1090.0" y1="278.0" x2="1113.0" y2="278.0" stroke="#1f2a30" stroke-width="2.5"/>
+<polygon points="1106.0,271.0 1106.0,285.0 1120.0,278.0" fill="#1f2a30"/>
+<text x="860.0" y="336.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Seven functions are the whole contract between the</text>
+<text x="860.0" y="353.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">engine and LMCache. vLLM can change under it; SGLang</text>
+<text x="860.0" y="370.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">plugs into the same idea.</text>
+<text x="860.0" y="410.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">A control API on top</text>
+<text x="860.0" y="432.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">lookup · move · pin / unpin · clear · compress — so an</text>
+<text x="860.0" y="449.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">operator can place and keep KV on purpose, not only as</text>
+<text x="860.0" y="466.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">a side effect of serving.</text>
+<text x="860.0" y="506.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Storage backends</text>
+<text x="860.0" y="528.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">CPU memory · local disk · NFS · Redis · Mooncake · S3 ·</text>
+<text x="860.0" y="545.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">GPU-direct storage · NIXL · another engine's GPU</text>
+<text x="860.0" y="610.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">Where a decision could go — and today never says no.</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">Faster loading, overlapped loading, portable loading. Whether to load is not one of the three.</text>
+</svg>

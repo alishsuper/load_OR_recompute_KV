@@ -1,6 +1,6 @@
 {
   "_what": "The durable task queue. Until 2026-09-02 the queue lived only in session context, so it shrank whenever a session dropped (the user noticed: 'the task queue became much smaller'). Every task carries the claim and risk it serves, because a task that maps to neither should not be queued (the user: 'why in task queue we don't show what claim, risk is about?'). The queue holds RUNNING, queued and blocked work; completed tasks move to docs/notes/experiment_ledger.md. Order agreed with the user 2026-09-02; the user decides when each is worked on.",
-  "_claim_ids": "C1-C9 as defined in docs/paper/WRITEUP.md sec.'Contributions'. NOTE: data/claim_pairs.json uses its own keys ('1 tier cost on Llama (MHA)', '2 warming', '3 sign flip MHA vs GQA', 'gate / congestion') for the SAME letter space. Until T35 lands, a bare 'C1' is ambiguous in prose; in THIS file it always means the WRITEUP id.",
+  "_claim_ids": "C1-C9 as defined in docs/paper/WRITEUP.md sec. 1, the contributions list ('**C1 — Measurement methodology.**' ...). T35 (2026-09-02) removed the collision: WRITEUP's Part B/C section labels are now dotted (B.3, C.4) and data/claim_pairs.json uses named keys, so a bare 'C<n>' is always the claim. tests/test_claim_ids.py enforces it.",
   "_risk_ids": "docs/meetings/one_on_one_2026-08-28.md appendix 'risk register' (risks 1-7). Not to be confused with the meeting doc's R1-R7 RESULT rows.",
   "_status": "queued | blocked | running | done | held",
   "tasks": [
@@ -76,7 +76,7 @@
     {
       "id": "T33",
       "order": 1,
-      "status": "running",
+      "status": "done",
       "title": "Direct fixed-vs-adaptive gate pair on the Crucial (within-pair)",
       "why": "T27 landed +2,721 vs T31's +2,932 for the FIXED gate on the same drive: the adaptive rule appears to sit BEHIND the 256 MB constant. That is a cross-pair inference across two nights and the error bars do not compose. This is the sharpest available answer to the advisor's 'something smarter than a 256 MB constant', and a null result is evidence FOR the proof they asked for, not a failure.",
       "claims": [
@@ -99,15 +99,19 @@
       "priority_why": "answers the advisor's 'smarter than a 256 MB constant' directly; risk 3 is P1",
       "lands": "Wed ~17:30",
       "claims_why": "prices the adaptive rule against the constant (C2's lane 4) and tests whether the simple signal wins again (C7)",
-      "eta_end": "Wed 02 ~22:30",
+      "eta_end": "Wed 02 22:40",
       "started": "2026-09-02 17:45",
-      "script": "scripts/t33_fixed_adaptive_crucial.sh c3"
+      "script": "scripts/t33_fixed_adaptive_crucial.sh c3",
+      "start": "Wed 02 17:30",
+      "result": "TIE (banked 2026-09-02 22:31, Crucial): adaptive rule minus fixed 256 MB constant = -50 +/- 58 ms (t=-0.9, n=4800); fixed ttft 5.901 s / p99 18.79 / wait 6.5 s per lookup vs adaptive 5.952 / 17.85 / 6.6; fill 0-600 -221 ms, 600-2400 -33, 2400-4800 -21; prior V=-211+/-141 (T27 vs T31, Kingston). Registered reading: a null is evidence FOR a constant sufficing -- on both drives the adaptive cap does not beat the constant on mean TTFT (it improves p99 by ~0.9 s). Pairing: check 9 PASS (6.5 vs 6.6 s/lookup, 1.03x), one_variable PASS (RLKV_FETCH_GATE_MODE), tier_device PASS (crucial), WARN tier_temp 46 vs 56 C at the client stamps (stamp-timing artefact -> T42), WARN code_version (tree held dirty for the pair; committed right after the marker).",
+      "eta_end_actual": "Wed 02 22:40",
+      "ended": "2026-09-02 22:31"
     },
     {
-      "id": "T34",
+      "id": "T34a",
       "order": 2,
       "status": "queued",
-      "title": "Crucial re-run, scoped: re-run where a MAGNITUDE is cited, label where only a SIGN is cited",
+      "title": "Crucial re-run, half 1 (tonight after T33): the LMCache set on 0.5.4 + the R6 oracle triple, with device-read sampling",
       "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
       "claims": [
         "C5",
@@ -117,18 +121,18 @@
         "5 (single machine / substrate generalisation)"
       ],
       "blocked_by": [
-        "T32"
+        "T33"
       ],
       "open_question": "Re-run the LMCache set only (~1 night) and label everything else explicitly as Kingston-substrate, or a wider re-run? The full 162 is not feasible before the meeting. Assistant's instinct is LMCache-only + explicit labelling, but this is a judgement about what the professors want to see.",
-      "work_hours": 24.0,
-      "machine_hours": 24.0,
+      "work_hours": 12.0,
+      "machine_hours": 11.0,
       "gating": [
         "scope is the user's call"
       ],
       "priority": "P1",
       "blocked_by_short": "",
       "priority_why": "P1: the LMCache half is the stated focus and its numbers are on the drive that collapsed",
-      "lands": "after T33/T36",
+      "lands": "Thu ~10:30",
       "claims_why": "the LMCache set IS C5's reproduction claim; re-measuring it on a known substrate is C1",
       "scope_in": [
         "LMCache set (R5/R6) on **0.5.4**, the latest STABLE (2026-08-20) -- NOT 0.5.3 and NOT an rc. We measured on 0.5.3 (2026-08-05), which was ALREADY SUPERSEDED 8 days before our 08-28 run. 0.5.4 touched the read path directly (#3916 avoid O_DIRECT read-ahead splits in the FS native backend; #3891 bounce unaligned buffers in io_uring read paths; #4577 store/retrieve throughput; #4434 lazy offload). Our +557 ms comes from DECLINING SLOW DISK LOADS, so faster loads shrink it -- we may have measured the gap at its widest. Never benchmark an rc: 0.5.5rc3 is unreleased and will change before submission. Also drop the page cache between arms, or state explicitly that it was not dropped.",
@@ -139,12 +143,88 @@
         "claim 2 (warming) and claim 3 (sign flip) — 24 device-bound arms, but only the SIGN is asserted; label as Kingston-substrate",
         "the ~106 non-device-bound arms — the substrate did not enter the measurement"
       ],
-      "eta_end": "Thu 03 22:42",
+      "eta_end": "Thu 03 10:30",
       "pre_registration_required": "REGISTER BEFORE THE RE-RUN, so a smaller effect does not look like moved goalposts: expect the gate's recovery on 0.5.4 to be SMALLER than the 0.5.3 +557 ms because #3916/#3891 speed the read path. Falsifier and honest outcomes: (a) effect persists => the rule survives their optimisations; (b) effect shrinks but stays significant => scope the claim to the remaining regime; (c) effect vanishes => their read-path fixes closed it ON THIS WORKLOAD -- report that, and note their sec 8.4/8.7 rule is STILL unimplemented, so the gap we name is unaffected either way.",
       "recheck": "LMCache ships fast (0.5.3 Aug 5 -> 0.5.4 Aug 20 -> 0.5.5rc3 Sep 2) and the disk path is under active optimisation. Re-check the version and the disk changelog immediately before submission, not once.",
       "instrumentation": [
         "DEVICE-LEVEL READ SAMPLING IS MANDATORY for the LMCache arms (added 09-02 from the SNIA characterization). That work reports the OLD LMCache path uses buffered I/O + the Linux page cache and that reads 'can almost disappear in the warm-cache case, depending on host memory state OUTSIDE the KV-cache system's control'. Our R5 ran with 175 GB DRAM against a ~700 GB LMCache working set, so the page cache could absorb up to ~25% of reads non-deterministically. THE CHECK CANNOT BE DONE ON THE EXISTING DATA: no sampler recorded /sys/block reads during the 08-28 runs, and LMCache uses its own vLLM so our kv_offload counters are absent from lm2_disk.json. Sample /sys/block/<tier>/stat field 3 (sectors READ) per arm and report device reads against LMCache's reported load volume; if device reads are far below loads, the delta is partly a host-memory artifact rather than a tier effect."
-      ]
+      ],
+      "arms": [
+        "lm3_cpuonly / lm3_disk / lm3_disk_gated -- LMCache 0.5.4, disk at /mnt/tier/lmcache_disk, 1,000 requests, ~35 min each + 20-min floor",
+        "belady_rec_c4 (always fetch) / bypass_c4 (RLKV_TIER_READ_BYPASS=1) / gated_c4 (fixed 256 MB) -- 4,800 requests, ~2 h 10 each + 20-min floor"
+      ],
+      "cooldowns": "6 arms -> 6 equal 20-min idle floors; ~11 h engine + idle",
+      "split_why": "USER 2026-09-02 18:05: 'split t34 into two halves' -- a 24 h+ non-stop block worried the user. Half 1 carries the two cited magnitudes that matter most (R5 +557 ms, R6 1,769 / 665 ms) and the professors' LMCache focus. A full day's drive-health slope is read before half 2 is committed.",
+      "pre_registration": "WRITTEN 2026-09-02 18:20 in the runner header before any arm ran. INSPECTION FIRST: LMCache's local_disk_backend.py (the backend our file:// config uses) is BYTE-IDENTICAL between 0.5.3 and 0.5.4; the 0.5.4 read-path changes live in raw_block/ and nixl, which we do not use; the gate hook installs unchanged. So the earlier 'effect shrinks on 0.5.4' expectation is WITHDRAWN: the version does not touch our path, and any change from the Kingston's +557 is the SUBSTRATE or the page cache (not droppable here: sudo -n refuses; device_reads apportions it). (A) signs as banked: disk costs (t1>2), gate recovers (t2<-2), gated disk beats cpu-only (t3<-2); falsifier t3>=-2. VOID: no gate banner or version != 0.5.4. (B) R6: ceiling expected above 1,769 ms on the slower drive; the SHARE (38% on the Kingston) is the comparison; falsifier share < 20%; VOID: keep/gated not device-bound or bypass with a non-zero lookup wait.",
+      "subtasks": [
+        "DONE 18:10 tools/device_reads.sh (+3 tests): block-layer bytes read/written per arm",
+        "DONE 18:02 LMCache 0.5.4 installed into .venv_lmcache (vllm 0.27.1 unchanged); hook verified against it",
+        "DONE 18:25 runner scripts/t34a_crucial_rerun.sh (+13 tests): T33 machinery extracted, LMCache part on the Crucial, version asserted, both analyses",
+        "at T33's marker: commit the held tree, then launch from a clean command (no engine/client literals in the launcher's text)",
+        "at the marker of T34a: analysis in the chain log; check 9 on (lm3_disk, lm3_disk_gated) and (belady_rec_c4, gated_c4)"
+      ],
+      "script": "scripts/t34a_crucial_rerun.sh c4 (launch at T33 marker, after the held commit)",
+      "start": "Wed 02 23:00",
+      "schedule_note": "starts at T33's marker; 6 arms, 6 cool-downs"
+    },
+    {
+      "id": "T34b",
+      "order": 5,
+      "status": "blocked",
+      "title": "Crucial re-run, half 2 (the following night, after a day's slope read): claim 1's remaining device-bound arms + the Qwen gate magnitude",
+      "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
+      "claims": [
+        "C5",
+        "C1"
+      ],
+      "risks": [
+        "5 (single machine / substrate generalisation)"
+      ],
+      "blocked_by": [
+        "T34a",
+        "a full day's drive_health slope read after T34a"
+      ],
+      "open_question": "Re-run the LMCache set only (~1 night) and label everything else explicitly as Kingston-substrate, or a wider re-run? The full 162 is not feasible before the meeting. Assistant's instinct is LMCache-only + explicit labelling, but this is a judgement about what the professors want to see.",
+      "work_hours": 16.0,
+      "machine_hours": 15.0,
+      "gating": [
+        "scope is the user's call"
+      ],
+      "priority": "P1",
+      "blocked_by_short": "T34a + the next day's slope read",
+      "priority_why": "P1: the LMCache half is the stated focus and its numbers are on the drive that collapsed",
+      "lands": "Fri ~14:00",
+      "claims_why": "the LMCache set IS C5's reproduction claim; re-measuring it on a known substrate is C1",
+      "scope_in": [
+        "LMCache set (R5/R6) on **0.5.4**, the latest STABLE (2026-08-20) -- NOT 0.5.3 and NOT an rc. We measured on 0.5.3 (2026-08-05), which was ALREADY SUPERSEDED 8 days before our 08-28 run. 0.5.4 touched the read path directly (#3916 avoid O_DIRECT read-ahead splits in the FS native backend; #3891 bounce unaligned buffers in io_uring read paths; #4577 store/retrieve throughput; #4434 lazy offload). Our +557 ms comes from DECLINING SLOW DISK LOADS, so faster loads shrink it -- we may have measured the gap at its widest. Never benchmark an rc: 0.5.5rc3 is unreleased and will change before submission. Also drop the page cache between arms, or state explicitly that it was not dropped.",
+        "claim 1 (tier cost on Llama MHA) — 7 device-bound arms, ~15 h; the drive IS the measurement here",
+        "gate/congestion pairs still cited whose headline was not already re-measured by T31/T27"
+      ],
+      "scope_out": [
+        "claim 2 (warming) and claim 3 (sign flip) — 24 device-bound arms, but only the SIGN is asserted; label as Kingston-substrate",
+        "the ~106 non-device-bound arms — the substrate did not enter the measurement"
+      ],
+      "eta_end": "Fri 04 14:00",
+      "pre_registration_required": "REGISTER BEFORE THE RE-RUN, so a smaller effect does not look like moved goalposts: expect the gate's recovery on 0.5.4 to be SMALLER than the 0.5.3 +557 ms because #3916/#3891 speed the read path. Falsifier and honest outcomes: (a) effect persists => the rule survives their optimisations; (b) effect shrinks but stays significant => scope the claim to the remaining regime; (c) effect vanishes => their read-path fixes closed it ON THIS WORKLOAD -- report that, and note their sec 8.4/8.7 rule is STILL unimplemented, so the gap we name is unaffected either way.",
+      "recheck": "LMCache ships fast (0.5.3 Aug 5 -> 0.5.4 Aug 20 -> 0.5.5rc3 Sep 2) and the disk path is under active optimisation. Re-check the version and the disk changelog immediately before submission, not once.",
+      "instrumentation": [
+        "device-read sampling as in T34a for every arm (cheap once built)"
+      ],
+      "arms": [
+        "claim 1 (tier cost on Llama MHA) device-bound arms not already in R6: none_v4, gpuonly_v4, stock_dram, l_pcie2 / l_pcie2_byp (the PCIe dose pair) -- confirm device-bound (>= 500 async lookups) from the Kingston summaries before registering",
+        "qwen_nogate_n1 / qwen_adaptive_n1 (T28: the -113 +/- 17 ms Qwen magnitude; the only gate pair still cited by magnitude that T31/T27 did not re-measure)"
+      ],
+      "cooldowns": "~6 arms -> ~6 equal 20-min idle floors; ~15 h engine + idle",
+      "split_why": "second half of the user's 2026-09-02 split; gated on a full day's slope read of the Crucial after half 1 (the discipline that would have caught the Kingston three days earlier)",
+      "pre_registration": "REGISTER BEFORE ANY ARM: claim 1's tier-cost magnitudes are expected LARGER on the Crucial (slower drive); every SIGN must hold. Qwen -113 +/- 17: sign must hold; magnitude expected to move. Falsifier: any sign flip => the Kingston-era claim was substrate-specific, report and rescope. VOID: an arm not device-bound, or the day's slope read showing a climb (then the drive, not the policy, is the variable -- stop).",
+      "subtasks": [
+        "morning of Thu 03: run tools/drive_health.py --dev nvme1n1 and record the slope; GO only if flat",
+        "confirm the device-bound list from the Kingston summaries' kv_offload lookup counts",
+        "runner as in T34a; same-session pairs; check 9 on each",
+        "analysis: sign table for claim 1; Qwen delta vs -113"
+      ],
+      "start": "Thu 03 23:00",
+      "schedule_note": "pinned to Thursday NIGHT 23:00; preceded by the Thursday slope read (10:30) as its gate and by ~4.75 h of idle drive after T36; 6 arms, 6 cool-down floors"
     },
     {
       "id": "T37",
@@ -170,7 +250,9 @@
       "gating": [
         "confirm what oracle tooling exists — scripts/clairv2.sh is present, tools/belady_oracle.py is NOT"
       ],
-      "eta_end": "Fri 04 06:42"
+      "eta_end": "Thu 03 13:00 (engine) · analysis by Thu 19:00",
+      "start": "Thu 03 11:00",
+      "schedule_note": "USER 2026-09-02 20:15: moved into Thursday's gap. Slope read 10:30-10:45 first; the runner's own 20-min cool-down floor precedes the engine (~10:40-11:00); 2 engine hours; the remaining ~6 h are off-engine analysis"
     },
     {
       "id": "T38",
@@ -204,7 +286,7 @@
     },
     {
       "id": "T36",
-      "order": 5,
+      "order": 4,
       "status": "queued",
       "priority": "P1",
       "title": "Re-run T21 (store admission) for gate attestation",
@@ -226,11 +308,13 @@
       "lands": "after T33",
       "registration": "none needed — a replication, not a new registration. Falsifier: a delta outside T21's +227 +/- 58 would mean the original was confounded.",
       "gating": [],
-      "eta_end": "Fri 04 11:42"
+      "eta_end": "Thu 03 18:15",
+      "start": "Thu 03 13:00",
+      "schedule_note": "USER 2026-09-02 20:15: moved into Thursday's gap after T37's engine part. Two arms, each behind its own 20-min cool-down floor (13:00-13:20 and ~15:35-15:55); lands ~18:15, leaving ~4.75 h of idle drive before T34b's 23:00 start and T34b's own floor"
     },
     {
       "id": "T29",
-      "order": 6,
+      "order": 7,
       "status": "queued",
       "title": "Gate cap sweep",
       "claims": [
@@ -253,11 +337,12 @@
       "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P2: risk 3 + risk 4",
       "lands": "Thu ~07:30",
       "claims_why": "where the cap sits prices the same lane",
-      "eta_end": "Fri 04 17:42"
+      "eta_end": "Fri 04 20:00",
+      "start": "Fri 04 14:00"
     },
     {
       "id": "T15",
-      "order": 11,
+      "order": 12,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -281,12 +366,13 @@
       "priority_why": "risk 5 is the worst on the register and nothing local fixes it",
       "lands": "whenever the advisor is asked — no longer tied to Thursday",
       "claims_why": "a second machine is the only test of whether the prices generalise",
-      "eta_end": "next week at the earliest (advisor approval pending)",
-      "pin": "USER 2026-09-02 17:45: keep T15 as the LAST P2 task until the user says the advisor approved the A100; do not move it up, do not schedule it"
+      "eta_end": "next week at the earliest",
+      "pin": "USER 2026-09-02 17:45: keep T15 as the LAST P2 task until the user says the advisor approved the A100; do not move it up, do not schedule it",
+      "start": "after the advisor approves"
     },
     {
       "id": "T30",
-      "order": 9,
+      "order": 10,
       "status": "blocked",
       "title": "Zero-constant rule (needs new serving-path code — UNBUILT)",
       "why": "Asks the same question as T33 but indirectly, and needs ~4 h of serving-path code before a single arm can run. Demoted below T33 for that reason.",
@@ -312,11 +398,13 @@
       "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P3: kept at P3 09-02 after review: it asks T33's question indirectly and needs ~4 h of serving-path code first. The user approved an earlier order that placed it 3rd; demoted on evidence, flagged rather than done silently. Revisit if T33's result makes the zero-constant variant interesting.",
       "lands": "Thu ~17:30 (build overlaps T33/T34)",
       "claims_why": "another lever in the survey",
-      "eta_end": "after T33 verdict + 4 h build"
+      "eta_end": "Sat 05 17:00",
+      "start": "after T33 verdict + 4 h build",
+      "schedule_note": "engine slot after T24 if the build lands"
     },
     {
       "id": "T24",
-      "order": 8,
+      "order": 9,
       "status": "queued",
       "title": "T24: rule + TTFT-reward learner (hybrid) vs the rule alone",
       "claims": [
@@ -336,13 +424,14 @@
       "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P2: P2: directly tests meeting point 7 with a different reward; independent of T38, so it is a second shot rather than a repeat",
       "lands": "after T33",
       "claims_why": "a floored learner is a lever variant (C6) scored against the ceiling (C2)",
-      "eta_end": "after T33",
-      "registration": "pre-registered: not worse than the rule (>= -100 ms) AND overrides pay (> 0 at t > 2); FAIL if worse by > 100 ms at t > 3 => the floor mechanism failed"
+      "eta_end": "Sat 05 08:00",
+      "registration": "pre-registered: not worse than the rule (>= -100 ms) AND overrides pay (> 0 at t > 2); FAIL if worse by > 100 ms at t > 3 => the floor mechanism failed",
+      "start": "Sat 05 03:00"
     },
     {
       "id": "T35",
-      "order": 12,
-      "status": "queued",
+      "order": 2,
+      "status": "done",
       "title": "C-id collision cleanup",
       "why": "WRITEUP.md and data/claim_pairs.json both use C1-C9 for different claims, so a claim id is currently ambiguous in writing.",
       "claims": [
@@ -360,7 +449,10 @@
       "priority_why": "risk 6 (naming); no engine, no dependency",
       "lands": "any time",
       "claims_why": "the id space itself is a methodology defect",
-      "eta_end": "any time (no engine)"
+      "eta_end": "any time (no engine)",
+      "parallel_exception": "parallel (confirmed 2026-09-02 17:55) -- runs beside T33; docs/data only, no engine, no serving path",
+      "landed": "2026-09-02 18:05",
+      "result": "WRITEUP Part B/C section labels renamed B.1-B.7 / C.1-C.6 (3 internal refs updated); heading annotations made explicit ('claim C6', 'claim C9'); a claim-id definition note added before the contributions list; claim_pairs.json documents that its keys are named; tests/test_claim_ids.py (6 tests) forbids bare part-letter labels and checks the C1-C9 register across WRITEUP, claims_context and the queue. Ran in parallel with T33 (confirmed 17:55); committed at T33's marker."
     },
     {
       "id": "T39",
@@ -401,10 +493,10 @@
     },
     {
       "id": "T40",
-      "order": 4,
+      "order": 6,
       "status": "partially done",
       "priority": "P1",
-      "title": "Prior-art refresh: 44 papers now cite LMCache; our corpus pass is stale by one day",
+      "title": "Prior-art refresh: 129 papers now cite LMCache (was 44 this morning); five owed full reads + four acquisitions",
       "why": "09-02: a FORWARD-CITATION search on LMCache (arXiv 2510.09665) -- the method that should have been used first -- returns 44 citing papers. Our RELATED_WORK corpus pass closed 2026-08-27 and at least one directly relevant paper landed 2026-08-28, ONE DAY LATER: 'Characterizing Predictability-Latency Trade-offs of KV-Cache SSD Offloading in LMCache' (SNIA). Keyword searches had missed it three times. MUST READ AT SOURCE before any novelty sentence (project rule: [unread] = do not cite). What is known so far, from secondary sources only: it is a vendor-neutral BLOCK-LAYER CHARACTERIZATION of SSD-backed KV offloading using LMCache+vLLM. It appears NOT to implement a load-vs-recompute policy, so our RULE's novelty likely survives -- but it overlaps our MEASUREMENT layer, which is the part the advisor already rejected as a standalone framing.",
       "also_read": [
         "#7 HBF Sucks? A Full-Stack Characterization of High-Bandwidth Flash for KV-Centric LLM Serving",
@@ -434,17 +526,29 @@
       "assessment": "IEEE IMNS 2026 (DOI 10.1109/IMNS67862.2026.11655252), He/Shi/.../Song Fu, UNT + Initio. VERDICT: ALLY, not competitor. Explicitly 'We do not propose a new serving engine or a new KV policy.' It states our effect independently at the block layer -- 'loading the reused KV object can cost more than recomputing the tail it is meant to save' -- and its design directions are LAYOUT-side (finer-grained persistence, chunk-aware dedup), leaving the POLICY side explicitly unclaimed. Our rule's novelty survives.",
       "action_now": "CHEAP CHECK, NO ENGINE TIME: if LMCache 0.5.3 used the buffered-I/O path, our R5 +557 ms ran through the Linux page cache -- 175 GB DRAM against a ~700 GB LMCache working set. Compare device-level reads from /sys/block during the 08-28 LMCache runs against LMCache's reported load volume; if device reads are far below loads, the page cache was absorbing them and the number is partly a host-memory artifact.",
       "resolved": "PAGE-CACHE CONFOUND LARGELY DEFUSED: they compare LMCache 0.3.0 (buffered I/O) vs 0.3.16 (O_DIRECT). We measured on 0.5.3, past both, so our runs are on the O_DIRECT side. STILL VERIFY which backend our LMCache config selected before relying on this.",
-      "new_lead": "Their ref [36] is CAKE (arXiv 2410.03065, 'Compute or load KV cache? Why not both?', Jin/Liu/Zhang/Mao, Oct 2024) -- ZERO mentions in our corpus despite predating it by a year. It does BOTH IN PARALLEL (bidirectional scheduling, 2.6x TTFT), so it is NOT prior art for our decision -- but it is the sharpest published instance of risk 7 'pipelining, not deciding', and a reviewer can cite its TITLE as the answer to our framing. MUST READ IN FULL: does it use SSD or only DRAM/network? vLLM/LMCache integration? any bound? || READ IN FULL 09-02 -- answers: NO SSD (a delay simulator, 7-100 Gbps, every KV precomputed, no writes); extends LMCache 0.1.4 + vLLM 0.6.2; NO bound (claims optimal 7x, proves none; the 'optimality bound' quote we carried was fabricated by a summariser -- corrected everywhere). Loses on both sides in its own Tables 4-5 and names our fallback twice. Note: docs/analysis/reference_notes/cake-2410.03065.md || HBF SUCKS? READ IN FULL 09-02: simulated (TokenSim+3D-ICE), SSD pool 55-219 GB/s (never a bottleneck), write/read 1.14-4.90x by bytes on every trace, thermal limit at 202 GB/s per stack, bounds the device lever (f~1%, E2E) not the decision; names our three write-side mechanisms as requirements, builds none. Leads to check: Strata 2508.18572, FlashAccel 2607.10186, H3 (IEEE CAL 2026). || Strata 2508.18572 checked 09-02: NOT top-10 (GPU+DRAM only, schedules not decides, SGLang); recorded in related_top10 _considered. FlashAccel not admitted (hardware co-design). Still unread leads: H3 (IEEE CAL 2026), KVCache Cache in the Wild (ATC'25). || MTDS RE-READ IN FULL 09-02, all quotes verified: its Selective Loader prices only the DRAM->GPU PCIe hop (Eq. 9 B_w = PCIe), the SSD is an eviction sink absent from the cost model; the decision's own value is never isolated. Separation sentence: 'MTDS declines a DRAM hit under PCIe contention; we decline an SSD hit under device saturation.' || IMPRESS RE-READ IN FULL 09-02, all quotes verified: built on FlexGen with pre-warmed caches (single-stream, no queue), 2 TB Intel SSD ~5 GB/s, AS-like baseline has its prefetch disabled. Separation: they measured the floor of the effect; we measure its load-dependence. || LMCACHE PAPER RE-READ IN FULL 09-02, all quotes verified: evaluates v0.3.6; the §8.4 remote arm is 15 Gbps = 1.9 GB/s = our SSD tier's bandwidth; connector API has defer (return None) but no decline; LMCache prefetches queued requests' KV during queue wait; Cake and Strata are in its bibliography (backward-citation pass owed). || CACHE-CRAFT RE-READ IN FULL 09-02 (arXiv v1), quotes verified, one number corrected (SSD overhead 0.59->0.27->0.12 s; 0.32 s was the queue wait). Their SSD is 16 GB/s; load/queue = 8% at high load vs >=1 for us -- the masking claim is a ratio. || KVDRIVE RE-READ IN FULL 09-02, quotes verified, assessment unchanged (decode-side; SSD tier costs 40% throughput; prefill untouched). Lead: Ren et al. CHEOPS'25 'An I/O Characterizing Study of Offloading LLM Models and KV Caches to NVMe SSD' is cited by KVDrive, MTDS and LMCache -- check corpus. || PBKV RE-READ IN FULL 09-02 incl. App. G, quotes verified: its theorem is an eviction-regret robustness bound (eviction-only abstraction, tier-agnostic), not a ceiling; 'supplementary code' exists, no public repo; prefetch lever costs 0.64 ms/decision. || CACHETUNE RE-READ IN FULL 09-02, quotes verified, one paraphrase corrected: its cost model is workload-independent by its own statement (profiled once per hardware path, 3-4 min, 10 SAMSum samples); adaptive ratio adds +0.3-0.4x over fixed 15% on 205-535 MB/s media. ALL TEN CLOSEST WORKS NOW READ IN FULL AND QUOTE-VERIFIED. Ren et al. CHEOPS'25 cited by 4 of 10 -- acquire.",
+      "new_lead": "Their ref [36] is CAKE (arXiv 2410.03065, 'Compute or load KV cache? Why not both?', Jin/Liu/Zhang/Mao, Oct 2024) -- ZERO mentions in our corpus despite predating it by a year. It does BOTH IN PARALLEL (bidirectional scheduling, 2.6x TTFT), so it is NOT prior art for our decision -- but it is the sharpest published instance of risk 7 'pipelining, not deciding', and a reviewer can cite its TITLE as the answer to our framing. MUST READ IN FULL: does it use SSD or only DRAM/network? vLLM/LMCache integration? any bound? || READ IN FULL 09-02 -- answers: NO SSD (a delay simulator, 7-100 Gbps, every KV precomputed, no writes); extends LMCache 0.1.4 + vLLM 0.6.2; NO bound (claims optimal 7x, proves none; the 'optimality bound' quote we carried was fabricated by a summariser -- corrected everywhere). Loses on both sides in its own Tables 4-5 and names our fallback twice. Note: docs/analysis/reference_notes/cake-2410.03065.md || HBF SUCKS? READ IN FULL 09-02: simulated (TokenSim+3D-ICE), SSD pool 55-219 GB/s (never a bottleneck), write/read 1.14-4.90x by bytes on every trace, thermal limit at 202 GB/s per stack, bounds the device lever (f~1%, E2E) not the decision; names our three write-side mechanisms as requirements, builds none. Leads to check: Strata 2508.18572, FlashAccel 2607.10186, H3 (IEEE CAL 2026). || Strata 2508.18572 checked 09-02: NOT top-10 (GPU+DRAM only, schedules not decides, SGLang); recorded in related_top10 _considered. FlashAccel not admitted (hardware co-design). Still unread leads: H3 (IEEE CAL 2026), KVCache Cache in the Wild (ATC'25). || MTDS RE-READ IN FULL 09-02, all quotes verified: its Selective Loader prices only the DRAM->GPU PCIe hop (Eq. 9 B_w = PCIe), the SSD is an eviction sink absent from the cost model; the decision's own value is never isolated. Separation sentence: 'MTDS declines a DRAM hit under PCIe contention; we decline an SSD hit under device saturation.' || IMPRESS RE-READ IN FULL 09-02, all quotes verified: built on FlexGen with pre-warmed caches (single-stream, no queue), 2 TB Intel SSD ~5 GB/s, AS-like baseline has its prefetch disabled. Separation: they measured the floor of the effect; we measure its load-dependence. || LMCACHE PAPER RE-READ IN FULL 09-02, all quotes verified: evaluates v0.3.6; the §8.4 remote arm is 15 Gbps = 1.9 GB/s = our SSD tier's bandwidth; connector API has defer (return None) but no decline; LMCache prefetches queued requests' KV during queue wait; Cake and Strata are in its bibliography (backward-citation pass owed). || CACHE-CRAFT RE-READ IN FULL 09-02 (arXiv v1), quotes verified, one number corrected (SSD overhead 0.59->0.27->0.12 s; 0.32 s was the queue wait). Their SSD is 16 GB/s; load/queue = 8% at high load vs >=1 for us -- the masking claim is a ratio. || KVDRIVE RE-READ IN FULL 09-02, quotes verified, assessment unchanged (decode-side; SSD tier costs 40% throughput; prefill untouched). Lead: Ren et al. CHEOPS'25 'An I/O Characterizing Study of Offloading LLM Models and KV Caches to NVMe SSD' is cited by KVDrive, MTDS and LMCache -- check corpus. || PBKV RE-READ IN FULL 09-02 incl. App. G, quotes verified: its theorem is an eviction-regret robustness bound (eviction-only abstraction, tier-agnostic), not a ceiling; 'supplementary code' exists, no public repo; prefetch lever costs 0.64 ms/decision. || CACHETUNE RE-READ IN FULL 09-02, quotes verified, one paraphrase corrected: its cost model is workload-independent by its own statement (profiled once per hardware path, 3-4 min, 10 SAMSum samples); adaptive ratio adds +0.3-0.4x over fixed 15% on 205-535 MB/s media. ALL TEN CLOSEST WORKS NOW READ IN FULL AND QUOTE-VERIFIED. Ren et al. CHEOPS'25 cited by 4 of 10 -- acquire. || BACKWARD-CITATION PASS 09-02: CachedAttention/AttentionStore (ATC'24) cited by 8 of 10, read in full, ADMITTED at #8 (KVDrive displaced). Other >=4-cite candidates not held: KIVI, KVQuant (compression, off-axis), Sarathi-Serve, DistServe (scheduling/PD, off-axis), DeepSeek disk context-cache doc (production SSD KV evidence -- cite), CHEOPS'25 (ACM only).",
       "remaining": [
-        "read Cake (2410.03065) in full -- the one real threat to the FRAMING",
-        "verify which storage backend our LMCache 0.5.3 config actually selected (O_DIRECT vs buffered)",
-        "read HBF Sucks? and SIFT (both co-citable, both unread)",
-        "fold Cake into RELATED_WORK risk 7 and sharpen the three counters against it by name"
-      ]
+        "REMAINING: LPC only (needs the user's PDF: OpenReview Vj48eXaQDM). Everything else on the 09-02 list is read and recorded.",
+        "C3's axis: READ LPC (NeurIPS 2025, held: reference_papers/lpc-learned-prefix-caching-neurips25.pdf) -- C3 stays WEAK until judged",
+        "read KVCache Cache in the Wild (ATC'25, held now: reference_papers/kvcache-cache-in-the-wild-atc25.pdf) -- the reuse-skew / production trace reference used by HBF",
+        "C3's own forward pass: citers of KVP 2602.10238 and of the learned-eviction line (Semantic Scholar rate-limited at 20:30; retry)",
+        "DONE 09-02: forward-citation triage of all 129 LMCache citers -> docs/analysis/lmcache_forward_citations_2026-09-02.md; backward-citation pass over the ten's reference lists -> AttentionStore admitted; backend question answered: R5 ran LocalDiskBackend with 'Using O_DIRECT for disk I/O: False' (buffered, page cache in play -> T34a's device_reads)",
+        "DONE 09-02 21:00: CHEOPS'25, H3, InKubeator, LLM-Prefetch read in full (user supplied the PDFs); none admitted to the ten; notes + RELATED_WORK rows + claims context updated",
+        "DONE 09-02 21:00: LCR read in full -> not admitted; C3 narrowed (in-engine online training exists), C4/C6 co-citations, LARU = the hybrid design pattern",
+        "DONE 09-02 20:55: CacheScout read in full -> not admitted; C7 gate-ablation co-citation, Part B cost-weighted eviction precedent",
+        "DONE 09-02 21:05: Dual-Blade read in full -> not admitted; page-cache cliff witness for risk 9/T34a, stack-vs-device regime for C1/C9",
+        "DONE 09-02 21:10: Unified KV Pooling read in full -> not admitted; C2 price caveat (84% filesystem), kernel-path cluster with Dual-Blade",
+        "DONE 09-02 21:10: CacheFlow read in full -> ADMITTED to the ten at #2 (CacheTune displaced); C2 narrowed ('nobody MEASURES the ceiling in-run on a real tier'; R6 oracle is a choice-oracle); C7 allocate-vs-withhold",
+        "DONE 09-02 21:10: Bounded-State Restoration read in full -> not admitted; C9 LMCache-path witness (serial FS loads, whole-hit staging)",
+        "DONE 09-02 21:15: KVCache Cache in the Wild read in full -> not admitted; NEW RISK R13 (DRAM suffices for GQA chat/API on production traces; name the tier's regime); C3 in-engine case; Cake-line tail caveat",
+        "DONE 09-02 21:15: C3 forward pass over KVP's citers ran (Semantic Scholar recovered): 5 citers, 3 off-axis (token compression x2, robot memory), 2 to judge (above)",
+        "DONE 09-02 21:20: KVP-citer verdicts -- WG-KV 2512.17452 = token-level write admission (compression line, off-axis; name clash with our store admission, do not confuse); CacheCraft 2608.14555 = LLM-evolved prefill eviction scorer (off-axis; name clash with SIGMOD Cache-Craft)"
+      ],
+      "start": "ongoing (parallel)"
     },
     {
       "id": "T41",
-      "order": 7,
+      "order": 8,
       "status": "queued",
       "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
       "claims": [
@@ -467,7 +571,7 @@
       "priority_why": "P1 by the risk-inheritance rule (risk ['10', '3'] is P1); was P2: risk 10 (a reviewer's 'MTDS already does this' is answered by a row, not a paragraph) + risk 3; below T33/T37, which bound the lane this row lands in",
       "lands": "Fri ~23:00",
       "claims_why": "C2: prices a nominal-model decision against the measured one in the same lane; C6: one more lever in the survey, the only one taken from a peer-reviewed system",
-      "eta_end": "Fri 04 23:00",
+      "eta_end": "Sat 05 03:00",
       "machine": "Crucial (same drive as the adaptive control; check 9 tier_device)",
       "registration": "PRE-REGISTER before the pair: arms = mtds_rule (RLKV_FETCH_GATE_MODE=mtds; decline when T_saved <= V/B_w; B_w = RLKV_MTDS_BW_BYTES, the drive's NOMINAL healthy read rate: Crucial 1.2 GB/s; T_saved from the measured prefill slope) vs adaptive (control, same session). Prediction: adaptive beats mtds_rule by >100 ms at saturation, because nominal B_w overstates delivered bandwidth (measured 4.4 s/lookup >> V/B_w), so mtds_rule fetches when it should decline. VOID if mtds_rule never fires Policy #3 (then B_w or T_saved is mis-set: re-derive, do not tune to win). Secondary: does region-3 (decline large hits) ever fire on our load curve? Log per-request predicted vs realized load time.",
       "subtasks": [
@@ -477,11 +581,12 @@
         "analysis: TTFT delta with CI; predicted-vs-realized load time distribution; count of Policy #3 firings by hit size",
         "write the row into RELATED_WORK's closest-works table and the MTDS note; update C2's context"
       ],
-      "added": "2026-09-02, user: 'add the MTDS-rule arm to the queue'"
+      "added": "2026-09-02, user: 'add the MTDS-rule arm to the queue'",
+      "start": "Fri 04 20:00"
     },
     {
       "id": "T42",
-      "order": 10,
+      "order": 11,
       "status": "queued",
       "title": "tier_temp stamp at runner START, not at client init (check 9 WARN 49 vs 57 C was stamp timing)",
       "claims": [
@@ -500,19 +605,22 @@
       "priority_why": "P1 by the risk-inheritance rule (risk ['8'] is P1); was P3: risk 8 hygiene; no engine; one env var + provenance fallback + a test",
       "lands": "any time",
       "claims_why": "C1: the pairing checks must measure what they claim",
-      "eta_end": "any time (no engine)",
+      "eta_end": "Wed 02 23:45",
       "subtasks": [
         "runner: export RLKV_TIER_TEMP_AT_START=<temp at START>",
         "provenance: tier.temp_c_at_start from env, keep temp_c",
         "check_pairing: compare temp_c_at_start when present",
         "test: a pair with equal START temps and unequal client-init temps must PASS"
       ],
-      "added": "2026-09-02, from T38's pairing WARN"
+      "added": "2026-09-02, from T38's pairing WARN",
+      "parallel_exception": "parallel (confirmed 2026-09-02 17:55) -- but it touches the client path and the running runner file, so it is BUILT at T33's marker, not before",
+      "start": "Wed 02 22:45",
+      "schedule_note": "built at T33's marker, off-engine, beside T34a"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
   "_priority": "P1 | P2 | P3 -- grounded in data/risk_register.json (and the professors' LMCache directive), never assigned by feel. USER RULE 2026-09-02 17:40: a task inherits at least the highest priority of the risks it addresses -- if any of its risks is P1, the task is P1. 'blocked' always carries blocked_by_short.",
-  "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '· Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status.",
+  "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '· Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status. USER 2026-09-02 20:10: NO '#' column; add a START column next to ETA (columns: id | pri | status | task | start | ETA | claim | risk). Engine-bound starts are sequential in table order except pinned ones (T34b = Thursday night).",
   "_scheduling": "No deadline drives this queue (user, 2026-09-02: the Thursday meeting is not important). Engine-bound items run sequentially in priority order; off-engine work (T30's build, T35) overlaps a running arm. Landing times are projections from T26's marker, not commitments.",
   "_claim_index": {
     "C1": "Measurement methodology — policy-scale effects on power-capped GPUs",
@@ -526,5 +634,5 @@
     "C9": "Measurement traps, each of which produced a wrong answer inside this project"
   },
   "_deadline_note": "2026-09-02: the user says the next professor meeting is in TWO WEEKS (possibly next Friday). No deadline pressure -- do the prior-art read properly rather than fast.",
-  "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval."
+  "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval. CONFIRMED 2026-09-02 17:55: T35 and T42 as parallel work beside T33 (T35 moved to slot 2; T42 stays in its P1 place because it cannot be built before the marker). SPLIT (user, 2026-09-02 18:05): T34 -> T34a (LMCache set + R6, tonight) and T34b (claim 1 remainder + Qwen, the following night, gated on a day's slope read). USER 2026-09-02 20:15: T37 and T36 moved into Thursday's daytime gap (between T34a and T34b), each arm behind its own 20-min cool-down floor; table order follows execution order inside the P1 band."
 }

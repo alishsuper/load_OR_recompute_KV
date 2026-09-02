@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Who has been here before: the three closest works, what each does, and where each stops">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Who has been here before — the three closest works</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Ranked by closeness to the decision, not by fame: does it decide fetch vs recompute, on a real SSD tier, composing with LMCache/vLLM, with a bound?</text>
+<rect x="40.0" y="110.0" width="400.0" height="545.0" rx="8" fill="#f5f8fb"/>
+<rect x="40.0" y="110.0" width="6.0" height="545.0" rx="3" fill="#2f6fb8"/>
+<text x="62.0" y="146.0" font-size="22" text-anchor="start" fill="#2f6fb8" font-weight="bold">Cake</text>
+<text x="62.0" y="168.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">ICML 2025 · University of Michigan</text>
+<text x="62.0" y="188.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">on LMCache + vLLM — “adding approximately 1,000 lines of code”</text>
+<text x="62.0" y="220.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold" letter-spacing="1.5">WHAT IT DOES</text>
+<text x="62.0" y="244.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Compute and load at the same time: the GPU</text>
+<text x="62.0" y="263.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">prefills from the first chunk forward, the I/O</text>
+<text x="62.0" y="282.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">thread loads from the last chunk backward, and</text>
+<text x="62.0" y="301.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">they meet in the middle.</text>
+<text x="62.0" y="336.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">WHERE IT STOPS</text>
+<text x="62.0" y="360.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">It never chooses a side. When loading is slow it</text>
+<text x="62.0" y="379.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">still spends on it:</text>
+<text x="62.0" y="398.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">“there is a single scenario where Cake</text>
+<text x="62.0" y="417.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">underperforms compared to compute-only methods.</text>
+<text x="62.0" y="436.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">This occurs when the sequence is short”</text>
+<text x="62.0" y="455.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Its future work is our rule:</text>
+<text x="62.0" y="474.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">“Cake could adaptively fall back to a</text>
+<text x="62.0" y="493.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">single-resource mode”</text>
+<text x="62.0" y="512.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Its disk is a delay simulator; every KV is</text>
+<text x="62.0" y="531.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">precomputed, so there are no misses and no writes.</text>
+<text x="62.0" y="637.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">code: not published</text>
+<rect x="440.0" y="110.0" width="400.0" height="545.0" rx="8" fill="#fbf6f3"/>
+<rect x="440.0" y="110.0" width="6.0" height="545.0" rx="3" fill="#b45309"/>
+<text x="462.0" y="146.0" font-size="22" text-anchor="start" fill="#b45309" font-weight="bold">MTDS</text>
+<text x="462.0" y="168.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">Complex &amp; Intelligent Systems, Jan 2026 · China Telecom</text>
+<text x="462.0" y="188.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">on vLLM · GPU + DRAM + SSD in one box</text>
+<text x="462.0" y="220.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">WHAT IT DOES</text>
+<text x="462.0" y="244.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">The one work that declines a hit. Every request is</text>
+<text x="462.0" y="263.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Full Load, Partial Load or No Load:</text>
+<text x="462.0" y="282.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">“if the transfer time for the match exceeds the</text>
+<text x="462.0" y="301.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">recomputation time”</text>
+<text x="462.0" y="320.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">“no KV cache will be loaded, and the entire KV</text>
+<text x="462.0" y="339.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">cache is recomputed on the GPU”</text>
+<text x="462.0" y="374.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">WHERE IT STOPS</text>
+<text x="462.0" y="398.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Decides once per request, from an estimate: bytes ÷</text>
+<text x="462.0" y="417.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">nominal bandwidth, which the paper admits ignores</text>
+<text x="462.0" y="436.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">setup and chunking. The hop it prices is DRAM → GPU;</text>
+<text x="462.0" y="455.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">the SSD never enters the cost model. The same hit</text>
+<text x="462.0" y="474.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">gets the same answer on a quiet path and a jammed one.</text>
+<text x="462.0" y="493.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Its gain is attributed to hit rate — the value of the</text>
+<text x="462.0" y="512.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">decision itself is never isolated.</text>
+<text x="462.0" y="637.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">code: not published</text>
+<rect x="840.0" y="110.0" width="400.0" height="545.0" rx="8" fill="#fbf6f5"/>
+<rect x="840.0" y="110.0" width="6.0" height="545.0" rx="3" fill="#b8432f"/>
+<text x="862.0" y="146.0" font-size="22" text-anchor="start" fill="#b8432f" font-weight="bold">IMPRESS</text>
+<text x="862.0" y="168.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">USENIX FAST 2025 · Zhejiang University + Huawei Cloud</text>
+<text x="862.0" y="188.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">GPU + CPU + SSD prefix-KV store on one A100</text>
+<text x="862.0" y="220.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">WHAT IT DOES</text>
+<text x="862.0" y="244.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">States the effect:</text>
+<text x="862.0" y="263.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">“reusing them does not always reduce TTFT”</text>
+<text x="862.0" y="282.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">SSD → GPU I/O</text>
+<text x="862.0" y="301.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">“accounts for 51%-98% of the total TTFT”</text>
+<text x="862.0" y="320.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Its answer: load fewer tokens — the important ones.</text>
+<text x="862.0" y="355.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">WHERE IT STOPS</text>
+<text x="862.0" y="379.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">A diet, not a decision: it always loads, just less,</text>
+<text x="862.0" y="398.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">and pays in dropped tokens — lossy.</text>
+<text x="862.0" y="417.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Measured single-stream on a pre-warmed cache: no</text>
+<text x="862.0" y="436.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">queue, no congestion, no arrival process.</text>
+<text x="862.0" y="455.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Its baselines' I/O is</text>
+<text x="862.0" y="474.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">“sometimes exceeding ReComp’s TTFT”</text>
+<text x="862.0" y="493.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">— the effect is published; the lossless, per-hit</text>
+<text x="862.0" y="512.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">treatment is not.</text>
+<text x="862.0" y="637.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="bold">code: not released</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">The decision exists (MTDS), the effect is published (IMPRESS), the substrate is ours (Cake). None decides per hit from what the machine is doing now.</text>
+</svg>

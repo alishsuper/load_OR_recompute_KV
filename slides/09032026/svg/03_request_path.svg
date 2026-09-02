@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="One request through vLLM and LMCache: six steps, three layers">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">One request through vLLM and LMCache</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">vLLM never touches the tiers itself. Everything below the GPU goes through LMCache's connector — seven functions the scheduler calls, step by step.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">The seven, from the paper's Table 2: get_num_new_matched_tokens · update_state_after_alloc · build_connector_meta · start_load_kv ·</text>
+<text x="40.0" y="122.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">wait_load_kv · start_store_kv · wait_store_kv   (update_state_after_alloc and build_connector_meta are bookkeeping between steps 4 and 5)</text>
+<circle cx="56.0" cy="166.0" r="13" fill="#1f2a30"/>
+<text x="56.0" y="171.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<text x="80.0" y="171.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">The prompt arrives</text>
+<text x="80.0" y="192.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">vLLM's API server hands it to the scheduler, which runs in a separate</text>
+<text x="80.0" y="209.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">EngineCore process. It waits in the queue with everyone else.</text>
+<circle cx="56.0" cy="250.0" r="13" fill="#2f6fb8"/>
+<text x="56.0" y="255.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<text x="80.0" y="255.0" font-size="15" text-anchor="start" fill="#2f6fb8" font-weight="bold">The scheduler asks the connector</text>
+<text x="80.0" y="276.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">get_num_new_matched_tokens: how many of these tokens do you already</text>
+<text x="80.0" y="293.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">have? Asked every step until the request is admitted.</text>
+<circle cx="56.0" cy="334.0" r="13" fill="#b45309"/>
+<text x="56.0" y="339.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<text x="80.0" y="339.0" font-size="15" text-anchor="start" fill="#b45309" font-weight="bold">LMCache looks it up</text>
+<text x="80.0" y="360.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The prompt is hashed in 256-token chunks; each chunk is looked up</text>
+<text x="80.0" y="377.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">tier by tier — DRAM first, then the disk, then remote.</text>
+<circle cx="56.0" cy="418.0" r="13" fill="#b45309"/>
+<text x="56.0" y="423.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">4</text>
+<text x="80.0" y="423.0" font-size="15" text-anchor="start" fill="#b45309" font-weight="bold">The connector answers</text>
+<text x="80.0" y="444.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">N tokens hit: vLLM will not prefill those. Or None — ‘ask me again</text>
+<text x="80.0" y="461.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">later’ — and the request goes back to the queue while its KV loads.</text>
+<circle cx="56.0" cy="502.0" r="13" fill="#2e8b57"/>
+<text x="56.0" y="507.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">5</text>
+<text x="80.0" y="507.0" font-size="15" text-anchor="start" fill="#2e8b57" font-weight="bold">The KV is loaded, the rest is prefilled</text>
+<text x="80.0" y="528.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">start_load_kv / wait_load_kv copy the hit chunks into the GPU pages,</text>
+<text x="80.0" y="545.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">layer by layer, while the GPU prefills only the new tokens.</text>
+<circle cx="56.0" cy="586.0" r="13" fill="#6d5aa8"/>
+<text x="56.0" y="591.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">6</text>
+<text x="80.0" y="591.0" font-size="15" text-anchor="start" fill="#6d5aa8" font-weight="bold">The new KV is stored down</text>
+<text x="80.0" y="612.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">start_store_kv / wait_store_kv: after compute, GPU → DRAM, then the</text>
+<text x="80.0" y="629.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">slower tiers, so the next request with this prefix finds it.</text>
+<rect x="610.0" y="150.0" width="630.0" height="150.0" rx="10" fill="#f3f6fb" stroke="#2f6fb8" stroke-width="2"/>
+<text x="626.0" y="172.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold" letter-spacing="1.5">VLLM</text>
+<rect x="610.0" y="330.0" width="630.0" height="150.0" rx="10" fill="#faf5f0" stroke="#b45309" stroke-width="2"/>
+<text x="626.0" y="352.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">LMCACHE</text>
+<rect x="610.0" y="510.0" width="630.0" height="130.0" rx="10" fill="#f4f5f6" stroke="#4a5a63" stroke-width="2"/>
+<text x="626.0" y="532.0" font-size="12" text-anchor="start" fill="#4a5a63" font-weight="bold" letter-spacing="1.5">THE TIERS</text>
+<rect x="640.0" y="190.0" width="250.0" height="90.0" rx="6" fill="#ffffff" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="765.0" y="222.0" font-size="15" text-anchor="middle" fill="#2f6fb8" font-weight="bold">scheduler</text>
+<text x="765.0" y="244.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">EngineCore process</text>
+<text x="765.0" y="264.0" font-size="12" text-anchor="middle" fill="#1f2a30" font-weight="normal">asks · admits · builds jobs</text>
+<rect x="950.0" y="190.0" width="260.0" height="90.0" rx="6" fill="#ffffff" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="1080.0" y="222.0" font-size="15" text-anchor="middle" fill="#2f6fb8" font-weight="bold">GPU KV pages</text>
+<text x="1080.0" y="244.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">worker processes</text>
+<text x="1080.0" y="264.0" font-size="12" text-anchor="middle" fill="#1f2a30" font-weight="normal">prefill runs here</text>
+<rect x="640.0" y="370.0" width="250.0" height="90.0" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+<text x="765.0" y="402.0" font-size="15" text-anchor="middle" fill="#92400e" font-weight="bold">connector</text>
+<text x="765.0" y="424.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">the seven functions</text>
+<text x="765.0" y="444.0" font-size="12" text-anchor="middle" fill="#1f2a30" font-weight="normal">answers in tokens</text>
+<rect x="950.0" y="370.0" width="260.0" height="90.0" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+<text x="1080.0" y="402.0" font-size="15" text-anchor="middle" fill="#92400e" font-weight="bold">cache engine + backends</text>
+<text x="1080.0" y="424.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">chunks, hashes, one backend per tier</text>
+<text x="1080.0" y="444.0" font-size="12" text-anchor="middle" fill="#1f2a30" font-weight="normal">moves the bytes</text>
+<line x1="890.0" y1="415.0" x2="943.0" y2="415.0" stroke="#b45309" stroke-width="2.5"/>
+<polygon points="936.0,408.0 936.0,422.0 950.0,415.0" fill="#b45309"/>
+<rect x="640.0" y="550.0" width="180.0" height="66.0" rx="6" fill="#f0eef6" stroke="#6d5aa8" stroke-width="1.5"/>
+<text x="730.0" y="590.0" font-size="15" text-anchor="middle" fill="#6d5aa8" font-weight="bold">CPU DRAM</text>
+<rect x="835.0" y="550.0" width="180.0" height="66.0" rx="6" fill="#f8ecea" stroke="#b8432f" stroke-width="1.5"/>
+<text x="925.0" y="590.0" font-size="15" text-anchor="middle" fill="#b8432f" font-weight="bold">local disk</text>
+<rect x="1030.0" y="550.0" width="180.0" height="66.0" rx="6" fill="#edeeef" stroke="#4a5a63" stroke-width="1.5"/>
+<text x="1120.0" y="590.0" font-size="15" text-anchor="middle" fill="#4a5a63" font-weight="bold">remote</text>
+<line x1="700.0" y1="280.0" x2="700.0" y2="363.0" stroke="#2f6fb8" stroke-width="2.5"/>
+<polygon points="693.0,356.0 707.0,356.0 700.0,370.0" fill="#2f6fb8"/>
+<circle cx="682.0" cy="325.0" r="11" fill="#2f6fb8"/>
+<text x="682.0" y="330.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<line x1="760.0" y1="370.0" x2="760.0" y2="287.0" stroke="#b45309" stroke-width="2.5"/>
+<polygon points="753.0,294.0 767.0,294.0 760.0,280.0" fill="#b45309"/>
+<circle cx="778.0" cy="325.0" r="11" fill="#b45309"/>
+<text x="778.0" y="330.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">4</text>
+<line x1="1010.0" y1="460.0" x2="1010.0" y2="543.0" stroke="#b45309" stroke-width="2.5"/>
+<polygon points="1003.0,536.0 1017.0,536.0 1010.0,550.0" fill="#b45309"/>
+<circle cx="992.0" cy="505.0" r="11" fill="#b45309"/>
+<text x="992.0" y="510.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<line x1="1080.0" y1="550.0" x2="1080.0" y2="467.0" stroke="#2e8b57" stroke-width="2.5"/>
+<polygon points="1073.0,474.0 1087.0,474.0 1080.0,460.0" fill="#2e8b57"/>
+<line x1="1080.0" y1="370.0" x2="1080.0" y2="287.0" stroke="#2e8b57" stroke-width="2.5"/>
+<polygon points="1073.0,294.0 1087.0,294.0 1080.0,280.0" fill="#2e8b57"/>
+<circle cx="1098.0" cy="505.0" r="11" fill="#2e8b57"/>
+<text x="1098.0" y="510.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">5</text>
+<line x1="1150.0" y1="280.0" x2="1150.0" y2="363.0" stroke="#6d5aa8" stroke-width="2.5"/>
+<polygon points="1143.0,356.0 1157.0,356.0 1150.0,370.0" fill="#6d5aa8"/>
+<line x1="1150.0" y1="460.0" x2="1150.0" y2="543.0" stroke="#6d5aa8" stroke-width="2.5"/>
+<polygon points="1143.0,536.0 1157.0,536.0 1150.0,550.0" fill="#6d5aa8"/>
+<circle cx="1168.0" cy="325.0" r="11" fill="#6d5aa8"/>
+<text x="1168.0" y="330.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">6</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="16" text-anchor="start" fill="#1f2a30" font-weight="bold">TTFT is decided at step 4: every hit token is one vLLM does not prefill — if its KV arrives faster than the prefill would have run.</text>
+</svg>

@@ -28,6 +28,18 @@ in-press + published (30 vs 17 pp), ML System Extensibility paper + slides.
 | `I_O_for_LLM_Inference.pdf` | I/O survey (Oracle) | `io-survey-oracle.md` |
 | `Some Related Thinking…PI….pdf` + `Unified_Distributed_Tensor_Runtime.pdf` | the PI's proposal | `pi-proposal-context.md` |
 | `strata-2508.18572.pdf` | Strata (2508.18572, SGLang, Stanford/NVIDIA) | `strata-2508.18572.md` — targeted read 09-02, not top-10 |
+| `cachedattention-2403.19708.pdf` (+ top10/) | CachedAttention / AttentionStore (ATC'24) | `cachedattention-2403.19708.md` — full read 09-02, top-10 #8 |
+| `cheops25-io-offload-nvme-2025.pdf` | Ren et al., CHEOPS'25 (I/O characterization, emulated NVMe) | `cheops25-io-offload-nvme.md` — full read 09-02, not admitted |
+| `H3_Hybrid_Architecture_…pdf` | H3 (SK hynix, IEEE CAL 2026) | `h3-hbm-hbf-cal2026.md` — full read 09-02, background for HBF |
+| `InKubeator_…pdf` | InKubeator (ICC 2026, on LMCache) | `inkubeator-icc2026.md` — full read 09-02, warming family (startup) |
+| `LLM-Prefetch_…pdf` | LLM-Prefetch (ISCAIT 2026) | `llm-prefetch-iscait2026.md` — full read 09-02, idle-window prefetch; leads LPC/LCR |
+| `lcr-ml-gpu-caching-2509.20979.pdf` | LCR / LARU: learning-augmented GPU cache eviction | `lcr-2509.20979.md` — full read 09-02, not admitted; C3/C4/C6 co-citation |
+| `cachescout-2608.14624.pdf` | CacheScout (LMCache group, vLLM v0.11): agent-aware GPU eviction + gated idle prefetch | `cachescout-2608.14624.md` — full read 09-02, not admitted; C7 gate ablation, Part B cost-weighted eviction |
+| `dual-blade-2604.26557.pdf` | Dual-Blade (Sogang/Samsung): page-cache vs NVMe-direct dual path on FlexLLMGen | `dual-blade-2604.26557.md` — full read 09-02, not admitted; page-cache cliff witness, stack-vs-device regime |
+| `unified-kv-pooling-2606.14779.pdf` | Unified KV Pooling (Korea U/KT): striping + SPDK passthrough on LMCache's SSD path | `unified-kv-pooling-2606.14779.md` — full read 09-02, not admitted; C2 price caveat, kernel-path cluster |
+| `top10/cacheflow-2604.25080.pdf` | CacheFlow (UIUC/NUS, on vLLM+LMCache): 3D two-pointer restore, batch-aware I/O allocation | `cacheflow-2604.25080.md` — full read 09-02, ADMITTED #2 (displaces CacheTune); narrows C2 |
+| `bounded-state-restoration-2608.17826.pdf` | Bounded-State Restoration: LMCache whole-plan restore stages the whole hit; serial FS loads | `bounded-state-restoration-2608.17826.md` — full read 09-02, not admitted; C9 LMCache-path witness |
+| `kvcache-cache-in-the-wild-atc25.pdf` | KVCache Cache in the Wild (SJTU/Alibaba, ATC'25): production KV$ trace characterization | `kvcache-cache-in-the-wild-atc25.md` — full read 09-02, not admitted; NEW RISK R13 (DRAM suffices for GQA chat/API) |
 
 ## Tier B — read, covered in consolidated notes
 

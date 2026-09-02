@@ -34,14 +34,14 @@
     {
       "id": "6",
       "risk": "Naming",
-      "priority": "P3",
-      "state": "T35"
+      "priority": "closed",
+      "state": "closed by T35 (2026-09-02): dotted section labels, named claim_pairs keys, test-enforced"
     },
     {
       "id": "7",
       "risk": "'Pipelining, not deciding'",
       "priority": "P2",
-      "state": "defused twice: Cake's own tables; Cache-Craft's masking is a ratio"
+      "state": "defused twice (Cake's own tables; Cache-Craft's masking is a ratio); AttentionStore (ATC'24) is the oldest and strongest instance -- 99.6% of hits in DRAM via queue prefetch on a real SSD -- its premise (unsaturated tier, queue wait >> fetch) is what we measure"
     },
     {
       "id": "8",
@@ -72,6 +72,12 @@
       "risk": "Self-matching literals in guards",
       "priority": "P3",
       "state": "third variant found and tested"
+    },
+    {
+      "id": "13",
+      "risk": "The SSD tier may be unnecessary for the common workload: on Aliyun production traces (Wang et al., ATC'25) a DRAM cache of 2-4x HBM reaches the ideal hit rate for GQA chat/API, 'without the need for more storage hierarchies like remote memory or SSD'",
+      "priority": "P2",
+      "state": "OPEN (found 2026-09-02, KVCache Cache in the Wild read in full). Mitigation = motivation text, not an experiment: name the regimes where the reusable working set exceeds DRAM -- MHA models (their own caveat), reasoning workloads (excluded by them), agentic 20K+ contexts (CacheFlow), long-document/RAG corpora (Cache-Craft, IMPRESS), small-DRAM boxes (ours: 65 GiB vs 400 GB footprint; Dual-Blade's 16 GB edge). Lead: replay the public Qwen-Bailian trace at our DRAM size to measure it on our box."
     }
   ]
 }

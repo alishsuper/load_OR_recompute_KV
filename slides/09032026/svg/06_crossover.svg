@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="LMCache's own sensitivity study: at low bandwidth, loading beats prefill only past a crossover in context length; the paper calls for an adaptive rule and builds none">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">LMCache's own sensitivity study: loading does not always win</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">§8.7, Figure 15 — prefill delay on B200 GPUs against loading delay at three network bandwidths, over context length.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Schematic of their figure: the shapes and the crossing, not their data points.</text>
+<polygon points="110.0,480.0 116.9,479.3 123.8,478.5 130.6,477.6 137.5,476.6 144.4,475.6 151.2,474.4 158.1,473.2 165.0,471.9 171.9,470.6 178.8,469.1 185.6,467.6 192.5,466.0 199.4,464.3 206.2,462.5 213.1,460.7 220.0,458.7 226.9,456.7 233.8,454.6 240.6,452.5 247.5,450.2 254.4,447.9 261.2,445.5 268.1,443.0 275.0,440.4 281.9,437.7 288.8,435.0 295.6,432.2 302.5,429.3 309.4,426.3 316.2,423.3 323.1,420.1 330.0,416.9 336.9,413.6 343.8,410.3 350.6,406.8 357.5,403.3 364.4,399.7 371.2,396.0 378.1,392.2 385.0,388.3 385.0,388.3 378.1,390.6 371.2,392.9 364.4,395.2 357.5,397.5 350.6,399.8 343.8,402.1 336.9,404.4 330.0,406.7 323.1,409.0 316.2,411.2 309.4,413.5 302.5,415.8 295.6,418.1 288.8,420.4 281.9,422.7 275.0,425.0 268.1,427.3 261.2,429.6 254.4,431.9 247.5,434.2 240.6,436.5 233.8,438.8 226.9,441.0 220.0,443.3 213.1,445.6 206.2,447.9 199.4,450.2 192.5,452.5 185.6,454.8 178.8,457.1 171.9,459.4 165.0,461.7 158.1,464.0 151.2,466.2 144.4,468.5 137.5,470.8 130.6,473.1 123.8,475.4 116.9,477.7 110.0,480.0" fill="#f8ecea"/>
+<line x1="110.0" y1="480.0" x2="660.0" y2="480.0" stroke="#1f2a30" stroke-width="1.5"/>
+<line x1="110.0" y1="150.0" x2="110.0" y2="480.0" stroke="#1f2a30" stroke-width="1.5"/>
+<line x1="178.8" y1="480.0" x2="178.8" y2="486.0" stroke="#1f2a30" stroke-width="1.2"/>
+<text x="178.8" y="502.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">64K</text>
+<line x1="247.5" y1="480.0" x2="247.5" y2="486.0" stroke="#1f2a30" stroke-width="1.2"/>
+<text x="247.5" y="502.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">128K</text>
+<line x1="385.0" y1="480.0" x2="385.0" y2="486.0" stroke="#1f2a30" stroke-width="1.2"/>
+<text x="385.0" y="502.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">256K</text>
+<line x1="522.5" y1="480.0" x2="522.5" y2="486.0" stroke="#1f2a30" stroke-width="1.2"/>
+<text x="522.5" y="502.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">384K</text>
+<line x1="660.0" y1="480.0" x2="660.0" y2="486.0" stroke="#1f2a30" stroke-width="1.2"/>
+<text x="660.0" y="502.0" font-size="12" text-anchor="middle" fill="#6b7a83" font-weight="normal">512K</text>
+<text x="385.0" y="524.0" font-size="13" text-anchor="middle" fill="#6b7a83" font-weight="normal">input context length, tokens</text>
+<text x="102.0" y="144.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">delay</text>
+<polyline points="110.0,480.0 116.9,479.3 123.8,478.5 130.6,477.6 137.5,476.6 144.4,475.6 151.2,474.4 158.1,473.2 165.0,471.9 171.9,470.6 178.8,469.1 185.6,467.6 192.5,466.0 199.4,464.3 206.2,462.5 213.1,460.7 220.0,458.7 226.9,456.7 233.8,454.6 240.6,452.5 247.5,450.2 254.4,447.9 261.2,445.5 268.1,443.0 275.0,440.4 281.9,437.7 288.8,435.0 295.6,432.2 302.5,429.3 309.4,426.3 316.2,423.3 323.1,420.1 330.0,416.9 336.9,413.6 343.8,410.3 350.6,406.8 357.5,403.3 364.4,399.7 371.2,396.0 378.1,392.2 385.0,388.3 391.9,384.4 398.8,380.4 405.6,376.3 412.5,372.1 419.4,367.9 426.2,363.5 433.1,359.1 440.0,354.6 446.9,350.0 453.8,345.4 460.6,340.6 467.5,335.8 474.4,330.9 481.2,325.9 488.1,320.9 495.0,315.7 501.9,310.5 508.8,305.2 515.6,299.8 522.5,294.4 529.4,288.8 536.2,283.2 543.1,277.5 550.0,271.7 556.9,265.9 563.8,259.9 570.6,253.9 577.5,247.8 584.4,241.6 591.2,235.4 598.1,229.0 605.0,222.6 611.9,216.1 618.8,209.5 625.6,202.9 632.5,196.1 639.4,189.3 646.2,182.4 653.1,175.4 660.0,168.3" fill="none" stroke="#2f6fb8" stroke-width="3.5" stroke-linejoin="round"/>
+<polyline points="110.0,480.0 660.0,296.7" fill="none" stroke="#b8432f" stroke-width="3" stroke-linejoin="round"/>
+<text x="656.0" y="288.7" font-size="12" text-anchor="end" fill="#b8432f" font-weight="bold">loading · 32 Gbps</text>
+<polyline points="110.0,480.0 660.0,388.3" fill="none" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/>
+<text x="656.0" y="380.3" font-size="12" text-anchor="end" fill="#b45309" font-weight="bold">loading · 64 Gbps</text>
+<polyline points="110.0,480.0 660.0,434.2" fill="none" stroke="#2e8b57" stroke-width="3" stroke-linejoin="round"/>
+<text x="656.0" y="426.2" font-size="12" text-anchor="end" fill="#2e8b57" font-weight="bold">loading · 128 Gbps</text>
+<text x="577.0" y="230.9" font-size="13" text-anchor="end" fill="#2f6fb8" font-weight="bold">prefill on B200</text>
+<circle cx="385.0" cy="388.3" r="7" fill="#1f2a30"/>
+<text x="374.0" y="377.3" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">crossover: 256K tokens at 32 Gbps</text>
+<rect x="134.0" y="158.0" width="18.0" height="14.0" fill="#edd0cb"/>
+<text x="160.0" y="170.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold">shaded: loading slower than prefill — at 32 Gbps, below 256K tokens</text>
+<text x="40.0" y="560.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Prefill grows faster than linearly with context; loading grows linearly, at a slope set by bandwidth.</text>
+<text x="40.0" y="579.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">On slower GPUs prefill takes longer, so the crossing moves left; on a slower link it moves right.</text>
+<text x="40.0" y="598.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">It is a property of the deployment — which is why it has to be measured where it runs, not typed in.</text>
+<rect x="720.0" y="140.0" width="520.0" height="118.0" rx="8" fill="#f3f6fb"/>
+<rect x="720.0" y="140.0" width="6.0" height="118.0" rx="3" fill="#2f6fb8"/>
+<text x="744.0" y="166.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold" letter-spacing="1.5">§8.4 — THE PROBLEM, IN THEIR WORDS</text>
+<text x="744.0" y="192.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">“the loading delay may even surpass the prefill delay, particularly when the</text>
+<text x="744.0" y="208.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">input context is short or model is small”</text>
+<text x="744.0" y="224.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">… “adaptive decisions between KV cache loading and prefilling need to be made”</text>
+<rect x="720.0" y="272.0" width="520.0" height="118.0" rx="8" fill="#f9f1eb"/>
+<rect x="720.0" y="272.0" width="6.0" height="118.0" rx="3" fill="#b45309"/>
+<text x="744.0" y="298.0" font-size="12" text-anchor="start" fill="#92400e" font-weight="bold" letter-spacing="1.5">§8.7 — THE RULE THEY ASK FOR</text>
+<text x="744.0" y="324.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">“LMCache’s KV cache loading should be adaptive: under low bandwidth, loading</text>
+<text x="744.0" y="340.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">should be enabled only when the context length surpasses the crossover point</text>
+<text x="744.0" y="356.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">where loading becomes faster than prefilling”</text>
+<rect x="720.0" y="404.0" width="520.0" height="150.0" rx="8" fill="#fbf4f3"/>
+<rect x="720.0" y="404.0" width="6.0" height="150.0" rx="3" fill="#b8432f"/>
+<text x="744.0" y="430.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">WHAT THEY BUILT FOR IT — NOTHING YET</text>
+<text x="744.0" y="456.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The connector can say ‘not now’: “Returns None if the LMCache decides to let</text>
+<text x="744.0" y="473.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">vLLM process other requests first and put this request back to waiting queue”</text>
+<text x="744.0" y="490.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">It cannot say ‘never mind — prefill it’. Nothing in the paper, and</text>
+<text x="744.0" y="507.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">nothing in the code: release v0.5.5rc3 (checked 2026-09-02) has no</text>
+<text x="744.0" y="524.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">adaptive loading and no way to decline a hit. No later paper implements</text>
+<text x="744.0" y="541.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">it on LMCache either.</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="17" text-anchor="start" fill="#1f2a30" font-weight="bold">The system we build on names the decision, measures where it flips, and leaves it unbuilt. That is our opening.</text>
+</svg>

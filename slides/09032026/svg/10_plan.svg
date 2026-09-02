@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="How we get there: reproduce LMCache, install the decision, make it adaptive, learn on top, price it against a bound">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">How we get there</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Five steps. The first two are engineering on LMCache's public code; the last three are the research.</text>
+<rect x="40.0" y="118.0" width="860.0" height="82.0" rx="10" fill="#f0f5fa" stroke="#82a9d4" stroke-width="1.5"/>
+<circle cx="74.0" cy="159.0" r="16" fill="#2f6fb8"/>
+<text x="74.0" y="164.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<text x="108.0" y="152.0" font-size="18" text-anchor="start" fill="#2f6fb8" font-weight="bold">Reproduce LMCache on our box</text>
+<text x="108.0" y="174.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">their vLLM, their disk tier, our RAG workload; both models — Llama-2-7B (MHA) and Qwen2.5-7B (GQA).</text>
+<polygon points="68.0,204.0 80.0,204.0 74.0,216.0" fill="#d9dfe3"/>
+<rect x="40.0" y="214.0" width="860.0" height="82.0" rx="10" fill="#faf3ee" stroke="#d2986b" stroke-width="1.5"/>
+<circle cx="74.0" cy="255.0" r="16" fill="#b45309"/>
+<text x="74.0" y="260.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<text x="108.0" y="248.0" font-size="18" text-anchor="start" fill="#b45309" font-weight="bold">Install the decision in their disk backend</text>
+<text x="108.0" y="270.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">about twenty lines; nothing else in LMCache or vLLM changes. The same lookup answer, sometimes ‘miss’.</text>
+<polygon points="68.0,300.0 80.0,300.0 74.0,312.0" fill="#d9dfe3"/>
+<rect x="40.0" y="310.0" width="860.0" height="82.0" rx="10" fill="#faf3ee" stroke="#d2986b" stroke-width="1.5"/>
+<circle cx="74.0" cy="351.0" r="16" fill="#b45309"/>
+<text x="74.0" y="356.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<text x="108.0" y="344.0" font-size="18" text-anchor="start" fill="#b45309" font-weight="bold">Make the rule adaptive</text>
+<text x="108.0" y="366.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">the cap follows the drive's measured read rate instead of a hand-picked number; checked on a slow drive and a fast</text>
+<text x="108.0" y="383.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">one.</text>
+<polygon points="68.0,396.0 80.0,396.0 74.0,408.0" fill="#d9dfe3"/>
+<rect x="40.0" y="406.0" width="860.0" height="82.0" rx="10" fill="#f0f7f3" stroke="#82b99a" stroke-width="1.5"/>
+<circle cx="74.0" cy="447.0" r="16" fill="#2e8b57"/>
+<text x="74.0" y="452.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">4</text>
+<text x="108.0" y="440.0" font-size="18" text-anchor="start" fill="#2e8b57" font-weight="bold">Learn on top of the rule</text>
+<text x="108.0" y="462.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">a learner overrides the rule only when its own cost history says so — kept only if it beats the rule alone.</text>
+<polygon points="68.0,492.0 80.0,492.0 74.0,504.0" fill="#d9dfe3"/>
+<rect x="40.0" y="502.0" width="860.0" height="82.0" rx="10" fill="#f5f3f9" stroke="#a79ccb" stroke-width="1.5"/>
+<circle cx="74.0" cy="543.0" r="16" fill="#6d5aa8"/>
+<text x="74.0" y="548.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">5</text>
+<text x="108.0" y="536.0" font-size="18" text-anchor="start" fill="#6d5aa8" font-weight="bold">Price it</text>
+<text x="108.0" y="558.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">every version against always-fetch, never-fetch and a clairvoyant gate: how much of the possible gain does the rule</text>
+<text x="108.0" y="575.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">capture?</text>
+<rect x="940.0" y="118.0" width="300.0" height="250.0" rx="8" fill="#f6f6f7" stroke="#d9dfe3" stroke-width="2"/>
+<text x="960.0" y="146.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">WHAT WE REPORT</text>
+<text x="960.0" y="172.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">TTFT — mean and the slow tail —</text>
+<text x="960.0" y="191.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">per model, per drive state.</text>
+<text x="960.0" y="229.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Every version against the</text>
+<text x="960.0" y="248.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">static settings and the bound.</text>
+<text x="960.0" y="286.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The fail condition of each run,</text>
+<text x="960.0" y="305.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">written down before it starts.</text>
+<rect x="940.0" y="388.0" width="300.0" height="210.0" rx="8" fill="#fcf7f7" stroke="#d9dfe3" stroke-width="2"/>
+<text x="960.0" y="416.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">WHAT WE DO NOT DO</text>
+<text x="960.0" y="442.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Make loading faster — that is</text>
+<text x="960.0" y="461.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">LMCache's work, and we keep it.</text>
+<text x="960.0" y="499.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Change what KV is served —</text>
+<text x="960.0" y="518.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">lossless throughout.</text>
+<text x="960.0" y="556.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Claim a speed-up before the</text>
+<text x="960.0" y="575.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">control has run beside it.</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">SGLang runs LMCache too — a validation target only if the vLLM result asks for it.</text>
+</svg>

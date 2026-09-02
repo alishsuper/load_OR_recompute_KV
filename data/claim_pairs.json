@@ -275,5 +275,6 @@
       ],
       "series": []
     }
-  }
+  },
+  "_ids": "Keys here are NAMED ('1 tier cost on Llama (MHA)', ...), not claim ids. Claim ids C1-C9 live in docs/paper/WRITEUP.md sec. 1 (the contributions list) and data/claims_context.json; never write a bare 'C<n>' here (T35, 2026-09-02)."
 }

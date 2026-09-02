@@ -64,6 +64,9 @@ pay" — we measured vLLM's *stock filesystem* path with no GPUDirect Storage.
 - We tried, rigorously, and the result is a **landscape** rather than a win: five
   decisions, five ceilings, and a trivial rule on each.
 - **Contributions**
+  > **Claim ids.** C1–C9 below are the stable claim identifiers used by the task queue, the claims
+  > register (`data/claims_context.json`) and every summary. Part/section labels are written with a
+  > dot (B.3, C.4) so a bare "C4" always means the claim, never a section (T35, 2026-09-02).
   - **C1 — Measurement methodology.** Policy-scale effects on power-capped GPUs: drift
     95–115 ms/hr characterized (mechanism: power cap, not thermal throttle), an
     equilibrium protocol (residual 15.6 ms, ns), and the cache-metric veto.
@@ -190,7 +193,7 @@ pay" — we measured vLLM's *stock filesystem* path with no GPUDirect Storage.
   load-amplified miss cost estimated independently days earlier.
 - ~100× cheaper episodes → RL becomes affordable.
 
-## 8. The Lever Survey (C6)
+## 8. The Lever Survey (claim C6)
 
 | lever | result | verdict |
 |-------|--------|---------|
@@ -272,22 +275,22 @@ economics, resurrect prefetch" (§9). Part B takes it, with measurements.
 OPEN DECISION: extended two-act paper vs. paper 2 ("The Byte Wall and the
 Warming Ceiling") — HyMCache adjacency argues for speed either way.
 
-## B1. The warming primitive and what parking actually costs
+## B.1 The warming primitive and what parking actually costs
 
 - Warm = same prompt, `max_tokens=1`, priority −1, fired by a client-side
   policy; flows the stock path, prepays tier loads + the parking round-trip
   off the target's critical path. No engine surgery (credit now shared with
-  HyMCache — see B7).
+  HyMCache — see B.7).
 - Qwen: parking ≈ 2.1 s/req of *machinery* (scheduling round-trip), DMA
   1.6% busy — transfer was never the cost. This is #37's first bound.
 
-## B2. Conservation under saturation (Route 1 closes)
+## B.2 Conservation under saturation (Route 1 closes)
 
 - Saturated regime: oracle-timed warming nets **−40 ms** (≈0); per-warm
   benefit ≈ per-warm inflicted bystander cost ≈ warm occupancy. Warming
   under saturation is redistribution, priced at zero sum.
 
-## B3. The idle-capacity gate (Route 2 opens)
+## B.3 The idle-capacity gate (Route 2 opens)
 
 - Index-locked phase schedule (83:8,13:1 + 20 s pause; wall-clock phases
   rejected — they let treatment shift index→phase mapping, bb2's paired
@@ -297,7 +300,7 @@ Warming Ceiling") — HyMCache adjacency argues for speed either way.
   trough arrivals free. Preconditions verified: engagement, free troughs,
   retention.
 
-## B4. Redistribution invariance (selection is dead — measured twice)
+## B.4 Redistribution invariance (selection is dead — measured twice)
 
 - Budget-3 arms, oracle vs first-k vs random: **total delivered benefit
   invariant** (~1.0–1.15 M ms); random's targets gain MORE (+4595 vs
@@ -308,7 +311,7 @@ Warming Ceiling") — HyMCache adjacency argues for speed either way.
   flatness: burst candidates are uniformly non-GPU-fresh; no workload knob
   (repetition, Zipf) changes it at fixed prompt length.
 
-## B5. The byte wall: Llama-2-7B TP=2 (MHA, 512 KB/token ≈ 9× Qwen)
+## B.5 The byte wall: Llama-2-7B TP=2 (MHA, 512 KB/token ≈ 9× Qwen)
 
 - Substrate: converted Meta weights, rope×2 in config.json, 65,536-token
   GPU KV (~9.6-req retention), 65 GiB/rank shm staging, 400 GB bounded SSD;
@@ -328,9 +331,9 @@ Warming Ceiling") — HyMCache adjacency argues for speed either way.
   troughs, visible at the bus. (Also #37's second bound: on PCIe-P2P TP
   hosts the link is contended at exactly the moments overlap would help.)
 
-## B6. 4A — the adaptivity gap (**RESOLVED 2026-08-17**)
+## B.6 4A — the adaptivity gap (**RESOLVED 2026-08-17**)
 
-- Question: with WHOM dead (B4), is WHEN worth intelligence? Stochastic aperiodic
+- Question: with WHOM dead (B.4), is WHEN worth intelligence? Stochastic aperiodic
   schedule, equal warm budget every arm, only fire/hold differs.
 - **Gate 1 — answered, and the answer is an inversion.** Paired vs the same no-warming
   baseline (8.328 s), stoch_a, n≈4,600/arm:
@@ -368,7 +371,7 @@ Warming Ceiling") — HyMCache adjacency argues for speed either way.
   policy, which *lost* to trough by 1,127 ms. Imitating a loser is not worth a GPU night.
   `train_warm_policy.py` and 60k obslog rows remain on disk.
 
-## B7. Related-work deltas (full texts read; see memory)
+## B.7 Related-work deltas (full texts read; see memory)
 
 - **HyMCache** (CXL rack, hardware): reactive, request-bound prefetch of
   the ARRIVED request's own prefix; no queue, no speculation, no learning;
@@ -380,7 +383,7 @@ Warming Ceiling") — HyMCache adjacency argues for speed either way.
   no quantified denominator — our ceiling+conservation law is the missing
   denominator. **SAE-Cache**: online-learned eviction trails LRU 12–34%
   single-turn = in-the-wild compute-tax confirmation. **LMCache** ships
-  layer-wise pipelining → #37 resolved by citation + B1/B5 bounds.
+  layer-wise pipelining → #37 resolved by citation + B.1/B.5 bounds.
   **Tutti** collapses SSD miss price (economics §). **Mooncake** production
   anchor. RAGCache = strongest classical prior on the RAG axis (PGDSF).
 
@@ -401,7 +404,7 @@ Warming Ceiling") — HyMCache adjacency argues for speed either way.
 Parts A and B each answered one lane. Part C prices the remaining three, and the pattern
 across all five becomes the paper's thesis.
 
-## C1. The five lanes and their ceilings
+## C.1 The five lanes and their ceilings
 
 | lane | tier scope | ceiling | what captures it | learner's residual |
 |---|---|---|---|---|
@@ -430,7 +433,7 @@ across all five becomes the paper's thesis.
 > lookups to miss so every hit is recomputed, with stores untouched) — a small code change
 > plus one 6 h arm.
 
-## C2. Tier economics: the hierarchy is a liability on the stock path
+## C.2 Tier economics: the hierarchy is a liability on the stock path
 
 Paired live-vs-dead read path (identical schedule, seed and write pressure): the live SSD
 tier costs **+2.163 s ± 0.223 per request** (t=9.7, n=4,638) versus simply recomputing.
@@ -442,7 +445,7 @@ precisely to remove this bottleneck. The defensible statement is about the stock
 commodity hardware — *and* it is what makes the KV setting different from classical
 caching, where a miss **must** be fetched and recompute is not an option.
 
-## C3. Store admission: 80.4% of tier writes are never read
+## C.3 Store admission: 80.4% of tier writes are never read
 
 Simulated over the real 2.03M-block trace at the live operating point (GPU cap 8,320 /
 tier cap 51,200, matching `resident=8320/8320` and `51,239/51,200`). Simulator totals
@@ -461,7 +464,7 @@ is old (Flashield NSDI'19, CacheLib, CacheSack ATC'22, Baleen FAST'24) — **the
 is not our contribution**; that KV-offloading tiers ship without it, and what it is worth
 here, is.
 
-## C4. Three measurement traps (C9)
+## C.4 Three measurement traps (claim C9)
 
 Each produced a wrong answer inside this project before being caught.
 
@@ -482,7 +485,7 @@ Each produced a wrong answer inside this project before being caught.
    wrong regime" narrative. **Cross-check every custom instrument against the engine's
    native telemetry.**
 
-## C5. Where this sits against multi-tier SOTA
+## C.5 Where this sits against multi-tier SOTA
 
 Peer set and numbers in `docs/analysis/RL_DIRECTIONS.md` §8. Summary: LMCache reports 3.7–6.8×
 lower TTFT (against vLLM with *no* KV reuse); Tutti −78.3% (against GDS-enabled LMCache);
@@ -498,7 +501,7 @@ whole-system replacements against weaker ones.
 ceilings (C2), mutual exclusivity (C5), the three traps (C9), and *measurement where the
 closest predictive work publishes projections*.
 
-## C6. Open at time of writing
+## C.6 Open at time of writing
 
 - **Capacity regime** (running 2026-08-18): every lane above was priced with external hit
   rate **23.6–34.0%** (corrected 2026-08-18; the long-quoted 14.5% was a stale comment) — the hierarchy served a minority of traffic. The `cap_none`/`cap_trough`

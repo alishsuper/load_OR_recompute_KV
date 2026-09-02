@@ -37,7 +37,8 @@ class RiskInheritance(unittest.TestCase):
 
 class Ordering(unittest.TestCase):
     def test_table_2_is_sorted_by_priority_then_order(self):
-        rows = sorted(LIVE, key=lambda t: t["order"])
+        # a CONFIRMED parallel exception may sit above higher-priority tasks (user rule 17:35); a pending one may not
+        rows = sorted((t for t in LIVE if "confirmed" not in t.get("parallel_exception", "")), key=lambda t: t["order"])
         ranks = [RANK[t["priority"]] for t in rows]
         self.assertEqual(ranks, sorted(ranks), "a lower-priority task sits above a higher one: "
                          + ", ".join(f"{t['id']}:{t['priority']}" for t in rows))
