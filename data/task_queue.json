@@ -76,7 +76,7 @@
     {
       "id": "T33",
       "order": 3,
-      "status": "queued",
+      "status": "running",
       "title": "Direct fixed-vs-adaptive gate pair on the Crucial (within-pair)",
       "why": "T27 landed +2,721 vs T31's +2,932 for the FIXED gate on the same drive: the adaptive rule appears to sit BEHIND the 256 MB constant. That is a cross-pair inference across two nights and the error bars do not compose. This is the sharpest available answer to the advisor's 'something smarter than a 256 MB constant', and a null result is evidence FOR the proof they asked for, not a failure.",
       "claims": [
@@ -89,19 +89,19 @@
       "blocked_by": [
         "T38"
       ],
-      "pre_registration": "TO BE WRITTEN BEFORE ANY ARM RUNS. Expectation from the cross-pair inference: adaptive minus fixed = -211 ms +/- ~140. Register a band and a falsifier first.",
+      "pre_registration": "WRITTEN 2026-09-02 17:40 in the runner header before any arm ran. V = fixed minus adaptive (ms, + = adaptive better). Prior from T27 vs T31: V = -211 +/- ~141. TIE (|V| <= 100 or |t| < 2): the rule ties the constant -- a null is the proof the advisor asked for. CONSTANT WINS (V < -100, t < -3): confirms the cross-pair inference. ADAPTIVE WINS (V > +100, t > 3): the inference was wrong. VOID: fixed arm lacks the CONGESTION-GATED banner or shows the ADAPTIVE one; adaptive arm's cap never moved; gate_deferred = 0 on either arm.",
       "deliverable": "one same-session guarded pair, RLKV_FETCH_GATE_MODE the only variable",
       "work_hours": 5.0,
       "machine_hours": 4.5,
-      "gating": [
-        "pre-registration must be written first"
-      ],
+      "gating": [],
       "priority": "P1",
       "blocked_by_short": "",
       "priority_why": "answers the advisor's 'smarter than a 256 MB constant' directly; risk 3 is P1",
       "lands": "Wed ~17:30",
       "claims_why": "prices the adaptive rule against the constant (C2's lane 4) and tests whether the simple signal wins again (C7)",
-      "eta_end": "Wed 02 22:42"
+      "eta_end": "Wed 02 ~22:30",
+      "started": "2026-09-02 17:45",
+      "script": "scripts/t33_fixed_adaptive_crucial.sh c3"
     },
     {
       "id": "T34",

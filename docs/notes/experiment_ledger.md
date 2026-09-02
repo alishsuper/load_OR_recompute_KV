@@ -3218,3 +3218,21 @@ the test uses a temp file, and a test asserts the production path is not hardcod
 test can forge is a guard you stop trusting.**
 
 Nothing banked, nothing contaminated, GPU idle throughout. Relaunching the chain from T27.
+
+
+## 2026-09-02 17:45 — T33 LAUNCHED: fixed 256 MB constant vs the adaptive rule, one session, Crucial
+
+The advisor's "something smarter than a 256 MB constant", asked directly. T27 (no-gate minus adaptive,
++2,721 ± 100) and T31 (no-gate minus fixed, +2,932 ± 100) put the rule ~211 ms behind the constant, but
+across two pairs on two nights. This pair puts both gates in one session, same-state guarded, with
+`RLKV_FETCH_GATE_MODE` the only variable: `fixed_c3` (control, first) vs `adaptive_c3` (treatment,
+second). Runner `scripts/t33_fixed_adaptive_crucial.sh` is derived line-for-line from the reviewed
+T26 runner (asserted replacements, not a regenerated copy); the effective guard is 20, the tier is
+exported, the cool-down resolves the Crucial's own 48 °C floor, the preflight runs before each engine.
+
+**Pre-registered before any arm ran** (header of the runner): prior V = −211 ± 141; TIE if |V| ≤ 100 or
+|t| < 2 — and a tie is the proof the advisor asked for, not a failure; CONSTANT WINS if V < −100 at
+t < −3; ADAPTIVE WINS if V > +100 at t > 3; VOID if the fixed arm shows the adaptive banner, the adaptive
+arm's cap never moves, or either gate never defers. Tests: `tests/test_t33_fixed_adaptive_crucial.py`
+(12). `tests/test_crucial_runners.py`'s effective-value extractor now understands `export VAR=` — it had
+read every T39-exported runner as having no tier, a red test that nobody had re-run.

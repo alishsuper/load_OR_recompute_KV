@@ -45,7 +45,9 @@ def effective(script, var):
             if st == "esac":
                 in_case = False
             continue
-        if re.match(rf"^{var}=", st) or re.match(r"^(TIER_DIR|ABS_LIMIT|REF_WAIT|REL_LIMIT)=", st):
+        # T39 (09-02): runners now `export TIER_DIR=...` so subprocesses see the tier; the extractor must
+        # keep the exported form too, or every Crucial runner reads back as having no tier at all.
+        if re.match(rf"^(export\s+)?{var}=", st) or re.match(r"^(export\s+)?(TIER_DIR|ABS_LIMIT|REF_WAIT|REL_LIMIT)=", st):
             keep.append(re.sub(r"\s+#.*$", "", ln))
     body = "\n".join(keep) + f'\necho "__{var}=${{{var}:-}}"'
     r = subprocess.run(["bash", "-c", body], cwd=REPO, capture_output=True, text=True,
