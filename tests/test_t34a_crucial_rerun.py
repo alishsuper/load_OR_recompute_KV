@@ -128,6 +128,12 @@ class EnospcGuard(unittest.TestCase):
 
     def test_the_clear_is_guarded_to_the_crucial_mount(self):
         self.assertIn('case "$LM_DISK_DIR" in /mnt/tier/*)', self._run_arm_body())
+        self.assertIn('case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/*', self._run_arm_body(),
+                      "10:45: the previous arm's ~400 GB tier residue is cleared by run_baseline only AFTER the check -- clear it here")
+
+    def test_tier_residue_is_cleared_before_the_free_space_check(self):
+        body = self._run_arm_body()
+        self.assertLess(body.index('rm -rf "${TIER_DIR:?}"/*'), body.index("-ge 500"))
 
 
 class FourthArmTheRule(unittest.TestCase):

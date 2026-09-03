@@ -110,6 +110,9 @@ run_arm() {
   # store_failed=1.77M) while the run looked healthy. Clear the residue and re-check free space before EVERY
   # vLLM engine, not once at launch. run_baseline.sh clears the tier itself; only the LMCache dir is ours.
   case "$LM_DISK_DIR" in /mnt/tier/*) rm -rf "${LM_DISK_DIR:?}"/* 2>/dev/null || true;; esac
+  # 10:45 lesson: the previous vLLM arm's tier files (~400 GB) are only cleared by run_baseline.sh AFTER this check, so the
+  # check must clear them itself (no engine is running here -- run_arm waited for that above).
+  case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true;; esac
   local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
   [ "${FREE_NOW:-0}" -ge 500 ] || { say "ABORT $ARM: /mnt/tier has only ${FREE_NOW}G free before the engine (need >= 500G)"; return 1; }
   say "free space before $ARM: ${FREE_NOW}G (LMCache residue cleared)"

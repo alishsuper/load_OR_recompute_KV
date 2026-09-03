@@ -343,7 +343,7 @@
     },
     {
       "id": "T15",
-      "order": 10,
+      "order": 11,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -373,7 +373,7 @@
     },
     {
       "id": "T30",
-      "order": 8,
+      "order": 9,
       "status": "blocked",
       "title": "Zero-constant rule (needs new serving-path code — UNBUILT)",
       "why": "Asks the same question as T33 but indirectly, and needs ~4 h of serving-path code before a single arm can run. Demoted below T33 for that reason.",
@@ -405,7 +405,7 @@
     },
     {
       "id": "T24",
-      "order": 7,
+      "order": 8,
       "status": "queued",
       "title": "T24: rule + TTFT-reward learner (hybrid) vs the rule alone",
       "claims": [
@@ -553,7 +553,7 @@
     },
     {
       "id": "T41",
-      "order": 6,
+      "order": 7,
       "status": "queued",
       "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
       "claims": [
@@ -592,7 +592,7 @@
     },
     {
       "id": "T42",
-      "order": 9,
+      "order": 10,
       "status": "queued",
       "title": "tier_temp stamp at runner START, not at client init (check 9 WARN 49 vs 57 C was stamp timing)",
       "claims": [
@@ -622,6 +622,39 @@
       "parallel_exception": "parallel (confirmed 2026-09-02 17:55) -- but it touches the client path and the running runner file, so it is BUILT at T33's marker, not before",
       "start": "after T34a's marker (~15:15), off-engine",
       "schedule_note": "held until T34a's marker: it changes check_pairing.py, which T34a executes at its end"
+    },
+    {
+      "id": "T43",
+      "order": 6,
+      "status": "queued (slot proposed -- user to confirm)",
+      "priority": "P1",
+      "title": "Idle-gated warming on the Crucial: replicate B.3's inversion pair (no-warm / idle-gated warm / queue-triggered warm) -- novelty 3's only substrate is the Kingston",
+      "why": "USER 2026-09-03 10:40: the three novelties must each have a task. Novelty 3 (idle-gated warming, C7 STRONGER, WRITEUP B.2-B.4) is entirely Kingston, August: saturated warming -40 ms (zero-sum), idle gate +480 / +234 ms (hiloc1200 / hiloc4800, n=147 targets), selection invariant. Nothing on the Crucial touches it; T34b covers claim 1 and the Qwen gate only. Risk 5 lets us claim the sign, not the number -- this task gives the sign on the second substrate, on the drive whose saturation regime the principle is about.",
+      "claims": [
+        "C7",
+        "C2"
+      ],
+      "claims_why": "C7: the inversion (one-bit idle signal beats foresight) gets its second substrate; C2: the prefetch-timing lane's ceiling and share re-priced on the Crucial",
+      "risks": [
+        8,
+        5
+      ],
+      "priority_why": "inherits risk 8 (substrate split, P1): every headline lane must show its sign on the Crucial",
+      "blocked_by": [],
+      "blocked_by_short": "",
+      "work_hours": 4.0,
+      "machine_hours": 8.0,
+      "lands": "three client-policy arms on the Crucial with B.3's index-locked phase schedule (83:8,13:1 + 20 s pause): nowarm (control), idle-gated warm (fire only when inflight==0), queue-triggered warm (fire on arrival, the AttentionStore/PCR/LMCache 5.2 trigger); same session, same-state guarded, arm verdict at bank time",
+      "registration": "pre-registered from B.2/B.3: idle-gated minus nowarm > +100 ms at t > 3 (the sign); queue-triggered minus nowarm <= 0 under saturation (the zero-sum result); FAIL for the novelty if the idle gate is <= 0 at t < -3 on this drive. Magnitudes are expected smaller than the Kingston's +480/+234 (slower tier, larger fetch cost); the SHARE of the timing ceiling is the comparison",
+      "gating": "T29 first (cap sweep); needs the Crucial's warming client path verified once (the B.3 runner was Kingston-era: check RLKV_SSD_DIR/TIER_DIR export and the warm client's schedule file) -- build ~4 h off-engine",
+      "start": "Sat 05 ~02:30 (after T29 + cool-down) -- proposed",
+      "eta_end": "Sat 05 ~11:00 -- proposed",
+      "schedule_note": "PROPOSED 2026-09-03 10:40 for the user's confirmation: slot after T29 within P1 (before T41/T24); T41 and T24 slide ~8 h",
+      "remaining": [
+        "confirm the slot",
+        "find/adapt the B.3 launch recipe (client-side warm policy + schedule file) for the Crucial runner",
+        "build runner from t34a's (ENOSPC guard, arm verdict) + tests"
+      ]
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
