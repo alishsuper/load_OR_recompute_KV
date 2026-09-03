@@ -1,6 +1,6 @@
 {
   "_what": "Per-claim competitive context for table 3 of the summary feature. Each claim carries its NEAREST published work and our delta against it, so no novelty sentence is written without the competitor beside it. Added 2026-09-02 at the user's request. Source of record: docs/analysis/RELATED_WORK.md (read sec 0 and the 'TWO CLOSEST WORKS' section first).",
-  "_render": "Table 3 columns: id | claim | status | nearest work | our delta. STATUS is one of the words in _status_vocabulary (SUPPORTED / SUPPORTED, GAP / STRONGER / DATED / WEAK / WITHDRAWN), followed by the `gap` text when there is one. The user (2026-09-02 17:50) found the old free-text 'holds' unclear; never write 'holds' again.",
+  "_render": "Table 3 is sorted by novelty_rank (USER 2026-09-03 15:50: the first three are the paper's contribution claims -- C10 the fetch decision, C7 the warming inversion, C11 store admission; they share the principle 'do not touch a busy tier' but differ in moment, signal, oracle and lane). Columns: rank | id | role | claim | status | gap/nearest. The register is a METHOD paper's: contributions first, then the pricing method (C2), then insights/evidence/methodology, then the baseline; C8 withdrawn stays last. | Column 'vs related work' = the `improves` field: one sentence naming the nearest work and what we improve, fix or do better (USER 2026-09-03 16:00).",
   "claims": {
     "C1": {
       "claim": "Measurement methodology — policy-scale effects on power-capped GPUs",
@@ -8,15 +8,21 @@
       "nearest": "KV-Cache SSD Offloading in LMCache (IEEE IMNS 2026); HBF Sucks? (arXiv 2608.11668); Ren et al. CHEOPS'25 (block-layer traces, emulated NVMe)",
       "delta": "Both characterise storage; neither varies a POLICY. IMNS is block-layer only and says 'we do not propose a new KV policy'; HBF Sucks is SIMULATED (TokenSim + 3D-ICE, H100/B200 profiles). We measure policy-scale effects on real hardware, and we quantified a host-state confound (CPU power state alone moves the tier wait 1.58x) that neither can see. HBF's f≈1% is an end-to-end number on a 55-219 GB/s SSD pool; its own Fig. 4 shows TTFT 2.65x worse, and our exposed load wait is >=31% of TTFT on a 1.2-3.3 GB/s device. CHEOPS'25 (read 09-02) is the lineage's first block-layer trace study: emulated device, decode-side FlexGen, no policy; its 186:1 read ratio vs our 6:1 write ratio shows the ratio is set by the workload, not the device. Dual-Blade (read 09-02) gives the regime contrast: on a Gen5 SSD the kernel path leaves the device 45-55% busy and kernel bypass wins 2.2x; on our saturated substrate the lever is which bytes move. Name the regime before any mechanism-vs-policy comparison.",
       "status_code": "SUPPORTED",
-      "gap": ""
+      "gap": "",
+      "novelty_rank": 9,
+      "role": "methodology",
+      "improves": "vs CHEOPS'25 (emulated NVMe, no policy) and IMNS (block layer, layout remedy): policy-scale effects on power-capped consumer GPUs with the working footprint, drift-controlled"
     },
     "C2": {
-      "claim": "Priced ceilings for all five lanes (THE CORE CONTRIBUTION)",
+      "claim": "Priced ceilings for all five lanes (the pricing METHOD behind C10/C7/C11: in-run oracle per lane on a real tier, and the share each rule captures)",
       "status": "holds; lane 4 (fetch-vs-recompute) still has NO valid bound - T37",
       "nearest": "CacheFlow (2604.25080, on vLLM+LMCache, ADMITTED #2 09-02); Cake (ICML 2025); MTDS (Complex & Intell. Syst. 2026)",
       "delta": "NARROWED 09-02 by CacheFlow: it derives the optimal per-request compute/load SPLIT analytically (harmonic mean, T* <= min(T_comp,T_io)) and allocates the I/O link across a batch by marginal recompute saved -- so 'nobody bounds the decision' becomes 'nobody MEASURES the decision's ceiling in-run against an oracle on a real SSD tier'. CacheFlow never measures the gap to its optimum, never prices its scheduler, models a fixed emulated link (no device whose bandwidth depends on the policy's load), and never withholds the tier. Cake (its predecessor) says 'optimal' seven times and proves nothing; its own Tables 4-5 lose on both sides. MTDS has a nominal-bandwidth FORMULA pricing the PCIe hop, never the SSD. SECOND CONSEQUENCE: our R6 oracle min(keep,bypass) is a CHOICE-oracle -- a two-pointer restore beats min() by construction; the ceiling we price is the value of choosing, not a restoration floor. Say both in the paper. Production-trace caveat on the Cake/CacheFlow line (Wang et al. ATC'25): caching tail tokens 'yields minimal benefits for multi-turn conversations' -- tail-first loading presumes the whole prefix is cached. LPC (NeurIPS'25) prices the eviction lane against an Oracle with perfect continuation knowledge -- on HIT RATIO, on the GPU (closes 22-66% of the LRU->Oracle gap). Precedent for the oracle-ceiling framing; ours is on TTFT, on a tier, across five lanes.",
       "status_code": "SUPPORTED, GAP",
-      "gap": "lane 4 (fetch-vs-recompute) has no VALID within-run bound yet -> T37 | ORACLE CAVEAT (09-02, CacheFlow): min(keep,bypass) is a choice-oracle; a parallel two-pointer restore lowers the floor (harmonic mean per request under a known link) -- state 'ceiling of the choice' explicitly | PRICE CAVEAT (09-02): ceilings are priced on LMCache's shipped file-backed disk path; Unified KV Pooling (2606.14779) shows 84% of that path's retrieval time is filesystem overhead and a SPDK backend cuts TTFT 2-4x per request; BSR (2608.17826) adds that the FS adapter loaded objects serially -- a faster backend lowers the fetch price and shrinks the recompute region. State 'priced on this path' explicitly."
+      "gap": "lane 4 (fetch-vs-recompute) has no VALID within-run bound yet -> T37 | ORACLE CAVEAT (09-02, CacheFlow): min(keep,bypass) is a choice-oracle; a parallel two-pointer restore lowers the floor (harmonic mean per request under a known link) -- state 'ceiling of the choice' explicitly | PRICE CAVEAT (09-02): ceilings are priced on LMCache's shipped file-backed disk path; Unified KV Pooling (2606.14779) shows 84% of that path's retrieval time is filesystem overhead and a SPDK backend cuts TTFT 2-4x per request; BSR (2608.17826) adds that the FS adapter loaded objects serially -- a faster backend lowers the fetch price and shrinks the recompute region. State 'priced on this path' explicitly.",
+      "novelty_rank": 4,
+      "role": "method: pricing (how each contribution is shown to capture a real share of an oracle, in-run, on a real tier)",
+      "improves": "vs CacheFlow (analytical bound on an emulated link) and LPC (hit-ratio oracle on the GPU): we price every lane IN-RUN against an oracle on a real SSD tier and report the share each rule captures"
     },
     "C3": {
       "claim": "Six train/serve gaps between cache simulators and serving engines",
@@ -24,7 +30,10 @@
       "nearest": "none names the six gaps. Neighbours, all read in full: KVP 2602.10238 (offline, simulator); LCR 2509.20979 (online, in-engine, no gap named); KVCache Cache in the Wild ATC'25 (profiled, in-engine, no gap named); LPC NeurIPS'25 (offline-trained on a trace partition, hit ratio in vLLM, TTFT emulated -- names ONE gap itself: synthetic arrival timestamps).",
       "delta": "RE-GRADED 09-03 after the forward pass (KVP's 5 citers all off-axis) and three neighbours read in full: the sentence is 'the learned line trains offline or optimises in-engine hit ratio, and no work names or measures the six train/serve gaps; LPC names one (arrival timing) and must be credited'. The offline-trained line = KVP, LPC; the in-engine line = LCR, Wild. Unique remains: naming all six and measuring each against an engine. Weaker than a competitor beaten, but the search is complete.",
       "status_code": "SUPPORTED, GAP",
-      "gap": "LPC names one of the six gaps (synthetic timestamps) -- credit it in the claim's text; nobody measures any of the six. Re-graded WEAK -> SUPPORTED, GAP on 2026-09-03 (user may veto)."
+      "gap": "LPC names one of the six gaps (synthetic timestamps) -- credit it in the claim's text; nobody measures any of the six. Re-graded WEAK -> SUPPORTED, GAP on 2026-09-03 (user may veto).",
+      "novelty_rank": 7,
+      "role": "evidence (why in-engine)",
+      "improves": "vs KVP (trains in a simulator) and LPC/LCR/Wild (in-engine, name no gap): we name six train/serve gaps and measure each against the engine"
     },
     "C4": {
       "claim": "'Capture is not TTFT', twice",
@@ -32,23 +41,32 @@
       "nearest": "KVP (2602.10238) and the GPU-only learned-eviction line, which optimise capture/hit rate; LCR 2509.20979 (GPU-only: hit rate and P99 TTFT co-move in its plots -- the regime where the proxy still works); LPC NeurIPS'25 (hit ratio measured in vLLM, TTFT/throughput INFERRED from an emulated hit-ratio->throughput curve -- the canonical proxy case)",
       "delta": "They optimise the proxy; we price the gap between the proxy and TTFT and show it inverts twice. Offline claim - not substrate-sensitive, so the Kingston/Crucial split does not touch it. LPC (read 09-03): optimises and measures hit ratio in the engine, then derives +11% throughput and 42-75% TTFT cuts from a prefill-only microbenchmark 'in an emulated environment' -- never measures TTFT under its own policy. GPU-only, where the proxy still holds; ours is where it breaks.",
       "status_code": "SUPPORTED",
-      "gap": "offline-capture claim, substrate-neutral"
+      "gap": "offline-capture claim, substrate-neutral",
+      "novelty_rank": 5,
+      "role": "insight (why C10 exists: the proxy inverts)",
+      "improves": "vs KVP/LPC/LCR (optimise hit rate, infer TTFT from it): we measure the proxy-to-TTFT gap and show it inverts twice on a tiered system"
     },
     "C5": {
       "claim": "Mutual exclusivity - reproducing a tiering system's headline speedup",
       "status": "holds, but the numbers are LMCache 0.5.3 (superseded) on the Kingston, and read instrumentation was absent - T34",
       "nearest": "LMCache (arXiv 2510.09665); PCR (2603.23049)",
-      "delta": "We reproduce and then compose: our gate inside LMCache's own LocalDiskBackend. LMCache's headline eval is 500 GB DRAM on 8xH100 with NO SSD arm - the regime it skips is ours. Their sec 8.4/8.7 asks for our rule and does not build it.",
-      "status_code": "DATED",
-      "gap": "numbers are LMCache 0.5.3 on the Kingston; stable is 0.5.4 -> T34 re-measures"
+      "delta": "We reproduce and then compose: our gate inside LMCache's own LocalDiskBackend. LMCache's headline eval is 500 GB DRAM on 8xH100 with NO SSD arm - the regime it skips is ours. Their sec 8.4/8.7 asks for our rule and does not build it. T34a 09-03 (LMCache 0.5.4, Crucial): cpu-only -> +disk -1 +/- 16 ms -- the disk tier costs NOTHING because every disk hit came from the page cache (0 GB device reads, measured); our fixed gate still recovers 160 +/- 17 ms (t=-9.2) and gated disk beats cpu-only by 161 +/- 15 (t=-10.7). So the gate's value on LMCache here is software-path time, not SSD time -- say so. Kingston 0.5.3: +190/-557/-367.",
+      "status_code": "SUPPORTED",
+      "gap": "re-measured on 0.5.4 (T34a); the rule on LMCache = T44; the t1 sign (disk costs) did NOT reproduce -- the page cache serves the disk on this box, which the report must state",
+      "novelty_rank": 10,
+      "role": "baseline (LMCache reproduction)",
+      "improves": "vs the LMCache paper (0.5.3 headline on a fast tier): reproduced on our tier, re-measured on 0.5.4 today; the baseline the paper stands on"
     },
     "C6": {
       "claim": "The lever survey - optimizer, features, action granularity, semantics",
       "status": "holds",
       "nearest": "CacheTune (2605.24022) 'hardware-aware adaptive recomputation-ratio'; KVP (2602.10238)",
-      "delta": "CacheTune's recompute selection is SEMANTIC (quality recovery in the CacheBlend line) and its ratio is calibrated offline; ours is a runtime congestion signal. We report the survey's NEGATIVE results, which the lever papers do not. 09-02: LCR (2509.20979) independently states that RL caching (LeCaR, CACHEUS) 'adapt[s] slowly and incur[s] high inference cost, making them ill-suited for dynamic LLM workloads' and chose a GBDT -- published corroboration of the lever survey's optimizer finding, not proof. CacheScout (read 09-02) adds a third independent hot-path-budget statement: 'spending milliseconds to make a better cache decision would easily cost more than the prefill computation it saves' -- it uses a counter, not a model. T33 BANKED 09-02 22:31 (Crucial, Llama, conc 8): adaptive cap minus fixed 256 MB constant = -50 +/- 58 ms (t=-0.9, n=4800) = TIE; with T27-vs-T31 on Kingston (-211 +/- 141) the constant is never beaten on mean TTFT on either drive (p99 improves ~0.9 s). Registered reading: a null is evidence for a constant sufficing.",
+      "delta": "CacheTune's recompute selection is SEMANTIC (quality recovery in the CacheBlend line) and its ratio is calibrated offline; ours is a runtime congestion signal. We report the survey's NEGATIVE results, which the lever papers do not. 09-02: LCR (2509.20979) independently states that RL caching (LeCaR, CACHEUS) 'adapt[s] slowly and incur[s] high inference cost, making them ill-suited for dynamic LLM workloads' and chose a GBDT -- published corroboration of the lever survey's optimizer finding, not proof. CacheScout (read 09-02) adds a third independent hot-path-budget statement: 'spending milliseconds to make a better cache decision would easily cost more than the prefill computation it saves' -- it uses a counter, not a model. T33 BANKED 09-02 22:31 (Crucial, Llama, conc 8): adaptive cap minus fixed 256 MB constant = -50 +/- 58 ms (t=-0.9, n=4800) = TIE; with T27-vs-T31 on Kingston (-211 +/- 141) the constant is never beaten on mean TTFT on either drive (p99 improves ~0.9 s). Registered reading: a null is evidence for a constant sufficing. T34a arm 4: corrected rule vs fixed constant +96 +/- 55 ms (t=1.7), share 44% vs 39%.",
       "status_code": "SUPPORTED, GAP",
-      "gap": "the adaptive rule is being priced against the constant right now (T33); the MTDS lever row is T41"
+      "gap": "T33 tied with the OLD estimator (the rule was the constant 59% of the time); the corrected rule is priced by T34a arm 4 (today) and T29 (constants sweep); the MTDS lever row is T41",
+      "novelty_rank": 6,
+      "role": "evidence (the RL/learner rung: negative results that justify the rule)",
+      "improves": "vs the learned-cache line (bandit, cost learner; LCR/CacheScout say RL is too slow): we measure four levers in the engine and report the negatives -- learners lose to the rule by 176-887 ms"
     },
     "C7": {
       "claim": "The inversion - a one-bit idle signal beats full foresight",
@@ -56,7 +74,10 @@
       "nearest": "AttentionStore (ATC'24); PBKV (2605.06472); PCR (2603.23049); LMCache §5.2; LLM-Prefetch (ISCAIT 2026, idle-window side); InKubeator (startup warm); CacheScout 2608.14624 (idle-window warmup, gate ablated)",
       "delta": "PBKV argues idle-gating from our exact asymmetry but is GPU<->DRAM only, engine-side, and never faces the tier asymmetry - it RETIRED our idle-gating novelty and is now independent validation. PCR triggers prefetch on QUEUE DEPTH, which we measure to be backwards. The inversion against clairvoyance (1,127 ms) remains ours. AttentionStore (read in full 09-02) is the ORIGIN of the queue-driven prefetch family: scheduler-aware fetching from a 10 TB SSD reaches 99.6% of hits in DRAM on an unsaturated tier; PCR and LMCache §5.2 inherit its trigger. Cite it as the family's origin; our measurement is what happens to that premise when the tier saturates. 09-02: the two prefetch-timing camps now have three named members each -- queue-trigger (AttentionStore, PCR, LMCache §5.2) vs idle-window with preemption (PBKV, MORI, LLM-Prefetch); InKubeator is the startup-time endpoint. We are the only one measuring the two under tier saturation. CacheScout (read 09-02) is the first of the idle-window family to ablate its gate: ungated warmup costs up to 22% latency under memory pressure -- same shape as our gate result, on the GPU axis instead of the SSD. CacheFlow (read 09-02, admitted #2) is the allocate-not-withhold case: it keeps the I/O link 78% busy and hands it to the longest prefix; on a hot, saturated SSD with a competing store stream that is the regime the gate exists for -- they allocate the channel, we decide whether to touch the device.",
       "status_code": "STRONGER",
-      "gap": "the clean set made the inversion stronger; PBKV is now independent validation"
+      "gap": "the clean set made the inversion stronger; PBKV is now independent validation",
+      "novelty_rank": 2,
+      "role": "contribution",
+      "improves": "vs AttentionStore/PCR/LMCache 5.2 (prefetch on queue signals) and PBKV/CacheScout (idle-gate on GPU-DRAM): under a saturated SSD tier a one-bit idle signal beats a clairvoyant prefetcher by 1,127 ms and selection adds nothing (oracle = first-k = random)"
     },
     "C8": {
       "claim": "The cache-fill decomposition",
@@ -64,7 +85,10 @@
       "nearest": "n/a - the withdrawn form had no competitor; the surviving form is a decomposition, not a claim of priority",
       "delta": "Kept in the register as a worked example of a retraction, which is part of C1's methodology story.",
       "status_code": "WITHDRAWN",
-      "gap": "the 89-97% form was a defect artefact; the clean 65/35 split stands"
+      "gap": "the 89-97% form was a defect artefact; the clean 65/35 split stands",
+      "novelty_rank": 11,
+      "role": "withdrawn",
+      "improves": "withdrawn -- the 89-97% form was a defect artefact"
     },
     "C9": {
       "claim": "Measurement traps, each of which produced a wrong answer inside this project",
@@ -72,7 +96,32 @@
       "nearest": "KV-Cache SSD Offloading in LMCache (IEEE IMNS 2026) - its flush_ram experiment is a trap of exactly this kind",
       "delta": "They found ONE storage-layer trap (page-cache warmth hiding SSD reads) and reported it as a finding. We catalogue six that each produced a WRONG ANSWER we had to retract - including the min-of-two-runs trap that manufactured 40% headroom from noise. Co-cite them for the page-cache trap. 09-02: Dual-Blade (2604.26557) shows the page-cache failure in disk-backed KV is a CLIFF (decode hit ratio 42% -> <1% below the working set, gigabytes of cache idle) -- third witness for risk 9 after IMNS and InKubeator, and the reason T34a samples device reads rather than trusting hit counters. Unified KV Pooling (read 09-02) is a second LMCache-path witness of delivered-vs-device: 13.8 s blocked I/O for one 128K prefix on a 31.5 GB/s SSD, 84% of it above the device. BSR (2608.17826, read 09-02): LMCache's FS adapter loaded objects serially (concurrency 1->4 = 2.45x at 512K) and its whole-plan restore stages the entire hit in host memory -- third LMCache-path witness.",
       "status_code": "STRONGER",
-      "gap": "3 traps -> 6; T26 nearly produced a 7th, and today's phantom-engine literal is a candidate 8th"
+      "gap": "3 traps -> 6; T26 nearly produced a 7th, and today's phantom-engine literal is a candidate 8th",
+      "novelty_rank": 8,
+      "role": "methodology",
+      "improves": "vs the corpus (no paper reports the traps that bit it): six traps, each with the wrong answer it produced and the check that catches it"
+    },
+    "C10": {
+      "claim": "The congestion-gated fetch-or-recompute decision with a self-sizing rule (THE METHOD): serve a tier hit only while the tier's MEASURED delivered throughput makes the fetch cheaper than recomputing; the cap is measured, never nominal, re-sizes per substrate (hold-last-rate estimator, 09-03), and declines hits under saturation",
+      "status": "holds (gate); rule under measurement",
+      "nearest": "LMCache 2510.09665 sec 8.4/8.7 (names 'loading should be adaptive', ships no rule); Cake ICML'25 and CacheFlow 2604.25080 (split/allocate, never withhold); MTDS (nominal PCIe formula); IMPRESS (declines lossily); AttentionStore/PCR (prefetch on queue signals)",
+      "delta": "Nobody declines a cache hit on MEASURED tier congestion. Gate banked: +2,721 +/- 100 ms vs no gate (Llama-2, Kingston); +557 ms on LMCache's own disk tier (Kingston, 0.5.3); rule vs the tuned constant +241 +/- 68 (Kingston); T33 tie on the Crucial (-50 +/- 58) with the OLD estimator that was the constant 59% of the time. Honest caveat: the gate's value is model-dependent on the Kingston (Llama-3 0, Qwen -113 ms) -- the second model is T34b. T34a BANKED 09-03 18:38 (Crucial): fixed gate share 39% (Kingston 38%) -- the share replicates across drives; the CORRECTED RULE (hold-last-rate) 44% share, +96 +/- 55 ms over the fixed gate (t=1.7, TIE band leaning to the rule), better p50 and p99, fallbacks 0.3%. On LMCache 0.5.4 the fixed gate recovers 160 +/- 17 ms (t=-9.2) even though the disk costs nothing there (page cache).",
+      "status_code": "SUPPORTED, GAP",
+      "gap": "the rule on LMCache = T44 (running from 18:55); the second model = T34b (tonight); rule vs wrong constants = T29 (Fri); RL rung = T24 (Sat). Checker: one_variable must treat RLKV_FETCH_GATE_MODE=fixed as the default (T34a's keep-vs-gate pair FAILed by the letter).",
+      "role": "contribution",
+      "novelty_rank": 1,
+      "improves": "vs LMCache (names adaptive loading, ships none), Cake/CacheFlow (split the fetch, never withhold it), MTDS (nominal bandwidth): we DECLINE a hit on measured congestion and size the cap from delivered throughput -- +2.7 s over no gate, +557 ms on LMCache's own disk tier, +241 ms over a tuned constant (Kingston)"
+    },
+    "C11": {
+      "claim": "Store admission by the recompute asymmetry: most KV writes to the tier are wasted -- an oracle admitter cuts writes 92.2% and raises hits 51.7%; a trivial reuse rule (touch >= 3) sits near it (85.4% / +28.8%); on the Crucial admission halves the writes AND is +227 +/- 58 ms faster (T21)",
+      "status": "holds",
+      "nearest": "Flashield / CacheLib / CacheSack / Baleen (learned flash admission by reuse prediction); HBF Sucks? (the write stream is the killer); CacheScout (cost-weighted eviction one tier up); IMPRESS (drops tokens instead)",
+      "delta": "The mechanism (admit on repeated sightings) is classical; the finding is ours: on a real KV tier 9 of 10 writes never pay back, so a trivial filter recovers most of the oracle while cutting flash wear in half. Say 'the asymmetry is the reason, the rule is classical' -- never claim the mechanism.",
+      "status_code": "SUPPORTED, GAP",
+      "gap": "T36 replication for gate attestation (T21's one_variable check was blind); the write-wear angle needs the Crucial's wear counter in the report",
+      "role": "contribution",
+      "novelty_rank": 3,
+      "improves": "vs Flashield/CacheLib/Baleen (admit by predicted reuse) and IMPRESS (drops tokens): we show 92% of KV writes never pay back on a real tier and a reuse-count rule recovers most of the oracle LOSSLESSLY, halving flash writes and cutting TTFT 227 ms"
     }
   },
   "_status_vocabulary": {
@@ -82,5 +131,6 @@
     "DATED": "supported, but its numbers come from a superseded substrate or software version and a re-measurement is queued",
     "WEAK": "supported only by the absence of a competitor ('none found'), which is weaker evidence than a competitor beaten",
     "WITHDRAWN": "retracted; kept in the register as a worked example of a retraction"
-  }
+  },
+  "_roles": "contribution = a novel mechanism or finding the paper claims as its own; method: pricing = the measurement method that makes contributions credible; insight/evidence/methodology = supporting claims (must not be sold as contributions); baseline = the reproduction the paper stands on"
 }

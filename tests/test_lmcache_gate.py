@@ -133,3 +133,88 @@ class LMCacheGateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AdaptiveRuleOnLMCache(unittest.TestCase):
+    """T44 (2026-09-03): RLKV_LMCACHE_GATE_MODE=adaptive runs our rule on LMCache's disk path -- cap from the measured
+    read rate, fixed cap as the cold-start fallback, last rate held across empty windows, stats line for verify-by-effect."""
+
+    def _load_adaptive(self, cap=256 * 1024 ** 2, **env):
+        for k in ("RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_GATE_HOLD", "RLKV_LMCACHE_GATE_STATS_EVERY"):
+            os.environ.pop(k, None)
+        os.environ["RLKV_LMCACHE_GATE_MODE"] = "adaptive"
+        for k, v in env.items():
+            os.environ[k] = str(v)
+        g = _load(cap)
+        self.addCleanup(lambda: [os.environ.pop(k, None) for k in ("RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_GATE_HOLD", "RLKV_LMCACHE_GATE_STATS_EVERY", *env)])
+        return g
+
+    def test_helpers_match_the_tier_module(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("bounded_fs_tier_src", os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py"))
+        src = open(spec.origin).read()
+        hook = open(os.path.join(os.path.dirname(__file__), "..", "lmcache_hook", "rlkv_lmcache_gate.py")).read()
+        # the rule's two decisions must be textually the ones the tier runs
+        self.assertIn("return int(min(hi, max(lo, rate_bps * wait_budget_s)))", hook)
+        self.assertIn("return int(min(hi, max(lo, rate_bps * wait_budget_s)))", src)
+        self.assertIn("if self.hold and self._last_rate is not None:", hook)
+        self.assertIn("if self.hold and self._last_rate is not None:", src)
+
+    def test_cold_start_uses_the_fixed_cap_then_the_measured_rate(self):
+        g = self._load_adaptive()
+        g.install.__globals__["LocalDiskBackend"] = None  # not used: we exercise the pure parts
+        MB = 1024 ** 2
+        with g._lock:
+            self.assertEqual(g._effective_cap(100.0), 256 * MB)        # nothing completed yet -> fallback
+            self.assertEqual(g.stats["gate_fallbacks"], 1)
+            g._rate.add(100.0, 800 * MB)                               # 400 MB/s over the 2 s window
+            self.assertEqual(g._effective_cap(100.0), 200 * MB)        # x 0.5 s
+            self.assertEqual(g.stats["gate_cap_updates"], 1)
+            self.assertEqual(g._effective_cap(130.0), 200 * MB)        # empty window -> HELD, not the fallback
+            self.assertEqual(g.stats["gate_rate_held"], 1)
+            self.assertEqual(g.stats["gate_fallbacks"], 1)
+            self.assertEqual((g.stats["gate_cap_min"], g.stats["gate_cap_max"]), (200 * MB, 256 * MB))
+
+    def test_hold_off_falls_back_on_an_empty_window(self):
+        g = self._load_adaptive(RLKV_LMCACHE_GATE_HOLD="0")
+        MB = 1024 ** 2
+        with g._lock:
+            g._rate.add(100.0, 800 * MB)
+            self.assertEqual(g._effective_cap(100.0), 200 * MB)
+            self.assertEqual(g._effective_cap(130.0), 256 * MB)
+            self.assertEqual(g.stats["gate_fallbacks"], 1)
+
+    def test_contains_uses_the_rule_and_reads_feed_the_rate(self):
+        g = self._load_adaptive(RLKV_LMCACHE_GATE_STATS_EVERY="3")
+        MB = 1024 ** 2
+        b = _StubBackend(); b.dict["k"] = _Meta(100 * MB); b.dict["j"] = _Meta(100 * MB)
+        # patch the stub the way install() patches LocalDiskBackend
+        import types
+        fake = types.SimpleNamespace(contains=_StubBackend.contains, get_blocking=_StubBackend.get_blocking,
+                                     batched_get_blocking=_StubBackend.batched_get_blocking)
+        import sys as _sys
+        mod = types.ModuleType("lmcache.v1.storage_backend.local_disk_backend"); mod.LocalDiskBackend = _StubBackend
+        pkg = types.ModuleType("lmcache"); pkg.__path__ = []; v1 = types.ModuleType("lmcache.v1"); v1.__path__ = []
+        sb = types.ModuleType("lmcache.v1.storage_backend"); sb.__path__ = []
+        _sys.modules.update({"lmcache": pkg, "lmcache.v1": v1, "lmcache.v1.storage_backend": sb, "lmcache.v1.storage_backend.local_disk_backend": mod})
+        try:
+            self.assertTrue(g.install())
+            self.assertTrue(b.contains("k"))                             # cold start: 0 in flight <= 256 MB fallback
+            b.get_blocking("k")                                          # a completed read: 100 MB in the window -> 50 MB/s x 0.5 = 25 MB -> clipped to 64 MB floor
+            g._inflight_bytes = 70 * MB                                  # simulate one read in flight
+            self.assertFalse(b.contains("j"), "70 MB in flight > the measured 64 MB cap -> MISS")
+            self.assertEqual(g.stats["gate_deferred"], 1)
+            self.assertIn("RLKV-LMCACHE gate stats:", g.stats_line())
+        finally:
+            for k in list(_sys.modules):
+                if k == "lmcache" or k.startswith("lmcache."):
+                    del _sys.modules[k]
+            g._inflight_bytes = 0
+
+    def test_fixed_mode_is_untouched_by_the_new_knobs(self):
+        os.environ.pop("RLKV_LMCACHE_GATE_MODE", None)
+        g = _load(256 * 1024 ** 2)
+        self.assertEqual(g.MODE, "fixed")
+        with g._lock:
+            self.assertEqual(g._effective_cap(1.0), 256 * 1024 ** 2)
+            self.assertEqual(g.stats["gate_cap_updates"], 0)

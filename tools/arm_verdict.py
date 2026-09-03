@@ -61,8 +61,26 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
     (bad if n_enospc else ok)(f"enospc: {n_enospc} out-of-space error line(s) in the serve log")
 
     if lmcache:
-        banner = len(re.findall(r"RLKV.*GATE ACTIVE", serve_text))
-        note(f"lmcache arm: gate banner lines={banner}")
+        fixed_b = len(re.findall(r"RLKV: LMCACHE CONGESTION GATE ACTIVE", serve_text))
+        adapt_b = len(re.findall(r"RLKV: LMCACHE ADAPTIVE GATE ACTIVE", serve_text))
+        note(f"lmcache arm: fixed-gate banner lines={fixed_b}, adaptive banner lines={adapt_b}")
+        last = None
+        for m in re.finditer(r"RLKV-LMCACHE gate stats: (.*)", serve_text):
+            last = m.group(1)
+        if fixed_b or adapt_b:
+            if last is None:
+                bad("lmcache gate: banner present but no 'RLKV-LMCACHE gate stats:' line -- the gate never reported")
+            else:
+                gs = dict(kv.split("=", 1) for kv in last.split() if "=" in kv)
+                if adapt_b:
+                    ups = int(gs.get("gate_cap_updates", "0") or 0); fbs = int(gs.get("gate_fallbacks", "0") or 0)
+                    share_fb = fbs / max(ups + fbs, 1)
+                    (ok if ups and share_fb < FALLBACK_SHARE_LIMIT else bad)(
+                        f"lmcache rule estimator: cap decisions={ups + fbs}, fallbacks={fbs} ({share_fb:.1%}, limit {FALLBACK_SHARE_LIMIT:.0%}), held={gs.get('gate_rate_held', '?')}")
+                    mn, mx = gs.get("gate_cap_min"), gs.get("gate_cap_max")
+                    (ok if mn and mx and mn != mx else bad)(f"lmcache rule cap moved: min={mn} max={mx}")
+                d = int(gs.get("gate_deferred", "0") or 0)
+                (ok if d > 0 else bad)(f"lmcache gate acted: gate_deferred={d} (must be > 0)")
     else:
         st = parse_last_tier_line(serve_text)
         if st is None:

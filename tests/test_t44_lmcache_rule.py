@@ -1,0 +1,75 @@
+"""T44 (2026-09-03): the adaptive rule on LMCache -- four LMCache arms in one session on the Crucial. The runner is T34a's
+LMCache machinery verbatim plus a per-engine space guard, the hook's adaptive mode, an arm verdict at bank time and a
+pre-registered headline (t5: the rule beats LMCache-without-disk)."""
+import os
+import re
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+S = "t44_lmcache_rule.sh"
+B = open(os.path.join(REPO, "scripts", S)).read()
+A = open(os.path.join(REPO, "scripts", "t34a_crucial_rerun.sh")).read()
+
+
+class Arms(unittest.TestCase):
+    def test_four_arms_in_order_with_the_rule_last(self):
+        idx = [B.index(k) for k in ("lm_run lm4_cpuonly       0", "lm_run lm4_disk          1",
+                                    'lm_run lm4_disk_gated    1 "RLKV_LMCACHE_GATE_BYTES=268435456"',
+                                    'lm_run lm4_disk_adaptive 1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=adaptive"')]
+        self.assertEqual(idx, sorted(idx))
+
+    def test_labels_are_new_and_the_lm3_set_is_untouched(self):
+        self.assertNotIn("lm3_", B.replace("t34a_crucial_rerun.sh", ""), "T44 must not overwrite T34a's banked LMCache arms")
+
+    def test_machinery_is_t34a_lm_arm_verbatim(self):
+        for k in ('LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=800', 'PYTHONPATH="$PWD/lmcache_hook"',
+                  'tools/device_reads.sh begin "$ARM" "$TIER_NVME"', 'tools/device_reads.sh end "$ARM" "$TIER_NVME"',
+                  'tools/cool_down.sh auto 1200 "$LOG"', 'RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE=', 'LM_CPU_GB=16; LM_REQS=1000',
+                  'tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp 2', "[ \"$LMV\" = \"0.5.4\" ]"):
+            self.assertIn(k, B, k); self.assertIn(k, A, k)
+
+
+class Guards(unittest.TestCase):
+    def _lm_arm(self):
+        i = B.index("lm_arm() {"); return B[i:B.index("lm_run() {", i)]
+
+    def test_space_guard_before_every_lmcache_engine(self):
+        body = self._lm_arm()
+        self.assertIn('case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/*', body)
+        self.assertIn("-ge 820", body, "an 800 GB LMCache disk needs 850 GB free")
+        self.assertLess(body.index('rm -rf "${TIER_DIR:?}"/*'), body.index("-ge 820"))
+        self.assertLess(body.index("-ge 820"), body.index("=== $ARM START"))
+
+    def test_arm_verdict_runs_at_bank_time(self):
+        i = B.index("lm_run() {"); body = B[i:B.index("lm_run lm4_cpuonly", i)]
+        self.assertIn('tools/arm_verdict.py "$1" --lmcache', body)
+
+    def test_no_self_matching_literals(self):
+        self.assertNotRegex(B, r"vllm serve"); self.assertNotRegex(B, r"bench_client")
+        self.assertIn("SERVE_CMD=serve", B); self.assertIn("B='bench_cl'", B)
+
+
+class Registration(unittest.TestCase):
+    def test_rule_verified_by_effect(self):
+        for k in ("RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_lm4_disk_adaptive.log", "gate_cap_min=", "gate_cap_max=",
+                  'gate_fallbacks=', '[ "$MN" != "$MX" ]', "f < 0.05*(u+f)", "RULEOK=1", '[ "$RULEOK" = 1 ]'):
+            self.assertIn(k, B, k)
+        self.assertIn("adaptive-banner-in-fixed=${LMAF:-0} (must be 0)", B)
+
+    def test_analysis_states_t1_to_t5_and_the_headline(self):
+        for k in ("t1 cpu-only -> +disk", "t2 disk -> +FIXED gate", "t3 cpu-only -> gated disk", "t4 fixed gate -> ADAPTIVE RULE",
+                  "t5 cpu-only -> RULE on disk (HEADLINE if <0)", "HEADLINE HOLDS", "FALSIFIER TRIPPED", "t4 TIE band |V|<=100 ms"):
+            self.assertIn(k, B, k)
+        self.assertLess(B.index("PRE-REGISTERED 2026-09-03 14:40"), B.index("lm_run lm4_cpuonly"))
+
+    def test_pairs_and_markers(self):
+        for k in ('check_pairing.py "results/prefetch_ceiling/lm4_disk.json" "results/prefetch_ceiling/lm4_disk_gated.json"',
+                  'check_pairing.py "results/prefetch_ceiling/lm4_disk_gated.json" "results/prefetch_ceiling/lm4_disk_adaptive.json"',
+                  'check_pairing.py "results/prefetch_ceiling/lm4_cpuonly.json" "results/prefetch_ceiling/lm4_disk_adaptive.json"',
+                  "=== T44 COMPLETE (lm4_cpuonly/lm4_disk/lm4_disk_gated/lm4_disk_adaptive) ===", "=== T44 FAILED", "ARM_FAILED t44_lmcache_rule",
+                  "LOG=logs/t44_lmcache_rule_chain.log", 'LOCK=logs/.t44_lmcache_rule${SFX}.lock'):
+            self.assertIn(k, B, k)
+
+    def test_syntax(self):
+        import subprocess
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", S)]).returncode, 0)

@@ -24,10 +24,10 @@ def main(width=150):
     live = [t for t in q["tasks"] if t.get("status") != "done" and "order" in t]
     for t in sorted(live, key=lambda t: int(t["order"])):
         out.append(f"| {t['id']} | {t.get('priority','')} | {t.get('status','')} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 34)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
-    out.append(""); out.append("### 3. Claims register")
-    out.append("| id | claim | status | gap / nearest |"); out.append("|---|---|---|---|")
-    for k, v in c.items():
-        out.append(f"| {k} | {cut(v.get('claim',''), 60)} | {v.get('status_code','')} | {cut(v.get('gap','') or v.get('nearest',''), 110)} |")
+    out.append(""); out.append("### 3. Claims register (sorted by novelty; the first three are the paper's contributions)")
+    out.append("| rank | id | role | claim | vs related work (what we improve / fix / do better) | status | gap |"); out.append("|---|---|---|---|---|---|---|")
+    for k, v in sorted(c.items(), key=lambda kv: kv[1].get("novelty_rank", 99)):
+        out.append(f"| {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {v.get('status_code','')} | {cut(v.get('gap',''), 70)} |")
     out.append(""); out.append("### 4. Risk register")
     out.append("| id | pri | risk | state |"); out.append("|---|---|---|---|")
     for x in r:

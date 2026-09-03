@@ -24,17 +24,116 @@ Byte accounting wraps the two read entry points (`get_blocking`,
 Enable with RLKV_LMCACHE_GATE_BYTES=<cap in bytes>; unset or 0 leaves LMCache untouched.
 Loaded via `lmcache_hook/sitecustomize.py` by putting this directory on PYTHONPATH, so
 nothing inside the LMCache package or its virtualenv is modified.
+
+THE ADAPTIVE RULE (2026-09-03, T44). RLKV_LMCACHE_GATE_MODE=adaptive makes the cap the same
+rule our own tier runs: cap = measured disk-read throughput x a wait budget, clipped, with the
+fixed cap as the cold-start fallback and the last measured rate HELD across empty windows
+(the 08-28 estimator fell back to the constant at 55-63% of decisions). Throughput is measured
+from the wrapped reads themselves (bytes completed per window), so the cap is measured on
+LMCache's own disk path, never nominal. The helpers mirror bounded_fs_tier.LoadRateWindow /
+adaptive_cap (tests/test_lmcache_gate.py pins the parity); they are copied because this module
+runs inside the LMCache virtualenv, where the tier module (and its vLLM) is not importable.
+Every STATS_EVERY contains() calls the gate logs one "RLKV-LMCACHE gate stats:" line so the
+arm can be verified by effect (cap moved, fallback share) from the serve log alone.
 """
 from __future__ import annotations
 
 import os
 import threading
+import time
+from collections import deque
 
 CAP_BYTES = int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0"))
+MODE = os.environ.get("RLKV_LMCACHE_GATE_MODE", "fixed")
+if MODE not in ("fixed", "adaptive"):
+    MODE = "fixed"
+WAIT_S = float(os.environ.get("RLKV_LMCACHE_GATE_WAIT_S", "0.5"))
+WINDOW_S = float(os.environ.get("RLKV_LMCACHE_GATE_WINDOW_S", "2.0"))
+HOLD = os.environ.get("RLKV_LMCACHE_GATE_HOLD", "1") == "1"
+CAP_MIN = int(os.environ.get("RLKV_LMCACHE_GATE_CAP_MIN", str(64 * 1024 ** 2)))
+CAP_MAX = int(os.environ.get("RLKV_LMCACHE_GATE_CAP_MAX", str(2 * 1024 ** 3)))
+STATS_EVERY = int(os.environ.get("RLKV_LMCACHE_GATE_STATS_EVERY", "2000"))
 
 _lock = threading.Lock()
 _inflight_bytes = 0
-stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0}
+stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
+         "gate_mode": MODE, "gate_cap_bytes": CAP_BYTES, "gate_cap_min": CAP_BYTES, "gate_cap_max": CAP_BYTES,
+         "gate_cap_updates": 0, "gate_fallbacks": 0, "gate_rate_held": 0, "gate_calls": 0}
+
+
+class LoadRateWindow:
+    """Mirror of bounded_fs_tier.LoadRateWindow (hold-last-rate variant)."""
+
+    def __init__(self, window_s: float = 2.0, hold: bool = False):
+        self.window_s = float(window_s)
+        self.hold = bool(hold)
+        self._done: deque = deque()
+        self._last_rate = None
+        self.held = False
+
+    def _trim(self, now: float) -> None:
+        cutoff = now - self.window_s
+        while self._done and self._done[0][0] < cutoff:
+            self._done.popleft()
+
+    def add(self, now: float, nbytes: int) -> None:
+        self._done.append((now, nbytes))
+        self._trim(now)
+
+    def rate_bps(self, now: float):
+        self._trim(now)
+        if not self._done:
+            if self.hold and self._last_rate is not None:
+                self.held = True
+                return self._last_rate
+            self.held = False
+            return None
+        self.held = False
+        self._last_rate = sum(b for _, b in self._done) / self.window_s
+        return self._last_rate
+
+
+def adaptive_cap(rate_bps, wait_budget_s: float, fallback: int, lo: int, hi: int) -> int:
+    """Mirror of bounded_fs_tier.adaptive_cap."""
+    if rate_bps is None:
+        return int(fallback)
+    return int(min(hi, max(lo, rate_bps * wait_budget_s)))
+
+
+_rate = LoadRateWindow(WINDOW_S, hold=HOLD)
+_log = None
+
+
+def _effective_cap(now: float) -> int:
+    """The fixed cap, or the rule's cap from the measured disk-read rate. Caller holds _lock."""
+    if MODE != "adaptive":
+        return CAP_BYTES
+    rate = _rate.rate_bps(now)
+    cap = adaptive_cap(rate, WAIT_S, CAP_BYTES, CAP_MIN, CAP_MAX)
+    stats["gate_cap_bytes"] = cap
+    stats["gate_cap_min"] = min(stats["gate_cap_min"], cap)
+    stats["gate_cap_max"] = max(stats["gate_cap_max"], cap)
+    if rate is None:
+        stats["gate_fallbacks"] += 1
+    else:
+        stats["gate_cap_updates"] += 1
+        if _rate.held:
+            stats["gate_rate_held"] += 1
+    return cap
+
+
+def stats_line() -> str:
+    return "RLKV-LMCACHE gate stats: " + " ".join(f"{k}={v}" for k, v in stats.items())
+
+
+def _emit(msg: str) -> None:
+    try:
+        if _log is not None:
+            _log.warning(msg)
+            return
+    except Exception:  # noqa: BLE001
+        pass
+    print(msg, flush=True)
 
 
 def _meta_size(backend, key) -> int:
@@ -62,9 +161,15 @@ def install() -> bool:
     def contains(self, key, pin: bool = False) -> bool:
         global _inflight_bytes
         with _lock:
-            congested = _inflight_bytes > CAP_BYTES
+            cap = _effective_cap(time.monotonic())
+            congested = _inflight_bytes > cap
             if congested:
                 stats["gate_deferred"] += 1
+            stats["gate_calls"] += 1
+            emit = STATS_EVERY > 0 and stats["gate_calls"] % STATS_EVERY == 0
+            line = stats_line() if emit else None
+        if line:
+            _emit(line)
         if congested:
             # Report MISS: the block is on disk, but fetching it now would queue
             # behind in-flight reads and charge that delay to everyone else.
@@ -91,6 +196,7 @@ def install() -> bool:
             with _lock:
                 stats["reads"] += 1
                 stats["read_bytes"] += n
+                _rate.add(time.monotonic(), n)          # a completed read feeds the measured rate
 
     def batched_get_blocking(self, keys):
         n = sum(_meta_size(self, k) for k in keys)
@@ -102,21 +208,25 @@ def install() -> bool:
             with _lock:
                 stats["reads"] += len(keys)
                 stats["read_bytes"] += n
+                _rate.add(time.monotonic(), n)
 
     LocalDiskBackend.contains = contains
     LocalDiskBackend.get_blocking = get_blocking
     LocalDiskBackend.batched_get_blocking = batched_get_blocking
     LocalDiskBackend._rlkv_gated = True
 
+    global _log
     try:
         from lmcache.logging import init_logger
-        init_logger(__name__).warning(
-            "RLKV: LMCACHE CONGESTION GATE ACTIVE (cap %.0f MB in-flight disk reads; "
-            "over cap -> contains() reports MISS and the engine recomputes)",
-            CAP_BYTES / 1e6)
+        _log = init_logger(__name__)
     except Exception:  # noqa: BLE001
-        print(f"RLKV: LMCACHE CONGESTION GATE ACTIVE (cap {CAP_BYTES/1e6:.0f} MB)",
-              flush=True)
+        _log = None
+    _emit("RLKV: LMCACHE CONGESTION GATE ACTIVE (cap %.0f MB in-flight disk reads; "
+          "over cap -> contains() reports MISS and the engine recomputes)" % (CAP_BYTES / 1e6))
+    if MODE == "adaptive":
+        _emit("RLKV: LMCACHE ADAPTIVE GATE ACTIVE (cap = measured disk-read rate x %.2fs wait budget over a %.1fs window, "
+              "clipped to %.0f..%.0fMB; fallback %.0fMB until reads complete; hold last rate across empty windows: %s)"
+              % (WAIT_S, WINDOW_S, CAP_MIN / 1e6, CAP_MAX / 1e6, CAP_BYTES / 1e6, "ON" if HOLD else "OFF"))
     return True
 
 

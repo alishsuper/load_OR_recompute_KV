@@ -64,13 +64,13 @@ pay" — we measured vLLM's *stock filesystem* path with no GPUDirect Storage.
 - We tried, rigorously, and the result is a **landscape** rather than a win: five
   decisions, five ceilings, and a trivial rule on each.
 - **Contributions**
-  > **Claim ids.** C1–C9 below are the stable claim identifiers used by the task queue, the claims
+  > **Claim ids.** C1–C11 below are the stable claim identifiers used by the task queue, the claims
   > register (`data/claims_context.json`) and every summary. Part/section labels are written with a
   > dot (B.3, C.4) so a bare "C4" always means the claim, never a section (T35, 2026-09-02).
   - **C1 — Measurement methodology.** Policy-scale effects on power-capped GPUs: drift
     95–115 ms/hr characterized (mechanism: power cap, not thermal throttle), an
     equilibrium protocol (residual 15.6 ms, ns), and the cache-metric veto.
-  - **C2 — Priced ceilings for all five lanes** (the core contribution):
+  - **C2 — Priced ceilings for all five lanes** (the pricing method behind C10, C7 and C11; the paper is a method paper, 09-03):
     eviction ≤0.27 s (best signal recovers 0.02 s); prefetch selection ±0.06 s
     (foresight ≡ FCFS ≡ **random**); prefetch timing +2,889 ms — where the winner is a
     **one-bit rule**; tier placement, where the live SSD read path *costs* +2.163 s
@@ -100,6 +100,16 @@ pay" — we measured vLLM's *stock filesystem* path with no GPUDirect Storage.
     per-request SD 7× the mean), and the **broken-instrument trap** (our own queue
     counter read 0.002 where the engine's native telemetry showed 95.6%).
 
+  - **C10 — The congestion-gated fetch-or-recompute decision with a self-sizing rule** (the
+    method). A tier hit is served only while the tier's *measured* delivered throughput makes the
+    fetch cheaper than recomputing; the in-flight cap is measured, never nominal, re-sizes itself per
+    substrate, and declines hits under saturation. Gate: +2.7 s vs no gate (Llama-2), +557 ms on
+    LMCache's own disk tier; rule vs a tuned constant +241 ± 68 ms (Kingston). Nobody else declines a
+    hit on measured congestion (LMCache names it and ships no rule; Cake/CacheFlow never withhold).
+  - **C11 — Store admission by the recompute asymmetry.** Most KV writes to the tier are wasted: an
+    oracle admitter cuts writes 92% and raises hits 52%; a trivial reuse rule (touch ≥ 3) sits near
+    it (85% / +29%); on the Crucial admission halves the writes and is 227 ± 58 ms faster at once.
+    The mechanism is classical (Flashield line); the finding and the asymmetry are ours.
 ## 2. Background & Related Work
 
 - PCR (2603.23049), Bayesian multi-tier (2604.26968), KVP (2602.10238),

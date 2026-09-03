@@ -92,3 +92,34 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(rc.returncode, 2); self.assertIn("VOID", rc.stdout)
             rc = subprocess.run([sys.executable, tool, "nope", "--serve", os.path.join(d, "missing.log")], capture_output=True, text=True)
             self.assertEqual(rc.returncode, 3)
+
+
+class LMCacheGateVerdicts(unittest.TestCase):
+    FIXED = "RLKV: LMCACHE CONGESTION GATE ACTIVE (cap 268 MB in-flight disk reads; over cap -> contains() reports MISS and the engine recomputes)\n"
+    ADAPT = "RLKV: LMCACHE ADAPTIVE GATE ACTIVE (cap = measured disk-read rate x 0.50s wait budget over a 2.0s window, clipped to 67..2147MB; fallback 268MB until reads complete; hold last rate across empty windows: ON)\n"
+
+    def _stats(self, **kv):
+        base = dict(gate_deferred=120, gate_served=900, reads=1000, read_bytes=10**11, gate_mode="adaptive", gate_cap_bytes=300 * MB,
+                    gate_cap_min=67108864, gate_cap_max=600 * MB, gate_cap_updates=5000, gate_fallbacks=20, gate_rate_held=800, gate_calls=6000)
+        base.update(kv)
+        return "RLKV-LMCACHE gate stats: " + " ".join(f"{k}={v}" for k, v in base.items()) + "\n"
+
+    def test_adaptive_lmcache_arm_passes_and_fails_on_the_estimator(self):
+        v, lines = arm_verdict.judge("lm4_disk_adaptive", self.ADAPT + self._stats(), lmcache=True)
+        self.assertEqual(v, "PASS", lines)
+        v, lines = arm_verdict.judge("lm4_disk_adaptive", self.ADAPT + self._stats(gate_fallbacks=3000), lmcache=True)
+        self.assertEqual(v, "VOID"); self.assertIn("estimator", "\n".join(lines))
+        v, lines = arm_verdict.judge("lm4_disk_adaptive", self.ADAPT + self._stats(gate_cap_min=300 * MB, gate_cap_max=300 * MB), lmcache=True)
+        self.assertEqual(v, "VOID"); self.assertIn("cap moved", "\n".join(lines))
+
+    def test_fixed_lmcache_gate_must_act_and_report(self):
+        v, lines = arm_verdict.judge("lm4_disk_gated", self.FIXED + self._stats(gate_mode="fixed", gate_deferred=0), lmcache=True)
+        self.assertEqual(v, "VOID"); self.assertIn("gate acted", "\n".join(lines))
+        v, lines = arm_verdict.judge("lm4_disk_gated", self.FIXED, lmcache=True)
+        self.assertEqual(v, "VOID"); self.assertIn("never reported", "\n".join(lines))
+        v, _ = arm_verdict.judge("lm4_disk_gated", self.FIXED + self._stats(gate_mode="fixed"), lmcache=True)
+        self.assertEqual(v, "PASS")
+
+    def test_ungated_lmcache_arm_needs_no_gate_lines(self):
+        v, _ = arm_verdict.judge("lm4_disk", "LMCache INFO: Creating LMCacheEngine\n", lmcache=True)
+        self.assertEqual(v, "PASS")
