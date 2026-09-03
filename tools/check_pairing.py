@@ -142,6 +142,36 @@ def check_tier_temp(path_a, path_b, flag, max_delta_c=2.0):
          + (" — the cool-down did not equalise the arms" if d > max_delta_c else ""))
 
 
+
+# 09-03 (T34a): the keep-vs-fixed-gate pair FAILed one_variable "by the letter" -- the gate arm sets
+# RLKV_FETCH_GATE_BYTES and RLKV_FETCH_GATE_MODE=fixed, and "fixed" is the default. Two rules:
+#  (1) a key whose value is its documented default is the same as the key being absent;
+#  (2) the keys of ONE treatment (a gate is bytes + mode + estimator knobs) count as one variable.
+# Two UNRELATED keys still FAIL.
+_CONFIG_DEFAULTS = {
+    "RLKV_FETCH_GATE_MODE": "fixed", "RLKV_FETCH_GATE_ADAPTIVE": "0", "RLKV_FETCH_GATE_HOLD": "1",
+    "RLKV_LMCACHE_GATE_MODE": "fixed", "RLKV_LMCACHE_GATE_HOLD": "1",
+    "RLKV_STORE_ADMIT_SEEN": "0", "RLKV_TIER_READ_BYPASS": "0", "RLKV_FETCH_GATE_BYTES": "0", "RLKV_LMCACHE_GATE_BYTES": "0",
+}
+_TREATMENTS = {
+    "fetch gate": ("RLKV_FETCH_GATE_BYTES", "RLKV_FETCH_GATE_MODE", "RLKV_FETCH_GATE_ADAPTIVE", "RLKV_FETCH_GATE_HOLD",
+                   "RLKV_FETCH_GATE_WAIT_S", "RLKV_FETCH_GATE_WINDOW_S"),
+    "lmcache gate": ("RLKV_LMCACHE_GATE_BYTES", "RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_GATE_HOLD", "RLKV_LMCACHE_GATE_WAIT_S", "RLKV_LMCACHE_GATE_WINDOW_S"),
+    "store admission": ("RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK"),
+}
+
+
+def _normalise_config(cfg):
+    return {k: v for k, v in (cfg or {}).items() if _CONFIG_DEFAULTS.get(k) != str(v)}
+
+
+def _treatment_of(key):
+    for name, keys in _TREATMENTS.items():
+        if key in keys:
+            return name
+    return key
+
+
 def check_comparability(path_a, path_b, flag, max_gap_h=12.0, diff_fn=None):
     """Same session, same code, one variable — the three things checks 1-4 never looked at."""
     pa, sa = _prov(path_a)
@@ -191,12 +221,14 @@ def check_comparability(path_a, path_b, flag, max_gap_h=12.0, diff_fn=None):
         # differences", it is one side having no record. Report, do not fail.
         flag("one_variable", "NOTE", "only one arm carries a config stamp; cannot compare")
     elif ca or cb:
-        diff = sorted(k for k in set(ca) | set(cb) if ca.get(k) != cb.get(k))
-        if len(diff) > 1:
+        na, nb = _normalise_config(ca), _normalise_config(cb)
+        diff = sorted(k for k in set(na) | set(nb) if na.get(k) != nb.get(k))
+        groups = sorted({_treatment_of(k) for k in diff})
+        if len(groups) > 1:
             flag("one_variable", "FAIL",
-                 f"{len(diff)} config differences, not 1: {', '.join(diff)}")
-        elif diff:
-            flag("one_variable", "PASS", f"exactly one variable differs: {diff[0]}")
+                 f"{len(groups)} treatments differ, not 1: {', '.join(groups)} (keys: {', '.join(diff)})")
+        elif groups:
+            flag("one_variable", "PASS", f"exactly one treatment differs: {groups[0]} ({', '.join(diff)})")
         else:
             flag("one_variable", "WARN", "configs identical — is this an A/A pair?")
     else:

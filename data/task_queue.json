@@ -167,7 +167,7 @@
       "start": "2026-09-03 07:40 (relaunch #2, corrected rule as arm 4; LMCache arms banked 09-02/03)",
       "schedule_note": "starts at T33's marker; 6 arms, 6 cool-downs | INCIDENT 09-03: first launch (22:33) ran its vLLM phase on a drive filled by the 827 GB LMCache residue -> ENOSPC from 01:36, every tier store failed; stopped 07:00 (user), runner fixed (per-arm residue clear + free-space re-check, 2 tests), invalid arms quarantined under results/invalid/t34a_enospc_2026-09-03/, relaunched 07:03. The three LMCache arms are valid: device reads 0 GB in all three, writes 1,495/1,461 GB in the disk arms. | 07:20 USER: 4th arm gated_adaptive_c4 (the rule) added; 07:35: rule estimator fixed (hold-last-rate; fallback was 55-63% on every banked adaptive arm) -- relaunch after the user's go",
       "landed": "2026-09-03 18:38",
-      "result": "BANKED 09-03 18:38 (Crucial, LMCache 0.5.4, Llama-2 conc 8, same session, all four vLLM arms PASS the arm verdict). (A) LMCache set: cpu-only -> +disk -1 +/- 16 ms (t=-0.1: the disk COSTS NOTHING here because every disk hit was served from the page cache -- 0 GB device reads in all three arms); disk -> +our fixed gate -160 +/- 17 (t=-9.2); cpu-only -> gated disk -161 +/- 15 (t=-10.7). Kingston 0.5.3 was +190/-557/-367: t2/t3 signs hold, t1 does not (page cache). (B) R6 triple: keep 8,497 / bypass 6,689 / fixed gate 5,975 / oracle 4,856 ms; ceiling +1,833 ms (Kingston +1,769), fixed gate +714 over the best constant (Kingston +665), SHARE 39% (Kingston 38%) -- the share replicates across drives. (C) THE CORRECTED RULE: 5,879 ms, SHARE 44% vs 39% fixed; fixed minus rule +96 +/- 55 ms (t=+1.7) = TIE band leaning to the rule; p50 4.66 vs 4.73 s, p99 17.7 vs 18.9 s; estimator: fallbacks 0.3% (was 59%), held 59% of decisions, cap 64 MB..2 GB, median 422 MB. Pairing: (lm3_disk, lm3_disk_gated) WARN -- one_variable blind to the hook env (verify-by-effect: 5 banners, t=-9.2), tier_temp stamp artefact, dirty tree; (keep, fixed gate) FAIL one_variable by the letter (BYTES + MODE=fixed count as 2; MODE=fixed is the default -> checker fix queued), tier_temp 44 vs 56 (T42); (fixed gate, rule) WARN dirty tree only. Device per arm: belady read 5.5 TB / wrote 7.0 TB; bypass 0 / 9.7 TB; fixed 3.1 / 7.7 TB; rule 3.2 / 8.1 TB."
+      "result": "BANKED 09-03 18:38 (Crucial, LMCache 0.5.4, Llama-2 conc 8, same session, all four vLLM arms PASS the arm verdict). (A) LMCache set: cpu-only -> +disk -1 +/- 16 ms (t=-0.1: the disk COSTS NOTHING here because every disk hit was served from the page cache -- 0 GB device reads in all three arms); disk -> +our fixed gate -160 +/- 17 (t=-9.2); cpu-only -> gated disk -161 +/- 15 (t=-10.7). Kingston 0.5.3 was +190/-557/-367: t2/t3 signs hold, t1 does not (page cache). (B) R6 triple: keep 8,497 / bypass 6,689 / fixed gate 5,975 / oracle 4,856 ms; ceiling +1,833 ms (Kingston +1,769), fixed gate +714 over the best constant (Kingston +665), SHARE 39% (Kingston 38%) -- the share replicates across drives. (C) THE CORRECTED RULE: 5,879 ms, SHARE 44% vs 39% fixed; fixed minus rule +96 +/- 55 ms (t=+1.7) = TIE band leaning to the rule; p50 4.66 vs 4.73 s, p99 17.7 vs 18.9 s; estimator: fallbacks 0.3% (was 59%), held 59% of decisions, cap 64 MB..2 GB, median 422 MB. Pairing: (lm3_disk, lm3_disk_gated) WARN -- one_variable blind to the hook env (verify-by-effect: 5 banners, t=-9.2), tier_temp stamp artefact, dirty tree; (keep, fixed gate) FAIL one_variable by the letter (BYTES + MODE=fixed count as 2; MODE=fixed is the default -> checker fix queued), tier_temp 44 vs 56 (T42); (fixed gate, rule) WARN dirty tree only. Device per arm: belady read 5.5 TB / wrote 7.0 TB; bypass 0 / 9.7 TB; fixed 3.1 / 7.7 TB; rule 3.2 / 8.1 TB. | 19:30 re-check with the fixed checker: (keep, fixed gate) one_variable PASS (one treatment: fetch gate)."
     },
     {
       "id": "T34b",
@@ -354,7 +354,7 @@
     },
     {
       "id": "T15",
-      "order": 11,
+      "order": 10,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -605,7 +605,7 @@
     {
       "id": "T42",
       "order": 10,
-      "status": "queued",
+      "status": "done",
       "title": "tier_temp stamp at runner START, not at client init (check 9 WARN 49 vs 57 C was stamp timing)",
       "claims": [
         "C1"
@@ -633,7 +633,9 @@
       "added": "2026-09-02, from T38's pairing WARN",
       "parallel_exception": "parallel (confirmed 2026-09-02 17:55) -- but it touches the client path and the running runner file, so it is BUILT at T33's marker, not before",
       "start": "after T34a's marker (~19:00), off-engine",
-      "schedule_note": "held until T34a's marker: it changes check_pairing.py, which T34a executes at its end"
+      "schedule_note": "held until T34a's marker: it changes check_pairing.py, which T34a executes at its end",
+      "landed": "2026-09-03 19:30",
+      "result": "Built 09-03 19:30 off-engine: runners export RLKV_TEMP_STAMP_EPOCH right before the engine launch (T34a/T34b/T29; T44 was already running and keeps the client-init stamp); provenance picks the nvme_temp.csv sample nearest that epoch (fallback: last row if >10 min away) and records temp_stamp=at_runner_start; check_tier_temp unchanged. 4 tests. Also 09-03: one_variable is defaults-aware and treatment-grouped (a gate = one variable; MODE=fixed/HOLD=1/ADMIT_SEEN=0 equal absent) -- T34a's keep-vs-gate pair now PASSes; provenance stamps the LMCache hook keys so T44's pairs are visible. 5 tests."
     },
     {
       "id": "T43",

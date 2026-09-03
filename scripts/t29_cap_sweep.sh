@@ -98,6 +98,7 @@ run_arm() {
   [ "${FREE_NOW:-0}" -ge 500 ] || { say "ABORT $ARM: /mnt/tier has only ${FREE_NOW}G free before the engine (need >= 500G)"; return 1; }
   say "free space before $ARM: ${FREE_NOW}G (LMCache residue cleared)"
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "$ABORT"; : > "$WAITS"
+  export RLKV_TEMP_STAMP_EPOCH=$(date +%s)   # T42: provenance stamps the tier temperature at THIS instant, not at client init
   local TH0; TH0=$(thermal)
   say "=== $ARM START role=$ROLE guard=$GUARD ref=$REFTAG (tier=${TIER_DIR:-data/ssd_tier} nvme=$(temps) thermal_before: $TH0) ==="
   nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &

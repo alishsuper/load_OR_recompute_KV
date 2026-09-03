@@ -217,3 +217,38 @@ class SubstrateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OneVariableTreatments(unittest.TestCase):
+    """09-03: a gate is ONE treatment (bytes + mode + estimator knobs); a key at its default equals the key absent."""
+
+    def _pair(self, ca, cb):
+        import json, tempfile, os as _os
+        d = tempfile.mkdtemp(); out = []
+        for n, c in (("a", ca), ("b", cb)):
+            p = _os.path.join(d, f"{n}.json")
+            json.dump({"summary": {"provenance": {"config": c, "git_sha": "abc", "git_dirty": False, "wall_clock": "2026-09-03 10:00:00", "epoch": 1000.0}, "n_requests": 10}, "results": []}, open(p, "w"))
+            out.append(p)
+        got = {}
+        cp.check_comparability(out[0], out[1], lambda name, lvl, msg: got.__setitem__(name, (lvl, msg)), diff_fn=lambda a, b: [])
+        return got["one_variable"]
+
+    def test_keep_vs_fixed_gate_is_one_treatment(self):
+        lvl, msg = self._pair({"CONCURRENCY": "8"}, {"CONCURRENCY": "8", "RLKV_FETCH_GATE_BYTES": "268435456", "RLKV_FETCH_GATE_MODE": "fixed"})
+        self.assertEqual(lvl, "PASS"); self.assertIn("fetch gate", msg)
+
+    def test_fixed_vs_adaptive_is_one_treatment(self):
+        lvl, _ = self._pair({"RLKV_FETCH_GATE_BYTES": "268435456", "RLKV_FETCH_GATE_MODE": "fixed"}, {"RLKV_FETCH_GATE_BYTES": "268435456", "RLKV_FETCH_GATE_MODE": "adaptive"})
+        self.assertEqual(lvl, "PASS")
+
+    def test_lmcache_gate_bytes_plus_mode_is_one_treatment(self):
+        lvl, msg = self._pair({"CONCURRENCY": "8"}, {"CONCURRENCY": "8", "RLKV_LMCACHE_GATE_BYTES": "268435456", "RLKV_LMCACHE_GATE_MODE": "adaptive"})
+        self.assertEqual(lvl, "PASS"); self.assertIn("lmcache gate", msg)
+
+    def test_two_unrelated_treatments_still_fail(self):
+        lvl, msg = self._pair({"CONCURRENCY": "8"}, {"CONCURRENCY": "8", "RLKV_FETCH_GATE_BYTES": "268435456", "RLKV_STORE_ADMIT_SEEN": "3"})
+        self.assertEqual(lvl, "FAIL"); self.assertIn("fetch gate", msg); self.assertIn("store admission", msg)
+
+    def test_a_default_valued_key_is_not_a_difference(self):
+        lvl, _ = self._pair({"RLKV_FETCH_GATE_BYTES": "268435456"}, {"RLKV_FETCH_GATE_BYTES": "268435456", "RLKV_FETCH_GATE_MODE": "fixed", "RLKV_FETCH_GATE_HOLD": "1"})
+        self.assertEqual(lvl, "WARN")   # identical after normalisation -> the A/A warning, not a difference

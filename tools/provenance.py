@@ -44,12 +44,28 @@ def _tier_temp_c(device):
             return None
         base = m.group(1)
         path = os.environ.get("NVME_TEMP_CSV", "logs/nvme_temp.csv")
+        # T42 (09-03): the client stamps 1-4 min after the runner's START, while the drive is already
+        # heating, so equal cool-downs read 44 vs 56 C. When the runner exports RLKV_TEMP_STAMP_EPOCH
+        # (taken right before the engine launch), use the sample nearest that instant; else the last row.
+        want = os.environ.get("RLKV_TEMP_STAMP_EPOCH")
+        want = int(float(want)) if want else None
         with open(path) as f:
             head = f.readline().strip().split(",")
-            last = None
+            last = None; best = None; best_d = None
             for line in f:
-                if line.strip():
-                    last = line.strip().split(",")
+                if not line.strip():
+                    continue
+                row = line.strip().split(",")
+                last = row
+                if want is not None:
+                    try:
+                        d = abs(int(float(row[0])) - want)
+                    except (ValueError, IndexError):
+                        continue
+                    if best_d is None or d < best_d:
+                        best, best_d = row, d
+        if want is not None and best is not None and best_d is not None and best_d <= 600:
+            last = best
         if not last:
             return None
         for i, name in enumerate(head):
@@ -88,6 +104,7 @@ def _tier_identity(path):
         t = _tier_temp_c(out.get("device"))
         if t is not None:
             out["temp_c"] = t
+            out["temp_stamp"] = "at_runner_start" if os.environ.get("RLKV_TEMP_STAMP_EPOCH") else "at_client_init"
     except Exception as e:
         out["error"] = repr(e)
     return out
@@ -112,7 +129,9 @@ def stamp(extra_env=()):
         # of these is not a controlled comparison.
         keys = ("RLKV_MODEL", "CONCURRENCY", "RATE", "TENSOR_PARALLEL", "MAX_NUM_SEQS",
                 "KV_CACHE_BYTES", "DRAM_BYTES", "SSD_BYTES", "RLKV_TIER_READ_BYPASS",
-                "RLKV_FETCH_GATE_BYTES", "RLKV_FETCH_GATE_ADAPTIVE", "RLKV_FETCH_GATE_MODE", "RLKV_PCIE_PAD_FACTOR", "RLKV_TIER_PAD_FACTOR",
+                "RLKV_FETCH_GATE_BYTES", "RLKV_FETCH_GATE_ADAPTIVE", "RLKV_FETCH_GATE_MODE", "RLKV_FETCH_GATE_HOLD",
+                "RLKV_LMCACHE_GATE_BYTES", "RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_GATE_HOLD",   # 09-03: the LMCache hook's treatment was invisible (T34a's lm3 pair read as A/A)
+                "RLKV_PCIE_PAD_FACTOR", "RLKV_TIER_PAD_FACTOR",
                 "RLKV_WARM_POLICY", "RLKV_SCHED_FILE", "RLKV_SCHED_POLICY",
                 "RLKV_PYTHONPATH_PREPEND",
                 # 09-01: the tier's LOCATION was never stamped, so a Kingston arm and a Crucial arm
