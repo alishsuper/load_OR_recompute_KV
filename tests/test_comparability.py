@@ -252,3 +252,10 @@ class OneVariableTreatments(unittest.TestCase):
     def test_a_default_valued_key_is_not_a_difference(self):
         lvl, _ = self._pair({"RLKV_FETCH_GATE_BYTES": "268435456"}, {"RLKV_FETCH_GATE_BYTES": "268435456", "RLKV_FETCH_GATE_MODE": "fixed", "RLKV_FETCH_GATE_HOLD": "1"})
         self.assertEqual(lvl, "WARN")   # identical after normalisation -> the A/A warning, not a difference
+
+    def test_warming_policy_and_its_knobs_are_one_treatment(self):
+        lvl, msg = self._pair({"CONCURRENCY": "8"}, {"CONCURRENCY": "8", "RLKV_WARM_ONLINE": "1", "RLKV_WARM_LEAD": "12", "RLKV_WARM_PRIORITY": "-1", "RLKV_WARM_POLICY": "trough"})
+        self.assertEqual(lvl, "PASS"); self.assertIn("warming", msg)
+        lvl, _ = self._pair({"RLKV_WARM_ONLINE": "1", "RLKV_WARM_LEAD": "12", "RLKV_WARM_PRIORITY": "-1", "RLKV_WARM_POLICY": "qthresh:1"},
+                            {"RLKV_WARM_ONLINE": "1", "RLKV_WARM_LEAD": "12", "RLKV_WARM_PRIORITY": "-1", "RLKV_WARM_POLICY": "trough"})
+        self.assertEqual(lvl, "PASS")

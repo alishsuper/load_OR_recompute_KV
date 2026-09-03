@@ -132,7 +132,8 @@ def stamp(extra_env=()):
                 "RLKV_FETCH_GATE_BYTES", "RLKV_FETCH_GATE_ADAPTIVE", "RLKV_FETCH_GATE_MODE", "RLKV_FETCH_GATE_HOLD",
                 "RLKV_LMCACHE_GATE_BYTES", "RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_GATE_HOLD",   # 09-03: the LMCache hook's treatment was invisible (T34a's lm3 pair read as A/A)
                 "RLKV_PCIE_PAD_FACTOR", "RLKV_TIER_PAD_FACTOR",
-                "RLKV_WARM_POLICY", "RLKV_SCHED_FILE", "RLKV_SCHED_POLICY",
+                "RLKV_WARM_POLICY", "RLKV_WARM_ONLINE", "RLKV_WARM_LEAD", "RLKV_WARM_PRIORITY", "RLKV_WARM_TROUGH_ONLY", "RLKV_WARM_EVERY",
+                "RLKV_SCHED_FILE", "RLKV_SCHED_POLICY",
                 "RLKV_PYTHONPATH_PREPEND",
                 # 09-01: the tier's LOCATION was never stamped, so a Kingston arm and a Crucial arm
                 # were indistinguishable in provenance and check_pairing's one_variable check could

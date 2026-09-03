@@ -658,15 +658,14 @@
       "blocked_by_short": "",
       "work_hours": 4.0,
       "machine_hours": 8.0,
-      "lands": "three client-policy arms on the Crucial with B.3's index-locked phase schedule (83:8,13:1 + 20 s pause): nowarm (control), idle-gated warm (fire only when inflight==0), queue-triggered warm (fire on arrival, the AttentionStore/PCR/LMCache 5.2 trigger); same session, same-state guarded, arm verdict at bank time",
-      "registration": "pre-registered from B.2/B.3: idle-gated minus nowarm > +100 ms at t > 3 (the sign); queue-triggered minus nowarm <= 0 under saturation (the zero-sum result); FAIL for the novelty if the idle gate is <= 0 at t < -3 on this drive. Magnitudes are expected smaller than the Kingston's +480/+234 (slower tier, larger fetch cost); the SHARE of the timing ceiling is the comparison",
+      "lands": "three client-policy arms on the Crucial with the 4A stochastic schedule (stoch_a): warm_none (control) / warm_qthresh (queue trigger, in-flight <= 1) / warm_trough (our one-bit idle gate), ONLINE selector (no foreknowledge); optional 4th warm_clair (clairv2 reads the schedule); same session, arm verdict at bank time",
+      "registration": "S1 = none -> trough < -100 ms at t < -3 (idle-gated warming helps on the Crucial); S2 = qthresh -> trough < -100 ms at t < -3 (THE INVERSION on the second substrate); FALSIFIERS: trough >= none at t > 3, or the queue trigger beats the idle gate by > 100 ms at t > 3. Kingston reference: none 8,328 / qthresh:1 7,137 / clairvoyant 6,576 / trough 5,448 ms.",
       "gating": "T29 first (cap sweep); needs the Crucial's warming client path verified once (the B.3 runner was Kingston-era: check RLKV_SSD_DIR/TIER_DIR export and the warm client's schedule file) -- build ~4 h off-engine",
       "start": "Fri 04 ~17:30 (after T29 + cool-down)",
       "eta_end": "Sat 05 ~02:00",
       "schedule_note": "USER 2026-09-03 13:05: slot CONFIRMED after T29 within P1 (before T41/T24); T41 -> Sat ~11:30, T24 -> Sat ~17:00, T30 -> Sun",
       "remaining": [
-        "find/adapt the B.3 launch recipe (client-side warm policy + schedule file) for the Crucial runner",
-        "build runner from t34a's (ENOSPC guard, arm verdict) + tests"
+        "runner built 09-03 19:50 (scripts/t43_warming_inversion.sh, warm arms watched not guarded, online selector, optional clairvoyant via T43_CLAIRVOYANT=1); launches via tools/chain_next.sh after T29's marker"
       ]
     },
     {
