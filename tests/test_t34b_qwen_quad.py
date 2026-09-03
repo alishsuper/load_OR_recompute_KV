@@ -20,7 +20,7 @@ class QwenConfig(unittest.TestCase):
 
     def test_labels_are_q4_and_the_four_arms_run_in_order(self):
         self.assertIn("SUFFIX=${1:-q4}", B)
-        idx = [B.index(k) for k in ('run_guarded "$KEEP" first none "$FIXED_ENV"', 'run_guarded "$BYP"  second "$KEEP" "$BYP_ENV"',
+        idx = [B.index(k) for k in ('run_guarded "$KEEP" first none "$FIXED_ENV"', 'run_watched "$BYP"  second "$KEEP" "$BYP_ENV"',
                                     'run_guarded "$GATE" second "$KEEP" "$GATE_ENV"', 'run_guarded "$ADAPT" second "$KEEP" "$ADAPT_ENV"')]
         self.assertEqual(idx, sorted(idx))
         self.assertEqual(B.count("lm_run lm"), 0, "no LMCache phase in T34b")
@@ -33,6 +33,11 @@ class QwenConfig(unittest.TestCase):
 
 
 class Machinery(unittest.TestCase):
+    def test_bypass_arm_is_watched_not_guarded(self):
+        i = B.index("run_watched() {"); body = B[i:B.index("\n}\n", i)]
+        self.assertIn("local G=0", body); self.assertNotIn("aborted by the guard", body)
+        self.assertIn('run_watched "$BYP"', B); self.assertNotIn('run_guarded "$BYP"', B)
+
     def test_run_arm_and_guards_are_t34a_verbatim(self):
         for fn in ("run_arm() {", "run_guarded() {", "verify_r6() {", "hard_teardown() {"):
             i, j = A.index(fn), B.index(fn)

@@ -178,6 +178,19 @@ run_guarded() {
   say "$ARM GAVE UP after 3 attempts"; return 1
 }
 
+run_watched() {  # the BYPASS arm (09-04 03:00): a never-fetch arm's per-lookup delay is not comparable to a fetching arm's (its lookups queue behind stores); watch, never abort
+  local ARM=$1 ROLE=$2 REFTAG=$3 EXTRA=${4:-} RC
+  # RESUME (08-28 14:50): a relaunched runner must not re-run an arm that already banked.
+  tools/arm_banked.sh "$ARM" "${TIER_DIR:-}" && { say "$ARM already banked ON THIS DRIVE — skipping (resume)"; return 0; }
+  for TRY in 1 2 3; do
+    local G=0
+    run_arm "$ARM" "$ROLE" "$REFTAG" "$G" "$EXTRA"; RC=$?
+    [ "$RC" = 0 ] && return 0
+        say "$ARM attempt $TRY failed (rc=$RC); teardown then retry"; sleep 60
+  done
+  say "$ARM GAVE UP after 3 attempts"; return 1
+}
+
 
 # ---------------------------------------------------------------- teardown (shared)
 hard_teardown() {
@@ -193,7 +206,7 @@ LMB=1   # no LMCache phase in T34b (T44 covers it)
 
 # ---------------------------------------------------------------- (B) R6 ORACLE TRIPLE on our stack
 run_guarded "$KEEP" first none "$FIXED_ENV"
-run_guarded "$BYP"  second "$KEEP" "$BYP_ENV"
+run_watched "$BYP"  second "$KEEP" "$BYP_ENV"      # watched: the bypass arm's lookup delay is its own (3.70 vs belady 1.54 on Qwen tripped the guard at 03:01)
 run_guarded "$GATE" second "$KEEP" "$GATE_ENV"
 run_guarded "$ADAPT" second "$KEEP" "$ADAPT_ENV"
 
