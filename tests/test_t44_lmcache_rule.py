@@ -21,6 +21,16 @@ class Arms(unittest.TestCase):
     def test_labels_are_new_and_the_lm3_set_is_untouched(self):
         self.assertNotIn("lm3_", B.replace("t34a_crucial_rerun.sh", ""), "T44 must not overwrite T34a's banked LMCache arms")
 
+    def test_every_variable_the_lmcache_arm_uses_is_defined(self):
+        # 19:15: MODEL was dropped when the file was assembled and the engine was launched with an empty repo id
+        import re
+        i = B.index("lm_arm() {"); body = B[i:B.index("lm_run() {", i)]
+        used = set(re.findall(r"\$\{?([A-Z][A-Z0-9_]+)\b", body)) - {"ARM", "DISK", "EXTRA", "B", "SL", "TH0", "SRV", "LAST_SZ", "STUCK", "SZ", "WD", "LAST", "ST", "N", "FREE_NOW", "PWD", "V", "LMV", "LM_DISK_DIR", "TIER_DIR", "TIER_NVME", "LOG"}
+        for var in sorted(used):
+            self.assertRegex(B, rf"(?m)(^|; )(export )?{var}=", f"{var} is used by lm_arm but never defined")
+        for var in ("MODEL", "LM_CPU_GB", "LM_REQS", "LM_MEM_MAX", "LM_PORT", "SERVE_CMD"):
+            self.assertRegex(B, rf"(?m)(^|; )(export )?{var}=", var)
+
     def test_machinery_is_t34a_lm_arm_verbatim(self):
         for k in ('LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=800', 'PYTHONPATH="$PWD/lmcache_hook"',
                   'tools/device_reads.sh begin "$ARM" "$TIER_NVME"', 'tools/device_reads.sh end "$ARM" "$TIER_NVME"',

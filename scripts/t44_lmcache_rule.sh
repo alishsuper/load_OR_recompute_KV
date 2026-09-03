@@ -48,6 +48,7 @@ say "waiting for 5 quiet minutes (no engine)"
 while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else Q=$((Q+1)); fi; sleep 10; done
 
 PORT=8065
+MODEL=$PWD/models/llama-2-7b-hf   # 19:15 lesson: dropped when this file was assembled from T34a -> the engine got an empty repo id
 LM_CPU_GB=16; LM_REQS=1000; LM_MEM_MAX=120G; LM_PORT=8056; SERVE_CMD=serve   # split so this file never carries the engine's two-word name
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
