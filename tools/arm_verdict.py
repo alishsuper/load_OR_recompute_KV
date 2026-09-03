@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Per-arm health verdict from the arm's OWN logs -- run at bank time and before any analysis.
+
+Born 2026-09-03 after a night in which every check passed while the experiment was wrong:
+  * belady_rec_c4 ran five hours on a full drive (ENOSPC two minutes in, every tier store failed,
+    store_failed=1.77M, resident 28 GB of 400) and banked a plausible TTFT series;
+  * every adaptive arm since 08-28 sat on its 256 MB fallback at 55-63% of decisions (empty 2 s
+    rate window), so "the adaptive rule" was the constant more than half the time -- the verify
+    step only asked whether the cap had moved at all.
+An arm is VOID when any invariant fails; the numbers are printed either way so the reader sees
+them every time, not once a week.
+
+Usage: tools/arm_verdict.py ARM [--serve LOG] [--results JSON] [--device-reads JSON] [--lmcache]
+Exit 0 = PASS (NOTEs allowed), 2 = VOID, 3 = logs missing.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+TIER_LINE = re.compile(r"RLKV-SSD tier=\S+ (.*)")
+ENOSPC = re.compile(r"Errno 28|No space left on device", re.I)
+FALLBACK_SHARE_LIMIT = 0.05     # adaptive arms: fallbacks / cap decisions
+RESIDENT_FLOOR = 0.90           # a tiered vLLM arm must fill its tier (bypass included: it still stores)
+
+
+def parse_last_tier_line(text):
+    last = None
+    for m in TIER_LINE.finditer(text):
+        last = m.group(1)
+    if last is None:
+        return None
+    out = {}
+    for kv in last.split():
+        if "=" not in kv:
+            continue
+        k, v = kv.split("=", 1)
+        out[k] = v
+    return out
+
+
+def cap_samples(text):
+    return [int(x) for x in re.findall(r"RLKV-SSD tier=.*?fetch_gate_cap_bytes=(\d+)", text)]
+
+
+def judge(arm, serve_text, results=None, device=None, lmcache=False):
+    """Return (verdict, lines). verdict in {'PASS', 'VOID'}."""
+    lines, void = [], []
+
+    def note(msg):
+        lines.append(f"  NOTE  {msg}")
+
+    def ok(msg):
+        lines.append(f"  PASS  {msg}")
+
+    def bad(msg):
+        lines.append(f"  VOID  {msg}"); void.append(msg)
+
+    n_enospc = sum(1 for ln in serve_text.splitlines() if ENOSPC.search(ln))
+    (bad if n_enospc else ok)(f"enospc: {n_enospc} out-of-space error line(s) in the serve log")
+
+    if lmcache:
+        banner = len(re.findall(r"RLKV.*GATE ACTIVE", serve_text))
+        note(f"lmcache arm: gate banner lines={banner}")
+    else:
+        st = parse_last_tier_line(serve_text)
+        if st is None:
+            bad("tier: no 'RLKV-SSD tier=' stats line -- the tier never reported")
+        else:
+            sf = int(st.get("store_failed", "0") or 0)
+            (bad if sf else ok)(f"store_failed={sf} (healthy arms: 0; backpressure declines and ENOSPC both land here)")
+            res = st.get("resident", "0/0")
+            try:
+                have, cap = (int(x) for x in res.split("/"))
+                share = have / cap if cap else 0.0
+            except ValueError:
+                have, cap, share = 0, 0, 0.0
+            peak = int(st.get("resident_peak", "0") or 0)
+            fill = max(share, (peak / cap) if cap else 0.0)
+            (ok if fill >= RESIDENT_FLOOR else bad)(f"tier fill: resident {res} (peak {peak}) = {fill:.0%} of capacity (floor {RESIDENT_FLOOR:.0%})")
+            loads = int(st.get("loads", "0") or 0)
+            bypass = "read_bypass" in serve_text and "RLKV_TIER_READ_BYPASS" in serve_text or "bypass" in arm
+            if bypass:
+                (ok if loads == 0 else bad)(f"bypass arm: loads={loads} (must be 0)")
+            else:
+                (ok if loads > 0 else bad)(f"fetch arm: loads={loads} (must be > 0)")
+            adaptive = "ADAPTIVE FETCH GATE ACTIVE" in serve_text
+            fixed = "CONGESTION-GATED FETCH ACTIVE" in serve_text
+            if adaptive:
+                caps = cap_samples(serve_text)
+                ups = int(st.get("fetch_gate_cap_updates", "0") or 0)
+                fbs = int(st.get("fetch_gate_fallbacks", "0") or 0)
+                held = int(st.get("fetch_gate_rate_held", "0") or 0)
+                if "fetch_gate_fallbacks" in st:          # 09-03 counters: every cap decision is either measured or a fallback
+                    share_fb = fbs / max(ups + fbs, 1)
+                    (ok if share_fb < FALLBACK_SHARE_LIMIT else bad)(
+                        f"adaptive estimator: cap decisions={ups + fbs}, fallbacks={fbs} ({share_fb:.1%}, limit {FALLBACK_SHARE_LIMIT:.0%}), held={held}")
+                elif caps:                                # 08-28 counters never counted fallbacks: read the cap samples instead
+                    at_fb = sum(1 for c in caps if c == 268435456) / len(caps)
+                    (ok if at_fb < FALLBACK_SHARE_LIMIT else bad)(
+                        f"adaptive estimator (old counters): {at_fb:.0%} of {len(caps)} cap samples sit at the 256 MB fallback (limit {FALLBACK_SHARE_LIMIT:.0%})")
+                else:
+                    bad("adaptive arm: no cap samples in the stats lines")
+                mn, mx = st.get("fetch_gate_cap_min"), st.get("fetch_gate_cap_max")
+                (ok if mn and mx and mn != mx else bad)(f"adaptive cap moved: min={mn} max={mx}")
+                if caps:
+                    caps_mb = sorted(c / 2**20 for c in caps)
+                    med = caps_mb[len(caps_mb) // 2]
+                    note(f"cap distribution: median {med:.0f} MB, p10 {caps_mb[len(caps_mb)//10]:.0f}, p90 {caps_mb[(9*len(caps_mb))//10]:.0f}, n={len(caps_mb)}")
+            if fixed and not adaptive:
+                d = int(st.get("fetch_gate_deferred", "0") or 0)
+                (ok if d > 0 else bad)(f"fixed gate acted: fetch_gate_deferred={d} (must be > 0)")
+    if device is not None:
+        rb = int(device.get("bytes_read", 0)); wb = int(device.get("bytes_written", 0))
+        if lmcache:
+            note(f"device: read {rb/1e9:.1f} GB, wrote {wb/1e9:.1f} GB (0 GB read = every disk hit served from the page cache -- a finding, not a fault)")
+        else:
+            if "bypass" in arm:
+                note(f"device: read {rb/1e9:.1f} GB, wrote {wb/1e9:.1f} GB (bypass never reads)")
+            else:
+                (ok if rb > 0 else bad)(f"device: read {rb/1e9:.1f} GB, wrote {wb/1e9:.1f} GB (a fetch arm must read the device)")
+    if results is not None:
+        rows = results.get("results", [])
+        n = len(rows); errs = sum(1 for r in rows if r.get("error"))
+        (ok if n and errs / max(n, 1) < 0.01 else bad)(f"client: {n} rows, {errs} errors")
+    verdict = "VOID" if void else "PASS"
+    return verdict, lines
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("arm")
+    ap.add_argument("--serve")
+    ap.add_argument("--results")
+    ap.add_argument("--device-reads")
+    ap.add_argument("--lmcache", action="store_true")
+    a = ap.parse_args(argv)
+    serve = a.serve or (f"logs/serve_lmcache_{a.arm}.log" if a.lmcache else f"logs/serve_standard_lru_{a.arm}.log")
+    if not os.path.exists(serve):
+        print(f"ARM VERDICT {a.arm}: MISSING serve log {serve}"); return 3
+    text = open(serve, errors="replace").read()
+    res = None
+    rp = a.results or f"results/prefetch_ceiling/{a.arm}.json"
+    if os.path.exists(rp):
+        try:
+            res = json.load(open(rp))
+        except Exception:
+            res = None
+    dev = None
+    dp = a.device_reads or f"logs/device_reads_{a.arm}.json"
+    if os.path.exists(dp):
+        try:
+            dev = json.load(open(dp))
+        except Exception:
+            dev = None
+    verdict, lines = judge(a.arm, text, res, dev, a.lmcache)
+    print(f"ARM VERDICT {a.arm}: {verdict}")
+    for ln in lines:
+        print(ln)
+    return 0 if verdict == "PASS" else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

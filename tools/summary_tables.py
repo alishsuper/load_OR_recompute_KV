@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""The 'summary' magic word: five tables from the data files (key experiments, queue, claims, risks, ten closest works).
+Read-only. Columns follow each file's `_render` note: table 2 has no '#' column and a START column beside ETA."""
+import json
+import sys
+
+
+def cut(s, n):
+    s = " ".join(str(s or "").split())
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
+def main(width=150):
+    q = json.load(open("data/task_queue.json")); c = json.load(open("data/claims_context.json"))["claims"]
+    r = json.load(open("data/risk_register.json"))["risks"]; w = json.load(open("data/related_top10.json"))["works"]
+    out = []
+    out.append("### 1. Key experiments and proofs (banked)")
+    out.append("| task | result |"); out.append("|---|---|")
+    for t in q["tasks"]:
+        if t.get("status") == "done" and t.get("result"):
+            out.append(f"| {t['id']} {cut(t.get('title',''), 60)} | {cut(t['result'], width)} |")
+    out.append(""); out.append("### 2. Task queue (P1 → P2 → P3; confirmed parallel exceptions above)")
+    out.append("| id | pri | status | task | START | ETA | claim | risk |"); out.append("|---|---|---|---|---|---|---|---|")
+    live = [t for t in q["tasks"] if t.get("status") != "done" and "order" in t]
+    for t in sorted(live, key=lambda t: int(t["order"])):
+        out.append(f"| {t['id']} | {t.get('priority','')} | {t.get('status','')} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 34)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
+    out.append(""); out.append("### 3. Claims register")
+    out.append("| id | claim | status | gap / nearest |"); out.append("|---|---|---|---|")
+    for k, v in c.items():
+        out.append(f"| {k} | {cut(v.get('claim',''), 60)} | {v.get('status_code','')} | {cut(v.get('gap','') or v.get('nearest',''), 110)} |")
+    out.append(""); out.append("### 4. Risk register")
+    out.append("| id | pri | risk | state |"); out.append("|---|---|---|---|")
+    for x in r:
+        out.append(f"| {x['id']} | {x.get('priority','')} | {cut(x.get('risk',''), 70)} | {cut(x.get('state',''), 110)} |")
+    out.append(""); out.append("### 5. The ten closest works (no public code except where marked)")
+    out.append("| # | work | venue | tiers | our delta |"); out.append("|---|---|---|---|---|")
+    for x in w:
+        code = " + code" if x.get("code") and not str(x.get("code")).lower().startswith(("none", "not")) else ""
+        pr = "✓" if x.get("peer_reviewed") else "⚠"
+        out.append(f"| {x['rank']} | {cut(x['name'], 45)} | {pr} {cut(x.get('cite',''), 40)}{code} | {cut(x.get('tiers',''), 50)} | {cut(x.get('delta',''), 120)} |")
+    print("\n".join(out))
+
+
+if __name__ == "__main__":
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 150)

@@ -17,7 +17,7 @@
       "id": "3",
       "risk": "Claim 3 proven only at saturation",
       "priority": "P1",
-      "state": "T33 running; T37/T24 queued"
+      "state": "T33 tied (-50 +/- 58) -- but with the OLD estimator the rule was the constant 59% of the time; the corrected rule (hold-last-rate, 09-03) is tested by T34a arm 4 (today) and the T29 cap sweep; T37/T24 queued"
     },
     {
       "id": "4",
@@ -59,7 +59,7 @@
       "id": "10",
       "risk": "Prior-art map stale",
       "priority": "P1",
-      "state": "ten full reads done; CHEOPS'25 + backward-citation pass owed; T41 turns the MTDS comparison from analytical to measured"
+      "state": "ten full reads done; CHEOPS'25 + backward pass DONE 09-02; CacheFlow admitted #2; KVP forward pass done (all off-axis); LPC read 09-03; T41 turns the MTDS comparison from analytical to measured"
     },
     {
       "id": "11",

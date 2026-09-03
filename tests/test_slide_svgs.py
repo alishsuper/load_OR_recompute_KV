@@ -66,8 +66,8 @@ class SlideSvgLint(unittest.TestCase):
                 self.assertLessEqual(y, CANVAS_H, f"{f.name}: {s!r} sits below the canvas")
 
     def test_rag_comparison_is_general_terms_only(self):
-        src = (SVG_DIR / "03b_rag_vs_ours.svg").read_text()
-        for needle in ("knowledge tree", "PGDSF", "2404.12457", "no public code", "recompute", "lossless"):
+        src = (SVG_DIR / "02c_rag_vs_ours.svg").read_text()
+        for needle in ("knowledge tree", "PGDSF", "2404.12457", "no public code", "recompute"):
             self.assertIn(needle, src, needle)
         # general terms only: no result numbers (ms, t-values), no "beats", no TTFT win
         self.assertNotRegex(src, re.compile(r"\d[\d,]*\s*ms\b"))

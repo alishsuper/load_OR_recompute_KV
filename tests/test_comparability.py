@@ -164,9 +164,11 @@ class SubstrateTest(unittest.TestCase):
         cp.check_substrate(a, b, lambda name, lvl, msg: got.update({name: (lvl, msg)}))
         return got["substrate"]
 
-    def test_the_08_28_gate_pair_fails(self):
+    def test_the_08_28_gate_pair_is_reported_not_judged(self):
+        # T32: a closed-loop gate lowers the faster arm's wait by construction, so the checker reports the ratio and
+        # leaves the state judgement to the runner's per-arm same-state guard (an aborted arm never banks).
         lvl, msg = self._run(self._arm(8.1, config={"RLKV_FETCH_GATE_BYTES": "268435456"}), self._arm(15.6))
-        self.assertEqual(lvl, "FAIL"); self.assertIn("1.93x", msg); self.assertIn("confounded", msg)
+        self.assertEqual(lvl, "NOTE"); self.assertIn("1.93x", msg); self.assertIn("closed loop", msg); self.assertIn("not judged", msg)
 
     def test_same_state_gate_twins_pass(self):
         self.assertEqual(self._run(self._arm(7.9), self._arm(8.1, config={"RLKV_FETCH_GATE_BYTES": "268435456"}))[0], "PASS")
@@ -190,7 +192,7 @@ class SubstrateTest(unittest.TestCase):
 
     def test_open_loop_aa_is_still_judged_and_closed_loop_gate_pairs_too(self):
         self.assertEqual(self._run(self._arm(5.9, concurrency=0), self._arm(9.0, concurrency=0))[0], "FAIL")
-        self.assertEqual(self._run(self._arm(8.1, config={"RLKV_FETCH_GATE_BYTES": "268435456"}), self._arm(15.6))[0], "FAIL")
+        self.assertEqual(self._run(self._arm(8.1, config={"RLKV_FETCH_GATE_BYTES": "268435456"}), self._arm(15.6))[0], "NOTE")
 
     def test_gate_mode_treatments_are_stamped_and_judged(self):
         import os as _os, sys as _sys

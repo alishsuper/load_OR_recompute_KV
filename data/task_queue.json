@@ -109,7 +109,7 @@
     {
       "id": "T34a",
       "order": 1,
-      "status": "queued",
+      "status": "running",
       "title": "Crucial re-run, half 1 (tonight after T33): the LMCache set on 0.5.4 + the R6 oracle triple, with device-read sampling",
       "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
       "claims": [
@@ -142,7 +142,7 @@
         "claim 2 (warming) and claim 3 (sign flip) — 24 device-bound arms, but only the SIGN is asserted; label as Kingston-substrate",
         "the ~106 non-device-bound arms — the substrate did not enter the measurement"
       ],
-      "eta_end": "2026-09-03 ~19:30 (4 vLLM arms; relaunch pending the user's go on the estimator fix)",
+      "eta_end": "2026-09-03 ~19:15 (4 vLLM arms)",
       "pre_registration_required": "REGISTER BEFORE THE RE-RUN, so a smaller effect does not look like moved goalposts: expect the gate's recovery on 0.5.4 to be SMALLER than the 0.5.3 +557 ms because #3916/#3891 speed the read path. Falsifier and honest outcomes: (a) effect persists => the rule survives their optimisations; (b) effect shrinks but stays significant => scope the claim to the remaining regime; (c) effect vanishes => their read-path fixes closed it ON THIS WORKLOAD -- report that, and note their sec 8.4/8.7 rule is STILL unimplemented, so the gap we name is unaffected either way.",
       "recheck": "LMCache ships fast (0.5.3 Aug 5 -> 0.5.4 Aug 20 -> 0.5.5rc3 Sep 2) and the disk path is under active optimisation. Re-check the version and the disk changelog immediately before submission, not once.",
       "instrumentation": [
@@ -163,7 +163,7 @@
         "at the marker of T34a: analysis in the chain log; check 9 on (lm3_disk, lm3_disk_gated) and (belady_rec_c4, gated_c4)"
       ],
       "script": "scripts/t34a_crucial_rerun.sh c4 (launch at T33 marker, after the held commit)",
-      "start": "2026-09-03 07:03 (vLLM phase relaunched; LMCache arms resumed as banked)",
+      "start": "2026-09-03 07:40 (relaunch #2, corrected rule as arm 4; LMCache arms banked 09-02/03)",
       "schedule_note": "starts at T33's marker; 6 arms, 6 cool-downs | INCIDENT 09-03: first launch (22:33) ran its vLLM phase on a drive filled by the 827 GB LMCache residue -> ENOSPC from 01:36, every tier store failed; stopped 07:00 (user), runner fixed (per-arm residue clear + free-space re-check, 2 tests), invalid arms quarantined under results/invalid/t34a_enospc_2026-09-03/, relaunched 07:03. The three LMCache arms are valid: device reads 0 GB in all three, writes 1,495/1,461 GB in the disk arms. | 07:20 USER: 4th arm gated_adaptive_c4 (the rule) added; 07:35: rule estimator fixed (hold-last-rate; fallback was 55-63% on every banked adaptive arm) -- relaunch after the user's go"
     },
     {
@@ -611,7 +611,7 @@
       "priority_why": "P1 by the risk-inheritance rule (risk ['8'] is P1); was P3: risk 8 hygiene; no engine; one env var + provenance fallback + a test",
       "lands": "any time",
       "claims_why": "C1: the pairing checks must measure what they claim",
-      "eta_end": "Wed 02 23:45",
+      "eta_end": "2026-09-03 ~16:00 (built off-engine at the marker)",
       "subtasks": [
         "runner: export RLKV_TIER_TEMP_AT_START=<temp at START>",
         "provenance: tier.temp_c_at_start from env, keep temp_c",

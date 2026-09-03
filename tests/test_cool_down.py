@@ -17,7 +17,7 @@ class CoolDownTest(unittest.TestCase):
         return open(log).read()
 
     def test_returns_at_once_when_cool(self):
-        self.assertIn("drive 40 C <= 45 after 0s", self._run("40"))
+        self.assertRegex(self._run("40"), r"drive\(field \d\) 40 C <= 45 after \d+s \(idle floor")
 
     def test_waits_then_starts_anyway_at_maxwait(self):
         body = self._run("70", maxwait="2")
@@ -29,8 +29,8 @@ class CoolDownTest(unittest.TestCase):
             b = open(p).read()
             if "hw_etiquette.py" not in b or re.search(r"weekend_chain|friday_chain|drive_replay|tier_replay", p):
                 continue
-            self.assertIn("tools/cool_down.sh 45 1200", b, os.path.basename(p))
-            self.assertLess(b.index("tools/cool_down.sh 45 1200"), b.index("hw_etiquette.py"), os.path.basename(p))
+            self.assertRegex(b, r"tools/cool_down\.sh (45|auto) 1200", os.path.basename(p))
+            self.assertLess(re.search(r"tools/cool_down\.sh (45|auto) 1200", b).start(), b.index("hw_etiquette.py"), os.path.basename(p))
 
     def test_syntax(self):
         self.assertEqual(subprocess.run(["bash", "-n", S]).returncode, 0)
