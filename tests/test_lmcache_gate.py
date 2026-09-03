@@ -228,3 +228,62 @@ class StatsReporting(unittest.TestCase):
         src = open(os.path.join(os.path.dirname(__file__), "..", "lmcache_hook", "rlkv_lmcache_gate.py")).read()
         self.assertIn("atexit.register", src); self.assertIn('name="rlkv-lmcache-gate-stats", daemon=True', src)
         self.assertIn("_start_reporter()", src.split("LocalDiskBackend._rlkv_gated = True")[1])
+
+
+class AsyncPathOn054(unittest.TestCase):
+    """2026-09-03 23:20: LMCache 0.5.4 looks up through batched_async_contains and reads through batched_get_non_blocking
+    (async); the sync wrappers alone saw 1,000 contains() calls and zero reads in T44. Both async entry points are gated/accounted."""
+
+    class _AsyncStub(_StubBackend):
+        async def batched_async_contains(self, lookup_id, keys, pin=False):
+            n = 0
+            for k in keys:
+                if k not in self.dict:
+                    return n
+                if pin:
+                    self.pinned.append(k)
+                n += 1
+            return n
+
+        async def batched_get_non_blocking(self, lookup_id, keys, transfer_spec=None):
+            self.reads.extend(keys)
+            return [f"obj:{k}" for k in keys]
+
+    def _install(self, g):
+        import sys as _sys, types
+        mod = types.ModuleType("lmcache.v1.storage_backend.local_disk_backend"); mod.LocalDiskBackend = self._AsyncStub
+        pkg = types.ModuleType("lmcache"); pkg.__path__ = []; v1 = types.ModuleType("lmcache.v1"); v1.__path__ = []
+        sb = types.ModuleType("lmcache.v1.storage_backend"); sb.__path__ = []
+        _sys.modules.update({"lmcache": pkg, "lmcache.v1": v1, "lmcache.v1.storage_backend": sb, "lmcache.v1.storage_backend.local_disk_backend": mod})
+        self.addCleanup(lambda: [_sys.modules.pop(k) for k in list(_sys.modules) if k == "lmcache" or k.startswith("lmcache.")])
+        for cls in (_StubBackend, self._AsyncStub):
+            cls.__dict__.get("_rlkv_gated") and delattr(cls, "_rlkv_gated")
+        self.assertTrue(g.install())
+
+    def test_async_lookup_is_gated_and_async_reads_are_accounted(self):
+        import asyncio
+        os.environ.pop("RLKV_LMCACHE_GATE_MODE", None)
+        g = _load(256 * 1024 ** 2); self._install(g)
+        MB = 1024 ** 2
+        b = self._AsyncStub(); b.dict["k"] = _Meta(100 * MB); b.dict["j"] = _Meta(100 * MB)
+        self.assertEqual(asyncio.run(b.batched_async_contains("id", ["k", "j"], pin=True)), 2)   # under the cap: LMCache's own answer, pins
+        self.assertEqual(b.pinned, ["k", "j"])
+        g._inflight_bytes = 300 * MB                                                             # queued retrieval bytes over the cap
+        self.assertEqual(asyncio.run(b.batched_async_contains("id", ["k"], pin=True)), 0)       # -> miss, nothing pinned
+        self.assertEqual(b.pinned, ["k", "j"]); self.assertEqual(g.stats["gate_deferred"], 1)
+        g._inflight_bytes = 0
+        out = asyncio.run(b.batched_get_non_blocking("id", ["k", "j"]))
+        self.assertEqual(out, ["obj:k", "obj:j"])
+        self.assertEqual(g.stats["reads"], 2); self.assertEqual(g.stats["read_bytes"], 200 * MB); self.assertEqual(g.stats["batches"], 1)
+        self.assertEqual(g.stats["inflight_max"], 200 * MB); self.assertEqual(g._inflight_bytes, 0)
+
+    def test_async_reads_feed_the_adaptive_rate(self):
+        import asyncio
+        os.environ["RLKV_LMCACHE_GATE_MODE"] = "adaptive"; self.addCleanup(lambda: os.environ.pop("RLKV_LMCACHE_GATE_MODE", None))
+        g = _load(256 * 1024 ** 2); self._install(g)
+        MB = 1024 ** 2
+        b = self._AsyncStub(); b.dict["k"] = _Meta(400 * MB)
+        asyncio.run(b.batched_get_non_blocking("id", ["k"]))                                     # 400 MB completed -> a measured rate
+        with g._lock:
+            self.assertIsNotNone(g._rate.rate_bps(__import__("time").monotonic()))
+            self.assertNotEqual(g._effective_cap(__import__("time").monotonic()), 256 * MB)     # no longer the fallback

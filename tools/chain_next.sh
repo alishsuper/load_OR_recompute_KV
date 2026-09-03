@@ -8,9 +8,19 @@ LOG=logs/chain_next.log
 say() { echo "$(date +%H:%M:%S) $*" >> "$LOG"; }
 [ -f "$NEXT" ] || { say "ABORT: $NEXT not found"; exit 1; }
 V='vllm '
-say "waiting for '$PAT' in $PREV, then launching $NEXT $ARG"
-until [ -f "$PREV" ] && grep -qE "$PAT" "$PREV"; do sleep 60; done
-say "marker seen: $(grep -E "$PAT" "$PREV" | tail -1 | cut -c1-100)"
+# 09-03 23:30: a STALE marker from an earlier run of the same chain must not fire the launch (T44's FAILED line
+# would have started T29 beside T34b). Only a marker written AFTER this waiter started counts: remember the
+# line count now and look past it; a relaunch truncates the log, which resets the baseline to 0.
+BASE=$( [ -f "$PREV" ] && wc -l < "$PREV" || echo 0 )
+say "waiting for '$PAT' in $PREV (past line $BASE), then launching $NEXT $ARG"
+while true; do
+  if [ -f "$PREV" ]; then
+    N=$(wc -l < "$PREV"); [ "$N" -lt "$BASE" ] && BASE=0
+    tail -n +$((BASE+1)) "$PREV" | grep -qE "$PAT" && break
+  fi
+  sleep 60
+done
+say "marker seen: $(tail -n +$((BASE+1)) "$PREV" | grep -E "$PAT" | tail -1 | cut -c1-100)"
 for i in $(seq 1 60); do
   if ! pgrep -f "${V}serve" >/dev/null 2>&1 && [ "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | wc -l)" = 0 ]; then break; fi
   sleep 30

@@ -18,8 +18,14 @@ Returning False is exactly "miss" to LMCache's caller, so the engine recomputes 
 instead of queueing another disk read. The KV data itself is untouched -- this is lossless,
 like our own gate: it changes WHEN a hit is served, never WHAT is served.
 
-Byte accounting wraps the two read entry points (`get_blocking`,
-`batched_get_blocking`), adding each read's bytes for its duration.
+Byte accounting wraps the read entry points. LMCache 0.5.3 read through `get_blocking` /
+`batched_get_blocking`; LMCache 0.5.4 (found 2026-09-03 23:20, T44: 1,000 contains() calls, ZERO
+reads seen) looks up through the ASYNC `batched_async_contains(lookup_id, keys, pin)` and retrieves
+through the ASYNC `batched_get_non_blocking(lookup_id, keys)`, whose reads run serially inside the
+storage manager's event loop. So on 0.5.4 the congestion signal is the bytes QUEUED for retrieval:
+every batched_get_non_blocking adds its keys' bytes on entry and releases them on return, and
+batched_async_contains reports 0 hit chunks while that queue exceeds the cap. All four entry points
+are wrapped; whichever the installed version calls is the one that counts.
 
 Enable with RLKV_LMCACHE_GATE_BYTES=<cap in bytes>; unset or 0 leaves LMCache untouched.
 Loaded via `lmcache_hook/sitecustomize.py` by putting this directory on PYTHONPATH, so
@@ -176,12 +182,14 @@ def install() -> bool:
         return False
     from lmcache.v1.storage_backend.local_disk_backend import LocalDiskBackend
 
-    if getattr(LocalDiskBackend, "_rlkv_gated", False):
+    if LocalDiskBackend.__dict__.get("_rlkv_gated", False):   # own attribute only: a subclass of a patched class still needs its own patch
         return True
 
     real_contains = LocalDiskBackend.contains
     real_get = LocalDiskBackend.get_blocking
     real_batched = LocalDiskBackend.batched_get_blocking
+    real_async_contains = getattr(LocalDiskBackend, "batched_async_contains", None)
+    real_get_nb = getattr(LocalDiskBackend, "batched_get_non_blocking", None)
 
     def contains(self, key, pin: bool = False) -> bool:
         global _inflight_bytes
@@ -238,6 +246,47 @@ def install() -> bool:
     LocalDiskBackend.contains = contains
     LocalDiskBackend.get_blocking = get_blocking
     LocalDiskBackend.batched_get_blocking = batched_get_blocking
+
+    if real_async_contains is not None:
+        async def batched_async_contains(self, lookup_id, keys, pin: bool = False):
+            with _lock:
+                cap = _effective_cap(time.monotonic())
+                congested = _inflight_bytes > cap
+                stats["gate_calls"] += 1
+                stats["async_lookups"] = stats.get("async_lookups", 0) + 1
+                if congested:
+                    stats["gate_deferred"] += 1
+                emit = STATS_EVERY > 0 and stats["gate_calls"] % STATS_EVERY == 0
+                line = stats_line() if emit else None
+            if line:
+                _emit(line)
+            if congested:
+                # 0 hit chunks = a miss to the storage manager: the engine recomputes; nothing pinned.
+                return 0
+            n = await real_async_contains(self, lookup_id, keys, pin)
+            if n:
+                with _lock:
+                    stats["gate_served"] += 1
+            return n
+        LocalDiskBackend.batched_async_contains = batched_async_contains
+
+    if real_get_nb is not None:
+        async def batched_get_non_blocking(self, lookup_id, keys, *args, **kwargs):
+            n = sum(_meta_size(self, k) for k in keys)
+            _account(n)
+            with _lock:
+                stats["inflight_max"] = max(stats.get("inflight_max", 0), _inflight_bytes)
+            try:
+                return await real_get_nb(self, lookup_id, keys, *args, **kwargs)
+            finally:
+                _account(-n)
+                with _lock:
+                    stats["reads"] += len(keys)
+                    stats["read_bytes"] += n
+                    stats["batches"] = stats.get("batches", 0) + 1
+                    _rate.add(time.monotonic(), n)
+        LocalDiskBackend.batched_get_non_blocking = batched_get_non_blocking
+
     LocalDiskBackend._rlkv_gated = True
     _start_reporter()
 

@@ -167,7 +167,7 @@
       "start": "2026-09-03 07:40 (relaunch #2, corrected rule as arm 4; LMCache arms banked 09-02/03)",
       "schedule_note": "starts at T33's marker; 6 arms, 6 cool-downs | INCIDENT 09-03: first launch (22:33) ran its vLLM phase on a drive filled by the 827 GB LMCache residue -> ENOSPC from 01:36, every tier store failed; stopped 07:00 (user), runner fixed (per-arm residue clear + free-space re-check, 2 tests), invalid arms quarantined under results/invalid/t34a_enospc_2026-09-03/, relaunched 07:03. The three LMCache arms are valid: device reads 0 GB in all three, writes 1,495/1,461 GB in the disk arms. | 07:20 USER: 4th arm gated_adaptive_c4 (the rule) added; 07:35: rule estimator fixed (hold-last-rate; fallback was 55-63% on every banked adaptive arm) -- relaunch after the user's go",
       "landed": "2026-09-03 18:38",
-      "result": "BANKED 09-03 18:38 (Crucial, LMCache 0.5.4, Llama-2 conc 8, same session, all four vLLM arms PASS the arm verdict). (A) LMCache set: cpu-only -> +disk -1 +/- 16 ms (t=-0.1: the disk COSTS NOTHING here because every disk hit was served from the page cache -- 0 GB device reads in all three arms); disk -> +our fixed gate -160 +/- 17 (t=-9.2); cpu-only -> gated disk -161 +/- 15 (t=-10.7). Kingston 0.5.3 was +190/-557/-367: t2/t3 signs hold, t1 does not (page cache). (B) R6 triple: keep 8,497 / bypass 6,689 / fixed gate 5,975 / oracle 4,856 ms; ceiling +1,833 ms (Kingston +1,769), fixed gate +714 over the best constant (Kingston +665), SHARE 39% (Kingston 38%) -- the share replicates across drives. (C) THE CORRECTED RULE: 5,879 ms, SHARE 44% vs 39% fixed; fixed minus rule +96 +/- 55 ms (t=+1.7) = TIE band leaning to the rule; p50 4.66 vs 4.73 s, p99 17.7 vs 18.9 s; estimator: fallbacks 0.3% (was 59%), held 59% of decisions, cap 64 MB..2 GB, median 422 MB. Pairing: (lm3_disk, lm3_disk_gated) WARN -- one_variable blind to the hook env (verify-by-effect: 5 banners, t=-9.2), tier_temp stamp artefact, dirty tree; (keep, fixed gate) FAIL one_variable by the letter (BYTES + MODE=fixed count as 2; MODE=fixed is the default -> checker fix queued), tier_temp 44 vs 56 (T42); (fixed gate, rule) WARN dirty tree only. Device per arm: belady read 5.5 TB / wrote 7.0 TB; bypass 0 / 9.7 TB; fixed 3.1 / 7.7 TB; rule 3.2 / 8.1 TB. | 19:30 re-check with the fixed checker: (keep, fixed gate) one_variable PASS (one treatment: fetch gate)."
+      "result": "BANKED 09-03 18:38 (Crucial, LMCache 0.5.4, Llama-2 conc 8, same session, all four vLLM arms PASS the arm verdict). (A) LMCache set: cpu-only -> +disk -1 +/- 16 ms (t=-0.1: the disk COSTS NOTHING here because every disk hit was served from the page cache -- 0 GB device reads in all three arms); disk -> +our fixed gate -160 +/- 17 (t=-9.2); cpu-only -> gated disk -161 +/- 15 (t=-10.7). Kingston 0.5.3 was +190/-557/-367: t2/t3 signs hold, t1 does not (page cache). (B) R6 triple: keep 8,497 / bypass 6,689 / fixed gate 5,975 / oracle 4,856 ms; ceiling +1,833 ms (Kingston +1,769), fixed gate +714 over the best constant (Kingston +665), SHARE 39% (Kingston 38%) -- the share replicates across drives. (C) THE CORRECTED RULE: 5,879 ms, SHARE 44% vs 39% fixed; fixed minus rule +96 +/- 55 ms (t=+1.7) = TIE band leaning to the rule; p50 4.66 vs 4.73 s, p99 17.7 vs 18.9 s; estimator: fallbacks 0.3% (was 59%), held 59% of decisions, cap 64 MB..2 GB, median 422 MB. Pairing: (lm3_disk, lm3_disk_gated) WARN -- one_variable blind to the hook env (verify-by-effect: 5 banners, t=-9.2), tier_temp stamp artefact, dirty tree; (keep, fixed gate) FAIL one_variable by the letter (BYTES + MODE=fixed count as 2; MODE=fixed is the default -> checker fix queued), tier_temp 44 vs 56 (T42); (fixed gate, rule) WARN dirty tree only. Device per arm: belady read 5.5 TB / wrote 7.0 TB; bypass 0 / 9.7 TB; fixed 3.1 / 7.7 TB; rule 3.2 / 8.1 TB. | 19:30 re-check with the fixed checker: (keep, fixed gate) one_variable PASS (one treatment: fetch gate). | 23:30 RETRACTION of block (A)'s t2/t3: the LMCache hook never acted on 0.5.4 (T44's counters: zero reads, zero deferrals), so lm3_disk vs lm3_disk_gated was an A/A pair and the -160 +/- 17 ms is order/drift (a warmer page cache in the later arm), NOT the gate. Only t1 (-1 +/- 16: the disk costs nothing behind the page cache) stands. T44 l5 with the fixed hook re-measures t2..t5."
     },
     {
       "id": "T34b",
@@ -256,8 +256,8 @@
       "gating": [
         "confirm what oracle tooling exists — scripts/clairv2.sh is present, tools/belady_oracle.py is NOT"
       ],
-      "eta_end": "Sat 05 ~10:45",
-      "start": "Sat 05 ~08:45 (runner to build Friday)",
+      "eta_end": "Sat 05 ~15:00",
+      "start": "Sat 05 ~13:00",
       "schedule_note": "USER 2026-09-02 20:15 moved into Thursday's gap; 09-03: slides to ~15:30 after T34a's marker (relaunch). The slope read (tools/drive_health.py --dev nvme1n1) happens at the marker, before T37's engine; T37 must end by ~17:30 so T34b's 23:00 start keeps a real cool-down"
     },
     {
@@ -315,8 +315,8 @@
       "lands": "after T33",
       "registration": "none needed — a replication, not a new registration. Falsifier: a delta outside T21's +227 +/- 58 would mean the original was confounded.",
       "gating": [],
-      "eta_end": "Sat 05 ~16:30",
-      "start": "Sat 05 ~11:15",
+      "eta_end": "Sat 05 ~20:45 / next week",
+      "start": "Sat 05 ~15:30 if time",
       "schedule_note": "USER 2026-09-03 07:10: moved to Friday daytime (after T34b) because the T34a relaunch consumed Thursday's gap; two arms, ~5 h 15 incl. cool-downs"
     },
     {
@@ -344,8 +344,8 @@
       "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P2: risk 3 + risk 4",
       "lands": "Thu ~07:30",
       "claims_why": "where the cap sits prices the same lane",
-      "eta_end": "Fri 04 ~17:45",
-      "start": "Fri 04 ~11:45 (chain_next after T34b)",
+      "eta_end": "Fri 04 ~22:00",
+      "start": "Fri 04 ~16:00 (chain_next after T44 l5)",
       "schedule_note": "09-03: shifted ~6 h by the T34a relaunch chain (T37 today, T34b tonight, T36 Friday)",
       "registration": "V_k = TTFT(constant k) - TTFT(rule) for k in {64 MB, 256 MB, 1 GB}; PASS: min_k V_k >= -100 ms and max_k V_k > +100 ms at t > 3 (the rule matches the best and beats the wrong ones); FAIL: min_k V_k < -100 ms at t < -3. Same session, same-state guarded, keep arm = 256 MB constant (first), then 64 MB, 1 GB, rule.",
       "remaining": [
@@ -437,9 +437,9 @@
       "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P2: P2: directly tests meeting point 7 with a different reward; independent of T38, so it is a second shot rather than a repeat",
       "lands": "after T33",
       "claims_why": "a floored learner is a lever variant (C6) scored against the ceiling (C2)",
-      "eta_end": "Sat 05 ~08:15",
+      "eta_end": "Sat 05 ~12:30",
       "registration": "pre-registered: not worse than the rule (>= -100 ms) AND overrides pay (> 0 at t > 2); FAIL if worse by > 100 ms at t > 3 => the floor mechanism failed",
-      "start": "Sat 05 ~03:15 (runner to build Friday)",
+      "start": "Sat 05 ~07:30 (runner to build Friday)",
       "schedule_note": "09-03: shifted ~5 h by the T34a relaunch chain"
     },
     {
@@ -661,8 +661,8 @@
       "lands": "three client-policy arms on the Crucial with the 4A stochastic schedule (stoch_a): warm_none (control) / warm_qthresh (queue trigger, in-flight <= 1) / warm_trough (our one-bit idle gate), ONLINE selector (no foreknowledge); optional 4th warm_clair (clairv2 reads the schedule); same session, arm verdict at bank time",
       "registration": "S1 = none -> trough < -100 ms at t < -3 (idle-gated warming helps on the Crucial); S2 = qthresh -> trough < -100 ms at t < -3 (THE INVERSION on the second substrate); FALSIFIERS: trough >= none at t > 3, or the queue trigger beats the idle gate by > 100 ms at t > 3. Kingston reference: none 8,328 / qthresh:1 7,137 / clairvoyant 6,576 / trough 5,448 ms.",
       "gating": "T29 first (cap sweep); needs the Crucial's warming client path verified once (the B.3 runner was Kingston-era: check RLKV_SSD_DIR/TIER_DIR export and the warm client's schedule file) -- build ~4 h off-engine",
-      "start": "Fri 04 ~18:15 (chain_next after T29)",
-      "eta_end": "Sat 05 ~02:45",
+      "start": "Fri 04 ~22:30 (chain_next after T29)",
+      "eta_end": "Sat 05 ~07:00",
       "schedule_note": "USER 2026-09-03 13:05: slot CONFIRMED after T29 within P1 (before T41/T24); T41 -> Sat ~11:30, T24 -> Sat ~17:00, T30 -> Sun",
       "remaining": [
         "runner built 09-03 19:50 (scripts/t43_warming_inversion.sh, warm arms watched not guarded, online selector, optional clairvoyant via T43_CLAIRVOYANT=1); launches via tools/chain_next.sh after T29's marker"
@@ -671,7 +671,7 @@
     {
       "id": "T44",
       "order": 1,
-      "status": "running",
+      "status": "queued (re-run l5 after T34b; first run l4 VOID)",
       "priority": "P1",
       "title": "The adaptive RULE on LMCache: extend the hook with the measured-rate cap (hold-last-rate) and run the LMCache quad in ONE session: cpu-only / +disk / +fixed gate / +adaptive rule",
       "why": "USER 2026-09-03 14:20: Monday's report must show how our method improved LMCache, and the labmates say the method is the adaptive rule, not the gate. As of today lmcache_hook implements only RLKV_LMCACHE_GATE_BYTES (a fixed cap); the rule has never run on LMCache. Build: time the patched get_blocking/batched_get_blocking, feed a LoadRateWindow(hold=True), cap = rate x 0.5 s clipped (reuse bounded_fs_tier.adaptive_cap), banner + counters for verify-by-effect; RLKV_LMCACHE_GATE_MODE=adaptive. Run all four LMCache arms again in one session so the pairs are same-session (last night's three stay as the 0.5.4 baseline set).",
@@ -692,9 +692,9 @@
       "lands": "four LMCache arms (1,000 requests each) same session on the Crucial with device-read sampling and the arm verdict; analysis: t1/t2/t3 as T34a plus t4 = disk_gated minus disk_adaptive (rule value on LMCache) and t5 = cpuonly minus disk_adaptive",
       "registration": "pre-registered: adaptive rule on LMCache beats cpu-only (t5 < -2) and is not worse than the fixed gate by more than 100 ms (t4 within a TIE band or better); the rule's cap must move and fallbacks < 5%; FAIL for the report's headline if the rule loses to cpu-only",
       "gating": "hook build + unit tests (~2.5 h off-engine, this afternoon beside T34a); engine time 4.5 h",
-      "start": "2026-09-03 19:47 (relaunch: the first launch at 18:45 died on an empty model id -- MODEL dropped when the runner was assembled; fixed + tested, d90e302)",
-      "eta_end": "Fri 04 ~00:20",
-      "schedule_note": "USER 2026-09-03 14:50: start right after T34a's marker (~19:15) instead of 23:00; T34b (Qwen quad) follows",
+      "start": "Fri 04 ~11:00 (chain_next after T34b; run l5)",
+      "eta_end": "Fri 04 ~15:30",
+      "schedule_note": "USER 2026-09-03 14:50: start right after T34a's marker (~19:15) instead of 23:00; T34b (Qwen quad) follows | 23:20 l4 run VOID: on LMCache 0.5.4 the hook's contains()/get_blocking wrappers never see the disk traffic (1,000 contains calls, ZERO reads, zero deferrals, cap never moved) -- 0.5.4 looks up through batched_async_contains and reads through batched_get_non_blocking. Hook rewritten to gate/account both async entry points (tests on an async stub); re-run as l5 after T34b, then T29, T43.",
       "remaining": [
         "launch at T34a's marker after the commit (hook adaptive mode + runner built and tested 09-03 14:30)"
       ]
