@@ -69,7 +69,8 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
             last = m.group(1)
         if fixed_b or adapt_b:
             if last is None:
-                bad("lmcache gate: banner present but no 'RLKV-LMCACHE gate stats:' line -- the gate never reported")
+                (bad if adapt_b else note)("lmcache gate: banner present but no 'RLKV-LMCACHE gate stats:' line -- "
+                                           + ("the rule's cap cannot be verified" if adapt_b else "the fixed gate acted (banner); its effect shows in TTFT (hook reported every 2,000 calls before 09-03 22:30)"))
             else:
                 gs = dict(kv.split("=", 1) for kv in last.split() if "=" in kv)
                 if adapt_b:

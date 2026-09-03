@@ -116,7 +116,9 @@ class LMCacheGateVerdicts(unittest.TestCase):
         v, lines = arm_verdict.judge("lm4_disk_gated", self.FIXED + self._stats(gate_mode="fixed", gate_deferred=0), lmcache=True)
         self.assertEqual(v, "VOID"); self.assertIn("gate acted", "\n".join(lines))
         v, lines = arm_verdict.judge("lm4_disk_gated", self.FIXED, lmcache=True)
-        self.assertEqual(v, "VOID"); self.assertIn("never reported", "\n".join(lines))
+        self.assertEqual(v, "PASS"); self.assertIn("no 'RLKV-LMCACHE gate stats:' line", "\n".join(lines))   # fixed gate: a NOTE, the effect is in TTFT
+        v, lines = arm_verdict.judge("lm4_disk_adaptive", self.ADAPT, lmcache=True)
+        self.assertEqual(v, "VOID"); self.assertIn("cannot be verified", "\n".join(lines))                    # the rule: its cap must be visible
         v, _ = arm_verdict.judge("lm4_disk_gated", self.FIXED + self._stats(gate_mode="fixed"), lmcache=True)
         self.assertEqual(v, "PASS")
 

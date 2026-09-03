@@ -218,3 +218,13 @@ class AdaptiveRuleOnLMCache(unittest.TestCase):
         with g._lock:
             self.assertEqual(g._effective_cap(1.0), 256 * 1024 ** 2)
             self.assertEqual(g.stats["gate_cap_updates"], 0)
+
+
+class StatsReporting(unittest.TestCase):
+    def test_default_cadence_is_200_calls_and_a_timer_plus_exit_line_exist(self):
+        os.environ.pop("RLKV_LMCACHE_GATE_STATS_EVERY", None); os.environ.pop("RLKV_LMCACHE_GATE_STATS_PERIOD_S", None)
+        g = _load(256 * 1024 ** 2)
+        self.assertEqual(g.STATS_EVERY, 200); self.assertEqual(g.STATS_PERIOD_S, 30.0)
+        src = open(os.path.join(os.path.dirname(__file__), "..", "lmcache_hook", "rlkv_lmcache_gate.py")).read()
+        self.assertIn("atexit.register", src); self.assertIn('name="rlkv-lmcache-gate-stats", daemon=True', src)
+        self.assertIn("_start_reporter()", src.split("LocalDiskBackend._rlkv_gated = True")[1])

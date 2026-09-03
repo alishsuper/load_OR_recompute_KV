@@ -52,7 +52,8 @@ WINDOW_S = float(os.environ.get("RLKV_LMCACHE_GATE_WINDOW_S", "2.0"))
 HOLD = os.environ.get("RLKV_LMCACHE_GATE_HOLD", "1") == "1"
 CAP_MIN = int(os.environ.get("RLKV_LMCACHE_GATE_CAP_MIN", str(64 * 1024 ** 2)))
 CAP_MAX = int(os.environ.get("RLKV_LMCACHE_GATE_CAP_MAX", str(2 * 1024 ** 3)))
-STATS_EVERY = int(os.environ.get("RLKV_LMCACHE_GATE_STATS_EVERY", "2000"))
+STATS_EVERY = int(os.environ.get("RLKV_LMCACHE_GATE_STATS_EVERY", "200"))       # 09-03 22:30: 2000 was never reached -- the disk backend is asked only on CPU misses
+STATS_PERIOD_S = float(os.environ.get("RLKV_LMCACHE_GATE_STATS_PERIOD_S", "30"))  # a timer line every 30 s and one at exit, so a quiet process still reports
 
 _lock = threading.Lock()
 _inflight_bytes = 0
@@ -124,6 +125,30 @@ def _effective_cap(now: float) -> int:
 
 def stats_line() -> str:
     return "RLKV-LMCACHE gate stats: " + " ".join(f"{k}={v}" for k, v in stats.items())
+
+
+_reporter_started = False
+
+
+def _start_reporter() -> None:
+    """A daemon thread that emits the stats line every STATS_PERIOD_S seconds, plus one line at exit.
+    Added 09-03 22:30 after lm4_disk_gated banked with a banner and no stats line: with the disk backend
+    consulted only on CPU misses, no process reached the 2,000-call threshold in a 1,000-request arm."""
+    global _reporter_started
+    if _reporter_started or STATS_PERIOD_S <= 0:
+        return
+    _reporter_started = True
+    import atexit
+
+    def loop():
+        while True:
+            time.sleep(STATS_PERIOD_S)
+            with _lock:
+                line = stats_line()
+            _emit(line)
+
+    threading.Thread(target=loop, name="rlkv-lmcache-gate-stats", daemon=True).start()
+    atexit.register(lambda: _emit(stats_line() + " final=1"))
 
 
 def _emit(msg: str) -> None:
@@ -214,6 +239,7 @@ def install() -> bool:
     LocalDiskBackend.get_blocking = get_blocking
     LocalDiskBackend.batched_get_blocking = batched_get_blocking
     LocalDiskBackend._rlkv_gated = True
+    _start_reporter()
 
     global _log
     try:
