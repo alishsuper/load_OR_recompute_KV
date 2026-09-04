@@ -95,7 +95,7 @@ class WaitRule(unittest.TestCase):
 
     def test_scheduler_hooks_are_installed_for_the_wait_mode(self):
         src = open(os.path.join(os.path.dirname(__file__), "..", "rlkv_engine_ext.py")).read()
-        self.assertIn('not in ("cost", "wait")', src)
+        self.assertIn('not in ("cost", "wait", "mtds")', src)
 
     def test_banner_names_the_rule(self):
         self.assertIn("WAIT-VS-RECOMPUTE GATE ACTIVE", open(os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py")).read())

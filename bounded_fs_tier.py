@@ -371,12 +371,13 @@ def gate_config_from_env(env=None) -> dict:
     """Everything the gate reads from the environment, in one testable place."""
     env = os.environ if env is None else env
     mode = env.get("RLKV_FETCH_GATE_MODE")
-    if mode not in ("fixed", "adaptive", "bandit", "ttft", "cost", "wait"):
+    if mode not in ("fixed", "adaptive", "bandit", "ttft", "cost", "wait", "mtds"):
         mode = "adaptive" if env.get("RLKV_FETCH_GATE_ADAPTIVE") == "1" else "fixed"
     return {
         "cap_bytes": int(env.get("RLKV_FETCH_GATE_BYTES", "0")),
         "mode": mode,
-        "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule; "wait" uses no cap at all
+        "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule; "wait"/"mtds" use no cap at all
+        "mtds_bw_bps": float(env.get("RLKV_MTDS_BW_BPS", "3.5e9")),   # T41: MTDS Eq. 9's NOMINAL bandwidth (their B_w); default = the tier drive's spec sequential read
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
         "wait_s": float(env.get("RLKV_FETCH_GATE_WAIT_S", "0.5")),
@@ -588,6 +589,12 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         #     defer iff expected_wait > recompute; cold start (no rate or no prefill estimate yet) = fetch.
         # Nothing here is tuned per drive or model; on an idle tier expected_wait ~ 0 and the rule never defers.
         self._wait_mode = _g["mode"] == "wait" and self._fetch_gate_bytes > 0
+        # T41 (09-04): THE MTDS RULE, their Eq. 9 verbatim as a comparison arm -- load iff T_saved > V / B_w with B_w a NOMINAL
+        # bandwidth (they use the PCIe/device figure and say the model ignores setup and chunking). No in-flight term, no
+        # measured rate: under congestion it decides exactly as it does on an idle tier. T_saved is our measured prefill
+        # estimate (the generous reading of their profiled compute model); V is this request's bytes as in the wait mode.
+        self._mtds_mode = _g["mode"] == "mtds" and self._fetch_gate_bytes > 0
+        self._mtds_bw_bps = _g["mtds_bw_bps"]
         self._wait_tokens_per_block = _g["tokens_per_block"]
         self._wait_prefill_s_per_token = None      # EMA of prefill_s / computed_tokens, from the scheduler side
         # Capacity, not demand: the aggregate window rate is what the tier DELIVERED, which on a lightly used tier is
@@ -596,6 +603,12 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # The rule prices the wait with max(aggregate delivered, per-load service EMA) -- both measured.
         self._wait_load_t0: dict = {}
         self._wait_svc_bps = None
+        if self._mtds_mode:
+            self._req_decision = self._req_decision if hasattr(self, "_req_decision") else {}
+            self._ttft_sticky_s = getattr(self, "_ttft_sticky_s", 120.0)
+            logger.warning("RLKV: MTDS NOMINAL-BANDWIDTH RULE ACTIVE (their Eq. 9: load iff T_saved > V / B_w, B_w = %.2f GB/s "
+                           "NOMINAL; no in-flight term, no measured rate; T_saved = prompt tokens x measured prefill s/token; "
+                           "cold start = fetch)", self._mtds_bw_bps / 1e9)
         if self._wait_mode:
             self._req_decision = self._req_decision if hasattr(self, "_req_decision") else {}
             self._ttft_sticky_s = getattr(self, "_ttft_sticky_s", 120.0)
@@ -715,8 +728,41 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     self._req_decision.pop(k, None)
         return defer
 
+    def _mtds_defers(self, req_id) -> bool:
+        """T41: MTDS Eq. 9 per request (sticky): decline the load iff V / B_nominal >= T_saved. No congestion input at all."""
+        now = time.monotonic()
+        self._wait_poll_prefill()
+        rec = self._req_decision.get(req_id) if req_id is not None else None
+        if rec is not None and now - rec[2] < self._ttft_sticky_s:
+            return rec[0] == "defer"
+        info = REQ_INFO.get(req_id) if req_id is not None else None
+        tokens = int(info["prompt_tokens"]) if info else 0
+        c = self._wait_prefill_s_per_token
+        st = self.stats
+        st["mtds_decisions"] = st.get("mtds_decisions", 0) + 1
+        if c is None or tokens <= 0:
+            st["mtds_cold_fetch"] = st.get("mtds_cold_fetch", 0) + 1
+            defer = False; load_s = 0.0; saved_s = 0.0
+        else:
+            bytes_per_token = float(self._block_size) / float(self._wait_tokens_per_block)
+            load_s = tokens * bytes_per_token / float(self._mtds_bw_bps)
+            saved_s = tokens * c
+            defer = load_s >= saved_s
+        st["mtds_defer" if defer else "mtds_fetch"] = st.get("mtds_defer" if defer else "mtds_fetch", 0) + 1
+        st["mtds_last_load_ms"] = int(load_s * 1000); st["mtds_last_saved_ms"] = int(saved_s * 1000)
+        if c is not None:
+            st["wait_prefill_us_per_token"] = int(c * 1e6)
+        if req_id is not None:
+            self._req_decision[req_id] = ("defer" if defer else "fetch", None, now, None)
+            if len(self._req_decision) > 4096:
+                for k in [k for k, v in self._req_decision.items() if now - v[2] > 900.0]:
+                    self._req_decision.pop(k, None)
+        return defer
+
     def _gate_defers(self, key, req_id=None) -> bool:
         """The gate's answer for a resident key: True = MISS (recompute), False = fetch."""
+        if getattr(self, "_mtds_mode", False):
+            return self._mtds_defers(req_id)
         if getattr(self, "_wait_mode", False):
             return self._wait_defers(req_id)
         over_cap = self._inflight_load_bytes > self._effective_gate_cap()

@@ -124,6 +124,15 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
             adaptive = "ADAPTIVE FETCH GATE ACTIVE" in serve_text
             fixed = "CONGESTION-GATED FETCH ACTIVE" in serve_text
             wait = "WAIT-VS-RECOMPUTE GATE ACTIVE" in serve_text
+            mtds = "MTDS NOMINAL-BANDWIDTH RULE ACTIVE" in serve_text
+            if mtds:
+                # T41 (09-04): the MTDS comparison arm decides with no congestion input; it is EXPECTED to fetch nearly always.
+                dec = int(st.get("mtds_decisions", "0") or 0); cold = int(st.get("mtds_cold_fetch", "0") or 0)
+                (ok if dec > 0 else bad)(f"mtds rule decided: mtds_decisions={dec} (defer={st.get('mtds_defer', '0')}, fetch={st.get('mtds_fetch', '0')}; deferrals may be 0 -- that is the point)")
+                (ok if "wait_prefill_us_per_token" in st else bad)(f"mtds rule measured T_saved: {st.get('wait_prefill_us_per_token', 'MISSING')} us/token")
+                share_cold = cold / max(dec, 1)
+                (ok if share_cold < FALLBACK_SHARE_LIMIT else bad)(f"mtds rule cold-start fetches: {cold} of {dec} ({share_cold:.1%}, limit {FALLBACK_SHARE_LIMIT:.0%})")
+                note(f"mtds last decision: load {st.get('mtds_last_load_ms', '?')} ms (nominal) vs saved {st.get('mtds_last_saved_ms', '?')} ms")
             if wait:
                 # T30 (09-04): the zero-constant rule. It is allowed to never defer (an idle tier: Qwen), so the invariants are
                 # that it DECIDED from measurements: decisions > 0, a measured prefill estimate and a measured service rate
@@ -157,7 +166,7 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                     caps_mb = sorted(c / 2**20 for c in caps)
                     med = caps_mb[len(caps_mb) // 2]
                     note(f"cap distribution: median {med:.0f} MB, p10 {caps_mb[len(caps_mb)//10]:.0f}, p90 {caps_mb[(9*len(caps_mb))//10]:.0f}, n={len(caps_mb)}")
-            if fixed and not adaptive and not wait:
+            if fixed and not adaptive and not wait and not mtds:
                 d = int(st.get("fetch_gate_deferred", "0") or 0)
                 (ok if d > 0 else bad)(f"fixed gate acted: fetch_gate_deferred={d} (must be > 0)")
     if device is not None:

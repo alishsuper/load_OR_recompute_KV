@@ -1032,8 +1032,8 @@ def _install_prefill_cost_hooks() -> None:
     """T26 (08-30): feed the tier the two quantities the cost-reward learner needs, from the scheduler side
     of the connector (same process): each request's prompt length at its first lookup
     (bounded_fs_tier.record_request) and its prefill wall time once the prompt is fully computed
-    (bounded_fs_tier.record_prefill). Installed for RLKV_FETCH_GATE_MODE=cost and =wait (T30); inert otherwise."""
-    if os.environ.get("RLKV_FETCH_GATE_MODE") not in ("cost", "wait"):   # T30 (09-04): the zero-constant rule needs the same two quantities
+    (bounded_fs_tier.record_prefill). Installed for RLKV_FETCH_GATE_MODE=cost, =wait (T30) and =mtds (T41); inert otherwise."""
+    if os.environ.get("RLKV_FETCH_GATE_MODE") not in ("cost", "wait", "mtds"):   # T30/T41 (09-04): the zero-constant rule and the MTDS comparison arm need the same two quantities
         return
     from vllm.distributed.kv_transfer.kv_connector.v1.offloading.scheduler \
         import OffloadingConnectorScheduler as Sched

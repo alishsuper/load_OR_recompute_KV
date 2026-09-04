@@ -603,7 +603,7 @@
   {
    "id": "T41",
    "order": 8,
-   "status": "chained after T36 (user 09-04 14:30); to build today: tier gate mode \"mtds\" (their Eq. 9 with NOMINAL bandwidth, no in-flight term) + runner pair (MTDS rule vs our wait rule, Llama-2)",
+   "status": "chained after T36 (waiter armed 14:50); BUILT 14:50: tier gate mode \"mtds\" (Eq. 9, nominal B_w = 3.5 GB/s, no in-flight term) + scripts/t41_mtds_rule.sh m6 (MTDS first, wait second); serving-path commit at the next pair boundary",
    "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
    "claims": [
     "C10",
