@@ -1,83 +1,89 @@
 {
-  "_what": "The risk register (from docs/meetings/one_on_one_2026-08-28.md, extended 09-02). Rendered as summary table 4. USER RULE 2026-09-02 17:40: a task that addresses a risk inherits at least that risk's priority -- if the risk is P1, the task is P1.",
-  "risks": [
-    {
-      "id": "1",
-      "risk": "No portable mechanism",
-      "priority": "P2",
-      "state": "named: CPU power state"
-    },
-    {
-      "id": "2",
-      "risk": "Banked prediction fails",
-      "priority": "closed",
-      "state": "closed"
-    },
-    {
-      "id": "3",
-      "risk": "Claim 3 proven only at saturation",
-      "priority": "P1",
-      "state": "09-04: the RULE FAILED on the second model (Qwen: +144 ms vs always-fetch, t=7.8) -- its throughput estimator collapses the cap on a lightly used tier. Llama-2: rule 44% share vs fixed 39% holds. Fix = T30 zero-constant (wait vs recompute), build today, re-run on Qwen + Llama before the 09-08 report; T44 l5 running; T29/T24 pending."
-    },
-    {
-      "id": "4",
-      "risk": "Load-dependence never reached low load",
-      "priority": "P3",
-      "state": "caveat stands"
-    },
-    {
-      "id": "5",
-      "risk": "Single machine, consumer GPUs",
-      "priority": "P2",
-      "state": "worst; only T15"
-    },
-    {
-      "id": "6",
-      "risk": "Naming",
-      "priority": "closed",
-      "state": "closed by T35 (2026-09-02): dotted section labels, named claim_pairs keys, test-enforced"
-    },
-    {
-      "id": "7",
-      "risk": "'Pipelining, not deciding'",
-      "priority": "P2",
-      "state": "defused twice (Cake's own tables; Cache-Craft's masking is a ratio); AttentionStore (ATC'24) is the oldest and strongest instance -- 99.6% of hits in DRAM via queue prefetch on a real SSD -- its premise (unsaturated tier, queue wait >> fetch) is what we measure"
-    },
-    {
-      "id": "8",
-      "risk": "Substrate split (Kingston/Crucial)",
-      "priority": "P1",
-      "state": "enforced by T32; T42 fixes the temp-stamp timing; T34 scopes re-runs"
-    },
-    {
-      "id": "9",
-      "risk": "LMCache version drift + page-cache",
-      "priority": "P2",
-      "state": "page-cache half defused by IMNS; version half = T34 | MEASURED 2026-09-03 00:22 (T34a, Crucial, tools/device_reads.sh on /dev/nvme1n1): lm3_disk read 0.0 GB in 0 ios from the device while writing 1,495 GB in 11.45M ios over 1,846 s -- EVERY LMCache disk hit was served from the page cache (cached_kB 43.8 GB at start; O_DIRECT off). The 'SSD load' cost in the lm3 arms is software-path time plus the write stream, not device reads. Interpretation of R6/T34a signs must say so; the page-cache half of this risk is now a measured fact, not a worry. | 23:30 NEW HALF: the LMCache hook never acted on 0.5.4 (wrong entry points: 0.5.4 is async); rewritten 09-03 23:40; T44 l5 verifies by effect (reads>0, deferred>0). The Kingston 0.5.3 +557 has no in-log proof the gate acted."
-    },
-    {
-      "id": "10",
-      "risk": "Prior-art map stale",
-      "priority": "P1",
-      "state": "ten full reads done; CHEOPS'25 + backward pass DONE 09-02; CacheFlow admitted #2; KVP forward pass done (all off-axis); LPC read 09-03; T41 turns the MTDS comparison from analytical to measured"
-    },
-    {
-      "id": "11",
-      "risk": "Fabricated or drifted quotations",
-      "priority": "P3",
-      "state": "all ten notes verified; test-enforced"
-    },
-    {
-      "id": "12",
-      "risk": "Self-matching literals in guards",
-      "priority": "P3",
-      "state": "third variant found and tested"
-    },
-    {
-      "id": "13",
-      "risk": "The SSD tier may be unnecessary for the common workload: on Aliyun production traces (Wang et al., ATC'25) a DRAM cache of 2-4x HBM reaches the ideal hit rate for GQA chat/API, 'without the need for more storage hierarchies like remote memory or SSD'",
-      "priority": "P2",
-      "state": "OPEN (found 2026-09-02, KVCache Cache in the Wild read in full). Mitigation = motivation text, not an experiment: name the regimes where the reusable working set exceeds DRAM -- MHA models (their own caveat), reasoning workloads (excluded by them), agentic 20K+ contexts (CacheFlow), long-document/RAG corpora (Cache-Craft, IMPRESS), small-DRAM boxes (ours: 65 GiB vs 400 GB footprint; Dual-Blade's 16 GB edge). Lead: replay the public Qwen-Bailian trace at our DRAM size to measure it on our box."
-    }
-  ]
+ "_what": "The risk register (from docs/meetings/one_on_one_2026-08-28.md, extended 09-02). Rendered as summary table 4. USER RULE 2026-09-02 17:40: a task that addresses a risk inherits at least that risk's priority -- if the risk is P1, the task is P1.",
+ "risks": [
+  {
+   "id": "1",
+   "risk": "No portable mechanism",
+   "priority": "P2",
+   "state": "named: CPU power state"
+  },
+  {
+   "id": "2",
+   "risk": "Banked prediction fails",
+   "priority": "closed",
+   "state": "closed"
+  },
+  {
+   "id": "3",
+   "risk": "Claim 3 proven only at saturation",
+   "priority": "P1",
+   "state": "09-04: the RULE FAILED on the second model (Qwen: +144 ms vs always-fetch, t=7.8) -- its throughput estimator collapses the cap on a lightly used tier. Llama-2: rule 44% share vs fixed 39% holds. Fix = T30 zero-constant  | 09-04 11:30: T30 zero-constant rule BUILT (wait mode: capacity = max(delivered, per-load service EMA) vs measured prefill), runs tonight on Qwen (~18:00) then Llama (~21:15); both pairs must PASS for C10 on both models."
+  },
+  {
+   "id": "4",
+   "risk": "Load-dependence never reached low load",
+   "priority": "P3",
+   "state": "caveat stands"
+  },
+  {
+   "id": "5",
+   "risk": "Single machine, consumer GPUs",
+   "priority": "P2",
+   "state": "worst; only T15"
+  },
+  {
+   "id": "6",
+   "risk": "Naming",
+   "priority": "closed",
+   "state": "closed by T35 (2026-09-02): dotted section labels, named claim_pairs keys, test-enforced"
+  },
+  {
+   "id": "7",
+   "risk": "'Pipelining, not deciding'",
+   "priority": "P2",
+   "state": "defused twice (Cake's own tables; Cache-Craft's masking is a ratio); AttentionStore (ATC'24) is the oldest and strongest instance -- 99.6% of hits in DRAM via queue prefetch on a real SSD -- its premise (unsaturated tier, queue wait >> fetch) is what we measure"
+  },
+  {
+   "id": "8",
+   "risk": "Substrate split (Kingston/Crucial)",
+   "priority": "P1",
+   "state": "enforced by T32; T42 fixes the temp-stamp timing; T34 scopes re-runs"
+  },
+  {
+   "id": "9",
+   "risk": "LMCache version drift + page-cache",
+   "priority": "P2",
+   "state": "page-cache half defused by IMNS; version half = T34 | MEASURED 2026-09-03 00:22 (T34a, Crucial, tools/device_reads.sh on /dev/nvme1n1): lm3_disk read 0.0 GB in 0 ios from the device while writing 1,495 GB in 11.45M ios over 1,846 s -- EVERY LMCache disk hit was served from the page cache (cached_kB 43.8 GB at start; O_DIRECT off). The 'SSD load' cost in the lm3 arms is software-path time plus the write stream, not device reads. Interpretation of R6/T34a signs must say so; the page-cache half of this risk is now a measured fact, not a worry. | 23:30 NEW HALF: the LMCache hook never acted on 0.5.4 (wrong entry points: 0.5.4 is async); rewritten 09-03 23:40; T44 l5 verifies by effect (reads>0, deferred>0). The Kingston 0.5.3 +557 has no in-log proof the gate acted."
+  },
+  {
+   "id": "10",
+   "risk": "Prior-art map stale",
+   "priority": "P1",
+   "state": "ten full reads done; CHEOPS'25 + backward pass DONE 09-02; CacheFlow admitted #2; KVP forward pass done (all off-axis); LPC read 09-03; T41 turns the MTDS comparison from analytical to measured"
+  },
+  {
+   "id": "11",
+   "risk": "Fabricated or drifted quotations",
+   "priority": "P3",
+   "state": "all ten notes verified; test-enforced"
+  },
+  {
+   "id": "12",
+   "risk": "Self-matching literals in guards",
+   "priority": "P3",
+   "state": "third variant found and tested"
+  },
+  {
+   "id": "13",
+   "risk": "The SSD tier may be unnecessary for the common workload: on Aliyun production traces (Wang et al., ATC'25) a DRAM cache of 2-4x HBM reaches the ideal hit rate for GQA chat/API, 'without the need for more storage hierarchies like remote memory or SSD'",
+   "priority": "P2",
+   "state": "OPEN (found 2026-09-02, KVCache Cache in the Wild read in full). Mitigation = motivation text, not an experiment: name the regimes where the reusable working set exceeds DRAM -- MHA models (their own caveat), reasoning workloads (excluded by them), agentic 20K+ contexts (CacheFlow), long-document/RAG corpora (Cache-Craft, IMPRESS), small-DRAM boxes (ours: 65 GiB vs 400 GB footprint; Dual-Blade's 16 GB edge). Lead: replay the public Qwen-Bailian trace at our DRAM size to measure it on our box."
+  },
+  {
+   "id": "14",
+   "priority": "P1",
+   "risk": "The baseline never served a hit: LMCache chunk hashes differed between the scheduler and the workers (builtin-hash fallback, PYTHONHASHSEED unset), so every LMCache arm was write-only",
+   "state": "FOUND 09-04 13:10 (T44 l5 gated arm: gate_calls 362, served 0; every LMCache log since August: 0 hit tokens). FIXED: PYTHONHASHSEED=0 in all four LMCache runners. GUARDED: arm_verdict --lmcache VOIDs zero-hit arms and the seed warning. OPEN until T44 l6 banks with hits > 0; every LMCache-vs-ours number before 09-04 is void."
+  }
+ ]
 }

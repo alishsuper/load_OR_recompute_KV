@@ -61,6 +61,23 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
     (bad if n_enospc else ok)(f"enospc: {n_enospc} out-of-space error line(s) in the serve log")
 
     if lmcache:
+        # 09-04 13:10 FINDING: every LMCache arm ever banked (Kingston and Crucial, 0.5.3 and 0.5.4) served ZERO hit tokens.
+        # LMCache falls back to Python's builtin hash for its chunk keys, which is randomised per process unless
+        # PYTHONHASHSEED is set; vLLM's scheduler process computes the lookup hashes and the workers compute the store
+        # keys, so no lookup could ever match. The runners now export PYTHONHASHSEED=0; this invariant makes a hitless
+        # LMCache arm VOID so the failure can never bank silently again.
+        hit_tokens = [int(x) for x in re.findall(r"LMCache hit tokens: (\d+)", serve_text)]
+        total_tokens = [int(x) for x in re.findall(r"Total tokens (\d+),", serve_text)]
+        n_hit = sum(1 for h in hit_tokens if h > 0)
+        if "Using builtin hash without PYTHONHASHSEED" in serve_text:
+            bad("lmcache hashing: 'Using builtin hash without PYTHONHASHSEED set' -- chunk keys differ between the scheduler and the workers; every lookup misses")
+        if not hit_tokens:
+            bad("lmcache hits: no 'LMCache hit tokens' request lines in the serve log -- the adapter never looked up")
+        else:
+            share = sum(hit_tokens) / max(sum(total_tokens), 1)
+            (ok if sum(hit_tokens) > 0 else bad)(
+                f"lmcache hits: {n_hit} of {len(hit_tokens)} requests hit, {sum(hit_tokens):,} of {sum(total_tokens):,} prompt tokens served by LMCache ({share:.1%}); "
+                "0 = the baseline served nothing (PYTHONHASHSEED unset? see 09-04)")
         fixed_b = len(re.findall(r"RLKV: LMCACHE CONGESTION GATE ACTIVE", serve_text))
         adapt_b = len(re.findall(r"RLKV: LMCACHE ADAPTIVE GATE ACTIVE", serve_text))
         note(f"lmcache arm: fixed-gate banner lines={fixed_b}, adaptive banner lines={adapt_b}")
@@ -106,6 +123,19 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                 (ok if loads > 0 else bad)(f"fetch arm: loads={loads} (must be > 0)")
             adaptive = "ADAPTIVE FETCH GATE ACTIVE" in serve_text
             fixed = "CONGESTION-GATED FETCH ACTIVE" in serve_text
+            wait = "WAIT-VS-RECOMPUTE GATE ACTIVE" in serve_text
+            if wait:
+                # T30 (09-04): the zero-constant rule. It is allowed to never defer (an idle tier: Qwen), so the invariants are
+                # that it DECIDED from measurements: decisions > 0, a measured prefill estimate and a measured service rate
+                # present, and cold-start (no-estimate) fetches a small share of the decisions.
+                dec = int(st.get("wait_decisions", "0") or 0); cold = int(st.get("wait_cold_fetch", "0") or 0)
+                wd = int(st.get("wait_defer", "0") or 0); wf = int(st.get("wait_fetch", "0") or 0)
+                (ok if dec > 0 else bad)(f"wait rule decided: wait_decisions={dec} (defer={wd}, fetch={wf}; deferrals MAY be 0 on an idle tier)")
+                (ok if "wait_prefill_us_per_token" in st else bad)(f"wait rule measured prefill: {st.get('wait_prefill_us_per_token', 'MISSING')} us/token (from PREFILL_DONE; needs the scheduler-side hooks)")
+                (ok if "wait_svc_mbps" in st else bad)(f"wait rule measured service rate: {st.get('wait_svc_mbps', 'MISSING')} MB/s per load (capacity, not demand)")
+                share_cold = cold / max(dec, 1)
+                (ok if share_cold < FALLBACK_SHARE_LIMIT else bad)(f"wait rule cold-start fetches: {cold} of {dec} decisions ({share_cold:.1%}, limit {FALLBACK_SHARE_LIMIT:.0%})")
+                note(f"wait rule last decision: wait {st.get('wait_last_wait_ms', '?')} ms vs recompute {st.get('wait_last_recompute_ms', '?')} ms; fetch_gate_deferred={st.get('fetch_gate_deferred', '0')}")
             if adaptive:
                 caps = cap_samples(serve_text)
                 ups = int(st.get("fetch_gate_cap_updates", "0") or 0)
@@ -127,7 +157,7 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                     caps_mb = sorted(c / 2**20 for c in caps)
                     med = caps_mb[len(caps_mb) // 2]
                     note(f"cap distribution: median {med:.0f} MB, p10 {caps_mb[len(caps_mb)//10]:.0f}, p90 {caps_mb[(9*len(caps_mb))//10]:.0f}, n={len(caps_mb)}")
-            if fixed and not adaptive:
+            if fixed and not adaptive and not wait:
                 d = int(st.get("fetch_gate_deferred", "0") or 0)
                 (ok if d > 0 else bad)(f"fixed gate acted: fetch_gate_deferred={d} (must be > 0)")
     if device is not None:

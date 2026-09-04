@@ -48,7 +48,7 @@ start_arm() { # tag disk_on extra_env
   rm -rf data/lmcache_disk; mkdir -p data/lmcache_disk
   local SL=logs/serve_lmcache_${ARM}.log
   echo "=== $ARM START $(date +%H:%M) (nvme=$(tail -1 logs/nvme_temp.csv 2>/dev/null)) ===" >> $LOG
-  env LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB \
+  env PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB \
     VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
     $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=800" ) \

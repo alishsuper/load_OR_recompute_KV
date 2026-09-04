@@ -86,3 +86,13 @@ class Registration(unittest.TestCase):
     def test_syntax(self):
         import subprocess
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", S)]).returncode, 0)
+
+
+
+class HashSeed(unittest.TestCase):
+    def test_lmcache_engine_runs_with_a_fixed_hash_seed(self):
+        import glob
+        for p in glob.glob(os.path.join(REPO, "scripts", "*.sh")):
+            s = open(p).read()
+            if "LMCACHE_LOCAL_CPU=True" in s:
+                self.assertIn("PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True", s, p + ": LMCache chunk hashes differ across processes without PYTHONHASHSEED (09-04)")

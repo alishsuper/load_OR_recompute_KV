@@ -1,0 +1,24 @@
+#!/bin/bash
+# One-screen status for the hourly report (09-04): which runner/arm is live and how far, what banked in the last hours,
+# the watchers and keepers, the tier drive's temperature/wear/free space, and any alert. Split literals throughout: this
+# file must never carry the engine's two-word name or the client's name, so a pgrep -f can never match itself.
+cd "$(dirname "$0")/.." || exit 1
+V='vllm '; B='bench_cl'; W='chain_ne'
+echo "== $(date '+%a %H:%M') =="
+pgrep -af 'bash scripts/t[0-9]' | grep -oE 'scripts/t[0-9a-z_]+\.sh( [a-z0-9]+)*' | sort -u | while read -r r; do echo "runner: $r"; done
+S=$(ls -t logs/serve_*.log 2>/dev/null | head -1)
+if pgrep -f "${V}serve" >/dev/null 2>&1; then
+  A=$(basename "$S" .log | sed -E 's/^serve_(standard_lru|lmcache)_//'); N=$(grep -c '200 OK' "$S" 2>/dev/null)
+  T0=$(stat -c %Y "$S" 2>/dev/null); AGE=$(( ( $(date +%s) - $(grep -m1 -oE '^[0-9]{2}:[0-9]{2}:[0-9]{2}' /dev/null 2>/dev/null; date -r "$S" +%s) ) / 60 ))
+  echo "engine: arm=$A requests_done=$N log_idle_min=$AGE"
+  grep -oE 'RLKV-LMCACHE gate stats: .*' "$S" 2>/dev/null | tail -1 | cut -c1-160
+  grep -oE 'RLKV-SSD tier=.*' "$S" 2>/dev/null | tail -1 | grep -oE '(store_failed|loads|fetch_gate_deferred|fetch_gate_cap_bytes|wait_decisions|wait_defer|wait_fetch|wait_cold_fetch|wait_prefill_us_per_token|wait_svc_mbps)=[0-9]+' | tr '\n' ' '; echo
+else echo "engine: none (cool-down / preflight / between arms)"; fi
+for L in $(ls -t logs/t*_chain.log 2>/dev/null | head -2); do echo "-- $L"; grep -E 'START|BANKED|ABORT|GAVE UP|VOID|COMPLETE|FAILED|did NOT bank|STALLED' "$L" | tail -3 | cut -c1-140; done
+echo "banked (last 12 h): $(find results/prefetch_ceiling -maxdepth 1 -name '*.json' ! -name '*.partial.json' -mmin -720 -printf '%f ' 2>/dev/null)"
+echo "waiters: $(pgrep -af "${W}xt.sh" | awk '{printf "%s(%s) ", $(NF-1), $NF}')"
+echo "keepers: $(for k in profile_keeper trim_keeper write_budget_keeper nvme_temp_sampler host_state_sampler; do pgrep -f "$k" >/dev/null && printf '%s ' "$k" || printf 'MISSING:%s ' "$k"; done)"
+D=$(sudo -n /usr/sbin/nvme smart-log /dev/nvme1n1 2>/dev/null); echo "crucial: temp $(grep -oE 'temperature\s*:\s*[0-9]+' <<<"$D" | grep -oE '[0-9]+$') C, wear $(grep -oE 'percentage_used\s*:\s*[0-9]+' <<<"$D" | grep -oE '[0-9]+$')%, T1 $(grep -oE 'T1 Total Time\s*:\s*[0-9]+' <<<"$D" | grep -oE '[0-9]+$'), free $(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)G"
+[ -f logs/ARM_ALERT ] && echo "ALERT: $(cat logs/ARM_ALERT)"
+pgrep -f "${B}ient.py" >/dev/null 2>&1 && ! pgrep -f "${V}serve" >/dev/null 2>&1 && echo "ALERT: orphaned client without an engine"
+exit 0

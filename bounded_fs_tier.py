@@ -371,12 +371,12 @@ def gate_config_from_env(env=None) -> dict:
     """Everything the gate reads from the environment, in one testable place."""
     env = os.environ if env is None else env
     mode = env.get("RLKV_FETCH_GATE_MODE")
-    if mode not in ("fixed", "adaptive", "bandit", "ttft", "cost"):
+    if mode not in ("fixed", "adaptive", "bandit", "ttft", "cost", "wait"):
         mode = "adaptive" if env.get("RLKV_FETCH_GATE_ADAPTIVE") == "1" else "fixed"
     return {
         "cap_bytes": int(env.get("RLKV_FETCH_GATE_BYTES", "0")),
         "mode": mode,
-        "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule
+        "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule; "wait" uses no cap at all
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
         "wait_s": float(env.get("RLKV_FETCH_GATE_WAIT_S", "0.5")),
@@ -578,6 +578,30 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                            self._fetch_gate_wait_s, _g["window_s"],
                            self._fetch_gate_cap_lo / 1e6, self._fetch_gate_cap_hi / 1e6,
                            self._fetch_gate_bytes / 1e6, "ON" if _g["hold"] else "OFF")
+        # T30 (2026-09-04): THE ZERO-CONSTANT RULE. The adaptive rule's cap = delivered rate x a 0.5 s budget read
+        # Qwen's lightly used tier as a slow tier (rate 100-300 MB/s -> cap at the 64 MB floor) and deferred 263
+        # fetches that would have been fast: it lost 144 +/- 18 ms to always-fetch. Delivered throughput is DEMAND on
+        # an idle tier, not capacity. The zero-constant form asks the only question that matters, per request, from
+        # measured quantities only: would waiting for the tier take longer than recomputing?
+        #     expected_wait = (in-flight load bytes + this request's bytes) / measured load rate   [held across gaps]
+        #     recompute     = this request's prompt tokens x measured prefill seconds per token   [EMA from PREFILL_DONE]
+        #     defer iff expected_wait > recompute; cold start (no rate or no prefill estimate yet) = fetch.
+        # Nothing here is tuned per drive or model; on an idle tier expected_wait ~ 0 and the rule never defers.
+        self._wait_mode = _g["mode"] == "wait" and self._fetch_gate_bytes > 0
+        self._wait_tokens_per_block = _g["tokens_per_block"]
+        self._wait_prefill_s_per_token = None      # EMA of prefill_s / computed_tokens, from the scheduler side
+        # Capacity, not demand: the aggregate window rate is what the tier DELIVERED, which on a lightly used tier is
+        # just the demand (T34b's failure). Each load's own service rate (bytes / its wall time) is what the drive can
+        # do right now; on an idle tier it is the device speed, under saturation it falls to aggregate/concurrency.
+        # The rule prices the wait with max(aggregate delivered, per-load service EMA) -- both measured.
+        self._wait_load_t0: dict = {}
+        self._wait_svc_bps = None
+        if self._wait_mode:
+            self._req_decision = self._req_decision if hasattr(self, "_req_decision") else {}
+            self._ttft_sticky_s = getattr(self, "_ttft_sticky_s", 120.0)
+            logger.warning("RLKV: WAIT-VS-RECOMPUTE GATE ACTIVE (zero-constant: defer iff (in-flight load bytes + this "
+                           "request's bytes) / measured load rate > this request's prompt tokens x measured prefill s/token; "
+                           "cold start = fetch; %d tokens/block)", self._wait_tokens_per_block)
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -636,8 +660,65 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             st["fetch_gate_fallbacks"] = st.get("fetch_gate_fallbacks", 0) + 1
         return cap
 
+    def _wait_poll_prefill(self) -> None:
+        """Drain the scheduler side's prefill records into the per-token prefill EMA (measured, never nominal)."""
+        while PREFILL_DONE:
+            rid, prefill_s, computed = PREFILL_DONE.popleft()
+            REQ_INFO.pop(rid, None)
+            if computed > 0 and prefill_s > 0:
+                c = prefill_s / float(computed)
+                self._wait_prefill_s_per_token = c if self._wait_prefill_s_per_token is None else 0.9 * self._wait_prefill_s_per_token + 0.1 * c
+
+    def _wait_note_service(self, nbytes: int, dt: float) -> None:
+        if dt <= 0 or nbytes <= 0:
+            return
+        r = nbytes / dt
+        self._wait_svc_bps = r if self._wait_svc_bps is None else 0.9 * self._wait_svc_bps + 0.1 * r
+        self.stats["wait_svc_mbps"] = int(self._wait_svc_bps / 1e6)
+
+    def _wait_rate_bps(self, now: float):
+        agg = self._load_rate.rate_bps(now)
+        svc = self._wait_svc_bps
+        if not agg and not svc:
+            return None
+        return max(agg or 0.0, svc or 0.0)
+
+    def _wait_defers(self, req_id) -> bool:
+        """T30: one decision per request (sticky), from measured wait vs measured recompute. Zero constants."""
+        now = time.monotonic()
+        self._wait_poll_prefill()
+        rec = self._req_decision.get(req_id) if req_id is not None else None
+        if rec is not None and now - rec[2] < self._ttft_sticky_s:
+            return rec[0] == "defer"
+        info = REQ_INFO.get(req_id) if req_id is not None else None
+        tokens = int(info["prompt_tokens"]) if info else 0
+        rate = self._wait_rate_bps(now)
+        c = self._wait_prefill_s_per_token
+        st = self.stats
+        st["wait_decisions"] = st.get("wait_decisions", 0) + 1
+        if not rate or c is None or tokens <= 0:
+            st["wait_cold_fetch"] = st.get("wait_cold_fetch", 0) + 1
+            defer = False; wait_s = 0.0; rec_s = 0.0
+        else:
+            bytes_per_token = float(self._block_size) / float(self._wait_tokens_per_block)
+            wait_s = (self._inflight_load_bytes + tokens * bytes_per_token) / float(rate)
+            rec_s = tokens * c
+            defer = wait_s > rec_s
+        st["wait_defer" if defer else "wait_fetch"] = st.get("wait_defer" if defer else "wait_fetch", 0) + 1
+        st["wait_last_wait_ms"] = int(wait_s * 1000); st["wait_last_recompute_ms"] = int(rec_s * 1000)
+        if c is not None:
+            st["wait_prefill_us_per_token"] = int(c * 1e6)
+        if req_id is not None:
+            self._req_decision[req_id] = ("defer" if defer else "fetch", None, now, None)
+            if len(self._req_decision) > 4096:
+                for k in [k for k, v in self._req_decision.items() if now - v[2] > 900.0]:
+                    self._req_decision.pop(k, None)
+        return defer
+
     def _gate_defers(self, key, req_id=None) -> bool:
         """The gate's answer for a resident key: True = MISS (recompute), False = fetch."""
+        if getattr(self, "_wait_mode", False):
+            return self._wait_defers(req_id)
         over_cap = self._inflight_load_bytes > self._effective_gate_cap()
         if getattr(self, "_cost", None) is not None:
             return self._cost_defers(req_id, over_cap)
@@ -920,6 +1001,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._job_pins.update(keys)
         with self._lock:
             self._inflight_load_bytes += len(keys) * self._block_size
+        if getattr(self, "_wait_mode", False):
+            self._wait_load_t0[job_metadata.job_id] = time.monotonic()
         if getattr(self, "_cost", None) is not None:
             self._cost_job_req[job_metadata.job_id] = (time.monotonic(), _req_id_of(job_metadata))
         if getattr(self, "_bandit", None) is not None:
@@ -953,6 +1036,9 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     self._inflight_load_bytes = max(
                         0, self._inflight_load_bytes - len(keys) * self._block_size)
                     self._load_rate.add(time.monotonic(), len(keys) * self._block_size)
+                t0 = self._wait_load_t0.pop(result.job_id, None) if getattr(self, "_wait_mode", False) else None
+                if t0 is not None:
+                    self._wait_note_service(len(keys) * self._block_size, time.monotonic() - t0)
                 bandit = getattr(self, "_bandit", None)
                 if bandit is not None:
                     rec = self._bandit_job.pop(result.job_id, None)

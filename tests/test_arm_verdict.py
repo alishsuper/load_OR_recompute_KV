@@ -11,6 +11,9 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import arm_verdict  # noqa: E402
 
+HITLINES = "".join("(EngineCore pid=1) LMCache INFO: Reqid: cmpl-%d, Total tokens 6770, Inference Engine computed tokens: 0, LMCache hit tokens: 6000, need to load: 6000\n" % i for i in range(5))   # 09-04: an LMCache arm must have served hits
+
+
 MB = 1024 ** 2
 FIXED_BANNER = "RLKV: CONGESTION-GATED FETCH ACTIVE (cap 268MB in-flight load bytes; over cap -> recompute)\n"
 ADAPT_BANNER = "RLKV: ADAPTIVE FETCH GATE ACTIVE (cap = measured load rate x 0.50s wait budget over a 2.0s window, clipped to 67..2147MB; fallback 268MB until loads complete; hold last rate across empty windows: ON)\n"
@@ -78,7 +81,7 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(v, "VOID"); self.assertIn("must read the device", "\n".join(lines))
 
     def test_lmcache_arm_zero_reads_is_a_note_not_a_fault(self):
-        v, lines = arm_verdict.judge("lm3_disk", "LMCache INFO: Creating LMCacheEngine\n", device={"bytes_read": 0, "bytes_written": 1495 * 10**9}, lmcache=True)
+        v, lines = arm_verdict.judge("lm3_disk", HITLINES + "LMCache INFO: Creating LMCacheEngine\n", device={"bytes_read": 0, "bytes_written": 1495 * 10**9}, lmcache=True)
         self.assertEqual(v, "PASS"); self.assertIn("finding, not a fault", "\n".join(lines))
 
     def test_cli_exit_codes(self):
@@ -105,23 +108,82 @@ class LMCacheGateVerdicts(unittest.TestCase):
         return "RLKV-LMCACHE gate stats: " + " ".join(f"{k}={v}" for k, v in base.items()) + "\n"
 
     def test_adaptive_lmcache_arm_passes_and_fails_on_the_estimator(self):
-        v, lines = arm_verdict.judge("lm4_disk_adaptive", self.ADAPT + self._stats(), lmcache=True)
+        v, lines = arm_verdict.judge("lm4_disk_adaptive", HITLINES + self.ADAPT + self._stats(), lmcache=True)
         self.assertEqual(v, "PASS", lines)
-        v, lines = arm_verdict.judge("lm4_disk_adaptive", self.ADAPT + self._stats(gate_fallbacks=3000), lmcache=True)
+        v, lines = arm_verdict.judge("lm4_disk_adaptive", HITLINES + self.ADAPT + self._stats(gate_fallbacks=3000), lmcache=True)
         self.assertEqual(v, "VOID"); self.assertIn("estimator", "\n".join(lines))
-        v, lines = arm_verdict.judge("lm4_disk_adaptive", self.ADAPT + self._stats(gate_cap_min=300 * MB, gate_cap_max=300 * MB), lmcache=True)
+        v, lines = arm_verdict.judge("lm4_disk_adaptive", HITLINES + self.ADAPT + self._stats(gate_cap_min=300 * MB, gate_cap_max=300 * MB), lmcache=True)
         self.assertEqual(v, "VOID"); self.assertIn("cap moved", "\n".join(lines))
 
     def test_fixed_lmcache_gate_must_act_and_report(self):
-        v, lines = arm_verdict.judge("lm4_disk_gated", self.FIXED + self._stats(gate_mode="fixed", gate_deferred=0), lmcache=True)
+        v, lines = arm_verdict.judge("lm4_disk_gated", HITLINES + self.FIXED + self._stats(gate_mode="fixed", gate_deferred=0), lmcache=True)
         self.assertEqual(v, "VOID"); self.assertIn("gate acted", "\n".join(lines))
-        v, lines = arm_verdict.judge("lm4_disk_gated", self.FIXED, lmcache=True)
+        v, lines = arm_verdict.judge("lm4_disk_gated", HITLINES + self.FIXED, lmcache=True)
         self.assertEqual(v, "PASS"); self.assertIn("no 'RLKV-LMCACHE gate stats:' line", "\n".join(lines))   # fixed gate: a NOTE, the effect is in TTFT
-        v, lines = arm_verdict.judge("lm4_disk_adaptive", self.ADAPT, lmcache=True)
+        v, lines = arm_verdict.judge("lm4_disk_adaptive", HITLINES + self.ADAPT, lmcache=True)
         self.assertEqual(v, "VOID"); self.assertIn("cannot be verified", "\n".join(lines))                    # the rule: its cap must be visible
-        v, _ = arm_verdict.judge("lm4_disk_gated", self.FIXED + self._stats(gate_mode="fixed"), lmcache=True)
+        v, _ = arm_verdict.judge("lm4_disk_gated", HITLINES + self.FIXED + self._stats(gate_mode="fixed"), lmcache=True)
         self.assertEqual(v, "PASS")
 
     def test_ungated_lmcache_arm_needs_no_gate_lines(self):
-        v, _ = arm_verdict.judge("lm4_disk", "LMCache INFO: Creating LMCacheEngine\n", lmcache=True)
+        v, _ = arm_verdict.judge("lm4_disk", HITLINES + "LMCache INFO: Creating LMCacheEngine\n", lmcache=True)
         self.assertEqual(v, "PASS")
+
+
+WAIT_BANNER = ("RLKV: WAIT-VS-RECOMPUTE GATE ACTIVE (zero-constant: defer iff (in-flight load bytes + this request's bytes) / "
+               "measured load rate > this request's prompt tokens x measured prefill s/token; cold start = fetch; 16 tokens/block)\n")
+
+
+class WaitRuleVerdicts(unittest.TestCase):
+    """T30 (09-04): the zero-constant rule may never defer (idle tier); it must have DECIDED from measurements."""
+    def test_wait_arm_that_never_defers_passes_when_it_measured(self):
+        text = FIXED_BANNER + WAIT_BANNER + tier_line(fetch_gate_deferred=0, wait_decisions=4800, wait_cold_fetch=3, wait_defer=0, wait_fetch=4800,
+                                                       wait_prefill_us_per_token=310, wait_svc_mbps=1450, wait_last_wait_ms=40, wait_last_recompute_ms=600)
+        v, lines = arm_verdict.judge("wait_w4q", text, results={"results": [{"ttft": 1.0}] * 10}, device={"bytes_read": 5 * 10**9, "bytes_written": 10**9})
+        self.assertEqual(v, "PASS", lines)
+        self.assertIn("deferrals MAY be 0", "\n".join(lines))
+
+    def test_wait_arm_without_a_prefill_estimate_is_void(self):
+        text = FIXED_BANNER + WAIT_BANNER + tier_line(wait_decisions=4800, wait_cold_fetch=4800, wait_fetch=4800, wait_svc_mbps=1450)
+        v, lines = arm_verdict.judge("wait_w4q", text, results={"results": [{"ttft": 1.0}] * 10}, device={"bytes_read": 5 * 10**9, "bytes_written": 10**9})
+        self.assertEqual(v, "VOID")
+        j = "\n".join(lines); self.assertIn("measured prefill: MISSING", j); self.assertIn("cold-start fetches: 4800 of 4800", j)
+
+    def test_wait_arm_that_never_decided_is_void(self):
+        text = FIXED_BANNER + WAIT_BANNER + tier_line()
+        v, lines = arm_verdict.judge("wait_w4q", text, results={"results": [{"ttft": 1.0}] * 10}, device={"bytes_read": 5 * 10**9, "bytes_written": 10**9})
+        self.assertEqual(v, "VOID"); self.assertIn("wait_decisions=0", "\n".join(lines))
+
+    def test_fixed_gate_rule_does_not_apply_to_a_wait_arm(self):
+        # the fixed banner prints in wait mode too (RLKV_FETCH_GATE_BYTES > 0); 'fixed gate acted' must not void a never-deferring wait arm
+        text = FIXED_BANNER + WAIT_BANNER + tier_line(fetch_gate_deferred=0, wait_decisions=100, wait_cold_fetch=1, wait_fetch=100,
+                                                       wait_prefill_us_per_token=300, wait_svc_mbps=900)
+        v, lines = arm_verdict.judge("wait_w4l", text, results={"results": [{"ttft": 1.0}] * 10}, device={"bytes_read": 5 * 10**9, "bytes_written": 10**9})
+        self.assertEqual(v, "PASS", lines); self.assertNotIn("fixed gate acted", "\n".join(lines))
+
+
+
+LM_REQ = "(EngineCore pid=1) LMCache INFO: Reqid: cmpl-%d, Total tokens 6770, Inference Engine computed tokens: 0, LMCache hit tokens: %d, need to load: %d\n"
+
+
+def lm_log(hits, seed_warning=False, n=20):
+    body = "".join(LM_REQ % (i, h, h) for i, h in enumerate(hits))
+    if seed_warning:
+        body = "(Worker_TP0 pid=2) LMCache WARNING: Using builtin hash without PYTHONHASHSEED set. For production environments you MUST set PYTHONHASHSEED\n" + body
+    body += "RLKV: LMCACHE CONGESTION GATE ACTIVE (cap 268 MB)\n" + "RLKV-LMCACHE gate stats: gate_deferred=12 gate_served=300 reads=300 read_bytes=1000 gate_mode=fixed final=1\n"
+    return body
+
+
+class LMCacheHitInvariant(unittest.TestCase):
+    """09-04: an LMCache arm that served no hit tokens is VOID (the PYTHONHASHSEED finding)."""
+    def test_hitless_lmcache_arm_is_void(self):
+        v, lines = arm_verdict.judge("lm_l5_disk", lm_log([0] * 20), lmcache=True, results={"results": [{"ttft": 1.0}] * 10})
+        self.assertEqual(v, "VOID"); self.assertIn("0 of 20 requests hit", "\n".join(lines))
+
+    def test_seed_warning_is_void_even_with_hits(self):
+        v, lines = arm_verdict.judge("lm_l6_disk", lm_log([0, 6000, 6000], seed_warning=True), lmcache=True, results={"results": [{"ttft": 1.0}] * 10})
+        self.assertEqual(v, "VOID"); self.assertIn("PYTHONHASHSEED", "\n".join(lines))
+
+    def test_lmcache_arm_with_hits_passes_the_invariant(self):
+        v, lines = arm_verdict.judge("lm_l6_disk_gated", lm_log([0] * 5 + [6000] * 15), lmcache=True, results={"results": [{"ttft": 1.0}] * 10})
+        self.assertNotIn("lmcache hits: 0", "\n".join(lines)); self.assertIn("15 of 20 requests hit", "\n".join(lines))
