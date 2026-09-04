@@ -18,7 +18,7 @@ class Arms(unittest.TestCase):
                   'RLKV_WARM_SIDECAR="$PWD/logs/warm_${ARM}.json"', "RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json", "SUFFIX=${1:-w4}"):
             self.assertIn(k, B, k)
         idx = [B.index(k) for k in ('run_guarded "$NONE" first none "$NONE_ENV"', 'run_watched "$QT" second "$NONE" "$QT_ENV"',
-                                    'run_watched "$TR" second "$NONE" "$TR_ENV"', '[ "${T43_CLAIRVOYANT:-0}" = 1 ] && { run_watched "$CL"')]
+                                    'run_watched "$TR" second "$NONE" "$TR_ENV"', '[ "${T43_CLAIRVOYANT:-1}" = 1 ] && { run_watched "$CL"')]
         self.assertEqual(idx, sorted(idx))
         for k in ("RLKV_WARM_INDICES", "lm3_", "lm_run ", "belady_rec", "R6OK"):
             self.assertNotIn(k, CODE, k)
@@ -52,3 +52,11 @@ class Registration(unittest.TestCase):
 
     def test_syntax(self):
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", S)]).returncode, 0)
+
+
+class ClairvoyantOn(unittest.TestCase):
+    def test_the_oracle_arm_runs_by_default_and_can_be_switched_off(self):
+        B = open(os.path.join(REPO, "scripts", "t43_warming_inversion.sh")).read()
+        self.assertIn('${T43_CLAIRVOYANT:-1}', B, "user 09-04: the inversion needs the clairvoyant arm on the Crucial")
+        self.assertNotIn('${T43_CLAIRVOYANT:-0}', B)
+

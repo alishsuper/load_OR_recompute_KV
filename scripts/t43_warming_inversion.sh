@@ -7,7 +7,7 @@
 #   warm_none_w4     no warming (control; absolute guard, role=first)
 #   warm_qthresh_w4  RLKV_WARM_POLICY=qthresh:1 -- the queue-trigger family (AttentionStore / PCR / LMCache 5.2): fire when in-flight <= 1
 #   warm_trough_w4   RLKV_WARM_POLICY=trough    -- OUR one-bit idle gate: fire only when the client observes an idle engine
-#   warm_clair_w4    RLKV_WARM_POLICY=clairv2   -- OPTIONAL (T43_CLAIRVOYANT=1): reads the true schedule; +2 h 35
+#   warm_clair_w4    RLKV_WARM_POLICY=clairv2   -- ON BY DEFAULT since 09-04 12:00 (the user: the inversion needs the oracle arm on the Crucial; T43_CLAIRVOYANT=0 skips it): reads the true schedule; +2 h 35
 # Selection is the ONLINE selector (RLKV_WARM_ONLINE=1: no indices file, no foreknowledge) for every warm arm -- B.4 showed selection
 # is dead (oracle = first-k = random), so the no-foreknowledge selector is the honest one. Warm arms run WATCHED, not guarded: warms
 # add lookups, so the connector's per-lookup delay is not comparable to the control's (the 09-03 bypass lesson); the control keeps
@@ -208,7 +208,7 @@ LMB=1   # no LMCache phase in T43
 run_guarded "$NONE" first none "$NONE_ENV"
 run_watched "$QT" second "$NONE" "$QT_ENV"
 run_watched "$TR" second "$NONE" "$TR_ENV"
-ARMS="$NONE $QT $TR"; [ "${T43_CLAIRVOYANT:-0}" = 1 ] && { run_watched "$CL" second "$NONE" "$CL_ENV"; ARMS="$ARMS $CL"; }
+ARMS="$NONE $QT $TR"; [ "${T43_CLAIRVOYANT:-1}" = 1 ] && { run_watched "$CL" second "$NONE" "$CL_ENV"; ARMS="$ARMS $CL"; }   # ON by default (user 09-04 12:00); T43_CLAIRVOYANT=0 skips it
 
 lookup_wait() { PYTHONPATH=.:tools .venv/bin/python -c "import check_pairing as cp,sys; w=cp.lookup_wait(sys.argv[1]); print('' if w is None else f'{w:.1f}')" "results/prefetch_ceiling/$1.json" 2>/dev/null; }
 verify_warm() {
