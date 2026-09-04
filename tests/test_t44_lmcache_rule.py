@@ -13,9 +13,12 @@ A = open(os.path.join(REPO, "scripts", "t34a_crucial_rerun.sh")).read()
 
 class Arms(unittest.TestCase):
     def test_four_arms_in_order_with_the_rule_last(self):
-        idx = [B.index(k) for k in ("lm_run lm4_cpuonly       0", "lm_run lm4_disk          1",
-                                    'lm_run lm4_disk_gated    1 "RLKV_LMCACHE_GATE_BYTES=268435456"',
-                                    'lm_run lm4_disk_adaptive 1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=adaptive"')]
+        idx = [B.index(k) for k in ("lm_run ${LMP}_cpuonly       0", "lm_run ${LMP}_disk          1",
+                                    'lm_run ${LMP}_disk_gated    1 "RLKV_LMCACHE_GATE_BYTES=268435456"',
+                                    'lm_run ${LMP}_disk_adaptive 1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=adaptive"')]
+        self.assertIn("LMP=lm_$SUFFIX", B, "labels must follow the suffix")
+        code = "\n".join(l for l in B.splitlines() if not l.lstrip().startswith("#"))
+        self.assertNotIn("lm4_", code)
         self.assertEqual(idx, sorted(idx))
 
     def test_labels_are_new_and_the_lm3_set_is_untouched(self):
@@ -51,7 +54,7 @@ class Guards(unittest.TestCase):
         self.assertLess(body.index("-ge 820"), body.index("=== $ARM START"))
 
     def test_arm_verdict_runs_at_bank_time(self):
-        i = B.index("lm_run() {"); body = B[i:B.index("lm_run lm4_cpuonly", i)]
+        i = B.index("lm_run() {"); body = B[i:B.index("lm_run ${LMP}_cpuonly", i)]
         self.assertIn('tools/arm_verdict.py "$1" --lmcache', body)
 
     def test_no_self_matching_literals(self):
@@ -61,7 +64,7 @@ class Guards(unittest.TestCase):
 
 class Registration(unittest.TestCase):
     def test_rule_verified_by_effect(self):
-        for k in ("RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_lm4_disk_adaptive.log", "gate_cap_min=", "gate_cap_max=",
+        for k in ("RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_${LMP}_disk_adaptive.log", "gate_cap_min=", "gate_cap_max=",
                   'gate_fallbacks=', '[ "$MN" != "$MX" ]', "f < 0.05*(u+f)", "RULEOK=1", '[ "$RULEOK" = 1 ]'):
             self.assertIn(k, B, k)
         self.assertIn("adaptive-banner-in-fixed=${LMAF:-0} (must be 0)", B)
@@ -70,13 +73,13 @@ class Registration(unittest.TestCase):
         for k in ("t1 cpu-only -> +disk", "t2 disk -> +FIXED gate", "t3 cpu-only -> gated disk", "t4 fixed gate -> ADAPTIVE RULE",
                   "t5 cpu-only -> RULE on disk (HEADLINE if <0)", "HEADLINE HOLDS", "FALSIFIER TRIPPED", "t4 TIE band |V|<=100 ms"):
             self.assertIn(k, B, k)
-        self.assertLess(B.index("PRE-REGISTERED 2026-09-03 14:40"), B.index("lm_run lm4_cpuonly"))
+        self.assertLess(B.index("PRE-REGISTERED 2026-09-03 14:40"), B.index("lm_run ${LMP}_cpuonly"))
 
     def test_pairs_and_markers(self):
-        for k in ('check_pairing.py "results/prefetch_ceiling/lm4_disk.json" "results/prefetch_ceiling/lm4_disk_gated.json"',
-                  'check_pairing.py "results/prefetch_ceiling/lm4_disk_gated.json" "results/prefetch_ceiling/lm4_disk_adaptive.json"',
-                  'check_pairing.py "results/prefetch_ceiling/lm4_cpuonly.json" "results/prefetch_ceiling/lm4_disk_adaptive.json"',
-                  "=== T44 COMPLETE (lm4_cpuonly/lm4_disk/lm4_disk_gated/lm4_disk_adaptive) ===", "=== T44 FAILED", "ARM_FAILED t44_lmcache_rule",
+        for k in ('check_pairing.py "results/prefetch_ceiling/${LMP}_disk.json" "results/prefetch_ceiling/${LMP}_disk_gated.json"',
+                  'check_pairing.py "results/prefetch_ceiling/${LMP}_disk_gated.json" "results/prefetch_ceiling/${LMP}_disk_adaptive.json"',
+                  'check_pairing.py "results/prefetch_ceiling/${LMP}_cpuonly.json" "results/prefetch_ceiling/${LMP}_disk_adaptive.json"',
+                  "=== T44 COMPLETE (${LMP}_cpuonly/${LMP}_disk/${LMP}_disk_gated/${LMP}_disk_adaptive) ===", "=== T44 FAILED", "ARM_FAILED t44_lmcache_rule",
                   "LOG=logs/t44_lmcache_rule_chain.log", 'LOCK=logs/.t44_lmcache_rule${SFX}.lock'):
             self.assertIn(k, B, k)
 

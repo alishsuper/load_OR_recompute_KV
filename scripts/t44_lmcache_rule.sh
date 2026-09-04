@@ -19,7 +19,8 @@
 #   t5 = cpuonly -> disk_adaptive < -2  (THE REPORT'S HEADLINE: the rule beats LMCache without a disk)
 #   rule verify-by-effect: adaptive banner, a MOVING cap, fallbacks < 5% of cap decisions (hook stats lines).
 #   FALSIFIER for the headline: t5 >= -2 (the rule does not beat cpu-only) or the rule loses to the fixed gate by > 100 ms at t > 3.
-SUFFIX=${1:-l4}; SFX=${1:+_$1}
+SUFFIX=${1:-l5}; SFX=${1:+_$1}
+LMP=lm_$SUFFIX   # arm-label prefix follows the suffix (10:20 lesson: hard-coded labels made the l5 re-run skip every arm as banked)
 LOG=logs/t44_lmcache_rule_chain.log; LOCK=logs/.t44_lmcache_rule${SFX}.lock
 mkdir "$LOCK" 2>/dev/null || { echo "another t44 chain holds $LOCK"; exit 1; }
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
@@ -145,26 +146,27 @@ lm_run() { # tag disk_on extra_env
   say "$1 GAVE UP after 3 attempts"; return 1
 }
 
-lm_run lm4_cpuonly       0
-lm_run lm4_disk          1
-lm_run lm4_disk_gated    1 "RLKV_LMCACHE_GATE_BYTES=268435456"
-lm_run lm4_disk_adaptive 1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=adaptive"
-LMB=$(grep -ciE 'RLKV: LMCACHE CONGESTION GATE ACTIVE' logs/serve_lmcache_lm4_disk_gated.log 2>/dev/null)
-LMA=$(grep -ciE 'RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_lm4_disk_adaptive.log 2>/dev/null)
-LMAF=$(grep -ciE 'RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_lm4_disk_gated.log 2>/dev/null)
-MN=$(grep -oE 'gate_cap_min=[0-9]+' logs/serve_lmcache_lm4_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
-MX=$(grep -oE 'gate_cap_max=[0-9]+' logs/serve_lmcache_lm4_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
-UP=$(grep -oE 'gate_cap_updates=[0-9]+' logs/serve_lmcache_lm4_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
-FB=$(grep -oE 'gate_fallbacks=[0-9]+' logs/serve_lmcache_lm4_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
-say "  gate hook: fixed banner=${LMB:-0} in lm4_disk_gated (>= 1); adaptive banner=${LMA:-0} in lm4_disk_adaptive (>= 1); adaptive-banner-in-fixed=${LMAF:-0} (must be 0); cap ${MN:-?}..${MX:-?} (must move); cap updates=${UP:-0} fallbacks=${FB:-0} (< 5%)"
+lm_run ${LMP}_cpuonly       0
+lm_run ${LMP}_disk          1
+lm_run ${LMP}_disk_gated    1 "RLKV_LMCACHE_GATE_BYTES=268435456"
+lm_run ${LMP}_disk_adaptive 1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=adaptive"
+LMB=$(grep -ciE 'RLKV: LMCACHE CONGESTION GATE ACTIVE' logs/serve_lmcache_${LMP}_disk_gated.log 2>/dev/null)
+LMA=$(grep -ciE 'RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null)
+LMAF=$(grep -ciE 'RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_${LMP}_disk_gated.log 2>/dev/null)
+MN=$(grep -oE 'gate_cap_min=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
+MX=$(grep -oE 'gate_cap_max=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
+UP=$(grep -oE 'gate_cap_updates=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
+FB=$(grep -oE 'gate_fallbacks=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
+say "  gate hook: fixed banner=${LMB:-0} in ${LMP}_disk_gated (>= 1); adaptive banner=${LMA:-0} in ${LMP}_disk_adaptive (>= 1); adaptive-banner-in-fixed=${LMAF:-0} (must be 0); cap ${MN:-?}..${MX:-?} (must move); cap updates=${UP:-0} fallbacks=${FB:-0} (< 5%)"
 RULEOK=0; [ "${LMA:-0}" -gt 0 ] && [ "${LMAF:-0}" = 0 ] && [ -n "$MN" ] && [ -n "$MX" ] && [ "$MN" != "$MX" ] && [ "${UP:-0}" -gt 0 ] && \
   awk -v u="${UP:-0}" -v f="${FB:-0}" 'BEGIN{exit !(f < 0.05*(u+f))}' && RULEOK=1
-ALL=1; for A in lm4_cpuonly lm4_disk lm4_disk_gated lm4_disk_adaptive; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
-VERD=1; for A in lm4_cpuonly lm4_disk lm4_disk_gated lm4_disk_adaptive; do .venv/bin/python3 tools/arm_verdict.py "$A" --lmcache > /dev/null 2>&1 || VERD=0; done
+ALL=1; for A in ${LMP}_cpuonly ${LMP}_disk ${LMP}_disk_gated ${LMP}_disk_adaptive; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
+VERD=1; for A in ${LMP}_cpuonly ${LMP}_disk ${LMP}_disk_gated ${LMP}_disk_adaptive; do .venv/bin/python3 tools/arm_verdict.py "$A" --lmcache > /dev/null 2>&1 || VERD=0; done
 if [ "$ALL" = 1 ] && [ "${LMB:-0}" -gt 0 ] && [ "$RULEOK" = 1 ] && [ "$VERD" = 1 ]; then
   say "analysis"
-  .venv/bin/python - >> $LOG 2>&1 <<'PY'
+  .venv/bin/python - "$LMP" >> $LOG 2>&1 <<'PY'
 import json, math, statistics as st, sys
+LMP=sys.argv[1]
 sys.path.insert(0, "tools"); import check_pairing as cp
 def rows(a): return {r["index"]: r["ttft"] for r in json.load(open(f"results/prefetch_ceiling/{a}.json"))["results"] if not r.get("error") and r.get("ttft") is not None}
 def dev(a):
@@ -174,21 +176,21 @@ def pair(a,b,lab):
     A,B=rows(a),rows(b); c=sorted(set(A)&set(B)); d=[B[i]-A[i] for i in c]; m=st.mean(d); se=st.stdev(d)/math.sqrt(len(c))
     print(f"  {lab:<50}{m*1000:>+7.0f} +/- {se*1000:<4.0f} t={m/se:>+5.1f} n={len(c)}"); return m, m/se
 print("T44: THE RULE ON LMCACHE (Crucial, LMCache 0.5.4, 1,000 requests each, same session). second minus first; NEGATIVE = second faster")
-for a in ("lm4_cpuonly","lm4_disk","lm4_disk_gated","lm4_disk_adaptive"): print(f"  {a:<18}{dev(a)}  mean ttft {st.mean(rows(a).values())*1000:.0f} ms")
-_,t1=pair("lm4_cpuonly","lm4_disk","t1 cpu-only -> +disk (disk COSTS if >0)")
-_,t2=pair("lm4_disk","lm4_disk_gated","t2 disk -> +FIXED gate (recovers if <0)")
-_,t3=pair("lm4_cpuonly","lm4_disk_gated","t3 cpu-only -> gated disk (beats no-disk if <0)")
-V,t4=pair("lm4_disk_gated","lm4_disk_adaptive","t4 fixed gate -> ADAPTIVE RULE (rule better if <0)")
-_,t5=pair("lm4_cpuonly","lm4_disk_adaptive","t5 cpu-only -> RULE on disk (HEADLINE if <0)")
+for a in (f"{LMP}_cpuonly",f"{LMP}_disk",f"{LMP}_disk_gated",f"{LMP}_disk_adaptive"): print(f"  {a:<18}{dev(a)}  mean ttft {st.mean(rows(a).values())*1000:.0f} ms")
+_,t1=pair(f"{LMP}_cpuonly",f"{LMP}_disk","t1 cpu-only -> +disk (disk COSTS if >0)")
+_,t2=pair(f"{LMP}_disk",f"{LMP}_disk_gated","t2 disk -> +FIXED gate (recovers if <0)")
+_,t3=pair(f"{LMP}_cpuonly",f"{LMP}_disk_gated","t3 cpu-only -> gated disk (beats no-disk if <0)")
+V,t4=pair(f"{LMP}_disk_gated",f"{LMP}_disk_adaptive","t4 fixed gate -> ADAPTIVE RULE (rule better if <0)")
+_,t5=pair(f"{LMP}_cpuonly",f"{LMP}_disk_adaptive","t5 cpu-only -> RULE on disk (HEADLINE if <0)")
 print("  pre-registered: t1>2, t2<-2, t3<-2 (Kingston 0.5.3: +190 / -557 / -367); t4 TIE band |V|<=100 ms or rule better; t5<-2 is the report's headline.")
 head = "HEADLINE HOLDS: the adaptive rule beats LMCache-without-disk on the Crucial" if t5 < -2 else "FALSIFIER TRIPPED: the rule does not beat cpu-only"
 rule = "rule vs fixed gate: TIE band" if abs(V) <= 0.100 else ("rule BETTER than the fixed gate" if V < 0 else ("rule WORSE than the fixed gate (t>3)" if t4 > 3 else "rule worse but not significant"))
 print(f"  {head}; {rule}")
 PY
-  PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/lm4_disk.json" "results/prefetch_ceiling/lm4_disk_gated.json" >> $LOG 2>&1
-  PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/lm4_disk_gated.json" "results/prefetch_ceiling/lm4_disk_adaptive.json" >> $LOG 2>&1
-  PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/lm4_cpuonly.json" "results/prefetch_ceiling/lm4_disk_adaptive.json" >> $LOG 2>&1
-  echo "=== T44 COMPLETE (lm4_cpuonly/lm4_disk/lm4_disk_gated/lm4_disk_adaptive) ===" >> $LOG
+  PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/${LMP}_disk.json" "results/prefetch_ceiling/${LMP}_disk_gated.json" >> $LOG 2>&1
+  PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/${LMP}_disk_gated.json" "results/prefetch_ceiling/${LMP}_disk_adaptive.json" >> $LOG 2>&1
+  PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/${LMP}_cpuonly.json" "results/prefetch_ceiling/${LMP}_disk_adaptive.json" >> $LOG 2>&1
+  echo "=== T44 COMPLETE (${LMP}_cpuonly/${LMP}_disk/${LMP}_disk_gated/${LMP}_disk_adaptive) ===" >> $LOG
 else
   echo "=== T44 FAILED: an arm did not bank, a gate never acted, the rule never moved its cap, or an arm verdict is VOID ===" >> $LOG
   echo "ARM_FAILED t44_lmcache_rule $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
