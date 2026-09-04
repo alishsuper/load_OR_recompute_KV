@@ -99,3 +99,22 @@ class WaitRule(unittest.TestCase):
 
     def test_banner_names_the_rule(self):
         self.assertIn("WAIT-VS-RECOMPUTE GATE ACTIVE", open(os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py")).read())
+
+
+class StepLevelEstimate(unittest.TestCase):
+    """09-04 19:50: the per-request wall-time estimate inflated 15x with batch sharing and tier hits; wait/mtds use step samples."""
+    def test_step_samples_feed_the_per_token_estimate(self):
+        t = wait_tier()
+        bounded_fs_tier.record_prefill("step", 0.512, 2048); t._wait_poll_prefill()     # one 2,048-token step took 512 ms
+        self.assertAlmostEqual(t._wait_prefill_s_per_token, 0.00025)
+        bounded_fs_tier.record_prefill("step", 0.256, 2048); t._wait_poll_prefill()
+        self.assertAlmostEqual(t._wait_prefill_s_per_token, 0.9 * 0.00025 + 0.1 * 0.000125)
+
+    def test_hook_uses_step_accounting_for_wait_and_mtds(self):
+        src = open(os.path.join(os.path.dirname(__file__), "..", "rlkv_engine_ext.py")).read()
+        i = src.index("def _install_prefill_cost_hooks"); body = src[i:]
+        self.assertIn('step_mode = os.environ.get("RLKV_FETCH_GATE_MODE") in ("wait", "mtds")', body)
+        self.assertIn('_bft.record_prefill("step", now - last_t, last_tok)', body)
+        self.assertIn("int(req.num_computed_tokens) < npt", body, "only prefill tokens count, decode tokens are excluded")
+        self.assertIn("STEP_MIN_TOKENS, STEP_MAX_S = 64, 5.0", body)
+

@@ -1043,7 +1043,15 @@ def _install_prefill_cost_hooks() -> None:
     import time as _t
     orig_get = Sched.get_num_new_matched_tokens
     orig_meta = Sched.build_connector_meta
-    st: dict = {"t0": {}, "done": set()}
+    st: dict = {"t0": {}, "done": set(), "last_t": None, "last_prefill_tokens": 0}
+    # T30/T41 STEP-LEVEL ESTIMATE (09-04 19:50). The per-request wall-time estimate below (first scheduling -> prompt
+    # complete, divided by the tokens it computed) is inflated by batch sharing and by tier hits: on T30's Qwen arm it
+    # drifted from 208 to 3,065 us/token as the tier warmed, which biases the wait rule toward fetching. For the wait and
+    # mtds modes the recompute cost is measured per scheduler STEP instead: the interval between consecutive steps divided
+    # by the prefill tokens the previous step scheduled -- the GPU's prefill throughput, free of queueing and hits.
+    # Samples reach the tier through the same PREFILL_DONE deque as (rid="step", step_s, prefill_tokens).
+    step_mode = os.environ.get("RLKV_FETCH_GATE_MODE") in ("wait", "mtds")
+    STEP_MIN_TOKENS, STEP_MAX_S = 64, 5.0
 
     def get_hooked(self, request, num_computed_tokens):
         try:
@@ -1053,6 +1061,24 @@ def _install_prefill_cost_hooks() -> None:
         return orig_get(self, request, num_computed_tokens)
 
     def meta_hooked(self, scheduler_output):
+        if step_mode:
+            try:
+                now = _t.monotonic()
+                last_t, last_tok = st["last_t"], st["last_prefill_tokens"]
+                if last_t is not None and last_tok >= STEP_MIN_TOKENS and 0.0 < now - last_t <= STEP_MAX_S:
+                    _bft.record_prefill("step", now - last_t, last_tok)
+                pre = 0
+                for rid, n in scheduler_output.num_scheduled_tokens.items():
+                    rs = self._req_status.get(rid); req = getattr(rs, "req", None)
+                    if req is None:
+                        continue
+                    npt = int(getattr(req, "num_prompt_tokens", 0) or 0)
+                    if npt and int(req.num_computed_tokens) < npt:
+                        pre += int(n)
+                st["last_t"], st["last_prefill_tokens"] = now, pre
+            except Exception:  # noqa: BLE001
+                pass
+            return orig_meta(self, scheduler_output)
         try:
             now = _t.monotonic()
             for rid in list(scheduler_output.num_scheduled_tokens):
