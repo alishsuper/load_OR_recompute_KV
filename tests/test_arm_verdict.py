@@ -187,3 +187,14 @@ class LMCacheHitInvariant(unittest.TestCase):
     def test_lmcache_arm_with_hits_passes_the_invariant(self):
         v, lines = arm_verdict.judge("lm_l6_disk_gated", lm_log([0] * 5 + [6000] * 15), lmcache=True, results={"results": [{"ttft": 1.0}] * 10})
         self.assertNotIn("lmcache hits: 0", "\n".join(lines)); self.assertIn("15 of 20 requests hit", "\n".join(lines))
+
+
+class LMCacheStatsAggregation(unittest.TestCase):
+    """09-05: every process prints its own gate-stats line; the scheduler's final line is all zeros -- take the max per counter."""
+    def test_max_across_lines_not_the_last_line(self):
+        text = (HITLINES + FIXED_BANNER.replace("CONGESTION-GATED FETCH", "LMCACHE CONGESTION GATE")
+                + "(Worker_TP0 pid=2) RLKV-LMCACHE gate stats: gate_deferred=19 gate_served=4000 reads=4004 read_bytes=99 gate_mode=fixed gate_calls=4480\n"
+                + "(EngineCore pid=1) RLKV-LMCACHE gate stats: gate_deferred=0 gate_served=0 reads=0 read_bytes=0 gate_mode=fixed gate_calls=0 final=1\n")
+        v, lines = arm_verdict.judge("lm_l7_disk_gated", text, lmcache=True, results={"results": [{"ttft": 1.0}] * 10})
+        self.assertNotIn("gate_deferred=0", "\n".join(lines)); self.assertIn("gate_deferred=19", "\n".join(lines))
+

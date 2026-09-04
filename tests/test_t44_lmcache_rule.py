@@ -35,7 +35,7 @@ class Arms(unittest.TestCase):
             self.assertRegex(B, rf"(?m)(^|; )(export )?{var}=", var)
 
     def test_machinery_is_t34a_lm_arm_verbatim(self):
-        for k in ('LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=800', 'PYTHONPATH="$PWD/lmcache_hook"',
+        for k in ('LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=400', 'PYTHONPATH="$PWD/lmcache_hook"',
                   'tools/device_reads.sh begin "$ARM" "$TIER_NVME"', 'tools/device_reads.sh end "$ARM" "$TIER_NVME"',
                   'tools/cool_down.sh auto 1200 "$LOG"', 'RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE=', 'LM_CPU_GB=16; LM_REQS=1000',
                   'tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp 2', "[ \"$LMV\" = \"0.5.4\" ]"):
@@ -96,3 +96,13 @@ class HashSeed(unittest.TestCase):
             s = open(p).read()
             if "LMCACHE_LOCAL_CPU=True" in s:
                 self.assertIn("PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True", s, p + ": LMCache chunk hashes differ across processes without PYTHONHASHSEED (09-04)")
+
+
+class DiskCap(unittest.TestCase):
+    def test_lmcache_disk_cap_leaves_headroom_on_the_916_gb_drive(self):
+        import glob, re
+        for p in glob.glob(os.path.join(REPO, "scripts", "*.sh")):
+            s = open(p).read()
+            for m in re.finditer(r"LMCACHE_MAX_LOCAL_DISK_SIZE=(\d+)", s):
+                self.assertLessEqual(int(m.group(1)), 450, p + ": l6 died at request 451 with an 800 GB cap on 855 GB free (09-05)")
+

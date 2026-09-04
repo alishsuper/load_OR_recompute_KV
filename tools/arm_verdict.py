@@ -82,8 +82,21 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
         adapt_b = len(re.findall(r"RLKV: LMCACHE ADAPTIVE GATE ACTIVE", serve_text))
         note(f"lmcache arm: fixed-gate banner lines={fixed_b}, adaptive banner lines={adapt_b}")
         last = None
+        # 09-05: every process (workers AND the scheduler) prints its own 'gate stats' line and the scheduler's final line is
+        # all zeros (lookups run in the workers), so the LAST line under-reported l6 as 'gate_deferred=0'. Aggregate the
+        # maximum of each counter across all lines instead.
+        agg: dict = {}
         for m in re.finditer(r"RLKV-LMCACHE gate stats: (.*)", serve_text):
-            last = m.group(1)
+            for kv in m.group(1).split():
+                if "=" not in kv:
+                    continue
+                k, v = kv.split("=", 1)
+                try:
+                    iv = int(v)
+                except ValueError:
+                    agg[k] = v; continue
+                agg[k] = max(int(agg.get(k, 0) or 0), iv) if str(agg.get(k, "0")).lstrip("-").isdigit() else iv
+        last = " ".join(f"{k}={v}" for k, v in agg.items()) if agg else None
         if fixed_b or adapt_b:
             if last is None:
                 (bad if adapt_b else note)("lmcache gate: banner present but no 'RLKV-LMCACHE gate stats:' line -- "

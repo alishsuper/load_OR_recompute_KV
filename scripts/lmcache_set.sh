@@ -51,7 +51,7 @@ start_arm() { # tag disk_on extra_env
   env PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB \
     VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
-    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=800" ) \
+    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$PWD/data/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=400" ) \
     nohup systemd-run --user --scope --quiet --unit=rlkv-lm2-${ARM} \
       -p MemoryMax=${LM_MEM_MAX} -p MemorySwapMax=0 \
       .venv_lmcache/bin/vllm serve "$MODEL" \

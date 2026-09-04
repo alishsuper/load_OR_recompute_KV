@@ -26,7 +26,7 @@ class Substrate(unittest.TestCase):
 
     def test_lmcache_disk_lives_on_the_crucial_and_provenance_is_told(self):
         self.assertIn("LM_DISK_DIR=/mnt/tier/lmcache_disk", B)
-        self.assertIn('LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=800', B)
+        self.assertIn('LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=400', B)
         self.assertIn("RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE=", B, "provenance must stamp nvme1n1 for the LMCache arms")
         self.assertNotIn("data/lmcache_disk", B, "the Kingston-era disk path must not survive")
 

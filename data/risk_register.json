@@ -16,8 +16,8 @@
   {
    "id": "3",
    "risk": "Claim 3 proven only at saturation",
-   "priority": "P1",
-   "state": "09-04 17:41: T30 Qwen pair PASSED (wait rule ties always-fetch, -8 +/- 11 ms; the throughput rule had lost 144). 19:44: Llama pair stopped by the user -- the rule's per-request prefill estimate inflated 15x with batch sharing and tier hits; fixed with a step-level GPU estimate (21b287a); Llama pair w5 re-running (marker ~00:50 Sat; passes if it wins >= 2,000 ms over always-fetch). Both halves must pass for C10 on both models."
+   "priority": "P2",
+   "state": "09-05 04:27: CLOSED for the rule -- T30 PASSED on both models (Qwen tie -8 +/- 11; Llama +2,818 +/- 96, t 29). Remaining P2 caveat: proven at concurrency 8 on one drive; T29/T41 add the constants and prior-art comparisons."
   },
   {
    "id": "4",
@@ -83,7 +83,7 @@
    "id": "14",
    "priority": "P1",
    "risk": "The baseline never served a hit: LMCache chunk hashes differed between the scheduler and the workers (builtin-hash fallback, PYTHONHASHSEED unset), so every LMCache arm was write-only",
-   "state": "FOUND 09-04 13:10 (T44 l5 gated arm: gate_calls 362, served 0; every LMCache log since August: 0 hit tokens). FIXED: PYTHONHASHSEED=0 in all four LMCache runners. GUARDED: arm_verdict --lmcache VOIDs zero-hit arms and the seed warning. OPEN until T44 l6 banks with hits > 0; every LMCache-vs-ours number before 09-04 is void."
+   "state": "FOUND 09-04 13:10 (T44 l5 gated arm: gate_calls 362, served 0; every LMCache log since August: 0 hit tokens). FIXED: PYTHONHASHSEED=0 in all four LMCache runners. GUARDED: arm_verdict --lmcache VOIDs zero-hit arms and the seed warning. OPEN until T44 l6 banks with hits > 0; every LMCache-vs-ours number before 09-04 is void. | 09-05 07:05: T44 l6 PROVED the fix (hits 3-39%, hook acted) but died on a full drive (800 GB cap on 855 GB free); cap 400 GB; l7 running."
   }
  ]
 }

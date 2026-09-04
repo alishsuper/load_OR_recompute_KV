@@ -268,8 +268,8 @@
    "gating": [
     "confirm what oracle tooling exists — scripts/clairv2.sh is present, tools/belady_oracle.py is NOT"
    ],
-   "eta_end": "Sun 06 ~06:30",
-   "start": "Sun 06 ~04:30",
+   "eta_end": "Sun 06 ~09:30",
+   "start": "Sun 06 ~07:30",
    "schedule_note": "USER 2026-09-02 20:15 moved into Thursday's gap; 09-03: slides to ~15:30 after T34a's marker (relaunch). The slope read (tools/drive_health.py --dev nvme1n1) happens at the marker, before T37's engine; T37 must end by ~17:30 so T34b's 23:00 start keeps a real cool-down",
    "eta": "Sat 05 ~17:00",
    "passes_if": "the estimator and its within-run guarantee are stated before the number is computed",
@@ -332,8 +332,8 @@
    "lands": "after T33",
    "registration": "none needed — a replication, not a new registration. Falsifier: a delta outside T21's +227 +/- 58 would mean the original was confounded.",
    "gating": [],
-   "eta_end": "Sun 06 ~12:00",
-   "start": "Sun 06 ~06:30 (chain_next after T37)",
+   "eta_end": "Sun 06 ~15:00",
+   "start": "Sun 06 ~09:30 (chain_next after T37)",
    "schedule_note": "USER 2026-09-03 07:10: moved to Friday daytime (after T34b) because the T34a relaunch consumed Thursday's gap; two arms, ~5 h 15 incl. cool-downs",
    "eta": "Sat 05 ~22:00 / next week",
    "passes_if": "admission halves the writes again with the gate attested, TTFT not worse",
@@ -364,8 +364,8 @@
    "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P2: risk 3 + risk 4",
    "lands": "Thu ~07:30",
    "claims_why": "where the cap sits prices the same lane",
-   "eta_end": "Sat 05 ~14:45",
-   "start": "Sat 05 ~08:00",
+   "eta_end": "Sat 05 ~17:45",
+   "start": "Sat 05 ~11:00 (chain_next after T44 l7)",
    "schedule_note": "09-03: shifted ~6 h by the T34a relaunch chain (T37 today, T34b tonight, T36 Friday)",
    "registration": "V_k = TTFT(constant k) - TTFT(rule) for k in {64 MB, 256 MB, 1 GB}; PASS: min_k V_k >= -100 ms and max_k V_k > +100 ms at t > 3 (the rule matches the best and beats the wrong ones); FAIL: min_k V_k < -100 ms at t < -3. Same session, same-state guarded, keep arm = 256 MB constant (first), then 64 MB, 1 GB, rule.",
    "remaining": [
@@ -389,7 +389,7 @@
     "5"
    ],
    "blocked_by": [
-    "ask the advisor at the Thursday meeting"
+    "the professor report (novelties + proof they work) -- the user asks for the A100 after presenting it"
    ],
    "work_hours": 0.0,
    "machine_hours": 0.0,
@@ -397,20 +397,20 @@
     "request at Thursday's meeting"
    ],
    "priority": "P2",
-   "blocked_by_short": "advisor approval; user expects it next week at the earliest",
+   "blocked_by_short": "after the professor report",
    "priority_why": "risk 5 is the worst on the register and nothing local fixes it",
    "lands": "whenever the advisor is asked — no longer tied to Thursday",
    "claims_why": "a second machine is the only test of whether the prices generalise",
    "eta_end": "next week at the earliest",
    "pin": "USER 2026-09-02 17:45: keep T15 as the LAST P2 task until the user says the advisor approved the A100; do not move it up, do not schedule it",
-   "start": "after the advisor approves",
+   "start": "after the professor report and the advisor's approval (before 09-18 only if the server is lent early)",
    "passes_if": "the gate/rule effect reproduces on the A100 server",
    "fails_if": "the effect is specific to power-capped consumer GPUs"
   },
   {
    "id": "T30",
    "order": 1,
-   "status": "Qwen pair BANKED PASS; Llama w4 stopped (estimator), w5 stopped 23:07 (the rule ignored the GPU queue: 35 of 36 deferred, converging to never-fetch); GPU-queue term added 23:25 (defer iff tier wait - GPU backlog wait > own compute); re-run as w6",
+   "status": "DONE: Qwen PASS (-8 +/- 11 ms tie) and Llama PASS (+2,818 +/- 96 ms, t 29.2; rule 5,776 vs always-fetch 8,594; beats the fixed gate 5,975 and the throughput rule 5,879 cross-session)",
    "title": "Zero-constant rule (BUILT 09-04 11:00: gate mode \"wait\"; scripts/t30_wait_rule.sh qwen|llama; chained after T44)",
    "why": "DEFINITION (sharpened 09-03 15:40): the adaptive rule still carries constants (0.5 s wait budget, 2 s window, 256 MB cold-start fallback, 64 MB..2 GB clip). The zero-constant rule replaces the load-bearing one, the 0.5 s budget, with a MEASURED quantity: defer a fetch when the expected queueing delay (in-flight bytes / measured delivered rate) exceeds THIS request's measured recompute time -- 'fetch only if waiting is cheaper than recomputing', nothing tuned per drive or model. The principled form of MTDS Eq. 9 (they use nominal bandwidth) and of what the cost learner tried to learn (T26/T38). Needs ~4 h of serving-path code (recompute-time estimate per request on the decision path). Ordering: after T29 -- if the sweep shows the rule tracks the best constant across 64 MB..1 GB the budget is not load-bearing and T30 is a nicety; if the curve is peaked, T30 is the version to build.",
    "claims": [
@@ -432,7 +432,7 @@
    "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P3: kept at P3 09-02 after review: it asks T33's question indirectly and needs ~4 h of serving-path code first. The user approved an earlier order that placed it 3rd; demoted on evidence, flagged rather than done silently. Revisit if T33's result makes the zero-constant variant interesting.",
    "lands": "Thu ~17:30 (build overlaps T33/T34)",
    "claims_why": "another lever in the survey",
-   "eta_end": "Llama pair ~04:15 Sat 05",
+   "eta_end": "done 09-05 04:27",
    "start": "Fri 04 ~23:30 (Llama pair w6, fresh control + wait)",
    "schedule_note": "engine slot after T24 if the build lands",
    "registration": "PRE-REGISTERED 09-04 11:30 (in the runner header). QWEN pair (ref T34b keep 4,597 / rule 4,741): PASS = wait rule does not lose > 50 ms to always-fetch at t > 3; FALSIFIER = loses > 100 ms at t > 3. LLAMA pair (ref T34a keep 8,497 / fixed 5,975 / rule 5,879): PASS = wins >= 2,000 ms at t > 3; FALSIFIER = wins < 1,800 ms. Both PASS -> C10 SUPPORTED on both models (one rule, zero constants: helps under congestion, no harm when idle).",
@@ -440,9 +440,10 @@
    "built": "2026-09-04 11:00: bounded_fs_tier.py mode \"wait\" (_wait_defers: defer iff (in-flight bytes + this request's bytes)/capacity > prompt tokens x measured prefill s/token; capacity = max(delivered window rate, per-load service-rate EMA) -- T34b showed delivered throughput is DEMAND on an idle tier; sticky per request; cold start = fetch); rlkv_engine_ext.py feeds REQ_INFO/PREFILL_DONE for mode wait; tools/arm_verdict.py knows the wait rule (may never defer); tests: tests/test_wait_gate.py (9), tests/test_arm_verdict.py (+4), tests/test_t30_wait_rule.py (12).",
    "chain": "T44 l5 marker -> t30_wait_rule.sh qwen -> t30_wait_rule.sh llama -> t29_cap_sweep.sh s4 -> t43_warming_inversion.sh w4 (waiters armed 09-04 11:00)",
    "eta": "Qwen pair ~18:00; Llama pair ~21:15 Fri 04",
-   "passes_if": "Qwen: wait rule does not lose > 50 ms to always-fetch at t > 3; Llama: wins >= 2,000 ms at t > 3",
-   "fails_if": "Qwen: loses > 100 ms at t > 3; Llama: wins < 1,800 ms",
-   "result_qwen": "BANKED 09-04 17:3x (Crucial, Qwen2.5-7B, conc 8, same session, both arms PASS the verdict): always-fetch 4600 ms vs wait rule 4608 ms; RULE VALUE -8 +/- 11 ms (t -0.8, n 4800) = TIE with always-fetch -> VERDICT PASS (the throughput rule had lost 144 +/- 18 here). The rule fetched on 1,743 of 1,744 decisions (1 deferral): measured prefill 208-849 us/token, per-load service 0.8-1.7 GB/s."
+   "passes_if": "Qwen: not worse than always-fetch by > 50 ms; Llama: wins >= 2,000 ms at t > 3",
+   "fails_if": "Qwen loses > 100 ms; Llama wins < 1,800 ms",
+   "result_qwen": "BANKED 09-04 17:3x (Crucial, Qwen2.5-7B, conc 8, same session, both arms PASS the verdict): always-fetch 4600 ms vs wait rule 4608 ms; RULE VALUE -8 +/- 11 ms (t -0.8, n 4800) = TIE with always-fetch -> VERDICT PASS (the throughput rule had lost 144 +/- 18 here). The rule fetched on 1,743 of 1,744 decisions (1 deferral): measured prefill 208-849 us/token, per-load service 0.8-1.7 GB/s.",
+   "result": "BANKED 09-05 04:27 (Crucial, both models, same-session pairs, all arms PASS the verdict). Qwen: always-fetch 4,600 vs wait 4,608 ms, -8 +/- 11 (t -0.8) = tie -> PASS. Llama-2: always-fetch 8,594 vs wait 5,776 ms, +2,818 +/- 96 (t +29.2), 1,382 of 2,700 decisions deferred, device reads 2.6 TB vs 5.5 TB -> PASS. Two defects found and fixed on the way (per-request prefill estimate; missing GPU-queue term)."
   },
   {
    "id": "T24",
@@ -466,9 +467,9 @@
    "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P2: P2: directly tests meeting point 7 with a different reward; independent of T38, so it is a second shot rather than a repeat",
    "lands": "after T33",
    "claims_why": "a floored learner is a lever variant (C6) scored against the ceiling (C2)",
-   "eta_end": "Sun 06 ~04:00",
+   "eta_end": "Sun 06 ~07:00",
    "registration": "pre-registered: not worse than the rule (>= -100 ms) AND overrides pay (> 0 at t > 2); FAIL if worse by > 100 ms at t > 3 => the floor mechanism failed",
-   "start": "Sun 06 ~00:30 (runner to build Sat)",
+   "start": "Sun 06 ~03:30 (runner to build Sat)",
    "schedule_note": "09-03: shifted ~5 h by the T34a relaunch chain",
    "eta": "Sat 05 ~14:30",
    "passes_if": "hybrid not worse than the rule (>= -100 ms) and its overrides pay (> 0 at t > 2)",
@@ -626,7 +627,7 @@
    "priority_why": "P1 by the risk-inheritance rule (risk ['10', '3'] is P1); was P2: risk 10 (a reviewer's 'MTDS already does this' is answered by a row, not a paragraph) + risk 3; below T33/T37, which bound the lane this row lands in",
    "lands": "Fri ~23:00",
    "claims_why": "C2: prices a nominal-model decision against the measured one in the same lane; C6: one more lever in the survey, the only one taken from a peer-reviewed system",
-   "eta_end": "Sun 06 ~16:30",
+   "eta_end": "Sun 06 ~19:30",
    "machine": "Crucial (same drive as the adaptive control; check 9 tier_device)",
    "registration": "PRE-REGISTER before the pair: arms = mtds_rule (RLKV_FETCH_GATE_MODE=mtds; decline when T_saved <= V/B_w; B_w = RLKV_MTDS_BW_BYTES, the drive's NOMINAL healthy read rate: Crucial 1.2 GB/s; T_saved from the measured prefill slope) vs adaptive (control, same session). Prediction: adaptive beats mtds_rule by >100 ms at saturation, because nominal B_w overstates delivered bandwidth (measured 4.4 s/lookup >> V/B_w), so mtds_rule fetches when it should decline. VOID if mtds_rule never fires Policy #3 (then B_w or T_saved is mis-set: re-derive, do not tune to win). Secondary: does region-3 (decline large hits) ever fire on our load curve? Log per-request predicted vs realized load time.",
    "subtasks": [
@@ -637,7 +638,7 @@
     "write the row into RELATED_WORK's closest-works table and the MTDS note; update C2's context"
    ],
    "added": "2026-09-02, user: 'add the MTDS-rule arm to the queue'",
-   "start": "Sun 06 ~12:00 (chain_next after T36)",
+   "start": "Sun 06 ~15:00 (chain_next after T36)",
    "schedule_note": "09-03: shifted ~6 h by the T34a relaunch chain (T37 today, T34b tonight, T36 Friday)",
    "eta": "next week",
    "passes_if": "our measured rule beats the MTDS nominal-bandwidth rule by >= 1,500 ms at t > 3 on Llama-2 (their rule never declines under congestion)",
@@ -704,8 +705,8 @@
    "lands": "three client-policy arms on the Crucial with the 4A stochastic schedule (stoch_a): warm_none (control) / warm_qthresh (queue trigger, in-flight <= 1) / warm_trough (our one-bit idle gate), ONLINE selector (no foreknowledge); optional 4th warm_clair (clairv2 reads the schedule); same session, arm verdict at bank time",
    "registration": "S1 = none -> trough < -100 ms at t < -3 (idle-gated warming helps on the Crucial); S2 = qthresh -> trough < -100 ms at t < -3 (THE INVERSION on the second substrate); FALSIFIERS: trough >= none at t > 3, or the queue trigger beats the idle gate by > 100 ms at t > 3. Kingston reference: none 8,328 / qthresh:1 7,137 / clairvoyant 6,576 / trough 5,448 ms.",
    "gating": "T29 first (cap sweep); needs the Crucial's warming client path verified once (the B.3 runner was Kingston-era: check RLKV_SSD_DIR/TIER_DIR export and the warm client's schedule file) -- build ~4 h off-engine",
-   "start": "Sat 05 ~14:45",
-   "eta_end": "Sun 06 ~00:00",
+   "start": "Sat 05 ~17:45",
+   "eta_end": "Sun 06 ~03:00",
    "schedule_note": "USER 2026-09-03 13:05: slot CONFIRMED after T29 within P1 (before T41/T24); T41 -> Sat ~11:30, T24 -> Sat ~17:00, T30 -> Sun",
    "remaining": [
     "runner built 09-03 19:50 (scripts/t43_warming_inversion.sh, warm arms watched not guarded, online selector, optional clairvoyant via T43_CLAIRVOYANT=1); launches via tools/chain_next.sh after T29's marker"
@@ -717,7 +718,7 @@
   {
    "id": "T44",
    "order": 2,
-   "status": "re-run l6 chained after T30 Llama (l5 VOID 13:17: every LMCache arm ever run served ZERO hit tokens -- PYTHONHASHSEED unset; fixed + guarded)",
+   "status": "re-run l7 NOW (user 09-05 07:05): l6 VOID (disk cap 800 GB overflowed the drive at request 451; LMCache DID serve hits 37-39%, hook acted); cap 400 GB; T29 waits for l7",
    "priority": "P1",
    "title": "The adaptive RULE on LMCache: extend the hook with the measured-rate cap (hold-last-rate) and run the LMCache quad in ONE session: cpu-only / +disk / +fixed gate / +adaptive rule",
    "why": "USER 2026-09-03 14:20: Monday's report must show how our method improved LMCache, and the labmates say the method is the adaptive rule, not the gate. As of today lmcache_hook implements only RLKV_LMCACHE_GATE_BYTES (a fixed cap); the rule has never run on LMCache. Build: time the patched get_blocking/batched_get_blocking, feed a LoadRateWindow(hold=True), cap = rate x 0.5 s clipped (reuse bounded_fs_tier.adaptive_cap), banner + counters for verify-by-effect; RLKV_LMCACHE_GATE_MODE=adaptive. Run all four LMCache arms again in one session so the pairs are same-session (last night's three stay as the 0.5.4 baseline set).",
@@ -738,8 +739,8 @@
    "lands": "four LMCache arms (1,000 requests each) same session on the Crucial with device-read sampling and the arm verdict; analysis: t1/t2/t3 as T34a plus t4 = disk_gated minus disk_adaptive (rule value on LMCache) and t5 = cpuonly minus disk_adaptive",
    "registration": "pre-registered: adaptive rule on LMCache beats cpu-only (t5 < -2) and is not worse than the fixed gate by more than 100 ms (t4 within a TIE band or better); the rule's cap must move and fallbacks < 5%; FAIL for the report's headline if the rule loses to cpu-only",
    "gating": "hook build + unit tests (~2.5 h off-engine, this afternoon beside T34a); engine time 4.5 h",
-   "start": "Sat 05 ~04:15 (chain_next after T30 Llama w6)",
-   "eta_end": "Sat 05 ~08:00",
+   "start": "Sat 05 ~07:20 (l7, before T29)",
+   "eta_end": "Sat 05 ~11:00",
    "schedule_note": "USER 2026-09-03 14:50: start right after T34a's marker (~19:15) instead of 23:00; T34b (Qwen quad) follows | 23:20 l4 run VOID: on LMCache 0.5.4 the hook's contains()/get_blocking wrappers never see the disk traffic (1,000 contains calls, ZERO reads, zero deferrals, cap never moved) -- 0.5.4 looks up through batched_async_contains and reads through batched_get_non_blocking. Hook rewritten to gate/account both async entry points (tests on an async stub); re-run as l5 after T34b, then T29, T43.",
    "remaining": [
     "launch at T34a's marker after the commit (hook adaptive mode + runner built and tested 09-03 14:30)"
@@ -747,7 +748,8 @@
    "eta": "Fri 04 ~14:35 (4 x 1,000-request arms, ~55 min each incl. cool-down)",
    "passes_if": "LMCache serves hits (verdict invariant) AND the rule on LMCache beats cpu-only (t5 < -2) and is within 100 ms of the fixed gate; cap moves, fallbacks < 5%",
    "fails_if": "the rule loses to cpu-only (headline fails); VOID if any LMCache arm serves zero hit tokens",
-   "result_l5": "VOID (results/invalid/t44_l5_hashseed_2026-09-04): 0 hit tokens on cpu-only, disk and gated; root cause = LMCache builtin-hash fallback + unset PYTHONHASHSEED (scheduler vs worker hashes differ)"
+   "result_l5": "VOID (results/invalid/t44_l5_hashseed_2026-09-04): 0 hit tokens on cpu-only, disk and gated; root cause = LMCache builtin-hash fallback + unset PYTHONHASHSEED (scheduler vs worker hashes differ)",
+   "result_l6": "VOID (results/invalid/t44_l6_diskfull_2026-09-05): drive full at 870 GB; hits 3.2% / 38.9% / 36.9%; hook 4,480 lookups, 4,004 reads, 19 deferrals"
   },
   {
    "id": "T30q",
@@ -783,5 +785,10 @@
  },
  "_deadline_note": "2026-09-02: the user says the next professor meeting is in TWO WEEKS (possibly next Friday). No deadline pressure -- do the prior-art read properly rather than fast.",
  "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval. CONFIRMED 2026-09-02 17:55: T35 and T42 as parallel work beside T33 (T35 moved to slot 2; T42 stays in its P1 place because it cannot be built before the marker). SPLIT (user, 2026-09-02 18:05): T34 -> T34a (LMCache set + R6, tonight) and T34b (claim 1 remainder + Qwen, the following night, gated on a day's slope read). USER 2026-09-02 20:15: T37 and T36 moved into Thursday's daytime gap (between T34a and T34b), each arm behind its own 20-min cool-down floor; table order follows execution order inside the P1 band.",
- "_deadlines": "USER 2026-09-03: preliminary report (LMCache on our infra + how our method improved it) -- Monday 09-07, postponed to TUESDAY 09-08 (user, 14:50); Friday 09-11 professors' meeting (main experiments complete). Queue ordered for the report first."
+ "_deadlines": {
+  "2026-09-08 Tue": "preliminary report: LMCache on our infra (T44 l6) + how our method improves it (T30 both models)",
+  "2026-09-11 Fri": "professors' meeting; main experiments done",
+  "2026-09-18 Fri": "VERY IMPORTANT meeting (user 09-04 23:58): ALL work complete and the report prepared by then. Before it: a report for the professor showing the novelties and the results that prove they work; after that report the user asks for the A100 (T15).",
+  "planning rule": "user 09-05 00:05: ALL experiments complete before Wednesday so Thursday is a full writing day for the Friday meeting -- read as Wed 09-16 (hard) with the same shape for the coming week (Wed 09-09 -> Thu 09-10 writing -> Fri 09-11 professors). The queued chain (T30 -> T44 -> T29 -> T43 -> T24 -> T37 -> T36 -> T41) lands Sun 09-06 if nothing repeats; Mon-Tue 09-07/08 are the re-run buffer; nothing new is scheduled after Tue 09-15."
+ }
 }

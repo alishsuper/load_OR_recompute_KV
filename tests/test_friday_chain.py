@@ -44,7 +44,7 @@ class RunnerInvariantsTest(unittest.TestCase):
     def test_lmcache_set(self):
         b = self._common("scripts/lmcache_set.sh", "LMCACHE SET")
         ref = body("scripts/lmcache_probe.sh")
-        for k in ("LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB", "LMCACHE_MAX_LOCAL_DISK_SIZE=800", "--port 8056",
+        for k in ("LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB", "LMCACHE_MAX_LOCAL_DISK_SIZE=400", "--port 8056",
                   "--kv-cache-memory-bytes 17179869184", "RLKV_LMCACHE_GATE_BYTES=268435456", '--limit $LM_REQS'):
             self.assertIn(k, ref, k); self.assertIn(k, b, k)
         self.assertIn("LM_REQS=1000", b)
