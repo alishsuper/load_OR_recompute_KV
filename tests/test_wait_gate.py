@@ -26,6 +26,7 @@ def wait_tier():
     tier._ttft_sticky_s = 120.0
     tier._load_rate = bounded_fs_tier.LoadRateWindow(2.0, hold=True)
     tier._wait_load_t0 = {}; tier._wait_svc_bps = None
+    bounded_fs_tier.GPU_BACKLOG.update(tokens=0, t=0.0)
     bounded_fs_tier.REQ_INFO.clear(); bounded_fs_tier.PREFILL_DONE.clear()
     return tier
 
@@ -115,6 +116,36 @@ class StepLevelEstimate(unittest.TestCase):
         i = src.index("def _install_prefill_cost_hooks"); body = src[i:]
         self.assertIn('step_mode = os.environ.get("RLKV_FETCH_GATE_MODE") in ("wait", "mtds")', body)
         self.assertIn('_bft.record_prefill("step", now - last_t, last_tok)', body)
-        self.assertIn("int(req.num_computed_tokens) < npt", body, "only prefill tokens count, decode tokens are excluded")
+        self.assertIn("if npt and comp < npt:", body, "only prefill tokens count, decode tokens are excluded")
         self.assertIn("STEP_MIN_TOKENS, STEP_MAX_S = 64, 5.0", body)
+
+
+class GpuQueueTerm(unittest.TestCase):
+    """09-04 23:10: a fetch overlaps with the GPU queue; a recompute joins it. Llama w5 deferred 35 of 36 without this."""
+    def test_long_gpu_backlog_turns_a_deferral_into_a_fetch(self):
+        t = wait_tier(); bounded_fs_tier.record_request("r1", 6800); bounded_fs_tier.record_prefill("step", 0.6, 2000)   # 300 us/token
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            t._wait_note_service(64 * MB, 0.075)                    # 853 MB/s: own 6,800 x 32 KB = 212 MB -> 0.25 s ... scale up:
+            t._inflight_load_bytes = 3000 * MB                      # 3.5 s of queue ahead -> wait 3.77 s vs recompute 2.04 s -> defer
+            bounded_fs_tier.record_backlog(0)
+            self.assertTrue(t._gate_defers("k", "r1"))
+            t2 = wait_tier(); bounded_fs_tier.record_request("r2", 6800); bounded_fs_tier.record_prefill("step", 0.6, 2000)
+            t2._wait_note_service(64 * MB, 0.075); t2._inflight_load_bytes = 3000 * MB
+            bounded_fs_tier.record_backlog(20000)                   # 20k queued tokens x 300 us = 6 s of GPU wait: the fetch overlaps -> fetch
+            self.assertFalse(t2._gate_defers("k", "r2"))
+            self.assertEqual(t2.stats["wait_backlog_tokens"], 20000); self.assertEqual(t2.stats["wait_last_backlog_ms"], 6000)
+
+    def test_stale_backlog_is_ignored(self):
+        t = wait_tier(); bounded_fs_tier.record_request("r1", 6800); bounded_fs_tier.record_prefill("step", 0.6, 2000)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            bounded_fs_tier.record_backlog(20000)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=200.0):                  # 100 s later: stale
+            t._wait_note_service(64 * MB, 0.075); t._inflight_load_bytes = 3000 * MB
+            self.assertTrue(t._gate_defers("k", "r1")); self.assertEqual(t.stats["wait_backlog_tokens"], 0)
+
+    def test_hook_publishes_the_backlog_each_step(self):
+        src = open(os.path.join(os.path.dirname(__file__), "..", "rlkv_engine_ext.py")).read()
+        body = src[src.index("def _install_prefill_cost_hooks"):]
+        for k in ("_bft.record_backlog(remaining + waiting_tokens)", "queue_inspector.INSPECTOR.snapshot", "remaining += max(0, npt - comp - int(n))"):
+            self.assertIn(k, body, k)
 

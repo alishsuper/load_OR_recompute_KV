@@ -17,7 +17,7 @@
    "id": "3",
    "risk": "Claim 3 proven only at saturation",
    "priority": "P1",
-   "state": "09-04: the RULE FAILED on the second model (Qwen: +144 ms vs always-fetch, t=7.8) -- its throughput estimator collapses the cap on a lightly used tier. Llama-2: rule 44% share vs fixed 39% holds. Fix = T30 zero-constant  | 09-04 11:30: T30 zero-constant rule BUILT (wait mode: capacity = max(delivered, per-load service EMA) vs measured prefill), runs tonight on Qwen (~18:00) then Llama (~21:15); both pairs must PASS for C10 on both models."
+   "state": "09-04 17:41: T30 Qwen pair PASSED (wait rule ties always-fetch, -8 +/- 11 ms; the throughput rule had lost 144). 19:44: Llama pair stopped by the user -- the rule's per-request prefill estimate inflated 15x with batch sharing and tier hits; fixed with a step-level GPU estimate (21b287a); Llama pair w5 re-running (marker ~00:50 Sat; passes if it wins >= 2,000 ms over always-fetch). Both halves must pass for C10 on both models."
   },
   {
    "id": "4",

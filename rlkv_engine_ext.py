@@ -1052,6 +1052,7 @@ def _install_prefill_cost_hooks() -> None:
     # Samples reach the tier through the same PREFILL_DONE deque as (rid="step", step_s, prefill_tokens).
     step_mode = os.environ.get("RLKV_FETCH_GATE_MODE") in ("wait", "mtds")
     STEP_MIN_TOKENS, STEP_MAX_S = 64, 5.0
+    TOKENS_PER_BLOCK = int(os.environ.get("RLKV_TOKENS_PER_BLOCK", "16"))
 
     def get_hooked(self, request, num_computed_tokens):
         try:
@@ -1067,15 +1068,29 @@ def _install_prefill_cost_hooks() -> None:
                 last_t, last_tok = st["last_t"], st["last_prefill_tokens"]
                 if last_t is not None and last_tok >= STEP_MIN_TOKENS and 0.0 < now - last_t <= STEP_MAX_S:
                     _bft.record_prefill("step", now - last_t, last_tok)
-                pre = 0
+                pre = 0; remaining = 0
                 for rid, n in scheduler_output.num_scheduled_tokens.items():
                     rs = self._req_status.get(rid); req = getattr(rs, "req", None)
                     if req is None:
                         continue
                     npt = int(getattr(req, "num_prompt_tokens", 0) or 0)
-                    if npt and int(req.num_computed_tokens) < npt:
-                        pre += int(n)
+                    comp = int(req.num_computed_tokens)
+                    if npt and comp < npt:
+                        pre += int(n); remaining += max(0, npt - comp - int(n))
                 st["last_t"], st["last_prefill_tokens"] = now, pre
+                # GPU BACKLOG (09-04 23:10): prompt tokens still to be prefilled = running requests' remaining prefill + the
+                # waiting queue's prompts (queue_inspector's per-step snapshot: block hashes x tokens per block, scaled up
+                # when the snapshot is truncated to its look-ahead). Feeds the wait rule's GPU-queue term.
+                try:
+                    snap = queue_inspector.INSPECTOR.snapshot
+                    reqs = getattr(snap, "requests", ()) or ()
+                    waiting_tokens = sum(len(getattr(q, "block_hashes", ())) for q in reqs) * TOKENS_PER_BLOCK
+                    n_wait = int(getattr(snap, "n_waiting", 0) or 0)
+                    if n_wait > len(reqs) > 0:
+                        waiting_tokens = int(waiting_tokens * n_wait / len(reqs))
+                except Exception:  # noqa: BLE001
+                    waiting_tokens = 0
+                _bft.record_backlog(remaining + waiting_tokens)
             except Exception:  # noqa: BLE001
                 pass
             return orig_meta(self, scheduler_output)

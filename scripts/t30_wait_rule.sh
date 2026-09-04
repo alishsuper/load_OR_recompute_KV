@@ -5,8 +5,10 @@
 # registration differ. A PAIR per model, same session, control beside treatment (the 3,710 ms drift rule):
 #   KEEP = always fetch (no gate variable, T31's keep arm; a FRESH control -- the banked belady_rec_q4 / belady_rec_c4 are not reused)
 #   WAIT = RLKV_FETCH_GATE_MODE=wait: defer a resident hit iff (in-flight load bytes + this request's bytes) / measured capacity
-#          > this request's prompt tokens x measured prefill s/token. Capacity = max(delivered window rate, per-load service EMA).
-#          Nothing is tuned per drive or per model; cold start = fetch; one sticky decision per request.
+#          MINUS the GPU backlog wait (queued prefill tokens x measured prefill s/token; added 09-04 23:10 after w5 deferred
+#          35 of 36 -- a fetch overlaps with the GPU queue, a recompute joins it) > this request's prompt tokens x measured
+#          prefill s/token. Capacity = max(delivered window rate, per-load service EMA); prefill cost = GPU step time /
+#          prefill tokens (step-level, 09-04 19:50). Nothing is tuned per drive or per model; cold start = fetch; sticky.
 #
 # WHY (T34b, 09-04 09:52): the throughput rule (cap = delivered rate x 0.5 s) read Qwen's lightly used tier as a SLOW tier -- the
 # cap collapsed to its 64 MB floor and 263 fast fetches were deferred: the rule LOST 144 +/- 18 ms (t 7.8) to always-fetch on Qwen

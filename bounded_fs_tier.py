@@ -165,6 +165,14 @@ def record_request(req_id, prompt_tokens: int) -> None:
             REQ_INFO.pop(k, None)
 
 
+GPU_BACKLOG: dict = {"tokens": 0, "t": 0.0}   # T30 (09-04 23:10): prefill tokens queued for the GPU (waiting + running-remaining), per step
+
+
+def record_backlog(tokens: int) -> None:
+    """Scheduler side (rlkv_engine_ext), once per step: prompt tokens still to be prefilled by the GPU."""
+    GPU_BACKLOG["tokens"] = int(tokens); GPU_BACKLOG["t"] = time.monotonic()
+
+
 def record_prefill(req_id, prefill_s: float, computed_tokens: int) -> None:
     PREFILL_DONE.append((req_id, float(prefill_s), int(computed_tokens)))
     while len(PREFILL_DONE) > 8192:
@@ -613,8 +621,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             self._req_decision = self._req_decision if hasattr(self, "_req_decision") else {}
             self._ttft_sticky_s = getattr(self, "_ttft_sticky_s", 120.0)
             logger.warning("RLKV: WAIT-VS-RECOMPUTE GATE ACTIVE (zero-constant: defer iff (in-flight load bytes + this "
-                           "request's bytes) / measured load rate > this request's prompt tokens x measured prefill s/token; "
-                           "cold start = fetch; %d tokens/block)", self._wait_tokens_per_block)
+                           "request's bytes) / measured capacity - GPU backlog wait > this request's prompt tokens x measured "
+                           "prefill s/token; cold start = fetch; %d tokens/block)", self._wait_tokens_per_block)
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -716,7 +724,15 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             bytes_per_token = float(self._block_size) / float(self._wait_tokens_per_block)
             wait_s = (self._inflight_load_bytes + tokens * bytes_per_token) / float(rate)
             rec_s = tokens * c
-            defer = wait_s > rec_s
+            # THE GPU-QUEUE TERM (09-04 23:10, after Llama w5 deferred 35 of 36): a fetch overlaps with this request's wait
+            # for the GPU, a recompute joins that queue. TTFT_fetch = max(tier wait, GPU backlog) + rest; TTFT_recompute =
+            # GPU backlog + own tokens x c. So defer iff tier wait exceeds the backlog wait by more than the compute it
+            # would replace. Without this term the rule compared tier time against pure compute and, since this drive
+            # serves KV slower than the GPU recomputes it per token, converged to never-fetch on Llama-2.
+            backlog = GPU_BACKLOG["tokens"] if now - GPU_BACKLOG["t"] < 5.0 else 0
+            backlog_s = backlog * c
+            defer = max(wait_s - backlog_s, 0.0) > rec_s
+            st["wait_last_backlog_ms"] = int(round(backlog_s * 1000)); st["wait_backlog_tokens"] = int(backlog)
         st["wait_defer" if defer else "wait_fetch"] = st.get("wait_defer" if defer else "wait_fetch", 0) + 1
         st["wait_last_wait_ms"] = int(wait_s * 1000); st["wait_last_recompute_ms"] = int(rec_s * 1000)
         if c is not None:
