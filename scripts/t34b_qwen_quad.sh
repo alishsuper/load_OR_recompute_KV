@@ -254,9 +254,10 @@ AD=sys.argv[4]; D=rows(AD); ca=sorted(set(A)&set(Bp)&set(C)&set(D)); ma=st.mean(
 ceila=besta-orca; rule=besta-ma; sharea=rule/ceila if ceila>0 else float('nan'); dv=[C[i]-D[i] for i in ca]; V=st.mean(dv); se=st.stdev(dv)/math.sqrt(len(ca))
 print(f"(C) THE RULE on the R6 triple: adaptive {ma*1000:.0f} ms; rule over the best constant: +{rule*1000:.0f} ms; SHARE(rule) = {100*sharea:.0f}% vs SHARE(fixed) = {100*share:.0f}%  {dev(AD)}  wait {cp.lookup_wait(f'results/prefetch_ceiling/{AD}.json')}")
 print(f"  RULE VALUE (fixed 256 MB minus adaptive rule, QWEN, conc 8, Crucial, same session, same-state guarded): {V*1000:+.0f} +/- {se*1000:.0f} ms, t={V/se:+.1f}, n={len(ca)}")
-best_rule = (ma - besta)  # rule minus best constant (negative = rule better)
-print(f"  rule minus best constant: {best_rule*1000:+.0f} ms; SHARE(rule) {100*sharea:.0f}% vs SHARE(fixed) {100*share:.0f}%")
-print("  pre-registered (Qwen, no direct prior; Kingston gate vs no gate -113): SHARE(rule) >= SHARE(fixed) and the rule not worse than the best constant by > 100 ms at t > 3; FALSIFIER: rule loses to a constant by > 100 ms at t > 3.", "FALSIFIER TRIPPED for the rule on Qwen" if (best_rule > 0.100 and abs(V/se) > 3 and sharea < share) else "the rule holds on Qwen")
+best_arm = K if st.mean([A[i] for i in ca]) <= st.mean([Bp[i] for i in ca]) else Y; BA = rows(best_arm)
+db=[D[i]-BA[i] for i in ca]; best_rule=st.mean(db); se_b=st.stdev(db)/math.sqrt(len(ca)); t_b=best_rule/se_b   # rule minus BEST CONSTANT, with its own t (09-04 10:00: the first version judged this with the fixed-vs-rule t and printed 'holds' on a 144 ms loss)
+print(f"  rule minus best constant ({best_arm}): {best_rule*1000:+.0f} +/- {se_b*1000:.0f} ms, t={t_b:+.1f}; SHARE(rule) {100*sharea:.0f}% vs SHARE(fixed) {100*share:.0f}%")
+print("  pre-registered (Qwen, no direct prior; Kingston gate vs no gate -113): SHARE(rule) >= SHARE(fixed) and the rule not worse than the best constant by > 100 ms at t > 3; FALSIFIER: rule loses to a constant by > 100 ms at t > 3.", "FALSIFIER TRIPPED for the rule on Qwen" if (best_rule > 0.100 and t_b > 3) else "the rule holds on Qwen")
 PY
   PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$KEEP.json" "results/prefetch_ceiling/$GATE.json" >> $LOG 2>&1
   PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$GATE.json" "results/prefetch_ceiling/$ADAPT.json" >> $LOG 2>&1

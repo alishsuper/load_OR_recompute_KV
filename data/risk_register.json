@@ -17,7 +17,7 @@
       "id": "3",
       "risk": "Claim 3 proven only at saturation",
       "priority": "P1",
-      "state": "T34a 09-03: fixed-gate share 39% (Kingston 38%) replicates across drives; corrected rule share 44%, +96 +/- 55 over fixed (TIE band leaning to the rule). Remaining: LMCache (T44), Qwen (T34b), constants (T29), RL rung (T24)."
+      "state": "09-04: the RULE FAILED on the second model (Qwen: +144 ms vs always-fetch, t=7.8) -- its throughput estimator collapses the cap on a lightly used tier. Llama-2: rule 44% share vs fixed 39% holds. Fix = T30 zero-constant (wait vs recompute), build today, re-run on Qwen + Llama before the 09-08 report; T44 l5 running; T29/T24 pending."
     },
     {
       "id": "4",

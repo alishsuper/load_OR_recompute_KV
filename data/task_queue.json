@@ -172,7 +172,7 @@
     {
       "id": "T34b",
       "order": 2,
-      "status": "queued",
+      "status": "done",
       "title": "Crucial re-run, half 2 = the QWEN quad: belady / bypass / fixed gate / corrected rule (the second model for the rule)",
       "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
       "claims": [
@@ -230,11 +230,13 @@
       "registration": "pre-registered 09-03: on Qwen (GQA, ~1/9 of Llama-2's bytes per token) the tier is cheaper to read, so expect a SMALLER ceiling than Llama-2's and the fixed gate near zero or negative (Kingston -113); the RULE must not be worse than the best constant by > 100 ms at t > 3 (its cap should rise on the lighter byte stream) -- that is the 'both models' claim. FALSIFIER: rule share < 0 (the rule loses to always-fetch) at t > 3.",
       "remaining": [
         "runner built 09-03 15:05 (scripts/t34b_qwen_quad.sh, 8 tests); launches via tools/chain_next.sh after T44's marker"
-      ]
+      ],
+      "landed": "2026-09-04 09:52",
+      "result": "BANKED 09-04 09:52 (Crucial, Qwen2.5-7B, TP1, conc 8; all four arms PASS the verdict). always-fetch 4,597 / never-fetch 6,027 / fixed 256 MB gate 4,711 / RULE 4,741 / oracle 4,383 ms. On Qwen the tier HELPS (bypass +1,430 ms) and the ceiling over always-fetch is only +214 ms. The fixed gate LOSES to always-fetch by 114 +/- 16 ms (t=7.0) -- the Kingston's -113 reproduced. THE RULE LOSES TOO: +144 +/- 18 ms vs always-fetch (t=7.8) and +30 +/- 14 vs the fixed gate (t=2.2); share -67% vs -53%. FALSIFIER TRIPPED for the rule on the second model (the runner's printed 'holds' judged with the wrong t; corrected in the file). CAUSE (cap log): the rule's cap collapsed to the 64 MB floor (median 64, p90 138 MB) because the measured delivered rate on Qwen's light stream is ~100-300 MB/s -- the throughput estimator reads low DEMAND as low CAPACITY and deferred 263 fetches that would have been fast (fixed gate: 162). Pairing: tier_temp WARN 47 vs 52 (stamp), dirty tree (the 03:07 patch). Design consequence: the rule needs a headroom signal, not a throughput signal -- the zero-constant form (defer iff expected wait = in-flight/rate exceeds this request's recompute time, T30) never defers on an idle tier and would equal always-fetch here."
     },
     {
       "id": "T37",
-      "order": 6,
+      "order": 5,
       "status": "queued",
       "priority": "P1",
       "title": "Lane 4 (fetch-vs-recompute): a VALID within-run clairvoyant bound",
@@ -292,7 +294,7 @@
     },
     {
       "id": "T36",
-      "order": 7,
+      "order": 6,
       "status": "queued",
       "priority": "P1",
       "title": "Re-run T21 (store admission) for gate attestation",
@@ -321,7 +323,7 @@
     },
     {
       "id": "T29",
-      "order": 3,
+      "order": 2,
       "status": "queued",
       "title": "Gate cap sweep on the Crucial: constants 64 MB / 256 MB / 1 GB vs the adaptive rule (one session)",
       "claims": [
@@ -354,7 +356,7 @@
     },
     {
       "id": "T15",
-      "order": 10,
+      "order": 9,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -384,7 +386,7 @@
     },
     {
       "id": "T30",
-      "order": 9,
+      "order": 8,
       "status": "blocked",
       "title": "Zero-constant rule (needs new serving-path code — UNBUILT)",
       "why": "DEFINITION (sharpened 09-03 15:40): the adaptive rule still carries constants (0.5 s wait budget, 2 s window, 256 MB cold-start fallback, 64 MB..2 GB clip). The zero-constant rule replaces the load-bearing one, the 0.5 s budget, with a MEASURED quantity: defer a fetch when the expected queueing delay (in-flight bytes / measured delivered rate) exceeds THIS request's measured recompute time -- 'fetch only if waiting is cheaper than recomputing', nothing tuned per drive or model. The principled form of MTDS Eq. 9 (they use nominal bandwidth) and of what the cost learner tried to learn (T26/T38). Needs ~4 h of serving-path code (recompute-time estimate per request on the decision path). Ordering: after T29 -- if the sweep shows the rule tracks the best constant across 64 MB..1 GB the budget is not load-bearing and T30 is a nicety; if the curve is peaked, T30 is the version to build.",
@@ -417,7 +419,7 @@
     },
     {
       "id": "T24",
-      "order": 5,
+      "order": 4,
       "status": "queued",
       "title": "T24: rule + TTFT-reward learner (hybrid) vs the rule alone",
       "claims": [
@@ -565,7 +567,7 @@
     },
     {
       "id": "T41",
-      "order": 8,
+      "order": 7,
       "status": "queued",
       "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
       "claims": [
@@ -639,7 +641,7 @@
     },
     {
       "id": "T43",
-      "order": 4,
+      "order": 3,
       "status": "queued",
       "priority": "P1",
       "title": "Idle-gated warming on the Crucial: replicate B.3's inversion pair (no-warm / idle-gated warm / queue-triggered warm) -- novelty 3's only substrate is the Kingston",

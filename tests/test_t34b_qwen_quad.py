@@ -57,7 +57,7 @@ class Machinery(unittest.TestCase):
         self.assertNotRegex(B, r"vllm serve"); self.assertNotRegex(B, r"bench_client")
 
     def test_registration_and_rule_analysis(self):
-        for k in ("PRE-REGISTERED 2026-09-03 15:00", "Kingston Qwen gate vs no gate", "SHARE(rule)", "the rule holds on Qwen", "FALSIFIER TRIPPED for the rule on Qwen",
+        for k in ("PRE-REGISTERED 2026-09-03 15:00", "Kingston Qwen gate vs no gate", "SHARE(rule)", "the rule holds on Qwen", "FALSIFIER TRIPPED for the rule on Qwen", "rule minus BEST CONSTANT, with its own t", "if (best_rule > 0.100 and t_b > 3)",
                   'check_pairing.py "results/prefetch_ceiling/$GATE.json" "results/prefetch_ceiling/$ADAPT.json"'):
             self.assertIn(k, B, k)
         self.assertNotIn("(A) LMCACHE SET", B)
