@@ -19,7 +19,17 @@ REGISTRATION (printed before any number is computed; the estimator is fixed here
 import json
 import math
 import random
+import re
 import sys
+
+
+_RID = re.compile(r"rlkv\d{6}")
+
+
+def _client_id(req_id):
+    """vLLM wraps the client's X-Request-Id: 'cmpl-rlkv000034-0-bccdcd1b' -> 'rlkv000034' (09-06: the first T37 run joined 0 rows)."""
+    m = _RID.search(str(req_id or ""))
+    return m.group(0) if m else None
 
 
 def load(log_path, results_path):
@@ -29,7 +39,7 @@ def load(log_path, results_path):
         if not line:
             continue
         r = json.loads(line)
-        rid = r.get("req_id")
+        rid = _client_id(r.get("req_id"))
         if rid and rid not in first and r.get("c_us") and r.get("rate"):
             first[rid] = r
     res = json.load(open(results_path))["results"]

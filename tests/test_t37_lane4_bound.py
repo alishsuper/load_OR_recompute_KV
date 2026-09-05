@@ -23,7 +23,7 @@ def synth(n=300, noise=0.3, seed=1):
         defer = max(wait - backlog, 0) > tokens * c_us / 1e6
         chosen = rec if defer else fetch
         real = 1.0 + 1.0 * chosen + rng.gauss(0, noise)
-        rows.append({"t": i, "req_id": f"rlkv{i:06d}", "tokens": tokens, "inflight": 1, "rate": 10**9, "backlog": 100, "wait_s": wait, "backlog_s": backlog, "rec_s": tokens * c_us / 1e6, "c_us": c_us, "defer": defer, "sticky": True})
+        rows.append({"t": i, "req_id": f"cmpl-rlkv{i:06d}-0-{i:08x}", "tokens": tokens, "inflight": 1, "rate": 10**9, "backlog": 100, "wait_s": wait, "backlog_s": backlog, "rec_s": tokens * c_us / 1e6, "c_us": c_us, "defer": defer, "sticky": True})
         results.append({"index": i, "ttft": max(real, 0.05), "error": None})
     open(log, "w").write("\n".join(json.dumps(r) for r in rows) + "\n"); json.dump({"results": results}, open(res, "w"))
     return log, res
@@ -70,3 +70,11 @@ class Runner(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ClientIdJoin(unittest.TestCase):
+    def test_vllm_wrapped_request_ids_join(self):
+        self.assertEqual(lane4_bound._client_id("cmpl-rlkv000034-0-bccdcd1b"), "rlkv000034")
+        self.assertEqual(lane4_bound._client_id("rlkv000001"), "rlkv000001")
+        self.assertIsNone(lane4_bound._client_id("cmpl-abc-0"))
+

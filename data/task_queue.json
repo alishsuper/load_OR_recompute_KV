@@ -246,10 +246,9 @@
   },
   {
    "id": "T37",
-   "order": 2,
-   "status": "BUILT 09-05 08:15 (tools/lane4_bound.py + scripts/t37_lane4_bound.sh: within-run replay bound from T24 RULE arm's decision log; registration in the docstring; no engine); chained after T24",
+   "status": "done",
    "priority": "P1",
-   "title": "Lane 4 (fetch-vs-recompute): a VALID within-run clairvoyant bound",
+   "title": "T37 lane-4 within-run bound (replay of the T24 rule arm's decision log): the rule's pricing is not a calibrated TTFT model -- INVALID, no headroom claimed",
    "why": "The one lane of C2's five with NO valid ceiling, and the lane the deck marks 'ALL OF IT'. The single attempt showed 40% headroom and was RETRACTED as the min-of-two-runs trap (RL_DIRECTIONS.md:214 — per-request SD 15,183 ms, 7x the mean, so min() manufactures a gain from noise). Until it is closed, 'RL can't help' is proven only where nothing was at stake, which is exactly the advisor's goal 2. Must be computed WITHIN a run or in a simulator, NEVER across runs; scripts/clairv2.sh is the existing pattern.",
    "claims": [
     "C2"
@@ -272,8 +271,10 @@
    "start": "Sun 06 ~02:10 (chain_next after T24)",
    "schedule_note": "USER 2026-09-02 20:15 moved into Thursday's gap; 09-03: slides to ~15:30 after T34a's marker (relaunch). The slope read (tools/drive_health.py --dev nvme1n1) happens at the marker, before T37's engine; T37 must end by ~17:30 so T34b's 23:00 start keeps a real cool-down",
    "eta": "Sat 05 ~17:00",
-   "passes_if": "the estimator is registered before the number and its fit is VALID (R^2 >= 0.5, MAPE <= 35%): the bound reads \"a per-request clairvoyant gains at most X ms over the rule within this run\"",
-   "fails_if": "the fit is INVALID or < 100 decisions join (no headroom claimed)"
+   "passes_if": "estimator registered before the number; fit VALID (R^2 >= 0.5, MAPE <= 35%) -> \"a per-request oracle gains at most X ms\"",
+   "fails_if": "fit INVALID or < 100 decisions join (no headroom claimed)",
+   "landed": "2026-09-06 02:52",
+   "result": "RUN 09-06 02:50 (first run joined 0 rows: vLLM wraps X-Request-Id as cmpl-rlkvNNNNNN-0-<hash>; join fixed and re-run by hand 02:52): 2,679 decisions joined (1,337 deferred), realised mean TTFT of the decided requests 7,352 ms; OLS of realised TTFT on the rule's own price of the taken branch: 1,286 ms + 1.28 x model, R^2 0.40, MAPE 64% -> INVALID by the registered guarantee (needs R^2 >= 0.5, MAPE <= 35%): fail condition met -- no headroom is claimed. Noise-corrected headroom -203 ms (i.e. none beyond noise). Reading: the wait rule only needs to RANK the two branches, and it does; it is not a TTFT predictor, so a within-run clairvoyant bound needs a replay simulator (the 8 h job), not the rule's pricing. Lane 4 stays unpriced in C2."
   },
   {
    "id": "T38",
@@ -309,7 +310,7 @@
   },
   {
    "id": "T36",
-   "order": 5,
+   "order": 3,
    "status": "chained after T37 (user 09-04 14:20: Saturday night); runner scripts/t36_admission_attest.sh a6 BUILT 14:30 (T30 machinery, T21 arms verbatim, attestation verify, pre-registered verdict)",
    "priority": "P1",
    "title": "Re-run T21 (store admission) for gate attestation (~6 h wall: 2 arms x 2 h + cool-downs + 1 h work)",
@@ -332,8 +333,8 @@
    "lands": "after T33",
    "registration": "none needed — a replication, not a new registration. Falsifier: a delta outside T21's +227 +/- 58 would mean the original was confounded.",
    "gating": [],
-   "eta_end": "Sun 06 ~19:45",
-   "start": "Sun 06 ~14:15",
+   "eta_end": "Sun 06 ~20:30",
+   "start": "Sun 06 ~15:00",
    "schedule_note": "USER 2026-09-03 07:10: moved to Friday daytime (after T34b) because the T34a relaunch consumed Thursday's gap; two arms, ~5 h 15 incl. cool-downs",
    "eta": "Sat 05 ~22:00 / next week",
    "passes_if": "admission halves the writes again with the gate attested, TTFT not worse",
@@ -378,7 +379,7 @@
   },
   {
    "id": "T15",
-   "order": 9,
+   "order": 7,
    "status": "blocked",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -448,9 +449,8 @@
   },
   {
    "id": "T24",
-   "order": 1,
-   "status": "RUNNING (launched 21:39 after T29; first engine ~22:05)",
-   "title": "T24: rule + TTFT-reward learner (hybrid) vs the rule alone",
+   "status": "done",
+   "title": "T24 the TTFT-reward learner floored by the wait rule vs the rule alone (Llama-2, Crucial): the floor holds, the learner adds nothing",
    "claims": [
     "C10",
     "C6"
@@ -474,7 +474,9 @@
    "schedule_note": "09-03: shifted ~5 h by the T34a relaunch chain",
    "eta": "Sat 05 ~14:30",
    "passes_if": "hybrid not worse than the rule (>= -100 ms) and its overrides pay (> 0 at t > 2)",
-   "fails_if": "worse than the rule by > 100 ms at t > 3"
+   "fails_if": "worse than the rule by > 100 ms at t > 3",
+   "landed": "2026-09-06 02:50",
+   "result": "BANKED 09-06 02:50 (Crucial, Llama-2, conc 8, same session, both arms PASS the verdict): wait rule 5,902 ms vs rule + learner 5,961 ms; HYBRID VALUE -58 +/- 58 ms (t -1.0, n 4800) -> PASS: the floor holds (the learner neither helps nor hurts beyond 100 ms). Learner: 2,634 reward updates from the client feed, 770 overrides (the 30% cap), 1,799 follows, 0 reverts; it deferred 1,795 vs 839 fetches and read 1.7 TB vs the rule's 2.7 TB. Lookup wait 7.09 vs 7.88 s. Pairing WARN: the hybrid arm started 7 C hotter (54 vs 47 C; the 20-min cool-down did not reach the floor). Reading: with a clean reward and the wait rule as its floor, RL on top of the rule finds nothing the rule's pricing misses; the rule stays the headline, the learner is a safe overlay."
   },
   {
    "id": "T35",
@@ -605,7 +607,7 @@
   },
   {
    "id": "T41",
-   "order": 6,
+   "order": 4,
    "status": "chained after T36; BUILT + COMMITTED 575870e (17:46, at the T30 Qwen/Llama boundary): tier gate mode \"mtds\" (Eq. 9, nominal B_w = 3.5 GB/s, no in-flight term) + scripts/t41_mtds_rule.sh m6 (MTDS first, wait second)",
    "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
    "claims": [
@@ -628,7 +630,7 @@
    "priority_why": "P1 by the risk-inheritance rule (risk ['10', '3'] is P1); was P2: risk 10 (a reviewer's 'MTDS already does this' is answered by a row, not a paragraph) + risk 3; below T33/T37, which bound the lane this row lands in",
    "lands": "Fri ~23:00",
    "claims_why": "C2: prices a nominal-model decision against the measured one in the same lane; C6: one more lever in the survey, the only one taken from a peer-reviewed system",
-   "eta_end": "Mon 07 ~00:15",
+   "eta_end": "Mon 07 ~01:00",
    "machine": "Crucial (same drive as the adaptive control; check 9 tier_device)",
    "registration": "PRE-REGISTER before the pair: arms = mtds_rule (RLKV_FETCH_GATE_MODE=mtds; decline when T_saved <= V/B_w; B_w = RLKV_MTDS_BW_BYTES, the drive's NOMINAL healthy read rate: Crucial 1.2 GB/s; T_saved from the measured prefill slope) vs adaptive (control, same session). Prediction: adaptive beats mtds_rule by >100 ms at saturation, because nominal B_w overstates delivered bandwidth (measured 4.4 s/lookup >> V/B_w), so mtds_rule fetches when it should decline. VOID if mtds_rule never fires Policy #3 (then B_w or T_saved is mis-set: re-derive, do not tune to win). Secondary: does region-3 (decline large hits) ever fire on our load curve? Log per-request predicted vs realized load time.",
    "subtasks": [
@@ -639,7 +641,7 @@
     "write the row into RELATED_WORK's closest-works table and the MTDS note; update C2's context"
    ],
    "added": "2026-09-02, user: 'add the MTDS-rule arm to the queue'",
-   "start": "Sun 06 ~19:45",
+   "start": "Sun 06 ~20:30",
    "schedule_note": "09-03: shifted ~6 h by the T34a relaunch chain (T37 today, T34b tonight, T36 Friday)",
    "eta": "next week",
    "passes_if": "our measured rule beats the MTDS nominal-bandwidth rule by >= 1,500 ms at t > 3 on Llama-2 (their rule never declines under congestion)",
@@ -684,7 +686,7 @@
   },
   {
    "id": "T43",
-   "order": 4,
+   "order": 2,
    "status": "chained (4 arms: none / qthresh / trough / clairvoyant)",
    "priority": "P1",
    "title": "Idle-gated warming on the Crucial: replicate B.3's inversion pair (no-warm / idle-gated warm / queue-triggered warm) -- novelty 3's only substrate is the Kingston",
@@ -706,8 +708,8 @@
    "lands": "three client-policy arms on the Crucial with the 4A stochastic schedule (stoch_a): warm_none (control) / warm_qthresh (queue trigger, in-flight <= 1) / warm_trough (our one-bit idle gate), ONLINE selector (no foreknowledge); optional 4th warm_clair (clairv2 reads the schedule); same session, arm verdict at bank time",
    "registration": "S1 = none -> trough < -100 ms at t < -3 (idle-gated warming helps on the Crucial); S2 = qthresh -> trough < -100 ms at t < -3 (THE INVERSION on the second substrate); FALSIFIERS: trough >= none at t > 3, or the queue trigger beats the idle gate by > 100 ms at t > 3. Kingston reference: none 8,328 / qthresh:1 7,137 / clairvoyant 6,576 / trough 5,448 ms.",
    "gating": "T29 first (cap sweep); needs the Crucial's warming client path verified once (the B.3 runner was Kingston-era: check RLKV_SSD_DIR/TIER_DIR export and the warm client's schedule file) -- build ~4 h off-engine",
-   "start": "Sun 06 ~05:00",
-   "eta_end": "Sun 06 ~14:15",
+   "start": "Sun 06 ~05:45 (chain_next after T46)",
+   "eta_end": "Sun 06 ~15:00",
    "schedule_note": "USER 2026-09-03 13:05: slot CONFIRMED after T29 within P1 (before T41/T24); T41 -> Sat ~11:30, T24 -> Sat ~17:00, T30 -> Sun",
    "remaining": [
     "runner built 09-03 19:50 (scripts/t43_warming_inversion.sh, warm arms watched not guarded, online selector, optional clairvoyant via T43_CLAIRVOYANT=1); launches via tools/chain_next.sh after T29's marker"
@@ -756,9 +758,9 @@
   },
   {
    "id": "T45",
-   "order": 8,
+   "order": 6,
    "priority": "P2",
-   "status": "proposed 09-05 (conditional on T24)",
+   "status": "proposed; after T24 (tie with a clean reward) it is NOT needed for the RL question -- only if the report wants the cost-reward design's verdict too",
    "title": "Cost learner re-run on the step-level recompute estimate (T38 was priced by the inflated per-request hook)",
    "why": "T26/T38 concluded the cost learner loses to the rule (-208, -176 ms), but both priced recompute with the per-request prefill hook that the 09-04 T30 work showed inflates 15x under batch sharing and tier hits. A learner fed an inflated recompute price prefers fetching and inherits always-fetch's loss on Llama-2. The clean learner test is T24 (client-measured TTFT reward on the wait floor); T45 only if T24 leaves \"can a learner add value\" open.",
    "claims": [
@@ -773,13 +775,13 @@
    "work_hours": 1.5,
    "passes_if": "learner not worse than the rule (>= -100 ms) with a correctly priced recompute reward",
    "fails_if": "worse by > 100 ms at t > 3 with the step-level estimate -- then the RL verdict stands",
-   "blocked_by_short": "T24 result"
+   "blocked_by_short": "user go, optional"
   },
   {
    "id": "T46",
-   "order": 3,
+   "order": 1,
    "priority": "P1",
-   "status": "BUILT + COMMITTED 42ea3e2 (21:39, at the T29 -> T24 boundary); chained after T24",
+   "status": "RUNNING (launched 02:50 after T24; first engine ~03:15)",
    "title": "The zero-constant WAIT rule on LMCache: decline a disk hit iff its serial read time minus the GPU backlog wait exceeds its recompute time",
    "why": "T44 l7: LMCache's disk tier costs +4,710 ms per request (7,664 -> 12,374) even at 45% hit share, because a disk hit is ~24 chunks x 64 MB x 2 ranks read serially (~3 s) vs ~2 s to recompute; the fixed 256 MB cap on in-flight bytes fires only 16-20 times per 1,000 requests (reads are serialised, bytes in flight stay small), so the cap gate recovers only 193 ms and the adaptive cap 249. The rule that PASSED on our stack (T30) prices exactly this: expected read wait (queued + own bytes at the measured service rate) minus the GPU backlog wait vs own tokens x measured prefill cost. Ported to the hook (contains -> decline), it should recover most of the 4.7 s and give Tuesday its headline: baseline LMCache, its disk tier hurts, our rule on top fixes it.",
    "claims": [
@@ -789,8 +791,8 @@
    "risks": [
     "14"
    ],
-   "start": "Sun 06 ~02:10 (chain_next after T24)",
-   "eta_end": "Sun 06 ~05:00",
+   "start": "Sun 06 02:50",
+   "eta_end": "Sun 06 ~05:45",
    "passes_if": "disk + wait rule beats plain disk by > 2,000 ms at t > 3 AND is not worse than cpu-only by > 500 ms (the rule neutralises the harmful tier)",
    "fails_if": "disk + wait rule within 500 ms of plain disk (the hook cannot see what it needs) or worse than cpu-only by > 2,000 ms",
    "machine_hours": 2.0,
@@ -799,7 +801,7 @@
   },
   {
    "id": "T47",
-   "order": 7,
+   "order": 5,
    "priority": "P1",
    "status": "BUILT 09-05 22:40 (scripts/t47_gate_vs_wait.sh llama|qwen); chained after T41: Llama pair then Qwen pair",
    "title": "Fixed gate vs the wait rule, SAME SESSION, both models (the cross-session 100-200 ms / 110 ms gaps made clean)",
@@ -810,8 +812,8 @@
    "risks": [
     "3"
    ],
-   "start": "Mon 07 ~00:15 (chain_next after T41): Llama pair, then Qwen pair",
-   "eta_end": "Mon 07 ~08:30",
+   "start": "Mon 07 ~01:00 (Llama then Qwen)",
+   "eta_end": "Mon 07 ~09:15",
    "machine_hours": 8.0,
    "work_hours": 1.0,
    "passes_if": "Llama: rule not worse than the gate (>= -100 ms), ADDS VALUE if > +100 ms at t > 3; Qwen: rule beats the gate by > 50 ms at t > 3",
@@ -841,5 +843,8 @@
   "2026-09-11 Fri": "professors' meeting; main experiments done",
   "2026-09-18 Fri": "VERY IMPORTANT meeting (user 09-04 23:58): ALL work complete and the report prepared by then. Before it: a report for the professor showing the novelties and the results that prove they work; after that report the user asks for the A100 (T15).",
   "planning rule": "user 09-05 00:05: ALL experiments complete before Wednesday so Thursday is a full writing day for the Friday meeting -- read as Wed 09-16 (hard) with the same shape for the coming week (Wed 09-09 -> Thu 09-10 writing -> Fri 09-11 professors). The queued chain (T30 -> T44 -> T29 -> T43 -> T24 -> T37 -> T36 -> T41) lands Sun 09-06 if nothing repeats; Mon-Tue 09-07/08 are the re-run buffer; nothing new is scheduled after Tue 09-15."
+ },
+ "_reminders": {
+  "2026-09-06 morning": "Audit of the summary tables (workflow wf_462fd72b-175) was stopped 09-05 23:00 with the five auditors done, verifiers partial, critic not run. Options: read journal.jsonl findings (no agents) / resume with refuters dropped / resume as-is. Script: ~/.claude/projects/-home-alisher-RL-KV/f474cffc-15b6-494d-8aca-135ccc9269eb/workflows/scripts/audit-summary-tables-wf_462fd72b-175.js"
  }
 }
