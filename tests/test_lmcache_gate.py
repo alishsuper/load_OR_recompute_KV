@@ -371,3 +371,50 @@ class WaitRuleOnLMCache(unittest.TestCase):
                     del _sys.modules[k]
             g._inflight_bytes = 0
 
+    def test_sync_lookup_path_declines_per_hit_and_reads_feed_the_service_rate(self):
+        """09-06: LMCache 0.5.4's lookup server uses the SYNC path (cache_engine.lookup -> storage_manager.batched_contains ->
+        backend.batched_contains, whose default loops over contains); T46 w8 ran with wait_decisions=0 because only the async
+        wrapper carried the rule. The rule now decides in batched_contains; sync reads measure the service rate."""
+        import types, sys as _sys
+        g = self._load_wait(RLKV_LMCACHE_PREFILL_US_PER_TOKEN="300")
+        MB = 1024 ** 2
+
+        class SyncStub(_StubBackend):
+            def __init__(self):
+                super().__init__(); self.unpinned = []
+            def batched_contains(self, keys, pin=False):
+                n = 0
+                for k in keys:
+                    if not self.contains(k, pin):
+                        break
+                    n += 1
+                return n
+            def unpin(self, k):
+                self.unpinned.append(k)
+        mod = types.ModuleType("lmcache.v1.storage_backend.local_disk_backend"); mod.LocalDiskBackend = SyncStub
+        pkg = types.ModuleType("lmcache"); pkg.__path__ = []; v1 = types.ModuleType("lmcache.v1"); v1.__path__ = []
+        sb = types.ModuleType("lmcache.v1.storage_backend"); sb.__path__ = []
+        _sys.modules.update({"lmcache": pkg, "lmcache.v1": v1, "lmcache.v1.storage_backend": sb, "lmcache.v1.storage_backend.local_disk_backend": mod})
+        try:
+            self.assertTrue(g.install())
+            b = SyncStub()
+            for i in range(24):
+                b.dict[f"k{i}"] = _Meta(64 * MB)
+            keys = [f"k{i}" for i in range(24)]
+            self.assertEqual(b.batched_contains(keys, pin=True), 24)          # cold start: fetch
+            self.assertEqual(g.stats["wait_cold_fetch"], 1)
+            g._inflight_bytes = 300 * MB                                      # over the 256 MB cap: the per-key cap must NOT decline in wait mode
+            b.batched_get_blocking(keys[:2])                                  # a sync read: 128 MB in ~0 s -> a huge service rate -> fetch
+            self.assertGreater(g.stats["wait_svc_mbps"], 0)
+            g._inflight_bytes = 0
+            with g._lock:
+                g._svc_bps = 400e6                                            # 400 MB/s: 1.5 GB takes 3.75 s > 1.84 s recompute -> decline
+            b.pinned.clear()
+            self.assertEqual(b.batched_contains(keys, pin=True), 0)
+            self.assertEqual(len(b.unpinned), 24); self.assertEqual(g.stats["wait_defer"], 1); self.assertEqual(g.stats["gate_deferred"], 1)
+        finally:
+            for k in list(_sys.modules):
+                if k == "lmcache" or k.startswith("lmcache."):
+                    del _sys.modules[k]
+            g._inflight_bytes = 0
+

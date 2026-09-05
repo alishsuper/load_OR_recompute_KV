@@ -237,14 +237,14 @@ def install() -> bool:
         with _lock:
             cap = _effective_cap(time.monotonic())
             congested = _inflight_bytes > cap
-            if congested:
+            if congested and MODE != "wait":     # T46: in wait mode the per-key cap never declines; batched_contains decides per hit
                 stats["gate_deferred"] += 1
             stats["gate_calls"] += 1
             emit = STATS_EVERY > 0 and stats["gate_calls"] % STATS_EVERY == 0
             line = stats_line() if emit else None
         if line:
             _emit(line)
-        if congested:
+        if congested and MODE != "wait":
             # Report MISS: the block is on disk, but fetching it now would queue
             # behind in-flight reads and charge that delay to everyone else.
             # Deliberately does NOT pin -- a deferred hit must stay evictable.
@@ -263,10 +263,13 @@ def install() -> bool:
     def get_blocking(self, key):
         n = _meta_size(self, key)
         _account(n)
+        t0 = time.monotonic()
         try:
             return real_get(self, key)
         finally:
             _account(-n)
+            with _lock:
+                _note_service(n, time.monotonic() - t0)
             with _lock:
                 stats["reads"] += 1
                 stats["read_bytes"] += n
@@ -275,16 +278,38 @@ def install() -> bool:
     def batched_get_blocking(self, keys):
         n = sum(_meta_size(self, k) for k in keys)
         _account(n)
+        t0 = time.monotonic()
         try:
             return real_batched(self, keys)
         finally:
             _account(-n)
+            with _lock:
+                _note_service(n, time.monotonic() - t0)
             with _lock:
                 stats["reads"] += len(keys)
                 stats["read_bytes"] += n
                 _rate.add(time.monotonic(), n)
 
     LocalDiskBackend.contains = contains
+
+    real_batched_contains = getattr(LocalDiskBackend, "batched_contains", None)
+    if real_batched_contains is not None:
+        def batched_contains(self, keys, pin: bool = False) -> int:
+            """T46 (09-06): the SYNC lookup path. LMCache 0.5.4's lookup server calls cache_engine.lookup ->
+            storage_manager.batched_contains -> backend.batched_contains (prefix hit count). The wait rule decides per HIT here."""
+            n = real_batched_contains(self, keys, pin)
+            if n and MODE == "wait" and _wait_declines(self, keys[:n]):
+                if pin:
+                    for k in keys[:n]:
+                        try:
+                            self.unpin(k)
+                        except Exception:  # noqa: BLE001
+                            pass
+                with _lock:
+                    stats["gate_deferred"] += 1
+                return 0
+            return n
+        LocalDiskBackend.batched_contains = batched_contains
     LocalDiskBackend.get_blocking = get_blocking
     LocalDiskBackend.batched_get_blocking = batched_get_blocking
 
