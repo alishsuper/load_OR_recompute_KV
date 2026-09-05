@@ -51,8 +51,19 @@ from collections import deque
 
 CAP_BYTES = int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0"))
 MODE = os.environ.get("RLKV_LMCACHE_GATE_MODE", "fixed")
-if MODE not in ("fixed", "adaptive"):
+if MODE not in ("fixed", "adaptive", "wait"):
     MODE = "fixed"
+# T46 (2026-09-05): THE WAIT RULE ON LMCACHE. T44 l7 showed LMCache's disk tier costs +4,710 ms per request at 45% hit
+# share because a disk hit is read as a serial chain of 64 MB files per rank (~3 GB per hit), slower than recomputing;
+# a cap on bytes in flight fired 16-20 times in 1,000 requests (reads are serialised, bytes in flight stay small). The
+# rule that passed on our stack (T30) prices the question directly: decline a disk hit iff
+#     (bytes queued ahead + this hit's bytes) / measured per-read service rate  >  hit tokens x prefill s/token.
+# The service rate is measured from the wrapped reads in THIS run; the prefill cost per token is the step-level value
+# T30 MEASURED on this GPU pair (244-313 us/token on Llama-2; 208-405 on Qwen) -- the hook runs inside LMCache's worker
+# and cannot see vLLM's scheduler, so it cannot re-measure it or the GPU backlog here (both are stated as limits).
+PREFILL_US_PER_TOKEN = float(os.environ.get("RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "300"))
+CHUNK_TOKENS = int(os.environ.get("RLKV_LMCACHE_CHUNK_TOKENS", "256"))
+_svc_bps = None                                   # EMA of bytes / wall time per wrapped read call
 WAIT_S = float(os.environ.get("RLKV_LMCACHE_GATE_WAIT_S", "0.5"))
 WINDOW_S = float(os.environ.get("RLKV_LMCACHE_GATE_WINDOW_S", "2.0"))
 HOLD = os.environ.get("RLKV_LMCACHE_GATE_HOLD", "1") == "1"
@@ -65,7 +76,9 @@ _lock = threading.Lock()
 _inflight_bytes = 0
 stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
          "gate_mode": MODE, "gate_cap_bytes": CAP_BYTES, "gate_cap_min": CAP_BYTES, "gate_cap_max": CAP_BYTES,
-         "gate_cap_updates": 0, "gate_fallbacks": 0, "gate_rate_held": 0, "gate_calls": 0}
+         "gate_cap_updates": 0, "gate_fallbacks": 0, "gate_rate_held": 0, "gate_calls": 0,
+         "wait_decisions": 0, "wait_defer": 0, "wait_fetch": 0, "wait_cold_fetch": 0, "wait_svc_mbps": 0,
+         "wait_last_wait_ms": 0, "wait_last_recompute_ms": 0, "wait_c_us": int(PREFILL_US_PER_TOKEN)}
 
 
 class LoadRateWindow:
@@ -167,6 +180,34 @@ def _emit(msg: str) -> None:
     print(msg, flush=True)
 
 
+def _note_service(nbytes: int, dt: float) -> None:
+    """Per-read service rate (bytes / wall) -- capacity as the reads experience it, not aggregate demand. Lock held."""
+    global _svc_bps
+    if nbytes <= 0 or dt <= 0:
+        return
+    r = nbytes / dt
+    _svc_bps = r if _svc_bps is None else 0.9 * _svc_bps + 0.1 * r
+    stats["wait_svc_mbps"] = int(_svc_bps / 1e6)
+
+
+def _wait_declines(backend, hit_keys) -> bool:
+    """T46: the wait rule for one lookup's hit chunks. Decline iff (queued + own bytes) / service rate > tokens x c."""
+    own = sum(_meta_size(backend, k) for k in hit_keys)
+    tokens = len(hit_keys) * CHUNK_TOKENS
+    with _lock:
+        stats["wait_decisions"] += 1
+        svc = _svc_bps
+        if not svc or tokens <= 0:
+            stats["wait_cold_fetch"] += 1; stats["wait_fetch"] += 1
+            return False
+        wait_s = (_inflight_bytes + own) / svc
+        rec_s = tokens * PREFILL_US_PER_TOKEN / 1e6
+        decline = wait_s > rec_s
+        stats["wait_defer" if decline else "wait_fetch"] += 1
+        stats["wait_last_wait_ms"] = int(wait_s * 1000); stats["wait_last_recompute_ms"] = int(rec_s * 1000)
+        return decline
+
+
 def _meta_size(backend, key) -> int:
     """Bytes this key would move, or 0 if we cannot tell (never blocks on unknown)."""
     try:
@@ -260,10 +301,20 @@ def install() -> bool:
                 line = stats_line() if emit else None
             if line:
                 _emit(line)
-            if congested:
+            if congested and MODE != "wait":
                 # 0 hit chunks = a miss to the storage manager: the engine recomputes; nothing pinned.
                 return 0
             n = await real_async_contains(self, lookup_id, keys, pin)
+            if n and MODE == "wait" and _wait_declines(self, keys[:n]):
+                if pin:
+                    for k in keys[:n]:
+                        try:
+                            self.unpin(k)
+                        except Exception:  # noqa: BLE001
+                            pass
+                with _lock:
+                    stats["gate_deferred"] += 1
+                return 0
             if n:
                 with _lock:
                     stats["gate_served"] += 1
@@ -276,6 +327,7 @@ def install() -> bool:
             _account(n)
             with _lock:
                 stats["inflight_max"] = max(stats.get("inflight_max", 0), _inflight_bytes)
+            t0 = time.monotonic()
             try:
                 return await real_get_nb(self, lookup_id, keys, *args, **kwargs)
             finally:
@@ -285,6 +337,7 @@ def install() -> bool:
                     stats["read_bytes"] += n
                     stats["batches"] = stats.get("batches", 0) + 1
                     _rate.add(time.monotonic(), n)
+                    _note_service(n, time.monotonic() - t0)
         LocalDiskBackend.batched_get_non_blocking = batched_get_non_blocking
 
     LocalDiskBackend._rlkv_gated = True
@@ -298,6 +351,10 @@ def install() -> bool:
         _log = None
     _emit("RLKV: LMCACHE CONGESTION GATE ACTIVE (cap %.0f MB in-flight disk reads; "
           "over cap -> contains() reports MISS and the engine recomputes)" % (CAP_BYTES / 1e6))
+    if MODE == "wait":
+        _emit("RLKV: LMCACHE WAIT RULE ACTIVE (decline a disk hit iff (queued + own bytes) / measured per-read service rate > "
+              "hit tokens x %.0f us/token, the prefill cost T30 measured on this GPU pair; cold start = fetch; no GPU-backlog "
+              "term here -- the hook cannot see vLLM's scheduler)" % PREFILL_US_PER_TOKEN)
     if MODE == "adaptive":
         _emit("RLKV: LMCACHE ADAPTIVE GATE ACTIVE (cap = measured disk-read rate x %.2fs wait budget over a %.1fs window, "
               "clipped to %.0f..%.0fMB; fallback %.0fMB until reads complete; hold last rate across empty windows: %s)"

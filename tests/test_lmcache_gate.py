@@ -287,3 +287,87 @@ class AsyncPathOn054(unittest.TestCase):
         with g._lock:
             self.assertIsNotNone(g._rate.rate_bps(__import__("time").monotonic()))
             self.assertNotEqual(g._effective_cap(__import__("time").monotonic()), 256 * MB)     # no longer the fallback
+
+
+class WaitRuleOnLMCache(unittest.TestCase):
+    """T46 (2026-09-05): RLKV_LMCACHE_GATE_MODE=wait -- decline a disk hit iff (queued + own bytes) / measured per-read
+    service rate > hit tokens x prefill s/token. T44 l7: LMCache's disk tier cost +4,710 ms; the byte cap fired 16-20 times."""
+    def _load_wait(self, **env):
+        for k in ("RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "RLKV_LMCACHE_GATE_STATS_EVERY"):
+            os.environ.pop(k, None)
+        os.environ["RLKV_LMCACHE_GATE_MODE"] = "wait"
+        for k, v in env.items():
+            os.environ[k] = str(v)
+        g = _load(256 * 1024 ** 2)
+        self.addCleanup(lambda: [os.environ.pop(k, None) for k in ("RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "RLKV_LMCACHE_GATE_STATS_EVERY")])
+        return g
+
+    def test_mode_and_measured_constant(self):
+        g = self._load_wait(RLKV_LMCACHE_PREFILL_US_PER_TOKEN="300")
+        self.assertEqual(g.MODE, "wait"); self.assertEqual(g.PREFILL_US_PER_TOKEN, 300.0); self.assertEqual(g.stats["wait_c_us"], 300)
+
+    def test_cold_start_fetches_then_declines_slow_hits_and_takes_fast_ones(self):
+        g = self._load_wait(RLKV_LMCACHE_PREFILL_US_PER_TOKEN="300")
+        MB = 1024 ** 2
+        b = _StubBackend()
+        for i in range(24):
+            b.dict[f"k{i}"] = _Meta(64 * MB)                       # a 24-chunk hit: 1.5 GB per rank, 6,144 tokens
+        keys = [f"k{i}" for i in range(24)]
+        self.assertFalse(g._wait_declines(b, keys)); self.assertEqual(g.stats["wait_cold_fetch"], 1)
+        with g._lock:
+            g._note_service(64 * MB, 0.128)                         # 500 MB/s per read: 1.5 GB takes 3.0 s vs 6,144 x 0.3 ms = 1.84 s
+        self.assertTrue(g._wait_declines(b, keys)); self.assertEqual(g.stats["wait_defer"], 1)
+        self.assertGreater(g.stats["wait_last_wait_ms"], g.stats["wait_last_recompute_ms"])
+        with g._lock:
+            g._svc_bps = 2e9                                        # 2 GB/s (page cache): 0.75 s < 1.84 s -> fetch
+            g._inflight_bytes = 0
+        self.assertFalse(g._wait_declines(b, keys)); self.assertEqual(g.stats["wait_fetch"], 2)
+        with g._lock:
+            g._inflight_bytes = 3000 * MB                           # 3 GB queued ahead at 2 GB/s = 1.5 s + 0.75 -> decline
+        self.assertTrue(g._wait_declines(b, keys))
+        g._inflight_bytes = 0
+
+    def test_async_contains_declines_and_unpins(self):
+        import asyncio, types, sys as _sys
+        g = self._load_wait(RLKV_LMCACHE_PREFILL_US_PER_TOKEN="300")
+        MB = 1024 ** 2
+
+        class AsyncStub(_StubBackend):
+            def __init__(self):
+                super().__init__(); self.unpinned = []
+            async def batched_async_contains(self, lookup_id, keys, pin=False):
+                n = 0
+                for k in keys:
+                    if k not in self.dict:
+                        break
+                    if pin:
+                        self.pinned.append(k)
+                    n += 1
+                return n
+            async def batched_get_non_blocking(self, lookup_id, keys, *a, **kw):
+                return [self.dict[k] for k in keys]
+            def unpin(self, k):
+                self.unpinned.append(k)
+        mod = types.ModuleType("lmcache.v1.storage_backend.local_disk_backend"); mod.LocalDiskBackend = AsyncStub
+        pkg = types.ModuleType("lmcache"); pkg.__path__ = []; v1 = types.ModuleType("lmcache.v1"); v1.__path__ = []
+        sb = types.ModuleType("lmcache.v1.storage_backend"); sb.__path__ = []
+        _sys.modules.update({"lmcache": pkg, "lmcache.v1": v1, "lmcache.v1.storage_backend": sb, "lmcache.v1.storage_backend.local_disk_backend": mod})
+        try:
+            self.assertTrue(g.install())
+            b = AsyncStub()
+            for i in range(24):
+                b.dict[f"k{i}"] = _Meta(64 * MB)
+            keys = [f"k{i}" for i in range(24)]
+            self.assertEqual(asyncio.run(b.batched_async_contains("L1", keys, pin=True)), 24)   # cold start: fetch, pinned
+            with g._lock:
+                g._note_service(64 * MB, 0.128)                     # 500 MB/s -> the same hit now costs 3.0 s > 1.84 s
+            b.pinned.clear()
+            self.assertEqual(asyncio.run(b.batched_async_contains("L2", keys, pin=True)), 0)    # declined -> MISS, and unpinned
+            self.assertEqual(len(b.unpinned), 24); self.assertEqual(g.stats["gate_deferred"], 1)
+            self.assertIn("wait_decisions=2", g.stats_line())
+        finally:
+            for k in list(_sys.modules):
+                if k == "lmcache" or k.startswith("lmcache."):
+                    del _sys.modules[k]
+            g._inflight_bytes = 0
+

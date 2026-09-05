@@ -80,6 +80,7 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                 "0 = the baseline served nothing (PYTHONHASHSEED unset? see 09-04)")
         fixed_b = len(re.findall(r"RLKV: LMCACHE CONGESTION GATE ACTIVE", serve_text))
         adapt_b = len(re.findall(r"RLKV: LMCACHE ADAPTIVE GATE ACTIVE", serve_text))
+        wait_b = len(re.findall(r"RLKV: LMCACHE WAIT RULE ACTIVE", serve_text))
         note(f"lmcache arm: fixed-gate banner lines={fixed_b}, adaptive banner lines={adapt_b}")
         last = None
         # 09-05: every process (workers AND the scheduler) prints its own 'gate stats' line and the scheduler's final line is
@@ -111,7 +112,14 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                     mn, mx = gs.get("gate_cap_min"), gs.get("gate_cap_max")
                     (ok if mn and mx and mn != mx else bad)(f"lmcache rule cap moved: min={mn} max={mx}")
                 d = int(gs.get("gate_deferred", "0") or 0)
-                (ok if d > 0 else bad)(f"lmcache gate acted: gate_deferred={d} (must be > 0)")
+                if wait_b:
+                    # T46: the wait rule may legitimately decline nothing (unqueued reads faster than recompute) -- it must have DECIDED
+                    wd = int(gs.get("wait_decisions", "0") or 0); cold = int(gs.get("wait_cold_fetch", "0") or 0)
+                    (ok if wd > 0 else bad)(f"lmcache wait rule decided: wait_decisions={wd} (defer={gs.get('wait_defer', '0')}, fetch={gs.get('wait_fetch', '0')}; declines MAY be 0)")
+                    (ok if gs.get("wait_svc_mbps", "0") not in ("0", "") else bad)(f"lmcache wait rule measured service rate: {gs.get('wait_svc_mbps', '0')} MB/s per read")
+                    (ok if cold / max(wd, 1) < FALLBACK_SHARE_LIMIT else bad)(f"lmcache wait rule cold-start fetches: {cold} of {wd}")
+                else:
+                    (ok if d > 0 else bad)(f"lmcache gate acted: gate_deferred={d} (must be > 0)")
     else:
         st = parse_last_tier_line(serve_text)
         if st is None:
