@@ -49,5 +49,5 @@ class MtdsRule(unittest.TestCase):
 
     def test_hooks_and_banner(self):
         src = open(os.path.join(os.path.dirname(__file__), "..", "rlkv_engine_ext.py")).read()
-        self.assertIn('not in ("cost", "wait", "mtds")', src)
+        self.assertIn('not in ("cost", "wait", "mtds", "ttft")', src)
         self.assertIn("MTDS NOMINAL-BANDWIDTH RULE ACTIVE", open(os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py")).read())

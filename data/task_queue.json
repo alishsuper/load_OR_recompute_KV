@@ -31,7 +31,7 @@
     "CHECK cost_obs_defer > 0 FIRST — the pair is VOID if it is zero",
     "read the floor criterion before the delta: the floor is the mechanism T24 inherits"
    ],
-   "result": "-208 +/- 56 ms, t=-3.7, n=4800; FAIL CONDITION MET (floor failed). Pairing WARN (dirty tree only); one_variable PASS, substrate PASS 1.06x, 4800/4800, 0 errors. Loss GROWS: -147 fill / -194 mid / -233 late. TWO DEFECTS FOUND: (a) floor cap enforced (override share pinned at 30.0%: 780/2598) but cost_reverts=0 across 4,800 requests while cost_override_regret_ms=-2909 — the self-check never engaged; (b) reward signal implausible: cost_pred_defer_ms=3, cost_last_recompute_ms=3..5 vs fetch 1097..6684. A 3 ms prefill of declined blocks cannot be real. DOES NOT establish 'RL is off the table' — the learner was fed a recompute cost of ~0.",
+   "result": "-208 +/- 56 ms, t=-3.7, n=4800; FAIL CONDITION MET (floor failed). Pairing WARN (dirty tree only); one_variable PASS, substrate PASS 1.06x, 4800/4800, 0 errors. Loss GROWS: -147 fill / -194 mid / -233 late. TWO DEFECTS FOUND: (a) floor cap enforced (override share pinned at 30.0%: 780/2598) but cost_reverts=0 across 4,800 requests while cost_override_regret_ms=-2909 — the self-check never engaged; (b) reward signal implausible: cost_pred_defer_ms=3, cost_last_recompute_ms=3..5 vs fetch 1097..6684. A 3 ms prefill of declined blocks cannot be real. DOES NOT establish 'RL is off the table' — the learner was fed a recompute cost of ~0. | superseded by T38 (the recompute reward was fabricated); T38 itself is suspect since 09-05 (see T38).",
    "eta_end": "done",
    "passes_if": "learner not worse than the rule (>= -100 ms) and its overrides pay (> 0 at t > 2)",
    "fails_if": "worse than the rule by > 100 ms at t > 3 (floor failed)"
@@ -246,8 +246,8 @@
   },
   {
    "id": "T37",
-   "order": 6,
-   "status": "queued",
+   "order": 5,
+   "status": "BUILT 09-05 08:15 (tools/lane4_bound.py + scripts/t37_lane4_bound.sh: within-run replay bound from T24 RULE arm's decision log; registration in the docstring; no engine); chained after T24",
    "priority": "P1",
    "title": "Lane 4 (fetch-vs-recompute): a VALID within-run clairvoyant bound",
    "why": "The one lane of C2's five with NO valid ceiling, and the lane the deck marks 'ALL OF IT'. The single attempt showed 40% headroom and was RETRACTED as the min-of-two-runs trap (RL_DIRECTIONS.md:214 — per-request SD 15,183 ms, 7x the mean, so min() manufactures a gain from noise). Until it is closed, 'RL can't help' is proven only where nothing was at stake, which is exactly the advisor's goal 2. Must be computed WITHIN a run or in a simulator, NEVER across runs; scripts/clairv2.sh is the existing pattern.",
@@ -262,18 +262,18 @@
    "blocked_by_short": "",
    "priority_why": "P1: advisor goal 2 (prove RL is off the table WITH EVIDENCE) cannot be met without it; it is the gap, not a refinement",
    "work_hours": 8.0,
-   "machine_hours": 2.0,
+   "machine_hours": 0.0,
    "lands": "build overlaps a running arm",
    "registration": "state the estimator and its within-run guarantee BEFORE computing it; the retracted attempt failed on method, not on the number",
    "gating": [
     "confirm what oracle tooling exists — scripts/clairv2.sh is present, tools/belady_oracle.py is NOT"
    ],
-   "eta_end": "Sun 06 ~09:30",
-   "start": "Sun 06 ~07:30",
+   "eta_end": "Sun 06 ~08:05 (analysis only)",
+   "start": "Sun 06 ~08:00 (chain_next after T24)",
    "schedule_note": "USER 2026-09-02 20:15 moved into Thursday's gap; 09-03: slides to ~15:30 after T34a's marker (relaunch). The slope read (tools/drive_health.py --dev nvme1n1) happens at the marker, before T37's engine; T37 must end by ~17:30 so T34b's 23:00 start keeps a real cool-down",
    "eta": "Sat 05 ~17:00",
-   "passes_if": "the estimator and its within-run guarantee are stated before the number is computed",
-   "fails_if": "the bound needs a post-hoc choice (the retracted attempt)"
+   "passes_if": "the estimator is registered before the number and its fit is VALID (R^2 >= 0.5, MAPE <= 35%): the bound reads \"a per-request clairvoyant gains at most X ms over the rule within this run\"",
+   "fails_if": "the fit is INVALID or < 100 decisions join (no headroom claimed)"
   },
   {
    "id": "T38",
@@ -302,14 +302,14 @@
    ],
    "eta_end": "Wed 02 17:42",
    "title_note": "renamed 09-02: the self-check was NOT broken (sign error in the first reading); one defect, in the prefill hook",
-   "result": "adaptive_c2 vs cost_c2 (Crucial, same session): learner LOSES -176 +/- 58 ms, t=-3.0, n=4800; FAIL CONDITION MET (floor failed). Not VOID: overrides=774, reverts=0, fetch obs=1165, recompute obs=1487. Loss shrinks over the run (-215 / -259 / -104 ms by phase); learner has BETTER p99 (16.68 vs 18.04 s) and lower drive wait (6.0 vs 6.5 s/lookup) but -3.4% throughput. Pairing WARN: dirty tree (held commit) and tier_temp 49 vs 57 C -- a STAMP-TIMING artefact: both arms were at the floor at START (45-47 C / 49-50 C in logs/nvme_temp.csv); the client stamps 1-4 min later during engine warm-up. RELABEL: this is 'hybrid under the CURRENT reward design' -- the hook fix (b76efa7) was live but the fetch/defer reward scales stay incommensurate (fetch billed absolutely 843-9,209 ms, defer marginally 3-6 ms), so the learner defers too often. Answers meeting point 7 for this design; the commensurate-reward redesign is the open follow-up.",
+   "result": "adaptive_c2 vs cost_c2 (Crucial, same session): learner LOSES -176 +/- 58 ms, t=-3.0, n=4800; FAIL CONDITION MET (floor failed). Not VOID: overrides=774, reverts=0, fetch obs=1165, recompute obs=1487. Loss shrinks over the run (-215 / -259 / -104 ms by phase); learner has BETTER p99 (16.68 vs 18.04 s) and lower drive wait (6.0 vs 6.5 s/lookup) but -3.4% throughput. Pairing WARN: dirty tree (held commit) and tier_temp 49 vs 57 C -- a STAMP-TIMING artefact: both arms were at the floor at START (45-47 C / 49-50 C in logs/nvme_temp.csv); the client stamps 1-4 min later during engine warm-up. RELABEL: this is 'hybrid under the CURRENT reward design' -- the hook fix (b76efa7) was live but the fetch/defer reward scales stay incommensurate (fetch billed absolutely 843-9,209 ms, defer marginally 3-6 ms), so the learner defers too often. Answers meeting point 7 for this design; the commensurate-reward redesign is the open follow-up. | 09-05 08:40 SUSPECT: the cost mode prices recompute from the per-request prefill hook (wall time / tokens computed), the estimator found on 09-04 to inflate 15x with batch sharing and tier hits; an inflated recompute price pushes the learner toward always-fetch, which loses on Llama-2 -- so this negative may be the estimator, not the learner. Clean test = T24 (TTFT reward measured by the client, wait-rule floor); if T24 leaves the question open, T45 re-runs the cost learner on the step-level estimate.",
    "landed": "2026-09-02 17:13",
    "passes_if": "with a correct recompute cost the learner is not worse than the rule (>= -100 ms)",
    "fails_if": "still worse by > 100 ms at t > 3 -- an RL verdict"
   },
   {
    "id": "T36",
-   "order": 7,
+   "order": 6,
    "status": "chained after T37 (user 09-04 14:20: Saturday night); runner scripts/t36_admission_attest.sh a6 BUILT 14:30 (T30 machinery, T21 arms verbatim, attestation verify, pre-registered verdict)",
    "priority": "P1",
    "title": "Re-run T21 (store admission) for gate attestation (~6 h wall: 2 arms x 2 h + cool-downs + 1 h work)",
@@ -332,8 +332,8 @@
    "lands": "after T33",
    "registration": "none needed — a replication, not a new registration. Falsifier: a delta outside T21's +227 +/- 58 would mean the original was confounded.",
    "gating": [],
-   "eta_end": "Sun 06 ~15:00",
-   "start": "Sun 06 ~09:30 (chain_next after T37)",
+   "eta_end": "Sun 06 ~13:30",
+   "start": "Sun 06 ~08:05 (chain_next after T37)",
    "schedule_note": "USER 2026-09-03 07:10: moved to Friday daytime (after T34b) because the T34a relaunch consumed Thursday's gap; two arms, ~5 h 15 incl. cool-downs",
    "eta": "Sat 05 ~22:00 / next week",
    "passes_if": "admission halves the writes again with the gate attested, TTFT not worse",
@@ -341,7 +341,7 @@
   },
   {
    "id": "T29",
-   "order": 3,
+   "order": 2,
    "status": "queued",
    "title": "Gate cap sweep on the Crucial: constants 64 MB / 256 MB / 1 GB vs the adaptive rule (one session)",
    "claims": [
@@ -409,9 +409,8 @@
   },
   {
    "id": "T30",
-   "order": 1,
-   "status": "DONE: Qwen PASS (-8 +/- 11 ms tie) and Llama PASS (+2,818 +/- 96 ms, t 29.2; rule 5,776 vs always-fetch 8,594; beats the fixed gate 5,975 and the throughput rule 5,879 cross-session)",
-   "title": "Zero-constant rule (BUILT 09-04 11:00: gate mode \"wait\"; scripts/t30_wait_rule.sh qwen|llama; chained after T44)",
+   "status": "done",
+   "title": "T30 the zero-constant wait rule vs always-fetch, both models (Crucial): Qwen tie, Llama-2 +2,818 ms",
    "why": "DEFINITION (sharpened 09-03 15:40): the adaptive rule still carries constants (0.5 s wait budget, 2 s window, 256 MB cold-start fallback, 64 MB..2 GB clip). The zero-constant rule replaces the load-bearing one, the 0.5 s budget, with a MEASURED quantity: defer a fetch when the expected queueing delay (in-flight bytes / measured delivered rate) exceeds THIS request's measured recompute time -- 'fetch only if waiting is cheaper than recomputing', nothing tuned per drive or model. The principled form of MTDS Eq. 9 (they use nominal bandwidth) and of what the cost learner tried to learn (T26/T38). Needs ~4 h of serving-path code (recompute-time estimate per request on the decision path). Ordering: after T29 -- if the sweep shows the rule tracks the best constant across 64 MB..1 GB the budget is not load-bearing and T30 is a nicety; if the curve is peaked, T30 is the version to build.",
    "claims": [
     "C10",
@@ -443,12 +442,13 @@
    "passes_if": "Qwen: not worse than always-fetch by > 50 ms; Llama: wins >= 2,000 ms at t > 3",
    "fails_if": "Qwen loses > 100 ms; Llama wins < 1,800 ms",
    "result_qwen": "BANKED 09-04 17:3x (Crucial, Qwen2.5-7B, conc 8, same session, both arms PASS the verdict): always-fetch 4600 ms vs wait rule 4608 ms; RULE VALUE -8 +/- 11 ms (t -0.8, n 4800) = TIE with always-fetch -> VERDICT PASS (the throughput rule had lost 144 +/- 18 here). The rule fetched on 1,743 of 1,744 decisions (1 deferral): measured prefill 208-849 us/token, per-load service 0.8-1.7 GB/s.",
-   "result": "BANKED 09-05 04:27 (Crucial, both models, same-session pairs, all arms PASS the verdict). Qwen: always-fetch 4,600 vs wait 4,608 ms, -8 +/- 11 (t -0.8) = tie -> PASS. Llama-2: always-fetch 8,594 vs wait 5,776 ms, +2,818 +/- 96 (t +29.2), 1,382 of 2,700 decisions deferred, device reads 2.6 TB vs 5.5 TB -> PASS. Two defects found and fixed on the way (per-request prefill estimate; missing GPU-queue term)."
+   "result": "BANKED 09-05 04:27 (Crucial, both models, same-session pairs, all arms PASS the verdict). Qwen: always-fetch 4,600 vs wait 4,608 ms, -8 +/- 11 (t -0.8) = tie -> PASS. Llama-2: always-fetch 8,594 vs wait 5,776 ms, +2,818 +/- 96 (t +29.2), 1,382 of 2,700 decisions deferred, device reads 2.6 TB vs 5.5 TB -> PASS. Two defects found and fixed on the way (per-request prefill estimate; missing GPU-queue term).",
+   "landed": "2026-09-05 04:27"
   },
   {
    "id": "T24",
-   "order": 5,
-   "status": "queued",
+   "order": 4,
+   "status": "BUILT 09-05 08:10 (scripts/t24_hybrid.sh h7: wait rule alone vs TTFT learner floored by the wait rule; margin 0.25 s, override cap 30%); chained after T43; serving-path commit at the l7 -> T29 boundary",
    "title": "T24: rule + TTFT-reward learner (hybrid) vs the rule alone",
    "claims": [
     "C10",
@@ -467,9 +467,9 @@
    "priority_why": "P1 by the risk-inheritance rule (risk ['3'] is P1); was P2: P2: directly tests meeting point 7 with a different reward; independent of T38, so it is a second shot rather than a repeat",
    "lands": "after T33",
    "claims_why": "a floored learner is a lever variant (C6) scored against the ceiling (C2)",
-   "eta_end": "Sun 06 ~07:00",
+   "eta_end": "Sun 06 ~08:00 (2 Llama arms)",
    "registration": "pre-registered: not worse than the rule (>= -100 ms) AND overrides pay (> 0 at t > 2); FAIL if worse by > 100 ms at t > 3 => the floor mechanism failed",
-   "start": "Sun 06 ~03:30 (runner to build Sat)",
+   "start": "Sun 06 ~03:30 (chain_next after T43)",
    "schedule_note": "09-03: shifted ~5 h by the T34a relaunch chain",
    "eta": "Sat 05 ~14:30",
    "passes_if": "hybrid not worse than the rule (>= -100 ms) and its overrides pay (> 0 at t > 2)",
@@ -604,7 +604,7 @@
   },
   {
    "id": "T41",
-   "order": 8,
+   "order": 7,
    "status": "chained after T36; BUILT + COMMITTED 575870e (17:46, at the T30 Qwen/Llama boundary): tier gate mode \"mtds\" (Eq. 9, nominal B_w = 3.5 GB/s, no in-flight term) + scripts/t41_mtds_rule.sh m6 (MTDS first, wait second)",
    "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
    "claims": [
@@ -627,7 +627,7 @@
    "priority_why": "P1 by the risk-inheritance rule (risk ['10', '3'] is P1); was P2: risk 10 (a reviewer's 'MTDS already does this' is answered by a row, not a paragraph) + risk 3; below T33/T37, which bound the lane this row lands in",
    "lands": "Fri ~23:00",
    "claims_why": "C2: prices a nominal-model decision against the measured one in the same lane; C6: one more lever in the survey, the only one taken from a peer-reviewed system",
-   "eta_end": "Sun 06 ~19:30",
+   "eta_end": "Sun 06 ~18:00",
    "machine": "Crucial (same drive as the adaptive control; check 9 tier_device)",
    "registration": "PRE-REGISTER before the pair: arms = mtds_rule (RLKV_FETCH_GATE_MODE=mtds; decline when T_saved <= V/B_w; B_w = RLKV_MTDS_BW_BYTES, the drive's NOMINAL healthy read rate: Crucial 1.2 GB/s; T_saved from the measured prefill slope) vs adaptive (control, same session). Prediction: adaptive beats mtds_rule by >100 ms at saturation, because nominal B_w overstates delivered bandwidth (measured 4.4 s/lookup >> V/B_w), so mtds_rule fetches when it should decline. VOID if mtds_rule never fires Policy #3 (then B_w or T_saved is mis-set: re-derive, do not tune to win). Secondary: does region-3 (decline large hits) ever fire on our load curve? Log per-request predicted vs realized load time.",
    "subtasks": [
@@ -638,7 +638,7 @@
     "write the row into RELATED_WORK's closest-works table and the MTDS note; update C2's context"
    ],
    "added": "2026-09-02, user: 'add the MTDS-rule arm to the queue'",
-   "start": "Sun 06 ~15:00 (chain_next after T36)",
+   "start": "Sun 06 ~13:30 (chain_next after T36)",
    "schedule_note": "09-03: shifted ~6 h by the T34a relaunch chain (T37 today, T34b tonight, T36 Friday)",
    "eta": "next week",
    "passes_if": "our measured rule beats the MTDS nominal-bandwidth rule by >= 1,500 ms at t > 3 on Llama-2 (their rule never declines under congestion)",
@@ -683,7 +683,7 @@
   },
   {
    "id": "T43",
-   "order": 4,
+   "order": 3,
    "status": "chained (4 arms: none / qthresh / trough / clairvoyant)",
    "priority": "P1",
    "title": "Idle-gated warming on the Crucial: replicate B.3's inversion pair (no-warm / idle-gated warm / queue-triggered warm) -- novelty 3's only substrate is the Kingston",
@@ -717,7 +717,7 @@
   },
   {
    "id": "T44",
-   "order": 2,
+   "order": 1,
    "status": "re-run l7 NOW (user 09-05 07:05): l6 VOID (disk cap 800 GB overflowed the drive at request 451; LMCache DID serve hits 37-39%, hook acted); cap 400 GB; T29 waits for l7",
    "priority": "P1",
    "title": "The adaptive RULE on LMCache: extend the hook with the measured-rate cap (hold-last-rate) and run the LMCache quad in ONE session: cpu-only / +disk / +fixed gate / +adaptive rule",
@@ -749,23 +749,29 @@
    "passes_if": "LMCache serves hits (verdict invariant) AND the rule on LMCache beats cpu-only (t5 < -2) and is within 100 ms of the fixed gate; cap moves, fallbacks < 5%",
    "fails_if": "the rule loses to cpu-only (headline fails); VOID if any LMCache arm serves zero hit tokens",
    "result_l5": "VOID (results/invalid/t44_l5_hashseed_2026-09-04): 0 hit tokens on cpu-only, disk and gated; root cause = LMCache builtin-hash fallback + unset PYTHONHASHSEED (scheduler vs worker hashes differ)",
-   "result_l6": "VOID (results/invalid/t44_l6_diskfull_2026-09-05): drive full at 870 GB; hits 3.2% / 38.9% / 36.9%; hook 4,480 lookups, 4,004 reads, 19 deferrals"
+   "result_l6": "VOID (results/invalid/t44_l6_diskfull_2026-09-05): drive full at 870 GB; hits 3.2% / 38.9% / 36.9%; hook 4,480 lookups, 4,004 reads, 19 deferrals",
+   "capacity_note": "09-05 08:55: LMCACHE_MAX_LOCAL_DISK_SIZE is PER WORKER (each TP rank owns a LocalDiskBackend with its own budget; files are sharded by_gpu, 64 MB per chunk per rank). With TP=2 the l7 disk arm holds 2 x 400 = 801 GB at request 455 (55 GB free) -- exactly why the 800 GB setting overflowed the 916 GB drive in l6. l7 runs at the cap; the store should now hold at ~800 GB. For a capacity-matched baseline (our vLLM SSD tier = 400 GB) the next LMCache set must use 200 GB per worker; do not edit the runner while l7 is running (bash reads scripts incrementally)."
   },
   {
-   "id": "T30q",
-   "status": "done",
-   "title": "T30 Qwen pair: the zero-constant wait rule vs always-fetch (Crucial, Qwen2.5-7B)",
-   "passes_if": "the wait rule does not lose > 50 ms to always-fetch at t > 3 (it recognises the idle tier)",
-   "fails_if": "loses > 100 ms at t > 3 (repeats the throughput rule's 144 ms loss)",
-   "result": "BANKED 09-04 17:41, PASS: always-fetch 4,600 ms vs wait rule 4,608 ms; RULE VALUE -8 +/- 11 ms (t -0.8, n 4800) = TIE; 2,499 decisions, 1 deferral, cold-start 1; measured prefill 208-3,065 us/token (wall time; drifts up with scheduler queueing), per-load service 0.8-1.7 GB/s; both arms PASS the verdict",
+   "id": "T45",
+   "order": 8,
+   "priority": "P2",
+   "status": "proposed 09-05 (conditional on T24)",
+   "title": "Cost learner re-run on the step-level recompute estimate (T38 was priced by the inflated per-request hook)",
+   "why": "T26/T38 concluded the cost learner loses to the rule (-208, -176 ms), but both priced recompute with the per-request prefill hook that the 09-04 T30 work showed inflates 15x under batch sharing and tier hits. A learner fed an inflated recompute price prefers fetching and inherits always-fetch's loss on Llama-2. The clean learner test is T24 (client-measured TTFT reward on the wait floor); T45 only if T24 leaves \"can a learner add value\" open.",
    "claims": [
-    "C10"
+    "C6"
    ],
    "risks": [
     "3"
    ],
-   "priority": "P1",
-   "landed": "2026-09-04 17:41"
+   "start": "only if T24 is inconclusive; ~4.5 h (adaptive/wait rule vs cost learner, Llama-2)",
+   "eta_end": "week of 09-07 if needed",
+   "machine_hours": 4.5,
+   "work_hours": 1.5,
+   "passes_if": "learner not worse than the rule (>= -100 ms) with a correctly priced recompute reward",
+   "fails_if": "worse by > 100 ms at t > 3 with the step-level estimate -- then the RL verdict stands",
+   "blocked_by_short": "T24 result"
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

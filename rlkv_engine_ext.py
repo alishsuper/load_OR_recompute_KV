@@ -1033,7 +1033,7 @@ def _install_prefill_cost_hooks() -> None:
     of the connector (same process): each request's prompt length at its first lookup
     (bounded_fs_tier.record_request) and its prefill wall time once the prompt is fully computed
     (bounded_fs_tier.record_prefill). Installed for RLKV_FETCH_GATE_MODE=cost, =wait (T30) and =mtds (T41); inert otherwise."""
-    if os.environ.get("RLKV_FETCH_GATE_MODE") not in ("cost", "wait", "mtds"):   # T30/T41 (09-04): the zero-constant rule and the MTDS comparison arm need the same two quantities
+    if os.environ.get("RLKV_FETCH_GATE_MODE") not in ("cost", "wait", "mtds", "ttft"):   # T30/T41 (09-04): the zero-constant rule and the MTDS comparison arm need the same two quantities
         return
     from vllm.distributed.kv_transfer.kv_connector.v1.offloading.scheduler \
         import OffloadingConnectorScheduler as Sched
@@ -1050,7 +1050,8 @@ def _install_prefill_cost_hooks() -> None:
     # mtds modes the recompute cost is measured per scheduler STEP instead: the interval between consecutive steps divided
     # by the prefill tokens the previous step scheduled -- the GPU's prefill throughput, free of queueing and hits.
     # Samples reach the tier through the same PREFILL_DONE deque as (rid="step", step_s, prefill_tokens).
-    step_mode = os.environ.get("RLKV_FETCH_GATE_MODE") in ("wait", "mtds")
+    step_mode = os.environ.get("RLKV_FETCH_GATE_MODE") in ("wait", "mtds") or (
+        os.environ.get("RLKV_FETCH_GATE_MODE") == "ttft" and os.environ.get("RLKV_TTFT_FLOOR", "") == "wait")   # T24: the hybrid's floor
     STEP_MIN_TOKENS, STEP_MAX_S = 64, 5.0
     TOKENS_PER_BLOCK = int(os.environ.get("RLKV_TOKENS_PER_BLOCK", "16"))
 

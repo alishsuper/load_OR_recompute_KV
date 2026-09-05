@@ -96,7 +96,7 @@ class WaitRule(unittest.TestCase):
 
     def test_scheduler_hooks_are_installed_for_the_wait_mode(self):
         src = open(os.path.join(os.path.dirname(__file__), "..", "rlkv_engine_ext.py")).read()
-        self.assertIn('not in ("cost", "wait", "mtds")', src)
+        self.assertIn('not in ("cost", "wait", "mtds", "ttft")', src)
 
     def test_banner_names_the_rule(self):
         self.assertIn("WAIT-VS-RECOMPUTE GATE ACTIVE", open(os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py")).read())
@@ -148,4 +148,42 @@ class GpuQueueTerm(unittest.TestCase):
         body = src[src.index("def _install_prefill_cost_hooks"):]
         for k in ("_bft.record_backlog(remaining + waiting_tokens)", "queue_inspector.INSPECTOR.snapshot", "remaining += max(0, npt - comp - int(n))"):
             self.assertIn(k, body, k)
+
+
+class HybridFloorAndDecisionLog(unittest.TestCase):
+    """T24 (09-05): the TTFT learner's floor is the wait rule; T37: every wait decision is logged with its priced inputs."""
+    def test_config_flags(self):
+        g = gate_config_from_env({"RLKV_FETCH_GATE_MODE": "ttft", "RLKV_FETCH_GATE_BYTES": str(256 * MB), "RLKV_TTFT_FLOOR": "wait", "RLKV_WAIT_DECISION_LOG": "/tmp/x.jsonl"})
+        self.assertTrue(g["wait_floor"]); self.assertEqual(g["wait_log"], "/tmp/x.jsonl")
+        self.assertFalse(gate_config_from_env({"RLKV_FETCH_GATE_MODE": "wait", "RLKV_FETCH_GATE_BYTES": "1"})["wait_floor"])
+
+    def test_non_sticky_pricing_leaves_no_record_for_the_learner_to_collide_with(self):
+        t = wait_tier(); bounded_fs_tier.record_request("r1", 6800); bounded_fs_tier.record_prefill("step", 0.6, 2000)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            t._wait_note_service(64 * MB, 0.075); t._inflight_load_bytes = 3000 * MB
+            self.assertTrue(t._wait_defers("r1", sticky=False))
+            self.assertNotIn("r1", t._req_decision)
+            self.assertTrue(t._wait_defers("r1"))            # the sticky call records
+            self.assertIn("r1", t._req_decision)
+
+    def test_decision_log_rows_carry_the_priced_inputs(self):
+        import tempfile, json as _json
+        t = wait_tier(); d = tempfile.mkdtemp(); t._wait_log_path = os.path.join(d, "w.jsonl"); t._wait_log_buf = []
+        bounded_fs_tier.record_prefill("step", 0.6, 2000)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            t._wait_note_service(64 * MB, 0.075)
+            for i in range(25):
+                bounded_fs_tier.record_request(f"r{i}", 6800); t._inflight_load_bytes = 3000 * MB if i % 2 else 0
+                t._gate_defers("k", f"r{i}")
+        rows = [_json.loads(l) for l in open(t._wait_log_path)]
+        self.assertGreaterEqual(len(rows), 20)
+        for k in ("req_id", "tokens", "inflight", "rate", "backlog", "wait_s", "backlog_s", "rec_s", "c_us", "defer"):
+            self.assertIn(k, rows[0], k)
+        self.assertTrue(any(r["defer"] for r in rows) and any(not r["defer"] for r in rows))
+
+    def test_ttft_dispatch_uses_the_wait_floor_and_hooks_install(self):
+        src = open(os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py")).read()
+        self.assertIn('base = self._wait_defers(req_id, sticky=False) if getattr(self, "_wait_floor", False) else over_cap', src)
+        ext = open(os.path.join(os.path.dirname(__file__), "..", "rlkv_engine_ext.py")).read()
+        self.assertIn('os.environ.get("RLKV_TTFT_FLOOR", "") == "wait")', ext); self.assertIn('not in ("cost", "wait", "mtds", "ttft")', ext)
 

@@ -386,6 +386,8 @@ def gate_config_from_env(env=None) -> dict:
         "mode": mode,
         "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule; "wait"/"mtds" use no cap at all
         "mtds_bw_bps": float(env.get("RLKV_MTDS_BW_BPS", "3.5e9")),   # T41: MTDS Eq. 9's NOMINAL bandwidth (their B_w); default = the tier drive's spec sequential read
+        "wait_floor": mode == "ttft" and env.get("RLKV_TTFT_FLOOR", "") == "wait",   # T24 (09-05): the TTFT learner overrides the WAIT rule, not the cap rule
+        "wait_log": env.get("RLKV_WAIT_DECISION_LOG", ""),                         # T37 (09-05): per-decision jsonl (wait_s, backlog_s, rec_s, defer) for the lane-4 bound
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
         "wait_s": float(env.get("RLKV_FETCH_GATE_WAIT_S", "0.5")),
@@ -597,6 +599,12 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         #     defer iff expected_wait > recompute; cold start (no rate or no prefill estimate yet) = fetch.
         # Nothing here is tuned per drive or model; on an idle tier expected_wait ~ 0 and the rule never defers.
         self._wait_mode = _g["mode"] == "wait" and self._fetch_gate_bytes > 0
+        # T24 (09-05): the hybrid -- the TTFT-reward learner's floor is the wait rule; the wait machinery runs under ttft too.
+        self._wait_floor = bool(_g.get("wait_floor")) and self._fetch_gate_bytes > 0
+        # T37 (09-05): every wait decision is logged with its priced inputs so a within-run lane-4 bound can be computed
+        # from ONE run (never min() across runs): {t, req_id, tokens, inflight, rate, backlog, wait_s, backlog_s, rec_s, defer}.
+        self._wait_log_path = _g.get("wait_log") or ""
+        self._wait_log_buf: list = []
         # T41 (09-04): THE MTDS RULE, their Eq. 9 verbatim as a comparison arm -- load iff T_saved > V / B_w with B_w a NOMINAL
         # bandwidth (they use the PCIe/device figure and say the model ignores setup and chunking). No in-flight term, no
         # measured rate: under congestion it decides exactly as it does on an idle tier. T_saved is our measured prefill
@@ -617,6 +625,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             logger.warning("RLKV: MTDS NOMINAL-BANDWIDTH RULE ACTIVE (their Eq. 9: load iff T_saved > V / B_w, B_w = %.2f GB/s "
                            "NOMINAL; no in-flight term, no measured rate; T_saved = prompt tokens x measured prefill s/token; "
                            "cold start = fetch)", self._mtds_bw_bps / 1e9)
+        if self._wait_floor:
+            logger.warning("RLKV: TTFT LEARNER FLOOR = WAIT RULE (T24 hybrid: the learner may override the zero-constant rule's "
+                           "decision within its margin / override cap / revert window)")
+        if self._wait_log_path:
+            logger.warning("RLKV: WAIT DECISION LOG -> %s", self._wait_log_path)
         if self._wait_mode:
             self._req_decision = self._req_decision if hasattr(self, "_req_decision") else {}
             self._ttft_sticky_s = getattr(self, "_ttft_sticky_s", 120.0)
@@ -704,11 +717,28 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             return None
         return max(agg or 0.0, svc or 0.0)
 
-    def _wait_defers(self, req_id) -> bool:
-        """T30: one decision per request (sticky), from measured wait vs measured recompute. Zero constants."""
+    def _wait_log(self, row: dict) -> None:
+        path = getattr(self, "_wait_log_path", "")
+        if not path:
+            return
+        buf = getattr(self, "_wait_log_buf", None)
+        if buf is None:
+            buf = self._wait_log_buf = []
+        buf.append(json.dumps(row, separators=(",", ":")))
+        if len(buf) >= 20:
+            try:
+                with open(path, "a") as f:
+                    f.write("\n".join(buf) + "\n")
+            except OSError:
+                pass
+            self._wait_log_buf = []
+
+    def _wait_defers(self, req_id, sticky: bool = True) -> bool:
+        """T30: one decision per request (sticky), from measured wait vs measured recompute. Zero constants.
+        sticky=False (T24: the learner's floor) prices without recording, so the learner owns the request's record."""
         now = time.monotonic()
         self._wait_poll_prefill()
-        rec = self._req_decision.get(req_id) if req_id is not None else None
+        rec = self._req_decision.get(req_id) if (sticky and req_id is not None) else None
         if rec is not None and now - rec[2] < self._ttft_sticky_s:
             return rec[0] == "defer"
         info = REQ_INFO.get(req_id) if req_id is not None else None
@@ -737,7 +767,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         st["wait_last_wait_ms"] = int(wait_s * 1000); st["wait_last_recompute_ms"] = int(rec_s * 1000)
         if c is not None:
             st["wait_prefill_us_per_token"] = int(c * 1e6)
-        if req_id is not None:
+        self._wait_log({"t": round(now, 3), "req_id": str(req_id), "tokens": tokens, "inflight": int(self._inflight_load_bytes),
+                        "rate": int(rate or 0), "backlog": int(st.get("wait_backlog_tokens", 0)), "wait_s": round(wait_s, 4),
+                        "backlog_s": round(st.get("wait_last_backlog_ms", 0) / 1000.0, 4), "rec_s": round(rec_s, 4),
+                        "c_us": int(c * 1e6) if c is not None else None, "defer": bool(defer), "sticky": bool(sticky)})
+        if sticky and req_id is not None:
             self._req_decision[req_id] = ("defer" if defer else "fetch", None, now, None)
             if len(self._req_decision) > 4096:
                 for k in [k for k, v in self._req_decision.items() if now - v[2] > 900.0]:
@@ -785,7 +819,8 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if getattr(self, "_cost", None) is not None:
             return self._cost_defers(req_id, over_cap)
         if getattr(self, "_ttft", None) is not None:
-            return self._ttft_defers(req_id, over_cap)
+            base = self._wait_defers(req_id, sticky=False) if getattr(self, "_wait_floor", False) else over_cap
+            return self._ttft_defers(req_id, base)
         bandit = getattr(self, "_bandit", None)
         if bandit is None:
             return over_cap
@@ -1063,7 +1098,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._job_pins.update(keys)
         with self._lock:
             self._inflight_load_bytes += len(keys) * self._block_size
-        if getattr(self, "_wait_mode", False):
+        if getattr(self, "_wait_mode", False) or getattr(self, "_wait_floor", False):
             self._wait_load_t0[job_metadata.job_id] = time.monotonic()
         if getattr(self, "_cost", None) is not None:
             self._cost_job_req[job_metadata.job_id] = (time.monotonic(), _req_id_of(job_metadata))
@@ -1098,7 +1133,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     self._inflight_load_bytes = max(
                         0, self._inflight_load_bytes - len(keys) * self._block_size)
                     self._load_rate.add(time.monotonic(), len(keys) * self._block_size)
-                t0 = self._wait_load_t0.pop(result.job_id, None) if getattr(self, "_wait_mode", False) else None
+                t0 = self._wait_load_t0.pop(result.job_id, None) if (getattr(self, "_wait_mode", False) or getattr(self, "_wait_floor", False)) else None
                 if t0 is not None:
                     self._wait_note_service(len(keys) * self._block_size, time.monotonic() - t0)
                 bandit = getattr(self, "_bandit", None)
