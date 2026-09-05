@@ -717,10 +717,9 @@
   },
   {
    "id": "T44",
-   "order": 1,
-   "status": "re-run l7 NOW (user 09-05 07:05): l6 VOID (disk cap 800 GB overflowed the drive at request 451; LMCache DID serve hits 37-39%, hook acted); cap 400 GB; T29 waits for l7",
+   "status": "done",
    "priority": "P1",
-   "title": "The adaptive RULE on LMCache: extend the hook with the measured-rate cap (hold-last-rate) and run the LMCache quad in ONE session: cpu-only / +disk / +fixed gate / +adaptive rule",
+   "title": "T44 the rule on LMCache 0.5.4 (Crucial, l7, PYTHONHASHSEED=0, disk 2 x 400 GB): the disk tier COSTS +4,710 ms; the cap gate recovers 193, the rule 249",
    "why": "USER 2026-09-03 14:20: Monday's report must show how our method improved LMCache, and the labmates say the method is the adaptive rule, not the gate. As of today lmcache_hook implements only RLKV_LMCACHE_GATE_BYTES (a fixed cap); the rule has never run on LMCache. Build: time the patched get_blocking/batched_get_blocking, feed a LoadRateWindow(hold=True), cap = rate x 0.5 s clipped (reuse bounded_fs_tier.adaptive_cap), banner + counters for verify-by-effect; RLKV_LMCACHE_GATE_MODE=adaptive. Run all four LMCache arms again in one session so the pairs are same-session (last night's three stay as the 0.5.4 baseline set).",
    "claims": [
     "C10",
@@ -746,11 +745,13 @@
     "launch at T34a's marker after the commit (hook adaptive mode + runner built and tested 09-03 14:30)"
    ],
    "eta": "Fri 04 ~14:35 (4 x 1,000-request arms, ~55 min each incl. cool-down)",
-   "passes_if": "LMCache serves hits (verdict invariant) AND the rule on LMCache beats cpu-only (t5 < -2) and is within 100 ms of the fixed gate; cap moves, fallbacks < 5%",
-   "fails_if": "the rule loses to cpu-only (headline fails); VOID if any LMCache arm serves zero hit tokens",
+   "passes_if": "LMCache serves hits (verdict) and the rule on LMCache beats cpu-only (t5 < -2) within 100 ms of the fixed gate; cap moves, fallbacks < 5%",
+   "fails_if": "the rule on LMCache does not beat cpu-only (t5 >= -2); VOID if any arm serves zero hits",
    "result_l5": "VOID (results/invalid/t44_l5_hashseed_2026-09-04): 0 hit tokens on cpu-only, disk and gated; root cause = LMCache builtin-hash fallback + unset PYTHONHASHSEED (scheduler vs worker hashes differ)",
    "result_l6": "VOID (results/invalid/t44_l6_diskfull_2026-09-05): drive full at 870 GB; hits 3.2% / 38.9% / 36.9%; hook 4,480 lookups, 4,004 reads, 19 deferrals",
-   "capacity_note": "09-05 08:55: LMCACHE_MAX_LOCAL_DISK_SIZE is PER WORKER (each TP rank owns a LocalDiskBackend with its own budget; files are sharded by_gpu, 64 MB per chunk per rank). With TP=2 the l7 disk arm holds 2 x 400 = 801 GB at request 455 (55 GB free) -- exactly why the 800 GB setting overflowed the 916 GB drive in l6. l7 runs at the cap; the store should now hold at ~800 GB. For a capacity-matched baseline (our vLLM SSD tier = 400 GB) the next LMCache set must use 200 GB per worker; do not edit the runner while l7 is running (bash reads scripts incrementally)."
+   "capacity_note": "09-05 08:55: LMCACHE_MAX_LOCAL_DISK_SIZE is PER WORKER (each TP rank owns a LocalDiskBackend with its own budget; files are sharded by_gpu, 64 MB per chunk per rank). With TP=2 the l7 disk arm holds 2 x 400 = 801 GB at request 455 (55 GB free) -- exactly why the 800 GB setting overflowed the 916 GB drive in l6. l7 runs at the cap; the store should now hold at ~800 GB. For a capacity-matched baseline (our vLLM SSD tier = 400 GB) the next LMCache set must use 200 GB per worker; do not edit the runner while l7 is running (bash reads scripts incrementally).",
+   "landed": "2026-09-05 11:41",
+   "result": "BANKED 09-05 11:41 (all four arms complete, verdicts PASS; runner printed FAILED from its own verify bug -- analysis by hand): cpu-only 7,664 / +disk 12,374 / +fixed gate 12,180 / +adaptive rule 12,125 ms (n 1000 each, same session). t1 disk COSTS +4,710 +/- 127 (t 37); t2 fixed gate -193 +/- 115 (t -1.7, ns); t4 rule vs fixed -55 +/- 93 (tie); t5 rule vs cpu-only +4,461 (FAIL CONDITION MET: the rule on LMCache does not beat cpu-only). LMCache served 45% of prompt tokens on the disk arms yet TTFT rose 61%: its disk hits are slower than recompute (serial 64 MB reads per rank, ~3 GB per hit) and the read-gate rarely fires (16-20 deferrals of ~5,000 reads: in-flight bytes seldom exceed 256 MB because the reads are serialised). The cap is the wrong signal on LMCache; the wait-vs-recompute rule is the right one -> T46."
   },
   {
    "id": "T45",
@@ -772,6 +773,28 @@
    "passes_if": "learner not worse than the rule (>= -100 ms) with a correctly priced recompute reward",
    "fails_if": "worse by > 100 ms at t > 3 with the step-level estimate -- then the RL verdict stands",
    "blocked_by_short": "T24 result"
+  },
+  {
+   "id": "T46",
+   "order": 1,
+   "priority": "P1",
+   "status": "PROPOSED 09-05 11:50 (needs the user's go): port the wait rule to the LMCache hook + run disk vs disk+wait-rule (2 x ~50 min)",
+   "title": "The zero-constant WAIT rule on LMCache: decline a disk hit iff its serial read time minus the GPU backlog wait exceeds its recompute time",
+   "why": "T44 l7: LMCache's disk tier costs +4,710 ms per request (7,664 -> 12,374) even at 45% hit share, because a disk hit is ~24 chunks x 64 MB x 2 ranks read serially (~3 s) vs ~2 s to recompute; the fixed 256 MB cap on in-flight bytes fires only 16-20 times per 1,000 requests (reads are serialised, bytes in flight stay small), so the cap gate recovers only 193 ms and the adaptive cap 249. The rule that PASSED on our stack (T30) prices exactly this: expected read wait (queued + own bytes at the measured service rate) minus the GPU backlog wait vs own tokens x measured prefill cost. Ported to the hook (contains -> decline), it should recover most of the 4.7 s and give Tuesday its headline: baseline LMCache, its disk tier hurts, our rule on top fixes it.",
+   "claims": [
+    "C10",
+    "C5"
+   ],
+   "risks": [
+    "14"
+   ],
+   "start": "today if approved: hook port ~2 h + tests; run in the T29 -> T43 boundary or after T43",
+   "eta_end": "~2 h build + ~2 h run",
+   "passes_if": "disk + wait rule beats plain disk by > 2,000 ms at t > 3 AND is not worse than cpu-only by > 500 ms (the rule neutralises the harmful tier)",
+   "fails_if": "disk + wait rule within 500 ms of plain disk (the hook cannot see what it needs) or worse than cpu-only by > 2,000 ms",
+   "machine_hours": 2.0,
+   "work_hours": 2.5,
+   "blocked_by_short": "user go"
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

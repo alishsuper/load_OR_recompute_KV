@@ -81,9 +81,9 @@
   },
   {
    "id": "14",
-   "priority": "P1",
+   "priority": "closed",
    "risk": "The baseline never served a hit: LMCache chunk hashes differed between the scheduler and the workers (builtin-hash fallback, PYTHONHASHSEED unset), so every LMCache arm was write-only",
-   "state": "FOUND 09-04 13:10 (T44 l5 gated arm: gate_calls 362, served 0; every LMCache log since August: 0 hit tokens). FIXED: PYTHONHASHSEED=0 in all four LMCache runners. GUARDED: arm_verdict --lmcache VOIDs zero-hit arms and the seed warning. OPEN until T44 l6 banks with hits > 0; every LMCache-vs-ours number before 09-04 is void. | 09-05 07:05: T44 l6 PROVED the fix (hits 3-39%, hook acted) but died on a full drive (800 GB cap on 855 GB free); cap 400 GB; l7 running."
+   "state": "FOUND 09-04 13:10 (T44 l5 gated arm: gate_calls 362, served 0; every LMCache log since August: 0 hit tokens). FIXED: PYTHONHASHSEED=0 in all four LMCache runners. GUARDED: arm_verdict --lmcache VOIDs zero-hit arms and the seed warning. OPEN until T44 l6 banks with hits > 0; every LMCache-vs-ours number before 09-04 is void. | 09-05 07:05: T44 l6 PROVED the fix (hits 3-39%, hook acted) but died on a full drive (800 GB cap on 855 GB free); cap 400 GB; l7 running. | 09-05 11:41 CLOSED: T44 l7 -- four complete LMCache arms serving 3-45% of prompt tokens, all verdicts PASS."
   }
  ]
 }

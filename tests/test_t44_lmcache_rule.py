@@ -106,3 +106,12 @@ class DiskCap(unittest.TestCase):
             for m in re.finditer(r"LMCACHE_MAX_LOCAL_DISK_SIZE=(\d+)", s):
                 self.assertLessEqual(int(m.group(1)), 450, p + ": l6 died at request 451 with an 800 GB cap on 855 GB free (09-05)")
 
+
+class VerifyAggregatesAcrossProcesses(unittest.TestCase):
+    """09-05: every process prints its own gate-stats line and the scheduler's final line is all zeros; l7 printed FAILED
+    with four PASS verdicts because the verify took the LAST line. Counters are now aggregated across lines."""
+    def test_no_last_line_reads_of_gate_counters(self):
+        self.assertNotRegex(B, r"gate_(cap_min|cap_max|cap_updates|fallbacks|deferred|rate_held)=\[0-9\]\+' [^|\n]+\| tail -1 \| cut")
+        self.assertIn("gate_cap_min=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | cut -d= -f2 | sort -n | head -1", B)
+        self.assertIn("gate_cap_max=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | cut -d= -f2 | sort -n | tail -1", B)
+

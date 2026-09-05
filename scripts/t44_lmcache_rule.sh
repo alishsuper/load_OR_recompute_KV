@@ -153,10 +153,10 @@ lm_run ${LMP}_disk_adaptive 1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GA
 LMB=$(grep -ciE 'RLKV: LMCACHE CONGESTION GATE ACTIVE' logs/serve_lmcache_${LMP}_disk_gated.log 2>/dev/null)
 LMA=$(grep -ciE 'RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null)
 LMAF=$(grep -ciE 'RLKV: LMCACHE ADAPTIVE GATE ACTIVE' logs/serve_lmcache_${LMP}_disk_gated.log 2>/dev/null)
-MN=$(grep -oE 'gate_cap_min=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
-MX=$(grep -oE 'gate_cap_max=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
-UP=$(grep -oE 'gate_cap_updates=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
-FB=$(grep -oE 'gate_fallbacks=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | tail -1 | cut -d= -f2)
+MN=$(grep -oE 'gate_cap_min=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | cut -d= -f2 | sort -n | head -1)
+MX=$(grep -oE 'gate_cap_max=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | cut -d= -f2 | sort -n | tail -1)
+UP=$(grep -oE 'gate_cap_updates=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | cut -d= -f2 | sort -n | tail -1)
+FB=$(grep -oE 'gate_fallbacks=[0-9]+' logs/serve_lmcache_${LMP}_disk_adaptive.log 2>/dev/null | cut -d= -f2 | sort -n | tail -1)
 say "  gate hook: fixed banner=${LMB:-0} in ${LMP}_disk_gated (>= 1); adaptive banner=${LMA:-0} in ${LMP}_disk_adaptive (>= 1); adaptive-banner-in-fixed=${LMAF:-0} (must be 0); cap ${MN:-?}..${MX:-?} (must move); cap updates=${UP:-0} fallbacks=${FB:-0} (< 5%)"
 RULEOK=0; [ "${LMA:-0}" -gt 0 ] && [ "${LMAF:-0}" = 0 ] && [ -n "$MN" ] && [ -n "$MX" ] && [ "$MN" != "$MX" ] && [ "${UP:-0}" -gt 0 ] && \
   awk -v u="${UP:-0}" -v f="${FB:-0}" 'BEGIN{exit !(f < 0.05*(u+f))}' && RULEOK=1
