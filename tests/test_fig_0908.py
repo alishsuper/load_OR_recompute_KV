@@ -50,13 +50,14 @@ class FigTest(unittest.TestCase):
         cls.t = {n: _texts(pth) for n, pth in cls.path.items()}
 
     # ------------------------------------------------------------------ files and dialect
-    def test_nine_figures_three_per_novelty_in_order(self):
+    def test_nine_figures_three_per_novelty_in_order_plus_discussion(self):
         names = [n for n, _ in f.FIGURES]
-        self.assertEqual(len(names), 9); self.assertEqual(names, sorted(names))
+        self.assertEqual(len(names), 10); self.assertEqual(names, sorted(names))
         for n in names:
-            self.assertRegex(n, r"^0[123][abc]_[a-z]+_[a-z]+\.svg$")
+            self.assertRegex(n, r"^0[1234][abc]_[a-z]+_[a-z]+\.svg$")
         for k in ("01", "02", "03"):
             self.assertEqual([n[2] for n in names if n.startswith(k)], ["a", "b", "c"])
+        self.assertEqual([n for n in names if n.startswith("04")], ["04a_discussion_preemption.svg"])   # the advisor's question, 09-06
 
     def test_every_figure_written_and_well_formed(self):
         for name, p in self.path.items():
@@ -72,7 +73,10 @@ class FigTest(unittest.TestCase):
     def test_each_figure_names_its_novelty_kind_and_a_takeaway(self):
         for name, txt in self.t.items():
             n, letter = int(name[1]), name[2]
-            self.assertIn(f"novelty {n} of 3", txt, name); self.assertIn(f"figure {letter}: {f.KINDS[letter]}", txt, name)
+            if n <= 3:
+                self.assertIn(f"novelty {n} of 3", txt, name); self.assertIn(f"figure {letter}: {f.KINDS[letter]}", txt, name)
+            else:
+                self.assertIn("discussion figure", txt, name); self.assertIn("preemption", txt.lower(), name)
 
     def test_the_meeting_folder_is_self_contained(self):
         svgs = sorted(n[:-4] for n in os.listdir(os.path.join(DECK, "svg")) if n.endswith(".svg"))

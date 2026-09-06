@@ -34,6 +34,7 @@ NOVELTIES = {
     1: dict(name="the fetch-or-recompute decision", claim="C10"),
     2: dict(name="store admission by the recompute asymmetry", claim="C11"),
     3: dict(name="the RL question answered as a bound", claim="C2 / C6"),
+    4: dict(name="discussion: preemption vs the tier decision", claim="C10"),
 }
 KINDS = {"a": "what existing systems do", "b": "the problem we measured", "c": "our solution and its main challenge"}
 
@@ -95,8 +96,12 @@ def fact(printed):
 def nhead(s, n, letter, title, sub):
     N = NOVELTIES[n]
     head(s, title, sub)
-    fit(s, 40, 28, f"Preliminary report 09-08  ·  novelty {n} of 3 — {N['name']} (claim {N['claim']})", 12, right=900, fill=MUTED)
-    fit(s, 1240, 28, f"figure {letter}: {KINDS[letter]}", 12, left=910, anchor="end", fill=MUTED, weight="bold")
+    if n <= 3:
+        fit(s, 40, 28, f"Preliminary report 09-08  ·  novelty {n} of 3 — {N['name']} (claim {N['claim']})", 12, right=900, fill=MUTED)
+        fit(s, 1240, 28, f"figure {letter}: {KINDS[letter]}", 12, left=910, anchor="end", fill=MUTED, weight="bold")
+    else:
+        fit(s, 40, 28, f"Preliminary report 09-08  ·  {N['name']} (claim {N['claim']})", 12, right=900, fill=MUTED)
+        fit(s, 1240, 28, "discussion figure: the advisor's question", 12, left=910, anchor="end", fill=MUTED, weight="bold")
 
 
 def bullet(s, x, y, txt, size=13, lh=18, right=1240, fill=INK, mark="•", mark_col=None):
@@ -116,11 +121,11 @@ def three_cards(s, top, hgt, titles_cols, cw=380, gap=30, x0=40):
     return xs
 
 
-def hbars(s, x, y, w, rows, vmax, bar_h=26, gap=12, label_w=250, unit="ms", ref=None, ref_col=SLATE):
+def hbars(s, x, y, w, rows, vmax, bar_h=26, gap=12, label_w=250, unit="ms", ref=None, ref_col=SLATE, reserve=240):
     """Horizontal bars: rows = (label, value, err or None, colour, note or None). Values in `unit`.
     Draws a light axis, the bars, ± whiskers, and the value at the bar end. Returns the y after the last row."""
     x0 = x + label_w
-    sx = lambda v: x0 + v / vmax * (w - label_w - 240)     # 240 px stay free for the value and its note
+    sx = lambda v: x0 + v / vmax * (w - label_w - reserve)     # `reserve` px stay free for the value and its note
     if ref is not None:
         s.dashed(sx(ref), y - 6, sx(ref), y + len(rows) * (bar_h + gap) - gap + 6, ref_col, 1.5)
     for lab, v, err, col, note in rows:
@@ -426,10 +431,48 @@ def fig_3c(out):
     write(s, out)
 
 
+# ====================================================================== DISCUSSION: preemption
+def fig_4a(out):
+    s = Svg("Discussion: preemption is the scheduler's policy for who holds GPU blocks and never fires at our operating point; our decision is a "
+            "tier policy for whether to fetch a prefix; the queue between them is measured and sits inside the rule as the backlog term")
+    nhead(s, 4, "a", "Preemption and the tier decision are two layers; the queue between them is measured",
+          "The advisor's question: can we compare with preemption? What preemption is, where it sits, what our logs say, and what a comparison would mean.")
+    xs = three_cards(s, 104, 236, [("SCHEDULER: GPU BLOCKS", GPU_C), ("TIER: FETCH OR RECOMPUTE", OURS_C), ("MEASURED IN OUR RUNS", GREEN)])
+    x, R = xs[0] + 22, xs[0] + 368
+    y = bullet(s, x, 156, "vLLM admits requests under two budgets: GPU KV blocks and tokens per step (ours: max_num_seqs = 4, so four run and four wait)", 12, 16, R) + 6
+    y = bullet(s, x, y, "Preemption fires only when blocks run out: the newest running request is evicted and later recomputed (older versions could swap it to DRAM)", 12, 16, R) + 6
+    bullet(s, x, y, "It moves latency between requests and adds work; it never touches the SSD tier", 12, 16, R, MUTED)
+    x, R = xs[1] + 22, xs[1] + 368
+    y = bullet(s, x, 156, "At lookup, a resident prefix can be fetched (wait for the tier, overlapping the GPU queue) or recomputed (join the GPU queue)", 12, 16, R) + 6
+    y = bullet(s, x, y, "Our rule prices both from measurements: defer iff max(wait_tier − backlog_GPU, 0) > tokens × c", 12, 16, R) + 6
+    bullet(s, x, y, "The backlog term IS the scheduling layer's queue, measured each step; the two layers compose", 12, 16, R, MUTED)
+    x, R = xs[2] + 22, xs[2] + 368
+    y = bullet(s, x, 156, "Preemption events in our serve logs: 0 (Qwen control, Llama-2 wait arm, LMCache disk arm)", 12, 16, R) + 6
+    y = bullet(s, x, y, "Peak GPU KV usage 42–64%: with four slots and ~54k tokens of KV the cache never fills, so the scheduler is never forced to evict", 12, 16, R) + 6
+    bullet(s, x, y, "'Running 4, Waiting 4' for most of every saturated arm: half of TTFT is the admission queue, which the rule already prices", 12, 16, R, MUTED)
+    # bottom-left: recompute-everything (preemption's fallback) vs fetch vs the rule
+    card(s, 40, 356, 720, 270, SLATE, tint=0.04); label(s, 62, 384, "RECOMPUTE-EVERYTHING IS ALREADY AN ARM: NEVER-FETCH", SLATE, right=740)
+    fit(s, 62, 410, "Llama-2, saturated tier (T34a)", 12, right=400, fill=IO_C, weight="bold")
+    hbars(s, 62, 420, 340, [("recompute all", 6689, None, SLATE, ""), ("always fetch", 8497, None, IO_C, ""), ("our rule", 5879, None, OURS_C, "")], 9000, label_w=110, bar_h=20, gap=8, unit="", reserve=70)
+    fit(s, 412, 410, "Qwen, idle tier (T34b / T30)", 12, right=740, fill=GREEN, weight="bold")
+    hbars(s, 412, 420, 330, [("recompute all", 6027, None, SLATE, ""), ("always fetch", 4597, None, GREEN, ""), ("wait rule", 4608, None, OURS_C, "tie")], 9000, label_w=110, bar_h=20, gap=8, unit="", reserve=90)
+    para(s, 62, 528, wrap("Preemption's fallback, recompute everything, is right on one row and wrong on the other by 1.4 s; the rule beats it by 0.8 s on Llama-2 (it takes the "
+                          "few hits that pay) and ties the best constant on Qwen. A fixed policy at the scheduling layer cannot do both.", 62, 740, 12), 12, 16, 740, INK)
+    # bottom-right: what a comparison would mean
+    challenge(s, 780, 356, 460, 270, "IF A PREEMPTION ARM IS WANTED", [
+        "Recompute-vs-swap as a policy: vLLM chose recompute as a constant; the same asymmetry we exploit, decided once at design time. Our never-fetch arm is that policy, measured.",
+        "Admission as a lever (max_num_seqs 4 → 8, or chunked prefill): a different axis that changes the backlog our rule measures; one control pair per model, ~5 h. Composable with the rule, not a substitute. Not before Tuesday.",
+        "A strict preemption arm has nothing to compare at this operating point: it never triggers.",
+    ])
+    takeaway(s, "Preemption decides who holds GPU blocks and never fires here; our rule decides whether to touch the tier; the queue between them is inside the rule.")
+    write(s, out)
+
+
 FIGURES = [
     ("01a_decision_existing.svg", fig_1a), ("01b_decision_problem.svg", fig_1b), ("01c_decision_solution.svg", fig_1c),
     ("02a_admission_existing.svg", fig_2a), ("02b_admission_problem.svg", fig_2b), ("02c_admission_solution.svg", fig_2c),
     ("03a_bound_existing.svg", fig_3a), ("03b_bound_problem.svg", fig_3b), ("03c_bound_solution.svg", fig_3c),
+    ("04a_discussion_preemption.svg", fig_4a),
 ]
 
 

@@ -100,3 +100,23 @@ H_adj > 300 ms; either answer is a result. The challenge card: an unbiased count
 replaces the model T37 could not fit; the switch must be inert by default, seeded, sticky, never
 touch cold-start or the learner's non-sticky pricing, and the effect gate must see it flipping at
 minute five. Built on a side branch because it is serving-path code; runs Monday after the chain.
+
+## Discussion — preemption (the advisor's question, added 09-06 23:40)
+
+**4a · Two layers, one queue.** Left card: the scheduling layer. vLLM admits requests under a block budget and a
+token budget; our engines run four slots (max_num_seqs = 4) with eight clients, so four run and four wait.
+Preemption fires only when GPU blocks run out: the newest running request is evicted and recomputed later
+(older versions could swap it to DRAM). Middle card: the tier layer, ours: at lookup a resident prefix is
+fetched (its wait overlaps the GPU queue) or recomputed (it joins the queue); the rule prices both, and the
+backlog term is that queue, measured each step. Right card: what our logs say — zero preemption events in
+the Qwen control arm, the Llama-2 wait arm and LMCache's disk arm; peak GPU KV usage 42–64 percent, so the
+scheduler is never forced to evict; and "Running 4, Waiting 4" through every saturated arm, so half of TTFT
+is the admission queue the rule already prices. Bottom-left: preemption's fallback, recompute everything,
+is our never-fetch arm: wrong on Qwen's idle tier (it loses 1.4 s to fetching) and beaten by the rule by 0.8 s
+on Llama-2, where the rule takes the few hits that pay. Bottom-right: what a comparison would
+mean — recompute-vs-swap is a constant vLLM chose at design time, the same asymmetry we exploit; admission
+(max_num_seqs 4 → 8, or chunked prefill) is a separate, composable axis that would need its own control pair,
+about five hours, not before Tuesday; a strict preemption arm has nothing to compare because it never
+triggers. *Say it plainly:* preemption decides who holds GPU blocks; our rule decides whether to touch the
+tier; the queue between them is inside the rule.
+

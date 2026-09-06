@@ -1,8 +1,8 @@
 # Preliminary report 09-08 — three technical novelties in nine figures (first version, 2026-09-06)
 
 **Three novelties, three figures each: (a) what existing systems do, (b) the problem we measured,
-(c) how we solve it and what the main challenge was.** One figure per slide in `deck.pptx` (nine slides,
-three per novelty). `OUTLINE.md` is the talk, one paragraph per figure. The user revises the figures
+(c) how we solve it and what the main challenge was.** One figure per slide in `deck.pptx` (ten slides:
+three per novelty plus one discussion figure on preemption, the advisor's question). `OUTLINE.md` is the talk, one paragraph per figure. The user revises the figures
 after T37b lands (Monday night); until then figures 1c and 3c say which results are pending.
 
 Self-contained, per the standing rule: **every figure this deck uses lives here**, as `svg/` (source,
@@ -30,6 +30,7 @@ figure that is not registered. Nothing is typed from memory.
 | `03a_bound_existing` | novelty 3 (C2/C6), existing work | the learned-caching line reports gains without ceilings; no instrument settles whether RL can help the fetch decision |
 | `03b_bound_problem` | novelty 3, the problem | four learners lose or tie (−887, −853, −208, −176, −58 ± 58), the cap sweep is flat, the model-based bound was INVALID; the headroom is unmeasured |
 | `03c_bound_solution` | novelty 3, solution + challenge | T37b: flip one decision in five, price the other branch by exchangeability, H = Σ positive gains judged against its permutation null; registered PASS H_adj ≤ 100 ms / FAIL > 300 ms; runs Monday |
+| `04a_discussion_preemption` | discussion (the advisor's question, 09-06) | preemption is the scheduler's GPU-block policy and never fires at our operating point (0 events, peak KV 42–64%, four slots); recompute-everything is our never-fetch arm (right on one model, wrong by 1.4 s on the other); an admission pair (max_num_seqs 4 → 8) is a separate axis, ~5 h, not before Tuesday |
 
 ## Status
 
