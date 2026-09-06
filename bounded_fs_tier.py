@@ -53,6 +53,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import random
 import time
 from collections import Counter, OrderedDict, deque
 from collections.abc import Collection, Iterable
@@ -387,6 +388,8 @@ def gate_config_from_env(env=None) -> dict:
         "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule; "wait"/"mtds" use no cap at all
         "mtds_bw_bps": float(env.get("RLKV_MTDS_BW_BPS", "3.5e9")),   # T41: MTDS Eq. 9's NOMINAL bandwidth (their B_w); default = the tier drive's spec sequential read
         "wait_floor": mode == "ttft" and env.get("RLKV_TTFT_FLOOR", "") == "wait",   # T24 (09-05): the TTFT learner overrides the WAIT rule, not the cap rule
+        "wait_flip_frac": float(env.get("RLKV_WAIT_FLIP_FRAC", "0") or 0),     # T37b (09-06): randomised counterfactual -- flip this share of priced sticky decisions
+        "wait_flip_seed": int(env.get("RLKV_WAIT_FLIP_SEED", "43") or 43),     # T37b: seeded so the flip set is reproducible from the log
         "wait_log": env.get("RLKV_WAIT_DECISION_LOG", ""),                         # T37 (09-05): per-decision jsonl (wait_s, backlog_s, rec_s, defer) for the lane-4 bound
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
@@ -605,6 +608,12 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # from ONE run (never min() across runs): {t, req_id, tokens, inflight, rate, backlog, wait_s, backlog_s, rec_s, defer}.
         self._wait_log_path = _g.get("wait_log") or ""
         self._wait_log_buf: list = []
+        # T37b (09-06): THE RANDOMISED COUNTERFACTUAL. A share of priced, sticky wait decisions is flipped at random (seeded),
+        # logged with rule_defer/flipped/margin, and the request follows the flipped branch. Flipped and followed requests in
+        # the same context bucket are exchangeable, so their TTFT difference is an unbiased price of the other branch; the
+        # positive part summed over buckets bounds what ANY context rule could gain over the wait rule. Off by default (0).
+        self._wait_flip_frac = float(_g.get("wait_flip_frac") or 0.0)
+        self._wait_flip_rng = random.Random(int(_g.get("wait_flip_seed") or 43))
         # T41 (09-04): THE MTDS RULE, their Eq. 9 verbatim as a comparison arm -- load iff T_saved > V / B_w with B_w a NOMINAL
         # bandwidth (they use the PCIe/device figure and say the model ignores setup and chunking). No in-flight term, no
         # measured rate: under congestion it decides exactly as it does on an idle tier. T_saved is our measured prefill
@@ -630,6 +639,9 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                            "decision within its margin / override cap / revert window)")
         if self._wait_log_path:
             logger.warning("RLKV: WAIT DECISION LOG -> %s", self._wait_log_path)
+        if self._wait_flip_frac > 0:
+            logger.warning("RLKV: WAIT RULE RANDOMISED COUNTERFACTUAL ACTIVE (T37b: %.0f%% of priced sticky decisions flipped at "
+                           "random, seed %d, logged as rule_defer/flipped/margin)", self._wait_flip_frac * 100, int(_g.get("wait_flip_seed") or 43))
         if self._wait_mode:
             self._req_decision = self._req_decision if hasattr(self, "_req_decision") else {}
             self._ttft_sticky_s = getattr(self, "_ttft_sticky_s", 120.0)
@@ -749,8 +761,9 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         st["wait_decisions"] = st.get("wait_decisions", 0) + 1
         if not rate or c is None or tokens <= 0:
             st["wait_cold_fetch"] = st.get("wait_cold_fetch", 0) + 1
-            defer = False; wait_s = 0.0; rec_s = 0.0
+            defer = False; wait_s = 0.0; rec_s = 0.0; priced = False
         else:
+            priced = True
             bytes_per_token = float(self._block_size) / float(self._wait_tokens_per_block)
             wait_s = (self._inflight_load_bytes + tokens * bytes_per_token) / float(rate)
             rec_s = tokens * c
@@ -763,6 +776,16 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             backlog_s = backlog * c
             defer = max(wait_s - backlog_s, 0.0) > rec_s
             st["wait_last_backlog_ms"] = int(round(backlog_s * 1000)); st["wait_backlog_tokens"] = int(backlog)
+        rule_defer = defer; flipped = False
+        flip_frac = getattr(self, "_wait_flip_frac", 0.0)
+        if priced and sticky and req_id is not None and flip_frac > 0:
+            rng = getattr(self, "_wait_flip_rng", None)
+            if rng is None:
+                rng = self._wait_flip_rng = random.Random(43)
+        if priced and sticky and req_id is not None and flip_frac > 0 and rng.random() < flip_frac:
+            flipped = True; defer = not defer
+            st["wait_flipped"] = st.get("wait_flipped", 0) + 1
+            st["wait_flip_to_defer" if defer else "wait_flip_to_fetch"] = st.get("wait_flip_to_defer" if defer else "wait_flip_to_fetch", 0) + 1
         st["wait_defer" if defer else "wait_fetch"] = st.get("wait_defer" if defer else "wait_fetch", 0) + 1
         st["wait_last_wait_ms"] = int(wait_s * 1000); st["wait_last_recompute_ms"] = int(rec_s * 1000)
         if c is not None:
@@ -770,7 +793,9 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._wait_log({"t": round(now, 3), "req_id": str(req_id), "tokens": tokens, "inflight": int(self._inflight_load_bytes),
                         "rate": int(rate or 0), "backlog": int(st.get("wait_backlog_tokens", 0)), "wait_s": round(wait_s, 4),
                         "backlog_s": round(st.get("wait_last_backlog_ms", 0) / 1000.0, 4), "rec_s": round(rec_s, 4),
-                        "c_us": int(c * 1e6) if c is not None else None, "defer": bool(defer), "sticky": bool(sticky)})
+                        "c_us": int(c * 1e6) if c is not None else None, "defer": bool(defer), "sticky": bool(sticky),
+                        "rule_defer": bool(rule_defer), "flipped": bool(flipped),
+                        "margin": round(wait_s - st.get("wait_last_backlog_ms", 0) / 1000.0 - rec_s, 4) if priced else None})
         if sticky and req_id is not None:
             self._req_decision[req_id] = ("defer" if defer else "fetch", None, now, None)
             if len(self._req_decision) > 4096:

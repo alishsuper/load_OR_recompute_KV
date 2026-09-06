@@ -1,5 +1,6 @@
 """T30 (2026-09-04): the zero-constant rule -- defer a fetch iff the measured expected wait exceeds this request's measured
 recompute time. Born from T34b: the throughput rule read Qwen's idle tier as a slow tier and lost 144 ms to always-fetch."""
+import json
 import os
 import sys
 import unittest
@@ -186,4 +187,70 @@ class HybridFloorAndDecisionLog(unittest.TestCase):
         self.assertIn('base = self._wait_defers(req_id, sticky=False) if getattr(self, "_wait_floor", False) else over_cap', src)
         ext = open(os.path.join(os.path.dirname(__file__), "..", "rlkv_engine_ext.py")).read()
         self.assertIn('os.environ.get("RLKV_TTFT_FLOOR", "") == "wait")', ext); self.assertIn('not in ("cost", "wait", "mtds", "ttft")', ext)
+
+
+class RandomisedCounterfactual(unittest.TestCase):
+    """T37b (09-06): a seeded share of priced sticky decisions is flipped, logged and followed; cold-start and non-sticky pricing never flip."""
+    def saturated(self, frac, seed=43):
+        import random, tempfile
+        t = wait_tier(); t._wait_flip_frac = frac; t._wait_flip_rng = random.Random(seed)
+        fd, t._wait_log_path = tempfile.mkstemp(suffix=".jsonl"); os.close(fd); self.addCleanup(os.unlink, t._wait_log_path); t._wait_log_buf = []
+        t._wait_svc_bps = 1000 * MB
+        bounded_fs_tier.record_prefill("r0", 0.6, 2000)
+        self.decide(t, "prime")                                       # the fixture's first decision is a cold fetch (pre-existing); prime past it
+        for k in [k for k in t.stats if k.startswith("wait_")]: t.stats.pop(k)
+        t._wait_log_buf = []; open(t._wait_log_path, "w").close()
+        return t
+
+    def rows(self, t):
+        out = [json.loads(l) for l in open(t._wait_log_path) if l.strip()]     # the log flushes every 20 rows...
+        return out + [json.loads(r) for r in t._wait_log_buf]                  # ...and keeps the tail in its buffer
+
+    def decide(self, t, rid, tokens=2048, inflight=900 * MB):
+        bounded_fs_tier.record_request(rid, tokens)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            t._load_rate = bounded_fs_tier.LoadRateWindow(2.0, hold=True)   # a fresh window per decision: 1 GB/s every time
+            t._load_rate.add(100.0, 2000 * MB); t._inflight_load_bytes = inflight
+            return t._gate_defers("k" + rid, rid)
+
+    def test_off_by_default_and_frac_zero_never_flips(self):
+        self.assertEqual(gate_config_from_env({"RLKV_FETCH_GATE_BYTES": "1", "RLKV_FETCH_GATE_MODE": "wait"})["wait_flip_frac"], 0.0)
+        self.assertEqual(gate_config_from_env({"RLKV_WAIT_FLIP_FRAC": "0.1", "RLKV_WAIT_FLIP_SEED": "7"})["wait_flip_seed"], 7)
+        t = self.saturated(0.0)
+        for i in range(50): self.assertTrue(self.decide(t, f"r{i}"))
+        self.assertNotIn("wait_flipped", t.stats)
+        rows = self.rows(t); self.assertEqual(len(rows), 50)
+        self.assertTrue(all(r["flipped"] is False and r["rule_defer"] is True for r in rows))
+
+    def test_frac_one_flips_every_priced_decision_and_the_request_follows_the_flip(self):
+        t = self.saturated(1.0)
+        self.assertFalse(self.decide(t, "r1"), "the rule said defer; flipped to fetch")
+        self.assertEqual(t.stats["wait_flipped"], 1); self.assertEqual(t.stats["wait_flip_to_fetch"], 1); self.assertEqual(t.stats["wait_fetch"], 1)
+        row = self.rows(t)[-1]; self.assertTrue(row["rule_defer"]); self.assertTrue(row["flipped"]); self.assertFalse(row["defer"]); self.assertGreater(row["margin"], 0)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=101.0):
+            t._inflight_load_bytes = 0
+            self.assertFalse(t._gate_defers("k2", "r1"), "sticky: the flipped branch is the request's branch")
+        self.assertEqual(t.stats["wait_decisions"], 1)
+
+    def test_flip_share_is_seeded_and_near_the_fraction(self):
+        a = self.saturated(0.10, seed=43); fa = [self.decide(a, f"r{i}") for i in range(400)]   # sequential: the fixture's prefill sample is global
+        b = self.saturated(0.10, seed=43); fb = [self.decide(b, f"r{i}") for i in range(400)]
+        self.assertEqual(fa, fb, "same seed, same flip set")
+        n = a.stats.get("wait_flipped", 0); self.assertTrue(20 <= n <= 70, n)
+        self.assertEqual(sum(1 for r in self.rows(a) if r["flipped"]), n)
+
+    def test_cold_start_and_non_sticky_pricing_never_flip(self):
+        t = self.saturated(1.0); t._wait_prefill_s_per_token = None; bounded_fs_tier.PREFILL_DONE.clear()
+        bounded_fs_tier.record_request("c1", 2048)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            self.assertFalse(t._gate_defers("k", "c1")); self.assertNotIn("wait_flipped", t.stats)
+        t = self.saturated(1.0); bounded_fs_tier.record_request("n1", 2048)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            t._load_rate = bounded_fs_tier.LoadRateWindow(2.0, hold=True); t._load_rate.add(100.0, 2000 * MB); t._inflight_load_bytes = 900 * MB
+            self.assertTrue(t._wait_defers("n1", sticky=False), "non-sticky pricing (the T24 floor) is never flipped")
+        self.assertNotIn("wait_flipped", t.stats)
+
+    def test_banner_names_the_switch(self):
+        src = open(os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py")).read()
+        self.assertIn("RLKV: WAIT RULE RANDOMISED COUNTERFACTUAL ACTIVE", src)
 

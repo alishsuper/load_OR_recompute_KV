@@ -17,6 +17,7 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
   wait rule (mode wait): banner; wait_decisions > 0; a measured prefill cost and service rate; at N >= 1500 on Llama-2 a
                          deferral share between 5% and 95% (never-fetch and always-fetch are both failures there); on
                          Qwen only decisions > 0 (its idle tier legitimately yields ~0% deferrals)
+  flip arm (T37b)      : the wait checks + the counterfactual banner; wait_flipped > 0 at 300, flip share 5-20% at 1500
   mtds rule            : banner; mtds_decisions > 0 and a measured prefill cost
   ttft learner (hybrid): banner + floor banner; ttft_updates > 0 (the client's feed is flowing)
   store admission      : banner; at N >= 1500 store_declined_admission > 0
@@ -86,6 +87,10 @@ def judge(arm, text, n, lmcache=False):
         if n >= 1500 and model == "llama":
             d = int(st.get("wait_defer", "0") or 0); f = int(st.get("wait_fetch", "0") or 0); share = d / max(d + f, 1)
             (ok if 0.05 <= share <= 0.95 else fail)(f"wait rule deferral share on Llama-2 at {n}: {share:.0%} (5%..95%; outside = never-fetch or always-fetch)")
+        if "RANDOMISED COUNTERFACTUAL ACTIVE" in text:   # T37b: the flip switch must be flipping, at roughly its registered share
+            fl = int(st.get("wait_flipped", "0") or 0); (ok if fl > 0 else fail)(f"counterfactual flipping: wait_flipped={fl} (0 = the switch is inert)")
+            if n >= 1500:
+                fs = fl / max(wd, 1); (ok if 0.05 <= fs <= 0.20 else fail)(f"flip share at {n}: {fs:.0%} of decisions (registered 10%; 5%..20%)")
     elif mtds_b:
         md = int(st.get("mtds_decisions", "0") or 0); (ok if md > 0 else fail)(f"mtds rule deciding: mtds_decisions={md}")
         (ok if "wait_prefill_us_per_token" in st else fail)(f"mtds rule measured T_saved: {st.get('wait_prefill_us_per_token', 'MISSING')} us/token")
