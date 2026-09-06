@@ -313,6 +313,21 @@ def install() -> bool:
     LocalDiskBackend.get_blocking = get_blocking
     LocalDiskBackend.batched_get_blocking = batched_get_blocking
 
+    # 09-07 06:39 (T49 c9): LMCache 0.5.4's disk eviction called os.remove on a chunk file that was already gone and the
+    # worker died (FileNotFoundError in LocalDiskBackend.remove via submit_put_task -> batched_remove; once in four disk
+    # arms, under the tighter 2 x 200 GB cap where evictions are ~2x more frequent). A missing file is a finished eviction:
+    # swallow it, count it, keep the engine up. No number changes -- the bookkeeping (usage, dict) was already updated.
+    real_remove = getattr(LocalDiskBackend, "remove", None)     # the unit tests' stub backend has no remove(); the real class does
+    if real_remove is not None:
+        def remove(self, key, force: bool = True):
+            try:
+                return real_remove(self, key, force)
+            except FileNotFoundError:
+                with _lock:
+                    stats["evict_missing_file"] = stats.get("evict_missing_file", 0) + 1
+                return False
+        LocalDiskBackend.remove = remove
+
     if real_async_contains is not None:
         async def batched_async_contains(self, lookup_id, keys, pin: bool = False):
             with _lock:

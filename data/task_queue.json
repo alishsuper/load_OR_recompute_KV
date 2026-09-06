@@ -849,7 +849,7 @@
    "id": "T49",
    "order": 1,
    "priority": "P1",
-   "status": "BUILT 09-06 21:35 (scripts/t49_capacity_matched.sh c9 = T46's runner with LM_DISK_GB=200 per rank; NEED 450 GB; own per-suffix log) and CHAINED after T37b (waiter on the T37b marker); the user 21:20: 'looks important, add it to the queue'",
+   "status": "c9 VOID 09-07 06:40: the disk arm's engine died at request 892 (LMCache 0.5.4 bug: FileNotFoundError in LocalDiskBackend.remove during eviction, submit_put_task -> batched_remove; 108 client errors after the crash); cpu-only arm PASS; arm 3 (disk + wait) runs with the guard. GUARD 06:50: lmcache_hook wraps LocalDiskBackend.remove to swallow a missing file (counted as evict_missing_file), contract-tested on the real class. RE-RUN c10 chained after T41 (T47llama moves behind it).",
    "title": "Capacity-matched LMCache set: LM_DISK_GB=200 per rank (2 x 200 = 400 GB = our SSD tier), cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0",
    "why": "C5.gap and risk 15: T44 l7 / T46 gave LMCache 2 x 400 GB of disk; a reviewer can ask whether the +4,710 ms tier cost depends on the larger footprint.",
    "claims": [
@@ -868,11 +868,12 @@
    "machine_hours": 3.3,
    "passes_if": "t1 > +1,000 ms at t > 3 (the +4,710 / +4,946 tier cost keeps its sign and order of magnitude at LMCache's disk budget matched to our tier's 400 GB) AND the wait rule keeps its T46 sign (t2 < -2,000 at t < -3)",
    "fails_if": "t1 < +1,000 ms (the tier cost was a footprint artefact: every LMCache number at 2 x 400 GB must be qualified by capacity), or the rule fails to recover (t2 > -500)",
-   "start": "Mon 07 ~04:50 (chain_next after T47qwen; the user 22:00: routine tasks overnight)",
-   "eta_end": "Mon 07 ~08:20",
+   "start": "Mon 07 ~20:50 (c10 re-run, chain_next after T41; c9 ran 05:06-06:40 and is VOID)",
+   "eta_end": "Tue 08 ~00:20",
    "gating": [],
    "priority_why": "inherits risk 15 (P1, the per-rank LMCache cap / capacity-matched baseline); proposed, needs the user's go",
-   "registration": "pre-registered 2026-09-06 21:20, before any arm ran (second minus first; NEGATIVE = second faster): t1 = cpuonly -> disk > +1,000 ms at t > 3 (the tier cost is not a footprint artefact), else FAIL CONDITION; t2 = disk -> disk_wait < -2,000 ms at t < -3; t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value, |t3| <= 500 = INCONCLUSIVE, > +500 = FAIL. Verify-by-effect as T46; effect gate at 300."
+   "registration": "pre-registered 2026-09-06 21:20, before any arm ran (second minus first; NEGATIVE = second faster): t1 = cpuonly -> disk > +1,000 ms at t > 3 (the tier cost is not a footprint artefact), else FAIL CONDITION; t2 = disk -> disk_wait < -2,000 ms at t < -3; t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value, |t3| <= 500 = INCONCLUSIVE, > +500 = FAIL. Verify-by-effect as T46; effect gate at 300.",
+   "result_c9": "INTERIM, NOT BANKED (first 888 clean pairs of the c9 disk arm before the crash): cpu-only 8,328 vs disk @ 2 x 200 GB 11,376 ms; t1 +3,047 +/- 117 (t 26): above the registered +1,000 floor -- the tier cost is not a footprint artefact, though smaller than at 800 GB (+4,946); disk arm hit share 35.3% (47.5% at 800 GB). The cpu-only arm ran 05:06-05:39 at 8,328 (w9's was 7,605): a between-session shift the same-session pairing absorbs."
   },
   {
    "id": "T50",
@@ -995,8 +996,8 @@
     "C10"
    ],
    "risks": [],
-   "start": "Mon 07 ~20:50 (after T41)",
-   "eta_end": "Tue 08 ~02:00",
+   "start": "Tue 08 ~00:20 (after the T49 c10 re-run)",
+   "eta_end": "Tue 08 ~05:30",
    "machine_hours": 5.1,
    "work_hours": 0.5,
    "passes_if": "V = gate minus wait >= -100 ms (or t > -3): the rule is not worse than the gate; ADDS VALUE if V > +100 ms at t > 3",
@@ -1004,7 +1005,7 @@
    "blocked_by_short": "last engine task of the week's chain",
    "priority_why": "P2: no P1 risk hangs on it; the ladder comparison for the labmates",
    "blocked_by": [
-    "T41"
+    "T49"
    ],
    "gating": []
   },
@@ -1093,6 +1094,7 @@
   "2026-09-06 morning": "Audit of the summary tables (workflow wf_462fd72b-175) was stopped 09-05 23:00 with the five auditors done, verifiers partial, critic not run. Options: read journal.jsonl findings (no agents) / resume with refuters dropped / resume as-is. Script: ~/.claude/projects/-home-alisher-RL-KV/f474cffc-15b6-494d-8aca-135ccc9269eb/workflows/scripts/audit-summary-tables-wf_462fd72b-175.js",
   "2026-09-06 18:00": "DONE 18:36-19:07: w9 relaunched by hand; the audit's 12 residual edits + C7 rewrite + T43 runner patch committed (c962280); arm_health hold fix (1bcded7). STILL OPEN: (a) after w9 COMPLETES (~22:45) give the T46 runner a per-suffix chain log (w9 overwrote w8's) -- the script is running, never edit it live; (b) quarantine the T30 w4l/w5l stopped-pair files with a README (tests/test_arm_verdict.py mentions w5l: check first); (c) git add the week's results + the two quarantine folders at a marker.",
   "test fragility (09-06 19:57)": "tests/test_catalogue_audit.py's end-to-end test expects the belady_rec_v4/bypass_v4c pair to FAIL on 'age_gap', which tools/check_pairing infers from the result files' MTIMES for arms without a provenance timestamp; a fresh clone or worktree (same mtimes) turns it into WARN. Fix: the test should set the two mtimes itself (os.utime) or the tool should read a banked-at manifest. Found while committing T37b on its worktree.",
-  "chain order 09-06 21:58": "USER 09-06 (go 21:58, swap 22:00): report-first order T46 -> T47qwen -> T49 -> T37b (launcher merges branch t37b; new code runs in the morning, ~08:20) -> T36 -> T41 -> T47llama; waiters re-armed by pid (six). Report-critical links land Mon ~16:20; T41 ~20:50; T47llama Tue ~02:00. The Tue report needs T46 w9, T47qwen, T49, T37b (and T36 to attest T21)."
+  "chain order 09-06 21:58": "USER 09-06 (go 21:58, swap 22:00): report-first order T46 -> T47qwen -> T49 -> T37b (launcher merges branch t37b; new code runs in the morning, ~08:20) -> T36 -> T41 -> T47llama; waiters re-armed by pid (six). Report-critical links land Mon ~16:20; T41 ~20:50; T47llama Tue ~02:00. The Tue report needs T46 w9, T47qwen, T49, T37b (and T36 to attest T21).",
+  "T49 c9 crash 09-07 06:40": "LMCache 0.5.4 LocalDiskBackend.remove raised FileNotFoundError while evicting under the 2 x 200 GB cap (request 892 of the disk arm) -> engine dead, 108 client errors, arm VOID. Guarded in lmcache_hook (missing file = finished eviction; counter evict_missing_file); re-run c10 chained after T41. Check the c10 stats lines for evict_missing_file > 0 to see how often it fires; if it fires on the 800 GB arms too, note it beside every LMCache number."
  }
 }

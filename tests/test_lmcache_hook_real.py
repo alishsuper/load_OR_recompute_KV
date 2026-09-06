@@ -40,6 +40,18 @@ out["sync_declined"] = b.batched_contains(keys, pin=True)
 out["defer_count"] = g.stats["wait_defer"]; out["gate_deferred"] = g.stats["gate_deferred"]
 out["async_declined"] = asyncio.run(b.batched_async_contains("L", keys, pin=True))
 out["decisions_total"] = g.stats["wait_decisions"]
+# 09-07 06:39 (T49 c9): eviction of a chunk whose file is already gone must not raise -- the real remove() pops the key,
+# updates usage, then os.remove(path); the hook's wrapper turns FileNotFoundError into a counted no-op.
+class MetaP(Meta):
+    def __init__(self, size, path): super().__init__(size); self.path = path
+b.usage = 64 * 1024 ** 2; b.stats_monitor = type("M", (), {"update_local_storage_usage": lambda self, u: None})(); b.batched_msg_sender = None
+b.dict["gone"] = MetaP(64 * 1024 ** 2, "/nonexistent/rlkv-evicted-already.pt")
+try:
+    out["remove_missing_returns"] = b.remove("gone", force=False); out["remove_missing_raised"] = False
+except FileNotFoundError:
+    out["remove_missing_raised"] = True
+out["evict_missing_file"] = g.stats.get("evict_missing_file", 0); out["usage_after"] = b.usage; out["key_gone"] = "gone" not in b.dict
+out["remove_wrapped"] = LocalDiskBackend.__dict__.get("remove") is not None and LocalDiskBackend.remove.__module__ == g.__name__
 print(json.dumps(out))
 '''
 
@@ -56,6 +68,15 @@ class RealLMCacheHook(unittest.TestCase):
         self.assertEqual(out["sync_cold"], 24); self.assertEqual(out["decisions_after_cold"], 1)
         self.assertEqual(out["sync_declined"], 0); self.assertGreaterEqual(out["defer_count"], 1); self.assertGreaterEqual(out["gate_deferred"], 1)
         self.assertEqual(out["async_declined"], 0); self.assertEqual(out["decisions_total"], 3)
+
+    def test_eviction_of_a_missing_file_does_not_kill_the_engine(self):
+        # T49 c9, 09-07 06:39: LMCache's remove() raised FileNotFoundError inside submit_put_task's eviction and the worker died
+        r = subprocess.run([PY, "-c", PROBE], cwd=REPO, capture_output=True, text=True, timeout=180)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertTrue(out["remove_wrapped"], "LocalDiskBackend.remove is not the hook's wrapper")
+        self.assertFalse(out["remove_missing_raised"]); self.assertFalse(out["remove_missing_returns"])
+        self.assertEqual(out["evict_missing_file"], 1); self.assertTrue(out["key_gone"]); self.assertEqual(out["usage_after"], 0, "usage was decremented before the failed unlink")
 
 
 if __name__ == "__main__":

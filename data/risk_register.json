@@ -108,6 +108,12 @@
    "priority": "P1",
    "risk": "Schedule: the Tue 09-08 report depends on the last links of a 24 h chain (T46 w9 for the LMCache headline, T47 Qwen for the final rule on the second model); each engine start wedges ~25% of the time and the chain waiters fire on FAILED, so a failed arm is skipped, not re-run",
    "state": "OPEN 09-06 19:40: chain lands Mon ~19:30 with no re-run buffer before Tue; w9 attempt 1 wedged 19:07 (27 min lost, the runner's own retry recovered it). Mitigation: the effect gate aborts bad arms at minute five; the Tue report falls back to T30 w4q labelled pre-fix if T47 Qwen misses; T37b/T49 run only after the chain."
+  },
+  {
+   "id": "19",
+   "priority": "P2",
+   "risk": "LMCache 0.5.4's disk backend can crash the engine during eviction (os.remove on a file that is already gone) -- more likely under a tight disk cap; a crashed LMCache arm is VOID (client errors) and the chain skips it",
+   "state": "FOUND 09-07 06:39 (T49 c9 disk arm, request 892, 2 x 200 GB cap; not seen in the four 800 GB disk arms). Guarded 06:50 in lmcache_hook/rlkv_lmcache_gate.py (LocalDiskBackend.remove: a missing file is a finished eviction; counted as evict_missing_file; contract test on the real class). Every later LMCache arm (T49 c10, T53, T54) runs with the guard; the counter says how often it fires."
   }
  ]
 }
