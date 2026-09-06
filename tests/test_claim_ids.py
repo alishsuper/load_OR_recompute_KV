@@ -15,7 +15,7 @@ W = (REPO / "docs" / "paper" / "WRITEUP.md").read_text()
 CTX = json.loads((REPO / "data" / "claims_context.json").read_text())["claims"]
 Q = json.loads((REPO / "data" / "task_queue.json").read_text())
 PAIRS = json.loads((REPO / "data" / "claim_pairs.json").read_text())
-IDS = {f"C{i}" for i in range(1, 12)}
+IDS = {f"C{i}" for i in range(1, 13)}   # 09-06: C12 = the PCR reproduction (was C5; C5 is now the LMCache baseline)
 
 
 class WriteupDefinesTheRegister(unittest.TestCase):
@@ -36,7 +36,7 @@ class WriteupDefinesTheRegister(unittest.TestCase):
 
 
 class RegistersAgree(unittest.TestCase):
-    def test_claims_context_ids_are_exactly_c1_to_c11(self):
+    def test_claims_context_ids_are_exactly_c1_to_c12(self):
         self.assertEqual(set(CTX), IDS)
 
     def test_task_queue_cites_only_registered_ids(self):

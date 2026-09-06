@@ -32,13 +32,10 @@ class Arms(unittest.TestCase):
 class Machinery(unittest.TestCase):
     def test_run_arm_is_t34a_verbatim_plus_sidecar_and_verdict(self):
         import re as _re
-        # 09-06: T34a carries the effect gate (T48); T43 was running when it landed and is patched after its marker.
-        # Until then the comparison ignores the gate block and its two one-line additions.
+        # 09-06 18:40: T43 carries the effect gate (T48) verbatim from T34a; only the sidecar env and the verdict line differ.
         def strip(t):
             t = t.replace('; .venv/bin/python3 tools/arm_verdict.py "$ARM" >> $LOG 2>&1 || say "  ARM VERDICT VOID for $ARM -- the analysis will refuse the set"', "")
-            t = t.replace(' RLKV_WARM_SIDECAR="$PWD/logs/warm_${ARM}.json"', "")
-            t = _re.sub(r"      # EFFECT GATE \(09-06\).*?break 2; fi\n      done\n", "", t, flags=_re.S)
-            return t.replace('; DONE_E=""', "").replace(' "logs/.effect_fail_${ARM}"', "")
+            return t.replace(' RLKV_WARM_SIDECAR="$PWD/logs/warm_${ARM}.json"', "")
         i, j = A.index("run_arm() {"), B.index("run_arm() {")
         self.assertEqual(strip(A[i:A.index("\n}\n", i)]), strip(B[j:B.index("\n}\n", j)]))
 
@@ -48,7 +45,8 @@ class Machinery(unittest.TestCase):
 
 class Registration(unittest.TestCase):
     def test_verify_by_effect_and_analysis(self):
-        for k in ("verify_warm() {", "fired warms=${N:-0} (must be 0)", "warm policy: ", "WARMOK=0", '[ "$WARMOK" = 1 ] && [ "$VERD" = 1 ]',
+        for k in ("verify_warm() {", "fired warms=${N:-0} (must be 0)", "warm policy: ", "WARMOK=0", "tools/effect_gate.py", 'logs/.effect_fail_${ARM}',
+                  "EFFECT GATE FAILED -- not retried", '[ "$WARMOK" = 1 ] && [ "$VERD" = 1 ]',
                   "S1 none -> trough", "S2 qthresh -> trough (THE INVERSION if <0)", "S2 HOLDS: the inversion replicates on the Crucial", "S1 FALSIFIED",
                   "Kingston (Aug): none 8,328 / qthresh:1 7,137 / clairvoyant 6,576 / trough 5,448 ms",
                   'check_pairing.py "results/prefetch_ceiling/$QT.json" "results/prefetch_ceiling/$TR.json"',
@@ -66,3 +64,21 @@ class ClairvoyantOn(unittest.TestCase):
         self.assertIn('${T43_CLAIRVOYANT:-1}', B, "user 09-04: the inversion needs the clairvoyant arm on the Crucial")
         self.assertNotIn('${T43_CLAIRVOYANT:-0}', B)
 
+    def test_policy_is_attested_by_the_sidecar_not_a_log_banner(self):
+        # 09-06 17:00: the closing verify grepped logs/<arm>.out for a 'warm policy:' banner the client never wrote there and
+        # failed a valid four-arm set (all verdicts PASS, 135/95/138 fired warms). The attestation is the sidecar's policy field.
+        import json, re as _re, subprocess, tempfile, os
+        self.assertNotIn("grep -oE 'warm policy:", B)
+        m = _re.search(r'P=\$\(python3 -c "(.*?)" "logs/warm_\$\{A\}\.json"', B)
+        self.assertIsNotNone(m, "the verify must read the policy from the sidecar")
+        rows = [{"i": 3, "fired": 1, "done": 1, "ok": True, "obs": {}, "policy": "clairv2"}] * 3
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(rows, f)
+        try:
+            out = subprocess.run(["python3", "-c", m.group(1), f.name], capture_output=True, text=True, timeout=30)
+            self.assertEqual(out.stdout.strip(), "clairv2", out.stderr)
+            json.dump([], open(f.name, "w"))
+            out = subprocess.run(["python3", "-c", m.group(1), f.name], capture_output=True, text=True, timeout=30)
+            self.assertEqual(out.stdout.strip(), "", "an empty sidecar must yield an empty policy (-> MISSING)")
+        finally:
+            os.unlink(f.name)

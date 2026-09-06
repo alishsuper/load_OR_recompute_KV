@@ -545,8 +545,8 @@ dosing Llama ourselves.
 unpublished preprints from May 2026 with no released code. That does NOT weaken their status
 as prior art — a dated public preprint establishes precedence and we cite both. But it does
 mean the only SOTA system we can *empirically* engage is LMCache, which is exactly what we
-did (their disk tier costs +190 ms on MHA; our gate inside their `LocalDiskBackend` recovers
-+557 ms). We should say plainly that head-to-head comparison against CacheTune and KVDrive
+did (on our tier their disk backend costs +4,710 ms per request at 47% hits, T44 l7; the cap gate
+inside their `LocalDiskBackend` recovers only 193 +/- 115 ms of it, ns; the August +190/+557 figures are VOID -- zero hits). We should say plainly that head-to-head comparison against CacheTune and KVDrive
 is not possible for lack of artifacts, rather than implying we chose not to.
 
 Note also the asymmetry in claim type: CacheTune and KVDrive both report only improvements

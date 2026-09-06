@@ -198,3 +198,14 @@ class LMCacheStatsAggregation(unittest.TestCase):
         v, lines = arm_verdict.judge("lm_l7_disk_gated", text, lmcache=True, results={"results": [{"ttft": 1.0}] * 10})
         self.assertNotIn("gate_deferred=0", "\n".join(lines)); self.assertIn("gate_deferred=19", "\n".join(lines))
 
+    def test_lmcache_arm_with_device_reads_is_not_called_page_cache_served(self):
+        # 09-06 audit (risk 9): the 'every disk hit served from the page cache' note was printed for every LMCache arm, reads or not;
+        # T44 l7's disk arms read 1.3-1.4 TB from the device. The note must follow the bytes.
+        v, lines = arm_verdict.judge("lm_l7_disk", HITLINES + "LMCache INFO: Creating LMCacheEngine\n", device={"bytes_read": 1387 * 10**9, "bytes_written": 1495 * 10**9}, lmcache=True)
+        dev = [l for l in lines if "device:" in l]
+        self.assertEqual(len(dev), 1, lines)
+        self.assertIn("1387.0 GB", dev[0]); self.assertIn("device-served", dev[0]); self.assertNotIn("every disk hit served from the page cache", dev[0])
+        v, lines = arm_verdict.judge("lm3_disk", HITLINES + "LMCache INFO: Creating LMCacheEngine\n", device={"bytes_read": 0, "bytes_written": 1495 * 10**9}, lmcache=True)
+        dev = [l for l in lines if "device:" in l]
+        self.assertIn("no disk traffic", dev[0]); self.assertIn("check hit tokens", dev[0])
+

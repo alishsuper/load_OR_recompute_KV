@@ -193,7 +193,12 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
     if device is not None:
         rb = int(device.get("bytes_read", 0)); wb = int(device.get("bytes_written", 0))
         if lmcache:
-            note(f"device: read {rb/1e9:.1f} GB, wrote {wb/1e9:.1f} GB (0 GB read = every disk hit served from the page cache -- a finding, not a fault)")
+            # 09-06 audit: the page-cache reading applies ONLY when the device read nothing (and lm3's 0 GB was the absence of
+            # hits, not the page cache); with reads the device serves ~93% of the backend's bytes (risk 9), so say that instead.
+            if rb == 0:
+                note(f"device: read 0.0 GB, wrote {wb/1e9:.1f} GB (0 GB read = no disk traffic: either every hit came from the page cache or no hit was served -- check hit tokens; a finding, not a fault)")
+            else:
+                note(f"device: read {rb/1e9:.1f} GB, wrote {wb/1e9:.1f} GB (device-served disk hits; the page cache serves only the remainder, ~7% on T44 l7)")
         else:
             if "bypass" in arm:
                 note(f"device: read {rb/1e9:.1f} GB, wrote {wb/1e9:.1f} GB (bypass never reads)")

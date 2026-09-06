@@ -14,7 +14,11 @@
 #          (cross-session prior 100-200 ms); fails if V < -100 ms at t < -3.
 #   QWEN:  passes if the rule beats the gate by > 50 ms at t > 3 (the case a byte cap cannot handle: prior 110 ms);
 #          INCONCLUSIVE if |V| <= 50 ms; fails if the rule loses > 50 ms at t < -3.
-#   Verify: the fixed banner and deferrals > 0 in GATE, no wait banner; the wait banner and decisions > 0 in WAIT.
+#   QWEN (extended 2026-09-06 15:11, before any arm ran): the session opens with ALWAYS-FETCH (belady_rec_g7q, no gate env) = the
+#          final rule's re-measurement of T30 Qwen (w4q ran the PRE-FIX rule 764e099). V0 = ALWAYS-FETCH minus WAIT: passes only if
+#          ALSO V0 >= -50 ms (or t > -3); fails if V0 < -50 ms at t < -3.
+#   Verify: the fixed banner and deferrals > 0 in GATE, no wait banner; the wait banner and decisions > 0 in WAIT;
+#           ALWAYS-FETCH (Qwen): no fixed banner, no wait banner, loads > 0.
 MODEL=${1:?usage: t47_gate_vs_wait.sh llama|qwen [SUFFIX]}; SUFFIX=${2:-g7}
 case "$MODEL" in qwen) M=q;; llama) M=l;; *) echo "MODEL must be qwen or llama" >&2; exit 2;; esac
 SFX="_$MODEL"; [ "$SUFFIX" = g7 ] || SFX="_${MODEL}_$SUFFIX"
@@ -241,7 +245,9 @@ verify_pair() {
   LAST=$(grep 'RLKV-SSD tier=' "logs/serve_standard_lru_$WAIT.log" 2>/dev/null | tail -1); WD=$(wstat wait_decisions); PUT=$(wstat wait_prefill_us_per_token); SVC=$(wstat wait_svc_mbps)
   say "  GATE arm: fixed banner=${GB:-0} (>0) wait-banner=${GW:-0} (0) deferred=${GD:-0} (>0)"
   say "  WAIT arm: wait banner=${WB:-0} (>0) decisions=${WD:-0} (>0) prefill ${PUT:-MISSING} us/token service ${SVC:-MISSING} MB/s"
-  POK=0; [ "${GB:-0}" -gt 0 ] && [ "${GW:-0}" = 0 ] && [ "${GD:-0}" -gt 0 ] && [ "${WB:-0}" -gt 0 ] && [ "${WD:-0}" -gt 0 ] && [ -n "$PUT" ] && [ -n "$SVC" ] && POK=1
+  KB=0; if [ "$MODEL" = qwen ]; then KB=$(grep -cE 'CONGESTION-GATED FETCH ACTIVE|WAIT-VS-RECOMPUTE GATE ACTIVE' "logs/serve_standard_lru_$KEEP.log" 2>/dev/null)
+    say "  ALWAYS-FETCH arm: gate banners=${KB:-0} (0)"; fi
+  POK=0; [ "${GB:-0}" -gt 0 ] && [ "${GW:-0}" = 0 ] && [ "${GD:-0}" -gt 0 ] && [ "${WB:-0}" -gt 0 ] && [ "${WD:-0}" -gt 0 ] && [ -n "$PUT" ] && [ -n "$SVC" ] && [ "${KB:-0}" = 0 ] && POK=1
 }
 verify_pair
 ARMS="$GATE $WAIT"; [ "$MODEL" = qwen ] && ARMS="$KEEP $GATE $WAIT"

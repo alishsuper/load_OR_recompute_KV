@@ -82,11 +82,12 @@ pay" — we measured vLLM's *stock filesystem* path with no GPUDirect Storage.
   - **C4 — *Capture is not TTFT*, twice.** The priced decomposition of the learned-eviction
     deficit; and independently, a **26.9 pp** LRU-vs-Belady hit-rate gap that is worth
     ~nothing because a block hit is ~1.79 ms and an SSD hit is *negative* time.
-  - **C5 — Mutual exclusivity.** Reproducing a tiering system's headline speedup and
-    studying its eviction policy are **incompatible configurations** (at ~100% ratio we
-    reproduce 1.87× over native *and* LRU ≡ PCR at 44 ms / 84.8% both; at ≥70% ratio LRU
-    and Belady are byte-identical). The 70–84% hit rates other papers headline are a
-    property of cache **sizing**, not prediction.
+  - **C5 — The LMCache baseline on our tier.** LMCache 0.5.4's shipped disk backend, run
+    on a saturated consumer SSD with hits served (PYTHONHASHSEED=0), costs **+4,710 ms**
+    per request at a 47% hit share (T44 l7, 09-05; replicated +4,812 ms, T46 w8); the
+    cap gates inside its `LocalDiskBackend` recover only 193–249 ms of it. Every LMCache
+    number before 09-04 served zero hits and is void. (Was 'Mutual exclusivity' until
+    09-06; that reproduction is now C12.)
   - **C6 — The lever survey**: optimizer, features, action granularity, semantics — each
     measured, none clears the priced bar (+19.5 ms best against a +100 ms bar).
   - **C7 — The inversion.** In prefetch timing, a **one-bit idle signal beats full
@@ -110,6 +111,12 @@ pay" — we measured vLLM's *stock filesystem* path with no GPUDirect Storage.
     oracle admitter cuts writes 92% and raises hits 52%; a trivial reuse rule (touch ≥ 3) sits near
     it (85% / +29%); on the Crucial admission halves the writes and is 227 ± 58 ms faster at once.
     The mechanism is classical (Flashield line); the finding and the asymmetry are ours.
+  - **C12 — Mutual exclusivity** (evidence behind C4; Kingston, August; was C5 until 09-06).
+    Reproducing a tiering system's headline speedup and studying its eviction policy are
+    **incompatible configurations** (at ~100% ratio we reproduce 1.87× over native *and*
+    LRU ≡ PCR at 44 ms / 84.8% both; at ≥70% ratio LRU and Belady are byte-identical). The
+    70–84% hit rates other papers headline are a property of cache **sizing**, not
+    prediction. The figures are to be re-checked against their result files before use.
 ## 2. Background & Related Work
 
 - PCR (2603.23049), Bayesian multi-tier (2604.26968), KVP (2602.10238),
@@ -154,7 +161,7 @@ pay" — we measured vLLM's *stock filesystem* path with no GPUDirect Storage.
   PCR's operating condition (#19), which its paper does not measure.
 - Tier-ratio inverted-U: headroom peaks at ~9–18% of working set; at ≥70%
   ratio LRU and Belady are byte-identical.
-- **Mutual exclusivity (C5):** at ~100% ratio we reproduce 1.87× over native
+- **Mutual exclusivity (C12):** at ~100% ratio we reproduce 1.87× over native
   (residual consistent with the unimplemented overlap technique) and
   LRU ≡ PCR (44 ms apart, hit 84.8% both) — the 70–84% hit rates other papers
   headline are a property of cache sizing, not prediction. You may have the
@@ -508,7 +515,7 @@ our baseline*. We measure a **marginal** lever on an already-optimised system; t
 whole-system replacements against weaker ones.
 
 **What we can defend:** the inversion (C7), the cache-fill decomposition (C8), the priced
-ceilings (C2), mutual exclusivity (C5), the three traps (C9), and *measurement where the
+ceilings (C2), mutual exclusivity (C12), the three traps (C9), and *measurement where the
 closest predictive work publishes projections*.
 
 ## C.6 Open at time of writing

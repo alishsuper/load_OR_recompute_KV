@@ -103,12 +103,12 @@ run_arm() {
   local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
   [ "${FREE_NOW:-0}" -ge 500 ] || { say "ABORT $ARM: /mnt/tier has only ${FREE_NOW}G free before the engine (need >= 500G)"; return 1; }
   say "free space before $ARM: ${FREE_NOW}G (LMCache residue cleared)"
-  rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "$ABORT"; : > "$WAITS"
+  rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "$ABORT" "logs/.effect_fail_${ARM}"; : > "$WAITS"
   export RLKV_TEMP_STAMP_EPOCH=$(date +%s)   # T42: provenance stamps the tier temperature at THIS instant, not at client init
   local TH0; TH0=$(thermal)
   say "=== $ARM START role=$ROLE guard=$GUARD ref=$REFTAG (tier=${TIER_DIR:-data/ssd_tier} nvme=$(temps) thermal_before: $TH0) ==="
   nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &
-  ( LAST=-1; ST=0; DONE_M=""
+  ( LAST=-1; ST=0; DONE_M=""; DONE_E=""
     for i in $(seq 1 400); do sleep 60
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && ! pgrep -f "${V}serve" >/dev/null 2>&1; then
         say "ORPHANED CLIENT on $ARM — ending the client"; pkill -TERM -f "${B}ient.py"; break; fi
@@ -118,6 +118,17 @@ run_arm() {
         ST=$((ST+1)); [ "$ST" -ge 8 ] && { say "$ARM STALLED 8 min"; pkill -TERM -f "${B}ient.py"; ST=0; }
       else ST=0; fi; LAST=$N
       # SAME-STATE GUARD: record the wait at each milestone, judge it.
+      # EFFECT GATE (09-06): verify-by-effect at 300 and 1,500 requests -- tools/effect_gate.py reads the serve log for the
+      # counters this arm's treatment must have moved (hits, decisions, reward updates, deferral share on Llama-2, no
+      # fatal lines). A FAIL aborts the arm at minute five and is NEVER retried (logs/.effect_fail_<arm>).
+      for E in 300 1500; do
+        case " $DONE_E " in *" $E "*) continue;; esac
+        [ "$N" -ge "$E" ] || break
+        DONE_E="$DONE_E $E"
+        if ! .venv/bin/python3 tools/effect_gate.py "$ARM" --at "$E" >> $LOG 2>&1; then
+          say "  EFFECT GATE FAILED on $ARM at $E requests -- aborting the arm (no retry)"
+          touch "$ABORT" "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; break 2; fi
+      done
       for M in $MILESTONES; do
         case " $DONE_M " in *" $M "*) continue;; esac
         [ "$N" -ge "$M" ] || break
@@ -171,6 +182,7 @@ run_guarded() {
   for TRY in 1 2 3; do
     local G=1; [ "$TRY" = 3 ] && { G=0; say "$ARM attempt 3 runs UNGUARDED — a persistent state still yields data for check 9"; }
     run_arm "$ARM" "$ROLE" "$REFTAG" "$G" "$EXTRA"; RC=$?
+    [ -f "logs/.effect_fail_${ARM}" ] && { say "$ARM EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_${ARM}"; return 1; }
     [ "$RC" = 0 ] && return 0
     [ "$RC" = 2 ] && { say "$ARM attempt $TRY aborted by the guard; 10 idle minutes, then retry"; sleep 600; continue; }
     say "$ARM attempt $TRY failed (rc=$RC); teardown then retry"; sleep 60
@@ -185,6 +197,7 @@ run_watched() {  # a warm arm: watch and record the milestones, never abort (war
   for TRY in 1 2 3; do
     local G=0
     run_arm "$ARM" "$ROLE" "$REFTAG" "$G" "$EXTRA"; RC=$?
+    [ -f "logs/.effect_fail_${ARM}" ] && { say "$ARM EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_${ARM}"; return 1; }
     [ "$RC" = 0 ] && return 0
         say "$ARM attempt $TRY failed (rc=$RC); teardown then retry"; sleep 60
   done
@@ -219,8 +232,10 @@ verify_warm() {
   for A in $ARMS; do
     [ "$A" = "$NONE" ] && continue
     N=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(sum(1 for r in d if r.get('ok')))" "logs/warm_${A}.json" 2>/dev/null || echo 0)
-    P=$(grep -oE 'warm policy: [a-z0-9:.]+' "logs/${A}.out" 2>/dev/null | tail -1)
-    say "  warm verify $A: fired warms=${N:-0} (> 0 required); ${P:-policy line MISSING}"
+    # 09-06 17:00: the policy is attested by the SIDECAR (every fired row carries policy=<name>), not by a client-log banner --
+    # the 'warm policy:' log line never reached logs/<arm>.out and this check failed a valid four-arm set (guard variant 5).
+    P=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(next((r.get('policy') for r in d if r.get('policy')), ''))" "logs/warm_${A}.json" 2>/dev/null)
+    say "  warm verify $A: fired warms=${N:-0} (> 0 required); warm policy: ${P:-MISSING (no policy field in the sidecar)}"
     { [ "${N:-0}" -gt 0 ] && [ -n "$P" ]; } || WARMOK=0
   done
 }

@@ -44,8 +44,12 @@ class Arms(unittest.TestCase):
 class VerifyAndRegistration(unittest.TestCase):
     def test_verify_and_markers(self):
         i = B.index("verify_pair() {"); body = B[i:B.index("\n}\n", i)]
-        for k in ("CONGESTION-GATED FETCH ACTIVE", "WAIT-VS-RECOMPUTE GATE ACTIVE", "fetch_gate_deferred", "wait_decisions", "POK=1"):
+        for k in ("CONGESTION-GATED FETCH ACTIVE", "WAIT-VS-RECOMPUTE GATE ACTIVE", "fetch_gate_deferred", "wait_decisions", "POK=1",
+                  'KB=0; if [ "$MODEL" = qwen ]; then KB=$(grep -cE \'CONGESTION-GATED FETCH ACTIVE|WAIT-VS-RECOMPUTE GATE ACTIVE\' "logs/serve_standard_lru_$KEEP.log"',
+                  '[ "${KB:-0}" = 0 ] && POK=1'):
             self.assertIn(k, body, k)
+        for k in ("QWEN (extended 2026-09-06 15:11, before any arm ran)", "ALWAYS-FETCH (Qwen): no fixed banner, no wait banner, loads > 0"):
+            self.assertIn(k, B, k)   # the Qwen always-fetch arm is REGISTERED in the header, not only verified
         for k in ('[ "$POK" = 1 ]', "=== T47 COMPLETE (gate vs wait $MODEL: $ARMS) ===", "=== T47 FAILED ($MODEL)", "ARM_FAILED t47_gate_vs_wait_$MODEL", "PRE-REGISTERED 2026-09-05 22:30"):
             self.assertIn(k, B, k)
         self.assertIn("=== T47 COMPLETE (gate vs wait $MODEL: $ARMS) ===", B)
