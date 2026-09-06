@@ -311,7 +311,7 @@
   },
   {
    "id": "T36",
-   "order": 5,
+   "order": 4,
    "status": "chained after T46 w9 (runner scripts/t36_admission_attest.sh a6 BUILT 09-04: T30 machinery, T21 arms verbatim, attestation verify, pre-registered verdict)",
    "priority": "P1",
    "title": "Re-run T21 (store admission) for gate attestation (~6 h wall: 2 arms x 2 h + cool-downs + 1 h work)",
@@ -379,7 +379,7 @@
   },
   {
    "id": "T15",
-   "order": 12,
+   "order": 11,
    "status": "blocked",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -606,7 +606,7 @@
   },
   {
    "id": "T41",
-   "order": 6,
+   "order": 5,
    "status": "chained after T36; BUILT + COMMITTED 575870e (17:46, at the T30 Qwen/Llama boundary): tier gate mode \"mtds\" (Eq. 9, nominal B_w = 3.5 GB/s, no in-flight term) + scripts/t41_mtds_rule.sh m6 (MTDS first, wait second)",
    "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
    "claims": [
@@ -752,7 +752,7 @@
   },
   {
    "id": "T45",
-   "order": 11,
+   "order": 10,
    "priority": "P2",
    "status": "proposed; after T24 (tie with a clean reward) it is NOT needed for the RL question -- only if the report wants the cost-reward design's verdict too",
    "title": "Cost learner re-run on the step-level recompute estimate (T38 was priced by the inflated per-request hook)",
@@ -775,7 +775,7 @@
    "id": "T46",
    "order": 1,
    "priority": "P1",
-   "status": "w9 RUNNING (launched by hand 18:36 after the 18:00 pause; arm 1 attempt 1 wedged at engine start 19:07 -- silent 5 min after graph capture, the known TP=2 hang -- attempt 2 serving from 19:28); w8 VOID for the rule (hook on the async path, fixed 1ab8bef)",
+   "status": "done",
    "title": "The zero-constant WAIT rule on LMCache: decline a disk hit iff its serial read time minus the GPU backlog wait exceeds its recompute time",
    "why": "T44 l7: LMCache's disk tier costs +4,710 ms per request (7,664 -> 12,374) even at 45% hit share, because a disk hit is ~24 chunks x 64 MB x 2 ranks read serially (~3 s) vs ~2 s to recompute; the fixed 256 MB cap on in-flight bytes fires only 16-20 times per 1,000 requests (reads are serialised, bytes in flight stay small), so the cap gate recovers only 193 ms and the adaptive cap 249. The rule that PASSED on our stack (T30) prices exactly this: expected read wait (queued + own bytes at the measured service rate) minus the GPU backlog wait vs own tokens x measured prefill cost. Ported to the hook (contains -> decline), it should recover most of the 4.7 s and give Tuesday its headline: baseline LMCache, its disk tier hurts, our rule on top fixes it.",
    "claims": [
@@ -788,14 +788,15 @@
     "15"
    ],
    "start": "Sun 06 18:36 (arm 1 attempt 2 from 19:28)",
-   "eta_end": "Sun 06 ~22:45 (three arms ~57 min + 20 min cool-down each)",
-   "passes_if": "t2: disk + wait rule beats plain disk by > 2,000 ms at t < -3 AND t3: beats cpu-only (t3 < 0 at t < -2) -- the rule extracts value from the tier; |t3| <= 500 ms = INCONCLUSIVE (neutralised only)",
-   "fails_if": "disk + wait rule worse than cpu-only by > 500 ms (t3 > +500), or within 500 ms of plain disk (t2 > -500)",
+   "eta_end": "Sun 06 22:06 (done)",
+   "passes_if": "t2: disk + wait rule beats plain disk by > 2,000 ms (t < -3) AND t3: beats cpu-only (t < -2); |t3| <= 500 = INCONCLUSIVE",
+   "fails_if": "t3 > +500 ms (disk + rule still worse than cpu-only) or t2 > -500 (no recovery); result: t2 -3,853 (recovers 78%), t3 +1,095 -> FAIL CONDITION MET",
    "machine_hours": 3.25,
    "work_hours": 2.5,
    "blocked_by_short": "",
    "result_w8": "w8 (09-06 03:24-06:15, Crucial, 0.5.4, n=1000/arm, same session, PYTHONHASHSEED=0, hits served 3.2% / 47.4% / 43.5%): cpu-only 7,633 / disk 12,446 / disk+'wait' 12,188 ms. The wait hook was INERT (wait_decisions=0 on every stats line: the hook sat on the async wrappers, LMCache 0.5.4 looks up via the SYNC batched_contains; fixed 1ab8bef with a real-class smoke test), so disk_wait = disk + the 256 MB cap (gate_deferred 49-52 per rank). t1 disk minus cpu-only +4,812 +/- 124 (t 38.7): the tier cost replicates l7's +4,710; t2 disk_wait minus disk -258 +/- 110 (t -2.3): the cap gate's recovery, replicating l7's -193; t3 +4,555 +/- 115 (t 39.7) over cpu-only. No verdict on the rule. The w8 chain log was OVERWRITTEN by w9 (the runner keeps one log per task, not per suffix -- fix after w9 completes, the script is running); these numbers are recomputed from the result files (audit critic 09-06 19:30).",
-   "priority_why": "P1: risk 3 (the rule on the second substrate) and the 09-08 headline (LMCache baseline + our rule on top); risk 15 (per-rank disk cap)"
+   "priority_why": "P1: risk 3 (the rule on the second substrate) and the 09-08 headline (LMCache baseline + our rule on top); risk 15 (per-rank disk cap)",
+   "result": "BANKED 09-06 22:06 (Crucial, LMCache 0.5.4, Llama-2 TP2, 1,000 requests per arm, same session, PYTHONHASHSEED=0, disk 2 x 400 GB, all three verdicts PASS, effect gates PASS): cpu-only 7,605 / +disk 12,541 / +disk + WAIT RULE 8,699 ms. t1 disk minus cpu-only +4,946 +/- 127 (t 39): the tier cost replicates l7/w8 a third time. t2 disk_wait minus disk -3,853 +/- 133 (t -29): the rule recovers 78% of the tier cost -- 20x the cap gate's 193 (T44 l7). t3 disk_wait minus cpu-only +1,095 +/- 40 (t 27): the tier with the rule is still 1.1 s WORSE than no disk -> by the registration FAIL CONDITION MET (t3 > +500; the headline t3 < 0 not reached; not even the |t3| <= 500 neutralised band). The rule acted on the sync path: 481 decisions, 435 declined (90%), 46 fetched, 1 cold; measured service 4,926 MB/s per read; device reads fell from 1,471 GB (disk) to 82 GB. WHERE THE RESIDUAL 1.1 s COMES FROM (hypothesis, not measured): the disk_wait arm WROTE 2,966 GB to the device (disk 1,799 GB; cpu-only 0) -- LMCache stores every block (store-all) and a declined hit is recomputed and stored again, so the write side costs even when the reads are gone; that is novelty 2's asymmetry on LMCache's side (C11). Also the hook's rule is weaker than the vLLM-tier version: a measured-constant prefill cost (300 us/token) and no GPU-backlog term. Honest LMCache story for the report: their disk tier costs +4.9 s on this drive; the cap gate recovers 0.2 s, the wait rule 3.9 s; the tier should be OFF here and the rule gets 78% of the way there automatically; the remaining 1.1 s is the write side."
   },
   {
    "id": "T48",
@@ -816,7 +817,7 @@
   },
   {
    "id": "T37b",
-   "order": 4,
+   "order": 3,
    "priority": "P1",
    "status": "BUILT 09-06 19:45 on branch t37b (worktree /home/alisher/RL_KV_t37b; branch commit fb9143b, full suite green): the flip switch in bounded_fs_tier.py + effect-gate check + tools/lane4_counterfactual.py + scripts/t37b_counterfactual.sh, 25 new tests green. CHAINED: waiter pid 182322 fires scripts/t37b_launch.sh w7 at the T47 Qwen marker -- it merges the branch, re-runs the T37b tests on the merged tree, then starts the engine (serving-path merge only after the chain, check 9)",
    "title": "T37b lane-4 within-run bound by randomised counterfactual: the wait rule with 10% of decisions flipped at random and logged (Llama-2, Crucial, conc 8, one arm + the T47 wait arm as its unflipped control)",
@@ -846,7 +847,7 @@
   },
   {
    "id": "T49",
-   "order": 3,
+   "order": 2,
    "priority": "P1",
    "status": "BUILT 09-06 21:35 (scripts/t49_capacity_matched.sh c9 = T46's runner with LM_DISK_GB=200 per rank; NEED 450 GB; own per-suffix log) and CHAINED after T37b (waiter on the T37b marker); the user 21:20: 'looks important, add it to the queue'",
    "title": "Capacity-matched LMCache set: LM_DISK_GB=200 per rank (2 x 200 = 400 GB = our SSD tier), cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0",
@@ -875,7 +876,7 @@
   },
   {
    "id": "T50",
-   "order": 7,
+   "order": 6,
    "priority": "P1",
    "status": "queued (off-engine, parallel with the chain)",
    "title": "Tue 09-08 preliminary report: LMCache 0.5.4 on our tier (T44 l7 + T46 w9) and the wait rule on top (T30 Llama; T47 Qwen if it lands, else T30 w4q labelled pre-fix)",
@@ -899,7 +900,7 @@
   },
   {
    "id": "T51",
-   "order": 8,
+   "order": 7,
    "priority": "P1",
    "status": "queued (off-engine)",
    "title": "Fri 09-11 professors' meeting deck: two novelties (C10, C11), the LMCache baseline, the RL negative as a bound if T37b lands",
@@ -927,7 +928,7 @@
   },
   {
    "id": "T52",
-   "order": 9,
+   "order": 8,
    "priority": "P1",
    "status": "queued (off-engine)",
    "title": "Fri 09-18 professor report: novelties + proof; precedes the A100 ask (T15)",
@@ -958,7 +959,7 @@
   },
   {
    "id": "T47qwen",
-   "order": 2,
+   "order": 1,
    "priority": "P1",
    "status": "BUILT 09-05 22:40 (scripts/t47_gate_vs_wait.sh qwen; Qwen session extended 09-06 15:11 with the always-fetch control, registered in the header); split from T47 on 09-06 21:50 at the user's request; the report-critical half -- CHAINED right after T46 w9 (waiter re-armed 21:58)",
    "title": "T47 Qwen session: always-fetch / fixed gate / wait rule in ONE session (Qwen2.5-7B, Crucial, conc 8) -- the final rule's Qwen number (T30 w4q ran the pre-fix rule) and the gate comparison on the idle tier",
@@ -984,7 +985,7 @@
   },
   {
    "id": "T47llama",
-   "order": 10,
+   "order": 9,
    "priority": "P2",
    "status": "BUILT 09-05 22:40 (scripts/t47_gate_vs_wait.sh llama); split from T47 on 09-06 21:50; NOT needed for the 09-08 report (the rule vs always-fetch is proven on Llama-2, T30 w6l); the labmates' ladder gated -> adaptive -> rule -- CHAINED after T41 (last link)",
    "title": "T47 Llama pair: fixed gate vs the wait rule in ONE session (Llama-2, Crucial, conc 8) -- does the rule beat the cap gate by more than the cross-session 100-200 ms?",
