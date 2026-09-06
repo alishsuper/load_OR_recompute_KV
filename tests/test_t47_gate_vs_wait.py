@@ -26,8 +26,12 @@ class Arms(unittest.TestCase):
         self.assertIn('GATE_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=fixed"', B)
         self.assertIn('WAIT_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait"', B)
         idx = [B.index(k) for k in ('run_guarded "$GATE" first none "$GATE_ENV"', 'run_guarded "$WAIT" second "$GATE" "$WAIT_ENV"')]
-        self.assertEqual(idx, sorted(idx)); self.assertIn("GATE=gated_${SUFFIX}${M}; WAIT=wait_${SUFFIX}${M}", B); self.assertIn("SUFFIX=${2:-g7}", B)
-        self.assertNotIn("$KEEP", CODE); self.assertNotIn("t30_wait_rule", CODE)
+        self.assertEqual(idx, sorted(idx)); self.assertIn("GATE=gated_${SUFFIX}${M}; WAIT=wait_${SUFFIX}${M}; KEEP=belady_rec_${SUFFIX}${M}", B); self.assertIn("SUFFIX=${2:-g7}", B)
+        # 09-06 audit: T30's Qwen pair ran the pre-fix rule, so the Qwen session carries an always-fetch control first
+        q = B[B.index('if [ "$MODEL" = qwen ]; then\n  run_guarded'):B.index("else\n  run_guarded")]
+        for k in ('run_guarded "$KEEP" first none "$KEEP_ENV"', 'run_guarded "$GATE" second "$KEEP" "$GATE_ENV"', 'run_guarded "$WAIT" second "$KEEP" "$WAIT_ENV"'):
+            self.assertIn(k, q, k)
+        self.assertIn('ARMS="$GATE $WAIT"; [ "$MODEL" = qwen ] && ARMS="$KEEP $GATE $WAIT"', B); self.assertNotIn("t30_wait_rule", CODE)
 
     def test_machinery_verbatim_and_no_self_matching_literals(self):
         for fn in ("run_arm() {", "run_guarded() {", "run_watched() {", "hard_teardown() {"):
@@ -42,17 +46,20 @@ class VerifyAndRegistration(unittest.TestCase):
         i = B.index("verify_pair() {"); body = B[i:B.index("\n}\n", i)]
         for k in ("CONGESTION-GATED FETCH ACTIVE", "WAIT-VS-RECOMPUTE GATE ACTIVE", "fetch_gate_deferred", "wait_decisions", "POK=1"):
             self.assertIn(k, body, k)
-        for k in ('[ "$POK" = 1 ]', "=== T47 COMPLETE (gate vs wait $MODEL: $GATE/$WAIT) ===", "=== T47 FAILED ($MODEL)", "ARM_FAILED t47_gate_vs_wait_$MODEL", "PRE-REGISTERED 2026-09-05 22:30"):
+        for k in ('[ "$POK" = 1 ]', "=== T47 COMPLETE (gate vs wait $MODEL: $ARMS) ===", "=== T47 FAILED ($MODEL)", "ARM_FAILED t47_gate_vs_wait_$MODEL", "PRE-REGISTERED 2026-09-05 22:30"):
             self.assertIn(k, B, k)
+        self.assertIn("=== T47 COMPLETE (gate vs wait $MODEL: $ARMS) ===", B)
 
     def test_verdict_logic_both_models(self):
         py = B[B.index("<<'PY'\n") + 6:B.index("\nPY\n")]
-        py = py.replace("G,W,MODEL=sys.argv[1:4]; A,B=rows(G),rows(W)", "G,W,MODEL='g','w',MODEL_ARG; A,B=ROWS_A,ROWS_B")
+        py = py.replace("G,W,MODEL=sys.argv[1:4]; A,B=rows(G),rows(W)", "G,W,MODEL='gated_x','w',MODEL_ARG; A,B=ROWS_A,ROWS_B")
+        py = py.replace("K=G.replace(\"gated_\", \"belady_rec_\"); A0=rows(K)", "A0=ROWS_K")
         py = py.replace('sys.path.insert(0, "tools"); import check_pairing as cp', 'class cp:\n    lookup_wait = staticmethod(lambda p: 1.0)')
         py = py.replace("def dev(a):", "def dev(a): return 'dev'\ndef _unused(a):")
         import io, contextlib
         def run(model, delta_s):
-            g = {"ROWS_A": {i: 5.0 + 0.001 * (i % 7) for i in range(300)}, "ROWS_B": {i: 5.0 + 0.001 * (i % 7) - delta_s + 0.0002 * (i % 3) for i in range(300)}, "MODEL_ARG": model}
+            g = {"ROWS_A": {i: 5.0 + 0.001 * (i % 7) for i in range(300)}, "ROWS_B": {i: 5.0 + 0.001 * (i % 7) - delta_s + 0.0002 * (i % 3) for i in range(300)},
+                 "ROWS_K": {i: 5.0 + 0.001 * (i % 7) - delta_s + 0.0003 * (i % 5) for i in range(300)}, "MODEL_ARG": model}   # always-fetch level with the wait rule (Qwen's prior: the rule ties always-fetch)
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 exec(py, g)

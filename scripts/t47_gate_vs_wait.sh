@@ -59,9 +59,10 @@ else
 fi
 REL_LIMIT=1.4     # second arm vs first arm at the same milestone
 MILESTONES="600 1200 1800 2400 3000 3600 4200"
-GATE=gated_${SUFFIX}${M}; WAIT=wait_${SUFFIX}${M}
+GATE=gated_${SUFFIX}${M}; WAIT=wait_${SUFFIX}${M}; KEEP=belady_rec_${SUFFIX}${M}
 GATE_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=fixed"      # the fixed 256 MB gate (T29: the cap value is not load-bearing)
 WAIT_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait"       # the zero-constant rule
+KEEP_ENV=""                                                                # always fetch (Qwen only, 09-06 audit: T30's Qwen pair ran the PRE-FIX rule -- this session re-measures the final rule against always-fetch)
 say "T47 model=$MODEL tp=$TP workload=$(basename "$(dirname "$WORKLOAD")") arms=$GATE/$WAIT port=$PORT abs_limit=$ABS_LIMIT"
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
@@ -220,9 +221,15 @@ hard_teardown() {
 }
 LMB=1   # no LMCache phase in T47
 
-# ---------------------------------------------------------------- the pair: the fixed gate, then the wait rule
-run_guarded "$GATE" first none "$GATE_ENV"
-run_guarded "$WAIT" second "$GATE" "$WAIT_ENV"     # both are gated fetching arms: comparable lookup delay -> guarded
+# ---------------------------------------------------------------- Llama: the fixed gate, then the wait rule. Qwen: always-fetch first (the final rule's re-measurement), then gate, then wait.
+if [ "$MODEL" = qwen ]; then
+  run_guarded "$KEEP" first none "$KEEP_ENV"
+  run_guarded "$GATE" second "$KEEP" "$GATE_ENV"
+  run_guarded "$WAIT" second "$KEEP" "$WAIT_ENV"
+else
+  run_guarded "$GATE" first none "$GATE_ENV"
+  run_guarded "$WAIT" second "$GATE" "$WAIT_ENV"     # both are gated fetching arms: comparable lookup delay -> guarded
+fi
 
 lookup_wait() { PYTHONPATH=.:tools .venv/bin/python -c "import check_pairing as cp,sys; w=cp.lookup_wait(sys.argv[1]); print('' if w is None else f'{w:.1f}')" "results/prefetch_ceiling/$1.json" 2>/dev/null; }
 wstat() { grep -oE "$1=[0-9]+" <<< "$LAST" | tail -1 | cut -d= -f2; }
@@ -237,8 +244,9 @@ verify_pair() {
   POK=0; [ "${GB:-0}" -gt 0 ] && [ "${GW:-0}" = 0 ] && [ "${GD:-0}" -gt 0 ] && [ "${WB:-0}" -gt 0 ] && [ "${WD:-0}" -gt 0 ] && [ -n "$PUT" ] && [ -n "$SVC" ] && POK=1
 }
 verify_pair
-ALL=1; for A in "$GATE" "$WAIT"; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
-VERD=1; for A in "$GATE" "$WAIT"; do .venv/bin/python3 tools/arm_verdict.py "$A" > /dev/null 2>&1 || VERD=0; done
+ARMS="$GATE $WAIT"; [ "$MODEL" = qwen ] && ARMS="$KEEP $GATE $WAIT"
+ALL=1; for A in $ARMS; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
+VERD=1; for A in $ARMS; do .venv/bin/python3 tools/arm_verdict.py "$A" > /dev/null 2>&1 || VERD=0; done
 if [ "$ALL" = 1 ] && [ "$POK" = 1 ] && [ "$VERD" = 1 ]; then
   say "analysis"
   .venv/bin/python - "$GATE" "$WAIT" "$MODEL" >> $LOG 2>&1 <<'PY'
@@ -254,15 +262,20 @@ print(f"(T47) FIXED GATE vs WAIT RULE on {MODEL.upper()} (Crucial, conc 8, same 
 for a in (G,W): print(f"  {a:<16}{dev(a)}  wait {cp.lookup_wait(f'results/prefetch_ceiling/{a}.json')}")
 print(f"  RULE OVER GATE (gate minus wait; + = the rule is faster): {V*1000:+.0f} +/- {se*1000:.0f} ms, t={t:+.1f}, n={len(c)}")
 if MODEL == "qwen":
-    print("  pre-registered (Qwen; cross-session prior: gate loses 114 to always-fetch, the rule ties it): passes if the rule beats the gate by > 50 ms at t > 3; INCONCLUSIVE if |V| <= 50 ms; fails if the rule loses > 50 ms at t < -3")
-    verdict = "PASS" if (V > 0.050 and t > 3) else ("FAIL CONDITION MET" if (V < -0.050 and t < -3) else "INCONCLUSIVE")
+    K=G.replace("gated_", "belady_rec_"); A0=rows(K); c0=sorted(set(A0)&set(B)); d0=[A0[i]-B[i] for i in c0]; V0=st.mean(d0); se0=st.stdev(d0)/math.sqrt(len(c0)); t0=V0/se0
+    print(f"  FINAL RULE vs ALWAYS-FETCH on Qwen (the T30 Qwen re-measurement; always-fetch {st.mean([A0[i] for i in c0])*1000:.0f} ms): {V0*1000:+.0f} +/- {se0*1000:.0f} ms, t={t0:+.1f}, n={len(c0)}")
+    print("  pre-registered (Qwen; priors: the gate loses 114 to always-fetch, the PRE-FIX rule tied it): passes if the final rule is not worse than always-fetch by > 50 ms (t > -3) AND beats the gate by > 50 ms at t > 3; INCONCLUSIVE if |V| <= 50 ms vs the gate; fails if the rule loses > 50 ms at t < -3 to either")
+    if (V0 < -0.050 and t0 < -3) or (V < -0.050 and t < -3): verdict = "FAIL CONDITION MET"
+    elif V > 0.050 and t > 3: verdict = "PASS"
+    else: verdict = "INCONCLUSIVE"
 else:
     print("  pre-registered (Llama-2; cross-session prior 100-200 ms): passes if not worse than the gate (V >= -100 ms or t > -3); ADDS VALUE if V > +100 ms at t > 3; fails if V < -100 ms at t < -3")
     verdict = "FAIL CONDITION MET" if (V < -0.100 and t < -3) else ("PASS -- the rule ADDS VALUE over the gate" if (V > 0.100 and t > 3) else "PASS -- not worse than the gate (within 100 ms)")
 print(f"  VERDICT ({MODEL}): {verdict}")
 PY
   PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$GATE.json" "results/prefetch_ceiling/$WAIT.json" >> $LOG 2>&1
-  echo "=== T47 COMPLETE (gate vs wait $MODEL: $GATE/$WAIT) ===" >> $LOG
+  [ "$MODEL" = qwen ] && PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$KEEP.json" "results/prefetch_ceiling/$WAIT.json" >> $LOG 2>&1
+  echo "=== T47 COMPLETE (gate vs wait $MODEL: $ARMS) ===" >> $LOG
 else
   echo "=== T47 FAILED ($MODEL): an arm did not bank, a gate never acted, the rule never decided, or an arm verdict is VOID ===" >> $LOG
   echo "ARM_FAILED t47_gate_vs_wait_$MODEL $(date '+%m-%d %H:%M')" > logs/ARM_ALERT

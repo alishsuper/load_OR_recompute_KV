@@ -28,7 +28,7 @@ in-press + published (30 vs 17 pp), ML System Extensibility paper + slides.
 | `I_O_for_LLM_Inference.pdf` | I/O survey (Oracle) | `io-survey-oracle.md` |
 | `Some Related Thinking…PI….pdf` + `Unified_Distributed_Tensor_Runtime.pdf` | the PI's proposal | `pi-proposal-context.md` |
 | `strata-2508.18572.pdf` | Strata (2508.18572, SGLang, Stanford/NVIDIA) | `strata-2508.18572.md` — targeted read 09-02, not top-10 |
-| `cachedattention-2403.19708.pdf` (+ top10/) | CachedAttention / AttentionStore (ATC'24) | `cachedattention-2403.19708.md` — full read 09-02, top-10 #8 |
+| `cachedattention-2403.19708.pdf` (+ top10/) | CachedAttention / AttentionStore (ATC'24) | `cachedattention-2403.19708.md` — full read 09-02, top-10 #9 |
 | `cheops25-io-offload-nvme-2025.pdf` | Ren et al., CHEOPS'25 (I/O characterization, emulated NVMe) | `cheops25-io-offload-nvme.md` — full read 09-02, not admitted |
 | `H3_Hybrid_Architecture_…pdf` | H3 (SK hynix, IEEE CAL 2026) | `h3-hbm-hbf-cal2026.md` — full read 09-02, background for HBF |
 | `InKubeator_…pdf` | InKubeator (ICC 2026, on LMCache) | `inkubeator-icc2026.md` — full read 09-02, warming family (startup) |

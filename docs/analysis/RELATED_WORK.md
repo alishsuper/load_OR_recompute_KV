@@ -318,9 +318,9 @@ From reference lists and survey sections during the 08-27 pass. Ranked by what t
 
 | paper | why | named by |
 |---|---|---|
-| **LPC — Learned prefix caching for efficient LLM inference** (Yang, Li, Li, Lloyd, NeurIPS 2025) — **held (OpenReview Vj48eXaQDM), unread** | a LEARNED eviction policy for KV prefix caches — directly on C3's axis, where we currently say 'none found' | LLM-Prefetch [10] |
+| **LPC — Learned prefix caching for efficient LLM inference** (Yang, Li, Li, Lloyd, NeurIPS 2025) — **read in full 09-03 → reference_notes/lpc-neurips25.md; not admitted (GPU-only, no tier, no decision); cite for C4/C3/C2** | a LEARNED eviction policy for KV prefix caches — directly on C3's axis, where we currently say 'none found' | LLM-Prefetch [10] |
 | **LCR** (2509.20979) — **held, read 09-02 → §3** | learning-augmented caching with consistency + robustness guarantees for GPU inference caches; C3/C4 axis | LLM-Prefetch [11] |
-| **AttentionStore** | **now held and read in full (09-02)** — admitted to the ten as #8; see `reference_notes/cachedattention-2403.19708.md` and the §1 row | IMPRESS [5]; cited by 8 of the ten |
+| **AttentionStore** | **now held and read in full (09-02)** — admitted to the ten as #9; see `reference_notes/cachedattention-2403.19708.md` and the §1 row | IMPRESS [5]; cited by 8 of the ten |
 | **LayerKV** | keeps the minimum layers on GPU such that `offload time ≤ prefill time`, plus an **SLO-aware admission scheduler** — a load-vs-compute inequality used for placement | 2603.20397 survey [24] |
 | **InfiniGen** | predictive prefetching CPU→GPU using an approximate next-layer query vector; the canonical decode-side speculative prefetch | 2603.20397 survey [23] |
 | **EPIC** / **KVShare** | named as SOTA position-independent reuse by ProphetKV and CacheSlide; we cite the line but have neither | ProphetKV, CacheSlide |

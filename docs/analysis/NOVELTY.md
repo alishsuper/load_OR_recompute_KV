@@ -536,7 +536,7 @@ dosing Llama ourselves.
 |---|---|---|---|
 | **CacheTune** (2605.24022) | **unpublished arXiv preprint** — Comments read only "14 pages, Machine Learning"; no journal-ref; v1 only, 20 May 2026 | **none** — no repo, no project page | Counts as **prior art for novelty** (public and dated) but cannot be an **empirical baseline**: nothing to run |
 | **KVDrive** (2605.18071) | **unpublished arXiv preprint** — no acceptance note, no journal-ref, no DOI; v1 only, 18 May 2026 | **none listed** | same: cite, cannot reproduce |
-| **MTDS** (10.1007/s40747-025-02200-4) | **Springer, *Complex & Intelligent Systems*, peer-reviewed** — the only peer-reviewed system in the near neighbourhood | **none** — datasets released (ShareGPT, Wikipedia-random), no repository | **Nearest prior art to claim 3.** Cite prominently; cannot reproduce. It baselines against vLLM, Mooncake and LMCache — validating our comparator choice |
+| **MTDS** (10.1007/s40747-025-02200-4) | **Springer, *Complex & Intelligent Systems*, peer-reviewed** — the only peer-reviewed system that declines a hit | **none** — datasets released (ShareGPT, Wikipedia-random), no repository | **Nearest prior art to claim 3.** Cite prominently; cannot reproduce. It baselines against vLLM, Mooncake and LMCache — validating our comparator choice |
 | **HCache** | **EuroSys '25**, peer-reviewed, DOI 10.1145/3689031.3696072 | not located | out of scope anyway (two-level, hidden states) |
 | **LMCache** | shipped open-source system, v0.5.3 | **yes — and we ran it** | the only comparator we can and did measure against |
 | **PCR**, **Tutti** | preprints | none located | cite only |

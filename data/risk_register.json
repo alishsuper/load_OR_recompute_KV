@@ -16,8 +16,8 @@
   {
    "id": "3",
    "risk": "Claim 3 proven only at saturation",
-   "priority": "P2",
-   "state": "09-05 04:27: CLOSED for the rule -- T30 PASSED on both models (Qwen tie -8 +/- 11; Llama +2,818 +/- 96, t 29). Remaining P2 caveat: proven at concurrency 8 on one drive; T29/T41 add the constants and prior-art comparisons."
+   "priority": "P1",
+   "state": "09-06 AUDIT: PROVEN AT SATURATION for the wait rule -- Llama-2 +2,818 +/- 96 ms (t 29, T30 w6, final rule a01090a). NOT YET PROVEN on the light tier: the Qwen \"tie\" (-8 +/- 11, T30 w4q) ran the PRE-FIX rule (per-request estimate, no GPU-queue term); T47 Qwen (Mon) re-measures the final rule vs always-fetch and vs the gate. T29 (09-05): the cap constant is not load-bearing; T41 (Mon) adds the MTDS comparison."
   },
   {
    "id": "4",
@@ -29,7 +29,7 @@
    "id": "5",
    "risk": "Single machine, consumer GPUs",
    "priority": "P2",
-   "state": "worst; only T15"
+   "state": "second-DRIVE half measured (T31: the gate pays 3.1x more on the Crucial; T34a/T34b/T29/T30 replicate the sign there; T43 09-06: warming inert on the Crucial). Second-MACHINE half: only T15, gated on the professor report before the A100 ask."
   },
   {
    "id": "6",
@@ -47,19 +47,19 @@
    "id": "8",
    "risk": "Substrate split (Kingston/Crucial)",
    "priority": "P1",
-   "state": "enforced by T32; T42 fixes the temp-stamp timing; T34 scopes re-runs"
+   "state": "enforced by T32 (tests); T42 DONE 09-03 (temperature stamped at runner start); Crucial re-runs done (T34a/T34b/T29/T30/T24), T43/T36 09-06. OPEN caveat: the 20-min cool-down times out at 49-54 C on later arms, so every pair since 09-05 carries a tier_temp WARN (5-7 C apart); the direction has been conservative so far."
   },
   {
    "id": "9",
    "risk": "LMCache version drift + page-cache",
    "priority": "P2",
-   "state": "page-cache half defused by IMNS; version half = T34 | MEASURED 2026-09-03 00:22 (T34a, Crucial, tools/device_reads.sh on /dev/nvme1n1): lm3_disk read 0.0 GB in 0 ios from the device while writing 1,495 GB in 11.45M ios over 1,846 s -- EVERY LMCache disk hit was served from the page cache (cached_kB 43.8 GB at start; O_DIRECT off). The 'SSD load' cost in the lm3 arms is software-path time plus the write stream, not device reads. Interpretation of R6/T34a signs must say so; the page-cache half of this risk is now a measured fact, not a worry. | 23:30 NEW HALF: the LMCache hook never acted on 0.5.4 (wrong entry points: 0.5.4 is async); rewritten 09-03 23:40; T44 l5 verifies by effect (reads>0, deferred>0). The Kingston 0.5.3 +557 has no in-log proof the gate acted."
+   "state": "09-04: the lm3 \"0 GB read = every hit from the page cache\" reading is RETRACTED -- lm3 served zero hits (risk 14), the 0 GB was the absence of hits. 09-05 (T44 l7, hits served): the disk arms read 1.3-1.4 TB from the device per 1,000 requests, so LMCache's disk hits are NOT page-cache served on our box; the hook verified by effect (gate_deferred 49-53 per rank). Version half: 0.5.4 asserted by every runner."
   },
   {
    "id": "10",
    "risk": "Prior-art map stale",
    "priority": "P1",
-   "state": "ten full reads done; CHEOPS'25 + backward pass DONE 09-02; CacheFlow admitted #2; KVP forward pass done (all off-axis); LPC read 09-03; T41 turns the MTDS comparison from analytical to measured"
+   "state": "ten full reads done; CHEOPS'25 + backward pass DONE 09-02; CacheFlow admitted #2; KVP forward pass done (all off-axis); LPC read 09-03; T41 turns the MTDS comparison from analytical to measured | T41 BUILT 09-04 (575870e), chained Mon 07 after T36."
   },
   {
    "id": "11",
@@ -69,21 +69,39 @@
   },
   {
    "id": "12",
-   "risk": "Self-matching literals in guards",
+   "risk": "Guards and verifiers that read the wrong thing (self-matching literals; a single process's stats line in a multi-process engine; a monkeypatch on a path the third party never calls)",
    "priority": "P3",
-   "state": "third variant found and tested"
+   "state": "four variants found and tested: literals (T32), the scheduler's all-zero stats line (62cc417, 746b523), the hook path (l5 async / w8 sync -> tests/test_lmcache_hook_real.py), and the end-of-arm verify (T48 effect gate at 300/1,500 requests, 09-06)."
   },
   {
    "id": "13",
    "risk": "The SSD tier may be unnecessary for the common workload: on Aliyun production traces (Wang et al., ATC'25) a DRAM cache of 2-4x HBM reaches the ideal hit rate for GQA chat/API, 'without the need for more storage hierarchies like remote memory or SSD'",
    "priority": "P2",
-   "state": "OPEN (found 2026-09-02, KVCache Cache in the Wild read in full). Mitigation = motivation text, not an experiment: name the regimes where the reusable working set exceeds DRAM -- MHA models (their own caveat), reasoning workloads (excluded by them), agentic 20K+ contexts (CacheFlow), long-document/RAG corpora (Cache-Craft, IMPRESS), small-DRAM boxes (ours: 65 GiB vs 400 GB footprint; Dual-Blade's 16 GB edge). Lead: replay the public Qwen-Bailian trace at our DRAM size to measure it on our box."
+   "state": "OPEN (found 2026-09-02, KVCache Cache in the Wild read in full). Mitigation = motivation text, not an experiment: name the regimes where the reusable working set exceeds DRAM -- MHA models (their own caveat), reasoning workloads (excluded by them), agentic 20K+ contexts (CacheFlow), long-document/RAG corpora (Cache-Craft, IMPRESS), small-DRAM boxes (ours: 65 GiB vs 400 GB footprint; Dual-Blade's 16 GB edge). Lead: replay the public Qwen-Bailian trace at our DRAM size to measure it on our box. | 09-05: on our box the tier is not just unnecessary but HARMFUL without a decision -- LMCache +disk costs +4,710 ms at 45% hits (T44 l7); Llama-2 never-fetch beats always-fetch by 1,808 (T34a); the decision (C10) is what makes the tier pay."
   },
   {
    "id": "14",
    "priority": "closed",
    "risk": "The baseline never served a hit: LMCache chunk hashes differed between the scheduler and the workers (builtin-hash fallback, PYTHONHASHSEED unset), so every LMCache arm was write-only",
    "state": "FOUND 09-04 13:10 (T44 l5 gated arm: gate_calls 362, served 0; every LMCache log since August: 0 hit tokens). FIXED: PYTHONHASHSEED=0 in all four LMCache runners. GUARDED: arm_verdict --lmcache VOIDs zero-hit arms and the seed warning. OPEN until T44 l6 banks with hits > 0; every LMCache-vs-ours number before 09-04 is void. | 09-05 07:05: T44 l6 PROVED the fix (hits 3-39%, hook acted) but died on a full drive (800 GB cap on 855 GB free); cap 400 GB; l7 running. | 09-05 11:41 CLOSED: T44 l7 -- four complete LMCache arms serving 3-45% of prompt tokens, all verdicts PASS."
+  },
+  {
+   "id": "15",
+   "priority": "P1",
+   "risk": "LMCache's disk budget is PER RANK: 400 GB x TP2 = 800 GB on 855 GB free (l6 overflowed at 870 GB with 2 x 800; l7/w8 sit at 801 GB with 55 GB free); a capacity-matched baseline needs 200 GB per rank",
+   "state": "FOUND 09-05 08:55; runners now require 2 x LM_DISK_GB + 50 GB free (T48); no capacity-matched set queued (C5 gap)."
+  },
+  {
+   "id": "16",
+   "priority": "P2",
+   "risk": "The Crucial is the only Crucial and the queue writes ~8 TB per Llama arm into it: wear 2% (09-01) -> 25% (09-06 14:00), ~1 point per Llama-scale arm",
+   "state": "WATCHED daily in the hourly report; trigger is the per-arm wait slope (flat so far), not the counter; the 2 TB sibling is the contingency (ssd-replacement-contingency)."
+  },
+  {
+   "id": "17",
+   "priority": "P2",
+   "risk": "The zero-constant rule is only as good as its two measured inputs (prefill s/token, per-load service rate): four estimator defects in three days (empty-window fallback 09-03; demand-as-capacity 09-04; per-request wall time 09-04; missing GPU-queue term 09-04), each found by a stopped pair",
+   "state": "each fixed with a test; the effect gate (T48) now aborts a wait arm whose deferral share leaves 5-95% on Llama-2 within 1,500 requests; the Qwen half still needs the final rule (T47)."
   }
  ]
 }

@@ -16,7 +16,7 @@
    "tiers": "GPU ~2 TB/s → CPU ~25 GB/s → disk 0.5–4 GB/s (~26 TB) in the framing (spec-sheet numbers). IN THE EVAL THE DISK DOES NOT EXIST: a delay simulator pauses each chunk for size/bandwidth (7–100 Gbps) and every KV is precomputed",
    "code": "none (PMLR + OpenReview checked 2026-09-02)",
    "why_close": "Same substrate — extends LMCache + vLLM (~1,000 LOC). Asks our exact question in its title. Its limitations name our rule as future work.",
-   "delta": "It PARALLELISES, never decides; claims optimality seven times, proves no bound. Loses on BOTH sides in its own tables (0.99× vs compute-only at 4k/7 Gbps; 0.80–0.98× vs I/O-only on GQA) and names our fallback twice. Complementary: choose first (ours), split only when balanced (Cake). No device, no writes, no tail."
+   "delta": "It PARALLELISES, never decides; claims optimality seven times, proves no bound. Loses on BOTH sides in its own tables (0.99× vs compute-only at 4k/7 Gbps; 0.80–0.99× vs I/O-only on GQA (four cells)) and names our fallback twice. Complementary: choose first (ours), split only when balanced (Cake). No device, no writes, no tail."
   },
   {
    "rank": 2,
@@ -44,7 +44,7 @@
    "tiers": "GPU VRAM + CPU DRAM + SSD in the box (4× A10, 64 GB, 2 TB, PCIe 4.0). THE LOADER'S DECISION IS DRAM→GPU OVER PCIe: Eq. 9's B_w is PCIe bandwidth, Policy #1 matches 'the DRAM database', the SSD is only the eviction sink and never enters the cost model",
    "code": "none (datasets only)",
    "why_close": "THE ONLY PAPER THAT DECLINES A HIT — Full Load / Partial Load / No Load, lossless, on vLLM.",
-   "delta": "Decides on a NOMINAL PCIe-bandwidth model (T_saved <= V/B_w) it admits ignores setup and chunking; declines a DRAM hit under PCIe contention, never an SSD hit under device saturation. Never isolates what its own decision is worth (the 25–31 % is attributed to hit rate). No ceiling. Ours: measured congestion, the SSD hop, and a priced bound."
+   "delta": "Its cold-start rule is nominal PCIe bandwidth (Eq. 9, T_saved <= V/B_w, admitted to ignore setup and chunking); in steady state it compares this request's historical measured load vs recompute times -- still no congestion term and it declines a DRAM hit under PCIe contention, never an SSD hit under device saturation. Never isolates what its own decision is worth (the 25-31 % is attributed to hit rate). No ceiling. Ours: measured congestion, the SSD hop, and a priced bound. T41 (Mon) runs its Eq. 9 beside ours."
   },
   {
    "rank": 4,
@@ -72,7 +72,7 @@
    "tiers": "GPU → CPU DRAM → storage → network (Redis/Mooncake/S3/GDS…). Headline eval DRAM-only (500 GB, 8× H100); the ONE lower-bandwidth arm is a 15 Gbps remote server (§8.4) — 1.9 GB/s, i.e. our SSD tier's bandwidth — and that is where the paper calls for the adaptive rule. NO SSD arm. Paper evaluates v0.3.6",
    "code": "https://github.com/LMCache/LMCache",
    "why_close": "The incumbent and our composition target. Sec 8.4/8.7 names our rule as needed and unbuilt.",
-   "delta": "The regime its headline skips is ours, and its §8.4 remote arm sits at our tier's bandwidth: 'adaptive decisions between KV cache loading and prefilling need to be made'; §8.7 measures the crossover and builds no rule. Its connector has a DEFER lever (return None, re-queue) but no DECLINE lever — our gate is the missing branch on the same interface. We install it inside its own LocalDiskBackend. ONLY WORK IN THIS TABLE WITH PUBLIC CODE."
+   "delta": "The regime its headline skips is ours, and its §8.4 remote arm sits at our tier's bandwidth: 'adaptive decisions between KV cache loading and prefilling need to be made'; §8.7 measures the crossover and builds no rule. Its connector has a DEFER lever (return None, re-queue) but no DECLINE lever — our gate is the missing branch on the same interface. We install it inside its own LocalDiskBackend. ONLY WORK IN THIS TABLE WITH PUBLIC CODE. MEASURED 09-05/06 (T44 l7, T46 w8; Crucial, 0.5.4, PYTHONHASHSEED=0, n=1,000/arm, same session): its disk tier costs +4,710 / +4,812 ms per request at a 43-47% hit share (7,664 -> 12,374); our cap gate inside its backend recovers -193 +/- 115 (ns); the wait rule on top is T46 w9."
   },
   {
    "rank": 6,
@@ -84,7 +84,7 @@
    "peer_reviewed": false,
    "multi_tier": true,
    "tiers": "SSD baseline: HBM + host DRAM + shared KIOXIA CM7-V pool (12–48 TB, 54.7–218.8 GB/s aggregate read). HBF-1/HBF-2: GDDR7-or-halved-HBM near tier + 12–48 TB package-local HBF",
-   "code": "TokenSim base is public (footnote 1); their HBF extension is not linked",
+   "code": "none for the HBF extension (base simulator TokenSim is public, footnote 1)",
    "why_close": "'A faster storage device should make serving faster. We find the opposite.' Writes outnumber reads on EVERY trace (1.14–4.90× by bytes); thermal limit binds at 202 GB/s per stack; names reuse-aware placement + write budgeting + thermal coordination as requirements.",
    "delta": "SIMULATED (TokenSim + 3D-ICE, H100/B200, projected 2028–2030 hardware); its SSD pool is 16–66× faster than our device and never a bottleneck; f≈1% is an E2E number where TTFT still worsens 2.65×. It BOUNDS THE DEVICE-SPEED LEVER (Eq. 7, ΔT/T ≤ f), not any decision. It builds none of the three mechanisms it names — all three of which we built and measured (T21, keeper, cool-down)."
   },
@@ -114,7 +114,7 @@
    "tiers": "LMCache GPU → CPU → SSD, block-layer; 0.3.0 buffered I/O vs 0.3.16 O_DIRECT",
    "code": "not stated (a characterization)",
    "why_close": "Block-level characterization of OUR EXACT SYSTEM; 'loading the reused KV object can cost more than recomputing the tail it is meant to save'.",
-   "delta": "Its remedy is LAYOUT (finer-grained persistence, chunk-aware dedup); ours is POLICY. It says explicitly 'we do not propose a new KV policy'."
+   "delta": "Its remedy is LAYOUT (finer-grained persistence, chunk-aware dedup); ours is POLICY. It says explicitly 'We do not propose a new serving engine or a new KV policy'."
   },
   {
    "rank": 9,
@@ -127,7 +127,7 @@
    "multi_tier": true,
    "tiers": "HBM → host DRAM (128 GB) → SSD (10 TB, '<5 GB/s'), 4× A100; own engine (PyTorch/Transformers), not vLLM/LMCache",
    "code": "not stated; IMPRESS reports it is not open-source and reimplemented it",
-   "why_close": "The ancestor of the 'prefetch the queue's KV from disk' family (PCR, LMCache §5.2): scheduler-aware fetching + Belady-over-the-known-queue eviction on a real SSD tier; cited by 8 of the ten. States the compute/load balance in numbers (2K prefill 360 ms vs 5 GB from DRAM 192 ms, disk <5 GB/s).",
+   "why_close": "The ancestor of the 'prefetch the queue's KV from disk' family (PCR, LMCache §5.2): scheduler-aware fetching + Belady-over-the-known-queue eviction on a real SSD tier; cited by 6 of the other nine (8 of the 12 on the shelf, counting the displaced KVDrive and CacheTune). States the compute/load balance in numbers (2K prefill 360 ms vs 5 GB from DRAM 192 ms, disk <5 GB/s).",
    "delta": "Never decides -- recompute is its BASELINE; it predicts which KV the queue needs and moves it early, reaching '99.6% of the hits occurring in DRAM' on an unsaturated tier. That is the strongest 'prefetch the queue and the SSD disappears' objection, and its premise (queue wait >> fetch, the fetch does not lengthen the queue) is exactly what our load-dependence measurements test. No bound; own engine."
   },
   {
@@ -140,7 +140,7 @@
    "peer_reviewed": false,
    "multi_tier": false,
    "tiers": "GPU memory <-> host memory (radix-tree). NO SSD TIER",
-   "code": "'supplementary code' referenced twice; no public repository named",
+   "code": "none public ('supplementary code' referenced twice, §4.1 / App. B; no repository named)",
    "why_close": "RETIRED our idle-gating novelty — argues it from our exact asymmetry and restricts prefetch to idle GPU/PCIe.",
    "delta": "GPU<->DRAM only, engine-side (SGLang + HiCache), never faces the tier asymmetry; its own ablation makes conservative prefetching worth ~7 % of its win (6.26 s of 87 s). Its Lipschitz result bounds EVICTION regret under prediction error (a robustness bound, eviction-only abstraction) — not a ceiling on what deciding is worth. Now INDEPENDENT VALIDATION of our mechanism rather than a competitor."
   }
