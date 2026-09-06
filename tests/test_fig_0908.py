@@ -113,7 +113,7 @@ class FigTest(unittest.TestCase):
 
     def test_unbanked_results_are_shown_as_pending_not_as_numbers(self):
         c3 = self.t["03c_bound_solution.svg"]
-        self.assertIn("runs Monday", c3); self.assertIn("H ≤ 100 ms", c3); self.assertIn("H > 300 ms", c3)
+        self.assertIn("runs Monday", c3); self.assertIn("H_adj ≤ 100 ms", c3); self.assertIn("H_adj > 300 ms", c3); self.assertIn("permutation null", c3)
         c1 = self.t["01c_decision_solution.svg"]
         self.assertIn("T47", c1); self.assertIn("pre-fix", c1)
 

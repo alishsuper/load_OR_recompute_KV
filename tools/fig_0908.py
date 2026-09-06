@@ -78,8 +78,9 @@ FACTS = {
     "R² 0.40": ("R^2 0.40", *_t("T37")),
     "8,513": ("none 8,513", *_t("T43")), "8,747": ("clair 8,747", *_t("T43")), "−234 ± 72": ("-234 +/- 72", *_t("T43")),
     # T37b's registration
-    "0.10": ("flip fraction 0.10", *_t("T37b", "registration")), "4,096": ("4,096 prompt tokens", *_t("T37b", "registration")), "≥ 200": (">= 200 flipped decisions", *_t("T37b", "registration")),
-    "H ≤ 100 ms": ("H <= 100 ms", *_t("T37b", "passes_if")), "H > 300 ms": ("H > 300 ms", *_t("T37b", "fails_if")),
+    "0.20": ("Flip fraction 0.20", *_t("T37b", "registration")), "≥ 200": (">= 200 flipped decisions", *_t("T37b", "registration")),
+    "H_adj ≤ 100 ms": ("H_adj <= 100 ms", *_t("T37b", "passes_if")), "H_adj > 300 ms": ("H_adj > 300 ms", *_t("T37b", "fails_if")),
+    "147 ms": ("averaged 147 ms", *_t("T37b", "registration")), "327": ("95th percentile of 327", *_t("T37b", "registration")),
 }
 
 
@@ -398,22 +399,23 @@ def fig_3c(out):
     s = Svg("Novelty 3, our solution: a randomised within-run counterfactual -- flip one decision in ten at random, compare flipped and followed requests "
             "in the same context bucket, sum the positive gains: an unbiased upper bound on what any context rule could gain over ours; runs Monday")
     nhead(s, 3, "c", "Our instrument: flip one decision in ten, price the other branch, no model",
-          "T37b, registered 09-06 before the switch existed; runs Monday after the chain. A proposal until it lands.")
+          "T37b, registered 09-06 before the switch existed, amended the same evening against its own noise floor; runs Monday. A proposal until it lands.")
     # design strip
     card(s, 40, 100, 760, 320, OURS_C, tint=0.04); label(s, 62, 128, "THE DESIGN", OURS_C, right=780)
-    y = bullet(s, 62, 156, "Run the wait rule as usual, but flip a random 10% of its priced decisions (seeded) and let those requests follow the flipped branch.", 13, 18, 780) + 8
+    y = bullet(s, 62, 156, "Run the wait rule as usual, but flip a random 20% of its priced decisions (seeded) and let those requests follow the flipped branch.", 13, 18, 780) + 8
     y = bullet(s, 62, y, "Log, per request: the rule's branch, whether it was flipped, its margin (wait − backlog − recompute) and its prompt tokens; join the realised TTFT.", 13, 18, 780) + 8
     y = bullet(s, 62, y, "Bucket by margin quintile × token class. Inside a bucket, flipped and followed requests are exchangeable (the coin was fair), so", 13, 18, 780) + 4
     centered(s, 420, y + 22, "gain_b = mean TTFT(followed) − mean TTFT(flipped)", 16, 62, 780, INK, "bold")
     y = bullet(s, 62, y + 44, "prices the other branch in that context with no model. Sum the positive parts, weighted by bucket size:", 13, 18, 780) + 4
     centered(s, 420, y + 22, "H = Σ_b (n_b/N) · max(0, gain_b) — the most any context rule could gain over ours", 15, 62, 780, INK, "bold")
-    fit(s, 62, y + 50, "buckets: five margin quintiles × two token classes (≤ 4,096 / > 4,096 prompt tokens); each must hold ≥ 10 flipped rows", 11, right=780, fill=MUTED)
+    fit(s, 62, y + 50, "buckets: five margin quintiles × two token classes split at the run's median prompt length; each must hold ≥ 10 flipped rows", 11, right=780, fill=MUTED)
     # registration right
     card(s, 820, 100, 420, 320, GREEN, tint=0.04); label(s, 842, 128, "REGISTERED BEFORE THE BUILD", GREEN, right=1230)
-    y = bullet(s, 842, 156, "Flip fraction 0.10, seed 43, one decision per request (sticky); ≥ 200 flips and every bucket populated, else INVALID and re-run at 20%.", 13, 18, 1220) + 10
-    y = bullet(s, 842, y, "PASSES if H ≤ 100 ms (95% CI high ≤ 200): no context rule or learner gains more than noise -- lane 4 priced, the RL negative is a bound.", 13, 18, 1220, GREEN) + 10
-    y = bullet(s, 842, y, "FAILS if H > 300 ms (CI low > 100): a learner has room; T24's tie was the learner's failure, not the ceiling.", 13, 18, 1220, IO_C) + 10
-    bullet(s, 842, y, "Either answer is a result. The runner, the switch, the analysis and 25 tests are built; the arm costs 2.3 h.", 13, 18, 1220, MUTED)
+    y = bullet(s, 842, 156, "Flip fraction 0.20, seed 43, one decision per request (sticky); ≥ 200 flips and every bucket populated, else INVALID and re-run at 30%.", 13, 18, 1220) + 10
+    y = bullet(s, 842, y, "H is judged against its own permutation null (flipped flags shuffled within buckets): with zero headroom the max(0,·) alone gives H ≈ 147 ms (p95 327) on real data, so H_adj = H − null mean.", 13, 18, 1220) + 10
+    y = bullet(s, 842, y, "PASSES if H ≤ null p95 and H_adj ≤ 100 ms: no context rule or learner gains more than noise -- lane 4 priced, the RL negative is a bound.", 13, 18, 1220, GREEN) + 10
+    y = bullet(s, 842, y, "FAILS if H > null p95 and H_adj > 300 ms: a learner has room; T24's tie was the learner's failure, not the ceiling.", 13, 18, 1220, IO_C) + 10
+    bullet(s, 842, y, "Either answer is a result. Built and tested; the arm costs 2.3 h.", 13, 18, 1220, MUTED)
     challenge(s, 40, 442, 1200, 180, "THE MAIN CHALLENGE: AN UNBIASED COUNTERFACTUAL INSIDE A LIVE SERVING SYSTEM", [
         "No model, no fit: T37 showed the rule's prices do not predict TTFT (R² 0.40). Randomisation replaces the model -- the flip is independent of everything, so the "
         "comparison inside a bucket is fair by construction, and the sum of positive gains never pays for the negative buckets, which makes it an upper bound.",

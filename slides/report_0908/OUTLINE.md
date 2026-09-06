@@ -86,15 +86,17 @@ model-based bound (T37) explained 40% of TTFT and was INVALID by its own registr
 plainly:* the honest sentence today is "four learners do not beat the rule, and the headroom above
 the rule is unmeasured" — strong evidence, not yet the proof the advisor asked for.
 
-**3c · Our instrument.** Run the wait rule as usual, but flip a random tenth of its priced decisions
+**3c · Our instrument.** Run the wait rule as usual, but flip a random fifth of its priced decisions
 (seeded) and let those requests follow the flipped branch; log the rule's branch, the flip, the
-margin and the tokens; bucket by margin quintile × token class. Inside a bucket, flipped and followed
+margin and the tokens; bucket by margin quintile × token class (split at the run's median prompt length). Inside a bucket, flipped and followed
 requests are exchangeable, so gain_b = mean TTFT(followed) − mean TTFT(flipped) prices the other
 branch with no model, and H = Σ (n_b/N) · max(0, gain_b) is the most any context rule could gain over
 ours — an upper bound, since it takes every positive bucket at face value and never pays for the
-negative ones. Registered before the build: flip fraction 0.10, seed 43, ≥ 200 flips and every bucket
-populated, PASS if H ≤ 100 ms (CI-high ≤ 200), FAIL if H > 300 ms (CI-low > 100); either answer is a
-result. The challenge card: an unbiased counterfactual inside a live serving system — randomisation
+negative ones. Registered before the build and amended the same evening against its own noise floor (on T24's
+real rule arm with zero headroom the positive-part sum alone gives H ≈ 147 ms, p95 327): flip fraction
+0.20, seed 43, buckets split at the run's median prompt length, ≥ 200 flips and every bucket populated,
+H judged against its permutation null, PASS if H ≤ null p95 and H_adj ≤ 100 ms, FAIL if H > null p95 and
+H_adj > 300 ms; either answer is a result. The challenge card: an unbiased counterfactual inside a live serving system — randomisation
 replaces the model T37 could not fit; the switch must be inert by default, seeded, sticky, never
 touch cold-start or the learner's non-sticky pricing, and the effect gate must see it flipping at
 minute five. Built on a side branch because it is serving-path code; runs Monday after the chain.

@@ -29,14 +29,14 @@ figure that is not registered. Nothing is typed from memory.
 | `02c_admission_solution` | novelty 2, solution + challenge | admit on the third sighting: writes halve, TTFT +227 ± 58 faster; the challenge was attesting the gate acted (T36 tonight) |
 | `03a_bound_existing` | novelty 3 (C2/C6), existing work | the learned-caching line reports gains without ceilings; no instrument settles whether RL can help the fetch decision |
 | `03b_bound_problem` | novelty 3, the problem | four learners lose or tie (−887, −853, −208, −176, −58 ± 58), the cap sweep is flat, the model-based bound was INVALID; the headroom is unmeasured |
-| `03c_bound_solution` | novelty 3, solution + challenge | T37b: flip one decision in ten, price the other branch by exchangeability, H = Σ positive gains; registered PASS ≤ 100 ms / FAIL > 300 ms; runs Monday |
+| `03c_bound_solution` | novelty 3, solution + challenge | T37b: flip one decision in five, price the other branch by exchangeability, H = Σ positive gains judged against its permutation null; registered PASS H_adj ≤ 100 ms / FAIL > 300 ms; runs Monday |
 
 ## Status
 
 | novelty | evidence on the figures | pending |
 |---|---|---|
-| 1 · the decision (C10) | T34a/T34b quads, T44 l7 + T46 w8, T30 Llama, T29 | T46 w9 (the rule inside LMCache, tonight), T47 Qwen (the final rule on the light tier, Mon), T41 (vs MTDS, Mon) |
-| 2 · admission (C11) | the trace/simulator finding, T21 on the Crucial | T36 attestation re-run (tonight) |
-| 3 · the bound (C2/C6) | the four learner pairs, T29, T37 INVALID | T37b (Mon ~19:30–22:00): the number that turns the negatives into a bound |
+| 1 · the decision (C10) | T34a/T34b quads, T44 l7 + T46 w8/w9, T30 Llama, T29 | T47 Qwen (the final rule on the light tier, Mon ~04:50), T49 (capacity-matched LMCache, Mon ~08:20), T41 (vs MTDS, Mon evening); T46 w9 banked 22:06 (recovers 78% of the tier cost, still +1,095 over no-disk) goes into 1b/1c in the revision |
+| 2 · admission (C11) | the trace/simulator finding, T21 on the Crucial | T36 attestation re-run (Mon ~10:50–16:20) |
+| 3 · the bound (C2/C6) | the four learner pairs, T29, T37 INVALID | T37b (Mon ~08:20–10:50, amended 09-06 23:05 against its noise floor): the number that turns the negatives into a bound |
 
 First version 2026-09-06 evening. Figures 1c and 3c carry the pending markers; 3c is a proposal until T37b banks.

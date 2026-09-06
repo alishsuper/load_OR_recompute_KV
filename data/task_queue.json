@@ -379,7 +379,7 @@
   },
   {
    "id": "T15",
-   "order": 11,
+   "order": 13,
    "status": "blocked",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -752,7 +752,7 @@
   },
   {
    "id": "T45",
-   "order": 10,
+   "order": 12,
    "priority": "P2",
    "status": "proposed; after T24 (tie with a clean reward) it is NOT needed for the RL question -- only if the report wants the cost-reward design's verdict too",
    "title": "Cost learner re-run on the step-level recompute estimate (T38 was priced by the inflated per-request hook)",
@@ -819,7 +819,7 @@
    "id": "T37b",
    "order": 3,
    "priority": "P1",
-   "status": "BUILT 09-06 19:45 on branch t37b (worktree /home/alisher/RL_KV_t37b; branch commit fb9143b, full suite green): the flip switch in bounded_fs_tier.py + effect-gate check + tools/lane4_counterfactual.py + scripts/t37b_counterfactual.sh, 25 new tests green. CHAINED: waiter pid 182322 fires scripts/t37b_launch.sh w7 at the T47 Qwen marker -- it merges the branch, re-runs the T37b tests on the merged tree, then starts the engine (serving-path merge only after the chain, check 9)",
+   "status": "BUILT 09-06 19:45 on branch t37b (worktree /home/alisher/RL_KV_t37b; branch commit fb9143b, full suite green): the flip switch in bounded_fs_tier.py + effect-gate check + tools/lane4_counterfactual.py + scripts/t37b_counterfactual.sh, 25 new tests green. CHAINED: waiter pid 182322 fires scripts/t37b_launch.sh w7 at the T47 Qwen marker -- it merges the branch, re-runs the T37b tests on the merged tree, then starts the engine (serving-path merge only after the chain, check 9) | AMENDED 23:05 (before the run): flips 20%, median token split, permutation-null verdict -- see registration",
    "title": "T37b lane-4 within-run bound by randomised counterfactual: the wait rule with 10% of decisions flipped at random and logged (Llama-2, Crucial, conc 8, one arm + the T47 wait arm as its unflipped control)",
    "why": "USER 09-06 19:35: 'let's implement t37b and put it in the queue'. The advisor's RL question needs a CEILING, not failed learners: T37 (fit of realised TTFT on the rule's own prices) was INVALID (R^2 0.40). A randomised within-run counterfactual needs no model: flipped vs followed requests in the same context bucket are exchangeable, so their mean difference is an unbiased estimate of the other branch's cost, and the sum over buckets of the positive part bounds what ANY context-based rule (or learner) could gain over the wait rule.",
    "claims": [
@@ -838,9 +838,9 @@
    "work_hours": 3.0,
    "machine_hours": 2.3,
    "lands": "one arm flip_w7l (wait rule, 10% flips, seeded, sticky per request; decision log with flipped/rule_defer/wait_s/backlog_s/rec_s/tokens) on the Crucial; tools/lane4_counterfactual.py joins the log to the client rows by request id, buckets by quintile of the rule's margin x token class, and reports H = sum_b n_b/N * max(0, gain_b) with a bootstrap CI",
-   "registration": "pre-registered 2026-09-06 19:40, BEFORE the switch exists: flip fraction 0.10, RLKV_WAIT_FLIP_SEED=43, sticky per request; buckets = quintiles of the rule's margin (wait_s - backlog_s - rec_s) x 2 token classes (<= / > 4,096 prompt tokens); gain_b = mean TTFT(followed) - mean TTFT(flipped) within bucket b, positive when the flipped branch was faster; H = sum_b (n_b/N) max(0, gain_b), CI by 1,000 bootstrap resamples within buckets; VALID iff >= 200 flipped decisions and every bucket holds >= 10 flipped rows. No model fit, no cross-run min, no reuse of T37's estimator.",
-   "passes_if": "VALID and H <= 100 ms per request (upper CI bound <= 200 ms): no context rule or learner can gain more than noise over the wait rule -- lane 4 priced, the RL negative becomes a bound",
-   "fails_if": "VALID and H > 300 ms at the lower CI bound > 100 ms: a learner has room; T24's tie was the learner's failure, not the ceiling. INVALID (< 200 flips or an empty bucket) => no number claimed, the arm is re-run with a 20% flip fraction",
+   "registration": "pre-registered 2026-09-06 19:40, AMENDED 23:05 before the arm ran (reason: measured on T24's real rule arm with ZERO headroom, H at 10% flips averaged 147 ms with a 95th percentile of 327 by noise alone, so a fixed H <= 100 bar was unreachable; and every priced request on hiloc4800L exceeds 4,096 tokens, so the fixed token split gave one class). Flip fraction 0.20, RLKV_WAIT_FLIP_SEED=43, sticky per request; buckets = quintiles of the rule's margin (wait_s - backlog_s - rec_s) x 2 token classes split at the run's MEDIAN prompt length; gain_b = mean TTFT(followed) - mean TTFT(flipped); H = sum_b (n_b/N) max(0, gain_b), 95% CI by 1,000 bootstrap resamples within buckets; H judged against its PERMUTATION NULL (flipped flags shuffled within buckets 1,000 times): H_adj = H - mean(H_null), p95(H_null) the noise ceiling. VALID iff >= 200 flipped decisions and every bucket holds >= 10 flipped and >= 10 followed rows. No model fit, no cross-run min.",
+   "passes_if": "VALID and H <= p95(H_null) and H_adj <= 100 ms: no context rule or learner gains more than noise over the wait rule -- lane 4 priced, the RL negative becomes a bound",
+   "fails_if": "VALID and H > p95(H_null) and H_adj > 300 ms: a learner has room; T24's tie was the learner's failure, not the ceiling. INVALID (< 200 flips or a thin bucket) => no number claimed, re-run at 30% flips",
    "start": "Mon 07 ~08:20 (launcher at the T49 marker; the user 22:00: new serving-path code runs when someone is awake)",
    "eta_end": "Mon 07 ~10:50",
    "gating": []
@@ -1006,6 +1006,60 @@
     "T41"
    ],
    "gating": []
+  },
+  {
+   "id": "T53",
+   "priority": "P2",
+   "status": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot)",
+   "title": "LMCache on Qwen2.5 (the light load): cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0, 1,000 requests per arm -- the regime where disk hits pay",
+   "why": "T46 w9 (Llama-2, saturated): the rule recovers 78% of the tier cost but stays 1.1 s short of decline-everything. On our own stack the disk tier SAVES 1.4 s on Qwen (T34b); if it does on LMCache too, the rule can fetch the hits that pay and beat the no-disk bound on their stack -- 'extracts value', not only 'neutralises'.",
+   "claims": [
+    "C10",
+    "C5"
+   ],
+   "claims_why": "C10: the rule on LMCache in the regime where hits pay; C5: the LMCache baseline on the second model",
+   "risks": [
+    "13"
+   ],
+   "priority_why": "P2 (risk 13): a second LMCache regime; the report's LMCache sentence stands without it",
+   "blocked_by": [],
+   "blocked_by_short": "an engine slot (~3.3 h); T46's runner with the Qwen model block",
+   "work_hours": 1.0,
+   "machine_hours": 3.3,
+   "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
+   "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
+   "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
+   "start": "unscheduled",
+   "eta_end": "+3.3 h from start",
+   "gating": [],
+   "order": 10
+  },
+  {
+   "id": "T54",
+   "priority": "P2",
+   "status": "planned (added 09-06 22:40 at the user's request; needs a store-path hook in lmcache_hook, ~half a day to build; not this week unless something is dropped)",
+   "title": "Store admission inside LMCache: disk + wait rule vs disk + wait rule + touch >= 3 admission on LMCache's store path (Llama-2, Crucial) -- is the residual +1,095 ms the write side?",
+   "why": "T46 w9: with 90% of disk hits declined the tier still costs +1,095 ms over no-disk and WROTE 2,966 GB per 1,000 requests (plain disk 1,799 GB, no-disk 0). LMCache stores every block; a declined hit is recomputed and stored again. C11's asymmetry on their stack, and the explanation of the residual, if the arm confirms it.",
+   "claims": [
+    "C11",
+    "C10"
+   ],
+   "claims_why": "C11: the write side priced on a second stack; C10: closes the gap between the rule and the decline-everything bound",
+   "risks": [
+    "13"
+   ],
+   "priority_why": "P2 (risk 13); the mechanism is classical, the measurement is the novelty",
+   "blocked_by": [],
+   "blocked_by_short": "build: a hook on LMCache's store path (store admission by reuse count), contract-tested on the real class like the read-side hook",
+   "work_hours": 5.0,
+   "machine_hours": 2.5,
+   "registration": "to be registered before the arm runs: V = (disk + rule) minus (disk + rule + admission); PASSES if V > +500 ms at t > 3 with device writes at least halved; FAILS if V < 0 or writes not reduced",
+   "passes_if": "admission halves LMCache's device writes and recovers > 500 ms of the residual",
+   "fails_if": "writes halved but TTFT unchanged (the residual is not the write side) or writes not reduced (the hook missed the store path)",
+   "start": "unscheduled",
+   "eta_end": "+2.5 h from start after the build",
+   "gating": [],
+   "order": 11
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
