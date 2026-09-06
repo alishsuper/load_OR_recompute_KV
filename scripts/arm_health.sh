@@ -23,6 +23,9 @@ POLL=${1:-120}; STALL_N=${2:-4}; ERR_PCT=${3:-5}; DISK_GB=${4:-100}; SHM_GB=${5:
 READY_MIN=${6:-25}   # minutes an engine may take to report startup-complete
 LOG=logs/arm_health.log
 FLAG=logs/ARM_ALERT
+HOLD=logs/.arm_health_orphan_hold   # 09-06 18:44: the test suite's fake client (tests/test_orphaned_client_check.py) tripped the
+                                    # LIVE guard into an ORPHANED_CLIENT alert; the test raises this hold while its fake runs.
+                                    # Honoured only while younger than 10 min, so a forgotten hold cannot blind the guard.
 say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
 
 # A partial whose FINAL .json exists belongs to a COMPLETED arm -- it stopped growing
@@ -118,7 +121,8 @@ while true; do
   # growing for STALL_N polls (8 min) before it fires, and NEVER_READY only covers
   # engines that never started. Neither names the condition itself, which is cheap to
   # test directly: a client with nothing to talk to.
-  VERDICT=$(tools/orphaned_client_check.sh 2>/dev/null)
+  if [ -f "$HOLD" ] && [ -n "$(find "$HOLD" -mmin -10 2>/dev/null)" ]; then VERDICT="OK held: $HOLD present (a test's fake client is expected)"
+  else VERDICT=$(tools/orphaned_client_check.sh 2>/dev/null); fi
   case "$VERDICT" in
     ALERT*)
       say "=== ORPHANED CLIENT: ${VERDICT#ALERT } ==="

@@ -26,7 +26,20 @@ def run():
     return p.returncode, p.stdout.strip()
 
 
+HOLD = os.path.join(REPO, "logs", ".arm_health_orphan_hold")
+
+
 class OrphanedClientCheckTest(unittest.TestCase):
+    # 09-06 18:44: the fake python client below is a REAL orphan to the live guard (scripts/arm_health.sh polls the same
+    # detector every 120 s) and it wrote ORPHANED_CLIENT into logs/ARM_ALERT during a pre-commit run. The guard honours
+    # this hold (younger than 10 min) while the fake runs; the detector under test does not read it.
+    def setUp(self):
+        os.makedirs(os.path.dirname(HOLD), exist_ok=True); open(HOLD, "w").write("test_orphaned_client_check\n")
+
+    def tearDown(self):
+        try: os.unlink(HOLD)
+        except FileNotFoundError: pass
+
     def test_a_shell_merely_mentioning_the_client_is_not_a_client(self):
         """The regression that motivated the rewrite. A non-python process whose argv
         contains 'bench_client.py' must NOT count."""
