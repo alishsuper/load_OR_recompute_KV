@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Novelty 2, existing work: KV-cache systems store every block; flash caches admit by predicted reuse for hit rate; IMPRESS drops tokens; none prices a write against the recompute it would save">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Existing systems write every KV block to the tier, or admit for hit rate</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">The write side of a KV tier. What goes to the SSD, and on what grounds.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Preliminary report 09-08  ·  novelty 2 of 3 — store admission by the recompute asymmetry (claim C11)</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">figure a: what existing systems do</text>
+<rect x="40.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#fbf6f5"/>
+<rect x="40.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#b8432f"/>
+<text x="62.0" y="132.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">KV SYSTEMS: STORE ALL</text>
+<rect x="450.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#f8f7fb"/>
+<rect x="450.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#6d5aa8"/>
+<text x="472.0" y="132.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold" letter-spacing="1.5">FLASH: ADMIT BY REUSE</text>
+<rect x="860.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#f5f9f7"/>
+<rect x="860.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#2e8b57"/>
+<text x="882.0" y="132.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">IMPRESS: DROP TOKENS</text>
+<text x="62.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">LMCache, vLLM offloading, AttentionStore,</text>
+<text x="76.0" y="174.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">CachedAttention: every evicted block is</text>
+<text x="76.0" y="192.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">written to the next tier</text>
+<text x="62.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">The tier is treated as free capacity: a write</text>
+<text x="76.0" y="236.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">costs nothing but space</text>
+<text x="62.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="bold">•</text>
+<text x="76.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">On a consumer SSD the write costs endurance</text>
+<text x="76.0" y="280.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">and bandwidth that the reads then wait behind</text>
+<text x="472.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="486.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Flashield, CacheLib, CacheSack, Baleen: a</text>
+<text x="486.0" y="174.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">learned admission filter keeps flash writes</text>
+<text x="486.0" y="192.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">down while holding the hit rate</text>
+<text x="472.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="486.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">The objective is hit RATE; a hit is assumed to</text>
+<text x="486.0" y="236.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">be worth its read</text>
+<text x="472.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="bold">•</text>
+<text x="486.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">For KV a hit saves a recompute of known cost</text>
+<text x="486.0" y="280.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">-- the value of a write can be priced, not</text>
+<text x="486.0" y="298.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">predicted</text>
+<text x="882.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="896.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">IMPRESS (FAST'25): stores the important tokens</text>
+<text x="896.0" y="174.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">only, so a hit reads fewer bytes</text>
+<text x="882.0" y="200.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="896.0" y="200.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Lossy: the model reads a different context</text>
+<text x="896.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">than it would have</text>
+<text x="882.0" y="244.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="bold">•</text>
+<text x="896.0" y="244.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">Ours is lossless: a block is either stored</text>
+<text x="896.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">whole or recomputed whole</text>
+<text x="40.0" y="440.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">THE ASYMMETRY NOBODY PRICES</text>
+<rect x="40.0" y="456.0" width="560.0" height="120.0" rx="10" fill="#f8eee6" stroke="#b45309" stroke-width="2"/>
+<text x="62.0" y="484.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">A block's write pays back only if it is read again AND that read beats</text>
+<text x="62.0" y="502.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">recomputing it. On this tier a read rarely beats recompute (novelty</text>
+<text x="62.0" y="520.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">1), so most writes can never pay back.</text>
+<text x="62.0" y="544.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">The question at store time: will this block be read, and will the read be worth</text>
+<text x="62.0" y="560.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">it?</text>
+<rect x="640.0" y="456.0" width="600.0" height="120.0" rx="10" fill="#f4f5f6" stroke="#d9dfe3" stroke-width="1.5"/>
+<text x="662.0" y="484.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Why it was never asked: with a datacentre SSD and a hit that is always worth</text>
+<text x="662.0" y="502.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">taking, storing everything is harmless. With a consumer SSD it is not: the</text>
+<text x="662.0" y="520.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">queue writes ~8 TB per Llama arm and the drive went from 2% to 25% wear in six</text>
+<text x="662.0" y="538.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">days -- figure 2b.</text>
+<line x1="40.0" y1="664.0" x2="1240.0" y2="664.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="690.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">KV systems store every block; flash caches admit for hit rate. Nobody prices a write against the recompute it would save.</text>
+</svg>

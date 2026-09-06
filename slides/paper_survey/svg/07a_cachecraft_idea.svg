@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Cache-Craft in one picture: RAG chunks recur at different positions where prefix caching cannot follow; reuse a chunk's KV out of position and fix it with a little recompute; store by frequency across GPU, CPU and SSD; hide the load behind the queue wait and the layers">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Cache-Craft: reuse a retrieved chunk's KV wherever it lands, and hide the load</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">RAG prompts reuse the same chunks in different positions, where prefix caching cannot follow. Cache-Craft caches per chunk and masks the load.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Adobe Research, SIGMOD 2025, on real production RAG systems. Lossy by design: a fraction of tokens is recomputed to repair the reused KV.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">#7 · Cache-Craft — Managing chunk-caches for efficient RAG  ·  Agarwal, Sundaresan, Mitra et al. · Adobe Research + IIT · SIGMOD 2025 · arXiv 2502.15734</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">paper 7 of 10 · figure 1 of 3</text>
+<text x="40.0" y="140.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">THE PROBLEM — CHUNKS MOVE, PREFIXES DO NOT</text>
+<text x="60.0" y="182.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">request 1</text>
+<rect x="160.0" y="160.0" width="84.0" height="32.0" rx="6" fill="#eaf1f8" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="202.0" y="181.0" font-size="12" text-anchor="middle" fill="#2f6fb8" font-weight="bold">query</text>
+<rect x="252.0" y="160.0" width="84.0" height="32.0" rx="6" fill="#edeeef" stroke="#4a5a63" stroke-width="1.5"/>
+<text x="294.0" y="181.0" font-size="12" text-anchor="middle" fill="#4a5a63" font-weight="bold">c3</text>
+<rect x="344.0" y="160.0" width="84.0" height="32.0" rx="6" fill="#f3e3d8" stroke="#b45309" stroke-width="1.5"/>
+<text x="386.0" y="181.0" font-size="12" text-anchor="middle" fill="#b45309" font-weight="bold">c7</text>
+<rect x="436.0" y="160.0" width="84.0" height="32.0" rx="6" fill="#edeeef" stroke="#4a5a63" stroke-width="1.5"/>
+<text x="478.0" y="181.0" font-size="12" text-anchor="middle" fill="#4a5a63" font-weight="bold">c1</text>
+<text x="60.0" y="234.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">request 2</text>
+<rect x="160.0" y="212.0" width="84.0" height="32.0" rx="6" fill="#eaf1f8" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="202.0" y="233.0" font-size="12" text-anchor="middle" fill="#2f6fb8" font-weight="bold">query</text>
+<rect x="252.0" y="212.0" width="84.0" height="32.0" rx="6" fill="#f3e3d8" stroke="#b45309" stroke-width="1.5"/>
+<text x="294.0" y="233.0" font-size="12" text-anchor="middle" fill="#b45309" font-weight="bold">c7</text>
+<rect x="344.0" y="212.0" width="84.0" height="32.0" rx="6" fill="#edeeef" stroke="#4a5a63" stroke-width="1.5"/>
+<text x="386.0" y="233.0" font-size="12" text-anchor="middle" fill="#4a5a63" font-weight="bold">c2</text>
+<line x1="386.0" y1="196.0" x2="382.1" y2="196.7" stroke="#b45309" stroke-width="1.5"/>
+<line x1="379.1" y1="197.2" x2="375.2" y2="197.9" stroke="#b45309" stroke-width="1.5"/>
+<line x1="372.2" y1="198.4" x2="368.3" y2="199.1" stroke="#b45309" stroke-width="1.5"/>
+<line x1="365.3" y1="199.6" x2="361.4" y2="200.3" stroke="#b45309" stroke-width="1.5"/>
+<line x1="358.4" y1="200.8" x2="354.5" y2="201.5" stroke="#b45309" stroke-width="1.5"/>
+<line x1="351.5" y1="202.0" x2="347.6" y2="202.7" stroke="#b45309" stroke-width="1.5"/>
+<line x1="344.6" y1="203.2" x2="340.7" y2="203.9" stroke="#b45309" stroke-width="1.5"/>
+<line x1="337.7" y1="204.4" x2="333.8" y2="205.1" stroke="#b45309" stroke-width="1.5"/>
+<line x1="330.8" y1="205.6" x2="326.9" y2="206.3" stroke="#b45309" stroke-width="1.5"/>
+<line x1="323.9" y1="206.8" x2="320.0" y2="207.5" stroke="#b45309" stroke-width="1.5"/>
+<line x1="317.0" y1="208.0" x2="313.1" y2="208.7" stroke="#b45309" stroke-width="1.5"/>
+<line x1="310.1" y1="209.2" x2="306.2" y2="209.9" stroke="#b45309" stroke-width="1.5"/>
+<line x1="303.2" y1="210.4" x2="299.3" y2="211.1" stroke="#b45309" stroke-width="1.5"/>
+<line x1="296.3" y1="211.6" x2="294.0" y2="212.0" stroke="#b45309" stroke-width="1.5"/>
+<text x="60.0" y="282.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">the same chunk c7 at a different position: no shared prefix, so prefix caching recomputes it all.</text>
+<text x="60.0" y="300.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Cache-Craft keeps c7's KV, reuses it where it lands, and recomputes the few tokens the context distorts.</text>
+<text x="40.0" y="334.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">In their production workloads, “exact prefix caching applies to only a small fraction (8%) of</text>
+<text x="40.0" y="348.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">requests and 18% of total prefill tokens”</text>
+<text x="40.0" y="368.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">And their problem statement is ours — the load “must not negate the savings from bypassing</text>
+<text x="40.0" y="382.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">recomputation”</text>
+<text x="40.0" y="408.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Prefixes here are the retrieved chunks themselves: 60–98% of the prompt's tokens come from</text>
+<text x="40.0" y="424.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">the knowledge base, so a chunk's KV is worth keeping — if bringing it back costs less than</text>
+<text x="40.0" y="440.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">recomputing it.</text>
+<text x="680.0" y="140.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">THEIR ANSWER — THREE PARTS</text>
+<rect x="680.0" y="156.0" width="560.0" height="110.0" rx="8" fill="#f5f3f9" stroke="#6d5aa8" stroke-width="1.5"/>
+<circle cx="702.0" cy="180.0" r="11" fill="#6d5aa8"/>
+<text x="702.0" y="185.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<text x="722.0" y="184.0" font-size="13" text-anchor="start" fill="#6d5aa8" font-weight="bold">Reuse out of position, then fix</text>
+<text x="696.0" y="204.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">A chunk's KV is reused wherever the chunk lands; the tokens most distorted by the new</text>
+<text x="696.0" y="218.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">context are recomputed — “a small fraction of recomputation to fix the cache to</text>
+<text x="696.0" y="232.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">maintain output quality”. At the headline point 30% of tokens are recomputed and 90% of</text>
+<text x="696.0" y="246.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">the base ROUGE F1 is kept.</text>
+<rect x="680.0" y="276.0" width="560.0" height="110.0" rx="8" fill="#f2f3f4" stroke="#4a5a63" stroke-width="1.5"/>
+<circle cx="702.0" cy="300.0" r="11" fill="#4a5a63"/>
+<text x="702.0" y="305.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<text x="722.0" y="304.0" font-size="13" text-anchor="start" fill="#4a5a63" font-weight="bold">Store by frequency: hot → GPU, warm → CPU, cold → SSD</text>
+<text x="696.0" y="324.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">“the most frequently used chunk-caches are stored in GPU, less frequently ones in CPU,</text>
+<text x="696.0" y="338.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">and infrequent ones in SSD”; a CPU-side hash table of chunk-caches replaces the</text>
+<text x="696.0" y="352.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">engine's whole-prefix hashing, so a chunk is found whatever came before it.</text>
+<rect x="680.0" y="396.0" width="560.0" height="110.0" rx="8" fill="#f0f5fa" stroke="#2f6fb8" stroke-width="1.5"/>
+<circle cx="702.0" cy="420.0" r="11" fill="#2f6fb8"/>
+<text x="702.0" y="425.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<text x="722.0" y="424.0" font-size="13" text-anchor="start" fill="#2f6fb8" font-weight="bold">Mask the load: preload while queued, layer by layer</text>
+<text x="696.0" y="444.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Loading starts while the request still waits in the queue, and “Cache-Craft uses a</text>
+<text x="696.0" y="458.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">layer-wise preloading technique to minimize cache loading delays”: the next layer's</text>
+<text x="696.0" y="472.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">chunk-caches stream in under this layer's compute. Five chunk-caches from the SSD: 0.59</text>
+<text x="696.0" y="486.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">s of load → 0.27 s once the queue wait overlaps it → 0.12 s with the first 24 of 32</text>
+<text x="696.0" y="500.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">layers preloaded.</text>
+<text x="680.0" y="532.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">If the preload has not landed when the request is dispatched: “otherwise, it defaults to</text>
+<text x="680.0" y="546.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">prefill from scratch starting from input text tokens”</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">They state our problem and engineer it away: hide the load behind the queue and the layers. They never ask whether to load, and a missed preload pays twice.</text>
+</svg>

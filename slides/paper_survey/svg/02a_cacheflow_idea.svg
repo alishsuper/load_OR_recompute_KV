@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="CacheFlow in one picture: Cake's two pointers applied to tokens, layers and GPUs at once, a scheduler that hands the I/O link to the request with the most left to restore, and a bound on paper">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">CacheFlow: the split on three axes, and a scheduler for the whole batch</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Cake's two pointers applied to tokens, layers and GPUs at once — and the I/O link handed out across the requests of a batch.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">On vLLM + LMCache, like Cake. Still no decision whether to load: every request always uses both the GPU and the link.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">#2 · CacheFlow — 3D-Parallel KV Cache Restoration  ·  Nian, Fang, Feng, Wu, Lai · UIUC + NUS · arXiv 2604.25080, preprint, April 2026</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">paper 2 of 10 · figure 1 of 3</text>
+<rect x="40.0" y="120.0" width="380.0" height="290.0" rx="8" fill="#f7f9fc"/>
+<rect x="40.0" y="120.0" width="6.0" height="290.0" rx="3" fill="#2f6fb8"/>
+<text x="62.0" y="148.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold" letter-spacing="1.5">1 · TOKENS — CAKE'S AXIS</text>
+<rect x="450.0" y="120.0" width="380.0" height="290.0" rx="8" fill="#fcf7f7"/>
+<rect x="450.0" y="120.0" width="6.0" height="290.0" rx="3" fill="#b8432f"/>
+<text x="472.0" y="148.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">2 · LAYERS — NEW HERE</text>
+<rect x="860.0" y="120.0" width="380.0" height="290.0" rx="8" fill="#f9f8fc"/>
+<rect x="860.0" y="120.0" width="6.0" height="290.0" rx="3" fill="#6d5aa8"/>
+<text x="882.0" y="148.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold" letter-spacing="1.5">3 · GPUs — NEW HERE</text>
+<rect x="62.0" y="200.0" width="51.8" height="34.0" rx="6" fill="#dee8f4" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="87.9" y="221.0" font-size="10" text-anchor="middle" fill="#2f6fb8" font-weight="bold">chunk 1</text>
+<rect x="118.8" y="200.0" width="51.8" height="34.0" rx="6" fill="#dee8f4" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="144.8" y="221.0" font-size="10" text-anchor="middle" fill="#2f6fb8" font-weight="bold">chunk 2</text>
+<rect x="175.7" y="200.0" width="51.8" height="34.0" rx="6" fill="#f4e1de" stroke="#b8432f" stroke-width="1.5"/>
+<text x="201.6" y="221.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">chunk 3</text>
+<rect x="232.5" y="200.0" width="51.8" height="34.0" rx="6" fill="#f4e1de" stroke="#b8432f" stroke-width="1.5"/>
+<text x="258.4" y="221.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">chunk 4</text>
+<rect x="289.3" y="200.0" width="51.8" height="34.0" rx="6" fill="#f4e1de" stroke="#b8432f" stroke-width="1.5"/>
+<text x="315.3" y="221.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">chunk 5</text>
+<rect x="346.2" y="200.0" width="51.8" height="34.0" rx="6" fill="#f4e1de" stroke="#b8432f" stroke-width="1.5"/>
+<text x="372.1" y="221.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">chunk 6</text>
+<text x="62.0" y="176.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">GPU recomputes from the front</text>
+<line x1="68.0" y1="190.0" x2="162.2" y2="190.0" stroke="#2f6fb8" stroke-width="2.5"/>
+<polygon points="155.2,183.0 155.2,197.0 169.2,190.0" fill="#2f6fb8"/>
+<line x1="392.0" y1="244.0" x2="184.2" y2="244.0" stroke="#b8432f" stroke-width="2.5"/>
+<polygon points="191.2,237.0 191.2,251.0 177.2,244.0" fill="#b8432f"/>
+<text x="398.0" y="266.0" font-size="11" text-anchor="end" fill="#b8432f" font-weight="bold">storage loads from the back</text>
+<line x1="173.2" y1="184.0" x2="173.2" y2="189.0" stroke="#b45309" stroke-width="2"/>
+<line x1="173.2" y1="192.0" x2="173.2" y2="197.0" stroke="#b45309" stroke-width="2"/>
+<line x1="173.2" y1="200.0" x2="173.2" y2="205.0" stroke="#b45309" stroke-width="2"/>
+<line x1="173.2" y1="208.0" x2="173.2" y2="213.0" stroke="#b45309" stroke-width="2"/>
+<line x1="173.2" y1="216.0" x2="173.2" y2="221.0" stroke="#b45309" stroke-width="2"/>
+<line x1="173.2" y1="224.0" x2="173.2" y2="229.0" stroke="#b45309" stroke-width="2"/>
+<line x1="173.2" y1="232.0" x2="173.2" y2="237.0" stroke="#b45309" stroke-width="2"/>
+<line x1="173.2" y1="240.0" x2="173.2" y2="245.0" stroke="#b45309" stroke-width="2"/>
+<line x1="173.2" y1="248.0" x2="173.2" y2="250.0" stroke="#b45309" stroke-width="2"/>
+<text x="62.0" y="296.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">512-token chunks, meeting in the middle:</text>
+<text x="62.0" y="310.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Cake's mechanism (figure 1a), kept unchanged.</text>
+<text x="62.0" y="332.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“The two processes proceed concurrently and meet at an</text>
+<text x="62.0" y="346.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">intermediate chunk, at which point restoration completes</text>
+<text x="62.0" y="360.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">without redundant work”</text>
+<rect x="572.0" y="168.0" width="136.0" height="20.0" rx="4" fill="#f4e1de" stroke="#b8432f" stroke-width="1.5"/>
+<text x="640.0" y="182.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">layer L−1</text>
+<rect x="572.0" y="192.0" width="136.0" height="20.0" rx="4" fill="#f4e1de" stroke="#b8432f" stroke-width="1.5"/>
+<text x="640.0" y="206.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">…</text>
+<rect x="572.0" y="216.0" width="136.0" height="20.0" rx="4" fill="#f4e1de" stroke="#b8432f" stroke-width="1.5"/>
+<text x="640.0" y="230.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">…</text>
+<rect x="572.0" y="240.0" width="136.0" height="20.0" rx="4" fill="#f4e1de" stroke="#b8432f" stroke-width="1.5"/>
+<text x="640.0" y="254.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">layer 2</text>
+<rect x="572.0" y="264.0" width="136.0" height="20.0" rx="4" fill="#dee8f4" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="640.0" y="278.0" font-size="10" text-anchor="middle" fill="#2f6fb8" font-weight="bold">layer 1</text>
+<rect x="572.0" y="288.0" width="136.0" height="20.0" rx="4" fill="#dee8f4" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="640.0" y="302.0" font-size="10" text-anchor="middle" fill="#2f6fb8" font-weight="bold">layer 0</text>
+<line x1="550.0" y1="308.0" x2="550.0" y2="227.0" stroke="#2f6fb8" stroke-width="2.5"/>
+<polygon points="543.0,234.0 557.0,234.0 550.0,220.0" fill="#2f6fb8"/>
+<text x="540.0" y="296.0" font-size="11" text-anchor="end" fill="#2f6fb8" font-weight="bold">GPU</text>
+<text x="540.0" y="310.0" font-size="10" text-anchor="end" fill="#2f6fb8" font-weight="normal">bottom-up</text>
+<line x1="730.0" y1="168.0" x2="730.0" y2="249.0" stroke="#b8432f" stroke-width="2.5"/>
+<polygon points="723.0,242.0 737.0,242.0 730.0,256.0" fill="#b8432f"/>
+<text x="740.0" y="178.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">storage</text>
+<text x="740.0" y="192.0" font-size="10" text-anchor="start" fill="#b8432f" font-weight="normal">top-down</text>
+<text x="472.0" y="336.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">The same two pointers, now over the layers: the GPU</text>
+<text x="472.0" y="350.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">recomputes the lower layers while the upper layers' KV loads.</text>
+<text x="472.0" y="372.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“pipelining recomputation of lower layers with transfer</text>
+<text x="472.0" y="386.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">of higher-layer KV cache”</text>
+<rect x="882.0" y="176.0" width="92.0" height="70.0" rx="6" fill="#f0eef6" stroke="#6d5aa8" stroke-width="1.5"/>
+<text x="928.0" y="200.0" font-size="12" text-anchor="middle" fill="#6d5aa8" font-weight="bold">GPU 1</text>
+<text x="928.0" y="218.0" font-size="10" text-anchor="middle" fill="#1f2a30" font-weight="normal">its own layers</text>
+<text x="928.0" y="234.0" font-size="10" text-anchor="middle" fill="#6b7a83" font-weight="normal">restores itself</text>
+<line x1="977.0" y1="211.0" x2="995.0" y2="211.0" stroke="#4a5a63" stroke-width="2"/>
+<polygon points="989.0,205.0 989.0,217.0 1001.0,211.0" fill="#4a5a63"/>
+<rect x="1004.0" y="176.0" width="92.0" height="70.0" rx="6" fill="#f0eef6" stroke="#6d5aa8" stroke-width="1.5"/>
+<text x="1050.0" y="200.0" font-size="12" text-anchor="middle" fill="#6d5aa8" font-weight="bold">GPU 2</text>
+<text x="1050.0" y="218.0" font-size="10" text-anchor="middle" fill="#1f2a30" font-weight="normal">its own layers</text>
+<text x="1050.0" y="234.0" font-size="10" text-anchor="middle" fill="#6b7a83" font-weight="normal">restores itself</text>
+<line x1="1099.0" y1="211.0" x2="1117.0" y2="211.0" stroke="#4a5a63" stroke-width="2"/>
+<polygon points="1111.0,205.0 1111.0,217.0 1123.0,211.0" fill="#4a5a63"/>
+<rect x="1126.0" y="176.0" width="92.0" height="70.0" rx="6" fill="#f0eef6" stroke="#6d5aa8" stroke-width="1.5"/>
+<text x="1172.0" y="200.0" font-size="12" text-anchor="middle" fill="#6d5aa8" font-weight="bold">GPU 3</text>
+<text x="1172.0" y="218.0" font-size="10" text-anchor="middle" fill="#1f2a30" font-weight="normal">its own layers</text>
+<text x="1172.0" y="234.0" font-size="10" text-anchor="middle" fill="#6b7a83" font-weight="normal">restores itself</text>
+<text x="1050.0" y="270.0" font-size="10" text-anchor="middle" fill="#6b7a83" font-weight="normal">the small activation entering each stage is saved instead of its KV</text>
+<text x="882.0" y="300.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Each GPU restores its own layers at the same time,</text>
+<text x="882.0" y="314.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">so S pipeline stages divide the time by S.</text>
+<text x="882.0" y="336.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“each GPU can independently reconstruct the KV cache for</text>
+<text x="882.0" y="350.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">its local shard”</text>
+<rect x="40.0" y="430.0" width="600.0" height="210.0" rx="8" fill="#fbf6f5"/>
+<rect x="40.0" y="430.0" width="6.0" height="210.0" rx="3" fill="#b8432f"/>
+<text x="62.0" y="458.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">THE SCHEDULER — WHO GETS THE LINK NEXT</text>
+<text x="62.0" y="485.0" font-size="10" text-anchor="start" fill="#6b7a83" font-weight="normal">request A</text>
+<rect x="132.0" y="474.0" width="340.0" height="14.0" rx="3" fill="#929ca1"/>
+<text x="62.0" y="507.0" font-size="10" text-anchor="start" fill="#6b7a83" font-weight="normal">request B</text>
+<rect x="132.0" y="496.0" width="250.0" height="14.0" rx="3" fill="#c0c5c8"/>
+<text x="62.0" y="529.0" font-size="10" text-anchor="start" fill="#6b7a83" font-weight="normal">request C</text>
+<rect x="132.0" y="518.0" width="160.0" height="14.0" rx="3" fill="#c0c5c8"/>
+<text x="62.0" y="551.0" font-size="10" text-anchor="start" fill="#6b7a83" font-weight="normal">request D</text>
+<rect x="132.0" y="540.0" width="90.0" height="14.0" rx="3" fill="#c0c5c8"/>
+<rect x="484.0" y="470.0" width="130.0" height="22.0" rx="6" fill="#b8432f"/>
+<text x="549.0" y="485.0" font-size="11" text-anchor="middle" fill="#ffffff" font-weight="bold">the link goes here</text>
+<text x="132.0" y="574.0" font-size="10" text-anchor="start" fill="#6b7a83" font-weight="normal">how much is still left to restore →</text>
+<text x="62.0" y="596.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Each request keeps its own two pointers. At every step the one link goes to the request</text>
+<text x="62.0" y="610.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">with the most left to restore; every request's GPU pointer keeps advancing meanwhile.</text>
+<text x="62.0" y="630.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“prioritizes requests with the largest remaining recomputation cost”</text>
+<rect x="670.0" y="430.0" width="570.0" height="210.0" rx="8" fill="#f5f9f7"/>
+<rect x="670.0" y="430.0" width="6.0" height="210.0" rx="3" fill="#2e8b57"/>
+<text x="692.0" y="458.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">THE BOUND — ON PAPER</text>
+<text x="692.0" y="484.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Split each request so that both arms finish together:</text>
+<text x="692.0" y="508.0" font-size="14" text-anchor="start" fill="#2e8b57" font-weight="bold">T* = T_compute × T_load / (T_compute + T_load)</text>
+<text x="692.0" y="530.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“the harmonic mean of computation and I/O costs”</text>
+<text x="692.0" y="552.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Never above the better single resource; S pipeline stages divide it by S. It assumes a link</text>
+<text x="692.0" y="566.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">whose speed is known and fixed, so the load time is a constant times the bytes.</text>
+<text x="692.0" y="592.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Token-wise or layer-wise? A length threshold, profiled offline per machine:</text>
+<text x="692.0" y="608.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">the threshold “is largely content-agnostic, depending primarily on hardware characteristics”</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">Everything here decides how to split a request and who gets the link next. Nothing decides whether to touch the link at all.</text>
+</svg>

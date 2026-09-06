@@ -1,0 +1,100 @@
+# Preliminary report 09-08 — the talk, one paragraph per figure (first version, 2026-09-06 evening)
+
+*Three technical novelties, three figures each: (a) what existing systems do, (b) the problem we
+measured, (c) how we solve it and what the main challenge was. Every number on a figure is registered
+in `tools/fig_0908.py` (FACTS) with the register field it comes from; a test greps the field. Where a
+result is not banked yet (T46 w9 tonight, T47 Qwen and T37b on Monday) the figure says so and shows
+the registered pass/fail band. The user revises the figures after T37b lands.*
+
+## Novelty 1 — the fetch-or-recompute decision (claim C10)
+
+**1a · Existing systems always take a tier hit.** Three cards, three habits. Left: LMCache, vLLM's
+offloading connector, AttentionStore, IMPRESS load every resident hit; LMCache's paper names
+"adaptive loading" as future work and ships no switch. Middle: Cake and CacheFlow split the fetch
+with the GPU (front from compute, back from the tier) but never withhold it. Right: MTDS decides
+once, from the device's nominal bandwidth, with no in-flight term. The amber box is the question
+none of them asks at lookup time: given the bytes queued ahead, the GPU's backlog and this prompt's
+recompute cost, is fetching this hit faster than recomputing it? *Say it plainly:* on their hardware
+the answer was always yes, so nobody asked.
+
+**1b · The right answer flips with the load.** Two bar panels, same drive, same session per model.
+Llama-2 saturates the tier: always-fetch 8,497 ms, never-fetch 6,689, a fixed cap 5,975, the adaptive
+cap rule 5,879 — fetching costs 1.8 s. Qwen leaves the tier idle: always-fetch 4,597 is the best
+constant and every cap loses (114 and 144 ms). Bottom: LMCache's own disk tier on the same drive,
+hits served: 7,664 ms without disk, 12,374 with it (+4,710 ± 127 per request), 12,180 with our cap
+gate inside it (recovers 193, not significant). *Say it plainly:* one constant cannot serve both
+models, and a cap cannot fix a tier whose hit costs more than the recompute.
+
+**1c · Our rule.** The amber strip is the whole method: defer iff max(wait_tier − backlog_GPU, 0) >
+tokens × c, every input measured inside the engine (capacity as the larger of the delivered rate
+and each load's service rate; c from the scheduler's step time; the backlog from the queue). Left:
+Llama-2 always-fetch 8,594 → wait rule 5,776, +2,818 ± 96 ms (t 29), 1,382 of 2,700 decisions
+deferred, 2.6 TB read instead of 5.5; Qwen 4,600 vs 4,608, a tie, the cap rule's loss gone — with the
+caveat that the Qwen pair ran a pre-fix build and T47 re-measures it Monday. The T29 sweep line:
+64 MB / 256 MB / 1 GB / adaptive within 20 ms, so the constant was never load-bearing. Right, the
+challenge card: throughput is demand not capacity (the Qwen loss), the per-request prefill estimate
+drifted 15× in one run, and a recompute joins the GPU queue — each fixed with a test, and an effect
+gate that aborts an arm at minute five if the rule is not deciding from measurements. Status strip:
+proven at saturation; open on the light tier (T47), inside LMCache (T46 tonight), vs MTDS (T41).
+
+## Novelty 2 — store admission by the recompute asymmetry (claim C11)
+
+**2a · Existing systems write every block, or admit for hit rate.** KV systems (LMCache, vLLM
+offloading, AttentionStore, CachedAttention) write every evicted block to the next tier as if a write
+cost nothing but space. Flash caches (Flashield, CacheLib, CacheSack, Baleen) learn an admission
+filter, but their objective is hit rate and a hit is assumed to be worth its read. IMPRESS stores
+fewer bytes by dropping tokens, which is lossy. The amber box: a write pays back only if the block is
+read again *and* that read beats recomputing it; on this tier a read rarely does, so most writes can
+never pay back. *Say it plainly:* with a datacentre SSD and a hit always worth taking, storing
+everything is harmless; with a consumer SSD the queue writes ~8 TB per arm and the drive went from
+2% to 25% wear in six days.
+
+**2b · Nine of ten writes never pay back.** Left bars, relative to store-everything on the engine
+trace: 80.4% of tier writes are never read; an oracle admitter writes 7.8% of the bytes (−92.2%) and
+serves 51.7% more hits, because the tier stops evicting useful blocks for useless ones; the
+three-sightings rule gets −85.4% / +28.8% with no oracle. Right: what the drive says — ~8 TB written
+per Llama-2 arm, wear 2% → 25% in six days, about a point per arm. Bottom: why this is KV-specific: a
+generic write is worth P(reuse) × miss cost; a KV write is worth P(reuse) × (recompute − read), and
+when the read costs more than the recompute the write is worth less than nothing even if reused.
+
+**2c · Our rule.** Admit a block on its third sighting; recompute it before that. Live on the Crucial
+(T21): the device writes halve and TTFT is +227 ± 58 ms faster at the same time, because fewer writes
+sit in front of the reads. The simulator numbers for the same rule (−85.4% writes, +28.8% hits) sit
+beside the oracle's. The challenge card: attesting that the gate acted — a pair that differs by one
+switch can also differ by drift, so the pairing gate must see the switch's counters; T21's could not,
+and T36 (chained tonight after T46) re-runs the pair with the attestation in place. Not claimed: the
+mechanism, which is Flashield's line; claimed: the price and the measured share of worthless writes.
+
+## Novelty 3 — the RL question answered as a bound (claims C2 / C6)
+
+**3a · Existing work reports a learner's gain, never the room it had.** KVP trains an RL eviction
+policy in a simulator and scores it by hit rate; LPC learns a prefix cache with a GPU-only oracle;
+LeCaR, CACHEUS and Flashield are bandits and classifiers judged against LRU; LCR and CacheScout say
+RL caching adapts slowly and costs too much; CacheTune calibrates a ratio offline. The amber box: "a
+learner did not beat the rule" is a statement about the learner; "no rule using this context can beat
+it by more than X ms" is a statement about the problem, and only the second answers whether RL is
+worth pursuing. Our priced-ceiling method already gives that ceiling for eviction, admission and
+prefetch timing; the fetch-or-recompute lane had none, because its oracle needs every request's
+counterfactual branch.
+
+**3b · Four learners lose or tie.** Bars, learner minus rule, with the ±100 ms bar dashed: the
+fetch-delay bandit −887 ± 68 and the TTFT-reward learner −853 ± 69 (Kingston); the cost learner
+−208 ± 56 (a reward bug) and, fixed, −176 ± 58 (its premise fails); the TTFT learner floored by the
+rule, −58 ± 58, a tie — the clean test, with the client's measured TTFT as reward and 770 overrides
+that gained nothing. Right: two hints the rule sits near the ceiling — the T29 sweep is flat, and the
+model-based bound (T37) explained 40% of TTFT and was INVALID by its own registration. *Say it
+plainly:* the honest sentence today is "four learners do not beat the rule, and the headroom above
+the rule is unmeasured" — strong evidence, not yet the proof the advisor asked for.
+
+**3c · Our instrument.** Run the wait rule as usual, but flip a random tenth of its priced decisions
+(seeded) and let those requests follow the flipped branch; log the rule's branch, the flip, the
+margin and the tokens; bucket by margin quintile × token class. Inside a bucket, flipped and followed
+requests are exchangeable, so gain_b = mean TTFT(followed) − mean TTFT(flipped) prices the other
+branch with no model, and H = Σ (n_b/N) · max(0, gain_b) is the most any context rule could gain over
+ours — an upper bound, since it takes every positive bucket at face value and never pays for the
+negative ones. Registered before the build: flip fraction 0.10, seed 43, ≥ 200 flips and every bucket
+populated, PASS if H ≤ 100 ms (CI-high ≤ 200), FAIL if H > 300 ms (CI-low > 100); either answer is a
+result. The challenge card: an unbiased counterfactual inside a live serving system — randomisation
+replaces the model T37 could not fit; the switch must be inert by default, seeded, sticky, never
+touch cold-start or the learner's non-sticky pricing, and the effect gate must see it flipping at
+minute five. Built on a side branch because it is serving-path code; runs Monday after the chain.

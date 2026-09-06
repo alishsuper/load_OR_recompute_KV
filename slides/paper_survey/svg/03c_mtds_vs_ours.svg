@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Where we differ from MTDS: the same decision, priced on a different hop from a different signal — a measurement of the drive at this moment instead of a per-request estimate — and priced against a bound">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">MTDS and us: the same decision, a different hop, a different signal</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">The nearest neighbour on the decision axis. We do not claim the decision; we claim where it looks, which hop it prices, and what it is worth.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">#3 · MTDS — Multi-tier dynamic storage of KV cache  ·  Wang, Hu, Cao, Zhu, Lin · China Telecom · Complex &amp; Intelligent Systems, January 2026</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">paper 3 of 10 · figure 3 of 3</text>
+<rect x="40.0" y="104.0" width="390.0" height="550.0" rx="8" fill="#f5f9f7"/>
+<rect x="40.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#2e8b57"/>
+<text x="62.0" y="132.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">THE SAME DECISION</text>
+<text x="62.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">MTDS's Full / Partial / No Load is our</text>
+<text x="76.0" y="173.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">report-the-hit / report-a-miss: per request,</text>
+<text x="76.0" y="190.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">lossless, on vLLM, the KV left where it is when the</text>
+<text x="76.0" y="207.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">GPU recomputes</text>
+<text x="62.0" y="232.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="232.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Its motivation is ours — “In this case, reusing the</text>
+<text x="76.0" y="249.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">KV cache does not save time and may even increase</text>
+<text x="76.0" y="266.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">TTFT”</text>
+<text x="62.0" y="291.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="291.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">It is peer-reviewed and it reports a win, so the</text>
+<text x="76.0" y="308.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">decision is no longer a hypothesis</text>
+<text x="62.0" y="355.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">A SENTENCE WE RETIRED</text>
+<text x="62.0" y="377.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold">‘No one decides whether a hit is worth taking.’</text>
+<text x="62.0" y="394.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold">MTDS does. We never say it.</text>
+<text x="62.0" y="433.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">WHAT WE SAY INSTEAD</text>
+<text x="62.0" y="455.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">The decision exists as a bandwidth-model heuristic</text>
+<text x="62.0" y="472.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">on the DRAM hop. We ask it on the SSD hop, from a</text>
+<text x="62.0" y="489.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">measurement of the drive at this moment, and we</text>
+<text x="62.0" y="506.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">price it against a clairvoyant bound.</text>
+<rect x="460.0" y="104.0" width="360.0" height="550.0" rx="8" fill="#fbf6f3"/>
+<rect x="460.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#b45309"/>
+<text x="480.0" y="132.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">THE SAME HIT, TWO MOMENTS</text>
+<text x="636.0" y="164.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">MTDS says</text>
+<text x="728.0" y="164.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours says</text>
+<rect x="480.0" y="188.0" width="140.0" height="72.0" rx="8" fill="#f9f0ee" stroke="#b8432f" stroke-width="1.5"/>
+<text x="550.0" y="210.0" font-size="12" text-anchor="middle" fill="#b8432f" font-weight="bold">quiet drive</text>
+<text x="488.0" y="228.0" font-size="10" text-anchor="start" fill="#1f2a30" font-weight="normal">nothing else in flight</text>
+<rect x="636.0" y="208.0" width="76.0" height="30.0" rx="6" fill="#e6f1eb" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="674.0" y="227.0" font-size="11" text-anchor="middle" fill="#2e8b57" font-weight="bold">load</text>
+<rect x="728.0" y="208.0" width="80.0" height="30.0" rx="6" fill="#e6f1eb" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="768.0" y="227.0" font-size="11" text-anchor="middle" fill="#2e8b57" font-weight="bold">load</text>
+<rect x="480.0" y="284.0" width="140.0" height="72.0" rx="8" fill="#f9f0ee" stroke="#b8432f" stroke-width="1.5"/>
+<text x="550.0" y="306.0" font-size="12" text-anchor="middle" fill="#b8432f" font-weight="bold">busy drive</text>
+<text x="488.0" y="324.0" font-size="10" text-anchor="start" fill="#1f2a30" font-weight="normal">other reads in flight,</text>
+<text x="488.0" y="337.0" font-size="10" text-anchor="start" fill="#1f2a30" font-weight="normal">the store stream</text>
+<text x="488.0" y="350.0" font-size="10" text-anchor="start" fill="#1f2a30" font-weight="normal">writing</text>
+<rect x="636.0" y="304.0" width="76.0" height="30.0" rx="6" fill="#e6f1eb" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="674.0" y="323.0" font-size="11" text-anchor="middle" fill="#2e8b57" font-weight="bold">load</text>
+<rect x="728.0" y="304.0" width="80.0" height="30.0" rx="6" fill="#f6e8e6" stroke="#b8432f" stroke-width="1.5"/>
+<text x="768.0" y="323.0" font-size="11" text-anchor="middle" fill="#b8432f" font-weight="bold">recompute</text>
+<text x="480.0" y="394.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">MTDS: a per-request estimate — bytes over nominal PCIe</text>
+<text x="480.0" y="408.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">bandwidth at cold start, that request's recorded load</text>
+<text x="480.0" y="422.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">time later. Neither is the state of the path at this</text>
+<text x="480.0" y="436.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">moment.</text>
+<text x="480.0" y="458.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Ours: bytes already in flight on the disk path and the</text>
+<text x="480.0" y="472.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">drive's read rate now — the state of the path at this</text>
+<text x="480.0" y="486.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">moment.</text>
+<text x="480.0" y="514.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">So the same hit can get a different answer at a</text>
+<text x="480.0" y="531.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">different moment. That is the whole difference</text>
+<text x="480.0" y="548.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">in signal — and it is checkable.</text>
+<rect x="850.0" y="104.0" width="390.0" height="550.0" rx="8" fill="#fbf6f3"/>
+<rect x="850.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#b45309"/>
+<text x="872.0" y="132.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">MTDS AND OURS, AXIS BY AXIS</text>
+<text x="872.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">the hop</text>
+<text x="872.0" y="174.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">MTDS:</text>
+<text x="921.6" y="174.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">DRAM → GPU over PCIe; the SSD never enters the</text>
+<text x="921.6" y="189.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">cost model</text>
+<text x="872.0" y="204.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="204.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">the SSD → GPU path, the hop where fetching loses</text>
+<text x="914.0" y="219.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">more often</text>
+<text x="872.0" y="246.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">the signal</text>
+<text x="872.0" y="264.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">MTDS:</text>
+<text x="921.6" y="264.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">this request's bytes over nominal PCIe bandwidth,</text>
+<text x="921.6" y="279.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">then its recorded load time</text>
+<text x="872.0" y="294.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="294.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">what the drive is doing now: bytes in flight on the</text>
+<text x="914.0" y="309.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">disk path, its read rate</text>
+<text x="872.0" y="336.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">what it is worth</text>
+<text x="872.0" y="354.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">MTDS:</text>
+<text x="921.6" y="354.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">25–31% credited to hit rate; the loader's own</text>
+<text x="921.6" y="369.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">value never separated</text>
+<text x="872.0" y="384.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="384.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">priced against a clairvoyant gate in the same run</text>
+<text x="872.0" y="411.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">the drive</text>
+<text x="872.0" y="429.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">MTDS:</text>
+<text x="921.6" y="429.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">an eviction sink behind DRAM on a four-GPU edge</text>
+<text x="921.6" y="444.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">box</text>
+<text x="872.0" y="459.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="459.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">a consumer NVMe at a working footprint, reads</text>
+<text x="914.0" y="474.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">contending with the store stream</text>
+<text x="872.0" y="501.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">code</text>
+<text x="872.0" y="519.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">MTDS:</text>
+<text x="921.6" y="519.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">none (datasets only); its Eq. 9 rule is a few</text>
+<text x="921.6" y="534.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">lines — runnable as an arm beside ours</text>
+<text x="872.0" y="549.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="549.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">on LMCache's public code</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">MTDS showed the decision pays, on the DRAM hop. We ask it on the SSD hop, from a measurement, and say how much of the possible gain it captures.</text>
+</svg>

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Where we differ from IMPRESS: it published the effect and answers it by loading less of every hit, lossily; we answer by sometimes not loading at all, losslessly, from a measurement under load, against a bound">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">IMPRESS and us: a diet, or a decision</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">IMPRESS published the effect our rule acts on. Its answer: load less of every hit. Ours: sometimes do not load at all, every token kept.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">#4 · IMPRESS — Importance-informed multi-tier prefix KV storage  ·  Chen, He, et al. · Zhejiang University + Huawei Cloud · USENIX FAST 2025</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">paper 4 of 10 · figure 3 of 3</text>
+<rect x="40.0" y="104.0" width="390.0" height="550.0" rx="8" fill="#f5f9f7"/>
+<rect x="40.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#2e8b57"/>
+<text x="62.0" y="132.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">WHAT WE OWE IT</text>
+<text x="62.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The effect: an SSD hit can cost more than</text>
+<text x="76.0" y="173.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">recomputing — theirs, at FAST'25, on a 5 GB/s SSD.</text>
+<text x="76.0" y="190.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">We co-cite it; we never claim it.</text>
+<text x="62.0" y="215.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="215.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The tail: reuse from disk made p99 2.4× worse than</text>
+<text x="76.0" y="232.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">never reusing (9.3 s against 3.9 s)</text>
+<text x="62.0" y="257.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="257.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The regime: reuse from disk “may fail under heavy</text>
+<text x="76.0" y="274.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">request loads or in preemptive scheduling</text>
+<text x="76.0" y="291.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">scenarios, due to the bottleneck of disk I/O” —</text>
+<text x="76.0" y="308.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">load is where they say tier reuse breaks, and where</text>
+<text x="76.0" y="325.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">our rule fires</text>
+<text x="62.0" y="368.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">A SENTENCE WE RETIRED</text>
+<text x="62.0" y="390.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold">‘No one has observed that an SSD hit can be worse</text>
+<text x="62.0" y="407.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold">than recompute.’ IMPRESS did.</text>
+<text x="62.0" y="442.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">WHAT WE SAY INSTEAD</text>
+<text x="62.0" y="464.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">IMPRESS observes the effect single-stream and pays</text>
+<text x="62.0" y="481.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">for it in dropped tokens. We measure what load</text>
+<text x="62.0" y="498.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">adds to it, keep every token, and decide per hit.</text>
+<rect x="460.0" y="104.0" width="360.0" height="550.0" rx="8" fill="#fbf6f3"/>
+<rect x="460.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#b45309"/>
+<text x="480.0" y="132.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">A DIET, OR A DECISION</text>
+<text x="480.0" y="164.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold">IMPRESS, on every hit</text>
+<rect x="480.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#b8432f"/>
+<rect x="512.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#edeeef" stroke="#4a5a63" stroke-width="1"/>
+<rect x="544.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#edeeef" stroke="#4a5a63" stroke-width="1"/>
+<rect x="576.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#b8432f"/>
+<rect x="608.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#edeeef" stroke="#4a5a63" stroke-width="1"/>
+<rect x="640.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#edeeef" stroke="#4a5a63" stroke-width="1"/>
+<rect x="672.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#edeeef" stroke="#4a5a63" stroke-width="1"/>
+<rect x="704.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#b8432f"/>
+<rect x="736.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#edeeef" stroke="#4a5a63" stroke-width="1"/>
+<rect x="768.0" y="176.0" width="28.0" height="22.0" rx="3" fill="#edeeef" stroke="#4a5a63" stroke-width="1"/>
+<text x="480.0" y="216.0" font-size="10" text-anchor="start" fill="#1f2a30" font-weight="normal">ten prefix tokens: three loaded, seven leave the context</text>
+<text x="480.0" y="236.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">always loads · lossy · the bytes shrink on every hit</text>
+<text x="480.0" y="280.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold">ours, per hit</text>
+<rect x="480.0" y="294.0" width="110.0" height="48.0" rx="6" fill="#f9f0ee" stroke="#b8432f" stroke-width="1.5"/>
+<text x="535.0" y="314.0" font-size="11" text-anchor="middle" fill="#b8432f" font-weight="bold">the saved KV</text>
+<text x="535.0" y="330.0" font-size="10" text-anchor="middle" fill="#1f2a30" font-weight="normal">every token</text>
+<line x1="596.0" y1="308.0" x2="620.0" y2="308.0" stroke="#2e8b57" stroke-width="2"/>
+<polygon points="614.0,302.0 614.0,314.0 626.0,308.0" fill="#2e8b57"/>
+<line x1="596.0" y1="330.0" x2="620.0" y2="330.0" stroke="#b8432f" stroke-width="2"/>
+<polygon points="614.0,324.0 614.0,336.0 626.0,330.0" fill="#b8432f"/>
+<rect x="632.0" y="294.0" width="168.0" height="22.0" rx="5" fill="#eaf3ee" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="716.0" y="309.0" font-size="10" text-anchor="middle" fill="#2e8b57" font-weight="bold">load all of it</text>
+<rect x="632.0" y="320.0" width="168.0" height="22.0" rx="5" fill="#f8ecea" stroke="#b8432f" stroke-width="1.5"/>
+<text x="716.0" y="335.0" font-size="10" text-anchor="middle" fill="#b8432f" font-weight="bold">recompute all of it</text>
+<text x="480.0" y="366.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">sometimes does not load · lossless · the bytes</text>
+<text x="480.0" y="380.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">vanish on the hits that would lose</text>
+<text x="480.0" y="414.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">Both cut the bytes on the disk path. IMPRESS</text>
+<text x="480.0" y="431.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">cuts them on every hit by shrinking the hit;</text>
+<text x="480.0" y="448.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">ours cuts them on the hits that would lose, by</text>
+<text x="480.0" y="465.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">skipping them.</text>
+<text x="480.0" y="490.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">The two could stack: a lossless gate in front of a</text>
+<text x="480.0" y="504.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">lossy loader. We do not, because our setting has no</text>
+<text x="480.0" y="518.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">quality knob to spend.</text>
+<rect x="850.0" y="104.0" width="390.0" height="550.0" rx="8" fill="#fbf6f3"/>
+<rect x="850.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#b45309"/>
+<text x="872.0" y="132.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">AXIS BY AXIS</text>
+<text x="872.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">lossless</text>
+<text x="872.0" y="174.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">IMPRESS:</text>
+<text x="945.4" y="174.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">no: tokens leave the context; the paper</text>
+<text x="945.4" y="189.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">measures the accuracy cost</text>
+<text x="872.0" y="204.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="204.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">yes: the same KV in the GPU either way</text>
+<text x="872.0" y="231.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">decides per hit</text>
+<text x="872.0" y="249.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">IMPRESS:</text>
+<text x="945.4" y="249.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">no: always loads, just less of it</text>
+<text x="872.0" y="264.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="264.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">yes: load it or recompute it, per hit</text>
+<text x="872.0" y="291.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">the regime</text>
+<text x="872.0" y="309.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">IMPRESS:</text>
+<text x="945.4" y="309.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">single-stream on pre-warmed caches; no queue,</text>
+<text x="945.4" y="324.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">no store stream</text>
+<text x="872.0" y="339.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="339.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">under load: a queue, the store stream writing, the</text>
+<text x="914.0" y="354.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">drive shared</text>
+<text x="872.0" y="381.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">the substrate</text>
+<text x="872.0" y="399.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">IMPRESS:</text>
+<text x="945.4" y="399.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">FlexGen, a white-box research runtime;</text>
+<text x="945.4" y="414.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">AttentionStore rebuilt from its paper</text>
+<text x="872.0" y="429.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="429.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">vLLM + LMCache, the production stack</text>
+<text x="872.0" y="456.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">a bound</text>
+<text x="872.0" y="474.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">IMPRESS:</text>
+<text x="945.4" y="474.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">none</text>
+<text x="872.0" y="489.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="489.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">a clairvoyant gate in the same run</text>
+<text x="872.0" y="516.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">code</text>
+<text x="872.0" y="534.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">IMPRESS:</text>
+<text x="945.4" y="534.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">not released</text>
+<text x="872.0" y="549.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="549.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">on LMCache's public code</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">IMPRESS measured the floor of the effect and paid for it in tokens. We measure what load adds, keep every token, and decide per hit.</text>
+</svg>

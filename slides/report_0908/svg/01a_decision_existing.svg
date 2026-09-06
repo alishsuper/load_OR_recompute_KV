@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Novelty 1, existing work: every KV-cache tiering system takes a tier hit whenever it has one; none asks whether taking it right now is faster than recomputing">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Existing systems always take a tier hit</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">A prompt's KV cache is found on the SSD tier. Every system we compared fetches it; the question 'is this hit worth taking right now?' is never asked.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Preliminary report 09-08  ·  novelty 1 of 3 — the fetch-or-recompute decision (claim C10)</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">figure a: what existing systems do</text>
+<rect x="40.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#fbf6f5"/>
+<rect x="40.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#b8432f"/>
+<text x="62.0" y="132.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">FETCH, ALWAYS</text>
+<rect x="450.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#f8f7fb"/>
+<rect x="450.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#6d5aa8"/>
+<text x="472.0" y="132.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold" letter-spacing="1.5">FETCH, BUT SPLIT IT</text>
+<rect x="860.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#f5f9f7"/>
+<rect x="860.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#2e8b57"/>
+<text x="882.0" y="132.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">DECIDE FROM NOMINAL SPEED</text>
+<text x="62.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">LMCache, vLLM's offloading connector,</text>
+<text x="76.0" y="174.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">AttentionStore, IMPRESS: a resident hit is</text>
+<text x="76.0" y="192.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">loaded on every lookup</text>
+<text x="62.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">LMCache's paper names 'adaptive loading' as</text>
+<text x="76.0" y="236.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">future work; the shipped code has no such</text>
+<text x="76.0" y="254.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">switch</text>
+<text x="62.0" y="280.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="bold">•</text>
+<text x="76.0" y="280.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">The tier is assumed to be faster than the GPU:</text>
+<text x="76.0" y="298.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">true on an idle datacentre SSD, false on a</text>
+<text x="76.0" y="316.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">busy one</text>
+<text x="472.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="486.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Cake (ICML'25): the GPU recomputes from the</text>
+<text x="486.0" y="174.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">front while the tier loads from the back; they</text>
+<text x="486.0" y="192.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">meet in the middle</text>
+<text x="472.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="486.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">CacheFlow (2026): the same split over three</text>
+<text x="486.0" y="236.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">parallel axes</text>
+<text x="472.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="bold">•</text>
+<text x="486.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">Both pipeline the fetch; neither ever</text>
+<text x="486.0" y="280.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">withholds it -- under a saturated tier they</text>
+<text x="486.0" y="298.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">still wait for the tier</text>
+<text x="882.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="896.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">MTDS (2026): load iff T_saved &gt; V / B_w with</text>
+<text x="896.0" y="174.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">B_w the device's NOMINAL bandwidth</text>
+<text x="882.0" y="200.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="896.0" y="200.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">No in-flight term, no measured rate: under</text>
+<text x="896.0" y="218.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">congestion it decides exactly as on an idle</text>
+<text x="896.0" y="236.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">tier</text>
+<text x="882.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="bold">•</text>
+<text x="896.0" y="262.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">The closest prior decision -- and the one arm</text>
+<text x="896.0" y="280.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">we run beside ours (T41, Monday)</text>
+<text x="40.0" y="440.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">THE QUESTION NOBODY ASKS AT LOOKUP TIME</text>
+<rect x="40.0" y="456.0" width="560.0" height="120.0" rx="10" fill="#f8eee6" stroke="#b45309" stroke-width="2"/>
+<text x="62.0" y="484.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Given the bytes queued ahead of this request on the tier, the GPU's</text>
+<text x="62.0" y="502.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">own backlog, and this prompt's recompute cost: is fetching this hit</text>
+<text x="62.0" y="520.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">faster than recomputing it?</text>
+<text x="62.0" y="544.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">A cap on bytes per lookup (our first gate) throttles the fetch; it does not</text>
+<text x="62.0" y="560.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">answer the question either.</text>
+<rect x="640.0" y="456.0" width="600.0" height="120.0" rx="10" fill="#f4f5f6" stroke="#d9dfe3" stroke-width="1.5"/>
+<text x="662.0" y="484.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">Why it was never asked: on the hardware these papers use (H100s, datacentre</text>
+<text x="662.0" y="502.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">NVMe, 5-25 GB/s) a hit is almost always cheaper than recompute. On a consumer</text>
+<text x="662.0" y="520.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">SSD under load it is not, and the sign flips with the load -- figure 1b.</text>
+<line x1="40.0" y1="664.0" x2="1240.0" y2="664.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="690.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">Existing work fetches or pipelines the fetch; the decision whether to take a hit at all is missing from every shipped system.</text>
+</svg>

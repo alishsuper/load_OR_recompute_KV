@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Novelty 2, the problem: nine of ten KV writes never pay back; an oracle admitter cuts writes 92% and raises hits 52%; the queue writes ~8 TB per Llama arm and the drive wore from 2% to 25% in six days">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Nine of ten KV writes to the tier never pay back</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">What the trace and the simulator say about the writes (Kingston, August), and what the drive says about them (Crucial, September).</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Preliminary report 09-08  ·  novelty 2 of 3 — store admission by the recompute asymmetry (claim C11)</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">figure b: the problem we measured</text>
+<rect x="40.0" y="100.0" width="720.0" height="300.0" rx="8" fill="#fcf7f7"/>
+<rect x="40.0" y="100.0" width="6.0" height="300.0" rx="3" fill="#b8432f"/>
+<text x="62.0" y="128.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">WRITES AND HITS VS STORE-EVERYTHING (SIMULATOR)</text>
+<text x="280.0" y="168.0" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">store everything: writes</text>
+<rect x="292.0" y="150.0" width="190.9" height="26.0" rx="4" fill="#c35f4e"/>
+<text x="492.9" y="168.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">100 %   80.4% of them are never read</text>
+<text x="280.0" y="206.0" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">oracle admitter: writes</text>
+<rect x="292.0" y="188.0" width="14.9" height="26.0" rx="4" fill="#4d9c70"/>
+<text x="316.9" y="206.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">8 %   −92.2%, hits +51.7%</text>
+<text x="280.0" y="244.0" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">touch ≥ 3 rule: writes</text>
+<rect x="292.0" y="226.0" width="27.9" height="26.0" rx="4" fill="#bf6d2e"/>
+<text x="329.9" y="244.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">15 %   −85.4%, hits +28.8%</text>
+<text x="62.0" y="300.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The oracle admits only blocks that will be read back; it writes 8% of the bytes and serves MORE hits,</text>
+<text x="62.0" y="316.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">because the tier stops evicting useful blocks to make room for useless ones. A rule that needs no</text>
+<text x="62.0" y="332.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">oracle -- admit on the third sighting -- recovers most of both gains.</text>
+<rect x="780.0" y="100.0" width="460.0" height="300.0" rx="8" fill="#f9f8fc"/>
+<rect x="780.0" y="100.0" width="6.0" height="300.0" rx="3" fill="#6d5aa8"/>
+<text x="802.0" y="128.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold" letter-spacing="1.5">WHAT THE DRIVE SAYS</text>
+<text x="802.0" y="190.0" font-size="40" text-anchor="start" fill="#6d5aa8" font-weight="bold">~8 TB</text>
+<text x="990.0" y="176.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">written per Llama-2 arm</text>
+<text x="990.0" y="193.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">(4,800 requests, ~2.3 h)</text>
+<text x="802.0" y="262.0" font-size="40" text-anchor="start" fill="#6d5aa8" font-weight="bold">2% → 25%</text>
+<text x="1030.0" y="244.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">SSD wear indicator,</text>
+<text x="1030.0" y="261.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">09-01 to 09-06:</text>
+<text x="1030.0" y="278.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">one point per arm</text>
+<text x="802.0" y="318.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">A consumer SSD has a write budget of a few hundred TB. Storing</text>
+<text x="802.0" y="334.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">everything spends it on blocks that are never read, and the</text>
+<text x="802.0" y="350.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">writes share the drive with the reads the TTFT waits for.</text>
+<rect x="40.0" y="422.0" width="1200.0" height="200.0" rx="8" fill="#f8f8f9"/>
+<rect x="40.0" y="422.0" width="6.0" height="200.0" rx="3" fill="#4a5a63"/>
+<text x="62.0" y="450.0" font-size="12" text-anchor="start" fill="#4a5a63" font-weight="bold" letter-spacing="1.5">WHY THIS IS A KV-SPECIFIC PROBLEM, NOT A GENERIC CACHE PROBLEM</text>
+<text x="62.0" y="474.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="474.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">A generic cache write is worth P(reuse) × (miss cost). A KV write is worth P(reuse) × (recompute cost − read cost), and on a busy consumer tier the read cost</text>
+<text x="76.0" y="492.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">can EXCEED the recompute cost (novelty 1): then the write is worth less than nothing even if the block is reused.</text>
+<text x="62.0" y="518.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="518.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">So admission for KV must be priced against recompute, and the same measured quantities that drive the fetch decision drive the store decision.</text>
+<text x="62.0" y="544.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="bold">•</text>
+<text x="76.0" y="544.0" font-size="13" text-anchor="start" fill="#6b7a83" font-weight="normal">The mechanism (admit on repeated sightings) is classical; the finding -- that most KV writes are worthless on a real tier -- is ours.</text>
+<line x1="40.0" y1="664.0" x2="1240.0" y2="664.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="690.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">80% of tier writes are never read; an oracle cuts writes 92% and raises hits 52%; a three-sightings rule gets most of both.</text>
+</svg>

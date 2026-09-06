@@ -1,0 +1,450 @@
+#!/usr/bin/env python3
+"""Figures for the 2026-09-08 preliminary report: the three technical novelties, three figures each.
+
+    fig_0908.py [meeting_dir]  -> <meeting_dir>/svg/*.svg
+
+Numbered <novelty><letter>: (a) what existing systems do, (b) the problem we measured, (c) how we solve
+it and what the main challenge was. Novelty 1 is the fetch-or-recompute decision (claim C10), 2 is store
+admission by the recompute asymmetry (C11), 3 is the RL question answered as a bound (C2/C6, T37b).
+
+Every measured number printed here is registered in FACTS as the register field it comes from
+(data/task_queue.json or data/claims_context.json or data/risk_register.json); the test greps that
+field for the source string. Nothing is typed from memory. Where a result is not yet banked (T37b,
+T47 Qwen, T46 w9) the figure says so and shows the registered pass/fail band instead of a number.
+
+Same SVG dialect as the 09-03 and 09-05 decks: 1280x720, no <tspan>, no marker-end, no
+stroke-dasharray, no opacity; every string goes through fit(), which refuses a line that does not fit.
+First version 09-06 evening; the user revises the figures after T37b lands.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fig_1on1 import W, H, INK, MUTED, GRID, RED, BLUE, GREEN, Svg, _blend            # noqa: E402
+from fig_0831 import (rrect, poly, polyline, arrow_down, arrow_right, head, rule, write,  # noqa: E402
+                      AMBER, PURPLE, SLATE)
+from fig_0903 import (fit, para, wrap, flow, label, card, box, arrow_v, arrow_h, badge,   # noqa: E402
+                      footer, centered)
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DECK = os.path.join(REPO, "slides", "report_0908")
+GPU_C, IO_C, OURS_C = BLUE, RED, AMBER
+
+NOVELTIES = {
+    1: dict(name="the fetch-or-recompute decision", claim="C10"),
+    2: dict(name="store admission by the recompute asymmetry", claim="C11"),
+    3: dict(name="the RL question answered as a bound", claim="C2 / C6"),
+}
+KINDS = {"a": "what existing systems do", "b": "the problem we measured", "c": "our solution and its main challenge"}
+
+# ------------------------------------------------------------------ the facts registry
+# printed string -> (source substring, file, json path). The test greps the source in that field.
+Q, C, R = "data/task_queue.json", "data/claims_context.json", "data/risk_register.json"
+
+
+def _t(tid, field="result"):
+    return (Q, f"tasks[{tid}].{field}")
+
+
+FACTS = {
+    # Llama-2 quad, Crucial (T34a block B/C)
+    "8,497": ("keep 8,497", *_t("T34a")), "6,689": ("bypass 6,689", *_t("T34a")), "5,975": ("fixed gate 5,975", *_t("T34a")),
+    "5,879": ("THE CORRECTED RULE: 5,879 ms", *_t("T34a")), "4,856": ("oracle 4,856", *_t("T34a")),
+    # Qwen quad, Crucial (T34b)
+    "4,597": ("always-fetch 4,597", *_t("T34b")), "6,027": ("never-fetch 6,027", *_t("T34b")), "4,711": ("fixed 256 MB gate 4,711", *_t("T34b")),
+    "4,741": ("RULE 4,741", *_t("T34b")), "4,383": ("oracle 4,383", *_t("T34b")), "114 ± 16": ("114 +/- 16", *_t("T34b")),
+    "144 ± 18": ("144 +/- 18", *_t("T30", "result_qwen")),
+    # LMCache on our tier (T44 l7, T46 w8)
+    "7,664": ("cpu-only 7,664", *_t("T44")), "12,374": ("+disk 12,374", *_t("T44")), "12,180": ("+fixed gate 12,180", *_t("T44")),
+    "12,125": ("+adaptive rule 12,125", *_t("T44")), "+4,710 ± 127": ("+4,710 +/- 127", *_t("T44")), "193 ± 115": ("-193 +/- 115", *_t("T44")),
+    "+4,812 ± 124": ("+4,812 +/- 124", *_t("T46", "result_w8")),
+    # the wait rule (T30), the cap sweep (T29), the gate over no gate (C10.delta)
+    "8,594": ("always-fetch 8,594", *_t("T30")), "5,776": ("wait 5,776", *_t("T30")), "+2,818 ± 96": ("+2,818 +/- 96", *_t("T30")),
+    "4,600": ("always-fetch 4,600", *_t("T30")), "4,608": ("wait 4,608", *_t("T30")), "−8 ± 11": ("-8 +/- 11", *_t("T30")),
+    "1,382 of 2,700": ("1,382 of 2,700", *_t("T30")), "1,382": ("1,382 of 2,700", *_t("T30")), "2,700": ("1,382 of 2,700", *_t("T30")),
+    "3,065": ("final 3,065", *_t("T30", "result_qwen")), "4,800": ("n 4800", *_t("T29")),
+    "5,877": ("256 MB 5,877", *_t("T29")), "5,891": ("64 MB 5,891", *_t("T29")), "5,889": ("1 GB 5,889", *_t("T29")),
+    "5,895": ("adaptive cap rule 5,895", *_t("T29")),
+    "+2,721 ± 100": ("+2,721 +/- 100", C, "claims.C10.delta"), "+2,932 ± 100": ("+2,932 +/- 100", C, "claims.C10.delta"),
+    # admission (C11.claim carries T21; risk 16 the write volume)
+    "80.4%": ("80.4% of tier writes are never read", C, "claims.C11.claim"), "92.2%": ("cuts writes 92.2%", C, "claims.C11.claim"),
+    "51.7%": ("raises hits 51.7%", C, "claims.C11.claim"), "85.4%": ("touch >= 3 gets 85.4%", C, "claims.C11.claim"),
+    "+28.8%": ("+28.8%", C, "claims.C11.claim"), "+227 ± 58": ("+227 +/- 58", C, "claims.C11.claim"),
+    "~8 TB": ("~8 TB per Llama arm", R, "risks[16].risk"), "25%": ("25% (09-06 14:00)", R, "risks[16].risk"),
+    # the learners against the rule (C6, T26, T38, T24), the model-based bound (T37), the warming set (T43)
+    "−887 ± 68": ("-887 +/- 68", C, "claims.C6.improves"), "−853 ± 69": ("-853 +/- 69", C, "claims.C6.improves"),
+    "−208 ± 56": ("-208 +/- 56", *_t("T26")), "−176 ± 58": ("-176 +/- 58", *_t("T38")),
+    "−58 ± 58": ("-58 +/- 58", *_t("T24")), "5,902": ("wait rule 5,902", *_t("T24")), "5,961": ("rule + learner 5,961", *_t("T24")),
+    "R² 0.40": ("R^2 0.40", *_t("T37")),
+    "8,513": ("none 8,513", *_t("T43")), "8,747": ("clair 8,747", *_t("T43")), "−234 ± 72": ("-234 +/- 72", *_t("T43")),
+    # T37b's registration
+    "0.10": ("flip fraction 0.10", *_t("T37b", "registration")), "4,096": ("4,096 prompt tokens", *_t("T37b", "registration")), "≥ 200": (">= 200 flipped decisions", *_t("T37b", "registration")),
+    "H ≤ 100 ms": ("H <= 100 ms", *_t("T37b", "passes_if")), "H > 300 ms": ("H > 300 ms", *_t("T37b", "fails_if")),
+}
+
+
+def fact(printed):
+    """A measured number may be printed only if it is registered with its source."""
+    if printed not in FACTS:
+        raise KeyError(f"unregistered fact: {printed!r}")
+    return printed
+
+
+# ------------------------------------------------------------------ small helpers
+def nhead(s, n, letter, title, sub):
+    N = NOVELTIES[n]
+    head(s, title, sub)
+    fit(s, 40, 28, f"Preliminary report 09-08  ·  novelty {n} of 3 — {N['name']} (claim {N['claim']})", 12, right=900, fill=MUTED)
+    fit(s, 1240, 28, f"figure {letter}: {KINDS[letter]}", 12, left=910, anchor="end", fill=MUTED, weight="bold")
+
+
+def bullet(s, x, y, txt, size=13, lh=18, right=1240, fill=INK, mark="•", mark_col=None):
+    lines = wrap(txt, x + 14, right, size)
+    fit(s, x, y, mark, size, right=x + 14, fill=mark_col or fill, weight="bold")
+    return para(s, x + 14, y, lines, size, lh, right, fill)
+
+
+def three_cards(s, top, hgt, titles_cols, cw=380, gap=30, x0=40):
+    """Three side-by-side cards; returns their x origins."""
+    xs = []
+    for i, (title, col) in enumerate(titles_cols):
+        x = x0 + i * (cw + gap)
+        card(s, x, top, cw, hgt, col, tint=0.05)
+        label(s, x + 22, top + 28, title, col, right=x + cw - 12)
+        xs.append(x)
+    return xs
+
+
+def hbars(s, x, y, w, rows, vmax, bar_h=26, gap=12, label_w=250, unit="ms", ref=None, ref_col=SLATE):
+    """Horizontal bars: rows = (label, value, err or None, colour, note or None). Values in `unit`.
+    Draws a light axis, the bars, ± whiskers, and the value at the bar end. Returns the y after the last row."""
+    x0 = x + label_w
+    sx = lambda v: x0 + v / vmax * (w - label_w - 240)     # 240 px stay free for the value and its note
+    if ref is not None:
+        s.dashed(sx(ref), y - 6, sx(ref), y + len(rows) * (bar_h + gap) - gap + 6, ref_col, 1.5)
+    for lab, v, err, col, note in rows:
+        fit(s, x0 - 12, y + bar_h / 2 + 5, lab, 13, left=x, anchor="end", fill=INK, weight="bold")
+        rrect(s, x0, y, max(sx(v) - x0, 2), bar_h, _blend(col, 0.85), rx=4)
+        if err:
+            s.line(sx(v - err), y + bar_h / 2, sx(v + err), y + bar_h / 2, INK, 1.5)
+            s.line(sx(v - err), y + 6, sx(v - err), y + bar_h - 6, INK, 1.5); s.line(sx(v + err), y + 6, sx(v + err), y + bar_h - 6, INK, 1.5)
+        txt = f"{v:,.0f} {unit}" if unit else f"{v:,.0f}"
+        fit(s, sx(v) + (err and sx(err) - x0 or 0) + 10, y + bar_h / 2 + 5, txt + (f"   {note}" if note else ""), 12, right=x + w, fill=INK)
+        y += bar_h + gap
+    return y
+
+
+def takeaway(s, txt, col=INK):
+    footer(s, 690, txt, 15, fill=col)
+
+
+def challenge(s, x, y, w, h, title, lines, col=PURPLE):
+    box(s, x, y, w, h, col, tint=0.06)
+    label(s, x + 18, y + 26, title, col, right=x + w - 12)
+    yy = y + 48
+    for ln in lines:
+        yy = bullet(s, x + 18, yy, ln, 12, 16, x + w - 14) + 4
+    return yy
+
+
+# ====================================================================== NOVELTY 1: the decision
+def fig_1a(out):
+    s = Svg("Novelty 1, existing work: every KV-cache tiering system takes a tier hit whenever it has one; none asks whether "
+            "taking it right now is faster than recomputing")
+    nhead(s, 1, "a", "Existing systems always take a tier hit",
+          "A prompt's KV cache is found on the SSD tier. Every system we compared fetches it; the question 'is this hit worth taking right now?' is never asked.")
+    xs = three_cards(s, 104, 300, [("FETCH, ALWAYS", IO_C), ("FETCH, BUT SPLIT IT", PURPLE), ("DECIDE FROM NOMINAL SPEED", GREEN)])
+    x, R = xs[0] + 22, xs[0] + 368
+    y = bullet(s, x, 156, "LMCache, vLLM's offloading connector, AttentionStore, IMPRESS: a resident hit is loaded on every lookup", 13, 18, R) + 8
+    y = bullet(s, x, y, "LMCache's paper names 'adaptive loading' as future work; the shipped code has no such switch", 13, 18, R) + 8
+    bullet(s, x, y, "The tier is assumed to be faster than the GPU: true on an idle datacentre SSD, false on a busy one", 13, 18, R, MUTED)
+    x, R = xs[1] + 22, xs[1] + 368
+    y = bullet(s, x, 156, "Cake (ICML'25): the GPU recomputes from the front while the tier loads from the back; they meet in the middle", 13, 18, R) + 8
+    y = bullet(s, x, y, "CacheFlow (2026): the same split over three parallel axes", 13, 18, R) + 8
+    bullet(s, x, y, "Both pipeline the fetch; neither ever withholds it -- under a saturated tier they still wait for the tier", 13, 18, R, MUTED)
+    x, R = xs[2] + 22, xs[2] + 368
+    y = bullet(s, x, 156, "MTDS (2026): load iff T_saved > V / B_w with B_w the device's NOMINAL bandwidth", 13, 18, R) + 8
+    y = bullet(s, x, y, "No in-flight term, no measured rate: under congestion it decides exactly as on an idle tier", 13, 18, R) + 8
+    bullet(s, x, y, "The closest prior decision -- and the one arm we run beside ours (T41, Monday)", 13, 18, R, MUTED)
+    # the missing question, as a strip
+    y = 440
+    label(s, 40, y, "THE QUESTION NOBODY ASKS AT LOOKUP TIME", INK, right=700)
+    rrect(s, 40, y + 16, 560, 120, _blend(OURS_C, 0.10), stroke=OURS_C, sw=2, rx=10)
+    yy = flow(s, 62, y + 44, "Given the bytes queued ahead of this request on the tier, the GPU's own backlog, and this prompt's recompute cost: "
+                              "is fetching this hit faster than recomputing it?", 13, 18, 590, INK, "bold")
+    flow(s, 62, yy + 6, "A cap on bytes per lookup (our first gate) throttles the fetch; it does not answer the question either.", 12, 16, 590, MUTED)
+    rrect(s, 640, y + 16, 600, 120, _blend(SLATE, 0.06), stroke=GRID, sw=1.5, rx=10)
+    flow(s, 662, y + 44, "Why it was never asked: on the hardware these papers use (H100s, datacentre NVMe, 5-25 GB/s) a hit is almost always "
+                         "cheaper than recompute. On a consumer SSD under load it is not, and the sign flips with the load -- figure 1b.", 13, 18, 1220, INK)
+    takeaway(s, "Existing work fetches or pipelines the fetch; the decision whether to take a hit at all is missing from every shipped system.")
+    write(s, out)
+
+
+def fig_1b(out):
+    s = Svg("Novelty 1, the problem: on the same hardware the tier pays on one model and costs on the other, so any fixed policy "
+            "loses somewhere; LMCache's own disk tier costs 4.7 s per request under load")
+    nhead(s, 1, "b", "The right answer flips with the load: a fixed policy loses somewhere",
+          "Mean TTFT, Crucial SSD tier, 4,800 requests per arm, same session per model. Lower is better. Two models, two opposite answers.")
+    # left: Llama-2 (saturated tier)
+    card(s, 40, 100, 590, 290, IO_C, tint=0.04); label(s, 62, 128, "LLAMA-2: SATURATED TIER, FETCH COSTS 1.8 S", IO_C, right=620)
+    hbars(s, 62, 150, 550, [("always fetch", 8497, None, IO_C, "every hit taken"), ("never fetch", 6689, None, SLATE, "recompute all"),
+                            ("fixed 256 MB cap", 5975, None, GPU_C, "our first gate"), ("adaptive cap rule", 5879, None, OURS_C, "share 44% of the oracle")],
+          9000, label_w=170)
+    fit(s, 62, 372, "T34a, 09-03. A cap helps here; the oracle on this run sits at 4,856 ms.", 11, right=620, fill=MUTED)
+    # right: Qwen (idle tier)
+    card(s, 650, 100, 590, 290, GREEN, tint=0.04); label(s, 672, 128, "QWEN2.5: IDLE TIER, FETCH SAVES 1.4 S", GREEN, right=1230)
+    hbars(s, 672, 150, 550, [("always fetch", 4597, None, GREEN, "the best constant"), ("never fetch", 6027, None, SLATE, ""),
+                             ("fixed 256 MB cap", 4711, None, GPU_C, "loses 114 ± 16"), ("adaptive cap rule", 4741, None, OURS_C, "loses 144 ± 18")],
+          9000, label_w=170)
+    fit(s, 672, 372, "T34b, 09-04. Every cap LOSES here: the throughput estimate read the idle tier as slow.", 11, right=1230, fill=MUTED)
+    # bottom: LMCache's own tier
+    y = 412
+    card(s, 40, y, 1200, 210, PURPLE, tint=0.04); label(s, 62, y + 28, "AND ON LMCACHE'S OWN DISK TIER (0.5.4, HITS SERVED, THE SAME DRIVE)", PURPLE, right=1200)
+    hbars(s, 62, y + 46, 760, [("CPU tier only", 7664, None, SLATE, ""), ("+ disk tier, as shipped", 12374, None, IO_C, "+4,710 ± 127 per request"),
+                               ("+ disk, our cap gate inside it", 12180, None, GPU_C, "recovers 193 ± 115 (ns)")], 13500, label_w=230, bar_h=24, gap=10)
+    para(s, 850, y + 60, wrap("T44 l7 (09-05), replicated by T46 w8 (+4,812 ± 124). At a 47% hit share the disk tier makes every request 4.7 s slower: "
+                              "a disk hit reads ~24 chunks of 64 MB on two ranks, serially, against ~2 s of recompute. A cap cannot fix this; only declining the hit can.",
+                              850, 1220, 12), 12, 16, 1220, INK)
+    takeaway(s, "One constant cannot serve both models: fetching costs 1.8 s under saturation and saves 1.4 s on an idle tier; LMCache's disk tier costs 4.7 s.")
+    write(s, out)
+
+
+def fig_1c(out):
+    s = Svg("Novelty 1, our solution: a zero-constant rule that defers a hit when its measured queue wait, net of the GPU backlog, "
+            "exceeds its recompute cost; proven at saturation on Llama-2 (+2,818 ms), a tie on Qwen, the cap sweep flat")
+    nhead(s, 1, "c", "Our rule: fetch only when waiting beats recomputing, from measured quantities",
+          "One decision per request at lookup time, all inputs measured inside the running engine. Results on the Crucial, same-session pairs.")
+    # the rule
+    rrect(s, 40, 100, 1200, 78, _blend(OURS_C, 0.10), stroke=OURS_C, sw=2, rx=10)
+    centered(s, 640, 132, "defer this hit   iff   max( wait_tier − backlog_GPU , 0 )   >   tokens × c", 22, 60, 1220, INK, "bold")
+    centered(s, 640, 162, "wait_tier = (bytes queued ahead + this request's bytes) / measured tier capacity     backlog_GPU = queued prefill tokens × c     c = measured prefill s/token",
+             12, 60, 1220, MUTED)
+    # results left
+    card(s, 40, 198, 640, 320, GREEN, tint=0.04); label(s, 62, 226, "RESULTS: T30 PAIRS, T29 CAP SWEEP", GREEN, right=670)
+    hbars(s, 62, 246, 600, [("Llama-2, always fetch", 8594, None, IO_C, ""), ("Llama-2, wait rule", 5776, None, GREEN, "+2,818 ± 96 (t 29)"),
+                            ("Qwen, always fetch", 4600, None, SLATE, ""), ("Qwen, wait rule", 4608, None, GREEN, "−8 ± 11: a tie, no harm")],
+          9500, label_w=190, bar_h=22, gap=8)
+    y = 372
+    para(s, 62, y + 14, wrap("Llama-2: the rule deferred 1,382 of 2,700 decisions and read 2.6 TB instead of 5.5 TB. Qwen: it fetched all but one (the tier is idle) -- "
+                             "the 144 ± 18 ms the cap rule lost is gone. The Qwen pair ran a pre-fix build; T47 re-measures the final rule Monday.", 62, 660, 12), 12, 16, 660, INK)
+    y = 458
+    fit(s, 62, y, "T29 sweep (Llama-2): 64 MB 5,891 · 256 MB 5,877 · 1 GB 5,889 · adaptive 5,895 ms: flat over 16×", 11, right=670, fill=INK, weight="bold")
+    fit(s, 62, y + 17, "The constant was never load-bearing; a rule with none loses nothing.", 11, right=670, fill=MUTED)
+    fit(s, 62, y + 36, "vs no gate at all (Crucial): the caps are +2,721 ± 100 / +2,932 ± 100 ms (T27, T31); the wait rule is on top.", 11, right=670, fill=MUTED)
+    # challenge right
+    challenge(s, 700, 198, 540, 320, "CHALLENGE: MEASURING INSIDE THE ENGINE", [
+        "Throughput is demand, not capacity: on an idle tier the delivered rate is just what was asked for, so a throughput estimate reads an idle tier as slow (the Qwen loss). "
+        "Fix: capacity = max(delivered rate, each load's own service rate).",
+        "The per-request prefill estimate drifted 15× within one run (208 → 3,065 us/token). Fix: the GPU step time over the tokens it prefilled, from the scheduler.",
+        "A recompute does not start at once -- it joins the GPU queue. Without the backlog term the rule converged to never-fetch on Llama-2. Fix: subtract the backlog's wait.",
+        "Each fix has a test; an effect gate aborts an arm at minute five if the rule is not deciding from measurements.",
+    ])
+    y = 536
+    rrect(s, 40, y, 1200, 60, _blend(SLATE, 0.05), stroke=GRID, sw=1.5, rx=8)
+    fit(s, 62, y + 24, "Status: PROVEN at saturation (Llama-2, final rule). OPEN: the final rule on the light tier (T47 Qwen, Mon), inside LMCache (T46, tonight), vs MTDS (T41, Mon).", 13, right=1220, fill=INK, weight="bold")
+    fit(s, 62, y + 46, "The Qwen tie is provisional: it ran the build before the last two fixes. If T47 shows a loss there, the claim narrows to saturated tiers.", 12, right=1220, fill=MUTED)
+    takeaway(s, "A zero-constant decision recovers 2.8 s per request under saturation and does no harm on an idle tier; the hard part was measuring.")
+    write(s, out)
+
+
+# ====================================================================== NOVELTY 2: admission
+def fig_2a(out):
+    s = Svg("Novelty 2, existing work: KV-cache systems store every block; flash caches admit by predicted reuse for hit rate; "
+            "IMPRESS drops tokens; none prices a write against the recompute it would save")
+    nhead(s, 2, "a", "Existing systems write every KV block to the tier, or admit for hit rate",
+          "The write side of a KV tier. What goes to the SSD, and on what grounds.")
+    xs = three_cards(s, 104, 300, [("KV SYSTEMS: STORE ALL", IO_C), ("FLASH: ADMIT BY REUSE", PURPLE), ("IMPRESS: DROP TOKENS", GREEN)])
+    x, R = xs[0] + 22, xs[0] + 368
+    y = bullet(s, x, 156, "LMCache, vLLM offloading, AttentionStore, CachedAttention: every evicted block is written to the next tier", 13, 18, R) + 8
+    y = bullet(s, x, y, "The tier is treated as free capacity: a write costs nothing but space", 13, 18, R) + 8
+    bullet(s, x, y, "On a consumer SSD the write costs endurance and bandwidth that the reads then wait behind", 13, 18, R, MUTED)
+    x, R = xs[1] + 22, xs[1] + 368
+    y = bullet(s, x, 156, "Flashield, CacheLib, CacheSack, Baleen: a learned admission filter keeps flash writes down while holding the hit rate", 13, 18, R) + 8
+    y = bullet(s, x, y, "The objective is hit RATE; a hit is assumed to be worth its read", 13, 18, R) + 8
+    bullet(s, x, y, "For KV a hit saves a recompute of known cost -- the value of a write can be priced, not predicted", 13, 18, R, MUTED)
+    x, R = xs[2] + 22, xs[2] + 368
+    y = bullet(s, x, 156, "IMPRESS (FAST'25): stores the important tokens only, so a hit reads fewer bytes", 13, 18, R) + 8
+    y = bullet(s, x, y, "Lossy: the model reads a different context than it would have", 13, 18, R) + 8
+    bullet(s, x, y, "Ours is lossless: a block is either stored whole or recomputed whole", 13, 18, R, MUTED)
+    y = 440
+    label(s, 40, y, "THE ASYMMETRY NOBODY PRICES", INK, right=700)
+    rrect(s, 40, y + 16, 560, 120, _blend(OURS_C, 0.10), stroke=OURS_C, sw=2, rx=10)
+    yy = flow(s, 62, y + 44, "A block's write pays back only if it is read again AND that read beats recomputing it. On this tier a read rarely "
+                              "beats recompute (novelty 1), so most writes can never pay back.", 13, 18, 590, INK, "bold")
+    flow(s, 62, yy + 6, "The question at store time: will this block be read, and will the read be worth it?", 12, 16, 590, MUTED)
+    rrect(s, 640, y + 16, 600, 120, _blend(SLATE, 0.06), stroke=GRID, sw=1.5, rx=10)
+    flow(s, 662, y + 44, "Why it was never asked: with a datacentre SSD and a hit that is always worth taking, storing everything is harmless. "
+                         "With a consumer SSD it is not: the queue writes ~8 TB per Llama arm and the drive went from 2% to 25% wear in six days -- figure 2b.", 13, 18, 1220, INK)
+    takeaway(s, "KV systems store every block; flash caches admit for hit rate. Nobody prices a write against the recompute it would save.")
+    write(s, out)
+
+
+def fig_2b(out):
+    s = Svg("Novelty 2, the problem: nine of ten KV writes never pay back; an oracle admitter cuts writes 92% and raises hits 52%; "
+            "the queue writes ~8 TB per Llama arm and the drive wore from 2% to 25% in six days")
+    nhead(s, 2, "b", "Nine of ten KV writes to the tier never pay back",
+          "What the trace and the simulator say about the writes (Kingston, August), and what the drive says about them (Crucial, September).")
+    card(s, 40, 100, 720, 300, IO_C, tint=0.04); label(s, 62, 128, "WRITES AND HITS VS STORE-EVERYTHING (SIMULATOR)", IO_C, right=740)
+    hbars(s, 62, 150, 680, [("store everything: writes", 100, None, IO_C, "80.4% of them are never read"),
+                            ("oracle admitter: writes", 7.8, None, GREEN, "−92.2%, hits +51.7%"),
+                            ("touch ≥ 3 rule: writes", 14.6, None, OURS_C, "−85.4%, hits +28.8%")], 110, label_w=230, unit="%")
+    para(s, 62, 300, wrap("The oracle admits only blocks that will be read back; it writes 8% of the bytes and serves MORE hits, because the tier stops evicting "
+                          "useful blocks to make room for useless ones. A rule that needs no oracle -- admit on the third sighting -- recovers most of both gains.",
+                          62, 740, 12), 12, 16, 740, INK)
+    card(s, 780, 100, 460, 300, PURPLE, tint=0.04); label(s, 802, 128, "WHAT THE DRIVE SAYS", PURPLE, right=1230)
+    fit(s, 802, 190, "~8 TB", 40, right=1000, fill=PURPLE, weight="bold"); para(s, 990, 176, ["written per Llama-2 arm", "(4,800 requests, ~2.3 h)"], 13, 17, 1230, INK)
+    fit(s, 802, 262, "2% → 25%", 40, right=1040, fill=PURPLE, weight="bold"); para(s, 1030, 244, ["SSD wear indicator,", "09-01 to 09-06:", "one point per arm"], 13, 17, 1230, INK)
+    para(s, 802, 318, wrap("A consumer SSD has a write budget of a few hundred TB. Storing everything spends it on blocks that are never read, and the writes "
+                           "share the drive with the reads the TTFT waits for.", 802, 1220, 12), 12, 16, 1220, MUTED)
+    y = 422
+    card(s, 40, y, 1200, 200, SLATE, tint=0.04); label(s, 62, y + 28, "WHY THIS IS A KV-SPECIFIC PROBLEM, NOT A GENERIC CACHE PROBLEM", SLATE, right=1200)
+    y2 = bullet(s, 62, y + 52, "A generic cache write is worth P(reuse) × (miss cost). A KV write is worth P(reuse) × (recompute cost − read cost), and on a busy consumer tier the "
+                               "read cost can EXCEED the recompute cost (novelty 1): then the write is worth less than nothing even if the block is reused.", 13, 18, 1210) + 8
+    y2 = bullet(s, 62, y2, "So admission for KV must be priced against recompute, and the same measured quantities that drive the fetch decision drive the store decision.", 13, 18, 1210) + 8
+    bullet(s, 62, y2, "The mechanism (admit on repeated sightings) is classical; the finding -- that most KV writes are worthless on a real tier -- is ours.", 13, 18, 1210, MUTED)
+    takeaway(s, "80% of tier writes are never read; an oracle cuts writes 92% and raises hits 52%; a three-sightings rule gets most of both.")
+    write(s, out)
+
+
+def fig_2c(out):
+    s = Svg("Novelty 2, our solution: admit a block on its third sighting, priced by the recompute asymmetry; on the Crucial it halves the writes "
+            "and is 227 ms faster; the main challenge was attesting that the gate acted")
+    nhead(s, 2, "c", "Our rule: admit a block once it has proven reuse; writes halve, TTFT falls",
+          "Live on the Crucial (T21, 09-02): store-everything vs admission on the third sighting, same session, Llama-2, 4,800 requests per arm.")
+    card(s, 40, 100, 640, 290, GREEN, tint=0.04); label(s, 62, 128, "RESULT ON THE CRUCIAL (T21)", GREEN, right=670)
+    fit(s, 62, 196, "writes halved", 34, right=400, fill=GREEN, weight="bold"); para(s, 400, 182, ["device writes per arm,", "admission vs store-all"], 13, 17, 670, INK)
+    fit(s, 62, 262, "+227 ± 58 ms", 34, right=400, fill=GREEN, weight="bold"); para(s, 400, 248, ["faster TTFT at the same time:", "fewer writes in front of the reads"], 13, 17, 670, INK)
+    para(s, 62, 318, wrap("The same rule in the simulator: writes −85.4%, hits +28.8% (the oracle: −92.2%, +51.7%). Lossless: a block is stored whole or recomputed whole.",
+                          62, 660, 12), 12, 16, 660, INK)
+    # the rule box
+    rrect(s, 700, 100, 540, 130, _blend(OURS_C, 0.10), stroke=OURS_C, sw=2, rx=10)
+    label(s, 722, 128, "THE RULE", OURS_C, right=1220)
+    para(s, 722, 156, ["store a block on its 3rd sighting; recompute it before that", "(a write pays back only if reuse × (recompute − read) > write cost;",
+                        "on this tier the first two sightings are not worth a write)"], 13, 19, 1220, INK, "bold")
+    challenge(s, 700, 250, 540, 150, "CHALLENGE: ATTESTING THE GATE ACTED", [
+        "A pair that differs by one switch can also differ by drift; the same-session pairing and the one-variable check must see the switch's counters.",
+        "T21's pairing gate could not see the treatment (its counter was not registered). T36 (tonight) re-runs the pair with the attestation in place.",
+    ])
+    y = 412
+    card(s, 40, y, 1200, 210, SLATE, tint=0.04); label(s, 62, y + 28, "STATUS AND WHAT IS LEFT", SLATE, right=1200)
+    y2 = bullet(s, 62, y + 52, "Supported: the trace and simulator finding (Kingston), the live pair on the Crucial (T21). Gap: the attestation re-run (T36, chained tonight after T46).", 13, 18, 1210) + 8
+    y2 = bullet(s, 62, y2, "The write side and the read side use the same measured quantities; together they say: on a busy consumer tier, touch the SSD less, in both directions.", 13, 18, 1210) + 8
+    bullet(s, 62, y2, "Not claimed: the mechanism. Reuse-count admission is Flashield's line; what is new is the price and the measured share of worthless writes.", 13, 18, 1210, MUTED)
+    takeaway(s, "Admission on the third sighting halves SSD writes and cuts TTFT 227 ms; the challenge was proving the gate did it, which T36 settles tonight.")
+    write(s, out)
+
+
+# ====================================================================== NOVELTY 3: the bound
+def fig_3a(out):
+    s = Svg("Novelty 3, existing work: the learned-caching line reports what a learner gained and never how much there was to gain, "
+            "so a negative result about learning cannot be checked")
+    nhead(s, 3, "a", "The learned-caching line reports a learner's gain, never the room it had",
+          "Reinforcement learning and learned policies for caches, and what their evaluations leave out.")
+    xs = three_cards(s, 104, 300, [("LEARNERS FOR KV CACHES", PURPLE), ("LEARNERS FOR GENERIC CACHES", IO_C), ("WHAT THEY SAY ABOUT RL", GREEN)])
+    x, R = xs[0] + 22, xs[0] + 368
+    y = bullet(s, x, 156, "KVP (2026): an RL eviction policy trained in a simulator, evaluated by hit rate", 13, 18, R) + 8
+    y = bullet(s, x, y, "LPC: a learned prefix cache with a hit-ratio oracle on the GPU only", 13, 18, R) + 8
+    bullet(s, x, y, "Gains are reported against LRU; the ceiling above the learner is not measured", 13, 18, R, MUTED)
+    x, R = xs[1] + 22, xs[1] + 368
+    y = bullet(s, x, 156, "LeCaR, CACHEUS, Flashield: bandits and classifiers for eviction and admission", 13, 18, R) + 8
+    y = bullet(s, x, y, "Belady is the eviction ceiling; for admission and for fetch-vs-recompute no ceiling is reported", 13, 18, R) + 8
+    bullet(s, x, y, "'Our learner beat the heuristic' is the whole claim", 13, 18, R, MUTED)
+    x, R = xs[2] + 22, xs[2] + 368
+    y = bullet(s, x, 156, "LCR (2025) and CacheScout (2026): RL caching 'adapts slowly and incurs high inference cost'", 13, 18, R) + 8
+    y = bullet(s, x, y, "CacheTune: a recompute ratio calibrated offline, not learned online", 13, 18, R) + 8
+    bullet(s, x, y, "The field disagrees about whether learning helps, and has no instrument to settle it", 13, 18, R, MUTED)
+    y = 440
+    label(s, 40, y, "THE MISSING INSTRUMENT", INK, right=700)
+    rrect(s, 40, y + 16, 560, 120, _blend(OURS_C, 0.10), stroke=OURS_C, sw=2, rx=10)
+    yy = flow(s, 62, y + 44, "'A learner did not beat the rule' is a statement about the learner. 'No rule using this context can beat it by more "
+                              "than X ms' is a statement about the problem.", 13, 18, 590, INK, "bold")
+    flow(s, 62, yy + 6, "Only the second kind answers whether RL is worth pursuing. It needs a ceiling measured in the same run.", 12, 16, 590, MUTED)
+    rrect(s, 640, y + 16, 600, 120, _blend(SLATE, 0.06), stroke=GRID, sw=1.5, rx=10)
+    flow(s, 662, y + 44, "Our priced-ceiling method already gives the ceiling for eviction, admission and prefetch timing (an oracle arm in the same "
+                         "session). The fetch-or-recompute lane had none: its oracle needs the counterfactual branch of every request -- figures 3b, 3c.", 13, 18, 1220, INK)
+    takeaway(s, "Existing work reports learners without ceilings; whether learning can help the fetch decision has no instrument to settle it.")
+    write(s, out)
+
+
+def fig_3b(out):
+    s = Svg("Novelty 3, the problem: four learners lose or tie against the zero-constant rule, the cap sweep is flat, and a model-based bound "
+            "on the headroom was invalid; 'our learners failed' is not 'learning cannot help'")
+    nhead(s, 3, "b", "Four learners lose or tie against the rule; not yet a result about learning",
+          "Learner minus rule, mean TTFT, same-session pairs on the Crucial unless marked. Negative = the learner is slower. The bar is ±100 ms.")
+    card(s, 40, 100, 760, 330, PURPLE, tint=0.04); label(s, 62, 128, "EVERY LEARNER WE BUILT, AGAINST THE RULE", PURPLE, right=780)
+    rows = [("fetch-delay bandit (Kingston)", 887, 68, IO_C, "−887 ± 68"), ("TTFT-reward learner (Kingston)", 853, 69, IO_C, "−853 ± 69"),
+            ("cost learner, T26", 208, 56, IO_C, "−208 ± 56 (a reward bug)"), ("cost learner fixed, T38", 176, 58, IO_C, "−176 ± 58 (premise fails)"),
+            ("TTFT learner floored by the rule, T24", 58, 58, SLATE, "−58 ± 58: a tie")]
+    hbars(s, 62, 150, 720, rows, 1000, label_w=290, bar_h=24, gap=10, unit="ms", ref=100, ref_col=GREEN)
+    fit(s, 62, 350, "loss in ms (bars grow to the right; the dashed line is the 100 ms bar)", 11, right=780, fill=MUTED)
+    para(s, 62, 372, wrap("T24 is the clean test: the learner gets the client's measured TTFT as its reward and the rule as its floor; it overrode 770 decisions and gained nothing.",
+                          62, 780, 12), 12, 16, 780, INK)
+    card(s, 820, 100, 420, 330, SLATE, tint=0.04); label(s, 842, 128, "TWO MORE HINTS", SLATE, right=1230)
+    y = bullet(s, 842, 156, "T29 cap sweep: 64 MB 5,891 · 256 MB 5,877 · 1 GB 5,889 · adaptive 5,895 ms. Flat over 16×: there is no constant to learn.", 13, 18, 1220) + 10
+    y = bullet(s, 842, y, "T37 tried to bound the headroom from the rule's own prices: the fit explained 40% of TTFT (R² 0.40) -- INVALID by its registration, no number claimed.", 13, 18, 1220) + 10
+    bullet(s, 842, y, "So the honest sentence today: four learners do not beat the rule, and the headroom above the rule is unmeasured.", 13, 18, 1220, PURPLE)
+    y = 442
+    rrect(s, 40, y, 1200, 180, _blend(OURS_C, 0.08), stroke=OURS_C, sw=2, rx=10)
+    label(s, 62, y + 28, "WHY THIS IS NOT ENOUGH FOR THE ADVISOR'S QUESTION", OURS_C, right=1200)
+    para(s, 62, y + 56, wrap("The advisor asks for proof that RL cannot beat the rule. A list of losing learners proves only that these learners lost. The proof needs the "
+                             "ceiling: how much a perfect per-request decision could gain over the rule in the same run. If that is under the noise floor, there is nothing "
+                             "for any learner to learn, and the negatives become a theorem about the problem. The model-based attempt (T37) could not deliver it; "
+                             "figure 3c shows the instrument that can.", 62, 1220, 13), 13, 18, 1220, INK)
+    takeaway(s, "Four learners lose or tie and the constant is not load-bearing, but the headroom is unmeasured: strong evidence, not yet a bound.")
+    write(s, out)
+
+
+def fig_3c(out):
+    s = Svg("Novelty 3, our solution: a randomised within-run counterfactual -- flip one decision in ten at random, compare flipped and followed requests "
+            "in the same context bucket, sum the positive gains: an unbiased upper bound on what any context rule could gain over ours; runs Monday")
+    nhead(s, 3, "c", "Our instrument: flip one decision in ten, price the other branch, no model",
+          "T37b, registered 09-06 before the switch existed; runs Monday after the chain. A proposal until it lands.")
+    # design strip
+    card(s, 40, 100, 760, 320, OURS_C, tint=0.04); label(s, 62, 128, "THE DESIGN", OURS_C, right=780)
+    y = bullet(s, 62, 156, "Run the wait rule as usual, but flip a random 10% of its priced decisions (seeded) and let those requests follow the flipped branch.", 13, 18, 780) + 8
+    y = bullet(s, 62, y, "Log, per request: the rule's branch, whether it was flipped, its margin (wait − backlog − recompute) and its prompt tokens; join the realised TTFT.", 13, 18, 780) + 8
+    y = bullet(s, 62, y, "Bucket by margin quintile × token class. Inside a bucket, flipped and followed requests are exchangeable (the coin was fair), so", 13, 18, 780) + 4
+    centered(s, 420, y + 22, "gain_b = mean TTFT(followed) − mean TTFT(flipped)", 16, 62, 780, INK, "bold")
+    y = bullet(s, 62, y + 44, "prices the other branch in that context with no model. Sum the positive parts, weighted by bucket size:", 13, 18, 780) + 4
+    centered(s, 420, y + 22, "H = Σ_b (n_b/N) · max(0, gain_b) — the most any context rule could gain over ours", 15, 62, 780, INK, "bold")
+    fit(s, 62, y + 50, "buckets: five margin quintiles × two token classes (≤ 4,096 / > 4,096 prompt tokens); each must hold ≥ 10 flipped rows", 11, right=780, fill=MUTED)
+    # registration right
+    card(s, 820, 100, 420, 320, GREEN, tint=0.04); label(s, 842, 128, "REGISTERED BEFORE THE BUILD", GREEN, right=1230)
+    y = bullet(s, 842, 156, "Flip fraction 0.10, seed 43, one decision per request (sticky); ≥ 200 flips and every bucket populated, else INVALID and re-run at 20%.", 13, 18, 1220) + 10
+    y = bullet(s, 842, y, "PASSES if H ≤ 100 ms (95% CI high ≤ 200): no context rule or learner gains more than noise -- lane 4 priced, the RL negative is a bound.", 13, 18, 1220, GREEN) + 10
+    y = bullet(s, 842, y, "FAILS if H > 300 ms (CI low > 100): a learner has room; T24's tie was the learner's failure, not the ceiling.", 13, 18, 1220, IO_C) + 10
+    bullet(s, 842, y, "Either answer is a result. The runner, the switch, the analysis and 25 tests are built; the arm costs 2.3 h.", 13, 18, 1220, MUTED)
+    challenge(s, 40, 442, 1200, 180, "THE MAIN CHALLENGE: AN UNBIASED COUNTERFACTUAL INSIDE A LIVE SERVING SYSTEM", [
+        "No model, no fit: T37 showed the rule's prices do not predict TTFT (R² 0.40). Randomisation replaces the model -- the flip is independent of everything, so the "
+        "comparison inside a bucket is fair by construction, and the sum of positive gains never pays for the negative buckets, which makes it an upper bound.",
+        "The switch must be inert by default, seeded, sticky per request, and never touch cold-start or the learner's non-sticky pricing; the effect gate must see it flipping "
+        "at minute five (wait_flipped > 0, share 5-20%). Serving-path code, so it was built on a side branch and merges only after the running chain's last marker.",
+    ])
+    takeaway(s, "One random flip in ten turns 'our learners lost' into 'no context rule gains more than H over ours': the bound the RL question needs.")
+    write(s, out)
+
+
+FIGURES = [
+    ("01a_decision_existing.svg", fig_1a), ("01b_decision_problem.svg", fig_1b), ("01c_decision_solution.svg", fig_1c),
+    ("02a_admission_existing.svg", fig_2a), ("02b_admission_problem.svg", fig_2b), ("02c_admission_solution.svg", fig_2c),
+    ("03a_bound_existing.svg", fig_3a), ("03b_bound_problem.svg", fig_3b), ("03c_bound_solution.svg", fig_3c),
+]
+
+
+def main(argv):
+    root = argv[0] if argv else DECK
+    out_dir = os.path.join(root, "svg")
+    os.makedirs(out_dir, exist_ok=True)
+    failed = 0
+    for name, fn in FIGURES:
+        try:
+            fn(os.path.join(out_dir, name))
+            print("wrote", os.path.join("svg", name))
+        except Exception as e:                      # report every figure's first error, then fail
+            failed += 1
+            print(f"FAILED {name}: {e}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="IMNS'26: what was measured (block traces, two snapshots, four short stateless workloads on a consumer NVMe), the caveats the authors state, the headline, and the warm TTFT per workload from Table II">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">IMNS'26: what was measured, what it found per workload, what it says about loading</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Every number is the paper's own: setup §III · the legacy stack §IV · the current stack §V, Table II · implications §VI.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">#8 · IMNS'26 — KV-cache SSD offloading in LMCache, characterized  ·  He, Shi, Dai, Chen, Fu, Tsu, Feng, Fu · North Texas + Initio · IEEE IMNS 2026</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">paper 8 of 10 · figure 2 of 3</text>
+<rect x="40.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#f5f8fb"/>
+<rect x="40.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#2f6fb8"/>
+<text x="62.0" y="132.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold" letter-spacing="1.5">WHAT THEY MEASURED</text>
+<rect x="450.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#fbf6f5"/>
+<rect x="450.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#b8432f"/>
+<text x="472.0" y="132.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">THE CAVEATS THEY STATE</text>
+<rect x="860.0" y="104.0" width="380.0" height="300.0" rx="8" fill="#f5f9f7"/>
+<rect x="860.0" y="104.0" width="6.0" height="300.0" rx="3" fill="#2e8b57"/>
+<text x="882.0" y="132.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">THE HEADLINE</text>
+<text x="62.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Block-device traces of LMCache's storage path on</text>
+<text x="76.0" y="173.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">two deployment snapshots, legacy and current</text>
+<text x="62.0" y="196.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="196.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Four sets × 100 requests, stateless, ~94–450</text>
+<text x="76.0" y="213.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">tokens; a workstation GPU (RTX 5090) with a</text>
+<text x="76.0" y="230.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">consumer NVMe (Crucial P310) — the same class of</text>
+<text x="76.0" y="247.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">drive as ours</text>
+<text x="62.0" y="270.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="270.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Peer-reviewed: IEEE IMNS 2026 · code: not stated</text>
+<text x="62.0" y="293.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="293.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Its own scope, in its words: “We do not propose a</text>
+<text x="76.0" y="310.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">new serving engine or a new KV policy.”</text>
+<text x="472.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="486.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">“Our comparison is observational rather than</text>
+<text x="486.0" y="173.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">factorial”: version, I/O mode and drive change</text>
+<text x="486.0" y="190.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">together, so no single number is a direct-I/O</text>
+<text x="486.0" y="207.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">effect</text>
+<text x="472.0" y="230.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="486.0" y="230.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Short contexts, under two chunks: the</text>
+<text x="486.0" y="247.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">partial-tail regime, not long prefixes</text>
+<text x="472.0" y="270.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="486.0" y="270.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">One stateless request after another: no queue, no</text>
+<text x="486.0" y="287.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">concurrency, nothing else on the drive</text>
+<text x="472.0" y="310.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="486.0" y="310.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The current version's buffered-I/O path crashed</text>
+<text x="486.0" y="327.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">in their environment, so it is not in the</text>
+<text x="486.0" y="344.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">comparison</text>
+<text x="882.0" y="188.0" font-size="26" text-anchor="start" fill="#2e8b57" font-weight="bold">27 ms → 93.1 ms</text>
+<text x="1106.0" y="174.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Set A warm TTFT,</text>
+<text x="1106.0" y="190.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">legacy → current</text>
+<text x="882.0" y="216.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="896.0" y="216.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Because “loading the partial chunk from SSD can</text>
+<text x="896.0" y="233.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">cost more than simply recomputing a few hundred</text>
+<text x="896.0" y="250.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">tokens on the GPU”</text>
+<text x="882.0" y="273.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="896.0" y="273.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Writes on the exact repeat: 1.62 GB → 11.75 MB</text>
+<text x="896.0" y="290.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">with dedup</text>
+<text x="882.0" y="313.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="896.0" y="313.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Hidden reads: about 1 GB in 683 ms once the page</text>
+<text x="896.0" y="330.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">cache is flushed</text>
+<text x="40.0" y="440.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">WARM TTFT PER SET, CURRENT STACK (TABLE II)</text>
+<line x1="60.0" y1="616.0" x2="640.0" y2="616.0" stroke="#1f2a30" stroke-width="1.5"/>
+<line x1="60.0" y1="578.2" x2="66.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="70.0" y1="578.2" x2="76.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="80.0" y1="578.2" x2="86.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="90.0" y1="578.2" x2="96.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="100.0" y1="578.2" x2="106.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="110.0" y1="578.2" x2="116.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="120.0" y1="578.2" x2="126.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="130.0" y1="578.2" x2="136.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="140.0" y1="578.2" x2="146.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="150.0" y1="578.2" x2="156.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="160.0" y1="578.2" x2="166.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="170.0" y1="578.2" x2="176.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="180.0" y1="578.2" x2="186.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="190.0" y1="578.2" x2="196.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="200.0" y1="578.2" x2="206.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="210.0" y1="578.2" x2="216.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="220.0" y1="578.2" x2="226.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="230.0" y1="578.2" x2="236.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="240.0" y1="578.2" x2="246.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="250.0" y1="578.2" x2="256.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="260.0" y1="578.2" x2="266.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="270.0" y1="578.2" x2="276.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="280.0" y1="578.2" x2="286.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="290.0" y1="578.2" x2="296.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="300.0" y1="578.2" x2="306.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="310.0" y1="578.2" x2="316.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="320.0" y1="578.2" x2="326.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="330.0" y1="578.2" x2="336.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="340.0" y1="578.2" x2="346.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="350.0" y1="578.2" x2="356.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="360.0" y1="578.2" x2="366.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="370.0" y1="578.2" x2="376.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="380.0" y1="578.2" x2="386.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="390.0" y1="578.2" x2="396.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="400.0" y1="578.2" x2="406.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="410.0" y1="578.2" x2="416.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="420.0" y1="578.2" x2="426.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="430.0" y1="578.2" x2="436.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="440.0" y1="578.2" x2="446.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="450.0" y1="578.2" x2="456.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="460.0" y1="578.2" x2="466.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="470.0" y1="578.2" x2="476.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="480.0" y1="578.2" x2="486.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="490.0" y1="578.2" x2="496.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="500.0" y1="578.2" x2="506.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="510.0" y1="578.2" x2="516.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="520.0" y1="578.2" x2="526.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="530.0" y1="578.2" x2="536.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="540.0" y1="578.2" x2="546.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<line x1="550.0" y1="578.2" x2="556.0" y2="578.2" stroke="#4a5a63" stroke-width="1.5"/>
+<text x="562.0" y="576.2" font-size="9" text-anchor="start" fill="#4a5a63" font-weight="bold">legacy Set A</text>
+<text x="562.0" y="588.2" font-size="9" text-anchor="start" fill="#4a5a63" font-weight="bold">27 ms</text>
+<rect x="90.0" y="485.7" width="56.0" height="130.3" rx="3" fill="#b8432f"/>
+<text x="118.0" y="479.7" font-size="11" text-anchor="middle" fill="#b8432f" font-weight="bold">93.1 ms</text>
+<text x="118.0" y="632.0" font-size="10" text-anchor="middle" fill="#1f2a30" font-weight="bold">Set A</text>
+<text x="118.0" y="644.0" font-size="9" text-anchor="middle" fill="#6b7a83" font-weight="normal">~94 tokens</text>
+<rect x="220.0" y="546.7" width="56.0" height="69.3" rx="3" fill="#4a5a63"/>
+<text x="248.0" y="540.7" font-size="11" text-anchor="middle" fill="#4a5a63" font-weight="bold">49.5 ms</text>
+<text x="248.0" y="632.0" font-size="10" text-anchor="middle" fill="#1f2a30" font-weight="bold">Set B</text>
+<text x="248.0" y="644.0" font-size="9" text-anchor="middle" fill="#6b7a83" font-weight="normal">~318 tokens</text>
+<rect x="350.0" y="559.9" width="56.0" height="56.1" rx="3" fill="#4a5a63"/>
+<text x="378.0" y="553.9" font-size="11" text-anchor="middle" fill="#4a5a63" font-weight="bold">40.1 ms</text>
+<text x="378.0" y="632.0" font-size="10" text-anchor="middle" fill="#1f2a30" font-weight="bold">Set C</text>
+<text x="378.0" y="644.0" font-size="9" text-anchor="middle" fill="#6b7a83" font-weight="normal">150–220 tokens</text>
+<rect x="480.0" y="533.1" width="56.0" height="82.9" rx="3" fill="#4a5a63"/>
+<text x="508.0" y="527.1" font-size="11" text-anchor="middle" fill="#4a5a63" font-weight="bold">59.2 ms</text>
+<text x="508.0" y="632.0" font-size="10" text-anchor="middle" fill="#1f2a30" font-weight="bold">Set D</text>
+<text x="508.0" y="644.0" font-size="9" text-anchor="middle" fill="#6b7a83" font-weight="normal">350–450 tokens</text>
+<text x="60.0" y="662.0" font-size="10" text-anchor="start" fill="#b8432f" font-weight="bold">the shortest prompt is the slowest: Set A re-reads a ~12 MB partial chunk on every warm request</text>
+<rect x="660.0" y="458.0" width="580.0" height="192.0" rx="8" fill="#fbf6f5"/>
+<rect x="660.0" y="458.0" width="6.0" height="192.0" rx="3" fill="#b8432f"/>
+<text x="682.0" y="482.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">IN THEIR WORDS (§V, §VI)</text>
+<text x="682.0" y="506.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">“exact KV reuse is not automatically a latency win when the reused</text>
+<text x="682.0" y="520.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">object is too coarse”</text>
+<text x="682.0" y="540.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">In short-context, partial-chunk regimes, “loading the reused KV object</text>
+<text x="682.0" y="554.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">can cost more than recomputing the tail it is meant to save”</text>
+<text x="682.0" y="574.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">“If the remaining unmatched suffix is tiny, retrieving a whole partial</text>
+<text x="682.0" y="588.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">chunk may be worse than recomputation.”</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">Independent, peer-reviewed, on LMCache itself: once the reads are explicit, a partial-chunk load loses to recomputing the tail — on a consumer NVMe like ours.</text>
+</svg>

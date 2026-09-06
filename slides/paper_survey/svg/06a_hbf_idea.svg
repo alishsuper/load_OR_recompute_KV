@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="HBF Sucks? in one picture: swap the SSD pool under a Mooncake-style KV cache for package-local flash and serving gets slower; the three conditions a faster far tier needs, and why transient KV fails all three">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">HBF Sucks?: a faster flash tier under a KV-offload stack makes serving slower</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Swap the SSD pool under a Mooncake-style KV cache for High-Bandwidth Flash, NAND stacked in the GPU package, and serving gets slower.</text>
+<text x="40.0" y="102.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="normal">In their words: “A faster storage device should make serving faster. We find the opposite.”</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">#6 · HBF Sucks? — A full-stack characterization of High-Bandwidth Flash  ·  Li, Bian, Huang, Zhao, Sun, Zhuo · Peking U. + Fudan · arXiv 2608.11668, Aug 2026</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">paper 6 of 10 · figure 1 of 3</text>
+<text x="40.0" y="140.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">THE SWAP THEY TEST — IN SIMULATION</text>
+<text x="60.0" y="168.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">today: the SSD baseline</text>
+<rect x="60.0" y="180.0" width="270.0" height="52.0" rx="8" fill="#e6eef6" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="70.0" y="202.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">GPU HBM, whole</text>
+<rect x="60.0" y="242.0" width="270.0" height="52.0" rx="8" fill="#edebf5" stroke="#6d5aa8" stroke-width="1.5"/>
+<text x="70.0" y="264.0" font-size="11" text-anchor="start" fill="#6d5aa8" font-weight="bold">host DRAM</text>
+<rect x="60.0" y="304.0" width="270.0" height="52.0" rx="8" fill="#f6e8e6" stroke="#b8432f" stroke-width="1.5"/>
+<text x="70.0" y="326.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">shared SSD pool: 12–48 TB at 54.7–218.8</text>
+<text x="70.0" y="340.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">GB/s read</text>
+<text x="350.0" y="168.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">HBF-1 / HBF-2 (2028 / 2030)</text>
+<rect x="350.0" y="180.0" width="270.0" height="52.0" rx="8" fill="#f3f6fb" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="360.0" y="202.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold">GPU near tier: halved</text>
+<rect x="350.0" y="242.0" width="270.0" height="52.0" rx="8" fill="#edebf5" stroke="#6d5aa8" stroke-width="1.5"/>
+<text x="360.0" y="264.0" font-size="11" text-anchor="start" fill="#6d5aa8" font-weight="bold">host DRAM</text>
+<rect x="350.0" y="304.0" width="270.0" height="52.0" rx="8" fill="#f4e7dd" stroke="#b45309" stroke-width="1.5"/>
+<text x="360.0" y="326.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">HBF in the package: 12–48 TB, 0.6–2.4</text>
+<text x="360.0" y="340.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">TB/s</text>
+<text x="360.0" y="218.0" font-size="9" text-anchor="start" fill="#b8432f" font-weight="bold">GDDR7, or half the HBM — capacity given up</text>
+<line x1="334.0" y1="258.0" x2="339.0" y2="258.0" stroke="#1f2a30" stroke-width="2.5"/>
+<polygon points="332.0,251.0 332.0,265.0 346.0,258.0" fill="#1f2a30"/>
+<rect x="60.0" y="372.0" width="560.0" height="54.0" rx="8" fill="#f9f0ee" stroke="#b8432f" stroke-width="1.5"/>
+<text x="76.0" y="394.0" font-size="11" text-anchor="start" fill="#b8432f" font-weight="bold">the result, on every request metric:</text>
+<text x="76.0" y="414.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">end-to-end latency 2–5.5× higher · throughput down 4–34% · goodput 1.1–2.7× lower</text>
+<text x="40.0" y="456.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“The device is fine; the drop-in deployment is not.”</text>
+<text x="40.0" y="478.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The medium does not decide the traffic; the runtime does. A running KV hierarchy keeps the</text>
+<text x="40.0" y="494.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">reused blocks near the GPU and hands the far tier what it evicts: transient, write-heavy</text>
+<text x="40.0" y="510.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">KV.</text>
+<text x="680.0" y="140.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold" letter-spacing="1.5">THREE CONDITIONS, ALL THREE FAIL</text>
+<rect x="680.0" y="156.0" width="560.0" height="104.0" rx="8" fill="#f0f5fa" stroke="#2f6fb8" stroke-width="1.5"/>
+<text x="696.0" y="180.0" font-size="13" text-anchor="start" fill="#2f6fb8" font-weight="bold">C1 · read I/O is on the critical path</text>
+<text x="696.0" y="200.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">It is not: the exposed fraction f is about 1% — scaling the flash latency 3.75× moves</text>
+<text x="696.0" y="214.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">end-to-end latency less than 1%. “The exposed fraction is a hard ceiling on any media</text>
+<text x="696.0" y="228.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">improvement” (Eq. 7: ΔT/T ≤ f)</text>
+<rect x="680.0" y="270.0" width="560.0" height="104.0" rx="8" fill="#faf2f0" stroke="#b8432f" stroke-width="1.5"/>
+<text x="696.0" y="294.0" font-size="13" text-anchor="start" fill="#b8432f" font-weight="bold">C2 · reads outweigh writes</text>
+<text x="696.0" y="314.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">They do not: “Every trace writes more to the flash tier than it reads back”, from 1.14×</text>
+<text x="696.0" y="328.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">to 4.90× by bytes. “A cache tier that mostly writes is therefore the hierarchy doing</text>
+<text x="696.0" y="342.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">its job, not a misconfiguration.”</text>
+<rect x="680.0" y="384.0" width="560.0" height="104.0" rx="8" fill="#faf3ee" stroke="#b45309" stroke-width="1.5"/>
+<text x="696.0" y="408.0" font-size="13" text-anchor="start" fill="#b45309" font-weight="bold">C3 · delivered bandwidth is sustainable</text>
+<text x="696.0" y="428.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">It is not: the thermal model hits its limit at 202.27 GB/s and 53.72 W per stack, well</text>
+<text x="696.0" y="442.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">below the interface peak; the traces write 48–140 TB/day against a 21.7 TB/day budget,</text>
+<text x="696.0" y="456.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">so the tier lasts 0.56× the SSD pool's life.</text>
+<text x="680.0" y="518.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">Their rule: “a faster far tier pays off only when read I/O is the bottleneck, reads outweigh</text>
+<text x="680.0" y="532.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">writes, and delivered bandwidth is sustainable”</text>
+<text x="680.0" y="548.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">“Transient KV violates all three at once.”</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">The device is not the lever. What the far tier receives — writes, reuse skew, heat — is decided by the runtime, and no runtime here decides anything per hit.</text>
+</svg>
