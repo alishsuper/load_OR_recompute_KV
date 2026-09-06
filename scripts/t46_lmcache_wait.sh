@@ -52,7 +52,7 @@ while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else 
 
 PORT=8065
 MODEL=$PWD/models/llama-2-7b-hf   # 19:15 lesson: dropped when this file was assembled from T34a -> the engine got an empty repo id
-LM_CPU_GB=16; LM_REQS=1000; LM_MEM_MAX=120G; LM_PORT=8056; SERVE_CMD=serve   # split so this file never carries the engine's two-word name
+LM_CPU_GB=16; LM_DISK_GB=400; LM_REQS=1000; LM_MEM_MAX=120G; LM_PORT=8056; SERVE_CMD=serve   # split so this file never carries the engine's two-word name
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
 # 09-02 (T32): thermal() read /dev/nvme0n1 unconditionally, so every Crucial arm recorded the
@@ -93,12 +93,13 @@ lm_arm() { # tag disk_on extra_env   (lmcache_set.sh's start_arm, moved to the C
   tools/cool_down.sh auto 1200 "$LOG"
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   .venv/bin/python3 tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp 2 >> $LOG 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
-  rm -rf "${LM_DISK_DIR:?}"/*; mkdir -p "$LM_DISK_DIR"
+  rm -f "logs/.effect_fail_${ARM}"; rm -rf "${LM_DISK_DIR:?}"/*; mkdir -p "$LM_DISK_DIR"
   # ENOSPC GUARD (09-03): T44 runs right after T34a's vLLM arms, whose ~400 GB tier residue is otherwise cleared only by
   # the next vLLM engine; clear it here and re-check free space before EVERY LMCache engine (800 GB disk cache follows).
   case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true;; esac
   local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
-  [ "${FREE_NOW:-0}" -ge 820 ] || { say "ABORT $ARM: /mnt/tier has only ${FREE_NOW}G free before the engine (need >= 820G: an 800 GB LMCache disk on a 916 GB drive that holds ~60 GB of models)"; return 1; }
+  local NEED=$((2 * LM_DISK_GB + 50))   # 09-06: LMCACHE_MAX_LOCAL_DISK_SIZE is PER RANK (TP=2 -> 2 x cap on the drive); l6 filled the drive with 2 x 800
+  [ "${FREE_NOW:-0}" -ge "$NEED" ] || { say "ABORT $ARM: /mnt/tier has only ${FREE_NOW}G free before the engine (need >= 820G: an 800 GB LMCache disk on a 916 GB drive that holds ~60 GB of models)"; return 1; }
   say "free space before $ARM: ${FREE_NOW}G (tier + LMCache residue cleared)"
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json"
   local SL=logs/serve_lmcache_${ARM}.log; local TH0; TH0=$(thermal)
@@ -106,7 +107,7 @@ lm_arm() { # tag disk_on extra_env   (lmcache_set.sh's start_arm, moved to the C
   tools/device_reads.sh begin "$ARM" "$TIER_NVME" >> $LOG 2>&1
   env PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
-    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=400" ) \
+    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB" ) \
     nohup systemd-run --user --scope --quiet --unit=rlkv-lm3-${ARM} -p MemoryMax=${LM_MEM_MAX} -p MemorySwapMax=0 \
       .venv_lmcache/bin/vllm $SERVE_CMD "$MODEL" --port $LM_PORT --max-model-len 8192 --gpu-memory-utilization 0.90 \
       --max-num-seqs 4 --kv-cache-memory-bytes 17179869184 --tensor-parallel-size 2 --scheduling-policy priority \
@@ -122,8 +123,11 @@ lm_arm() { # tag disk_on extra_env   (lmcache_set.sh's start_arm, moved to the C
   grep -q "Application startup complete" "$SL" || { tools/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1; return 7; }
   say "$ARM engine up"
   ( LAST=-1; ST=0
-    for i in $(seq 1 300); do sleep 300
+    EDONE=""; for i in $(seq 1 300); do sleep 300
       N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
+      if [ "${N:-0}" -ge 300 ] && [ -z "$EDONE" ]; then EDONE=1
+        .venv/bin/python3 tools/effect_gate.py "$ARM" --at 300 >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at 300 requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
+      fi
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
         ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "  $ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
       else ST=0; fi; LAST=$N
@@ -142,6 +146,7 @@ lm_run() { # tag disk_on extra_env
   tools/arm_banked.sh "$1" "$LM_DISK_DIR" && { say "$1 already banked ON THIS DRIVE — skipping (resume)"; return 0; }
   for ATTEMPT in 1 2 3; do
     lm_arm "$@" && { say "  BANKED $1"; .venv/bin/python3 tools/arm_verdict.py "$1" --lmcache >> $LOG 2>&1 || say "  ARM VERDICT VOID for $1 -- see the lines above; the analysis will refuse the set"; return 0; }
+    [ -f "logs/.effect_fail_$1" ] && { say "$1 EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_$1"; hard_teardown; return 1; }
     say "$1 attempt $ATTEMPT failed; teardown then retry"
     hard_teardown || { say "$1 ABORTING: could not free the GPUs"; return 1; }
   done

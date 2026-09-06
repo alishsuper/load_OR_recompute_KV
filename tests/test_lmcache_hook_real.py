@@ -1,0 +1,62 @@
+"""SMOKE TEST AGAINST THE REAL LMCACHE PACKAGE (2026-09-06). Twice this week the hook sat on a code path LMCache never
+called (l5: assumed async; w8: the wait rule only on the async wrappers while 0.5.4's lookup uses the sync
+batched_contains). The stub tests could not see that. This test installs the hook on the REAL LocalDiskBackend class
+in .venv_lmcache and drives the real entry points on a minimal instance: the sync batched_contains (the abstract default
+that loops over contains), the async batched_async_contains, and the metadata used for sizing. Skipped when the venv is
+absent (CI without LMCache); it runs in the pre-commit suite on the lab machine."""
+import json
+import os
+import subprocess
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PY = os.path.join(REPO, ".venv_lmcache", "bin", "python3")
+
+PROBE = r'''
+import asyncio, json, os, sys, threading
+sys.path.insert(0, os.path.join(os.getcwd(), "lmcache_hook"))
+os.environ["RLKV_LMCACHE_GATE_BYTES"] = str(256 * 1024 ** 2); os.environ["RLKV_LMCACHE_GATE_MODE"] = "wait"
+os.environ["RLKV_LMCACHE_PREFILL_US_PER_TOKEN"] = "300"; os.environ["RLKV_LMCACHE_GATE_STATS_PERIOD_S"] = "0"
+import logging; logging.disable(logging.CRITICAL)
+import rlkv_lmcache_gate as g
+from lmcache.v1.storage_backend.local_disk_backend import LocalDiskBackend
+from lmcache.v1.storage_backend.abstract_backend import StorageBackendInterface as ABI
+assert g.install(), "install() returned False"
+out = {"wrapped_batched_contains": LocalDiskBackend.__dict__.get("batched_contains") is not None,
+       "wrapped_async_contains": LocalDiskBackend.__dict__.get("batched_async_contains") is not None,
+       "default_batched_contains_is_abstract": "batched_contains" in ABI.__dict__}
+class Meta:  # the real DiskCacheMetadata has .size and pin(); the sizing helper reads .size
+    def __init__(self, size): self.size = size; self.pinned = 0
+    def pin(self): self.pinned += 1
+    def unpin(self): self.pinned -= 1
+b = object.__new__(LocalDiskBackend)
+b.dict = {}; b.disk_lock = threading.Lock(); b.keys_in_request = []
+keys = [f"k{i}" for i in range(24)]
+for k in keys: b.dict[k] = Meta(64 * 1024 ** 2)
+out["sync_cold"] = b.batched_contains(keys, pin=True)          # real default loop -> our contains wrapper -> real contains
+out["decisions_after_cold"] = g.stats["wait_decisions"]
+with g._lock: g._svc_bps = 400e6                                 # 400 MB/s per read: 1.5 GB > 1.84 s recompute -> decline
+out["sync_declined"] = b.batched_contains(keys, pin=True)
+out["defer_count"] = g.stats["wait_defer"]; out["gate_deferred"] = g.stats["gate_deferred"]
+out["async_declined"] = asyncio.run(b.batched_async_contains("L", keys, pin=True))
+out["decisions_total"] = g.stats["wait_decisions"]
+print(json.dumps(out))
+'''
+
+
+@unittest.skipUnless(os.path.exists(PY), "LMCache venv not present")
+class RealLMCacheHook(unittest.TestCase):
+    def test_wait_rule_acts_on_the_real_sync_and_async_lookup_paths(self):
+        r = subprocess.run([PY, "-c", PROBE], cwd=REPO, capture_output=True, text=True, timeout=180)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertTrue(out["wrapped_batched_contains"], "the SYNC lookup path is not wrapped")
+        self.assertTrue(out["wrapped_async_contains"])
+        self.assertTrue(out["default_batched_contains_is_abstract"], "LMCache changed where batched_contains lives -- re-check the hook's entry points")
+        self.assertEqual(out["sync_cold"], 24); self.assertEqual(out["decisions_after_cold"], 1)
+        self.assertEqual(out["sync_declined"], 0); self.assertGreaterEqual(out["defer_count"], 1); self.assertGreaterEqual(out["gate_deferred"], 1)
+        self.assertEqual(out["async_declined"], 0); self.assertEqual(out["decisions_total"], 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

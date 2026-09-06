@@ -22,7 +22,7 @@ class Arms(unittest.TestCase):
         for fn in ("lm_arm() {", "lm_run() {"):
             i, j = T44.index(fn), B.index(fn)
             self.assertEqual(T44[i:T44.index("\n}\n", i)].splitlines(), B[j:B.index("\n}\n", j)].splitlines(), fn)
-        self.assertIn("PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True", B); self.assertIn("LMCACHE_MAX_LOCAL_DISK_SIZE=400", B)
+        self.assertIn("PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True", B); self.assertIn("LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB", B)
 
     def test_own_log_lock_and_markers(self):
         for k in ("logs/t46_lmcache_wait_chain.log", "logs/.t46_lmcache_wait", "=== T46 COMPLETE (${LMP}_cpuonly/${LMP}_disk/${LMP}_disk_wait) ===", "=== T46 FAILED", "ARM_FAILED t46_lmcache_wait"):

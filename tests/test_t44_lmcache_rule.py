@@ -30,14 +30,14 @@ class Arms(unittest.TestCase):
         i = B.index("lm_arm() {"); body = B[i:B.index("lm_run() {", i)]
         used = set(re.findall(r"\$\{?([A-Z][A-Z0-9_]+)\b", body)) - {"ARM", "DISK", "EXTRA", "B", "SL", "TH0", "SRV", "LAST_SZ", "STUCK", "SZ", "WD", "LAST", "ST", "N", "FREE_NOW", "PWD", "V", "LMV", "LM_DISK_DIR", "TIER_DIR", "TIER_NVME", "LOG"}
         for var in sorted(used):
-            self.assertRegex(B, rf"(?m)(^|; )(export )?{var}=", f"{var} is used by lm_arm but never defined")
+            self.assertRegex(B, rf"(?m)(^\s*(local )?|; )(export )?{var}=", f"{var} is used by lm_arm but never defined")
         for var in ("MODEL", "LM_CPU_GB", "LM_REQS", "LM_MEM_MAX", "LM_PORT", "SERVE_CMD"):
-            self.assertRegex(B, rf"(?m)(^|; )(export )?{var}=", var)
+            self.assertRegex(B, rf"(?m)(^\s*(local )?|; )(export )?{var}=", var)
 
     def test_machinery_is_t34a_lm_arm_verbatim(self):
-        for k in ('LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=400', 'PYTHONPATH="$PWD/lmcache_hook"',
+        for k in ('LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB', 'PYTHONPATH="$PWD/lmcache_hook"',
                   'tools/device_reads.sh begin "$ARM" "$TIER_NVME"', 'tools/device_reads.sh end "$ARM" "$TIER_NVME"',
-                  'tools/cool_down.sh auto 1200 "$LOG"', 'RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE=', 'LM_CPU_GB=16; LM_REQS=1000',
+                  'tools/cool_down.sh auto 1200 "$LOG"', 'RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE=', 'LM_CPU_GB=16; LM_DISK_GB=400; LM_REQS=1000',
                   'tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp 2', "[ \"$LMV\" = \"0.5.4\" ]"):
             self.assertIn(k, B, k); self.assertIn(k, A, k)
 
@@ -49,9 +49,10 @@ class Guards(unittest.TestCase):
     def test_space_guard_before_every_lmcache_engine(self):
         body = self._lm_arm()
         self.assertIn('case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/*', body)
-        self.assertIn("-ge 820", body, "an 800 GB LMCache disk needs 850 GB free")
-        self.assertLess(body.index('rm -rf "${TIER_DIR:?}"/*'), body.index("-ge 820"))
-        self.assertLess(body.index("-ge 820"), body.index("=== $ARM START"))
+        self.assertIn('NEED=$((2 * LM_DISK_GB + 50))', body, "09-06: the cap is PER RANK -- 2 x 400 GB needs 850 GB free")
+        self.assertIn('-ge "$NEED"', body)
+        self.assertLess(body.index('rm -rf "${TIER_DIR:?}"/*'), body.index("NEED="))
+        self.assertLess(body.index('-ge "$NEED"'), body.index("=== $ARM START"))
 
     def test_arm_verdict_runs_at_bank_time(self):
         i = B.index("lm_run() {"); body = B[i:B.index("lm_run ${LMP}_cpuonly", i)]
@@ -103,7 +104,7 @@ class DiskCap(unittest.TestCase):
         import glob, re
         for p in glob.glob(os.path.join(REPO, "scripts", "*.sh")):
             s = open(p).read()
-            for m in re.finditer(r"LMCACHE_MAX_LOCAL_DISK_SIZE=(\d+)", s):
+            for m in re.finditer(r"LM_DISK_GB=(\d+)", s):
                 self.assertLessEqual(int(m.group(1)), 450, p + ": l6 died at request 451 with an 800 GB cap on 855 GB free (09-05)")
 
 

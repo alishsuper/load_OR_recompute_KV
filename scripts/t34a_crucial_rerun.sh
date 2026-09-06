@@ -116,12 +116,12 @@ run_arm() {
   local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
   [ "${FREE_NOW:-0}" -ge 500 ] || { say "ABORT $ARM: /mnt/tier has only ${FREE_NOW}G free before the engine (need >= 500G)"; return 1; }
   say "free space before $ARM: ${FREE_NOW}G (LMCache residue cleared)"
-  rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "$ABORT"; : > "$WAITS"
+  rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "$ABORT" "logs/.effect_fail_${ARM}"; : > "$WAITS"
   export RLKV_TEMP_STAMP_EPOCH=$(date +%s)   # T42: provenance stamps the tier temperature at THIS instant, not at client init
   local TH0; TH0=$(thermal)
   say "=== $ARM START role=$ROLE guard=$GUARD ref=$REFTAG (tier=${TIER_DIR:-data/ssd_tier} nvme=$(temps) thermal_before: $TH0) ==="
   nohup setsid bash tools/idle_sampler.sh "$ARM" 250 > /dev/null 2>&1 &
-  ( LAST=-1; ST=0; DONE_M=""
+  ( LAST=-1; ST=0; DONE_M=""; DONE_E=""
     for i in $(seq 1 400); do sleep 60
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && ! pgrep -f "${V}serve" >/dev/null 2>&1; then
         say "ORPHANED CLIENT on $ARM — ending the client"; pkill -TERM -f "${B}ient.py"; break; fi
@@ -131,6 +131,17 @@ run_arm() {
         ST=$((ST+1)); [ "$ST" -ge 8 ] && { say "$ARM STALLED 8 min"; pkill -TERM -f "${B}ient.py"; ST=0; }
       else ST=0; fi; LAST=$N
       # SAME-STATE GUARD: record the wait at each milestone, judge it.
+      # EFFECT GATE (09-06): verify-by-effect at 300 and 1,500 requests -- tools/effect_gate.py reads the serve log for the
+      # counters this arm's treatment must have moved (hits, decisions, reward updates, deferral share on Llama-2, no
+      # fatal lines). A FAIL aborts the arm at minute five and is NEVER retried (logs/.effect_fail_<arm>).
+      for E in 300 1500; do
+        case " $DONE_E " in *" $E "*) continue;; esac
+        [ "$N" -ge "$E" ] || break
+        DONE_E="$DONE_E $E"
+        if ! .venv/bin/python3 tools/effect_gate.py "$ARM" --at "$E" >> $LOG 2>&1; then
+          say "  EFFECT GATE FAILED on $ARM at $E requests -- aborting the arm (no retry)"
+          touch "$ABORT" "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; break 2; fi
+      done
       for M in $MILESTONES; do
         case " $DONE_M " in *" $M "*) continue;; esac
         [ "$N" -ge "$M" ] || break
@@ -184,6 +195,7 @@ run_guarded() {
   for TRY in 1 2 3; do
     local G=1; [ "$TRY" = 3 ] && { G=0; say "$ARM attempt 3 runs UNGUARDED — a persistent state still yields data for check 9"; }
     run_arm "$ARM" "$ROLE" "$REFTAG" "$G" "$EXTRA"; RC=$?
+    [ -f "logs/.effect_fail_${ARM}" ] && { say "$ARM EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_${ARM}"; return 1; }
     [ "$RC" = 0 ] && return 0
     [ "$RC" = 2 ] && { say "$ARM attempt $TRY aborted by the guard; 10 idle minutes, then retry"; sleep 600; continue; }
     say "$ARM attempt $TRY failed (rc=$RC); teardown then retry"; sleep 60
@@ -193,7 +205,7 @@ run_guarded() {
 
 
 # ---------------------------------------------------------------- (A) LMCACHE SET on the Crucial, LMCache 0.5.4
-LM_CPU_GB=16; LM_REQS=1000; LM_MEM_MAX=120G; LM_PORT=8056; SERVE_CMD=serve   # split so this file never carries the engine's two-word name
+LM_CPU_GB=16; LM_DISK_GB=400; LM_REQS=1000; LM_MEM_MAX=120G; LM_PORT=8056; SERVE_CMD=serve   # split so this file never carries the engine's two-word name
 MODEL=$PWD/models/llama-2-7b-hf
 hard_teardown() {
   tools/reap_engine.sh >> $LOG 2>&1 || true
@@ -211,14 +223,17 @@ lm_arm() { # tag disk_on extra_env   (lmcache_set.sh's start_arm, moved to the C
   tools/cool_down.sh auto 1200 "$LOG"
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   .venv/bin/python3 tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp 2 >> $LOG 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
-  rm -rf "${LM_DISK_DIR:?}"/*; mkdir -p "$LM_DISK_DIR"
+  rm -f "logs/.effect_fail_${ARM}"; rm -rf "${LM_DISK_DIR:?}"/*; mkdir -p "$LM_DISK_DIR"
+  local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
+  local NEED=$((2 * LM_DISK_GB + 50))   # 09-06: LMCACHE_MAX_LOCAL_DISK_SIZE is PER RANK (TP=2 -> 2 x cap on the drive); l6 filled the drive with 2 x 800
+  [ "${FREE_NOW:-0}" -ge "$NEED" ] || { say "ABORT $ARM: /mnt/tier has only ${FREE_NOW}G free before the engine (need >= ${NEED}G for 2 x ${LM_DISK_GB} GB)"; return 1; }
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json"
   local SL=logs/serve_lmcache_${ARM}.log; local TH0; TH0=$(thermal)
   say "=== $ARM START (lmcache $LMV, disk=$DISK, tier=$LM_DISK_DIR nvme=$(temps) thermal_before: $TH0 cached_kB=$(awk '/^Cached:/{print $2}' /proc/meminfo)) ==="
   tools/device_reads.sh begin "$ARM" "$TIER_NVME" >> $LOG 2>&1
   env PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" $EXTRA \
-    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=400" ) \
+    $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB" ) \
     nohup systemd-run --user --scope --quiet --unit=rlkv-lm3-${ARM} -p MemoryMax=${LM_MEM_MAX} -p MemorySwapMax=0 \
       .venv_lmcache/bin/vllm $SERVE_CMD "$MODEL" --port $LM_PORT --max-model-len 8192 --gpu-memory-utilization 0.90 \
       --max-num-seqs 4 --kv-cache-memory-bytes 17179869184 --tensor-parallel-size 2 --scheduling-policy priority \
@@ -234,8 +249,11 @@ lm_arm() { # tag disk_on extra_env   (lmcache_set.sh's start_arm, moved to the C
   grep -q "Application startup complete" "$SL" || { tools/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1; return 7; }
   say "$ARM engine up"
   ( LAST=-1; ST=0
-    for i in $(seq 1 300); do sleep 300
+    EDONE=""; for i in $(seq 1 300); do sleep 300
       N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
+      if [ "${N:-0}" -ge 300 ] && [ -z "$EDONE" ]; then EDONE=1
+        .venv/bin/python3 tools/effect_gate.py "$ARM" --at 300 >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at 300 requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
+      fi
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
         ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "  $ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
       else ST=0; fi; LAST=$N
@@ -254,6 +272,7 @@ lm_run() { # tag disk_on extra_env
   tools/arm_banked.sh "$1" "$LM_DISK_DIR" && { say "$1 already banked ON THIS DRIVE — skipping (resume)"; return 0; }
   for ATTEMPT in 1 2 3; do
     lm_arm "$@" && { say "  BANKED $1"; return 0; }
+    [ -f "logs/.effect_fail_$1" ] && { say "$1 EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_$1"; hard_teardown; return 1; }
     say "$1 attempt $ATTEMPT failed; teardown then retry"
     hard_teardown || { say "$1 ABORTING: could not free the GPUs"; return 1; }
   done

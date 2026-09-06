@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""EFFECT GATE (2026-09-06): verify-by-effect at minute five, not at the end of the arm.
+
+Every lost hour this week had the same shape -- an arm ran cleanly to its end and only then turned out to have measured
+nothing: LMCache serving zero hits (hash seed), the LMCache hook on the wrong code path (twice), the wait rule converging
+to never-fetch, the drive filling at request 451. This tool reads the live serve log of ONE arm and checks that the arm's
+treatment is visibly acting by the time N requests have been served. Runners call it at the 300 and 1,500 request
+milestones and abort the arm (without retrying) on FAIL; tools/effect_keeper.sh calls it from outside any runner and
+raises an ALERT.
+
+  effect_gate.py ARM --at N      exit 0 = PASS, 2 = FAIL, 3 = no serve log for ARM
+
+What must have moved by N (the arm's kind is read from the serve log's banners; the model from its config line):
+  every vLLM-tier arm  : a 'RLKV-SSD tier=' stats line; store_failed == 0; no fatal/ENOSPC lines
+  fetching arms        : loads > 0 (bypass arms: loads == 0)
+  fixed / adaptive gate: banner; at N >= 1500 fetch_gate_deferred > 0 (the fill phase seldom congests before that)
+  wait rule (mode wait): banner; wait_decisions > 0; a measured prefill cost and service rate; at N >= 1500 on Llama-2 a
+                         deferral share between 5% and 95% (never-fetch and always-fetch are both failures there); on
+                         Qwen only decisions > 0 (its idle tier legitimately yields ~0% deferrals)
+  mtds rule            : banner; mtds_decisions > 0 and a measured prefill cost
+  ttft learner (hybrid): banner + floor banner; ttft_updates > 0 (the client's feed is flowing)
+  store admission      : banner; at N >= 1500 store_declined_admission > 0
+  LMCache arms         : 'LMCache hit tokens' lines with a positive total by N >= 300 (the baseline must serve hits);
+                         no 'EngineCore encountered a fatal' line; hook arms: gate_calls > 0 (max across processes);
+                         hook wait arms: wait_decisions > 0 and wait_svc_mbps > 0
+"""
+import os
+import re
+import sys
+
+
+def _max_counter(text, key):
+    vals = [int(x) for x in re.findall(r"\b%s=(\d+)" % re.escape(key), text)]
+    return max(vals) if vals else None
+
+
+def _last_tier_line(text):
+    m = None
+    for m in re.finditer(r"RLKV-SSD tier=.*", text):
+        pass
+    return m.group(0) if m else None
+
+
+def judge(arm, text, n, lmcache=False):
+    lines, bad = [], []
+    def ok(msg): lines.append(f"  PASS  {msg}")
+    def fail(msg): lines.append(f"  FAIL  {msg}"); bad.append(msg)
+    fatal = len([l for l in text.splitlines() if "import_utils.py" not in l and re.search(r"Errno 28|No space left|EngineCore encountered a fatal|EngineDeadError|CUDA error|OutOfMemory", l)])
+    (fail if fatal else ok)(f"fatal/ENOSPC lines: {fatal}")
+    model = "qwen" if re.search(r"model'?\s*[:=]\s*'[^']*qwen", text, re.I) else ("llama" if re.search(r"model'?\s*[:=]\s*'[^']*llama", text, re.I) else "unknown")
+    if lmcache:
+        hits = [int(x) for x in re.findall(r"LMCache hit tokens: (\d+)", text)]
+        if n >= 300:
+            (ok if sum(hits) > 0 else fail)(f"lmcache hits by {n} requests: {sum(hits):,} tokens over {len(hits)} request lines (0 = the baseline serves nothing)")
+        if "RLKV: LMCACHE" in text:
+            calls = _max_counter(text, "gate_calls") or 0
+            (ok if calls > 0 else fail)(f"lmcache hook acting: gate_calls={calls} (max across processes)")
+            if "LMCACHE WAIT RULE ACTIVE" in text:
+                wd = _max_counter(text, "wait_decisions") or 0; svc = _max_counter(text, "wait_svc_mbps") or 0
+                (ok if wd > 0 else fail)(f"lmcache wait rule deciding: wait_decisions={wd} (0 = the rule sits on a path LMCache does not call)")
+                (ok if svc > 0 else fail)(f"lmcache wait rule measured service rate: {svc} MB/s")
+        return ("PASS" if not bad else "FAIL"), lines
+    st_line = _last_tier_line(text)
+    if st_line is None:
+        fail("no 'RLKV-SSD tier=' stats line yet -- the tier never reported"); return "FAIL", lines
+    st = dict(kv.split("=", 1) for kv in st_line.split() if "=" in kv)
+    sf = int(st.get("store_failed", "0") or 0); (fail if sf else ok)(f"store_failed={sf}")
+    loads = int(st.get("loads", "0") or 0)
+    bypass = "RLKV_TIER_READ_BYPASS" in text or "read_bypass" in text or "bypass" in arm
+    if bypass:
+        (ok if loads == 0 else fail)(f"bypass arm: loads={loads} (must be 0)")
+    else:
+        (ok if loads > 0 else fail)(f"fetch arm: loads={loads} (must be > 0)")
+    wait_b = "WAIT-VS-RECOMPUTE GATE ACTIVE" in text; mtds_b = "MTDS NOMINAL-BANDWIDTH RULE ACTIVE" in text
+    ttft_b = "TTFT-REWARD BANDIT ACTIVE" in text; adapt_b = "ADAPTIVE FETCH GATE ACTIVE" in text
+    fixed_b = "CONGESTION-GATED FETCH ACTIVE" in text; admit_b = "STORE ADMISSION ACTIVE" in text
+    if ttft_b:
+        up = int(st.get("ttft_updates", "0") or 0)
+        (ok if up > 0 else fail)(f"ttft learner rewarded: ttft_updates={up} (0 = the client's feed is not reaching the tier)")
+        if "TTFT LEARNER FLOOR = WAIT RULE" in text:
+            wd = int(st.get("wait_decisions", "0") or 0); (ok if wd > 0 else fail)(f"wait floor pricing: wait_decisions={wd}")
+    elif wait_b:
+        wd = int(st.get("wait_decisions", "0") or 0); (ok if wd > 0 else fail)(f"wait rule deciding: wait_decisions={wd}")
+        (ok if "wait_prefill_us_per_token" in st else fail)(f"wait rule measured prefill: {st.get('wait_prefill_us_per_token', 'MISSING')} us/token")
+        (ok if "wait_svc_mbps" in st else fail)(f"wait rule measured service rate: {st.get('wait_svc_mbps', 'MISSING')} MB/s")
+        if n >= 1500 and model == "llama":
+            d = int(st.get("wait_defer", "0") or 0); f = int(st.get("wait_fetch", "0") or 0); share = d / max(d + f, 1)
+            (ok if 0.05 <= share <= 0.95 else fail)(f"wait rule deferral share on Llama-2 at {n}: {share:.0%} (5%..95%; outside = never-fetch or always-fetch)")
+    elif mtds_b:
+        md = int(st.get("mtds_decisions", "0") or 0); (ok if md > 0 else fail)(f"mtds rule deciding: mtds_decisions={md}")
+        (ok if "wait_prefill_us_per_token" in st else fail)(f"mtds rule measured T_saved: {st.get('wait_prefill_us_per_token', 'MISSING')} us/token")
+    elif adapt_b or fixed_b:
+        if n >= 1500:
+            d = int(st.get("fetch_gate_deferred", "0") or 0); (ok if d > 0 else fail)(f"gate acted by {n}: fetch_gate_deferred={d}")
+        else:
+            ok(f"gate banner present ({'adaptive' if adapt_b else 'fixed'}); deferrals judged at 1500")
+        if adapt_b:
+            (ok if "fetch_gate_cap_updates" in st else fail)(f"adaptive cap updating: {st.get('fetch_gate_cap_updates', 'MISSING')} updates")
+    if admit_b and n >= 1500:
+        d = int(st.get("store_declined_admission", "0") or 0); (ok if d > 0 else fail)(f"admission acted by {n}: store_declined_admission={d}")
+    return ("PASS" if not bad else "FAIL"), lines
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__); return 3
+    arm = argv[1]; n = 0
+    if "--at" in argv:
+        n = int(argv[argv.index("--at") + 1])
+    for path, lm in ((f"logs/serve_standard_lru_{arm}.log", False), (f"logs/serve_lmcache_{arm}.log", True)):
+        if os.path.exists(path):
+            text = open(path, errors="replace").read()
+            verdict, lines = judge(arm, text, n, lmcache=lm)
+            print(f"EFFECT GATE {arm} at {n} requests: {verdict}")
+            print("\n".join(lines))
+            return 0 if verdict == "PASS" else 2
+    print(f"EFFECT GATE {arm}: no serve log"); return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

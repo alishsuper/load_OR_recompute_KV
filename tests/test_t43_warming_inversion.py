@@ -31,8 +31,14 @@ class Arms(unittest.TestCase):
 
 class Machinery(unittest.TestCase):
     def test_run_arm_is_t34a_verbatim_plus_sidecar_and_verdict(self):
-        strip = lambda t: (t.replace('; .venv/bin/python3 tools/arm_verdict.py "$ARM" >> $LOG 2>&1 || say "  ARM VERDICT VOID for $ARM -- the analysis will refuse the set"', "")
-                           .replace(' RLKV_WARM_SIDECAR="$PWD/logs/warm_${ARM}.json"', ""))
+        import re as _re
+        # 09-06: T34a carries the effect gate (T48); T43 was running when it landed and is patched after its marker.
+        # Until then the comparison ignores the gate block and its two one-line additions.
+        def strip(t):
+            t = t.replace('; .venv/bin/python3 tools/arm_verdict.py "$ARM" >> $LOG 2>&1 || say "  ARM VERDICT VOID for $ARM -- the analysis will refuse the set"', "")
+            t = t.replace(' RLKV_WARM_SIDECAR="$PWD/logs/warm_${ARM}.json"', "")
+            t = _re.sub(r"      # EFFECT GATE \(09-06\).*?break 2; fi\n      done\n", "", t, flags=_re.S)
+            return t.replace('; DONE_E=""', "").replace(' "logs/.effect_fail_${ARM}"', "")
         i, j = A.index("run_arm() {"), B.index("run_arm() {")
         self.assertEqual(strip(A[i:A.index("\n}\n", i)]), strip(B[j:B.index("\n}\n", j)]))
 
