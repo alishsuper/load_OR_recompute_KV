@@ -2,11 +2,13 @@
 """T37b (2026-09-06): a VALID within-run bound for lane 4 (fetch-vs-recompute) from a RANDOMISED counterfactual -- no model fit.
 
 REGISTRATION (fixed here, in code, before the arm ran; printed before any number):
-  Source     : one wait-rule arm run with RLKV_WAIT_FLIP_FRAC=0.10 (seeded, sticky per request). Its decision log
+  Source     : one wait-rule arm run with RLKV_WAIT_FLIP_FRAC=0.20 (seeded, sticky per request). Its decision log
                (RLKV_WAIT_DECISION_LOG) holds, per request, the FIRST priced sticky decision: the rule's branch (rule_defer),
                whether it was flipped, the margin (wait_s - backlog_s - rec_s) and the prompt tokens; joined to the request's
                REALISED TTFT from the arm's results json by req_id = rlkv<index> (vLLM wraps the client's X-Request-Id).
-  Buckets    : quintiles of the rule's margin (over all joined rows) x 2 token classes (<= 4096 / > 4096 prompt tokens).
+  Buckets    : quintiles of the rule's margin (over all joined rows) x 2 token classes split at the run's MEDIAN prompt
+               length (amended 09-06 23:05: on the hiloc4800L workload every priced request exceeds 4,096 tokens, so a fixed
+               split at 4,096 produced one class).
   Estimator  : within bucket b, followed requests took the rule's branch and flipped requests took the other branch; the
                flip was a fair coin independent of everything else, so the two groups are exchangeable and
                  gain_b = mean TTFT(followed) - mean TTFT(flipped)
@@ -14,10 +16,15 @@ REGISTRATION (fixed here, in code, before the arm ran; printed before any number
   Bound      : H = sum_b (n_b / N) x max(0, gain_b)  -- what a rule that picked the better branch per bucket would gain over
                the wait rule; an upper bound for any rule using these contexts, since it takes every positive bucket at face
                value and never pays for the negative ones. CI: 1,000 bootstrap resamples within buckets (seed 0).
+  Null       : max(0, .) makes H positive under pure noise (measured 09-06 23:00 on T24's rule arm: with ZERO headroom and 10%
+               flips H averages 147 ms, 95th percentile 327). So H is judged against its own permutation null: the flipped
+               flags are shuffled within buckets 1,000 times (seed 1), giving H_null; H_adj = H - mean(H_null) is the
+               bias-corrected headroom and p95(H_null) the noise ceiling. Amended 09-06 23:05, before the arm ran.
   Validity   : >= 200 flipped decisions overall and >= 10 flipped AND >= 10 followed rows in every bucket; otherwise INVALID
                and no number is claimed (the arm is re-run with a larger flip fraction).
-  Verdict    : PASS (lane 4 priced, the RL negative is a bound) if VALID and H <= 100 ms with the upper CI bound <= 200 ms;
-               FAIL (a learner has room) if VALID and H > 300 ms with the lower CI bound > 100 ms; otherwise INCONCLUSIVE.
+  Verdict    : PASS (no detectable headroom: lane 4 priced, the RL negative is a bound) if VALID and H <= p95(H_null) and
+               H_adj <= 100 ms; FAIL (a learner has room) if VALID and H > p95(H_null) and H_adj > 300 ms; otherwise
+               INCONCLUSIVE.
   Guarantee  : nothing from another run enters; no estimator is fitted; no constant above is chosen after seeing data.
 """
 import json
@@ -27,8 +34,9 @@ import statistics as st
 import sys
 
 _RID = re.compile(r"rlkv\d{6}")
-TOKEN_SPLIT = 4096
+TOKEN_SPLIT = None          # split at the run's median prompt length (registered 09-06 23:05); an int pins it (tests)
 MIN_FLIPS = 200
+PERMS = 1000
 MIN_PER_BUCKET = 10
 PASS_H_MS, PASS_HI_MS = 100.0, 200.0
 FAIL_H_MS, FAIL_LO_MS = 300.0, 100.0
@@ -66,22 +74,27 @@ def load(log_path, results_path):
 
 
 def bucket_of(rows):
-    """Quintile of margin x token class, assigned once over all rows."""
+    """Quintile of margin x token class (split at the run's median prompt length), assigned once over all rows."""
     margins = sorted(r["margin"] for r in rows)
     n = len(margins)
     cuts = [margins[min(n - 1, (n * k) // 5)] for k in range(1, 5)] if n else []
+    split = TOKEN_SPLIT if TOKEN_SPLIT is not None else (sorted(r["tokens"] for r in rows)[n // 2] if n else 0)
     for r in rows:
         q = sum(1 for c in cuts if r["margin"] > c)
-        r["bucket"] = (q, 0 if r["tokens"] <= TOKEN_SPLIT else 1)
+        r["bucket"] = (q, 0 if r["tokens"] < split else 1)     # strict: with a two-valued token distribution the median value goes up
     return rows
 
 
-def _headroom(groups, rng=None):
-    """groups: {bucket: (followed_ttfts, flipped_ttfts)}. Returns H in seconds (weighted positive gains)."""
+def _headroom(groups, rng=None, permute=False):
+    """groups: {bucket: (followed_ttfts, flipped_ttfts)}. Returns H in seconds (weighted positive gains).
+    rng + permute=False: a bootstrap resample within each bucket. rng + permute=True: the flipped labels are shuffled within
+    each bucket (the null: no branch effect), the estimator of what noise alone makes of H."""
     N = sum(len(a) + len(b) for a, b in groups.values())
     h = 0.0
     for a, b in groups.values():
-        if rng is not None:
+        if rng is not None and permute:
+            pool = a + b; rng.shuffle(pool); a, b = pool[:len(a)], pool[len(a):]
+        elif rng is not None:
             a = [a[rng.randrange(len(a))] for _ in a]; b = [b[rng.randrange(len(b))] for _ in b]
         gain = st.mean(a) - st.mean(b)
         h += (len(a) + len(b)) / N * max(0.0, gain)
@@ -109,13 +122,18 @@ def bound(rows, seed=0):
     rng = random.Random(seed)
     boots = sorted(_headroom(groups, rng) * 1000 for _ in range(BOOT))
     lo, hi = boots[int(0.025 * BOOT)], boots[int(0.975 * BOOT) - 1]
-    if h <= PASS_H_MS and hi <= PASS_HI_MS:
-        verdict = "PASS (lane 4 priced: no context rule gains more than noise over the wait rule; the RL negative is a bound)"
-    elif h > FAIL_H_MS and lo > FAIL_LO_MS:
+    prng = random.Random(seed + 1)
+    null = sorted(_headroom(groups, prng, permute=True) * 1000 for _ in range(PERMS))
+    null_mean, null_p95 = st.mean(null), null[int(0.95 * PERMS) - 1]
+    h_adj = h - null_mean
+    if h <= null_p95 and h_adj <= PASS_H_MS:
+        verdict = "PASS (no detectable headroom: no context rule gains more than noise over the wait rule; the RL negative is a bound)"
+    elif h > null_p95 and h_adj > FAIL_H_MS:
         verdict = "FAIL CONDITION MET (a learner has room over the wait rule)"
     else:
         verdict = "INCONCLUSIVE"
-    out.update(headroom_ms=round(h, 1), ci_ms=[round(lo, 1), round(hi, 1)], verdict=verdict)
+    out.update(headroom_ms=round(h, 1), ci_ms=[round(lo, 1), round(hi, 1)], null_mean_ms=round(null_mean, 1), null_p95_ms=round(null_p95, 1),
+               headroom_adj_ms=round(h_adj, 1), verdict=verdict)
     return out
 
 
@@ -132,7 +150,8 @@ def main(argv):
         print(f"  {k}: followed {v['followed']:4d} flipped {v['flipped']:4d} gain {v['gain_ms']!s:>8} ms")
     if out["valid"]:
         print(f"  HEADROOM H = {out['headroom_ms']:.0f} ms per request (95% CI {out['ci_ms'][0]:.0f}..{out['ci_ms'][1]:.0f}); "
-              f"pass if H <= {PASS_H_MS:.0f} and CI-high <= {PASS_HI_MS:.0f}; fail if H > {FAIL_H_MS:.0f} and CI-low > {FAIL_LO_MS:.0f}")
+              f"permutation null: mean {out['null_mean_ms']:.0f}, p95 {out['null_p95_ms']:.0f}; H_adj = H - null mean = {out['headroom_adj_ms']:.0f} ms")
+        print(f"  pass if H <= null p95 and H_adj <= {PASS_H_MS:.0f}; fail if H > null p95 and H_adj > {FAIL_H_MS:.0f}")
     print(f"  VERDICT: {out['verdict']}")
     if "--json" in argv:
         json.dump(out, open(argv[argv.index("--json") + 1], "w"), indent=1)

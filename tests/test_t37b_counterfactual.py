@@ -30,7 +30,7 @@ class Machinery(unittest.TestCase):
     def test_the_one_arm_is_the_wait_rule_with_the_seeded_flip_and_the_decision_log(self):
         self.assertIn("FLIP=flip_${SUFFIX}${M}; DECLOG=$PWD/logs/wait_decisions_${FLIP}.jsonl", B)
         env = re.search(r'^FLIP_ENV="([^"]*)"', B, re.M).group(1)
-        for k in ("RLKV_FETCH_GATE_MODE=wait", "RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.10}", "RLKV_WAIT_FLIP_SEED=43", "RLKV_WAIT_DECISION_LOG=$DECLOG"):
+        for k in ("RLKV_FETCH_GATE_MODE=wait", "RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20}", "RLKV_WAIT_FLIP_SEED=43", "RLKV_WAIT_DECISION_LOG=$DECLOG"):
             self.assertIn(k, env, k)
         self.assertIn('rm -f "$DECLOG"; run_guarded "$FLIP" first none "$FLIP_ENV"', B)
         self.assertEqual(CODE.count("run_guarded \"$"), 1, "exactly one arm")
@@ -61,7 +61,8 @@ class VerifyAndRegistration(unittest.TestCase):
                   "ARM_FAILED t37b_counterfactual_$MODEL", "tools/arm_verdict.py \"$FLIP\""):
             self.assertIn(k, B, k)
         self.assertLess(B.index("PRE-REGISTERED 2026-09-06 19:40"), B.index('run_guarded "$FLIP"'))
-        for k in ("flip fraction 0.10", "RLKV_WAIT_FLIP_SEED=43", "H = sum_b (n_b/N) max(0, gain_b)", "PASSES if VALID and H <= 100 ms", "FAILS  if VALID and H > 300 ms"):
+        for k in ("flip fraction 0.20", "RLKV_WAIT_FLIP_SEED=43", "H = sum_b (n_b/N) max(0, gain_b)", "PASSES if VALID and H <= p95(H_null) and H_adj <= 100 ms",
+                  "FAILS  if VALID and H > p95(H_null) and H_adj > 300 ms", "AMENDED 2026-09-06 23:05, before the arm ran", "MEDIAN prompt length"):
             self.assertIn(k, B, k)
 
     def test_syntax(self):

@@ -35,10 +35,11 @@ def write(log, results):
 
 class Registration(unittest.TestCase):
     def test_thresholds_are_the_registered_ones(self):
-        self.assertEqual((cf.MIN_FLIPS, cf.MIN_PER_BUCKET, cf.TOKEN_SPLIT, cf.BOOT), (200, 10, 4096, 1000))
+        self.assertEqual((cf.MIN_FLIPS, cf.MIN_PER_BUCKET, cf.TOKEN_SPLIT, cf.BOOT, cf.PERMS), (200, 10, None, 1000, 1000))
         self.assertEqual((cf.PASS_H_MS, cf.PASS_HI_MS, cf.FAIL_H_MS, cf.FAIL_LO_MS), (100.0, 200.0, 300.0, 100.0))
         for k in ("REGISTRATION", "quintiles of the rule's margin", "gain_b = mean TTFT(followed) - mean TTFT(flipped)",
-                  "H = sum_b (n_b / N) x max(0, gain_b)", "no estimator is fitted"):
+                  "H = sum_b (n_b / N) x max(0, gain_b)", "no estimator is fitted", "permutation null", "H_adj = H - mean(H_null)",
+                  "Amended 09-06 23:05, before the arm ran", "MEDIAN prompt"):
             self.assertIn(k, cf.__doc__, k)
 
 
@@ -60,13 +61,17 @@ class JoinAndBuckets(unittest.TestCase):
 
 
 class Verdicts(unittest.TestCase):
-    def test_rule_at_the_ceiling_passes(self):
+    def test_rule_at_the_ceiling_passes_against_its_own_noise(self):
         out = cf.bound(cf.load(*write(*synth(flip_gain_s=0.0))))
-        self.assertTrue(out["valid"], out); self.assertLessEqual(out["headroom_ms"], 100); self.assertTrue(out["verdict"].startswith("PASS"), out["verdict"])
+        self.assertTrue(out["valid"], out)
+        self.assertLessEqual(out["headroom_ms"], out["null_p95_ms"]); self.assertLessEqual(out["headroom_adj_ms"], 100)
+        self.assertTrue(out["verdict"].startswith("PASS"), out["verdict"])
+        self.assertGreater(out["null_mean_ms"], 0, "max(0, .) makes H positive under pure noise; the null must show it")
 
     def test_a_learner_with_room_fails(self):
         out = cf.bound(cf.load(*write(*synth(flip_gain_s=-0.6))))     # flipping is 600 ms faster everywhere
-        self.assertTrue(out["valid"]); self.assertGreater(out["headroom_ms"], 300); self.assertTrue(out["verdict"].startswith("FAIL CONDITION MET"), out["verdict"])
+        self.assertTrue(out["valid"]); self.assertGreater(out["headroom_adj_ms"], 300); self.assertGreater(out["headroom_ms"], out["null_p95_ms"])
+        self.assertTrue(out["verdict"].startswith("FAIL CONDITION MET"), out["verdict"])
 
     def test_too_few_flips_is_invalid_and_claims_no_number(self):
         out = cf.bound(cf.load(*write(*synth(n=600, flip_frac=0.10))))    # ~60 flips < 200
@@ -75,7 +80,7 @@ class Verdicts(unittest.TestCase):
     def test_bound_is_never_negative_and_bootstrap_is_seeded(self):
         rows = cf.load(*write(*synth(flip_gain_s=+0.6)))                   # flipping is SLOWER everywhere: nothing to gain
         a = cf.bound(rows); b = cf.bound(rows)
-        self.assertEqual(a["headroom_ms"], 0.0); self.assertEqual(a["ci_ms"], b["ci_ms"])
+        self.assertEqual(a["headroom_ms"], 0.0); self.assertEqual(a["ci_ms"], b["ci_ms"]); self.assertEqual(a["null_p95_ms"], b["null_p95_ms"])
 
     def test_main_prints_the_registration_before_the_number(self):
         import io, contextlib
@@ -84,7 +89,15 @@ class Verdicts(unittest.TestCase):
         with contextlib.redirect_stdout(buf):
             rc = cf.main(["x", lp, rp])
         out = buf.getvalue(); self.assertEqual(rc, 0)
-        self.assertLess(out.index("REGISTRATION"), out.index("HEADROOM H ="))
+        self.assertLess(out.index("REGISTRATION"), out.index("HEADROOM H =")); self.assertIn("permutation null", out)
+
+
+    def test_token_split_is_the_runs_median_when_not_pinned(self):
+        # 09-06 23:05: every priced request on hiloc4800L exceeds 4,096 tokens; a fixed split gave one class
+        log, results = synth(n=400)
+        for r in log: r["tokens"] = 6000 + (int(r["req_id"][9:15]) % 2) * 3000        # 6,000 / 9,000, no row under 4,096
+        rows = cf.bucket_of(cf.load(*write(log, results)))
+        self.assertEqual({r["bucket"][1] for r in rows}, {0, 1})
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 #!/bin/bash
 # T37b — THE RANDOMISED COUNTERFACTUAL (09-06 19:40; the user: "let's implement t37b and put it in the queue"). One arm, Llama-2 on the
-# Crucial: the WAIT rule (T30's arm verbatim) with RLKV_WAIT_FLIP_FRAC=0.10 -- one priced sticky decision in ten is flipped at
+# Crucial: the WAIT rule (T30's arm verbatim) with RLKV_WAIT_FLIP_FRAC=0.20 -- one priced sticky decision in five is flipped at
 # random (seed 43), logged (rule_defer / flipped / margin) and FOLLOWED by the request. Machinery is t30_wait_rule.sh's VERBATIM
 # (run_arm / run_guarded / guards / ENOSPC guard / effect gate / arm verdict); only the arm, its env, the verify and the analysis
 # differ. No control arm is needed for the bound: flipped and followed requests in the same context bucket are exchangeable.
@@ -10,16 +10,20 @@
 # branch per context with no model fit and no cross-run min (tools/lane4_counterfactual.py carries the registration).
 #
 # PRE-REGISTERED 2026-09-06 19:40, before the switch existed (data/task_queue.json T37b):
-#   flip fraction 0.10, RLKV_WAIT_FLIP_SEED=43, sticky per request; buckets = quintiles of the rule's margin x 2 token classes
-#   (<= / > 4,096 prompt tokens); gain_b = mean TTFT(followed) - mean TTFT(flipped); H = sum_b (n_b/N) max(0, gain_b), 95% CI by
-#   1,000 bootstrap resamples within buckets; VALID iff >= 200 flipped decisions and every bucket holds >= 10 flipped and >= 10
-#   followed rows.
-#   PASSES if VALID and H <= 100 ms (CI-high <= 200): no context rule or learner gains more than noise over the wait rule --
-#          lane 4 priced, the RL negative (C6, T24) becomes a bound.
-#   FAILS  if VALID and H > 300 ms (CI-low > 100): a learner has room; T24's tie was the learner's failure, not the ceiling.
-#   INVALID => no number claimed; the arm is re-run with RLKV_WAIT_FLIP_FRAC=0.20.
+#   flip fraction 0.20, RLKV_WAIT_FLIP_SEED=43, sticky per request; buckets = quintiles of the rule's margin x 2 token classes
+#   split at the run's MEDIAN prompt length; gain_b = mean TTFT(followed) - mean TTFT(flipped); H = sum_b (n_b/N) max(0, gain_b),
+#   95% CI by 1,000 bootstrap resamples within buckets; VALID iff >= 200 flipped decisions and every bucket holds >= 10 flipped
+#   and >= 10 followed rows. H is judged against its PERMUTATION NULL (flipped flags shuffled within buckets, 1,000 times):
+#   H_adj = H - mean(H_null).
+#   PASSES if VALID and H <= p95(H_null) and H_adj <= 100 ms: no context rule or learner gains more than noise over the wait
+#          rule -- lane 4 priced, the RL negative (C6, T24) becomes a bound.
+#   FAILS  if VALID and H > p95(H_null) and H_adj > 300 ms: a learner has room; T24's tie was the learner's failure.
+#   INVALID => no number claimed; the arm is re-run with RLKV_WAIT_FLIP_FRAC=0.30.
+#   AMENDED 2026-09-06 23:05, before the arm ran (first registered 19:40 at 10% flips, a 4,096-token split and a fixed H <= 100
+#   bar): measured on T24's real rule arm with ZERO headroom, H at 10% flips averaged 147 ms (p95 327) by noise alone, and every
+#   priced request on this workload exceeds 4,096 tokens. The bar is now noise-relative, the flips doubled, the split data-driven.
 #   Verify-by-effect: the wait banner AND the counterfactual banner; decisions > 0 with measured prefill and service rate;
-#   wait_flipped > 0 (effect gate at 300) and a flip share of 5-20% (at 1,500); the decision log exists with flipped rows.
+#   wait_flipped > 0 (effect gate at 300) and a flip share of 8-35% (at 1,500); the decision log exists with flipped rows.
 #   Guards: a FETCHING arm with no reference -> run_guarded as "first" (absolute limit only).
 MODEL=${1:?usage: t37b_counterfactual.sh llama [SUFFIX]}; SUFFIX=${2:-w7}
 case "$MODEL" in qwen) M=q;; llama) M=l;; *) echo "MODEL must be qwen or llama" >&2; exit 2;; esac
@@ -68,7 +72,7 @@ REL_LIMIT=1.4     # second arm vs first arm at the same milestone
 MILESTONES="600 1200 1800 2400 3000 3600 4200"
 FLIP=flip_${SUFFIX}${M}; DECLOG=$PWD/logs/wait_decisions_${FLIP}.jsonl
 FIXED_ENV=""                                                               # always fetch: no gate variable at all (T31's keep arm)
-FLIP_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.10} RLKV_WAIT_FLIP_SEED=43 RLKV_WAIT_DECISION_LOG=$DECLOG"   # the bytes value only switches the gate path on; the wait mode uses no cap
+FLIP_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20} RLKV_WAIT_FLIP_SEED=43 RLKV_WAIT_DECISION_LOG=$DECLOG"   # the bytes value only switches the gate path on; the wait mode uses no cap
 say "T37b model=$MODEL tp=$TP workload=$(basename "$(dirname "$WORKLOAD")") arm=$FLIP flip_frac=${FLIP_FRAC:-0.10} port=$PORT abs_limit=$ABS_LIMIT"
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
@@ -256,7 +260,7 @@ if [ "$ALL" = 1 ] && [ "$WOK" = 1 ] && [ "$VERD" = 1 ]; then
   if [ "$RC" = 0 ]; then
     echo "=== T37b COMPLETE (lane-4 counterfactual $MODEL: $FLIP; bound in results/prefetch_ceiling/lane4_${FLIP}.json) ===" >> $LOG
   else
-    echo "=== T37b INVALID ($MODEL): the bound's validity rule failed (too few flips or a thin bucket) -- no number claimed; re-run with FLIP_FRAC=0.20 ===" >> $LOG
+    echo "=== T37b INVALID ($MODEL): the bound's validity rule failed (too few flips or a thin bucket) -- no number claimed; re-run with FLIP_FRAC=0.30 ===" >> $LOG
     echo "=== T37b COMPLETE (lane-4 counterfactual $MODEL: $FLIP; INVALID, no number) ===" >> $LOG
   fi
 else
