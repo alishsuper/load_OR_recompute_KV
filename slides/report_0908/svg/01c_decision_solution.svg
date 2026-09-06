@@ -17,14 +17,15 @@
 <rect x="252.0" y="276.0" width="103.4" height="22.0" rx="4" fill="#4d9c70"/>
 <text x="365.4" y="292.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">5,776 ms   +2,818 ± 96 (t 29)</text>
 <text x="240.0" y="322.0" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">Qwen, always fetch</text>
-<rect x="252.0" y="306.0" width="82.3" height="22.0" rx="4" fill="#65737a"/>
-<text x="344.3" y="322.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">4,600 ms</text>
+<rect x="252.0" y="306.0" width="87.0" height="22.0" rx="4" fill="#65737a"/>
+<text x="349.0" y="322.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">4,862 ms</text>
 <text x="240.0" y="352.0" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">Qwen, wait rule</text>
-<rect x="252.0" y="336.0" width="82.5" height="22.0" rx="4" fill="#4d9c70"/>
-<text x="344.5" y="352.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">4,608 ms   −8 ± 11: a tie, no harm</text>
+<rect x="252.0" y="336.0" width="87.4" height="22.0" rx="4" fill="#4d9c70"/>
+<text x="349.4" y="352.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">4,885 ms   −23 ± 11: no harm (bar 50 ms)</text>
 <text x="62.0" y="386.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Llama-2: the rule deferred 1,382 of 2,700 decisions and read 2.6 TB instead of 5.5 TB.</text>
-<text x="62.0" y="402.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Qwen: it fetched all but one (the tier is idle) -- the 144 ± 18 ms the cap rule lost is</text>
-<text x="62.0" y="418.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">gone. The Qwen pair ran a pre-fix build; T47 re-measures the final rule Monday.</text>
+<text x="62.0" y="402.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Qwen (T47, 09-07, the FINAL rule, same session): it fetched every decision on the idle</text>
+<text x="62.0" y="418.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">tier and costs 23 ms; the fixed gate tied always-fetch tonight (+2 ± 17) and the rule vs</text>
+<text x="62.0" y="434.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">gate is −25 ± 17, inconclusive.</text>
 <text x="62.0" y="458.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="bold">T29 sweep (Llama-2): 64 MB 5,891 · 256 MB 5,877 · 1 GB 5,889 · adaptive 5,895 ms: flat over 16×</text>
 <text x="62.0" y="475.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">The constant was never load-bearing; a rule with none loses nothing.</text>
 <text x="62.0" y="494.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">vs no gate at all (Crucial): the caps are +2,721 ± 100 / +2,932 ± 100 ms (T27, T31); the wait rule is on top.</text>
@@ -47,8 +48,8 @@
 <text x="732.0" y="418.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Each fix has a test; an effect gate aborts an arm at minute five if the</text>
 <text x="732.0" y="434.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">rule is not deciding from measurements.</text>
 <rect x="40.0" y="536.0" width="1200.0" height="60.0" rx="8" fill="#f6f7f7" stroke="#d9dfe3" stroke-width="1.5"/>
-<text x="62.0" y="560.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Status: PROVEN at saturation (Llama-2, final rule). OPEN: the final rule on the light tier (T47 Qwen, Mon), inside LMCache (T46, tonight), vs MTDS (T41, Mon).</text>
-<text x="62.0" y="582.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">The Qwen tie is provisional: it ran the build before the last two fixes. If T47 shows a loss there, the claim narrows to saturated tiers.</text>
+<text x="62.0" y="560.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Status: PROVEN on both regimes with the final rule -- +2,818 ms at saturation (Llama-2), no harm where idle (Qwen −23 ± 11, bar 50 ms). OPEN: vs MTDS (T41, Mon).</text>
+<text x="62.0" y="582.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">On LMCache (T46): recovers 78% of the tier cost, still 1.1 s short of no-disk. The 23 ms on Qwen is a detectable overhead (t −2) and is stated as such.</text>
 <line x1="40.0" y1="664.0" x2="1240.0" y2="664.0" stroke="#d9dfe3" stroke-width="2"/>
-<text x="40.0" y="690.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">A zero-constant decision recovers 2.8 s per request under saturation and does no harm on an idle tier; the hard part was measuring.</text>
+<text x="40.0" y="690.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">A zero-constant decision recovers 2.8 s per request under saturation and costs 23 ms on an idle tier; the hard part was measuring.</text>
 </svg>

@@ -16,8 +16,8 @@
   {
    "id": "3",
    "risk": "Claim 3 proven only at saturation",
-   "priority": "P1",
-   "state": "09-06 AUDIT: OPEN -- the Qwen 'tie' (-8 +/- 11, T30 w4q) ran the PRE-FIX rule (per-request prefill estimate drifted 208 -> 3,065 us/token, recompute priced at 20.7 s, 1 deferral in 2,499: an A/A in effect; no GPU-queue term); T47 Qwen (Mon 09-07 ~19:30, last in the chain) re-measures the final rule vs always-fetch and vs the gate. PROVEN AT SATURATION on Llama-2: +2,818 +/- 96 ms (t 29, T30 w6l, final rule a01090a, 1,382/2,700 deferrals, conc 8, Crucial). At the light-tier point the fixed gate lost 114 and the throughput rule 144 ms (T34b). T29 (09-05): the cap constant is not load-bearing; T41 (Mon) adds the MTDS comparison."
+   "priority": "P2",
+   "state": "CLOSED 09-07 04:34 by T47qwen: the FINAL rule on the idle tier (Qwen, same session) is -23 +/- 11 ms vs always-fetch (t -2.0), within the registered 50 ms no-harm bar; with Llama-2's +2,818 +/- 96 at saturation (T30 w6l) the rule is proven on both regimes with the same build. Residual: the 23 ms is a detectable overhead (t -2), state it; the gate half was inconclusive (rule -25 +/- 17 vs gate; the gate tied always-fetch tonight). | 09-06 AUDIT: OPEN -- the Qwen 'tie' (-8 +/- 11, T30 w4q) ran the PRE-FIX rule (per-request prefill estimate drifted 208 -> 3,065 us/token, recompute priced at 20.7 s, 1 deferral in 2,499: an A/A in effect; no GPU-queue term); T47 Qwen (Mon 09-07 ~19:30, last in the chain) re-measures the final rule vs always-fetch and vs the gate. PROVEN AT SATURATION on Llama-2: +2,818 +/- 96 ms (t 29, T30 w6l, final rule a01090a, 1,382/2,700 deferrals, conc 8, Crucial). At the light-tier point the fixed gate lost 114 and the throughput rule 144 ms (T34b). T29 (09-05): the cap constant is not load-bearing; T41 (Mon) adds the MTDS comparison."
   },
   {
    "id": "4",

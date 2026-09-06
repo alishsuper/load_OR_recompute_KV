@@ -311,7 +311,7 @@
   },
   {
    "id": "T36",
-   "order": 4,
+   "order": 3,
    "status": "chained after T46 w9 (runner scripts/t36_admission_attest.sh a6 BUILT 09-04: T30 machinery, T21 arms verbatim, attestation verify, pre-registered verdict)",
    "priority": "P1",
    "title": "Re-run T21 (store admission) for gate attestation (~6 h wall: 2 arms x 2 h + cool-downs + 1 h work)",
@@ -379,7 +379,7 @@
   },
   {
    "id": "T15",
-   "order": 13,
+   "order": 12,
    "status": "blocked",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -606,7 +606,7 @@
   },
   {
    "id": "T41",
-   "order": 5,
+   "order": 4,
    "status": "chained after T36; BUILT + COMMITTED 575870e (17:46, at the T30 Qwen/Llama boundary): tier gate mode \"mtds\" (Eq. 9, nominal B_w = 3.5 GB/s, no in-flight term) + scripts/t41_mtds_rule.sh m6 (MTDS first, wait second)",
    "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
    "claims": [
@@ -752,7 +752,7 @@
   },
   {
    "id": "T45",
-   "order": 12,
+   "order": 11,
    "priority": "P2",
    "status": "proposed; after T24 (tie with a clean reward) it is NOT needed for the RL question -- only if the report wants the cost-reward design's verdict too",
    "title": "Cost learner re-run on the step-level recompute estimate (T38 was priced by the inflated per-request hook)",
@@ -817,7 +817,7 @@
   },
   {
    "id": "T37b",
-   "order": 3,
+   "order": 2,
    "priority": "P1",
    "status": "BUILT 09-06 19:45 on branch t37b (worktree /home/alisher/RL_KV_t37b; branch commit fb9143b, full suite green): the flip switch in bounded_fs_tier.py + effect-gate check + tools/lane4_counterfactual.py + scripts/t37b_counterfactual.sh, 25 new tests green. CHAINED: waiter pid 182322 fires scripts/t37b_launch.sh w7 at the T47 Qwen marker -- it merges the branch, re-runs the T37b tests on the merged tree, then starts the engine (serving-path merge only after the chain, check 9) | AMENDED 23:05 (before the run): flips 20%, median token split, permutation-null verdict -- see registration",
    "title": "T37b lane-4 within-run bound by randomised counterfactual: the wait rule with 10% of decisions flipped at random and logged (Llama-2, Crucial, conc 8, one arm + the T47 wait arm as its unflipped control)",
@@ -847,7 +847,7 @@
   },
   {
    "id": "T49",
-   "order": 2,
+   "order": 1,
    "priority": "P1",
    "status": "BUILT 09-06 21:35 (scripts/t49_capacity_matched.sh c9 = T46's runner with LM_DISK_GB=200 per rank; NEED 450 GB; own per-suffix log) and CHAINED after T37b (waiter on the T37b marker); the user 21:20: 'looks important, add it to the queue'",
    "title": "Capacity-matched LMCache set: LM_DISK_GB=200 per rank (2 x 200 = 400 GB = our SSD tier), cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0",
@@ -876,7 +876,7 @@
   },
   {
    "id": "T50",
-   "order": 6,
+   "order": 5,
    "priority": "P1",
    "status": "queued (off-engine, parallel with the chain)",
    "title": "Tue 09-08 preliminary report: LMCache 0.5.4 on our tier (T44 l7 + T46 w9) and the wait rule on top (T30 Llama; T47 Qwen if it lands, else T30 w4q labelled pre-fix)",
@@ -900,7 +900,7 @@
   },
   {
    "id": "T51",
-   "order": 7,
+   "order": 6,
    "priority": "P1",
    "status": "queued (off-engine)",
    "title": "Fri 09-11 professors' meeting deck: two novelties (C10, C11), the LMCache baseline, the RL negative as a bound if T37b lands",
@@ -928,7 +928,7 @@
   },
   {
    "id": "T52",
-   "order": 8,
+   "order": 7,
    "priority": "P1",
    "status": "queued (off-engine)",
    "title": "Fri 09-18 professor report: novelties + proof; precedes the A100 ask (T15)",
@@ -961,7 +961,7 @@
    "id": "T47qwen",
    "order": 1,
    "priority": "P1",
-   "status": "BUILT 09-05 22:40 (scripts/t47_gate_vs_wait.sh qwen; Qwen session extended 09-06 15:11 with the always-fetch control, registered in the header); split from T47 on 09-06 21:50 at the user's request; the report-critical half -- CHAINED right after T46 w9 (waiter re-armed 21:58)",
+   "status": "done",
    "title": "T47 Qwen session: always-fetch / fixed gate / wait rule in ONE session (Qwen2.5-7B, Crucial, conc 8) -- the final rule's Qwen number (T30 w4q ran the pre-fix rule) and the gate comparison on the idle tier",
    "why": "AUDIT 09-06: the only Qwen number for the wait rule (T30 w4q, -8 +/- 11) ran the build before the step-level estimate and the GPU-queue term; the claim 'no harm on an idle tier' has no valid number on the second model until this lands. Risk 3 is P1 because of it.",
    "claims": [
@@ -971,21 +971,22 @@
     "3"
    ],
    "start": "Sun 06 ~22:50 (right after T46 w9)",
-   "eta_end": "Mon 07 ~04:50 (three arms ~2 h each)",
+   "eta_end": "Mon 07 04:34 (done)",
    "machine_hours": 6.0,
    "work_hours": 0.5,
-   "passes_if": "V0 = always-fetch minus wait >= -50 ms (or t > -3): the final rule does no harm on the idle tier; AND the rule beats the gate by > 50 ms at t > 3 (the case a byte cap cannot handle); |V| <= 50 = INCONCLUSIVE on the gate half",
-   "fails_if": "V0 < -50 ms at t < -3 (the final rule loses to always-fetch on Qwen: the claim narrows to saturated tiers), or the rule loses > 50 ms to the gate at t < -3",
+   "passes_if": "V0 = always-fetch minus wait >= -50 ms (or t > -3) AND the rule beats the gate by > 50 ms at t > 3; |V| <= 50 = INCONCLUSIVE on the gate half",
+   "fails_if": "V0 < -50 ms at t < -3, or the rule loses > 50 ms to the gate at t < -3; result: V0 -23 +/- 11 (no harm, PASS half), gate -25 +/- 17 (INCONCLUSIVE half)",
    "blocked_by_short": "after T46 w9 (proposed order) or after T41 (current waiters)",
    "priority_why": "inherits risk 3 (P1): the rule's standing on the second model",
    "blocked_by": [
     "T46"
    ],
-   "gating": []
+   "gating": [],
+   "result": "BANKED 09-07 04:34 (Crucial, Qwen2.5-7B TP1, conc 8, same session, same-state guarded, all three verdicts PASS, effect gates PASS): always-fetch 4,862 / fixed 256 MB gate 4,860 / FINAL wait rule 4,885 ms, n 4800 each. FINAL RULE vs ALWAYS-FETCH (the T30 Qwen re-measurement): -23 +/- 11 ms (t -2.0) -> within the registered 50 ms: the final rule does NO HARM on the idle tier (PASS on that half; it fetched all 2,491 decisions, 1 cold start; measured prefill 228 us/token, service 933 MB/s). RULE vs GATE: -25 +/- 17 (t -1.4), inside the +/-50 band -> INCONCLUSIVE on the gate half; runner verdict INCONCLUSIVE. The gate tied always-fetch tonight (+2 +/- 17); T34b's 114 ms gate loss (09-04) did not replicate in this session. Reading: on an idle tier the rule reduces to always-fetch by construction; the 23 ms is its overhead or residual drift (the control ran 22:34-00:20, the rule 02:48-04:34; guard waits 1.7 vs 1.65 s). Risk 3 closes: helps where saturated (Llama-2 +2,818), no harm where idle (Qwen -23 +/- 11), both with the final rule."
   },
   {
    "id": "T47llama",
-   "order": 9,
+   "order": 8,
    "priority": "P2",
    "status": "BUILT 09-05 22:40 (scripts/t47_gate_vs_wait.sh llama); split from T47 on 09-06 21:50; NOT needed for the 09-08 report (the rule vs always-fetch is proven on Llama-2, T30 w6l); the labmates' ladder gated -> adaptive -> rule -- CHAINED after T41 (last link)",
    "title": "T47 Llama pair: fixed gate vs the wait rule in ONE session (Llama-2, Crucial, conc 8) -- does the rule beat the cap gate by more than the cross-session 100-200 ms?",
@@ -1032,7 +1033,7 @@
    "start": "unscheduled",
    "eta_end": "+3.3 h from start",
    "gating": [],
-   "order": 10
+   "order": 9
   },
   {
    "id": "T54",
@@ -1059,7 +1060,7 @@
    "start": "unscheduled",
    "eta_end": "+2.5 h from start after the build",
    "gating": [],
-   "order": 11
+   "order": 10
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

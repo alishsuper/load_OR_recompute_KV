@@ -36,7 +36,7 @@ def _field(file, path):
     return doc["claims"][m.group(1)][m.group(2)]
 
 
-PM = re.compile(r"[+−-]?\d[\d,]*(?:\.\d+)? ± \d[\d,]*")       # a value with its error, e.g. '+2,818 ± 96'
+PM = re.compile(r"[+−-]?\d{1,3}(?:,\d{3})*(?:\.\d+)? ± \d{1,3}(?:,\d{3})*")   # a value with its error, e.g. '+2,818 ± 96' (no trailing comma)
 THOUSANDS = re.compile(r"[+−-]?\d{1,3}(?:,\d{3})+")           # a thousands-formatted number, e.g. '8,497'
 
 
@@ -119,7 +119,7 @@ class FigTest(unittest.TestCase):
         c3 = self.t["03c_bound_solution.svg"]
         self.assertIn("runs Monday", c3); self.assertIn("H_adj ≤ 100 ms", c3); self.assertIn("H_adj > 300 ms", c3); self.assertIn("permutation null", c3)
         c1 = self.t["01c_decision_solution.svg"]
-        self.assertIn("T47", c1); self.assertIn("pre-fix", c1)
+        self.assertIn("T47", c1); self.assertIn("−23 ± 11", c1); self.assertIn("T41", c1)   # the Qwen final-rule number landed 09-07 04:34
 
 
 if __name__ == "__main__":

@@ -62,7 +62,9 @@ FACTS = {
     # the wait rule (T30), the cap sweep (T29), the gate over no gate (C10.delta)
     "8,594": ("always-fetch 8,594", *_t("T30")), "5,776": ("wait 5,776", *_t("T30")), "+2,818 ± 96": ("+2,818 +/- 96", *_t("T30")),
     "4,600": ("always-fetch 4,600", *_t("T30")), "4,608": ("wait 4,608", *_t("T30")), "−8 ± 11": ("-8 +/- 11", *_t("T30")),
-    "1,382 of 2,700": ("1,382 of 2,700", *_t("T30")), "1,382": ("1,382 of 2,700", *_t("T30")), "2,700": ("1,382 of 2,700", *_t("T30")),
+    "4,862": ("always-fetch 4,862", *_t("T47qwen")), "4,860": ("gate 4,860", *_t("T47qwen")), "4,885": ("wait rule 4,885", *_t("T47qwen")),
+    "−23 ± 11": ("-23 +/- 11", *_t("T47qwen")), "−25 ± 17": ("-25 +/- 17", *_t("T47qwen")), "+2 ± 17": ("+2 +/- 17", *_t("T47qwen")),
+    "1,382 of 2,700": ("1,382 of 2,700", *_t("T30")), "2,818": ("+2,818 +/- 96", *_t("T30")), "1,382": ("1,382 of 2,700", *_t("T30")), "2,700": ("1,382 of 2,700", *_t("T30")),
     "3,065": ("final 3,065", *_t("T30", "result_qwen")), "4,800": ("n 4800", *_t("T29")),
     "5,877": ("256 MB 5,877", *_t("T29")), "5,891": ("64 MB 5,891", *_t("T29")), "5,889": ("1 GB 5,889", *_t("T29")),
     "5,895": ("adaptive cap rule 5,895", *_t("T29")),
@@ -228,11 +230,11 @@ def fig_1c(out):
     # results left
     card(s, 40, 198, 640, 320, GREEN, tint=0.04); label(s, 62, 226, "RESULTS: T30 PAIRS, T29 CAP SWEEP", GREEN, right=670)
     hbars(s, 62, 246, 600, [("Llama-2, always fetch", 8594, None, IO_C, ""), ("Llama-2, wait rule", 5776, None, GREEN, "+2,818 ± 96 (t 29)"),
-                            ("Qwen, always fetch", 4600, None, SLATE, ""), ("Qwen, wait rule", 4608, None, GREEN, "−8 ± 11: a tie, no harm")],
+                            ("Qwen, always fetch", 4862, None, SLATE, ""), ("Qwen, wait rule", 4885, None, GREEN, "−23 ± 11: no harm (bar 50 ms)")],
           9500, label_w=190, bar_h=22, gap=8)
     y = 372
-    para(s, 62, y + 14, wrap("Llama-2: the rule deferred 1,382 of 2,700 decisions and read 2.6 TB instead of 5.5 TB. Qwen: it fetched all but one (the tier is idle) -- "
-                             "the 144 ± 18 ms the cap rule lost is gone. The Qwen pair ran a pre-fix build; T47 re-measures the final rule Monday.", 62, 660, 12), 12, 16, 660, INK)
+    para(s, 62, y + 14, wrap("Llama-2: the rule deferred 1,382 of 2,700 decisions and read 2.6 TB instead of 5.5 TB. Qwen (T47, 09-07, the FINAL rule, same session): it fetched every "
+                             "decision on the idle tier and costs 23 ms; the fixed gate tied always-fetch tonight (+2 ± 17) and the rule vs gate is −25 ± 17, inconclusive.", 62, 660, 12), 12, 16, 660, INK)
     y = 458
     fit(s, 62, y, "T29 sweep (Llama-2): 64 MB 5,891 · 256 MB 5,877 · 1 GB 5,889 · adaptive 5,895 ms: flat over 16×", 11, right=670, fill=INK, weight="bold")
     fit(s, 62, y + 17, "The constant was never load-bearing; a rule with none loses nothing.", 11, right=670, fill=MUTED)
@@ -247,9 +249,9 @@ def fig_1c(out):
     ])
     y = 536
     rrect(s, 40, y, 1200, 60, _blend(SLATE, 0.05), stroke=GRID, sw=1.5, rx=8)
-    fit(s, 62, y + 24, "Status: PROVEN at saturation (Llama-2, final rule). OPEN: the final rule on the light tier (T47 Qwen, Mon), inside LMCache (T46, tonight), vs MTDS (T41, Mon).", 13, right=1220, fill=INK, weight="bold")
-    fit(s, 62, y + 46, "The Qwen tie is provisional: it ran the build before the last two fixes. If T47 shows a loss there, the claim narrows to saturated tiers.", 12, right=1220, fill=MUTED)
-    takeaway(s, "A zero-constant decision recovers 2.8 s per request under saturation and does no harm on an idle tier; the hard part was measuring.")
+    fit(s, 62, y + 24, "Status: PROVEN on both regimes with the final rule -- +2,818 ms at saturation (Llama-2), no harm where idle (Qwen −23 ± 11, bar 50 ms). OPEN: vs MTDS (T41, Mon).", 13, right=1220, fill=INK, weight="bold")
+    fit(s, 62, y + 46, "On LMCache (T46): recovers 78% of the tier cost, still 1.1 s short of no-disk. The 23 ms on Qwen is a detectable overhead (t −2) and is stated as such.", 12, right=1220, fill=MUTED)
+    takeaway(s, "A zero-constant decision recovers 2.8 s per request under saturation and costs 23 ms on an idle tier; the hard part was measuring.")
     write(s, out)
 
 
