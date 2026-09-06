@@ -17,7 +17,7 @@
    "id": "3",
    "risk": "Claim 3 proven only at saturation",
    "priority": "P1",
-   "state": "09-06 AUDIT: OPEN -- the Qwen 'tie' (-8 +/- 11, T30 w4q) ran the PRE-FIX rule (per-request prefill estimate drifted 208 -> 3,065 us/token, recompute priced at 20.7 s, 1 deferral in 2,499: an A/A in effect; no GPU-queue term); T47 Qwen (Mon 09-07 ~15:00, last in the chain) re-measures the final rule vs always-fetch and vs the gate. PROVEN AT SATURATION on Llama-2: +2,818 +/- 96 ms (t 29, T30 w6l, final rule a01090a, 1,382/2,700 deferrals, conc 8, Crucial). At the light-tier point the fixed gate lost 114 and the throughput rule 144 ms (T34b). T29 (09-05): the cap constant is not load-bearing; T41 (Mon) adds the MTDS comparison."
+   "state": "09-06 AUDIT: OPEN -- the Qwen 'tie' (-8 +/- 11, T30 w4q) ran the PRE-FIX rule (per-request prefill estimate drifted 208 -> 3,065 us/token, recompute priced at 20.7 s, 1 deferral in 2,499: an A/A in effect; no GPU-queue term); T47 Qwen (Mon 09-07 ~19:30, last in the chain) re-measures the final rule vs always-fetch and vs the gate. PROVEN AT SATURATION on Llama-2: +2,818 +/- 96 ms (t 29, T30 w6l, final rule a01090a, 1,382/2,700 deferrals, conc 8, Crucial). At the light-tier point the fixed gate lost 114 and the throughput rule 144 ms (T34b). T29 (09-05): the cap constant is not load-bearing; T41 (Mon) adds the MTDS comparison."
   },
   {
    "id": "4",
@@ -102,6 +102,12 @@
    "priority": "P2",
    "risk": "The zero-constant rule is only as good as its two measured inputs (prefill s/token, per-load service rate): four estimator defects in three days (empty-window fallback 09-03; demand-as-capacity 09-04; per-request wall time 09-04; missing GPU-queue term 09-04), each found by a stopped pair",
    "state": "each fixed with a test; the effect gate (T48) now aborts a wait arm whose deferral share leaves 5-95% on Llama-2 within 1,500 requests; the Qwen half still needs the final rule (T47)."
+  },
+  {
+   "id": "18",
+   "priority": "P1",
+   "risk": "Schedule: the Tue 09-08 report depends on the last links of a 24 h chain (T46 w9 for the LMCache headline, T47 Qwen for the final rule on the second model); each engine start wedges ~25% of the time and the chain waiters fire on FAILED, so a failed arm is skipped, not re-run",
+   "state": "OPEN 09-06 19:40: chain lands Mon ~19:30 with no re-run buffer before Tue; w9 attempt 1 wedged 19:07 (27 min lost, the runner's own retry recovered it). Mitigation: the effect gate aborts bad arms at minute five; the Tue report falls back to T30 w4q labelled pre-fix if T47 Qwen misses; T37b/T49 run only after the chain."
   }
  ]
 }

@@ -128,7 +128,7 @@
    "tiers": "HBM → host DRAM (128 GB) → SSD (10 TB, '<5 GB/s'), 4× A100; own engine (PyTorch/Transformers), not vLLM/LMCache",
    "code": "not stated; IMPRESS reports it is not open-source and reimplemented it",
    "why_close": "The ancestor of the 'prefetch the queue's KV from disk' family (PCR, LMCache §5.2): scheduler-aware fetching + Belady-over-the-known-queue eviction on a real SSD tier; cited by 6 of the other nine (8 of the 12 on the shelf, counting the displaced KVDrive and CacheTune). States the compute/load balance in numbers (2K prefill 360 ms vs 5 GB from DRAM 192 ms, disk <5 GB/s).",
-   "delta": "Never decides -- recompute is its BASELINE; it predicts which KV the queue needs and moves it early, reaching '99.6% of the hits occurring in DRAM' on an unsaturated tier. That is the strongest 'prefetch the queue and the SSD disappears' objection, and its premise (queue wait >> fetch, the fetch does not lengthen the queue) is exactly what our load-dependence measurements test. No bound; own engine."
+   "delta": "Never decides -- recompute is its BASELINE; it predicts which KV the queue needs and moves it early, reaching '99.6% of the hits occurring in DRAM' on an unsaturated tier. That is the strongest 'prefetch the queue and the SSD disappears' objection, and its premise (queue wait >> fetch, the fetch does not lengthen the queue) is exactly what our load-dependence measurements test. No bound; own engine. MEASURED 09-06 (T43, Crucial, saturated tier, n=4800, Llama-2): its trigger (warm when <= 1 in flight) is inert, -30 +/- 69 ms vs no warming (ns), and perfect queue foresight (clairvoyant) is worse, -234 +/- 72 (t -3.2): on a saturated device the prefetch competes with the demand reads (5.9 vs 5.5 TB) and the premise fails."
   },
   {
    "rank": 10,
@@ -142,13 +142,13 @@
    "tiers": "GPU memory <-> host memory (radix-tree). NO SSD TIER",
    "code": "none public ('supplementary code' referenced twice, §4.1 / App. B; no repository named)",
    "why_close": "RETIRED our idle-gating novelty — argues it from our exact asymmetry and restricts prefetch to idle GPU/PCIe.",
-   "delta": "GPU<->DRAM only, engine-side (SGLang + HiCache), never faces the tier asymmetry; its own ablation makes conservative prefetching worth ~7 % of its win (6.26 s of 87 s). Its Lipschitz result bounds EVICTION regret under prediction error (a robustness bound, eviction-only abstraction) — not a ceiling on what deciding is worth. Now INDEPENDENT VALIDATION of our mechanism rather than a competitor."
+   "delta": "GPU<->DRAM only, engine-side (SGLang + HiCache), never faces the tier asymmetry; its own ablation makes conservative prefetching worth ~7 % of its win (6.26 s of 87 s). Its Lipschitz result bounds EVICTION regret under prediction error (a robustness bound, eviction-only abstraction) — not a ceiling on what deciding is worth. Now INDEPENDENT VALIDATION of our mechanism rather than a competitor. MEASURED 09-06 (T43, Crucial): the idle gate it argues for is inert on a healthy SSD tier under saturation (-84 +/- 69 ms vs none, ns); our C7 (idle bit beats foresight) is WITHDRAWN -- the Kingston inversion was a v3-lookup-engine artefact (08-22 ledger)."
   }
  ],
  "_displaced": [
   {
    "work": "PCR (2603.23049)",
-   "reason": "Was a headline baseline: we reproduced its 1.87x and showed its eviction == LRU. But it triggers prefetch on QUEUE DEPTH and never makes the fetch-vs-recompute decision, so it ranks below ten works that touch the decision or the substrate directly. Still cited for C7 (its trigger is the one we measure backwards).",
+   "reason": "Was a headline baseline: we reproduced its 1.87x and showed its eviction == LRU. But it triggers prefetch on QUEUE DEPTH and never makes the fetch-vs-recompute decision, so it ranks below ten works that touch the decision or the substrate directly. Still cited for C7 (its trigger is the one we measure backwards). 09-06 (T43): its queue-depth trigger measured on the Crucial: inert (-30 +/- 69 ms vs no warming).",
    "date": "2026-09-02"
   },
   {
