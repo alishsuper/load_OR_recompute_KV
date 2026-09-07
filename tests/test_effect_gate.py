@@ -92,7 +92,9 @@ class RunnersCarryTheGate(unittest.TestCase):
     def test_lmcache_runners_gate_and_capacity(self):
         for n in self.LMC:
             b = open(os.path.join(REPO, "scripts", n + ".sh")).read()
-            self.assertIn('tools/effect_gate.py "$ARM" --at 300', b, n); self.assertIn('EFFECT GATE FAILED -- not retried', b, n)
+            # 09-07: the gate REPEATS at every 300-request boundary (T49 c9 died at 892, between the old single check
+            # and the arm's end); tests/test_lmcache_runner_effect_gate.py pins the arithmetic.
+            self.assertIn('tools/effect_gate.py "$ARM" --at "$EDONE"', b, n); self.assertIn('EFFECT GATE FAILED -- not retried', b, n)
             self.assertIn("NEED=$((2 * LM_DISK_GB + 50))", b, n); self.assertIn("LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB", b, n)
             self.assertNotIn("LMCACHE_MAX_LOCAL_DISK_SIZE=800", b, n)
 

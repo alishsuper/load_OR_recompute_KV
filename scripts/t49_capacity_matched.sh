@@ -120,10 +120,15 @@ lm_arm() { # tag disk_on extra_env   (lmcache_set.sh's start_arm, moved to the C
   grep -q "Application startup complete" "$SL" || { tools/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1; return 7; }
   say "$ARM engine up"
   ( LAST=-1; ST=0
-    EDONE=""; for i in $(seq 1 300); do sleep 300
+    # EFFECT GATE, REPEATED (09-07 09:20): it used to run ONCE at 300 requests. T49 c9's engine died at request 892 --
+    # inside the blind window -- and the client fired 108 requests into a dead server before the arm ended, 40 minutes
+    # later. The gate already greps the fatal engine line, so re-running it every 300 requests turns that into a 5-minute
+    # loss. EDONE holds the last milestone judged, so each 300-boundary is judged once.
+    EDONE=0; for i in $(seq 1 300); do sleep 300
       N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
-      if [ "${N:-0}" -ge 300 ] && [ -z "$EDONE" ]; then EDONE=1
-        .venv/bin/python3 tools/effect_gate.py "$ARM" --at 300 >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at 300 requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
+      NEXT=$(( (N / 300) * 300 ))
+      if [ "${N:-0}" -ge 300 ] && [ "$NEXT" -gt "$EDONE" ]; then EDONE=$NEXT
+        .venv/bin/python3 tools/effect_gate.py "$ARM" --at "$EDONE" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
       fi
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
         ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "  $ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }

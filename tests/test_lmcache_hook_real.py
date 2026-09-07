@@ -56,6 +56,70 @@ print(json.dumps(out))
 '''
 
 
+# 09-07: the CONTRACT for every path the hook wraps, driven on the real class with the LIBRARY's methods replaced by
+# raising stubs BEFORE install(), so each wrapper closes over a failing implementation.
+#   cleanup path (remove): a missing file is a finished eviction -> swallowed and counted (T49 c9's crash);
+#   any OTHER exception on that path still propagates -- a guard, not a mask;
+#   read paths (get_blocking, batched_get_blocking): NEVER swallowed. A silently swallowed read error would turn a
+#   broken tier into a silent miss and change the number we report.
+CONTRACT = r'''
+import json, os, sys, threading
+sys.path.insert(0, os.path.join(os.getcwd(), "lmcache_hook"))
+os.environ["RLKV_LMCACHE_GATE_BYTES"] = str(256 * 1024 ** 2); os.environ["RLKV_LMCACHE_GATE_MODE"] = "fixed"
+os.environ["RLKV_LMCACHE_GATE_STATS_PERIOD_S"] = "0"
+import logging; logging.disable(logging.CRITICAL)
+import rlkv_lmcache_gate as g
+from lmcache.v1.storage_backend.local_disk_backend import LocalDiskBackend
+
+class Boom(RuntimeError):
+    pass
+
+def boom(*a, **k):
+    raise Boom("library failure")
+
+_calls = {"remove": 0}
+def remove_stub(self, key, force=True):
+    _calls["remove"] += 1
+    if _calls["remove"] == 1:
+        raise FileNotFoundError(2, "No such file or directory", "/mnt/tier/lmcache_disk/gone.pt")
+    raise Boom("a real disk failure, not a finished eviction")
+
+LocalDiskBackend.get_blocking = boom
+LocalDiskBackend.batched_get_blocking = boom
+LocalDiskBackend.remove = remove_stub
+assert g.install(), "install() returned False"
+
+class Meta:
+    def __init__(self, size): self.size = size; self.pinned = 0
+    def pin(self): self.pinned += 1
+    def unpin(self): self.pinned -= 1
+
+b = object.__new__(LocalDiskBackend)
+b.dict = {"k0": Meta(64 * 1024 ** 2)}; b.disk_lock = threading.Lock(); b.keys_in_request = []
+out = {}
+for name, arg in (("get_blocking", "k0"), ("batched_get_blocking", ["k0"])):
+    try:
+        getattr(b, name)(arg); out[name] = "swallowed"
+    except Boom:
+        out[name] = "propagated"
+    except Exception as e:
+        out[name] = type(e).__name__
+try:
+    out["remove_missing"] = b.remove("k0", False); out["remove_missing_raised"] = False
+except FileNotFoundError:
+    out["remove_missing_raised"] = True
+out["evict_missing_file"] = g.stats.get("evict_missing_file", 0)
+try:
+    b.remove("k0", False); out["remove_other_error"] = "swallowed"
+except Boom:
+    out["remove_other_error"] = "propagated"
+except Exception as e:
+    out["remove_other_error"] = type(e).__name__
+out["inflight_after_failed_reads"] = g._inflight_bytes
+print(json.dumps(out))
+'''
+
+
 @unittest.skipUnless(os.path.exists(PY), "LMCache venv not present")
 class RealLMCacheHook(unittest.TestCase):
     def test_wait_rule_acts_on_the_real_sync_and_async_lookup_paths(self):
@@ -77,6 +141,19 @@ class RealLMCacheHook(unittest.TestCase):
         self.assertTrue(out["remove_wrapped"], "LocalDiskBackend.remove is not the hook's wrapper")
         self.assertFalse(out["remove_missing_raised"]); self.assertFalse(out["remove_missing_returns"])
         self.assertEqual(out["evict_missing_file"], 1); self.assertTrue(out["key_gone"]); self.assertEqual(out["usage_after"], 0, "usage was decremented before the failed unlink")
+
+    def test_cleanup_paths_swallow_and_read_paths_do_not(self):
+        """T49 c9 (09-07): the guard must bound the blast radius without masking a read failure."""
+        r = subprocess.run([PY, "-c", CONTRACT], cwd=REPO, capture_output=True, text=True, timeout=180)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        # cleanup: the finished eviction is absorbed and counted
+        self.assertFalse(out["remove_missing_raised"]); self.assertFalse(out["remove_missing"]); self.assertEqual(out["evict_missing_file"], 1)
+        # cleanup: anything else on the same path still propagates -- a guard, not a mask
+        self.assertEqual(out["remove_other_error"], "propagated")
+        # reads: never swallowed, and the in-flight accounting is unwound by the finally
+        self.assertEqual(out["get_blocking"], "propagated"); self.assertEqual(out["batched_get_blocking"], "propagated")
+        self.assertEqual(out["inflight_after_failed_reads"], 0, "a failed read must not leak in-flight bytes into the rule's wait estimate")
 
 
 if __name__ == "__main__":
