@@ -134,7 +134,10 @@ run_arm() {
       # EFFECT GATE (09-06): verify-by-effect at 300 and 1,500 requests -- tools/effect_gate.py reads the serve log for the
       # counters this arm's treatment must have moved (hits, decisions, reward updates, deferral share on Llama-2, no
       # fatal lines). A FAIL aborts the arm at minute five and is NEVER retried (logs/.effect_fail_<arm>).
-      for E in 300 1500; do
+      # 09-07: the list REPEATS past 1,500 (every 600 requests to the end of a 4,800-request arm). Once-only
+      # checkpoints left a blind window: T49 c9 died at request 892 and burned 40 minutes. DONE_E still judges
+      # each milestone exactly once.
+      for E in 300 1500 $(seq 2100 600 4800); do
         case " $DONE_E " in *" $E "*) continue;; esac
         [ "$N" -ge "$E" ] || break
         DONE_E="$DONE_E $E"

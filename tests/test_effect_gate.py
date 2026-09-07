@@ -101,7 +101,9 @@ class RunnersCarryTheGate(unittest.TestCase):
     def test_vllm_runners(self):
         for n in self.VLLM:
             b = open(os.path.join(REPO, "scripts", n + ".sh")).read()
-            self.assertIn('tools/effect_gate.py "$ARM" --at "$E"', b, n); self.assertIn('for E in 300 1500; do', b, n)
+            self.assertIn('tools/effect_gate.py "$ARM" --at "$E"', b, n)
+            # 09-07: the list repeats past 1,500 (see tests/test_lmcache_runner_effect_gate.py::VllmTierRunnersRepeatToo)
+            self.assertIn('for E in 300 1500 $(seq 2100 600 4800); do', b, n)
             self.assertIn('touch "$ABORT" "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; break 2; fi', b, n)
             self.assertIn('[ -f "logs/.effect_fail_${ARM}" ] && { say "$ARM EFFECT GATE FAILED -- not retried"', b, n)
             self.assertIn('"$ABORT" "logs/.effect_fail_${ARM}"; : > "$WAITS"', b, n)

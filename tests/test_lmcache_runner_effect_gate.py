@@ -68,5 +68,38 @@ class Arithmetic(unittest.TestCase):
         self.assertEqual(self.replay([0, 650, 660, 1300]), [600, 1200])
 
 
+VLLM_RUNNERS = ("t24_hybrid.sh", "t29_cap_sweep.sh", "t30_wait_rule.sh", "t34a_crucial_rerun.sh", "t34b_qwen_quad.sh",
+                "t36_admission_attest.sh", "t37b_counterfactual.sh", "t41_mtds_rule.sh", "t43_warming_inversion.sh",
+                "t47_gate_vs_wait.sh")
+
+
+class VllmTierRunnersRepeatToo(unittest.TestCase):
+    """09-07: the vLLM-tier arms checked at 300 and 1,500 only, so a death after 1,500 in a 4,800-request arm cost the
+    remainder. The list now continues every 600 requests; DONE_E still judges each milestone exactly once."""
+
+    def test_every_vllm_tier_runner_carries_the_repeating_list(self):
+        for name in VLLM_RUNNERS:
+            b = body(name)
+            self.assertIn("for E in 300 1500 $(seq 2100 600 4800); do", b, name)
+            self.assertIn('case " $DONE_E " in *" $E "*) continue;; esac', b, name)
+            self.assertIn('tools/effect_gate.py "$ARM" --at "$E"', b, name)
+
+    def test_the_milestone_list_is_ascending_and_covers_a_4800_request_arm(self):
+        out = subprocess.run(["bash", "-c", 'for E in 300 1500 $(seq 2100 600 4800); do echo -n "$E "; done'],
+                             capture_output=True, text=True)
+        got = [int(x) for x in out.stdout.split()]
+        self.assertEqual(got, sorted(got)); self.assertEqual(got[0], 300); self.assertEqual(got[1], 1500)
+        self.assertLessEqual(max(got), 4800)
+        self.assertTrue(all(b - a <= 600 for a, b in zip(got[1:], got[2:])), got)
+
+    def test_each_milestone_is_judged_once(self):
+        script = ('DONE_E=""; for N in 400 1600 1700 2200 2800 4600; do for E in 300 1500 $(seq 2100 600 4800); do '
+                  'case " $DONE_E " in *" $E "*) continue;; esac; [ "$N" -ge "$E" ] || break; DONE_E="$DONE_E $E"; '
+                  'echo "judged $E"; done; done')
+        out = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+        judged = [int(l.split()[-1]) for l in out.stdout.split("\n") if l.startswith("judged")]
+        self.assertEqual(judged, [300, 1500, 2100, 2700, 3300, 3900, 4500])
+
+
 if __name__ == "__main__":
     unittest.main()

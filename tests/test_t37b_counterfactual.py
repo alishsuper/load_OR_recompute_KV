@@ -40,7 +40,7 @@ class Machinery(unittest.TestCase):
 
     def test_effect_gate_present_and_no_retry(self):
         body = block(B, "run_arm() {")
-        for k in ("tools/effect_gate.py", 'logs/.effect_fail_${ARM}', "for E in 300 1500; do"):
+        for k in ("tools/effect_gate.py", 'logs/.effect_fail_${ARM}', "for E in 300 1500 $(seq 2100 600 4800); do"):
             self.assertIn(k, body, k)
         self.assertIn("EFFECT GATE FAILED -- not retried", B)
 
