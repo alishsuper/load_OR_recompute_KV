@@ -1,4 +1,5 @@
-"""The 09-08 preliminary-report deck (tools/fig_0908.py, slides/report_0908): nine figures, three per novelty; every
+"""The 09-08 preliminary-report deck (tools/fig_0908.py, slides/report_0908): a one-page summary plus three figures per
+novelty; every
 measured number on a figure is registered with the register field it comes from, and the meeting folder is self-contained."""
 import json
 import os
@@ -50,14 +51,17 @@ class FigTest(unittest.TestCase):
         cls.t = {n: _texts(pth) for n, pth in cls.path.items()}
 
     # ------------------------------------------------------------------ files and dialect
-    def test_nine_figures_three_per_novelty_in_order_plus_discussion(self):
+    def test_thirteen_figures_one_novelty_page_each_then_the_backup(self):
         names = [n for n, _ in f.FIGURES]
-        self.assertEqual(len(names), 10); self.assertEqual(names, sorted(names))
+        self.assertEqual(len(names), 13); self.assertEqual(names, sorted(names))
         for n in names:
-            self.assertRegex(n, r"^0[1234][abc]_[a-z]+_[a-z]+\.svg$")
-        for k in ("01", "02", "03"):
+            self.assertRegex(n, r"^0[01234][abc]_[a-z]+_[a-z]+\.svg$")
+        for k in ("00", "01", "02", "03"):
             self.assertEqual([n[2] for n in names if n.startswith(k)], ["a", "b", "c"])
         self.assertEqual([n for n in names if n.startswith("04")], ["04a_discussion_preemption.svg"])   # the advisor's question, 09-06
+        # USER 09-07: one page PER technical novelty, replacing the single summary page. render.sh globs
+        # svg/*.svg, so slide order is name order and the three novelty pages lead the deck.
+        self.assertEqual(names[:3], ["00a_novelty_one.svg", "00b_novelty_two.svg", "00c_novelty_three.svg"])
 
     def test_every_figure_written_and_well_formed(self):
         for name, p in self.path.items():
@@ -73,7 +77,11 @@ class FigTest(unittest.TestCase):
     def test_each_figure_names_its_novelty_kind_and_a_takeaway(self):
         for name, txt in self.t.items():
             n, letter = int(name[1]), name[2]
-            if n <= 3:
+            if n == 0:                                   # one page per technical novelty
+                k = "abc".index(letter) + 1
+                self.assertIn(f"technical novelty {k} of 3", txt, name)
+                self.assertIn(f"Novelty {k} —", txt, name)
+            elif n <= 3:
                 self.assertIn(f"novelty {n} of 3", txt, name); self.assertIn(f"figure {letter}: {f.KINDS[letter]}", txt, name)
             else:
                 self.assertIn("discussion figure", txt, name); self.assertIn("preemption", txt.lower(), name)
@@ -114,6 +122,64 @@ class FigTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             f.fact("9,999")
         self.assertEqual(f.fact("8,497"), "8,497")
+
+    NOV = ("00a_novelty_one.svg", "00b_novelty_two.svg", "00c_novelty_three.svg")
+
+    def test_every_novelty_page_argues_a_technical_novelty_and_says_what_would_prove_it(self):
+        """USER 09-07: each novelty must stand as a TECHNICAL novelty, with the work that would prove it."""
+        for name in self.NOV:
+            t = self.t[name]
+            for section in ("THE TECHNICAL NOVELTY, IN ONE SENTENCE", "WHAT ALREADY EXISTS",
+                            "WHY OURS IS TECHNICALLY DIFFERENT", "WHAT WE ALREADY HAVE", "WHAT WOULD PROVE IT"):
+                self.assertIn(section, t, f"{name}: {section}")
+            # every step of the proof carries the state of that work, so nothing reads as already done
+            self.assertTrue(any(s in t for s in ("IN PROGRESS", "QUEUED", "NOT BUILT", "NOT STARTED")), name)
+
+    def test_each_novelty_page_names_the_prior_art_it_must_beat(self):
+        """The novelty sentence only survives if the closest prior work is named on the same page."""
+        self.assertIn("MTDS", self.t["00a_novelty_one.svg"])                       # declines a hit, nominally
+        self.assertIn("Flashield", self.t["00b_novelty_two.svg"])                  # reuse admission is theirs
+        self.assertIn("KVP", self.t["00c_novelty_three.svg"])                      # the one RL paper for KV caches
+
+    def test_novelty_one_keeps_the_head_to_head_that_makes_it_technical(self):
+        t = self.t["00a_novelty_one.svg"]
+        self.assertIn("1,500", t)                                                  # T41's registered bar
+        self.assertIn("+2,818 ± 96", t); self.assertIn("−23 ± 11", t)
+
+    def test_novelty_two_says_which_tier_and_never_claims_the_mechanism(self):
+        """User 09-07: 'it's not clear saving block where? gpu or ssd?' -- and C11.delta: never claim the mechanism."""
+        t = self.t["00b_novelty_two.svg"]
+        self.assertIn("SSD write against recompute", t)
+        self.assertIn("leaving GPU and DRAM down to the", t)                       # where the block comes from
+        self.assertIn("Not claimed: reuse counting", t)
+        self.assertIn("+227 ± 58", t)
+
+    def test_novelty_three_is_a_proposal_with_its_prior_art_conceded(self):
+        """User 09-07: 'we hope rl can still help, make this one more like a proposal' + 'first for multi-tier'."""
+        t = self.t["00c_novelty_three.svg"]
+        self.assertIn("Proposed, not yet proven", t)
+        self.assertIn("No multi-tier KV cache has a LEARNED", t)
+        self.assertIn("calls multi-tier its own future work", t)                   # KVP is GPU-only: the claim holds
+        self.assertIn("what we aim for", t)
+        self.assertIn("H_adj > 300 ms", t)
+
+    def test_the_admission_threshold_matches_the_arm_that_produced_the_number(self):
+        """The LIVE arm is RLKV_STORE_ADMIT_SEEN=2 (scripts/t36_admission_attest.sh, 'T21 verbatim'): a SECOND
+        sighting, not a third. The touch->=3 numbers are the simulator's variant and must be labelled as such."""
+        with open(os.path.join(REPO, "scripts", "t36_admission_attest.sh")) as fh:
+            self.assertIn("RLKV_STORE_ADMIT_SEEN=2", fh.read())
+        for name in self.NOV + ("02b_admission_problem.svg", "02c_admission_solution.svg"):
+            self.assertNotIn("3rd sighting", self.t[name], name)
+            self.assertNotIn("third sighting", self.t[name], name)
+        self.assertIn("SECOND sighting", self.t["02c_admission_solution.svg"])
+        self.assertIn("simulator", self.t["02b_admission_problem.svg"].lower())
+
+    def test_no_wall_clock_dates_on_the_novelty_pages(self):
+        """User 09-07: 'don't need to say the exact dates when it happens, just say it's in progress'."""
+        for name in self.NOV:
+            t = self.t[name].lower()
+            for stamp in ("tonight", "this afternoon", "monday", "tuesday", "mon ", "tue "):
+                self.assertNotIn(stamp, t, f"{name}: {stamp}")
 
     def test_unbanked_results_are_shown_as_pending_not_as_numbers(self):
         c3 = self.t["03c_bound_solution.svg"]
