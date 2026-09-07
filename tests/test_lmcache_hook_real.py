@@ -11,6 +11,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = os.path.join(REPO, ".venv_lmcache", "bin", "python3")
+HOOK = os.path.join(REPO, "lmcache_hook", "rlkv_lmcache_gate.py")
 
 PROBE = r'''
 import asyncio, json, os, sys, threading
@@ -120,6 +121,41 @@ print(json.dumps(out))
 '''
 
 
+# T54 (09-07): the STORE path on the real class. LMCache funnels every write through submit_put_task (the batched form
+# loops over it), so one wrapper covers both. A decline must simply not call the real method -- the real one
+# ref_count_up()s the memory object before handing it to the disk worker, so skipping it leaks nothing.
+ADMIT = r'''
+import json, os, sys
+sys.path.insert(0, os.path.join(os.getcwd(), "lmcache_hook"))
+os.environ["RLKV_LMCACHE_GATE_BYTES"] = str(256 * 1024 ** 2); os.environ["RLKV_LMCACHE_GATE_MODE"] = "wait"
+os.environ["RLKV_LMCACHE_ADMIT_MIN_TOUCH"] = "3"; os.environ["RLKV_LMCACHE_GATE_STATS_PERIOD_S"] = "0"
+import logging; logging.disable(logging.CRITICAL)
+from lmcache.v1.storage_backend.local_disk_backend import LocalDiskBackend
+stored, ups = [], []
+class MO:
+    tensor = 1
+    def get_physical_size(self): return 64 * 1024 ** 2
+    def ref_count_up(self): ups.append(1)
+LocalDiskBackend.submit_put_task = lambda self, key, mo, on_complete_callback=None: (stored.append(key), mo.ref_count_up())
+import rlkv_lmcache_gate as g
+assert g.install(), "install() returned False"
+b = object.__new__(LocalDiskBackend)
+out = {"wrapped": LocalDiskBackend.submit_put_task.__module__ == g.__name__}
+for _ in range(4):
+    LocalDiskBackend.submit_put_task(b, "k1", MO())
+for _ in range(2):
+    LocalDiskBackend.submit_put_task(b, "k2", MO())
+out["stored"] = list(stored)
+out["ref_count_ups"] = len(ups)
+out.update({k: g.stats[k] for k in ("admit_offers", "admit_declined", "admit_stored", "admit_tracked", "admit_min_touch")})
+# the batched form must go through the same wrapper (it loops over submit_put_task)
+LocalDiskBackend.batched_submit_put_task(b, ["k3", "k3", "k3"], [MO(), MO(), MO()])
+out["stored_after_batched"] = list(stored)
+out["banner"] = "STORE ADMISSION ACTIVE"
+print(json.dumps(out))
+'''
+
+
 @unittest.skipUnless(os.path.exists(PY), "LMCache venv not present")
 class RealLMCacheHook(unittest.TestCase):
     def test_wait_rule_acts_on_the_real_sync_and_async_lookup_paths(self):
@@ -154,6 +190,24 @@ class RealLMCacheHook(unittest.TestCase):
         # reads: never swallowed, and the in-flight accounting is unwound by the finally
         self.assertEqual(out["get_blocking"], "propagated"); self.assertEqual(out["batched_get_blocking"], "propagated")
         self.assertEqual(out["inflight_after_failed_reads"], 0, "a failed read must not leak in-flight bytes into the rule's wait estimate")
+
+    def test_store_admission_admits_on_the_third_offer_and_never_touches_a_declined_object(self):
+        """T54: C11's criterion on LMCache's write path -- admit a chunk on its Nth offer, recompute it before that."""
+        r = subprocess.run([PY, "-c", ADMIT], cwd=REPO, capture_output=True, text=True, timeout=180)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertTrue(out["wrapped"], "LocalDiskBackend.submit_put_task is not the hook's wrapper")
+        self.assertEqual(out["admit_min_touch"], 3)
+        # k1 offered 4x -> stored on offers 3 and 4; k2 offered 2x -> never stored
+        self.assertEqual(out["stored"], ["k1", "k1"]); self.assertEqual(out["ref_count_ups"], 2)
+        self.assertEqual((out["admit_offers"], out["admit_declined"], out["admit_stored"]), (6, 4, 2))
+        self.assertEqual(out["admit_tracked"], 2)
+        # the batched entry point funnels through the same wrapper: k3's third offer is its first store
+        self.assertEqual(out["stored_after_batched"], ["k1", "k1", "k3"])
+
+    def test_store_admission_is_off_by_default(self):
+        self.assertIn('ADMIT_MIN_TOUCH = int(os.environ.get("RLKV_LMCACHE_ADMIT_MIN_TOUCH", "0"))', open(HOOK).read())
+        self.assertIn("if real_submit is not None and ADMIT_MIN_TOUCH > 0:", open(HOOK).read())
 
 
 if __name__ == "__main__":

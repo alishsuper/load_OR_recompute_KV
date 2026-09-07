@@ -17,6 +17,7 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
   wait rule (mode wait): banner; wait_decisions > 0; a measured prefill cost and service rate; at N >= 1500 on Llama-2 a
                          deferral share between 5% and 95% (never-fetch and always-fetch are both failures there); on
                          Qwen only decisions > 0 (its idle tier legitimately yields ~0% deferrals)
+  lmcache admission    : the admission banner; admit_declined > 0 and admit_stored > 0 (T54: both ways, or it is not a policy)
   flip arm (T37b)      : the wait checks + the counterfactual banner; wait_flipped > 0 at 300, flip share 8-35% at 1500,
                          and the decision log joinable to the client rows (rlkv<index>, i.e. RLKV_TTFT_FEED was set)
   mtds rule            : banner; mtds_decisions > 0 and a measured prefill cost
@@ -124,6 +125,10 @@ def judge(arm, text, n, lmcache=False):
             ok(f"gate banner present ({'adaptive' if adapt_b else 'fixed'}); deferrals judged at 1500")
         if adapt_b:
             (ok if "fetch_gate_cap_updates" in st else fail)(f"adaptive cap updating: {st.get('fetch_gate_cap_updates', 'MISSING')} updates")
+    if "LMCACHE STORE ADMISSION ACTIVE" in text:      # T54: the write-side rule must decide BOTH ways, not just one
+        dec = int(st.get("admit_declined", "0") or 0); sto = int(st.get("admit_stored", "0") or 0)
+        (ok if dec > 0 else fail)(f"lmcache admission declining: admit_declined={dec} (0 = the hook missed the store path)")
+        (ok if sto > 0 else fail)(f"lmcache admission storing: admit_stored={sto} (0 = it declines everything -- not a policy)")
     if admit_b and n >= 1500:
         d = int(st.get("store_declined_admission", "0") or 0); (ok if d > 0 else fail)(f"admission acted by {n}: store_declined_admission={d}")
     return ("PASS" if not bad else "FAIL"), lines
