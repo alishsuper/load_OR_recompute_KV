@@ -19,6 +19,9 @@ echo "banked (last 12 h): $(find results/prefetch_ceiling -maxdepth 1 -name '*.j
 echo "waiters: $(pgrep -af "${W}xt.sh" | awk '{printf "%s(%s) ", $(NF-1), $NF}')"
 echo "keepers: $(for k in profile_keeper trim_keeper write_budget_keeper nvme_temp_sampler host_state_sampler effect_keeper; do pgrep -f "$k" >/dev/null && printf '%s ' "$k" || printf 'MISSING:%s ' "$k"; done)"
 D=$(sudo -n /usr/sbin/nvme smart-log /dev/nvme1n1 2>/dev/null); echo "crucial: temp $(grep -oE 'temperature\s*:\s*[0-9]+' <<<"$D" | grep -oE '[0-9]+$') C, wear $(grep -oE 'percentage_used\s*:\s*[0-9]+' <<<"$D" | grep -oE '[0-9]+$')%, T1 $(grep -oE 'T1 Total Time\s*:\s*[0-9]+' <<<"$D" | grep -oE '[0-9]+$'), free $(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)G"
+# DRAIN CHECK (user 09-08 01:30: "we should always check this in the future"). The Kingston collapse hid for three days
+# because nobody read the SLOPE of the per-arm wait. Now every hourly report carries it, scoped to the live drive.
+.venv/bin/python3 tools/drain_check.py --quiet 2>/dev/null || true
 [ -f logs/ARM_ALERT ] && echo "ALERT: $(cat logs/ARM_ALERT)"
 pgrep -f "${B}ient.py" >/dev/null 2>&1 && ! pgrep -f "${V}serve" >/dev/null 2>&1 && echo "ALERT: orphaned client without an engine"
 exit 0
