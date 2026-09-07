@@ -6,7 +6,13 @@
 # FAILED marker and the alert and does NOT start an engine.
 SUFFIX=${1:-s1}
 cd "$(dirname "$0")/.." || exit 1
-LOG=logs/t54_lmcache_admission_${SUFFIX}_chain.log
+# 09-08 07:05: the runner appends its suffix ONLY when it is not the default -- scripts/t54_lmcache_admission.sh:32
+# reads `SFX=""; [ "$SUFFIX" = s1 ] || SFX="_$SUFFIX"`. This launcher appended it unconditionally, so for the DEFAULT
+# suffix the two disagreed: T54 finished at 06:04 and printed its marker into t54_lmcache_admission_chain.log while
+# the waiter watched t54_lmcache_admission_s1_chain.log. The chain sat idle for an hour with the answer already on
+# disk. Mirror the runner's rule exactly; tests/test_chain_log_paths.py proves every launcher/runner pair agrees.
+SFX=""; [ "$SUFFIX" = s1 ] || SFX="_$SUFFIX"
+LOG=logs/t54_lmcache_admission${SFX}_chain.log
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 V='vllm '
 if pgrep -f "${V}serve" >/dev/null 2>&1; then say "ABORT: an engine is running; refusing to merge or launch"; exit 1; fi

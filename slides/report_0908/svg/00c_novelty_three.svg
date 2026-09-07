@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Novelty 3: the technical novelty is a learned policy for the multi-tier decision, rewarded on measured TTFT -- no multi-tier KV cache has one and KVP defers multi-tier; the exploration-logged dataset that makes training possible, and the three steps that would prove it">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Novelty 3 — a learned policy for a multi-tier KV cache</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Proposed, not yet proven. The novelty is the policy we intend to train, and the exploration data that makes training it possible at all.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Preliminary report 09-08  ·  one page per technical novelty; the three figures behind each are the backup</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">technical novelty 3 of 3  ·  claim C2 / C6</text>
+<rect x="40.0" y="98.0" width="1200.0" height="80.0" rx="10" fill="#f8eee6" stroke="#b45309" stroke-width="2"/>
+<text x="62.0" y="122.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">THE TECHNICAL NOVELTY, IN ONE SENTENCE</text>
+<text x="62.0" y="143.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">An RL policy that makes the tier decision — fetch or recompute — rewarded on the TTFT we measure in the engine. No multi-tier KV cache has a LEARNED</text>
+<text x="62.0" y="160.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">policy today, and the one RL paper for KV caches names multi-tier as its own future work.</text>
+<rect x="40.0" y="190.0" width="580.0" height="190.0" rx="8" fill="#f8f8f9"/>
+<rect x="40.0" y="190.0" width="6.0" height="190.0" rx="3" fill="#4a5a63"/>
+<text x="62.0" y="216.0" font-size="11" text-anchor="start" fill="#4a5a63" font-weight="bold" letter-spacing="1.5">WHAT ALREADY EXISTS</text>
+<text x="62.0" y="236.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="236.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Multi-tier, but not learned: the tiering systems decide by counting or</text>
+<text x="76.0" y="252.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">statistics — Bayesian reuse priors, Markov transition counts.</text>
+<text x="62.0" y="274.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="274.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Learned, but single-tier: KVP puts RL agents on token eviction INSIDE the GPU,</text>
+<text x="76.0" y="290.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">rewarded on output quality — and calls multi-tier its own future work.</text>
+<text x="62.0" y="312.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="312.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Argued to be hopeless: LCR and CacheScout state that RL caching adapts too</text>
+<text x="76.0" y="328.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">slowly and costs more than the prefill it would save.</text>
+<rect x="660.0" y="190.0" width="580.0" height="190.0" rx="8" fill="#f8f7fb"/>
+<rect x="660.0" y="190.0" width="6.0" height="190.0" rx="3" fill="#6d5aa8"/>
+<text x="682.0" y="216.0" font-size="11" text-anchor="start" fill="#6d5aa8" font-weight="bold" letter-spacing="1.5">WHY OURS IS TECHNICALLY DIFFERENT</text>
+<text x="682.0" y="236.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold">→</text>
+<text x="696.0" y="236.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The decision spans GPU, DRAM and SSD, is lossless, and the reward is the</text>
+<text x="696.0" y="252.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">client’s measured TTFT — not hit rate, not output quality.</text>
+<text x="682.0" y="274.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold">→</text>
+<text x="696.0" y="274.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The blocker here is DATA, not the model: in a normal run every decision follows</text>
+<text x="696.0" y="290.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">the rule, so no counterfactual exists to learn from.</text>
+<text x="682.0" y="312.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold">→</text>
+<text x="696.0" y="312.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">We manufacture it: flip 1 priced decision in 5 at random, at a known</text>
+<text x="696.0" y="328.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">probability — so policies can be scored off-policy, without an engine arm each.</text>
+<text x="682.0" y="348.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">Honest: our own learners, built on the rule’s own signals, tie or lose to it (−887 ± 68</text>
+<text x="682.0" y="362.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">… −58 ± 58). The features were the limit, not the idea.</text>
+<rect x="40.0" y="390.0" width="580.0" height="260.0" rx="8" fill="#f7faf8"/>
+<rect x="40.0" y="390.0" width="6.0" height="260.0" rx="3" fill="#2e8b57"/>
+<text x="62.0" y="416.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">WHAT WE ALREADY HAVE</text>
+<text x="62.0" y="436.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="436.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The instrument is built and runs inside the live engine: seeded, sticky per</text>
+<text x="76.0" y="452.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">request, inert by default.</text>
+<text x="62.0" y="474.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="474.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">A dry run on the last arm’s log fills all ten context buckets well above the</text>
+<text x="76.0" y="490.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">validity bar, so the number should be claimable.</text>
+<text x="62.0" y="512.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="512.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The decision log already carries the congestion state, the prices and the flip</text>
+<text x="76.0" y="528.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">flag, joined to each request’s TTFT.</text>
+<text x="62.0" y="550.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="550.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The ladder the lab asked for is measured up to here: byte cap → adaptive cap →</text>
+<text x="76.0" y="566.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">the wait rule → a learner on top.</text>
+<rect x="660.0" y="390.0" width="580.0" height="260.0" rx="8" fill="#f8f7fb"/>
+<rect x="660.0" y="390.0" width="6.0" height="260.0" rx="3" fill="#6d5aa8"/>
+<text x="682.0" y="416.0" font-size="11" text-anchor="start" fill="#6d5aa8" font-weight="bold" letter-spacing="1.5">WHAT WOULD PROVE IT</text>
+<circle cx="691.0" cy="436.0" r="9" fill="#2e8b57"/>
+<text x="691.0" y="440.0" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<text x="708.0" y="440.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">That there is room to learn</text>
+<text x="708.0" y="458.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The flip run bounds what any context policy could add: H_adj &gt; 300 ms says a</text>
+<text x="708.0" y="473.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">learner has room (what we aim for); ≤ 100 ms says the rule is at the ceiling.</text>
+<text x="708.0" y="490.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">IN PROGRESS</text>
+<circle cx="691.0" cy="504.0" r="9" fill="#4a5a63"/>
+<text x="691.0" y="508.0" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<text x="708.0" y="508.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Signals the rule cannot see</text>
+<text x="708.0" y="526.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Log the hit’s size, the block’s reuse count and the prefix depth in a flip</text>
+<text x="708.0" y="541.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">arm, so the training set carries features the rule does not use.</text>
+<text x="708.0" y="558.0" font-size="11" text-anchor="start" fill="#4a5a63" font-weight="bold">NOT BUILT</text>
+<circle cx="691.0" cy="572.0" r="9" fill="#4a5a63"/>
+<text x="691.0" y="576.0" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<text x="708.0" y="576.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">A policy that beats the rule</text>
+<text x="708.0" y="594.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Train off-policy on that set, then one same-session pair: the learner must</text>
+<text x="708.0" y="609.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">beat the rule by &gt; 100 ms at t &gt; 3. Only this step proves the claim.</text>
+<text x="708.0" y="626.0" font-size="11" text-anchor="start" fill="#4a5a63" font-weight="bold">NOT BUILT</text>
+<line x1="40.0" y1="664.0" x2="1240.0" y2="664.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="690.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">Nobody has learned a policy across GPU, DRAM and SSD — step 3 is what turns that gap into a contribution.</text>
+</svg>

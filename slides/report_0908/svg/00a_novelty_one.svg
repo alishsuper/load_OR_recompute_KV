@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="Novelty 1: the technical novelty is the signal -- a resident hit is declined on the tier's measured queue wait net of the GPU backlog, not on a nominal bandwidth; what exists, why ours differs, the evidence, and the head-to-head that would prove it">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">Novelty 1 — decide from what the engine measures, not from the spec sheet</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">Declining a cache hit is published. Deciding it from the tier's live congestion, with no tuned constant, is not.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">Preliminary report 09-08  ·  one page per technical novelty; the three figures behind each are the backup</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">technical novelty 1 of 3  ·  claim C10</text>
+<rect x="40.0" y="98.0" width="1200.0" height="80.0" rx="10" fill="#f8eee6" stroke="#b45309" stroke-width="2"/>
+<text x="62.0" y="122.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">THE TECHNICAL NOVELTY, IN ONE SENTENCE</text>
+<text x="62.0" y="143.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Decline a resident hit when the tier’s MEASURED queue wait, net of the GPU’s own backlog, exceeds this request’s MEASURED recompute time — every input</text>
+<text x="62.0" y="160.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">read from the running engine, no constant to tune.</text>
+<rect x="40.0" y="190.0" width="580.0" height="190.0" rx="8" fill="#f8f8f9"/>
+<rect x="40.0" y="190.0" width="6.0" height="190.0" rx="3" fill="#4a5a63"/>
+<text x="62.0" y="216.0" font-size="11" text-anchor="start" fill="#4a5a63" font-weight="bold" letter-spacing="1.5">WHAT ALREADY EXISTS</text>
+<text x="62.0" y="236.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="236.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Always fetch: LMCache, vLLM’s offloading connector, AttentionStore and IMPRESS</text>
+<text x="76.0" y="252.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">take any hit they hold.</text>
+<text x="62.0" y="274.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="274.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Pipeline the fetch: Cake and CacheFlow split it with the GPU, front from</text>
+<text x="76.0" y="290.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">compute and back from the tier, but never withhold it.</text>
+<text x="62.0" y="312.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="312.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Decline, from a spec sheet: MTDS declines when transfer time exceeds recompute</text>
+<text x="76.0" y="328.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">— from the device’s NOMINAL bandwidth, on the DRAM hop, no congestion term.</text>
+<rect x="660.0" y="190.0" width="580.0" height="190.0" rx="8" fill="#f5f8fb"/>
+<rect x="660.0" y="190.0" width="6.0" height="190.0" rx="3" fill="#2f6fb8"/>
+<text x="682.0" y="216.0" font-size="11" text-anchor="start" fill="#2f6fb8" font-weight="bold" letter-spacing="1.5">WHY OURS IS TECHNICALLY DIFFERENT</text>
+<text x="682.0" y="236.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold">→</text>
+<text x="696.0" y="236.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">A nominal number is the same idle or saturated, so such a rule cannot react to</text>
+<text x="696.0" y="252.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">load. Ours reads the bytes queued ahead and the rate actually delivered.</text>
+<text x="682.0" y="274.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold">→</text>
+<text x="696.0" y="274.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">It subtracts the GPU’s own backlog: a fetch overlaps the wait for the GPU, a</text>
+<text x="696.0" y="290.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">recompute joins it. Without that term the rule collapses to never-fetch.</text>
+<text x="682.0" y="312.0" font-size="12" text-anchor="start" fill="#2f6fb8" font-weight="bold">→</text>
+<text x="696.0" y="312.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Nothing is calibrated: no byte cap, no threshold per drive or per model.</text>
+<text x="682.0" y="332.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">Same decision as MTDS; the quantity that computes it is what makes it fire.</text>
+<rect x="40.0" y="390.0" width="580.0" height="260.0" rx="8" fill="#f7faf8"/>
+<rect x="40.0" y="390.0" width="6.0" height="260.0" rx="3" fill="#2e8b57"/>
+<text x="62.0" y="416.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold" letter-spacing="1.5">WHAT WE ALREADY HAVE</text>
+<text x="62.0" y="436.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="436.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Llama-2, saturated tier: 8,594 → 5,776 ms, +2,818 ± 96. It declined 1,382 of</text>
+<text x="76.0" y="452.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">2,700 hits.</text>
+<text x="62.0" y="474.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="474.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Qwen2.5, idle tier: −23 ± 11 ms. It fetched everything — the rule reduces to</text>
+<text x="76.0" y="490.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">always-fetch when the tier is cheap.</text>
+<text x="62.0" y="512.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="512.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The constant is not load-bearing: 64 MB / 256 MB / 1 GB / adaptive all land</text>
+<text x="76.0" y="528.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">within 18 ms, over a 16× range.</text>
+<text x="62.0" y="550.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="550.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Inside LMCache’s own code: their disk tier costs +4,946 ± 127 ms per request,</text>
+<text x="76.0" y="566.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">and the rule hands back −3,853 ± 133 of it (78%).</text>
+<rect x="660.0" y="390.0" width="580.0" height="260.0" rx="8" fill="#f8f7fb"/>
+<rect x="660.0" y="390.0" width="6.0" height="260.0" rx="3" fill="#6d5aa8"/>
+<text x="682.0" y="416.0" font-size="11" text-anchor="start" fill="#6d5aa8" font-weight="bold" letter-spacing="1.5">WHAT WOULD PROVE IT</text>
+<circle cx="691.0" cy="436.0" r="9" fill="#2e8b57"/>
+<text x="691.0" y="440.0" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold">1</text>
+<text x="708.0" y="440.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">Head-to-head against the spec-sheet rule</text>
+<text x="708.0" y="458.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">MTDS’s own Eq. 9 as an arm beside ours, same drive and session. Registered:</text>
+<text x="708.0" y="473.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">ours must win ≥ 1,500 ms at t &gt; 3; fails if MTDS lands within 500 ms.</text>
+<text x="708.0" y="490.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">IN PROGRESS</text>
+<circle cx="691.0" cy="504.0" r="9" fill="#2e8b57"/>
+<text x="691.0" y="508.0" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold">2</text>
+<text x="708.0" y="508.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">How much of the achievable it captures</text>
+<text x="708.0" y="526.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Novelty 3’s randomised counterfactual bounds what any context policy could</text>
+<text x="708.0" y="541.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">add on top of this rule.</text>
+<text x="708.0" y="558.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">IN PROGRESS</text>
+<circle cx="691.0" cy="572.0" r="9" fill="#4a5a63"/>
+<text x="691.0" y="576.0" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold">3</text>
+<text x="708.0" y="576.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">A second machine</text>
+<text x="708.0" y="594.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The sign already replicates on two drives and two models; an A100 host would</text>
+<text x="708.0" y="609.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">show whether it survives faster hardware.</text>
+<text x="708.0" y="626.0" font-size="11" text-anchor="start" fill="#4a5a63" font-weight="bold">NOT STARTED</text>
+<line x1="40.0" y1="664.0" x2="1240.0" y2="664.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="690.0" font-size="15" text-anchor="start" fill="#1f2a30" font-weight="bold">The decision is published; deciding it from live congestion is not — and the arm that measures the difference is running.</text>
+</svg>

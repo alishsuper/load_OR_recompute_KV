@@ -11,7 +11,10 @@ WHAT IT READS, all of it already on disk:
   * the per-arm "wait at N requests: X s/lookup" marks the runners print every 300 requests, from every chain log;
   * SMART on the tier device (percentage_used, media_errors, available_spare, and the two thermal-throttle timers,
     which are the counters that would show heat rather than wear as the cause);
-  * free space on the tier mount.
+  * free space on the tier mount;
+  * ENDURANCE (added 09-08 at the user's request): what has been written, what the drive says that has cost, and how
+    long the recent pace leaves. Reported on its own line with its own label, NOT folded into the drain verdict -- a
+    drive can be perfectly healthy and nearly spent, and a short runway must never look like a drain or mask one.
 
 THE TWO SLOPES.
   within-arm  least squares over the LAST FOUR marks of an arm, in ms of wait per 1,000 requests. The last four are used
@@ -33,6 +36,7 @@ import glob
 import os
 import re
 import shutil
+import csv
 import statistics as st
 import subprocess
 import sys
@@ -42,6 +46,8 @@ START = re.compile(r"=== ([a-z_0-9]+) START .*?tier=(\S+)")
 WATCH_SLOPE = 250.0          # ms of wait per 1,000 requests
 SUSPECT_SLOPE = 500.0
 TAIL_MARKS = 4
+ENDURANCE_LOW_DAYS = 14      # runway under this is reported LOW: a re-run or a slipped night could not be absorbed
+ENDURANCE_WATCH_DAYS = 45
 MIN_MARKS = 4               # three marks is not a slope; ol375_full read -1,175 ms/1k off three points
 # CALIBRATION, 2026-09-08, against every arm on both drives:
 #   Crucial (48 arms): -508 to +93 ms/1k. The largest positive is admit_a6 (+93), which is the tier filling, not draining.
@@ -95,8 +101,40 @@ def smart(dev):
                     num = re.search(r"-?\d+", v)
                     if num:
                         d[k.strip().lower()] = int(num.group(0))
+            d["_raw"] = r.stdout
             return d
     return {}
+
+
+def endurance(dev, budget="logs/write_budget.csv", days=7):
+    """(written_tb, pct_used, remaining_tb, tb_per_day, days_left). percentage_used is an INTEGER, so the implied total
+    carries a rounding band of +/- half a point; the remaining figure is reported as the midpoint of that band."""
+    s = smart(dev)
+    written = pct = None
+    for line in (s.get("_raw") or "").splitlines():
+        if "data units written" in line.lower():
+            m = re.search(r"\(([\d.]+)\s*TB\)", line)
+            if m:
+                written = float(m.group(1))
+    pct = s.get("percentage_used")
+    rate = None
+    try:
+        rows = [r for r in csv.reader(open(budget)) if r and r[0].isdigit() and r[1] == os.path.basename(dev)]
+        rows.sort(key=lambda r: int(r[0]))
+        cut = int(rows[-1][0]) - days * 86400
+        sel = [r for r in rows if int(r[0]) >= cut]
+        tot = sum(max(0, int(b[2]) - int(a[2])) for a, b in zip(sel, sel[1:]) if a[3] == b[3])
+        span = (int(sel[-1][0]) - int(sel[0][0])) / 86400 if len(sel) > 1 else 0
+        if span > 0.5:
+            rate = tot * 512 / 1e12 / span
+    except (OSError, ValueError, IndexError):
+        pass
+    if written is None or not pct:
+        return None
+    total = written / (pct / 100.0)
+    remaining = total - written
+    left = remaining / rate if rate else None
+    return written, pct, remaining, rate, left
 
 
 def policy(arm):
@@ -150,6 +188,16 @@ def main(argv=None):
     print(head)
     for r in reasons:
         print(f"  ! {r}")
+
+    e = endurance(a.dev)
+    if e:
+        written, pct, remaining, rate, left = e
+        if left is None:
+            lab, tail = "?", "no write history to rate it"
+        else:
+            lab = "LOW" if left < ENDURANCE_LOW_DAYS else ("WATCH" if left < ENDURANCE_WATCH_DAYS else "OK")
+            tail = f"{rate:.0f} TB/day over 7 d -> ~{left:.0f} days at this pace"
+        print(f"endurance: {lab} | {written:,.0f} TB written, {pct}% used, ~{remaining:,.0f} TB left | {tail}")
     if not a.quiet:
         print(f"\n  arms on {want} ({len(by_arm)}); {len(other)} arm(s) on the other drive are excluded from the verdict")
         print("  arm                 marks   last-4 median   within-arm slope")

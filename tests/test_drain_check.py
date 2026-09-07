@@ -110,5 +110,82 @@ class Wiring(unittest.TestCase):
                         "the drain line belongs with the drive's own numbers, above the alert")
 
 
+class Endurance(unittest.TestCase):
+    """Added 09-08: the user asked whether the Crucial has enough life for the planned experiments. The answer has to
+    be measured and re-measured, not estimated once -- so it rides in the same hourly line as the drain verdict, on its
+    own label, because a healthy drive can be nearly spent and neither condition may hide the other."""
+
+    RAW = ("Data Units Written\t\t\t: 627797704 (321.43 TB)\n"
+           "percentage_used\t\t\t\t: 31%\n"
+           "media_errors\t\t\t\t: 0\n")
+
+    def setUp(self):
+        self.real = dc.smart
+        dc.smart = lambda dev: {"_raw": self.RAW, "percentage_used": 31, "media_errors": 0}
+        self.d = tempfile.mkdtemp()
+
+    def tearDown(self):
+        dc.smart = self.real
+
+    def budget(self, tb_per_day, days=7, dev="nvme1n1", boot="100"):
+        """A write_budget.csv covering `days` at a known rate, in 512-byte sectors."""
+        path = os.path.join(self.d, "wb.csv")
+        t0, per_sample = 1788000000, 300
+        n = int(days * 86400 / per_sample)
+        sectors = 0
+        with open(path, "w") as fh:
+            fh.write("t,dev,write_sectors,boot_s\n")
+            for i in range(n + 1):
+                fh.write(f"{t0 + i * per_sample},{dev},{sectors},{boot}\n")
+                sectors += int(tb_per_day * 1e12 / 512 * per_sample / 86400)
+        return path
+
+    def test_the_implied_endurance_is_written_over_the_percentage_used(self):
+        w, pct, rem, rate, left = dc.endurance("/dev/nvme1n1", self.budget(50.0))
+        self.assertAlmostEqual(w, 321.43, places=2)
+        self.assertEqual(pct, 31)
+        self.assertAlmostEqual(rem, 321.43 / 0.31 - 321.43, delta=0.5)
+
+    def test_the_rate_is_read_from_the_write_history(self):
+        _, _, _, rate, _ = dc.endurance("/dev/nvme1n1", self.budget(50.0))
+        self.assertAlmostEqual(rate, 50.0, delta=1.0)
+
+    def test_the_runway_is_the_remaining_volume_at_that_rate(self):
+        _, _, rem, rate, left = dc.endurance("/dev/nvme1n1", self.budget(50.0))
+        self.assertAlmostEqual(left, rem / rate, places=3)
+
+    def test_a_reboot_does_not_read_as_a_negative_write(self):
+        """write_sectors is a boot-relative counter; a reboot resets it and a naive delta would subtract a whole run."""
+        path = os.path.join(self.d, "wb2.csv")
+        with open(path, "w") as fh:
+            fh.write("t,dev,write_sectors,boot_s\n")
+            t = 1788000000
+            for i in range(200):
+                fh.write(f"{t + i * 300},nvme1n1,{i * 10**9},100\n")
+            for i in range(200):
+                fh.write(f"{t + (200 + i) * 300},nvme1n1,{i * 10**9},999\n")   # counter restarts
+        _, _, _, rate, _ = dc.endurance("/dev/nvme1n1", path)
+        self.assertIsNotNone(rate)
+        self.assertGreater(rate, 0, "a reboot must not make the measured rate negative or zero")
+
+    def test_the_labels_bracket_the_runway(self):
+        self.assertLess(dc.ENDURANCE_LOW_DAYS, dc.ENDURANCE_WATCH_DAYS)
+        self.assertGreaterEqual(dc.ENDURANCE_LOW_DAYS, 7, "under a week's warning is too late to change the plan")
+
+    def test_no_smart_means_no_endurance_line_rather_than_a_guess(self):
+        dc.smart = lambda dev: {}
+        self.assertIsNone(dc.endurance("/dev/nvme1n1", self.budget(50.0)))
+
+
+class EnduranceOutput(unittest.TestCase):
+    def test_the_hourly_line_carries_both_verdicts_separately(self):
+        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "drain_check.py"), "--quiet"],
+                           cwd=REPO, capture_output=True, text=True, timeout=180)
+        self.assertIn("drain:", r.stdout)
+        if "endurance:" in r.stdout:
+            self.assertNotIn("drain: OK | endurance", r.stdout, "the two verdicts are separate lines, not one label")
+            self.assertRegex(r.stdout, r"endurance: (OK|WATCH|LOW|\?) \|")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,55 @@
 # Preliminary report 09-08 — the talk, one paragraph per figure (first version, 2026-09-06 evening)
 
-*Three technical novelties, three figures each: (a) what existing systems do, (b) the problem we
+*Slides 1-3 are one page per technical novelty (00a/00b/00c); the rest are their backup. Three novelties, three figures each: (a) what existing systems do, (b) the problem we
 measured, (c) how we solve it and what the main challenge was. Every number on a figure is registered
 in `tools/fig_0908.py` (FACTS) with the register field it comes from; a test greps the field. Where a
 result is not banked yet (T46 w9 tonight, T47 Qwen and T37b on Monday) the figure says so and shows
 the registered pass/fail band. The user revises the figures after T37b lands.*
+
+## Slides 1–3 — one page per technical novelty (09-07)
+
+*Each page argues one thing: that this is a technical novelty, not a measurement. Same five parts every
+time — the claim in one sentence, what already exists, why ours is technically different, what we have,
+and the work that would prove it (with the state of that work marked). Open each page on the amber strip.*
+
+**00a · Novelty 1 — the signal.** Concede the decision first: MTDS already declines a hit when transfer
+time exceeds recompute, so "nobody decides" is not our claim and never was. What is ours is the quantity
+that computes the decision. MTDS reads the device's nominal bandwidth, on the DRAM hop, with no
+congestion term — and a nominal number is identical whether the tier is idle or saturated, so such a rule
+cannot react to load. Ours reads the bytes queued ahead and the rate the device is actually delivering,
+subtracts the GPU's own backlog (a fetch overlaps the wait for the GPU, a recompute joins it), and
+calibrates nothing. Evidence: +2,818 ± 96 ms on Llama-2 with 1,382 of 2,700 hits declined, −23 ± 11 ms on
+an idle tier, a cap curve flat over 16×, and −3,853 ± 133 of LMCache's own +4,946 ± 127 ms tier cost
+handed back inside their code. Then be honest about what settles it: the head-to-head against MTDS's own
+Eq. 9, same drive and session, registered at ≥ 1,500 ms — in progress. Say plainly that if that arm comes
+back within 500 ms, the honest sentence becomes "a published heuristic already covered this".
+
+**00b · Novelty 2 — the criterion.** Concede the mechanism in the first breath: reuse-count admission is
+Flashield's line and we do not claim it. The claim is what a KV write is worth — P(reuse) × (recompute −
+read), not P(reuse) × miss cost. The consequence is a mechanism difference, not a framing: the two
+criteria admit *different blocks*, because a block certain to be reused is still refused when reading it
+back loses to recomputing it, and hit-rate admission cannot express that. The (recompute − read) term
+only exists on a tier where reads can lose to the GPU, which is why the read and write decisions collapse
+into one policy over the same measured quantities. Evidence: 80.4% of blocks written to the SSD are never
+read again, an oracle writes 92.2% less and serves 51.7% *more* hits, and live on Llama-2 the device
+writes halve while TTFT improves +227 ± 58 ms. The work that would prove it: the attestation pair (in
+progress), then the arm that isolates the criterion — same counter, reuse alone versus reuse *and* price,
+one session (not built) — and the transfer test, the criterion on LMCache's store path against the
++1,095 ± 40 ms residual their disk tier still costs after our read rule (queued).
+
+**00c · Novelty 3 — the learned policy.** Say "proposed" out loud. Nobody has a learned policy on a
+multi-tier KV cache: the tiering systems decide by counting or statistics, and KVP — the one RL paper for
+KV caches — puts per-head agents on token eviction inside the GPU, rewarded on output quality, and calls
+multi-tier its own future work. What we propose is an RL policy that makes the tier decision, rewarded on
+the TTFT we measure. The interesting part is why it has not been possible: the blocker is data, not the
+model, because in a normal run every decision follows the rule and no counterfactual exists to learn
+from. We manufacture one — flip one priced decision in five at random, at a known probability — which
+makes the log an exploration-logged dataset, so candidate policies can be scored off-policy instead of
+costing an engine arm each. Be honest in the same breath: our own learners, built on the rule's own
+signals, tie or lose to it (−887 ± 68 … −58 ± 58); the features were the limit, not the idea. Three steps
+would prove it: room to learn (in progress), the signals the rule cannot see logged in a flip arm (not
+built), and a learner that beats the rule by > 100 ms at t > 3 in one same-session pair — only the third
+turns the proposal into a contribution.
 
 ## Novelty 1 — the fetch-or-recompute decision (claim C10)
 
@@ -51,13 +96,13 @@ everything is harmless; with a consumer SSD the queue writes ~8 TB per arm and t
 
 **2b · Nine of ten writes never pay back.** Left bars, relative to store-everything on the engine
 trace: 80.4% of tier writes are never read; an oracle admitter writes 7.8% of the bytes (−92.2%) and
-serves 51.7% more hits, because the tier stops evicting useful blocks for useless ones; the
-three-sightings rule gets −85.4% / +28.8% with no oracle. Right: what the drive says — ~8 TB written
+serves 51.7% more hits, because the tier stops evicting useful blocks for useless ones; a
+touch-≥-3 variant (the SIMULATOR's, not the live arm's) gets −85.4% / +28.8% with no oracle. Right: what the drive says — ~8 TB written
 per Llama-2 arm, wear 2% → 25% in six days, about a point per arm. Bottom: why this is KV-specific: a
 generic write is worth P(reuse) × miss cost; a KV write is worth P(reuse) × (recompute − read), and
 when the read costs more than the recompute the write is worth less than nothing even if reused.
 
-**2c · Our rule.** Admit a block on its third sighting; recompute it before that. Live on the Crucial
+**2c · Our rule.** Admit a block once a SECOND request asks for it (RLKV_STORE_ADMIT_SEEN=2, the live threshold); recompute it before that. Live on the Crucial
 (T21): the device writes halve and TTFT is +227 ± 58 ms faster at the same time, because fewer writes
 sit in front of the reads. The simulator numbers for the same rule (−85.4% writes, +28.8% hits) sit
 beside the oracle's. The challenge card: attesting that the gate acted — a pair that differs by one

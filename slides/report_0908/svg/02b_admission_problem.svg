@@ -13,12 +13,12 @@
 <text x="280.0" y="206.0" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">oracle admitter: writes</text>
 <rect x="292.0" y="188.0" width="14.9" height="26.0" rx="4" fill="#4d9c70"/>
 <text x="316.9" y="206.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">8 %   −92.2%, hits +51.7%</text>
-<text x="280.0" y="244.0" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">touch ≥ 3 rule: writes</text>
+<text x="280.0" y="244.0" font-size="13" text-anchor="end" fill="#1f2a30" font-weight="bold">touch ≥ 3 (simulator): writes</text>
 <rect x="292.0" y="226.0" width="27.9" height="26.0" rx="4" fill="#bf6d2e"/>
 <text x="329.9" y="244.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">15 %   −85.4%, hits +28.8%</text>
 <text x="62.0" y="300.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The oracle admits only blocks that will be read back; it writes 8% of the bytes and serves MORE hits,</text>
 <text x="62.0" y="316.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">because the tier stops evicting useful blocks to make room for useless ones. A rule that needs no</text>
-<text x="62.0" y="332.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">oracle -- admit on the third sighting -- recovers most of both gains.</text>
+<text x="62.0" y="332.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">oracle -- admit what a second request asks for -- recovers most of both gains.</text>
 <rect x="780.0" y="100.0" width="460.0" height="300.0" rx="8" fill="#f9f8fc"/>
 <rect x="780.0" y="100.0" width="6.0" height="300.0" rx="3" fill="#6d5aa8"/>
 <text x="802.0" y="128.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold" letter-spacing="1.5">WHAT THE DRIVE SAYS</text>
