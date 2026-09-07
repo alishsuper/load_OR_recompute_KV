@@ -22,6 +22,6 @@ else
   git merge --abort 2>/dev/null; say "ABORT: merging t56 failed (see above); no engine started"
   echo "=== T56 FAILED: the side branch did not merge ===" >> $LOG; echo "ARM_FAILED t56_launch $(date '+%m-%d %H:%M')" > logs/ARM_ALERT; exit 1
 fi
-.venv/bin/python3 -m unittest tests.test_t56_backlog_alpha tests.test_wait_gate tests.test_bounded_fs_tier tests.test_effect_gate >> $LOG 2>&1 || { say "ABORT: the merged tree's T56 tests are red; no engine started"; echo "ARM_FAILED t56_launch $(date '+%m-%d %H:%M')" > logs/ARM_ALERT; exit 1; }
+.venv/bin/python3 -m unittest tests.test_t56_backlog_alpha tests.test_interim_verdict tests.test_wait_gate tests.test_bounded_fs_tier tests.test_effect_gate >> $LOG 2>&1 || { say "ABORT: the merged tree's T56 tests are red; no engine started"; echo "ARM_FAILED t56_launch $(date '+%m-%d %H:%M')" > logs/ARM_ALERT; exit 1; }
 say "merged tree green; launching scripts/t56_backlog_alpha.sh llama $SUFFIX"
 exec bash scripts/t56_backlog_alpha.sh llama "$SUFFIX"
