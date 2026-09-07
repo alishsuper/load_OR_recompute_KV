@@ -7,6 +7,7 @@ keys are named.
 """
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -33,6 +34,43 @@ class WriteupDefinesTheRegister(unittest.TestCase):
     def test_every_parenthesised_claim_annotation_is_a_registered_id(self):
         for m in re.findall(r"\((?:claim )?(C[0-9]+)\)", W):
             self.assertIn(m, IDS, m)
+
+
+class PaperOrder(unittest.TestCase):
+    """USER 2026-09-07: table 3 is ordered by weight in the PAPER, not by novelty, and the withdrawn
+    claims sit at the bottom. Both orders are kept, so a claim must carry both ranks and the sort the
+    renderer applies must actually put the withdrawn ones last (C7 is novelty-rank 2: sorting by the
+    wrong key silently promotes a retraction to the third row of the register)."""
+
+    def test_every_claim_carries_both_ranks(self):
+        for cid, v in CTX.items():
+            self.assertIn("paper_rank", v, cid); self.assertIn("novelty_rank", v, cid)
+
+    def test_paper_ranks_are_a_permutation_of_1_to_n(self):
+        ranks = sorted(v["paper_rank"] for v in CTX.values())
+        self.assertEqual(ranks, list(range(1, len(CTX) + 1)))
+
+    def test_withdrawn_claims_occupy_the_bottom_ranks(self):
+        withdrawn = {c for c, v in CTX.items() if v.get("status_code") == "WITHDRAWN"}
+        self.assertTrue(withdrawn, "the register must keep its retractions")
+        bottom = {c for c, v in CTX.items() if v["paper_rank"] > len(CTX) - len(withdrawn)}
+        self.assertEqual(withdrawn, bottom)
+
+    def test_the_two_contributions_lead(self):
+        lead = {c for c, v in CTX.items() if v["paper_rank"] <= 2}
+        self.assertEqual(lead, {"C10", "C11"})
+
+    def test_the_renderer_sorts_by_paper_rank_with_withdrawn_last(self):
+        sys.path.insert(0, str(REPO / "tools"))
+        import summary_tables
+        text = summary_tables.main()
+        table3 = text.split("### 3.")[1].split("### 4.")[0]      # ids appear in table 2's claim column too
+        order = [m.group(1) for m in re.finditer(r"^\| [0-9]+ \| [0-9]+ \| (C[0-9]+) \|", table3, re.M)]
+        self.assertEqual(len(order), len(CTX), order)
+        self.assertEqual(order[:2], ["C10", "C11"])
+        self.assertEqual(order[-1], "C8")
+        withdrawn = [c for c, v in CTX.items() if v.get("status_code") == "WITHDRAWN"]
+        self.assertEqual(set(order[-len(withdrawn):]), set(withdrawn))
 
 
 class RegistersAgree(unittest.TestCase):

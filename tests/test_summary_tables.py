@@ -34,6 +34,32 @@ class Tables(unittest.TestCase):
             if t.get("priority") == "P1" and t.get("status") != "done":
                 self.assertTrue(t.get("passes_if"), t["id"]); self.assertTrue(t.get("fails_if"), t["id"])
 
+    def test_a_cancelled_task_appears_in_neither_table(self):
+        """USER 09-07: the 09-11 professors' meeting is off, so T51 (its deck) is cancelled -- 'remove T51
+        from table 2'. A cancelled task keeps its record and its retired id in the file but must not render
+        as live work in table 2 nor as a banked result in table 1."""
+        q = json.load(open("data/task_queue.json"))
+        cancelled = [t for t in q["tasks"] if t.get("cancelled")]
+        self.assertTrue(cancelled, "T51 is the first cancelled task; keep the record, not the row")
+        t1 = self.text[self.text.index("### 1."):self.text.index("### 2.")]
+        t2 = self.text[self.text.index("### 2."):self.text.index("### 3.")]
+        for t in cancelled:
+            self.assertNotIn(f"| {t['id']} |", t2, f"{t['id']} is cancelled and must not be in table 2")
+            self.assertNotIn(f"| {t['id']} ", t1, f"{t['id']} is cancelled and must not be in table 1")
+            self.assertNotIn("order", t, f"{t['id']} keeps an order and would come back on a re-sort")
+
+    def test_a_cancelled_task_records_why_and_when(self):
+        q = json.load(open("data/task_queue.json"))
+        for t in q["tasks"]:
+            if t.get("cancelled"):
+                self.assertRegex(t["cancelled"], r"20[0-9]{2}-[0-9]{2}-[0-9]{2}", t["id"])
+                self.assertIn("cancel", (t["cancelled"] + t["status"]).lower(), t["id"])
+
+    def test_cancelled_ids_are_retired_not_reused(self):
+        q = json.load(open("data/task_queue.json"))
+        ids = [t["id"] for t in q["tasks"]]
+        self.assertEqual(len(ids), len(set(ids)), "a task id is reused; ids are append-only")
+
     def test_plain_words(self):
         self.assertNotIn("falsifier", self.text.lower())
         self.assertEqual(summary_tables.plain("FALSIFIER TRIPPED for x; the falsifier"), "FAIL CONDITION MET for x; the fail condition")

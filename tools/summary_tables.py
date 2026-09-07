@@ -27,18 +27,24 @@ def main(width=150):
     out.append("### 1. Key experiments and proofs (banked)")
     out.append("| task | passes if / fails if | result |"); out.append("|---|---|---|")
     for t in q["tasks"]:
-        if t.get("status") == "done" and t.get("result"):
+        if t.get("status") == "done" and t.get("result") and not t.get("cancelled"):
             cond = f"passes if {t.get('passes_if') or '?'} / fails if {t.get('fails_if') or '?'}"
             out.append(f"| {t['id']} {cut(t.get('title',''), 60)} | {cut(cond, 170)} | {cut(t['result'], width)} |")
     out.append(""); out.append("### 2. Task queue (P1 → P2 → P3; confirmed parallel exceptions above)")
     out.append("| id | pri | status | task | START | ETA | claim | risk |"); out.append("|---|---|---|---|---|---|---|---|")
-    live = [t for t in q["tasks"] if t.get("status") != "done" and "order" in t]
+    # USER 09-07: a cancelled task (T51, the deck for the cancelled 09-11 meeting) shows in NEITHER table.
+    def dropped(t):
+        st = str(t.get("status", ""))
+        return st == "done" or st.startswith("done") or t.get("cancelled") or st.startswith("CANCELLED")
+    live = [t for t in q["tasks"] if not dropped(t) and "order" in t]
     for t in sorted(live, key=lambda t: int(t["order"])):
         out.append(f"| {t['id']} | {t.get('priority','')} | {t.get('status','')} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 34)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
-    out.append(""); out.append("### 3. Claims register (sorted by novelty; the first three are the paper's contributions)")
-    out.append("| rank | id | role | claim | vs related work (what we improve / fix / do better) | status | gap |"); out.append("|---|---|---|---|---|---|---|")
-    for k, v in sorted(c.items(), key=lambda kv: kv[1].get("novelty_rank", 99)):
-        out.append(f"| {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {v.get('status_code','')} | {cut(v.get('gap',''), 70)} |")
+    out.append(""); out.append("### 3. Claims register (sorted by weight in the paper; withdrawn last)")
+    out.append("| rank | nov | id | role | claim | vs related work (what we improve / fix / do better) | status | gap |"); out.append("|---|---|---|---|---|---|---|---|")
+    # USER 09-07: order by paper_rank (how much the claim carries the paper), withdrawn claims at the bottom.
+    # novelty_rank stays as its own column: the two orders differ on purpose (C7 novelty 2 -> bottom; C5 novelty 10 -> paper 4).
+    for k, v in sorted(c.items(), key=lambda kv: (kv[1].get("status_code") == "WITHDRAWN", kv[1].get("paper_rank", 99))):
+        out.append(f"| {v.get('paper_rank','')} | {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {v.get('status_code','')} | {cut(v.get('gap',''), 70)} |")
     out.append(""); out.append("### 4. Risk register")
     out.append("| id | pri | risk | state |"); out.append("|---|---|---|---|")
     for x in r:

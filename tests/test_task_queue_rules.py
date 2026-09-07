@@ -12,7 +12,10 @@ Q = json.loads((REPO / "data" / "task_queue.json").read_text())
 R = json.loads((REPO / "data" / "risk_register.json").read_text())
 RANK = {"P1": 0, "P2": 1, "P3": 2}
 RISK_PRI = {r["id"]: r["priority"] for r in R["risks"]}
-LIVE = [t for t in Q["tasks"] if t["status"] != "done"]
+# 09-07: a CANCELLED task (T51, the deck for the cancelled 09-11 meeting) is not live work -- it keeps its
+# record and its retired id but no `order`, so the ordering rules below must not reach for one.
+LIVE = [t for t in Q["tasks"] if t["status"] != "done" and not t.get("cancelled")]
+CANCELLED = [t for t in Q["tasks"] if t.get("cancelled")]
 
 
 def risk_ids(task):
@@ -54,6 +57,11 @@ class Ordering(unittest.TestCase):
 
 
 class Hygiene(unittest.TestCase):
+    def test_a_cancelled_task_is_out_of_the_ordering_and_says_why(self):
+        for t in CANCELLED:
+            self.assertNotIn("order", t, f"{t['id']} is cancelled but still holds a table position")
+            self.assertRegex(t["cancelled"], r"20[0-9]{2}-[0-9]{2}-[0-9]{2}", t["id"])
+
     def test_blocked_tasks_say_why(self):
         for t in LIVE:
             if t["status"] == "blocked":
