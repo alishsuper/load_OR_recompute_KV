@@ -8,9 +8,16 @@
 # every chunk, and a hit the rule declines is recomputed and stored AGAIN. The hypothesis this task tests: the residual
 # is the write side. C11's criterion prices it -- a KV write is worth P(reuse) x (recompute - read), so on a tier whose
 # read loses to the recompute a write is worth less than nothing even if the block is reused. The rule is T21's and is
-# classical (Flashield line): admit a chunk on its 3rd OFFER, recompute it before that.
+# classical (Flashield line): admit a chunk on its 2nd OFFER, recompute it before that.
+#
+# THE THRESHOLD IS 2, NOT 3 (09-07 17:45, before the arm ran): every live admission arm on OUR stack runs
+# RLKV_STORE_ADMIT_SEEN=2 (T21 09-02, T36 09-07 -- "stored only after the engine has asked for it twice"), so a 3 here
+# would make the two results incomparable, which is the whole point of running it. The counted event differs by
+# construction and the correspondence is exact for the decision: our tier counts LOOKUPS of a key, this counts store
+# OFFERS, and an unstored chunk produces exactly one lookup and one offer per request that wants it.
+# (The simulator's 85.4% / +28.8% figure in C11 is a touch >= 3 number and is NOT this rule -- see C11's claim text.)
 #   lm_<sfx>_rule        LMCache 0.5.4, disk tier + the WAIT RULE                  -- T46 w9's arm, the reference
-#   lm_<sfx>_rule_admit  + store admission (RLKV_LMCACHE_ADMIT_MIN_TOUCH=3)        -- the arm under test
+#   lm_<sfx>_rule_admit  + store admission (RLKV_LMCACHE_ADMIT_MIN_TOUCH=2)        -- the arm under test
 # Both arms carry the wait rule, so the ONE variable is the write path.
 #
 # PRE-REGISTERED 2026-09-07 16:20, before any arm ran (V = rule minus rule+admission; POSITIVE = admission is faster):
@@ -158,7 +165,7 @@ lm_run() { # tag disk_on extra_env
 }
 
 lm_run ${LMP}_rule        1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=wait RLKV_LMCACHE_PREFILL_US_PER_TOKEN=300"
-lm_run ${LMP}_rule_admit  1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=wait RLKV_LMCACHE_PREFILL_US_PER_TOKEN=300 RLKV_LMCACHE_ADMIT_MIN_TOUCH=3"
+lm_run ${LMP}_rule_admit  1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=wait RLKV_LMCACHE_PREFILL_US_PER_TOKEN=300 RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"
 
 # ---------------------------------------------------------------- verify-by-effect + analysis
 wstat() { grep -oE "$1=[0-9]+" "$2" 2>/dev/null | cut -d= -f2 | sort -n | tail -1; }

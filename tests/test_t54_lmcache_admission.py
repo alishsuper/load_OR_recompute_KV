@@ -2,7 +2,7 @@
 
 T46 w9 left LMCache's disk tier +1,095 +/- 40 ms worse than no disk even with 90% of its reads declined, and that arm
 wrote 2,966 GB per 1,000 requests. This task tests whether the residual is the write side, by adding C11's criterion
-(admit a chunk on its 3rd offer) to an arm that is otherwise T46 w9's.
+(admit a chunk on its 2nd offer, the threshold our live arms use) to an arm that is otherwise T46 w9's.
 """
 import os
 import re
@@ -29,8 +29,19 @@ class Arms(unittest.TestCase):
         (a_name, a_disk, a_env), (b_name, b_disk, b_env) = runs
         self.assertEqual((a_name, b_name), ("${LMP}_rule", "${LMP}_rule_admit"))
         self.assertEqual((a_disk, b_disk), ("1", "1"), "both arms use the disk tier")
-        self.assertEqual(b_env, a_env + " RLKV_LMCACHE_ADMIT_MIN_TOUCH=3", "the ONE variable must be the admission switch")
+        self.assertEqual(b_env, a_env + " RLKV_LMCACHE_ADMIT_MIN_TOUCH=2", "the ONE variable must be the admission switch")
         self.assertIn("RLKV_LMCACHE_GATE_MODE=wait", a_env, "both arms carry the wait rule (T46 w9's arm is the reference)")
+
+    def test_the_threshold_matches_the_live_arms_on_our_own_stack(self):
+        """09-07: our live admission arms run RLKV_STORE_ADMIT_SEEN=2 (T21, T36). A different threshold here would make
+        the LMCache result incomparable with the result it is meant to extend. The counted event differs by construction
+        (our tier counts lookups of a key, this counts store offers) and the correspondence is exact for the decision:
+        an unstored chunk produces one lookup and one offer per request that wants it."""
+        ours = open(os.path.join(REPO, "scripts", "t36_admission_attest.sh")).read()
+        mine = re.search(r"RLKV_LMCACHE_ADMIT_MIN_TOUCH=(\d+)", B).group(1)
+        theirs = re.search(r"RLKV_STORE_ADMIT_SEEN=(\d+)", ours).group(1)
+        self.assertEqual(mine, theirs, "T54's threshold must equal the live arms' RLKV_STORE_ADMIT_SEEN")
+        self.assertIn("THE THRESHOLD IS 2, NOT 3", B)
 
     def test_lm_arm_machinery_is_t44_verbatim_with_the_seed_and_cap(self):
         for fn in ("lm_arm() {", "lm_run() {"):
