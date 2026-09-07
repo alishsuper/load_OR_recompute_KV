@@ -388,6 +388,13 @@ def gate_config_from_env(env=None) -> dict:
         "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule; "wait"/"mtds" use no cap at all
         "mtds_bw_bps": float(env.get("RLKV_MTDS_BW_BPS", "3.5e9")),   # T41: MTDS Eq. 9's NOMINAL bandwidth (their B_w); default = the tier drive's spec sequential read
         "wait_floor": mode == "ttft" and env.get("RLKV_TTFT_FLOOR", "") == "wait",   # T24 (09-05): the TTFT learner overrides the WAIT rule, not the cap rule
+        # T56 (2026-09-07): the GPU-backlog term's COEFFICIENT. T37b priced lane 4 and found 2,548 ms of headroom whose
+        # sign is monotone in the rule's own margin: the rule's DEFERS are right (flipping costs 4-9 s) and its FETCHES
+        # are wrong in the three lowest margin quintiles (flipping gains 1.4-6.7 s). That is this term subtracting too
+        # much -- it credits a fetch with fully overlapping the GPU queue, which on a saturated drive it does not.
+        # alpha scales it: 1.0 is the rule as shipped since 09-04 23:10, 0.0 removes the term (the pre-09-04 rule that
+        # collapsed to never-fetch on w5), and the sweep asks whether one constant recovers the headroom.
+        "wait_backlog_alpha": float(env.get("RLKV_WAIT_BACKLOG_ALPHA", "1.0") or 1.0),
         "wait_flip_frac": float(env.get("RLKV_WAIT_FLIP_FRAC", "0") or 0),     # T37b (09-06): randomised counterfactual -- flip this share of priced sticky decisions
         "wait_flip_seed": int(env.get("RLKV_WAIT_FLIP_SEED", "43") or 43),     # T37b: seeded so the flip set is reproducible from the log
         "wait_log": env.get("RLKV_WAIT_DECISION_LOG", ""),                         # T37 (09-05): per-decision jsonl (wait_s, backlog_s, rec_s, defer) for the lane-4 bound
@@ -612,6 +619,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # logged with rule_defer/flipped/margin, and the request follows the flipped branch. Flipped and followed requests in
         # the same context bucket are exchangeable, so their TTFT difference is an unbiased price of the other branch; the
         # positive part summed over buckets bounds what ANY context rule could gain over the wait rule. Off by default (0).
+        self._wait_backlog_alpha = float(_g.get("wait_backlog_alpha", 1.0))
         self._wait_flip_frac = float(_g.get("wait_flip_frac") or 0.0)
         self._wait_flip_rng = random.Random(int(_g.get("wait_flip_seed") or 43))
         # T41 (09-04): THE MTDS RULE, their Eq. 9 verbatim as a comparison arm -- load iff T_saved > V / B_w with B_w a NOMINAL
@@ -639,6 +647,10 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                            "decision within its margin / override cap / revert window)")
         if self._wait_log_path:
             logger.warning("RLKV: WAIT DECISION LOG -> %s", self._wait_log_path)
+        if getattr(self, "_wait_backlog_alpha", 1.0) != 1.0:
+            logger.warning("RLKV: WAIT RULE BACKLOG ALPHA = %.2f (T56: the GPU-queue term is scaled; 1.00 is the rule as "
+                           "shipped, 0.00 removes it. T37b priced 2,548 ms of headroom and localised it here)",
+                           self._wait_backlog_alpha)
         if self._wait_flip_frac > 0:
             logger.warning("RLKV: WAIT RULE RANDOMISED COUNTERFACTUAL ACTIVE (T37b: %.0f%% of priced sticky decisions flipped at "
                            "random, seed %d, logged as rule_defer/flipped/margin)", self._wait_flip_frac * 100, int(_g.get("wait_flip_seed") or 43))
@@ -773,7 +785,10 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             # would replace. Without this term the rule compared tier time against pure compute and, since this drive
             # serves KV slower than the GPU recomputes it per token, converged to never-fetch on Llama-2.
             backlog = GPU_BACKLOG["tokens"] if now - GPU_BACKLOG["t"] < 5.0 else 0
-            backlog_s = backlog * c
+            # T56: alpha (RLKV_WAIT_BACKLOG_ALPHA, default 1.0 = the shipped rule) scales how much of the GPU queue a
+            # fetch is credited with overlapping. T37b's bound says 1.0 is too generous on this drive.
+            alpha = getattr(self, "_wait_backlog_alpha", 1.0)
+            backlog_s = backlog * c * alpha
             defer = max(wait_s - backlog_s, 0.0) > rec_s
             st["wait_last_backlog_ms"] = int(round(backlog_s * 1000)); st["wait_backlog_tokens"] = int(backlog)
         rule_defer = defer; flipped = False

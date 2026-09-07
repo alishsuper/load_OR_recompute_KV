@@ -189,6 +189,60 @@ class HybridFloorAndDecisionLog(unittest.TestCase):
         self.assertIn('os.environ.get("RLKV_TTFT_FLOOR", "") == "wait")', ext); self.assertIn('not in ("cost", "wait", "mtds", "ttft")', ext)
 
 
+class BacklogAlpha(unittest.TestCase):
+    """T56 (09-07): the GPU-queue term's coefficient. T37b priced 2,548 ms of headroom and localised it here -- the term
+    credits a fetch with fully overlapping the GPU queue, which a saturated drive does not honour."""
+
+    def saturated(self, alpha):
+        t = wait_tier(); t._wait_backlog_alpha = alpha
+        bounded_fs_tier.record_prefill("r0", 0.6, 2000)          # c = 300 us/token
+        return t
+
+    def decide(self, t, rid, tokens=2048, inflight=900 * MB, backlog_tokens=0):
+        bounded_fs_tier.record_request(rid, tokens)
+        with mock.patch("bounded_fs_tier.time.monotonic", return_value=100.0):
+            t._load_rate = bounded_fs_tier.LoadRateWindow(2.0, hold=True)
+            t._load_rate.add(100.0, 2000 * MB); t._inflight_load_bytes = inflight
+            bounded_fs_tier.GPU_BACKLOG.update(tokens=backlog_tokens, t=99.5)
+            return t._gate_defers("k" + rid, rid)
+
+    def test_default_is_one_so_the_shipped_rule_is_unchanged(self):
+        self.assertEqual(gate_config_from_env({"RLKV_FETCH_GATE_BYTES": "1"})["wait_backlog_alpha"], 1.0)
+        cfg = gate_config_from_env({"RLKV_WAIT_BACKLOG_ALPHA": "0.25"})
+        self.assertEqual(cfg["wait_backlog_alpha"], 0.25)
+
+    def test_alpha_scales_the_credited_backlog_and_can_flip_the_decision(self):
+        """Tier wait 0.964 s (900 MB queued + this request's 64 MB at 1 GB/s), recompute 0.614 s (2,048 tokens x 300 us),
+        GPU queue 2,000 tokens = 0.6 s. Crediting all of it leaves 0.364 s < 0.614 -> fetch; crediting half leaves
+        0.664 s > 0.614 -> defer. That is exactly the direction T37b says the rule gets wrong."""
+        full = self.saturated(1.0)
+        self.assertFalse(self.decide(full, "a", backlog_tokens=2000), "alpha 1.0 fetches")
+        self.assertEqual(full.stats["wait_last_backlog_ms"], 600)
+        half = self.saturated(0.5)
+        self.assertTrue(self.decide(half, "b", backlog_tokens=2000), "alpha 0.5 defers")
+        self.assertEqual(half.stats["wait_last_backlog_ms"], 300, "alpha halves the credited queue")
+        off = self.saturated(0.0)
+        self.assertTrue(self.decide(off, "c", backlog_tokens=2000), "alpha 0 ignores the queue entirely")
+        self.assertEqual(off.stats["wait_last_backlog_ms"], 0)
+
+    def test_a_bigger_queue_still_fetches_at_every_alpha_when_the_wait_is_small(self):
+        """alpha only matters where the two terms are close; it cannot manufacture a deferral the wait does not support."""
+        for alpha in (0.0, 0.5, 1.0):
+            t = self.saturated(alpha)
+            self.assertFalse(self.decide(t, f"s{alpha}", inflight=100 * MB, backlog_tokens=2000), alpha)
+
+    def test_alpha_cannot_flip_a_decision_the_wait_alone_settles(self):
+        """With no queue at all, alpha is irrelevant: the rule compares the tier wait against the recompute."""
+        for alpha in (0.0, 0.5, 1.0):
+            t = self.saturated(alpha)
+            self.assertTrue(self.decide(t, f"n{alpha}", backlog_tokens=0), alpha)
+
+    def test_the_banner_names_a_non_default_alpha(self):
+        src = open(os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py")).read()
+        self.assertIn("RLKV: WAIT RULE BACKLOG ALPHA = %.2f", src)
+        self.assertIn('"wait_backlog_alpha": float(env.get("RLKV_WAIT_BACKLOG_ALPHA", "1.0") or 1.0)', src)
+
+
 class RandomisedCounterfactual(unittest.TestCase):
     """T37b (09-06): a seeded share of priced sticky decisions is flipped, logged and followed; cold-start and non-sticky pricing never flip."""
     def saturated(self, frac, seed=43):
