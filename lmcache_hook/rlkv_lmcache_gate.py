@@ -47,7 +47,7 @@ from __future__ import annotations
 import os
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 
 CAP_BYTES = int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0"))
 MODE = os.environ.get("RLKV_LMCACHE_GATE_MODE", "fixed")
@@ -69,15 +69,53 @@ WINDOW_S = float(os.environ.get("RLKV_LMCACHE_GATE_WINDOW_S", "2.0"))
 HOLD = os.environ.get("RLKV_LMCACHE_GATE_HOLD", "1") == "1"
 CAP_MIN = int(os.environ.get("RLKV_LMCACHE_GATE_CAP_MIN", str(64 * 1024 ** 2)))
 CAP_MAX = int(os.environ.get("RLKV_LMCACHE_GATE_CAP_MAX", str(2 * 1024 ** 3)))
+# T54 (2026-09-07): STORE ADMISSION ON LMCACHE'S WRITE PATH. T46 w9 left LMCache's disk tier +1,095 +/- 40 ms worse than
+# no disk even with 90% of its reads declined by the wait rule, and that arm WROTE 2,966 GB per 1,000 requests (plain
+# disk 1,799, cpu-only 0): LMCache stores every chunk, and a hit our rule declines is recomputed and stored AGAIN. C11's
+# criterion prices the write: a generic cache write is worth P(reuse) x miss cost, a KV write is worth
+# P(reuse) x (recompute - read), so on a tier whose read loses to recompute a write is worth less than nothing even if
+# the block is reused. The rule is T21's, classical (Flashield line) and stated as such: admit a chunk on its Nth
+# OFFER, recompute it before that. Offers, not lookups: a declined chunk is not stored, so the next request that wants
+# the same prefix offers it again -- the counter reaches N exactly when N requests have asked for that chunk.
+# 0 disables it (the default), so every arm before T54 is unchanged.
+ADMIT_MIN_TOUCH = int(os.environ.get("RLKV_LMCACHE_ADMIT_MIN_TOUCH", "0"))
+ADMIT_TRACK_MAX = int(os.environ.get("RLKV_LMCACHE_ADMIT_TRACK_MAX", "400000"))   # bounded: oldest keys fall out
 STATS_EVERY = int(os.environ.get("RLKV_LMCACHE_GATE_STATS_EVERY", "200"))       # 09-03 22:30: 2000 was never reached -- the disk backend is asked only on CPU misses
 STATS_PERIOD_S = float(os.environ.get("RLKV_LMCACHE_GATE_STATS_PERIOD_S", "30"))  # a timer line every 30 s and one at exit, so a quiet process still reports
 
 _lock = threading.Lock()
 _inflight_bytes = 0
+_offer_counts: "OrderedDict[object, int]" = OrderedDict()      # key -> offers seen; bounded, oldest evicted
+
+
+def _admits(key) -> bool:
+    """T54: has this chunk been offered ADMIT_MIN_TOUCH times? Counts under the module lock; never raises on an
+    unhashable key (LMCache's CacheEngineKey is hashable -- the backend uses it as a dict key -- but a future type
+    change must degrade to 'admit', never to a crash inside someone else's store path)."""
+    if ADMIT_MIN_TOUCH <= 0:
+        return True
+    try:
+        with _lock:
+            n = _offer_counts.get(key, 0) + 1
+            _offer_counts[key] = n
+            _offer_counts.move_to_end(key)
+            while len(_offer_counts) > ADMIT_TRACK_MAX:
+                _offer_counts.popitem(last=False)
+            stats["admit_offers"] += 1
+            stats["admit_tracked"] = len(_offer_counts)
+            ok = n >= ADMIT_MIN_TOUCH
+            stats["admit_stored" if ok else "admit_declined"] += 1
+        return ok
+    except TypeError:                                  # unhashable key: do not stand between LMCache and its disk
+        with _lock:
+            stats["admit_offers"] += 1
+            stats["admit_stored"] += 1
+        return True
 stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
          "gate_mode": MODE, "gate_cap_bytes": CAP_BYTES, "gate_cap_min": CAP_BYTES, "gate_cap_max": CAP_BYTES,
          "gate_cap_updates": 0, "gate_fallbacks": 0, "gate_rate_held": 0, "gate_calls": 0,
          "wait_decisions": 0, "wait_defer": 0, "wait_fetch": 0, "wait_cold_fetch": 0, "wait_svc_mbps": 0,
+         "admit_min_touch": ADMIT_MIN_TOUCH, "admit_offers": 0, "admit_declined": 0, "admit_stored": 0, "admit_tracked": 0,
          "wait_last_wait_ms": 0, "wait_last_recompute_ms": 0, "wait_c_us": int(PREFILL_US_PER_TOKEN)}
 
 
@@ -317,6 +355,17 @@ def install() -> bool:
     # worker died (FileNotFoundError in LocalDiskBackend.remove via submit_put_task -> batched_remove; once in four disk
     # arms, under the tighter 2 x 200 GB cap where evictions are ~2x more frequent). A missing file is a finished eviction:
     # swallow it, count it, keep the engine up. No number changes -- the bookkeeping (usage, dict) was already updated.
+    # T54: the WRITE side. submit_put_task is the single funnel -- batched_submit_put_task loops over it -- so one
+    # wrapper covers both. A decline simply does not call the real method: the real one ref_count_up()s the memory
+    # object and hands it to the disk worker, so skipping it leaks nothing (the caller still owns its reference).
+    real_submit = getattr(LocalDiskBackend, "submit_put_task", None)
+    if real_submit is not None and ADMIT_MIN_TOUCH > 0:
+        def submit_put_task(self, key, memory_obj, on_complete_callback=None):
+            if not _admits(key):
+                return None                      # not stored: this chunk will be recomputed, and offered again
+            return real_submit(self, key, memory_obj, on_complete_callback=on_complete_callback)
+        LocalDiskBackend.submit_put_task = submit_put_task
+
     real_remove = getattr(LocalDiskBackend, "remove", None)     # the unit tests' stub backend has no remove(); the real class does
     if real_remove is not None:
         def remove(self, key, force: bool = True):
@@ -395,6 +444,11 @@ def install() -> bool:
         _emit("RLKV: LMCACHE WAIT RULE ACTIVE (decline a disk hit iff (queued + own bytes) / measured per-read service rate > "
               "hit tokens x %.0f us/token, the prefill cost T30 measured on this GPU pair; cold start = fetch; no GPU-backlog "
               "term here -- the hook cannot see vLLM's scheduler)" % PREFILL_US_PER_TOKEN)
+    if ADMIT_MIN_TOUCH > 0:
+        _emit("RLKV: LMCACHE STORE ADMISSION ACTIVE (T54: admit a chunk on offer %d, recompute it before that -- C11's "
+              "criterion, a KV write is worth P(reuse) x (recompute - read) and on this tier the read loses to the "
+              "recompute; the mechanism is classical, the price is ours; tracking at most %d keys)"
+              % (ADMIT_MIN_TOUCH, ADMIT_TRACK_MAX))
     if MODE == "adaptive":
         _emit("RLKV: LMCACHE ADAPTIVE GATE ACTIVE (cap = measured disk-read rate x %.2fs wait budget over a %.1fs window, "
               "clipped to %.0f..%.0fMB; fallback %.0fMB until reads complete; hold last rate across empty windows: %s)"
