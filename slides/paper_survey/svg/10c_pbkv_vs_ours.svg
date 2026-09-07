@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Inter, Helvetica, Arial, sans-serif" role="img" aria-label="PBKV and us: the argument for gating a prefetch on idle capacity is theirs and we cite it; what their own ablation prices that gate at on a GPU-to-DRAM tier; the two published answers to when a prefetch should fire; and an axis-by-axis comparison">
+<rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+<text x="40.0" y="50.0" font-size="27" text-anchor="start" fill="#1f2a30" font-weight="bold">PBKV and us: it states the gate first, and prices it on its own tier</text>
+<text x="40.0" y="80.0" font-size="15" text-anchor="start" fill="#6b7a83" font-weight="normal">The idle-capacity gate is theirs, argued from the same asymmetry. What their own ablation prices it at, and what it never had to face.</text>
+<text x="40.0" y="28.0" font-size="12" text-anchor="start" fill="#6b7a83" font-weight="normal">#10 · PBKV — Prediction-based KV-Cache management for agent workflows  ·  Zheng, Fu, Wu, Yuan et al. · Wuhan U. + SJTU + HKUST · arXiv 2605.06472, May 2026</text>
+<text x="1240.0" y="28.0" font-size="12" text-anchor="end" fill="#6b7a83" font-weight="bold">paper 10 of 10 · figure 3 of 3</text>
+<rect x="40.0" y="104.0" width="390.0" height="550.0" rx="8" fill="#fbf6f5"/>
+<rect x="40.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#b8432f"/>
+<text x="62.0" y="132.0" font-size="12" text-anchor="start" fill="#b8432f" font-weight="bold" letter-spacing="1.5">WHAT IT TAKES OFF OUR LIST</text>
+<text x="62.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="156.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">The argument for gating a prefetch on idle capacity</text>
+<text x="76.0" y="173.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">is in print, from May 2026, and made from the</text>
+<text x="76.0" y="190.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">asymmetry we make it from: “a prefetch always pays</text>
+<text x="76.0" y="207.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">its cost while the benefit materializes only when</text>
+<text x="76.0" y="224.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">the prediction is correct”.</text>
+<text x="62.0" y="249.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="249.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">And the gate itself: PBKV “restricts prefetching to</text>
+<text x="76.0" y="266.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">otherwise-idle GPU space and PCIe bandwidth, so</text>
+<text x="76.0" y="283.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">that even under poor predictions, prefetching</text>
+<text x="76.0" y="300.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">neither displaces valuable cache nor competes for</text>
+<text x="76.0" y="317.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">on-path bandwidth”.</text>
+<text x="62.0" y="342.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="342.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">And the transfer is dosed, not only gated: S =</text>
+<text x="76.0" y="359.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">min{S_a, S_bw}, with S_bw = Bandwidth ×</text>
+<text x="76.0" y="376.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">StepDuration read from runtime averages. Budgeting</text>
+<text x="76.0" y="393.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">a prefetch against measured bandwidth is prior art</text>
+<text x="76.0" y="410.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">too.</text>
+<text x="62.0" y="435.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">•</text>
+<text x="76.0" y="435.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">So is the space lock — “we do not evict any active</text>
+<text x="76.0" y="452.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">cache to make room for prefetched data” — with</text>
+<text x="76.0" y="469.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">Appendix E measuring the variant that does, and</text>
+<text x="76.0" y="486.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="normal">rejecting it.</text>
+<text x="62.0" y="515.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">So PBKV is the citation for the principle. We</text>
+<text x="62.0" y="532.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">never present idle-gating as our own insight, and</text>
+<text x="62.0" y="549.0" font-size="12" text-anchor="start" fill="#1f2a30" font-weight="bold">we never call it new.</text>
+<rect x="460.0" y="104.0" width="360.0" height="550.0" rx="8" fill="#fbf6f3"/>
+<rect x="460.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#b45309"/>
+<text x="480.0" y="132.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">WHEN DOES A PREFETCH FIRE?</text>
+<rect x="480.0" y="152.0" width="320.0" height="112.0" rx="8" fill="#f3f2f8" stroke="#6d5aa8" stroke-width="1.5"/>
+<text x="492.0" y="176.0" font-size="12" text-anchor="start" fill="#6d5aa8" font-weight="bold">ON THE QUEUE</text>
+<text x="492.0" y="196.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">#9 CachedAttention, earlier on this deck: on a</text>
+<text x="492.0" y="211.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">disk hit for a job that is still waiting, pull</text>
+<text x="492.0" y="226.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">the KV up before that job runs. It fires when</text>
+<text x="492.0" y="241.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">work is queued.</text>
+<rect x="480.0" y="278.0" width="320.0" height="112.0" rx="8" fill="#eef6f2" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="492.0" y="302.0" font-size="12" text-anchor="start" fill="#2e8b57" font-weight="bold">ON IDLE CAPACITY</text>
+<text x="492.0" y="322.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">#10 PBKV — only on a pure-decode batch, only into</text>
+<text x="492.0" y="337.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">free or retired space, only within one decode</text>
+<text x="492.0" y="352.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">step's bandwidth. It fires when nothing else</text>
+<text x="492.0" y="367.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">wants the bus.</text>
+<text x="480.0" y="410.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">Both are published and both are argued. They answer</text>
+<text x="480.0" y="425.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">the same question in opposite directions, and this</text>
+<text x="480.0" y="440.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">deck carries both.</text>
+<text x="480.0" y="463.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">PBKV prices its own answer on its own tier: 6.26 s of</text>
+<text x="480.0" y="478.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">87.06 s, 7.2% of its win.</text>
+<text x="480.0" y="501.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">Appendix E's verdict: “conservative prefetching</text>
+<text x="480.0" y="516.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">consistently outperforms PBKV-HE across all noise</text>
+<text x="480.0" y="531.0" font-size="11" text-anchor="start" fill="#6b7a83" font-weight="normal">levels, reflecting its lower-bound guarantee”</text>
+<text x="480.0" y="554.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">So prefetch timing is a lane to price, not a</text>
+<text x="480.0" y="569.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">contribution to claim. We price it one tier down,</text>
+<text x="480.0" y="584.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">where the load is slowest.</text>
+<rect x="850.0" y="104.0" width="390.0" height="550.0" rx="8" fill="#fbf6f3"/>
+<rect x="850.0" y="104.0" width="6.0" height="550.0" rx="3" fill="#b45309"/>
+<text x="872.0" y="132.0" font-size="12" text-anchor="start" fill="#b45309" font-weight="bold" letter-spacing="1.5">AXIS BY AXIS</text>
+<text x="872.0" y="156.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">the tiers</text>
+<text x="872.0" y="174.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">PBKV:</text>
+<text x="921.6" y="174.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">GPU memory and host DRAM over PCIe; no SSD in the</text>
+<text x="921.6" y="189.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">paper</text>
+<text x="872.0" y="204.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="204.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">DRAM and a local SSD</text>
+<text x="872.0" y="231.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">what the gate protects</text>
+<text x="872.0" y="249.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">PBKV:</text>
+<text x="921.6" y="249.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">a guess must not displace live cache or take</text>
+<text x="921.6" y="264.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">on-path bandwidth</text>
+<text x="872.0" y="279.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="279.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">the same, one tier down</text>
+<text x="872.0" y="306.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">what it decides</text>
+<text x="872.0" y="324.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">PBKV:</text>
+<text x="921.6" y="324.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">which node to evict, which to pull up; never</text>
+<text x="921.6" y="339.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">whether pulling up beats recomputing</text>
+<text x="872.0" y="354.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="354.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">load or recompute, per hit</text>
+<text x="872.0" y="381.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">what the forecast needs</text>
+<text x="872.0" y="399.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">PBKV:</text>
+<text x="921.6" y="399.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">a predictor trained on this workload's own call</text>
+<text x="921.6" y="414.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">graph</text>
+<text x="872.0" y="429.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="429.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">no forecast: it reads the tier at the hit</text>
+<text x="872.0" y="456.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">where it lives</text>
+<text x="872.0" y="474.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">PBKV:</text>
+<text x="921.6" y="474.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">inside the engine: SGLang's radix tree and</text>
+<text x="921.6" y="489.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">scheduler</text>
+<text x="872.0" y="504.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="504.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">one branch in a stock cache layer</text>
+<text x="872.0" y="531.0" font-size="13" text-anchor="start" fill="#1f2a30" font-weight="bold">what is bounded</text>
+<text x="872.0" y="549.0" font-size="11" text-anchor="start" fill="#2e8b57" font-weight="bold">PBKV:</text>
+<text x="921.6" y="549.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">eviction regret under prediction error,</text>
+<text x="921.6" y="564.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">eviction-only abstraction</text>
+<text x="872.0" y="579.0" font-size="11" text-anchor="start" fill="#b45309" font-weight="bold">ours:</text>
+<text x="914.0" y="579.0" font-size="11" text-anchor="start" fill="#1f2a30" font-weight="normal">what deciding is worth, against a clairvoyant run</text>
+<line x1="40.0" y1="666.0" x2="1240.0" y2="666.0" stroke="#d9dfe3" stroke-width="2"/>
+<text x="40.0" y="692.0" font-size="14" text-anchor="start" fill="#1f2a30" font-weight="bold">It states the gate before us and prices it on its own tier. What it never faces is a tier where the fetch can cost more than the recompute.</text>
+</svg>
