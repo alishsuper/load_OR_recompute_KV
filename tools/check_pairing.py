@@ -29,6 +29,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 from datetime import datetime, timedelta
 
@@ -397,14 +398,55 @@ def _gate_cap(cfg):
     return None
 
 
-def _gate_explains_ratio(ca, cb, wa, wb):
+_ARM_LOG_PATTERNS = ("logs/serve_standard_lru_{}.log", "logs/serve_lmcache_{}.log")
+
+
+def _deferred_loads(path):
+    """How many loads an arm ACTUALLY declined, read from its own serve log. None when it cannot be told.
+
+    09-08 (T41): the cap is only a PROXY for how restrictive an arm is, and it fails exactly when two arms carry the same
+    cap and different gate MODES -- the runner sets RLKV_FETCH_GATE_BYTES on both arms merely to switch the gate path on.
+    T41's two arms both carried 256 MB and deferred 0 of 2,785 (mtds) against 1,250 of 2,689 (wait). This reads the thing
+    the cap stands in for. Counted from fetch_gate_deferred where the arm prints it, else decisions minus fetches, which
+    also covers a mode that omits its defer key when the count is zero."""
+    arm = os.path.basename(path)
+    arm = arm[:-5] if arm.endswith(".json") else arm
+    roots = ("", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    for root in roots:
+        for pat in _ARM_LOG_PATTERNS:
+            p = os.path.join(root, pat.format(arm)) if root else pat.format(arm)
+            if not os.path.exists(p):
+                continue
+            line = None
+            for l in open(p, errors="ignore"):
+                if "RLKV-SSD tier=" in l:
+                    line = l
+            if not line:
+                continue
+            st = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", line)}
+            if "fetch_gate_deferred" in st:
+                return st["fetch_gate_deferred"]
+            dec = next((v for k, v in st.items() if k.endswith("_decisions")), None)
+            fet = next((v for k, v in st.items() if k.endswith("_fetch") and "cold" not in k), None)
+            if dec is not None and fet is not None:
+                return max(0, dec - fet)
+    return None
+
+
+def _gate_explains_ratio(ca, cb, wa, wb, da=None, db=None):
     """True iff the MORE restrictive arm is the FASTER one, so deferral explains the wait gap.
 
     A gate defers loads; it never adds any. So it can only lower the gated arm's per-lookup wait.
-    If the gated arm is instead the slower one, the gap is not the treatment and must be judged."""
+    If the gated arm is instead the slower one, the gap is not the treatment and must be judged.
+
+    Restrictiveness is ranked by the cap where the caps differ, and by the MEASURED deferrals where they do not -- see
+    _deferred_loads. With no measurement available the old conservative answer stands, so this can never relax the check
+    on data it cannot see."""
     ga, gb = _gate_cap(ca), _gate_cap(cb)
     if ga == gb:
-        return False                      # same gate on both sides: an A/A', judge it
+        if da is None or db is None or da == db:
+            return False                  # nothing separates the arms: an A/A', judge it
+        return (wa < wb) if da > db else (wb < wa)
     if ga is None or gb is None:          # one arm ungated: the gated arm must be the faster one
         return (wb < wa) if ga is None else (wa < wb)
     return (wa < wb) if ga < gb else (wb < wa)   # smaller cap = more deferral = should be faster
@@ -455,7 +497,7 @@ def check_substrate(path_a, path_b, flag, warn_ratio=1.15, fail_ratio=1.3):
     # response to that very confound, and absent when this check was written. It judges EVERY milestone
     # against a per-substrate absolute limit and a 1.4x relative limit, and an aborted arm never banks.
     # That is strictly stronger than one end-of-run ratio: 08-28's keep arm would abort at 1,200 today.
-    if diff and _gate_explains_ratio(ca, cb, wa, wb):
+    if diff and _gate_explains_ratio(ca, cb, wa, wb, _deferred_loads(path_a), _deferred_loads(path_b)):
         flag("substrate", "NOTE", ratio + f" — closed loop: the gate ({', '.join(diff)}) deferred loads on the faster arm, which lowers its wait by construction; ratio reported, not judged (the runner's per-arm same-state guard judges the state)")
         return
     lvl = "FAIL" if r > fail_ratio else ("WARN" if r > warn_ratio else "PASS")
