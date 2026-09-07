@@ -1118,7 +1118,7 @@
    "passes_if": "some alpha beats today's rule by > 500 ms at t > 3",
    "fails_if": "no alpha beats it by > 100 ms -- the room is not in this coefficient",
    "gating": [],
-   "status": "planned 09-07 20:20 (the user: the 09-15 meeting needs both the number and the method); the alpha switch builds on a worktree branch tonight, arms Tue after T54"
+   "status": "BUILT 09-07 22:00 on branch t56 (worktree /home/alisher/RL_KV_t56, commit daf2191, worktree suite green): RLKV_WAIT_BACKLOG_ALPHA in the tier (default 1.0 = the shipped rule), scripts/t56_backlog_alpha.sh llama b1 with four arms, 13 tests. CHAINED 22:25: a waiter fires scripts/t56_launch.sh b1 at T54's marker -- it refuses on a running engine or dirty serving-path files, merges the branch, re-runs the T56 tests on the merged tree, and only then starts the engine."
   },
   {
    "id": "T37c",

@@ -24,19 +24,27 @@ for pid in $(ls /proc 2>/dev/null | grep -E '^[0-9]+$'); do
     [ "$pid" = "$$" ] && continue
     cmd=$( { tr '\0' '\n' < "/proc/$pid/cmdline"; } 2>/dev/null ) || continue     # a pid that exits mid-scan is not an error
     [ -n "$cmd" ] || continue
-    # a shell executing a script: the interpreter is bash/sh and one argument is a path to a .sh file
+    # a shell EXECUTING a script: the interpreter is bash/sh and the first non-option argument is the script it runs.
+    # 09-07 22:30: matching every .sh in argv was wrong -- `bash tools/chain_next.sh LOG PAT scripts/x.sh arg` is running
+    # chain_next, and x.sh is only the name of what it will launch LATER. That false positive refused a legitimate
+    # commit. Only the executed script counts.
     echo "$cmd" | head -1 | grep -qE '(^|/)(ba)?sh$' || continue
+    script=""
+    first=1
     while IFS= read -r arg; do
+        if [ "$first" = 1 ]; then first=0; continue; fi          # argv[0] is the interpreter itself
         case "$arg" in
-            *.sh)
-                full=$(readlink -f "$arg" 2>/dev/null) || continue
-                for want in "$@"; do
-                    target=$(readlink -f "$want" 2>/dev/null) || continue
-                    [ "$full" = "$target" ] && busy="$busy$want (pid $pid)\n"
-                done
-                ;;
+            -*) continue ;;                                      # bash options: -c, -e, --norc ...
+            *.sh) script="$arg"; break ;;
+            *) break ;;                                          # the first non-option argument was not a script
         esac
     done <<< "$cmd"
+    [ -n "$script" ] || continue
+    full=$(readlink -f "$script" 2>/dev/null) || continue
+    for want in "$@"; do
+        target=$(readlink -f "$want" 2>/dev/null) || continue
+        [ "$full" = "$target" ] && busy="$busy$want (pid $pid)\n"
+    done
 done
 
 busy=$(printf "%b" "$busy" | sort -u)
