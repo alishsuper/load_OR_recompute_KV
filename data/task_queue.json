@@ -2,11 +2,10 @@
  "_what": "The durable task queue. Until 2026-09-02 the queue lived only in session context, so it shrank whenever a session dropped (the user noticed: 'the task queue became much smaller'). Every task carries the claim and risk it serves, because a task that maps to neither should not be queued (the user: 'why in task queue we don't show what claim, risk is about?'). The queue holds RUNNING, queued and blocked work; completed tasks move to docs/notes/experiment_ledger.md. Order agreed with the user 2026-09-02; the user decides when each is worked on. | 09-06: completed tasks STAY in this file with status done and a result (table 1 renders them); the ledger (docs/notes/experiment_ledger.md) stops at 09-02 and is not the record.",
  "_claim_ids": "C1-C12 as in data/claims_context.json (C1-C9 from WRITEUP sec. 1; C10 the wait/fetch-or-recompute rule, C11 store admission, added 09-03; C12 the PCR reproduction, split from C5 on 09-06)",
  "_risk_ids": "docs/meetings/one_on_one_2026-08-28.md appendix 'risk register' (risks 1-7). Not to be confused with the meeting doc's R1-R7 RESULT rows.",
- "_status": "queued | blocked | running | done | held",
+ "_status": "queued | blocked | running | done | held | cancelled",
  "tasks": [
   {
    "id": "T26",
-   "order": 0,
    "status": "done",
    "priority": "P1",
    "title": "Cost-learner vs adaptive rule pair on the Crucial",
@@ -39,7 +38,6 @@
   },
   {
    "id": "T32",
-   "order": 1,
    "status": "done",
    "title": "Substrate-separation fixes: no runner may reference a drive it is not running on",
    "why": "The professor-level mandate is a clear separation between the Kingston and the Crucial. Identity is currently RECORDED but not ENFORCED, and every Crucial result so far was produced by runners without these checks.",
@@ -81,7 +79,6 @@
   },
   {
    "id": "T33",
-   "order": 1,
    "status": "done",
    "title": "Direct fixed-vs-adaptive gate pair on the Crucial (within-pair)",
    "why": "T27 landed +2,721 vs T31's +2,932 for the FIXED gate on the same drive: the adaptive rule appears to sit BEHIND the 256 MB constant. That is a cross-pair inference across two nights and the error bars do not compose. This is the sharpest available answer to the advisor's 'something smarter than a 256 MB constant', and a null result is evidence FOR the proof they asked for, not a failure.",
@@ -116,7 +113,6 @@
   },
   {
    "id": "T34a",
-   "order": 1,
    "status": "done",
    "title": "Crucial re-run, half 1 (tonight after T33): the LMCache set on 0.5.4 + the R6 oracle triple, with device-read sampling",
    "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
@@ -181,7 +177,6 @@
   },
   {
    "id": "T34b",
-   "order": 2,
    "status": "done",
    "title": "Crucial re-run, half 2 = the QWEN quad: belady / bypass / fixed gate / corrected rule (the second model for the rule)",
    "why": "Scope settled 09-02 from the data. Of 162 Kingston-era results only ~56 are DEVICE-BOUND (>=500 real SSD fetch waits, lookup_async_delay_seconds_count); the rest bypass the tier or barely touch it, so the drive never entered their measurement. Per claim, device-bound Kingston arms: claim1 7, claim2 15, claim3 9, gate 25. Re-running all 56 is ~123 engine hours (~5 days). The discriminator is what we ASSERT: risk 5's standing mitigation is already 'claim the sign, not the number', and a substrate change threatens magnitudes, not signs.",
@@ -279,7 +274,6 @@
   },
   {
    "id": "T38",
-   "order": 2,
    "status": "done",
    "priority": "P1",
    "title": "Fix the fabricated recompute reward, re-run T26 pair (adaptive_c2 vs cost_c2)",
@@ -311,8 +305,7 @@
   },
   {
    "id": "T36",
-   "order": 3,
-   "status": "chained after T46 w9 (runner scripts/t36_admission_attest.sh a6 BUILT 09-04: T30 machinery, T21 arms verbatim, attestation verify, pre-registered verdict)",
+   "status": "done",
    "priority": "P1",
    "title": "Re-run T21 (store admission) for gate attestation (~6 h wall: 2 arms x 2 h + cool-downs + 1 h work)",
    "why": "T21's one_variable check was blind: RLKV_STORE_ADMIT_SEEN entered provenance at 00:27, four minutes AFTER admit_t21 banked at 00:23, so the gate reported 'configs identical — is this an A/A pair?'. The result is source-attested (the runner passes one BASE_ENV to both arms and appends GATE_ENV to the second) and effect-attested (banner=1, 7,348 declines, 5.66 TB not written), and its PRIMARY endpoint (-51.4% device bytes) came from /sys/block sampling outside the engine. Expect the same number; this buys attestation, not information.",
@@ -334,11 +327,12 @@
    "lands": "after T33",
    "registration": "none needed — a replication, not a new registration. Falsifier: a delta outside T21's +227 +/- 58 would mean the original was confounded.",
    "gating": [],
-   "eta_end": "Mon 07 ~16:20",
-   "start": "Mon 07 ~10:50 (chain_next after T37b)",
+   "eta_end": "Mon 07 17:04 (done)",
+   "start": "Mon 07 11:18 (engine, arm 1); arm 2 attempt 2 ~15:05 after the wedge",
    "schedule_note": "USER 2026-09-03 07:10: moved to Friday daytime (after T34b) because the T34a relaunch consumed Thursday's gap; two arms, ~5 h 15 incl. cool-downs",
-   "passes_if": "admission arm writes <= 70% of the control's device bytes AND is not slower than the control by > 100 ms at t < -3, with the banner + store_declined_admission > 0 attested and check_pairing naming the treatment (no A/A)",
-   "fails_if": "admission writes > 80% of the control's bytes (the T21 effect vanished) or is slower by > 100 ms at t < -3; VOID if the attestation fails"
+   "passes_if": "admission faster than store-all at t > 3 AND device writes <= 70% of the control AND check_pairing names the store-admission treatment (T21's gap)",
+   "fails_if": "admission slower, or writes > 80% of the control, or the pair still reads as A/A; result: +566 +/- 60 ms, writes 45%, treatment named -> PASS",
+   "result": "BANKED 09-07 17:04 (Crucial, Llama-2 TP2, conc 8, same session, same-state guarded, both arms PASS, effect gates PASS at 300/1500/2700/3900): store-all 6,150 vs admission 5,583 ms over n=4800 -> ADMISSION VALUE +566 +/- 60 ms (t 9.5): admission is faster, replicating T21's +227 +/- 58 with a larger effect on this session. Device writes 8,288 GB -> 3,766 GB = 45% of the control (T21 ~50%; pre-registered PASS <= 70%), reads 3,290 -> 3,930 GB (the tier holds fewer useless blocks, so more hits are worth fetching). Lookup wait 6.46 -> 5.17 s. ATTESTATION, the reason this task existed: check_pairing's one_variable check now NAMES the treatment -- 'exactly one treatment differs: store admission (RLKV_STORE_ADMIT_SEEN, RLKV_STORE_ADMIT_TRACK)' -- where T21's pair read as an A/A. Admission banner 1 in the treatment arm, 0 in the control; 7,313 declines over 5.6 TB of declined bytes. The runner ALSO printed 'check_pairing still reads the pair as A/A -- attestation FAILED': SPURIOUS, its grep matched its own attestation message (self-matching literal, risk 12 variant 7); fixed 17:15 with a test, the pairing verdict itself is WARN only for the 10.7-min traversal divergence and a non-serving code_version note."
   },
   {
    "id": "T29",
@@ -479,7 +473,6 @@
   },
   {
    "id": "T35",
-   "order": 2,
    "status": "done",
    "title": "C-id collision cleanup",
    "why": "WRITEUP.md and data/claim_pairs.json both use C1-C9 for different claims, so a claim id is currently ambiguous in writing.",
@@ -507,7 +500,6 @@
   },
   {
    "id": "T39",
-   "order": 97,
    "status": "done",
    "priority": "P2",
    "title": "Config that a subprocess or daemon cannot see (two instances)",
@@ -546,7 +538,6 @@
   },
   {
    "id": "T40",
-   "order": 5,
    "status": "done",
    "priority": "P1",
    "title": "Prior-art refresh: 129 papers now cite LMCache (was 44 this morning); five owed full reads + four acquisitions",
@@ -606,7 +597,7 @@
   },
   {
    "id": "T41",
-   "order": 4,
+   "order": 1,
    "status": "chained after T36; BUILT + COMMITTED 575870e (17:46, at the T30 Qwen/Llama boundary): tier gate mode \"mtds\" (Eq. 9, nominal B_w = 3.5 GB/s, no in-flight term) + scripts/t41_mtds_rule.sh m6 (MTDS first, wait second)",
    "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
    "claims": [
@@ -629,7 +620,7 @@
    "priority_why": "P1 by the risk-inheritance rule (risk ['10', '3'] is P1); was P2: risk 10 (a reviewer's 'MTDS already does this' is answered by a row, not a paragraph) + risk 3; below T33/T37, which bound the lane this row lands in",
    "lands": "Fri ~23:00",
    "claims_why": "C10: the rule's nearest published decision-maker measured beside it in the same session; C2: prices a nominal-model decision against a measured one",
-   "eta_end": "Mon 07 ~23:30",
+   "eta_end": "Tue 08 ~00:15",
    "machine": "Crucial (same drive as the adaptive control; check 9 tier_device)",
    "registration": "PRE-REGISTERED 09-04 14:45 (runner header): arms = mtds_m6 (RLKV_FETCH_GATE_MODE=mtds, RLKV_MTDS_BW_BPS=3500000000 = the drive's nominal 3.5 GB/s spec sequential read; T_saved from the measured step-level prefill cost) first, wait_m6 (the wait rule) second, Llama-2; passes if ours wins >= 1,500 ms at t > 3; fails if MTDS within 500 ms of ours",
    "subtasks": [
@@ -640,14 +631,13 @@
     "write the row into RELATED_WORK's closest-works table and the MTDS note; update C2's context"
    ],
    "added": "2026-09-02, user: 'add the MTDS-rule arm to the queue'",
-   "start": "Mon 07 ~19:00 (chain_next after the T37b re-run)",
+   "start": "Mon 07 ~19:45 (chain_next after the T37b re-run)",
    "schedule_note": "09-03: shifted ~6 h by the T34a relaunch chain (T37 today, T34b tonight, T36 Friday)",
    "passes_if": "our measured rule beats the MTDS nominal-bandwidth rule by >= 1,500 ms at t > 3 on Llama-2 (their rule never declines under congestion)",
    "fails_if": "the MTDS rule is within 500 ms of ours (a nominal constant would have done)"
   },
   {
    "id": "T42",
-   "order": 10,
    "status": "done",
    "title": "tier_temp stamp at runner START, not at client init (check 9 WARN 49 vs 57 C was stamp timing)",
    "claims": [
@@ -684,7 +674,6 @@
   },
   {
    "id": "T43",
-   "order": 1,
    "status": "done",
    "priority": "P1",
    "title": "Idle-gated warming on the Crucial: replicate B.3's inversion pair (no-warm / idle-gated warm / queue-triggered warm) -- novelty 3's only substrate is the Kingston",
@@ -775,7 +764,6 @@
   },
   {
    "id": "T46",
-   "order": 1,
    "priority": "P1",
    "status": "done",
    "title": "The zero-constant WAIT rule on LMCache: decline a disk hit iff its serial read time minus the GPU backlog wait exceeds its recompute time",
@@ -819,9 +807,8 @@
   },
   {
    "id": "T37b",
-   "order": 2,
    "priority": "P1",
-   "status": "w7 INVALID 09-07 10:47 (MY BUILD ERROR, not the design): the arm ran clean -- 2,700 decisions, 521 flips (19.3%), verdict PASS, effect gates PASS -- but every req_id in the decision log was a vLLM hash, so 0 rows joined to the client's TTFTs and no number could be claimed. bench_client stamps X-Request-Id = rlkv<index> ONLY when RLKV_TTFT_FEED is set; T24's runner documents this and I derived T37b's from T30, which does not set it. FIXED 11:00: FLIP_ENV carries RLKV_TTFT_FEED (test-pinned), and tools/effect_gate.py now fails a flip arm at the first milestone whose decision log has no rlkv<index> rows (the same mistake now costs 5 minutes, not 2 hours). RE-RUN chained after T36 (~16:30), T41 moved behind it.",
+   "status": "done",
    "title": "T37b lane-4 within-run bound by randomised counterfactual: the wait rule with 10% of decisions flipped at random and logged (Llama-2, Crucial, conc 8, one arm + the T47 wait arm as its unflipped control)",
    "why": "USER 09-06 19:35: 'let's implement t37b and put it in the queue'. The advisor's RL question needs a CEILING, not failed learners: T37 (fit of realised TTFT on the rule's own prices) was INVALID (R^2 0.40). A randomised within-run counterfactual needs no model: flipped vs followed requests in the same context bucket are exchangeable, so their mean difference is an unbiased estimate of the other branch's cost, and the sum over buckets of the positive part bounds what ANY context-based rule (or learner) could gain over the wait rule.",
    "claims": [
@@ -840,16 +827,17 @@
    "work_hours": 3.0,
    "machine_hours": 2.3,
    "lands": "one arm flip_w7l (wait rule, 10% flips, seeded, sticky per request; decision log with flipped/rule_defer/wait_s/backlog_s/rec_s/tokens) on the Crucial; tools/lane4_counterfactual.py joins the log to the client rows by request id, buckets by quintile of the rule's margin x token class, and reports H = sum_b n_b/N * max(0, gain_b) with a bootstrap CI",
-   "registration": "pre-registered 2026-09-06 19:40, AMENDED 23:05 before the arm ran (reason: measured on T24's real rule arm with ZERO headroom, H at 10% flips averaged 147 ms with a 95th percentile of 327 by noise alone, so a fixed H <= 100 bar was unreachable; and every priced request on hiloc4800L exceeds 4,096 tokens, so the fixed token split gave one class). Flip fraction 0.20, RLKV_WAIT_FLIP_SEED=43, sticky per request; buckets = quintiles of the rule's margin (wait_s - backlog_s - rec_s) x 2 token classes split at the run's MEDIAN prompt length; gain_b = mean TTFT(followed) - mean TTFT(flipped); H = sum_b (n_b/N) max(0, gain_b), 95% CI by 1,000 bootstrap resamples within buckets; H judged against its PERMUTATION NULL (flipped flags shuffled within buckets 1,000 times): H_adj = H - mean(H_null), p95(H_null) the noise ceiling. VALID iff >= 200 flipped decisions and every bucket holds >= 10 flipped and >= 10 followed rows. No model fit, no cross-run min.",
-   "passes_if": "VALID and H <= p95(H_null) and H_adj <= 100 ms: no context rule or learner gains more than noise over the wait rule -- lane 4 priced, the RL negative becomes a bound",
-   "fails_if": "VALID and H > p95(H_null) and H_adj > 300 ms: a learner has room; T24's tie was the learner's failure, not the ceiling. INVALID (< 200 flips or a thin bucket) => no number claimed, re-run at 30% flips",
-   "start": "Mon 07 ~16:30 (re-run after T36; w7 09:41-10:47 INVALID, join)",
-   "eta_end": "Mon 07 ~19:00",
-   "gating": []
+   "registration": "pre-registered 2026-09-06 19:40, AMENDED 23:05 before the arm ran (reason: measured on T24's real rule arm with ZERO headroom, H at 10% flips averaged 147 ms with a 95th percentile of 327 by noise alone, so a fixed H <= 100 bar was unreachable; and every priced request on hiloc4800L exceeds 4,096 tokens, so the fixed token split gave one class). Flip fraction 0.20, RLKV_WAIT_FLIP_SEED=43, sticky per request; buckets = quintiles of the rule's margin (wait_s - backlog_s - rec_s) x 2 token classes split at the run's MEDIAN prompt length; gain_b = mean TTFT(followed) - mean TTFT(flipped); H = sum_b (n_b/N) max(0, gain_b), 95% CI by 1,000 bootstrap resamples within buckets; H judged against its PERMUTATION NULL (flipped flags shuffled within buckets 1,000 times): H_adj = H - mean(H_null), p95(H_null) the noise ceiling. VALID iff >= 200 flipped decisions and every bucket holds >= 10 flipped and >= 10 followed rows. No model fit, no cross-run min. | DECISION RULE, pre-registered 2026-09-07 15:45 before the arm ran (the measurement is unchanged; this says only what each outcome TRIGGERS, because 'PASS' here means NO room and reads backwards against 'if T37b succeeds we do RL'): (a) CEILING REACHED = the registered PASS (H <= p95(H_null) and H_adj <= 100 ms) -> the RL task is NOT opened; C6's negatives become a bound and the report says so. (b) ROOM FOUND = the registered FAIL condition (H > p95(H_null) and H_adj > 300 ms) -> the RL task IS opened, starting with off-policy evaluation on this arm's own decision log (flips at a known propensity 0.20, seeded) before any live arm. (c) MIDDLE BAND (the tool's INCONCLUSIVE, 100 < H_adj <= 300 or the null test disagrees) -> open the RL task ONLY if the room is CONCENTRATED: at least 2 buckets each with gain_ms > 100 and >= 20 flipped rows, computable from the per_bucket block the runner already writes to results/prefetch_ceiling/lane4_<arm>.json; otherwise treat as no actionable room and report the ambiguity. Report wording: say 'ceiling reached' / 'room found', never 'passed' / 'failed', so the direction is unmistakable.",
+   "passes_if": "H <= p95(H_null) and H_adj <= 100 ms (no room above the rule) -- NOT met: H 2,795 vs null p95 452",
+   "fails_if": "H > p95(H_null) and H_adj > 300 ms (a learner has room) -- MET: H_adj 2,548 ms, so the RL task opens",
+   "start": "Mon 07 ~17:25 (re-run after T36; w7 09:41-10:47 INVALID, join)",
+   "eta_end": "Mon 07 19:47 (done)",
+   "gating": [],
+   "result": "BANKED 09-07 19:47 as flip_w8l (Crucial, Llama-2 TP2, conc 8, 4,800 requests, arm verdict PASS, effect gates PASS at 300/1500/2100/2700/3300/3900/4500). VALID: 2,699 rows joined, 521 flips (19.3% of 2,719 decisions: 269 flipped to defer, 256 to fetch), all ten buckets populated (42-72 flipped each), no thin bucket. H = 2,795 ms per request (95% CI 2,588..2,996); permutation null mean 247, p95 452; H_adj = 2,548 ms. By the registration this is the FAIL condition = ROOM FOUND -> the RL task opens (decision rule 09-07 15:45). THE PATTERN IS THE RESULT, not the scalar: gain_b is monotone in the rule's own margin and changes sign in the middle -- q0 +5,955 / +6,168, q1 +6,736 / +5,838, q2 +1,441 / +1,765, q3 -3,766 / -4,790, q4 -8,998 / -9,114 ms. Where the rule DEFERS (q3-q4, margin > 0) flipping costs 4-9 s, so those decisions are right. Where it FETCHES (q0-q2, margin < 0) flipping to recompute GAINS 1.4-6.7 s, so it is under-deferring: the crossover the data implies sits at a lower margin than 0. READING: the GPU-backlog term (added 09-04 23:10 to stop the never-fetch collapse on w5) subtracts too much -- the rule assumes a fetch fully overlaps the GPU queue, and on this saturated drive it does not. The cheapest exploitation is a one-parameter recalibration (defer iff wait - alpha x backlog > rec), not a learner. CAVEAT, stated with the number: the estimator assumes no interference between requests (SUTVA). In a shared queue a flipped request changes the load others see, so H is an upper bound under that assumption; the monotone-in-margin structure is what makes it credible, not the point estimate."
   },
   {
    "id": "T49",
-   "order": 1,
+   "order": 2,
    "priority": "P1",
    "status": "c9 VOID 09-07 06:40: the disk arm's engine died at request 892 (LMCache 0.5.4 bug: FileNotFoundError in LocalDiskBackend.remove during eviction, submit_put_task -> batched_remove; 108 client errors after the crash); cpu-only arm PASS; arm 3 (disk + wait) runs with the guard. GUARD 06:50: lmcache_hook wraps LocalDiskBackend.remove to swallow a missing file (counted as evict_missing_file), contract-tested on the real class. RE-RUN c10 chained after T41 (T47llama moves behind it). | 07:33: arm 3 PASS; t3 -287 +/- 34 vs cpu-only (indicative, check 9 fails by the letter: the guard commit sat between the arms)",
    "title": "Capacity-matched LMCache set: LM_DISK_GB=200 per rank (2 x 200 = 400 GB = our SSD tier), cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0",
@@ -860,18 +848,19 @@
    ],
    "risks": [
     "15",
-    "9"
+    "9",
+    "19"
    ],
    "blocked_by": [
     "T47qwen"
    ],
-   "blocked_by_short": "after T47 Qwen",
+   "blocked_by_short": "after T41 (running); its own marker launches T54",
    "work_hours": 0.5,
    "machine_hours": 3.3,
    "passes_if": "t1 > +1,000 ms at t > 3 (the +4,710 / +4,946 tier cost keeps its sign and order of magnitude at LMCache's disk budget matched to our tier's 400 GB) AND the wait rule keeps its T46 sign (t2 < -2,000 at t < -3)",
    "fails_if": "t1 < +1,000 ms (the tier cost was a footprint artefact: every LMCache number at 2 x 400 GB must be qualified by capacity), or the rule fails to recover (t2 > -500)",
-   "start": "Mon 07 ~23:30 (c10 re-run, chain_next after T41)",
-   "eta_end": "Tue 08 ~03:00",
+   "start": "Tue 08 ~00:20 (c10 re-run, chain_next after T41)",
+   "eta_end": "Tue 08 ~03:50",
    "gating": [],
    "priority_why": "inherits risk 15 (P1, the per-rank LMCache cap / capacity-matched baseline); proposed, needs the user's go",
    "registration": "pre-registered 2026-09-06 21:20, before any arm ran (second minus first; NEGATIVE = second faster): t1 = cpuonly -> disk > +1,000 ms at t > 3 (the tier cost is not a footprint artefact), else FAIL CONDITION; t2 = disk -> disk_wait < -2,000 ms at t < -3; t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value, |t3| <= 500 = INCONCLUSIVE, > +500 = FAIL. Verify-by-effect as T46; effect gate at 300.",
@@ -879,11 +868,11 @@
   },
   {
    "id": "T50",
-   "order": 5,
+   "order": 9,
    "priority": "P1",
-   "status": "queued (off-engine, parallel with the chain)",
+   "status": "done in substance (the user reported the 09-08 results on 09-07); superseded by the 09-15 report",
    "title": "Tue 09-08 preliminary report: LMCache 0.5.4 on our tier (T44 l7 + T46 w9) and the wait rule on top (T30 Llama; T47 Qwen if it lands, else T30 w4q labelled pre-fix)",
-   "why": "deadline 09-08 (user 09-04)",
+   "why": "deadline 09-08 (user 09-04) | 09-07: this report also discharges the 09-11 obligation -- the professors' meeting is cancelled and the user needs no separate report for that date (T51 cancelled).",
    "claims": [
     "C5",
     "C10"
@@ -898,14 +887,13 @@
    "passes_if": "every number in the report traces to a banked arm with its control in the same session and a verdict PASS",
    "fails_if": "a number without a banked source, or a pre-fix Qwen number presented as the final rule",
    "start": "Mon 07 09:00",
-   "eta_end": "Tue 08 12:00",
+   "eta_end": "reported 09-07",
    "gating": []
   },
   {
    "id": "T51",
-   "order": 6,
    "priority": "P1",
-   "status": "queued (off-engine)",
+   "status": "CANCELLED 2026-09-07 (user): the Fri 09-11 professors' MEETING is off -- 'the meeting is canceled and I just need to provide a report'. The deck is not needed; the written report carries the same content (T50 Tue 09-08 preliminary, T52 Fri 09-18 professor report). Kept here with its id retired, out of both tables.",
    "title": "Fri 09-11 professors' meeting deck: two novelties (C10, C11), the LMCache baseline, the RL negative as a bound if T37b lands",
    "why": "deadline 09-11",
    "claims": [
@@ -925,23 +913,25 @@
    "machine_hours": 0,
    "passes_if": "every figure in its own folder as svg+png+pptx with render.sh and an index (meeting-folder rule)",
    "fails_if": "a figure pointing at an older folder or an unverified quotation",
-   "start": "Wed 09 09:00",
-   "eta_end": "Thu 10 18:00",
-   "gating": []
+   "start": null,
+   "eta_end": null,
+   "gating": [],
+   "cancelled": "2026-09-07 (user): meeting cancelled; a report replaces the deck; the Tue 09-08 report (T50) is the 09-11 deliverable (user 09-07)"
   },
   {
    "id": "T52",
-   "order": 7,
+   "order": 8,
    "priority": "P1",
-   "status": "queued (off-engine)",
-   "title": "Fri 09-18 professor report: novelties + proof; precedes the A100 ask (T15)",
-   "why": "deadline 09-18 (VERY IMPORTANT meeting); all experiments complete before Wed 09-16, Thu 09-17 is the writing day",
+   "status": "queued (off-engine); THE deliverable now -- 09-18 is superseded",
+   "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
+   "why": "USER 09-07 20:15: the 09-15 meeting is the only target and must show good results",
    "claims": [
     "C10",
     "C11",
     "C2",
     "C5",
-    "C9"
+    "C9",
+    "C3"
    ],
    "risks": [
     "18",
@@ -956,13 +946,12 @@
    "machine_hours": 0,
    "passes_if": "the report states each novelty with its registered pass/fail and the banked number; the RL question answered as a bound (T37b) or as an open gap, never as 'our learners failed'",
    "fails_if": "a claim without its registration or a withdrawn claim presented as live",
-   "start": "Mon 14 09:00",
-   "eta_end": "Thu 17 18:00",
+   "start": "Mon 09-14 09:00 (writing day)",
+   "eta_end": "Mon 09-14 20:00",
    "gating": []
   },
   {
    "id": "T47qwen",
-   "order": 1,
    "priority": "P1",
    "status": "done",
    "title": "T47 Qwen session: always-fetch / fixed gate / wait rule in ONE session (Qwen2.5-7B, Crucial, conc 8) -- the final rule's Qwen number (T30 w4q ran the pre-fix rule) and the gate comparison on the idle tier",
@@ -989,17 +978,17 @@
   },
   {
    "id": "T47llama",
-   "order": 8,
-   "priority": "P2",
-   "status": "BUILT 09-05 22:40 (scripts/t47_gate_vs_wait.sh llama); split from T47 on 09-06 21:50; NOT needed for the 09-08 report (the rule vs always-fetch is proven on Llama-2, T30 w6l); the labmates' ladder gated -> adaptive -> rule -- CHAINED after T41 (last link)",
+   "order": 13,
+   "priority": "P3",
+   "status": "DESCOPED 09-07 20:20 for the 09-15 meeting: the gate-vs-rule pair on Llama-2 changes no claim (the rule already beats always-fetch by +2,818 there) and its ~4 h are needed for T56/T57. The runner stays built; re-chain it if a slot opens.",
    "title": "T47 Llama pair: fixed gate vs the wait rule in ONE session (Llama-2, Crucial, conc 8) -- does the rule beat the cap gate by more than the cross-session 100-200 ms?",
    "why": "the same-session gate-vs-rule number on Llama-2; cross-session the rule leads the gate by 101-199 ms (T30 w6l vs T27/T31)",
    "claims": [
     "C10"
    ],
    "risks": [],
-   "start": "Tue 08 ~03:00 (after T49 c10)",
-   "eta_end": "Tue 08 ~08:00",
+   "start": "Tue 08 ~03:55 (after T49 c10)",
+   "eta_end": "Tue 08 ~08:55",
    "machine_hours": 5.1,
    "work_hours": 0.5,
    "passes_if": "V = gate minus wait >= -100 ms (or t > -3): the rule is not worse than the gate; ADDS VALUE if V > +100 ms at t > 3",
@@ -1023,7 +1012,8 @@
    ],
    "claims_why": "C10: the rule on LMCache in the regime where hits pay; C5: the LMCache baseline on the second model",
    "risks": [
-    "13"
+    "13",
+    "19"
    ],
    "priority_why": "P2 (risk 13): a second LMCache regime; the report's LMCache sentence stands without it",
    "blocked_by": [],
@@ -1036,13 +1026,13 @@
    "start": "unscheduled",
    "eta_end": "+3.3 h from start",
    "gating": [],
-   "order": 9
+   "order": 10
   },
   {
    "id": "T54",
-   "priority": "P2",
-   "status": "planned (added 09-06 22:40 at the user's request; needs a store-path hook in lmcache_hook, ~half a day to build; not this week unless something is dropped)",
-   "title": "Store admission inside LMCache: disk + wait rule vs disk + wait rule + touch >= 3 admission on LMCache's store path (Llama-2, Crucial) -- is the residual +1,095 ms the write side?",
+   "priority": "P1",
+   "status": "BUILT 09-07 16:45 on branch t54 (worktree /home/alisher/RL_KV_t54, commit 8ec8644, threshold fix 3e8d8de, worktree suite green): the store-admission switch in the LMCache hook (RLKV_LMCACHE_ADMIT_MIN_TOUCH, 0 = off by default), its effect-gate check (declines AND stores > 0), scripts/t54_lmcache_admission.sh s1 and 21 tests. CHAINED: a waiter (pid 2490044) fires scripts/t54_launch.sh s1 at the T49 c10 marker -- re-pointed 09-07 20:25 when T47llama was descoped; T54 is no longer the chain's last link, T56 follows it -- it merges the branch, re-runs the T54 tests on the merged tree, then starts the engine; serving-path merge only after the chain (check 9)",
+   "title": "Store admission inside LMCache: disk + wait rule vs disk + wait rule + touch >= 2 admission on LMCache's store path (Llama-2, Crucial) -- is the residual +1,095 ms the write side?",
    "why": "T46 w9: with 90% of disk hits declined the tier still costs +1,095 ms over no-disk and WROTE 2,966 GB per 1,000 requests (plain disk 1,799 GB, no-disk 0). LMCache stores every block; a declined hit is recomputed and stored again. C11's asymmetry on their stack, and the explanation of the residual, if the arm confirms it.",
    "claims": [
     "C11",
@@ -1050,25 +1040,152 @@
    ],
    "claims_why": "C11: the write side priced on a second stack; C10: closes the gap between the rule and the decline-everything bound",
    "risks": [
-    "13"
+    "13",
+    "19"
    ],
-   "priority_why": "P2 (risk 13); the mechanism is classical, the measurement is the novelty",
-   "blocked_by": [],
-   "blocked_by_short": "build: a hook on LMCache's store path (store admission by reuse count), contract-tested on the real class like the read-side hook",
-   "work_hours": 5.0,
+   "priority_why": "P1 (the user 09-07 16:15): C11 is an empirical contribution on OUR stack; if its criterion closes T46's +1,095 ms residual on LMCache's own shipped system it becomes a technical claim about a deployed system",
+   "blocked_by": [
+    "T49"
+   ],
+   "blocked_by_short": "after T49 c10 (the branch merges at its marker)",
+   "work_hours": 3.0,
    "machine_hours": 2.5,
-   "registration": "to be registered before the arm runs: V = (disk + rule) minus (disk + rule + admission); PASSES if V > +500 ms at t > 3 with device writes at least halved; FAILS if V < 0 or writes not reduced",
-   "passes_if": "admission halves LMCache's device writes and recovers > 500 ms of the residual",
-   "fails_if": "writes halved but TTFT unchanged (the residual is not the write side) or writes not reduced (the hook missed the store path)",
-   "start": "unscheduled",
-   "eta_end": "+2.5 h from start after the build",
+   "registration": "pre-registered 2026-09-07 16:20, before any arm ran. Two arms, one variable: lm_s1_rule (LMCache 0.5.4, disk 2 x 400 GB, the WAIT rule = T46 w9's arm) and lm_s1_rule_admit (+ RLKV_LMCACHE_ADMIT_MIN_TOUCH=2). V = rule minus rule+admission (+ = admission faster). PASSES if device writes at least halve AND V > +500 ms at t > 3. FAILS if writes halve and |V| <= 500 (the residual is NOT the write side -- a bound on the hypothesis, reported as such), or if writes fall < 30% (the hook missed the store path: a build failure, not a result). Verify-by-effect: both banners, the reference arm free of the admission banner, admit_declined > 0 AND admit_stored > 0 by 300 requests. | THRESHOLD ALIGNED 09-07 17:45, before the arm ran (the user): 2, not 3 -- every live admission arm on our own stack runs RLKV_STORE_ADMIT_SEEN=2 (T21, T36), and a different threshold would confound the criterion with its parameter. The counted event differs by construction (our tier counts lookups of a key, the hook counts store offers) and the correspondence is exact for the decision: an unstored chunk produces one lookup and one offer per request that wants it. A test reads the threshold out of scripts/t36_admission_attest.sh so the two cannot drift.",
+   "passes_if": "device writes at least halve AND V > +500 ms at t > 3: C11's criterion closes LMCache's residual on its own stack",
+   "fails_if": "writes halve and |V| <= 500 ms (the +1,095 residual is not the write side), or writes fall < 30% (the hook missed the store path)",
+   "start": "Tue 08 ~04:00 (chain_next after T49 c10)",
+   "eta_end": "Tue 08 ~06:30",
    "gating": [],
-   "order": 10
+   "order": 3
+  },
+  {
+   "id": "T55",
+   "order": 7,
+   "priority": "P1",
+   "status": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged.",
+   "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
+   "why": "C11 claims a KV write is priced against recompute, and says the two criteria admit DIFFERENT blocks. The shipped rule is `admit = any(self._seen.get(k, 0) >= self._admit_min_seen for k in keys)` (bounded_fs_tier.py:1091-1093, verified 09-07 18:10) -- a pure reuse count with a tuned constant, i.e. the hit-rate criterion. The recompute price is in the motivation, not in the decision. So novelty 2 is today Flashield's mechanism with N=2, and the constant is the same objection the fixed cap gate drew before T30. This task is what makes novelty 2 a technical novelty rather than an application of a known filter.",
+   "claims": [
+    "C11",
+    "C2"
+   ],
+   "claims_why": "C11's criterion becomes executable rather than rhetorical; C2 because the write lane's price uses the same measured quantities as the read lane, making novelties 1 and 2 one policy",
+   "risks": [
+    "20"
+   ],
+   "priority_why": "P1 by risk inheritance (risk 20 is P1): the 09-18 professor report claims novelty 2 as a technical novelty, and today the artefact does not support that claim",
+   "blocked_by": [
+    "T54"
+   ],
+   "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
+   "work_hours": 9.0,
+   "machine_hours": 6.0,
+   "start": "build off-engine from 09-08; arms in the week of 09-14",
+   "eta_end": "before the 09-18 report",
+   "gating": [
+    "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
+   ],
+   "registration": "TO BE PRE-REGISTERED BEFORE THE ARM RUNS. Three arms, one session, QWEN2.5-7B TP1, conc 8 (the simulator step showed the criterion is degenerate on Llama-2's geometry: reading back loses to recompute, so it admits nothing), 4,800 requests/arm, the wait rule as the fetch policy in ALL THREE: (a) wait rule, no admission; (b) wait rule + touch >= 2; (c) wait rule + priced admission. V1 = a - b (does admission compose with the wait rule); V2 = b - c (does the price beat the counter). PASSES: V2 > +100 ms at t > 3. NULL RESULT, publishable: |V2| <= 100 ms AND admit-set disagreement >= 10% of store decisions => 'the reuse count is a sufficient statistic for the recompute price on this tier'. INCONCLUSIVE on the criterion: disagreement < 10% (the two criteria barely differ on this workload; TTFT cannot distinguish them). FAILS: V2 < -100 ms at t < -3 (the price is worse than the counter). V1 reported with the same +/-100 band. Arm (c) evaluates BOTH criteria and logs what touch >= 2 would have said while acting on the priced one, so the disagreement rate comes from a single arm and a tie is interpretable. The rule: admit iff P(reuse | k sightings) x (recompute_s - read_s) > write_s, and NEVER admit when recompute_s <= read_s (reading back cannot pay, however certain the reuse). recompute_s = block tokens x the scheduler's measured prefill s/token (_wait_prefill_s_per_token, exists); read_s = block bytes / measured tier read rate (_wait_rate_bps, exists); write_s = block bytes / measured tier WRITE rate (new, mirror of _wait_note_service on the store path); P(reuse | k) = online empirical reuse frequency by sighting count (new, a small table updated on lookup).",
+   "passes_if": "V2 = touch>=2 minus priced > +100 ms at t > 3, with admit-set disagreement >= 10%",
+   "fails_if": "V2 < -100 ms at t < -3; INCONCLUSIVE if disagreement < 10%; a tie at >= 10% disagreement is the registered NULL (the counter is a sufficient statistic for the price on this tier), not a failure",
+   "lands": "build order, the mandate applies: (1) SIMULATOR first, off-engine (~3 h, no engine time, no serving-path risk): evaluate the priced criterion against touch >= 2 on the existing 2.03M-block trace and measure the admit-set disagreement; (2) counters into tools/effect_gate.py FIRST (admit_priced_decisions, admit_priced_yes/no, admit_priced_never for the recompute <= read branch, write_svc_mbps, the two disagreement counters), gated at 300/1,500 with an abort when decisions or disagreement are 0; (3) the rule on a worktree branch with tests in the same commit, merge-then-launch at the last marker; (4) the runner, then the pre-registration, then the arm."
+  },
+  {
+   "id": "T56",
+   "priority": "P1",
+   "order": 4,
+   "title": "The backlog coefficient: defer iff wait - alpha x backlog > recompute, alpha swept 1.0 / 0.5 / 0.0 in one session (Llama-2, Crucial) -- does one constant recover T37b's 2,548 ms?",
+   "why": "T37b (09-07): the rule's DEFERS are right (flipping costs 4-9 s) and its FETCHES are wrong in the three lowest margin quintiles (flipping gains 1.4-6.7 s). That is a misplaced threshold, not a missing signal: the GPU-backlog term added 09-04 23:10 assumes a fetch fully overlaps the GPU queue and subtracts too much. One coefficient should recover most of the headroom, and if it does the story is 'we priced our own ceiling, found the rule one coefficient off, and closed it' -- the methodological half of the 09-15 meeting.",
+   "claims": [
+    "C10",
+    "C2"
+   ],
+   "claims_why": "C10: the rule's calibration on the saturated tier; C2: the bound is what found it",
+   "risks": [
+    "3",
+    "17"
+   ],
+   "priority_why": "P1: the largest measured gap in the headline claim, and the cheapest thing that closes it",
+   "blocked_by": [
+    "T54"
+   ],
+   "blocked_by_short": "after T54 (Tue morning); the switch builds off-chain on a worktree branch tonight",
+   "work_hours": 3.0,
+   "machine_hours": 9.5,
+   "start": "Tue 08 ~06:30 (chain_next after T54; the launcher merges branch t56 first)",
+   "eta_end": "Tue 08 ~16:30 (four arms, ~2.3 h each with cool-downs)",
+   "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Four arms, one session, Llama-2 TP2, conc 8, 4,800 requests each: always-fetch control, then the wait rule at alpha = 1.0 (today's rule, the reference), 0.5 and 0.0. V(alpha) = TTFT(alpha=1.0) minus TTFT(alpha); PASSES if some alpha gives V > +500 ms at t > 3 (a single coefficient recovers a fifth or more of T37b's 2,548 ms); FAILS if no alpha beats 1.0 by more than 100 ms (the headroom is not in this coefficient and the RL arm is the only route to it); the deferral share of each arm is reported, and alpha = 0 must not collapse to never-fetch (if it does, say so: the term is load-bearing after all).",
+   "passes_if": "some alpha beats today's rule by > 500 ms at t > 3",
+   "fails_if": "no alpha beats it by > 100 ms -- the room is not in this coefficient",
+   "gating": [],
+   "status": "BUILT 09-07 22:00 on branch t56 (worktree /home/alisher/RL_KV_t56, commit daf2191, worktree suite green): RLKV_WAIT_BACKLOG_ALPHA in the tier (default 1.0 = the shipped rule), scripts/t56_backlog_alpha.sh llama b1 with four arms, 13 tests. CHAINED 22:25: a waiter fires scripts/t56_launch.sh b1 at T54's marker -- it refuses on a running engine or dirty serving-path files, merges the branch, re-runs the T56 tests on the merged tree, and only then starts the engine."
+  },
+  {
+   "id": "T37c",
+   "priority": "P1",
+   "order": 5,
+   "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
+   "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
+   "claims": [
+    "C2",
+    "C6"
+   ],
+   "claims_why": "C2: lane 4 re-priced; C6: what is left is what a learner could still win",
+   "risks": [
+    "3"
+   ],
+   "priority_why": "P1: without it the recalibration is an unmeasured claim",
+   "blocked_by": [
+    "T56"
+   ],
+   "blocked_by_short": "after T56 picks alpha",
+   "work_hours": 0.5,
+   "machine_hours": 2.5,
+   "start": "Tue 08 ~17:00 (hand-started once T56 names the alpha)",
+   "eta_end": "Tue 08 ~19:30",
+   "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
+   "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
+   "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
+   "gating": [],
+   "status": "planned 09-07 20:20: the same instrument as T37b at the alpha T56 selects -- the loop only closes if the bound is re-measured on the fixed rule"
+  },
+  {
+   "id": "T57",
+   "priority": "P1",
+   "order": 6,
+   "title": "The learned policy, LIVE: a contextual policy trained off-policy on T37b's flip log, run in the engine against the recalibrated rule (same session, Llama-2)",
+   "why": "USER 09-07 20:20: the 09-15 meeting needs a live RL experiment. T37b's log is exploration data with a KNOWN propensity (20% flips, seed 43), so a policy can be trained and EVALUATED OFF-POLICY before any engine time is spent, and the live arm only runs if the off-policy estimate beats the recalibrated rule. The four earlier learner negatives were against a rule we now know was miscalibrated; this one is judged against the fixed rule, which is the only comparison that means anything.",
+   "claims": [
+    "C6",
+    "C10",
+    "C2"
+   ],
+   "claims_why": "C6: the RL question answered with a live policy rather than a bound; C10: whether a learner beats the rule at its own game",
+   "risks": [
+    "3",
+    "17"
+   ],
+   "priority_why": "P1: the user's explicit ask for the 09-15 meeting",
+   "blocked_by": [
+    "T37c"
+   ],
+   "blocked_by_short": "after T37c (the learner must beat the RECALIBRATED rule, not the old one)",
+   "work_hours": 12.0,
+   "machine_hours": 5.0,
+   "start": "Wed 09-09 (build); arms Thu 09-10",
+   "eta_end": "Thu 09-10 ~23:00",
+   "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN, in two stages. STAGE 1, off-engine: train a contextual policy on T37b's decision log (features: margin, wait_s, backlog_s, rec_s, tokens, measured rate; behaviour propensity 0.20 known) and evaluate it off-policy (IPS with clipped weights + a doubly-robust check) against BOTH the old and the recalibrated rule. GATE: the live arm runs only if the off-policy estimate beats the recalibrated rule by > 200 ms with the confidence interval clear of zero; otherwise the task reports the estimate and stops, which is itself the answer. STAGE 2, live: two arms in one session, recalibrated rule vs the learned policy, 4,800 requests each. PASSES if the learner beats the rule by > 100 ms at t > 3; FAILS if it loses by > 100 ms at t < -3; a tie is a tie and is reported as one.",
+   "passes_if": "live: learner beats the recalibrated rule by > 100 ms at t > 3, after clearing the off-policy gate",
+   "fails_if": "live: loses by > 100 ms at t < -3, or the off-policy gate is not cleared (reported, no arm)",
+   "gating": [
+    "off-policy estimate must beat the recalibrated rule by > 200 ms before any engine time"
+   ],
+   "status": "planned 09-07 20:20 (the user: LIVE experiment): stage 1 off-policy on T37b's log gates stage 2, the live pair against the recalibrated rule"
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
  "_priority": "P1 | P2 | P3 -- grounded in data/risk_register.json (and the professors' LMCache directive), never assigned by feel. USER RULE 2026-09-02 17:40: a task inherits at least the highest priority of the risks it addresses -- if any of its risks is P1, the task is P1. 'blocked' always carries blocked_by_short.",
- "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '· Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status. USER 2026-09-02 20:10: NO '#' column; add a START column next to ETA (columns: id | pri | status | task | start | ETA | claim | risk). Engine-bound starts are sequential in table order except pinned ones (T34b = Thursday night).",
+ "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '· Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status. USER 2026-09-02 20:10: NO '#' column; add a START column next to ETA (columns: id | pri | status | task | start | ETA | claim | risk). Engine-bound starts are sequential in table order except pinned ones (T34b = Thursday night). | USER 2026-09-07: a CANCELLED task appears in NEITHER table -- its status carries the reason and the date, its `order` is dropped, and its id is retired (never reused). T51 is the first.",
  "_scheduling": "Deadlines per _deadlines (Tue 09-08 report, Fri 09-11 professors, Fri 09-18 all work complete). Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm.",
  "_claim_index": {
   "C1": "Measurement methodology — policy-scale effects on power-capped GPUs",
@@ -1087,10 +1204,9 @@
  "_deadline_note": "2026-09-02: the user says the next professor meeting is in TWO WEEKS (possibly next Friday). No deadline pressure -- do the prior-art read properly rather than fast.",
  "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval. CONFIRMED 2026-09-02 17:55: T35 and T42 as parallel work beside T33 (T35 moved to slot 2; T42 stays in its P1 place because it cannot be built before the marker). SPLIT (user, 2026-09-02 18:05): T34 -> T34a (LMCache set + R6, tonight) and T34b (claim 1 remainder + Qwen, the following night, gated on a day's slope read). USER 2026-09-02 20:15: T37 and T36 moved into Thursday's daytime gap (between T34a and T34b), each arm behind its own 20-min cool-down floor; table order follows execution order inside the P1 band.",
  "_deadlines": {
-  "2026-09-08 Tue": "preliminary report: LMCache on our infra (T44 l7 + T46 w9) + how our method improves it (T30 Llama; Qwen re-measured by T47)",
-  "2026-09-11 Fri": "professors' meeting; main experiments done",
-  "2026-09-18 Fri": "VERY IMPORTANT meeting (user 09-04 23:58): ALL work complete and the report prepared by then. Before it: a report for the professor showing the novelties and the results that prove they work; after that report the user asks for the A100 (T15).",
-  "planning rule": "user 09-05 00:05: ALL experiments complete before Wednesday (Wed 09-16 hard; Wed 09-09 for the professors). Live chain (09-06): T43 -> T46 w9 -> T36 -> T41 -> T47 Llama -> T47 Qwen, landing Mon 09-07 ~19:30 (w9 attempt-1 wedge cost 27 min; each engine start wedges ~25% of the time) by measured per-arm times; the re-run buffer is Mon afternoon-Tue."
+  "2026-09-15 Tue": "THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.",
+  "superseded": "2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)",
+  "planning rule": "user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand."
  },
  "_reminders": {
   "2026-09-06 morning": "Audit of the summary tables (workflow wf_462fd72b-175) was stopped 09-05 23:00 with the five auditors done, verifiers partial, critic not run. Options: read journal.jsonl findings (no agents) / resume with refuters dropped / resume as-is. Script: ~/.claude/projects/-home-alisher-RL-KV/f474cffc-15b6-494d-8aca-135ccc9269eb/workflows/scripts/audit-summary-tables-wf_462fd72b-175.js",
@@ -1098,6 +1214,7 @@
   "test fragility (09-06 19:57)": "tests/test_catalogue_audit.py's end-to-end test expects the belady_rec_v4/bypass_v4c pair to FAIL on 'age_gap', which tools/check_pairing infers from the result files' MTIMES for arms without a provenance timestamp; a fresh clone or worktree (same mtimes) turns it into WARN. Fix: the test should set the two mtimes itself (os.utime) or the tool should read a banked-at manifest. Found while committing T37b on its worktree.",
   "chain order 09-06 21:58": "USER 09-06 (go 21:58, swap 22:00): report-first order T46 -> T47qwen -> T49 -> T37b (launcher merges branch t37b; new code runs in the morning, ~08:20) -> T36 -> T41 -> T47llama; waiters re-armed by pid (six). Report-critical links land Mon ~16:20; T41 ~20:50; T47llama Tue ~02:00. The Tue report needs T46 w9, T47qwen, T49, T37b (and T36 to attest T21).",
   "T49 c9 crash 09-07 06:40": "LMCache 0.5.4 LocalDiskBackend.remove raised FileNotFoundError while evicting under the 2 x 200 GB cap (request 892 of the disk arm) -> engine dead, 108 client errors, arm VOID. Guarded in lmcache_hook (missing file = finished eviction; counter evict_missing_file); re-run c10 chained after T41. Check the c10 stats lines for evict_missing_file > 0 to see how often it fires; if it fires on the 800 GB arms too, note it beside every LMCache number.",
-  "T37b w7 join 09-07 10:47": "The lane-4 bound needs the client's X-Request-Id (rlkv<index>), which bench_client stamps only when RLKV_TTFT_FEED is set. w7 lacked it: 2,700 decisions, 521 flips, 0 joinable. Fixed in FLIP_ENV + a gate check at the first milestone. Any future arm whose analysis joins the decision log to client rows MUST carry RLKV_TTFT_FEED."
+  "T37b w7 join 09-07 10:47": "The lane-4 bound needs the client's X-Request-Id (rlkv<index>), which bench_client stamps only when RLKV_TTFT_FEED is set. w7 lacked it: 2,700 decisions, 521 flips, 0 joinable. Fixed in FLIP_ENV + a gate check at the first milestone. Any future arm whose analysis joins the decision log to client rows MUST carry RLKV_TTFT_FEED.",
+  "chain wiring 09-07 22:45": "Waiters, verified by pid: T41 -> t49_capacity_matched.sh c10 (1074781); T49 c10 -> t54_launch.sh s1 (2490044); T54 -> t56_launch.sh b1 (2849870). Order tonight into tomorrow: T41 (~00:15) -> T49 c10 (~03:50) -> T54 (~06:30) -> T56 (~16:30, four arms). T37c and T57 are hand-started after T56 picks alpha."
  }
 }

@@ -1,6 +1,6 @@
 {
  "_what": "Per-claim competitive context for table 3 of the summary feature. Each claim carries its NEAREST published work and our delta against it, so no novelty sentence is written without the competitor beside it. Added 2026-09-02 at the user's request. Source of record: docs/analysis/RELATED_WORK.md (read sec 0 and the 'TWO CLOSEST WORKS' section first).",
- "_render": "Table 3 is sorted by novelty_rank (USER 2026-09-03 15:50: the paper's contribution claims are C10 the fetch decision and C11 store admission; C7 (the warming inversion) was WITHDRAWN 09-06 after T43 and keeps rank 2 only so the retraction is visible (role: withdrawn contribution, C9 trap 11); they share the principle 'do not touch a busy tier' but differ in moment, signal, oracle and lane). Columns: rank | id | role | claim | status | gap/nearest. The register is a METHOD paper's: contributions first, then the pricing method (C2), then insights/evidence/methodology, then the baseline; C8 withdrawn stays last. | Column 'vs related work' = the `improves` field: one sentence naming the nearest work and what we improve, fix or do better (USER 2026-09-03 16:00). | USER 2026-09-04: C7 questioned as a measurement rather than a mechanism (the idle-gate mechanism is PBKV's per RELATED_WORK §0);; T43 (09-06) shows warming inert on the Crucial.",
+ "_render": "Table 3 is sorted by paper_rank -- how much the claim carries the PAPER -- with the WITHDRAWN claims last (USER 2026-09-07: 'sort them in terms of how important they are for our paper; withdrawn ones move to the bottom'). Order 09-07: C10 the method, C11 store admission (the two contributions), C2 the pricing method that makes them credible, C5 the LMCache baseline the paper stands on, C6 the lever survey (the advisor's RL question), C4 the insight that motivates C10, C9 the traps, C3 the train/serve gaps, C1 the measurement methodology, C12 the PCR reproduction; then withdrawn C7, C8. novelty_rank is KEPT as a second column (how NOVEL the claim is, USER 2026-09-03 15:50) -- the two orders differ deliberately: C7 was novelty-rank 2 and is now bottom, C5 is novelty-rank 10 and is paper-rank 4. Columns: paper rank | novelty rank | id | role | claim | status | gap/nearest. | Column 'vs related work' = the `improves` field: one sentence naming the nearest work and what we improve, fix or do better (USER 2026-09-03 16:00). | USER 2026-09-04: C7 questioned as a measurement rather than a mechanism (the idle-gate mechanism is PBKV's per RELATED_WORK sec 0); T43 (09-06) shows warming inert on the Crucial and C7 is WITHDRAWN -- it stays in the register so the retraction is visible.",
  "claims": {
   "C1": {
    "claim": "Measurement methodology — policy-scale effects on power-capped GPUs",
@@ -10,6 +10,7 @@
    "status_code": "SUPPORTED",
    "gap": "",
    "novelty_rank": 9,
+   "paper_rank": 9,
    "role": "methodology",
    "improves": "vs CHEOPS'25 (emulated NVMe, no policy) and IMNS (block layer, layout remedy): policy-scale effects on power-capped consumer GPUs with the working footprint, drift-controlled"
   },
@@ -19,8 +20,9 @@
    "nearest": "CacheFlow (2604.25080, on vLLM+LMCache, ADMITTED #2 09-02); Cake (ICML 2025); MTDS (Complex & Intell. Syst. 2026)",
    "delta": "NARROWED 09-02 by CacheFlow: it derives the optimal per-request compute/load SPLIT analytically (harmonic mean, T* <= min(T_comp,T_io)) and allocates the I/O link across a batch by marginal recompute saved -- so 'nobody bounds the decision' becomes 'nobody MEASURES the decision's ceiling in-run against an oracle on a real SSD tier'. CacheFlow never measures the gap to its optimum, never prices its scheduler, models a fixed emulated link (no device whose bandwidth depends on the policy's load), and never withholds the tier. Cake (its predecessor) says 'optimal' seven times and proves nothing; its own Tables 4-5 lose on both sides. MTDS has a nominal-bandwidth FORMULA pricing the PCIe hop, never the SSD. SECOND CONSEQUENCE: our R6 oracle min(keep,bypass) is a CHOICE-oracle -- a two-pointer restore beats min() by construction; the ceiling we price is the value of choosing, not a restoration floor. Say both in the paper. Production-trace caveat on the Cake/CacheFlow line (Wang et al. ATC'25): caching tail tokens 'yields minimal benefits for multi-turn conversations' -- tail-first loading presumes the whole prefix is cached. LPC (NeurIPS'25) prices the eviction lane against an Oracle with perfect continuation knowledge -- on HIT RATIO, on the GPU (closes 22-66% of the LRU->Oracle gap). Precedent for the oracle-ceiling framing; ours is on TTFT, on a tier, across five lanes.",
    "status_code": "SUPPORTED, GAP",
-   "gap": "lane 3 (prefetch timing) re-priced on the Crucial by T43 (09-06): the clairvoyant loses 234 +/- 72 ms to no warming (t -3.2), the idle gate -84 +/- 69 (ns), the queue trigger -30 +/- 69 (ns) -- the lane's ceiling over none is 0 on a healthy tier; lane 4 (fetch-vs-recompute) still has NO valid within-run bound: T37 (09-06) showed the rule's own pricing is not a calibrated TTFT model (R^2 0.40, MAPE 64%) so the replay-based bound is INVALID by its registration; a valid bound needs a replay simulator (~8 h, not before 09-11). lane 4 (fetch-vs-recompute) has no VALID within-run bound yet -> T37 | ORACLE CAVEAT (09-02, CacheFlow): min(keep,bypass) is a choice-oracle; a parallel two-pointer restore lowers the floor (harmonic mean per request under a known link) -- state 'ceiling of the choice' explicitly | PRICE CAVEAT (09-02): ceilings are priced on LMCache's shipped file-backed disk path; Unified KV Pooling (2606.14779) shows 84% of that path's retrieval time is filesystem overhead and a SPDK backend cuts TTFT 2-4x per request; BSR (2608.17826) adds that the FS adapter loaded objects serially -- a faster backend lowers the fetch price and shrinks the recompute region. State 'priced on this path' explicitly.",
+   "gap": "all five lanes priced; lane 4's bound assumes no interference between requests (SUTVA), which a shared queue violates -- it is an upper bound under that assumption and is reported as one",
    "novelty_rank": 4,
+   "paper_rank": 3,
    "role": "method: pricing (how each contribution is shown to capture a real share of an oracle, in-run, on a real tier)",
    "improves": "vs CacheFlow (analytical bound on an emulated link) and LPC (hit-ratio oracle on the GPU): we price every lane IN-RUN against an oracle on a real SSD tier and report the share each rule captures"
   },
@@ -32,6 +34,7 @@
    "status_code": "SUPPORTED, GAP",
    "gap": "LPC names one of the six gaps (synthetic timestamps) -- credit it in the claim's text; nobody measures any of the six. Re-graded WEAK -> SUPPORTED, GAP on 2026-09-03 (user may veto).",
    "novelty_rank": 7,
+   "paper_rank": 8,
    "role": "evidence (why in-engine)",
    "improves": "vs KVP (trains in a simulator) and LPC/LCR/Wild (in-engine, name no gap): we name six train/serve gaps and measure each against the engine"
   },
@@ -43,6 +46,7 @@
    "status_code": "SUPPORTED",
    "gap": "offline-capture claim, substrate-neutral",
    "novelty_rank": 5,
+   "paper_rank": 6,
    "role": "insight (why C10 exists: the proxy inverts)",
    "improves": "vs KVP/LPC/LCR (optimise hit rate, infer TTFT from it): we measure the proxy-to-TTFT gap and show it inverts twice on a tiered system"
   },
@@ -54,17 +58,19 @@
    "status_code": "SUPPORTED, GAP",
    "gap": "capacity caveat: LMCache's disk was 2 x 400 GB per-rank budgets (800 GB) vs our 400 GB SSD tier -- no capacity-matched (200 GB per rank) set is queued; T46 w9 (Sun) adds the wait rule on top",
    "novelty_rank": 10,
+   "paper_rank": 4,
    "role": "baseline (LMCache reproduction)",
    "improves": "vs the LMCache paper (v0.3.6, 500 GB DRAM on 8xH100, no SSD arm): we run its shipped disk backend (0.5.4) on a saturated consumer SSD and find the tier costs +4,710 ms per request even at a 47% hit share (43-44% on the gated arms)"
   },
   "C6": {
    "claim": "The lever survey - optimizer, features, action granularity, semantics",
-   "status": "holds",
+   "status": "holds | 09-07 T37b: the ceiling is NOT reached -- a context policy has 2,548 ms of headroom over the wait rule on Llama-2 under saturation, and the gain is monotone in the rule's own margin. The four learner negatives stand, but they are now negatives about OUR learners, not about the problem.",
    "nearest": "CacheTune (2605.24022) 'hardware-aware adaptive recomputation-ratio'; KVP (2602.10238)",
    "delta": "CacheTune's recompute selection is SEMANTIC (quality recovery in the CacheBlend line) and its ratio is calibrated offline; ours is a runtime congestion signal. We report the survey's NEGATIVE results, which the lever papers do not. 09-02: LCR (2509.20979) independently states that RL caching (LeCaR, CACHEUS) 'adapt[s] slowly and incur[s] high inference cost, making them ill-suited for dynamic LLM workloads' and chose a GBDT -- published corroboration of the lever survey's optimizer finding, not proof. CacheScout (read 09-02) adds a third independent hot-path-budget statement: 'spending milliseconds to make a better cache decision would easily cost more than the prefill computation it saves' -- it uses a counter, not a model. T33 BANKED 09-02 22:31 (Crucial, Llama, conc 8): adaptive cap minus fixed 256 MB constant = -50 +/- 58 ms (t=-0.9, n=4800) = TIE; with T27-vs-T31 on Kingston (-211 +/- 141) the constant is never beaten on mean TTFT on either drive (p99 improves ~0.9 s). Registered reading: a null is evidence for a constant sufficing. T34a arm 4: corrected rule vs fixed constant +96 +/- 55 ms (t=1.7), share 44% vs 39%. T34b: on Qwen the rule loses to always-fetch (+144 +/- 18) and to the constant (+30 +/- 14) -- the lever that failed is the estimator (throughput = demand on a light stream).",
    "status_code": "SUPPORTED, GAP",
    "gap": "T24 landed 09-06 02:50: with the client-measured TTFT reward and the wait rule as its floor, the learner ties the rule (-58 +/- 58 ms, 770 overrides, 0 reverts) -- the clean learner test says the rule captures what the learner can see; the earlier cost-learner negatives (T26/T38) stay suspect but are no longer load-bearing. T29: flat cap curve. Remaining: T47 (rule vs gate same-session, both models).",
    "novelty_rank": 6,
+   "paper_rank": 5,
    "role": "evidence (the RL/learner rung: negative results that justify the rule)",
    "improves": "vs the learned-cache line (bandit, cost learner; LCR/CacheScout say RL is too slow): we measure four levers in the engine and report the negatives -- the fetch-delay bandit (-887 +/- 68) and the TTFT-reward learner (-853 +/- 69) lose to the rule (Kingston, 08-29); the cost-learner negatives (T26 -208, T38 -176) are suspect (inflated recompute reward); T24 (09-06): the learner floored by the wait rule ties it (-58 +/- 58)"
   },
@@ -76,6 +82,7 @@
    "status_code": "WITHDRAWN",
    "gap": "none: no re-measurement can revive it; the finding lives in C9 (trap 11: a saturated lookup engine manufactured an inversion) and in the ceiling table (lane 3 re-priced at zero on the Crucial)",
    "novelty_rank": 2,
+   "paper_rank": 11,
    "role": "withdrawn contribution (kept as C9 trap 11)",
    "improves": "vs AttentionStore/PCR/LMCache 5.2 (prefetch on queue signals) and PBKV/CacheScout (idle-gate on GPU-DRAM): under a saturated SSD tier (Kingston, August) a one-bit idle signal beat a clairvoyant prefetcher by 1,089 +/- 181 ms paired (1,127 as a difference of gains vs no-warming); on the healthy Crucial (T43) warming buys nothing, which is evidence for C10's point that the fetch decision, not prefetch prediction, is the lever"
   },
@@ -87,6 +94,7 @@
    "status_code": "WITHDRAWN",
    "gap": "the 89-97% form was a defect artefact; the clean 65/35 split stands",
    "novelty_rank": 12,
+   "paper_rank": 12,
    "role": "withdrawn",
    "improves": "withdrawn -- the 89-97% form was a defect artefact"
   },
@@ -98,6 +106,7 @@
    "status_code": "STRONGER",
    "gap": "3 traps -> 6 in August; September added four that each banked a wrong answer before being caught: (7) per-process builtin hash without PYTHONHASHSEED -> every LMCache number before 09-04 void; (8) a monkeypatch on a code path the third party never calls (l5 async assumption, w8 sync path); (9) a per-request wall-time estimator inflated 15x by batch sharing and tier hits; (10) a verifier reading one process's all-zero stats line in a multi-process engine. All four now have tests or the effect gate (T48).",
    "novelty_rank": 8,
+   "paper_rank": 7,
    "role": "methodology",
    "improves": "vs the corpus (no paper reports the traps that bit it): six traps, each with the wrong answer it produced and the check that catches it"
   },
@@ -107,20 +116,22 @@
    "nearest": "LMCache 2510.09665 sec 8.4/8.7 (names 'loading should be adaptive', ships no rule); Cake ICML'25 and CacheFlow 2604.25080 (split/allocate, never withhold); MTDS (per-request cost; nominal PCIe at cold start, historical latencies after; no congestion term); IMPRESS (declines lossily); AttentionStore/PCR (prefetch on queue signals)",
    "delta": "Nobody declines a cache hit on MEASURED tier congestion. Adaptive cap banked: +2,721 +/- 100 ms vs no gate (Llama-2, Crucial, T27; fixed 256 MB gate +2,932 +/- 100, T31; Kingston closed-loop gate +957 +/- 96); +557 ms on LMCache's own disk tier (Kingston, 0.5.3 -- VOID 09-04: zero hit tokens (PYTHONHASHSEED)); rule vs the tuned constant +241 +/- 68 (Kingston); T33 tie on the Crucial (-50 +/- 58) with the OLD estimator that was the constant 59% of the time. Honest caveat: the gate's value is model-dependent on the Kingston (Llama-3 0, Qwen -113 ms) -- the second model is T34b. T34a BANKED 09-03 18:38 (Crucial): fixed gate share 39% (Kingston 38%) -- the share replicates across drives; the CORRECTED RULE (hold-last-rate) 44% share, +96 +/- 55 ms over the fixed gate (t=1.7, TIE band leaning to the rule), better p50 and p99, fallbacks 0.3%. The T34a LMCache set (A) (-160 +/- 17) is VOID (zero hit tokens, PYTHONHASHSEED; the l4 hook was also inert on 0.5.4); the measured LMCache numbers are T44 l7 (09-05, hits served): disk +4,710 +/- 127 over cpu-only, fixed gate -193 +/- 115 (ns), adaptive cap -249 +/- 113 (t 2.2), rule vs gate -55 +/- 93; our own stack's shares (39% / 44%) are unaffected. T34b 09-04 (QWEN, second model): the tier helps on the light stream (always-fetch is the best constant; ceiling only +214 ms), the fixed gate loses 114 +/- 16 ms to it (Kingston -113 reproduced) AND THE RULE LOSES 144 +/- 18 ms (t=7.8) -- FALSIFIED on the second model. Cap log: the rule's cap collapsed to the 64 MB floor because delivered throughput on a lightly used tier is low DEMAND, not low CAPACITY. The decision principle survives (the oracle is 214 ms above always-fetch; nothing to gain by deferring on an idle tier); the throughput ESTIMATOR does not. Fix direction = T30 (zero-constant: defer iff expected wait > this request's recompute time), which never defers on an idle tier.",
    "status_code": "SUPPORTED, GAP",
-   "gap": "(1) Qwen re-measurement of the FINAL rule vs always-fetch and vs the gate: T47 Qwen session (Mon); (2) vs the fixed gate same-session on Llama: T47 Llama; (3) on LMCache: T46 w9 (Sun); (4) vs MTDS: T41. T29 landed: 64 MB / 256 MB / 1 GB / cap rule tie within 18 ms (the cap has nothing to set -> the wait rule is the method). | T46 w9 banked 22:06: the rule recovers 78% of LMCache's tier cost, the tier stays +1,095 over cpu-only (FAIL by registration; residual = the write side, hypothesis) | 09-07: the Qwen re-measurement LANDED (no harm, -23 +/- 11); remaining: vs MTDS (T41), the gate on Llama same-session (T47llama, P2), the LMCache no-disk bound (T53/T54 planned), lane 4's ceiling (T37b, Mon morning)",
+   "gap": "(1) Qwen re-measurement of the FINAL rule vs always-fetch and vs the gate: T47 Qwen session (Mon); (2) vs the fixed gate same-session on Llama: T47 Llama; (3) on LMCache: T46 w9 (Sun); (4) vs MTDS: T41. T29 landed: 64 MB / 256 MB / 1 GB / cap rule tie within 18 ms (the cap has nothing to set -> the wait rule is the method). | T46 w9 banked 22:06: the rule recovers 78% of LMCache's tier cost, the tier stays +1,095 over cpu-only (FAIL by registration; residual = the write side, hypothesis) | 09-07: the Qwen re-measurement LANDED (no harm, -23 +/- 11); remaining: vs MTDS (T41), the gate on Llama same-session (T47llama, P2), the LMCache no-disk bound (T53/T54 planned), lane 4's ceiling (T37b, Mon morning) | 09-07 T37b: the rule UNDER-DEFERS on Llama-2 -- flipping its fetch decisions gains 1.4-6.7 s in the three lowest margin quintiles while flipping its defers costs 4-9 s. The GPU-backlog term subtracts too much; a one-parameter recalibration is the cheapest fix and is not yet queued.",
    "role": "contribution",
    "novelty_rank": 1,
+   "paper_rank": 1,
    "improves": "+2,818 +/- 96 ms over always-fetch on Llama-2 (T30 w6l, final rule, same session); Qwen: the PRE-FIX rule tied always-fetch (-8 +/- 11, T30 w4q, no GPU-queue term) where every cap loses (fixed gate -114 +/- 16, cap rule -144 +/- 18, T34b) -- the final rule's Qwen number is T47's Qwen session (Mon). vs LMCache (names adaptive loading, ships none), Cake/CacheFlow (split the fetch, never withhold it), MTDS (per-request cost on nominal PCIe bandwidth at cold start, historical latencies after, no congestion term): we DECLINE a hit when its measured queue wait, net of the GPU backlog, exceeds its recompute time. The adaptive cap is +2,721 +/- 100 ms over no gate (T27, Crucial), the fixed 256 MB gate +2,932 +/- 100 (T31, Crucial); on LMCache's own disk tier the cap gates recover only 193 +/- 115 (t -1.7, ns) / 249 +/- 113 ms of a +4,710 ms tier cost (T44 l7); the Kingston +557 is VOID (zero hits)."
   },
   "C11": {
-   "claim": "Store admission by the recompute asymmetry: most KV writes to the tier are wasted -- 80.4% of tier writes are never read (trace); in the SIMULATOR an oracle admitter cuts writes 92.2% and raises hits 51.7%, and touch >= 3 gets 85.4% / +28.8%; LIVE on the Crucial (T21) the same rule halves the device writes and is 227 ms faster; on the Crucial admission halves the writes AND is +227 +/- 58 ms faster (T21)",
-   "status": "holds",
+   "claim": "Store admission by the recompute asymmetry: most KV writes to the tier are wasted -- 80.4% of tier writes are never read (trace); in the SIMULATOR (Kingston trace) an oracle admitter cuts writes 92.2% and raises hits 51.7%, and touch >= 3 gets 85.4% / +28.8% (a SIMULATOR rule, not the live one). LIVE the rule is touch >= 2 (RLKV_STORE_ADMIT_SEEN=2), NOT the simulator's 3 -- the two numbers are different rules and must never be quoted as one: on the Crucial admission halves the device writes and is +227 +/- 58 ms faster (T21, 09-02) and, attested, +566 +/- 60 ms faster with writes at 45% of the control (T36, 09-07)",
+   "status": "holds, ATTESTED 09-07 (T36): the live pair's one_variable check names the store-admission treatment, which T21's could not",
    "nearest": "Flashield / CacheLib / CacheSack / Baleen (learned flash admission by reuse prediction); HBF Sucks? (the write stream is the killer); CacheScout (cost-weighted eviction one tier up); IMPRESS (drops tokens instead)",
-   "delta": "The mechanism (admit on repeated sightings) is classical; the finding is ours: on a real KV tier 9 of 10 writes never pay back, so a trivial filter recovers most of the oracle while cutting flash wear in half. Say 'the asymmetry is the reason, the rule is classical' -- never claim the mechanism.",
+   "delta": "The mechanism (admit on repeated sightings) is classical; the finding is ours: on a real KV tier 9 of 10 writes never pay back, so a trivial filter recovers most of the oracle while cutting flash wear in half. Say 'the asymmetry is the reason, the rule is classical' -- never claim the mechanism. | 09-07 (T36, Crucial, same session, attested): admission is +566 +/- 60 ms faster (t 9.5) and writes 45% of the control's bytes (8,288 -> 3,766 GB); T21's +227 +/- 58 / ~50% replicates with a larger effect.",
    "status_code": "SUPPORTED, GAP",
-   "gap": "T36 replication for gate attestation (T21's one_variable check was blind); the write-wear angle needs the Crucial's wear counter in the report | 09-06 22:06 (T46 w9): on LMCache with the reads declined the disk tier still costs +1,095 ms and writes 2,966 GB per 1,000 requests -- the write side priced on their stack too (hypothesis; an admission arm on LMCache would test it)",
+   "gap": "the criterion on someone else's shipped system: T54 (built 09-07, chained after T47llama) tests whether it closes LMCache's +1,095 ms residual, which T46 w9 left with 2,966 GB of writes",
    "role": "contribution",
    "novelty_rank": 3,
+   "paper_rank": 2,
    "improves": "vs Flashield/CacheLib/Baleen (admit by predicted reuse) and IMPRESS (drops tokens): we show 92% of KV writes never pay back on a real tier and a reuse-count rule recovers most of the oracle LOSSLESSLY, halving flash writes and cutting TTFT 227 ms"
   },
   "C12": {
@@ -131,6 +142,7 @@
    "status_code": "DATED",
    "gap": "Kingston only; no Crucial re-run queued; figures unverified against result files",
    "novelty_rank": 11,
+   "paper_rank": 10,
    "role": "evidence (PCR reproduction)",
    "improves": "vs PCR (2603.23049): we reproduce its 1.87x and show its eviction == LRU at the ratio where the speedup appears"
   }

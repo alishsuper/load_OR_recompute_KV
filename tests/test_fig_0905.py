@@ -444,6 +444,124 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("IMNS'26:"), len(f.IN_AXES))
         self.assertLess(t.index("their remedy: layout"), t.index("ours: policy"))
 
+    # ------------------------------------------------------------------ paper 9 · CachedAttention
+    def test_cachedattention_a_shows_the_tiers_the_asymmetry_and_the_two_windows(self):
+        t = self.flat["09a_cachedattention_idea.svg"]
+        for must in ("THREE TIERS, AND WHAT EACH HOP COSTS", "the capacity tier", "128 GB", "10 TB",
+                     "less than 5 GB/s", "360 ms", "192 ms", "more than 1,000 ms",
+                     "most KV caches are retained in disks", "THE JOB QUEUE IS THE ORACLE",
+                     "look-ahead prefetching window, size 2", "look-ahead eviction window, size 6",
+                     "L_pw = C_mem / S_kv", "the full knowledge of waiting jobs",
+                     "It is essential to ensure that the KV cache to be accessed in the immediate future",
+                     "FIVE MECHANISMS, AND NOT ONE OF THEM A CHOICE", "Layer-wise pre-loading",
+                     "Scheduler-aware fetching", "Scheduler-aware eviction", "Decoupled positional encoding"):
+            self.assertIn(must, t, must)
+        # the disk hop is derived from their two cells, not typed, and it loses to the recompute
+        self.assertAlmostEqual(f.ca_disk_over_prefill(), 1000 / 360, places=6)
+        self.assertGreater(f.ca_disk_over_prefill(), 2.0)
+        self.assertIn(f"{f.ca_disk_over_prefill():.1f}×", t)
+
+    def test_cachedattention_b_names_the_engine_the_scope_and_where_the_hits_landed(self):
+        t = self.flat["09b_cachedattention_evidence.svg"]
+        for must in ("WHAT THEY BUILT AND RAN", "not vLLM and not LMCache", "4× A100", "PCIe Gen 4",
+                     "We compare CachedAttention (CA) with recomputation (RE)", "USENIX ATC 2024",
+                     "THE SCOPE THEY STATE", "λ = 1.0", "DRAM-hit regime", "Since it is not open-source",
+                     "0.122 s", "0.154 s", "THE HEADLINE", "−87%", "70%", "WHERE THE HITS LANDED",
+                     "served from DRAM", "served from the SSD",
+                     "with over 99.6% of the hits occurring in DRAM"):
+            self.assertIn(must, t, must)
+        for name, total, dram_abs, dram_share, _ in f.CA_HITS:
+            self.assertIn(f"{total} hit rate", t, name)
+            self.assertIn(f"{dram_share} of hits in DRAM" if dram_share else f"{dram_abs} in DRAM", t, name)
+        # the scheduler puts the hits in DRAM; LRU and FIFO leave the same sessions on the disk
+        dram, disk = f.ca_hit_split("86%", None, "99.6%")
+        self.assertGreater(dram, 20 * disk)
+        for total, absolute in (("58%", "0.6%"), ("48%", "0.5%")):
+            d, k = f.ca_hit_split(total, absolute, None)
+            self.assertGreater(k, 20 * d)
+
+    def test_cachedattention_c_states_the_three_conditions_and_keeps_the_prefetch(self):
+        t = self.flat["09c_cachedattention_vs_ours.svg"]
+        for must in ("WHAT IT GIVES US", "WHAT THE 99.6% ASSUMES", "AXIS BY AXIS",
+                     "placement rule, not a decision rule", "This is the paper to cite for it",
+                     "we never call queue-driven prefetching new",
+                     "the impact of varying session arrival rates has a minimal impact",
+                     "boundary condition"):
+            self.assertIn(must, t, must)
+        for name, _, _ in f.CA_ASSUMES:
+            self.assertIn(name, t, name)
+        self.assertEqual(t.count("needs:"), len(f.CA_ASSUMES))
+        for heading, _, _ in f.CA_AXES:
+            self.assertIn(heading, t, heading)
+        self.assertEqual(t.count("CA:"), len(f.CA_AXES))
+        self.assertEqual(t.count("ours:"), len(f.CA_AXES) + len(f.CA_ASSUMES))
+        self.assertNotIn("beats CachedAttention", t)
+
+    # ------------------------------------------------------------------ paper 10 · PBKV
+    def test_pbkv_a_shows_the_loop_the_two_tiers_and_the_three_locks(self):
+        t = self.flat["10a_pbkv_idea.svg"]
+        for must in ("THE WORKLOAD: A WORKFLOW THAT LOOPS", "Planner", "Analyzer", "Tester", "Committer",
+                     "retry: the Tester sends the code back",
+                     "cache reuse is determined by the workflow’s structure rather than temporal locality",
+                     "LRU may evict it prematurely during this idle period",
+                     "TWO TIERS, AND NO THIRD", "GPU memory", "Host memory", "SGLang's radix tree",
+                     "PCIe · 20 GB/s", "There is no third tier in this paper: no SSD, no remote store",
+                     "extend this with hierarchical GPU-CPU-disk offloading",
+                     "THE FORECAST, AND WHAT IT IS ALLOWED TO DRIVE", "GraphSAGE", "Score(c)", "350K", "1.56 ms",
+                     "EVICTION: THE DETERMINISTIC PART GOES FIRST",
+                     "embed deterministic guardrails within a probabilistic system",
+                     "PREFETCH: THE ASYMMETRY, AND THE THREE LOCKS",
+                     "a prefetch always pays its cost while the benefit materializes only when the prediction is correct",
+                     "SPACE", "TIME", "DOSE", "PBKV activates prefetching only on pure-decode batches",
+                     "S_bw = Bandwidth × StepDuration"):
+            self.assertIn(must, t, must)
+
+    def test_pbkv_b_draws_the_ablation_and_prices_the_prefetch_from_the_cells(self):
+        t = self.flat["10b_pbkv_evidence.svg"]
+        for must in ("WHAT THEY BUILT AND RAN", "Built on SGLang, not vLLM", "8× A6000", "HICACHE_RATIO=1",
+                     "the default policy of SGLang", "72/24/48", "THE SCOPE THEY STATE",
+                     "No SSD in this paper, so no miss ever pays a disk",
+                     "Below 60 workflows, evictions are too rare to differentiate any policy",
+                     "The predictor needs to be trained on a specific workload",
+                     "with full hyperparameters in the supplementary code", "THE HEADLINE", "1.85×", "2.55×",
+                     "WHAT EACH MECHANISM IS WORTH (TABLE 1)", "bar = end-to-end workflow latency",
+                     "WHAT THE PREFETCH LEVER IS WORTH",
+                     "modest but consistent margin, reflecting the bounded but stable benefit",
+                     "aggressive prefetching becomes counterproductive under inaccurate predictions"):
+            self.assertIn(must, t, must)
+        for name, sub, lat, hit, _ in f.PBKV_STEPS:
+            for cell in (name, sub, lat, f"{hit} hit rate"):
+                self.assertIn(cell, t, cell)
+        # the waterfall is their four cells; every step is the difference of the two either side of it
+        self.assertAlmostEqual(f.pbkv_gain(1), 42.99, places=2)
+        self.assertAlmostEqual(f.pbkv_gain(2), 37.81, places=2)
+        self.assertAlmostEqual(f.pbkv_gain(3), 6.26, places=2)
+        self.assertAlmostEqual(f.pbkv_total_gain(), 87.06, places=2)
+        # and the idle-gated prefetch is the smallest of the three, by their own numbers
+        self.assertEqual(min(f.pbkv_gain(i) for i in (1, 2, 3)), f.pbkv_gain(3))
+        self.assertLess(f.pbkv_prefetch_share(), 10)
+        for printed in (f"{f.pbkv_gain(3):.2f} s", f"{f.pbkv_total_gain():.2f} s", f"{f.pbkv_prefetch_share():.1f}%",
+                        f"{100 - f.pbkv_prefetch_share():.0f}% of the win is eviction"):
+            self.assertIn(printed, t, printed)
+
+    def test_pbkv_c_cites_the_gate_and_claims_nothing_about_prefetch_timing(self):
+        t = self.flat["10c_pbkv_vs_ours.svg"]
+        for must in ("WHAT IT TAKES OFF OUR LIST", "WHEN DOES A PREFETCH FIRE?", "AXIS BY AXIS",
+                     "restricts prefetching to otherwise-idle GPU space and PCIe bandwidth",
+                     "Budgeting a prefetch against measured bandwidth is prior art too",
+                     "So PBKV is the citation for the principle. We never present idle-gating as our own insight, and "
+                     "we never call it new.",
+                     "ON THE QUEUE", "ON IDLE CAPACITY", "#9 CachedAttention", "#10 PBKV",
+                     "So prefetch timing is a lane to price, not a contribution to claim."):
+            self.assertIn(must, t, must)
+        for heading, _, _ in f.PBKV_AXES:
+            self.assertIn(heading, t, heading)
+        self.assertEqual(t.count("PBKV:"), len(f.PBKV_AXES))
+        self.assertEqual(t.count("ours:"), len(f.PBKV_AXES))
+        # the deck never claims the timing question for us, and never claims to beat the paper
+        for gone in ("beats PBKV", "our insight", "we were first", "novel"):
+            self.assertNotIn(gone, t, gone)
+
 
 if __name__ == "__main__":
     unittest.main()
