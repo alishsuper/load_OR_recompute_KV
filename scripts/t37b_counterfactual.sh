@@ -77,7 +77,7 @@ MILESTONES="600 1200 1800 2400 3000 3600 4200"
 FLIP=flip_${SUFFIX}${M}; DECLOG=$PWD/logs/wait_decisions_${FLIP}.jsonl
 FIXED_ENV=""                                                               # always fetch: no gate variable at all (T31's keep arm)
 FLIP_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20} RLKV_WAIT_FLIP_SEED=43 RLKV_WAIT_DECISION_LOG=$DECLOG RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$FLIP.jsonl"   # the bytes value only switches the gate path on; the wait mode uses no cap
-say "T37b model=$MODEL tp=$TP workload=$(basename "$(dirname "$WORKLOAD")") arm=$FLIP flip_frac=${FLIP_FRAC:-0.10} port=$PORT abs_limit=$ABS_LIMIT"
+say "T37b model=$MODEL tp=$TP workload=$(basename "$(dirname "$WORKLOAD")") arm=$FLIP flip_frac=${FLIP_FRAC:-0.20} port=$PORT abs_limit=$ABS_LIMIT"
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
 # 09-02 (T32): thermal() read /dev/nvme0n1 unconditionally, so every Crucial arm recorded the
@@ -243,6 +243,15 @@ rm -f "$DECLOG"; run_guarded "$FLIP" first none "$FLIP_ENV"     # one arm; "firs
 
 lookup_wait() { PYTHONPATH=.:tools .venv/bin/python -c "import check_pairing as cp,sys; w=cp.lookup_wait(sys.argv[1]); print('' if w is None else f'{w:.1f}')" "results/prefetch_ceiling/$1.json" 2>/dev/null; }
 wstat() { grep -oE "$1=[0-9]+" <<< "$LAST" | tail -1 | cut -d= -f2; }
+# 09-07 17:13: the re-run was launched with the SAME suffix, so the resume skipped the already-banked arm and the
+# analysis had no decision log (the runner clears it before the arm). One arm means a skip is never a resume -- say what
+# to do instead of reporting a generic FAILED.
+resume_skipped_note() {
+  [ -s "results/prefetch_ceiling/$FLIP.json" ] && [ ! -s "$DECLOG" ] && \
+    say "  RESUME SKIPPED the only arm ($FLIP is already banked) and its decision log is gone -- a re-run needs a NEW SUFFIX: scripts/t37b_counterfactual.sh $MODEL <suffix>"
+}
+resume_skipped_note
+
 verify_flip() {
   local WB FB; WB=$(grep -c 'WAIT-VS-RECOMPUTE GATE ACTIVE' "logs/serve_standard_lru_$FLIP.log" 2>/dev/null)
   FB=$(grep -c 'RANDOMISED COUNTERFACTUAL ACTIVE' "logs/serve_standard_lru_$FLIP.log" 2>/dev/null)
