@@ -379,7 +379,7 @@
   },
   {
    "id": "T15",
-   "order": 11,
+   "order": 10,
    "status": "blocked",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -606,7 +606,7 @@
   },
   {
    "id": "T41",
-   "order": 2,
+   "order": 1,
    "status": "chained after T36; BUILT + COMMITTED 575870e (17:46, at the T30 Qwen/Llama boundary): tier gate mode \"mtds\" (Eq. 9, nominal B_w = 3.5 GB/s, no in-flight term) + scripts/t41_mtds_rule.sh m6 (MTDS first, wait second)",
    "title": "MTDS-rule arm: run their Eq. 9 nominal-bandwidth decision beside our rule",
    "claims": [
@@ -754,7 +754,7 @@
   },
   {
    "id": "T45",
-   "order": 10,
+   "order": 9,
    "priority": "P2",
    "status": "proposed; after T24 (tie with a clean reward) it is NOT needed for the RL question -- only if the report wants the cost-reward design's verdict too",
    "title": "Cost learner re-run on the step-level recompute estimate (T38 was priced by the inflated per-request hook)",
@@ -819,9 +819,8 @@
   },
   {
    "id": "T37b",
-   "order": 1,
    "priority": "P1",
-   "status": "w7 INVALID 09-07 10:47 (MY BUILD ERROR, not the design): the arm ran clean -- 2,700 decisions, 521 flips (19.3%), verdict PASS, effect gates PASS -- but every req_id in the decision log was a vLLM hash, so 0 rows joined to the client's TTFTs and no number could be claimed. bench_client stamps X-Request-Id = rlkv<index> ONLY when RLKV_TTFT_FEED is set; T24's runner documents this and I derived T37b's from T30, which does not set it. FIXED 11:00: FLIP_ENV carries RLKV_TTFT_FEED (test-pinned), and tools/effect_gate.py now fails a flip arm at the first milestone whose decision log has no rlkv<index> rows (the same mistake now costs 5 minutes, not 2 hours). RE-RUN chained after T36 (~16:30), T41 moved behind it.",
+   "status": "done",
    "title": "T37b lane-4 within-run bound by randomised counterfactual: the wait rule with 10% of decisions flipped at random and logged (Llama-2, Crucial, conc 8, one arm + the T47 wait arm as its unflipped control)",
    "why": "USER 09-06 19:35: 'let's implement t37b and put it in the queue'. The advisor's RL question needs a CEILING, not failed learners: T37 (fit of realised TTFT on the rule's own prices) was INVALID (R^2 0.40). A randomised within-run counterfactual needs no model: flipped vs followed requests in the same context bucket are exchangeable, so their mean difference is an unbiased estimate of the other branch's cost, and the sum over buckets of the positive part bounds what ANY context-based rule (or learner) could gain over the wait rule.",
    "claims": [
@@ -841,15 +840,16 @@
    "machine_hours": 2.3,
    "lands": "one arm flip_w7l (wait rule, 10% flips, seeded, sticky per request; decision log with flipped/rule_defer/wait_s/backlog_s/rec_s/tokens) on the Crucial; tools/lane4_counterfactual.py joins the log to the client rows by request id, buckets by quintile of the rule's margin x token class, and reports H = sum_b n_b/N * max(0, gain_b) with a bootstrap CI",
    "registration": "pre-registered 2026-09-06 19:40, AMENDED 23:05 before the arm ran (reason: measured on T24's real rule arm with ZERO headroom, H at 10% flips averaged 147 ms with a 95th percentile of 327 by noise alone, so a fixed H <= 100 bar was unreachable; and every priced request on hiloc4800L exceeds 4,096 tokens, so the fixed token split gave one class). Flip fraction 0.20, RLKV_WAIT_FLIP_SEED=43, sticky per request; buckets = quintiles of the rule's margin (wait_s - backlog_s - rec_s) x 2 token classes split at the run's MEDIAN prompt length; gain_b = mean TTFT(followed) - mean TTFT(flipped); H = sum_b (n_b/N) max(0, gain_b), 95% CI by 1,000 bootstrap resamples within buckets; H judged against its PERMUTATION NULL (flipped flags shuffled within buckets 1,000 times): H_adj = H - mean(H_null), p95(H_null) the noise ceiling. VALID iff >= 200 flipped decisions and every bucket holds >= 10 flipped and >= 10 followed rows. No model fit, no cross-run min. | DECISION RULE, pre-registered 2026-09-07 15:45 before the arm ran (the measurement is unchanged; this says only what each outcome TRIGGERS, because 'PASS' here means NO room and reads backwards against 'if T37b succeeds we do RL'): (a) CEILING REACHED = the registered PASS (H <= p95(H_null) and H_adj <= 100 ms) -> the RL task is NOT opened; C6's negatives become a bound and the report says so. (b) ROOM FOUND = the registered FAIL condition (H > p95(H_null) and H_adj > 300 ms) -> the RL task IS opened, starting with off-policy evaluation on this arm's own decision log (flips at a known propensity 0.20, seeded) before any live arm. (c) MIDDLE BAND (the tool's INCONCLUSIVE, 100 < H_adj <= 300 or the null test disagrees) -> open the RL task ONLY if the room is CONCENTRATED: at least 2 buckets each with gain_ms > 100 and >= 20 flipped rows, computable from the per_bucket block the runner already writes to results/prefetch_ceiling/lane4_<arm>.json; otherwise treat as no actionable room and report the ambiguity. Report wording: say 'ceiling reached' / 'room found', never 'passed' / 'failed', so the direction is unmistakable.",
-   "passes_if": "VALID and H <= p95(H_null) and H_adj <= 100 ms: no context rule or learner gains more than noise over the wait rule -- lane 4 priced, the RL negative becomes a bound -- CEILING REACHED: the RL task is not opened (decision rule 09-07 15:45)",
-   "fails_if": "VALID and H > p95(H_null) and H_adj > 300 ms: a learner has room; T24's tie was the learner's failure, not the ceiling. INVALID (< 200 flips or a thin bucket) => no number claimed, re-run at 30% flips -- ROOM FOUND: the RL task IS opened (off-policy evaluation on this arm's log first). MIDDLE BAND: open it only if the room is concentrated (>= 2 buckets with gain_ms > 100 and >= 20 flipped rows)",
+   "passes_if": "H <= p95(H_null) and H_adj <= 100 ms (no room above the rule) -- NOT met: H 2,795 vs null p95 452",
+   "fails_if": "H > p95(H_null) and H_adj > 300 ms (a learner has room) -- MET: H_adj 2,548 ms, so the RL task opens",
    "start": "Mon 07 ~17:25 (re-run after T36; w7 09:41-10:47 INVALID, join)",
-   "eta_end": "Mon 07 ~19:40",
-   "gating": []
+   "eta_end": "Mon 07 19:47 (done)",
+   "gating": [],
+   "result": "BANKED 09-07 19:47 as flip_w8l (Crucial, Llama-2 TP2, conc 8, 4,800 requests, arm verdict PASS, effect gates PASS at 300/1500/2100/2700/3300/3900/4500). VALID: 2,699 rows joined, 521 flips (19.3% of 2,719 decisions: 269 flipped to defer, 256 to fetch), all ten buckets populated (42-72 flipped each), no thin bucket. H = 2,795 ms per request (95% CI 2,588..2,996); permutation null mean 247, p95 452; H_adj = 2,548 ms. By the registration this is the FAIL condition = ROOM FOUND -> the RL task opens (decision rule 09-07 15:45). THE PATTERN IS THE RESULT, not the scalar: gain_b is monotone in the rule's own margin and changes sign in the middle -- q0 +5,955 / +6,168, q1 +6,736 / +5,838, q2 +1,441 / +1,765, q3 -3,766 / -4,790, q4 -8,998 / -9,114 ms. Where the rule DEFERS (q3-q4, margin > 0) flipping costs 4-9 s, so those decisions are right. Where it FETCHES (q0-q2, margin < 0) flipping to recompute GAINS 1.4-6.7 s, so it is under-deferring: the crossover the data implies sits at a lower margin than 0. READING: the GPU-backlog term (added 09-04 23:10 to stop the never-fetch collapse on w5) subtracts too much -- the rule assumes a fetch fully overlaps the GPU queue, and on this saturated drive it does not. The cheapest exploitation is a one-parameter recalibration (defer iff wait - alpha x backlog > rec), not a learner. CAVEAT, stated with the number: the estimator assumes no interference between requests (SUTVA). In a shared queue a flipped request changes the load others see, so H is an upper bound under that assumption; the monotone-in-margin structure is what makes it credible, not the point estimate."
   },
   {
    "id": "T49",
-   "order": 3,
+   "order": 2,
    "priority": "P1",
    "status": "c9 VOID 09-07 06:40: the disk arm's engine died at request 892 (LMCache 0.5.4 bug: FileNotFoundError in LocalDiskBackend.remove during eviction, submit_put_task -> batched_remove; 108 client errors after the crash); cpu-only arm PASS; arm 3 (disk + wait) runs with the guard. GUARD 06:50: lmcache_hook wraps LocalDiskBackend.remove to swallow a missing file (counted as evict_missing_file), contract-tested on the real class. RE-RUN c10 chained after T41 (T47llama moves behind it). | 07:33: arm 3 PASS; t3 -287 +/- 34 vs cpu-only (indicative, check 9 fails by the letter: the guard commit sat between the arms)",
    "title": "Capacity-matched LMCache set: LM_DISK_GB=200 per rank (2 x 200 = 400 GB = our SSD tier), cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0",
@@ -880,7 +880,7 @@
   },
   {
    "id": "T50",
-   "order": 6,
+   "order": 5,
    "priority": "P1",
    "status": "queued (off-engine, parallel with the chain)",
    "title": "Tue 09-08 preliminary report: LMCache 0.5.4 on our tier (T44 l7 + T46 w9) and the wait rule on top (T30 Llama; T47 Qwen if it lands, else T30 w4q labelled pre-fix)",
@@ -932,7 +932,7 @@
   },
   {
    "id": "T52",
-   "order": 7,
+   "order": 6,
    "priority": "P1",
    "status": "queued (off-engine)",
    "title": "Fri 09-18 professor report: novelties + proof; precedes the A100 ask (T15)",
@@ -991,7 +991,7 @@
   },
   {
    "id": "T47llama",
-   "order": 8,
+   "order": 7,
    "priority": "P2",
    "status": "BUILT 09-05 22:40 (scripts/t47_gate_vs_wait.sh llama); split from T47 on 09-06 21:50; NOT needed for the 09-08 report (the rule vs always-fetch is proven on Llama-2, T30 w6l); the labmates' ladder gated -> adaptive -> rule -- CHAINED after T41 (last link)",
    "title": "T47 Llama pair: fixed gate vs the wait rule in ONE session (Llama-2, Crucial, conc 8) -- does the rule beat the cap gate by more than the cross-session 100-200 ms?",
@@ -1039,7 +1039,7 @@
    "start": "unscheduled",
    "eta_end": "+3.3 h from start",
    "gating": [],
-   "order": 9
+   "order": 8
   },
   {
    "id": "T54",
@@ -1069,11 +1069,11 @@
    "start": "Tue 08 ~08:00 (chain_next after T47llama)",
    "eta_end": "Tue 08 ~10:30",
    "gating": [],
-   "order": 4
+   "order": 3
   },
   {
    "id": "T55",
-   "order": 5,
+   "order": 4,
    "priority": "P1",
    "status": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged.",
    "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
