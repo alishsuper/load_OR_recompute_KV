@@ -6,7 +6,13 @@ import sys
 
 
 def cut(s, n):
-    s = " ".join(str(s or "").split())
+    """One markdown cell: collapse whitespace, ESCAPE PIPES, then truncate.
+
+    09-07 23:45: six cells carried a bare "|" -- absolute-value bars (|fixed minus adaptive| <= 100 ms, T33/T34a/T46/
+    T47qwen) and a conditional probability (P(reuse | k), T55). Markdown reads each as a column delimiter, so those rows
+    rendered with the wrong number of columns and their text landed under the wrong headings. Every cell escapes now.
+    """
+    s = " ".join(str(s or "").split()).replace("|", "\\|")
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
@@ -38,13 +44,13 @@ def main(width=150):
         return st == "done" or st.startswith("done") or t.get("cancelled") or st.startswith("CANCELLED")
     live = [t for t in q["tasks"] if not dropped(t) and "order" in t]
     for t in sorted(live, key=lambda t: int(t["order"])):
-        out.append(f"| {t['id']} | {t.get('priority','')} | {t.get('status','')} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 34)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
+        out.append(f"| {t['id']} | {t.get('priority','')} | {cut(t.get('status',''), 100000)} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 34)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
     out.append(""); out.append("### 3. Claims register (sorted by weight in the paper; withdrawn last)")
     out.append("| rank | nov | id | role | claim | vs related work (what we improve / fix / do better) | status | gap |"); out.append("|---|---|---|---|---|---|---|---|")
     # USER 09-07: order by paper_rank (how much the claim carries the paper), withdrawn claims at the bottom.
     # novelty_rank stays as its own column: the two orders differ on purpose (C7 novelty 2 -> bottom; C5 novelty 10 -> paper 4).
     for k, v in sorted(c.items(), key=lambda kv: (kv[1].get("status_code") == "WITHDRAWN", kv[1].get("paper_rank", 99))):
-        out.append(f"| {v.get('paper_rank','')} | {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {v.get('status_code','')} | {cut(v.get('gap',''), 70)} |")
+        out.append(f"| {v.get('paper_rank','')} | {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {cut(v.get('status_code',''), 60)} | {cut(v.get('gap',''), 70)} |")
     out.append(""); out.append("### 4. Risk register")
     out.append("| id | pri | risk | state |"); out.append("|---|---|---|---|")
     for x in r:

@@ -11,6 +11,40 @@ import summary_tables  # noqa: E402
 import json  # noqa: E402
 
 
+
+class Columns(unittest.TestCase):
+    """09-07 23:45: an absolute-value bar (|fixed minus adaptive| <= 100 ms) and a conditional probability (P(reuse | k))
+    put a bare pipe inside a cell. Markdown counts it as a column delimiter, so six rows rendered with the wrong number
+    of columns and their text appeared under the wrong headings. Every cell is escaped now."""
+
+    def setUp(self):
+        self.text = summary_tables.main(150)
+
+    def test_every_row_has_its_header_column_count(self):
+        header = None
+        for line in self.text.splitlines():
+            if not line.startswith("|"):
+                header = None
+                continue
+            n = line.replace("\\|", "").count("|")
+            if header is None:
+                header = n
+                continue
+            if "---" in line:
+                continue
+            self.assertEqual(n, header, f"column count {n} against header {header}: {line[:120]}")
+
+    def test_a_pipe_inside_a_cell_is_escaped(self):
+        self.assertEqual(summary_tables.cut("P(reuse | k) rises", 100), "P(reuse \\| k) rises")
+        self.assertEqual(summary_tables.cut("|V| <= 100 ms", 100), "\\|V\\| <= 100 ms")
+
+    def test_the_real_data_still_contains_the_cells_that_broke_it(self):
+        """A regression guard that fails if someone 'fixes' this by editing the data instead of the renderer."""
+        q = json.load(open("data/task_queue.json"))
+        raw = json.dumps(q)
+        self.assertIn("P(reuse | k)", raw, "T55's status is where the conditional-probability pipe lives")
+        self.assertIn("\\|", self.text, "the rendered summary escapes at least one pipe")
+
 class Tables(unittest.TestCase):
     def setUp(self):
         self.text = summary_tables.main(150)

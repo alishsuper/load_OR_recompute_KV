@@ -1003,7 +1003,7 @@
   {
    "id": "T53",
    "priority": "P2",
-   "status": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot)",
+   "status": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it.",
    "title": "LMCache on Qwen2.5 (the light load): cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0, 1,000 requests per arm -- the regime where disk hits pay",
    "why": "T46 w9 (Llama-2, saturated): the rule recovers 78% of the tier cost but stays 1.1 s short of decline-everything. On our own stack the disk tier SAVES 1.4 s on Qwen (T34b); if it does on LMCache too, the rule can fetch the hits that pay and beat the no-disk bound on their stack -- 'extracts value', not only 'neutralises'.",
    "claims": [
@@ -1023,8 +1023,8 @@
    "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
    "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
    "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
-   "start": "unscheduled",
-   "eta_end": "+3.3 h from start",
+   "start": "Thu 09-10 ~19:00, ONLY if T57 and T55 both landed (Thursday is otherwise the recovery slot)",
+   "eta_end": "Thu 09-10 ~22:30",
    "gating": [],
    "order": 10
   },
@@ -1062,7 +1062,7 @@
    "id": "T55",
    "order": 7,
    "priority": "P1",
-   "status": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged.",
+   "status": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged. RE-POINTED 09-07 23:40 (user): scheduled into Wednesday, which the old plan left idle. Qwen only -- the simulator step showed the criterion is degenerate on Llama-2 (recompute <= read, it admits nothing). This is the arm that closes risk 20, the highest open risk on the board: C11 currently states a criterion we have never run live.",
    "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
    "why": "C11 claims a KV write is priced against recompute, and says the two criteria admit DIFFERENT blocks. The shipped rule is `admit = any(self._seen.get(k, 0) >= self._admit_min_seen for k in keys)` (bounded_fs_tier.py:1091-1093, verified 09-07 18:10) -- a pure reuse count with a tuned constant, i.e. the hit-rate criterion. The recompute price is in the motivation, not in the decision. So novelty 2 is today Flashield's mechanism with N=2, and the constant is the same objection the fixed cap gate drew before T30. This task is what makes novelty 2 a technical novelty rather than an application of a known filter.",
    "claims": [
@@ -1080,8 +1080,8 @@
    "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
    "work_hours": 9.0,
    "machine_hours": 6.0,
-   "start": "build off-engine from 09-08; arms in the week of 09-14",
-   "eta_end": "before the 09-18 report",
+   "start": "Wed 09-09 daytime (build, off-engine); QWEN arms Wed 09-09 ~19:00",
+   "eta_end": "Thu 09-10 ~01:00",
    "gating": [
     "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
    ],
@@ -1172,21 +1172,21 @@
    "blocked_by_short": "after T37c (the learner must beat the RECALIBRATED rule, not the old one)",
    "work_hours": 12.0,
    "machine_hours": 5.0,
-   "start": "Wed 09-09 (build); arms Thu 09-10",
-   "eta_end": "Thu 09-10 ~23:00",
+   "start": "Tue 09-08 daytime (stage 1, off-engine, while T56 runs); arms Tue 09-08 ~19:45, hand-started after T37c",
+   "eta_end": "Wed 09-09 ~01:00",
    "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN, in two stages. STAGE 1, off-engine: train a contextual policy on T37b's decision log (features: margin, wait_s, backlog_s, rec_s, tokens, measured rate; behaviour propensity 0.20 known) and evaluate it off-policy (IPS with clipped weights + a doubly-robust check) against BOTH the old and the recalibrated rule. GATE: the live arm runs only if the off-policy estimate beats the recalibrated rule by > 200 ms with the confidence interval clear of zero; otherwise the task reports the estimate and stops, which is itself the answer. STAGE 2, live: two arms in one session, recalibrated rule vs the learned policy, 4,800 requests each. PASSES if the learner beats the rule by > 100 ms at t > 3; FAILS if it loses by > 100 ms at t < -3; a tie is a tie and is reported as one.",
    "passes_if": "live: learner beats the recalibrated rule by > 100 ms at t > 3, after clearing the off-policy gate",
    "fails_if": "live: loses by > 100 ms at t < -3, or the off-policy gate is not cleared (reported, no arm)",
    "gating": [
     "off-policy estimate must beat the recalibrated rule by > 200 ms before any engine time"
    ],
-   "status": "planned 09-07 20:20 (the user: LIVE experiment): stage 1 off-policy on T37b's log gates stage 2, the live pair against the recalibrated rule"
+   "status": "planned 09-07 20:20 (the user: LIVE experiment): stage 1 off-policy on T37b's log gates stage 2, the live pair against the recalibrated rule RE-POINTED 09-07 23:40 (user): pulled a full day earlier. Stage 1 needs nothing from the engine -- it trains off-policy on T37b's flip log (flip_w8l), which banked 09-07 19:47 -- so it is built Tuesday alongside T56, and the arms start the moment T37c clears at ~19:45. The dependency on T56's alpha is met at ~16:30 Tuesday, so nothing waits on Wednesday. The point of the move is a RECOVERY NIGHT: this is new serving-path code and the live RL arm the meeting requires, and the old Thu-only slot gave it exactly one attempt."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
  "_priority": "P1 | P2 | P3 -- grounded in data/risk_register.json (and the professors' LMCache directive), never assigned by feel. USER RULE 2026-09-02 17:40: a task inherits at least the highest priority of the risks it addresses -- if any of its risks is P1, the task is P1. 'blocked' always carries blocked_by_short.",
  "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '\u00b7 Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status. USER 2026-09-02 20:10: NO '#' column; add a START column next to ETA (columns: id | pri | status | task | start | ETA | claim | risk). Engine-bound starts are sequential in table order except pinned ones (T34b = Thursday night). | USER 2026-09-07: a CANCELLED task appears in NEITHER table -- its status carries the reason and the date, its `order` is dropped, and its id is retired (never reused). T51 is the first.",
- "_scheduling": "Deadlines per _deadlines (Tue 09-08 report, Fri 09-11 professors, Fri 09-18 all work complete). Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm.",
+ "_scheduling": "Re-pointed 2026-09-07 23:40 (user: 'yes, re-point the queue'). ONE deadline: Tue 09-15, the meeting that must show BOTH the adaptive rule and a LIVE RL arm. Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm. Every engine task moves one slot earlier than the 09-07 plan, so the two NEW serving-path arms (T57, T55) each get a recovery night instead of one attempt: Tue 09-08 -- T56 to ~16:30, T37c 17:00-19:30, T57 arms 19:45 -> Wed ~01:00. Wed 09-09 -- T55 build by day, Qwen arms ~19:00 -> Thu ~01:00. Thu 09-10 -- RECOVERY SLOT: re-run whichever of T57/T55 failed; if both landed, T53. Fri 09-11 -- SECOND RECOVERY SLOT (the professors' meeting there is cancelled). Sat 09-12 + Sun 09-13 -- the engine is FROZEN so Mon 09-14 is pure writing (T52). Tue 09-15 -- the meeting.",
  "_claim_index": {
   "C1": "Measurement methodology \u2014 policy-scale effects on power-capped GPUs",
   "C2": "Priced ceilings for all five lanes (the pricing method; rank 4)",
@@ -1201,7 +1201,7 @@
   "C11": "Store admission by the recompute asymmetry (rank 3)",
   "C12": "Mutual exclusivity (PCR reproduction, Kingston, August) -- evidence behind C4 (rank 11)"
  },
- "_deadline_note": "2026-09-02: the user says the next professor meeting is in TWO WEEKS (possibly next Friday). No deadline pressure -- do the prior-art read properly rather than fast.",
+ "_deadline_note": "2026-09-07 (user): 'forget about other meetings that I told you. On September 15 we must show good results' -- both the rule and RL, and the RL arm must be a LIVE experiment, not a bound. The Tue 09-08 report was delivered from banked results; the Fri 09-11 professors' meeting was cancelled 09-07; Fri 09-18 is superseded. Tue 09-15 is the only deadline.",
  "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval. CONFIRMED 2026-09-02 17:55: T35 and T42 as parallel work beside T33 (T35 moved to slot 2; T42 stays in its P1 place because it cannot be built before the marker). SPLIT (user, 2026-09-02 18:05): T34 -> T34a (LMCache set + R6, tonight) and T34b (claim 1 remainder + Qwen, the following night, gated on a day's slope read). USER 2026-09-02 20:15: T37 and T36 moved into Thursday's daytime gap (between T34a and T34b), each arm behind its own 20-min cool-down floor; table order follows execution order inside the P1 band.",
  "_deadlines": {
   "2026-09-15 Tue": "THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.",
