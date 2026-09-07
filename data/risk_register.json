@@ -114,6 +114,12 @@
    "priority": "P2",
    "risk": "LMCache 0.5.4's disk backend can crash the engine during eviction (os.remove on a file that is already gone) -- more likely under a tight disk cap; a crashed LMCache arm is VOID (client errors) and the chain skips it",
    "state": "FOUND 09-07 06:39 (T49 c9 disk arm, request 892, 2 x 200 GB cap; not seen in the four 800 GB disk arms). Guarded 06:50 in lmcache_hook/rlkv_lmcache_gate.py (LocalDiskBackend.remove: a missing file is a finished eviction; counted as evict_missing_file; contract test on the real class). Every later LMCache arm (T49 c10, T53, T54) runs with the guard; the counter says how often it fires."
+  },
+  {
+   "id": "20",
+   "priority": "P1",
+   "risk": "C11's claimed criterion is not the one implemented: the figures and the write-up say a KV write is priced against recompute (and that a block certain to be reused is refused when reading it back loses), but the shipped rule is `admit = any(self._seen.get(k, 0) >= self._admit_min_seen for k in keys)` (bounded_fs_tier.py:1091-1093) -- a pure reuse count, i.e. the hit-rate criterion. Novelty 2 is therefore an application of Flashield's mechanism with a tuned constant, and the claim is stronger than the artefact.",
+   "state": "FOUND 09-07 18:00 in discussion, verified at source 18:10. Mitigation = T55 (implement and test the priced form; simulator pre-step first). Until then novelty 2 must be presented as an EMPIRICAL contribution -- the price is the reason admission is worth doing here, the mechanism is classical -- and NOT as a new decision rule. The same wording rule already sits in C11.delta ('the asymmetry is the reason, the rule is classical')."
   }
  ]
 }

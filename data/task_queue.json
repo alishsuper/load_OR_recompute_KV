@@ -379,7 +379,7 @@
   },
   {
    "id": "T15",
-   "order": 10,
+   "order": 11,
    "status": "blocked",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -754,7 +754,7 @@
   },
   {
    "id": "T45",
-   "order": 9,
+   "order": 10,
    "priority": "P2",
    "status": "proposed; after T24 (tie with a clean reward) it is NOT needed for the RL question -- only if the report wants the cost-reward design's verdict too",
    "title": "Cost learner re-run on the step-level recompute estimate (T38 was priced by the inflated per-request hook)",
@@ -880,7 +880,7 @@
   },
   {
    "id": "T50",
-   "order": 5,
+   "order": 6,
    "priority": "P1",
    "status": "queued (off-engine, parallel with the chain)",
    "title": "Tue 09-08 preliminary report: LMCache 0.5.4 on our tier (T44 l7 + T46 w9) and the wait rule on top (T30 Llama; T47 Qwen if it lands, else T30 w4q labelled pre-fix)",
@@ -932,7 +932,7 @@
   },
   {
    "id": "T52",
-   "order": 6,
+   "order": 7,
    "priority": "P1",
    "status": "queued (off-engine)",
    "title": "Fri 09-18 professor report: novelties + proof; precedes the A100 ask (T15)",
@@ -991,7 +991,7 @@
   },
   {
    "id": "T47llama",
-   "order": 7,
+   "order": 8,
    "priority": "P2",
    "status": "BUILT 09-05 22:40 (scripts/t47_gate_vs_wait.sh llama); split from T47 on 09-06 21:50; NOT needed for the 09-08 report (the rule vs always-fetch is proven on Llama-2, T30 w6l); the labmates' ladder gated -> adaptive -> rule -- CHAINED after T41 (last link)",
    "title": "T47 Llama pair: fixed gate vs the wait rule in ONE session (Llama-2, Crucial, conc 8) -- does the rule beat the cap gate by more than the cross-session 100-200 ms?",
@@ -1039,13 +1039,13 @@
    "start": "unscheduled",
    "eta_end": "+3.3 h from start",
    "gating": [],
-   "order": 8
+   "order": 9
   },
   {
    "id": "T54",
    "priority": "P1",
-   "status": "BUILT 09-07 16:45 on branch t54 (worktree /home/alisher/RL_KV_t54, commit 8ec8644, worktree suite green): the store-admission switch in the LMCache hook (RLKV_LMCACHE_ADMIT_MIN_TOUCH, 0 = off by default), its effect-gate check (declines AND stores > 0), scripts/t54_lmcache_admission.sh s1 and 21 tests. CHAINED: a waiter fires scripts/t54_launch.sh s1 at the T47 Llama marker (the chain's last link) -- it merges the branch, re-runs the T54 tests on the merged tree, then starts the engine; serving-path merge only after the chain (check 9)",
-   "title": "Store admission inside LMCache: disk + wait rule vs disk + wait rule + touch >= 3 admission on LMCache's store path (Llama-2, Crucial) -- is the residual +1,095 ms the write side?",
+   "status": "BUILT 09-07 16:45 on branch t54 (worktree /home/alisher/RL_KV_t54, commit 8ec8644, threshold fix 3e8d8de, worktree suite green): the store-admission switch in the LMCache hook (RLKV_LMCACHE_ADMIT_MIN_TOUCH, 0 = off by default), its effect-gate check (declines AND stores > 0), scripts/t54_lmcache_admission.sh s1 and 21 tests. CHAINED: a waiter fires scripts/t54_launch.sh s1 at the T47 Llama marker (the chain's last link) -- it merges the branch, re-runs the T54 tests on the merged tree, then starts the engine; serving-path merge only after the chain (check 9)",
+   "title": "Store admission inside LMCache: disk + wait rule vs disk + wait rule + touch >= 2 admission on LMCache's store path (Llama-2, Crucial) -- is the residual +1,095 ms the write side?",
    "why": "T46 w9: with 90% of disk hits declined the tier still costs +1,095 ms over no-disk and WROTE 2,966 GB per 1,000 requests (plain disk 1,799 GB, no-disk 0). LMCache stores every block; a declined hit is recomputed and stored again. C11's asymmetry on their stack, and the explanation of the residual, if the arm confirms it.",
    "claims": [
     "C11",
@@ -1063,13 +1063,45 @@
    "blocked_by_short": "after T47llama (the chain's last link; the branch merges at its marker)",
    "work_hours": 3.0,
    "machine_hours": 2.5,
-   "registration": "pre-registered 2026-09-07 16:20, before any arm ran. Two arms, one variable: lm_s1_rule (LMCache 0.5.4, disk 2 x 400 GB, the WAIT rule = T46 w9's arm) and lm_s1_rule_admit (+ RLKV_LMCACHE_ADMIT_MIN_TOUCH=3). V = rule minus rule+admission (+ = admission faster). PASSES if device writes at least halve AND V > +500 ms at t > 3. FAILS if writes halve and |V| <= 500 (the residual is NOT the write side -- a bound on the hypothesis, reported as such), or if writes fall < 30% (the hook missed the store path: a build failure, not a result). Verify-by-effect: both banners, the reference arm free of the admission banner, admit_declined > 0 AND admit_stored > 0 by 300 requests.",
+   "registration": "pre-registered 2026-09-07 16:20, before any arm ran. Two arms, one variable: lm_s1_rule (LMCache 0.5.4, disk 2 x 400 GB, the WAIT rule = T46 w9's arm) and lm_s1_rule_admit (+ RLKV_LMCACHE_ADMIT_MIN_TOUCH=2). V = rule minus rule+admission (+ = admission faster). PASSES if device writes at least halve AND V > +500 ms at t > 3. FAILS if writes halve and |V| <= 500 (the residual is NOT the write side -- a bound on the hypothesis, reported as such), or if writes fall < 30% (the hook missed the store path: a build failure, not a result). Verify-by-effect: both banners, the reference arm free of the admission banner, admit_declined > 0 AND admit_stored > 0 by 300 requests. | THRESHOLD ALIGNED 09-07 17:45, before the arm ran (the user): 2, not 3 -- every live admission arm on our own stack runs RLKV_STORE_ADMIT_SEEN=2 (T21, T36), and a different threshold would confound the criterion with its parameter. The counted event differs by construction (our tier counts lookups of a key, the hook counts store offers) and the correspondence is exact for the decision: an unstored chunk produces one lookup and one offer per request that wants it. A test reads the threshold out of scripts/t36_admission_attest.sh so the two cannot drift.",
    "passes_if": "device writes at least halve AND V > +500 ms at t > 3: C11's criterion closes LMCache's residual on its own stack",
    "fails_if": "writes halve and |V| <= 500 ms (the +1,095 residual is not the write side), or writes fall < 30% (the hook missed the store path)",
    "start": "Tue 08 ~08:00 (chain_next after T47llama)",
    "eta_end": "Tue 08 ~10:30",
    "gating": [],
    "order": 4
+  },
+  {
+   "id": "T55",
+   "order": 5,
+   "priority": "P1",
+   "status": "planned (added 09-07 18:15 at the user's request: the criterion C11 claims is not the one in the code -- verified at bounded_fs_tier.py:1091-1093)",
+   "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
+   "why": "C11 claims a KV write is priced against recompute, and says the two criteria admit DIFFERENT blocks. The shipped rule is `admit = any(self._seen.get(k, 0) >= self._admit_min_seen for k in keys)` (bounded_fs_tier.py:1091-1093, verified 09-07 18:10) -- a pure reuse count with a tuned constant, i.e. the hit-rate criterion. The recompute price is in the motivation, not in the decision. So novelty 2 is today Flashield's mechanism with N=2, and the constant is the same objection the fixed cap gate drew before T30. This task is what makes novelty 2 a technical novelty rather than an application of a known filter.",
+   "claims": [
+    "C11",
+    "C2"
+   ],
+   "claims_why": "C11's criterion becomes executable rather than rhetorical; C2 because the write lane's price uses the same measured quantities as the read lane, making novelties 1 and 2 one policy",
+   "risks": [
+    "20"
+   ],
+   "priority_why": "P1 by risk inheritance (risk 20 is P1): the 09-18 professor report claims novelty 2 as a technical novelty, and today the artefact does not support that claim",
+   "blocked_by": [
+    "T54"
+   ],
+   "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
+   "work_hours": 9.0,
+   "machine_hours": 8.0,
+   "start": "build off-engine from 09-08; arms in the week of 09-14",
+   "eta_end": "before the 09-18 report",
+   "gating": [
+    "simulator pre-step must show >= 10% admit-set disagreement before the live build is worth it"
+   ],
+   "registration": "TO BE PRE-REGISTERED BEFORE THE ARM RUNS. Three arms, one session, Llama-2 TP2, conc 8, 4,800 requests/arm, the wait rule as the fetch policy in ALL THREE: (a) wait rule, no admission; (b) wait rule + touch >= 2; (c) wait rule + priced admission. V1 = a - b (does admission compose with the wait rule); V2 = b - c (does the price beat the counter). PASSES: V2 > +100 ms at t > 3. NULL RESULT, publishable: |V2| <= 100 ms AND admit-set disagreement >= 10% of store decisions => 'the reuse count is a sufficient statistic for the recompute price on this tier'. INCONCLUSIVE on the criterion: disagreement < 10% (the two criteria barely differ on this workload; TTFT cannot distinguish them). FAILS: V2 < -100 ms at t < -3 (the price is worse than the counter). V1 reported with the same +/-100 band. Arm (c) evaluates BOTH criteria and logs what touch >= 2 would have said while acting on the priced one, so the disagreement rate comes from a single arm and a tie is interpretable. The rule: admit iff P(reuse | k sightings) x (recompute_s - read_s) > write_s, and NEVER admit when recompute_s <= read_s (reading back cannot pay, however certain the reuse). recompute_s = block tokens x the scheduler's measured prefill s/token (_wait_prefill_s_per_token, exists); read_s = block bytes / measured tier read rate (_wait_rate_bps, exists); write_s = block bytes / measured tier WRITE rate (new, mirror of _wait_note_service on the store path); P(reuse | k) = online empirical reuse frequency by sighting count (new, a small table updated on lookup).",
+   "passes_if": "V2 = touch>=2 minus priced > +100 ms at t > 3, with admit-set disagreement >= 10%",
+   "fails_if": "V2 < -100 ms at t < -3; INCONCLUSIVE if disagreement < 10%; a tie at >= 10% disagreement is the registered NULL (the counter is a sufficient statistic for the price on this tier), not a failure",
+   "lands": "build order, the mandate applies: (1) SIMULATOR first, off-engine (~3 h, no engine time, no serving-path risk): evaluate the priced criterion against touch >= 2 on the existing 2.03M-block trace and measure the admit-set disagreement; (2) counters into tools/effect_gate.py FIRST (admit_priced_decisions, admit_priced_yes/no, admit_priced_never for the recompute <= read branch, write_svc_mbps, the two disagreement counters), gated at 300/1,500 with an abort when decisions or disagreement are 0; (3) the rule on a worktree branch with tests in the same commit, merge-then-launch at the last marker; (4) the runner, then the pre-registration, then the arm."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
