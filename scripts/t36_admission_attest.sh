@@ -225,7 +225,7 @@ verify_admit() {
   GB=$(grep -c 'STORE ADMISSION ACTIVE' "logs/serve_standard_lru_$GATE.log" 2>/dev/null)
   GD=$(grep -oE 'store_declined_admission[="'"'"': ]+[0-9]+' "logs/serve_standard_lru_$GATE.log" 2>/dev/null | grep -oE '[0-9]+$' | tail -1)
   GBY=$(grep -oE 'store_declined_admission_bytes[="'"'"': ]+[0-9]+' "logs/serve_standard_lru_$GATE.log" 2>/dev/null | grep -oE '[0-9]+$' | tail -1)
-  say "  attestation: control admission banner=${KB:-0} (must be 0); admission banner=${GB:-0} declined=${GD:-0} declined_bytes=${GBY:-0} (all > 0, else the pair is an A/A and VOID)"
+  say "  attestation: control admission banner=${KB:-0} (must be 0); admission banner=${GB:-0} declined=${GD:-0} declined_bytes=${GBY:-0} (all > 0, else the pair is an A[/]A and VOID)"
   AOK=0; [ "${KB:-0}" = 0 ] && [ "${GB:-0}" -gt 0 ] && [ "${GD:-0}" -gt 0 ] && [ "${GBY:-0}" -gt 0 ] && AOK=1
 }
 verify_admit
@@ -255,7 +255,10 @@ else: verdict = "INCONCLUSIVE (writes 70-80% of control)"
 print(f"  VERDICT: {verdict}")
 PY
   PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$KEEP.json" "results/prefetch_ceiling/$GATE.json" >> $LOG 2>&1
-  grep -qiE 'A/A' <(tail -40 $LOG) && say "  WARNING: check_pairing still reads the pair as A/A -- attestation FAILED at the provenance level (see the pairing lines above)" || say "  pairing: the store-admission treatment is attested (no A/A line)"
+  # 09-07 17:05: this grep matched the runner's OWN attestation line ("... else the pair is an A[/]A and VOID") and
+  # printed a spurious attestation failure beside a PASS. Match the checker's own wording instead -- only
+  # tools/check_pairing.py emits "is this an A/A pair?" -- and read only the lines it just wrote.
+  grep -qF 'is this an A/A pair?' <(tail -40 $LOG) && say "  WARNING: check_pairing still reads the pair as A[/]A -- attestation FAILED at the provenance level (see the pairing lines above)" || say "  pairing: the store-admission treatment is attested (no A/A line)"
   echo "=== T36 COMPLETE (admission attest: $KEEP/$GATE) ===" >> $LOG
 else
   echo "=== T36 FAILED: an arm did not bank, the admission gate was inert, or an arm verdict is VOID ===" >> $LOG

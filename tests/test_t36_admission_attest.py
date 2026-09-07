@@ -80,6 +80,36 @@ class Attestation(unittest.TestCase):
         self.assertIn("VERDICT: FAIL CONDITION MET", run(0.5, -0.3))
         self.assertIn("VERDICT: INCONCLUSIVE", run(0.75, 0.0))
 
+    def test_the_attestation_grep_cannot_match_the_runners_own_message(self):
+        """09-07 17:05: the guard grepped the last 40 log lines for 'A/A' and matched its OWN attestation line
+        ("... else the pair is an A/A and VOID"), printing a spurious 'attestation FAILED' beside a clean PASS.
+        Only tools/check_pairing.py emits the checker's phrasing, so match that; the runner's own mentions are bracketed."""
+        import re as _re, subprocess as _sp, tempfile as _tf, os as _os
+        self.assertIn("grep -qF 'is this an A/A pair?'", B)
+        self.assertNotIn("grep -qiE 'A/A'", B)
+        # every OTHER mention in the runner is bracketed so no future grep can match it
+        code = "\n".join(l for l in B.splitlines() if not l.lstrip().startswith("#"))
+        for line in code.splitlines():
+            if "is this an A/A pair?" in line:
+                continue
+            self.assertNotIn("A/A", line, line)
+        # behaviour: the runner's own attestation wording must not trip the checker's grep
+        own = "  attestation: control admission banner=0 (must be 0); admission banner=1 declined=7313 (all > 0, else the pair is an A[/]A and VOID)"
+        checker = "  WARN  one_variable: configs identical — is this an A/A pair?"
+        with _tf.NamedTemporaryFile("w", suffix=".log", delete=False) as fh:
+            fh.write(own + "\n  PASS  one_variable: exactly one treatment differs: store admission\n")
+            clean = fh.name
+        with _tf.NamedTemporaryFile("w", suffix=".log", delete=False) as fh:
+            fh.write(own + "\n" + checker + "\n")
+            dirty = fh.name
+        try:
+            for path, expect in ((clean, 1), (dirty, 0)):
+                rc = _sp.run(["bash", "-c", f"grep -qF 'is this an A/A pair?' <(tail -40 {path})"]).returncode
+                self.assertEqual(rc, 0 if expect == 0 else 1,
+                                 "the grep must fire only on the checker's wording, never on the runner's own line")
+        finally:
+            _os.unlink(clean); _os.unlink(dirty)
+
 
 if __name__ == "__main__":
     unittest.main()

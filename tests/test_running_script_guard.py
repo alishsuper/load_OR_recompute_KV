@@ -1,0 +1,102 @@
+"""Never rewrite a script a shell is executing (2026-09-07 13:18 -> 14:09).
+
+A commit rewrote scripts/t36_admission_attest.sh while it was running its first arm. bash reads a script incrementally
+by byte offset, so the running shell lost its footing: the runner banked the control arm at 13:30, then died with no
+marker and no second arm, and the chain waiter sat on a marker that would never come. The rule was already written down;
+this test covers the mechanism that now enforces it -- tools/running_script_guard.sh, called from .git/hooks/pre-commit
+on every staged .sh file.
+"""
+import os
+import subprocess
+import tempfile
+import textwrap
+import time
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GUARD = os.path.join(REPO, "tools", "running_script_guard.sh")
+
+
+def run(args, env=None):
+    e = dict(os.environ)
+    e.update(env or {})
+    return subprocess.run(["bash", GUARD] + args, cwd=REPO, capture_output=True, text=True, timeout=120, env=e)
+
+
+class Guard(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.script = os.path.join(self.d, "sleeper.sh")
+        with open(self.script, "w") as fh:
+            fh.write("#!/bin/bash\nsleep 120\n")
+        os.chmod(self.script, 0o755)
+
+    def tearDown(self):
+        p = getattr(self, "proc", None)
+        if p and p.poll() is None:
+            p.kill(); p.wait(timeout=10)
+
+    def start(self):
+        self.proc = subprocess.Popen(["bash", self.script])
+        for _ in range(100):                     # wait for the process to be visible in /proc
+            time.sleep(0.05)
+            if os.path.exists(f"/proc/{self.proc.pid}/cmdline"):
+                return
+        self.fail("the sleeper never appeared")
+
+    # ------------------------------------------------------------------ behaviour
+    def test_a_running_script_is_refused_and_named_with_its_pid(self):
+        self.start()
+        r = run([self.script])
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("RUNNING SCRIPT(S)", r.stdout)
+        self.assertIn(str(self.proc.pid), r.stdout)
+
+    def test_an_idle_script_passes(self):
+        r = run([self.script])                    # never started
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.strip(), "")
+
+    def test_the_override_allows_it_and_says_so(self):
+        self.start()
+        r = run([self.script], env={"RLKV_ALLOW_RUNNING_EDIT": "1"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("explicit say-so", r.stdout)
+
+    def test_a_relative_path_matches_an_absolute_command_line(self):
+        """The hook passes git's repo-relative paths; the runner's command line may be absolute or relative."""
+        rel = os.path.relpath(self.script, REPO)
+        self.start()
+        r = run([rel])
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+
+    def test_no_arguments_is_a_no_op(self):
+        self.assertEqual(run([]).returncode, 0)
+
+    def test_the_guard_does_not_match_its_own_arguments(self):
+        """The 09-02 self-matching-literal lesson: naming a path must not make the guard see itself."""
+        r = run([os.path.join(REPO, "scripts", "t30_wait_rule.sh")])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class HookWiring(unittest.TestCase):
+    def test_pre_commit_runs_the_guard_on_staged_shell_scripts_before_the_suite(self):
+        path = os.path.join(REPO, ".git", "hooks", "pre-commit")
+        if not os.path.exists(path):
+            self.skipTest("no pre-commit hook in this checkout")
+        body = open(path).read()
+        self.assertIn("tools/running_script_guard.sh $staged", body)
+        self.assertIn('git diff --cached --name-only --diff-filter=ACM | grep -E "\\.sh$"', body)
+        self.assertIn("RLKV_ALLOW_RUNNING_EDIT=1", body)
+        self.assertLess(body.index("running_script_guard.sh"), body.index("unittest discover"),
+                        "the guard must run before the 5-minute suite, not after it")
+
+    def test_the_guard_is_executable_and_documented(self):
+        self.assertTrue(os.access(GUARD, os.X_OK))
+        head = open(GUARD).read()[:2000]
+        for k in ("REFUSE TO REWRITE A SCRIPT THAT IS CURRENTLY EXECUTING", "byte offset", "RLKV_ALLOW_RUNNING_EDIT"):
+            self.assertIn(k, head, k)
+
+
+if __name__ == "__main__":
+    unittest.main()

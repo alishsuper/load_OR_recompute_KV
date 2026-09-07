@@ -71,7 +71,7 @@
    "id": "12",
    "risk": "Guards and verifiers that read the wrong thing (self-matching literals; a single process's stats line in a multi-process engine; a monkeypatch on a path the third party never calls)",
    "priority": "P3",
-   "state": "four variants found and tested: literals (T32), the scheduler's all-zero stats line (62cc417, 746b523), the hook path (l5 async / w8 sync -> tests/test_lmcache_hook_real.py), and the end-of-arm verify (T48 effect gate at 300/1,500 requests, 09-06). | 09-06 17:00 variant 5: T43's closing verify grepped the client log for a 'warm policy' banner the client never wrote there and FAILED a valid four-arm set (all verdicts PASS); fixed to read the sidecar's policy field, with a test"
+   "state": "four variants found and tested: literals (T32), the scheduler's all-zero stats line (62cc417, 746b523), the hook path (l5 async / w8 sync -> tests/test_lmcache_hook_real.py), and the end-of-arm verify (T48 effect gate at 300/1,500 requests, 09-06). | 09-06 17:00 variant 5: T43's closing verify grepped the client log for a 'warm policy' banner the client never wrote there and FAILED a valid four-arm set (all verdicts PASS); fixed to read the sidecar's policy field, with a test | 09-07 17:05 variant 7: T36's attestation guard grepped the log for 'A/A' and matched its OWN message, printing a spurious failure beside a PASS; fixed by matching check_pairing's wording ('is this an A/A pair?') and bracketing the runner's own mentions, with a test."
   },
   {
    "id": "13",
@@ -107,7 +107,7 @@
    "id": "18",
    "priority": "P1",
    "risk": "Schedule: the Tue 09-08 report depends on the last links of a 24 h chain (T46 w9 for the LMCache headline, T47 Qwen for the final rule on the second model); each engine start wedges ~25% of the time and the chain waiters fire on FAILED, so a failed arm is skipped, not re-run",
-   "state": "OPEN 09-06 19:40: chain lands Mon ~19:30 with no re-run buffer before Tue; w9 attempt 1 wedged 19:07 (27 min lost, the runner's own retry recovered it). Mitigation: the effect gate aborts bad arms at minute five; the Tue report falls back to T30 w4q labelled pre-fix if T47 Qwen misses; T37b/T49 run only after the chain."
+   "state": "OPEN, slipped again 09-07 14:58: the T37b join defect cost 2 h this morning and T36's arm 2 lost an engine start at 14:42 (TP=2 init hang, attempt 2 at ~15:05). Chain now: T36 ~17:20 -> T37b ~19:40 -> T41 ~00:15 -> T49 c10 Tue ~03:50 -> T47llama ~08:55. The Tue-report-critical link is T49 c10 at ~03:50, ~8 h before the 12:00 report, with no room for a second re-run. Mitigation: the effect gate aborts bad arms at minute five; the report falls back to T49 c9's indicative -287 +/- 34 ms if c10 misses; T47llama is not needed for Tuesday; the one-page summary figure (00a) is built and carries the pending band for T37b."
   },
   {
    "id": "19",
