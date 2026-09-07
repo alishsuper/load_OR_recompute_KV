@@ -117,6 +117,26 @@ class RunnersCarryTheGate(unittest.TestCase):
             self.assertIn("NEED=$((2 * LM_DISK_GB + 50))", b, n); self.assertIn("LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB", b, n)
             self.assertNotIn("LMCACHE_MAX_LOCAL_DISK_SIZE=800", b, n)
 
+    def test_a_swept_alpha_arm_must_prove_the_coefficient_reached_the_engine(self):
+        """T56: the sweep's whole meaning is that each arm ran a different coefficient. Checking that at the END of a
+        ten-hour session is too late; the arm name carries the value, so the gate checks it at request 300."""
+        banner = "RLKV: WAIT RULE BACKLOG ALPHA = 0.50 (T56: the GPU-queue term is scaled)\n"
+        base = tier(wait_decisions=400, wait_defer=200, wait_fetch=200, wait_prefill_us_per_token=300, wait_svc_mbps=900)
+        good = CFG_L + WAIT_B + banner + base
+        self.assertEqual(effect_gate.judge("wait_a05_b1l", good, 300)[0], "PASS")
+        v, lines = effect_gate.judge("wait_a05_b1l", CFG_L + WAIT_B + base, 300)
+        self.assertEqual(v, "FAIL"); self.assertIn("BACKLOG ALPHA = 0.50", "\n".join(lines))
+        v, _ = effect_gate.judge("wait_a00_b1l", good, 300)
+        self.assertEqual(v, "FAIL", "the wrong coefficient is as bad as none")
+        self.assertEqual(effect_gate.judge("wait_a10_b1l", CFG_L + WAIT_B + base, 300)[0], "PASS")
+        v, lines = effect_gate.judge("wait_a10_b1l", good, 300)
+        self.assertEqual(v, "FAIL"); self.assertIn("shipped default prints none", "\n".join(lines))
+
+    def test_an_arm_without_an_alpha_in_its_name_is_not_checked_for_one(self):
+        base = tier(wait_decisions=400, wait_defer=200, wait_fetch=200, wait_prefill_us_per_token=300, wait_svc_mbps=900)
+        v, lines = effect_gate.judge("wait_w6l", CFG_L + WAIT_B + base, 300)
+        self.assertEqual(v, "PASS"); self.assertNotIn("BACKLOG ALPHA", "\n".join(lines))
+
     def test_flip_arm_needs_a_joinable_decision_log(self):
         """09-07, T37b w7: 2,700 decisions and 521 flips that nothing could join -- every req_id a vLLM hash, because
         bench_client stamps X-Request-Id = rlkv<index> only when RLKV_TTFT_FEED is set. The bound had no input and the

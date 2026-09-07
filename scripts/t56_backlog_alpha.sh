@@ -240,10 +240,35 @@ hard_teardown() {
 LMB=1   # no LMCache phase in T56
 
 # ---------------------------------------------------------------- the pair: fresh always-fetch control, then the wait rule
+# INTERIM VALIDATION (09-07 23:15): four arms is ~10 hours, and the effect gate at request 300 of each arm can only see
+# MECHANISM -- the coefficient reached the engine, the rule is deciding, the tier is not full. The NUMBER needs a pair,
+# so it is priced at every arm boundary instead of at the end, and appended to logs/T56_INTERIM.md for the hourly report.
+# The first call is also the SESSION CHECK: alpha 1.0 IS the shipped wait rule, which T30 banked at +2,818 ms against
+# always-fetch. If this session cannot reproduce that sign, its two swept arms would be measured against a broken
+# reference, so it stops after five hours rather than spending ten. The +500 floor separates "the rule works" (+1,500 and
+# up) from "the rule is inert" (0 +/- 60) with room to spare; it is not a hypothesis test.
+interim() {
+  local A="$1" REF="$2" LAB="$3" FLOOR="${4:-}" RC=0
+  local ARGS=(tools/interim_verdict.py "$A" "$REF" --label "$LAB" --out logs/T56_INTERIM.md)
+  [ -n "$FLOOR" ] && ARGS+=(--expect-min "$FLOOR")
+  .venv/bin/python3 "${ARGS[@]}" >> $LOG 2>&1 || RC=$?
+  if [ "$RC" = 3 ]; then
+    say "INTERIM SESSION CHECK FAILED ($LAB): the reference arm is not behaving as the shipped rule; stopping before the swept arms"
+    echo "=== T56 FAILED: the interim session check failed ($LAB) ===" >> $LOG
+    echo "ARM_FAILED t56_backlog_alpha $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
+    exit 1
+  fi
+  [ "$RC" = 4 ] && say "  interim ($LAB): not computable yet -- an arm banked no comparable rows"
+  return 0
+}
+
 run_guarded "$KEEP" first none "$FIXED_ENV"
 run_guarded "$A10" second "$KEEP" "$A10_ENV"       # the rule as shipped: the reference every V is measured against
+interim "$A10" "$KEEP" "the shipped rule vs always-fetch" 500
 run_guarded "$A05" second "$KEEP" "$A05_ENV"
+interim "$A05" "$A10" "V(alpha 0.5) vs the shipped rule"
 run_guarded "$A00" second "$KEEP" "$A00_ENV"
+interim "$A00" "$A10" "V(alpha 0.0) vs the shipped rule"
 
 lookup_wait() { PYTHONPATH=.:tools .venv/bin/python -c "import check_pairing as cp,sys; w=cp.lookup_wait(sys.argv[1]); print('' if w is None else f'{w:.1f}')" "results/prefetch_ceiling/$1.json" 2>/dev/null; }
 wstat() { grep -oE "$1=[0-9]+" <<< "$2" | tail -1 | cut -d= -f2; }

@@ -17,6 +17,7 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
   wait rule (mode wait): banner; wait_decisions > 0; a measured prefill cost and service rate; at N >= 1500 on Llama-2 a
                          deferral share between 5% and 95% (never-fetch and always-fetch are both failures there); on
                          Qwen only decisions > 0 (its idle tier legitimately yields ~0% deferrals)
+  alpha arm (T56)      : an arm named *_a05_* / *_a00_* must show its BACKLOG ALPHA banner at 300; *_a10_* must not
   flip arm (T37b)      : the wait checks + the counterfactual banner; wait_flipped > 0 at 300, flip share 8-35% at 1500,
                          and the decision log joinable to the client rows (rlkv<index>, i.e. RLKV_TTFT_FEED was set)
   mtds rule            : banner; mtds_decisions > 0 and a measured prefill cost
@@ -114,6 +115,18 @@ def judge(arm, text, n, lmcache=False):
                                           f"(0 = the client never stamped X-Request-Id -- set RLKV_TTFT_FEED)")
             else:
                 fail(f"decision log missing: {dl} (the bound has no input)")
+        # T56 (09-07 23:15): a swept-alpha arm must PROVE the coefficient reached the engine at minute five, not at the
+        # end of a ten-hour session. The arm name carries the value: wait_a05_* -> 0.50, wait_a00_* -> 0.00, while
+        # wait_a10_* is the shipped default and prints no banner by design.
+        am = re.search(r"_a(\d{2})_", arm)
+        if am:
+            want = f"{int(am.group(1)) / 10:.2f}"
+            any_banner = "WAIT RULE BACKLOG ALPHA" in text
+            if want == "1.00":
+                (ok if not any_banner else fail)("alpha 1.00 arm carries no alpha banner (the shipped default prints none)")
+            else:
+                (ok if f"BACKLOG ALPHA = {want}" in text else fail)(
+                    f"backlog alpha reached the engine: 'BACKLOG ALPHA = {want}' in the serve log")
     elif mtds_b:
         md = int(st.get("mtds_decisions", "0") or 0); (ok if md > 0 else fail)(f"mtds rule deciding: mtds_decisions={md}")
         (ok if "wait_prefill_us_per_token" in st else fail)(f"mtds rule measured T_saved: {st.get('wait_prefill_us_per_token', 'MISSING')} us/token")
