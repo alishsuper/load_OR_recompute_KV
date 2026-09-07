@@ -22,6 +22,10 @@
 #   AMENDED 2026-09-06 23:05, before the arm ran (first registered 19:40 at 10% flips, a 4,096-token split and a fixed H <= 100
 #   bar): measured on T24's real rule arm with ZERO headroom, H at 10% flips averaged 147 ms (p95 327) by noise alone, and every
 #   priced request on this workload exceeds 4,096 tokens. The bar is now noise-relative, the flips doubled, the split data-driven.
+#   RLKV_TTFT_FEED is REQUIRED, not optional (09-07 10:50): bench_client stamps X-Request-Id = rlkv<index> only when the
+#   feed is set, and the decision log joins to the client rows on that id. w7 ran without it -- 2,700 decisions and 521
+#   flips, every req_id a vLLM hash, 0 joinable rows, INVALID with no number. The effect gate now checks joinability at
+#   the first milestone, so the same mistake costs five minutes.
 #   Verify-by-effect: the wait banner AND the counterfactual banner; decisions > 0 with measured prefill and service rate;
 #   wait_flipped > 0 (effect gate at 300) and a flip share of 8-35% (at 1,500); the decision log exists with flipped rows.
 #   Guards: a FETCHING arm with no reference -> run_guarded as "first" (absolute limit only).
@@ -72,7 +76,7 @@ REL_LIMIT=1.4     # second arm vs first arm at the same milestone
 MILESTONES="600 1200 1800 2400 3000 3600 4200"
 FLIP=flip_${SUFFIX}${M}; DECLOG=$PWD/logs/wait_decisions_${FLIP}.jsonl
 FIXED_ENV=""                                                               # always fetch: no gate variable at all (T31's keep arm)
-FLIP_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20} RLKV_WAIT_FLIP_SEED=43 RLKV_WAIT_DECISION_LOG=$DECLOG"   # the bytes value only switches the gate path on; the wait mode uses no cap
+FLIP_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20} RLKV_WAIT_FLIP_SEED=43 RLKV_WAIT_DECISION_LOG=$DECLOG RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$FLIP.jsonl"   # the bytes value only switches the gate path on; the wait mode uses no cap
 say "T37b model=$MODEL tp=$TP workload=$(basename "$(dirname "$WORKLOAD")") arm=$FLIP flip_frac=${FLIP_FRAC:-0.10} port=$PORT abs_limit=$ABS_LIMIT"
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }

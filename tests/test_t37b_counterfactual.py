@@ -30,7 +30,10 @@ class Machinery(unittest.TestCase):
     def test_the_one_arm_is_the_wait_rule_with_the_seeded_flip_and_the_decision_log(self):
         self.assertIn("FLIP=flip_${SUFFIX}${M}; DECLOG=$PWD/logs/wait_decisions_${FLIP}.jsonl", B)
         env = re.search(r'^FLIP_ENV="([^"]*)"', B, re.M).group(1)
-        for k in ("RLKV_FETCH_GATE_MODE=wait", "RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20}", "RLKV_WAIT_FLIP_SEED=43", "RLKV_WAIT_DECISION_LOG=$DECLOG"):
+        for k in ("RLKV_FETCH_GATE_MODE=wait", "RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20}", "RLKV_WAIT_FLIP_SEED=43", "RLKV_WAIT_DECISION_LOG=$DECLOG",
+                  # 09-07 (w7 was INVALID with 0 joinable rows): the client stamps X-Request-Id = rlkv<index> only when
+                  # the TTFT feed is set, and the bound joins the decision log to the client rows on that id.
+                  "RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$FLIP.jsonl"):
             self.assertIn(k, env, k)
         self.assertIn('rm -f "$DECLOG"; run_guarded "$FLIP" first none "$FLIP_ENV"', B)
         self.assertEqual(CODE.count("run_guarded \"$"), 1, "exactly one arm")

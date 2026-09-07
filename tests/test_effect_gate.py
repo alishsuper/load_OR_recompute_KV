@@ -76,6 +76,23 @@ if __name__ == "__main__":
     unittest.main()
 
 
+def judge_with_declog(arm, text, n, rows=None):
+    """Run effect_gate.judge in a temp cwd holding logs/wait_decisions_<arm>.jsonl (T37b's joinability check reads it)."""
+    import shutil, tempfile
+    d = tempfile.mkdtemp(); cwd = os.getcwd()
+    try:
+        os.chdir(d); os.makedirs("logs")
+        if rows is not None:
+            open(f"logs/wait_decisions_{arm}.jsonl", "w").write(rows)
+        return effect_gate.judge(arm, text, n)
+    finally:
+        os.chdir(cwd); shutil.rmtree(d, ignore_errors=True)
+
+
+JOINABLE = '{"req_id":"cmpl-rlkv000012-0-abc","flipped":true,"sticky":true,"margin":-1.0}\n' * 40
+HASHES = '{"req_id":"cmpl-b3a55c65a148fb7c-0-95910e6e","flipped":true,"sticky":true,"margin":-1.0}\n' * 40
+
+
 class RunnersCarryTheGate(unittest.TestCase):
     """Every runner that starts an engine calls the effect gate at 300/1500 requests and never retries an effect failure."""
     VLLM = ["t30_wait_rule", "t24_hybrid", "t36_admission_attest", "t41_mtds_rule", "t47_gate_vs_wait", "t34b_qwen_quad", "t34a_crucial_rerun", "t29_cap_sweep"]
@@ -98,14 +115,27 @@ class RunnersCarryTheGate(unittest.TestCase):
             self.assertIn("NEED=$((2 * LM_DISK_GB + 50))", b, n); self.assertIn("LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB", b, n)
             self.assertNotIn("LMCACHE_MAX_LOCAL_DISK_SIZE=800", b, n)
 
+    def test_flip_arm_needs_a_joinable_decision_log(self):
+        """09-07, T37b w7: 2,700 decisions and 521 flips that nothing could join -- every req_id a vLLM hash, because
+        bench_client stamps X-Request-Id = rlkv<index> only when RLKV_TTFT_FEED is set. The bound had no input and the
+        arm was INVALID after 2 hours; the gate must catch it at the first milestone."""
+        fb = "RLKV: WAIT RULE RANDOMISED COUNTERFACTUAL ACTIVE (T37b: 20% of priced sticky decisions flipped at random, seed 43)\n"
+        text = CFG_L + WAIT_B + fb + tier(wait_decisions=300, wait_defer=150, wait_fetch=150, wait_prefill_us_per_token=300, wait_svc_mbps=900, wait_flipped=60)
+        v, lines = judge_with_declog("flip_x", text, 300, JOINABLE)
+        self.assertEqual(v, "PASS", "\n".join(lines)); self.assertIn("decision log joinable: 40", "\n".join(lines))
+        v, lines = judge_with_declog("flip_x", text, 300, HASHES)
+        self.assertEqual(v, "FAIL"); self.assertIn("RLKV_TTFT_FEED", "\n".join(lines))
+        v, lines = judge_with_declog("flip_x", text, 300, None)
+        self.assertEqual(v, "FAIL"); self.assertIn("decision log missing", "\n".join(lines))
+
     def test_flip_arm_must_flip_and_near_its_share(self):
         # T37b: the counterfactual switch is a treatment; an inert switch (wait_flipped=0) is a bad arm at minute five
         fb = "RLKV: WAIT RULE RANDOMISED COUNTERFACTUAL ACTIVE (T37b: 10% of priced sticky decisions flipped at random, seed 43)\n"
         good = CFG_L + WAIT_B + fb + tier(wait_decisions=800, wait_defer=400, wait_fetch=400, wait_prefill_us_per_token=300, wait_svc_mbps=900, wait_flipped=80)
-        self.assertEqual(effect_gate.judge("flip_w7l", good, 1500)[0], "PASS")
+        self.assertEqual(judge_with_declog("flip_w7l", good, 1500, JOINABLE)[0], "PASS")
         inert = CFG_L + WAIT_B + fb + tier(wait_decisions=150, wait_defer=75, wait_fetch=75, wait_prefill_us_per_token=300, wait_svc_mbps=900)
-        v, lines = effect_gate.judge("flip_w7l", inert, 300); self.assertEqual(v, "FAIL"); self.assertIn("wait_flipped=0", "\n".join(lines))
+        v, lines = judge_with_declog("flip_w7l", inert, 300, JOINABLE); self.assertEqual(v, "FAIL"); self.assertIn("wait_flipped=0", "\n".join(lines))
         skew = CFG_L + WAIT_B + fb + tier(wait_decisions=800, wait_defer=400, wait_fetch=400, wait_prefill_us_per_token=300, wait_svc_mbps=900, wait_flipped=400)
-        v, lines = effect_gate.judge("flip_w7l", skew, 1500); self.assertEqual(v, "FAIL"); self.assertIn("flip share", "\n".join(lines))
-        self.assertEqual(effect_gate.judge("flip_w7l", skew, 300)[0], "PASS", "the share is judged at 1500")
+        v, lines = judge_with_declog("flip_w7l", skew, 1500, JOINABLE); self.assertEqual(v, "FAIL"); self.assertIn("flip share", "\n".join(lines))
+        self.assertEqual(judge_with_declog("flip_w7l", skew, 300, JOINABLE)[0], "PASS", "the share is judged at 1500")
 

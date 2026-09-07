@@ -17,7 +17,8 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
   wait rule (mode wait): banner; wait_decisions > 0; a measured prefill cost and service rate; at N >= 1500 on Llama-2 a
                          deferral share between 5% and 95% (never-fetch and always-fetch are both failures there); on
                          Qwen only decisions > 0 (its idle tier legitimately yields ~0% deferrals)
-  flip arm (T37b)      : the wait checks + the counterfactual banner; wait_flipped > 0 at 300, flip share 8-35% at 1500
+  flip arm (T37b)      : the wait checks + the counterfactual banner; wait_flipped > 0 at 300, flip share 8-35% at 1500,
+                         and the decision log joinable to the client rows (rlkv<index>, i.e. RLKV_TTFT_FEED was set)
   mtds rule            : banner; mtds_decisions > 0 and a measured prefill cost
   ttft learner (hybrid): banner + floor banner; ttft_updates > 0 (the client's feed is flowing)
   store admission      : banner; at N >= 1500 store_declined_admission > 0
@@ -28,6 +29,9 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
 import os
 import re
 import sys
+
+
+_RLKV_ID = re.compile(r"rlkv\d{6}")
 
 
 def _max_counter(text, key):
@@ -91,6 +95,25 @@ def judge(arm, text, n, lmcache=False):
             fl = int(st.get("wait_flipped", "0") or 0); (ok if fl > 0 else fail)(f"counterfactual flipping: wait_flipped={fl} (0 = the switch is inert)")
             if n >= 1500:
                 fs = fl / max(wd, 1); (ok if 0.08 <= fs <= 0.35 else fail)(f"flip share at {n}: {fs:.0%} of decisions (registered 20%; 8%..35%)")
+            # 09-07: w7 produced 2,700 decisions and 521 flips that NOTHING could join -- the client stamps
+            # X-Request-Id = rlkv<index> only when RLKV_TTFT_FEED is set, and without it every req_id is a vLLM hash.
+            # An unjoinable decision log is a dead arm: the bound needs the realised TTFT of each decided request.
+            dl = os.path.join("logs", f"wait_decisions_{arm}.jsonl")
+            if os.path.exists(dl):
+                seen = joinable = 0
+                with open(dl, errors="replace") as fh:
+                    for line in fh:
+                        if not line.strip():
+                            continue
+                        seen += 1
+                        if _RLKV_ID.search(line):
+                            joinable += 1
+                        if seen >= 500:
+                            break
+                (ok if joinable else fail)(f"decision log joinable: {joinable} of the first {seen} rows carry rlkv<index> "
+                                          f"(0 = the client never stamped X-Request-Id -- set RLKV_TTFT_FEED)")
+            else:
+                fail(f"decision log missing: {dl} (the bound has no input)")
     elif mtds_b:
         md = int(st.get("mtds_decisions", "0") or 0); (ok if md > 0 else fail)(f"mtds rule deciding: mtds_decisions={md}")
         (ok if "wait_prefill_us_per_token" in st else fail)(f"mtds rule measured T_saved: {st.get('wait_prefill_us_per_token', 'MISSING')} us/token")
