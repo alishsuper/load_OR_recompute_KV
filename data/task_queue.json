@@ -854,7 +854,7 @@
    "blocked_by": [
     "T47qwen"
    ],
-   "blocked_by_short": "after T47 Qwen",
+   "blocked_by_short": "after T41 (running); its own marker launches T54",
    "work_hours": 0.5,
    "machine_hours": 3.3,
    "passes_if": "t1 > +1,000 ms at t > 3 (the +4,710 / +4,946 tier cost keeps its sign and order of magnitude at LMCache's disk budget matched to our tier's 400 GB) AND the wait rule keeps its T46 sign (t2 < -2,000 at t < -3)",
@@ -1031,7 +1031,7 @@
   {
    "id": "T54",
    "priority": "P1",
-   "status": "BUILT 09-07 16:45 on branch t54 (worktree /home/alisher/RL_KV_t54, commit 8ec8644, threshold fix 3e8d8de, worktree suite green): the store-admission switch in the LMCache hook (RLKV_LMCACHE_ADMIT_MIN_TOUCH, 0 = off by default), its effect-gate check (declines AND stores > 0), scripts/t54_lmcache_admission.sh s1 and 21 tests. CHAINED: a waiter fires scripts/t54_launch.sh s1 at the T47 Llama marker (the chain's last link) -- it merges the branch, re-runs the T54 tests on the merged tree, then starts the engine; serving-path merge only after the chain (check 9)",
+   "status": "BUILT 09-07 16:45 on branch t54 (worktree /home/alisher/RL_KV_t54, commit 8ec8644, threshold fix 3e8d8de, worktree suite green): the store-admission switch in the LMCache hook (RLKV_LMCACHE_ADMIT_MIN_TOUCH, 0 = off by default), its effect-gate check (declines AND stores > 0), scripts/t54_lmcache_admission.sh s1 and 21 tests. CHAINED: a waiter (pid 2490044) fires scripts/t54_launch.sh s1 at the T49 c10 marker -- re-pointed 09-07 20:25 when T47llama was descoped; T54 is no longer the chain's last link, T56 follows it -- it merges the branch, re-runs the T54 tests on the merged tree, then starts the engine; serving-path merge only after the chain (check 9)",
    "title": "Store admission inside LMCache: disk + wait rule vs disk + wait rule + touch >= 2 admission on LMCache's store path (Llama-2, Crucial) -- is the residual +1,095 ms the write side?",
    "why": "T46 w9: with 90% of disk hits declined the tier still costs +1,095 ms over no-disk and WROTE 2,966 GB per 1,000 requests (plain disk 1,799 GB, no-disk 0). LMCache stores every block; a declined hit is recomputed and stored again. C11's asymmetry on their stack, and the explanation of the residual, if the arm confirms it.",
    "claims": [
@@ -1045,16 +1045,16 @@
    ],
    "priority_why": "P1 (the user 09-07 16:15): C11 is an empirical contribution on OUR stack; if its criterion closes T46's +1,095 ms residual on LMCache's own shipped system it becomes a technical claim about a deployed system",
    "blocked_by": [
-    "T47llama"
+    "T49"
    ],
-   "blocked_by_short": "after T47llama (the chain's last link; the branch merges at its marker)",
+   "blocked_by_short": "after T49 c10 (the branch merges at its marker)",
    "work_hours": 3.0,
    "machine_hours": 2.5,
    "registration": "pre-registered 2026-09-07 16:20, before any arm ran. Two arms, one variable: lm_s1_rule (LMCache 0.5.4, disk 2 x 400 GB, the WAIT rule = T46 w9's arm) and lm_s1_rule_admit (+ RLKV_LMCACHE_ADMIT_MIN_TOUCH=2). V = rule minus rule+admission (+ = admission faster). PASSES if device writes at least halve AND V > +500 ms at t > 3. FAILS if writes halve and |V| <= 500 (the residual is NOT the write side -- a bound on the hypothesis, reported as such), or if writes fall < 30% (the hook missed the store path: a build failure, not a result). Verify-by-effect: both banners, the reference arm free of the admission banner, admit_declined > 0 AND admit_stored > 0 by 300 requests. | THRESHOLD ALIGNED 09-07 17:45, before the arm ran (the user): 2, not 3 -- every live admission arm on our own stack runs RLKV_STORE_ADMIT_SEEN=2 (T21, T36), and a different threshold would confound the criterion with its parameter. The counted event differs by construction (our tier counts lookups of a key, the hook counts store offers) and the correspondence is exact for the decision: an unstored chunk produces one lookup and one offer per request that wants it. A test reads the threshold out of scripts/t36_admission_attest.sh so the two cannot drift.",
    "passes_if": "device writes at least halve AND V > +500 ms at t > 3: C11's criterion closes LMCache's residual on its own stack",
    "fails_if": "writes halve and |V| <= 500 ms (the +1,095 residual is not the write side), or writes fall < 30% (the hook missed the store path)",
-   "start": "Tue 08 ~08:00 (chain_next after T47llama)",
-   "eta_end": "Tue 08 ~10:30",
+   "start": "Tue 08 ~04:00 (chain_next after T49 c10)",
+   "eta_end": "Tue 08 ~06:30",
    "gating": [],
    "order": 3
   },
@@ -1112,8 +1112,8 @@
    "blocked_by_short": "after T54 (Tue morning); the switch builds off-chain on a worktree branch tonight",
    "work_hours": 3.0,
    "machine_hours": 9.5,
-   "start": "Tue 09-08 ~11:00",
-   "eta_end": "Tue 09-08 ~21:00",
+   "start": "Tue 08 ~06:30 (chain_next after T54; the launcher merges branch t56 first)",
+   "eta_end": "Tue 08 ~16:30 (four arms, ~2.3 h each with cool-downs)",
    "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Four arms, one session, Llama-2 TP2, conc 8, 4,800 requests each: always-fetch control, then the wait rule at alpha = 1.0 (today's rule, the reference), 0.5 and 0.0. V(alpha) = TTFT(alpha=1.0) minus TTFT(alpha); PASSES if some alpha gives V > +500 ms at t > 3 (a single coefficient recovers a fifth or more of T37b's 2,548 ms); FAILS if no alpha beats 1.0 by more than 100 ms (the headroom is not in this coefficient and the RL arm is the only route to it); the deferral share of each arm is reported, and alpha = 0 must not collapse to never-fetch (if it does, say so: the term is load-bearing after all).",
    "passes_if": "some alpha beats today's rule by > 500 ms at t > 3",
    "fails_if": "no alpha beats it by > 100 ms -- the room is not in this coefficient",
@@ -1141,8 +1141,8 @@
    "blocked_by_short": "after T56 picks alpha",
    "work_hours": 0.5,
    "machine_hours": 2.5,
-   "start": "Tue 09-08 ~21:00",
-   "eta_end": "Wed 09-09 ~00:00",
+   "start": "Tue 08 ~17:00 (hand-started once T56 names the alpha)",
+   "eta_end": "Tue 08 ~19:30",
    "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
    "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
    "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1172,8 +1172,8 @@
    "blocked_by_short": "after T37c (the learner must beat the RECALIBRATED rule, not the old one)",
    "work_hours": 12.0,
    "machine_hours": 5.0,
-   "start": "Thu 09-10 (build Wed-Thu; arms Thu evening)",
-   "eta_end": "Fri 09-11 ~03:00",
+   "start": "Wed 09-09 (build); arms Thu 09-10",
+   "eta_end": "Thu 09-10 ~23:00",
    "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN, in two stages. STAGE 1, off-engine: train a contextual policy on T37b's decision log (features: margin, wait_s, backlog_s, rec_s, tokens, measured rate; behaviour propensity 0.20 known) and evaluate it off-policy (IPS with clipped weights + a doubly-robust check) against BOTH the old and the recalibrated rule. GATE: the live arm runs only if the off-policy estimate beats the recalibrated rule by > 200 ms with the confidence interval clear of zero; otherwise the task reports the estimate and stops, which is itself the answer. STAGE 2, live: two arms in one session, recalibrated rule vs the learned policy, 4,800 requests each. PASSES if the learner beats the rule by > 100 ms at t > 3; FAILS if it loses by > 100 ms at t < -3; a tie is a tie and is reported as one.",
    "passes_if": "live: learner beats the recalibrated rule by > 100 ms at t > 3, after clearing the off-policy gate",
    "fails_if": "live: loses by > 100 ms at t < -3, or the off-policy gate is not cleared (reported, no arm)",
@@ -1214,6 +1214,7 @@
   "test fragility (09-06 19:57)": "tests/test_catalogue_audit.py's end-to-end test expects the belady_rec_v4/bypass_v4c pair to FAIL on 'age_gap', which tools/check_pairing infers from the result files' MTIMES for arms without a provenance timestamp; a fresh clone or worktree (same mtimes) turns it into WARN. Fix: the test should set the two mtimes itself (os.utime) or the tool should read a banked-at manifest. Found while committing T37b on its worktree.",
   "chain order 09-06 21:58": "USER 09-06 (go 21:58, swap 22:00): report-first order T46 -> T47qwen -> T49 -> T37b (launcher merges branch t37b; new code runs in the morning, ~08:20) -> T36 -> T41 -> T47llama; waiters re-armed by pid (six). Report-critical links land Mon ~16:20; T41 ~20:50; T47llama Tue ~02:00. The Tue report needs T46 w9, T47qwen, T49, T37b (and T36 to attest T21).",
   "T49 c9 crash 09-07 06:40": "LMCache 0.5.4 LocalDiskBackend.remove raised FileNotFoundError while evicting under the 2 x 200 GB cap (request 892 of the disk arm) -> engine dead, 108 client errors, arm VOID. Guarded in lmcache_hook (missing file = finished eviction; counter evict_missing_file); re-run c10 chained after T41. Check the c10 stats lines for evict_missing_file > 0 to see how often it fires; if it fires on the 800 GB arms too, note it beside every LMCache number.",
-  "T37b w7 join 09-07 10:47": "The lane-4 bound needs the client's X-Request-Id (rlkv<index>), which bench_client stamps only when RLKV_TTFT_FEED is set. w7 lacked it: 2,700 decisions, 521 flips, 0 joinable. Fixed in FLIP_ENV + a gate check at the first milestone. Any future arm whose analysis joins the decision log to client rows MUST carry RLKV_TTFT_FEED."
+  "T37b w7 join 09-07 10:47": "The lane-4 bound needs the client's X-Request-Id (rlkv<index>), which bench_client stamps only when RLKV_TTFT_FEED is set. w7 lacked it: 2,700 decisions, 521 flips, 0 joinable. Fixed in FLIP_ENV + a gate check at the first milestone. Any future arm whose analysis joins the decision log to client rows MUST carry RLKV_TTFT_FEED.",
+  "chain wiring 09-07 22:45": "Waiters, verified by pid: T41 -> t49_capacity_matched.sh c10 (1074781); T49 c10 -> t54_launch.sh s1 (2490044); T54 -> t56_launch.sh b1 (2849870). Order tonight into tomorrow: T41 (~00:15) -> T49 c10 (~03:50) -> T54 (~06:30) -> T56 (~16:30, four arms). T37c and T57 are hand-started after T56 picks alpha."
  }
 }
