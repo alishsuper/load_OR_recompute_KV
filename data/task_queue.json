@@ -1147,8 +1147,8 @@
    "blocked_by_short": "after T54 (Tue morning); the switch builds off-chain on a worktree branch tonight",
    "work_hours": 3.0,
    "machine_hours": 9.5,
-   "start": "Tue 09-08 07:12 (relaunched by hand after the chain stalled on a log-name mismatch)",
-   "eta_end": "Wed 09-09 ~03:00 (the alpha-0 re-run chained behind T58; its resume skips the three banked arms)",
+   "start": "Wed 09-09 ~00:30 (alpha-0 re-run, FIRST: highest value outstanding, and it doubles as the check that starts are reliable under persistence mode)",
+   "eta_end": "Wed 09-09 ~03:15",
    "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Four arms, one session, Llama-2 TP2, conc 8, 4,800 requests each: always-fetch control, then the wait rule at alpha = 1.0 (today's rule, the reference), 0.5 and 0.0. V(alpha) = TTFT(alpha=1.0) minus TTFT(alpha); PASSES if some alpha gives V > +500 ms at t > 3 (a single coefficient recovers a fifth or more of T37b's 2,548 ms); FAILS if no alpha beats 1.0 by more than 100 ms (the headroom is not in this coefficient and the RL arm is the only route to it); the deferral share of each arm is reported, and alpha = 0 must not collapse to never-fetch (if it does, say so: the term is load-bearing after all).",
    "passes_if": "some alpha beats today's rule by > 500 ms at t > 3",
    "fails_if": "no alpha beats it by > 100 ms -- the room is not in this coefficient",
@@ -1242,16 +1242,16 @@
    "blocked_by_short": "after T41 (this adds the third arm its pair could not carry)",
    "work_hours": 3.0,
    "machine_hours": 5.0,
-   "start": "Tue 09-08 16:07 (fired early: T56 failed at 16:02, T37c refused, T58 was next in the chain)",
-   "eta_end": "Wed 09-09 ~00:10",
+   "start": "Wed 09-09 ~03:45, all THREE arms again (the measured-B_w arm never started, and persistence mode changed mid-run so arm 1 is not comparable to anything banked after it)",
+   "eta_end": "Wed 09-09 ~11:45",
    "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Three arms, one session, same-state guarded, Llama-2 on the Crucial, 4,800 requests each: (1) mtds_nominal -- Eq. 9 with B_w = 3.5 GB/s, the T41 arm re-run as the session's own control; (2) mtds_measured -- the SAME rule with B_w taken from the in-run measured service rate our wait rule already computes, changing nothing else; (3) wait -- our rule. FIDELITY FIRST, off-engine: the implementation of Eq. 9 is checked line by line against the quotation grepped from their PDF, and what we did NOT implement (their selective loader, their tiering) is written down, so the claim stays 'their decision rule' and never 'their system'.",
    "passes_if": "ours beats mtds_measured by > 500 ms at t > 3 -- the gap is the rule's FORM (no queue term, no wait pricing), not its constant, and T41's headline stands at full strength",
    "fails_if": "mtds_measured comes within 500 ms of ours -- then the contribution is the measured rate, not our rule form, and both the paper and the T41 sentence are rewritten to say exactly that",
    "gating": [
     "the Eq. 9 fidelity check must be written and quoted from the PDF before any arm runs"
    ],
-   "status": "running, arm 1 of 3",
-   "notes": "ADDED 09-08 01:45 at the user's request ('we must show that we are better'). T41 already answers the nominal comparison; this answers the one a reviewer asks next. Note the honest framing T41 must carry meanwhile: we beat their published DECISION RULE reimplemented in our tier, not their system. MOVED UP 09-08 09:30: T57 stage 2's cancellation left Tuesday night empty, and T58 is the one piece of engine work that is both required and unblocked -- it is vLLM-tier, so unlike T49c11/T62 it does not wait on the LMCache crash-guard merge being proven in a live engine. Built and green on branch t58 (3faf4bd, 96 tests)."
+   "status": "arm 2 never ran; full re-run scheduled",
+   "notes": "ADDED 09-08 01:45 at the user's request ('we must show that we are better'). T41 already answers the nominal comparison; this answers the one a reviewer asks next. Note the honest framing T41 must carry meanwhile: we beat their published DECISION RULE reimplemented in our tier, not their system. MOVED UP 09-08 09:30: T57 stage 2's cancellation left Tuesday night empty, and T58 is the one piece of engine work that is both required and unblocked -- it is vLLM-tier, so unlike T49c11/T62 it does not wait on the LMCache crash-guard merge being proven in a live engine. Built and green on branch t58 (3faf4bd, 96 tests). SUBSTRATE CHANGED MID-RUN 09-08 22:22: the user enabled GPU persistence mode (sudo nvidia-smi -pm 1) after seven start failures in three arms. Arm 1 (mtdsn_x1) banked at 19:58 with persistence DISABLED; anything banked afterwards runs with it ENABLED. The two are therefore NOT a pair, and T58's nominal-vs-ours comparison must not be computed across that boundary -- it is the same class of confound as a reboot inside a pair's span, which check_pairing already refuses. T58 needs a clean re-run in full once the fix is confirmed. What arm 1 DID establish stands on its own, because it is a property of one arm rather than a comparison: their Eq. 9 at nominal bandwidth deferred 0 of 2,777 decisions, reproducing T41's 0 of 2,785 on a second session."
   },
   {
    "id": "T49c11",
@@ -1408,7 +1408,7 @@
   },
   {
    "id": "T63",
-   "priority": "P1",
+   "priority": "retired",
    "order": 5.5,
    "title": "Replicate the two headlines in ONE session: always-fetch / MTDS Eq. 9 / our rule, three arms, same substrate state",
    "why": "Every headline we have is a single session. T30's +2,818 +/- 96 over always-fetch and T41's +2,233 +/- 95 over MTDS are the two numbers the 09-15 meeting leads with, and neither has ever been repeated -- and T41's pairing check needed adjudication before it stood. That is the weakest structural thing about our evidence and it is exactly what idle engine time is for (52 h idle against 20.5 h planned, 09-08). Running the two pairs as ONE three-arm session is cheaper than repeating them separately (~8 h against ~10) and STRONGER than the originals: T30 and T41 were different sessions on different days, so this is the first time all three policies are measured in a single substrate state, against one control, with one cool-down history.",
@@ -1428,14 +1428,14 @@
    "blocked_by_short": "after T58 (same drive, and T58's own nominal arm is a third look at the same comparison)",
    "work_hours": 1.0,
    "machine_hours": 8.1,
-   "start": "Wed 09-09 ~03:30 (chained on T56\u2019s marker)",
-   "eta_end": "Wed 09-09 ~09:00",
+   "start": "not scheduled -- retired 09-08, its purpose absorbed",
+   "eta_end": "n/a",
    "registration": "Three arms, one session, Llama-2 TP2, Crucial, conc 8, 4,800 requests each, T30's machinery verbatim: belady_rec (always-fetch, no gate variable at all) FIRST as the absolute reference; mtds (RLKV_FETCH_GATE_MODE=mtds, RLKV_MTDS_BW_BPS=3500000000, T41's arm exactly); wait (RLKV_FETCH_GATE_MODE=wait, T30's rule exactly). No new code: if any env differs from the banked runs the replication is void, and a test asserts the two ENV strings match T30's and T41's character for character.",
    "passes_if": "BOTH reproduce: always-fetch minus ours > 2,000 ms at t > 3 AND within 500 ms of T30's +2,818; MTDS minus ours > 1,500 ms at t > 3 AND within 500 ms of T41's +2,233. Then both numbers are reported as means over two sessions with their spread, not as single measurements.",
    "fails_if": "either comparison flips sign, or lands more than 1,000 ms from its banked value -- then the effect is session-dependent, and the paper reports a RANGE across sessions rather than a point estimate, and says why",
    "gating": [],
-   "status": "chained, waiting on t56_backlog_alpha_b1_chain.log",
-   "notes": "queued 09-08 09:45 (user: 'queue all three'). Merges the two replications the user asked for into one session."
+   "status": "retired",
+   "notes": "queued 09-08 09:45 (user: 'queue all three'). Merges the two replications the user asked for into one session. RETIRED 09-08 22:30. It was cut to two arms this afternoon because T56 replicated the T30 half for free (+2,794 against T30's banked +2,818, 24 ms apart). What remained was T41's pair -- MTDS nominal against our rule -- and T58's RE-RUN contains exactly that pair, in one session, as its arms 1 and 3. Running both would measure the same comparison twice on the same night. Saves ~5.5 h and ~15 TB on a drive at 35% with about a fortnight of runway. If T58's re-run loses an arm again, re-open this rather than leaving the replication unmade."
   },
   {
    "id": "T64",
