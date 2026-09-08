@@ -137,6 +137,25 @@ class RunnersCarryTheGate(unittest.TestCase):
         v, lines = effect_gate.judge("wait_w6l", CFG_L + WAIT_B + base, 300)
         self.assertEqual(v, "PASS"); self.assertNotIn("BACKLOG ALPHA", "\n".join(lines))
 
+    def test_an_alpha_zero_arm_must_defer_nearly_always_instead_of_sitting_in_the_band(self):
+        """09-08: the 5-95% band aborted T56's alpha-0 arm at 98% deferral -- which is what alpha 0 IS. The band catches
+        a rule that COLLAPSED silently; here the collapse was the treatment, and the arm that would have tested whether
+        never-fetch wins live was discarded. The check is now keyed to what the arm is for."""
+        base = tier(wait_decisions=1000, wait_defer=980, wait_fetch=20, wait_prefill_us_per_token=300, wait_svc_mbps=900)
+        banner = "RLKV: WAIT RULE BACKLOG ALPHA = 0.00 (T56: the GPU-queue term is scaled)\n"
+        self.assertEqual(effect_gate.judge("wait_a00_b1l", CFG_L + WAIT_B + banner + base, 1500)[0], "PASS",
+                         "98% deferral is the alpha-0 treatment working, not a defect")
+        mid = tier(wait_decisions=1000, wait_defer=500, wait_fetch=500, wait_prefill_us_per_token=300, wait_svc_mbps=900)
+        v, lines = effect_gate.judge("wait_a00_b1l", CFG_L + WAIT_B + banner + mid, 1500)
+        self.assertEqual(v, "FAIL", "a middling share means the coefficient never took effect")
+        self.assertIn("defers nearly always", "\n".join(lines))
+
+    def test_a_normal_wait_arm_still_has_the_original_band(self):
+        base = tier(wait_decisions=1000, wait_defer=980, wait_fetch=20, wait_prefill_us_per_token=300, wait_svc_mbps=900)
+        v, lines = effect_gate.judge("wait_w6l", CFG_L + WAIT_B + base, 1500)
+        self.assertEqual(v, "FAIL", "an ordinary wait arm at 98% HAS collapsed and must still fail")
+        self.assertIn("5%..95%", "\n".join(lines))
+
     def test_flip_arm_needs_a_joinable_decision_log(self):
         """09-07, T37b w7: 2,700 decisions and 521 flips that nothing could join -- every req_id a vLLM hash, because
         bench_client stamps X-Request-Id = rlkv<index> only when RLKV_TTFT_FEED is set. The bound had no input and the

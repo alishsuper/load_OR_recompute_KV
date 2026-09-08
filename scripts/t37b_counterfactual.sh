@@ -76,7 +76,10 @@ REL_LIMIT=1.4     # second arm vs first arm at the same milestone
 MILESTONES="600 1200 1800 2400 3000 3600 4200"
 FLIP=flip_${SUFFIX}${M}; DECLOG=$PWD/logs/wait_decisions_${FLIP}.jsonl
 FIXED_ENV=""                                                               # always fetch: no gate variable at all (T31's keep arm)
-FLIP_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20} RLKV_WAIT_FLIP_SEED=43 RLKV_WAIT_DECISION_LOG=$DECLOG RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$FLIP.jsonl"   # the bytes value only switches the gate path on; the wait mode uses no cap
+FLIP_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_FLIP_FRAC=${FLIP_FRAC:-0.20} RLKV_WAIT_FLIP_SEED=43 RLKV_WAIT_DECISION_LOG=$DECLOG RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$FLIP.jsonl ${T37C_ALPHA_ENV:-}"   # the bytes value only switches the gate path on; the wait mode uses no cap
+# T37C_ALPHA_ENV (09-08): empty by default, so T37b runs exactly as it was banked. T37c re-prices lane 4 on the
+# RECALIBRATED rule, and the only difference is the coefficient T56 chose, injected here rather than by a fork of
+# this runner -- one instrument, two calibrations, so the two bounds are comparable by construction.
 say "T37b model=$MODEL tp=$TP workload=$(basename "$(dirname "$WORKLOAD")") arm=$FLIP flip_frac=${FLIP_FRAC:-0.20} port=$PORT abs_limit=$ABS_LIMIT"
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }

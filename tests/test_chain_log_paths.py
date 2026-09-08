@@ -65,8 +65,31 @@ class LogPaths(unittest.TestCase):
     def test_there_are_launchers_to_check(self):
         self.assertGreaterEqual(len(launcher_pairs()), 2, "pairs are discovered, not listed; finding none is a bug here")
 
+    def test_a_launcher_with_its_own_decision_log_still_ends_in_a_terminal_marker(self):
+        """The invariant is about markers landing where a waiter looks. A launcher that keeps its OWN log (because it
+        may refuse and never start a runner at all) is exempt from sharing the runner's chain log -- but only if every
+        path through it writes a terminal marker to that log, or a waiter still has two files to watch."""
+        for launcher, runner, argv in launcher_pairs():
+            body = open(launcher, errors="ignore").read()
+            if "_chain.log" in log_path(launcher, [""]):
+                continue                                  # shares the runner's chain log; covered by the test below
+            self.assertNotIn("exec bash", body,
+                             f"{os.path.basename(launcher)} keeps its own log, so it must not exec away before writing "
+                             "its terminal marker")
+            markers = re.findall(r'echo "=== \S+ (?:NOT RUN|FINISHED)[^"]*"', body)
+            self.assertGreaterEqual(len(markers), 2,
+                                    f"{os.path.basename(launcher)} needs a terminal marker on every path, launched or not")
+
     def test_every_launcher_writes_where_its_runner_writes(self):
         for launcher, runner, argv in launcher_pairs():
+            if "_chain.log" not in log_path(launcher, [""]):
+                continue                                  # own decision log: covered by the test above
+            if not os.path.exists(runner):
+                # A merge-then-launch wrapper lives on MAIN (nothing could invoke it otherwise) while the runner it
+                # starts arrives with the branch it merges. On the merged tree -- the only tree that starts an engine --
+                # both are present and this check is live.
+                continue
+
             for suffix in ("", "zz9"):                 # "" exercises the DEFAULT, the case that broke
                 run_argv = [suffix if a == "$SUFFIX" else a for a in argv]
                 a = log_path(launcher, [suffix])
@@ -89,6 +112,14 @@ class LogPaths(unittest.TestCase):
         runner = os.path.join(SCRIPTS, "t54_lmcache_admission.sh")
         self.assertNotEqual(log_path(runner, [""]), log_path(runner, ["zz9"]),
                             "a re-run must not overwrite a banked run's log")
+
+    def test_a_launcher_on_main_whose_runner_is_still_on_a_branch_is_visible(self):
+        """Not an error, but not silent either: if a wrapper is on main and its runner is not, the pair is unverifiable
+        until the merge, and that fact should be stated rather than skipped invisibly."""
+        pending = [os.path.basename(l) for l, r, _ in launcher_pairs() if not os.path.exists(r)]
+        for name in pending:
+            self.assertTrue(name.endswith("_launch.sh"))
+        self.assertLessEqual(len(pending), 2, f"too many wrappers waiting on unmerged runners: {pending}")
 
 
 if __name__ == "__main__":

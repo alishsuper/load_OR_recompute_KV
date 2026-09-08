@@ -92,7 +92,20 @@ def judge(arm, text, n, lmcache=False):
         (ok if "wait_svc_mbps" in st else fail)(f"wait rule measured service rate: {st.get('wait_svc_mbps', 'MISSING')} MB/s")
         if n >= 1500 and model == "llama":
             d = int(st.get("wait_defer", "0") or 0); f = int(st.get("wait_fetch", "0") or 0); share = d / max(d + f, 1)
-            (ok if 0.05 <= share <= 0.95 else fail)(f"wait rule deferral share on Llama-2 at {n}: {share:.0%} (5%..95%; outside = never-fetch or always-fetch)")
+            # 09-08 16:00: this band killed T56's alpha-0 arm at request 1,500 with a 98% deferral share -- and a 98%
+            # share is what alpha 0 IS. The band exists to catch a rule that has silently COLLAPSED to a constant, which
+            # is a defect; here the collapse was the treatment, and T56's own analysis already carried a registered WATCH
+            # for exactly it. Two guards with opposite intentions, and the gate won, discarding the arm that was to test
+            # whether never-fetch actually wins live. The band is therefore keyed to what the arm is FOR: an arm that
+            # sweeps the coefficient to zero must defer nearly always, and is checked for that instead.
+            am = re.search(r"_a(\d{2})_", arm)
+            swept_to_zero = bool(am) and int(am.group(1)) == 0
+            if swept_to_zero:
+                (ok if share >= 0.90 else fail)(
+                    f"alpha-0 arm defers nearly always at {n}: {share:.0%} (>= 90%; this arm IS the never-fetch constant, "
+                    "so a MIDDLING share would mean the coefficient never took effect)")
+            else:
+                (ok if 0.05 <= share <= 0.95 else fail)(f"wait rule deferral share on Llama-2 at {n}: {share:.0%} (5%..95%; outside = never-fetch or always-fetch)")
         if "RANDOMISED COUNTERFACTUAL ACTIVE" in text:   # T37b: the flip switch must be flipping, at roughly its registered share
             fl = int(st.get("wait_flipped", "0") or 0); (ok if fl > 0 else fail)(f"counterfactual flipping: wait_flipped={fl} (0 = the switch is inert)")
             if n >= 1500:

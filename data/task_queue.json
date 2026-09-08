@@ -1153,7 +1153,7 @@
    "passes_if": "some alpha beats today's rule by > 500 ms at t > 3",
    "fails_if": "no alpha beats it by > 100 ms -- the room is not in this coefficient",
    "gating": [],
-   "status": "running, arm 1 of 4",
+   "status": "running, arm 2 of 4 (alpha 1.0)",
    "notes": "BUILT 09-07 22:00 on branch t56 (worktree /home/alisher/RL_KV_t56, commit daf2191, worktree suite green): RLKV_WAIT_BACKLOG_ALPHA in the tier (default 1.0 = the shipped rule), scripts/t56_backlog_alpha.sh llama b1 with four arms, 13 tests. CHAINED 22:25: a waiter fires scripts/t56_launch.sh b1 at T54's marker -- it refuses on a running engine or dirty serving-path files, merges the branch, re-runs the T56 tests on the merged tree, and only then starts the engine. VALIDATION BEFORE THE END (09-07 23:20, commit e940721 on the branch): the effect gate now checks the ARM'S OWN coefficient at request 300 (wait_a05_* must print 'BACKLOG ALPHA = 0.50', wait_a00_* '0.00', wait_a10_* none -- it is the shipped default), so a switch that never reached the engine fails at minute five; and tools/interim_verdict.py prices every arm the moment it banks, appending to logs/T56_INTERIM.md. The first of those is a SESSION CHECK with a +500 ms floor: alpha 1.0 IS the shipped rule, which T30 banked at +2,818 +/- 96 (the tool reproduces exactly that on those rows), so a session that cannot clear the floor stops after arm 2 instead of spending five more hours. 20 more tests (tests/test_interim_verdict.py + 2 in tests/test_effect_gate.py)."
   },
   {
