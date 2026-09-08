@@ -23,10 +23,15 @@ import json,os,sys
 f,want=sys.argv[1],sys.argv[2]
 try: s=json.load(open(f))['summary']
 except Exception: sys.exit(1)                       # unreadable/partial -> not banked, re-run
-dev=((s.get('provenance') or {}).get('tier') or {}).get('device')
-if dev:
-    have='crucial' if 'nvme1' in os.path.basename(dev) else 'kingston'
-else:
+# 09-09: was `'crucial' if 'nvme1' in basename(dev)`, the pre-reboot mapping. The 09-08 23:50 reboot swapped the
+# kernel names, so that line would have called every newly banked Crucial arm a Kingston arm -- and this guard
+# would then RE-RUN arms that had already banked, silently, as "not banked on this drive".
+sys.path.insert(0, 'tools')
+import drive_ident
+prov=(s.get('provenance') or {})
+dev=(prov.get('tier') or {}).get('device')
+have=drive_ident.drive_of_tier(prov.get('tier'), prov.get('epoch')) if dev else None
+if not dev:
     arm=os.path.basename(f)[:-5]
     try:
         reg=json.load(open('data/arm_substrate.json'))

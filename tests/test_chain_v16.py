@@ -35,8 +35,14 @@ class TestChainV16(unittest.TestCase):
         self.assertIn("clear_tier || return 1", CODE)
         self.assertIn("rm -rf /mnt/tier/ssd_tier", CODE)
 
-    def test_clear_tier_refuses_the_wrong_device(self):
-        self.assertIn('[ "$(findmnt -no SOURCE /mnt/tier)" = /dev/nvme1n1 ]', CODE)
+    def test_clear_tier_refuses_the_wrong_drive(self):
+        """It used to pin the literal `= /dev/nvme1n1`. That is the guard's MECHANISM, and the 09-08 reboot showed
+        the mechanism was wrong: kernel nvme names swap across boots, so after it /dev/nvme1n1 is the Kingston and
+        this step would have cleared nothing (or, with the names the other way, the wrong disk). The INTENT -- only
+        ever rm -rf the Crucial's tier -- is what belongs in a test."""
+        self.assertIn("tools/tier_ident.sh /mnt/tier/ssd_tier", CODE)
+        self.assertRegex(CODE, r"TIER_DRIVE=//p'\)\" = crucial")
+        self.assertNotIn("= /dev/nvme1n1", CODE)
 
     def test_clear_tier_waits_for_any_engine_to_leave(self):
         self.assertRegex(CODE, r"while pgrep -f 'vll\[m\] serv\[e\]'[^\n]*do sleep")

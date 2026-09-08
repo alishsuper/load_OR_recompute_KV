@@ -94,6 +94,17 @@ def _tier_identity(path):
                 if model:
                     out["model"] = model.strip()
                     break
+            # 09-09: stamp the SERIAL and the resolved drive NAME too. Until now the only durable identifier
+            # here was the kernel device path, and the 09-08 23:50 reboot proved that is not one: the Crucial
+            # went nvme1n1 -> nvme0n1 and the Kingston took the old name, so every consumer that read a device
+            # path had to know which boot wrote it. A serial and a name need no such archaeology.
+            serial = _run(["lsblk", "-ndo", "SERIAL", src])
+            if serial:
+                out["serial"] = serial.strip()
+        drive = _run(["bash", os.path.join(os.path.dirname(os.path.abspath(__file__)), "tier_ident.sh"), path])
+        for line in (drive or "").splitlines():
+            if line.startswith("TIER_DRIVE=") and line.split("=", 1)[1].strip():
+                out["drive"] = line.split("=", 1)[1].strip()
         mnt = _run(["findmnt", "-no", "TARGET,OPTIONS", "--target", probe])
         if mnt:
             out["mount"] = mnt

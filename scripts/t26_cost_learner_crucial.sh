@@ -37,7 +37,10 @@ trap 'restore_profile; rmdir "$LOCK" 2>/dev/null' EXIT
 # logic). The Kingston degraded under our write load and is now the OS disk only.
 export TIER_DIR=/mnt/tier/ssd_tier; TRIM=0; PROFILE=performance
 mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
-[ "$(findmnt -no SOURCE /mnt/tier)" = /dev/nvme1n1 ] || { say "ABORT: /mnt/tier is not nvme1n1"; exit 1; }
+# 09-09: this compared the kernel device name, which is NOT stable -- the 09-08 23:50 reboot swapped ours
+# (Crucial nvme1n1 -> nvme0n1) and this guard would have aborted every runner in the tree. The intent was
+# always "am I on the Crucial", so ask that: tier_ident.sh identifies the drive by serial, then model.
+[ "$(tools/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || { say "ABORT: /mnt/tier is not the Crucial (identity is by serial, not by nvme name)"; exit 1; }
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
 [ "${FREE:-0}" -ge 500 ] || { say "ABORT: /mnt/tier has only ${FREE}G free, need >= 500G"; exit 1; }
 say "substrate PRE-REGISTERED (Crucial): TIER_DIR='$TIER_DIR' on $(findmnt -no SOURCE,OPTIONS /mnt/tier), ${FREE}G free"

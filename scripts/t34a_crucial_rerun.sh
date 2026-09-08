@@ -39,7 +39,10 @@ trap 'restore_profile; rmdir "$LOCK" 2>/dev/null' EXIT
 : > $LOG
 export TIER_DIR=/mnt/tier/ssd_tier; LM_DISK_DIR=/mnt/tier/lmcache_disk; TRIM=0; PROFILE=performance
 mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
-[ "$(findmnt -no SOURCE /mnt/tier)" = /dev/nvme1n1 ] || { say "ABORT: /mnt/tier is not nvme1n1"; exit 1; }
+# 09-09: this compared the kernel device name, which is NOT stable -- the 09-08 23:50 reboot swapped ours
+# (Crucial nvme1n1 -> nvme0n1) and this guard would have aborted every runner in the tree. The intent was
+# always "am I on the Crucial", so ask that: tier_ident.sh identifies the drive by serial, then model.
+[ "$(tools/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || { say "ABORT: /mnt/tier is not the Crucial (identity is by serial, not by nvme name)"; exit 1; }
 V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name must not read as an engine
 case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR'"; exit 1;; esac
 if ! pgrep -f "${V}serve" >/dev/null 2>&1; then

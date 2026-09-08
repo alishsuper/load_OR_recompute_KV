@@ -1,0 +1,86 @@
+"""A device name means nothing without the boot that wrote it (2026-09-09).
+
+The 09-08 23:50 reboot swapped the kernel nvme names: the Crucial went /dev/nvme1n1 -> /dev/nvme0n1 and the Kingston
+took nvme1n1. Four places carried the old mapping inline as `"crucial" if "nvme1" in base else "kingston"`. Left
+alone, every arm banked after the reboot would have been filed as a KINGSTON arm -- check_pairing would call a clean
+Crucial pair a cross-drive comparison, and the resume guard would silently re-run arms that had already banked.
+
+The Kingston and the Crucial are separate experimental worlds (the user's standing requirement). An arm attributed to
+the wrong one is worse than an arm with no attribution, because it still compares.
+"""
+import json
+import os
+import sys
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "tools"))
+import drive_ident as di  # noqa: E402
+
+BEFORE = di.RENAME_EPOCH - 3600     # 09-08 22:50, when arms 2 and 3 of T58 were failing
+AFTER = di.RENAME_EPOCH + 3600      # 09-09 00:50, the alpha-0 re-run
+
+
+class ADeviceNameIsReadAgainstItsBoot(unittest.TestCase):
+    def test_before_the_reboot_nvme1_was_the_crucial(self):
+        self.assertEqual(di.drive_of_record("/dev/nvme1n1", BEFORE), "crucial")
+        self.assertEqual(di.drive_of_record("/dev/nvme0n1", BEFORE), "kingston")
+
+    def test_after_the_reboot_the_same_names_mean_the_opposite(self):
+        self.assertEqual(di.drive_of_record("/dev/nvme0n1", AFTER), "crucial")
+        self.assertEqual(di.drive_of_record("/dev/nvme1n1", AFTER), "kingston")
+
+    def test_the_partition_suffix_is_stripped_not_the_digits(self):
+        """rstrip("0123456789") turns nvme1n1 into "nvme1n", which matches no drive. The old inline code survived
+        that only because it asked `"nvme1" in base` instead of comparing."""
+        self.assertEqual(di.drive_of_record("/dev/nvme1n1p2", AFTER), "kingston")
+        self.assertEqual(di._disk("/dev/nvme1n1p2"), "nvme1n1")
+        self.assertEqual(di._disk("/dev/nvme0n1"), "nvme0n1")
+
+    def test_an_undated_record_refuses_to_guess(self):
+        self.assertIsNone(di.drive_of_record("/dev/nvme1n1"),
+                          "guessing across the rename is what this module exists to prevent")
+
+    def test_an_unknown_device_is_not_attributed(self):
+        self.assertIsNone(di.drive_of_record("/dev/sda1", AFTER))
+        self.assertIsNone(di.drive_of_record("", AFTER))
+        self.assertIsNone(di.drive_of_record(None, AFTER))
+
+
+class StampedIdentityOutranksInference(unittest.TestCase):
+    """Since 09-09 provenance stamps the resolved drive and the serial, so no consumer has to date a device name."""
+
+    def test_the_stamped_drive_name_wins(self):
+        tier = {"drive": "crucial", "device": "/dev/nvme1n1"}
+        self.assertEqual(di.drive_of_tier(tier, AFTER), "crucial",
+                         "an explicit stamp must beat an inference that would say kingston")
+
+    def test_the_serial_resolves_without_any_date(self):
+        crucial = di.registry()["drives"]["crucial"]["serial"]
+        self.assertEqual(di.drive_of_tier({"serial": crucial}), "crucial")
+
+    def test_an_old_arm_with_only_a_device_name_still_resolves_by_its_epoch(self):
+        self.assertEqual(di.drive_of_tier({"device": "/dev/nvme1n1"}, BEFORE), "crucial")
+
+    def test_the_live_tier_is_the_crucial(self):
+        self.assertEqual(di.current_drive("/mnt/tier/ssd_tier"), "crucial")
+
+
+class NoRunnerTrustsADeviceName(unittest.TestCase):
+    def test_no_runner_compares_the_tier_mount_to_a_hardcoded_nvme_name(self):
+        """23 runners aborted on `findmnt /mnt/tier = /dev/nvme1n1`. After the reboot that guard would have refused
+        every experiment in the tree -- correct in spirit, wrong in mechanism."""
+        import glob
+        import re
+        bad = []
+        for f in glob.glob(os.path.join(REPO, "scripts", "*.sh")):
+            for i, line in enumerate(open(f, errors="ignore"), 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                if re.search(r"findmnt[^\n]*/mnt/tier[^\n]*/dev/nvme", line):
+                    bad.append(f"{os.path.basename(f)}:{i}")
+        self.assertEqual(bad, [], "these compare an unstable kernel name; ask tier_ident.sh for the drive instead")
+
+
+if __name__ == "__main__":
+    unittest.main()

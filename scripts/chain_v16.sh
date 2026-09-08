@@ -37,7 +37,7 @@ wait_marker() {
 clear_tier() {
   local free
   while pgrep -f 'vll[m] serv[e]' > /dev/null 2>&1; do sleep 20; done
-  if [ -d /mnt/tier/ssd_tier ] && [ "$(findmnt -no SOURCE /mnt/tier)" = /dev/nvme1n1 ]; then
+  if [ -d /mnt/tier/ssd_tier ] && [ "$(tools/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ]; then
     rm -rf /mnt/tier/ssd_tier && say "cleared /mnt/tier/ssd_tier"
   fi
   sync

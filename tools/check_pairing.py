@@ -79,6 +79,8 @@ def _git_changed_files(a, b):
     return [l.strip() for l in out.stdout.splitlines() if l.strip()]
 
 
+import drive_ident  # noqa: E402  -- one mapping, shared with arm_banked.sh
+
 _SUBSTRATE_PATH = "data/arm_substrate.json"
 
 
@@ -90,8 +92,14 @@ def _tier_of(path):
     dev = t.get("device")
     temp = t.get("temp_c")
     if dev:
-        base = os.path.basename(dev).rstrip("0123456789").rstrip("p")
-        return ("crucial" if "nvme1" in base else "kingston"), dev, temp
+        # 09-09: this was `"crucial" if "nvme1" in base else "kingston"`, the mapping from before the 09-08 23:50
+        # reboot swapped the kernel names. Left alone it would have filed every arm banked after that reboot as a
+        # KINGSTON arm, so a clean Crucial pair would fail the substrate check as cross-drive -- and a genuine
+        # cross-drive pair could pass. A recorded device name only means something against the boot it was written
+        # on, so the arm's own epoch decides.
+        name = drive_ident.drive_of_tier(t, prov.get("epoch"))
+        if name:
+            return name, dev, temp
     arm = os.path.basename(path)[:-5] if path.endswith(".json") else os.path.basename(path)
     try:
         reg = json.load(open(_SUBSTRATE_PATH))

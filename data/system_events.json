@@ -64,6 +64,11 @@
       "at": "2026-09-01 14:09",
       "kind": "tier_substrate_change",
       "note": "T31: the tier moves from a directory on the OS drive (Kingston FURY Renegade nvme0n1, `/` rw,relatime, keeper-trimmed) to /mnt/tier/ssd_tier (Crucial P5 Plus nvme1n1, ext4 rw,noatime,discard). DELIBERATE and pre-registered: the Kingston's sustained-load performance collapsed after 172.5 TB in 4.9 days (p25 3.15 -> 1.22 GB/s, stalls 3% -> 21%) and does not recover with idle, trim, reboot or a cold power cycle. Arms on the two substrates are NOT pairable: only the within-pair delta ports across this line. The Crucial's measured Llama-2 band is 11.8-12.8 s/lookup vs the Kingston's healthy ~8.6, so the absolute guard is re-registered 12.8 -> 20 for arms on this side."
+    },
+    {
+      "at": "2026-09-08 23:50",
+      "kind": "reboot",
+      "note": "Warm reboot to clear the nvidia driver's failure to DMA-map the 69.79 GB host offload region (kernel 'Cannot map memory ... 0x1040000 pages'), which degraded with uptime: 0 occurrences 08-31..09-06, 2 on 09-07, 7 on 09-08 across 14 engine starts. SIDE EFFECT, and it matters for every comparison across this line: the kernel nvme names SWAPPED. The Crucial tier went /dev/nvme1n1 -> /dev/nvme0n1 and the Kingston OS drive took /dev/nvme1n1. A device name recorded in provenance is only meaningful against the boot it was written on; tools/drive_ident.py reads it against this boundary, and provenance has stamped the drive name and serial since 09-09 so later arms need no inference. The DRIVE did not change -- the Crucial is still the tier -- so this is NOT a substrate change and arms across it remain pairable."
     }
   ],
   "suspect_hours_after_unclean": 24

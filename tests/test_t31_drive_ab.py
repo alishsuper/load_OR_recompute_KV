@@ -27,10 +27,15 @@ class TestT31Substrate(unittest.TestCase):
         self.assertIn("claim1_substrate.py", code(REF))
         self.assertNotIn("claim1_substrate.py", code(T31))
 
-    def test_it_refuses_to_run_on_the_wrong_device(self):
+    def test_it_refuses_to_run_on_the_wrong_drive(self):
+        """Pinned the literal `/dev/nvme1n1` until 09-09. The 09-08 reboot swapped the kernel names, so that string
+        now names the KINGSTON and the guard would refuse every legitimate run. What must be pinned is that T31
+        refuses to run anywhere but the Crucial -- identified by serial, not by a name the kernel reassigns."""
         c = code(T31)
         self.assertIn("mountpoint -q /mnt/tier", c)
-        self.assertIn("/dev/nvme1n1", c)
+        self.assertIn("tools/tier_ident.sh /mnt/tier/ssd_tier", c)
+        self.assertIn("= crucial", c)
+        self.assertNotIn("= /dev/nvme1n1", c)
         self.assertIn("-ge 500", c)
 
     def test_guard_is_rescaled_to_20_not_the_kingston_12_8(self):
