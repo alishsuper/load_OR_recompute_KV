@@ -387,6 +387,12 @@ def gate_config_from_env(env=None) -> dict:
         "mode": mode,
         "adaptive": mode in ("adaptive", "bandit", "ttft", "cost"),   # the bandits' cold-start fallback is the adaptive rule; "wait"/"mtds" use no cap at all
         "mtds_bw_bps": float(env.get("RLKV_MTDS_BW_BPS", "3.5e9")),   # T41: MTDS Eq. 9's NOMINAL bandwidth (their B_w); default = the tier drive's spec sequential read
+        # T58 (09-08): "measured" gives their FORM our own in-run per-load service rate instead of a constant. T41 beat
+        # their rule at its nominal constant, which a reviewer answers in one line -- you beat a badly chosen number,
+        # not a bad design -- and fairly so, since Eq. 9's B_w is the PCIe bandwidth and we apply it to an SSD. With the
+        # constant equalised, what remains between their arm and ours is the FORM: theirs has no queue term and does
+        # not price the wait. See docs/analysis/mtds_eq9_fidelity.md.
+        "mtds_bw_mode": (env.get("RLKV_MTDS_BW_MODE", "nominal") or "nominal").strip().lower(),
         "wait_floor": mode == "ttft" and env.get("RLKV_TTFT_FLOOR", "") == "wait",   # T24 (09-05): the TTFT learner overrides the WAIT rule, not the cap rule
         # T56 (2026-09-07): the GPU-backlog term's COEFFICIENT. T37b priced lane 4 and found 2,548 ms of headroom whose
         # sign is monotone in the rule's own margin: the rule's DEFERS are right (flipping costs 4-9 s) and its FETCHES
@@ -628,6 +634,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # estimate (the generous reading of their profiled compute model); V is this request's bytes as in the wait mode.
         self._mtds_mode = _g["mode"] == "mtds" and self._fetch_gate_bytes > 0
         self._mtds_bw_bps = _g["mtds_bw_bps"]
+        self._mtds_bw_mode = _g["mtds_bw_mode"] if _g["mtds_bw_mode"] in ("nominal", "measured") else "nominal"
         self._wait_tokens_per_block = _g["tokens_per_block"]
         self._wait_prefill_s_per_token = None      # EMA of prefill_s / computed_tokens, from the scheduler side
         # Capacity, not demand: the aggregate window rate is what the tier DELIVERED, which on a lightly used tier is
@@ -642,6 +649,9 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             logger.warning("RLKV: MTDS NOMINAL-BANDWIDTH RULE ACTIVE (their Eq. 9: load iff T_saved > V / B_w, B_w = %.2f GB/s "
                            "NOMINAL; no in-flight term, no measured rate; T_saved = prompt tokens x measured prefill s/token; "
                            "cold start = fetch)", self._mtds_bw_bps / 1e9)
+            if self._mtds_bw_mode == "measured":
+                logger.info("RLKV: MTDS BANDWIDTH = MEASURED (T58: Eq. 9's form, but B_w is this run's per-load "
+                            "service rate rather than a nominal constant -- what remains against our rule is the form)")
         if self._wait_floor:
             logger.warning("RLKV: TTFT LEARNER FLOOR = WAIT RULE (T24 hybrid: the learner may override the zero-constant rule's "
                            "decision within its margin / override cap / revert window)")
@@ -835,7 +845,20 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             defer = False; load_s = 0.0; saved_s = 0.0
         else:
             bytes_per_token = float(self._block_size) / float(self._wait_tokens_per_block)
-            load_s = tokens * bytes_per_token / float(self._mtds_bw_bps)
+            # T58: their FORM with our MEASUREMENT. The nominal arm divides by a constant; the measured arm divides by
+            # the same per-load service rate the wait rule computes, so the only thing left between this arm and ours
+            # is that Eq. 9 has no queue term and never prices the wait.
+            bw = float(self._mtds_bw_bps)
+            if getattr(self, "_mtds_bw_mode", "nominal") == "measured":
+                if self._wait_svc_bps is None:                 # no load has been timed yet: their cold start is a fetch
+                    st["mtds_cold_fetch"] = st.get("mtds_cold_fetch", 0) + 1
+                    st["mtds_fetch"] = st.get("mtds_fetch", 0) + 1
+                    if req_id is not None:
+                        self._req_decision[req_id] = ("fetch", None, now, None)
+                    return False
+                bw = float(self._wait_svc_bps)
+                st["mtds_bw_mbps"] = int(bw / 1e6)
+            load_s = tokens * bytes_per_token / bw
             saved_s = tokens * c
             defer = load_s >= saved_s
         st["mtds_defer" if defer else "mtds_fetch"] = st.get("mtds_defer" if defer else "mtds_fetch", 0) + 1
