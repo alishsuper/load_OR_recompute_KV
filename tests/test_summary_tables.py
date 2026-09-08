@@ -90,8 +90,8 @@ class Tables(unittest.TestCase):
         t2 = self.text[self.text.index("### 2."):self.text.index("### 3.")]
         q = json.load(open("data/task_queue.json"))
         for t in q["tasks"]:
-            st = str(t.get("status", "")).lstrip()
-            if st.startswith(("RETIRED", "DESCOPED", "CANCELLED", "SUPERSEDED")) or t.get("priority") == "retired":
+            st = str(t.get("status", "")).strip().lower()
+            if st.startswith(("retired", "descoped", "cancelled", "superseded")) or t.get("priority") == "retired":
                 self.assertNotIn(f"| {t['id']} |", t2, f"{t['id']} is not live work and must not hold a queue row")
 
     def test_a_retired_task_keeps_its_reason_in_the_register(self):
@@ -100,10 +100,10 @@ class Tables(unittest.TestCase):
         t45 = [t for t in q["tasks"] if t["id"] == "T45"]
         if not t45:
             self.skipTest("T45 not in this checkout")
-        st = str(t45[0]["status"])
-        self.assertTrue(st.startswith("RETIRED"))
-        for k in ("T24", "trigger never fired", "T38", "no"):
-            self.assertIn(k, st, k)
+        self.assertEqual(str(t45[0]["status"]).strip().lower(), "retired")
+        notes = str(t45[0].get("notes") or "")
+        for k in ("T24", "trigger never fired", "T38"):
+            self.assertIn(k, notes, f"the reason must survive the status/notes split: {k}")
 
     def test_a_cancelled_task_records_why_and_when(self):
         q = json.load(open("data/task_queue.json"))
@@ -140,8 +140,8 @@ class EveryP1IsScheduled(unittest.TestCase):
         for t in q["tasks"]:
             if t.get("priority") != "P1":
                 continue
-            st = str(t.get("status") or "")
-            if st == "done" or st.startswith(("CANCELLED", "DESCOPED")):
+            st = str(t.get("status") or "").strip().lower()
+            if st.startswith(("done", "cancelled", "descoped", "retired", "superseded")) or t.get("priority") == "retired":
                 continue
             out.append(t)
         return out
@@ -156,4 +156,36 @@ class EveryP1IsScheduled(unittest.TestCase):
 
     def test_there_are_live_p1_tasks_to_check(self):
         self.assertGreater(len(self.live_p1()), 2, "the scan is discovering nothing; the filter is wrong")
+
+class StatusIsAStateNotADiary(unittest.TestCase):
+    """09-08: the status column had become append-only -- T66's cell carried a full experiment result, T65's carried
+    another task's outcome. One column was doing two jobs, current state and history. Status is now a short STATE and
+    the history lives in `notes`."""
+
+    MAX = 60
+
+    def tasks(self):
+        return json.load(open("data/task_queue.json"))["tasks"]
+
+    def test_every_status_is_short_enough_to_read_in_a_table(self):
+        long = [(t["id"], len(str(t.get("status") or ""))) for t in self.tasks()
+                if len(str(t.get("status") or "")) > self.MAX]
+        self.assertEqual(long, [], f"statuses that are diaries, not states: {long}")
+
+    def test_the_history_was_moved_and_not_deleted(self):
+        """A split that loses the reasoning is worse than the diary it replaced."""
+        for t in self.tasks():
+            if str(t.get("status") or "").strip().lower() in ("queued", "built, awaiting merge") and t.get("order", 0) < 90:
+                pass  # a freshly queued task legitimately has little history
+        rich = [t for t in self.tasks() if len(str(t.get("notes") or "")) > 300]
+        self.assertGreater(len(rich), 3, "the long histories should have landed in notes, not vanished")
+
+    def test_terminal_states_are_recognised_whatever_their_case(self):
+        import summary_tables
+        text = summary_tables.main(150)
+        t2 = text[text.index("### 2."):text.index("### 3.")]
+        for t in self.tasks():
+            if str(t.get("status") or "").strip().lower().startswith(("retired", "cancelled", "descoped")):
+                self.assertNotIn(f"| {t['id']} |", t2,
+                                 f"{t['id']} is terminal but still in the queue -- the filter is case-sensitive again")
 

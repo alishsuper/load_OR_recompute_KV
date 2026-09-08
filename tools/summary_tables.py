@@ -48,12 +48,16 @@ def main(width=150):
     RETIRED_PREFIXES = ("CANCELLED", "DESCOPED", "RETIRED", "SUPERSEDED", "WITHDRAWN")
 
     def dropped(t):
-        st = str(t.get("status", "")).lstrip()
-        return (st == "done" or st.startswith("done") or t.get("cancelled")
-                or st.startswith(RETIRED_PREFIXES) or t.get("priority") == "retired")
+        # 09-08: the status column was split into a short STATE plus a notes field, and the short states are lower case.
+        # Matching upper-case prefixes would have quietly let every retired task back into the queue.
+        st = str(t.get("status", "")).strip().lower()
+        return (st.startswith("done") or t.get("cancelled") or t.get("priority") == "retired"
+                or st.startswith(tuple(k.lower() for k in RETIRED_PREFIXES)))
     live = [t for t in q["tasks"] if not dropped(t) and "order" in t]
     for t in sorted(live, key=lambda t: int(t["order"])):
-        out.append(f"| {t['id']} | {t.get('priority','')} | {cut(t.get('status',''), 100000)} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 34)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
+        # 09-08: status is a short STATE now and `notes` carries the history. The queue shows the state; the notes
+        # are read from the register when a row needs explaining, and are not flattened into an unreadable cell.
+        out.append(f"| {t['id']} | {t.get('priority','')} | {cut(t.get('status',''), 60)} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 46)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
     out.append(""); out.append("### 3. Claims register (sorted by weight in the paper; withdrawn last)")
     out.append("| rank | nov | id | role | claim | vs related work (what we improve / fix / do better) | status | gap |"); out.append("|---|---|---|---|---|---|---|---|")
     # USER 09-07: order by paper_rank (how much the claim carries the paper), withdrawn claims at the bottom.
