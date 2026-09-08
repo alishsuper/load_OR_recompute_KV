@@ -43,6 +43,29 @@ class Slope(unittest.TestCase):
         """ol375_full read -1,175 ms/1k off three points; four is the minimum."""
         self.assertIsNone(dc.slope_ms_per_1k([(600, 1.0), (1200, 2.0), (1800, 1.0)]))
 
+    def test_a_filling_tier_mid_arm_is_not_a_drain(self):
+        """09-08: fired SUSPECTED on a healthy live arm. belady_rec_b1l had exactly four marks -- 10.49, 11.96, 11.96,
+        11.57 -- so the "last four" were all of them, warm-up included, and one cold first mark gave +540 ms/1k while the
+        last three were flat and falling. Every calibration arm had seven marks, so the tail excluded warming and the
+        bug could not appear until an arm was judged mid-flight."""
+        live = [(600 * (i + 1), w) for i, w in enumerate([10.49, 11.96, 11.96, 11.57])]
+        self.assertGreater(dc.slope_ms_per_1k(live), dc.SUSPECT_SLOPE, "the raw four-mark slope really is that steep")
+        self.assertIsNone(dc.slope_ms_per_1k(live, min_total=dc.MIN_TOTAL_MARKS),
+                          "but an arm still warming must not be judged at all")
+
+    def test_the_same_arm_is_judged_once_it_has_run_past_warm_up(self):
+        full = [(600 * (i + 1), w) for i, w in enumerate([10.49, 11.96, 11.96, 11.57, 11.60, 11.55, 11.58])]
+        sl = dc.slope_ms_per_1k(full, min_total=dc.MIN_TOTAL_MARKS)
+        self.assertIsNotNone(sl)
+        self.assertLess(sl, dc.WATCH_SLOPE, "post-warm-up the arm is flat and must read clean")
+
+    def test_the_warm_up_guard_does_not_hide_the_kingston_collapse(self):
+        """The calibration must survive the fix: every collapse arm had enough marks to be judged."""
+        for arm, ws in KINGSTON_COLLAPSE.items():
+            series = [(600 * (i + 1), w) for i, w in enumerate(ws)]
+            if len(ws) >= dc.MIN_TOTAL_MARKS:
+                self.assertGreater(dc.slope_ms_per_1k(series, min_total=dc.MIN_TOTAL_MARKS), dc.WATCH_SLOPE, arm)
+
     def test_only_the_tail_counts_so_a_filling_tier_is_not_a_drain(self):
         """admit_a6 climbs 2.31 -> 3.40 while the tier fills, then flattens. The warming must not read as draining."""
         s = [(600 * (i + 1), w) for i, w in enumerate(CRUCIAL_HEALTHY["admit_a6"])]

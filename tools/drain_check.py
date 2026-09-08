@@ -49,6 +49,11 @@ TAIL_MARKS = 4
 ENDURANCE_LOW_DAYS = 14      # runway under this is reported LOW: a re-run or a slipped night could not be absorbed
 ENDURANCE_WATCH_DAYS = 45
 MIN_MARKS = 4               # three marks is not a slope; ol375_full read -1,175 ms/1k off three points
+# 09-08 08:46: the check fired SUSPECTED on a healthy live arm. belady_rec_b1l had exactly four marks -- 10.49, 11.96,
+# 11.96, 11.57 -- and the "last four" were therefore ALL of them, warm-up included, giving +540 ms/1k off the single cold
+# first mark while the last three were flat and falling. Every arm in last night's calibration had SEVEN marks, so the
+# tail excluded warming and the bug could not show. An arm must now have enough marks that the tail is post-warm-up.
+MIN_TOTAL_MARKS = 6
 # CALIBRATION, 2026-09-08, against every arm on both drives:
 #   Crucial (48 arms): -508 to +93 ms/1k. The largest positive is admit_a6 (+93), which is the tier filling, not draining.
 #   Kingston, the known collapse: adaptive_c1 +4,048, adaptive_ps +315, llama3_adaptive_n1 +302 -- all three caught.
@@ -74,8 +79,13 @@ def marks(paths):
     return out, tier
 
 
-def slope_ms_per_1k(series, tail=TAIL_MARKS):
-    """Least-squares slope over the last `tail` marks, in ms of wait per 1,000 requests. None if too few marks."""
+def slope_ms_per_1k(series, tail=TAIL_MARKS, min_total=None):
+    """Least-squares slope over the last `tail` marks, in ms of wait per 1,000 requests. None if too few marks.
+
+    `min_total` guards the WARM-UP: judging an arm before it has more marks than the tail means the tail IS the warm-up,
+    and a filling tier reads as a draining drive (09-08, belady_rec_b1l at four marks: +540 ms/1k from one cold mark)."""
+    if min_total is not None and len(series) < min_total:
+        return None
     s = series[-tail:]
     if len(s) < MIN_MARKS:
         return None
@@ -158,9 +168,9 @@ def main(argv=None):
     reasons, level = [], 0                                   # 0 OK, 1 WATCH, 2 SUSPECTED
     worst_arm, worst = None, None
     for arm, series in by_arm.items():
-        sl = slope_ms_per_1k(series)
+        sl = slope_ms_per_1k(series, min_total=MIN_TOTAL_MARKS)
         if sl is None:
-            continue
+            continue        # still warming, or too short to judge
         if worst is None or sl > worst:
             worst_arm, worst = arm, sl
         if sl > SUSPECT_SLOPE:
@@ -204,7 +214,7 @@ def main(argv=None):
         for arm, series in sorted(by_arm.items(), key=lambda kv: -len(kv[1])):
             if len(series) < MIN_MARKS:
                 continue
-            sl = slope_ms_per_1k(series)
+            sl = slope_ms_per_1k(series, min_total=MIN_TOTAL_MARKS)
             med = st.median(w for _, w in series[-TAIL_MARKS:])
             print(f"  {arm:<20}{len(series):>5}{med:>15.2f}s{('%+.0f' % sl) if sl is not None else '     -':>18} ms/1k")
     return level
