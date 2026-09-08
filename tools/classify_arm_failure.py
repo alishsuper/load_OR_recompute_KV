@@ -49,10 +49,13 @@ SIGNATURES = [
      [r"cudaHostRegister failed", r"AcceleratorError|cudaErrorInvalidValue|CUDA error: invalid argument"],
      "cudaHostRegister could not pin the offload region, and the CUDA context stayed poisoned: the engine then died "
      "at cudagraph capture on the next CUDA call, which is a SYMPTOM and not the cause",
-     "retry -- it is intermittent (2 of ~240 arms) and not a property of the arm. Do NOT accept a run that logs this "
-     "and somehow survives: unpinned DMA changes the transfer speed being measured, so the arm is not comparable to "
-     "one that registered (T58 arm 3 attempts 1-2, 09-08). GPU persistence_mode is NOT the fix -- the failures "
-     "straddle the 22:22 change with identical signatures"),
+     "the kernel names it: `journalctl -k | grep 'Cannot map memory'` logs the SAME 0x1040000 pages (17,039,360 x "
+     "4 KiB = 69.79 GB, exactly cpu_bytes_to_use) at the second the register fails. It is the nvidia driver failing "
+     "to build the DMA mapping, and it DEGRADES WITH UPTIME: zero occurrences 08-31 to 09-06, two on 09-07, seven on "
+     "09-08 across 14 engine starts (50%). Retrying is not enough at that rate -- REBOOT (uptime was 8 days when it "
+     "reached 50%). Do NOT accept a run that logs this and somehow survives: unpinned DMA changes the transfer speed "
+     "being measured, so the arm is not comparable to one that registered. GPU persistence_mode is NOT the fix -- "
+     "the failures straddle the 22:22 change with identical signatures (T58, 09-08)"),
 
     ("cudagraph_capture",
      [r"AcceleratorError|cudaErrorInvalidValue|CUDA error: invalid argument"],

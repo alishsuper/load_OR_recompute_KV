@@ -1127,7 +1127,7 @@
     {
       "id": "T56",
       "priority": "P1",
-      "order": 5,
+      "order": 6,
       "title": "The backlog coefficient: defer iff wait - alpha x backlog > recompute, alpha swept 1.0 / 0.5 / 0.0 in one session (Llama-2, Crucial) -- does one constant recover T37b's 2,548 ms?",
       "why": "T37b (09-07): the rule's DEFERS are right (flipping costs 4-9 s) and its FETCHES are wrong in the three lowest margin quintiles (flipping gains 1.4-6.7 s). That is a misplaced threshold, not a missing signal: the GPU-backlog term added 09-04 23:10 assumes a fetch fully overlaps the GPU queue and subtracts too much. One coefficient should recover most of the headroom, and if it does the story is 'we priced our own ceiling, found the rule one coefficient off, and closed it' -- the methodological half of the 09-15 meeting.",
       "claims": [
@@ -1223,7 +1223,7 @@
     {
       "id": "T58",
       "priority": "P1",
-      "order": 6,
+      "order": 5,
       "title": "MTDS at its BEST: their Eq. 9 with a MEASURED bandwidth, beside nominal and beside our rule (Llama-2, Crucial, one session)",
       "why": "USER 09-08 01:45: 'we must show that we are better.' T41 banked +2,233 +/- 95 ms over their rule, but their rule ran with the NOMINAL B_w = 3.5 GB/s their paper specifies, on a drive delivering 500-700 MB/s under load. A reviewer can dismiss that as beating a wrong constant rather than a wrong design. The steelman is to hand MTDS the same measured service rate our own rule uses and ask whether it still loses. Either answer is worth having: if it still loses, the gap is structural (their form has no queue term and does not price the wait) and the T41 headline is unassailable; if it ties us, the honest contribution is the MEASUREMENT, not the rule form, and we say so.",
       "claims": [
@@ -1241,7 +1241,7 @@
       "blocked_by_short": "after T41 (this adds the third arm its pair could not carry)",
       "work_hours": 3.0,
       "machine_hours": 5.0,
-      "start": "Wed 09-09 ~03:45, all THREE arms again (the measured-B_w arm never started, and persistence mode changed mid-run so arm 1 is not comparable to anything banked after it)",
+      "start": "Wed 09-09, AFTER a reboot \u2014 all three arms again. Not worth launching before the reboot: at the 09-08 rate a 3-arm session has a ~1-in-8 chance of banking all three",
       "eta_end": "Wed 09-09 ~11:45",
       "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Three arms, one session, same-state guarded, Llama-2 on the Crucial, 4,800 requests each: (1) mtds_nominal -- Eq. 9 with B_w = 3.5 GB/s, the T41 arm re-run as the session's own control; (2) mtds_measured -- the SAME rule with B_w taken from the in-run measured service rate our wait rule already computes, changing nothing else; (3) wait -- our rule. FIDELITY FIRST, off-engine: the implementation of Eq. 9 is checked line by line against the quotation grepped from their PDF, and what we did NOT implement (their selective loader, their tiering) is written down, so the claim stays 'their decision rule' and never 'their system'.",
       "passes_if": "ours beats mtds_measured by > 500 ms at t > 3 -- the gap is the rule's FORM (no queue term, no wait pricing), not its constant, and T41's headline stands at full strength",
@@ -1249,8 +1249,8 @@
       "gating": [
         "the Eq. 9 fidelity check must be written and quoted from the PDF before any arm runs"
       ],
-      "status": "arm 2 never ran; full re-run scheduled",
-      "notes": "ADDED 09-08 01:45 at the user's request ('we must show that we are better'). T41 already answers the nominal comparison; this answers the one a reviewer asks next. Note the honest framing T41 must carry meanwhile: we beat their published DECISION RULE reimplemented in our tier, not their system. MOVED UP 09-08 09:30: T57 stage 2's cancellation left Tuesday night empty, and T58 is the one piece of engine work that is both required and unblocked -- it is vLLM-tier, so unlike T49c11/T62 it does not wait on the LMCache crash-guard merge being proven in a live engine. Built and green on branch t58 (3faf4bd, 96 tests). SUBSTRATE CHANGED MID-RUN 09-08 22:22: the user enabled GPU persistence mode (sudo nvidia-smi -pm 1) after seven start failures in three arms. Arm 1 (mtdsn_x1) banked at 19:58 with persistence DISABLED; anything banked afterwards runs with it ENABLED. The two are therefore NOT a pair, and T58's nominal-vs-ours comparison must not be computed across that boundary -- it is the same class of confound as a reboot inside a pair's span, which check_pairing already refuses. T58 needs a clean re-run in full once the fix is confirmed. What arm 1 DID establish stands on its own, because it is a property of one arm rather than a comparison: their Eq. 9 at nominal bandwidth deferred 0 of 2,777 decisions, reproducing T41's 0 of 2,785 on a second session."
+      "status": "FAILED 09-08 \u2014 1 of 3 arms banked; re-run needs a reboot",
+      "notes": "ADDED 09-08 01:45 at the user's request ('we must show that we are better'). T41 already answers the nominal comparison; this answers the one a reviewer asks next. Note the honest framing T41 must carry meanwhile: we beat their published DECISION RULE reimplemented in our tier, not their system. MOVED UP 09-08 09:30: T57 stage 2's cancellation left Tuesday night empty, and T58 is the one piece of engine work that is both required and unblocked -- it is vLLM-tier, so unlike T49c11/T62 it does not wait on the LMCache crash-guard merge being proven in a live engine. Built and green on branch t58 (3faf4bd, 96 tests). SUBSTRATE CHANGED MID-RUN 09-08 22:22: the user enabled GPU persistence mode (sudo nvidia-smi -pm 1) after seven start failures in three arms. Arm 1 (mtdsn_x1) banked at 19:58 with persistence DISABLED; anything banked afterwards runs with it ENABLED. The two are therefore NOT a pair, and T58's nominal-vs-ours comparison must not be computed across that boundary -- it is the same class of confound as a reboot inside a pair's span, which check_pairing already refuses. T58 needs a clean re-run in full once the fix is confirmed. What arm 1 DID establish stands on its own, because it is a property of one arm rather than a comparison: their Eq. 9 at nominal bandwidth deferred 0 of 2,777 decisions, reproducing T41's 0 of 2,785 on a second session. | FAILED 09-08 23:05. Arm 1 (MTDS nominal) BANKED: 0 deferrals of 2,777 decisions, replicating T41. Arms 2 (MTDS measured) and 3 (our wait rule) both LOST to engine starts that never came up. The cause is now known and is not ours: the nvidia driver could not DMA-map the 69.79 GB host offload region (kernel: 'Cannot map memory ... 0x1040000 pages' at the second cudaHostRegister failed). It degrades with uptime -- 0 occurrences 08-31..09-06, 2 on 09-07, 7 on 09-08 across 14 starts (50%). Three-attempt retry cannot survive a 50% start rate, so the re-run needs a REBOOT first (user's call: shared hardware)."
     },
     {
       "id": "T49c11",
