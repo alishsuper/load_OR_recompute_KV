@@ -34,8 +34,12 @@ def main(width=150):
     out.append("| task | passes if / fails if | result |"); out.append("|---|---|---|")
     for t in q["tasks"]:
         if t.get("status") == "done" and t.get("result") and not t.get("cancelled"):
-            cond = f"passes if {t.get('passes_if') or '?'} / fails if {t.get('fails_if') or '?'}"
-            out.append(f"| {t['id']} {cut(t.get('title',''), 60)} | {cut(cond, 170)} | {cut(t['result'], width)} |")
+            # 09-08: the two halves were joined and THEN truncated at 170, so any task with a long passes_if lost its
+            # fails_if entirely -- T49's row showed no fail condition at all. Truncate each half separately: a
+            # registration that shows only what would confirm it is exactly the shape this table exists to prevent.
+            cond = (f"passes if {cut(t.get('passes_if') or '?', 95)}"
+                    f" / fails if {cut(t.get('fails_if') or '?', 95)}")
+            out.append(f"| {t['id']} {cut(t.get('title',''), 60)} | {cond} | {cut(t['result'], width)} |")
     out.append(""); out.append("### 2. Task queue (P1 → P2 → P3; confirmed parallel exceptions above)")
     out.append("| id | pri | status | task | START | ETA | claim | risk |"); out.append("|---|---|---|---|---|---|---|---|")
     # USER 09-07: a cancelled task (T51, the deck for the cancelled 09-11 meeting) shows in NEITHER table.

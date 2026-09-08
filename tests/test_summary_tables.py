@@ -1,6 +1,7 @@
 """The 'summary' magic word (tools/summary_tables.py). 09-04: table 1 carries a 'passes if / fails if' column and the
 summary never says 'falsifier' (the user's word choice)."""
 import os
+import re
 import sys
 import unittest
 
@@ -101,3 +102,36 @@ class Tables(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class EveryP1IsScheduled(unittest.TestCase):
+    """User rule, 09-08: "can we just all the tasks with p1 always put in schedule?"
+
+    A P1 with no date is a P1 nobody runs. It cost us Tuesday night: T57 stage 2 was cancelled, its slot emptied, and
+    nothing moved into it until the gap was noticed by eye. The queue is the plan of record, so the plan has to be IN it.
+    """
+
+    DATED = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b|\b\d{2}-\d{2}\b")
+
+    def live_p1(self):
+        q = json.load(open("data/task_queue.json"))
+        out = []
+        for t in q["tasks"]:
+            if t.get("priority") != "P1":
+                continue
+            st = str(t.get("status") or "")
+            if st == "done" or st.startswith(("CANCELLED", "DESCOPED")):
+                continue
+            out.append(t)
+        return out
+
+    def test_every_live_p1_has_a_dated_start(self):
+        bad = [t["id"] for t in self.live_p1() if not self.DATED.search(str(t.get("start") or ""))]
+        self.assertEqual(bad, [], f"P1 tasks with no date in START -- they will not be run: {bad}")
+
+    def test_every_live_p1_has_an_eta(self):
+        bad = [t["id"] for t in self.live_p1() if not str(t.get("eta_end") or "").strip()]
+        self.assertEqual(bad, [], f"P1 tasks with no ETA: {bad}")
+
+    def test_there_are_live_p1_tasks_to_check(self):
+        self.assertGreater(len(self.live_p1()), 2, "the scan is discovering nothing; the filter is wrong")
+

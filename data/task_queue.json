@@ -840,7 +840,7 @@
    "id": "T49",
    "order": 2,
    "priority": "P1",
-   "status": "c9 VOID 09-07 06:40: the disk arm's engine died at request 892 (LMCache 0.5.4 bug: FileNotFoundError in LocalDiskBackend.remove during eviction, submit_put_task -> batched_remove; 108 client errors after the crash); cpu-only arm PASS; arm 3 (disk + wait) runs with the guard. GUARD 06:50: lmcache_hook wraps LocalDiskBackend.remove to swallow a missing file (counted as evict_missing_file), contract-tested on the real class. RE-RUN c10 chained after T41 (T47llama moves behind it). | 07:33: arm 3 PASS; t3 -287 +/- 34 vs cpu-only (indicative, check 9 fails by the letter: the guard commit sat between the arms) c10 ARM 2 VOID AGAIN 09-08 03:19, SAME CRASH, and the guard is MY BUILD ERROR. lm_c10_disk died at ~request 892 of 1,000 (986 served, 108 client errors -- c9's signature exactly), traceback identical: wait_for_save -> store -> batched_put -> local_disk_backend.submit_put_task -> batched_remove -> remove -> os.remove -> FileNotFoundError on a @half.pt the backend believed it had written. ROOT CAUSE OF THE GUARD'S FAILURE: the hook is injected by PYTHONPATH=$PWD/lmcache_hook PLUS the arm's RLKV_LMCACHE_* variables, and the PLAIN DISK BASELINE carries none of them by design -- it must run unmodified LMCache. So the hook never activates in the only arm that crashes: 0 RLKV lines in both lm_c9_disk and lm_c10_disk against 372 in lm_c9_disk_wait. My 09-07 contract test proved the wrapper WORKS on the real class; nothing proved it was INSTALLED where the crash happens. That is exactly the verify-by-effect failure class the 09-06 mandate exists to prevent, and I did not apply it to my own fix. WHAT THIS IS SCIENTIFICALLY: reproducible twice, same arm, same config. With a BOUNDED disk (200 GB/rank) eviction runs and LMCache 0.5.4's backend kills the engine; the four 800 GB arms never hit it because eviction never ran. So the finding is that LMCache 0.5.4 cannot complete a capacity-bounded disk-tier run -- a real result for C5, and precisely the configuration a reviewer asks for. It also means the capacity-matched baseline TTFT cannot be obtained without patching their code, which must be DISCLOSED wherever the number appears. NOT EXPOSED: T54's two arms both carry RLKV_LMCACHE_* variables, so the hook loads and the chain continues safely; T56 is vLLM-tier and untouched. Arm 3 (disk_wait) also loads the hook. FOR THE MORNING, three things, none of them edited mid-chain: (1) a minimal CRASH-ONLY guard loadable into the baseline arm with no gate and no admission, disclosed as an upstream bugfix; (2) an effect-gate check that the hook is PRESENT in each arm that needs it, at request 300, so 'the guard is loaded' is verified rather than assumed; (3) the crash itself written up for C5. EXACT MECHANISM (03:45, read from the source rather than inferred): lmcache_hook/sitecustomize.py line 9 reads 'if int(os.environ.get(\"RLKV_LMCACHE_GATE_BYTES\",\"0\") or 0) > 0: rlkv_lmcache_gate.install()'. PYTHONPATH puts the hook on every arm's path and sitecustomize is auto-imported in every process, so the module IS loaded in the baseline -- but install(), which holds the eviction guard, is called only when the arm sets a gate cap. The baseline sets none by design, so the guard is imported and never applied. THE FIX IS THEREFORE A SPLIT, not a new mechanism: install_crash_guard() patches ONLY LocalDiskBackend.remove to swallow a missing file, counted in evict_missing_file, and sitecustomize calls it UNCONDITIONALLY; install() keeps the gate and admission machinery behind the existing cap condition. The baseline then gets the upstream bugfix and nothing else -- no gate, no admission, no behavioural change beyond not dying -- which is disclosable in one sentence and leaves the baseline honest. The counter also measures how OFTEN the bug fires, which is the evidence for the C5 write-up.",
+   "status": "done",
    "title": "Capacity-matched LMCache set: LM_DISK_GB=200 per rank (2 x 200 = 400 GB = our SSD tier), cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0",
    "why": "C5.gap and risk 15: T44 l7 / T46 gave LMCache 2 x 400 GB of disk; a reviewer can ask whether the +4,710 ms tier cost depends on the larger footprint.",
    "claims": [
@@ -865,13 +865,14 @@
    "gating": [],
    "priority_why": "inherits risk 15 (P1, the per-rank LMCache cap / capacity-matched baseline); proposed, needs the user's go",
    "registration": "pre-registered 2026-09-06 21:20, before any arm ran (second minus first; NEGATIVE = second faster): t1 = cpuonly -> disk > +1,000 ms at t > 3 (the tier cost is not a footprint artefact), else FAIL CONDITION; t2 = disk -> disk_wait < -2,000 ms at t < -3; t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value, |t3| <= 500 = INCONCLUSIVE, > +500 = FAIL. Verify-by-effect as T46; effect gate at 300.",
-   "result_c9": "INTERIM, NOT BANKED (first 888 clean pairs of the c9 disk arm before the crash): cpu-only 8,328 vs disk @ 2 x 200 GB 11,376 ms; t1 +3,047 +/- 117 (t 26): above the registered +1,000 floor -- the tier cost is not a footprint artefact, though smaller than at 800 GB (+4,946); disk arm hit share 35.3% (47.5% at 800 GB). The cpu-only arm ran 05:06-05:39 at 8,328 (w9's was 7,605): a between-session shift the same-session pairing absorbs. | ARM 3 (disk + wait rule, guarded hook) BANKED 07:33, verdict PASS: 7,866 ms vs the cpu-only arm's 8,152 -> t3 -287 +/- 34 (t -8.5, n 1000): at the MATCHED capacity the tier with our rule BEATS no-disk (the 'extracts value' outcome that failed at 800 GB, +1,095). INDICATIVE ONLY: check_pairing passes every check except code_version (the guard commit 3cf082e landed between arm 1 at 415e5fc and arm 3; the guard never fired -- evict_missing_file absent -- but the pair fails check 9 by the letter); the disk arm is void so t1/t2 are lost. Rule: 258 decisions, 217 declined, device reads 67 GB, writes 3,134 GB; hit share 5.5% (disk arm 35.3%). The c10 re-run tonight banks all three arms on one commit."
+   "result_c9": "INTERIM, NOT BANKED (first 888 clean pairs of the c9 disk arm before the crash): cpu-only 8,328 vs disk @ 2 x 200 GB 11,376 ms; t1 +3,047 +/- 117 (t 26): above the registered +1,000 floor -- the tier cost is not a footprint artefact, though smaller than at 800 GB (+4,946); disk arm hit share 35.3% (47.5% at 800 GB). The cpu-only arm ran 05:06-05:39 at 8,328 (w9's was 7,605): a between-session shift the same-session pairing absorbs. | ARM 3 (disk + wait rule, guarded hook) BANKED 07:33, verdict PASS: 7,866 ms vs the cpu-only arm's 8,152 -> t3 -287 +/- 34 (t -8.5, n 1000): at the MATCHED capacity the tier with our rule BEATS no-disk (the 'extracts value' outcome that failed at 800 GB, +1,095). INDICATIVE ONLY: check_pairing passes every check except code_version (the guard commit 3cf082e landed between arm 1 at 415e5fc and arm 3; the guard never fired -- evict_missing_file absent -- but the pair fails check 9 by the letter); the disk arm is void so t1/t2 are lost. Rule: 258 decisions, 217 declined, device reads 67 GB, writes 3,134 GB; hit share 5.5% (disk arm 35.3%). The c10 re-run tonight banks all three arms on one commit.",
+   "result": "c10 FAILED 09-08 04:13, the second attempt lost the same way: arm 2 (lm_c10_disk) crashed at request ~892 with LMCache 0.5.4's eviction bug and was VOID; arms 1 and 3 PASS. The 09-07 guard could not fire -- it lived inside install(), which sitecustomize calls only when an arm sets a gate cap, and the plain-disk baseline sets none. 0 RLKV lines in both crashed arms against 372 in the gated arm beside them. Re-run queued as T49c11 behind the T60 split."
   },
   {
    "id": "T50",
    "order": 9,
    "priority": "P1",
-   "status": "done in substance (the user reported the 09-08 results on 09-07); superseded by the 09-15 report",
+   "status": "done",
    "title": "Tue 09-08 preliminary report: LMCache 0.5.4 on our tier (T44 l7 + T46 w9) and the wait rule on top (T30 Llama; T47 Qwen if it lands, else T30 w4q labelled pre-fix)",
    "why": "deadline 09-08 (user 09-04) | 09-07: this report also discharges the 09-11 obligation -- the professors' meeting is cancelled and the user needs no separate report for that date (T51 cancelled).",
    "claims": [
@@ -1024,7 +1025,7 @@
    "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
    "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
    "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
-   "start": "Thu 09-10 ~19:00, ONLY if T57 and T55 both landed (Thursday is otherwise the recovery slot)",
+   "start": "unscheduled -- the filler; a failed T58/T49c11/T55 takes its slot first",
    "eta_end": "Thu 09-10 ~22:30",
    "gating": [],
    "order": 10
@@ -1082,8 +1083,8 @@
    "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
    "work_hours": 9.0,
    "machine_hours": 6.0,
-   "start": "Wed 09-09 daytime (build, off-engine); QWEN arms Wed 09-09 ~19:00",
-   "eta_end": "Thu 09-10 ~01:00",
+   "start": "Wed 09-09 daytime (build, off-engine); QWEN arms Thu 09-10 ~19:00",
+   "eta_end": "Fri 09-11 ~01:00",
    "gating": [
     "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
    ],
@@ -1114,8 +1115,8 @@
    "blocked_by_short": "after T54 (Tue morning); the switch builds off-chain on a worktree branch tonight",
    "work_hours": 3.0,
    "machine_hours": 9.5,
-   "start": "Tue 08 ~06:30 (chain_next after T54; the launcher merges branch t56 first)",
-   "eta_end": "Tue 08 ~16:30 (four arms, ~2.3 h each with cool-downs)",
+   "start": "Tue 09-08 07:12 (relaunched by hand after the chain stalled on a log-name mismatch)",
+   "eta_end": "Tue 09-08 ~18:00 (four arms, ~2.3 h each plus three 21-min turnarounds)",
    "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Four arms, one session, Llama-2 TP2, conc 8, 4,800 requests each: always-fetch control, then the wait rule at alpha = 1.0 (today's rule, the reference), 0.5 and 0.0. V(alpha) = TTFT(alpha=1.0) minus TTFT(alpha); PASSES if some alpha gives V > +500 ms at t > 3 (a single coefficient recovers a fifth or more of T37b's 2,548 ms); FAILS if no alpha beats 1.0 by more than 100 ms (the headroom is not in this coefficient and the RL arm is the only route to it); the deferral share of each arm is reported, and alpha = 0 must not collapse to never-fetch (if it does, say so: the term is load-bearing after all).",
    "passes_if": "some alpha beats today's rule by > 500 ms at t > 3",
    "fails_if": "no alpha beats it by > 100 ms -- the room is not in this coefficient",
@@ -1143,8 +1144,8 @@
    "blocked_by_short": "after T56 picks alpha",
    "work_hours": 0.5,
    "machine_hours": 2.5,
-   "start": "Tue 08 ~17:00 (hand-started once T56 names the alpha)",
-   "eta_end": "Tue 08 ~19:30",
+   "start": "Tue 09-08 ~18:15 (hand-started once T56 names the alpha)",
+   "eta_end": "Tue 09-08 ~20:45",
    "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
    "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
    "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1206,15 +1207,15 @@
    "blocked_by_short": "after T41 (this adds the third arm its pair could not carry)",
    "work_hours": 3.0,
    "machine_hours": 5.0,
-   "start": "Thu 09-10 ~19:00 (ahead of T53, which is the filler); Fri 09-11 if Thursday is spent on a T57/T55 re-run",
-   "eta_end": "Fri 09-11 ~01:00",
+   "start": "Tue 09-08 ~21:00, straight after T37c (moved up from Thu: it is the user's stated priority and needs no LMCache merge)",
+   "eta_end": "Wed 09-09 ~03:00",
    "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Three arms, one session, same-state guarded, Llama-2 on the Crucial, 4,800 requests each: (1) mtds_nominal -- Eq. 9 with B_w = 3.5 GB/s, the T41 arm re-run as the session's own control; (2) mtds_measured -- the SAME rule with B_w taken from the in-run measured service rate our wait rule already computes, changing nothing else; (3) wait -- our rule. FIDELITY FIRST, off-engine: the implementation of Eq. 9 is checked line by line against the quotation grepped from their PDF, and what we did NOT implement (their selective loader, their tiering) is written down, so the claim stays 'their decision rule' and never 'their system'.",
    "passes_if": "ours beats mtds_measured by > 500 ms at t > 3 -- the gap is the rule's FORM (no queue term, no wait pricing), not its constant, and T41's headline stands at full strength",
    "fails_if": "mtds_measured comes within 500 ms of ours -- then the contribution is the measured rate, not our rule form, and both the paper and the T41 sentence are rewritten to say exactly that",
    "gating": [
     "the Eq. 9 fidelity check must be written and quoted from the PDF before any arm runs"
    ],
-   "status": "ADDED 09-08 01:45 at the user's request ('we must show that we are better'). T41 already answers the nominal comparison; this answers the one a reviewer asks next. Note the honest framing T41 must carry meanwhile: we beat their published DECISION RULE reimplemented in our tier, not their system."
+   "status": "ADDED 09-08 01:45 at the user's request ('we must show that we are better'). T41 already answers the nominal comparison; this answers the one a reviewer asks next. Note the honest framing T41 must carry meanwhile: we beat their published DECISION RULE reimplemented in our tier, not their system. MOVED UP 09-08 09:30: T57 stage 2's cancellation left Tuesday night empty, and T58 is the one piece of engine work that is both required and unblocked -- it is vLLM-tier, so unlike T49c11/T62 it does not wait on the LMCache crash-guard merge being proven in a live engine. Built and green on branch t58 (3faf4bd, 96 tests)."
   },
   {
    "id": "T49c11",
@@ -1238,8 +1239,8 @@
    "blocked_by_short": "after the crash-guard split is merged and its activation is gate-checked",
    "work_hours": 1.0,
    "machine_hours": 3.5,
-   "start": "the first free night after T60 lands (Thu 09-10 if T57/T55 both hold)",
-   "eta_end": "+3.5 h from start",
+   "start": "Wed 09-09 ~19:00 (the LMCache night, sharing cool-down with T62)",
+   "eta_end": "Thu 09-10 ~01:00 (with T62)",
    "registration": "UNCHANGED from c10: three arms, cpu-only / disk / disk + wait rule, LM_DISK_GB=200 per rank so 2 x 200 = 400 GB matches our tier, 1,000 requests each, one session. ONE ADDITION: every arm now reports evict_missing_file, and the number is published with the result -- it measures how often LMCache 0.5.4 hits the bug under a bounded disk, which is itself a finding about their system. DISCLOSURE: the baseline carries one upstream bugfix (remove() swallows a missing file) and nothing else; that sentence goes wherever the baseline TTFT appears.",
    "passes_if": "all three arms complete and the set's analysis produces the capacity-matched comparison",
    "fails_if": "any arm dies again -- then the finding is reported as 'LMCache 0.5.4 cannot complete a capacity-bounded run' and the comparison is abandoned",
@@ -1322,8 +1323,8 @@
    "blocked_by_short": "none: it needs no result from T56 (Qwen has no backlog-alpha question)",
    "work_hours": 2.0,
    "machine_hours": 2.5,
-   "start": "Wed 09-09 or Thu 09-10, whichever night T55 does not take",
-   "eta_end": "+2.5 h from start",
+   "start": "Fri 09-11 ~19:00 (Qwen, 2.5 h, leaving the rest of Friday as the week's recovery slot)",
+   "eta_end": "Fri 09-11 ~21:30",
    "registration": "T37b's instrument VERBATIM on Qwen2.5-7B TP1: one wait-rule arm with RLKV_WAIT_FLIP_FRAC=0.20, seeded, sticky per request, decision log joined to realised TTFT. Same buckets (margin quintiles x token class), same permutation null, same validity floor (>= 200 flips, >= 10 per bucket per side). THEN tools/t57_offpolicy.py on the resulting log, unchanged, including the amendment: a learned class must beat the better CONSTANT by > 200 ms, not just the rule. PRE-REGISTERED PREDICTION, entered now: on Llama every class collapsed to always-defer; if Qwen's classes do NOT collapse, the RL question is substrate-dependent and that is the paper's sentence.",
    "passes_if": "the bound is VALID (>= 200 flips, every bucket populated) and the off-policy classes are NON-degenerate (defer share between 5% and 95%) -- then a live Qwen learner arm is worth running and gets scheduled",
    "fails_if": "the classes collapse to a constant on Qwen too -- then 'the best policy is a constant' is not a Llama artefact but the finding, and the RL negative is general across both models",
@@ -1354,8 +1355,8 @@
    "blocked_by_short": "after the crash-guard split, or the ungated control dies as c9 and c10 did",
    "work_hours": 1.5,
    "machine_hours": 2.0,
-   "start": "the same night as T49c11 (both are LMCache work and share the cool-down overhead)",
-   "eta_end": "+2.0 h from start",
+   "start": "Wed 09-09, same session as T49c11",
+   "eta_end": "Thu 09-10 ~01:00",
    "registration": "TWO arms, one session, Llama-2, LMCache 0.5.4, disk 2 x 400 GB, 1,000 requests each. BOTH arms load the hook with the fetch gate made INERT -- RLKV_LMCACHE_GATE_BYTES=1099511627776 (1 TB, a cap in-flight bytes can never reach) and RLKV_LMCACHE_GATE_MODE=fixed -- so the only difference is RLKV_LMCACHE_ADMIT_MIN_TOUCH, 0 in the control and 2 in the treatment. Loading the hook in BOTH arms is deliberate: it keeps the pair one-variable, where comparing hook-loaded against hook-absent would confound admission with the hook's own overhead. VERIFY: gate_deferred = 0 in both arms (if the gate ever fires the arms are not rule-free and the pair is void); admit_declined > 0 AND admit_stored > 0 in the treatment only; the eviction crash guard present in both.",
    "passes_if": "device writes at least halve AND device reads rise more than 2x -- admission alone makes the tier more useful, and T54's interaction is admission's doing rather than the rule's, so C11 may claim it",
    "fails_if": "writes halve but reads rise less than 1.2x -- the read gain in T54 required the wait rule, and the interaction is reported as RULE-DEPENDENT: admission relieves the tier only once something is already declining reads",
@@ -1368,7 +1369,7 @@
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
  "_priority": "P1 | P2 | P3 -- grounded in data/risk_register.json (and the professors' LMCache directive), never assigned by feel. USER RULE 2026-09-02 17:40: a task inherits at least the highest priority of the risks it addresses -- if any of its risks is P1, the task is P1. 'blocked' always carries blocked_by_short.",
  "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '\u00b7 Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status. USER 2026-09-02 20:10: NO '#' column; add a START column next to ETA (columns: id | pri | status | task | start | ETA | claim | risk). Engine-bound starts are sequential in table order except pinned ones (T34b = Thursday night). | USER 2026-09-07: a CANCELLED task appears in NEITHER table -- its status carries the reason and the date, its `order` is dropped, and its id is retired (never reused). T51 is the first.",
- "_scheduling": "Re-pointed 2026-09-07 23:40 (user: 'yes, re-point the queue'). ONE deadline: Tue 09-15, the meeting that must show BOTH the adaptive rule and a LIVE RL arm. Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm. Every engine task moves one slot earlier than the 09-07 plan, so the two NEW serving-path arms (T57, T55) each get a recovery night instead of one attempt: Tue 09-08 -- T56 to ~16:30, T37c 17:00-19:30, T57 arms 19:45 -> Wed ~01:00. Wed 09-09 -- T55 build by day, Qwen arms ~19:00 -> Thu ~01:00. Thu 09-10 -- RECOVERY SLOT: re-run whichever of T57/T55 failed; if both landed, T53. Fri 09-11 -- SECOND RECOVERY SLOT (the professors' meeting there is cancelled). Sat 09-12 + Sun 09-13 -- the engine is FROZEN so Mon 09-14 is pure writing (T52). Tue 09-15 -- the meeting.",
+ "_scheduling": "Re-pointed 2026-09-07 23:40 (user: 'yes, re-point the queue'). ONE deadline: Tue 09-15, the meeting that must show BOTH the adaptive rule and a LIVE RL arm. Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm. Every engine task moves one slot earlier than the 09-07 plan, so the two NEW serving-path arms (T57, T55) each get a recovery night instead of one attempt: RE-POINTED 09-08 09:30 after T57 stage 2 was cancelled and the chain stalled an hour overnight: Tue 09-08 -- T56 to ~18:00, T37c 18:15-20:45, T58 21:00 -> Wed ~03:00. Wed 09-09 -- T55 build by day; T49c11 + T62 together from ~19:00 -> Thu ~01:00 (one LMCache session, shared cool-down). Thu 09-10 -- T55's Qwen arms ~19:00 -> Fri ~01:00. Fri 09-11 -- T61 ~19:00-21:30, and the rest of Friday is the week's only recovery slot. Sat 09-12 + Sun 09-13 -- engine FROZEN. Mon 09-14 -- T52, writing. Tue 09-15 -- the meeting.",
  "_claim_index": {
   "C1": "Measurement methodology \u2014 policy-scale effects on power-capped GPUs",
   "C2": "Priced ceilings for all five lanes (the pricing method; rank 4)",
