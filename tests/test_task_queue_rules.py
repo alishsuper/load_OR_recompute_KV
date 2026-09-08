@@ -4,6 +4,7 @@
   17:40  a task inherits at least the highest priority of the risks it addresses: a P1 risk => a P1 task
 """
 import json
+import sys
 import unittest
 from pathlib import Path
 
@@ -14,7 +15,13 @@ RANK = {"P1": 0, "P2": 1, "P3": 2}
 RISK_PRI = {r["id"]: r["priority"] for r in R["risks"]}
 # 09-07: a CANCELLED task (T51, the deck for the cancelled 09-11 meeting) is not live work -- it keeps its
 # record and its retired id but no `order`, so the ordering rules below must not reach for one.
-LIVE = [t for t in Q["tasks"] if t["status"] != "done" and not t.get("cancelled")]
+# 09-08: this filter is no longer written twice. It knew only "done" and `cancelled`, so a RETIRED task (T45, T63)
+# and a DESCOPED one (T47llama) stayed in the tests' idea of the queue after the table had dropped them -- and the
+# rules below died on RANK["retired"] instead of checking anything. The table's own definition is imported.
+sys.path.insert(0, str(REPO / "tools"))
+import summary_tables  # noqa: E402
+
+LIVE = [t for t in Q["tasks"] if summary_tables.is_live(t)]
 CANCELLED = [t for t in Q["tasks"] if t.get("cancelled")]
 
 
@@ -39,12 +46,13 @@ class RiskInheritance(unittest.TestCase):
 
 
 class Ordering(unittest.TestCase):
-    def test_table_2_is_sorted_by_priority_then_order(self):
-        # a CONFIRMED parallel exception may sit above higher-priority tasks (user rule 17:35); a pending one may not
-        rows = sorted((t for t in LIVE if "confirmed" not in t.get("parallel_exception", "")), key=lambda t: t["order"])
-        ranks = [RANK[t["priority"]] for t in rows]
-        self.assertEqual(ranks, sorted(ranks), "a lower-priority task sits above a higher one: "
-                         + ", ".join(f"{t['id']}:{t['priority']}" for t in rows))
+    def test_order_agrees_with_the_order_the_table_renders(self):
+        """SUPERSEDED the priority-then-order rule (user, 09-08: "can you sort table 2?"). Table 2 is sorted by WHEN
+        EACH TASK RUNS now, so `order` is only the tie-break between two tasks in the same slot. It must not fight the
+        sort: renumbering it to agree means the tie-break can never reorder rows against their dates."""
+        rendered = [t["id"] for t in sorted(LIVE, key=summary_tables._run_order_key)]
+        by_order = [t["id"] for t in sorted(LIVE, key=lambda t: t["order"])]
+        self.assertEqual(by_order, rendered, "`order` disagrees with the run order the table renders")
 
     def test_orders_are_unique_and_dense(self):
         orders = sorted(t["order"] for t in LIVE)
@@ -61,6 +69,14 @@ class Hygiene(unittest.TestCase):
         for t in CANCELLED:
             self.assertNotIn("order", t, f"{t['id']} is cancelled but still holds a table position")
             self.assertRegex(t["cancelled"], r"20[0-9]{2}-[0-9]{2}-[0-9]{2}", t["id"])
+
+    def test_a_retired_task_is_out_of_the_ordering_too(self):
+        """A task that will not run must not hold a table position -- the rule already applied to CANCELLED, and three
+        retired/descoped tasks kept theirs (T45, T63, T47llama), which is what made the orders non-dense."""
+        for t in Q["tasks"]:
+            if summary_tables.is_retired_or_done(t) and str(t.get("status", "")).lower().startswith(
+                    ("cancelled", "descoped", "retired", "superseded", "withdrawn")):
+                self.assertNotIn("order", t, f"{t['id']} is {t['status']!r} but still holds a table position")
 
     def test_blocked_tasks_say_why(self):
         for t in LIVE:

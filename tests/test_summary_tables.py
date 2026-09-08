@@ -122,6 +122,46 @@ class Tables(unittest.TestCase):
         self.assertEqual(summary_tables.plain("FALSIFIER TRIPPED for x; the falsifier"), "FAIL CONDITION MET for x; the fail condition")
 
 
+class QueueIsInRunOrder(unittest.TestCase):
+    """User, 09-08: a queue you read to find out what happens next should be in that order, not in a hand-kept one."""
+
+    def rows(self):
+        text = summary_tables.main(150)
+        t2 = text[text.index("### 2."):text.index("### 3.")]
+        return [l for l in t2.splitlines() if l.startswith("| T")]
+
+    def test_dated_tasks_come_out_in_chronological_order(self):
+        seen = []
+        for line in self.rows():
+            cells = [c.strip() for c in line.split("|")]
+            start = cells[5] if len(cells) > 5 else ""
+            md = re.search(r"\b(\d{2})-(\d{2})\b", start)
+            hm = re.search(r"~?\b(\d{1,2}):(\d{2})\b", start)
+            if md:
+                seen.append((int(md.group(1)), int(md.group(2)),
+                             int(hm.group(1)) * 60 + int(hm.group(2)) if hm else 0))
+        self.assertEqual(seen, sorted(seen), f"queue is not in run order: {seen}")
+
+    def test_the_first_date_in_start_is_the_one_that_decides_the_row(self):
+        """The contract a START cell must honour: LEAD with the next action. T66 opened "Stage A DONE Tue 09-08" while
+        its next action was Thursday, and sorted two days early -- the row's text disagreed with its position."""
+        w = summary_tables._sort_key_for_test
+        self.assertEqual(w({"start": "Wed 09-09 ~03:45, all three arms"})[1:4], (9, 9, 225))
+        self.assertEqual(w({"start": "Wed 09-09 daytime (build); arms Thu 09-10 ~19:00"})[1:4], (9, 9, 0),
+                         "a bare leading date means that day, not a time borrowed from a later clause")
+        self.assertLess(w({"start": "Thu 09-10 ~13:00 for stage B. Stage A banked Tue 09-08"})[1:4],
+                        w({"start": "Fri 09-11 ~19:00"})[1:4])
+        self.assertEqual(w({"start": "after the professor report", "order": 3})[0], 9,
+                         "a task with no date is not in the sequence yet")
+
+    def test_undated_tasks_sort_last(self):
+        rows = self.rows()
+        dated = [i for i, l in enumerate(rows) if re.search(r"\b\d{2}-\d{2}\b", l.split("|")[5] if len(l.split("|")) > 5 else "")]
+        undated = [i for i, l in enumerate(rows) if i not in dated]
+        if dated and undated:
+            self.assertGreater(min(undated), max(dated), "a blocked or conditional task is not part of the sequence yet")
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -188,4 +228,3 @@ class StatusIsAStateNotADiary(unittest.TestCase):
             if str(t.get("status") or "").strip().lower().startswith(("retired", "cancelled", "descoped")):
                 self.assertNotIn(f"| {t['id']} |", t2,
                                  f"{t['id']} is terminal but still in the queue -- the filter is case-sensitive again")
-

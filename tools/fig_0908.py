@@ -62,7 +62,7 @@ FACTS = {
     "+4,812 ± 124": ("+4,812 +/- 124", *_t("T46", "result_w8")),
     # LMCache w9 (T46, the wait rule inside their code) and the capacity-matched pair (T49 c9, indicative)
     "+4,946 ± 127": ("+4,946 +/- 127", *_t("T46")), "−3,853 ± 133": ("-3,853 +/- 133", *_t("T46")),
-    "+1,095 ± 40": ("+1,095 +/- 40", *_t("T46")), "287 ± 34": ("-287 +/- 34", *_t("T49", "status")),
+    "+1,095 ± 40": ("+1,095 +/- 40", *_t("T46")), "287 ± 34": ("-287 +/- 34", *_t("T49", "result_c9")),
     # the registered bars the novelty pages quote as the work still to do
     "1,500": ("1,500 ms at t > 3", *_t("T41", "passes_if")), "2,966": ("2,966 GB", *_t("T46")),
     "1,095": ("+1,095 +/- 40", *_t("T46")),      # quoted bare in "close the +1,095 ms residual"

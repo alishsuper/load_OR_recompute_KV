@@ -2,6 +2,7 @@
 """The 'summary' magic word: five tables from the data files (key experiments, queue, claims, risks, ten closest works).
 Read-only. Columns follow each file's `_render` note: table 2 has no '#' column and a START column beside ETA."""
 import json
+import re
 import sys
 
 
@@ -26,6 +27,45 @@ def plain(text):
     return text
 
 
+_SLOT = re.compile(r"\b(\d{2})-(\d{2})\b(?:[^0-9\n]{0,20}?~?(\d{1,2}):(\d{2}))?")
+
+RETIRED_PREFIXES = ("CANCELLED", "DESCOPED", "RETIRED", "SUPERSEDED", "WITHDRAWN")
+
+def is_retired_or_done(t):
+    # 09-08: the status column was split into a short STATE plus a notes field, and the short states are lower case.
+    # Matching upper-case prefixes would have quietly let every retired task back into the queue.
+    st = str(t.get("status", "")).strip().lower()
+    return (st.startswith("done") or t.get("cancelled") or t.get("priority") == "retired"
+            or st.startswith(tuple(k.lower() for k in RETIRED_PREFIXES)))
+
+
+def is_live(t):
+    """One definition of "live", shared with tests/test_task_queue_rules.py. It drifted once: the tests knew only
+    "done" and `cancelled`, so a RETIRED task stayed in their idea of the queue and blew up on RANK["retired"], while
+    the table had already dropped it. Two notions of which rows are real is one too many."""
+    return not is_retired_or_done(t) and "order" in t
+
+
+def _run_order_key(t):
+    """Sort the queue by WHEN IT RUNS, not by a hand-kept order field (user, 09-08). A queue you read to find out
+    what happens next should be in that order.
+
+    Read the cell the way the user reads it: the FIRST date in START, plus a time if one is attached to that same
+    date. That means a START cell must LEAD with its next action -- T66 used to open "Stage A DONE Tue 09-08" while
+    its next action was Thursday, and sorted two days early. The fix belongs in the cell, not in a cleverer parser,
+    because a row whose text disagrees with its position is wrong on the page even when the sort is 'right'.
+    Undated tasks -- blocked, or conditional on another result -- sort last: they are not in the sequence yet."""
+    m = _SLOT.search(str(t.get("start") or ""))
+    if not m:
+        return (9, 99, 99, 9999, float(t.get("order", 99)))
+    hh, mm = m.group(3), m.group(4)
+    return (0, int(m.group(1)), int(m.group(2)),
+            int(hh) * 60 + int(mm) if hh is not None else 0, float(t.get("order", 99)))
+
+
+_sort_key_for_test = _run_order_key   # named for tests: the run-order contract is worth asserting directly
+
+
 def main(width=150):
     q = json.load(open("data/task_queue.json")); c = json.load(open("data/claims_context.json"))["claims"]
     r = json.load(open("data/risk_register.json"))["risks"]; w = json.load(open("data/related_top10.json"))["works"]
@@ -45,16 +85,9 @@ def main(width=150):
     # USER 09-07: a cancelled task (T51, the deck for the cancelled 09-11 meeting) shows in NEITHER table.
     # 09-08: the filter knew only "done" and CANCELLED, so a RETIRED task (T45) and a DESCOPED one (T47llama) kept
     # appearing as live work in the queue. A task that will not run must not occupy a row that implies it will.
-    RETIRED_PREFIXES = ("CANCELLED", "DESCOPED", "RETIRED", "SUPERSEDED", "WITHDRAWN")
+    live = [t for t in q["tasks"] if is_live(t)]
 
-    def dropped(t):
-        # 09-08: the status column was split into a short STATE plus a notes field, and the short states are lower case.
-        # Matching upper-case prefixes would have quietly let every retired task back into the queue.
-        st = str(t.get("status", "")).strip().lower()
-        return (st.startswith("done") or t.get("cancelled") or t.get("priority") == "retired"
-                or st.startswith(tuple(k.lower() for k in RETIRED_PREFIXES)))
-    live = [t for t in q["tasks"] if not dropped(t) and "order" in t]
-    for t in sorted(live, key=lambda t: int(t["order"])):
+    for t in sorted(live, key=_run_order_key):
         # 09-08: status is a short STATE now and `notes` carries the history. The queue shows the state; the notes
         # are read from the register when a row needs explaining, and are not flattened into an unreadable cell.
         out.append(f"| {t['id']} | {t.get('priority','')} | {cut(t.get('status',''), 60)} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 46)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")

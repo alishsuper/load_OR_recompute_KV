@@ -148,3 +148,26 @@ class EvidenceOutlivesTheRetry(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HostRegisterBeatsCudagraph(unittest.TestCase):
+    """09-08. Both signatures match "CUDA error: invalid argument", so which one wins is the entire question. For three
+    days the cudagraph answer sent us at the GPU -- persistence mode, memory, config -- when the log had already said
+    the offload region failed to pin."""
+
+    REAL = ("WARNING 09-08 22:40:51 [gpu_worker.py:138] cudaHostRegister failed for rank=0 (code=1) - "
+            "transfers will still work but may be slower (unpinned DMA)\n"
+            "ERROR 09-08 22:41:02 [multiproc_executor.py:1007] torch.AcceleratorError: CUDA error: invalid argument\n")
+
+    def test_the_host_register_line_wins_over_the_cudagraph_traceback(self):
+        self.assertEqual(caf.classify(self.REAL)[0], "host_register_failed",
+                         "the cudagraph traceback is where the fault surfaces, not where it comes from")
+
+    def test_a_cuda_fault_with_no_host_register_line_is_still_the_cudagraph_flake(self):
+        self.assertEqual(caf.classify("ERROR torch.AcceleratorError: CUDA error: invalid argument\n")[0], "cudagraph_capture",
+                         "widening host_register_failed to catch this would mislabel every unrelated CUDA fault")
+
+    def test_a_clean_start_is_not_classified_as_either(self):
+        clean = ("INFO [gpu_worker.py:480] Allocating 32 CPU tensors...\n"
+                 "INFO Application startup complete.\n")
+        self.assertEqual(caf.classify(clean)[0], None, "a healthy start must not match a failure signature")

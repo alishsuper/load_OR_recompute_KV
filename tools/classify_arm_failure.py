@@ -38,11 +38,28 @@ SIGNATURES = [
      "clear the other phase's residue and re-check free space before the engine; a full tier fails silently while "
      "TTFT still looks fine (T34a, 09-03)"),
 
+    # 09-08, the evening cascade: this signature must be tried BEFORE cudagraph_capture, which matches the same CUDA
+    # error one line later. The cudagraph traceback is where the fault SURFACES, not where it comes from. Across the
+    # 240 arms in logs/ that reached CPU-tensor allocation, exactly two logs contain "cudaHostRegister failed" -- and
+    # they are exactly the two arms that never reached "Application startup complete". Every one of the other ~238
+    # registered cleanly and started. vLLM treats the failure as recoverable ("transfers will still work but may be
+    # slower") and continues without clearing the error, so the process dies ~11 s later inside capture_model on a
+    # torch.arange, reporting a cudagraph fault that had nothing to do with cudagraphs.
+    ("host_register_failed",
+     [r"cudaHostRegister failed", r"AcceleratorError|cudaErrorInvalidValue|CUDA error: invalid argument"],
+     "cudaHostRegister could not pin the offload region, and the CUDA context stayed poisoned: the engine then died "
+     "at cudagraph capture on the next CUDA call, which is a SYMPTOM and not the cause",
+     "retry -- it is intermittent (2 of ~240 arms) and not a property of the arm. Do NOT accept a run that logs this "
+     "and somehow survives: unpinned DMA changes the transfer speed being measured, so the arm is not comparable to "
+     "one that registered (T58 arm 3 attempts 1-2, 09-08). GPU persistence_mode is NOT the fix -- the failures "
+     "straddle the 22:22 change with identical signatures"),
+
     ("cudagraph_capture",
      [r"AcceleratorError|cudaErrorInvalidValue|CUDA error: invalid argument"],
-     "a CUDA fault during cudagraph capture at engine start -- the known Llama TP=2 flake, roughly one start in four",
+     "a CUDA fault at engine start that surfaced in cudagraph capture, with no host-register failure above it",
      "let the runner retry; it has three attempts and the third runs unguarded. NEVER fall back to eager mode, which "
-     "changes the thing being measured (T58, 09-08)"),
+     "changes the thing being measured (T58, 09-08). If the log DOES carry 'cudaHostRegister failed', the "
+     "host_register_failed signature above is the real story"),
 
     ("engine_dead_midrun",
      [r"EngineDeadError|EngineCore encountered a fatal error"],
