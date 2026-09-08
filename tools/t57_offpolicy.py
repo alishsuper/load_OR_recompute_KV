@@ -123,13 +123,17 @@ def attach_features(rows, log_path):
         assert bool(src.get("rule_defer", src.get("defer"))) == row["rule_defer"], row["rid"]
         assert bool(src.get("defer")) == row["defer"], row["rid"]
         row.update(wait_s=float(src["wait_s"]), backlog_s=float(src["backlog_s"]), rec_s=float(src["rec_s"]),
-                   rate=float(src.get("rate") or 0.0), c_us=float(src.get("c_us") or 0.0))
+                   rate=float(src.get("rate") or 0.0), c_us=float(src.get("c_us") or 0.0),
+                   # T64: the first pass dropped these. `inflight` is a congestion signal the log always recorded and
+                   # nobody used, and `t` is what every temporal feature is derived from.
+                   t=float(src.get("t") or 0.0), inflight=float(src.get("inflight") or 0.0))
     return rows
 
 
 def frame(rows):
     """Feature arrays + the action actually taken, its propensity and the realised TTFT."""
-    f = {k: np.array([r[k] for r in rows], dtype=float) for k in ("wait_s", "backlog_s", "rec_s", "tokens", "rate", "margin")}
+    f = {k: np.array([r[k] for r in rows], dtype=float)
+         for k in ("wait_s", "backlog_s", "rec_s", "tokens", "rate", "margin", "t", "inflight")}
     f["y"] = np.array([r["real"] for r in rows], dtype=float)
     f["a"] = np.array([r["defer"] for r in rows], dtype=bool)         # the action taken
     f["rule"] = np.array([r["rule_defer"] for r in rows], dtype=bool)  # what the shipped rule wanted
@@ -209,8 +213,52 @@ def tabular_actions(f, table):
     return np.array([table.get(b, False) for b in f["bucket"]], dtype=bool)
 
 
-def zmat(f):
-    Z = np.column_stack([f["margin"], f["wait_s"], f["backlog_s"], f["rec_s"], f["tokens"], f["rate"] / 1e9])
+BASIC_FEATURES = ("margin", "wait_s", "backlog_s", "rec_s", "tokens", "rate")
+
+
+def rich_columns(f):
+    """T64: the state stage 1 never had. Every column is computable BEFORE the decision it labels -- no outcome enters.
+
+    Stage 1 used six STATIC per-request numbers and found a constant. A rule cannot use history or congestion; a learner
+    can, and that asymmetry is the only place an RL win could come from. `inflight` was in the log all along and unused.
+    The temporal columns come from the timestamps: 2,700 decisions over 7,333 s is plenty of structure to look at.
+
+    Past ACTIONS are legitimate context -- they are observable at decision time -- and cannot bias the estimate, because
+    the behaviour policy's flips are an independent coin, so any dependence on them is noise rather than confounding.
+    """
+    n = len(f["t"])
+    order = np.argsort(f["t"], kind="stable")
+    t = f["t"][order]
+    act = f["a"][order].astype(float)
+    cols = {}
+    dt = np.diff(t, prepend=t[0])
+    cols["dt"] = dt
+    # decisions per second in the trailing 30 s
+    rate30 = np.array([np.count_nonzero((t > ti - 30.0) & (t <= ti)) / 30.0 for ti in t])
+    cols["arrivals_30s"] = rate30
+    # rolling share of DEFERRALS over the previous 50 decisions (shifted: the current action is not in its own feature)
+    csum = np.concatenate([[0.0], np.cumsum(act)])
+    idx = np.arange(n)
+    lo = np.maximum(0, idx - 50)
+    cols["defer_share_50"] = (csum[idx] - csum[lo]) / np.maximum(idx - lo, 1)
+    # volatility of the measured service rate over the previous 20 decisions
+    r = f["rate"][order] / 1e9
+    cols["rate_vol_20"] = np.array([r[max(0, i - 20):i].std() if i > 1 else 0.0 for i in range(n)])
+    cols["backlog_delta"] = np.diff(f["backlog_s"][order], prepend=f["backlog_s"][order][0])
+    cols["elapsed_frac"] = (t - t[0]) / max(t[-1] - t[0], 1e-9)
+    tk = f["tokens"][order]
+    cols["tokens_rel"] = tk / np.maximum(np.maximum.accumulate(np.cumsum(tk) / np.arange(1, n + 1)), 1e-9)
+    cols["inflight"] = f["inflight"][order] / 1e9
+    inv = np.empty(n, dtype=int)
+    inv[order] = np.arange(n)                       # undo the time sort, back to the frame's row order
+    return {k: v[inv] for k, v in cols.items()}
+
+
+def zmat(f, rich=False):
+    base = [f[k] for k in BASIC_FEATURES[:-1]] + [f["rate"] / 1e9]
+    if rich:
+        base += list(rich_columns(f).values())
+    Z = np.column_stack(base)
     Z = (Z - Z.mean(0)) / np.where(Z.std(0) > 0, Z.std(0), 1.0)
     return np.column_stack([Z, np.ones(len(Z))])
 
@@ -324,6 +372,8 @@ def main(argv=None):
     ap.add_argument("--results", default="results/prefetch_ceiling/flip_w8l.json")
     ap.add_argument("--reps", type=int, default=BOOT)
     ap.add_argument("--reps-logistic", type=int, default=BOOT_LOGISTIC)
+    ap.add_argument("--rich", action="store_true",
+                    help="T64: add inflight and the derived temporal features; default is stage 1's six static ones")
     ap.add_argument("--json", default=None)
     a = ap.parse_args(argv)
 
@@ -352,7 +402,7 @@ def main(argv=None):
     print("  PASS: so the swept alphas are evaluated on exactly the decision the engine would have made.")
 
     combos, A = linear_actions(f)
-    Z = zmat(f)
+    Z = zmat(f, rich=a.rich)
     fixed = [f"alpha_{x:.2f}" for x in ALPHAS] + ["always_fetch", "always_defer"]
     main_names = fixed + ["linear", "tabular"]
     point = crossfit(f, np.arange(n), A, Z, main_names + ["logistic"], nb)

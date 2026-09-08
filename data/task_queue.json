@@ -1423,7 +1423,7 @@
    "gating": [
     "the null test must pass on the new feature matrix before any value is read from it"
    ],
-   "status": "queued 09-08 10:15 (user: RL is the headline if it works). Off-engine, runs today beside T56."
+   "status": "DONE 09-08 10:30, registered FAILS_IF met -- and that is the useful outcome. tools/t57_offpolicy.py --rich adds inflight (in the log all along, never used) plus seven derived temporal columns: inter-decision time, arrivals in a trailing 30 s, rolling deferral share over 50 decisions, service-rate volatility over 20, backlog delta, elapsed fraction, tokens relative to the running mean. Estimator, 5-fold cross-fitting, bootstrap and BOTH gates unchanged; the null test was re-run on the new matrix FIRST and passed, so a spurious win was excluded before any value was read. RESULT: the logistic still defers 99.85% and comes in at -7 ms against always-defer -- slightly WORSE than the constant. Basic mode still reproduces the banked stage 1 exactly (7,207 / 4,034 / 4,035), so this is not a regression. WHAT IT BUYS: the RL negative on the FETCH decision is no longer a feature-poverty artefact. We looked with congestion and history in the state, cross-fitted, and there is nothing above a constant on Llama-2. That is the proof the advisor asked for on novelty 3(a), and it redirects the RL hope to the write side (T66) and to Qwen (T61)."
   },
   {
    "id": "T65",
@@ -1444,9 +1444,10 @@
    "priority_why": "P1: the user's stated headline; held behind a gate only so it is not spent on a known constant",
    "blocked_by": [
     "T64",
-    "T61"
+    "T61",
+    "T66"
    ],
-   "blocked_by_short": "whichever of T64 or T61 clears its gate names the substrate and the state",
+   "blocked_by_short": "whichever of T64 (rich state, FAILED 09-08), T61 (Qwen) or T66 (the write side) clears its gate",
    "work_hours": 6.0,
    "machine_hours": 5.0,
    "start": "Fri 09-11 daytime (~09:00), the slot kept clear for exactly this",
@@ -1457,7 +1458,39 @@
    "gating": [
     "no engine time until T64 or T61 clears the off-policy gate INCLUDING the beat-the-constant amendment"
    ],
-   "status": "queued 09-08 10:15 (user). Friday daytime is held for this and nothing else."
+   "status": "queued 09-08 10:15 (user). Friday daytime is held for this and nothing else. T64 CLOSED 09-08 10:30 WITHOUT opening it: with inflight and seven temporal features the logistic still defers 99.85% and ties always-defer at -7 ms. Two gates remain, T61 and T66, and T66 is now the better bet."
+  },
+  {
+   "id": "T66",
+   "priority": "P1",
+   "order": 6.4,
+   "title": "RL on the WRITE decision: the side we have never tested, where the oracle beats the rule by a wide margin",
+   "why": "The user's advisor report claims RL for two decisions -- fetch-or-recompute and write-or-don't -- and only the FIRST has ever been tested. It is negative twice on Llama (T57 stage 1, and T64 with congestion and history in the state), for a reason that does not carry over: a read there costs 524 us/token against 250 to recompute, so the fetch answer collapses to a constant and T37b's oracle defers in all ten buckets. The WRITE side has no degenerate answer -- something must be stored -- and the banked simulator says its oracle is far from the rule: writes -92.2% and hits +51.7% for the oracle against -85.4% and +28.8% for touch >= 3, so the oracle nearly DOUBLES the rule's hit gain. That gap is context-dependence the fetch side never had. There are also ~1.28M store decisions in the trace against 2,699 fetch decisions: three orders of magnitude more data to learn from.",
+   "claims": [
+    "C6",
+    "C11",
+    "C2"
+   ],
+   "claims_why": "C6: the RL question on the decision where an oracle gap actually exists; C11: whether a learned admitter beats the touch counter our claim currently rests on; C2: the write lane's bound, which no arm has priced.",
+   "risks": [
+    "3",
+    "17",
+    "20"
+   ],
+   "priority_why": "P1: the untested half of the user's novelty 3, and the better RL bet of the two",
+   "blocked_by": [],
+   "blocked_by_short": "stage A is off-engine and can start immediately",
+   "work_hours": 8.0,
+   "machine_hours": 2.3,
+   "start": "Stage A Tue 09-08 daytime (off-engine); Stage B one arm, first free slot after a positive Stage A",
+   "eta_end": "Stage A Tue 09-08 ~17:00; Stage B +2.3 h from its slot",
+   "registration": "THREE STAGES, each gating the next, so no engine time is spent on a decision that turns out to be a constant the way the fetch side did.\\nSTAGE A, off-engine, zero cost: price the write lane's headroom in the simulator, the way T37b priced lane 4. Of the gap between touch >= 2 and the ORACLE admitter, how much is reachable by a policy using only what is OBSERVABLE AT STORE TIME -- sighting count, time since the block was last seen, current tier occupancy, recent hit rate, block age, position in the prefix? An oracle that needs the future is not a policy. PASSES if a feasible policy captures > 25% of the oracle-minus-rule gap on hits; FAILS if it captures < 10%, and then the write side is a constant too and novelty 3 is reported as negative on BOTH decisions.\\nSTAGE B, one arm, only after A passes: a RANDOMISED ADMISSION arm -- flip 20% of store decisions, seeded, sticky per block, logged with the propensity -- exactly the instrument T37b used for fetch. Without a known propensity there is no valid off-policy evaluation, and the trace alone cannot give TTFT.\\nSTAGE C, off-engine: tools/t57_offpolicy.py's machinery UNCHANGED on that log -- cross-fitting, SNIPS, doubly-robust, the bootstrap, and BOTH gates including the amendment that a class must beat the better CONSTANT (here: store-all and store-nothing). Only then does T65's live arm run on the write side.",
+   "passes_if": "Stage A: a store-time-feasible policy captures > 25% of the oracle-minus-rule hit gap. Stage C: a learned admitter beats the better constant AND the touch rule by > 200 ms with its interval clear of zero.",
+   "fails_if": "Stage A captures < 10% of the gap, or Stage C ties the constant -- then RL is negative on BOTH of novelty 3's decisions, measured rather than assumed, which is the proof the advisor asked for",
+   "gating": [
+    "no arm until Stage A clears; no live policy until Stage C clears both gates"
+   ],
+   "status": "queued 09-08 10:45 (user) after the advisor report showed novelty 3 promises two decisions and only one is tested."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

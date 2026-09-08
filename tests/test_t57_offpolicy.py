@@ -36,14 +36,15 @@ def make_rows(n, rng, gain_ms=0.0, flip=0.20):
         y = 5.0 + float(rng.normal(0, 0.5)) - (gain_ms / 1000.0 if act else 0.0)
         rows.append({"rid": f"rlkv{i:06d}", "flipped": flipped, "rule_defer": rule, "defer": act,
                      "margin": wait - backlog - rec, "tokens": 6800, "real": y,
-                     "wait_s": wait, "backlog_s": backlog, "rec_s": rec, "rate": 9e8, "c_us": 280.0})
+                     "wait_s": wait, "backlog_s": backlog, "rec_s": rec, "rate": 9e8, "c_us": 280.0,
+                     "t": 1000.0 + 2.7 * i, "inflight": float(rng.uniform(0, 2e9))})
     return bucket_of(rows)
 
 
-def evaluate(rows, names=("always_fetch", "always_defer", "linear", "tabular")):
+def evaluate(rows, names=("always_fetch", "always_defer", "linear", "tabular"), rich=False):
     f = op.frame(rows)
     _, A = op.linear_actions(f)
-    Z = op.zmat(f)
+    Z = op.zmat(f, rich=rich)
     nb = int(f["bucket"].max()) + 1
     return op.crossfit(f, np.arange(len(f["y"])), A, Z, list(names), nb)
 
@@ -201,6 +202,45 @@ class BankedResult(unittest.TestCase):
         self.assertGreater(self.d["point"]["linear"]["defer_share"], 0.99)
         for c in self.d["chosen_linear"]:
             self.assertEqual(c["alpha"], 0.0, "every fold dropped the GPU-backlog term entirely")
+
+
+class RichStateNull(unittest.TestCase):
+    """T64's registered gate: richer state may not buy a win by overfitting.
+
+    Stage 1 used six static per-request features and found a constant. T64 adds inflight and seven derived temporal
+    columns, which is exactly the situation where a cross-fitting bug would show up as a spurious learned policy. The
+    null test is therefore re-run on the NEW matrix before any value is read from it."""
+
+    def test_rich_features_find_no_win_when_the_action_cannot_matter(self):
+        rng = np.random.default_rng(17)
+        r = evaluate(make_rows(4000, rng, gain_ms=0.0), names=("always_fetch", "always_defer", "linear", "tabular"), rich=True)
+        best_const = min(r["always_fetch"]["snips_s"], r["always_defer"]["snips_s"])
+        for nm in ("linear", "tabular"):
+            gain = (best_const - r[nm]["snips_s"]) * 1000
+            self.assertLess(gain, 120.0, f"{nm} claims {gain:.0f} ms out of noise with the rich matrix")
+
+    def test_the_rich_matrix_is_actually_wider(self):
+        rows = make_rows(300, np.random.default_rng(5))
+        f = op.frame(rows)
+        self.assertGreater(op.zmat(f, rich=True).shape[1], op.zmat(f).shape[1] + 5,
+                           "the rich state should add inflight plus the temporal columns, not one or two")
+
+    def test_every_rich_column_is_finite_and_none_leaks_the_outcome(self):
+        rows = make_rows(500, np.random.default_rng(9), gain_ms=800.0)
+        f = op.frame(rows)
+        cols = op.rich_columns(f)
+        for k, v in cols.items():
+            self.assertTrue(np.all(np.isfinite(v)), f"{k} has non-finite values")
+            corr = abs(np.corrcoef(v, f["y"])[0, 1]) if v.std() > 0 else 0.0
+            self.assertLess(corr, 0.95, f"{k} is almost the outcome itself -- that would be leakage, not a feature")
+
+    def test_the_rolling_share_does_not_include_the_current_action(self):
+        """A feature that contains its own label is leakage. The share is shifted by construction; this pins it."""
+        rows = make_rows(200, np.random.default_rng(3))
+        f = op.frame(rows)
+        share = op.rich_columns(f)["defer_share_50"]
+        order = np.argsort(f["t"], kind="stable")
+        self.assertEqual(share[order][0], 0.0, "the first decision has no history, so its share must be 0")
 
 
 if __name__ == "__main__":
