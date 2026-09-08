@@ -1,4 +1,0 @@
-model,kv_heads,attention,tier_value_ms,se_ms,t,n,pair,note
-Qwen2.5-7B,4,GQA,1434,30,48,4800,q_none:q_bypass,seven pairs one sign (+1316 at 8x PCIe; +1376 at TP=2)
-Llama-3-8B,8,GQA,1496,28,54,4792,belady_rec_l3:bypass_l3,banked 08-29 06:51; Llama family
-Llama-2-7B,32,MHA,-100,105,-1.0,4800,claim1 pair v9 (pinned performance),median +486; p99 44.4 vs 12.8 s (3.5x)

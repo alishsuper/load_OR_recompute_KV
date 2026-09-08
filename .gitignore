@@ -33,3 +33,9 @@ results/**/*.partial.json
 # ten closest works' PDFs; its index is data/related_top10.json (tracked) and
 # `tools/top10_pdfs.py readme` regenerates the folder's README.
 reference_papers/
+
+# Slides are edited by the user in other sessions (09-08). Two reasons to keep them out of the repo's working set:
+# a stray uncommitted deck edit makes the tree dirty, and check_pairing then stamps every running experiment
+# "code_version: the tree was dirty -- not reproducible" (it did exactly that to T54); and concurrent edits from two
+# sessions were producing commit refusals. The deck's history up to this commit stays in git; new deck work does not.
+slides/

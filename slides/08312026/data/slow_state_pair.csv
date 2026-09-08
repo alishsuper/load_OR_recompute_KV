@@ -1,5 +1,0 @@
-state,controller,arm,ttft_mean_s,p50_s,p99_s,thr_req_s,wait_s_per_lookup,deferrals,delta_vs_fixed_ms,se_ms,t
-fast,fixed gate 256 MB,gated_g11,6.088,4.62,20.66,0.609,6.9,1936,,,
-fast,adaptive rule,adaptive_g11,5.847,4.57,18.00,0.648,6.0,1116,241,68,3.5
-induced slow (power-saver),fixed gate 256 MB,gated_ps,7.158,4.83,41.90,0.505,14.3,4012,,,
-induced slow (power-saver),adaptive rule,adaptive_ps,7.368,4.70,49.39,0.490,16.1,7140,-217,171,-1.3
