@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""What the queue's status column SHOULD say, derived from evidence instead of typed (2026-09-08).
+
+WHY. The status column is hand-maintained and it goes stale exactly when things move fastest, which is when the table
+matters most. In one afternoon: T56 read "running, arm 2 of 4" an hour after it failed; T58 read "built, awaiting merge"
+while it was running; T37c read "queued, hand-started" after it had run and refused. Every one of those was found by the
+user reading the table, not by me.
+
+WHAT IT DOES. For each live task it reads the evidence -- is a runner process alive, how many arms have banked, does the
+chain log carry a COMPLETE or FAILED marker, is a chain_next waiter holding it, does its script exist -- and reports the
+state that follows. By default it only REPORTS, and flags where the stored status disagrees; --apply writes the derived
+state in. Detection is the useful half: a tool that silently rewrites the register would replace stale text with
+confident text and I would never learn which of my notes had rotted.
+
+DELIBERATELY NOT DERIVED: `notes`. The history is written by hand because it carries reasoning no log contains.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _ps():
+    try:
+        return subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def scripts_for(task_id):
+    """scripts/<id>*.sh, lower-cased -- the naming convention every runner follows."""
+    return sorted(glob.glob(os.path.join(REPO, "scripts", f"{task_id.lower()}*.sh")))
+
+
+def chain_logs_for(task_id):
+    """*_chain.log first, then any other log the task writes.
+
+    09-08: T37c had run and REFUSED, and the deriver reported "built, not yet started" because a launcher that may never
+    start a runner writes logs/t37c_launch_<sfx>.log rather than a chain log. A deriver that only knows one naming
+    convention is a deriver that confidently misreports every task using the other one."""
+    chain = sorted(glob.glob(os.path.join(REPO, "logs", f"{task_id.lower()}*_chain.log")),
+                   key=os.path.getmtime, reverse=True)
+    other = sorted((p for p in glob.glob(os.path.join(REPO, "logs", f"{task_id.lower()}*.log"))
+                    if not p.endswith("_chain.log")), key=os.path.getmtime, reverse=True)
+    return chain + other
+
+
+def arms_in(script):
+    try:
+        return len(re.findall(r'^run_guarded\s+"', open(script, errors="ignore").read(), re.M))
+    except OSError:
+        return 0
+
+
+def derive(task, ps_out):
+    """The state the evidence supports, or None when nothing is known and the stored text should stand."""
+    tid = str(task.get("id", ""))
+    stored = str(task.get("status") or "").strip().lower()
+    if stored.startswith(("done", "retired", "cancelled", "descoped", "superseded", "blocked")):
+        return None                                    # terminal or externally blocked: evidence cannot improve on it
+
+    scripts = scripts_for(tid)
+    running = [s for s in scripts if f"bash {os.path.relpath(s, REPO)}" in ps_out
+               or os.path.relpath(s, REPO) in ps_out and "chain_next" not in ps_out.split(os.path.relpath(s, REPO))[0][-80:]]
+    logs = chain_logs_for(tid)
+
+    if logs:
+        text = open(logs[0], errors="ignore").read()
+        banked = len(re.findall(r"^\s*\d\d:\d\d:\d\d\s+BANKED ", text, re.M))
+        total = max((arms_in(s) for s in scripts), default=0)
+        if running:
+            return f"running, arm {min(banked + 1, total or banked + 1)} of {total}" if total else "running"
+        if re.search(rf"=== {tid.upper()} COMPLETE", text):
+            return "done"
+        if re.search(rf"=== {tid.upper()} NOT RUN", text, re.I):
+            return "ran and refused (see notes for why)"
+        if re.search(rf"=== {tid.upper()} FAILED", text):
+            return (f"{banked} of {total} arms banked; run FAILED" if total else "run FAILED")
+        return f"started, {banked} arm(s) banked, no marker yet"
+
+    if running:
+        return "running"
+    waiting = re.search(rf"chain_next\.sh (\S+) \S+ [^\n]*scripts/{tid.lower()}\S*\.sh", ps_out)
+    if waiting:
+        return f"chained, waiting on {os.path.basename(waiting.group(1))}"
+    if scripts:
+        return "built, not yet started"
+    return None                                        # no script, no log: a planned task; leave the stored text alone
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apply", action="store_true", help="write the derived state into the register")
+    ap.add_argument("--quiet", action="store_true", help="print only disagreements (for the hourly report)")
+    a = ap.parse_args()
+    path = os.path.join(REPO, "data", "task_queue.json")
+    q = json.load(open(path))
+    ps_out = _ps()
+    drift, checked = [], 0
+    for t in q["tasks"]:
+        d = derive(t, ps_out)
+        if d is None:
+            continue
+        checked += 1
+        stored = str(t.get("status") or "").strip()
+        if d.lower() != stored.lower():
+            drift.append((t["id"], stored, d))
+            if a.apply:
+                t["status"] = d
+        elif not a.quiet:
+            print(f"  ok    {t['id']:<9}{stored}")
+    for tid, stored, d in drift:
+        print(f"  DRIFT {tid:<9}stored '{stored}'  ->  evidence says '{d}'")
+    if not drift:
+        print(f"queue status: no drift ({checked} live tasks checked against the logs)")
+    if a.apply and drift:
+        json.dump(q, open(path, "w"), indent=1)
+        print(f"applied {len(drift)} correction(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

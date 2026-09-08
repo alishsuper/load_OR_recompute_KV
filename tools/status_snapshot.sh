@@ -22,6 +22,9 @@ D=$(sudo -n /usr/sbin/nvme smart-log /dev/nvme1n1 2>/dev/null); echo "crucial: t
 # DRAIN CHECK (user 09-08 01:30: "we should always check this in the future"). The Kingston collapse hid for three days
 # because nobody read the SLOPE of the per-arm wait. Now every hourly report carries it, scoped to the live drive.
 .venv/bin/python3 tools/drain_check.py --quiet 2>/dev/null || true
+# QUEUE DRIFT (09-08): the status column is hand-maintained and goes stale exactly when things move fastest.
+# Report where it disagrees with the logs; never rewrite it here -- confident wrong text is worse than stale text.
+.venv/bin/python3 tools/derive_status.py --quiet 2>/dev/null || true
 [ -f logs/ARM_ALERT ] && echo "ALERT: $(cat logs/ARM_ALERT)"
 pgrep -f "${B}ient.py" >/dev/null 2>&1 && ! pgrep -f "${V}serve" >/dev/null 2>&1 && echo "ALERT: orphaned client without an engine"
 exit 0
