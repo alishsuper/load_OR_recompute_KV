@@ -1,0 +1,15 @@
+{
+ "store_all": 1236282,
+ "loads_all": 618681,
+ "oracle_stores": 96139,
+ "oracle_loads": 938441,
+ "rule_stores": 440692,
+ "rule_loads": 765260,
+ "gap_loads": 173181,
+ "best": {
+  "policy": "touch>=2 & gap<=128,000 (tight 32,000 when occ>=0.9)",
+  "stores": 60158,
+  "loads": 388091,
+  "captured": 0.30317169519665654
+ }
+}
