@@ -47,6 +47,63 @@ class TierIdent(unittest.TestCase):
             self.assertNotEqual(c[key], k[key], f"{key} identical across drives")
 
 
+class IdentitySurvivesAReboot(unittest.TestCase):
+    """2026-09-09. The 09-08 reboot swapped the kernel names -- the Crucial went nvme1n1 -> nvme0n1 and the Kingston
+    took nvme1n1 -- because nvme enumeration follows PCIe probe order. Every drive matched nothing, identity resolved
+    to empty and seven tests went red. Failing loudly was the good outcome; the bad one is available whenever both
+    names belong to drives in the registry, because then a device-name match returns THE OTHER DRIVE's thermal field,
+    guard and TBW with full confidence. So identity is by serial, then model, and the device name is a last resort."""
+
+    def _run(self, d, lsblk=None):
+        env = dict(os.environ)
+        if lsblk:
+            env["RLKV_LSBLK_CMD"] = lsblk
+        out = subprocess.run(["bash", str(IDENT), d], cwd=REPO, capture_output=True, text=True, env=env).stdout
+        return dict(l.split("=", 1) for l in out.strip().splitlines() if "=" in l)
+
+    def _fake_lsblk(self, model, serial):
+        """Stand in for lsblk so the swap can be exercised without repartitioning the machine."""
+        sh = tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False)
+        sh.write('#!/bin/bash\n'
+                 'case "$*" in\n'
+                 '  *PKNAME*) echo "" ;;\n'
+                 f'  *MODEL*) echo "{model}" ;;\n'
+                 f'  *SERIAL*) echo "{serial}" ;;\n'
+                 'esac\n')
+        sh.close()
+        os.chmod(sh.name, 0o755)
+        self.addCleanup(os.unlink, sh.name)
+        return sh.name
+
+    def test_the_crucial_is_the_crucial_whatever_the_kernel_calls_it(self):
+        v = self._run("/mnt/tier/ssd_tier", self._fake_lsblk("CT1000P5PSSD8", "22333AE0D6F7"))
+        self.assertEqual(v["TIER_DRIVE"], "crucial")
+        self.assertEqual(v["TIER_COOL_C"], "48", "the Crucial's own idle floor, not the Kingston's 45")
+
+    def test_the_kingstons_serial_identifies_it_even_mounted_at_the_tier_path(self):
+        """The exact confusion a device-name match would produce: the tier PATH is the Crucial's, but the hardware
+        answering is the Kingston. Identity must follow the hardware."""
+        v = self._run("/mnt/tier/ssd_tier", self._fake_lsblk("KINGSTON SFYRD2000G", "50026B7686498AE0"))
+        self.assertEqual(v["TIER_DRIVE"], "kingston")
+        self.assertEqual(v["TIER_ABS_LIMIT"], "12.8", "the Kingston's guard, not the Crucial's 20")
+
+    def test_serial_wins_when_the_model_string_would_point_elsewhere(self):
+        v = self._run("/mnt/tier/ssd_tier", self._fake_lsblk("KINGSTON SFYRD2000G", "22333AE0D6F7"))
+        self.assertEqual(v["TIER_DRIVE"], "crucial", "serial is unique to the part and outranks the model string")
+
+    def test_an_unregistered_drive_still_resolves_empty_so_the_caller_refuses(self):
+        v = self._run("/mnt/tier/ssd_tier", self._fake_lsblk("SOME_NEW_SSD_4TB", "DEADBEEF0001"))
+        self.assertEqual(v["TIER_DRIVE"], "")
+        self.assertEqual(v["TIER_ABS_LIMIT"], "", "guessing a limit for an unknown drive is worse than failing")
+
+    def test_both_registry_drives_carry_a_serial(self):
+        reg = json.loads((REPO / "data" / "arm_substrate.json").read_text())
+        for name, d in reg["drives"].items():
+            self.assertTrue(d.get("serial"), f"{name} has no serial -- identity would fall back to an unstable name")
+        serials = [d["serial"] for d in reg["drives"].values()]
+        self.assertEqual(len(serials), len(set(serials)), "two drives share a serial")
+
+
 class ResumeGuardIsDriveAware(unittest.TestCase):
     """A Crucial arm whose label matches a banked KINGSTON arm must RE-RUN, not be skipped."""
 
