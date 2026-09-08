@@ -1004,8 +1004,8 @@
   },
   {
    "id": "T53",
-   "priority": "P2",
-   "status": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it.",
+   "priority": "P1",
+   "status": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true.",
    "title": "LMCache on Qwen2.5 (the light load): cpu-only / disk / disk + wait rule, Crucial, 0.5.4, PYTHONHASHSEED=0, 1,000 requests per arm -- the regime where disk hits pay",
    "why": "T46 w9 (Llama-2, saturated): the rule recovers 78% of the tier cost but stays 1.1 s short of decline-everything. On our own stack the disk tier SAVES 1.4 s on Qwen (T34b); if it does on LMCache too, the rule can fetch the hits that pay and beat the no-disk bound on their stack -- 'extracts value', not only 'neutralises'.",
    "claims": [
@@ -1025,8 +1025,8 @@
    "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
    "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
    "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
-   "start": "unscheduled -- the filler; a failed T58/T49c11/T55 takes its slot first",
-   "eta_end": "Thu 09-10 ~22:30",
+   "start": "Thu 09-10 ~09:00 (the daytime slot; promoted from unscheduled filler at the user's request)",
+   "eta_end": "Thu 09-10 ~12:30",
    "gating": [],
    "order": 10
   },
@@ -1364,12 +1364,42 @@
     "gate_deferred must be 0 in both arms at the request-300 effect gate, or the pair is stopped as not rule-free"
    ],
    "status": "queued 09-08 09:00 (user) after T54's review: the missing arm that turns the interaction from an observation into a claim."
+  },
+  {
+   "id": "T63",
+   "priority": "P1",
+   "order": 5.5,
+   "title": "Replicate the two headlines in ONE session: always-fetch / MTDS Eq. 9 / our rule, three arms, same substrate state",
+   "why": "Every headline we have is a single session. T30's +2,818 +/- 96 over always-fetch and T41's +2,233 +/- 95 over MTDS are the two numbers the 09-15 meeting leads with, and neither has ever been repeated -- and T41's pairing check needed adjudication before it stood. That is the weakest structural thing about our evidence and it is exactly what idle engine time is for (52 h idle against 20.5 h planned, 09-08). Running the two pairs as ONE three-arm session is cheaper than repeating them separately (~8 h against ~10) and STRONGER than the originals: T30 and T41 were different sessions on different days, so this is the first time all three policies are measured in a single substrate state, against one control, with one cool-down history.",
+   "claims": [
+    "C10",
+    "C2"
+   ],
+   "claims_why": "C10: the rule's two competitive numbers repeated, and for the first time in one session; C2: a between-session spread for the headline, which turns a point estimate into a number with a range.",
+   "risks": [
+    "16",
+    "10"
+   ],
+   "priority_why": "P1: the meeting leads with these two numbers and neither has been reproduced",
+   "blocked_by": [
+    "T58"
+   ],
+   "blocked_by_short": "after T58 (same drive, and T58's own nominal arm is a third look at the same comparison)",
+   "work_hours": 1.0,
+   "machine_hours": 8.1,
+   "start": "Wed 09-09 ~04:00, straight after T58's cool-down (the daytime slot that was idle)",
+   "eta_end": "Wed 09-09 ~12:15",
+   "registration": "Three arms, one session, Llama-2 TP2, Crucial, conc 8, 4,800 requests each, T30's machinery verbatim: belady_rec (always-fetch, no gate variable at all) FIRST as the absolute reference; mtds (RLKV_FETCH_GATE_MODE=mtds, RLKV_MTDS_BW_BPS=3500000000, T41's arm exactly); wait (RLKV_FETCH_GATE_MODE=wait, T30's rule exactly). No new code: if any env differs from the banked runs the replication is void, and a test asserts the two ENV strings match T30's and T41's character for character.",
+   "passes_if": "BOTH reproduce: always-fetch minus ours > 2,000 ms at t > 3 AND within 500 ms of T30's +2,818; MTDS minus ours > 1,500 ms at t > 3 AND within 500 ms of T41's +2,233. Then both numbers are reported as means over two sessions with their spread, not as single measurements.",
+   "fails_if": "either comparison flips sign, or lands more than 1,000 ms from its banked value -- then the effect is session-dependent, and the paper reports a RANGE across sessions rather than a point estimate, and says why",
+   "gating": [],
+   "status": "queued 09-08 09:45 (user: 'queue all three'). Merges the two replications the user asked for into one session."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
  "_priority": "P1 | P2 | P3 -- grounded in data/risk_register.json (and the professors' LMCache directive), never assigned by feel. USER RULE 2026-09-02 17:40: a task inherits at least the highest priority of the risks it addresses -- if any of its risks is P1, the task is P1. 'blocked' always carries blocked_by_short.",
  "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '\u00b7 Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status. USER 2026-09-02 20:10: NO '#' column; add a START column next to ETA (columns: id | pri | status | task | start | ETA | claim | risk). Engine-bound starts are sequential in table order except pinned ones (T34b = Thursday night). | USER 2026-09-07: a CANCELLED task appears in NEITHER table -- its status carries the reason and the date, its `order` is dropped, and its id is retired (never reused). T51 is the first.",
- "_scheduling": "Re-pointed 2026-09-07 23:40 (user: 'yes, re-point the queue'). ONE deadline: Tue 09-15, the meeting that must show BOTH the adaptive rule and a LIVE RL arm. Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm. Every engine task moves one slot earlier than the 09-07 plan, so the two NEW serving-path arms (T57, T55) each get a recovery night instead of one attempt: RE-POINTED 09-08 09:30 after T57 stage 2 was cancelled and the chain stalled an hour overnight: Tue 09-08 -- T56 to ~18:00, T37c 18:15-20:45, T58 21:00 -> Wed ~03:00. Wed 09-09 -- T55 build by day; T49c11 + T62 together from ~19:00 -> Thu ~01:00 (one LMCache session, shared cool-down). Thu 09-10 -- T55's Qwen arms ~19:00 -> Fri ~01:00. Fri 09-11 -- T61 ~19:00-21:30, and the rest of Friday is the week's only recovery slot. Sat 09-12 + Sun 09-13 -- engine FROZEN. Mon 09-14 -- T52, writing. Tue 09-15 -- the meeting.",
+ "_scheduling": "Re-pointed 2026-09-07 23:40 (user: 'yes, re-point the queue'). ONE deadline: Tue 09-15, the meeting that must show BOTH the adaptive rule and a LIVE RL arm. Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm. Every engine task moves one slot earlier than the 09-07 plan, so the two NEW serving-path arms (T57, T55) each get a recovery night instead of one attempt: RE-POINTED 09-08 09:45 after the user asked why the DAYTIME was empty: the 19:00-start convention left 52 h idle against 20.5 h of planned work, and no replication had been queued at all though every headline rests on one session. Full schedule: Tue -- T56 to ~18:00, T37c 18:15-20:45, T58 21:00 -> Wed ~03:00. Wed -- T63 (three-arm replication) ~04:00-12:15; T49c11 + T62 ~19:00 -> Thu ~01:00. Thu -- T53 (LMCache Qwen) ~09:00-12:30; T55's Qwen arms ~19:00 -> Fri ~01:00. Fri -- daytime free as the week's recovery slot; T61 ~19:00-21:30. Sat + Sun -- engine FROZEN. Mon -- T52, writing. Tue 09-15 -- the meeting. That is ~33 h of engine time and takes the drive from 32% to roughly 40%, against 710 TB remaining.",
  "_claim_index": {
   "C1": "Measurement methodology \u2014 policy-scale effects on power-capped GPUs",
   "C2": "Priced ceilings for all five lanes (the pricing method; rank 4)",
