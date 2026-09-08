@@ -43,7 +43,7 @@ def read_state(smi_file=None):
             body = fh.read()
         gpu_txt, _, proc_txt = body.partition("---PROCS---")
     else:
-        rc, gpu_txt = _run(["nvidia-smi", "--query-gpu=index,memory.used,utilization.gpu,temperature.gpu",
+        rc, gpu_txt = _run(["nvidia-smi", "--query-gpu=index,memory.used,utilization.gpu,temperature.gpu,persistence_mode",
                             "--format=csv,noheader,nounits"])
         if rc != 0 or not gpu_txt:
             return None, None
@@ -52,12 +52,14 @@ def read_state(smi_file=None):
     for line in gpu_txt.strip().splitlines():
         parts = [p.strip() for p in line.split(",")]
         if len(parts) >= 4 and parts[0].isdigit():
-            gpus.append(tuple(int(float(p)) for p in parts[:4]))
+            row = [int(float(x)) for x in parts[:4]]
+            row.append(parts[4] if len(parts) >= 5 else "")     # persistence_mode, "" when the caller did not ask
+            gpus.append(tuple(row))
     pids = [p.strip() for p in (proc_txt or "").strip().splitlines() if p.strip() and p.strip()[0].isdigit()]
     return gpus, pids
 
 
-def check(gpus, pids):
+def check(gpus, pids, require_persistence=False):
     """(ok, lines). Every failure says what to do, because a guard that only says NO gets overridden."""
     out, ok = [], True
     if gpus is None:
@@ -71,7 +73,24 @@ def check(gpus, pids):
         out.append("      the arm and its numbers look merely slow rather than wrong.")
     else:
         out.append("PASS  no compute processes hold the GPU")
-    for idx, mem, util, temp in gpus:
+    # 09-08: persistence_mode DEFAULTS TO DISABLED ON EVERY BOOT, and nothing here noticed. With it off the driver
+    # tears down and reloads state between engines; tonight seven starts in seven failed in vLLM's cudagraph capture
+    # after four succeeded this morning when they were spread across nine hours. That is correlation, not proof, which
+    # is why this WARNS by default -- a FAIL on an unproven hypothesis blocks a run for nothing. --require-persistence
+    # escalates it once the hypothesis is confirmed, and the hourly snapshot surfaces a reboot that silently reset it.
+    persistence = [str(g[4]).strip().lower() for g in gpus if len(g) > 4 and str(g[4]).strip()]
+    if persistence and any(p not in ("enabled", "1") for p in persistence):
+        msg = ("persistence_mode is DISABLED -- the driver reloads between engines. Seven starts in seven failed with "
+               "it off on 09-08; run: sudo nvidia-smi -pm 1  (it resets to Disabled on every boot)")
+        if require_persistence:
+            ok = False
+            out.append("FAIL  " + msg)
+        else:
+            out.append("WARN  " + msg)
+    elif persistence:
+        out.append("PASS  persistence_mode enabled on all GPUs (it resets to Disabled on every boot)")
+    for g in gpus:
+        idx, mem, util, temp = g[0], g[1], g[2], g[3]
         if mem > MEM_MIB_MAX:
             ok = False
             out.append(f"FAIL  gpu{idx} holds {mem} MiB (limit {MEM_MIB_MAX}; measured idle is 38) -- memory was not released")
@@ -87,10 +106,12 @@ def check(gpus, pids):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--smi-file", default=None, help="canned nvidia-smi output (tests); GPU block, ---PROCS---, pids")
+    ap.add_argument("--require-persistence", action="store_true",
+                    help="treat persistence_mode=Disabled as a FAIL rather than a warning")
     ap.add_argument("--quiet", action="store_true", help="print only on failure")
     a = ap.parse_args()
     gpus, pids = read_state(a.smi_file)
-    ok, lines = check(gpus, pids)
+    ok, lines = check(gpus, pids, require_persistence=a.require_persistence)
     if not ok or not a.quiet:
         print("GPU PREFLIGHT: " + ("READY" if ok else "NOT READY"))
         for l in lines:

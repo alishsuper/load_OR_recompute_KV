@@ -25,6 +25,9 @@ D=$(sudo -n /usr/sbin/nvme smart-log /dev/nvme1n1 2>/dev/null); echo "crucial: t
 # QUEUE DRIFT (09-08): the status column is hand-maintained and goes stale exactly when things move fastest.
 # Report where it disagrees with the logs; never rewrite it here -- confident wrong text is worse than stale text.
 .venv/bin/python3 tools/derive_status.py --quiet 2>/dev/null || true
+# GPU (09-08): persistence_mode resets to Disabled on every boot, and with it off seven engine starts in seven
+# failed in cudagraph capture. Surface it hourly so a reboot cannot silently reintroduce that.
+.venv/bin/python3 tools/gpu_preflight.py 2>/dev/null | grep -E "WARN|FAIL" | sed "s/^/gpu: /" || true
 [ -f logs/ARM_ALERT ] && echo "ALERT: $(cat logs/ARM_ALERT)"
 pgrep -f "${B}ient.py" >/dev/null 2>&1 && ! pgrep -f "${V}serve" >/dev/null 2>&1 && echo "ALERT: orphaned client without an engine"
 exit 0

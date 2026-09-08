@@ -23,9 +23,9 @@ import gpu_preflight as gp  # noqa: E402
 TOOL = os.path.join(REPO, "tools", "gpu_preflight.py")
 
 # measured on this machine, 09-08, before all three of T58's attempts
-IDLE = "0, 38, 0, 41\n1, 38, 0, 39\n---PROCS---\n"
+IDLE = "0, 38, 0, 41, Enabled\n1, 38, 0, 39, Enabled\n---PROCS---\n"
 # measured while T58's arm 1 was serving
-BUSY = "0, 23716, 100, 82\n1, 23693, 100, 72\n---PROCS---\n307888\n307889\n"
+BUSY = "0, 23716, 100, 82, Enabled\n1, 23693, 100, 72, Enabled\n---PROCS---\n307888\n307889\n"
 
 
 def smi(body):
@@ -58,7 +58,7 @@ class TheMeasuredStates(unittest.TestCase):
 class WhatItDeliberatelyDoesNotDo(unittest.TestCase):
     def test_temperature_alone_never_blocks(self):
         """A blocking temperature bar would be a guess, and a wrong guess stalls the queue rather than saving an arm."""
-        hot = "0, 38, 0, 88\n1, 38, 0, 86\n---PROCS---\n"
+        hot = "0, 38, 0, 88, Enabled\n1, 38, 0, 86, Enabled\n---PROCS---\n"
         ok, lines = gp.check(*gp.read_state(smi(hot)))
         self.assertTrue(ok, "hot but idle is still ready")
         self.assertIn("not blocking", "\n".join(lines))
@@ -77,7 +77,7 @@ class FailureModes(unittest.TestCase):
 
     def test_memory_held_with_no_process_is_still_caught(self):
         """An orphaned allocation shows no pid but still breaks the next engine."""
-        orphan = "0, 9000, 0, 45\n1, 38, 0, 40\n---PROCS---\n"
+        orphan = "0, 9000, 0, 45, Enabled\n1, 38, 0, 40, Enabled\n---PROCS---\n"
         ok, lines = gp.check(*gp.read_state(smi(orphan)))
         self.assertFalse(ok)
         self.assertIn("memory was not released", "\n".join(lines))
@@ -87,7 +87,7 @@ class FailureModes(unittest.TestCase):
         self.assertFalse(ok)
 
     def test_every_failure_says_what_to_do(self):
-        for state in (BUSY, "0, 9000, 0, 45\n---PROCS---\n"):
+        for state in (BUSY, "0, 9000, 0, 45, Enabled\n---PROCS---\n"):
             ok, lines = gp.check(*gp.read_state(smi(state)))
             self.assertFalse(ok)
             self.assertTrue(any(len(l) > 40 and not l.startswith(("PASS", "FAIL")) or "reap" in l or "released" in l
@@ -105,6 +105,39 @@ class Cli(unittest.TestCase):
         r = subprocess.run([sys.executable, TOOL, "--smi-file", smi(IDLE), "--quiet"],
                            capture_output=True, text=True, timeout=120)
         self.assertEqual(r.stdout.strip(), "", "a guard that chatters on success gets ignored on failure")
+
+
+class PersistenceMode(unittest.TestCase):
+    """09-08: persistence_mode DEFAULTS TO DISABLED ON EVERY BOOT, and nothing in the preflight noticed. With it off,
+    seven engine starts in seven failed in vLLM's cudagraph capture, after four succeeded that morning when they were
+    spread over nine hours. That is correlation, not proof -- so it warns rather than blocks, and escalates on request."""
+
+    OFF = "0, 38, 0, 41, Disabled\n1, 38, 0, 39, Disabled\n---PROCS---\n"
+
+    def test_disabled_persistence_warns_but_does_not_block_by_default(self):
+        ok, lines = gp.check(*gp.read_state(smi(self.OFF)))
+        self.assertTrue(ok, "an unproven hypothesis must not block a run")
+        joined = "\n".join(lines)
+        self.assertIn("WARN", joined)
+        self.assertIn("sudo nvidia-smi -pm 1", joined, "a warning without the remedy is noise")
+        self.assertIn("resets to Disabled on every boot", joined, "the recurrence is the point")
+
+    def test_it_can_be_escalated_to_a_hard_failure(self):
+        ok, lines = gp.check(*gp.read_state(smi(self.OFF)), require_persistence=True)
+        self.assertFalse(ok)
+        self.assertIn("FAIL", "\n".join(lines))
+
+    def test_enabled_persistence_passes_and_still_says_a_reboot_resets_it(self):
+        ok, lines = gp.check(*gp.read_state(smi(IDLE)))
+        self.assertTrue(ok)
+        self.assertIn("resets to Disabled on every boot", "\n".join(lines))
+
+    def test_an_smi_without_the_column_does_not_invent_a_verdict(self):
+        """Older callers query four fields; absence of the column must not read as Disabled."""
+        four = "0, 38, 0, 41\n1, 38, 0, 39\n---PROCS---\n"
+        ok, lines = gp.check(*gp.read_state(smi(four)))
+        self.assertTrue(ok)
+        self.assertNotIn("persistence", "\n".join(lines).lower())
 
 
 if __name__ == "__main__":
