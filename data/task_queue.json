@@ -1025,8 +1025,8 @@
    "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
    "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
    "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
-   "start": "Thu 09-10 ~09:00 (the daytime slot; promoted from unscheduled filler at the user's request)",
-   "eta_end": "Thu 09-10 ~12:30",
+   "start": "Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not)",
+   "eta_end": "Fri 09-11 ~22:30",
    "gating": [],
    "order": 10
   },
@@ -1323,8 +1323,8 @@
    "blocked_by_short": "none: it needs no result from T56 (Qwen has no backlog-alpha question)",
    "work_hours": 2.0,
    "machine_hours": 2.5,
-   "start": "Fri 09-11 ~19:00 (Qwen, 2.5 h, leaving the rest of Friday as the week's recovery slot)",
-   "eta_end": "Fri 09-11 ~21:30",
+   "start": "Thu 09-10 ~09:00 (moved up from Friday: if it opens the RL gate, T65 needs a slot before the weekend freeze)",
+   "eta_end": "Thu 09-10 ~11:30",
    "registration": "T37b's instrument VERBATIM on Qwen2.5-7B TP1: one wait-rule arm with RLKV_WAIT_FLIP_FRAC=0.20, seeded, sticky per request, decision log joined to realised TTFT. Same buckets (margin quintiles x token class), same permutation null, same validity floor (>= 200 flips, >= 10 per bucket per side). THEN tools/t57_offpolicy.py on the resulting log, unchanged, including the amendment: a learned class must beat the better CONSTANT by > 200 ms, not just the rule. PRE-REGISTERED PREDICTION, entered now: on Llama every class collapsed to always-defer; if Qwen's classes do NOT collapse, the RL question is substrate-dependent and that is the paper's sentence.",
    "passes_if": "the bound is VALID (>= 200 flips, every bucket populated) and the off-policy classes are NON-degenerate (defer share between 5% and 95%) -- then a live Qwen learner arm is worth running and gets scheduled",
    "fails_if": "the classes collapse to a constant on Qwen too -- then 'the best policy is a constant' is not a Llama artefact but the finding, and the RL negative is general across both models",
@@ -1394,6 +1394,70 @@
    "fails_if": "either comparison flips sign, or lands more than 1,000 ms from its banked value -- then the effect is session-dependent, and the paper reports a RANGE across sessions rather than a point estimate, and says why",
    "gating": [],
    "status": "queued 09-08 09:45 (user: 'queue all three'). Merges the two replications the user asked for into one session."
+  },
+  {
+   "id": "T64",
+   "priority": "P1",
+   "order": 6.2,
+   "title": "Does the RL negative survive RICHER STATE? Re-run the off-policy stage on temporal and congestion features the first pass ignored",
+   "why": "The user, 09-08: if RL improves TTFT on a multi-tier KV cache it is the headline. Stage 1's negative may be a FEATURE-POVERTY artefact rather than a fact about the problem, and until that is excluded it is not proof of anything. It used six STATIC per-request features -- margin, wait_s, backlog_s, rec_s, tokens, rate -- and ignored `inflight` entirely although the log records it, along with everything TEMPORAL: the log holds 2,700 decisions over 7,333 s, so arrival rate, inter-decision time, rolling deferral share, rate volatility, backlog trend and elapsed phase are all derivable from data already on disk. A rule cannot use those; a learner can, and that asymmetry is where an RL win would come from. Costs NO engine time.",
+   "claims": [
+    "C6",
+    "C2"
+   ],
+   "claims_why": "C6: turns 'a learner found nothing' into either a positive result or a much stronger negative -- we looked with congestion and history in the state and there is still nothing above the best constant.",
+   "risks": [
+    "3",
+    "17"
+   ],
+   "priority_why": "P1: the cheapest possible shot at the headline the advisor most wants, and it needs no engine",
+   "blocked_by": [],
+   "blocked_by_short": "none: the log is banked (flip_w8l, 09-07)",
+   "work_hours": 4.0,
+   "machine_hours": 0.0,
+   "start": "Tue 09-08 daytime, beside T56",
+   "eta_end": "Tue 09-08 ~15:00",
+   "registration": "tools/t57_offpolicy.py UNCHANGED in estimator, cross-fitting, bootstrap and BOTH gates -- including the amendment that a class must beat the better CONSTANT by > 200 ms, not merely the rule. The ONLY change is the state: add inflight, and the derived temporal features (inter-decision time, arrival rate over a 30 s window, rolling deferral share over the last 50 decisions, rate volatility, backlog delta, elapsed fraction of the run, tokens relative to the running mean). Same 5-fold cross-fitting, so richer state cannot buy a win by overfitting; the null test in tests/test_t57_offpolicy.py is re-run on the new feature matrix to prove that.",
+   "passes_if": "a learned class beats the better CONSTANT by > 200 ms with its interval clear of zero -- context-dependence EXISTS on Llama, the RL story is live, and T65's arm runs",
+   "fails_if": "it still ties the constant with richer state -- then the negative is not a feature-poverty artefact, and the paper can say we looked with congestion and history in the state and found nothing above a constant, which is the PROOF the advisor asked for rather than an absence of evidence",
+   "gating": [
+    "the null test must pass on the new feature matrix before any value is read from it"
+   ],
+   "status": "queued 09-08 10:15 (user: RL is the headline if it works). Off-engine, runs today beside T56."
+  },
+  {
+   "id": "T65",
+   "priority": "P1",
+   "order": 6.6,
+   "title": "THE LIVE RL ARM: the learned policy in the engine against the recalibrated rule, on whichever substrate and state clears a gate",
+   "why": "The experiment the advisor wants, held behind a gate rather than run blind. Four learner arms have already lost and a fifth run on a policy that off-policy evaluation says is a constant would waste five machine hours and prove nothing. Two gates can open it: T64 (richer state on Llama) or T61 (Qwen, where a read costs 57 us/token against 300 to recompute so the decision genuinely binds). Whichever clears first names the substrate and the feature set, and this arm runs that exact policy live.",
+   "claims": [
+    "C6",
+    "C10",
+    "C2"
+   ],
+   "claims_why": "C6: the RL question answered by a live policy rather than a bound -- the headline if it wins",
+   "risks": [
+    "3",
+    "17"
+   ],
+   "priority_why": "P1: the user's stated headline; held behind a gate only so it is not spent on a known constant",
+   "blocked_by": [
+    "T64",
+    "T61"
+   ],
+   "blocked_by_short": "whichever of T64 or T61 clears its gate names the substrate and the state",
+   "work_hours": 6.0,
+   "machine_hours": 5.0,
+   "start": "Fri 09-11 daytime (~09:00), the slot kept clear for exactly this",
+   "eta_end": "Fri 09-11 ~15:00",
+   "registration": "TO BE PRE-REGISTERED once a gate names the policy. Two arms, one session, same-state guarded, 4,800 requests each: the recalibrated rule (T56's alpha) against the rule + learned policy. PASSES if the learner beats the rule by > 100 ms at t > 3; FAILS if it loses by > 100 ms at t < -3; a tie is a tie and is reported as one. The learner must carry the same floor T24 used -- it may override the rule but the rule is its fallback -- so a failed policy degrades to the rule rather than to always-fetch.",
+   "passes_if": "the learner beats the recalibrated rule by > 100 ms at t > 3 -- an RL result on a multi-tier KV cache",
+   "fails_if": "it loses by > 100 ms at t < -3, or no gate opens and the arm is not run (reported as the negative it is)",
+   "gating": [
+    "no engine time until T64 or T61 clears the off-policy gate INCLUDING the beat-the-constant amendment"
+   ],
+   "status": "queued 09-08 10:15 (user). Friday daytime is held for this and nothing else."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
