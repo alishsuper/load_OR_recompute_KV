@@ -16,7 +16,11 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import drain_check as dc  # noqa: E402
 
 # the real marks, copied from the chain logs (s/lookup at each 300-request milestone)
-KINGSTON_COLLAPSE = {"adaptive_c1": [3.38, 7.97, 11.49, 12.58, 13.11], "adaptive_ps": [4.39, 9.85, 13.51, 13.74, 13.45, 14.53, 14.01]}
+# adaptive_c1 as it really appears in cost_pair_chain.log: TEN marks, two runs of the same arm back to back. The
+# fixture used to carry only the first five, which after the 09-08 warm-up guard (min 6 marks) put it below the
+# judging threshold and silently dropped the project's clearest collapse from the calibration.
+KINGSTON_COLLAPSE = {"adaptive_c1": [3.38, 7.97, 11.49, 12.58, 13.11, 3.10, 6.38, 9.62, 11.95, 13.70],
+                     "adaptive_ps": [4.39, 9.85, 13.51, 13.74, 13.45, 14.53, 14.01]}
 CRUCIAL_HEALTHY = {"wait_m6": [5.91, 6.42, 6.32, 6.10, 6.06, 6.08, 6.04], "mtds_m6": [10.59, 11.77, 11.77, 11.64, 12.00, 11.69, 11.46],
                    "flip_w8l": [5.35, 5.63, 5.72, 5.72, 5.70, 5.67, 5.69], "admit_a6": [2.31, 3.02, 3.22, 3.40, 3.50, 3.51, 3.55]}
 
@@ -58,6 +62,14 @@ class Slope(unittest.TestCase):
         sl = dc.slope_ms_per_1k(full, min_total=dc.MIN_TOTAL_MARKS)
         self.assertIsNotNone(sl)
         self.assertLess(sl, dc.WATCH_SLOPE, "post-warm-up the arm is flat and must read clean")
+
+    def test_an_arm_that_collapses_inside_its_first_five_marks_is_NOT_caught_here(self):
+        """The warm-up guard's honest cost, stated rather than hidden: an arm judged only after six marks cannot be
+        judged before 3,600 requests. That window is covered by the runner's own per-arm same-state guard and its
+        absolute wait limit, which abort an arm mid-flight; this check is the slow, cross-arm signal, not the fast one."""
+        early = [(600 * (i + 1), w) for i, w in enumerate([3.0, 8.0, 12.0, 14.0, 15.0])]
+        self.assertIsNone(dc.slope_ms_per_1k(early, min_total=dc.MIN_TOTAL_MARKS))
+        self.assertGreater(dc.slope_ms_per_1k(early), dc.SUSPECT_SLOPE, "the shape IS a collapse; only the timing is early")
 
     def test_the_warm_up_guard_does_not_hide_the_kingston_collapse(self):
         """The calibration must survive the fix: every collapse arm had enough marks to be judged."""
