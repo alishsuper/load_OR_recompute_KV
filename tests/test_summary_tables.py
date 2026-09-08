@@ -83,6 +83,28 @@ class Tables(unittest.TestCase):
             self.assertNotIn(f"| {t['id']} ", t1, f"{t['id']} is cancelled and must not be in table 1")
             self.assertNotIn("order", t, f"{t['id']} keeps an order and would come back on a re-sort")
 
+
+    def test_a_retired_or_descoped_task_leaves_the_queue(self):
+        """09-08: the filter knew only 'done' and CANCELLED, so T45 (retired, its trigger never met) and T47llama
+        (descoped) kept occupying rows that implied they would run."""
+        t2 = self.text[self.text.index("### 2."):self.text.index("### 3.")]
+        q = json.load(open("data/task_queue.json"))
+        for t in q["tasks"]:
+            st = str(t.get("status", "")).lstrip()
+            if st.startswith(("RETIRED", "DESCOPED", "CANCELLED", "SUPERSEDED")) or t.get("priority") == "retired":
+                self.assertNotIn(f"| {t['id']} |", t2, f"{t['id']} is not live work and must not hold a queue row")
+
+    def test_a_retired_task_keeps_its_reason_in_the_register(self):
+        """Retired, not deleted: the record of a question closed without spending the machine hours on it."""
+        q = json.load(open("data/task_queue.json"))
+        t45 = [t for t in q["tasks"] if t["id"] == "T45"]
+        if not t45:
+            self.skipTest("T45 not in this checkout")
+        st = str(t45[0]["status"])
+        self.assertTrue(st.startswith("RETIRED"))
+        for k in ("T24", "trigger never fired", "T38", "no"):
+            self.assertIn(k, st, k)
+
     def test_a_cancelled_task_records_why_and_when(self):
         q = json.load(open("data/task_queue.json"))
         for t in q["tasks"]:

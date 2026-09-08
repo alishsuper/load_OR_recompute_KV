@@ -745,8 +745,8 @@
   {
    "id": "T45",
    "order": 11,
-   "priority": "P2",
-   "status": "proposed; after T24 (tie with a clean reward) it is NOT needed for the RL question -- only if the report wants the cost-reward design's verdict too",
+   "priority": "retired",
+   "status": "RETIRED 2026-09-08 10:00 (user), condition never met and the question answered by other means. Its registered trigger was 'only if T24 is inconclusive'; T24 banked a clean TIE on 09-06 -- wait rule 5,902 ms vs rule + learner 5,961, hybrid value -58 +/- 58 ms at t=-1.0 -- so the floor held and the trigger never fired. Its narrower question was also answered: T45 existed because T38 had priced the cost learner with an inflated per-request reward hook, but T38 was re-run with a CORRECTED recompute cost and the learner still lost by 176 +/- 58 ms at t=-3.0. So 'was the loss an artefact of the bad reward?' has an answer, and it is no. Retained in the register rather than deleted: it is the record of a question we closed without spending 4.5 machine hours on it. RE-OPEN ONLY IF the report wants the cost-reward design's own verdict stated separately from the TTFT-reward one, which no current claim requires.",
    "title": "Cost learner re-run on the step-level recompute estimate (T38 was priced by the inflated per-request hook)",
    "why": "T26/T38 concluded the cost learner loses to the rule (-208, -176 ms), but both priced recompute with the per-request prefill hook that the 09-04 T30 work showed inflates 15x under batch sharing and tier hits. A learner fed an inflated recompute price prefers fetching and inherits always-fetch's loss on Llama-2. The clean learner test is T24 (client-measured TTFT reward on the wait floor); T45 only if T24 leaves \"can a learner add value\" open.",
    "claims": [
@@ -755,8 +755,8 @@
    "risks": [
     "17"
    ],
-   "start": "only if T24 is inconclusive; ~4.5 h (adaptive/wait rule vs cost learner, Llama-2)",
-   "eta_end": "week of 09-07 if needed",
+   "start": "not scheduled -- retired 09-08, trigger never met",
+   "eta_end": "n/a",
    "machine_hours": 4.5,
    "work_hours": 1.5,
    "passes_if": "learner not worse than the rule (>= -100 ms) with a correctly priced recompute reward",

@@ -43,9 +43,14 @@ def main(width=150):
     out.append(""); out.append("### 2. Task queue (P1 → P2 → P3; confirmed parallel exceptions above)")
     out.append("| id | pri | status | task | START | ETA | claim | risk |"); out.append("|---|---|---|---|---|---|---|---|")
     # USER 09-07: a cancelled task (T51, the deck for the cancelled 09-11 meeting) shows in NEITHER table.
+    # 09-08: the filter knew only "done" and CANCELLED, so a RETIRED task (T45) and a DESCOPED one (T47llama) kept
+    # appearing as live work in the queue. A task that will not run must not occupy a row that implies it will.
+    RETIRED_PREFIXES = ("CANCELLED", "DESCOPED", "RETIRED", "SUPERSEDED", "WITHDRAWN")
+
     def dropped(t):
-        st = str(t.get("status", ""))
-        return st == "done" or st.startswith("done") or t.get("cancelled") or st.startswith("CANCELLED")
+        st = str(t.get("status", "")).lstrip()
+        return (st == "done" or st.startswith("done") or t.get("cancelled")
+                or st.startswith(RETIRED_PREFIXES) or t.get("priority") == "retired")
     live = [t for t in q["tasks"] if not dropped(t) and "order" in t]
     for t in sorted(live, key=lambda t: int(t["order"])):
         out.append(f"| {t['id']} | {t.get('priority','')} | {cut(t.get('status',''), 100000)} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 34)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
