@@ -54,13 +54,14 @@ class VllmArms(unittest.TestCase):
 class LMCacheArms(unittest.TestCase):
     REQ = "(EngineCore pid=1) LMCache INFO: Reqid: cmpl-%d, Total tokens 6770, Inference Engine computed tokens: 0, LMCache hit tokens: %d, need to load: %d\n"
     def test_hitless_baseline_fails_and_hits_pass(self):
-        hitless = "".join(self.REQ % (i, 0, 0) for i in range(300))
+        G = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n"
+        hitless = G + "".join(self.REQ % (i, 0, 0) for i in range(300))
         self.assertEqual(effect_gate.judge("lm_x", hitless, 300, lmcache=True)[0], "FAIL")
-        hits = "".join(self.REQ % (i, 6000 if i % 5 == 0 else 0, 0) for i in range(300))
+        hits = G + "".join(self.REQ % (i, 6000 if i % 5 == 0 else 0, 0) for i in range(300))
         self.assertEqual(effect_gate.judge("lm_x", hits, 300, lmcache=True)[0], "PASS")
 
     def test_hook_on_the_wrong_path_fails(self):
-        hits = "".join(self.REQ % (i, 6000, 6000) for i in range(300))
+        hits = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n" + "".join(self.REQ % (i, 6000, 6000) for i in range(300))
         inert = hits + "RLKV: LMCACHE WAIT RULE ACTIVE\n(Worker_TP0 pid=2) RLKV-LMCACHE gate stats: gate_deferred=45 gate_served=9000 reads=9000 gate_calls=10000 wait_decisions=0 wait_svc_mbps=0\n"
         v, lines = effect_gate.judge("lm_x_wait", inert, 300, lmcache=True)
         self.assertEqual(v, "FAIL"); self.assertIn("wait_decisions=0", "\n".join(lines))
@@ -68,7 +69,7 @@ class LMCacheArms(unittest.TestCase):
         self.assertEqual(effect_gate.judge("lm_x_wait", live, 300, lmcache=True)[0], "PASS", "max across processes, not the scheduler's zero line")
 
     def test_fatal_engine_line_fails(self):
-        hits = "".join(self.REQ % (i, 6000, 6000) for i in range(300)) + "(EngineCore pid=1) ERROR [core.py:1351] EngineCore encountered a fatal error.\n"
+        hits = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n" + "".join(self.REQ % (i, 6000, 6000) for i in range(300)) + "(EngineCore pid=1) ERROR [core.py:1351] EngineCore encountered a fatal error.\n"
         self.assertEqual(effect_gate.judge("lm_x", hits, 300, lmcache=True)[0], "FAIL")
 
 
@@ -116,6 +117,29 @@ class RunnersCarryTheGate(unittest.TestCase):
             self.assertIn('tools/effect_gate.py "$ARM" --at "$EDONE"', b, n); self.assertIn('EFFECT GATE FAILED -- not retried', b, n)
             self.assertIn("NEED=$((2 * LM_DISK_GB + 50))", b, n); self.assertIn("LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB", b, n)
             self.assertNotIn("LMCACHE_MAX_LOCAL_DISK_SIZE=800", b, n)
+
+    def test_an_lmcache_arm_without_the_eviction_guard_fails_at_the_first_milestone(self):
+        """T49 c9 and c10 both crashed at request ~892 with the guard absent and every check silent, because each hook
+        check is conditional on the hook's own banner. The guard is unconditional, so its absence is a defect."""
+        hits = "".join(LMCacheArms.REQ % (i, 6000, 6000) for i in range(300))
+        guarded = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (...)\n" + hits
+        self.assertEqual(effect_gate.judge("lm_x_disk", guarded, 300, lmcache=True)[0], "PASS")
+        v, lines = effect_gate.judge("lm_x_disk", hits, 300, lmcache=True)
+        self.assertEqual(v, "FAIL")
+        self.assertIn("eviction crash guard", "\n".join(lines))
+
+    def test_the_guard_is_required_of_an_UNGATED_baseline_too(self):
+        """The baseline carries no gate banner at all -- it is the arm with nothing else to check, and the only arm
+        that has ever crashed. A check that only runs when the hook is present would miss it exactly as before."""
+        hits = "".join(LMCacheArms.REQ % (i, 6000, 6000) for i in range(300))
+        v, lines = effect_gate.judge("lm_c10_disk", hits, 300, lmcache=True)
+        self.assertEqual(v, "FAIL", "an ungated LMCache arm with no guard must not pass")
+
+    def test_a_vllm_tier_arm_is_not_asked_for_an_lmcache_guard(self):
+        base = tier(wait_decisions=400, wait_defer=200, wait_fetch=200, wait_prefill_us_per_token=300, wait_svc_mbps=900)
+        v, lines = effect_gate.judge("wait_w6l", CFG_L + WAIT_B + base, 300)
+        self.assertEqual(v, "PASS")
+        self.assertNotIn("crash guard", "\n".join(lines))
 
     def test_flip_arm_needs_a_joinable_decision_log(self):
         """09-07, T37b w7: 2,700 decisions and 521 flips that nothing could join -- every req_id a vLLM hash, because

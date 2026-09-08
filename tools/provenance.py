@@ -147,6 +147,15 @@ def stamp(extra_env=()):
                 # treatment declined 7,348 store jobs. A variable the tier READS but does not STAMP
                 # is a treatment the pairing gate cannot see. tests/test_provenance_covers_tier.py
                 # now enforces the invariant instead of relying on whoever adds the next feature.
+                # 09-08: the FOURTH incident, and the first on the OTHER serving path. T54's treatment was
+                # RLKV_LMCACHE_ADMIT_MIN_TOUCH, which declined 11,934 of 16,354 store offers -- and check_pairing
+                # reported "configs identical -- is this an A/A pair?" because the LMCache hook's variables were never
+                # in this list at all. The invariant test scanned bounded_fs_tier.py only, so a whole second serving
+                # path (lmcache_hook/rlkv_lmcache_gate.py, 13 variables) was outside the guarantee. It is in it now.
+                "RLKV_LMCACHE_GATE_CAP_MIN", "RLKV_LMCACHE_GATE_CAP_MAX", "RLKV_LMCACHE_GATE_WAIT_S",
+                "RLKV_LMCACHE_GATE_WINDOW_S", "RLKV_LMCACHE_GATE_STATS_EVERY", "RLKV_LMCACHE_GATE_STATS_PERIOD_S",
+                "RLKV_LMCACHE_CHUNK_TOKENS", "RLKV_LMCACHE_PREFILL_US_PER_TOKEN",
+                "RLKV_LMCACHE_ADMIT_MIN_TOUCH", "RLKV_LMCACHE_ADMIT_TRACK_MAX",
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
                 "RLKV_SYNC_LOOKUP", "RLKV_EVICT_WINDOW", "RLKV_HIT_PIN_TTL_S",
                 "RLKV_DECISION_LOG") + tuple(extra_env)

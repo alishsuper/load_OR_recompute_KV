@@ -17,6 +17,7 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
   wait rule (mode wait): banner; wait_decisions > 0; a measured prefill cost and service rate; at N >= 1500 on Llama-2 a
                          deferral share between 5% and 95% (never-fetch and always-fetch are both failures there); on
                          Qwen only decisions > 0 (its idle tier legitimately yields ~0% deferrals)
+  lmcache guard        : EVERY lmcache arm must carry the eviction crash guard, gated or not (T49 c9/c10 died without it)
   lmcache admission    : the admission banner; admit_declined > 0 and admit_stored > 0 (T54: both ways, or it is not a policy)
   flip arm (T37b)      : the wait checks + the counterfactual banner; wait_flipped > 0 at 300, flip share 8-35% at 1500,
                          and the decision log joinable to the client rows (rlkv<index>, i.e. RLKV_TTFT_FEED was set)
@@ -58,7 +59,19 @@ def judge(arm, text, n, lmcache=False):
         hits = [int(x) for x in re.findall(r"LMCache hit tokens: (\d+)", text)]
         if n >= 300:
             (ok if sum(hits) > 0 else fail)(f"lmcache hits by {n} requests: {sum(hits):,} tokens over {len(hits)} request lines (0 = the baseline serves nothing)")
-        if "RLKV: LMCACHE" in text:
+        # T60 (09-08): EVERY hook check below is conditional on the hook's own banner, so an ABSENT hook fires
+        # nothing and the arm passes. That is how T49 c9 and c10 both reached request ~892 and died: the eviction
+        # guard was written, contract-tested on the real class, and never installed in the ungated baseline --
+        # sitecustomize calls install() only when an arm sets a gate cap, and a baseline sets none. 0 RLKV lines in
+        # both crashed arms, 372 in the gated arm beside them, and nothing anywhere asked. The crash guard is
+        # unconditional now, so its absence is a defect in every LMCache arm, and the baseline -- the arm with no
+        # other banner to check, and the only arm that has ever crashed -- is exactly the one this catches.
+        (ok if "EVICTION CRASH GUARD ACTIVE" in text else fail)(
+            "lmcache eviction crash guard installed (absent = the arm can die mid-run during eviction, as c9 and c10 did)")
+        # The condition was `"RLKV: LMCACHE" in text`, which the crash-guard banner also satisfies -- so an ungated
+        # baseline would be asked for gate_calls it can never have. Key on the GATE's own banner (risk 12: a guard that
+        # reads the wrong thing), caught by the tests below before it ever ran.
+        if "LMCACHE CONGESTION GATE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text:
             calls = _max_counter(text, "gate_calls") or 0
             (ok if calls > 0 else fail)(f"lmcache hook acting: gate_calls={calls} (max across processes)")
             if "LMCACHE WAIT RULE ACTIVE" in text:
