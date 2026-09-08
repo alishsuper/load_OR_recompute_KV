@@ -1,0 +1,16 @@
+# EXCERPT captured 2026-09-08 16:45 from logs/serve_standard_lru_mtdsn_x1.log (T58 arm 1, attempt 1).
+# Preserved as a fixture because the runner OVERWRITES the serve log on every retry: attempt 3 destroyed this
+# evidence at 17:36, which is why the classifier's own regression test lost its subject. The lesson is in the
+# commit; the excerpt is here so the signature keeps a specimen it can be checked against.
+(EngineCore pid=244756) INFO 09-08 16:33:54 [core.py:116] Initializing a V1 LLM engine (v0.26.0) with config: model='/home/alisher/RL_KV/models/llama-2-7b-hf', tensor_parallel_size=2, enforce_eager=False
+(Worker_TP0 pid=245111) RLKV: storable_chunks clamp ACTIVE (root-cause fix for the _build_store_jobs assertion)
+(Worker_TP1 pid=245112) RLKV: storable_chunks clamp ACTIVE (root-cause fix for the _build_store_jobs assertion)
+(Worker_TP0 pid=245111) ERROR 09-08 16:35:21 [multiproc_executor.py:1007] WorkerProc hit an exception.
+(Worker_TP0 pid=245111) ERROR 09-08 16:35:21 [multiproc_executor.py:1007] Traceback (most recent call last):
+(Worker_TP0 pid=245111) ERROR 09-08 16:35:21 [multiproc_executor.py:1007]   File "vllm/v1/worker/gpu/model_runner.py", line 727, in capture_model
+(Worker_TP0 pid=245111) ERROR 09-08 16:35:21 [multiproc_executor.py:1007]     self.cudagraph_manager.capture(
+(Worker_TP0 pid=245111) ERROR 09-08 16:35:21 [multiproc_executor.py:1007]   File "vllm/v1/worker/gpu/cudagraph_utils.py", line 593, in prepare_inputs_to_capture
+(Worker_TP0 pid=245111) ERROR 09-08 16:35:21 [multiproc_executor.py:1007]     input_batch = InputBatch.make_dummy(num_reqs, num_tokens, input_buffers)
+(Worker_TP0 pid=245111) ERROR 09-08 16:35:21 [multiproc_executor.py:1007] torch.AcceleratorError: CUDA error: invalid argument
+(Worker_TP0 pid=245111) ERROR 09-08 16:35:21 [multiproc_executor.py:1007] Search for `cudaErrorInvalidValue' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+(APIServer pid=244333) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}

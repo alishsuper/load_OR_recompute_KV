@@ -22,7 +22,9 @@ TOOL = os.path.join(REPO, "tools", "classify_arm_failure.py")
 
 # The actual logs, kept as evidence. A missing one skips rather than fails: they are run artefacts, not fixtures.
 REAL = [
-    ("logs/serve_standard_lru_mtdsn_x1.log", "cudagraph_capture", "T58's first arm, 09-08 16:35"),
+    # The live serve log is OVERWRITTEN on every retry -- attempt 3 destroyed attempt 1's traceback at 17:36 -- so the
+    # CUDA specimen is kept as a fixture. The other three are still live logs and are read as such.
+    ("tests/fixtures/cudagraph_capture_t58_20260908.log", "cudagraph_capture", "T58's first arm, 09-08 16:35"),
     ("logs/serve_lmcache_lm_c10_disk.log", "lmcache_evict_crash", "T49 c10's disk arm, 09-08 03:18"),
     ("logs/serve_lmcache_lm_c9_disk.log", "lmcache_evict_crash", "T49 c9's disk arm, 09-07 06:39"),
     ("results/invalid/t34a_enospc_2026-09-03/serve_standard_lru_belady_rec_c4.log", "enospc", "T34a, 09-03"),
@@ -53,6 +55,23 @@ class Precision(unittest.TestCase):
                 continue
             key, _, _ = caf.classify(open(p, errors="ignore").read())
             self.assertIsNone(key, f"{arm} completed and must not be classified ({key})")
+
+
+    def test_a_hang_is_distinguished_from_the_cuda_fault(self):
+        """T58 hit BOTH in one arm: attempt 1 raised a CUDA error, attempt 2 hung with nothing raised at all and only
+        the watchdog noticed. They look nothing alike in a log and need the same response, but a reader must be able to
+        tell which happened."""
+        self.assertEqual(caf.classify("ENGINE_WEDGED 09-08 17:13 pid=1 port=8073 age=915s")[0], "engine_never_ready")
+        self.assertEqual(caf.classify("NEVER_READY serve_standard_lru_x.log")[0], "engine_never_ready")
+        self.assertEqual(caf.classify("torch.AcceleratorError: CUDA error: invalid argument")[0], "cudagraph_capture")
+
+    def test_our_own_startup_banners_are_never_reported_as_the_fatal_line(self):
+        """09-08: it pointed at "RLKV: storable_chunks clamp ACTIVE (root-cause fix for the _build_store_jobs
+        assertion)" -- a healthy banner containing the word "assertion". A diagnostic aimed at a benign line is worse
+        than one that says nothing."""
+        text = ("(Worker_TP0 pid=1) RLKV: storable_chunks clamp ACTIVE (root-cause fix for the _build_store_jobs assertion)\n"
+                "RuntimeError: the real problem\n")
+        self.assertEqual(caf.first_fatal(text), "RuntimeError: the real problem")
 
     def test_a_healthy_log_is_not_classified_as_anything(self):
         """The engine's startup config dump contains the word 'error' in field names; a classifier that fires on a
@@ -114,6 +133,17 @@ class EverySignatureCarriesItsHistory(unittest.TestCase):
         joined = " ".join(a for _, _, _, a in caf.SIGNATURES)
         for incident in ("T49 c9", "T34a", "T58"):
             self.assertIn(incident, joined, f"{incident} is a signature we paid for; cite it")
+
+
+class EvidenceOutlivesTheRetry(unittest.TestCase):
+    def test_the_cuda_specimen_is_preserved_as_a_fixture(self):
+        """A runner's retry overwrites the serve log, so a signature whose only specimen is a live log loses its
+        subject the moment the arm succeeds. Fixtures are how a failure stays checkable."""
+        p = os.path.join(REPO, "tests", "fixtures", "cudagraph_capture_t58_20260908.log")
+        self.assertTrue(os.path.exists(p))
+        body = open(p).read()
+        self.assertIn("EXCERPT captured", body, "a fixture must say what it is and where it came from")
+        self.assertEqual(caf.classify(body)[0], "cudagraph_capture")
 
 
 if __name__ == "__main__":

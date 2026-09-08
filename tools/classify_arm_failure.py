@@ -50,6 +50,13 @@ SIGNATURES = [
      "check the worker traceback above it for the real cause; a mid-run death is never the flake above, which happens "
      "before the first request"),
 
+    ("engine_never_ready",
+     [r"NEVER_READY|ENGINE_WEDGED|never became ready"],
+     "the engine started but never reached 'server ready': the known Llama TP=2 init hang, where the workers wedge in "
+     "the cudagraph-capture broadcast and nothing raises",
+     "the engine_start_watchdog kills it so run_baseline exits and the arm retries -- that is working as designed. "
+     "It is a HANG, not the CUDA fault: no exception is thrown, so only the watchdog notices (T58 attempt 2, 09-08)"),
+
     ("cuda_oom",
      [r"CUDA out of memory|torch\.cuda\.OutOfMemoryError"],
      "the GPU ran out of memory",
@@ -62,7 +69,10 @@ SIGNATURES = [
 ]
 
 FATAL = re.compile(r"(ERROR|Traceback|Error:|Exception|assert)", re.I)
-NOISE = re.compile(r"WARNING|deprecat|resource_tracker|leaked semaphore", re.I)
+# 09-08: first_fatal reported "RLKV: storable_chunks clamp ACTIVE (root-cause fix for the _build_store_jobs assertion)"
+# as the fatal line of a HEALTHY arm, because the word "assertion" appears in a startup banner describing a fix. A
+# diagnostic that points at a benign line is worse than one that says nothing, so our own banners are noise here.
+NOISE = re.compile(r"WARNING|deprecat|resource_tracker|leaked semaphore|RLKV:|ACTIVE \(", re.I)
 
 
 def classify(text):
