@@ -17,7 +17,9 @@ class CoolDownTest(unittest.TestCase):
         return open(log).read()
 
     def test_returns_at_once_when_cool(self):
-        self.assertRegex(self._run("40"), r"drive\(field \d\) 40 C <= 45 after \d+s \(idle floor")
+        # T67 (09-10): elapsed is reported to the millisecond now that the clock is EPOCHREALTIME rather
+        # than a truncating `date +%s`; "after 2s" became "after 2.022s".
+        self.assertRegex(self._run("40"), r"drive\(field \d\) 40 C <= 45 after \d+\.\d+s \(idle floor")
 
     def test_waits_then_starts_anyway_at_maxwait(self):
         body = self._run("70", maxwait="2")

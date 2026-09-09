@@ -80,3 +80,56 @@ class IdleFloor(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheFloorIsServedInRealTime(unittest.TestCase):
+    """T67 (2026-09-10): the clock truncated, so the floor could be under-served by almost a second.
+
+    `T0=$(date +%s)` and `EL=$(( $(date +%s) - T0 ))` measure floor(now) - floor(start). Start at X.9 and
+    the very next whole second reads as a full second elapsed: a 1 s floor was released after ~150 ms, and a
+    1200 s floor after 1199.01. The floor is not a comfort measure -- it exists so a pair's two arms begin
+    from the same SLC-fold and GC state, and T27's pair was confounded by exactly this kind of difference
+    (control 780 s, treatment 1200 s). A cool-down that serves less than it reports reintroduces the
+    confound it was built to remove.
+
+    Registered bar: the floor is served to within 50 ms.
+    """
+
+    import os as _os
+    import subprocess as _sp
+    import tempfile as _tf
+    import time as _t
+
+    REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    S = _os.path.join(REPO, "tools", "cool_down.sh")
+
+    def _serve(self, floor_s, poll="0.05"):
+        import os, subprocess, tempfile, time
+        d = tempfile.mkdtemp()
+        csv = os.path.join(d, "t.csv")
+        open(csv, "w").write("1,40,88,40\n")          # already cold: only the floor can hold it
+        env = dict(os.environ, NVME_TEMP_CSV=csv, NVME_TEMP_FIELD="2", COOL_POLL=poll)
+        t0 = time.perf_counter()
+        subprocess.run(["bash", self.S, "45", "30", os.path.join(d, "l.log"), str(floor_s)],
+                       env=env, cwd=self.REPO, timeout=60)
+        return time.perf_counter() - t0
+
+    def test_a_one_second_floor_is_actually_served(self):
+        """The sharpest form: under the truncating clock this returned in ~0.15 s."""
+        worst = min(self._serve(1) for _ in range(3))
+        self.assertGreaterEqual(worst, 0.95, f"a 1 s idle floor was served in {worst:.3f} s")
+
+    def test_a_longer_floor_is_not_short_changed_either(self):
+        worst = min(self._serve(2) for _ in range(2))
+        self.assertGreaterEqual(worst, 1.95, f"a 2 s idle floor was served in {worst:.3f} s")
+
+    def test_it_does_not_overshoot_by_more_than_the_poll(self):
+        """Serving MORE than asked is its own confound: two arms must wait the SAME time, not 'at least'."""
+        got = self._serve(1, poll="0.05")
+        self.assertLess(got, 1.5, f"a 1 s floor took {got:.3f} s; the poll granularity is 0.05 s")
+
+    def test_the_clock_is_not_whole_seconds(self):
+        with open(self.S, encoding="utf-8") as fh:
+            body = fh.read()
+        self.assertNotIn("T0=$(date +%s)", body, "the truncating clock is back")
+        self.assertIn("EPOCHREALTIME", body)

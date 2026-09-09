@@ -84,3 +84,58 @@ class NoRunnerTrustsADeviceName(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TierIdentOutputIsEvalSafe(unittest.TestCase):
+    """tools/tier_ident.sh is EVAL'd by cool_down.sh, so every value it prints must survive eval.
+
+    09-10: the Kingston's model carries a space -- 'KINGSTON SFYRD2000G' -- and the line was printed
+    unquoted, so `eval` read it as a prefix assignment and tried to run SFYRD2000G. TIER_MODEL came out
+    UNSET and a 'command not found' went to every caller's stderr. The Crucial's model has no space, which
+    is why this only ever appeared on the other drive and survived months of use.
+
+    The counterweight, and the reason this is not fixed by quoting everything: runners read the same output
+    with `sed -n 's/^TIER_DRIVE=//p'` and compare against a BARE word. Quote that field and every runner's
+    tier check fails closed and aborts the arm. So exactly one field is quoted, and both properties are
+    pinned here.
+    """
+
+    import os as _os
+    REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    SH = _os.path.join(REPO, "tools", "tier_ident.sh")
+
+    def _emit(self, path):
+        import subprocess
+        return subprocess.run(["bash", self.SH, path], cwd=self.REPO,
+                              capture_output=True, text=True, timeout=60).stdout
+
+    def _eval(self, path):
+        import subprocess
+        script = f'eval "$(bash {self.SH} {path} 2>/dev/null)"\n' \
+                 'echo "MODEL=${TIER_MODEL-<UNSET>}"; echo "DRIVE=${TIER_DRIVE-<UNSET>}"; echo "FLOOR=${TIER_COOL_C-<UNSET>}"'
+        return subprocess.run(["bash", "-c", script], cwd=self.REPO,
+                              capture_output=True, text=True, timeout=60)
+
+    def test_eval_is_clean_on_a_model_containing_a_space(self):
+        r = self._eval("data/ssd_tier")           # the Kingston: 'KINGSTON SFYRD2000G'
+        self.assertNotIn("command not found", r.stderr, "tier_ident's output is not eval-safe:\n" + r.stderr)
+        self.assertNotIn("MODEL=<UNSET>", r.stdout, "TIER_MODEL was eaten by the eval:\n" + r.stdout)
+        self.assertIn("KINGSTON SFYRD2000G", r.stdout)
+
+    def test_eval_is_clean_on_the_crucial_too(self):
+        r = self._eval("/mnt/tier/ssd_tier")
+        self.assertNotIn("command not found", r.stderr, r.stderr)
+        self.assertNotIn("DRIVE=<UNSET>", r.stdout, r.stdout)
+
+    def test_the_sed_parsed_fields_stay_bare(self):
+        """Runners compare `sed -n 's/^TIER_DRIVE=//p'` against a bare word; a quote here aborts every arm."""
+        import re
+        for path, want in (("/mnt/tier/ssd_tier", "crucial"), ("data/ssd_tier", "kingston")):
+            out = self._emit(path)
+            m = re.search(r"^TIER_DRIVE=(.*)$", out, re.M)
+            self.assertIsNotNone(m, out)
+            self.assertEqual(m.group(1), want, f"{path}: TIER_DRIVE must be bare, got {m.group(1)!r}")
+            for field in ("TIER_DEVICE", "TIER_TEMP_FIELD", "TIER_COOL_C"):
+                mm = re.search(rf"^{field}=(.*)$", out, re.M)
+                if mm:
+                    self.assertNotIn("'", mm.group(1), f"{field} is sed-parsed and must stay bare")

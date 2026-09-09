@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 7,
+      "order": 6,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 6,
+      "order": 5,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1056,7 +1056,7 @@
       "start": "Fri 09-11 00:00",
       "eta_end": "Fri 09-11 03:30",
       "gating": [],
-      "order": 3,
+      "order": 2,
       "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not) | eta_end=Fri 09-11 ~22:30 | 09-09 18:30 MOVED from Fri 09-11 19:00 to the Thursday overnight block (was Fri 09-11 19:00 -> Fri 09-11 22:30). Between now and Fri 22:30 the schedule had 22 idle GPU-hours, two of them 8-hour overnight blocks, and unattended time is exactly what a 3.3 h arm set wants. T53 is the queue's declared filler and has no dependencies, so it is the one task that can move without disturbing anything. It starts 15 min after T49c11/T62 finish, which is inside their cool-down. Freeing Friday evening also de-risks T65: if T66 slips on Thursday, the live RL arm can take Friday evening instead of being squeezed against the weekend freeze."
     },
     {
@@ -1093,7 +1093,7 @@
     },
     {
       "id": "T55",
-      "order": 2,
+      "order": 1,
       "priority": "P1",
       "status": "simulator + build done; QWEN arms scheduled",
       "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
@@ -1159,7 +1159,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 4,
+      "order": 3,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1480,7 +1480,7 @@
     {
       "id": "T65",
       "priority": "P1",
-      "order": 5,
+      "order": 4,
       "title": "THE LIVE RL ARM: the learned policy in the engine against the recalibrated rule, on whichever substrate and state clears a gate",
       "why": "The experiment the advisor wants, held behind a gate rather than run blind. Four learner arms have already lost and a fifth run on a policy that off-policy evaluation says is a constant would waste five machine hours and prove nothing. Two gates can open it: T64 (richer state on Llama) or T61 (Qwen, where a read costs 57 us/token against 300 to recompute so the decision genuinely binds). Whichever clears first names the substrate and the feature set, and this arm runs that exact policy live.",
       "claims": [
@@ -1551,7 +1551,7 @@
     {
       "id": "T67",
       "priority": "P3",
-      "status": "queued (off-engine, needs an idle machine)",
+      "status": "done",
       "title": "cool_down.sh measures the idle floor in whole seconds, so it can under-serve it by up to 1 s",
       "why": "`T0=$(date +%s)` and `EL=$(( $(date +%s) - T0 ))` are integer, so the floor ends up to a second short depending on where T0 falls inside its second. Negligible for a 1200 s cool-down (0.08%), but it made tests/test_cool_down_idle_floor.py flaky under load -- it went red at 4.058 s against a 4.5 s bound on 09-09 while an arm was running, and a timing test that fails exactly when the machine is busy blocks the commits that matter most. The test bound now allows the granularity; the script should not need it.",
       "claims": [],
@@ -1565,7 +1565,8 @@
       "passes_if": "the floor is served to within 50 ms and the test bound goes back to floor - 0.1 s",
       "fails_if": "n/a (build task)",
       "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms | eta_end=Thu 09-10, 30 min (off-engine)",
-      "order": 1
+      "order": 1,
+      "result": "DONE 09-10 07:45 (off-engine, machine idle after T61). cool_down.sh timed with `date +%s`, so elapsed was floor(now) - floor(start) and the idle floor could be under-served by almost a whole second: a 1 s floor was released after ~150 ms, a 1200 s floor at 1199.01. Now measured with bash 5's EPOCHREALTIME (microsecond resolution, no subprocess) with awk float comparisons, and the log line reports elapsed to the millisecond. MEASURED AFTER THE FIX: a 1.000 s floor is served in 1.061-1.067 s across three runs -- the overshoot is the 0.05 s poll granularity, and it never under-serves. PASSES the registered bar (floor served to within 50 ms) with four tests: a 1 s floor really served, a 2 s floor really served, no overshoot beyond the poll, and the truncating clock pinned out of the source. FOUND WHILE TESTING IT, and fixed in the same commit: tools/tier_ident.sh printed TIER_MODEL unquoted, and the Kingston's model carries a space ('KINGSTON SFYRD2000G'), so the eval in cool_down.sh read it as a prefix assignment, tried to run SFYRD2000G, and left TIER_MODEL unset with a 'command not found' on every caller's stderr. Only that field is quoted: the others are parsed by runners with sed and compared against BARE words, so quoting them all would fail the tier check and abort every arm. Both properties are now pinned by tests. Nothing consumed TIER_MODEL, so the live cost was noise rather than damage -- but identity is enforced here, not merely recorded, and a field that silently comes back empty is how that enforcement stops working."
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

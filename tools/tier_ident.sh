@@ -64,7 +64,13 @@ if not name and dev and not model and not serial:
 v=drives.get(name,{})
 print(f'TIER_DIR={d}')
 print(f'TIER_DEVICE={dev}')
-print(f'TIER_MODEL={model}')
+# 09-10: this output is EVAL'd by cool_down.sh, and the Kingston's model carries a space
+# ('KINGSTON SFYRD2000G'), so eval read it as a prefix assignment and tried to run SFYRD2000G:
+# TIER_MODEL came out unset and a 'command not found' hit every caller's stderr. Only this field can
+# contain a space, and only it is quoted -- runners parse the others with
+# sed -n 's/^TIER_DRIVE=//p' and compare against a BARE word, so quoting them all would abort every
+# runner on the tier check.
+print("TIER_MODEL='" + str(model).replace("'", "'\\''") + "'")
 print(f'TIER_SERIAL={serial}')
 print(f'TIER_DRIVE={name}')
 print(f'TIER_TEMP_FIELD={v.get("temp_field","")}')

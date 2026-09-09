@@ -46,14 +46,25 @@ fi
 MINWAIT=${4:-${COOL_MINWAIT:-$MAXWAIT}}
 [ "$MINWAIT" -gt "$MAXWAIT" ] 2>/dev/null && MINWAIT=$MAXWAIT
 
-T0=$(date +%s)
+# T67 (09-10): the clock was `date +%s`, which TRUNCATES, so the elapsed time was
+# floor(now) - floor(start) and the idle floor could be under-served by almost a full second -- an arm
+# asking for 1200 s could be released at 1199.01, and one asking for 1 s could be released at 0.15.
+# That matters because the floor is not a comfort measure: it exists so a pair's two arms begin from the
+# same SLC-fold and GC state, and T27's pair was confounded by exactly this kind of difference (control
+# 780 s, treatment 1200 s). A cool-down that quietly serves less than it reports reintroduces the
+# confound it was built to remove. bash 5's EPOCHREALTIME is microsecond-resolution and costs no
+# subprocess; some locales render its separator as a comma, hence the substitution.
+now() { local e=${EPOCHREALTIME:-}; [ -n "$e" ] || e=$(date +%s.%N); echo "${e/,/.}"; }
+# float compare and subtract: [ ] is integer-only, and these are no longer integers
+fge() { awk -v a="$1" -v b="$2" 'BEGIN{exit !(a >= b)}'; }
+T0=$(now)
 while true; do
   T=$(tail -1 "$CSV" 2>/dev/null | cut -d, -f"$FIELD"); T=${T:-0}
-  EL=$(( $(date +%s) - T0 ))
-  if [ "$EL" -ge "$MINWAIT" ] && [ "$T" -le "$MAXC" ] 2>/dev/null; then
+  EL=$(awk -v a="$(now)" -v b="$T0" 'BEGIN{printf "%.3f", a - b}')
+  if fge "$EL" "$MINWAIT" && [ "$T" -le "$MAXC" ] 2>/dev/null; then
     echo "$(date +%H:%M:%S) cool-down: drive(field $FIELD) ${T} C <= ${MAXC} after ${EL}s (idle floor ${MINWAIT}s)" >> "$LOG"; exit 0
   fi
-  if [ "$EL" -ge "$MAXWAIT" ]; then
+  if fge "$EL" "$MAXWAIT"; then
     echo "$(date +%H:%M:%S) cool-down: drive(field $FIELD) still ${T} C after ${MAXWAIT}s — starting anyway" >> "$LOG"; exit 0
   fi
   sleep "${COOL_POLL:-30}"
