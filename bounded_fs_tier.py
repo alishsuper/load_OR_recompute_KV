@@ -737,6 +737,25 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 c = prefill_s / float(computed)
                 self._wait_prefill_s_per_token = c if self._wait_prefill_s_per_token is None else 0.9 * self._wait_prefill_s_per_token + 0.1 * c
 
+    @property
+    def _times_loads(self) -> bool:
+        """WHO NEEDS LOADS TIMED (T58, 09-09).
+
+        This lived inline at both call sites as `_wait_mode or _wait_floor`, and `_wait_mode` is False in mtds mode --
+        so the MEASURED MTDS arm, whose entire point is dividing by this measured rate, never had a single load timed.
+        `_wait_svc_bps` stayed None for the whole run and every decision took the "no measurement yet -> fetch"
+        escape: 120 decisions, 120 cold fetches, on two separate nights, while the arm reported itself as the
+        measured variant.
+
+        It is a PROPERTY, not a flag set in __init__, for a reason found immediately after the first fix: as a stored
+        attribute read through `getattr(self, "_times_loads", False)`, every object that does not run the full
+        __init__ silently stops timing loads -- which is how a wait-mode test started failing. Derived from the modes
+        themselves, it cannot go stale and cannot be missing.
+        """
+        return bool(getattr(self, "_wait_mode", False) or getattr(self, "_wait_floor", False)
+                    or (getattr(self, "_mtds_mode", False)
+                        and getattr(self, "_mtds_bw_mode", "nominal") == "measured"))
+
     def _wait_note_service(self, nbytes: int, dt: float) -> None:
         if dt <= 0 or nbytes <= 0:
             return
@@ -1161,7 +1180,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._job_pins.update(keys)
         with self._lock:
             self._inflight_load_bytes += len(keys) * self._block_size
-        if getattr(self, "_wait_mode", False) or getattr(self, "_wait_floor", False):
+        if self._times_loads:
             self._wait_load_t0[job_metadata.job_id] = time.monotonic()
         if getattr(self, "_cost", None) is not None:
             self._cost_job_req[job_metadata.job_id] = (time.monotonic(), _req_id_of(job_metadata))
@@ -1196,7 +1215,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     self._inflight_load_bytes = max(
                         0, self._inflight_load_bytes - len(keys) * self._block_size)
                     self._load_rate.add(time.monotonic(), len(keys) * self._block_size)
-                t0 = self._wait_load_t0.pop(result.job_id, None) if (getattr(self, "_wait_mode", False) or getattr(self, "_wait_floor", False)) else None
+                t0 = self._wait_load_t0.pop(result.job_id, None) if self._times_loads else None
                 if t0 is not None:
                     self._wait_note_service(len(keys) * self._block_size, time.monotonic() - t0)
                 bandit = getattr(self, "_bandit", None)
