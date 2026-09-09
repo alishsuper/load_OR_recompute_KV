@@ -16,5 +16,10 @@ if [ -n "$allstaged" ] && [ "${RLKV_ALLOW_MIDRUN_COMMIT:-0}" != 1 ]; then
   # shellcheck disable=SC2086
   tools/mid_run_commit_guard.sh $allstaged || exit 1
 fi
+# 09-09 (user): never let a huge file into history. Blocks at 50 MB, warns from 10.
+if [ -n "$allstaged" ]; then
+  # shellcheck disable=SC2086
+  tools/large_file_guard.sh $allstaged || exit 1
+fi
 out=$(timeout 900 .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1) || { echo "$out" | tail -25; echo "PRE-COMMIT: tests red -- commit refused (git commit --no-verify only with the user's say-so)"; exit 1; }
 echo "$out" | tail -1
