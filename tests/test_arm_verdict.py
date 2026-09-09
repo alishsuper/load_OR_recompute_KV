@@ -209,3 +209,53 @@ class LMCacheStatsAggregation(unittest.TestCase):
         dev = [l for l in lines if "device:" in l]
         self.assertIn("no disk traffic", dev[0]); self.assertIn("check hit tokens", dev[0])
 
+
+
+class InertGateCap(unittest.TestCase):
+    """An LMCache arm may need the HOOK without wanting a rule (T62, 2026-09-09).
+
+    sitecustomize.py installs the LMCache hook only when RLKV_LMCACHE_GATE_BYTES is set. T62 prices store admission
+    ALONE -- a wait or fetch rule acting in either arm would answer a different question -- so it sets a cap of 1 TB
+    on a 916 GB tier: unreachable by construction, present only so the hook loads. gate_deferred=0 is then the
+    DESIGNED outcome, and the generic "the gate must have acted" check voided a perfectly good 42-minute arm
+    (lm_a2_plain, 689/1000 hits, 11,041 hook calls, zero errors) along with every arm T62 could ever produce.
+
+    This mirrors the T46 branch above, which already accepts that the wait rule may legitimately decline nothing and
+    judges it on having DECIDED. An inert-capped arm is judged on whether the hook RAN.
+    """
+
+    FIXED = ("RLKV: LMCACHE CONGESTION GATE ACTIVE (cap 268 MB in-flight disk reads; over cap -> contains() "
+             "reports MISS and the engine recomputes)\n")
+    INERT = 1_000_000_000_000
+
+    def _stats(self, **kv):
+        base = dict(gate_deferred=0, gate_served=0, reads=0, read_bytes=0, gate_mode="fixed",
+                    gate_cap_bytes=self.INERT, gate_cap_min=self.INERT, gate_cap_max=self.INERT,
+                    gate_cap_updates=0, gate_fallbacks=0, gate_rate_held=0, gate_calls=11041)
+        base.update(kv)
+        return "RLKV-LMCACHE gate stats: " + " ".join(f"{k}={v}" for k, v in base.items()) + "\n"
+
+    def test_inert_cap_with_the_hook_running_passes(self):
+        v, lines = arm_verdict.judge("lm_a2_plain", HITLINES + self.FIXED + self._stats(), lmcache=True)
+        self.assertEqual(v, "PASS", "\n".join(lines))
+        self.assertIn("hook ran under an inert cap", "\n".join(lines))
+
+    def test_inert_cap_with_no_hook_calls_still_voids(self):
+        """The failure this arm CAN have: the hook never installed, which is how T62's first launch died at 22:07."""
+        v, lines = arm_verdict.judge("lm_a2_plain", HITLINES + self.FIXED + self._stats(gate_calls=0), lmcache=True)
+        self.assertEqual(v, "VOID", "\n".join(lines))
+        self.assertIn("the hook never installed", "\n".join(lines))
+
+    def test_a_cap_that_can_bind_must_still_defer(self):
+        """The exemption is for caps that CANNOT bind. A real 300 MB gate that deferred nothing is still void."""
+        v, lines = arm_verdict.judge("lm4_disk_gated", HITLINES + self.FIXED + self._stats(gate_cap_bytes=300 * MB),
+                                     lmcache=True)
+        self.assertEqual(v, "VOID", "\n".join(lines))
+        self.assertIn("gate acted: gate_deferred=0", "\n".join(lines))
+
+    def test_the_threshold_sits_above_the_tier(self):
+        """A cap only counts as inert if it exceeds the drive; 916 GB of tier must not be waved through."""
+        self.assertGreater(arm_verdict.INERT_GATE_CAP_BYTES, 916 * 1000 ** 3)
+        v, _ = arm_verdict.judge("lm4_disk_gated", HITLINES + self.FIXED + self._stats(gate_cap_bytes=900 * 1000 ** 3),
+                                 lmcache=True)
+        self.assertEqual(v, "VOID")

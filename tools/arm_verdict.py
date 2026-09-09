@@ -23,6 +23,7 @@ TIER_LINE = re.compile(r"RLKV-SSD tier=\S+ (.*)")
 ENOSPC = re.compile(r"Errno 28|No space left on device", re.I)
 FALLBACK_SHARE_LIMIT = 0.05     # adaptive arms: fallbacks / cap decisions
 RESIDENT_FLOOR = 0.90           # a tiered vLLM arm must fill its tier (bypass included: it still stores)
+INERT_GATE_CAP_BYTES = 1_000_000_000_000   # 1 TB: larger than the 916 GB tier, so a cap at or above it can never bind
 
 
 def parse_last_tier_line(text):
@@ -119,7 +120,22 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                     (ok if gs.get("wait_svc_mbps", "0") not in ("0", "") else bad)(f"lmcache wait rule measured service rate: {gs.get('wait_svc_mbps', '0')} MB/s per read")
                     (ok if cold / max(wd, 1) < FALLBACK_SHARE_LIMIT else bad)(f"lmcache wait rule cold-start fetches: {cold} of {wd}")
                 else:
-                    (ok if d > 0 else bad)(f"lmcache gate acted: gate_deferred={d} (must be > 0)")
+                    cap = int(gs.get("gate_cap_bytes", "0") or 0)
+                    if cap >= INERT_GATE_CAP_BYTES:
+                        # T62 (09-09): an INERT cap, and gate_deferred=0 is its DESIGNED outcome rather than a
+                        # failure. sitecustomize.py installs the LMCache hook only when RLKV_LMCACHE_GATE_BYTES is
+                        # set, so an arm that needs the hook but must carry NO wait or gate rule -- T62 prices store
+                        # admission alone, and a gate acting in either arm would answer a different question -- sets
+                        # a cap it can never reach. Judge it the way the T46 branch above judges the wait rule: on
+                        # whether the hook RAN, not on whether it acted. Without this, T62's own requirement
+                        # ("gate_deferred plain=0 admit=0, BOTH must be 0") voids every arm it can ever produce.
+                        calls = int(gs.get("gate_calls", "0") or 0)
+                        (ok if calls > 0 else bad)(
+                            f"lmcache hook ran under an inert cap: gate_calls={calls}, gate_deferred={d} "
+                            f"(cap {cap / 1e12:.2f} TB cannot bind on a 916 GB tier; 0 calls = the hook never "
+                            f"installed, which is the failure this arm can actually have)")
+                    else:
+                        (ok if d > 0 else bad)(f"lmcache gate acted: gate_deferred={d} (must be > 0)")
     else:
         st = parse_last_tier_line(serve_text)
         if st is None:
