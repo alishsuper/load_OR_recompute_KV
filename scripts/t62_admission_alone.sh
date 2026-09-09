@@ -175,8 +175,19 @@ lm_run() { # tag disk_on extra_env
   say "$1 GAVE UP after 3 attempts"; return 1
 }
 
-lm_run ${LMP}_plain       1 ""
-lm_run ${LMP}_admit       1 "RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"
+# 09-09 22:15, after the first attempt FAILED with offers=0 declined=0 stored=0. The admission machinery lives
+# INSIDE the hook, and lmcache_hook/sitecustomize.py installs the hook only when RLKV_LMCACHE_GATE_BYTES is set.
+# T54 worked because its arms set it for the wait rule; removing the rule removed the hook along with it, so
+# RLKV_LMCACHE_ADMIT_MIN_TOUCH was read by a module that never loaded. The verify caught it -- that is the system
+# working -- but it cost the pair.
+#
+# The hook has no inert mode: with gate bytes set, MODE defaults to "fixed" and the congestion gate engages. So the
+# cap is set ABSURDLY HIGH instead. `congested = _inflight_bytes > cap` can never be true at 1 TB, so the gate is
+# installed, announces itself, and never declines anything -- in BOTH arms identically, which is what keeps it out
+# of the comparison. gate_deferred must be 0 on both sides, and the verify now checks exactly that.
+INERT_GATE="RLKV_LMCACHE_GATE_BYTES=1000000000000"
+lm_run ${LMP}_plain       1 "$INERT_GATE"
+lm_run ${LMP}_admit       1 "$INERT_GATE RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"
 
 # ---------------------------------------------------------------- verify-by-effect + analysis
 wstat() { grep -oE "$1=[0-9]+" "$2" 2>/dev/null | cut -d= -f2 | sort -n | tail -1; }
@@ -191,12 +202,16 @@ verify_admit() {
   local OFF DEC STO
   OFF=$(wstat admit_offers "logs/serve_lmcache_${LMP}_admit.log"); DEC=$(wstat admit_declined "logs/serve_lmcache_${LMP}_admit.log")
   STO=$(wstat admit_stored "logs/serve_lmcache_${LMP}_admit.log")
+  local GP GA; GP=$(grep -oE "gate_deferred=[0-9]+" "logs/serve_lmcache_${LMP}_plain.log" 2>/dev/null | sort -t= -k2 -n | tail -1 | cut -d= -f2)
+  GA=$(grep -oE "gate_deferred=[0-9]+" "logs/serve_lmcache_${LMP}_admit.log" 2>/dev/null | sort -t= -k2 -n | tail -1 | cut -d= -f2)
   say "  admit verify: WAIT banner plain=${WP:-0} admit=${WA:-0} (BOTH must be 0 -- the rule is absent by design)"
+  say "  admit verify: gate_deferred plain=${GP:-0} admit=${GA:-0} (BOTH must be 0 -- the 1 TB cap exists only to install the hook)"
   say "  admit verify: ADMISSION banner admit=${AB:-0} (>0), plain=${RA:-0} (must be 0)"
   say "  admit counters: offers=${OFF:-0} declined=${DEC:-0} stored=${STO:-0} (both > 0: all-decline or all-admit is not a policy)"
   WOK=0
   [ "${WP:-0}" = 0 ] && [ "${WA:-0}" = 0 ] && [ "${AB:-0}" -gt 0 ] && [ "${RA:-0}" = 0 ] \
-    && [ "${DEC:-0}" -gt 0 ] && [ "${STO:-0}" -gt 0 ] && WOK=1
+    && [ "${DEC:-0}" -gt 0 ] && [ "${STO:-0}" -gt 0 ] \
+    && [ "${GP:-0}" = 0 ] && [ "${GA:-0}" = 0 ] && WOK=1
 }
 verify_admit
 ALL=1; for A in ${LMP}_plain ${LMP}_admit; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
@@ -246,5 +261,5 @@ PY
   echo "=== T62 COMPLETE (${LMP}_plain/${LMP}_admit; admission ALONE, no wait rule) ===" >> $LOG
 else
   echo "=== T62 FAILED: an arm did not bank, a banner is wrong, admission never decided, or an arm verdict is VOID ===" >> $LOG
-  echo "ARM_FAILED t54_lmcache_admission $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
+  echo "ARM_FAILED t62_admission_alone $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
 fi

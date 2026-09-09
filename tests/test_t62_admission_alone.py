@@ -20,12 +20,29 @@ CODE = [l for l in B.splitlines() if l.strip() and not l.lstrip().startswith("#"
 
 
 class TheTreatmentIsAdmissionAlone(unittest.TestCase):
-    def test_two_arms_a_bare_baseline_and_admission_only(self):
+    def test_two_arms_a_baseline_and_admission_only(self):
+        """09-09: the baseline used to carry NOTHING, and the first attempt failed with offers=0 stored=0. Admission
+        lives inside the hook, and sitecustomize installs the hook only when RLKV_LMCACHE_GATE_BYTES is set -- so an
+        arm with no gate bytes reads ADMIT_MIN_TOUCH in a module that never loaded. Both arms now carry an INERT
+        1 TB cap: enough to install the hook, never enough to decline anything, and identical on both sides so it
+        stays out of the comparison."""
         runs = re.findall(r'^lm_run\s+\$\{LMP\}_(\w+)\s+(\d)\s+"([^"]*)"', "\n".join(CODE), re.M)
         self.assertEqual([r[0] for r in runs], ["plain", "admit"], runs)
-        self.assertEqual(runs[0][2], "", "the baseline must carry NOTHING of ours")
+        self.assertIn("$INERT_GATE", runs[0][2], "the baseline needs the hook installed, or admission cannot exist")
+        self.assertIn("$INERT_GATE", runs[1][2])
         self.assertIn("RLKV_LMCACHE_ADMIT_MIN_TOUCH=2", runs[1][2])
         self.assertEqual([r[1] for r in runs], ["1", "1"], "both arms need the disk tier on")
+
+    def test_the_installing_cap_is_far_too_large_to_ever_bind(self):
+        """congested = _inflight_bytes > cap. At 1 TB that is never true, so the gate is present and inert."""
+        cap = re.search(r'INERT_GATE="RLKV_LMCACHE_GATE_BYTES=(\d+)"', B)
+        self.assertIsNotNone(cap, "the inert cap must be declared once and shared by both arms")
+        self.assertGreaterEqual(int(cap.group(1)), 10 ** 12)
+
+    def test_the_verify_proves_the_gate_never_declined(self):
+        self.assertIn("gate_deferred", B)
+        self.assertRegex(B, r'\[ "\$\{GP:-0\}" = 0 \]')
+        self.assertRegex(B, r'\[ "\$\{GA:-0\}" = 0 \]')
 
     def test_neither_arm_carries_the_wait_rule(self):
         """The defining property, and the one that separates this from T54."""
@@ -35,7 +52,8 @@ class TheTreatmentIsAdmissionAlone(unittest.TestCase):
     def test_the_only_difference_between_the_arms_is_admission(self):
         runs = re.findall(r'^lm_run\s+\$\{LMP\}_\w+\s+\d\s+"([^"]*)"', "\n".join(CODE), re.M)
         a = set(runs[0].split()) ^ set(runs[1].split())
-        self.assertEqual(a, {"RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"}, f"exactly one variable may move, got {a}")
+        self.assertEqual(a, {"RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"},
+                         f"exactly one variable may move (the inert gate is on BOTH sides), got {a}")
 
 
 class VerifyByEffect(unittest.TestCase):

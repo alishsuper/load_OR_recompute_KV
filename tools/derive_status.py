@@ -76,6 +76,31 @@ def arms_in(script):
         return 0
 
 
+def actual_start(task_id, task=None):
+    """The time a task ACTUALLY started, from the first timestamped line of its newest chain log.
+
+    09-09: the user, reading table 2: "it was saying that t62 is running and start time is 22:30". T62 had been
+    running since 19:45 -- the chain launched it the moment T49 finished, hours before the slot I had written down.
+    derive_status checked the STATUS against the logs and never the SCHEDULE, so a row could say "running" and
+    "starts at 22:30" in the same line and nothing objected. A schedule nobody reconciles is a schedule that
+    describes a plan rather than the machine."""
+    logs = chain_logs_for(task_id) if task is None else chain_logs_for(task_id)
+    if task and task.get("runner"):
+        pass
+    for lg in logs:
+        try:
+            with open(lg, errors="ignore") as fh:
+                for line in fh:
+                    m = re.match(r"(\d{2}):(\d{2}):(\d{2})\s", line)
+                    if m:
+                        import datetime
+                        d = datetime.date.fromtimestamp(os.path.getmtime(lg))
+                        return f"{d:%a %m-%d} {m.group(1)}:{m.group(2)}"
+        except OSError:
+            continue
+    return None
+
+
 def derive(task, ps_out):
     """The state the evidence supports, or None when nothing is known and the stored text should stand."""
     tid = str(task.get("id", ""))
@@ -135,6 +160,17 @@ def main() -> int:
             print(f"  ok    {t['id']:<9}{stored}")
     for tid, stored, d in drift:
         print(f"  DRIFT {tid:<9}stored '{stored}'  ->  evidence says '{d}'")
+
+    # SCHEDULE drift: a task the evidence calls running, whose recorded start disagrees with its log.
+    for t in q["tasks"]:
+        if not str(t.get("status", "")).lower().startswith("running"):
+            continue
+        got = actual_start(t["id"], t)
+        if got and t.get("start") and got[-5:] != str(t["start"])[-5:]:
+            print(f"  SCHED {t['id']:<9}start says '{t['start']}'  ->  its log started at '{got}'")
+            if a.apply:
+                t["start"] = got
+                drift.append((t["id"], "start", got))
     if checked == 0:
         # 09-09: this printed "no drift (0 live tasks checked)" for months, which reads as a clean bill of health and
         # actually means the tool looked at nothing. A monitor that examines nothing must not report success.
