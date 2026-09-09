@@ -167,3 +167,45 @@ class ItDoesNotDisturbTheShippedRule(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheLogMustBeJOINABLE(unittest.TestCase):
+    """09-09, found while building stage C and BEFORE stage B ran.
+
+    Off-policy evaluation needs the realised OUTCOME of each decision. For a store, that outcome is whether the
+    block was later loaded -- and the first version of this log carried no key, so no decision could be joined to
+    anything. The estimator would have had no reward to weight, and the arm's 2.3 GPU-hours would have produced a
+    log that looked complete and computed nothing. This is the check that says the log is usable, not merely
+    written."""
+
+    def test_a_store_row_carries_a_key(self):
+        t = admit_tier(flip=0.2, log=tempfile.mktemp())
+        t._note_seen("k"); t._seen["k"] = 2
+        t.submit_store(FakeJob("j", ["k"]))
+        r = t._admit_log_buf[-1]
+        self.assertEqual(r["t"], "store")
+        self.assertTrue(r["key"], "a store decision with no key cannot be joined to its outcome")
+
+    def test_load_rows_are_written_so_the_join_has_a_right_hand_side(self):
+        t = admit_tier(flip=0.2, log=tempfile.mktemp())
+        t._note_seen("k"); t._seen["k"] = 2
+        t.submit_store(FakeJob("j", ["k"]))
+        t.submit_load(FakeJob("L", ["k"]))
+        kinds = [r["t"] for r in t._admit_log_buf]
+        self.assertIn("load", kinds, "without load rows there is no outcome to learn from")
+
+    def test_a_store_and_its_later_load_share_a_key(self):
+        t = admit_tier(flip=0.2, log=tempfile.mktemp())
+        t._note_seen("k"); t._seen["k"] = 2
+        t.submit_store(FakeJob("j", ["k"]))
+        t.submit_load(FakeJob("L", ["k"]))
+        stores = [r for r in t._admit_log_buf if r["t"] == "store"]
+        loads = [r for r in t._admit_log_buf if r["t"] == "load"]
+        self.assertTrue(set(r["key"] for r in stores) & set(r["key"] for r in loads),
+                        "the join key must MATCH across the two record kinds, or the reward is always zero")
+
+    def test_load_rows_are_not_written_when_the_log_is_off(self):
+        """No banked arm may change because stage C wanted an outcome column."""
+        t = admit_tier(flip=0.0, log=None)
+        t.submit_load(FakeJob("L", ["k"]))
+        self.assertEqual(t._admit_log_buf, [])
