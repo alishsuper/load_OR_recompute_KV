@@ -73,6 +73,15 @@ def make_tier(capacity_blocks, block_size=1024):
     tier._admit_min_seen = 0
     tier._admit_track = 0
     tier._seen = OrderedDict()
+    # T66 stage B (09-09). The manager self-initialises these, but setting them here keeps the fixture honest about
+    # what a real object carries -- this file's own history is a fixture drifting behind __init__ until every
+    # lookup() in three suites errored.
+    tier._admit_refs = 0
+    tier._admit_seen_at = OrderedDict()
+    tier._admit_flip_frac = 0.0
+    tier._admit_flip_rng = __import__("random").Random(66)
+    tier._admit_log_path = ""
+    tier._admit_log_buf = []
     tier.stats = {k: 0 for k in (
         "stores", "store_failed", "loads", "evicted", "evict_bytes",
         "evict_short", "unlink_failed", "resident_peak")}
