@@ -165,3 +165,49 @@ class TheMeasuredBranchIsReached(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheBannerAVerifierGrepsForMustBeVisible(unittest.TestCase):
+    """09-09. T58 x3 printed "T58 FAILED" over a session in which every substantive check passed.
+
+    The runner's verify_arms greps the serve log for "MTDS BANDWIDTH = MEASURED". That banner was logged at INFO
+    while its NOMINAL sibling, three lines above it, is WARNING -- and INFO does not survive into the serve log. So
+    the banner could never appear, and a verifier that requires it could never pass. The measured branch had in fact
+    run: mtds_bw_mbps=835, a counter written nowhere else.
+
+    The rule: a banner some verifier greps for must be emitted at a level that verifier can see, and two banners
+    describing the same arm must not disagree about their level."""
+
+    def setUp(self):
+        with open(os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py")) as fh:
+            self.src = fh.read()
+
+    def _level_of(self, marker):
+        i = self.src.index(marker)
+        head = self.src[:i]
+        return head[head.rindex("logger."):].split("(")[0].split(".")[1]
+
+    def test_the_measured_banner_is_visible_in_the_serve_log(self):
+        self.assertEqual(self._level_of("MTDS BANDWIDTH = MEASURED"), "warning",
+                         "INFO does not reach the serve log, so the runner's grep can never succeed")
+
+    def test_the_two_mtds_banners_agree_on_level(self):
+        self.assertEqual(self._level_of("MTDS BANDWIDTH = MEASURED"),
+                         self._level_of("MTDS NOMINAL-BANDWIDTH RULE ACTIVE"),
+                         "sibling banners for the same arm must be equally visible")
+
+    def test_every_banner_a_runner_greps_for_is_a_warning(self):
+        """Any marker a runner verifies on must be emitted where the runner can see it."""
+        import glob
+        import re
+        greps = set()
+        for f in glob.glob(os.path.join(os.path.dirname(__file__), "..", "scripts", "t*.sh")):
+            with open(f, errors="ignore") as fh:
+                for m in re.finditer(r"grep -c ['\"]([A-Z][A-Z0-9 =/-]{8,})['\"]", fh.read()):
+                    greps.add(m.group(1).strip())
+        for marker in sorted(greps):
+            if marker in self.src:
+                self.assertEqual(self._level_of(marker), "warning",
+                                 f"a runner greps for {marker!r} but it is logged below WARNING")
+
+

@@ -650,8 +650,13 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                            "NOMINAL; no in-flight term, no measured rate; T_saved = prompt tokens x measured prefill s/token; "
                            "cold start = fetch)", self._mtds_bw_bps / 1e9)
             if self._mtds_bw_mode == "measured":
-                logger.info("RLKV: MTDS BANDWIDTH = MEASURED (T58: Eq. 9's form, but B_w is this run's per-load "
-                            "service rate rather than a nominal constant -- what remains against our rule is the form)")
+                # 09-09: this was logger.info while its NOMINAL sibling three lines up is logger.warning, and INFO
+                # does not survive into the serve log. So the banner never appeared, the runner's verify_arms greps
+                # for it, and T58 x3 printed "T58 FAILED" over a session in which every substantive check passed and
+                # the measured branch demonstrably ran (mtds_bw_mbps=835, written nowhere else). A banner a verifier
+                # greps for must be logged at the level the verifier can see; the two sibling banners must match.
+                logger.warning("RLKV: MTDS BANDWIDTH = MEASURED (T58: Eq. 9's form, but B_w is this run's per-load "
+                               "service rate rather than a nominal constant -- what remains against our rule is the form)")
         if self._wait_floor:
             logger.warning("RLKV: TTFT LEARNER FLOOR = WAIT RULE (T24 hybrid: the learner may override the zero-constant rule's "
                            "decision within its margin / override cap / revert window)")
