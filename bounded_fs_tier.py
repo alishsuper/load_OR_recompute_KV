@@ -393,6 +393,17 @@ def gate_config_from_env(env=None) -> dict:
         # constant equalised, what remains between their arm and ours is the FORM: theirs has no queue term and does
         # not price the wait. See docs/analysis/mtds_eq9_fidelity.md.
         "mtds_bw_mode": (env.get("RLKV_MTDS_BW_MODE", "nominal") or "nominal").strip().lower(),
+        # T66 stage B (09-09): the WRITE side's randomised counterfactual, mirroring T37b on the fetch side. A share
+        # of store-admission decisions is flipped at random (seeded) and every decision is logged with the features
+        # stage A's feasible policy uses, so stage C can evaluate a learned admitter OFF-POLICY with real propensities
+        # instead of replaying a deterministic rule against itself.
+        "admit_flip_frac": float(env.get("RLKV_STORE_ADMIT_FLIP_FRAC", "0") or 0),
+        "admit_flip_seed": int(env.get("RLKV_STORE_ADMIT_FLIP_SEED", "66") or 66),
+        "admit_log": env.get("RLKV_STORE_ADMIT_LOG", ""),
+        # T65 (09-09): the LEARNED admitter, live. A json of thresholds replaces the touch rule at store time. Stage A
+        # fitted "touch>=2 & gap<=128,000, tightened to 32,000 once occupancy >= 0.9" and captured 30.3% of the
+        # oracle-minus-rule gap on held-out data; stage C refits it on stage B's log, and this is what runs it.
+        "admit_policy": env.get("RLKV_STORE_ADMIT_POLICY", ""),
         "wait_floor": mode == "ttft" and env.get("RLKV_TTFT_FLOOR", "") == "wait",   # T24 (09-05): the TTFT learner overrides the WAIT rule, not the cap rule
         # T56 (2026-09-07): the GPU-backlog term's COEFFICIENT. T37b priced lane 4 and found 2,548 ms of headroom whose
         # sign is monotone in the rule's own margin: the rule's DEFERS are right (flipping costs 4-9 s) and its FETCHES
@@ -690,6 +701,32 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         #   RLKV_STORE_ADMIT_SEEN=0  -> off, store everything (DEFAULT: nothing changes)
         #   RLKV_STORE_ADMIT_SEEN=2  -> store only keys looked up at least twice
         self._admit_min_seen = int(os.environ.get("RLKV_STORE_ADMIT_SEEN", "0"))
+        # T66 stage B: the REUSE GAP -- how many lookups ago this key was last asked for. Stage A's feasible policy
+        # is "touch >= 2 AND last seen within 128,000 references, tightened to 32,000 once the tier is 90% full",
+        # and the gap is the signal a touch counter throws away. Kept in a parallel dict rather than folded into
+        # _seen, whose values are read as plain counts in the admit test and in three tests.
+        self._admit_refs = 0                 # monotonic lookup counter
+        self._admit_seen_at: OrderedDict = OrderedDict()   # key -> the ref index when it was last looked up
+        self._admit_flip_frac = float(_g.get("admit_flip_frac") or 0.0)
+        self._admit_flip_rng = random.Random(int(_g.get("admit_flip_seed") or 66))
+        self._admit_log_path = _g.get("admit_log") or ""
+        self._admit_log_buf: list = []
+        self._admit_policy = None
+        _pp = _g.get("admit_policy") or ""
+        if _pp:
+            try:
+                with open(_pp) as _fh:
+                    self._admit_policy = json.load(_fh)
+                logger.warning("RLKV: LEARNED STORE ADMITTER ACTIVE (T65: %s -- touch>=%s, gap<=%s, tightened to %s "
+                               "once occupancy >= %.2f). The shipped touch rule is REPLACED, not floored.",
+                               _pp, self._admit_policy.get("min_touch"), self._admit_policy.get("max_gap"),
+                               self._admit_policy.get("max_gap_when_full"),
+                               float(self._admit_policy.get("occ_threshold", 0.9)))
+            except Exception:
+                # A policy arm that silently falls back to the rule is an A/A pair wearing a treatment's name, and
+                # that is the failure this whole week has been about. Refuse to start instead.
+                logger.exception("RLKV: LEARNED STORE ADMITTER FAILED TO LOAD from %s", _pp)
+                raise
         # Bounded: the sighting table must not outgrow the tier it guards.
         self._admit_track = int(os.environ.get("RLKV_STORE_ADMIT_TRACK", "500000"))
         self._seen: OrderedDict = OrderedDict()
@@ -703,6 +740,13 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             logger.warning("RLKV: STORE ADMISSION ACTIVE (reuse-gated: a key is stored only "
                            "after >= %d lookups; tracking %d keys)",
                            self._admit_min_seen, self._admit_track)
+            if self._admit_flip_frac > 0:
+                logger.warning("RLKV: STORE ADMISSION RANDOMISED COUNTERFACTUAL ACTIVE (T66 stage B: %.0f%% of "
+                               "admission decisions flipped at random, seed %d; logged with touch/gap/full and the "
+                               "propensity stage C needs)", self._admit_flip_frac * 100,
+                               int(_g.get("admit_flip_seed") or 66))
+            if self._admit_log_path:
+                logger.warning("RLKV: STORE ADMISSION DECISION LOG -> %s", self._admit_log_path)
         logger.warning(
             "RLKV: bounded fs tier '%s' capacity=%s blocks (%.1fGB), "
             "block=%.2fMB",
@@ -1049,6 +1093,42 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
 
     # ---- pinning ---------------------------------------------------------
 
+    def _ensure_admit_state(self) -> None:
+        """T66 stage B state, initialised on first use.
+
+        __init__ sets all of this, but the test fixtures build the manager with __new__ and populate it by hand
+        (make_tier), and that fixture has already drifted behind __init__ once -- its own comment records every
+        lookup() in three suites erroring on _note_seen for exactly this reason. Mutable counters cannot be derived
+        properties the way _times_loads is, so they initialise themselves instead of trusting the constructor to
+        have run."""
+        if not hasattr(self, "_admit_refs"):
+            self._admit_refs = 0
+            self._admit_seen_at = OrderedDict()
+        if not hasattr(self, "_admit_flip_frac"):
+            self._admit_flip_frac = 0.0
+            self._admit_flip_rng = random.Random(66)
+            self._admit_log_path = ""
+            self._admit_log_buf = []
+        if not hasattr(self, "_admit_policy"):
+            # 09-09: added when T65's learned admitter went in and this guard was NOT extended with it, which broke
+            # every stage B test at once. That is the third instance today of a stored attribute read on an object
+            # that skipped __init__ (_times_loads, then stage B's counters, now this). The guard exists so a fixture
+            # never has to track a new attribute; a new attribute that skips the guard defeats it.
+            self._admit_policy = None
+
+    def _admit_log(self, rec: dict) -> None:
+        """Buffered jsonl of every store-admission decision. Never raises: a logging failure must not take the
+        serving path with it -- the arm's result matters more than its trace."""
+        try:
+            self._admit_log_buf.append(rec)
+            if len(self._admit_log_buf) >= 256:
+                with open(self._admit_log_path, "a") as fh:
+                    for r in self._admit_log_buf:
+                        fh.write(json.dumps(r, separators=(",", ":")) + "\n")
+                self._admit_log_buf.clear()
+        except Exception:  # noqa: BLE001
+            logger.exception("RLKV: store-admission log failed; continuing")
+
     def _note_seen(self, key) -> int:
         """Count how many times the engine has ASKED for this key. Bounded LRU.
 
@@ -1064,6 +1144,13 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             while len(self._seen) > self._admit_track:
                 self._seen.popitem(last=False)
             self.stats["admit_tracked"] = len(self._seen)
+            self._ensure_admit_state()
+            # T66 stage B: stamp the reference index so a later store decision can price the reuse GAP.
+            self._admit_refs += 1
+            self._admit_seen_at[key] = self._admit_refs
+            self._admit_seen_at.move_to_end(key)
+            while len(self._admit_seen_at) > self._admit_track:
+                self._admit_seen_at.popitem(last=False)
         return n
 
     def lookup(self, key: OffloadKey, req_context: ReqContext) -> LookupResult:
@@ -1151,8 +1238,52 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         # block we did need costs a recompute on the critical path. The measured write reduction is
         # therefore a LOWER bound on what a per-key rule could achieve.
         if self._admit_min_seen > 0:
+            self._ensure_admit_state()
             with self._lock:
-                admit = any(self._seen.get(k, 0) >= self._admit_min_seen for k in keys)
+                touch = max((self._seen.get(k, 0) for k in keys), default=0)
+                admit = touch >= self._admit_min_seen
+                # T66 stage B: the two extra signals stage A's feasible policy uses. The gap is measured from the
+                # MOST RECENTLY seen key in the run, matching the permissive "any key admits the run" rule above.
+                last = max((self._admit_seen_at.get(k, 0) for k in keys), default=0)
+                gap = (self._admit_refs - last) if last else -1        # -1 = never seen (a first store)
+                full = (len(self._resident) / self._capacity_blocks) if self._capacity_blocks else 0.0
+                refs = self._admit_refs
+            rule_admit = admit
+            if self._admit_policy is not None:
+                # T65: the learned admitter decides instead. gap < 0 means the key left the bounded sighting table,
+                # so the gap is UNKNOWN rather than large -- fall back to the touch test alone, which is the
+                # permissive direction the admission rule already takes by design (a needless store costs one write;
+                # a dropped block costs a recompute on the critical path).
+                pol = self._admit_policy
+                lim = (pol.get("max_gap_when_full", pol.get("max_gap"))
+                       if full >= float(pol.get("occ_threshold", 0.9)) else pol.get("max_gap"))
+                admit = touch >= int(pol.get("min_touch", self._admit_min_seen)) and (gap < 0 or gap <= int(lim))
+                rule_admit = admit
+            flipped = False
+            if self._admit_flip_frac > 0 and self._admit_flip_rng.random() < self._admit_flip_frac:
+                # THE RANDOMISED COUNTERFACTUAL. The request follows the FLIPPED branch, so the log contains
+                # decisions the rule would never have taken -- which is the only way an off-policy estimator can
+                # price an action the logging policy avoids. Propensity is 1-f for the rule's action and f for the
+                # flip, and stage C needs both to weight correctly.
+                admit = not admit
+                flipped = True
+            if self._admit_log_path:
+                # 09-09, found while building stage C: without a key there is NO WAY to join a store decision to
+                # whether the block was later loaded -- and that outcome IS the reward. An off-policy estimator
+                # with no realised outcome computes nothing, so tonight's arm would have produced an unusable log.
+                # _hex16 is the same 64-bit prefix the evictor's decision log already uses.
+                self._admit_log({"t": "store", "key": _hex16(keys[0]) if keys else "",
+                                 "refs": refs, "touch": touch, "gap": gap, "full": round(full, 4),
+                                 "nbytes": nbytes, "nkeys": len(keys),
+                                 "rule_admit": bool(rule_admit), "flipped": flipped, "admit": bool(admit),
+                                 "p": (self._admit_flip_frac if flipped else 1.0 - self._admit_flip_frac)
+                                      if self._admit_flip_frac > 0 else 1.0})
+            with self._lock:
+                self.stats["admit_offers"] = self.stats.get("admit_offers", 0) + 1
+                if flipped:
+                    self.stats["admit_flipped"] = self.stats.get("admit_flipped", 0) + 1
+                self.stats["admit_stored" if admit else "admit_declined"] = (
+                    self.stats.get("admit_stored" if admit else "admit_declined", 0) + 1)
             if not admit:
                 with self._lock:
                     self.stats["store_declined_admission"] = (
@@ -1187,6 +1318,13 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             self._inflight_load_bytes += len(keys) * self._block_size
         if self._times_loads:
             self._wait_load_t0[job_metadata.job_id] = time.monotonic()
+        # T66 stage C: the OUTCOME side of the join. A store decision's reward is whether the block it admitted was
+        # later asked for; these rows are what make that computable. Written only when the admission log is on, so
+        # no banked arm changes.
+        if getattr(self, "_admit_log_path", ""):
+            self._ensure_admit_state()
+            for _k in keys:
+                self._admit_log({"t": "load", "key": _hex16(_k), "refs": self._admit_refs})
         if getattr(self, "_cost", None) is not None:
             self._cost_job_req[job_metadata.job_id] = (time.monotonic(), _req_id_of(job_metadata))
         if getattr(self, "_bandit", None) is not None:
