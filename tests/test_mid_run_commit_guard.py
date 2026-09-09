@@ -18,12 +18,21 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import check_pairing  # noqa: E402
 
 
-def run(files, engine_alive):
-    """Drive the guard with pgrep stubbed, so no engine has to exist."""
+def run(files, engine_alive=False, runner_alive=False):
+    """Drive the guard with pgrep stubbed, so nothing has to actually be running.
+
+    The stub answers per PATTERN, because the two states the guard distinguishes -- an engine mid-arm, and a runner
+    sitting in the cool-down GAP between arms with no engine at all -- differ only in which pgrep matches.
+    """
     import tempfile
     d = tempfile.mkdtemp()
     with open(os.path.join(d, "pgrep"), "w") as fh:
-        fh.write("#!/bin/bash\nexit %d\n" % (0 if engine_alive else 1))
+        fh.write("#!/bin/bash\n"
+                 "case \"$*\" in\n"
+                 f"  *serv*) exit {0 if engine_alive else 1} ;;\n"
+                 f"  *scripts*) exit {0 if runner_alive else 1} ;;\n"
+                 "  *) exit 1 ;;\n"
+                 "esac\n")
     os.chmod(os.path.join(d, "pgrep"), 0o755)
     env = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"])
     p = subprocess.run(["bash", GUARD] + files, capture_output=True, text=True, env=env, cwd=REPO)
@@ -52,13 +61,37 @@ class WhileAnEngineIsRunning(unittest.TestCase):
         self.assertIn("NOTE", out.upper())
 
 
+class InTheGapBetweenTwoArms(unittest.TestCase):
+    """The window that "is an engine alive" misses entirely.
+
+    A multi-arm session spends ~20 minutes in cool-down between arms with NO engine running. A serving-path commit
+    made there gives arm N and arm N+1 different shas exactly as surely as one made mid-arm. Found 09-09 while
+    scheduling the t54 merge -- which touches lmcache_hook/ -- into precisely that gap during T58 x3. Nothing would
+    have stopped it, and x3 would have been voided the way 3faf4bd voided T56."""
+
+    def test_a_serving_path_commit_is_refused_with_no_engine_but_a_live_runner(self):
+        rc, out = run(["lmcache_hook/rlkv_lmcache_gate.py"], engine_alive=False, runner_alive=True)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("between arms", out, "the refusal must name the window, or it reads as a false positive")
+
+    def test_it_says_the_cool_down_gap_is_not_safe(self):
+        _, out = run(["bounded_fs_tier.py"], engine_alive=False, runner_alive=True)
+        self.assertIn("COOL-DOWN GAP", out)
+        self.assertIn("completion marker", out, "and say what to actually wait for")
+
+    def test_a_non_serving_commit_still_passes_in_the_gap(self):
+        rc, out = run(["data/task_queue.json"], engine_alive=False, runner_alive=True)
+        self.assertEqual(rc, 0, out)
+
+
 class WithNoEngineRunning(unittest.TestCase):
     def test_a_serving_path_commit_is_allowed(self):
-        rc, out = run(["bounded_fs_tier.py"], engine_alive=False)
+        """No engine AND no runner: the session is over and the serving path is free to change."""
+        rc, out = run(["bounded_fs_tier.py"])
         self.assertEqual(rc, 0, out)
 
     def test_nothing_is_printed_to_get_in_the_way(self):
-        _, out = run(["tools/x.py"], engine_alive=False)
+        _, out = run(["tools/x.py"])
         self.assertEqual(out.strip(), "")
 
 

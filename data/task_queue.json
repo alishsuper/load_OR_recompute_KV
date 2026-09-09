@@ -1303,14 +1303,14 @@
       "blocked_by_short": "off-engine, can run beside T56",
       "work_hours": 3.0,
       "machine_hours": 0.0,
-      "start": "Wed 09-09 13:35",
-      "eta_end": "Wed 09-09 13:40",
+      "start": "Wed 09-09 15:45",
+      "eta_end": "Wed 09-09 15:55",
       "registration": "Build, no arm. (1) The runner stamps EVERY RLKV_* variable it sets for an arm, not a hand-maintained subset. (2) tools/effect_gate.py fails an arm at request 300 whose stamped config omits a variable its own command line carries -- the defect is then caught in minutes, not in the pairing check hours later. (3) A test that replays T41's and T54's banked arms and asserts their treatments would now be visible to check_pairing.",
       "passes_if": "the two banked pairs' treatments become visible, and a synthetic arm with a missing stamp fails its gate at 300",
       "fails_if": "n/a (build)",
       "gating": [],
-      "status": "built, awaiting merge",
-      "notes": "queued 09-08 07:40. Directly caused T41's FAIL adjudication and T54's A/A warning. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~13:35, in the gap after T58's first arm \u2014 the merge is off-engine and takes minutes; T62 and T49c11 are both blocked behind it, so it gates tonight | eta_end=Wed 09-09 ~13:40"
+      "status": "built; merge blocked until T58 x3 completes",
+      "notes": "queued 09-08 07:40. Directly caused T41's FAIL adjudication and T54's A/A warning. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~13:35, in the gap after T58's first arm \u2014 the merge is off-engine and takes minutes; T62 and T49c11 are both blocked behind it, so it gates tonight | eta_end=Wed 09-09 ~13:40 | 09-09 12:15 MOVED from 13:35 to after T58 x3 completes. 13:35 is the COOL-DOWN GAP between x3's two arms, and branch t54 touches lmcache_hook/ -- a serving path. Merging there would have given arm 1 and arm 2 different serving-path shas and voided the session exactly as 3faf4bd voided T56. No engine runs in that gap, so 'is an engine alive' would have waved it through; the commit guard now refuses while a RUNNER is alive, engine or not. Also: the merge is NOT clean -- `git merge-tree main t54` reports CONFLICT in tests/test_effect_gate.py, because effect_gate.py changed on main (the alpha-0 band fix and the T58 counters) after the branch was cut. Resolve by hand, do not merge blind."
     },
     {
       "id": "T60",
@@ -1331,14 +1331,14 @@
       "blocked_by_short": "off-engine, can run beside T56",
       "work_hours": 4.0,
       "machine_hours": 0.0,
-      "start": "Wed 09-09 13:40",
-      "eta_end": "Wed 09-09 13:45",
+      "start": "Wed 09-09 15:55",
+      "eta_end": "Wed 09-09 16:05",
       "registration": "Build, no arm, four parts. (1) MERGE the crash-guard split already built and tested in the t54 worktree: install_crash_guard() patches only LocalDiskBackend.remove and sitecustomize calls it UNCONDITIONALLY, so an unmodified baseline gets the upstream bugfix and nothing else. (2) Every arm declares the guards it expects, and the effect gate fails it at request 300 if a declared guard's banner is absent -- the check that would have caught c9 AND c10. (3) Extend tests/test_chain_log_paths.py to the marker STRINGS: a runner's COMPLETE/FAILED text must match what its waiter greps for, the sibling of the log-name bug that cost an hour. (4) A guard that refuses a full-suite run while an engine is live -- I ran one beside an arm twice last night, once killed at exit 137.",
       "passes_if": "a synthetic arm missing a declared guard fails its gate at 300; the marker-string test fails on a deliberate mismatch",
       "fails_if": "n/a (build)",
       "gating": [],
-      "status": "built, awaiting merge",
-      "notes": "queued 09-08 07:40. Part 1 is already built and green (9 tests); parts 2-4 are new. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~13:40, immediately after T59 (same branch t54, same merge) | eta_end=Wed 09-09 ~13:45"
+      "status": "built; merge blocked until T58 x3 completes",
+      "notes": "queued 09-08 07:40. Part 1 is already built and green (9 tests); parts 2-4 are new. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~13:40, immediately after T59 (same branch t54, same merge) | eta_end=Wed 09-09 ~13:45 | 09-09 12:15 MOVED from 13:35 to after T58 x3 completes. 13:35 is the COOL-DOWN GAP between x3's two arms, and branch t54 touches lmcache_hook/ -- a serving path. Merging there would have given arm 1 and arm 2 different serving-path shas and voided the session exactly as 3faf4bd voided T56. No engine runs in that gap, so 'is an engine alive' would have waved it through; the commit guard now refuses while a RUNNER is alive, engine or not. Also: the merge is NOT clean -- `git merge-tree main t54` reports CONFLICT in tests/test_effect_gate.py, because effect_gate.py changed on main (the alpha-0 band fix and the T58 counters) after the branch was cut. Resolve by hand, do not merge blind."
     },
     {
       "id": "T61",
