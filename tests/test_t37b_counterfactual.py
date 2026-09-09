@@ -23,7 +23,11 @@ class Machinery(unittest.TestCase):
 
     def test_usage_llama_only_and_labels(self):
         self.assertIn('MODEL=${1:?usage: t37b_counterfactual.sh llama [SUFFIX]}; SUFFIX=${2:-w7}', B)
-        self.assertIn('[ "$MODEL" = llama ] || { echo "T37b is registered for llama only" >&2; exit 2; }', B)
+        # 09-10: the guard became OPT-IN so T61 can run the Qwen arm under its own registration. The default
+        # must not move: a bare 'qwen' still exits 2, which is what the chain did at 02:59 and must keep doing.
+        self.assertIn('[ "$MODEL" = llama ] || [ "${RLKV_T61:-0}" = 1 ] ||', B)
+        self.assertIn('T37b is registered for llama only', B)
+        self.assertIn('scripts/t61_launch.sh', B, "the refusal must name what to run instead")
         self.assertIn("LOG=logs/t37b_counterfactual_${MODEL}_chain.log", B); self.assertIn("LOCK=logs/.t37b_counterfactual${SFX}.lock", B)
         self.assertNotIn("t30_wait_rule", CODE); self.assertNotIn("$KEEP", CODE); self.assertNotIn("$WAIT\"", CODE)
 

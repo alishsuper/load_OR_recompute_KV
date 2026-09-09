@@ -292,9 +292,22 @@ if [ "$ALL" = 1 ] && [ "$WOK" = 1 ] && [ "$VERD" = 1 ]; then
   say "analysis: stage B's product is the LOG. Stage C (off-engine) fits the admitter and evaluates it off-policy."
   .venv/bin/python3 - "$DECLOG" >> $LOG 2>&1 <<'PY'
 import json, sys, statistics as st
-rows=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+# 09-10: this read EVERY row and died with KeyError: 'flipped' on the first LOAD row, which carries only
+# t/key/refs. The log is store rows AND load rows -- that is the whole point of the key, since the load rows
+# are the OUTCOME stage C joins to. 691,200 rows in, 11,609 of them stores. The arm was fine and its log was
+# fine; the summary of it crashed and the runner printed COMPLETE anyway, because the marker does not depend
+# on this block. Split the two kinds before touching a store-only field.
+allrows=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+rows=[r for r in allrows if r.get("t") == "store"]
+loads=[r for r in allrows if r.get("t") == "load"]
 n=len(rows); fl=[r for r in rows if r["flipped"]]
+print(f"  rows logged: {len(allrows):,} = {n:,} store decisions + {len(loads):,} loads (the loads are the outcome)")
 print(f"  decisions logged: {n:,}   flipped: {len(fl):,} ({100*len(fl)/n:.1f}%, requested 20%)")
+sk={r["key"] for r in rows if r.get("key")}; lk={r["key"] for r in loads if r.get("key")}
+adm={r["key"] for r in rows if r.get("admit") and r.get("key")}
+print(f"  JOIN: {len(sk & lk):,} of {len(sk):,} stored keys were later loaded; "
+      f"of {len(adm):,} ADMITTED keys, {len(adm & lk):,} were ({100*len(adm & lk)/max(len(adm),1):.1f}%). "
+      f"An empty join here means stage C has no reward and must not be run.")
 seen=[r for r in rows if r["gap"] >= 0]
 print(f"  reuse gap available on {len(seen):,} of {n:,} decisions ({100*len(seen)/n:.1f}%); the rest are first stores")
 if seen:

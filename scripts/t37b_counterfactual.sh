@@ -32,7 +32,14 @@
 MODEL=${1:?usage: t37b_counterfactual.sh llama [SUFFIX]}; SUFFIX=${2:-w7}
 case "$MODEL" in qwen) M=q;; llama) M=l;; *) echo "MODEL must be qwen or llama" >&2; exit 2;; esac
 SFX="_$MODEL"; [ "$SUFFIX" = w7 ] || SFX="_${MODEL}_$SUFFIX"
-[ "$MODEL" = llama ] || { echo "T37b is registered for llama only" >&2; exit 2; }
+# 09-10: the Qwen configuration below has been complete since this runner was written, and everything after it
+# is parameterised by $MODEL. This line is a REGISTRATION gate, not a capability one: a Qwen arm banked under
+# T37b's name would be a result outside T37b's registered question. T61 is that question, registered
+# separately with its own passes_if -- the bound VALID and the off-policy classes non-degenerate -- so the
+# Qwen run is allowed only when the caller says it is T61, and scripts/t61_launch.sh is the only thing that
+# does. The default refusal is unchanged, which is the point: a bare "t37b_counterfactual.sh qwen" still
+# exits 2, exactly as it did when the chain tried it at 02:59 tonight.
+[ "$MODEL" = llama ] || [ "${RLKV_T61:-0}" = 1 ] || { echo "T37b is registered for llama only; the Qwen arm is T61 -- run scripts/t61_launch.sh" >&2; exit 2; }
 LOCK=logs/.t37b_counterfactual${SFX}.lock
 mkdir "$LOCK" 2>/dev/null || { echo "$(date +%H:%M:%S) duplicate t37b_counterfactual${SFX}, exiting" >> logs/t37b_counterfactual_${MODEL}_chain.log; exit 0; }
 LOG=logs/t37b_counterfactual_${MODEL}_chain.log
