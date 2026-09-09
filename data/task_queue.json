@@ -1056,7 +1056,7 @@
       "start": "Fri 09-11 00:00",
       "eta_end": "Fri 09-11 03:30",
       "gating": [],
-      "order": 6,
+      "order": 7,
       "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not) | eta_end=Fri 09-11 ~22:30 | 09-09 18:30 MOVED from Fri 09-11 19:00 to the Thursday overnight block (was Fri 09-11 19:00 -> Fri 09-11 22:30). Between now and Fri 22:30 the schedule had 22 idle GPU-hours, two of them 8-hour overnight blocks, and unattended time is exactly what a 3.3 h arm set wants. T53 is the queue's declared filler and has no dependencies, so it is the one task that can move without disturbing anything. It starts 15 min after T49c11/T62 finish, which is inside their cool-down. Freeing Friday evening also de-risks T65: if T66 slips on Thursday, the live RL arm can take Friday evening instead of being squeezed against the weekend freeze."
     },
     {
@@ -1093,7 +1093,7 @@
     },
     {
       "id": "T55",
-      "order": 5,
+      "order": 6,
       "priority": "P1",
       "status": "simulator + build done; QWEN arms scheduled",
       "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
@@ -1159,7 +1159,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 7,
+      "order": 8,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1349,7 +1349,7 @@
     {
       "id": "T61",
       "priority": "P1",
-      "order": 8,
+      "order": 3,
       "title": "The randomised counterfactual on QWEN: lane 4 priced where the tier decision actually binds, and exploration data for a Qwen off-policy stage 1",
       "why": "T57 stage 1 answered the RL question on Llama-2 and the answer was a CONSTANT: never read the tier. That is not surprising there -- a read costs 524 us/token against 250 to recompute (T55's simulator), so the decision barely exists. On Qwen (GQA, 4 KV heads) a read is 57 us/token against ~300 to recompute: the tier pays, the decision binds, and T47qwen already showed the rule ties always-fetch on an idle tier. Whether a learner can beat the rule is therefore an OPEN question on Qwen and a closed one on Llama. One arm answers both halves: it prices lane 4 on the second model (C2), and its flip log is the exploration data a Qwen stage 1 needs (C6).",
       "claims": [
@@ -1367,16 +1367,17 @@
       "blocked_by_short": "none: it needs no result from T56 (Qwen has no backlog-alpha question)",
       "work_hours": 2.0,
       "machine_hours": 2.5,
-      "start": "Fri 09-11 11:45",
-      "eta_end": "Fri 09-11 14:15",
+      "start": "Thu 09-10 02:35",
+      "eta_end": "Thu 09-10 05:05",
       "registration": "T37b's instrument VERBATIM on Qwen2.5-7B TP1: one wait-rule arm with RLKV_WAIT_FLIP_FRAC=0.20, seeded, sticky per request, decision log joined to realised TTFT. Same buckets (margin quintiles x token class), same permutation null, same validity floor (>= 200 flips, >= 10 per bucket per side). THEN tools/t57_offpolicy.py on the resulting log, unchanged, including the amendment: a learned class must beat the better CONSTANT by > 200 ms, not just the rule. PRE-REGISTERED PREDICTION, entered now: on Llama every class collapsed to always-defer; if Qwen's classes do NOT collapse, the RL question is substrate-dependent and that is the paper's sentence.",
       "passes_if": "the bound is VALID (>= 200 flips, every bucket populated) and the off-policy classes are NON-degenerate (defer share between 5% and 95%) -- then a live Qwen learner arm is worth running and gets scheduled",
       "fails_if": "the classes collapse to a constant on Qwen too -- then 'the best policy is a constant' is not a Llama artefact but the finding, and the RL negative is general across both models",
       "gating": [
         "no live learner arm on Qwen until this log's off-policy stage 1 clears both gates"
       ],
-      "status": "queued — NO RUNNER: cannot start unattended (build first)",
-      "notes": "queued 09-08 08:30 (user) as T57 stage 2's replacement. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00 (moved up from Friday: if it opens the RL gate, T65 needs a slot before the weekend freeze) | eta_end=Thu 09-10 ~11:30 | 09-09 18:45 COMPRESSED. The user: 'best case scenario, we complete everything by Friday morning so I have time to prepare for the presentation', and 'don't worry about endurance, we buy a new ssd if it's needed'. That removed the only argument for spreading the work out -- and the argument was wrong anyway: endurance is spent by WHICH arms run, not when, so idle time saves nothing unless the work is cancelled. 19.3 GPU-hours remain and there are 32 between Thu 01:15 and Fri 09:00, so the gaps bought nothing. Was Thu 09-10 09:00 -> Thu 09-10 11:30."
+      "status": "chained behind T66 (scripts/t37b_counterfactual.sh qwen)",
+      "notes": "queued 09-08 08:30 (user) as T57 stage 2's replacement. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00 (moved up from Friday: if it opens the RL gate, T65 needs a slot before the weekend freeze) | eta_end=Thu 09-10 ~11:30 | 09-09 18:45 COMPRESSED. The user: 'best case scenario, we complete everything by Friday morning so I have time to prepare for the presentation', and 'don't worry about endurance, we buy a new ssd if it's needed'. That removed the only argument for spreading the work out -- and the argument was wrong anyway: endurance is spent by WHICH arms run, not when, so idle time saves nothing unless the work is cancelled. 19.3 GPU-hours remain and there are 32 between Thu 01:15 and Fri 09:00, so the gaps bought nothing. Was Thu 09-10 09:00 -> Thu 09-10 11:30.",
+      "runner": "scripts/t37b_counterfactual.sh"
     },
     {
       "id": "T62",
@@ -1477,7 +1478,7 @@
     {
       "id": "T65",
       "priority": "P1",
-      "order": 4,
+      "order": 5,
       "title": "THE LIVE RL ARM: the learned policy in the engine against the recalibrated rule, on whichever substrate and state clears a gate",
       "why": "The experiment the advisor wants, held behind a gate rather than run blind. Four learner arms have already lost and a fifth run on a policy that off-policy evaluation says is a constant would waste five machine hours and prove nothing. Two gates can open it: T64 (richer state on Llama) or T61 (Qwen, where a read costs 57 us/token against 300 to recompute so the decision genuinely binds). Whichever clears first names the substrate and the feature set, and this arm runs that exact policy live.",
       "claims": [
@@ -1561,7 +1562,7 @@
       "passes_if": "the floor is served to within 50 ms and the test bound goes back to floor - 0.1 s",
       "fails_if": "n/a (build task)",
       "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms | eta_end=Thu 09-10, 30 min (off-engine)",
-      "order": 3
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
