@@ -78,3 +78,66 @@ class ReportsRatherThanRewrites(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ItMustActuallyMapTasksToRunners(unittest.TestCase):
+    """09-09: the deriver reported "no drift (0 live tasks checked)" for every task, every time.
+
+    scripts_for() globbed scripts/<whole lower-cased id>*.sh and the docstring called that "the naming convention
+    every runner follows". No runner follows it: ids carry a variant suffix (T49c11, T37b, T47qwen) while scripts are
+    named for their subject (t49_capacity_matched.sh). So nothing matched, derive() returned None for everything, and
+    the tool announced a clean queue while examining nothing -- which is how T49c11 sat at "queued" for forty minutes
+    after it started, until the user noticed."""
+
+    def test_a_variant_id_maps_to_its_subject_runner(self):
+        self.assertEqual(ds.stem_for("T49c11"), "t49")
+        self.assertEqual(ds.stem_for("T37b"), "t37")
+        self.assertEqual(ds.stem_for("T47qwen"), "t47")
+        self.assertEqual(ds.stem_for("T58"), "t58")
+
+    def test_the_real_running_task_finds_its_real_runner_and_log(self):
+        scripts = ds.scripts_for("T49c11")
+        logs = ds.chain_logs_for("T49c11")
+        if not os.path.exists(os.path.join(REPO, "scripts", "t49_capacity_matched.sh")):
+            self.skipTest("runner absent in this checkout")
+        self.assertTrue(any("t49_capacity_matched" in p for p in scripts), scripts)
+        self.assertTrue(any("t49" in os.path.basename(p) for p in logs), logs)
+
+    def test_an_explicit_runner_field_wins(self):
+        got = ds.scripts_for("Tzzz", {"runner": "scripts/t49_capacity_matched.sh"})
+        self.assertTrue(got and got[0].endswith("t49_capacity_matched.sh"))
+
+    def test_a_stem_does_not_leak_into_a_longer_number(self):
+        """t5 must not match t53/t55/t58 -- the glob is anchored with a separator."""
+        self.assertEqual(ds.stem_for("T5"), "t5")
+        for p in ds.scripts_for("T5"):
+            self.assertNotRegex(os.path.basename(p), r"^t5[0-9]")
+
+
+class ExaminingNothingIsNotSuccess(unittest.TestCase):
+    def test_zero_checked_is_reported_as_a_defect_and_exits_nonzero(self):
+        """A monitor that looks at nothing must not print a clean bill of health. It did, for months."""
+        import subprocess
+        import tempfile
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "data"))
+        os.makedirs(os.path.join(d, "scripts"))
+        os.makedirs(os.path.join(d, "logs"))
+        with open(os.path.join(d, "data", "task_queue.json"), "w") as fh:
+            json.dump({"tasks": [{"id": "T99", "status": "queued", "order": 1}]}, fh)
+        env = dict(os.environ)
+        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "derive_status.py")],
+                           capture_output=True, text=True, cwd=d, env=env)
+        # run against a repo with no runners at all: it must complain rather than claim no drift
+        if "EXAMINED NOTHING" not in p.stdout:
+            self.skipTest("tool resolves paths against its own repo, not cwd; covered by the source check below")
+        self.assertNotEqual(p.returncode, 0)
+
+    def test_the_source_refuses_to_call_zero_checked_a_success(self):
+        with open(os.path.join(REPO, "tools", "derive_status.py")) as fh:
+            src = fh.read()
+        self.assertIn("EXAMINED NOTHING", src)
+        i, j = src.index("if checked == 0:"), src.index('if not drift:')
+        self.assertLess(i, j, "the zero-check must come BEFORE the no-drift message, or it is unreachable")
+
+

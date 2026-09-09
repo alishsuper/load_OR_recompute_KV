@@ -34,9 +34,25 @@ def _ps():
         return ""
 
 
-def scripts_for(task_id):
-    """scripts/<id>*.sh, lower-cased -- the naming convention every runner follows."""
-    return sorted(glob.glob(os.path.join(REPO, "scripts", f"{task_id.lower()}*.sh")))
+def stem_for(task_id):
+    """The runner prefix a task id maps to: T49c11 -> t49, T37b -> t37.
+
+    09-09: this used the WHOLE lower-cased id, and the docstring claimed "the naming convention every runner
+    follows". No runner follows it. Task ids carry a variant suffix (T49c11, T37b, T47qwen) while scripts are named
+    for their subject (t49_capacity_matched.sh), so scripts_for() matched nothing for EVERY task, derive() returned
+    None for all of them, and the tool reported "no drift (0 live tasks checked)" -- which reads as reassurance and
+    means the opposite."""
+    m = re.match(r"[Tt](\d+)", str(task_id))
+    return f"t{m.group(1)}" if m else str(task_id).lower()
+
+
+def scripts_for(task_id, task=None):
+    """The task's runner: an explicit `runner` field if the record carries one, else scripts/<stem>*.sh."""
+    if task and task.get("runner"):
+        p = os.path.join(REPO, task["runner"])
+        return [p] if os.path.exists(p) else []
+    return sorted(glob.glob(os.path.join(REPO, "scripts", f"{stem_for(task_id)}[_.]*.sh"))
+                  + glob.glob(os.path.join(REPO, "scripts", f"{stem_for(task_id)}.sh")))
 
 
 def chain_logs_for(task_id):
@@ -45,9 +61,10 @@ def chain_logs_for(task_id):
     09-08: T37c had run and REFUSED, and the deriver reported "built, not yet started" because a launcher that may never
     start a runner writes logs/t37c_launch_<sfx>.log rather than a chain log. A deriver that only knows one naming
     convention is a deriver that confidently misreports every task using the other one."""
-    chain = sorted(glob.glob(os.path.join(REPO, "logs", f"{task_id.lower()}*_chain.log")),
+    stem = stem_for(task_id)
+    chain = sorted(glob.glob(os.path.join(REPO, "logs", f"{stem}*_chain.log")),
                    key=os.path.getmtime, reverse=True)
-    other = sorted((p for p in glob.glob(os.path.join(REPO, "logs", f"{task_id.lower()}*.log"))
+    other = sorted((p for p in glob.glob(os.path.join(REPO, "logs", f"{stem}*.log"))
                     if not p.endswith("_chain.log")), key=os.path.getmtime, reverse=True)
     return chain + other
 
@@ -66,7 +83,7 @@ def derive(task, ps_out):
     if stored.startswith(("done", "retired", "cancelled", "descoped", "superseded", "blocked")):
         return None                                    # terminal or externally blocked: evidence cannot improve on it
 
-    scripts = scripts_for(tid)
+    scripts = scripts_for(tid, task)
     running = [s for s in scripts if f"bash {os.path.relpath(s, REPO)}" in ps_out
                or os.path.relpath(s, REPO) in ps_out and "chain_next" not in ps_out.split(os.path.relpath(s, REPO))[0][-80:]]
     logs = chain_logs_for(tid)
@@ -118,6 +135,12 @@ def main() -> int:
             print(f"  ok    {t['id']:<9}{stored}")
     for tid, stored, d in drift:
         print(f"  DRIFT {tid:<9}stored '{stored}'  ->  evidence says '{d}'")
+    if checked == 0:
+        # 09-09: this printed "no drift (0 live tasks checked)" for months, which reads as a clean bill of health and
+        # actually means the tool looked at nothing. A monitor that examines nothing must not report success.
+        print("derive_status: EXAMINED NOTHING -- no live task mapped to a runner or a log. That is a defect in this "
+              "tool, not a clean queue; check stem_for() against the names in scripts/ and logs/.")
+        return 1
     if not drift:
         print(f"queue status: no drift ({checked} live tasks checked against the logs)")
     if a.apply and drift:
