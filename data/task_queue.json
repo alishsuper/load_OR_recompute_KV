@@ -1113,8 +1113,8 @@
       "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
       "work_hours": 9.0,
       "machine_hours": 6.0,
-      "start": "Thu 09-10 19:00",
-      "eta_end": "Fri 09-11 01:00",
+      "start": "Thu 09-10 17:50",
+      "eta_end": "Thu 09-10 23:50",
       "gating": [
         "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
       ],
@@ -1122,7 +1122,7 @@
       "passes_if": "V2 = touch>=2 minus priced > +100 ms at t > 3, with admit-set disagreement >= 10%",
       "fails_if": "V2 < -100 ms at t < -3; INCONCLUSIVE if disagreement < 10%; a tie at >= 10% disagreement is the registered NULL (the counter is a sufficient statistic for the price on this tier), not a failure",
       "lands": "build order, the mandate applies: (1) SIMULATOR first, off-engine (~3 h, no engine time, no serving-path risk): evaluate the priced criterion against touch >= 2 on the existing 2.03M-block trace and measure the admit-set disagreement; (2) counters into tools/effect_gate.py FIRST (admit_priced_decisions, admit_priced_yes/no, admit_priced_never for the recompute <= read branch, write_svc_mbps, the two disagreement counters), gated at 300/1,500 with an abort when decisions or disagreement are 0; (3) the rule on a worktree branch with tests in the same commit, merge-then-launch at the last marker; (4) the runner, then the pre-registration, then the arm.",
-      "notes": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged. RE-POINTED 09-07 23:40 (user): scheduled into Wednesday, which the old plan left idle. Qwen only -- the simulator step showed the criterion is degenerate on Llama-2 (recompute <= read, it admits nothing). This is the arm that closes risk 20, the highest open risk on the board: C11 currently states a criterion we have never run live. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~16:00 (build, off-engine, after T58 finishes); QWEN arms Thu 09-10 ~19:00 | eta_end=Fri 09-11 ~01:00 | 09-09 17:35: the row used to run Wed 16:00 -> Fri 01:00, which made it appear to occupy the GPU for 33 hours and collide with five other tasks. It does not: the BUILD is off-engine desk work (Wed afternoon, done alongside T49c11) and the only GPU work is the Qwen arms. The row now carries the arms' window; the build is recorded here rather than inflating the ETA."
+      "notes": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged. RE-POINTED 09-07 23:40 (user): scheduled into Wednesday, which the old plan left idle. Qwen only -- the simulator step showed the criterion is degenerate on Llama-2 (recompute <= read, it admits nothing). This is the arm that closes risk 20, the highest open risk on the board: C11 currently states a criterion we have never run live. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~16:00 (build, off-engine, after T58 finishes); QWEN arms Thu 09-10 ~19:00 | eta_end=Fri 09-11 ~01:00 | 09-09 17:35: the row used to run Wed 16:00 -> Fri 01:00, which made it appear to occupy the GPU for 33 hours and collide with five other tasks. It does not: the BUILD is off-engine desk work (Wed afternoon, done alongside T49c11) and the only GPU work is the Qwen arms. The row now carries the arms' window; the build is recorded here rather than inflating the ETA. | 09-09 18:45 COMPRESSED. The user: 'best case scenario, we complete everything by Friday morning so I have time to prepare for the presentation', and 'don't worry about endurance, we buy a new ssd if it's needed'. That removed the only argument for spreading the work out -- and the argument was wrong anyway: endurance is spent by WHICH arms run, not when, so idle time saves nothing unless the work is cancelled. 19.3 GPU-hours remain and there are 32 between Thu 01:15 and Fri 09:00, so the gaps bought nothing. Deliberately last: it is the least deadline-critical GPU task, so it absorbs any overrun. Was Thu 09-10 19:00 -> Fri 09-11 01:00."
     },
     {
       "id": "T56",
@@ -1159,7 +1159,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 7,
+      "order": 9,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1177,14 +1177,14 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Thu 09-10 16:15",
-      "eta_end": "Thu 09-10 18:45",
+      "start": "Fri 09-11 09:00",
+      "eta_end": "Fri 09-11 11:30",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
       "gating": [],
       "status": "BLOCKED \u2014 no coefficient has passed",
-      "notes": "planned 09-07 20:20: the same instrument as T37b at the alpha T56 selects -- the loop only closes if the bound is re-measured on the fixed rule | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00, ONLY if T56's in-session re-pair passes naming a coefficient. It probably will not: alpha 0.5 lost by 262 ms on a valid pair and alpha 0.0 defers 100% (it is the never-fetch constant, not a tuning). If T56 fails, T37c retires and T61 keeps the 09:00 slot. | eta_end=Thu 09-10 ~12:00, conditional (probably never runs) | 09-09 17:35: moved off Thu 09:00 (collided with T61) and then off 11:45 (ate into T66, the RL write-decision task, which has no slack before T65 on Friday). It sits after T66 and before T55 arms. It is blocked and conditional, so T61 keeps the morning; this slot only matters if T37c is ever unblocked."
+      "notes": "planned 09-07 20:20: the same instrument as T37b at the alpha T56 selects -- the loop only closes if the bound is re-measured on the fixed rule | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00, ONLY if T56's in-session re-pair passes naming a coefficient. It probably will not: alpha 0.5 lost by 262 ms on a valid pair and alpha 0.0 defers 100% (it is the never-fetch constant, not a tuning). If T56 fails, T37c retires and T61 keeps the 09:00 slot. | eta_end=Thu 09-10 ~12:00, conditional (probably never runs) | 09-09 17:35: moved off Thu 09:00 (collided with T61) and then off 11:45 (ate into T66, the RL write-decision task, which has no slack before T65 on Friday). It sits after T66 and before T55 arms. It is blocked and conditional, so T61 keeps the morning; this slot only matters if T37c is ever unblocked. | 09-09 18:45 COMPRESSED. The user: 'best case scenario, we complete everything by Friday morning so I have time to prepare for the presentation', and 'don't worry about endurance, we buy a new ssd if it's needed'. That removed the only argument for spreading the work out -- and the argument was wrong anyway: endurance is spent by WHICH arms run, not when, so idle time saves nothing unless the work is cancelled. 19.3 GPU-hours remain and there are 32 between Thu 01:15 and Fri 09:00, so the gaps bought nothing. Pushed to Friday: it is BLOCKED and will almost certainly never run, so it must not hold a Thursday slot that real work needs. Was Thu 09-10 16:15 -> Thu 09-10 18:45."
     },
     {
       "id": "T57",
@@ -1348,7 +1348,7 @@
     {
       "id": "T61",
       "priority": "P1",
-      "order": 5,
+      "order": 4,
       "title": "The randomised counterfactual on QWEN: lane 4 priced where the tier decision actually binds, and exploration data for a Qwen off-policy stage 1",
       "why": "T57 stage 1 answered the RL question on Llama-2 and the answer was a CONSTANT: never read the tier. That is not surprising there -- a read costs 524 us/token against 250 to recompute (T55's simulator), so the decision barely exists. On Qwen (GQA, 4 KV heads) a read is 57 us/token against ~300 to recompute: the tier pays, the decision binds, and T47qwen already showed the rule ties always-fetch on an idle tier. Whether a learner can beat the rule is therefore an OPEN question on Qwen and a closed one on Llama. One arm answers both halves: it prices lane 4 on the second model (C2), and its flip log is the exploration data a Qwen stage 1 needs (C6).",
       "claims": [
@@ -1366,8 +1366,8 @@
       "blocked_by_short": "none: it needs no result from T56 (Qwen has no backlog-alpha question)",
       "work_hours": 2.0,
       "machine_hours": 2.5,
-      "start": "Thu 09-10 09:00",
-      "eta_end": "Thu 09-10 11:30",
+      "start": "Thu 09-10 05:05",
+      "eta_end": "Thu 09-10 07:35",
       "registration": "T37b's instrument VERBATIM on Qwen2.5-7B TP1: one wait-rule arm with RLKV_WAIT_FLIP_FRAC=0.20, seeded, sticky per request, decision log joined to realised TTFT. Same buckets (margin quintiles x token class), same permutation null, same validity floor (>= 200 flips, >= 10 per bucket per side). THEN tools/t57_offpolicy.py on the resulting log, unchanged, including the amendment: a learned class must beat the better CONSTANT by > 200 ms, not just the rule. PRE-REGISTERED PREDICTION, entered now: on Llama every class collapsed to always-defer; if Qwen's classes do NOT collapse, the RL question is substrate-dependent and that is the paper's sentence.",
       "passes_if": "the bound is VALID (>= 200 flips, every bucket populated) and the off-policy classes are NON-degenerate (defer share between 5% and 95%) -- then a live Qwen learner arm is worth running and gets scheduled",
       "fails_if": "the classes collapse to a constant on Qwen too -- then 'the best policy is a constant' is not a Llama artefact but the finding, and the RL negative is general across both models",
@@ -1375,7 +1375,7 @@
         "no live learner arm on Qwen until this log's off-policy stage 1 clears both gates"
       ],
       "status": "queued",
-      "notes": "queued 09-08 08:30 (user) as T57 stage 2's replacement. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00 (moved up from Friday: if it opens the RL gate, T65 needs a slot before the weekend freeze) | eta_end=Thu 09-10 ~11:30"
+      "notes": "queued 09-08 08:30 (user) as T57 stage 2's replacement. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00 (moved up from Friday: if it opens the RL gate, T65 needs a slot before the weekend freeze) | eta_end=Thu 09-10 ~11:30 | 09-09 18:45 COMPRESSED. The user: 'best case scenario, we complete everything by Friday morning so I have time to prepare for the presentation', and 'don't worry about endurance, we buy a new ssd if it's needed'. That removed the only argument for spreading the work out -- and the argument was wrong anyway: endurance is spent by WHICH arms run, not when, so idle time saves nothing unless the work is cancelled. 19.3 GPU-hours remain and there are 32 between Thu 01:15 and Fri 09:00, so the gaps bought nothing. Was Thu 09-10 09:00 -> Thu 09-10 11:30."
     },
     {
       "id": "T62",
@@ -1476,7 +1476,7 @@
     {
       "id": "T65",
       "priority": "P1",
-      "order": 9,
+      "order": 7,
       "title": "THE LIVE RL ARM: the learned policy in the engine against the recalibrated rule, on whichever substrate and state clears a gate",
       "why": "The experiment the advisor wants, held behind a gate rather than run blind. Four learner arms have already lost and a fifth run on a policy that off-policy evaluation says is a constant would waste five machine hours and prove nothing. Two gates can open it: T64 (richer state on Llama) or T61 (Qwen, where a read costs 57 us/token against 300 to recompute so the decision genuinely binds). Whichever clears first names the substrate and the feature set, and this arm runs that exact policy live.",
       "claims": [
@@ -1498,8 +1498,8 @@
       "blocked_by_short": "whichever of T64 (rich state, FAILED 09-08), T61 (Qwen) or T66 (the write side) clears its gate",
       "work_hours": 6.0,
       "machine_hours": 5.0,
-      "start": "Fri 09-11 09:00",
-      "eta_end": "Fri 09-11 15:00",
+      "start": "Thu 09-10 12:30",
+      "eta_end": "Thu 09-10 17:30",
       "registration": "TO BE PRE-REGISTERED once a gate names the policy. Two arms, one session, same-state guarded, 4,800 requests each: the recalibrated rule (T56's alpha) against the rule + learned policy. PASSES if the learner beats the rule by > 100 ms at t > 3; FAILS if it loses by > 100 ms at t < -3; a tie is a tie and is reported as one. The learner must carry the same floor T24 used -- it may override the rule but the rule is its fallback -- so a failed policy degrades to the rule rather than to always-fetch.",
       "passes_if": "the learner beats the recalibrated rule by > 100 ms at t > 3 -- an RL result on a multi-tier KV cache",
       "fails_if": "it loses by > 100 ms at t < -3, or no gate opens and the arm is not run (reported as the negative it is)",
@@ -1507,12 +1507,12 @@
         "no engine time until T64 or T61 clears the off-policy gate INCLUDING the beat-the-constant amendment"
       ],
       "status": "queued, gated on T61 or T66",
-      "notes": "queued 09-08 10:15 (user). Friday daytime is held for this and nothing else. T64 CLOSED 09-08 10:30 WITHOUT opening it: with inflight and seven temporal features the logistic still defers 99.85% and ties always-defer at -7 ms. Two gates remain, T61 and T66, and T66 is now the better bet. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 daytime (~09:00), held for this. Two routes can name the policy by then: T61's Qwen off-policy stage (Thu afternoon) or T66 stage C (Thu evening) -- the write side, which is now the better bet after stage A cleared its bar on held-out data | eta_end=Fri 09-11 ~15:00"
+      "notes": "queued 09-08 10:15 (user). Friday daytime is held for this and nothing else. T64 CLOSED 09-08 10:30 WITHOUT opening it: with inflight and seven temporal features the logistic still defers 99.85% and ties always-defer at -7 ms. Two gates remain, T61 and T66, and T66 is now the better bet. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 daytime (~09:00), held for this. Two routes can name the policy by then: T61's Qwen off-policy stage (Thu afternoon) or T66 stage C (Thu evening) -- the write side, which is now the better bet after stage A cleared its bar on held-out data | eta_end=Fri 09-11 ~15:00 | 09-09 18:45 COMPRESSED. The user: 'best case scenario, we complete everything by Friday morning so I have time to prepare for the presentation', and 'don't worry about endurance, we buy a new ssd if it's needed'. That removed the only argument for spreading the work out -- and the argument was wrong anyway: endurance is spent by WHICH arms run, not when, so idle time saves nothing unless the work is cancelled. 19.3 GPU-hours remain and there are 32 between Thu 01:15 and Fri 09:00, so the gaps bought nothing. T65 now runs BEFORE T55 rather than after: it is the live RL arm and the one result the advisor is waiting on, so a slip must land on T55 instead of on it. It still follows T66 stage C, so it gets the better of the two candidate policies rather than T61's alone. Was Fri 09-11 09:00 -> Fri 09-11 15:00."
     },
     {
       "id": "T66",
       "priority": "P1",
-      "order": 6,
+      "order": 5,
       "title": "RL on the WRITE decision: the side we have never tested, where the oracle beats the rule by a wide margin",
       "why": "The user's advisor report claims RL for two decisions -- fetch-or-recompute and write-or-don't -- and only the FIRST has ever been tested. It is negative twice on Llama (T57 stage 1, and T64 with congestion and history in the state), for a reason that does not carry over: a read there costs 524 us/token against 250 to recompute, so the fetch answer collapses to a constant and T37b's oracle defers in all ten buckets. The WRITE side has no degenerate answer -- something must be stored -- and the banked simulator says its oracle is far from the rule: writes -92.2% and hits +51.7% for the oracle against -85.4% and +28.8% for touch >= 3, so the oracle nearly DOUBLES the rule's hit gain. That gap is context-dependence the fetch side never had. There are also ~1.28M store decisions in the trace against 2,699 fetch decisions: three orders of magnitude more data to learn from.",
       "claims": [
@@ -1531,8 +1531,8 @@
       "blocked_by_short": "stage A is off-engine and can start immediately",
       "work_hours": 8.0,
       "machine_hours": 2.3,
-      "start": "Thu 09-10 13:00",
-      "eta_end": "Thu 09-10 16:00",
+      "start": "Thu 09-10 07:55",
+      "eta_end": "Thu 09-10 10:15",
       "registration": "THREE STAGES, each gating the next, so no engine time is spent on a decision that turns out to be a constant the way the fetch side did.\\nSTAGE A, off-engine, zero cost: price the write lane's headroom in the simulator, the way T37b priced lane 4. Of the gap between touch >= 2 and the ORACLE admitter, how much is reachable by a policy using only what is OBSERVABLE AT STORE TIME -- sighting count, time since the block was last seen, current tier occupancy, recent hit rate, block age, position in the prefix? An oracle that needs the future is not a policy. PASSES if a feasible policy captures > 25% of the oracle-minus-rule gap on hits; FAILS if it captures < 10%, and then the write side is a constant too and novelty 3 is reported as negative on BOTH decisions.\\nSTAGE B, one arm, only after A passes: a RANDOMISED ADMISSION arm -- flip 20% of store decisions, seeded, sticky per block, logged with the propensity -- exactly the instrument T37b used for fetch. Without a known propensity there is no valid off-policy evaluation, and the trace alone cannot give TTFT.\\nSTAGE C, off-engine: tools/t57_offpolicy.py's machinery UNCHANGED on that log -- cross-fitting, SNIPS, doubly-robust, the bootstrap, and BOTH gates including the amendment that a class must beat the better CONSTANT (here: store-all and store-nothing). Only then does T65's live arm run on the write side.",
       "passes_if": "Stage A: a store-time-feasible policy captures > 25% of the oracle-minus-rule hit gap. Stage C: a learned admitter beats the better constant AND the touch rule by > 200 ms with its interval clear of zero.",
       "fails_if": "Stage A captures < 10% of the gap, or Stage C ties the constant -- then RL is negative on BOTH of novelty 3's decisions, measured rather than assumed, which is the proof the advisor asked for",
@@ -1540,7 +1540,7 @@
         "no arm until Stage A clears; no live policy until Stage C clears both gates"
       ],
       "status": "stage A done; stage B scheduled",
-      "notes": "queued 09-08 10:45 (user) after the advisor report showed novelty 3 promises two decisions and only one is tested. STAGE A DONE 09-08 11:30, PASSED on held-out data (tools/sim_write_policy.py, results/sim/t66_stage_a.json, 11 tests). The replay is contract-tested against the banked simulator -- policy_pass with touch>=2 equals heuristic_pass 'second_touch' exactly -- and its oracle reproduces C11's figures to the decimal (writes -92.2%, loads +51.7%), so it prices the same machine the claim rests on. THE PRIZE: the oracle serves 173,181 more loads than touch>=2 (+22.6%). THE FEASIBLE POLICY: touch>=2 AND the block was last seen within 128,000 references, tightened to 32,000 once the tier is 90% full -- all past-facing, no future. The extra signal is the REUSE GAP, which a touch counter throws away. IN-SAMPLE it captures 57.1% of the gap, but I chose those thresholds after seeing results, which is selection: fitted on the first half of the residue and reported on the SECOND it captures 30.3%, and writes 70.9% FEWER blocks than the rule while serving MORE loads (388,091 vs 366,909). Registered bar was 25% on held-out data: PASS. WHAT IT MEANS: the write decision has the context-dependence the fetch decision lacked. On the fetch side T37b's oracle deferred in all ten buckets and every learned class collapsed to a constant; here a store-time policy beats the shipped rule on BOTH axes at once. STAGE B (the randomised admission arm) is justified. STAGE B SCHEDULED 09-08 11:45 (user: 'schedule stage b ahead of t53'). Placed THURSDAY 13:00 rather than Friday, and the reason is the dependency chain, not politeness: stage B is an arm, stage C is its off-policy analysis, and T65 is the live arm that only runs if C clears. A Friday-evening stage B would put C on Saturday and T65 nowhere, since the weekend is frozen and Monday is the writing day -- the RL headline arm would miss 09-15 entirely. Thursday 13:00 sits in the 7.5 h gap between T61 (09:00-11:30) and T55's Qwen arms (19:00), so it costs nothing already scheduled. Llama, to match the trace stage A priced. T53 keeps Friday 19:00; it was never the thing in the way. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~13:00 for STAGE B, in the gap between T61 and T55's arms -- NOT Friday, because stage C and then T65 must both follow it before the weekend freeze. Stage A is already banked (off-engine, Tue 09-08) | eta_end=Stage B Thu 09-10 ~16:00; Stage C Thu evening, off-engine"
+      "notes": "queued 09-08 10:45 (user) after the advisor report showed novelty 3 promises two decisions and only one is tested. STAGE A DONE 09-08 11:30, PASSED on held-out data (tools/sim_write_policy.py, results/sim/t66_stage_a.json, 11 tests). The replay is contract-tested against the banked simulator -- policy_pass with touch>=2 equals heuristic_pass 'second_touch' exactly -- and its oracle reproduces C11's figures to the decimal (writes -92.2%, loads +51.7%), so it prices the same machine the claim rests on. THE PRIZE: the oracle serves 173,181 more loads than touch>=2 (+22.6%). THE FEASIBLE POLICY: touch>=2 AND the block was last seen within 128,000 references, tightened to 32,000 once the tier is 90% full -- all past-facing, no future. The extra signal is the REUSE GAP, which a touch counter throws away. IN-SAMPLE it captures 57.1% of the gap, but I chose those thresholds after seeing results, which is selection: fitted on the first half of the residue and reported on the SECOND it captures 30.3%, and writes 70.9% FEWER blocks than the rule while serving MORE loads (388,091 vs 366,909). Registered bar was 25% on held-out data: PASS. WHAT IT MEANS: the write decision has the context-dependence the fetch decision lacked. On the fetch side T37b's oracle deferred in all ten buckets and every learned class collapsed to a constant; here a store-time policy beats the shipped rule on BOTH axes at once. STAGE B (the randomised admission arm) is justified. STAGE B SCHEDULED 09-08 11:45 (user: 'schedule stage b ahead of t53'). Placed THURSDAY 13:00 rather than Friday, and the reason is the dependency chain, not politeness: stage B is an arm, stage C is its off-policy analysis, and T65 is the live arm that only runs if C clears. A Friday-evening stage B would put C on Saturday and T65 nowhere, since the weekend is frozen and Monday is the writing day -- the RL headline arm would miss 09-15 entirely. Thursday 13:00 sits in the 7.5 h gap between T61 (09:00-11:30) and T55's Qwen arms (19:00), so it costs nothing already scheduled. Llama, to match the trace stage A priced. T53 keeps Friday 19:00; it was never the thing in the way. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~13:00 for STAGE B, in the gap between T61 and T55's arms -- NOT Friday, because stage C and then T65 must both follow it before the weekend freeze. Stage A is already banked (off-engine, Tue 09-08) | eta_end=Stage B Thu 09-10 ~16:00; Stage C Thu evening, off-engine | 09-09 18:45 COMPRESSED. The user: 'best case scenario, we complete everything by Friday morning so I have time to prepare for the presentation', and 'don't worry about endurance, we buy a new ssd if it's needed'. That removed the only argument for spreading the work out -- and the argument was wrong anyway: endurance is spent by WHICH arms run, not when, so idle time saves nothing unless the work is cancelled. 19.3 GPU-hours remain and there are 32 between Thu 01:15 and Fri 09:00, so the gaps bought nothing. Was Thu 09-10 13:00 -> Thu 09-10 16:00."
     },
     {
       "id": "T67",
@@ -1559,7 +1559,7 @@
       "passes_if": "the floor is served to within 50 ms and the test bound goes back to floor - 0.1 s",
       "fails_if": "n/a (build task)",
       "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms | eta_end=Thu 09-10, 30 min (off-engine)",
-      "order": 4
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
