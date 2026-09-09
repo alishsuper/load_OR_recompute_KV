@@ -65,9 +65,41 @@ class ReportsRatherThanRewrites(unittest.TestCase):
                          "the deriver must not write without --apply")
 
     def test_it_names_drift_explicitly(self):
+        """Every run must end in a stated conclusion: drift found, no drift, or nothing to check."""
         r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "derive_status.py"), "--quiet"],
                            cwd=REPO, capture_output=True, text=True, timeout=300)
-        self.assertTrue("DRIFT" in r.stdout or "no drift" in r.stdout, r.stdout[:400])
+        self.assertTrue(any(k in r.stdout for k in ("DRIFT", "no drift", "nothing to check", "EXAMINED NOTHING")),
+                        r.stdout[:400])
+
+    def test_a_quiet_queue_is_not_reported_as_a_defect(self):
+        """09-10: after a night that finished everything armed, no live task owned a runner and the tool exited 1.
+
+        "Examined nothing" has two causes. A queue where every live task is queued, blocked or awaiting a build is
+        correct and must pass; a mapping that has drifted so that nothing resolves is the defect the 09-09 guard was
+        written for. Crying wolf on the first teaches everyone to ignore the second.
+        """
+        import json, tempfile, shutil
+        d = tempfile.mkdtemp()
+        shutil.copytree(os.path.join(REPO, "scripts"), os.path.join(d, "scripts"))
+        shutil.copytree(os.path.join(REPO, "tools"), os.path.join(d, "tools"))
+        os.makedirs(os.path.join(d, "logs"), exist_ok=True)
+        os.makedirs(os.path.join(d, "data"), exist_ok=True)
+        q = json.load(open(os.path.join(REPO, "data", "task_queue.json")))
+        # a queue whose live tasks own nothing, but whose completed tasks still resolve
+        json.dump(q, open(os.path.join(d, "data", "task_queue.json"), "w"), indent=1)
+        r = subprocess.run([sys.executable, os.path.join(d, "tools", "derive_status.py")],
+                           cwd=d, capture_output=True, text=True, timeout=300)
+        shutil.rmtree(d, ignore_errors=True)
+        self.assertEqual(r.returncode, 0, "a quiet queue must not be reported as a defect:\n" + r.stdout[:500])
+        self.assertIn("nothing to check", r.stdout)
+        self.assertIn("mapping is sound", r.stdout, "it must SHOW the mapping works, not merely assert quiet")
+
+    def test_a_drifted_mapping_is_still_a_defect(self):
+        """The 09-09 guard must survive: if nothing resolves for the COMPLETED tasks either, exit 1."""
+        src = open(os.path.join(REPO, "tools", "derive_status.py")).read()
+        self.assertIn("stem_for() has drifted", src)
+        self.assertIn("return 1", src.split("if checked == 0:", 1)[1][:2000],
+                      "the drifted-mapping branch must still fail")
 
     def test_notes_are_never_derived(self):
         """The history carries reasoning no log contains; only the short state is evidence-backed."""

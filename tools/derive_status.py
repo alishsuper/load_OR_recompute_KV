@@ -174,9 +174,29 @@ def main() -> int:
     if checked == 0:
         # 09-09: this printed "no drift (0 live tasks checked)" for months, which reads as a clean bill of health and
         # actually means the tool looked at nothing. A monitor that examines nothing must not report success.
-        print("derive_status: EXAMINED NOTHING -- no live task mapped to a runner or a log. That is a defect in this "
-              "tool, not a clean queue; check stem_for() against the names in scripts/ and logs/.")
-        return 1
+        #
+        # 09-10: but "examined nothing" has TWO causes and only one of them is a defect. After the night of 09-09/10
+        # every task that owned a runner finished, and what remains is queued, blocked, or waiting on a build -- so
+        # there is genuinely nothing to check, and failing there makes the tool cry wolf on a correct queue. The way
+        # to tell the two apart without trusting the thing under suspicion is to point the SAME mapping at the tasks
+        # that already ran: if it still resolves their runners and logs, stem_for() works and the queue is quiet; if
+        # it cannot find even those, the mapping has drifted and this tool is lying exactly as it did before 09-09.
+        done = [t for t in q["tasks"]
+                if str(t.get("status") or "").strip().lower().startswith(("done", "retired"))]
+        resolved = [str(t.get("id", "")) for t in done
+                    if scripts_for(str(t.get("id", "")), t) or chain_logs_for(str(t.get("id", "")))]
+        live = [str(t.get("id", "")) for t in q["tasks"]
+                if not str(t.get("status") or "").strip().lower().startswith(
+                    ("done", "retired", "cancelled", "descoped", "superseded"))]
+        if done and not resolved:
+            print("derive_status: EXAMINED NOTHING, and the same mapping finds no runner or log for ANY of the "
+                  f"{len(done)} completed tasks either -- stem_for() has drifted. Check it against the names in "
+                  "scripts/ and logs/.")
+            return 1
+        print(f"queue status: nothing to check -- none of the {len(live)} live tasks owns a runner or a log yet "
+              f"(queued, blocked, or awaiting a build). The mapping is sound: {len(resolved)} completed tasks "
+              "still resolve to their runners.")
+        return 0
     if not drift:
         print(f"queue status: no drift ({checked} live tasks checked against the logs)")
     if a.apply and drift:
