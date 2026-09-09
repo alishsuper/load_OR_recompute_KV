@@ -27,3 +27,39 @@ class ChainNext(unittest.TestCase):
         self.assertIn('BASE=$( [ -f "$PREV" ] && wc -l < "$PREV" || echo 0 )', B)
         self.assertIn('tail -n +$((BASE+1)) "$PREV" | grep -qE "$PAT"', B)
         self.assertIn('[ "$N" -lt "$BASE" ] && BASE=0', B)
+
+
+class TheLaunchIsGated(unittest.TestCase):
+    """09-09. The chain was stopped on 09-08 after seven consecutive start failures. Re-arming it is only defensible
+    if a launch is checked rather than merely triggered -- and a hand launch at 03:00 checks nothing either, so the
+    gate is strictly more protection than the manual path it replaced."""
+
+    def setUp(self):
+        with open(os.path.join(REPO, "tools", "chain_next.sh")) as fh:
+            self.src = fh.read()
+
+    def test_the_gate_runs_before_the_launch(self):
+        self.assertIn("chain_gate.sh", self.src)
+        self.assertLess(self.src.index("chain_gate.sh"), self.src.index('setsid nohup bash "$NEXT"'),
+                        "a gate that runs after the launch is not a gate")
+
+    def test_a_refusal_stops_the_chain_and_leaves_an_alert(self):
+        self.assertIn("REFUSED by chain_gate", self.src)
+        self.assertIn("logs/ARM_ALERT", self.src)
+        gate_call = self.src.index('if ! tools/chain_gate.sh')
+        self.assertLess(gate_call, self.src.index("REFUSED by chain_gate"),
+                        "the refusal must follow the gate call, not precede it")
+        self.assertLess(self.src.index("REFUSED by chain_gate"), self.src.index('setsid nohup bash "$NEXT"'),
+                        "a refusal that lands after the launch has not stopped anything")
+
+    def test_the_gate_itself_checks_host_tier_and_tree(self):
+        with open(os.path.join(REPO, "tools", "chain_gate.sh")) as fh:
+            g = fh.read()
+        self.assertIn("post_reboot_check.sh", g, "the host must be checked: mapping failures, Xid, foreign tenants")
+        self.assertIn("450", g, "the tier must have room for LMCache's PER-RANK budget (risk 15)")
+        self.assertIn("git status --porcelain", g, "a dirty tree stamps the coming arms 'not reproducible'")
+
+    def test_a_missing_runner_is_refused_rather_than_launched(self):
+        with open(os.path.join(REPO, "tools", "chain_gate.sh")) as fh:
+            g = fh.read()
+        self.assertIn("does not exist", g)

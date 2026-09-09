@@ -26,6 +26,15 @@ for i in $(seq 1 60); do
   sleep 30
 done
 if pgrep -f "${V}serve" >/dev/null 2>&1; then say "ABORT: an engine is still alive 30 min after the marker; not launching $NEXT"; exit 1; fi
+# 09-09: gate the launch. The chain was stopped on 09-08 after seven consecutive start failures, and re-arming it
+# is only defensible if something checks the box before handing it over. tools/chain_gate.sh refuses on a host that
+# still shows DMA mapping failures or an Xid, on a tier without room for the arms, or with a foreign GPU tenant --
+# and warns when the tree is dirty, which stamps the coming arms "not reproducible".
+if ! tools/chain_gate.sh "$NEXT" "$ARG" >> "$LOG" 2>&1; then
+  say "REFUSED by chain_gate: not launching $NEXT $ARG (see the gate's lines above)"
+  echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') $NEXT $ARG" > logs/ARM_ALERT
+  exit 1
+fi
 say "launching $NEXT $ARG"
 setsid nohup bash "$NEXT" $ARG > /dev/null 2>&1 &
 exit 0
