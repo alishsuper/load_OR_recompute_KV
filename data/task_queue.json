@@ -1093,9 +1093,9 @@
     },
     {
       "id": "T55",
-      "order": 1,
+      "order": 7,
       "priority": "P1",
-      "status": "simulator step done; arms scheduled",
+      "status": "simulator + build done; QWEN arms scheduled",
       "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
       "why": "C11 claims a KV write is priced against recompute, and says the two criteria admit DIFFERENT blocks. The shipped rule is `admit = any(self._seen.get(k, 0) >= self._admit_min_seen for k in keys)` (bounded_fs_tier.py:1091-1093, verified 09-07 18:10) -- a pure reuse count with a tuned constant, i.e. the hit-rate criterion. The recompute price is in the motivation, not in the decision. So novelty 2 is today Flashield's mechanism with N=2, and the constant is the same objection the fixed cap gate drew before T30. This task is what makes novelty 2 a technical novelty rather than an application of a known filter.",
       "claims": [
@@ -1113,7 +1113,7 @@
       "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
       "work_hours": 9.0,
       "machine_hours": 6.0,
-      "start": "Wed 09-09 16:00",
+      "start": "Thu 09-10 19:00",
       "eta_end": "Fri 09-11 01:00",
       "gating": [
         "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
@@ -1122,7 +1122,7 @@
       "passes_if": "V2 = touch>=2 minus priced > +100 ms at t > 3, with admit-set disagreement >= 10%",
       "fails_if": "V2 < -100 ms at t < -3; INCONCLUSIVE if disagreement < 10%; a tie at >= 10% disagreement is the registered NULL (the counter is a sufficient statistic for the price on this tier), not a failure",
       "lands": "build order, the mandate applies: (1) SIMULATOR first, off-engine (~3 h, no engine time, no serving-path risk): evaluate the priced criterion against touch >= 2 on the existing 2.03M-block trace and measure the admit-set disagreement; (2) counters into tools/effect_gate.py FIRST (admit_priced_decisions, admit_priced_yes/no, admit_priced_never for the recompute <= read branch, write_svc_mbps, the two disagreement counters), gated at 300/1,500 with an abort when decisions or disagreement are 0; (3) the rule on a worktree branch with tests in the same commit, merge-then-launch at the last marker; (4) the runner, then the pre-registration, then the arm.",
-      "notes": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged. RE-POINTED 09-07 23:40 (user): scheduled into Wednesday, which the old plan left idle. Qwen only -- the simulator step showed the criterion is degenerate on Llama-2 (recompute <= read, it admits nothing). This is the arm that closes risk 20, the highest open risk on the board: C11 currently states a criterion we have never run live. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~16:00 (build, off-engine, after T58 finishes); QWEN arms Thu 09-10 ~19:00 | eta_end=Fri 09-11 ~01:00"
+      "notes": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged. RE-POINTED 09-07 23:40 (user): scheduled into Wednesday, which the old plan left idle. Qwen only -- the simulator step showed the criterion is degenerate on Llama-2 (recompute <= read, it admits nothing). This is the arm that closes risk 20, the highest open risk on the board: C11 currently states a criterion we have never run live. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~16:00 (build, off-engine, after T58 finishes); QWEN arms Thu 09-10 ~19:00 | eta_end=Fri 09-11 ~01:00 | 09-09 17:35: the row used to run Wed 16:00 -> Fri 01:00, which made it appear to occupy the GPU for 33 hours and collide with five other tasks. It does not: the BUILD is off-engine desk work (Wed afternoon, done alongside T49c11) and the only GPU work is the Qwen arms. The row now carries the arms' window; the build is recorded here rather than inflating the ETA."
     },
     {
       "id": "T56",
@@ -1177,14 +1177,14 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Thu 09-10 09:00",
-      "eta_end": "Thu 09-10 12:00",
+      "start": "Thu 09-10 16:15",
+      "eta_end": "Thu 09-10 18:45",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
       "gating": [],
       "status": "BLOCKED \u2014 no coefficient has passed",
-      "notes": "planned 09-07 20:20: the same instrument as T37b at the alpha T56 selects -- the loop only closes if the bound is re-measured on the fixed rule | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00, ONLY if T56's in-session re-pair passes naming a coefficient. It probably will not: alpha 0.5 lost by 262 ms on a valid pair and alpha 0.0 defers 100% (it is the never-fetch constant, not a tuning). If T56 fails, T37c retires and T61 keeps the 09:00 slot. | eta_end=Thu 09-10 ~12:00, conditional (probably never runs)"
+      "notes": "planned 09-07 20:20: the same instrument as T37b at the alpha T56 selects -- the loop only closes if the bound is re-measured on the fixed rule | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00, ONLY if T56's in-session re-pair passes naming a coefficient. It probably will not: alpha 0.5 lost by 262 ms on a valid pair and alpha 0.0 defers 100% (it is the never-fetch constant, not a tuning). If T56 fails, T37c retires and T61 keeps the 09:00 slot. | eta_end=Thu 09-10 ~12:00, conditional (probably never runs) | 09-09 17:35: moved off Thu 09:00 (collided with T61) and then off 11:45 (ate into T66, the RL write-decision task, which has no slack before T65 on Friday). It sits after T66 and before T55 arms. It is blocked and conditional, so T61 keeps the morning; this slot only matters if T37c is ever unblocked."
     },
     {
       "id": "T57",
@@ -1257,7 +1257,7 @@
     {
       "id": "T49c11",
       "priority": "P1",
-      "order": 2,
+      "order": 1,
       "title": "Capacity-matched LMCache, RE-RUN: the arm c9 and c10 both lost to LMCache 0.5.4's eviction crash",
       "why": "The capacity-matched baseline is the number a reviewer asks for and the only one C5 still lacks: LMCache's disk budget is PER RANK, so their 800 GB arms had a tier twice ours. Two attempts died the same way at request ~892 -- os.remove on a chunk the backend believed it had written. The guard written on 09-07 could never have fired: it lives in install(), and sitecustomize calls install() only when an arm sets a gate cap, which the unmodified baseline never does.",
       "claims": [
@@ -1348,7 +1348,7 @@
     {
       "id": "T61",
       "priority": "P1",
-      "order": 5,
+      "order": 4,
       "title": "The randomised counterfactual on QWEN: lane 4 priced where the tier decision actually binds, and exploration data for a Qwen off-policy stage 1",
       "why": "T57 stage 1 answered the RL question on Llama-2 and the answer was a CONSTANT: never read the tier. That is not surprising there -- a read costs 524 us/token against 250 to recompute (T55's simulator), so the decision barely exists. On Qwen (GQA, 4 KV heads) a read is 57 us/token against ~300 to recompute: the tier pays, the decision binds, and T47qwen already showed the rule ties always-fetch on an idle tier. Whether a learner can beat the rule is therefore an OPEN question on Qwen and a closed one on Llama. One arm answers both halves: it prices lane 4 on the second model (C2), and its flip log is the exploration data a Qwen stage 1 needs (C6).",
       "claims": [
@@ -1380,7 +1380,7 @@
     {
       "id": "T62",
       "priority": "P1",
-      "order": 3,
+      "order": 2,
       "title": "Store admission ALONE on LMCache: the arm T54 was missing, isolating admission from the fetch rule",
       "why": "T54 compared rule vs rule+admission, so BOTH arms carried our wait rule. It therefore cannot separate 'admission helps' from 'admission helps the RULE', and the most interesting thing it produced -- the fetch rule's deferral collapsing from 478 of 529 (90%) to 9 of 623 (1.4%) while reads rose 715 -> 8,784 -- has to be filed as an observation rather than a claim. This pair removes the rule from both arms and moves admission alone. It also gives the write-reduction number against an UNMODIFIED baseline rather than on top of our own rule, which is the more quotable form of the endurance claim for C11.",
       "claims": [
@@ -1408,7 +1408,8 @@
         "gate_deferred must be 0 in both arms at the request-300 effect gate, or the pair is stopped as not rule-free"
       ],
       "status": "queued; shares T49c11 session",
-      "notes": "queued 09-08 09:00 (user) after T54's review: the missing arm that turns the interaction from an observation into a claim. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~19:00, same session as T49c11 (shared cool-down) | eta_end=Thu 09-10 ~01:00"
+      "notes": "queued 09-08 09:00 (user) after T54's review: the missing arm that turns the interaction from an observation into a claim. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~19:00, same session as T49c11 (shared cool-down) | eta_end=Thu 09-10 ~01:00 | shares T49c11's engine session and cool-down: its arms run inside that session, so the overlap in table 2 is by design, not a clash.",
+      "shares_session_with": "T49c11"
     },
     {
       "id": "T63",
@@ -1511,7 +1512,7 @@
     {
       "id": "T66",
       "priority": "P1",
-      "order": 7,
+      "order": 5,
       "title": "RL on the WRITE decision: the side we have never tested, where the oracle beats the rule by a wide margin",
       "why": "The user's advisor report claims RL for two decisions -- fetch-or-recompute and write-or-don't -- and only the FIRST has ever been tested. It is negative twice on Llama (T57 stage 1, and T64 with congestion and history in the state), for a reason that does not carry over: a read there costs 524 us/token against 250 to recompute, so the fetch answer collapses to a constant and T37b's oracle defers in all ten buckets. The WRITE side has no degenerate answer -- something must be stored -- and the banked simulator says its oracle is far from the rule: writes -92.2% and hits +51.7% for the oracle against -85.4% and +28.8% for touch >= 3, so the oracle nearly DOUBLES the rule's hit gain. That gap is context-dependence the fetch side never had. There are also ~1.28M store decisions in the trace against 2,699 fetch decisions: three orders of magnitude more data to learn from.",
       "claims": [
@@ -1558,7 +1559,7 @@
       "passes_if": "the floor is served to within 50 ms and the test bound goes back to floor - 0.1 s",
       "fails_if": "n/a (build task)",
       "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms | eta_end=Thu 09-10, 30 min (off-engine)",
-      "order": 4
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

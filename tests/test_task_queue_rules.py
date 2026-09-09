@@ -108,6 +108,67 @@ class ScheduleFieldsAreReadable(unittest.TestCase):
                                  f"{t['id']} finishes before it starts")
 
 
+class OneGpuMeansOneTaskAtATime(unittest.TestCase):
+    """User, 09-09: "some of the tasks will be running at the same time, is it normal?"
+
+    Mostly it was not normal, it was three different representation defects. T55 claimed Wed 16:00 -> Fri 01:00 and
+    so appeared to occupy the GPU for 33 hours and collide with five tasks; its actual GPU work is a six-hour block
+    of Qwen arms, with an off-engine build long before it. T62 overlapped T49c11 by design -- its arms run inside
+    that session -- but nothing in the table could say so. And T61 and T37c both genuinely claimed Thu 09:00.
+
+    There is one GPU. Two tasks that both need it must not overlap unless one declares it shares the other's
+    session, and a task whose ETA spans time it is not running should say so in notes instead of in the ETA."""
+
+    DATED = re.compile(r"\w{3} (\d{2})-(\d{2}) (\d{2}):(\d{2})")
+
+    def _mins(self, v):
+        m = self.DATED.match(str(v) or "")
+        if not m:
+            return None
+        return (int(m.group(1)) * 31 + int(m.group(2))) * 1440 + int(m.group(3)) * 60 + int(m.group(4))
+
+    def _windows(self):
+        out = []
+        for t in LIVE:
+            s, e = self._mins(t.get("start")), self._mins(t.get("eta_end"))
+            if s is None or e is None:
+                continue
+            out.append((t["id"], s, e, float(t.get("machine_hours") or 0), t.get("shares_session_with")))
+        return out
+
+    def test_no_two_gpu_tasks_overlap(self):
+        w = self._windows()
+        clashes = []
+        for i, (a, s, e, mh, sh) in enumerate(w):
+            for b, s2, e2, mh2, sh2 in w[i + 1:]:
+                if mh <= 0 or mh2 <= 0:
+                    continue                     # one of them is desk work; they may share a window
+                if s < e2 and s2 < e and sh != b and sh2 != a:
+                    clashes.append(f"{a} x {b}")
+        self.assertEqual(clashes, [], f"two tasks need the one GPU at once: {clashes}")
+
+    def test_a_declared_shared_session_names_a_real_task(self):
+        ids = {t["id"] for t in Q["tasks"]}
+        for t in LIVE:
+            if t.get("shares_session_with"):
+                self.assertIn(t["shares_session_with"], ids,
+                              f"{t['id']} shares a session with {t['shares_session_with']}, which does not exist")
+
+    def test_a_gpu_task_window_is_not_wildly_longer_than_its_machine_hours(self):
+        """A window far longer than the work is how T55 came to look like a 33-hour occupation. Some slack is normal
+        (cool-downs, retries); an order of magnitude means the row is describing a gap."""
+        for t in LIVE:
+            mh = float(t.get("machine_hours") or 0)
+            if mh <= 0:
+                continue
+            s, e = self._mins(t.get("start")), self._mins(t.get("eta_end"))
+            if s is None or e is None:
+                continue
+            self.assertLessEqual((e - s) / 60.0, max(4.0, mh * 3),
+                                 f"{t['id']} spans {(e - s) / 60:.1f} h for {mh} GPU-hours -- if that includes time "
+                                 f"it is not running, put the gap in notes, not in the ETA")
+
+
 class Hygiene(unittest.TestCase):
     def test_a_cancelled_task_is_out_of_the_ordering_and_says_why(self):
         for t in CANCELLED:
