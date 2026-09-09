@@ -60,7 +60,7 @@ TP=2; RLKV_MODEL_PATH=$PWD/models/llama-2-7b-hf; SSD_B=429496729600; DRAM_B=6979
 WORKLOAD=$PWD/data/workload/hiloc4800L/requests.jsonl
 REL_LIMIT=1.4     # second arm vs first arm at the same milestone
 MILESTONES="600 1200 1800 2400 3000 3600 4200"
-MTDSN=mtdsn_$SUFFIX; MTDSM=mtdsm_$SUFFIX; WAIT=wait_$SUFFIX
+MTDSN=${T58_NOMINAL_ARM:-mtdsn_$SUFFIX}; MTDSM=mtdsm_$SUFFIX; WAIT=wait_$SUFFIX
 MTDSN_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=mtds RLKV_MTDS_BW_BPS=3500000000"                          # their Eq. 9 at the drive's NOMINAL bandwidth (T41's arm)
 MTDSM_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=mtds RLKV_MTDS_BW_MODE=measured"                            # their FORM, our measured per-load service rate
 WAIT_ENV="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait"                              # ours (T30)
@@ -226,9 +226,28 @@ hard_teardown() {
 LMB=1   # no LMCache phase in T41
 
 # ------------------------------------------- three arms: their constant, their form with our measurement, then ours
-run_guarded "$MTDSN" first none "$MTDSN_ENV"          # nominal: behaves as always-fetch, the absolute guard's reference arm
-run_guarded "$MTDSM" second "$MTDSN" "$MTDSM_ENV"     # their form with a real rate: may defer, so its lookup delay is LOWER, never higher
-run_guarded "$WAIT"  second "$MTDSN" "$WAIT_ENV"      # our rule, against the same reference
+# T58_NOMINAL_ARM (09-09): reuse an already-banked nominal arm and run only the PAIR this session. The nominal arm is
+# unaffected by the 09-09 measured-timing fix (it divides by a constant and never consults the measured rate), and
+# mtdsn_x2 is banked from this morning, so re-running it costs ~7 TB of a drive already at 37% wear for a number we
+# have.
+#
+# The ORDER changes when we do this, and it has to. ROLE=first takes the ABSOLUTE guard and becomes the reference
+# whose milestone lookup-waits every later arm is judged against; ROLE=second is aborted if its wait exceeds
+# REL_LIMIT x the reference's. Making MTDSM the reference would be the 09-04 Qwen mistake again: it is predicted to
+# defer ~100%, so it barely fetches, its lookup delay is near zero, and OUR arm -- which fetches about half the time
+# -- would be aborted for being slower than a bypass arm. So ours goes first under the absolute guard, and MTDSM
+# follows as second, where deferring more can only make its delay LOWER, which never trips the relative guard.
+if [ -z "${T58_NOMINAL_ARM:-}" ]; then
+  run_guarded "$MTDSN" first none "$MTDSN_ENV"        # nominal: behaves as always-fetch, the absolute guard's reference arm
+  run_guarded "$MTDSM" second "$MTDSN" "$MTDSM_ENV"   # their form with a real rate: may defer, so its lookup delay is LOWER, never higher
+  run_guarded "$WAIT"  second "$MTDSN" "$WAIT_ENV"    # our rule, against the same reference
+else
+  say "PAIR-ONLY session: reusing banked nominal arm '$MTDSN'; running $WAIT (first, absolute guard) then $MTDSM"
+  say "  the MTDSN-vs-WAIT comparison is therefore CROSS-SESSION -- check_pairing judges it and tools/verdict_guard.py"
+  say "  withholds any verdict it fails; the registered MTDSM-vs-WAIT comparison is in-session and unaffected"
+  run_guarded "$WAIT"  first none "$WAIT_ENV"         # ours is the fetching reference here
+  run_guarded "$MTDSM" second "$WAIT" "$MTDSM_ENV"    # defers more => lower delay => cannot trip the relative guard
+fi
 
 lookup_wait() { PYTHONPATH=.:tools .venv/bin/python -c "import check_pairing as cp,sys; w=cp.lookup_wait(sys.argv[1]); print('' if w is None else f'{w:.1f}')" "results/prefetch_ceiling/$1.json" 2>/dev/null; }
 wstat() { grep -oE "$1=[0-9]+" <<< "$LAST" | tail -1 | cut -d= -f2; }

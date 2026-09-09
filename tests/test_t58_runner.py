@@ -23,12 +23,34 @@ def block(text, start):
 
 
 class Arms(unittest.TestCase):
+    def _runs(self, block):
+        return re.findall(r'run_guarded\s+"\$(\w+)"\s+(\w+)\s+(\S+)\s+"\$(\w+)"', block)
+
     def test_three_arms_in_order_against_one_reference(self):
-        runs = re.findall(r'^run_guarded\s+"\$(\w+)"\s+(\w+)\s+(\S+)\s+"\$(\w+)"', B, re.M)
+        """The default session. Indented since 09-09 -- the runner branches on T58_NOMINAL_ARM."""
+        full = B.split('if [ -z "${T58_NOMINAL_ARM:-}" ]; then')[1].split("\nelse")[0]
+        runs = self._runs(full)
         self.assertEqual([r[0] for r in runs], ["MTDSN", "MTDSM", "WAIT"])
         self.assertEqual([r[1] for r in runs], ["first", "second", "second"])
         self.assertEqual([r[2] for r in runs[1:]], ['"$MTDSN"', '"$MTDSN"'],
                          "both later arms are guarded against the SAME reference or the comparison is not one session")
+
+    def test_the_pair_only_session_puts_OURS_first_never_the_mtds_arm(self):
+        """09-09. ROLE=first takes the absolute guard AND becomes the reference every later arm is relatively
+        guarded against. MTDSM is predicted to defer ~100%, so it barely fetches and its lookup delay is near zero;
+        making it the reference would abort OUR arm for being slower than what is effectively a bypass arm. That is
+        the 09-04 Qwen mistake (3.70 vs 1.54) and the standing rule that a bypass arm is watched, never relatively
+        guarded. So ours goes first, and MTDSM follows where deferring more can only lower its delay."""
+        pair = B.split('if [ -z "${T58_NOMINAL_ARM:-}" ]; then')[1].split("\nelse")[1].split("\nfi")[0]
+        runs = self._runs(pair)
+        self.assertEqual([r[0] for r in runs], ["WAIT", "MTDSM"], "ours runs first in a pair-only session")
+        self.assertEqual([r[1] for r in runs], ["first", "second"])
+        self.assertEqual(runs[1][2], '"$WAIT"', "MTDSM is guarded against ours, not the other way round")
+        self.assertNotIn('second "$MTDSM"', pair, "the MTDS arm must never be a relative-guard reference")
+
+    def test_the_nominal_arm_name_can_be_reused_from_a_banked_session(self):
+        self.assertIn("MTDSN=${T58_NOMINAL_ARM:-mtdsn_$SUFFIX}", B)
+        self.assertIn("CROSS-SESSION", B, "reusing a banked arm must announce that its comparison is cross-session")
 
     def test_the_only_difference_between_the_two_mtds_arms_is_the_bandwidth(self):
         n = re.search(r'^MTDSN_ENV="([^"]*)"', B, re.M).group(1).split()
