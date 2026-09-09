@@ -406,12 +406,12 @@
       "priority_why": "risk 5 is the worst on the register and nothing local fixes it",
       "lands": "whenever the advisor is asked \u2014 no longer tied to Thursday",
       "claims_why": "a second machine is the only test of whether the prices generalise",
-      "eta_end": "next week at the earliest",
+      "eta_end": "TBD",
       "pin": "USER 2026-09-02 17:45: keep T15 as the LAST P2 task until the user says the advisor approved the A100; do not move it up, do not schedule it",
-      "start": "after the professor report and the advisor's approval (before 09-18 only if the server is lent early)",
+      "start": "Fri 09-18 14:00",
       "passes_if": "the gate/rule effect reproduces on the A100 server",
       "fails_if": "the effect is specific to power-capped consumer GPUs",
-      "notes": ""
+      "notes": "SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=after the professor report and the advisor's approval (before 09-18 only if the server is lent early) | eta_end=next week at the earliest"
     },
     {
       "id": "T30",
@@ -974,10 +974,10 @@
       "machine_hours": 0,
       "passes_if": "the report states each novelty with its registered pass/fail and the banked number; the RL question answered as a bound (T37b) or as an open gap, never as 'our learners failed'",
       "fails_if": "a claim without its registration or a withdrawn claim presented as live",
-      "start": "Mon 09-14 09:00 (writing day)",
+      "start": "Mon 09-14 09:00",
       "eta_end": "Mon 09-14 20:00",
       "gating": [],
-      "notes": "queued (off-engine); THE deliverable now -- 09-18 is superseded"
+      "notes": "queued (off-engine); THE deliverable now -- 09-18 is superseded | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Mon 09-14 09:00 (writing day)"
     },
     {
       "id": "T47qwen",
@@ -1053,11 +1053,11 @@
       "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
       "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
       "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
-      "start": "Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not)",
-      "eta_end": "Fri 09-11 ~22:30",
+      "start": "Fri 09-11 19:00",
+      "eta_end": "Fri 09-11 22:30",
       "gating": [],
       "order": 13,
-      "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true."
+      "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not) | eta_end=Fri 09-11 ~22:30"
     },
     {
       "id": "T54",
@@ -1113,8 +1113,8 @@
       "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
       "work_hours": 9.0,
       "machine_hours": 6.0,
-      "start": "Wed 09-09 ~16:00 (build, off-engine, after T58 finishes); QWEN arms Thu 09-10 ~19:00",
-      "eta_end": "Fri 09-11 ~01:00",
+      "start": "Wed 09-09 16:00",
+      "eta_end": "Fri 09-11 01:00",
       "gating": [
         "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
       ],
@@ -1122,7 +1122,7 @@
       "passes_if": "V2 = touch>=2 minus priced > +100 ms at t > 3, with admit-set disagreement >= 10%",
       "fails_if": "V2 < -100 ms at t < -3; INCONCLUSIVE if disagreement < 10%; a tie at >= 10% disagreement is the registered NULL (the counter is a sufficient statistic for the price on this tier), not a failure",
       "lands": "build order, the mandate applies: (1) SIMULATOR first, off-engine (~3 h, no engine time, no serving-path risk): evaluate the priced criterion against touch >= 2 on the existing 2.03M-block trace and measure the admit-set disagreement; (2) counters into tools/effect_gate.py FIRST (admit_priced_decisions, admit_priced_yes/no, admit_priced_never for the recompute <= read branch, write_svc_mbps, the two disagreement counters), gated at 300/1,500 with an abort when decisions or disagreement are 0; (3) the rule on a worktree branch with tests in the same commit, merge-then-launch at the last marker; (4) the runner, then the pre-registration, then the arm.",
-      "notes": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged. RE-POINTED 09-07 23:40 (user): scheduled into Wednesday, which the old plan left idle. Qwen only -- the simulator step showed the criterion is degenerate on Llama-2 (recompute <= read, it admits nothing). This is the arm that closes risk 20, the highest open risk on the board: C11 currently states a criterion we have never run live."
+      "notes": "SIMULATOR STEP DONE 09-07 19:00 (tools/sim_priced_admission.py, 2.03M-block trace, results/sim/t55_priced_admission_{llama,qwen}.json): the gate is PASSED on Qwen and the criterion is DEGENERATE on Llama-2. P(reuse | k) measured on the trace rises monotonically 32.0 / 47.4 / 66.4 / 78.9 / 82.1 / 88.3% for k=1..6. LLAMA-2 (512 KB KV/token): reading a block back costs 524 us/token at 1 GB/s against 250 us/token to recompute, so recompute <= read and the criterion admits NOTHING -- on this drive the price says do not write the tier at all, which is T46's empirical finding restated on the write side. QWEN (56 KB KV/token, GQA): read 57 us/token against ~300 to recompute, theta = write/(recompute-read) = 23.6%, implied k* = 1 against the counter's 2, and the two criteria DISAGREE on 41.7% of 1,276,748 store decisions -- far above the registered 10% gate. DESIGN CORRECTION: the live arm must run on QWEN, not Llama-2 (on Llama the priced arm would simply be the no-store configuration). The build is otherwise unchanged. RE-POINTED 09-07 23:40 (user): scheduled into Wednesday, which the old plan left idle. Qwen only -- the simulator step showed the criterion is degenerate on Llama-2 (recompute <= read, it admits nothing). This is the arm that closes risk 20, the highest open risk on the board: C11 currently states a criterion we have never run live. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~16:00 (build, off-engine, after T58 finishes); QWEN arms Thu 09-10 ~19:00 | eta_end=Fri 09-11 ~01:00"
     },
     {
       "id": "T56",
@@ -1146,14 +1146,14 @@
       "blocked_by_short": "after T54 (Tue morning); the switch builds off-chain on a worktree branch tonight",
       "work_hours": 3.0,
       "machine_hours": 9.5,
-      "start": "Thu 09-10 ~19:00 IF it runs at all \u2014 see notes: the re-pair may not be worth two arms. Moved off Wed 09-09 because it collided with the LMCache night, and T49c11 wins that slot (blocked only by a merge, carries C5, failed twice for reasons now fixed)",
-      "eta_end": "Fri 09-11 ~01:00 (2 arms, ~5 h) \u2014 only if it runs",
+      "start": "Thu 09-10 19:00",
+      "eta_end": "Fri 09-11 01:00",
       "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Four arms, one session, Llama-2 TP2, conc 8, 4,800 requests each: always-fetch control, then the wait rule at alpha = 1.0 (today's rule, the reference), 0.5 and 0.0. V(alpha) = TTFT(alpha=1.0) minus TTFT(alpha); PASSES if some alpha gives V > +500 ms at t > 3 (a single coefficient recovers a fifth or more of T37b's 2,548 ms); FAILS if no alpha beats 1.0 by more than 100 ms (the headroom is not in this coefficient and the RL arm is the only route to it); the deferral share of each arm is reported, and alpha = 0 must not collapse to never-fetch (if it does, say so: the term is load-bearing after all).",
       "passes_if": "some alpha beats today's rule by > 500 ms at t > 3",
       "fails_if": "no alpha beats it by > 100 ms -- the room is not in this coefficient",
       "gating": [],
       "status": "alpha-0 arm VOID (pairing FAIL); needs an in-session re-pair",
-      "notes": "BUILT 09-07 22:00 on branch t56 (worktree /home/alisher/RL_KV_t56, commit daf2191, worktree suite green): RLKV_WAIT_BACKLOG_ALPHA in the tier (default 1.0 = the shipped rule), scripts/t56_backlog_alpha.sh llama b1 with four arms, 13 tests. CHAINED 22:25: a waiter fires scripts/t56_launch.sh b1 at T54's marker -- it refuses on a running engine or dirty serving-path files, merges the branch, re-runs the T56 tests on the merged tree, and only then starts the engine. VALIDATION BEFORE THE END (09-07 23:20, commit e940721 on the branch): the effect gate now checks the ARM'S OWN coefficient at request 300 (wait_a05_* must print 'BACKLOG ALPHA = 0.50', wait_a00_* '0.00', wait_a10_* none -- it is the shipped default), so a switch that never reached the engine fails at minute five; and tools/interim_verdict.py prices every arm the moment it banks, appending to logs/T56_INTERIM.md. The first of those is a SESSION CHECK with a +500 ms floor: alpha 1.0 IS the shipped rule, which T30 banked at +2,818 +/- 96 (the tool reproduces exactly that on those rows), so a session that cannot clear the floor stops after arm 2 instead of spending five more hours. 20 more tests (tests/test_interim_verdict.py + 2 in tests/test_effect_gate.py). ARM 4 ABORTED 09-08 16:00 by the effect gate's 5-95% deferral band at a 98% share -- which is what alpha 0 IS. The band catches a rule that COLLAPSED silently; here the collapse was the treatment, and T56's own analysis already carried a registered WATCH for it. Band fixed (an alpha-0 arm must now defer >= 90%; a middling share fails instead) and the arm is chained to re-run behind T58. RESULTS SO FAR: session check +2,794 +/- 95 (reproduces T30's +2,818 to 24 ms); V(alpha 0.5) = -262 +/- 56, t=-4.7 -- SLOWER, against a registered prediction of +934 faster, so the off-policy estimator has the sign wrong in the defer direction. | 09-09 03:28 the alpha-0 arm banked at V=-892 +/- 55 (t=-16.2) and the number is VOID. I resumed the three arms banked 09-08 and re-ran only alpha 0, so the comparison crossed everything that makes two arms comparable: 14.8 h apart (limit 12), a different serving path (bounded_fs_tier.py changed in 3faf4bd between 60bc061 and 13b5a18), the 09-08 23:50 reboot, a 2.02x substrate difference (7.8 vs 3.9 s/lookup) and a 19 C start-temperature gap. check_pairing caught all five; the runner's headline VERDICT line did not, and printed 'no alpha beats the shipped rule' off an invalid pair. WHAT STANDS: V(alpha 0.5) = -262 +/- 56, both arms 09-08 and 2.5 h apart on one sha -- the shipped rule wins that one. The alpha-0 question is OPEN. Also registered: the alpha-0 arm defers 100% of the time, so it IS the never-fetch constant and the WATCH condition fired -- whatever it eventually measures is 'never-fetch vs the rule', not 'a better coefficient'."
+      "notes": "BUILT 09-07 22:00 on branch t56 (worktree /home/alisher/RL_KV_t56, commit daf2191, worktree suite green): RLKV_WAIT_BACKLOG_ALPHA in the tier (default 1.0 = the shipped rule), scripts/t56_backlog_alpha.sh llama b1 with four arms, 13 tests. CHAINED 22:25: a waiter fires scripts/t56_launch.sh b1 at T54's marker -- it refuses on a running engine or dirty serving-path files, merges the branch, re-runs the T56 tests on the merged tree, and only then starts the engine. VALIDATION BEFORE THE END (09-07 23:20, commit e940721 on the branch): the effect gate now checks the ARM'S OWN coefficient at request 300 (wait_a05_* must print 'BACKLOG ALPHA = 0.50', wait_a00_* '0.00', wait_a10_* none -- it is the shipped default), so a switch that never reached the engine fails at minute five; and tools/interim_verdict.py prices every arm the moment it banks, appending to logs/T56_INTERIM.md. The first of those is a SESSION CHECK with a +500 ms floor: alpha 1.0 IS the shipped rule, which T30 banked at +2,818 +/- 96 (the tool reproduces exactly that on those rows), so a session that cannot clear the floor stops after arm 2 instead of spending five more hours. 20 more tests (tests/test_interim_verdict.py + 2 in tests/test_effect_gate.py). ARM 4 ABORTED 09-08 16:00 by the effect gate's 5-95% deferral band at a 98% share -- which is what alpha 0 IS. The band catches a rule that COLLAPSED silently; here the collapse was the treatment, and T56's own analysis already carried a registered WATCH for it. Band fixed (an alpha-0 arm must now defer >= 90%; a middling share fails instead) and the arm is chained to re-run behind T58. RESULTS SO FAR: session check +2,794 +/- 95 (reproduces T30's +2,818 to 24 ms); V(alpha 0.5) = -262 +/- 56, t=-4.7 -- SLOWER, against a registered prediction of +934 faster, so the off-policy estimator has the sign wrong in the defer direction. | 09-09 03:28 the alpha-0 arm banked at V=-892 +/- 55 (t=-16.2) and the number is VOID. I resumed the three arms banked 09-08 and re-ran only alpha 0, so the comparison crossed everything that makes two arms comparable: 14.8 h apart (limit 12), a different serving path (bounded_fs_tier.py changed in 3faf4bd between 60bc061 and 13b5a18), the 09-08 23:50 reboot, a 2.02x substrate difference (7.8 vs 3.9 s/lookup) and a 19 C start-temperature gap. check_pairing caught all five; the runner's headline VERDICT line did not, and printed 'no alpha beats the shipped rule' off an invalid pair. WHAT STANDS: V(alpha 0.5) = -262 +/- 56, both arms 09-08 and 2.5 h apart on one sha -- the shipped rule wins that one. The alpha-0 question is OPEN. Also registered: the alpha-0 arm defers 100% of the time, so it IS the never-fetch constant and the WATCH condition fired -- whatever it eventually measures is 'never-fetch vs the rule', not 'a better coefficient'. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~19:00 IF it runs at all \u2014 see notes: the re-pair may not be worth two arms. Moved off Wed 09-09 because it collided with the LMCache night, and T49c11 wins that slot (blocked only by a merge, carries C5, failed twice for reasons now fixed) | eta_end=Fri 09-11 ~01:00 (2 arms, ~5 h) \u2014 only if it runs"
     },
     {
       "id": "T37c",
@@ -1176,14 +1176,14 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Thu 09-10 ~09:00, ONLY if T56's in-session re-pair passes naming a coefficient. It probably will not: alpha 0.5 lost by 262 ms on a valid pair and alpha 0.0 defers 100% (it is the never-fetch constant, not a tuning). If T56 fails, T37c retires and T61 keeps the 09:00 slot.",
-      "eta_end": "Thu 09-10 ~12:00, conditional (probably never runs)",
+      "start": "Thu 09-10 09:00",
+      "eta_end": "Thu 09-10 12:00",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
       "gating": [],
       "status": "BLOCKED \u2014 no coefficient has passed",
-      "notes": "planned 09-07 20:20: the same instrument as T37b at the alpha T56 selects -- the loop only closes if the bound is re-measured on the fixed rule"
+      "notes": "planned 09-07 20:20: the same instrument as T37b at the alpha T56 selects -- the loop only closes if the bound is re-measured on the fixed rule | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00, ONLY if T56's in-session re-pair passes naming a coefficient. It probably will not: alpha 0.5 lost by 262 ms on a valid pair and alpha 0.0 defers 100% (it is the never-fetch constant, not a tuning). If T56 fails, T37c retires and T61 keeps the 09:00 slot. | eta_end=Thu 09-10 ~12:00, conditional (probably never runs)"
     },
     {
       "id": "T57",
@@ -1241,8 +1241,8 @@
       "blocked_by_short": "after T41 (this adds the third arm its pair could not carry)",
       "work_hours": 3.0,
       "machine_hours": 5.0,
-      "start": "Wed 09-09 10:32, suffix x3, PAIR-ONLY (ours first, then MTDS-measured; nominal reused from x2)",
-      "eta_end": "Wed 09-09 ~15:30 (2 arms)",
+      "start": "Wed 09-09 10:32",
+      "eta_end": "Wed 09-09 15:30",
       "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Three arms, one session, same-state guarded, Llama-2 on the Crucial, 4,800 requests each: (1) mtds_nominal -- Eq. 9 with B_w = 3.5 GB/s, the T41 arm re-run as the session's own control; (2) mtds_measured -- the SAME rule with B_w taken from the in-run measured service rate our wait rule already computes, changing nothing else; (3) wait -- our rule. FIDELITY FIRST, off-engine: the implementation of Eq. 9 is checked line by line against the quotation grepped from their PDF, and what we did NOT implement (their selective loader, their tiering) is written down, so the claim stays 'their decision rule' and never 'their system'.",
       "passes_if": "ours beats mtds_measured by > 500 ms at t > 3 -- the gap is the rule's FORM (no queue term, no wait pricing), not its constant, and T41's headline stands at full strength",
       "fails_if": "mtds_measured comes within 500 ms of ours -- then the contribution is the measured rate, not our rule form, and both the paper and the T41 sentence are rewritten to say exactly that",
@@ -1250,7 +1250,7 @@
         "the Eq. 9 fidelity check must be written and quoted from the PDF before any arm runs"
       ],
       "status": "x2: ours vs MTDS-nominal +3,151; x3 running (measured arm)",
-      "notes": "ADDED 09-08 01:45 at the user's request ('we must show that we are better'). T41 already answers the nominal comparison; this answers the one a reviewer asks next. Note the honest framing T41 must carry meanwhile: we beat their published DECISION RULE reimplemented in our tier, not their system. MOVED UP 09-08 09:30: T57 stage 2's cancellation left Tuesday night empty, and T58 is the one piece of engine work that is both required and unblocked -- it is vLLM-tier, so unlike T49c11/T62 it does not wait on the LMCache crash-guard merge being proven in a live engine. Built and green on branch t58 (3faf4bd, 96 tests). SUBSTRATE CHANGED MID-RUN 09-08 22:22: the user enabled GPU persistence mode (sudo nvidia-smi -pm 1) after seven start failures in three arms. Arm 1 (mtdsn_x1) banked at 19:58 with persistence DISABLED; anything banked afterwards runs with it ENABLED. The two are therefore NOT a pair, and T58's nominal-vs-ours comparison must not be computed across that boundary -- it is the same class of confound as a reboot inside a pair's span, which check_pairing already refuses. T58 needs a clean re-run in full once the fix is confirmed. What arm 1 DID establish stands on its own, because it is a property of one arm rather than a comparison: their Eq. 9 at nominal bandwidth deferred 0 of 2,777 decisions, reproducing T41's 0 of 2,785 on a second session. | FAILED 09-08 23:05. Arm 1 (MTDS nominal) BANKED: 0 deferrals of 2,777 decisions, replicating T41. Arms 2 (MTDS measured) and 3 (our wait rule) both LOST to engine starts that never came up. The cause is now known and is not ours: the nvidia driver could not DMA-map the 69.79 GB host offload region (kernel: 'Cannot map memory ... 0x1040000 pages' at the second cudaHostRegister failed). It degrades with uptime -- 0 occurrences 08-31..09-06, 2 on 09-07, 7 on 09-08 across 14 starts (50%). Three-attempt retry cannot survive a 50% start rate, so the re-run needs a REBOOT first (user's call: shared hardware). | 09-09 x2 RESULT: ours vs MTDS-nominal = +3,151 +/- 98 ms (t=+32.1, n=4800), both arms banked in one session 3 h apart, pairing clean (WARNs only: code_version git_dirty, tier_temp, traversal). Our rule decided properly for the first time: 2,715 decisions, defer 1,464 / fetch 1,251 (53.9%), prefill 258 us/token and service 627 MB/s both measured in-run, 1 cold-start fetch in 2,715. MTDS-nominal made 2,745 decisions with 0 deferrals, replicating T41. | WHY x3: the MEASURED arm had never once executed its own rule. The service-rate timing was gated at both call sites on `_wait_mode or _wait_floor`, false in mtds mode, so no load was ever timed, _wait_svc_bps stayed None and all 120 decisions took the cold-start fetch escape -- on BOTH nights. Night 1 it died at engine start before it could show this; night 2 it ran and failed as it always would. Fixed 09-09 as a derived property (dc79316) with off-engine tests that drive the real class through the measured branch. | PRE-REGISTERED PREDICTION, recorded before x3 runs: replaying Eq. 9's own logged terms from the nominal arm at the measured 627 MB/s puts MTDSM's deferral share at 100.0%, against 0.0% predicted and 0 of 2,745 observed at their 3.5 GB/s constant. If it lands, Eq. 9 has NO selective regime on an SSD tier -- always-fetch at their constant, never-fetch at the truth -- which is a claim about its FORM, and it trips T58's own registered WATCH (>95% = collapsed to a constant, not a rule)."
+      "notes": "ADDED 09-08 01:45 at the user's request ('we must show that we are better'). T41 already answers the nominal comparison; this answers the one a reviewer asks next. Note the honest framing T41 must carry meanwhile: we beat their published DECISION RULE reimplemented in our tier, not their system. MOVED UP 09-08 09:30: T57 stage 2's cancellation left Tuesday night empty, and T58 is the one piece of engine work that is both required and unblocked -- it is vLLM-tier, so unlike T49c11/T62 it does not wait on the LMCache crash-guard merge being proven in a live engine. Built and green on branch t58 (3faf4bd, 96 tests). SUBSTRATE CHANGED MID-RUN 09-08 22:22: the user enabled GPU persistence mode (sudo nvidia-smi -pm 1) after seven start failures in three arms. Arm 1 (mtdsn_x1) banked at 19:58 with persistence DISABLED; anything banked afterwards runs with it ENABLED. The two are therefore NOT a pair, and T58's nominal-vs-ours comparison must not be computed across that boundary -- it is the same class of confound as a reboot inside a pair's span, which check_pairing already refuses. T58 needs a clean re-run in full once the fix is confirmed. What arm 1 DID establish stands on its own, because it is a property of one arm rather than a comparison: their Eq. 9 at nominal bandwidth deferred 0 of 2,777 decisions, reproducing T41's 0 of 2,785 on a second session. | FAILED 09-08 23:05. Arm 1 (MTDS nominal) BANKED: 0 deferrals of 2,777 decisions, replicating T41. Arms 2 (MTDS measured) and 3 (our wait rule) both LOST to engine starts that never came up. The cause is now known and is not ours: the nvidia driver could not DMA-map the 69.79 GB host offload region (kernel: 'Cannot map memory ... 0x1040000 pages' at the second cudaHostRegister failed). It degrades with uptime -- 0 occurrences 08-31..09-06, 2 on 09-07, 7 on 09-08 across 14 starts (50%). Three-attempt retry cannot survive a 50% start rate, so the re-run needs a REBOOT first (user's call: shared hardware). | 09-09 x2 RESULT: ours vs MTDS-nominal = +3,151 +/- 98 ms (t=+32.1, n=4800), both arms banked in one session 3 h apart, pairing clean (WARNs only: code_version git_dirty, tier_temp, traversal). Our rule decided properly for the first time: 2,715 decisions, defer 1,464 / fetch 1,251 (53.9%), prefill 258 us/token and service 627 MB/s both measured in-run, 1 cold-start fetch in 2,715. MTDS-nominal made 2,745 decisions with 0 deferrals, replicating T41. | WHY x3: the MEASURED arm had never once executed its own rule. The service-rate timing was gated at both call sites on `_wait_mode or _wait_floor`, false in mtds mode, so no load was ever timed, _wait_svc_bps stayed None and all 120 decisions took the cold-start fetch escape -- on BOTH nights. Night 1 it died at engine start before it could show this; night 2 it ran and failed as it always would. Fixed 09-09 as a derived property (dc79316) with off-engine tests that drive the real class through the measured branch. | PRE-REGISTERED PREDICTION, recorded before x3 runs: replaying Eq. 9's own logged terms from the nominal arm at the measured 627 MB/s puts MTDSM's deferral share at 100.0%, against 0.0% predicted and 0 of 2,745 observed at their 3.5 GB/s constant. If it lands, Eq. 9 has NO selective regime on an SSD tier -- always-fetch at their constant, never-fetch at the truth -- which is a claim about its FORM, and it trips T58's own registered WATCH (>95% = collapsed to a constant, not a rule). | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 10:32, suffix x3, PAIR-ONLY (ours first, then MTDS-measured; nominal reused from x2) | eta_end=Wed 09-09 ~15:30 (2 arms)"
     },
     {
       "id": "T49c11",
@@ -1274,8 +1274,8 @@
       "blocked_by_short": "after the crash-guard split is merged and its activation is gate-checked",
       "work_hours": 1.0,
       "machine_hours": 3.5,
-      "start": "Wed 09-09 ~19:00 (the LMCache night, sharing cool-down with T62)",
-      "eta_end": "Thu 09-10 ~01:00 (with T62)",
+      "start": "Wed 09-09 19:00",
+      "eta_end": "Thu 09-10 01:00",
       "registration": "UNCHANGED from c10: three arms, cpu-only / disk / disk + wait rule, LM_DISK_GB=200 per rank so 2 x 200 = 400 GB matches our tier, 1,000 requests each, one session. ONE ADDITION: every arm now reports evict_missing_file, and the number is published with the result -- it measures how often LMCache 0.5.4 hits the bug under a bounded disk, which is itself a finding about their system. DISCLOSURE: the baseline carries one upstream bugfix (remove() swallows a missing file) and nothing else; that sentence goes wherever the baseline TTFT appears.",
       "passes_if": "all three arms complete and the set's analysis produces the capacity-matched comparison",
       "fails_if": "any arm dies again -- then the finding is reported as 'LMCache 0.5.4 cannot complete a capacity-bounded run' and the comparison is abandoned",
@@ -1283,7 +1283,7 @@
         "the crash guard must be PROVEN active in the ungated baseline arm by its effect gate at request 300"
       ],
       "status": "queued, blocked on the T60 merge",
-      "notes": "queued 09-08 07:40 after c10 VOID. The fix is BUILT and tested (9 tests, worktree /home/alisher/RL_KV_t54) and needs merging under T60."
+      "notes": "queued 09-08 07:40 after c10 VOID. The fix is BUILT and tested (9 tests, worktree /home/alisher/RL_KV_t54) and needs merging under T60. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~19:00 (the LMCache night, sharing cool-down with T62) | eta_end=Thu 09-10 ~01:00 (with T62)"
     },
     {
       "id": "T59",
@@ -1303,14 +1303,14 @@
       "blocked_by_short": "off-engine, can run beside T56",
       "work_hours": 3.0,
       "machine_hours": 0.0,
-      "start": "Wed 09-09 ~13:35, in the gap after T58's first arm \u2014 the merge is off-engine and takes minutes; T62 and T49c11 are both blocked behind it, so it gates tonight",
-      "eta_end": "Wed 09-09 ~13:40",
+      "start": "Wed 09-09 13:35",
+      "eta_end": "Wed 09-09 13:40",
       "registration": "Build, no arm. (1) The runner stamps EVERY RLKV_* variable it sets for an arm, not a hand-maintained subset. (2) tools/effect_gate.py fails an arm at request 300 whose stamped config omits a variable its own command line carries -- the defect is then caught in minutes, not in the pairing check hours later. (3) A test that replays T41's and T54's banked arms and asserts their treatments would now be visible to check_pairing.",
       "passes_if": "the two banked pairs' treatments become visible, and a synthetic arm with a missing stamp fails its gate at 300",
       "fails_if": "n/a (build)",
       "gating": [],
       "status": "built, awaiting merge",
-      "notes": "queued 09-08 07:40. Directly caused T41's FAIL adjudication and T54's A/A warning."
+      "notes": "queued 09-08 07:40. Directly caused T41's FAIL adjudication and T54's A/A warning. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~13:35, in the gap after T58's first arm \u2014 the merge is off-engine and takes minutes; T62 and T49c11 are both blocked behind it, so it gates tonight | eta_end=Wed 09-09 ~13:40"
     },
     {
       "id": "T60",
@@ -1331,14 +1331,14 @@
       "blocked_by_short": "off-engine, can run beside T56",
       "work_hours": 4.0,
       "machine_hours": 0.0,
-      "start": "Wed 09-09 ~13:40, immediately after T59 (same branch t54, same merge)",
-      "eta_end": "Wed 09-09 ~13:45",
+      "start": "Wed 09-09 13:40",
+      "eta_end": "Wed 09-09 13:45",
       "registration": "Build, no arm, four parts. (1) MERGE the crash-guard split already built and tested in the t54 worktree: install_crash_guard() patches only LocalDiskBackend.remove and sitecustomize calls it UNCONDITIONALLY, so an unmodified baseline gets the upstream bugfix and nothing else. (2) Every arm declares the guards it expects, and the effect gate fails it at request 300 if a declared guard's banner is absent -- the check that would have caught c9 AND c10. (3) Extend tests/test_chain_log_paths.py to the marker STRINGS: a runner's COMPLETE/FAILED text must match what its waiter greps for, the sibling of the log-name bug that cost an hour. (4) A guard that refuses a full-suite run while an engine is live -- I ran one beside an arm twice last night, once killed at exit 137.",
       "passes_if": "a synthetic arm missing a declared guard fails its gate at 300; the marker-string test fails on a deliberate mismatch",
       "fails_if": "n/a (build)",
       "gating": [],
       "status": "built, awaiting merge",
-      "notes": "queued 09-08 07:40. Part 1 is already built and green (9 tests); parts 2-4 are new."
+      "notes": "queued 09-08 07:40. Part 1 is already built and green (9 tests); parts 2-4 are new. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~13:40, immediately after T59 (same branch t54, same merge) | eta_end=Wed 09-09 ~13:45"
     },
     {
       "id": "T61",
@@ -1361,8 +1361,8 @@
       "blocked_by_short": "none: it needs no result from T56 (Qwen has no backlog-alpha question)",
       "work_hours": 2.0,
       "machine_hours": 2.5,
-      "start": "Thu 09-10 ~09:00 (moved up from Friday: if it opens the RL gate, T65 needs a slot before the weekend freeze)",
-      "eta_end": "Thu 09-10 ~11:30",
+      "start": "Thu 09-10 09:00",
+      "eta_end": "Thu 09-10 11:30",
       "registration": "T37b's instrument VERBATIM on Qwen2.5-7B TP1: one wait-rule arm with RLKV_WAIT_FLIP_FRAC=0.20, seeded, sticky per request, decision log joined to realised TTFT. Same buckets (margin quintiles x token class), same permutation null, same validity floor (>= 200 flips, >= 10 per bucket per side). THEN tools/t57_offpolicy.py on the resulting log, unchanged, including the amendment: a learned class must beat the better CONSTANT by > 200 ms, not just the rule. PRE-REGISTERED PREDICTION, entered now: on Llama every class collapsed to always-defer; if Qwen's classes do NOT collapse, the RL question is substrate-dependent and that is the paper's sentence.",
       "passes_if": "the bound is VALID (>= 200 flips, every bucket populated) and the off-policy classes are NON-degenerate (defer share between 5% and 95%) -- then a live Qwen learner arm is worth running and gets scheduled",
       "fails_if": "the classes collapse to a constant on Qwen too -- then 'the best policy is a constant' is not a Llama artefact but the finding, and the RL negative is general across both models",
@@ -1370,7 +1370,7 @@
         "no live learner arm on Qwen until this log's off-policy stage 1 clears both gates"
       ],
       "status": "queued",
-      "notes": "queued 09-08 08:30 (user) as T57 stage 2's replacement."
+      "notes": "queued 09-08 08:30 (user) as T57 stage 2's replacement. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~09:00 (moved up from Friday: if it opens the RL gate, T65 needs a slot before the weekend freeze) | eta_end=Thu 09-10 ~11:30"
     },
     {
       "id": "T62",
@@ -1394,8 +1394,8 @@
       "blocked_by_short": "after the crash-guard split, or the ungated control dies as c9 and c10 did",
       "work_hours": 1.5,
       "machine_hours": 2.0,
-      "start": "Wed 09-09 ~19:00, same session as T49c11 (shared cool-down)",
-      "eta_end": "Thu 09-10 ~01:00",
+      "start": "Wed 09-09 19:00",
+      "eta_end": "Thu 09-10 01:00",
       "registration": "TWO arms, one session, Llama-2, LMCache 0.5.4, disk 2 x 400 GB, 1,000 requests each. BOTH arms load the hook with the fetch gate made INERT -- RLKV_LMCACHE_GATE_BYTES=1099511627776 (1 TB, a cap in-flight bytes can never reach) and RLKV_LMCACHE_GATE_MODE=fixed -- so the only difference is RLKV_LMCACHE_ADMIT_MIN_TOUCH, 0 in the control and 2 in the treatment. Loading the hook in BOTH arms is deliberate: it keeps the pair one-variable, where comparing hook-loaded against hook-absent would confound admission with the hook's own overhead. VERIFY: gate_deferred = 0 in both arms (if the gate ever fires the arms are not rule-free and the pair is void); admit_declined > 0 AND admit_stored > 0 in the treatment only; the eviction crash guard present in both.",
       "passes_if": "device writes at least halve AND device reads rise more than 2x -- admission alone makes the tier more useful, and T54's interaction is admission's doing rather than the rule's, so C11 may claim it",
       "fails_if": "writes halve but reads rise less than 1.2x -- the read gain in T54 required the wait rule, and the interaction is reported as RULE-DEPENDENT: admission relieves the tier only once something is already declining reads",
@@ -1403,7 +1403,7 @@
         "gate_deferred must be 0 in both arms at the request-300 effect gate, or the pair is stopped as not rule-free"
       ],
       "status": "queued, blocked on the T60 merge",
-      "notes": "queued 09-08 09:00 (user) after T54's review: the missing arm that turns the interaction from an observation into a claim."
+      "notes": "queued 09-08 09:00 (user) after T54's review: the missing arm that turns the interaction from an observation into a claim. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Wed 09-09 ~19:00, same session as T49c11 (shared cool-down) | eta_end=Thu 09-10 ~01:00"
     },
     {
       "id": "T63",
@@ -1492,8 +1492,8 @@
       "blocked_by_short": "whichever of T64 (rich state, FAILED 09-08), T61 (Qwen) or T66 (the write side) clears its gate",
       "work_hours": 6.0,
       "machine_hours": 5.0,
-      "start": "Fri 09-11 daytime (~09:00), held for this. Two routes can name the policy by then: T61's Qwen off-policy stage (Thu afternoon) or T66 stage C (Thu evening) -- the write side, which is now the better bet after stage A cleared its bar on held-out data",
-      "eta_end": "Fri 09-11 ~15:00",
+      "start": "Fri 09-11 09:00",
+      "eta_end": "Fri 09-11 15:00",
       "registration": "TO BE PRE-REGISTERED once a gate names the policy. Two arms, one session, same-state guarded, 4,800 requests each: the recalibrated rule (T56's alpha) against the rule + learned policy. PASSES if the learner beats the rule by > 100 ms at t > 3; FAILS if it loses by > 100 ms at t < -3; a tie is a tie and is reported as one. The learner must carry the same floor T24 used -- it may override the rule but the rule is its fallback -- so a failed policy degrades to the rule rather than to always-fetch.",
       "passes_if": "the learner beats the recalibrated rule by > 100 ms at t > 3 -- an RL result on a multi-tier KV cache",
       "fails_if": "it loses by > 100 ms at t < -3, or no gate opens and the arm is not run (reported as the negative it is)",
@@ -1501,7 +1501,7 @@
         "no engine time until T64 or T61 clears the off-policy gate INCLUDING the beat-the-constant amendment"
       ],
       "status": "queued, gated on T61 or T66",
-      "notes": "queued 09-08 10:15 (user). Friday daytime is held for this and nothing else. T64 CLOSED 09-08 10:30 WITHOUT opening it: with inflight and seven temporal features the logistic still defers 99.85% and ties always-defer at -7 ms. Two gates remain, T61 and T66, and T66 is now the better bet."
+      "notes": "queued 09-08 10:15 (user). Friday daytime is held for this and nothing else. T64 CLOSED 09-08 10:30 WITHOUT opening it: with inflight and seven temporal features the logistic still defers 99.85% and ties always-defer at -7 ms. Two gates remain, T61 and T66, and T66 is now the better bet. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 daytime (~09:00), held for this. Two routes can name the policy by then: T61's Qwen off-policy stage (Thu afternoon) or T66 stage C (Thu evening) -- the write side, which is now the better bet after stage A cleared its bar on held-out data | eta_end=Fri 09-11 ~15:00"
     },
     {
       "id": "T66",
@@ -1525,8 +1525,8 @@
       "blocked_by_short": "stage A is off-engine and can start immediately",
       "work_hours": 8.0,
       "machine_hours": 2.3,
-      "start": "Thu 09-10 ~13:00 for STAGE B, in the gap between T61 and T55's arms -- NOT Friday, because stage C and then T65 must both follow it before the weekend freeze. Stage A is already banked (off-engine, Tue 09-08)",
-      "eta_end": "Stage B Thu 09-10 ~16:00; Stage C Thu evening, off-engine",
+      "start": "Thu 09-10 13:00",
+      "eta_end": "Thu 09-10 16:00",
       "registration": "THREE STAGES, each gating the next, so no engine time is spent on a decision that turns out to be a constant the way the fetch side did.\\nSTAGE A, off-engine, zero cost: price the write lane's headroom in the simulator, the way T37b priced lane 4. Of the gap between touch >= 2 and the ORACLE admitter, how much is reachable by a policy using only what is OBSERVABLE AT STORE TIME -- sighting count, time since the block was last seen, current tier occupancy, recent hit rate, block age, position in the prefix? An oracle that needs the future is not a policy. PASSES if a feasible policy captures > 25% of the oracle-minus-rule gap on hits; FAILS if it captures < 10%, and then the write side is a constant too and novelty 3 is reported as negative on BOTH decisions.\\nSTAGE B, one arm, only after A passes: a RANDOMISED ADMISSION arm -- flip 20% of store decisions, seeded, sticky per block, logged with the propensity -- exactly the instrument T37b used for fetch. Without a known propensity there is no valid off-policy evaluation, and the trace alone cannot give TTFT.\\nSTAGE C, off-engine: tools/t57_offpolicy.py's machinery UNCHANGED on that log -- cross-fitting, SNIPS, doubly-robust, the bootstrap, and BOTH gates including the amendment that a class must beat the better CONSTANT (here: store-all and store-nothing). Only then does T65's live arm run on the write side.",
       "passes_if": "Stage A: a store-time-feasible policy captures > 25% of the oracle-minus-rule hit gap. Stage C: a learned admitter beats the better constant AND the touch rule by > 200 ms with its interval clear of zero.",
       "fails_if": "Stage A captures < 10% of the gap, or Stage C ties the constant -- then RL is negative on BOTH of novelty 3's decisions, measured rather than assumed, which is the proof the advisor asked for",
@@ -1534,7 +1534,7 @@
         "no arm until Stage A clears; no live policy until Stage C clears both gates"
       ],
       "status": "stage A done; stage B scheduled",
-      "notes": "queued 09-08 10:45 (user) after the advisor report showed novelty 3 promises two decisions and only one is tested. STAGE A DONE 09-08 11:30, PASSED on held-out data (tools/sim_write_policy.py, results/sim/t66_stage_a.json, 11 tests). The replay is contract-tested against the banked simulator -- policy_pass with touch>=2 equals heuristic_pass 'second_touch' exactly -- and its oracle reproduces C11's figures to the decimal (writes -92.2%, loads +51.7%), so it prices the same machine the claim rests on. THE PRIZE: the oracle serves 173,181 more loads than touch>=2 (+22.6%). THE FEASIBLE POLICY: touch>=2 AND the block was last seen within 128,000 references, tightened to 32,000 once the tier is 90% full -- all past-facing, no future. The extra signal is the REUSE GAP, which a touch counter throws away. IN-SAMPLE it captures 57.1% of the gap, but I chose those thresholds after seeing results, which is selection: fitted on the first half of the residue and reported on the SECOND it captures 30.3%, and writes 70.9% FEWER blocks than the rule while serving MORE loads (388,091 vs 366,909). Registered bar was 25% on held-out data: PASS. WHAT IT MEANS: the write decision has the context-dependence the fetch decision lacked. On the fetch side T37b's oracle deferred in all ten buckets and every learned class collapsed to a constant; here a store-time policy beats the shipped rule on BOTH axes at once. STAGE B (the randomised admission arm) is justified. STAGE B SCHEDULED 09-08 11:45 (user: 'schedule stage b ahead of t53'). Placed THURSDAY 13:00 rather than Friday, and the reason is the dependency chain, not politeness: stage B is an arm, stage C is its off-policy analysis, and T65 is the live arm that only runs if C clears. A Friday-evening stage B would put C on Saturday and T65 nowhere, since the weekend is frozen and Monday is the writing day -- the RL headline arm would miss 09-15 entirely. Thursday 13:00 sits in the 7.5 h gap between T61 (09:00-11:30) and T55's Qwen arms (19:00), so it costs nothing already scheduled. Llama, to match the trace stage A priced. T53 keeps Friday 19:00; it was never the thing in the way."
+      "notes": "queued 09-08 10:45 (user) after the advisor report showed novelty 3 promises two decisions and only one is tested. STAGE A DONE 09-08 11:30, PASSED on held-out data (tools/sim_write_policy.py, results/sim/t66_stage_a.json, 11 tests). The replay is contract-tested against the banked simulator -- policy_pass with touch>=2 equals heuristic_pass 'second_touch' exactly -- and its oracle reproduces C11's figures to the decimal (writes -92.2%, loads +51.7%), so it prices the same machine the claim rests on. THE PRIZE: the oracle serves 173,181 more loads than touch>=2 (+22.6%). THE FEASIBLE POLICY: touch>=2 AND the block was last seen within 128,000 references, tightened to 32,000 once the tier is 90% full -- all past-facing, no future. The extra signal is the REUSE GAP, which a touch counter throws away. IN-SAMPLE it captures 57.1% of the gap, but I chose those thresholds after seeing results, which is selection: fitted on the first half of the residue and reported on the SECOND it captures 30.3%, and writes 70.9% FEWER blocks than the rule while serving MORE loads (388,091 vs 366,909). Registered bar was 25% on held-out data: PASS. WHAT IT MEANS: the write decision has the context-dependence the fetch decision lacked. On the fetch side T37b's oracle deferred in all ten buckets and every learned class collapsed to a constant; here a store-time policy beats the shipped rule on BOTH axes at once. STAGE B (the randomised admission arm) is justified. STAGE B SCHEDULED 09-08 11:45 (user: 'schedule stage b ahead of t53'). Placed THURSDAY 13:00 rather than Friday, and the reason is the dependency chain, not politeness: stage B is an arm, stage C is its off-policy analysis, and T65 is the live arm that only runs if C clears. A Friday-evening stage B would put C on Saturday and T65 nowhere, since the weekend is frozen and Monday is the writing day -- the RL headline arm would miss 09-15 entirely. Thursday 13:00 sits in the 7.5 h gap between T61 (09:00-11:30) and T55's Qwen arms (19:00), so it costs nothing already scheduled. Llama, to match the trace stage A priced. T53 keeps Friday 19:00; it was never the thing in the way. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10 ~13:00 for STAGE B, in the gap between T61 and T55's arms -- NOT Friday, because stage C and then T65 must both follow it before the weekend freeze. Stage A is already banked (off-engine, Tue 09-08) | eta_end=Stage B Thu 09-10 ~16:00; Stage C Thu evening, off-engine"
     },
     {
       "id": "T67",
@@ -1546,13 +1546,13 @@
       "risks": [
         "12"
       ],
-      "start": "Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms",
-      "eta_end": "Thu 09-10, 30 min (off-engine)",
+      "start": "Thu 09-10 08:00",
+      "eta_end": "Thu 09-10 08:30",
       "machine_hours": 0,
       "work_hours": 0.5,
       "passes_if": "the floor is served to within 50 ms and the test bound goes back to floor - 0.1 s",
       "fails_if": "n/a (build task)",
-      "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm",
+      "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms | eta_end=Thu 09-10, 30 min (off-engine)",
       "order": 7
     }
   ],

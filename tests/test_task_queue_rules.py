@@ -4,6 +4,7 @@
   17:40  a task inherits at least the highest priority of the risks it addresses: a P1 risk => a P1 task
 """
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -62,6 +63,49 @@ class Ordering(unittest.TestCase):
         for t in LIVE:
             if "parallel_exception" in t:
                 self.assertRegex(t["parallel_exception"], r"confirmed \d{4}-\d{2}-\d{2}|pending your confirmation", t["id"])
+
+
+class ScheduleFieldsAreReadable(unittest.TestCase):
+    """User, 09-09: "why does start use 09-09 format but eta uses day of the week? It's very difficult to read."
+
+    They were both free prose, and each also carried the REASONING for its own date, so no renderer could format
+    them consistently -- one column got parsed and reformatted, the other got printed raw, and the table read as two
+    different calendars. A schedule field that argues its case cannot live in a column; the argument belongs in
+    notes."""
+
+    FORM = re.compile(r"^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{2}-\d{2} \d{2}:\d{2}$")
+
+    def test_every_live_start_is_one_format(self):
+        for t in LIVE:
+            self.assertRegex(t["start"], self.FORM,
+                             f"{t['id']} start is not 'Ddd MM-DD HH:MM' -- put the reasoning in notes")
+
+    def test_every_live_eta_is_that_format_or_an_explicit_TBD(self):
+        for t in LIVE:
+            eta = str(t.get("eta_end", ""))
+            self.assertTrue(self.FORM.match(eta) or eta == "TBD",
+                            f"{t['id']} eta_end is {eta!r} -- use the same format as start, or exactly 'TBD'")
+
+    def test_start_and_eta_use_the_SAME_format(self):
+        """The actual complaint: one column dated 09-09 while the other said Wed."""
+        for t in LIVE:
+            if t.get("eta_end") == "TBD":
+                continue
+            self.assertEqual(bool(self.FORM.match(t["start"])), bool(self.FORM.match(t["eta_end"])), t["id"])
+
+    def test_an_eta_is_not_before_its_start(self):
+        order = {d: i for i, d in enumerate(("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))}
+
+        def key(v):
+            d, md, hm = v.split()
+            mo, day = md.split("-")
+            h, mi = hm.split(":")
+            return (int(mo), int(day), int(h), int(mi), order[d])
+        for t in LIVE:
+            if t.get("eta_end") == "TBD":
+                continue
+            self.assertLessEqual(key(t["start"]), key(t["eta_end"]),
+                                 f"{t['id']} finishes before it starts")
 
 
 class Hygiene(unittest.TestCase):
