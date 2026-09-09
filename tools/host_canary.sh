@@ -5,10 +5,13 @@
 # copies; the degraded state (08-30/31): it collapses toward 0.2-0.5. Appends one line to logs/host_canary.csv:
 # epoch,mixed_GBps_under_copies,copy_GBps,drive_temp_C,uptime_days. Run after every boot (baseline) and before
 # a chain start; < 50% of the post-boot baseline => reboot advised. Refuses if any engine or GPU tenant runs.
+# 09-09 AUDIT: the bare literal matched any process merely NAMING an engine or client -- including every
+# health check on this box. In a pgrep that invents a phantom engine; in a pkill it SIGKILLs a stranger.
+# One bracketed character matches the real process and never a command that talks about it.
 set -u
 cd /home/alisher/RL_KV
 DUR=${1:-120}
-pgrep -f "vllm serve" >/dev/null 2>&1 && { echo "engine running — refusing"; exit 1; }
+pgrep -f "vll[m] serv[e]" >/dev/null 2>&1 && { echo "engine running — refusing"; exit 1; }
 [ "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c .)" = 0 ] || { echo "GPU busy — refusing"; exit 1; }
 mkdir -p data/host_canary logs
 COPY_LOG=logs/host_canary_copy.log; : > "$COPY_LOG"

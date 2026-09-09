@@ -17,6 +17,9 @@
 # box twice on 08-24. ONE protective exception since 08-28: at the DISK floor it ends the bench
 # client (the runner's own teardown path), because a writer filling the OS disk gives no time
 # for a human -- stock_dram wrote 42 GB/min. Never the engine, never a restart.
+# 09-09 AUDIT: the bare literal matched any process merely NAMING an engine or client -- including every
+# health check on this box. In a pgrep that invents a phantom engine; in a pkill it SIGKILLs a stranger.
+# One bracketed character matches the real process and never a command that talks about it.
 set -u
 cd /home/alisher/RL_KV
 POLL=${1:-120}; STALL_N=${2:-4}; ERR_PCT=${3:-5}; DISK_GB=${4:-100}; SHM_GB=${5:-20}
@@ -54,7 +57,7 @@ say "arm_health start (poll=${POLL}s stall=${STALL_N} err>${ERR_PCT}% disk<${DIS
 LAST_FILE=""; LAST_ROWS=-1; LAST_OK=-1; STALL=0
 while true; do
   P=$(newest_partial)
-  ENGINE=$(pgrep -f 'vllm serve' 2>/dev/null | wc -l)
+  ENGINE=$(pgrep -f 'vll[m] serv[e]' 2>/dev/null | wc -l)
 
   # --- STALLED: engine up, partial not growing -------------------------------
   if [ -n "$P" ] && [ "$ENGINE" -gt 0 ]; then
@@ -100,7 +103,7 @@ while true; do
   # not), never on a proxy. Decision logic lives in tools/never_ready_check.sh so
   # it can be unit-tested (tests/test_never_ready_check.py).
   if [ "$ENGINE" -gt 0 ] && [ -z "$P" ]; then
-    EPID=$(pgrep -f 'vllm serve' 2>/dev/null | head -1)
+    EPID=$(pgrep -f 'vll[m] serv[e]' 2>/dev/null | head -1)
     EUP=$(ps -o etimes= -p "${EPID:-0}" 2>/dev/null | tr -dc '0-9')
     SLOG=$(ls -t logs/serve_*.log 2>/dev/null | head -1)
     if [ -n "${EUP:-}" ] && [ -n "${SLOG:-}" ]; then

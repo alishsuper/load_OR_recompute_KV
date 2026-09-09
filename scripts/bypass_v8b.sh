@@ -93,7 +93,7 @@ for TRY in $(seq 1 $MAX_TRY); do
   pkill -f "idle_sampler.sh $ARM" 2>/dev/null
   [ -s "results/prefetch_ceiling/${ARM}.json" ] && { say "  BANKED on attempt $TRY"; break; }
   say "  attempt $TRY did NOT bank; reaping before retry"
-  pkill -9 -f 'VLLM::Worker' 2>/dev/null; pkill -9 -f 'VLLM::EngineCore' 2>/dev/null
+  pkill -9 -f 'VLLM::Worke[r]' 2>/dev/null; pkill -9 -f 'VLLM::EngineCor[e]' 2>/dev/null
   pkill -9 -f "${V}serve" 2>/dev/null; sleep 20
 done
 

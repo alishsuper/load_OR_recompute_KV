@@ -13,6 +13,9 @@
 # being healthy -- because the failure it guards against is "everything else is wedged".
 #
 # Usage: scripts/mem_guard.sh [floor_GB] [poll_seconds]
+# 09-09 AUDIT: the bare literal matched any process merely NAMING an engine or client -- including every
+# health check on this box. In a pgrep that invents a phantom engine; in a pkill it SIGKILLs a stranger.
+# One bracketed character matches the real process and never a command that talks about it.
 set -u
 cd /home/alisher/RL_KV
 FLOOR_GB=${1:-30}
@@ -31,10 +34,10 @@ while true; do
     if [ "$LOW" -ge 2 ]; then
       say "KILLING vLLM family to protect the machine"
       say "  top consumers: $(ps -eo rss,comm --sort=-rss | head -4 | tr '\n' '|')"
-      pkill -9 -f 'vllm serve'          2>/dev/null
-      pkill -9 -f 'VLLM::EngineCore'    2>/dev/null
-      pkill -9 -f 'VLLM::Worker'        2>/dev/null
-      pkill -9 -f 'bench_client.py'     2>/dev/null
+      pkill -9 -f 'vll[m] serv[e]'          2>/dev/null
+      pkill -9 -f 'VLLM::EngineCor[e]'    2>/dev/null
+      pkill -9 -f 'VLLM::Worke[r]'        2>/dev/null
+      pkill -9 -f 'bench_clien[t].py'     2>/dev/null
       sleep 30
       say "  after kill: $(awk '/MemAvailable/{printf "%d", $2/1024/1024}' /proc/meminfo)GB available"
       LOW=0

@@ -91,8 +91,8 @@ for TRY in $(seq 1 $MAX_TRY); do
     break
   fi
   say "  attempt $TRY did NOT bank; reaping before retry"
-  pkill -9 -f 'VLLM::Worker'   2>/dev/null
-  pkill -9 -f 'VLLM::EngineCore' 2>/dev/null
+  pkill -9 -f 'VLLM::Worke[r]'   2>/dev/null
+  pkill -9 -f 'VLLM::EngineCor[e]' 2>/dev/null
   pkill -9 -f "${V}serve"      2>/dev/null
   sleep 20
 done

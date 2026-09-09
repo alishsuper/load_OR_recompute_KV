@@ -18,7 +18,12 @@ GUARD = os.path.join(REPO, "tools", "running_script_guard.sh")
 
 
 def run(args, env=None):
+    """09-09: these tests inherited the caller's environment, so committing with RLKV_ALLOW_RUNNING_EDIT=1 leaked the
+    override into the pre-commit suite and the tests asserting the guard REFUSES a running script all failed -- the
+    override had disabled the behaviour under test. A test of "does this guard refuse?" has to own its environment;
+    the override is now cleared unless a case sets it deliberately."""
     e = dict(os.environ)
+    e.pop("RLKV_ALLOW_RUNNING_EDIT", None)
     e.update(env or {})
     return subprocess.run(["bash", GUARD] + args, cwd=REPO, capture_output=True, text=True, timeout=120, env=e)
 

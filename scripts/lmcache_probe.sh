@@ -21,6 +21,9 @@
 # DISCLOSURES: lmcache 0.5.3 on ITS OWN vLLM 0.27.1 (in-pair comparison only; never compare
 # against our 0.26 arms) and no compiled c_ops kernels on this box (no nvcc) — pure-Python
 # fallback; disk I/O path unaffected, CPU-side ops slower in BOTH arms equally.
+# 09-09 AUDIT: the bare literal matched any process merely NAMING an engine or client -- including every
+# health check on this box. In a pgrep that invents a phantom engine; in a pkill it SIGKILLs a stranger.
+# One bracketed character matches the real process and never a command that talks about it.
 set -u
 cd /home/alisher/RL_KV
 LOG=logs/lmcache_chain.log
@@ -32,13 +35,13 @@ for i in $(seq 1 400); do
   sleep 120
 done
 hard_teardown() {
-  pkill -TERM -f 'vllm serve'            2>/dev/null
-  pkill -TERM -f 'VLLM::EngineCore'      2>/dev/null
-  pkill -TERM -f 'VLLM::Worker'          2>/dev/null
+  pkill -TERM -f 'vll[m] serv[e]'            2>/dev/null
+  pkill -TERM -f 'VLLM::EngineCor[e]'      2>/dev/null
+  pkill -TERM -f 'VLLM::Worke[r]'          2>/dev/null
   sleep 10
-  pkill -9 -f 'vllm serve'               2>/dev/null
-  pkill -9 -f 'VLLM::EngineCore'         2>/dev/null
-  pkill -9 -f 'VLLM::Worker'             2>/dev/null
+  pkill -9 -f 'vll[m] serv[e]'               2>/dev/null
+  pkill -9 -f 'VLLM::EngineCor[e]'         2>/dev/null
+  pkill -9 -f 'VLLM::Worke[r]'             2>/dev/null
   pkill -9 -f 'from multiprocessing.spawn' 2>/dev/null
   sleep 10
   # Do not proceed until the GPUs are actually clear -- a leftover context wedges the next
@@ -167,9 +170,9 @@ start_arm() { # tag disk_on extra_env
   ( LAST=-1; ST=0
     for i in $(seq 1 300); do sleep 300
       N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
-      if pgrep -f 'bench_client.py' >/dev/null 2>&1 && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
+      if pgrep -f 'bench_clien[t].py' >/dev/null 2>&1 && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
         ST=$((ST+1)); say "  watchdog strike $ST at n=$N"
-        [ "$ST" -ge 3 ] && { say "  WEDGED"; pkill -TERM -f 'bench_client.py'; ST=0; }
+        [ "$ST" -ge 3 ] && { say "  WEDGED"; pkill -TERM -f 'bench_clien[t].py'; ST=0; }
       else ST=0; fi; LAST=$N
     done ) & WD=$!
   RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json RLKV_CHECKPOINT_EVERY=200 \
