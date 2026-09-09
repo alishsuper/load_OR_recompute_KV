@@ -18,6 +18,15 @@ start '^bash tools/host_state_sampler\.sh' bash tools/host_state_sampler.sh 10 l
 start '^bash tools/nvme_temp_sampler\.sh'  bash tools/nvme_temp_sampler.sh 5 logs/nvme_temp.csv
 start '^bash tools/gpu_mem_trace\.sh'      bash tools/gpu_mem_trace.sh logs/gpu_mem.csv 1
 start '^bash tools/write_budget_keeper\.sh' bash tools/write_budget_keeper.sh 300 logs/write_budget.csv
+# 09-09: these two were the ONLY watchers that did not come back after the 09-08 23:50 reboot, because
+# nothing armed them -- they had always been started by hand per run. The reboot was the first time that
+# mattered: the effect gate's out-of-runner safety net and the failed-attempt log archiver were both absent
+# for the first session afterwards, and nobody would have known until an arm failed with its evidence
+# already overwritten. serve_log_archiver is still load-bearing: its 'real fix' -- one line in
+# run_baseline.sh so each attempt writes its own log -- has never landed, so retries still overwrite the
+# previous attempt's serve log (T58 attempt 2, 09-08, lost before it could be classified).
+start '^bash tools/effect_keeper\.sh'      bash tools/effect_keeper.sh
+start '^bash tools/serve_log_archiver\.sh' bash tools/serve_log_archiver.sh 60
 sudo -n powerprofilesctl set performance 2>/dev/null
 sleep 15
 NOW=$(date +%s); RC=0
@@ -29,6 +38,6 @@ for spec in logs/host_state.csv:120 logs/nvme_temp.csv:120 logs/gpu_mem.csv:120 
   else echo "ok: $f written ${AGE}s ago"; fi
 done
 echo "profile: $(powerprofilesctl get 2>/dev/null) epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
-echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh')"
+echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh') effect=$(pgrep -cf '^bash tools/effect_keeper\.sh') archiver=$(pgrep -cf '^bash tools/serve_log_archiver\.sh')"
 bash tools/write_budget_keeper.sh --check logs/write_budget.csv "${RLKV_WRITE_BUDGET_TB:-10}" | sed 's/^/write budget: /'
 exit $RC
