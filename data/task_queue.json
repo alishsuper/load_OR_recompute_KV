@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 14,
+      "order": 15,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 13,
+      "order": 14,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1056,7 +1056,7 @@
       "start": "Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not)",
       "eta_end": "Fri 09-11 ~22:30",
       "gating": [],
-      "order": 12,
+      "order": 13,
       "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true."
     },
     {
@@ -1113,7 +1113,7 @@
       "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
       "work_hours": 9.0,
       "machine_hours": 6.0,
-      "start": "Wed 09-09 daytime (build, off-engine); QWEN arms Thu 09-10 ~19:00",
+      "start": "Wed 09-09 ~16:00 (build, off-engine, after T58 finishes); QWEN arms Thu 09-10 ~19:00",
       "eta_end": "Fri 09-11 ~01:00",
       "gating": [
         "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
@@ -1127,7 +1127,7 @@
     {
       "id": "T56",
       "priority": "P1",
-      "order": 5,
+      "order": 11,
       "title": "The backlog coefficient: defer iff wait - alpha x backlog > recompute, alpha swept 1.0 / 0.5 / 0.0 in one session (Llama-2, Crucial) -- does one constant recover T37b's 2,548 ms?",
       "why": "T37b (09-07): the rule's DEFERS are right (flipping costs 4-9 s) and its FETCHES are wrong in the three lowest margin quintiles (flipping gains 1.4-6.7 s). That is a misplaced threshold, not a missing signal: the GPU-backlog term added 09-04 23:10 assumes a fetch fully overlaps the GPU queue and subtracts too much. One coefficient should recover most of the headroom, and if it does the story is 'we priced our own ceiling, found the rule one coefficient off, and closed it' -- the methodological half of the 09-15 meeting.",
       "claims": [
@@ -1146,8 +1146,8 @@
       "blocked_by_short": "after T54 (Tue morning); the switch builds off-chain on a worktree branch tonight",
       "work_hours": 3.0,
       "machine_hours": 9.5,
-      "start": "Wed 09-09 after T58 \u2014 re-run alpha 0.0 WITH alpha 1.0 beside it in the same session, suffix b2, two arms, no resume",
-      "eta_end": "Wed 09-09 ~19:00 (2 arms, ~5 h) \u2014 collides with the LMCache night; T49c11 slips if it runs",
+      "start": "Thu 09-10 ~19:00 IF it runs at all \u2014 see notes: the re-pair may not be worth two arms. Moved off Wed 09-09 because it collided with the LMCache night, and T49c11 wins that slot (blocked only by a merge, carries C5, failed twice for reasons now fixed)",
+      "eta_end": "Fri 09-11 ~01:00 (2 arms, ~5 h) \u2014 only if it runs",
       "registration": "TO BE PRE-REGISTERED BEFORE THE ARMS RUN. Four arms, one session, Llama-2 TP2, conc 8, 4,800 requests each: always-fetch control, then the wait rule at alpha = 1.0 (today's rule, the reference), 0.5 and 0.0. V(alpha) = TTFT(alpha=1.0) minus TTFT(alpha); PASSES if some alpha gives V > +500 ms at t > 3 (a single coefficient recovers a fifth or more of T37b's 2,548 ms); FAILS if no alpha beats 1.0 by more than 100 ms (the headroom is not in this coefficient and the RL arm is the only route to it); the deferral share of each arm is reported, and alpha = 0 must not collapse to never-fetch (if it does, say so: the term is load-bearing after all).",
       "passes_if": "some alpha beats today's rule by > 500 ms at t > 3",
       "fails_if": "no alpha beats it by > 100 ms -- the room is not in this coefficient",
@@ -1177,7 +1177,7 @@
       "work_hours": 0.5,
       "machine_hours": 2.5,
       "start": "Thu 09-10 ~09:00, ONLY if T56's in-session re-pair passes naming a coefficient. It probably will not: alpha 0.5 lost by 262 ms on a valid pair and alpha 0.0 defers 100% (it is the never-fetch constant, not a tuning). If T56 fails, T37c retires and T61 keeps the 09:00 slot.",
-      "eta_end": "Wed 09-09 ~12:00, conditional",
+      "eta_end": "Thu 09-10 ~12:00, conditional (probably never runs)",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1223,7 +1223,7 @@
     {
       "id": "T58",
       "priority": "P1",
-      "order": 6,
+      "order": 1,
       "title": "MTDS at its BEST: their Eq. 9 with a MEASURED bandwidth, beside nominal and beside our rule (Llama-2, Crucial, one session)",
       "why": "USER 09-08 01:45: 'we must show that we are better.' T41 banked +2,233 +/- 95 ms over their rule, but their rule ran with the NOMINAL B_w = 3.5 GB/s their paper specifies, on a drive delivering 500-700 MB/s under load. A reviewer can dismiss that as beating a wrong constant rather than a wrong design. The steelman is to hand MTDS the same measured service rate our own rule uses and ask whether it still loses. Either answer is worth having: if it still loses, the gap is structural (their form has no queue term and does not price the wait) and the T41 headline is unassailable; if it ties us, the honest contribution is the MEASUREMENT, not the rule form, and we say so.",
       "claims": [
@@ -1255,7 +1255,7 @@
     {
       "id": "T49c11",
       "priority": "P1",
-      "order": 7,
+      "order": 6,
       "title": "Capacity-matched LMCache, RE-RUN: the arm c9 and c10 both lost to LMCache 0.5.4's eviction crash",
       "why": "The capacity-matched baseline is the number a reviewer asks for and the only one C5 still lacks: LMCache's disk budget is PER RANK, so their 800 GB arms had a tier twice ours. Two attempts died the same way at request ~892 -- os.remove on a chunk the backend believed it had written. The guard written on 09-07 could never have fired: it lives in install(), and sitecustomize calls install() only when an arm sets a gate cap, which the unmodified baseline never does.",
       "claims": [
@@ -1288,7 +1288,7 @@
     {
       "id": "T59",
       "priority": "P1",
-      "order": 1,
+      "order": 2,
       "title": "Provenance completeness: every treatment variable must appear in the arm's stamped config, checked at request 300",
       "why": "Two results in one night were damaged by the same gap. T41's pairing FAILED because RLKV_FETCH_GATE_MODE, the only difference between its arms, was not visible where the checker looks -- so it read a treatment pair as an A/A' and judged a ratio the treatment causes. T54 came back 'configs identical -- is this an A/A pair?' for the same reason with RLKV_LMCACHE_ADMIT_MIN_TOUCH. In both the treatment was demonstrably live; the STAMP was incomplete. An unstamped treatment turns a good pair into a warning a reader cannot distinguish from a real confound.",
       "claims": [
@@ -1303,8 +1303,8 @@
       "blocked_by_short": "off-engine, can run beside T56",
       "work_hours": 3.0,
       "machine_hours": 0.0,
-      "start": "BUILT + COMMITTED Tue 09-08 on branch t54 (22db412, 37 tests); MERGES into main after T56 banks (~18:00)",
-      "eta_end": "Tue 09-08 ~18:15 (the merge is the only work left)",
+      "start": "Wed 09-09 ~13:35, in the gap after T58's first arm \u2014 the merge is off-engine and takes minutes; T62 and T49c11 are both blocked behind it, so it gates tonight",
+      "eta_end": "Wed 09-09 ~13:40",
       "registration": "Build, no arm. (1) The runner stamps EVERY RLKV_* variable it sets for an arm, not a hand-maintained subset. (2) tools/effect_gate.py fails an arm at request 300 whose stamped config omits a variable its own command line carries -- the defect is then caught in minutes, not in the pairing check hours later. (3) A test that replays T41's and T54's banked arms and asserts their treatments would now be visible to check_pairing.",
       "passes_if": "the two banked pairs' treatments become visible, and a synthetic arm with a missing stamp fails its gate at 300",
       "fails_if": "n/a (build)",
@@ -1315,7 +1315,7 @@
     {
       "id": "T60",
       "priority": "P1",
-      "order": 2,
+      "order": 3,
       "title": "Prove a FIX is active, not merely correct: guard-activation checks, the crash-guard split, and chain-plumbing tests",
       "why": "The night's expensive failure was not a wrong fix but an ABSENT one. The eviction guard passed a contract test on the real class and was never installed in the arm that crashes, because sitecustomize gates install() on a variable the baseline does not set. Nothing anywhere asked 'is the guard actually loaded here?'. The same blindness has now produced: T37b w7 (missing env var -> INVALID), T46 w8 (rule on a path LMCache never called), T49 c9 and c10 (guard absent). Verify-by-effect covers treatments; it must cover fixes too.",
       "claims": [
@@ -1331,8 +1331,8 @@
       "blocked_by_short": "off-engine, can run beside T56",
       "work_hours": 4.0,
       "machine_hours": 0.0,
-      "start": "BUILT + COMMITTED Tue 09-08 on branch t54 (22db412, 37 tests); MERGES into main after T56 banks (~18:00)",
-      "eta_end": "Tue 09-08 ~18:20 (the merge is the only work left)",
+      "start": "Wed 09-09 ~13:40, immediately after T59 (same branch t54, same merge)",
+      "eta_end": "Wed 09-09 ~13:45",
       "registration": "Build, no arm, four parts. (1) MERGE the crash-guard split already built and tested in the t54 worktree: install_crash_guard() patches only LocalDiskBackend.remove and sitecustomize calls it UNCONDITIONALLY, so an unmodified baseline gets the upstream bugfix and nothing else. (2) Every arm declares the guards it expects, and the effect gate fails it at request 300 if a declared guard's banner is absent -- the check that would have caught c9 AND c10. (3) Extend tests/test_chain_log_paths.py to the marker STRINGS: a runner's COMPLETE/FAILED text must match what its waiter greps for, the sibling of the log-name bug that cost an hour. (4) A guard that refuses a full-suite run while an engine is live -- I ran one beside an arm twice last night, once killed at exit 137.",
       "passes_if": "a synthetic arm missing a declared guard fails its gate at 300; the marker-string test fails on a deliberate mismatch",
       "fails_if": "n/a (build)",
@@ -1375,7 +1375,7 @@
     {
       "id": "T62",
       "priority": "P1",
-      "order": 3,
+      "order": 5,
       "title": "Store admission ALONE on LMCache: the arm T54 was missing, isolating admission from the fetch rule",
       "why": "T54 compared rule vs rule+admission, so BOTH arms carried our wait rule. It therefore cannot separate 'admission helps' from 'admission helps the RULE', and the most interesting thing it produced -- the fetch rule's deferral collapsing from 478 of 529 (90%) to 9 of 623 (1.4%) while reads rose 715 -> 8,784 -- has to be filed as an observation rather than a claim. This pair removes the rule from both arms and moves admission alone. It also gives the write-reduction number against an UNMODIFIED baseline rather than on top of our own rule, which is the more quotable form of the endurance claim for C11.",
       "claims": [
@@ -1394,7 +1394,7 @@
       "blocked_by_short": "after the crash-guard split, or the ungated control dies as c9 and c10 did",
       "work_hours": 1.5,
       "machine_hours": 2.0,
-      "start": "Wed 09-09, same session as T49c11",
+      "start": "Wed 09-09 ~19:00, same session as T49c11 (shared cool-down)",
       "eta_end": "Thu 09-10 ~01:00",
       "registration": "TWO arms, one session, Llama-2, LMCache 0.5.4, disk 2 x 400 GB, 1,000 requests each. BOTH arms load the hook with the fetch gate made INERT -- RLKV_LMCACHE_GATE_BYTES=1099511627776 (1 TB, a cap in-flight bytes can never reach) and RLKV_LMCACHE_GATE_MODE=fixed -- so the only difference is RLKV_LMCACHE_ADMIT_MIN_TOUCH, 0 in the control and 2 in the treatment. Loading the hook in BOTH arms is deliberate: it keeps the pair one-variable, where comparing hook-loaded against hook-absent would confound admission with the hook's own overhead. VERIFY: gate_deferred = 0 in both arms (if the gate ever fires the arms are not rule-free and the pair is void); admit_declined > 0 AND admit_stored > 0 in the treatment only; the eviction crash guard present in both.",
       "passes_if": "device writes at least halve AND device reads rise more than 2x -- admission alone makes the tier more useful, and T54's interaction is admission's doing rather than the rule's, so C11 may claim it",
@@ -1470,7 +1470,7 @@
     {
       "id": "T65",
       "priority": "P1",
-      "order": 11,
+      "order": 12,
       "title": "THE LIVE RL ARM: the learned policy in the engine against the recalibrated rule, on whichever substrate and state clears a gate",
       "why": "The experiment the advisor wants, held behind a gate rather than run blind. Four learner arms have already lost and a fifth run on a policy that off-policy evaluation says is a constant would waste five machine hours and prove nothing. Two gates can open it: T64 (richer state on Llama) or T61 (Qwen, where a read costs 57 us/token against 300 to recompute so the decision genuinely binds). Whichever clears first names the substrate and the feature set, and this arm runs that exact policy live.",
       "claims": [
@@ -1535,6 +1535,25 @@
       ],
       "status": "stage A done; stage B scheduled",
       "notes": "queued 09-08 10:45 (user) after the advisor report showed novelty 3 promises two decisions and only one is tested. STAGE A DONE 09-08 11:30, PASSED on held-out data (tools/sim_write_policy.py, results/sim/t66_stage_a.json, 11 tests). The replay is contract-tested against the banked simulator -- policy_pass with touch>=2 equals heuristic_pass 'second_touch' exactly -- and its oracle reproduces C11's figures to the decimal (writes -92.2%, loads +51.7%), so it prices the same machine the claim rests on. THE PRIZE: the oracle serves 173,181 more loads than touch>=2 (+22.6%). THE FEASIBLE POLICY: touch>=2 AND the block was last seen within 128,000 references, tightened to 32,000 once the tier is 90% full -- all past-facing, no future. The extra signal is the REUSE GAP, which a touch counter throws away. IN-SAMPLE it captures 57.1% of the gap, but I chose those thresholds after seeing results, which is selection: fitted on the first half of the residue and reported on the SECOND it captures 30.3%, and writes 70.9% FEWER blocks than the rule while serving MORE loads (388,091 vs 366,909). Registered bar was 25% on held-out data: PASS. WHAT IT MEANS: the write decision has the context-dependence the fetch decision lacked. On the fetch side T37b's oracle deferred in all ten buckets and every learned class collapsed to a constant; here a store-time policy beats the shipped rule on BOTH axes at once. STAGE B (the randomised admission arm) is justified. STAGE B SCHEDULED 09-08 11:45 (user: 'schedule stage b ahead of t53'). Placed THURSDAY 13:00 rather than Friday, and the reason is the dependency chain, not politeness: stage B is an arm, stage C is its off-policy analysis, and T65 is the live arm that only runs if C clears. A Friday-evening stage B would put C on Saturday and T65 nowhere, since the weekend is frozen and Monday is the writing day -- the RL headline arm would miss 09-15 entirely. Thursday 13:00 sits in the 7.5 h gap between T61 (09:00-11:30) and T55's Qwen arms (19:00), so it costs nothing already scheduled. Llama, to match the trace stage A priced. T53 keeps Friday 19:00; it was never the thing in the way."
+    },
+    {
+      "id": "T67",
+      "priority": "P3",
+      "status": "queued (off-engine, needs an idle machine)",
+      "title": "cool_down.sh measures the idle floor in whole seconds, so it can under-serve it by up to 1 s",
+      "why": "`T0=$(date +%s)` and `EL=$(( $(date +%s) - T0 ))` are integer, so the floor ends up to a second short depending on where T0 falls inside its second. Negligible for a 1200 s cool-down (0.08%), but it made tests/test_cool_down_idle_floor.py flaky under load -- it went red at 4.058 s against a 4.5 s bound on 09-09 while an arm was running, and a timing test that fails exactly when the machine is busy blocks the commits that matter most. The test bound now allows the granularity; the script should not need it.",
+      "claims": [],
+      "risks": [
+        "12"
+      ],
+      "start": "Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms",
+      "eta_end": "Thu 09-10, 30 min (off-engine)",
+      "machine_hours": 0,
+      "work_hours": 0.5,
+      "passes_if": "the floor is served to within 50 ms and the test bound goes back to floor - 0.1 s",
+      "fails_if": "n/a (build task)",
+      "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm",
+      "order": 7
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
