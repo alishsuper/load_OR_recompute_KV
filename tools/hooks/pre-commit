@@ -1,0 +1,20 @@
+#!/bin/bash
+# Full suite gates every commit (2026-09-03: a tier fixture had been red since T21 because only touched modules were run).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+# 09-07 14:10: a commit rewrote a runner while it was executing; bash reads a script by byte offset, so the runner died
+# mid-arm with no marker and the chain stalled. Refuse to commit a change to a script a live shell is executing.
+staged=$(git diff --cached --name-only --diff-filter=ACM | grep -E "\.sh$" || true)
+if [ -n "$staged" ]; then
+  # shellcheck disable=SC2086
+  tools/running_script_guard.sh $staged || { echo "PRE-COMMIT: refused (running script). Override: RLKV_ALLOW_RUNNING_EDIT=1 git commit ..."; exit 1; }
+fi
+# 09-09: and refuse a SERVING-PATH change while an engine is alive. check_pairing FAILs a pair whose arms were
+# banked on commits differing in any serving-path file, so a commit made between two arms voids them -- 3faf4bd did
+# exactly that to T56 on 09-08, discovered only after a 2.5 h arm had already run.
+allstaged=$(git diff --cached --name-only --diff-filter=ACM || true)
+if [ -n "$allstaged" ] && [ "${RLKV_ALLOW_MIDRUN_COMMIT:-0}" != 1 ]; then
+  # shellcheck disable=SC2086
+  tools/mid_run_commit_guard.sh $allstaged || exit 1
+fi
+out=$(timeout 900 .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1) || { echo "$out" | tail -25; echo "PRE-COMMIT: tests red -- commit refused (git commit --no-verify only with the user's say-so)"; exit 1; }
+echo "$out" | tail -1
