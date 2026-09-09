@@ -25,9 +25,20 @@ EXEMPT: set = set()   # (none today — every tier variable is stamped)
 #              set-difference below and makes this whole invariant vacuous.
 
 
+# 09-08, the FOURTH incident and the first on the OTHER serving path: this scanner read bounded_fs_tier.py alone, so
+# lmcache_hook/rlkv_lmcache_gate.py -- a second serving path with 13 RLKV variables -- was never inside the guarantee.
+# T54's treatment (RLKV_LMCACHE_ADMIT_MIN_TOUCH) declined 11,934 of 16,354 store offers and check_pairing still asked
+# "configs identical -- is this an A/A pair?". Every file that READS a treatment variable belongs in this list.
+SERVING_PATHS = ("bounded_fs_tier.py", "lmcache_hook/rlkv_lmcache_gate.py")
+
+
 def tier_vars():
-    src = (REPO / "bounded_fs_tier.py").read_text()
-    return set(re.findall(r'os\.environ(?:\.get\(|\[)"(RLKV_[A-Z_0-9]+)"', src))
+    found = set()
+    for rel in SERVING_PATHS:
+        path = REPO / rel
+        if path.exists():
+            found |= set(re.findall(r'os\.environ(?:\.get\(|\[)"(RLKV_[A-Z_0-9]+)"', path.read_text()))
+    return found
 
 
 def stamped_vars():
@@ -43,6 +54,20 @@ class TestProvenanceCoversTier(unittest.TestCase):
                          "unstamped tier variables — the pairing gate cannot see these as "
                          "treatments, so a pair differing in one reads as an A/A: "
                          f"{sorted(missing)}")
+
+
+    def test_both_serving_paths_are_scanned_not_just_the_tier(self):
+        """The scanner must reach every file that reads a treatment variable, or the invariant is only half true."""
+        for rel in SERVING_PATHS:
+            self.assertTrue((REPO / rel).exists(), f"{rel} is named as a serving path but is not in this checkout")
+        hook = set(re.findall(r'os\.environ(?:\.get\(|\[)"(RLKV_[A-Z_0-9]+)"',
+                              (REPO / "lmcache_hook" / "rlkv_lmcache_gate.py").read_text()))
+        self.assertGreaterEqual(len(hook), 10, "the hook's variables should be discovered, not assumed")
+        self.assertTrue(hook <= tier_vars(), "the scanner missed variables the hook reads")
+
+    def test_the_fourth_incident_variable_is_stamped(self):
+        """T54, 09-08: admission declined 11,934 store offers and the pair still read as an A/A."""
+        self.assertIn("RLKV_LMCACHE_ADMIT_MIN_TOUCH", stamped_vars())
 
     def test_the_three_variables_that_caused_the_three_incidents(self):
         s = stamped_vars()

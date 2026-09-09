@@ -255,6 +255,50 @@ def _meta_size(backend, key) -> int:
         return 0
 
 
+def install_crash_guard() -> bool:
+    """Patch ONLY LMCache 0.5.4's eviction bug, in EVERY arm -- including an unmodified baseline that sets no RLKV variable.
+
+    WHY THIS IS A SEPARATE FUNCTION (2026-09-08, T49 c10). The 09-07 guard lived inside install(), and sitecustomize calls
+    install() only when the arm sets RLKV_LMCACHE_GATE_BYTES. The plain-disk BASELINE sets none, by design -- it must run
+    unmodified LMCache -- so the guard was imported into that process and never applied. And the baseline is the ONLY arm
+    that crashes: c9 and c10 both died at request ~892 of 1,000 with 0 RLKV lines in their serve logs, against 372 in the
+    gated arm running beside them. A contract test proved the wrapper worked; nothing proved it was installed where the
+    crash happens.
+
+    WHAT IT DOES, and nothing more: LocalDiskBackend.remove swallows FileNotFoundError instead of killing the worker. A
+    missing file is a finished eviction; the bookkeeping (usage, dict) was already updated, so no number moves. No gate,
+    no admission, no change to what LMCache decides to keep or fetch. That is what makes it disclosable in one sentence
+    where a baseline TTFT is reported.
+
+    The count is itself a measurement -- how often LMCache 0.5.4 actually hits the bug under a bounded disk -- so
+    evict_missing_file must be reported wherever a guarded arm's number appears.
+    """
+    try:
+        from lmcache.v1.storage_backend.local_disk_backend import LocalDiskBackend
+    except Exception:                                    # noqa: BLE001  no lmcache in this venv: the vLLM-tier arms
+        return False
+    if LocalDiskBackend.__dict__.get("_rlkv_crash_guard", False):
+        return True                                      # own attribute only, as install() does for _rlkv_gated
+    real_remove = getattr(LocalDiskBackend, "remove", None)   # the unit tests' stub backend has no remove(); the real class does
+    if real_remove is None:
+        return False
+
+    def remove(self, key, force: bool = True):
+        try:
+            return real_remove(self, key, force)
+        except FileNotFoundError:
+            with _lock:
+                stats["evict_missing_file"] = stats.get("evict_missing_file", 0) + 1
+            return False
+
+    LocalDiskBackend.remove = remove
+    LocalDiskBackend._rlkv_crash_guard = True
+    print("RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file and counts it in "
+          "evict_missing_file; upstream 0.5.4 raises FileNotFoundError there and kills the worker). This is the ONLY "
+          "change made to an ungated baseline arm.", flush=True)
+    return True
+
+
 def install() -> bool:
     """Patch LocalDiskBackend in place. Returns True if the gate is active."""
     if CAP_BYTES <= 0:
@@ -366,16 +410,7 @@ def install() -> bool:
             return real_submit(self, key, memory_obj, on_complete_callback=on_complete_callback)
         LocalDiskBackend.submit_put_task = submit_put_task
 
-    real_remove = getattr(LocalDiskBackend, "remove", None)     # the unit tests' stub backend has no remove(); the real class does
-    if real_remove is not None:
-        def remove(self, key, force: bool = True):
-            try:
-                return real_remove(self, key, force)
-            except FileNotFoundError:
-                with _lock:
-                    stats["evict_missing_file"] = stats.get("evict_missing_file", 0) + 1
-                return False
-        LocalDiskBackend.remove = remove
+    install_crash_guard()          # idempotent; a gated arm needs the same upstream bugfix the baseline does
 
     if real_async_contains is not None:
         async def batched_async_contains(self, lookup_id, keys, pin: bool = False):
