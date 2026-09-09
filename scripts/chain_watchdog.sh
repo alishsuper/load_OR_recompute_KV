@@ -23,7 +23,7 @@ LOG=logs/chain_watchdog.log
 FLAG=logs/CHAIN_IDLE          # presence of this file = chain is down, check it
 say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
 say "chain_watchdog start (poll=${POLL}s, alert after ${STRIKES} idle checks)"
-IDLE=0
+IDLE=0; BEAT=0
 while true; do
   # `pgrep -c` PRINTS 0 and EXITS 1 when nothing matches, so `|| echo 0` appended a
   # SECOND zero: CHAIN became "0\\n0", the -eq test errored, and the idle branch was
@@ -35,8 +35,12 @@ while true; do
   # tests/test_chain_watchdog.py fails when a runner is added without being listed here.
   # Generic: any runner launched as `bash scripts/<name>.sh`, minus the guards themselves. A
   # hand-kept list went stale the day it was written (30 runners missing on 08-27).
+  # 09-09: ENGINE used the bare literal 'vllm serve', so it matched ANY process whose command line merely mentions
+  # it -- including every Claude health check that greps for an engine. A phantom engine resets the idle counter,
+  # which is why an hour of idle GPU (15:44-16:46) went unflagged and the user noticed before the watchdog did.
+  # The bracket form matches a real engine and never a command that names one; it is what the rest of the tree uses.
   CHAIN=$(pgrep -af 'bash scripts/[a-z0-9_]+\.sh' 2>/dev/null | grep -vcE 'chain_watchdog|mem_guard|arm_health|guards_up')
-  ENGINE=$(pgrep -f 'vllm serve' 2>/dev/null | wc -l)
+  ENGINE=$(pgrep -f 'vll[m] serv[e]' 2>/dev/null | wc -l)
   if [ "$CHAIN" -eq 0 ] && [ "$ENGINE" -eq 0 ]; then
     IDLE=$((IDLE+1))
     if [ "$IDLE" -eq "$STRIKES" ]; then
@@ -52,5 +56,10 @@ while true; do
     if [ "$IDLE" -ge "$STRIKES" ]; then say "chain alive again (chain=$CHAIN engine=$ENGINE)"; rm -f $FLAG; fi
     IDLE=0
   fi
+  # 09-09: a watchdog that is silent while healthy cannot be told apart from a wedged one. Working out whether this
+  # loop was even running took process archaeology -- /proc wchan and watching the sleep child change. One line an
+  # hour costs nothing and makes liveness readable straight from the log.
+  BEAT=$((BEAT+1))
+  if [ $((BEAT % (3600 / POLL) )) -eq 0 ]; then say "alive (chain=$CHAIN engine=$ENGINE idle_strikes=$IDLE)"; fi
   sleep "$POLL"
 done
