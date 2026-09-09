@@ -36,14 +36,31 @@ rm -f /tmp/chain_gate_host.$$
 # the runner does that, under its own no-engine-is-alive guard, and a gate that frees disks unattended is a worse
 # failure than the one being fixed. The match is -F because what is being looked for is a literal line of shell
 # containing regex-significant characters, not a pattern.
+#
+# 09-10 00:25, THE FIRST TIME THIS RAN FOR REAL, it refused anyway: "319G free + 0G reclaimable by
+# scripts/t66_launch.sh". The chain does not hand this the runner, it hands it the LAUNCHER, and the clearing lives
+# in the runner the launcher execs. I verified the fix by passing the runner myself, so the dry run passed and the
+# real path failed. Follow the exec, and ask every script that will actually run.
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
-RECLAIM=0
-if grep -qF 'rm -rf "${LM_DISK_DIR:?}"' "$NEXT" && grep -qF 'rm -rf "${TIER_DIR:?}"' "$NEXT"; then
-  for d in /mnt/tier/lmcache_disk /mnt/tier/ssd_tier; do
-    R=$(timeout 120 du -sBG "$d" 2>/dev/null | cut -f1 | tr -dc 0-9)
-    RECLAIM=$(( RECLAIM + ${R:-0} ))
+CLEARERS="$NEXT"
+# The exec target is written relative to the repo root the launcher cd's into, not to whatever cwd we have, so
+# resolve it against the launcher's own location before falling back to cwd.
+NEXT_ROOT=$(cd "$(dirname "$NEXT")/.." 2>/dev/null && pwd)
+for e in $(grep -oE 'exec bash (scripts/[A-Za-z0-9_.-]+\.sh)' "$NEXT" 2>/dev/null | awk '{print $3}'); do
+  for cand in "${NEXT_ROOT:-.}/$e" "$e"; do
+    [ -f "$cand" ] && { CLEARERS="$CLEARERS $cand"; break; }
   done
-fi
+done
+RECLAIM=0
+for f in $CLEARERS; do
+  if grep -qF 'rm -rf "${LM_DISK_DIR:?}"' "$f" && grep -qF 'rm -rf "${TIER_DIR:?}"' "$f"; then
+    for d in /mnt/tier/lmcache_disk /mnt/tier/ssd_tier; do
+      R=$(timeout 120 du -sBG "$d" 2>/dev/null | cut -f1 | tr -dc 0-9)
+      RECLAIM=$(( RECLAIM + ${R:-0} ))
+    done
+    break
+  fi
+done
 ROOM=$(( ${FREE:-0} + RECLAIM ))
 [ "$ROOM" -ge 450 ] || { say "REFUSE: /mnt/tier has ${FREE}G free + ${RECLAIM}G reclaimable by $NEXT = ${ROOM}G, need >= 450G (risk 15: LMCache's budget is PER RANK)"; exit 1; }
 

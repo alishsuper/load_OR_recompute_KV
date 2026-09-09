@@ -9,10 +9,14 @@ capacity -- and the gate would have refused T66, written CHAIN_GATE_REFUSED, and
 The credit is conditional: residue only counts if the runner being launched actually clears it, which the gate
 establishes by reading that runner rather than assuming it.
 
-The detection reads the runner's own source, which makes it the fragile half: a runner rewritten to clear its
-residue by some other spelling would be quietly held to df again, refusing a launch on a tier that has room.
-test_detection_fires_on_the_real_runner asserts the credit against the runner that actually ships, so that drift
-fails here rather than at 00:40 with nobody awake.
+The detection reads the launched script's own source, which makes it the fragile half. It has already failed once
+in exactly that way. The first version asked only the script named on the command line, and at 00:25 on 09-10 -- the
+first time it ran for real -- it refused the T66 launch anyway: "319G free + 0G reclaimable by scripts/t66_launch.sh".
+The chain hands this a LAUNCHER; the clearing lives in the runner the launcher execs. I had verified the fix by
+passing the runner myself, so the dry run passed and the real path failed, and the GPU sat idle until it was noticed.
+
+So these tests drive the REAL launcher and the REAL runner, not fixtures: a fixture would have agreed with whichever
+argument I happened to imagine.
 """
 import os
 import shutil
@@ -23,6 +27,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GATE = os.path.join(REPO, "tools", "chain_gate.sh")
 REAL_RUNNER = os.path.join(REPO, "scripts", "t66_write_rl.sh")
+REAL_LAUNCHER = os.path.join(REPO, "scripts", "t66_launch.sh")
 
 CLEARS = 'rm -rf "${LM_DISK_DIR:?}"/* 2>/dev/null || true\nrm -rf "${TIER_DIR:?}"/* 2>/dev/null || true\n'
 
@@ -97,6 +102,34 @@ class ChainGateCountsReclaimable(unittest.TestCase):
         rc, out = run_gate(free_g=55, residue_g=802, runner_path=REAL_RUNNER)
         self.assertEqual(rc, 0, "the gate credited no residue to the real T66 runner:\n" + out)
         self.assertIn("802G reclaimable", out)
+
+    def test_the_real_launcher_earns_the_credit_through_its_exec(self):
+        """THE 00:25 FAILURE. chain_next launches t66_launch.sh, not t66_write_rl.sh.
+
+        The launcher clears nothing itself -- it merges, tests, and execs the runner that owns the engine and the
+        residue. Asking only the launcher scores every launcher at zero reclaimable and refuses every chain that
+        goes through one, which is every chain with a side branch to merge.
+        """
+        self.assertTrue(os.path.exists(REAL_LAUNCHER), REAL_LAUNCHER)
+        with open(REAL_LAUNCHER, encoding="utf-8") as fh:
+            self.assertNotIn('rm -rf "${LM_DISK_DIR:?}"', fh.read(),
+                             "the launcher now clears residue itself; this test's premise needs revisiting")
+        rc, out = run_gate(free_g=55, residue_g=802, runner_path=REAL_LAUNCHER)
+        self.assertEqual(rc, 0, "the gate refused the real launcher on a tier with 857G of capacity:\n" + out)
+        self.assertIn("802G reclaimable", out)
+
+    def test_a_launcher_whose_runner_does_not_clear_gets_no_credit(self):
+        """Following the exec must not become a blanket pass: the followed script still has to clear."""
+        import tempfile
+        d = tempfile.mkdtemp()
+        runner = os.path.join(d, "inner.sh")
+        with open(runner, "w") as fh:
+            fh.write("#!/bin/bash\necho no clearing here\n")
+        launcher = os.path.join(d, "outer.sh")
+        with open(launcher, "w") as fh:
+            fh.write("#!/bin/bash\nexec bash %s llama\n" % runner)
+        rc, out = run_gate(free_g=55, residue_g=802, runner_path=launcher)
+        self.assertEqual(rc, 1, "residue was credited through an exec to a runner that never clears:\n" + out)
 
     def test_gate_deletes_nothing(self):
         """A gate that frees disks unattended is a worse failure than the one being fixed."""
