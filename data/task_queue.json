@@ -1053,11 +1053,11 @@
       "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
       "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
       "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
-      "start": "Fri 09-11 19:00",
-      "eta_end": "Fri 09-11 22:30",
+      "start": "Thu 09-10 01:15",
+      "eta_end": "Thu 09-10 04:45",
       "gating": [],
-      "order": 9,
-      "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not) | eta_end=Fri 09-11 ~22:30"
+      "order": 3,
+      "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not) | eta_end=Fri 09-11 ~22:30 | 09-09 18:30 MOVED from Fri 09-11 19:00 to the Thursday overnight block (was Fri 09-11 19:00 -> Fri 09-11 22:30). Between now and Fri 22:30 the schedule had 22 idle GPU-hours, two of them 8-hour overnight blocks, and unattended time is exactly what a 3.3 h arm set wants. T53 is the queue's declared filler and has no dependencies, so it is the one task that can move without disturbing anything. It starts 15 min after T49c11/T62 finish, which is inside their cool-down. Freeing Friday evening also de-risks T65: if T66 slips on Thursday, the live RL arm can take Friday evening instead of being squeezed against the weekend freeze."
     },
     {
       "id": "T54",
@@ -1093,7 +1093,7 @@
     },
     {
       "id": "T55",
-      "order": 7,
+      "order": 8,
       "priority": "P1",
       "status": "simulator + build done; QWEN arms scheduled",
       "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
@@ -1159,7 +1159,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 6,
+      "order": 7,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1348,7 +1348,7 @@
     {
       "id": "T61",
       "priority": "P1",
-      "order": 4,
+      "order": 5,
       "title": "The randomised counterfactual on QWEN: lane 4 priced where the tier decision actually binds, and exploration data for a Qwen off-policy stage 1",
       "why": "T57 stage 1 answered the RL question on Llama-2 and the answer was a CONSTANT: never read the tier. That is not surprising there -- a read costs 524 us/token against 250 to recompute (T55's simulator), so the decision barely exists. On Qwen (GQA, 4 KV heads) a read is 57 us/token against ~300 to recompute: the tier pays, the decision binds, and T47qwen already showed the rule ties always-fetch on an idle tier. Whether a learner can beat the rule is therefore an OPEN question on Qwen and a closed one on Llama. One arm answers both halves: it prices lane 4 on the second model (C2), and its flip log is the exploration data a Qwen stage 1 needs (C6).",
       "claims": [
@@ -1476,7 +1476,7 @@
     {
       "id": "T65",
       "priority": "P1",
-      "order": 8,
+      "order": 9,
       "title": "THE LIVE RL ARM: the learned policy in the engine against the recalibrated rule, on whichever substrate and state clears a gate",
       "why": "The experiment the advisor wants, held behind a gate rather than run blind. Four learner arms have already lost and a fifth run on a policy that off-policy evaluation says is a constant would waste five machine hours and prove nothing. Two gates can open it: T64 (richer state on Llama) or T61 (Qwen, where a read costs 57 us/token against 300 to recompute so the decision genuinely binds). Whichever clears first names the substrate and the feature set, and this arm runs that exact policy live.",
       "claims": [
@@ -1512,7 +1512,7 @@
     {
       "id": "T66",
       "priority": "P1",
-      "order": 5,
+      "order": 6,
       "title": "RL on the WRITE decision: the side we have never tested, where the oracle beats the rule by a wide margin",
       "why": "The user's advisor report claims RL for two decisions -- fetch-or-recompute and write-or-don't -- and only the FIRST has ever been tested. It is negative twice on Llama (T57 stage 1, and T64 with congestion and history in the state), for a reason that does not carry over: a read there costs 524 us/token against 250 to recompute, so the fetch answer collapses to a constant and T37b's oracle defers in all ten buckets. The WRITE side has no degenerate answer -- something must be stored -- and the banked simulator says its oracle is far from the rule: writes -92.2% and hits +51.7% for the oracle against -85.4% and +28.8% for touch >= 3, so the oracle nearly DOUBLES the rule's hit gain. That gap is context-dependence the fetch side never had. There are also ~1.28M store decisions in the trace against 2,699 fetch decisions: three orders of magnitude more data to learn from.",
       "claims": [
@@ -1559,7 +1559,7 @@
       "passes_if": "the floor is served to within 50 ms and the test bound goes back to floor - 0.1 s",
       "fails_if": "n/a (build task)",
       "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms | eta_end=Thu 09-10, 30 min (off-engine)",
-      "order": 3
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
