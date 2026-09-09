@@ -22,9 +22,30 @@ if ! tools/post_reboot_check.sh > /tmp/chain_gate_host.$$ 2>&1; then
 fi
 rm -f /tmp/chain_gate_host.$$
 
-# 2. the tier: capacity for the arms that follow, and the residue of the previous phase cleared
+# 2. the tier: capacity for the arms that follow.
+#
+# 09-09: this asked df alone, and would have refused tonight's T66 launch on a tier holding 856G of CAPACITY --
+# 55G free and 801G of the finished phase's LMCache residue. Every runner clears that residue itself before EVERY
+# engine (the ENOSPC guard of 09-03), so residue is not occupancy: it is space the next arm reclaims before it
+# needs it. T62 clears only ahead of its own engines and never after its last one, so the tier is ALWAYS left full
+# at a chain boundary -- which is precisely where this gate reads it. df alone turns every healthy hand-off from an
+# LMCache phase into a refused night, and the refusal would have been found at breakfast.
+#
+# Residue counts only if the runner being launched actually clears it, so ask that runner instead of assuming it:
+# one that does not clear is held to the df number, which for it is the truth. The gate itself deletes nothing --
+# the runner does that, under its own no-engine-is-alive guard, and a gate that frees disks unattended is a worse
+# failure than the one being fixed. The match is -F because what is being looked for is a literal line of shell
+# containing regex-significant characters, not a pattern.
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
-[ "${FREE:-0}" -ge 450 ] || { say "REFUSE: /mnt/tier has ${FREE}G free, need >= 450G (risk 15: LMCache's budget is PER RANK)"; exit 1; }
+RECLAIM=0
+if grep -qF 'rm -rf "${LM_DISK_DIR:?}"' "$NEXT" && grep -qF 'rm -rf "${TIER_DIR:?}"' "$NEXT"; then
+  for d in /mnt/tier/lmcache_disk /mnt/tier/ssd_tier; do
+    R=$(timeout 120 du -sBG "$d" 2>/dev/null | cut -f1 | tr -dc 0-9)
+    RECLAIM=$(( RECLAIM + ${R:-0} ))
+  done
+fi
+ROOM=$(( ${FREE:-0} + RECLAIM ))
+[ "$ROOM" -ge 450 ] || { say "REFUSE: /mnt/tier has ${FREE}G free + ${RECLAIM}G reclaimable by $NEXT = ${ROOM}G, need >= 450G (risk 15: LMCache's budget is PER RANK)"; exit 1; }
 
 # 3. the tree: an arm that starts dirty is stamped "not reproducible" (it did that to T54, and to T49 c11 today)
 if [ -n "$(git status --porcelain | grep -v '^?? results/' || true)" ]; then
@@ -32,5 +53,5 @@ if [ -n "$(git status --porcelain | grep -v '^?? results/' || true)" ]; then
   git status --porcelain | grep -v '^?? results/' | head -5 | sed 's/^/    /' | tee -a "$LOG"
 fi
 
-say "GATE PASSED for $NEXT $ARG (tier ${FREE}G free)"
+say "GATE PASSED for $NEXT $ARG (tier ${FREE}G free + ${RECLAIM}G reclaimable = ${ROOM}G)"
 exit 0
