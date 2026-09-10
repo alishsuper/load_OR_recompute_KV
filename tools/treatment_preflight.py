@@ -25,6 +25,8 @@ Exit: 0 every expected counter moved; 1 one did not (it says which, and what tha
 from __future__ import annotations
 
 import argparse
+import subprocess
+import json
 import os
 import sys
 
@@ -32,10 +34,23 @@ _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _REPO)
 sys.path.insert(0, os.path.join(_REPO, "tests"))
 
-import bounded_fs_tier                                   # noqa: E402
-from bounded_fs_tier import gate_config_from_env         # noqa: E402
-from test_bounded_fs_tier import make_tier               # noqa: E402  (the shared fixture; kept honest by
-                                                         # tests/test_treatment_preflight.py's drift check)
+# THE TIER IMPORTS ARE LAZY. They were at module scope, so probing the LMCACHE hook -- which needs nothing but
+# stdlib -- still paid for importing the whole serving path and the test fixtures. That is ~1 s per invocation and
+# the suite calls this tool a dozen times; more to the point, a tool that probes one subsystem should not be
+# unable to run because a different one fails to import.
+bounded_fs_tier = gate_config_from_env = make_tier = None
+
+
+def _load_tier_bindings():
+    global bounded_fs_tier, gate_config_from_env, make_tier
+    if bounded_fs_tier is not None:
+        return
+    import bounded_fs_tier as _bft
+    from bounded_fs_tier import gate_config_from_env as _g
+    from test_bounded_fs_tier import make_tier as _m       # the shared fixture; kept honest by
+    bounded_fs_tier, gate_config_from_env, make_tier = _bft, _g, _m   # test_treatment_preflight.py's drift check
+
+
 MB = 1024 ** 2
 
 
@@ -49,6 +64,7 @@ def parse_env(text):
 
 
 def build(env):
+    _load_tier_bindings()
     """A tier configured from the REAL gate_config_from_env, the way __init__ configures one."""
     g = gate_config_from_env(env)
     tier, _ = make_tier(1000, block_size=512 * 1024)
@@ -126,13 +142,84 @@ def exercise(tier, decisions=6):
     return dict(tier.stats)
 
 
-def check(env_text, expected, name=""):
+
+# ---------------------------------------------------------------------------- the LMCACHE HOOK path (T53, 09-10)
+# WHY A SUBPROCESS. lmcache_hook/rlkv_lmcache_gate.py reads its whole configuration into MODULE-LEVEL constants at
+# import time (MODE, CAP_BYTES, CHUNK_TOKENS, PREFILL_US_PER_TOKEN). There is no way to re-read them in-process, so
+# the only honest way to ask "what would this arm's env actually do" is to import the module in a child that has
+# that env. The child imports the hook alone -- it needs no LMCache and no engine -- and drives the real decision
+# function with a stand-in backend.
+#
+# REACHABILITY IS DECIDED THE WAY THE SERVING PATH DECIDES IT. rlkv_lmcache_gate calls _wait_declines only under
+# `if n and MODE == "wait"` (lines 383 and 432), and install() returns early unless CAP_BYTES > 0. The probe asks
+# exactly that pair of questions, so a control arm -- which sets no RLKV_LMCACHE_* variable at all -- comes back
+# with every counter at zero, which is what the runner inverts to prove the control does NOT carry the treatment.
+_LM_PROBE = r"""
+import json, os, sys
+sys.path.insert(0, os.environ["RLKV_PREFLIGHT_HOOK_DIR"])
+try:
+    import rlkv_lmcache_gate as G
+except Exception as e:
+    print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e)})); raise SystemExit(0)
+
+hdr = {"mode": G.MODE, "cap_bytes": G.CAP_BYTES,
+       "chunk_tokens": G.CHUNK_TOKENS, "prefill_us_per_token": G.PREFILL_US_PER_TOKEN}
+reachable = G.CAP_BYTES > 0 and G.MODE == "wait"       # the serving path's own condition, verbatim
+if reachable:
+    class _Meta:
+        def __init__(self, n): self.size = n
+    class _Backend:
+        def __init__(self): self.dict = {}
+    b = _Backend()
+    b.dict["small"] = _Meta(1024 * 1024)               # 1 MB
+    big = ["k%d" % i for i in range(8)]
+    for k in big:
+        b.dict[k] = _Meta(64 * 1024 * 1024)            # 8 x 64 MB
+    try:
+        # a MEASURED service rate, recorded the way the hook records one (bytes / wall per wrapped read).
+        # Without it every decision takes the cold-fetch escape and the rule is never actually exercised --
+        # which is the T55 failure in a different file, so the probe must not reproduce it.
+        G._note_service(64 * 1024 * 1024, 0.064)       # ~1 GB/s
+        G._inflight_bytes = 0
+        G._wait_declines(b, ["small"])                 # tiny read, empty queue -> must FETCH
+        G._inflight_bytes = 8 * 1024 ** 3              # a queue far past any plausible recompute -> must DECLINE
+        G._wait_declines(b, big)
+    except Exception as e:
+        print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e), "header": hdr})); raise SystemExit(0)
+print(json.dumps({"header": hdr, "stats": dict(G.stats), "reachable": reachable}))
+"""
+
+
+def lmcache_probe(env):
+    """Import the hook in a child carrying THIS arm's env, drive one decision each way, return its counters."""
+    child = dict(os.environ)
+    for k in list(child):
+        if k.startswith("RLKV_LMCACHE"):
+            del child[k]                                 # our own shell must not leak into the arm's config
+    child.update(env)
+    child["RLKV_PREFLIGHT_HOOK_DIR"] = os.path.join(_REPO, "lmcache_hook")
+    r = subprocess.run([sys.executable, "-c", _LM_PROBE], capture_output=True, text=True, timeout=120, env=child)
+    try:
+        out = json.loads(r.stdout.strip().split("\n")[-1])
+    except Exception:
+        return ({"mode": "?", "cap_bytes": "?"},
+                {"__error__": f"the probe produced no result (rc={r.returncode}): {(r.stderr or r.stdout)[-300:]}"})
+    return out.get("header", {"mode": "?", "cap_bytes": "?"}), out.get("stats", {"__error__": out.get("__error__")}
+                                                                       if "__error__" in out else {})
+
+def check(env_text, expected, name="", lmcache=False):
     env = parse_env(env_text)
-    tier, g = build(env)
-    stats = exercise(tier)
     label = f"{name}: " if name else ""
-    lines = [f"TREATMENT PREFLIGHT {label}mode={g['mode']} "
-             f"cap_bytes={g['cap_bytes']} mtds_bw_mode={g.get('mtds_bw_mode')}"]
+    if lmcache:
+        g, stats = lmcache_probe(env)
+        lines = [f"TREATMENT PREFLIGHT {label}[LMCache hook] mode={g.get('mode')} "
+                 f"cap_bytes={g.get('cap_bytes')} chunk_tokens={g.get('chunk_tokens')} "
+                 f"prefill={g.get('prefill_us_per_token')} us/token"]
+    else:
+        tier, g = build(env)
+        stats = exercise(tier)
+        lines = [f"TREATMENT PREFLIGHT {label}mode={g['mode']} "
+                 f"cap_bytes={g['cap_bytes']} mtds_bw_mode={g.get('mtds_bw_mode')}"]
     if "__error__" in stats:
         lines.append(f"  FAIL  the rule raised while deciding: {stats['__error__']}")
         return 1, "\n".join(lines)
@@ -155,8 +242,10 @@ def main() -> int:
     ap.add_argument("--env", required=True)
     ap.add_argument("--expect", action="append", default=[])
     ap.add_argument("--name", default="")
+    ap.add_argument("--lmcache", action="store_true",
+                    help="probe lmcache_hook/rlkv_lmcache_gate.py instead of our own tier (T53/T46-class arms)")
     a = ap.parse_args()
-    code, text = check(a.env, a.expect, a.name)
+    code, text = check(a.env, a.expect, a.name, lmcache=a.lmcache)
     print(text)
     return code
 

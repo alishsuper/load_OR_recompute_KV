@@ -79,12 +79,44 @@ class TheConstantsThatDoNotCarryAcross(unittest.TestCase):
 
 class TheArms(unittest.TestCase):
     def test_only_the_third_arm_carries_the_rule(self):
+        """The arms now pass $CTRL_ENV / $WAIT_ENV rather than literals, so RESOLVE them in a real shell -- the
+        point of the shared variables is that the preflight and the arm get the same string, and a test that
+        matched the literal text would stop checking that the moment the indirection was introduced."""
         runs = re.findall(r"^lm_run\s+\$\{LMP\}_(\S+)\s+(\d)\s+\"([^\"]*)\"", BODY, re.M)
         self.assertEqual([r[0] for r in runs], ["cpuonly", "disk", "disk_wait"])
         self.assertEqual([r[1] for r in runs], ["0", "1", "1"], "the disk flag is wrong on some arm")
-        self.assertEqual(runs[0][2], "", "the cpu-only control carries env")
-        self.assertEqual(runs[1][2], "", "the plain-disk control carries env -- it would not be a control")
-        self.assertIn("RLKV_LMCACHE_GATE_MODE=wait", runs[2][2])
+        assigns = [l for l in BODY.split("\n")
+                   if l.startswith("PREFILL_US=") or l.startswith("CTRL_ENV=") or l.startswith("WAIT_ENV=")]
+        def resolve(expr):
+            r = subprocess.run(["bash", "-c", "\n".join(assigns) + f'\necho "{expr}"'],
+                               cwd=REPO, capture_output=True, text=True, timeout=60)
+            return r.stdout.strip()
+        self.assertEqual(resolve(runs[0][2]), "", "the cpu-only control carries env")
+        self.assertEqual(resolve(runs[1][2]), "", "the plain-disk control carries env -- it would not be a control")
+        wait = resolve(runs[2][2])
+        self.assertIn("RLKV_LMCACHE_GATE_MODE=wait", wait)
+        self.assertIn("RLKV_LMCACHE_PREFILL_US_PER_TOKEN=240", wait, "the measured constant did not reach the arm")
+
+    def test_the_preflight_checks_the_same_string_the_arm_receives(self):
+        """A preflight that proves something about a different string proves nothing about the arm -- which is
+        exactly how T68 came to prove something about an EMPTY one on 09-10."""
+        pre = re.findall(r'treatment_preflight\.py --lmcache --env "\$(\w+)"', BODY)
+        self.assertEqual(pre, ["WAIT_ENV", "CTRL_ENV"], f"the preflight checks {pre}, not the arms' own variables")
+        runs = re.findall(r"^lm_run\s+\$\{LMP\}_\S+\s+\d\s+\"\$(\w+)\"", BODY, re.M)
+        self.assertEqual(runs, ["CTRL_ENV", "CTRL_ENV", "WAIT_ENV"])
+
+    def test_the_preflight_requires_the_rule_to_decide_BOTH_ways(self):
+        """Running is not deciding. A rule that can only decline, or only fetch, is a constant -- which is what
+        T55's priced admitter turned out to be on 09-10, with half its decisions on a default branch."""
+        line = next(l for l in BODY.split("\n") if "--expect wait_decisions" in l and "--lmcache" not in l) \
+            if any("--expect wait_decisions" in l and "--lmcache" not in l for l in BODY.split("\n")) else ""
+        blob = BODY[BODY.index("--lmcache --env \"$WAIT_ENV\""):][:400]
+        for c in ("wait_decisions", "wait_defer", "wait_fetch"):
+            self.assertIn(f"--expect {c}", blob, f"the treatment preflight does not require {c}")
+
+    def test_the_control_preflight_result_is_inverted(self):
+        self.assertRegex(BODY, r'--lmcache --env "\$CTRL_ENV"[^\n]*\n[^\n]*&& PRE_OK=0',
+                         "a control that CAN reach the rule would not fail the run")
 
     def test_the_verify_requires_the_banner_absent_from_both_controls(self):
         self.assertRegex(BODY, r'\$\{CB:-0\}" = 0 \] && \[ "\$\{DB:-0\}" = 0')

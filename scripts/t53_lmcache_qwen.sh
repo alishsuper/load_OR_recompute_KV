@@ -65,10 +65,6 @@ LMV=$(.venv_lmcache/bin/pip show lmcache 2>/dev/null | awk '/^Version:/{print $2
 [ "$LMV" = "0.5.4" ] || { say "ABORT: LMCache in .venv_lmcache is '$LMV', the registration says 0.5.4"; exit 1; }
 say "lmcache version asserted: $LMV (vllm $(.venv_lmcache/bin/pip show vllm 2>/dev/null | awk '/^Version:/{print $2}') in .venv_lmcache); page cache NOT dropped between arms -- device_reads records block-layer bytes per arm"
 if [ -n "$PROFILE" ]; then sudo -n powerprofilesctl set "$PROFILE" 2>>$LOG && say "profile set: $(powerprofilesctl get)"; fi
-Q=0
-say "waiting for 5 quiet minutes (no engine)"
-while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else Q=$((Q+1)); fi; sleep 10; done
-
 PORT=8070
 MODEL=Qwen/Qwen2.5-7B-Instruct
 TP=1                       # Qwen is TP=1, and the per-rank disk arithmetic below depends on it
@@ -77,6 +73,41 @@ PREFILL_US=240             # MEASURED (wait_g7q 228-257, flip_w7q 198-247); T46 
 LM_CPU_GB=16; LM_DISK_GB=400; LM_REQS=1000; LM_MEM_MAX=120G; LM_PORT=8056; SERVE_CMD=serve
 WORKLOAD=$PWD/data/workload/hiloc4800/requests.jsonl
 say "T53 model=$MODEL tp=$TP kv=$KV_BYTES prefill=${PREFILL_US}us/token (measured) disk=${LM_DISK_GB}G x ${TP} rank(s) reqs=$LM_REQS"
+
+# THE ARMS' ENVIRONMENTS, defined ONCE and shared by the preflight and the arms. A preflight that checks a string
+# the arm does not receive proves nothing about the arm; on 09-10 T68 proved something about an EMPTY string,
+# because its envs were assigned forty lines below the preflight that read them. tests/test_preflight_after_env.py
+# now enforces the order, and defining them here keeps this runner on the right side of it.
+CTRL_ENV=""                                                    # cpu-only and plain disk set no RLKV variable at all
+WAIT_ENV="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=wait RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US"
+
+# TREATMENT PREFLIGHT for the LMCACHE HOOK (09-10). Until now tools/treatment_preflight.py knew only our own tier,
+# so an LMCache arm's treatment was verified for the first time by the effect gate -- ten minutes of engine time
+# and hundreds of GB of writes into a 3.3 hour run. That is the same blind spot that let the hook run on the wrong
+# code path TWICE (see tools/effect_gate.py's header). --lmcache imports the hook in a child carrying this arm's
+# env and drives the real decision function, which costs no writes and no engine.
+#
+# It requires the rule to decide BOTH WAYS -- wait_defer AND wait_fetch -- not merely to run. A rule that can only
+# decline, or only fetch, is a constant, and that is exactly what T55's priced admitter turned out to be today
+# when half its decisions took a default branch.
+PRE_OK=1
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$WAIT_ENV" \
+  --expect wait_decisions --expect wait_defer --expect wait_fetch --name "${LMP}_disk_wait" >> $LOG 2>&1 || PRE_OK=0
+# and the CONTROLS must NOT reach it: a counter that moves for every arm identifies nothing.
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$CTRL_ENV" \
+  --expect wait_decisions --name "${LMP}_disk" >> $LOG 2>&1 && PRE_OK=0
+if [ "$PRE_OK" != 1 ]; then
+  say "ABORT: treatment preflight failed -- either the wait rule is unreachable under WAIT_ENV, or the plain-disk"
+  say "       control reaches it too, which would make t2 an A/A. See the preflight lines above."
+  echo "=== T53 NOT RUN: the treatment is not reachable, or a control carries it too ===" >> $LOG
+  exit 1
+fi
+say "treatment preflight: the wait rule runs under WAIT_ENV, decides BOTH ways, and is absent from the controls"
+
+Q=0
+say "waiting for 5 quiet minutes (no engine)"
+while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else Q=$((Q+1)); fi; sleep 10; done
+
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
 TIER_NVME=$(tools/tier_ident.sh "${TIER_DIR:-${RLKV_SSD_DIR:-data/ssd_tier}}" 2>/dev/null | sed -n 's/^TIER_DEVICE=//p')
@@ -163,9 +194,9 @@ lm_run() { # tag disk_on extra_env
   say "$1 GAVE UP after 3 attempts"; return 1
 }
 
-lm_run ${LMP}_cpuonly       0 ""
-lm_run ${LMP}_disk          1 ""
-lm_run ${LMP}_disk_wait     1 "RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=wait RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US"
+lm_run ${LMP}_cpuonly       0 "$CTRL_ENV"
+lm_run ${LMP}_disk          1 "$CTRL_ENV"
+lm_run ${LMP}_disk_wait     1 "$WAIT_ENV"
 
 # ---------------------------------------------------------------- verify-by-effect + analysis
 wstat() { grep -oE "$1=[0-9]+" "$2" 2>/dev/null | cut -d= -f2 | sort -n | tail -1; }
