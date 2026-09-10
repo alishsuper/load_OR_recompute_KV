@@ -85,7 +85,18 @@ class ReportsRatherThanRewrites(unittest.TestCase):
         os.makedirs(os.path.join(d, "logs"), exist_ok=True)
         os.makedirs(os.path.join(d, "data"), exist_ok=True)
         q = json.load(open(os.path.join(REPO, "data", "task_queue.json")))
-        # a queue whose live tasks own nothing, but whose completed tasks still resolve
+        # CONSTRUCT the quiet condition instead of depending on today's queue being in it. Written 09-10 at
+        # 07:00, this copied the live queue verbatim, which happened to be quiet because the night had finished
+        # everything that owned a runner. Two hours later T55 was built, gained a runner, and the test failed --
+        # not because derive_status regressed but because the world moved. A test that asserts "nothing owns a
+        # runner" has to MAKE that true. Live tasks are renamed to ids no script or log can match; the completed
+        # ones keep their ids, so the mapping probe still has something to resolve and the two causes of
+        # "examined nothing" stay distinguishable.
+        tasks = q["tasks"] if isinstance(q, dict) and "tasks" in q else q
+        for i, t in enumerate(tasks):
+            if not str(t.get("status") or "").strip().lower().startswith(("done", "retired")):
+                t["id"] = f"T9{i:02d}"
+                t.pop("runner", None)
         json.dump(q, open(os.path.join(d, "data", "task_queue.json"), "w"), indent=1)
         r = subprocess.run([sys.executable, os.path.join(d, "tools", "derive_status.py")],
                            cwd=d, capture_output=True, text=True, timeout=300)

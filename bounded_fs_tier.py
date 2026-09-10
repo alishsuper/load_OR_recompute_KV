@@ -404,6 +404,7 @@ def gate_config_from_env(env=None) -> dict:
         # fitted "touch>=2 & gap<=128,000, tightened to 32,000 once occupancy >= 0.9" and captured 30.3% of the
         # oracle-minus-rule gap on held-out data; stage C refits it on stage B's log, and this is what runs it.
         "admit_policy": env.get("RLKV_STORE_ADMIT_POLICY", ""),
+        "admit_price": env.get("RLKV_STORE_ADMIT_PRICE", ""),
         "wait_floor": mode == "ttft" and env.get("RLKV_TTFT_FLOOR", "") == "wait",   # T24 (09-05): the TTFT learner overrides the WAIT rule, not the cap rule
         # T56 (2026-09-07): the GPU-backlog term's COEFFICIENT. T37b priced lane 4 and found 2,548 ms of headroom whose
         # sign is monotone in the rule's own margin: the rule's DEFERS are right (flipping costs 4-9 s) and its FETCHES
@@ -727,6 +728,22 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 # that is the failure this whole week has been about. Refuse to start instead.
                 logger.exception("RLKV: LEARNED STORE ADMITTER FAILED TO LOAD from %s", _pp)
                 raise
+        # T55 (09-10): THE PRICED CRITERION -- the form C11 states and the code has never run.
+        # C11 claims blocks are admitted when the expected recompute they save exceeds the write they
+        # cost; what shipped is `touch >= N`, a constant. That gap IS risk 20, the highest open risk on
+        # the board. Priced:   admit iff P(reuse | touch) x (recompute - read) > write
+        # Dividing through gives a threshold on the reuse probability, theta = write / (recompute - read),
+        # so nothing here is tuned -- every term is measured by the engine while it serves:
+        #   recompute  prefill seconds per token (the EMA the wait rule already keeps) x this run's tokens
+        #   read/write bytes / the measured service rate of this drive
+        #   P(reuse|k) counted online from the engine's own sightings, the way the simulator does it
+        # A key at touch k is "reused" when it is asked for again, so num[k] counts keys that went from k
+        # to k+1 and den[k] counts keys that ever reached k. That is the simulator's definition, kept
+        # identical on purpose so the off-engine number and the live arm mean the same thing.
+        self._admit_price = str(_g.get("admit_price") or "").strip() not in ("", "0", "false", "False")
+        self._reuse_num: dict = {}
+        self._reuse_den: dict = {}
+        self._admit_price_min_n = int(os.environ.get("RLKV_STORE_ADMIT_PRICE_MIN_N", "200"))
         # Bounded: the sighting table must not outgrow the tier it guards.
         self._admit_track = int(os.environ.get("RLKV_STORE_ADMIT_TRACK", "500000"))
         self._seen: OrderedDict = OrderedDict()
@@ -747,6 +764,17 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                                int(_g.get("admit_flip_seed") or 66))
             if self._admit_log_path:
                 logger.warning("RLKV: STORE ADMISSION DECISION LOG -> %s", self._admit_log_path)
+            if self._admit_price:
+                if self._admit_policy is not None:
+                    # Two admitters cannot both replace the touch rule; an arm that silently ran one of them
+                    # under the other's name is the failure this week has been about.
+                    raise RuntimeError("RLKV: RLKV_STORE_ADMIT_PRICE and RLKV_STORE_ADMIT_POLICY are both set; "
+                                       "each REPLACES the touch rule, so the arm's treatment would be ambiguous")
+                logger.warning("RLKV: PRICED STORE ADMISSION ACTIVE (T55: admit iff P(reuse|touch) x "
+                               "(recompute - read) > write, i.e. P > theta = write/(recompute-read). Every term "
+                               "MEASURED while serving -- prefill s/token, this drive's service rate, and "
+                               "P(reuse|k) counted online over >= %d samples per bucket. The touch>=%d rule is "
+                               "REPLACED, not floored.)", self._admit_price_min_n, self._admit_min_seen)
         logger.warning(
             "RLKV: bounded fs tier '%s' capacity=%s blocks (%.1fGB), "
             "block=%.2fMB",
@@ -802,6 +830,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         themselves, it cannot go stale and cannot be missing.
         """
         return bool(getattr(self, "_wait_mode", False) or getattr(self, "_wait_floor", False)
+                    # T55: the priced admitter divides by this drive's measured service rate, so it needs loads
+                    # timed exactly as the measured-MTDS arm does. Left out, _wait_svc_bps stays None, every
+                    # decision takes the cold-start branch, and the arm runs a constant under a price's name --
+                    # which is precisely how T58's measured arm ran twice without executing its own rule.
+                    or getattr(self, "_admit_price", False)
                     or (getattr(self, "_mtds_mode", False)
                         and getattr(self, "_mtds_bw_mode", "nominal") == "measured"))
 
@@ -811,6 +844,47 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         r = nbytes / dt
         self._wait_svc_bps = r if self._wait_svc_bps is None else 0.9 * self._wait_svc_bps + 0.1 * r
         self.stats["wait_svc_mbps"] = int(self._wait_svc_bps / 1e6)
+
+    def _priced_admit(self, touch: int, nbytes: int) -> bool:
+        """T55: admit iff P(reuse | touch) x (recompute - read) > write, every term measured while serving.
+
+        Records WHY as well as what, because the failure this arm can actually have is not a wrong threshold --
+        it is running a CONSTANT under a price's name. A cold start that never warms admits everything; a
+        degenerate margin declines everything; both look like a policy from the outside and neither is one. The
+        verify refuses the arm on either, which it can only do if the counters exist.
+        """
+        # The wait rule's own paths drain this; in priced-admission mode nothing else would, and an undrained
+        # EMA stays None, which is the cold branch forever.
+        self._wait_poll_prefill()
+        st = self.stats
+        st["admit_price_decisions"] = st.get("admit_price_decisions", 0) + 1
+        c = self._wait_prefill_s_per_token
+        svc = self._wait_svc_bps
+        den = self._reuse_den.get(touch, 0)
+        num = self._reuse_num.get(touch, 0)
+        min_n = getattr(self, "_admit_price_min_n", 200)
+        if c is None or not svc or den < min_n:
+            # COLD START: some term is not measured yet. Admit -- the permissive direction admission already takes
+            # by design, since a needless store costs one write and a dropped block costs a recompute on the
+            # critical path.
+            st["admit_price_cold"] = st.get("admit_price_cold", 0) + 1
+            return True
+        tpb = float(getattr(self, "_wait_tokens_per_block", 16) or 16)
+        tokens = (nbytes / float(self._block_size)) * tpb
+        rec_s = c * tokens
+        read_s = nbytes / float(svc)
+        write_s = nbytes / float(svc)
+        margin = rec_s - read_s
+        if margin <= 0:
+            # The Llama-2 case the simulator found off-engine: reading a block back costs more than recomputing
+            # it, so the price says do not write the tier at all. A real answer, counted rather than hidden.
+            st["admit_price_degenerate"] = st.get("admit_price_degenerate", 0) + 1
+            return False
+        p = num / float(den)
+        st["admit_price_theta_milli"] = int(round((write_s / margin) * 1000))
+        st["admit_price_p_milli"] = int(round(p * 1000))
+        st["admit_price_buckets"] = sum(1 for _k, _d in self._reuse_den.items() if _d >= min_n)
+        return (p * margin) > write_s
 
     def _wait_rate_bps(self, now: float):
         agg = self._load_rate.rate_bps(now)
@@ -1104,6 +1178,14 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         if not hasattr(self, "_admit_refs"):
             self._admit_refs = 0
             self._admit_seen_at = OrderedDict()
+        # T55: the fourth attribute to be added here rather than only to __init__. _times_loads became a derived
+        # property for this exact reason, but counters cannot be derived, so they self-initialise.
+        if not hasattr(self, "_admit_price"):
+            self._admit_price = False
+        if not hasattr(self, "_reuse_num"):
+            self._reuse_num = {}
+            self._reuse_den = {}
+            self._admit_price_min_n = int(os.environ.get("RLKV_STORE_ADMIT_PRICE_MIN_N", "200"))
         if not hasattr(self, "_admit_flip_frac"):
             self._admit_flip_frac = 0.0
             self._admit_flip_rng = random.Random(66)
@@ -1140,6 +1222,21 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         with self._lock:
             n = self._seen.get(key, 0) + 1
             self._seen[key] = n
+            # getattr, not a bare attribute: the test fixtures build this manager with __new__ and populate it by
+            # hand, so anything __init__ alone sets is absent here. That has now bitten four separate additions to
+            # this path (_times_loads, stage B's counters, the learned policy, and this), which is why the state
+            # below self-initialises rather than trusting the constructor to have run.
+            if getattr(self, "_admit_price", False):
+                if not hasattr(self, "_reuse_num"):
+                    self._reuse_num = {}
+                    self._reuse_den = {}
+                # P(reuse | k) = (keys at k that were asked for AGAIN) / (keys that ever reached k). Reaching n
+                # means this key had reached n-1 and has now come back, so it is one reuse for bucket n-1 and one
+                # more observation of bucket n. Same definition as tools/sim_priced_admission.py, deliberately, so
+                # the off-engine number and the live arm are the same quantity.
+                self._reuse_den[n] = self._reuse_den.get(n, 0) + 1
+                if n >= 2:
+                    self._reuse_num[n - 1] = self._reuse_num.get(n - 1, 0) + 1
             self._seen.move_to_end(key)
             while len(self._seen) > self._admit_track:
                 self._seen.popitem(last=False)
@@ -1259,6 +1356,18 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                        if full >= float(pol.get("occ_threshold", 0.9)) else pol.get("max_gap"))
                 admit = touch >= int(pol.get("min_touch", self._admit_min_seen)) and (gap < 0 or gap <= int(lim))
                 rule_admit = admit
+            if getattr(self, "_admit_price", False):
+                # T55: the priced criterion REPLACES the touch test, the same way T65's policy does. Both cannot
+                # be on -- __init__ refuses that -- so the arm's treatment is never ambiguous.
+                counter_admit = admit                    # what touch>=N would have said, on THIS decision
+                admit = self._priced_admit(touch, nbytes)
+                rule_admit = admit
+                # THE REGISTERED GATE lives here rather than across two runs. T55 is INCONCLUSIVE below 10%
+                # disagreement -- if the price and the counter choose the same blocks, the pair is an A/A and no
+                # TTFT difference could mean anything. Measured on the same decisions by the same engine, this is
+                # the disagreement itself; comparing two runs' totals would only be a proxy for it.
+                self.stats["admit_price_agree" if admit == counter_admit else "admit_price_disagree"] = (
+                    self.stats.get("admit_price_agree" if admit == counter_admit else "admit_price_disagree", 0) + 1)
             flipped = False
             if self._admit_flip_frac > 0 and self._admit_flip_rng.random() < self._admit_flip_frac:
                 # THE RANDOMISED COUNTERFACTUAL. The request follows the FLIPPED branch, so the log contains

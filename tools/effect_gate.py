@@ -19,6 +19,8 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
                          Qwen only decisions > 0 (its idle tier legitimately yields ~0% deferrals)
   lmcache guard        : EVERY lmcache arm must carry the eviction crash guard, gated or not (T49 c9/c10 died without it)
   lmcache admission    : the admission banner; admit_declined > 0 and admit_stored > 0 (T54: both ways, or it is not a policy)
+  priced admission     : the PRICED banner; the criterion EVALUATED (decisions > 0, cold share < 50% at 1500,
+                         a populated P(reuse|k) bucket, theta measured) -- T55, so a constant cannot wear a price's name
   alpha arm (T56)      : an arm named *_a05_* / *_a00_* must show its BACKLOG ALPHA banner at 300; *_a10_* must not
   flip arm (T37b)      : the wait checks + the counterfactual banner; wait_flipped > 0 at 300, flip share 8-35% at 1500,
                          and the decision log joinable to the client rows (rlkv<index>, i.e. RLKV_TTFT_FEED was set)
@@ -53,6 +55,9 @@ def judge(arm, text, n, lmcache=False):
     lines, bad = [], []
     def ok(msg): lines.append(f"  PASS  {msg}")
     def fail(msg): lines.append(f"  FAIL  {msg}"); bad.append(msg)
+    # 09-10: a NOTE records something worth seeing that is not a verdict -- a degenerate price on this
+    # substrate is a real answer, not a broken arm, and must not abort it.
+    def note(msg): lines.append(f"  NOTE  {msg}")
     fatal = len([l for l in text.splitlines() if "import_utils.py" not in l and re.search(r"Errno 28|No space left|EngineCore encountered a fatal|EngineDeadError|CUDA error|OutOfMemory", l)])
     (fail if fatal else ok)(f"fatal/ENOSPC lines: {fatal}")
     model = "qwen" if re.search(r"model'?\s*[:=]\s*'[^']*qwen", text, re.I) else ("llama" if re.search(r"model'?\s*[:=]\s*'[^']*llama", text, re.I) else "unknown")
@@ -170,6 +175,34 @@ def judge(arm, text, n, lmcache=False):
         (ok if sto > 0 else fail)(f"lmcache admission storing: admit_stored={sto} (0 = it declines everything -- not a policy)")
     if admit_b and n >= 1500:
         d = int(st.get("store_declined_admission", "0") or 0); (ok if d > 0 else fail)(f"admission acted by {n}: store_declined_admission={d}")
+    if "PRICED STORE ADMISSION ACTIVE" in text:
+        # T55. The failure this arm can have is not a wrong threshold, it is running a CONSTANT under a price's
+        # name: a cold start that never warms admits everything, a degenerate margin declines everything, and
+        # both look like a policy from outside. So check that the price was actually EVALUATED, not merely
+        # configured -- the distinction T58's measured arm never had anyone check, and it ran twice.
+        dec = int(st.get("admit_price_decisions", "0") or 0)
+        cold = int(st.get("admit_price_cold", "0") or 0)
+        bkts = int(st.get("admit_price_buckets", "0") or 0)
+        (ok if dec > 0 else fail)(f"priced admission deciding: admit_price_decisions={dec} (0 = the criterion never ran)")
+        if n >= 1500:
+            share = cold / max(dec, 1)
+            (ok if share < 0.5 else fail)(
+                f"priced admission left the cold start: {cold:,} of {dec:,} decisions cold ({share:.0%}); "
+                "above 50% at this point the arm is admitting everything by default, not by price")
+            (ok if bkts > 0 else fail)(
+                f"P(reuse|k) estimated: {bkts} bucket(s) over the sample floor (0 = every decision is a cold start)")
+            th = int(st.get("admit_price_theta_milli", "0") or 0)
+            (ok if th > 0 else fail)(
+                f"theta measured: {th / 1000:.3f} = write/(recompute-read) (0 = the prices were never measured)")
+            ag = int(st.get("admit_price_agree", "0") or 0); dg = int(st.get("admit_price_disagree", "0") or 0)
+            share = dg / max(ag + dg, 1)
+            (ok if share >= 0.10 else fail)(
+                f"priced vs the counter disagree on {dg:,} of {ag + dg:,} decisions ({share:.1%}); T55 is "
+                "INCONCLUSIVE below 10% -- the same blocks admitted by both makes the pair an A/A")
+            deg = int(st.get("admit_price_degenerate", "0") or 0)
+            if deg:
+                note(f"priced admission found the margin degenerate on {deg:,} decisions "
+                     "(read >= recompute: on this substrate the price says do not write the tier at all)")
     return ("PASS" if not bad else "FAIL"), lines
 
 

@@ -168,6 +168,11 @@ def stamp(extra_env=()):
                 "RLKV_LMCACHE_CHUNK_TOKENS", "RLKV_LMCACHE_PREFILL_US_PER_TOKEN",
                 "RLKV_LMCACHE_ADMIT_MIN_TOUCH", "RLKV_LMCACHE_ADMIT_TRACK_MAX",
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
+                # T55 (09-10): the PRICED criterion and its sample floor. The floor is a treatment
+                # variable, not a tuning knob -- raise it and more decisions take the cold branch, which
+                # is the difference between a price and a constant. Unstamped, two arms differing in it
+                # read as an A/A, which is exactly what happened to T21's admission variables on 09-02.
+                "RLKV_STORE_ADMIT_PRICE", "RLKV_STORE_ADMIT_PRICE_MIN_N",
                 "RLKV_SYNC_LOOKUP", "RLKV_EVICT_WINDOW", "RLKV_HIT_PIN_TTL_S",
                 "RLKV_DECISION_LOG") + tuple(extra_env)
         p["config"] = {k: os.environ[k] for k in keys if k in os.environ}

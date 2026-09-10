@@ -1,30 +1,30 @@
 {
- "trace": "data/traces/derived/hiloc4800L.jsonl",
- "residue": 1854963,
+ "trace": "data/traces/derived/hiloc4800.jsonl",
+ "residue": 1852611,
  "reuse_table": {
   "1": [
-   0.3199237682932568,
-   637530
+   0.31983011779567944,
+   636441
   ],
   "2": [
-   0.4739190335407259,
-   203961
+   0.47390114613884343,
+   203553
   ],
   "3": [
-   0.66354579406379,
-   96661
+   0.6636361751534251,
+   96464
   ],
   "4": [
-   0.7893325433823415,
-   64139
+   0.793086211475077,
+   64017
   ],
   "5": [
-   0.8209650976751536,
-   50627
+   0.8177896830868016,
+   50771
   ],
   "6": [
-   0.8832856146091476,
-   41563
+   0.8835019267822736,
+   41520
   ]
  },
  "recompute_ms": 4.8,
@@ -33,10 +33,20 @@
  "theta": 0.2363180799156007,
  "k_star": 1,
  "degenerate": false,
- "priced_stores": 1067991,
- "priced_loads": 578215,
- "disagreements": 532529,
- "decisions": 1276748,
- "disagreement_share": 0.41709797078201805,
- "verdict": "run"
+ "priced_stores": 1066512,
+ "priced_loads": 577771,
+ "disagreements": 531488,
+ "decisions": 1274840,
+ "disagreement_share": 0.41690565090521164,
+ "verdict": "run",
+ "args": {
+  "trace": "data/traces/derived/hiloc4800.jsonl",
+  "kv_bytes_per_token": 57344,
+  "recompute_us_per_token": 300.0,
+  "read_mbps": 1000.0,
+  "write_mbps": 1000.0,
+  "gpu_cap": 8320,
+  "tier_cap": 51200
+ },
+ "note": "Re-run 09-10 on the QWEN trace. The 09-07 run used the simulator's DEFAULT trace, hiloc4800L, which is the LLAMA workload -- but T55's live arm runs on Qwen, whose workload is hiloc4800, and P(reuse|k) is a property of the WORKLOAD not the model. The conclusion is unchanged (theta 0.236, k*=1, disagreement 41.7% either way: the two workloads have nearly identical reuse structure), but it is now measured on the trace the arm will actually serve."
 }
