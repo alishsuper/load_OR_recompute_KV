@@ -236,3 +236,78 @@ class TheArmCannotBeAmbiguous(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheReferenceClassWidensInsteadOfDefaulting(unittest.TestCase):
+    """09-10 16:44: t55_priced_p2q was aborted at request 1,500 with 59% of decisions on the cold branch, and the
+    effect gate was RIGHT -- the marginal cold share had flattened near 47%, not fallen. Touch counts have a long
+    tail, each high count is individually rare, and those buckets never reached the 200-sample floor, so every
+    decision in the tail admitted BY DEFAULT. Half the arm was a constant wearing a price's name.
+
+    The estimator now widens the reference class instead. These tests pin the properties that matter: the exact
+    bucket wins when it can, a sparse tail is priced rather than defaulted, and the window CONTAINS the touch
+    count it is estimating for (pooling a rare high count into the mass of once-seen blocks would understate it).
+    """
+
+    def _tier(self, num, den):
+        t = tier()                       # the file's own fixture, not a second one
+        t._reuse_num = dict(num)
+        t._reuse_den = dict(den)
+        return t
+
+    def test_the_exact_bucket_is_used_when_it_clears_the_floor(self):
+        t = self._tier({2: 60}, {1: 5000, 2: 300, 3: 10})
+        num, den, width = t._reuse_estimate(2, 200)
+        self.assertEqual((num, den, width), (60, 300, 0), "a populated bucket must be used as-is")
+
+    def test_a_sparse_tail_widens_rather_than_taking_the_cold_branch(self):
+        """The failure: touch=40 has 3 sightings, so the old code admitted by default forever."""
+        num = {k: k for k in range(1, 41)}
+        den = {1: 5000, 2: 400}
+        den.update({k: 3 for k in range(3, 41)})
+        t = self._tier(num, den)
+        n, d, width = t._reuse_estimate(40, 200)
+        self.assertGreaterEqual(d, 200, "the tail still could not be priced, so it would default again")
+        self.assertGreater(width, 0, "it should have had to widen")
+
+    def test_the_window_always_contains_the_touch_count_it_estimates_for(self):
+        num = {k: k for k in range(1, 41)}
+        den = {1: 5000, 2: 400}
+        den.update({k: 3 for k in range(3, 41)})
+        t = self._tier(num, den)
+        for touch in (3, 9, 25, 40):
+            n, d, w = t._reuse_estimate(touch, 200)
+            upper = sum(v for k, v in den.items() if k >= touch)
+            self.assertGreaterEqual(d, upper,
+                                    f"touch={touch}: the window dropped part of {{k >= touch}}, its own class")
+
+    def test_it_starts_from_k_at_least_touch_and_only_then_walks_down(self):
+        """{k >= touch} is the right reference class; the lower edge moves only when that is still short."""
+        num = {5: 100, 6: 100, 7: 100}
+        den = {1: 9999, 5: 120, 6: 120, 7: 120}
+        t = self._tier(num, den)
+        n, d, w = t._reuse_estimate(5, 200)
+        self.assertEqual(d, 360, "it should have pooled 5,6,7 and stopped, not reached down to touch=1")
+        self.assertEqual(w, 0, "widening upward is not a width step")
+
+    def test_it_terminates_and_returns_the_full_pool_when_nothing_clears_the_floor(self):
+        t = self._tier({1: 1}, {1: 5, 9: 2})
+        n, d, w = t._reuse_estimate(9, 200)
+        self.assertEqual(d, 7, "with too little data anywhere it must return the whole pool, not loop")
+
+    def test_an_empty_history_is_still_a_cold_start(self):
+        t = self._tier({}, {})
+        n, d, w = t._reuse_estimate(3, 200)
+        self.assertEqual((n, d), (0, 0), "nothing measured yet must still read as cold, not as a price")
+
+    def test_a_decision_that_widened_is_counted_so_the_verify_can_see_it(self):
+        t = tier()
+        t._wait_prefill_s_per_token = 250e-6
+        t._wait_svc_bps = 2e9
+        t._reuse_num = {1: 400}
+        t._reuse_den = {1: 1000, 40: 3}
+        t._admit_price_min_n = 200
+        t._priced_admit(40, 4 * 1024 * 1024)
+        self.assertGreater(t.stats.get("admit_price_pooled", 0), 0,
+                           "a widened decision must be countable, or the verify cannot tell a price from a default")
+        self.assertEqual(t.stats.get("admit_price_cold", 0), 0, "it took the cold branch despite having data")
