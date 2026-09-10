@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 11,
+      "order": 12,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 9,
+      "order": 10,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1161,7 +1161,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 7,
+      "order": 8,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1179,8 +1179,8 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Sat 09-12 07:35",
-      "eta_end": "Sat 09-12 10:05",
+      "start": "Sat 09-12 12:50",
+      "eta_end": "Sat 09-12 15:20",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1595,7 +1595,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 10,
+      "order": 11,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1681,7 +1681,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 8,
+      "order": 9,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -1694,8 +1694,8 @@
       ],
       "passes_if": "a MINIMAL reproduction crashes stock LMCache 0.5.4 with no RLKV code in the process -- then it is an upstream defect, C5 can report 'the shipped disk backend cannot complete a capacity-bounded run', and the crash guard is a contribution rather than a workaround",
       "fails_if": "it cannot be reproduced without our modifications. Then it is OUR bug, every LMCache number that ran under the guard needs re-examination, and this is a correction to C5 rather than a finding about LMCache. That outcome is more likely than it feels and is the reason to do the repro FIRST",
-      "start": "Sat 09-12 10:20",
-      "eta_end": "Sat 09-12 11:20",
+      "start": "Sat 09-12 15:35",
+      "eta_end": "Sat 09-12 16:35",
       "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive.",
       "machine_hours": 1.0
     },
@@ -1771,6 +1771,30 @@
       "eta_end": "Fri 09-11 08:30",
       "notes": "BUILT 09-10 after the user's question. 2 x 200 GB, NOT 2 x 400: that is the budget matched to our own tier (risk 15), it is the setting T49c11 already measured the first three rungs in, and it is where the fetch rule alone already reaches +534 -- so admission only has to find ~500 ms for the ladder to reach parity, against ~1,100 at the 400 GB budget. This run therefore REPLICATES T49c11's three arms and adds the fourth, so a disagreement with it is itself a result. Every rung's mechanisms are proved distinct BEFORE the first engine by tools/treatment_preflight.py --lmcache, in a child carrying each arm's own env: the rule reachable in disk_wait and both, admission in both ONLY, neither in cpuonly/disk -- five checks, two that must pass and three that must fail. Verified by executing the runner's own block. NOVELTY MAPPING: t3 (cpu-only -> +rule) is novelty 1 standing alone against no disk; t5 (+rule -> +rule+admission) is novelty 2's increment on top of it; t4 is both together.\n\n09-10 FIFTH RUNG ADDED and MOVED FIRST, both on the user's call. The four-rung version measured the PAIR and could not say which mechanism carries it -- and T54 says they may not stack at all: there the wait rule's decline share fell from 90% to 1% once admission ran, i.e. admission shrinks the footprint until declining stops paying and the fetch rule goes quiet. The admission-only rung runs under a 1 TB INERT cap, which installs the hook (admission needs it) without a fetch gate -- T62's method, and the arm verifies gate_deferred=0 at runtime rather than assuming it. t8 (+ADMISSION -> +BOTH) is the test: if adding the rule to admission moves nothing, admission alone IS the LMCache result. Moved ahead of T55/T53/T70/T72 because the user will present it for certain, and because today two arms aborted mid-run -- the earliest slot is also the one with the most room for a re-run. It needs nothing from the t55b merge, and running entirely before that merge keeps all five arms on one code sha.",
       "order": 2
+    },
+    {
+      "id": "T79",
+      "status": "BUILT on branch t79 -- gated on T68's outcome",
+      "priority": "P1",
+      "title": "THE RESTRICTED POLICY, SELF-CALIBRATING: T68's policy with its quintile cut points DERIVED in-run from the trailing window of this run's own margins instead of fitted offline -- no fitted magnitude, only k=3 and a window",
+      "why": "T68's arm carried four quintile cut points fitted on flip_w8l plus a token split -- six fitted constants on top of a rule whose whole defence is that it has none. The live margin distribution moved: fitted to invert ~60% of decisions it inverted 82% and pushed the rule from 51% to 95% deferral. A fitted quantile boundary is only a quantile of the distribution it was fitted on. T79 ranks each margin against the run's own trailing window, so by construction it inverts ~60% whatever the margins do -- the move that makes the wait rule defensible, applied to the learner on top of it.",
+      "claims": [
+        "C6",
+        "C10",
+        "C2"
+      ],
+      "risks": [
+        3,
+        17
+      ],
+      "passes_if": "V = rule minus live > +200 ms at t > 3 AND >= 60% of the gain from the decisions the policy inverted",
+      "fails_if": "V < -100 ms at t < -3. REGISTERED NULL: |V| <= 200 with the bound still valid -- the room is real and not reachable by an in-engine policy, now with the drift explanation removed. GATED ON T68: if T68 fails hard the inversion DIRECTION is wrong and this inherits it -- do not run.",
+      "machine_hours": 5.0,
+      "work_hours": 2.0,
+      "start": "Sat 09-12 07:35",
+      "eta_end": "Sat 09-12 12:35",
+      "notes": "BUILT 09-10 22:50 on worktree branch t79 (bounded_fs_tier.py is a serving path and T68->T76->T55->T53->T70 are chained on main). 15 unit tests; the shipped preflight (build() wired, registered in the every-treatment test) proves the branch reachable under POL_ENV and unreachable under RULE_ENV, executed as the runner's own block. The preflight cannot prove an INVERSION -- six identical margins tie, ties rank high, and a margin equal to its whole window follows the rule by design -- so it expects the warm-up counter and the effect gate's 20-90% inverted band proves inversion live at 1,500. Reuses T68's counters and banner phrase so the deferral-band exemption written tonight covers it. Merge t79 at a chain window before running; never mid-chain. T78 (both mechanisms on our own tier) is NOT built: treatment_preflight.py's exercise() drives only the fetch path, so it cannot prove a store-admission treatment on our tier -- that gap must close first.",
+      "order": 7
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
