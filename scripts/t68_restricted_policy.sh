@@ -246,7 +246,10 @@ verify_policy() {
   RB=$(grep -c 'RESTRICTED WAIT POLICY ACTIVE' "$SR" 2>/dev/null)
   WB=$(grep -c 'WAIT-VS-RECOMPUTE GATE ACTIVE' "$SR" 2>/dev/null)
   DEC=$(wstat wait_policy_decisions "$SP"); INV=$(wstat wait_policy_inverted "$SP")
-  SHARE=$(awk -v i="${INV:-0}" -v d="${DEC:-0}" 'BEGIN{printf "%.1f", d>0 ? 100*i/d : 0}')
+  # Same redirection trap as T55's verify: without the parentheses awk reads `> 0` as an output redirection,
+  # SHARE comes back EMPTY, and the 20-90% band check below then reads an empty string as 0 and fails a healthy
+  # arm. T68 would have failed its own verify tonight whatever the science said.
+  SHARE=$(awk -v i="${INV:-0}" -v d="${DEC:-0}" 'BEGIN{printf "%.1f", (d>0 ? 100*i/d : 0)}')
   NROWS=$(wc -l < "$PLOG" 2>/dev/null | tr -dc 0-9); NINV=$(grep -c '"policy_inverted":true' "$PLOG" 2>/dev/null)
   say "  policy verify: banner policy=${PB:-0} (>0) control=${RB:-0} (MUST be 0); wait rule banner on the control=${WB:-0} (>0)"
   say "  policy counters: decisions=${DEC:-0} inverted=${INV:-0} = ${SHARE}% (registered band 20-90%: outside it the"

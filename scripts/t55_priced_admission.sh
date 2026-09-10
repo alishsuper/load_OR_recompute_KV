@@ -246,7 +246,10 @@ verify_price() {
   AG=$(wstat admit_price_agree "$SP");      DG=$(wstat admit_price_disagree "$SP")
   DEGEN=$(wstat admit_price_degenerate "$SP")
   TOT=$(( ${AG:-0} + ${DG:-0} ))
-  SHARE=$(awk -v d="${DG:-0}" -v t="$TOT" 'BEGIN{printf "%.1f", t>0 ? 100*d/t : 0}')
+  # PARENTHESES ARE LOAD-BEARING: in awk, `printf FMT, expr > x` is a REDIRECTION, so the unparenthesised
+  # form wrote the value into a file literally named "0" and returned an empty SHARE -- which is why the 09-10
+  # run logged "DISAGREEMENT: 2470 of 3726 decisions = %".
+  SHARE=$(awk -v d="${DG:-0}" -v t="$TOT" 'BEGIN{printf "%.1f", (t>0 ? 100*d/t : 0)}')
   say "  price verify: PRICED banner priced=${PB:-0} (>0), control=${CB:-0} (MUST be 0 -- the control is the shipped counter)"
   say "  price verify: admission banner on the control=${AB:-0} (>0: both arms enter the same admission path)"
   say "  price counters: decisions=${DEC:-0} cold=${COLD:-0} buckets=${BK:-0} theta=${TH:-0}/1000 degenerate=${DEGEN:-0}"
