@@ -1,0 +1,88 @@
+"""The preflight must be able to SEE every treatment, or its FAIL means nothing (2026-09-10).
+
+tools/treatment_preflight.py exists to answer one question before an engine starts: with THIS arm's
+environment, does the treatment's own counter move? It was written 09-09 after T58's measured arm ran twice
+across two nights without ever executing its decision rule.
+
+But its `build()` hand-populates a tier attribute by attribute, so every treatment added after it was written
+is invisible to it -- and an invisible treatment reports a FAIL. On 09-10 it told me T68 was broken an hour
+before it was due to run; the arm was fine and the fixture was three treatments out of date. A false FAIL
+from a preflight is as expensive as a false pass: one wastes a night, the other wastes the trust that makes
+the tool worth running.
+
+This is the fourth fixture to drift behind __init__ -- _times_loads, stage B's counters, the learned
+admitter, and now the wait policy and the priced admitter. Each was found by a different accident. This test
+is the one that finds the next one on purpose.
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOOL = os.path.join(REPO, "tools", "treatment_preflight.py")
+PY = os.path.join(REPO, ".venv", "bin", "python3")
+POLICY = os.path.join(REPO, "results", "sim", "t68_policy_llama.json")
+MB = 1024 ** 2
+
+# (label, env, the counter written ONLY inside that treatment's branch)
+TREATMENTS = [
+    ("wait rule (T30)",
+     f"RLKV_FETCH_GATE_BYTES={256*MB} RLKV_FETCH_GATE_MODE=wait", "wait_decisions"),
+    ("MTDS measured (T58)",
+     f"RLKV_FETCH_GATE_BYTES={256*MB} RLKV_FETCH_GATE_MODE=mtds RLKV_MTDS_BW_MODE=measured", "mtds_bw_mbps"),
+    ("restricted policy (T68)",
+     f"RLKV_FETCH_GATE_BYTES={256*MB} RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_POLICY={POLICY}",
+     "wait_policy_decisions"),
+]
+
+
+def run(env, expect, name):
+    p = subprocess.run([PY, TOOL, "--env", env, "--expect", expect, "--name", name],
+                       cwd=REPO, capture_output=True, text=True, timeout=300)
+    return p.returncode, p.stdout + p.stderr
+
+
+class ThePreflightSeesEveryTreatment(unittest.TestCase):
+    def test_each_treatment_moves_its_own_counter(self):
+        missing = []
+        for label, env, counter in TREATMENTS:
+            if "T68" in label and not os.path.exists(POLICY):
+                continue                                   # stage 1 has not been run in this tree
+            rc, out = run(env, counter, label.replace(" ", "_"))
+            if rc != 0:
+                missing.append(f"{label}: {counter} did not move\n{out}")
+        self.assertEqual(missing, [],
+                         "the preflight cannot see these treatments, so its FAIL for them is meaningless:\n"
+                         + "\n".join(missing))
+
+    def test_an_arm_without_the_treatment_does_NOT_move_it(self):
+        """The other half: a counter that moves for everything proves nothing."""
+        rc, out = run(f"RLKV_FETCH_GATE_BYTES={256*MB} RLKV_FETCH_GATE_MODE=wait",
+                      "wait_policy_decisions", "control")
+        self.assertEqual(rc, 1, "the plain wait rule moved the POLICY's counter:\n" + out)
+
+
+class TheFixtureMustNotDriftAgain(unittest.TestCase):
+    def test_build_handles_every_treatment_key_the_config_produces(self):
+        """gate_config_from_env is the contract; build() is the fixture. When a key appears in one and not the
+        other, a treatment becomes invisible -- which is exactly how this broke four times."""
+        sys.path.insert(0, REPO)
+        from bounded_fs_tier import gate_config_from_env
+        cfg = gate_config_from_env({})
+        body = open(TOOL, encoding="utf-8").read()
+        build = body.split("def build(", 1)[1].split("\ndef ", 1)[0]
+        # keys that name a TREATMENT rather than a tuning default: those that a runner sets to switch behaviour
+        treatment_keys = [k for k in cfg
+                          if k in ("mode", "cap_bytes", "adaptive", "wait_floor", "mtds_bw_bps", "mtds_bw_mode",
+                                   "wait_backlog_alpha", "wait_flip_frac", "wait_flip_seed", "wait_log",
+                                   "wait_policy", "admit_price", "tokens_per_block")]
+        unseen = [k for k in treatment_keys if f'"{k}"' not in build]
+        self.assertEqual(unseen, [],
+                         f"treatment keys the preflight's fixture ignores, so an arm carrying them looks inert "
+                         f"to it: {unseen}")
+
+
+if __name__ == "__main__":
+    unittest.main()

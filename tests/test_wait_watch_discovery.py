@@ -176,9 +176,18 @@ class TestItDoesNotScrapeTestFixtures(unittest.TestCase):
             self.assertFalse(flag.exists(),
                              "the keeper alerted on a fixture that is not an engine: " +
                              (flag.read_text() if flag.exists() else ""))
+            # NOT "it scraped nothing": a REAL engine may be serving on this machine while the suite runs, and
+            # finding that one is the keeper doing its job. On 09-10 this test failed the moment T55's Qwen arm
+            # came up on 8070. Assert the precise thing instead -- that the FIXTURE was not scraped.
             csv = tmp / "ww.csv"
             rows = [l for l in csv.read_text().strip().split("\n")[1:] if l] if csv.exists() else []
-            self.assertEqual(rows, [], f"it scraped a non-engine port: {rows}")
+            fixture_rows = [r for r in rows if "llama-2-7b-hf" in r and ",2000," in r]
+            self.assertEqual(fixture_rows, [],
+                             f"it scraped the test's fixture, which is not an engine: {fixture_rows}")
+            wlog = tmp / "ww.log"
+            watched = wlog.read_text() if wlog.exists() else ""
+            self.assertNotIn(f"watching port {port}", watched,
+                             f"it selected the fixture's port {port}; only an engine-owned socket may be watched")
         finally:
             srv.shutdown()
 

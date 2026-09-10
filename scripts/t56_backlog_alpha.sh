@@ -28,7 +28,14 @@
 #   Verify-by-effect: the wait banner in all three rule arms, none in the control; the alpha banner in the two swept
 #   arms with the value it was given; decisions > 0 with a measured prefill and service rate in every rule arm.
 MODEL=${1:?usage: t56_backlog_alpha.sh llama [SUFFIX]}; SUFFIX=${2:-b1}
-[ "$MODEL" = llama ] || { echo "T56 is registered for llama only (the saturated tier is where the term binds)" >&2; exit 2; }
+# 09-10: the Qwen configuration below is complete and everything after it is parameterised by $MODEL, so this
+# is a REGISTRATION gate, not a capability one -- and its stated reason is exactly right: T56 asked whether a
+# constant recovers the headroom on a SATURATED tier, and Qwen is the light load, a different question.
+# T72 is that question, registered separately: stage 1 (tools/t68_stage1.py) found Qwen's headroom is
+# UNIFORMLY signed across all ten buckets while Llama's splits 6/4, so the sweep that FAILED on Llama should
+# SUCCEED here -- and if it does not, our own shape diagnostic is impeached. scripts/t72_launch.sh is the
+# only thing that sets this, and a bare "t56_backlog_alpha.sh qwen" still exits 2.
+[ "$MODEL" = llama ] || [ "${RLKV_T72:-0}" = 1 ] || { echo "T56 is registered for llama only (the saturated tier is where the term binds); the Qwen sweep is T72 -- run scripts/t72_launch.sh" >&2; exit 2; }
 case "$MODEL" in qwen) M=q;; llama) M=l;; *) echo "MODEL must be qwen or llama" >&2; exit 2;; esac
 SFX="_$MODEL"; [ "$SUFFIX" = b1 ] || SFX="_${MODEL}_$SUFFIX"
 LOCK=logs/.t56_backlog_alpha${SFX}.lock

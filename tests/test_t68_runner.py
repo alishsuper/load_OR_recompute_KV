@@ -107,6 +107,30 @@ class ItCannotPassAsAConstant(unittest.TestCase):
         self.assertLess(B.index("effect_gate.py"), B.index("verify_policy"))
 
 
+class ItPreflightsItsOwnTreatment(unittest.TestCase):
+    """tools/treatment_preflight.py has existed since 09-09 and no runner called it until now.
+
+    It builds a tier from THIS arm's env, drives a real load and six real decisions, and checks the counter
+    written only inside the treatment's branch -- before any engine, at no cost in writes.
+    """
+
+    def test_it_preflights_the_treatment_before_the_quiet_wait(self):
+        self.assertIn("treatment_preflight.py", B, "the runner never calls the preflight")
+        self.assertLess(B.index("treatment_preflight.py"), B.index("waiting for 5 quiet minutes"),
+                        "the preflight must run BEFORE the quiet wait, or an unreachable treatment costs a "
+                        "cool-down and an engine start before anyone finds out")
+
+    def test_it_also_checks_the_CONTROL_does_not_carry_the_treatment(self):
+        """A counter that moves for both arms identifies nothing; that is what an A/A pair looks like."""
+        seg = B.split("treatment_preflight.py", 1)[1][:1600]   # long enough to reach the control's call
+        self.assertIn("$RULE_ENV", seg, "only the treatment is preflighted; the control is unchecked")
+        self.assertIn("&& PRE_OK=0", seg,
+                      "the control's preflight must INVERT -- it passes by failing to move the counter")
+
+    def test_a_failed_preflight_leaves_a_terminal_marker(self):
+        self.assertIn("=== T68 NOT RUN: the treatment is not reachable", B)
+
+
 class MarkersAndPaths(unittest.TestCase):
     def test_terminal_markers_on_every_path(self):
         for m in ("=== T68 COMPLETE", "=== T68 FAILED", "=== T68 NOT RUN"):

@@ -40,7 +40,12 @@ class Arms(unittest.TestCase):
 
     def test_llama_only_own_log_and_markers(self):
         self.assertIn('MODEL=${1:?usage: t56_backlog_alpha.sh llama [SUFFIX]}; SUFFIX=${2:-b1}', B)
-        self.assertIn('[ "$MODEL" = llama ] || {', B)
+        # 09-10: the guard became OPT-IN so T72 can run the Qwen sweep under its own registration. The
+        # DEFAULT must not move: a bare 'qwen' still exits 2, and a test pinning the exact old string would
+        # have to be rewritten every time the message changes -- so pin the BEHAVIOUR, not the sentence.
+        self.assertIn('[ "$MODEL" = llama ] || [ "${RLKV_T72:-0}" = 1 ] ||', B)
+        self.assertIn('T56 is registered for llama only', B)
+        self.assertIn('t72_launch.sh', B, "the refusal must name what to run instead")
         self.assertIn("LOG=logs/t56_backlog_alpha_${SUFFIX}_chain.log", B)
         self.assertIn("=== T56 COMPLETE (backlog alpha: $KEEP/$A10/$A05/$A00) ===", B)
         self.assertIn("=== T56 FAILED", B); self.assertIn("ARM_FAILED t56_backlog_alpha", B)

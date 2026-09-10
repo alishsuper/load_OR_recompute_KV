@@ -74,6 +74,22 @@ def build(env):
     import random
     tier._wait_flip_rng = random.Random(int(g.get("wait_flip_seed") or 43))
     tier._wait_log_path = g.get("wait_log") or ""
+    # T68/T55 (09-10): the treatments added since this was written. A preflight that cannot SEE a treatment
+    # reports a false FAIL, which is as costly as a false pass -- it told me T68 was broken an hour before it
+    # was due to run. This fixture is the fourth to drift behind __init__ (_times_loads, stage B's counters,
+    # the learned admitter, now these), which is why test_treatment_preflight_sees_every_treatment.py now
+    # fails when a new treatment key appears in gate_config_from_env and is not handled here.
+    tier._wait_policy = None
+    _wp = g.get("wait_policy") or ""
+    if _wp:
+        import json as _json
+        with open(_wp) as _fh:
+            _pol = _json.load(_fh)
+        _pol["invert_buckets"] = {tuple(b) for b in _pol["invert_buckets"]}
+        tier._wait_policy = _pol
+    tier._admit_price = str(g.get("admit_price") or "").strip() not in ("", "0", "false", "False")
+    tier._reuse_num, tier._reuse_den = {}, {}
+    tier._admit_price_min_n = int(os.environ.get("RLKV_STORE_ADMIT_PRICE_MIN_N", "200"))
     return tier, g
 
 

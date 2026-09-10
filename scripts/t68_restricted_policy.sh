@@ -71,6 +71,24 @@ FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
 [ "${FREE:-0}" -ge 500 ] || { say "ABORT: /mnt/tier has only ${FREE}G free after clearing, need >= 500G"; exit 1; }
 say "substrate PRE-REGISTERED (Crucial): TIER_DIR='$TIER_DIR' on $(findmnt -no SOURCE,OPTIONS /mnt/tier), ${FREE}G free"
 if [ -n "$PROFILE" ]; then sudo -n powerprofilesctl set "$PROFILE" 2>>$LOG && say "profile set: $(powerprofilesctl get)"; fi
+# TREATMENT PREFLIGHT. tools/treatment_preflight.py was written 09-09 after T58's measured arm ran twice
+# without executing its own rule -- and until now NO runner called it. It builds a tier from THIS arm's
+# env, drives a real load and six real decisions, and checks the counter written only inside the branch
+# this arm exists to exercise. It costs no writes and happens before the quiet-wait, so an unreachable
+# treatment aborts in seconds rather than after a cool-down and an engine start.
+PRE_OK=1
+.venv/bin/python3 tools/treatment_preflight.py --env "$POL_ENV" \
+  --expect wait_policy_decisions --expect wait_policy_inverted --name "$POL" >> $LOG 2>&1 || PRE_OK=0
+# and the CONTROL must NOT move them: a counter that moves for both arms identifies nothing.
+.venv/bin/python3 tools/treatment_preflight.py --env "$RULE_ENV" \
+  --expect wait_policy_decisions --name "$RULE" >> $LOG 2>&1 && PRE_OK=0
+if [ "$PRE_OK" != 1 ]; then
+  say "ABORT: treatment preflight failed -- either the policy branch is unreachable under POL_ENV, or the"
+  say "       control reaches it too, which would make the pair an A/A. See the preflight lines above."
+  echo "=== T68 NOT RUN: the treatment is not reachable, or the control carries it too ===" >> $LOG
+  exit 1
+fi
+say "treatment preflight: the policy branch runs under POL_ENV and NOT under RULE_ENV"
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
 while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else Q=$((Q+1)); fi; sleep 10; done
