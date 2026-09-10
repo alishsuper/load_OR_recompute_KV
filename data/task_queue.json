@@ -1795,6 +1795,28 @@
       "eta_end": "Sat 09-12 12:35",
       "notes": "BUILT 09-10 22:50 on worktree branch t79 (bounded_fs_tier.py is a serving path and T68->T76->T55->T53->T70 are chained on main). 15 unit tests; the shipped preflight (build() wired, registered in the every-treatment test) proves the branch reachable under POL_ENV and unreachable under RULE_ENV, executed as the runner's own block. The preflight cannot prove an INVERSION -- six identical margins tie, ties rank high, and a margin equal to its whole window follows the rule by design -- so it expects the warm-up counter and the effect gate's 20-90% inverted band proves inversion live at 1,500. Reuses T68's counters and banner phrase so the deferral-band exemption written tonight covers it. Merge t79 at a chain window before running; never mid-chain. T78 (both mechanisms on our own tier) is NOT built: treatment_preflight.py's exercise() drives only the fetch path, so it cannot prove a store-admission treatment on our tier -- that gap must close first.",
       "order": 7
+    },
+    {
+      "id": "T77",
+      "status": "done -- REFUSED: the write-side reward is confounded",
+      "priority": "P1",
+      "title": "WHERE the write side's remaining room lives -- and the finding that the reward it was measured with is confounded",
+      "why": "T75's oracle showed +0.0336 of 'room'; before a third policy guess, ask whether that room is reachable by any policy over (touch, gap, occupancy).",
+      "claims": [
+        "C11",
+        "C6",
+        "C2"
+      ],
+      "risks": [
+        20,
+        17
+      ],
+      "passes_if": "the room concentrates in cells with predictable outcome (targetable) / fails if it sits in coin-flip cells (not reachable)",
+      "fails_if": "REFUSED instead: the best cell policy scored 133% of the oracle -- impossible, so the bound is not a bound.",
+      "result": "REFUSED 09-10 (off-engine). The best cell-based policy scored 135% of the oracle's room (133% cross-fitted) -- impossible, since the oracle sees the outcome. Cause: `loaded` means 'this key was served later by whatever copy', credited to every decision on it regardless of action (P(loaded|declined)=18.6%, 15.4% even on first decisions), so declining earns free credit and 'decline everything' outscores the rule (+0.2390 vs +0.1915), which the live arms contradict (T34b never-fetch 6,027 vs always 4,597 ms). RETRACTS T75's '+0.0336 room'. CAUSAL EFFECT, identified from stage B's randomised flips WITHIN strata of the rule's own decision: storing raises a block's later-served rate by +6.6 +/- 1.0pp (+9.5 where the rule wanted admit, +4.2 where it wanted decline) -- not the 38.2 the reward credits. Break-even lambda ~0.066; the judged lambdas (0.1, 0.2) sit above it where declining is right anyway, every challenger declined MORE than touch>=2 and still lost, so those negatives are conservative. But the estimator has no power at lambda 0.05/0.1, where the decision is live: the framework cannot answer at the price that matters. Note: results/notes/t77_reward_confound_2026-09-10.md.",
+      "landed": "2026-09-10",
+      "machine_hours": 0.0,
+      "work_hours": 3.0
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

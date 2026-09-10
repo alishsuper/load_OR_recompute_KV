@@ -73,7 +73,10 @@ def main(width=150):
     out.append("### 1. Key experiments and proofs (banked)")
     out.append("| task | passes if / fails if | result |"); out.append("|---|---|---|")
     for t in q["tasks"]:
-        if t.get("status") == "done" and t.get("result") and not t.get("cancelled"):
+        # 09-10: this matched status == "done" EXACTLY while is_live() uses startswith("done"), so a task marked
+        # "done -- registered FAIL: ..." dropped out of table 1 AND table 2 -- three of the day's results (T74,
+        # T75, T77) were absent from the summary the user asked for. One notion of done, the same one is_live uses.
+        if str(t.get("status", "")).strip().lower().startswith("done") and t.get("result") and not t.get("cancelled"):
             # 09-08: the two halves were joined and THEN truncated at 170, so any task with a long passes_if lost its
             # fails_if entirely -- T49's row showed no fail condition at all. Truncate each half separately: a
             # registration that shows only what would confirm it is exactly the shape this table exists to prevent.

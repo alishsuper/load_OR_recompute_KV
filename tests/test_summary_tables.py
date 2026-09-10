@@ -228,3 +228,23 @@ class StatusIsAStateNotADiary(unittest.TestCase):
             if str(t.get("status") or "").strip().lower().startswith(("retired", "cancelled", "descoped")):
                 self.assertNotIn(f"| {t['id']} |", t2,
                                  f"{t['id']} is terminal but still in the queue -- the filter is case-sensitive again")
+
+
+class DoneMeansTheSameThingInBothTables(unittest.TestCase):
+    """09-10: table 1 matched status == "done" exactly while is_live() uses startswith("done"), so a task marked
+    "done -- registered FAIL: ..." dropped out of BOTH tables and three of the day's results were missing from the
+    summary the user asked for. A task is in exactly one table, never neither."""
+
+    def test_every_task_with_a_result_is_in_exactly_one_table(self):
+        q = json.load(open(os.path.join(REPO, "data", "task_queue.json")))
+        out = summary_tables.main(400)
+        t1 = out.split("### 2.")[0]; t2 = out.split("### 2.")[1].split("### 3.")[0]
+        for t in q["tasks"]:
+            if t.get("cancelled") or t.get("priority") == "retired":
+                continue
+            st = str(t.get("status", "")).strip().lower()
+            in1 = f"| {t['id']} " in t1; in2 = f"| {t['id']} |" in t2
+            if st.startswith("done") and t.get("result"):
+                self.assertTrue(in1 and not in2, f"{t['id']} ({st[:40]!r}) should be in table 1 only: t1={in1} t2={in2}")
+            elif summary_tables.is_live(t):
+                self.assertTrue(in2 and not in1, f"{t['id']} ({st[:40]!r}) should be in table 2 only: t1={in1} t2={in2}")
