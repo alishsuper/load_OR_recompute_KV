@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 10,
+      "order": 11,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 8,
+      "order": 9,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1161,7 +1161,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 6,
+      "order": 7,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1179,8 +1179,8 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Fri 09-11 22:50",
-      "eta_end": "Sat 09-12 01:20",
+      "start": "Sat 09-12 05:05",
+      "eta_end": "Sat 09-12 07:35",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1595,7 +1595,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 9,
+      "order": 10,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1681,7 +1681,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 7,
+      "order": 8,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -1694,8 +1694,8 @@
       ],
       "passes_if": "a MINIMAL reproduction crashes stock LMCache 0.5.4 with no RLKV code in the process -- then it is an upstream defect, C5 can report 'the shipped disk backend cannot complete a capacity-bounded run', and the crash guard is a contribution rather than a workaround",
       "fails_if": "it cannot be reproduced without our modifications. Then it is OUR bug, every LMCache number that ran under the guard needs re-examination, and this is a correction to C5 rather than a finding about LMCache. That outcome is more likely than it feels and is the reason to do the repro FIRST",
-      "start": "Sat 09-12 01:35",
-      "eta_end": "Sat 09-12 02:35",
+      "start": "Sat 09-12 07:50",
+      "eta_end": "Sat 09-12 08:50",
       "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive.",
       "machine_hours": 1.0
     },
@@ -1744,6 +1744,33 @@
       "notes": "PROPOSED 09-10 by the user: 'touch equal 2 should be converted to something smarter, my advisor wouldn't accept just a number, we should have some rule or some use of rl/ml'. Two answers exist and they are different: T55 is the RULE (a priced criterion with no tuned constants, running now), and this is the ML one. WHY IT IS NOT A REPEAT OF T66. Stage C's candidates were ALL gap cutoffs -- touch>=2 & gap<=32,000, <=128,000, stage A's occupancy-tightened variant -- and every one scored WORSE than the plain counter. T71 then measured why that is not the whole story: P(loaded | gap) is U-SHAPED on the live log (by quintile 55.7 / 42.5 / 30.0 / 29.5 / 52.7%; CORRECTED 09-10 by T74 -- the 57.4/31.2/50.7 first recorded here reproduce under no subset or bucketing, though the U-shape does), so a cutoff DECLINES a population loaded half the time. No threshold can express a U. Meanwhile the same state fitted by a logistic reaches AUC 0.736 against the counter's 0.630. The signal is there; the policy class could not hold it. STAGE 1 COSTS NOTHING: T66's 691,200-row log with real propensities already exists, and stage C's estimator is calibrated -- a placebo of matched disagreement size was called significant 0 times in 12, against ~0.6 expected by chance. So a fourth negative on the write side is free, and only a positive buys engine time. EITHER OUTCOME IS PRESENTABLE, which is the point: a win replaces the constant with a learned rule, and a loss makes 'the counter is a sufficient statistic' a measured claim rather than an excuse.\n\n09-10, AFTER T74: T74 refuted the LRU-model EXPLANATION of the stage A/C reversal, and this task's premise is untouched by that. T75 rests on the OBSERVATION -- P(loaded | gap) is U-shaped, so no cutoff can express the signal -- and that observation survives every subset and bucketing tried (tools/t74_lru_model.py). What T74 removes is the sentence explaining WHY the shape is what it is, which T75 never needed.",
       "result": "STAGE 1 FAILS 09-10 (off-engine). The learned uplift admitter -- admit iff mu(x,1)-mu(x,0) > lambda, T71's logistic plus the action, every score out of fold, threshold = lambda so ZERO free constants -- LOSES to touch>=2 at the one lambda that has power: -0.0201, paired CI [-0.0346,-0.0075] registered and [-0.0399,-0.0093] refitting inside every resample, on 44.6% disagreement. The gate does NOT open and 6.5 machine hours are not spent. A POWER CHECK added before judging: an ORACLE admitter (admit iff the store WAS loaded) clears the 0.02 bar only at lambda 0.2 (+0.0336), because the whole headroom is capped at lambda x P(not loaded) -- 0.036 at lambda 0.05, so the bar was unreachable there for ANY policy. WHAT IT LICENSES: not 'the counter is a sufficient statistic'. The oracle shows +0.0336 of REAL room; the claim is that the room is real and NO policy class tried has captured it -- gap cutoff (best +0.0090), priced criterion (T55), learned uplift admitter (-0.0201) -- which is a stronger negative for the advisor than an absence of room, because the oracle says how much there was to find. Note: results/notes/t75_stage1_2026-09-10.md. Also corrects stage C's record: its candidates were NOT 'significantly worse' (all positive at lambda 0.2) and its 'beats at every lambda' criterion was arithmetically unreachable at two of three lambdas.",
       "landed": "2026-09-10"
+    },
+    {
+      "id": "T76",
+      "status": "BUILT -- runner ready, 16 tests",
+      "priority": "P1",
+      "title": "THE LMCACHE LADDER AGAINST CPU-ONLY: cpu-only / disk / +wait rule / +wait rule +admission in ONE session, capacity-matched 2 x 200 GB -- does their disk tier become worth having once both our mechanisms run?",
+      "why": "The user asked why T54 and T62 had no cpu-only arm. They were registered as WRITE-side experiments, so their control is the same config minus admission -- one variable -- and cpu-only differs by two. The consequence is that we cannot say whether admission closes the gap T46 left open, and the numbers hint that it does: cpu-only is 7,664/7,605/7,587 ms across three sessions (spread 77 ms, 1.0%, because it never touches the device) while lm_s1_rule_admit is 7,596 and lm_a2_admit 7,509 -- both AT or BELOW it. That cannot be claimed: the admission arms DO touch the device (796 and 783 GB read) and device-touching configurations drift 9-12.5% between sessions here, which is +/-700-1,500 ms against a margin of ~110. The drift is ten times the effect. This settles it in one session.",
+      "claims": [
+        "C10",
+        "C11",
+        "C5",
+        "C2"
+      ],
+      "risks": [
+        13,
+        19,
+        15,
+        4
+      ],
+      "passes_if": "t4 = cpu-only -> BOTH < 0 at t < -2: with both mechanisms LMCache's disk tier BEATS having no disk, and C5/C10 stop being 'we repaired their tier' and become 'we made their tier worth having'. PARITY band |t4| <= 300 ms is a distinct reportable outcome -- the tier becomes FREE, against +4,946 unaided (T46) and +534 for the fetch rule alone (T49c11).",
+      "fails_if": "t4 > +500 ms -- the tier still costs more than no disk even with both mechanisms, the cross-session hint was drift, and it must not be repeated anywhere.",
+      "machine_hours": 6.0,
+      "work_hours": 2.0,
+      "start": "Fri 09-11 22:50",
+      "eta_end": "Sat 09-12 04:50",
+      "notes": "BUILT 09-10 after the user's question. 2 x 200 GB, NOT 2 x 400: that is the budget matched to our own tier (risk 15), it is the setting T49c11 already measured the first three rungs in, and it is where the fetch rule alone already reaches +534 -- so admission only has to find ~500 ms for the ladder to reach parity, against ~1,100 at the 400 GB budget. This run therefore REPLICATES T49c11's three arms and adds the fourth, so a disagreement with it is itself a result. Every rung's mechanisms are proved distinct BEFORE the first engine by tools/treatment_preflight.py --lmcache, in a child carrying each arm's own env: the rule reachable in disk_wait and both, admission in both ONLY, neither in cpuonly/disk -- five checks, two that must pass and three that must fail. Verified by executing the runner's own block. NOVELTY MAPPING: t3 (cpu-only -> +rule) is novelty 1 standing alone against no disk; t5 (+rule -> +rule+admission) is novelty 2's increment on top of it; t4 is both together.",
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

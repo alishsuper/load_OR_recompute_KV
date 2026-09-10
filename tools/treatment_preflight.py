@@ -186,6 +186,17 @@ if reachable:
         G._wait_declines(b, big)
     except Exception as e:
         print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e), "header": hdr})); raise SystemExit(0)
+
+# T76: the STORE ADMISSION path is a separate mechanism with its own env, so it gets its own probe. _admits counts
+# offers per key and admits at the ADMIT_MIN_TOUCH-th, so offering ONE key twice must decline once and admit once
+# -- proving it decides both ways rather than merely running.
+hdr["admit_min_touch"] = G.ADMIT_MIN_TOUCH
+if G.ADMIT_MIN_TOUCH > 0:
+    try:
+        for _ in range(G.ADMIT_MIN_TOUCH + 1):
+            G._admits("preflight-key")
+    except Exception as e:
+        print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e), "header": hdr})); raise SystemExit(0)
 print(json.dumps({"header": hdr, "stats": dict(G.stats), "reachable": reachable}))
 """
 
@@ -214,7 +225,8 @@ def check(env_text, expected, name="", lmcache=False):
         g, stats = lmcache_probe(env)
         lines = [f"TREATMENT PREFLIGHT {label}[LMCache hook] mode={g.get('mode')} "
                  f"cap_bytes={g.get('cap_bytes')} chunk_tokens={g.get('chunk_tokens')} "
-                 f"prefill={g.get('prefill_us_per_token')} us/token"]
+                 f"prefill={g.get('prefill_us_per_token')} us/token "
+                 f"admit_min_touch={g.get('admit_min_touch')}"]
     else:
         tier, g = build(env)
         stats = exercise(tier)
