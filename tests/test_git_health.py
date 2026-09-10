@@ -134,7 +134,7 @@ class TheFastGateComesFirst(unittest.TestCase):
     def test_the_hook_runs_the_fast_invariants_before_the_full_suite(self):
         body = open(HOOK, encoding="utf-8").read()
         self.assertIn("precommit_fast.sh", body, "the hook does not run the fast invariants at all")
-        self.assertLess(body.index("precommit_fast.sh"), body.index("unittest discover"),
+        self.assertLess(body.index("precommit_fast.sh"), body.index("-m unittest $SEL"),
                         "the fast gate must precede the ~400-second suite, or it saves nothing")
 
     def test_it_passes_on_the_live_tree_and_is_actually_fast(self):

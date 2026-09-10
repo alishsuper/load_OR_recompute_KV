@@ -116,7 +116,7 @@ class HookWiring(unittest.TestCase):
         self.assertIn("tools/running_script_guard.sh $staged", body)
         self.assertIn('git diff --cached --name-only --diff-filter=ACM | grep -E "\\.sh$"', body)
         self.assertIn("RLKV_ALLOW_RUNNING_EDIT=1", body)
-        self.assertLess(body.index("running_script_guard.sh"), body.index("unittest discover"),
+        self.assertLess(body.index("running_script_guard.sh"), body.index("-m unittest $SEL"),
                         "the guard must run before the 5-minute suite, not after it")
 
     def test_the_guard_is_executable_and_documented(self):

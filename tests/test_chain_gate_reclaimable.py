@@ -64,7 +64,9 @@ def run_gate(free_g, residue_g, runner_body=CLEARS, runner_path=None):
         with open(runner_path, "w") as fh:
             fh.write("#!/bin/bash\n" + runner_body)
 
-    env = dict(os.environ, PATH=bin_ + os.pathsep + os.environ["PATH"])
+    # RLKV_GATE_SKIP_SUITE: these tests check the gate's SPACE logic, not the full suite it now also runs before
+    # a launch -- and without it the suite would run a test that runs the gate that runs the suite.
+    env = dict(os.environ, PATH=bin_ + os.pathsep + os.environ["PATH"], RLKV_GATE_SKIP_SUITE="1")
     p = subprocess.run(["bash", os.path.join(d, "tools", "chain_gate.sh"), runner_path],
                        capture_output=True, text=True, env=env, cwd=d)
     shutil.rmtree(d, ignore_errors=True)
