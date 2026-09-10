@@ -31,18 +31,42 @@ cd /home/alisher/RL_KV
 # ~8.6 s/lookup, the Crucial's is 11.4-12.8, so one number cannot serve both.
 tier_src() { echo "${WAIT_WATCH_TIER_SRC:-$(findmnt -no SOURCE --target /mnt/tier 2>/dev/null)}"; }
 if [ "$WARN" = auto ]; then
-  case "$(tier_src)" in
-    */nvme1n1*) WARN=20 ;;    # Crucial tier: 1.6 x a 12.5 reference
-    *)          WARN=12.8 ;;  # Kingston / OS-drive tier: 1.6 x an 8.0 reference
-  esac
+  # 09-10: this matched the KERNEL DEVICE NAME, and the 09-08 reboot swapped ours (Crucial nvme1n1 ->
+  # nvme0n1). The Crucial therefore fell through to the Kingston's 12.8 -- a number this file's own header
+  # calls "inside the Crucial's healthy band (11.4-12.8)" and says "would have fired on every healthy arm".
+  # It has been watching the Crucial with the wrong threshold for two days. Commit 13b5a18 fixed four
+  # places that still believed the old names on 09-09; this was the fifth and it was missed.
+  # Resolve by IDENTITY instead: tier_ident.sh keys on the drive's SERIAL and already carries each
+  # drive's registered limit (crucial 20, kingston 12.8), so there is one source of truth rather than two.
+  WARN=$(tools/tier_ident.sh "${WAIT_WATCH_TIER_DIR:-${TIER_DIR:-/mnt/tier/ssd_tier}}" 2>/dev/null \
+         | sed -n 's/^TIER_ABS_LIMIT=//p')
+  # An unidentified drive takes the TIGHTER number: an over-alerting watcher is recoverable, a silent one
+  # is the failure this file exists to prevent.
+  [ -n "$WARN" ] || WARN=12.8
 fi
 # Find the engine rather than assuming it. Returns empty when no engine is up.
+V='vllm '   # split literal: this file must not read as an engine to anything grepping process lists
 find_port() {
-  local p
-  for p in $(ss -ltnH 2>/dev/null | grep -oE ':80[0-9][0-9]' | tr -d ':' | sort -u); do
+  # 09-10: this trusted ANY server that answered on the right path. tests/test_wait_watch_discovery.py
+  # binds a real http.server on a free port in 8050-8100 and serves llama-2-7b-hf at 15.00 s/lookup -- it
+  # has to, because discovery is the thing it tests -- and the LIVE keeper scraped that fixture and raised
+  # WAIT_SLOW into the production logs/ARM_ALERT twice on 09-10, both times inside a pre-commit run. Each
+  # side was correct alone; together they manufacture false alarms, and a watcher that cries wolf on every
+  # commit gets ignored exactly like one that never fires.
+  # The socket must now belong to the engine. WAIT_WATCH_TRUST_ANY_PORT=1 is the test hook, set only by the
+  # discovery test, so the mechanism is still exercised while production requires real ownership.
+  local p pid
+  while read -r p pid; do
+    [ -n "${p:-}" ] || continue
+    if [ "${WAIT_WATCH_TRUST_ANY_PORT:-0}" != 1 ]; then
+      [ -n "${pid:-}" ] || continue
+      tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "${V}serve" || continue
+    fi
     curl -s -m 3 "localhost:$p/metrics" 2>/dev/null \
       | grep -q 'kv_offload_lookup_async_delay_seconds_count' && { echo "$p"; return 0; }
-  done
+    # one source: ss reports the owning pid for our own sockets, which covers the test's fixture too
+  done < <(ss -ltnpH 2>/dev/null \
+             | sed -n 's/.*:\(80[0-9][0-9]\)[[:space:]].*pid=\([0-9]\{1,\}\).*/\1 \2/p' | sort -u)
   return 1
 }
 LOG=${WAIT_WATCH_LOG:-logs/wait_watch.csv}

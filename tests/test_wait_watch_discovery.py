@@ -57,10 +57,37 @@ class TestThresholdFollowsTheDrive(unittest.TestCase):
                 "WAIT_WATCH_METRICS_FILE": "/dev/null"}, seconds=3)
         return (tmp / "ww.log").read_text() if (tmp / "ww.log").exists() else ""
 
-    def test_crucial_tier_uses_20_not_the_kingston_12_8(self):
+    def test_the_threshold_is_resolved_by_identity_not_by_device_name(self):
+        """09-10: this used to pin `*/nvme1n1*) WARN=20`, and the 09-08 reboot inverted the names.
+
+        The Crucial became nvme0n1, fell through to the Kingston's 12.8, and this guard spent two days
+        watching the Crucial with a threshold that sits INSIDE its healthy band (11.4-12.8) -- the very
+        thing the file's header warns about. A test that pins a kernel device name pins a fact that a
+        reboot can change, so it now checks that no device name decides the threshold at all.
+        """
+        import re
         src = (REPO / "scripts" / "wait_watch.sh").read_text()
-        self.assertIn("*/nvme1n1*) WARN=20", src)
-        self.assertIn("WARN=12.8", src)
+        thr = src.split('if [ "$WARN" = auto ]', 1)[1].split("\nfi\n", 1)[0]
+        code = re.sub(r"(?m)^\s*#.*$", "", thr)      # the prose explaining the fix names the old devices
+        self.assertNotIn("nvme1n1", code, "the threshold is chosen by an unstable kernel name")
+        self.assertNotIn("nvme0n1", code, "the threshold is chosen by an unstable kernel name")
+        self.assertIn("tier_ident.sh", thr, "it must resolve the drive by identity")
+        self.assertIn("TIER_ABS_LIMIT", thr, "the per-drive limit has one source of truth")
+
+    def test_each_drive_still_gets_its_registered_limit(self):
+        """The mapping itself must not move: crucial 20, kingston 12.8, read from the identity tool."""
+        import subprocess
+        for path, want in (("/mnt/tier/ssd_tier", "20"), ("data/ssd_tier", "12.8")):
+            out = subprocess.run(["bash", str(REPO / "tools" / "tier_ident.sh"), path],
+                                 cwd=REPO, capture_output=True, text=True, timeout=60).stdout
+            got = [l.split("=", 1)[1] for l in out.splitlines() if l.startswith("TIER_ABS_LIMIT=")]
+            self.assertEqual(got, [want], f"{path}: expected {want}, got {got}")
+
+    def test_an_unidentified_drive_takes_the_tighter_number(self):
+        """Over-alerting is recoverable; going quiet is the failure this file exists to prevent."""
+        src = (REPO / "scripts" / "wait_watch.sh").read_text()
+        thr = src.split('if [ "$WARN" = auto ]', 1)[1].split("\nfi\n", 1)[0]
+        self.assertIn('[ -n "$WARN" ] || WARN=12.8', thr)  # noqa: the fallback is deliberate
 
     def test_threshold_is_derived_not_a_constant_default(self):
         src = (REPO / "scripts" / "wait_watch.sh").read_text()
@@ -82,7 +109,8 @@ class TestPortDiscovery(unittest.TestCase):
     def test_it_finds_a_listening_engine_without_being_told_the_port(self):
         log = self.tmp / "ww.csv"
         run_ww({"WAIT_WATCH_LOG": str(log), "WAIT_WATCH_FLAG": str(self.tmp / "flag"),
-                "WAIT_WATCH_TIER_SRC": "/dev/nvme1n1"}, seconds=8)
+                "WAIT_WATCH_TIER_DIR": "/mnt/tier/ssd_tier",
+                "WAIT_WATCH_TRUST_ANY_PORT": "1"}, seconds=8)
         self.assertTrue(log.exists(), "no csv written — discovery failed")
         rows = [l for l in log.read_text().strip().split("\n")[1:] if l]
         self.assertTrue(rows, "discovered nothing")
@@ -95,7 +123,8 @@ class TestPortDiscovery(unittest.TestCase):
         log = self.tmp / "ww2.csv"
         flag = self.tmp / "flag2"
         run_ww({"WAIT_WATCH_LOG": str(log), "WAIT_WATCH_FLAG": str(flag),
-                "WAIT_WATCH_TIER_SRC": "/dev/nvme0n1p2"}, seconds=8)
+                "WAIT_WATCH_TIER_DIR": "data/ssd_tier",
+                "WAIT_WATCH_TRUST_ANY_PORT": "1"}, seconds=8)
         self.assertTrue(flag.exists(), "should have alerted at 15 s against a 12.8 threshold")
         self.assertIn("WAIT_SLOW", flag.read_text())
 
@@ -117,3 +146,44 @@ class TestGuardsUp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestItDoesNotScrapeTestFixtures(unittest.TestCase):
+    """09-10: the LIVE keeper raised WAIT_SLOW twice from the test suite's own fixture server.
+
+    logs/wait_watch.log named it outright -- `06:24:40 watching port 8050` -- when nothing of ours was on
+    8050 and no Llama engine had run since 02:59. Both alerts landed inside a pre-commit run and both read
+    `15.00s over 2000 lookups`, byte-identical, which no real measurement is.
+
+    Neither side was wrong alone. The discovery test must bind a real port in 80xx, because discovery is
+    what it tests; the keeper must rediscover its port every poll, because engines come and go. Together
+    they manufacture false alarms, and a watcher that cries wolf on every commit gets ignored exactly like
+    one that never fires. So production now requires the listening socket to belong to the engine.
+    """
+
+    def test_production_refuses_a_port_that_is_not_an_engine(self):
+        import http.server, threading, subprocess, tempfile, time
+        from pathlib import Path as _P
+        port = free_80xx()
+        srv = http.server.HTTPServer(("127.0.0.1", port), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        tmp = _P(tempfile.mkdtemp())
+        try:
+            # no WAIT_WATCH_TRUST_ANY_PORT: this is the production path
+            run_ww({"WAIT_WATCH_LOG": str(tmp / "ww.csv"), "WAIT_WATCH_FLAG": str(tmp / "flag"),
+                    "WAIT_WATCH_TIER_DIR": "data/ssd_tier"}, seconds=6)
+            flag = tmp / "flag"
+            self.assertFalse(flag.exists(),
+                             "the keeper alerted on a fixture that is not an engine: " +
+                             (flag.read_text() if flag.exists() else ""))
+            csv = tmp / "ww.csv"
+            rows = [l for l in csv.read_text().strip().split("\n")[1:] if l] if csv.exists() else []
+            self.assertEqual(rows, [], f"it scraped a non-engine port: {rows}")
+        finally:
+            srv.shutdown()
+
+    def test_the_ownership_check_is_present_and_hookable(self):
+        src = (REPO / "scripts" / "wait_watch.sh").read_text()
+        fp = src.split("find_port() {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("/proc/$pid/cmdline", fp, "the socket's owner is not checked")
+        self.assertIn("WAIT_WATCH_TRUST_ANY_PORT", fp, "the discovery test needs a hook, or it cannot run")
