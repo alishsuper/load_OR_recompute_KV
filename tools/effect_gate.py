@@ -121,10 +121,23 @@ def judge(arm, text, n, lmcache=False):
             # sweeps the coefficient to zero must defer nearly always, and is checked for that instead.
             am = re.search(r"_a(\d{2})_", arm)
             swept_to_zero = bool(am) and int(am.group(1)) == 0
+            # 09-10 21:28: THE SAME TRAP, A SECOND TIME. This band killed T68's policy arm at request 3,300 on a
+            # 95% deferral share -- after PASSING at 300, 1,500, 2,100 and 2,700 -- while every treatment check
+            # passed: the policy was deciding (1,574 decisions) and was still a policy, not a constant (82%
+            # inverted, inside its own 20-90% band). The restricted policy INVERTS the rule in the three lowest
+            # margin quintiles, and inverting a fetch into a defer is what raises this share. The share is the
+            # treatment's signature, not the rule collapsing, and the rule's own share is no longer the rule's
+            # doing once a policy is overriding it. The band is keyed to what the arm is FOR, exactly as the
+            # alpha-0 exemption above was; the policy's own band is what guards this arm against collapse.
+            policy_arm = "RESTRICTED WAIT POLICY ACTIVE" in text
             if swept_to_zero:
                 (ok if share >= 0.90 else fail)(
                     f"alpha-0 arm defers nearly always at {n}: {share:.0%} (>= 90%; this arm IS the never-fetch constant, "
                     "so a MIDDLING share would mean the coefficient never took effect)")
+            elif policy_arm:
+                note(f"wait rule deferral share on Llama-2 at {n}: {share:.0%} -- NOT banded on a policy arm: the "
+                     "restricted policy inverts the rule in the low-margin quintiles, so a high share is the "
+                     "treatment acting, and this arm's collapse check is the inverted share below")
             else:
                 (ok if 0.05 <= share <= 0.95 else fail)(f"wait rule deferral share on Llama-2 at {n}: {share:.0%} (5%..95%; outside = never-fetch or always-fetch)")
         if "RANDOMISED COUNTERFACTUAL ACTIVE" in text:   # T37b: the flip switch must be flipping, at roughly its registered share

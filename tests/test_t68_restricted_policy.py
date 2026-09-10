@@ -175,3 +175,52 @@ class ItComesBeforeTheCounterfactual(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheDeferralBandDoesNotKillThePolicyArm(unittest.TestCase):
+    """09-10 21:28: the effect gate aborted t68_pol_p1l at request 3,300 on a 95% deferral share, after passing
+    at 300, 1,500, 2,100 and 2,700 -- while every treatment check passed (1,574 policy decisions, 82% inverted,
+    inside its own band). The restricted policy INVERTS the rule in the three lowest margin quintiles, and
+    inverting a fetch into a defer is precisely what raises that share.
+
+    This is the second time this band has killed the arm it was meant to protect: on 09-08 it did the same to
+    T56's alpha-0 arm at request 1,500, where a 98% share is what alpha 0 IS. The exemption written then was
+    keyed to `_a00_` arm names, so it did not cover a policy arm. The band is keyed to what the arm is FOR.
+    """
+    import os as _os
+    GATE = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "tools", "effect_gate.py")
+
+    def _judge(self, text, n=3300, arm="t68_pol_p1l"):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("eg", self.GATE)
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        return m.judge(arm, text, n)
+
+    def _log(self, share_defer, policy=True):
+        d = int(1000 * share_defer); f = 1000 - d
+        banner = "RLKV: LMCACHE\n" + ("RLKV: RESTRICTED WAIT POLICY ACTIVE\n" if policy else "")
+        return (banner + "WAIT-VS-RECOMPUTE GATE ACTIVE\n"
+                "model='/home/alisher/RL_KV/models/llama-2-7b-hf'\n"
+                f"RLKV-SSD tier= loads=16252 store_failed=0 wait_decisions=1575 wait_defer={d} wait_fetch={f} "
+                "wait_prefill_us_per_token=271 wait_svc_mbps=761 wait_policy_decisions=1574 wait_policy_inverted=1286\n")
+
+    def test_a_policy_arm_at_95_percent_deferral_is_not_failed_for_it(self):
+        verdict, lines = self._judge(self._log(0.95, policy=True))
+        band = [l for l in lines if "deferral share" in l]
+        self.assertTrue(band, "the deferral share is no longer reported at all")
+        self.assertFalse(any(l.startswith("  FAIL") for l in band),
+                         f"the band still fails the policy arm: {band}")
+
+    def test_a_PLAIN_wait_arm_at_95_percent_is_still_failed(self):
+        """The exemption must not disarm the check for the arms it was written for."""
+        verdict, lines = self._judge(self._log(0.99, policy=False), arm="wait_x9l")
+        band = [l for l in lines if "deferral share" in l]
+        self.assertTrue(any(l.startswith("  FAIL") for l in band),
+                        f"a plain wait rule at 99% deferral is a collapse and must still fail: {band}")
+
+    def test_the_policy_arm_is_still_guarded_by_its_own_collapse_check(self):
+        """Exempting one band is only safe because another one guards the same failure for this arm."""
+        txt = self._log(0.95, policy=True).replace("wait_policy_inverted=1286", "wait_policy_inverted=1570")
+        verdict, lines = self._judge(txt)
+        self.assertTrue(any("FAIL" in l and "POLICY not a constant" in l for l in lines),
+                        "a policy that inverts ~100% of decisions is a constant and must still fail")
