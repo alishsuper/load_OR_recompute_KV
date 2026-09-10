@@ -71,6 +71,18 @@ FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
 [ "${FREE:-0}" -ge 500 ] || { say "ABORT: /mnt/tier has only ${FREE}G free after clearing, need >= 500G"; exit 1; }
 say "substrate PRE-REGISTERED (Crucial): TIER_DIR='$TIER_DIR' on $(findmnt -no SOURCE,OPTIONS /mnt/tier), ${FREE}G free"
 if [ -n "$PROFILE" ]; then sudo -n powerprofilesctl set "$PROFILE" 2>>$LOG && say "profile set: $(powerprofilesctl get)"; fi
+RULE=t68_rule_${SUFFIX}${M}; POL=t68_pol_${SUFFIX}${M}
+RLOG=$PWD/logs/wait_decisions_${RULE}.jsonl; PLOG=$PWD/logs/wait_decisions_${POL}.jsonl
+# The control is the wait rule EXACTLY as shipped. The treatment adds one variable: the policy file.
+BASE="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait"
+RULE_ENV="$BASE RLKV_WAIT_DECISION_LOG=$RLOG RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$RULE.jsonl"
+POL_ENV="$BASE RLKV_WAIT_DECISION_LOG=$PLOG RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$POL.jsonl RLKV_WAIT_POLICY=$POLICY"
+# 09-10 16:45: THE ARM NAMES AND ENVS USED TO BE DEFINED 40 LINES BELOW THIS POINT, and the preflight
+# therefore ran with POL_ENV and RULE_ENV both EMPTY. It built a default tier (mode=fixed, cap 0), the
+# policy branch was unreachable in the HARNESS rather than in the arm, and T68 refused to start at 16:45
+# with the machine idle behind it. The check that exists to stop an arm running as something else was
+# itself running as something else. They are defined here now, immediately before the only thing that
+# reads them this early. tests/test_preflight_after_env.py enforces the order for every runner.
 # TREATMENT PREFLIGHT. tools/treatment_preflight.py was written 09-09 after T58's measured arm ran twice
 # without executing its own rule -- and until now NO runner called it. It builds a tier from THIS arm's
 # env, drives a real load and six real decisions, and checks the counter written only inside the branch
@@ -105,12 +117,6 @@ else
 fi
 REL_LIMIT=1.4
 MILESTONES="600 1200 1800 2400 3000 3600 4200"
-RULE=t68_rule_${SUFFIX}${M}; POL=t68_pol_${SUFFIX}${M}
-RLOG=$PWD/logs/wait_decisions_${RULE}.jsonl; PLOG=$PWD/logs/wait_decisions_${POL}.jsonl
-# The control is the wait rule EXACTLY as shipped. The treatment adds one variable: the policy file.
-BASE="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait"
-RULE_ENV="$BASE RLKV_WAIT_DECISION_LOG=$RLOG RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$RULE.jsonl"
-POL_ENV="$BASE RLKV_WAIT_DECISION_LOG=$PLOG RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$POL.jsonl RLKV_WAIT_POLICY=$POLICY"
 say "T68 model=$MODEL tp=$TP workload=$(basename "$(dirname "$WORKLOAD")") arms=$RULE,$POL port=$PORT abs_limit=$ABS_LIMIT"
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
 # 09-02 (T32): thermal() read /dev/nvme0n1 unconditionally, so every Crucial arm recorded the
