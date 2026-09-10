@@ -1,0 +1,68 @@
+{
+ "n": 2499,
+ "flips": 487,
+ "buckets": 10,
+ "thin_buckets": [],
+ "valid": true,
+ "per_bucket": {
+  "q0_t0": {
+   "followed": 173,
+   "flipped": 37,
+   "gain_ms": 2436.9
+  },
+  "q0_t1": {
+   "followed": 216,
+   "flipped": 74,
+   "gain_ms": 2435.5
+  },
+  "q1_t0": {
+   "followed": 167,
+   "flipped": 42,
+   "gain_ms": 1799.5
+  },
+  "q1_t1": {
+   "followed": 233,
+   "flipped": 58,
+   "gain_ms": 2127.5
+  },
+  "q2_t0": {
+   "followed": 179,
+   "flipped": 47,
+   "gain_ms": 2271.3
+  },
+  "q2_t1": {
+   "followed": 219,
+   "flipped": 55,
+   "gain_ms": 2772.7
+  },
+  "q3_t0": {
+   "followed": 174,
+   "flipped": 37,
+   "gain_ms": 1566.4
+  },
+  "q3_t1": {
+   "followed": 246,
+   "flipped": 43,
+   "gain_ms": 1143.2
+  },
+  "q4_t0": {
+   "followed": 177,
+   "flipped": 41,
+   "gain_ms": 356.4
+  },
+  "q4_t1": {
+   "followed": 228,
+   "flipped": 53,
+   "gain_ms": 245.4
+  }
+ },
+ "headroom_ms": 1718.2,
+ "ci_ms": [
+  1587.2,
+  1853.6
+ ],
+ "null_mean_ms": 116.9,
+ "null_p95_ms": 214.4,
+ "headroom_adj_ms": 1601.3,
+ "verdict": "FAIL CONDITION MET (a learner has room over the wait rule)"
+}
