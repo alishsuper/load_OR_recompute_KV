@@ -63,30 +63,68 @@ class TheNumbersAreTheBankedOnes(unittest.TestCase):
         self.assertIn("-3,793", self.OUT)
 
     def test_the_control_is_first_in_every_set_and_marked(self):
-        self.assertEqual(self.OUT.count("— (control)"), len(T.SETS))
+        self.assertEqual(self.OUT.count("this is the baseline"), len(T.SETS))
 
 
 class TheDistributionIsReported(unittest.TestCase):
     OUT = WhatMustNotBeShown.OUT
 
-    def test_it_reports_tail_quantiles_not_just_the_mean(self):
-        """On a tiered system the disk arms' damage is in the tail; a mean alone hides it."""
-        for col in ("p50", "p90", "p95", "p99", "max"):
-            self.assertIn(col, self.OUT, f"the table has no {col} column")
+    @staticmethod
+    def _tables(out):
+        """Every markdown table as (headers, [row dicts]) -- parsed by HEADER NAME, not by position.
+
+        The first version of these tests read the quantiles by column index and broke the moment two columns were
+        added, reporting 'p99 > max' when it was really reading device GB. A test that a layout change can make
+        lie is worse than no test."""
+        tables, hdr, rows = [], None, []
+        for line in out.split("\n"):
+            if not line.startswith("|"):
+                if hdr:
+                    tables.append((hdr, rows)); hdr, rows = None, []
+                continue
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if hdr is None:
+                hdr = cells
+            elif set("".join(cells)) <= set("-: "):
+                continue
+            else:
+                rows.append(dict(zip(hdr, cells)))
+        if hdr:
+            tables.append((hdr, rows))
+        return tables
+
+    def test_it_reports_the_tail_and_the_device_cost_not_just_the_mean(self):
+        """On a tiered system the disk arms' damage is in the tail, and the write-side claim lives in GB."""
+        for col in ("mean", "p50", "p90", "p95", "p99", "read GB", "wrote GB"):
+            self.assertIn(f"| {col} |", self.OUT.replace("|---", "|"), f"the table has no {col} column")
+
+    def test_it_says_which_arm_carries_which_of_our_two_mechanisms(self):
+        """The user could not tell what 'before + our store admission' was. Each arm must state its config."""
+        for col in ("fetch rule", "store admission"):
+            self.assertIn(col, self.OUT, f"the table does not say, per arm, whether it ran the {col}")
 
     def test_quantiles_are_monotone_in_every_row(self):
-        rows = [l for l in self.OUT.split("\n") if l.startswith("| ") and "±" in l or "control)" in l]
         checked = 0
-        for line in rows:
-            cells = [c.strip().replace(",", "") for c in line.split("|")]
-            nums = [c for c in cells if re.fullmatch(r"\d+", c)]
-            if len(nums) < 6:
+        for hdr, rows in self._tables(self.OUT):
+            if "p90" not in hdr:
                 continue
-            n, mean, p50, p90, p95, p99, mx = (int(x) for x in nums[:7])
-            self.assertLessEqual(p50, p90); self.assertLessEqual(p90, p95)
-            self.assertLessEqual(p95, p99); self.assertLessEqual(p99, mx)
-            checked += 1
+            for r in rows:
+                def num(k):
+                    return int(re.sub(r"[^0-9]", "", r[k])) if re.search(r"\d", r[k]) else None
+                p50, p90, p95, p99 = (num("p50"), num("p90"), num("p95"), num("p99"))
+                if None in (p50, p90, p95, p99):
+                    continue
+                self.assertLessEqual(p50, p90, r); self.assertLessEqual(p90, p95, r)
+                self.assertLessEqual(p95, p99, r)
+                checked += 1
         self.assertGreaterEqual(checked, 8, f"only {checked} rows were checked")
+
+    def test_the_baseline_of_each_set_is_named_as_such(self):
+        """T54's baseline is disk+wait rule; T62's is plain disk. Saying '+ our store admission' without saying
+        what it is added TO is what made the first version of this table unreadable."""
+        marked = [r for _h, rows in self._tables(self.OUT) for r in rows
+                  if any("this is the baseline" in v for v in r.values())]
+        self.assertEqual(len(marked), len(T.SETS), "not every set marks its baseline row")
 
     def test_the_truncated_control_is_flagged_where_it_is_used(self):
         """T62's control has 111 of 1,000 requests with no recorded TTFT; a reader must be told."""

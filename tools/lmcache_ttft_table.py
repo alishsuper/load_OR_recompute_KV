@@ -74,6 +74,40 @@ def hits(arm):
     return sum(toks) if toks else 0
 
 
+
+def config(arm):
+    """What this arm actually ran, read from its own serve log -- not from the label I gave it.
+
+    The labels in an earlier version of this table said "+ our store admission" without saying what came BEFORE
+    it, and the user could not tell that T54 and T62 have DIFFERENT controls: T54 adds admission on top of the
+    wait rule, T62 adds it to plain LMCache with no fetch rule at all. Reading the banners means the table cannot
+    disagree with the arms.
+    """
+    p = os.path.join(_REPO, "logs", f"serve_lmcache_{arm}.log")
+    if not os.path.exists(p):
+        return None
+    txt = open(p, errors="replace").read()
+    def mx(k):
+        v = [int(x) for x in re.findall(r"\b%s=(\d+)" % k, txt)]
+        return max(v) if v else 0
+    dfr, ftc = mx("wait_defer"), mx("wait_fetch")
+    off, dec = mx("admit_offers"), mx("admit_declined")
+    return {
+        "fetch_rule": "LMCACHE WAIT RULE ACTIVE" in txt,
+        "admission": "LMCACHE STORE ADMISSION ACTIVE" in txt,
+        "declined_share": (dfr / (dfr + ftc)) if (dfr + ftc) else None,
+        "stores_declined_share": (dec / off) if off else None,
+    }
+
+
+def device(arm):
+    p = os.path.join(_REPO, "logs", f"device_reads_{arm}.json")
+    if not os.path.exists(p):
+        return None, None
+    d = json.load(open(p))
+    return d["bytes_read"] / 1e9, d["bytes_written"] / 1e9
+
+
 def q(vals, p):
     v = sorted(vals)
     return v[min(int(p * len(v)), len(v) - 1)]
@@ -99,25 +133,37 @@ def main(argv=None):
         W(f"## {exp} — {title}")
         W(f"*{model}, LMCache disk {disk}. {note}*")
         W("")
-        W("| arm | n | mean | p50 | p90 | p95 | p99 | max | hit tokens | Δ vs control |")
-        W("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        W("| arm | fetch rule | store admission | n | mean | p50 | p90 | p95 | p99 | "
+          "read GB | wrote GB | Δ vs control |")
+        W("|---|:--:|:--:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         for arm, label in arms:
             T = ttfts(arm)
             if not T:
-                W(f"| {label} | — | *arm missing* | | | | | | | |")
+                W(f"| {label} | | | — | *arm missing* | | | | | | | |")
                 continue
             v = [x * 1000 for x in T.values()]
             h = hits(arm)
             if arm == ctrl:
-                d = "— (control)"
+                d = "— **this is the baseline**"
             else:
                 common = sorted(set(C) & set(T))
                 diff = [(T[i] - C[i]) * 1000 for i in common]
                 m = st.mean(diff)
                 se = st.stdev(diff) / math.sqrt(len(diff)) if len(diff) > 1 else float("nan")
-                d = f"**{m:+,.0f} ± {se:,.0f}** (n={len(common)})"
-            W(f"| {label} | {len(v):,} | {st.mean(v):,.0f} | {q(v,.50):,.0f} | {q(v,.90):,.0f} | "
-              f"{q(v,.95):,.0f} | {q(v,.99):,.0f} | {max(v):,.0f} | {h:,} | {d} |")
+                d = f"**{m:+,.0f} ± {se:,.0f}**"
+            cf = config(arm) or {}
+            fr = "no"
+            if cf.get("fetch_rule"):
+                sh = cf.get("declined_share")
+                fr = f"**yes** ({sh:.0%} declined)" if sh is not None else "**yes**"
+            ad = "no"
+            if cf.get("admission"):
+                sh = cf.get("stores_declined_share")
+                ad = f"**yes** ({sh:.0%} declined)" if sh is not None else "**yes**"
+            rd, wr = device(arm)
+            W(f"| {label} | {fr} | {ad} | {len(v):,} | {st.mean(v):,.0f} | {q(v,.50):,.0f} | {q(v,.90):,.0f} | "
+              f"{q(v,.95):,.0f} | {q(v,.99):,.0f} | "
+              f"{'—' if rd is None else f'{rd:,.0f}'} | {'—' if wr is None else f'{wr:,.0f}'} | {d} |")
         W("")
     W("## Arms deliberately excluded")
     W("")
