@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 6,
+      "order": 10,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -411,7 +411,7 @@
       "start": "Fri 09-18 14:00",
       "passes_if": "the gate/rule effect reproduces on the A100 server",
       "fails_if": "the effect is specific to power-capped consumer GPUs",
-      "notes": "SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=after the professor report and the advisor's approval (before 09-18 only if the server is lent early) | eta_end=next week at the earliest"
+      "notes": "SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=after the professor report and the advisor's approval (before 09-18 only if the server is lent early) | eta_end=next week at the earliest | 09-10: T69 is the ask that unblocks this. Name the arm in the request (T30's wait-rule pair, the method's headline) so the loan is not spent deciding."
     },
     {
       "id": "T30",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 5,
+      "order": 9,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1053,10 +1053,10 @@
       "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
       "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
       "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
-      "start": "Fri 09-11 00:00",
-      "eta_end": "Fri 09-11 03:30",
+      "start": "Fri 09-11 11:45",
+      "eta_end": "Fri 09-11 15:15",
       "gating": [],
-      "order": 2,
+      "order": 6,
       "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not) | eta_end=Fri 09-11 ~22:30 | 09-09 18:30 MOVED from Fri 09-11 19:00 to the Thursday overnight block (was Fri 09-11 19:00 -> Fri 09-11 22:30). Between now and Fri 22:30 the schedule had 22 idle GPU-hours, two of them 8-hour overnight blocks, and unattended time is exactly what a 3.3 h arm set wants. T53 is the queue's declared filler and has no dependencies, so it is the one task that can move without disturbing anything. It starts 15 min after T49c11/T62 finish, which is inside their cool-down. Freeing Friday evening also de-risks T65: if T66 slips on Thursday, the live RL arm can take Friday evening instead of being squeezed against the weekend freeze."
     },
     {
@@ -1095,7 +1095,7 @@
       "id": "T55",
       "order": 1,
       "priority": "P1",
-      "status": "built, not yet started",
+      "status": "running (qwen p1: counter then priced)",
       "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
       "why": "C11 claims a KV write is priced against recompute, and says the two criteria admit DIFFERENT blocks. The shipped rule is `admit = any(self._seen.get(k, 0) >= self._admit_min_seen for k in keys)` (bounded_fs_tier.py:1091-1093, verified 09-07 18:10) -- a pure reuse count with a tuned constant, i.e. the hit-rate criterion. The recompute price is in the motivation, not in the decision. So novelty 2 is today Flashield's mechanism with N=2, and the constant is the same objection the fixed cap gate drew before T30. This task is what makes novelty 2 a technical novelty rather than an application of a known filter.",
       "claims": [
@@ -1113,8 +1113,8 @@
       "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
       "work_hours": 9.0,
       "machine_hours": 6.0,
-      "start": "Thu 09-10 12:30",
-      "eta_end": "Thu 09-10 18:30",
+      "start": "Thu 09-10 09:22",
+      "eta_end": "Thu 09-10 15:30",
       "gating": [
         "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
       ],
@@ -1160,7 +1160,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 3,
+      "order": 7,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1178,8 +1178,8 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Fri 09-11 09:00",
-      "eta_end": "Fri 09-11 11:30",
+      "start": "Fri 09-11 15:30",
+      "eta_end": "Fri 09-11 18:00",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1481,7 +1481,7 @@
     {
       "id": "T65",
       "priority": "P1",
-      "order": 4,
+      "order": 8,
       "title": "THE LIVE RL ARM: the learned policy in the engine against the recalibrated rule, on whichever substrate and state clears a gate",
       "why": "The experiment the advisor wants, held behind a gate rather than run blind. Four learner arms have already lost and a fifth run on a policy that off-policy evaluation says is a constant would waste five machine hours and prove nothing. Two gates can open it: T64 (richer state on Llama) or T61 (Qwen, where a read costs 57 us/token against 300 to recompute so the decision genuinely binds). Whichever clears first names the substrate and the feature set, and this arm runs that exact policy live.",
       "claims": [
@@ -1503,8 +1503,8 @@
       "blocked_by_short": "whichever of T64 (rich state, FAILED 09-08), T61 (Qwen) or T66 (the write side) clears its gate",
       "work_hours": 6.0,
       "machine_hours": 5.0,
-      "start": "Fri 09-11 12:00",
-      "eta_end": "Fri 09-11 15:00",
+      "start": "Fri 09-11 18:15",
+      "eta_end": "Fri 09-11 21:15",
       "registration": "TO BE PRE-REGISTERED once a gate names the policy. Two arms, one session, same-state guarded, 4,800 requests each: the recalibrated rule (T56's alpha) against the rule + learned policy. PASSES if the learner beats the rule by > 100 ms at t > 3; FAILS if it loses by > 100 ms at t < -3; a tie is a tie and is reported as one. The learner must carry the same floor T24 used -- it may override the rule but the rule is its fallback -- so a failed policy degrades to the rule rather than to always-fetch.",
       "passes_if": "the learner beats the recalibrated rule by > 100 ms at t > 3 -- an RL result on a multi-tier KV cache",
       "fails_if": "it loses by > 100 ms at t < -3, or no gate opens and the arm is not run (reported as the negative it is)",
@@ -1568,6 +1568,86 @@
       "notes": "found 09-09 11:39 by a red pre-commit during T58 x3's first arm | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Thu 09-10, in any gap with NO chain live -- runners call cool_down.sh between arms | eta_end=Thu 09-10, 30 min (off-engine)",
       "order": 1,
       "result": "DONE 09-10 07:45 (off-engine, machine idle after T61). cool_down.sh timed with `date +%s`, so elapsed was floor(now) - floor(start) and the idle floor could be under-served by almost a whole second: a 1 s floor was released after ~150 ms, a 1200 s floor at 1199.01. Now measured with bash 5's EPOCHREALTIME (microsecond resolution, no subprocess) with awk float comparisons, and the log line reports elapsed to the millisecond. MEASURED AFTER THE FIX: a 1.000 s floor is served in 1.061-1.067 s across three runs -- the overshoot is the 0.05 s poll granularity, and it never under-serves. PASSES the registered bar (floor served to within 50 ms) with four tests: a 1 s floor really served, a 2 s floor really served, no overshoot beyond the poll, and the truncating clock pinned out of the source. FOUND WHILE TESTING IT, and fixed in the same commit: tools/tier_ident.sh printed TIER_MODEL unquoted, and the Kingston's model carries a space ('KINGSTON SFYRD2000G'), so the eval in cool_down.sh read it as a prefix assignment, tried to run SFYRD2000G, and left TIER_MODEL unset with a 'command not found' on every caller's stderr. Only that field is quoted: the others are parsed by runners with sed and compared against BARE words, so quoting them all would fail the tier check and abort every arm. Both properties are now pinned by tests. Nothing consumed TIER_MODEL, so the live cost was noise rather than damage -- but identity is enforced here, not merely recorded, and a field that silently comes back empty is how that enforcement stops working."
+    },
+    {
+      "id": "T68",
+      "priority": "P1",
+      "order": 3,
+      "title": "THE LEARNER ON THE FETCH DECISION, aimed where the bound says the room is: a policy that acts only in the low-margin buckets T37b/T61 identified and defers to the wait rule everywhere else",
+      "status": "planned — needs stage 1 off-engine first",
+      "claims": [
+        "C6",
+        "C10",
+        "C2"
+      ],
+      "risks": [
+        3,
+        17
+      ],
+      "passes_if": "live: the learner beats the RECALIBRATED wait rule by > 200 ms at t > 3, AND at least 60% of the gain comes from the bottom two margin quintiles -- i.e. it took the room where the bound said the room was, rather than winning somewhere the bound did not predict",
+      "fails_if": "loses by > 100 ms at t < -3. THE REGISTERED NULL, and the likeliest outcome: |V| <= 200 ms with the bound still VALID -- five learner attempts against a measured ceiling of 1,600-2,500 ms, the last one aimed directly at it, is C6's strongest form: the room is real and NOT reachable by a policy class that can run inside a serving engine. That is a contribution, not a disappointment",
+      "start": "Thu 09-10 16:00",
+      "eta_end": "Fri 09-11 02:00",
+      "notes": "PROPOSED 09-10 by me, accepted by the user. WHY NOW: T37b (Llama, H_adj 2,548 ms) and T61 (Qwen, 1,601 ms) both say a learner has room on the FETCH decision, and no live learner has ever been aimed at it -- T24 floored one with the wait rule and TIED, T26/T38 cost-learners LOST, T57 and T65 were both re-pointed elsewhere, and T66's stage C found no room on the WRITE side at all. So the current answer to the advisor is 'the bound says there is room and we have not tried to take it'. WHAT IS NEW is that T61 says WHERE: the per-bucket gains fall monotonically across the rule's margin quintiles, 2,437 ms at the tightest down to 245 ms at the loosest. So this is deliberately NOT a learner that acts everywhere -- it acts only in the low-margin buckets and defers to the rule elsewhere, which is a far smaller hypothesis and the only one the bound actually supports. STAGE 1 IS OFF-ENGINE and gates the arm: fit the restricted policy on T37b's and T61's decision logs and evaluate it off-policy the way tools/t66_stage_c.py does for the write side. No live arm unless stage 1 clears, so a fifth negative costs nothing."
+    },
+    {
+      "id": "T69",
+      "priority": "P1",
+      "order": 2,
+      "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
+      "status": "planned — off-engine, send today",
+      "claims": [
+        "C1",
+        "C2"
+      ],
+      "risks": [
+        5
+      ],
+      "passes_if": "the request is sent with a concrete window, the hardware spec we need, and the ONE arm we would run on it named in advance, so the loan is not spent deciding what to do with it",
+      "fails_if": "n/a (an action, not an experiment)",
+      "start": "Thu 09-10 15:35",
+      "eta_end": "Thu 09-10 15:50",
+      "notes": "PROPOSED 09-10, accepted. Risk 5 (single machine, consumer GPUs) is the largest external-validity hole and the first thing a reviewer pushes on. The advisor lends an A100 ON ADVANCE NOTICE, so the lead time IS the cost and asking today is free. The ask goes out whether or not the arm can land before Tuesday: one arm there turns 'measured on one consumer box' into 'the sign holds on datacentre hardware'. Name the arm in the request -- the obvious candidate is T30's wait-rule pair, the method's headline, since that is the number a reviewer will want replicated."
+    },
+    {
+      "id": "T70",
+      "priority": "P1",
+      "order": 5,
+      "title": "C10's Qwen boundary: a concurrency sweep to find the load at which the wait rule starts paying, turning 'ties on the light load' into a stated boundary condition",
+      "status": "planned",
+      "claims": [
+        "C10",
+        "C4"
+      ],
+      "risks": [
+        4,
+        3
+      ],
+      "passes_if": "some concurrency level exists at which the rule beats always-fetch by > 100 ms at t > 3, so C10 can state 'the rule pays above load X and is free below it' -- a boundary, not a hedge",
+      "fails_if": "the rule ties or loses at every level up to saturation -- then C10's scope is Llama-class KV sizes and the paper must SAY so rather than implying generality from one model",
+      "start": "Fri 09-11 05:30",
+      "eta_end": "Fri 09-11 11:30",
+      "notes": "PROPOSED 09-10, accepted. C10 is the rank-1 contribution and its headline (+2,818 +/- 96 ms) is Llama-only; on Qwen the FINAL rule ties always-fetch at -23 +/- 11 ms (T47qwen). 'It does no harm on the light load' reads as a hedge. This also closes risk 4, which has sat at 'caveat stands' for weeks. Sweep concurrency on Qwen with the final rule against always-fetch, same session per level."
+    },
+    {
+      "id": "T71",
+      "priority": "P2",
+      "order": 4,
+      "title": "WHY the asymmetry: is touch count a sufficient statistic for the WRITE decision while the FETCH decision needs state no counter summarises?",
+      "status": "planned — off-engine, no GPU time",
+      "claims": [
+        "C6",
+        "C2",
+        "C3"
+      ],
+      "risks": [
+        17
+      ],
+      "passes_if": "the available state predicts the WRITE outcome substantially better than the FETCH outcome on the logs we already hold -- pre-register the gap before looking (AUC difference >= 0.10) -- which supports 'the counter is nearly sufficient for the write decision' as the MECHANISM behind the asymmetry",
+      "fails_if": "the two are comparable (AUC gap < 0.10) -- then state sufficiency does NOT explain it, and the paper reports the asymmetry as an unexplained empirical fact rather than dressing it in a mechanism it does not have",
+      "start": "Fri 09-11 02:15",
+      "eta_end": "Fri 09-11 05:15",
+      "notes": "PROPOSED 09-10, accepted. As of 09-10 we have an empirical asymmetry with NO mechanism behind it: a learner has room on the fetch decision on BOTH models (T37b 2,548 ms, T61 1,601 ms) and none at all on the write decision (T66 stage C -- every gap-based candidate significantly WORSE than touch>=2). Hypothesis: the write decision's state is nearly summarised by the touch count, while the fetch decision depends on queue depth, in-flight bytes and the rule's own margin, which no counter captures. Testable from logs already banked -- T66's 691,200-row admission log and T37b/T61's wait decision logs -- so it costs no GPU time. Turns a results-section observation into a contribution."
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
