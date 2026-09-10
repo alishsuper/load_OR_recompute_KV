@@ -1,6 +1,7 @@
 """tools/chain_next.sh: launch the next runner only after the previous chain's marker, with no engine alive; never twice."""
 import os
 import subprocess
+import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,8 +20,20 @@ class ChainNext(unittest.TestCase):
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "tools", "chain_next.sh")]).returncode, 0)
 
     def test_refuses_a_missing_runner(self):
-        rc = subprocess.run(["bash", os.path.join(REPO, "tools", "chain_next.sh"), "/nonexistent.log", "X", "/nonexistent.sh"], capture_output=True, cwd=REPO)
-        self.assertEqual(rc.returncode, 1)
+        # cwd is a SCRATCH dir, not the repo: chain_next.sh writes to a relative logs/chain_next.log, so running it
+        # here with cwd=REPO appended an "ABORT: /nonexistent.sh not found" line to the PRODUCTION chain log on
+        # every suite run. By 09-10 that log held nothing but this test's aborts -- the one file you would read to
+        # find out why an overnight handoff did not happen, filled with noise by the test suite.
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "logs"))
+            rc = subprocess.run(["bash", os.path.join(REPO, "tools", "chain_next.sh"),
+                                 "/nonexistent.log", "X", "/nonexistent.sh"], capture_output=True, cwd=tmp)
+            self.assertEqual(rc.returncode, 1)
+            wrote = open(os.path.join(tmp, "logs", "chain_next.log")).read()
+            self.assertIn("ABORT", wrote, "it did not log the refusal at all")
+        self.assertNotIn("/nonexistent.sh",
+                         open(os.path.join(REPO, "logs", "chain_next.log")).read().split("\n")[-1:][0],
+                         "the test is still writing into the production chain log")
 
     def test_a_stale_marker_does_not_fire(self):
         # the marker must appear AFTER the waiter starts (a truncated log resets the baseline)
