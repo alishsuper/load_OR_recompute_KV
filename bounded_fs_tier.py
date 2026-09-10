@@ -877,6 +877,41 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._wait_svc_bps = r if self._wait_svc_bps is None else 0.9 * self._wait_svc_bps + 0.1 * r
         self.stats["wait_svc_mbps"] = int(self._wait_svc_bps / 1e6)
 
+    def _reuse_estimate(self, touch: int, min_n: int):
+        """P(reuse) for THIS touch count, from the smallest reference class around it that has enough data.
+
+        WHY THIS EXISTS (09-10 16:44). The first version read only the exact bucket `touch` and, when it held
+        fewer than min_n sightings, took the cold-start branch and ADMITTED. That is fine for a warm-up and
+        ruinous as a steady state -- and it was a steady state. Tracing t55_priced_p2q's own counters, the
+        marginal cold share fell 100% -> 65% -> 53% and then FLATTENED near 47%, with the number of buckets over
+        the floor stuck at 16 from decision 2,845 onward. Touch counts have a long tail: plenty of blocks are seen
+        many times, but each individual high count is rare, so those buckets never reach 200 and every decision in
+        the tail admitted by default. Half the arm was a constant wearing a price's name, which is exactly what
+        the effect gate is for -- it aborted the arm at request 1,500 and it was right to.
+
+        The fix is not a smaller floor (a 20-sample rate is noise) and not a global average (P(reuse) rises with
+        touch, so pooling a rare high count with the mass of once-seen blocks understates it). It is the smallest
+        window CONTAINING this touch count that clears the floor: start at {k >= touch}, the correct reference
+        class for a block seen at least this often, and widen the lower edge one step at a time only when that is
+        still short. Every term stays measured; nothing is defaulted.
+
+        Returns (num, den, width), width = how many steps the lower edge moved (0 = the exact bucket sufficed).
+        """
+        den = self._reuse_den.get(touch, 0)
+        if den >= min_n:
+            return self._reuse_num.get(touch, 0), den, 0
+        lo = touch
+        # {k >= touch} first, then walk the lower edge down; stop at the full pool.
+        floor = min(self._reuse_den) if self._reuse_den else touch
+        width = 0
+        while True:
+            num = sum(v for k, v in self._reuse_num.items() if k >= lo)
+            den = sum(v for k, v in self._reuse_den.items() if k >= lo)
+            if den >= min_n or lo <= floor:
+                return num, den, width
+            lo -= 1
+            width += 1
+
     def _priced_admit(self, touch: int, nbytes: int) -> bool:
         """T55: admit iff P(reuse | touch) x (recompute - read) > write, every term measured while serving.
 
@@ -892,9 +927,11 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         st["admit_price_decisions"] = st.get("admit_price_decisions", 0) + 1
         c = self._wait_prefill_s_per_token
         svc = self._wait_svc_bps
-        den = self._reuse_den.get(touch, 0)
-        num = self._reuse_num.get(touch, 0)
         min_n = getattr(self, "_admit_price_min_n", 200)
+        num, den, width = self._reuse_estimate(touch, min_n)
+        if width:
+            st["admit_price_pooled"] = st.get("admit_price_pooled", 0) + 1
+            st["admit_price_pool_width"] = width
         if c is None or not svc or den < min_n:
             # COLD START: some term is not measured yet. Admit -- the permissive direction admission already takes
             # by design, since a needless store costs one write and a dropped block costs a recompute on the
