@@ -36,7 +36,48 @@ fi
 # but the class of bug is not -- any future test that shells out to git can do it again, and it is silent.
 # So the hook checks: whatever is staged before the suite must be exactly what is staged after it.
 staged_before=$(git diff --cached --name-status | sha256sum)
-out=$(timeout 900 .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1) || { echo "$out" | tail -25; echo "PRE-COMMIT: tests red -- commit refused (git commit --no-verify only with the user's say-so)"; exit 1; }
+
+# WHICH TESTS RUN HERE (changed 09-10, on the user's decision). The full suite used to run on EVERY commit. On
+# 09-10 that was 25 commits x ~490 s = about 3.4 hours of waiting, and the ledger for the day is not kind to it:
+# the full suite caught ONE broken test of mine, while the act of running it inside the hook CAUSED the two worst
+# incidents of the day -- a repository re-initialised as bare, and a commit that recorded a tree of 6 files where
+# its parent had 893, both because git exports GIT_DIR to its hooks and a test shelled out to git.
+#
+# The asymmetry that settles it: A WRONG ARM COSTS 2-6 GPU-HOURS AND CAN ENTER THE PAPER; A WRONG COMMIT COSTS
+# `git reset`. So the expensive check moved to where the stakes are -- tools/chain_gate.sh runs the full suite
+# before every chain launch, when the machine is idle and an arm is about to run for hours. Here we run:
+#   * the fast invariants, always (above, 0.56 s);
+#   * the FULL suite when the SERVING PATH changes, because that is code an arm will load;
+#   * otherwise only the tests that cover the files being committed, by the tests/test_<name>.py convention.
+SERVING="run_baseline.sh bench_client.py bounded_fs_tier.py rlkv_engine_ext.py warm_policy.py tier_tracker.py lmcache_hook"
+NEEDFULL=0
+for f in $allstaged; do
+  for p in $SERVING; do case "$f" in *"$p"*) NEEDFULL=1;; esac; done
+done
+[ "${RLKV_FULL_SUITE:-0}" = 1 ] && NEEDFULL=1
+if [ "$NEEDFULL" = 1 ]; then
+  echo "PRE-COMMIT: serving-path change -- running the FULL suite (an arm will load these files)"
+  SEL="discover -s tests -p test_*.py"
+else
+  SEL=""
+  for f in $allstaged; do
+    b=$(basename "$f"); b="${b%.*}"
+    case "$f" in tests/test_*.py) SEL="$SEL ${f%.py}";; esac
+    [ -f "tests/test_${b}.py" ] && SEL="$SEL tests/test_${b}"
+  done
+  SEL=$(echo "$SEL" | tr ' ' '\n' | sed '/^$/d' | sed 's#/#.#g' | sort -u | tr '\n' ' ')
+  if [ -z "$SEL" ]; then
+    echo "PRE-COMMIT: no test file covers the staged files; the fast invariants stand alone here."
+    echo "$staged_before" > /dev/null
+  else
+    echo "PRE-COMMIT: running the tests that cover the staged files: $SEL"
+  fi
+fi
+if [ -n "$SEL" ]; then
+  out=$(timeout 900 .venv/bin/python3 -m unittest $SEL 2>&1) || { echo "$out" | tail -25; echo "PRE-COMMIT: tests red -- commit refused (git commit --no-verify only with the user's say-so)"; exit 1; }
+else
+  out="(no covering tests)"
+fi
 staged_after=$(git diff --cached --name-status | sha256sum)
 if [ "$staged_before" != "$staged_after" ]; then
   echo "PRE-COMMIT: THE TEST SUITE CHANGED WHAT IS STAGED. Something in tests/ shelled out to git without"

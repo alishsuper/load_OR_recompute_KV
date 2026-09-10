@@ -30,7 +30,7 @@ class TheHookGuardsItsOwnIndex(unittest.TestCase):
         self.assertIn("staged_before=", BODY)
         self.assertIn("staged_after=", BODY)
         before = BODY.index("staged_before=")
-        suite = BODY.index("unittest discover")
+        suite = BODY.index("-m unittest $SEL")
         after = BODY.index("staged_after=")
         self.assertLess(before, suite, "the snapshot is taken after the suite has already run")
         self.assertLess(suite, after, "the second snapshot is not after the suite")
@@ -104,6 +104,59 @@ class EveryTestThatShellsOutToGitStripsTheHooksEnvironment(unittest.TestCase):
                          "these tests run a mutating git command with the hook's GIT_DIR/GIT_INDEX_FILE still in "
                          "the environment, so they can rewrite the repo being committed:\n  " +
                          "\n  ".join(offenders))
+
+
+class TheExpensiveCheckMovedToWhereTheStakesAre(unittest.TestCase):
+    """09-10, on the user's decision. The full suite ran on EVERY commit: 25 commits x ~490 s = 3.4 hours in one
+    day, during which it caught one broken test of mine -- while the act of running it inside the hook CAUSED the
+    day's two worst incidents (a repository re-initialised as bare, and a commit recording a tree of 6 files where
+    its parent had 893), because git exports GIT_DIR to its hooks and a test shelled out to git.
+
+    A WRONG ARM COSTS 2-6 GPU-HOURS AND CAN ENTER THE PAPER; A WRONG COMMIT COSTS `git reset`. So the suite moved
+    to tools/chain_gate.sh, which runs immediately before a chain launches an arm -- machine idle, nothing
+    serving, hours of GPU about to be spent on this code.
+
+    These tests exist so the protection cannot be quietly lost: it is not enough that the hook got cheaper, the
+    expensive check has to still exist SOMEWHERE, and that somewhere is the gate.
+    """
+
+    GATE = os.path.join(REPO, "tools", "chain_gate.sh")
+    GBODY = open(GATE, errors="ignore").read()
+
+    def test_the_chain_gate_runs_the_full_suite_before_a_launch(self):
+        self.assertIn("unittest discover -s tests", self.GBODY,
+                      "nothing runs the full suite any more -- the protection was lost, not moved")
+
+    def test_a_red_suite_refuses_the_launch_and_raises_an_alert(self):
+        self.assertIn("the test suite is RED", self.GBODY)
+        self.assertIn("logs/ARM_ALERT", self.GBODY, "a refusal at 04:00 that nobody is told about is an idle night")
+        tail = self.GBODY[self.GBODY.index("unittest discover -s tests"):]
+        self.assertLess(tail.index("exit 1"), tail.index("GATE PASSED"),
+                        "a red suite does not stop the gate from passing")
+
+    def test_the_suite_runs_before_the_gate_says_passed(self):
+        self.assertLess(self.GBODY.index("unittest discover -s tests"), self.GBODY.index("GATE PASSED"))
+
+    def test_only_a_hand_dry_run_can_skip_it(self):
+        """The chain never sets it; it exists so checking free space by hand does not cost eight minutes."""
+        self.assertIn("RLKV_GATE_SKIP_SUITE", self.GBODY)
+        chain_next = open(os.path.join(REPO, "tools", "chain_next.sh"), errors="ignore").read()
+        self.assertNotIn("RLKV_GATE_SKIP_SUITE", chain_next, "the chain itself skips the suite it is gated by")
+
+    def test_the_hook_still_runs_the_full_suite_for_a_serving_path_change(self):
+        """Those files an arm LOADS, so a commit touching them is the one case worth the full price here."""
+        self.assertIn("SERVING=", BODY)
+        for f in ("bounded_fs_tier.py", "rlkv_engine_ext.py", "bench_client.py", "lmcache_hook"):
+            self.assertIn(f, BODY, f"{f} is not in the hook's serving-path list")
+        self.assertIn('SEL="discover -s tests -p test_*.py"', BODY)
+
+    def test_otherwise_it_runs_the_tests_that_cover_the_staged_files(self):
+        self.assertIn('tests/test_${b}.py', BODY)
+        self.assertIn("no test file covers the staged files", BODY)
+
+    def test_the_fast_invariants_still_run_on_every_commit(self):
+        self.assertIn("tools/precommit_fast.sh", BODY)
+        self.assertLess(BODY.index("precommit_fast.sh"), BODY.index("SERVING="))
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ class TheHookIsInTheRepo(unittest.TestCase):
 
     def test_it_still_carries_every_guard(self):
         src = open(TRACKED).read()
-        for guard in ("running_script_guard.sh", "mid_run_commit_guard.sh", "unittest discover"):
+        for guard in ("running_script_guard.sh", "mid_run_commit_guard.sh", "-m unittest $SEL"):
             self.assertIn(guard, src, f"{guard} is missing from the tracked hook")
 
     def test_the_installed_hook_matches_the_tracked_one(self):

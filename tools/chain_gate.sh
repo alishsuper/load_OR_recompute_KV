@@ -70,5 +70,20 @@ if [ -n "$(git status --porcelain | grep -v '^?? results/' || true)" ]; then
   git status --porcelain | grep -v '^?? results/' | head -5 | sed 's/^/    /' | tee -a "$LOG"
 fi
 
+# THE FULL SUITE RUNS HERE, not on every commit (09-10, the user's decision). This is the moment the stakes are
+# real: the machine is idle, nothing is serving, and an arm is about to run for two to six hours on this code. A
+# red suite here costs eight minutes; a broken serving path here costs the night AND can put a wrong number in
+# the paper. On every COMMIT it cost 3.4 hours across 25 commits and caught one broken test of my own.
+# RLKV_GATE_SKIP_SUITE=1 is for dry-running this gate by hand to check space; the chain never sets it.
+if [ "${RLKV_GATE_SKIP_SUITE:-0}" != 1 ]; then
+  say "running the full suite before launching $NEXT (an arm is about to run for hours on this code)"
+  if ! SUITE=$(cd "$(git rev-parse --show-toplevel)" && timeout 1200 .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1); then
+    say "REFUSE: the test suite is RED -- not launching $NEXT on code that does not pass its own tests"
+    echo "$SUITE" | grep -E '^(FAIL|ERROR):' | head -10 | sed 's/^/    /' | tee -a "$LOG"
+    echo "CHAIN_SUITE_RED $(date '+%m-%d %H:%M') $NEXT $ARG" > logs/ARM_ALERT
+    exit 1
+  fi
+  say "suite green: $(echo "$SUITE" | grep -oE 'Ran [0-9]+ tests[^)]*' | tail -1)"
+fi
 say "GATE PASSED for $NEXT $ARG (tier ${FREE}G free + ${RECLAIM}G reclaimable = ${ROOM}G)"
 exit 0
