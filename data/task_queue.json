@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 12,
+      "order": 13,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 10,
+      "order": 11,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1161,7 +1161,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 8,
+      "order": 9,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1179,8 +1179,8 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Sat 09-12 12:50",
-      "eta_end": "Sat 09-12 15:20",
+      "start": "Sat 09-12 23:05",
+      "eta_end": "Sun 09-13 01:35",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1595,7 +1595,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 11,
+      "order": 12,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1681,7 +1681,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 9,
+      "order": 10,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -1694,8 +1694,8 @@
       ],
       "passes_if": "a MINIMAL reproduction crashes stock LMCache 0.5.4 with no RLKV code in the process -- then it is an upstream defect, C5 can report 'the shipped disk backend cannot complete a capacity-bounded run', and the crash guard is a contribution rather than a workaround",
       "fails_if": "it cannot be reproduced without our modifications. Then it is OUR bug, every LMCache number that ran under the guard needs re-examination, and this is a correction to C5 rather than a finding about LMCache. That outcome is more likely than it feels and is the reason to do the repro FIRST",
-      "start": "Sat 09-12 15:35",
-      "eta_end": "Sat 09-12 16:35",
+      "start": "Sun 09-13 01:50",
+      "eta_end": "Sun 09-13 02:50",
       "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive.",
       "machine_hours": 1.0
     },
@@ -1817,6 +1817,34 @@
       "landed": "2026-09-10",
       "machine_hours": 0.0,
       "work_hours": 3.0
+    },
+    {
+      "id": "T78",
+      "status": "blocked",
+      "priority": "P1",
+      "blocked_by": [
+        "treatment_preflight.exercise() drives only the FETCH path"
+      ],
+      "blocked_by_short": "preflight cannot prove store admission on our own tier",
+      "title": "BOTH MECHANISMS ON OUR OWN TIER: the 2x2 that T76 runs on LMCache, run on our stack -- always-fetch / +wait rule / +store admission / +both, Llama-2, one session -- do the two novelties compose where the rule WINS rather than merely repairs?",
+      "why": "Every 'both' datapoint is inside LMCache (T54, T62, T76). On our own tier we have the rule (T30, +2,818) and admission (T36, +566) only separately. If the advisor asks whether the two mechanisms compose on our system, the honest answer today is that they have never been run together on it. T76 also suggests they may SUBSTITUTE rather than stack on LMCache; whether that holds where the rule wins is a different question.",
+      "claims": [
+        "C10",
+        "C11",
+        "C2"
+      ],
+      "risks": [
+        20,
+        17
+      ],
+      "passes_if": "v3 = rule -> rule+admission > +100 ms at t > 3: admission ADDS to the rule on our tier (they compose)",
+      "fails_if": "v3 < -100 ms at t < -3: adding admission to the rule HURTS. SUBSTITUTION if |v3| <= 100 and |v4 = admission -> both| <= 100: either alone is as good as the pair.",
+      "machine_hours": 10.0,
+      "work_hours": 3.0,
+      "start": "Sat 09-12 12:50",
+      "eta_end": "Sat 09-12 22:50",
+      "notes": "PLANNED 09-10 at the user's request; NOT BUILT. Building it was stopped by the shipped preflight itself: tools/treatment_preflight.py's exercise() drives only _gate_defers (the fetch path), so it can never reach store admission and reported 'store_declined_admission never moved' for admission-alone, rule-alone AND both alike -- i.e. it cannot distinguish a wired admission arm from an inert one on our tier. T54/T62/T76 prove admission on LMCache through the hook probe; our own tier has no equivalent yet. BLOCKER TO CLOSE FIRST: extend exercise() to drive the STORE path (submit a few stores under RLKV_STORE_ADMIT_SEEN=2 and require store_declined_admission to move), with the every-treatment test registering it. Envs when built: plain=\"\"; rule=\"RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait\"; admit=\"RLKV_STORE_ADMIT_SEEN=2 RLKV_STORE_ADMIT_TRACK=500000\" (T21/T36 verbatim); both = rule + admit. ~10 h: four Llama arms at 4,800 requests (the truncation lesson forbids shorter). Scheduled after T79; T37c/T73 shift behind it.",
+      "order": 8
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
