@@ -112,6 +112,19 @@ def build(env):
         from collections import deque as _deque
         tier._wait_policy_live = {"k": _lk, "window": _deque(maxlen=int(g.get("wait_policy_window") or 500)),
                                   "warmup": int(g.get("wait_policy_warmup") or 100)}
+    # T80 (09-11): the online policy, built by the SAME factory __init__ uses and refused for the same reasons, so
+    # an arm whose env lacks the client's feed is refused HERE, before an engine exists, not discovered at 300.
+    tier._wait_policy_online = None
+    tier._ttft_feed = g.get("ttft_feed"); tier._ttft_feed_pos = 0; tier._ttft_feed_err = 0; tier._ttft_ema = None
+    if int(g.get("wait_policy_online") or 0):
+        if tier._wait_policy is not None or tier._wait_policy_live is not None:
+            raise RuntimeError("RLKV: the online policy cannot run beside a fitted or a live-k policy")
+        if not g.get("ttft_feed"):
+            raise RuntimeError("RLKV: RLKV_WAIT_POLICY_ONLINE needs RLKV_TTFT_FEED -- no reward, no learner")
+        tier._wait_policy_online = bounded_fs_tier.online_policy_state(
+            float(g.get("wait_policy_eps") or 0.2), int(g.get("wait_policy_nmin") or 10),
+            int(g.get("wait_policy_window") or 500), int(g.get("wait_policy_warmup") or 100),
+            int(g.get("wait_policy_seed") or 80), int(g.get("wait_policy_forget") or 0))
     tier._admit_price = str(g.get("admit_price") or "").strip() not in ("", "0", "false", "False")
     tier._reuse_num, tier._reuse_den = {}, {}
     tier._admit_price_min_n = int(os.environ.get("RLKV_STORE_ADMIT_PRICE_MIN_N", "200"))

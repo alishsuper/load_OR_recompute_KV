@@ -51,6 +51,7 @@ do not relax the pinning.
 from __future__ import annotations
 
 import json
+import math
 import os
 import threading
 import random
@@ -172,6 +173,29 @@ GPU_BACKLOG: dict = {"tokens": 0, "t": 0.0}   # T30 (09-04 23:10): prefill token
 def record_backlog(tokens: int) -> None:
     """Scheduler side (rlkv_engine_ext), once per step: prompt tokens still to be prefilled by the GPU."""
     GPU_BACKLOG["tokens"] = int(tokens); GPU_BACKLOG["t"] = time.monotonic()
+
+
+def online_policy_state(eps: float, nmin: int, window: int, warmup: int, seed: int, forget: int = 0) -> dict:
+    """T80's whole state, built here so __init__ and the treatment preflight's build() construct the SAME thing.
+
+    stats[q] = [n_followed, sum_ttft_followed, sumsq_followed, n_inverted, sum_ttft_inverted, sumsq_inverted]
+    pending[req_id] = (quintile, inverted, t_decided) -- rewarded when the client's feed reports that request's TTFT."""
+    return {"eps": float(eps), "nmin": int(nmin), "window": deque(maxlen=int(window)), "warmup": int(warmup),
+            "seed": int(seed), "rng": random.Random(int(seed)), "stats": {}, "pending": {},
+            "forget": int(forget)}   # T68's lesson: a policy that acts changes the state it measured; older rewards fade
+
+
+def online_policy_estimate(stats_row, nmin: int):
+    """(mean TTFT followed - mean TTFT inverted, t) for one quintile, or None until both actions have nmin rewards.
+    Positive = inverting the rule is faster there."""
+    nf, sf, qf, ni, si, qi = stats_row
+    if nf < nmin or ni < nmin:
+        return None
+    mf, mi = sf / nf, si / ni
+    vf = max(qf / nf - mf * mf, 0.0); vi = max(qi / ni - mi * mi, 0.0)
+    se = math.sqrt(vf / nf + vi / ni)
+    est = mf - mi
+    return est, (est / se if se > 0 else (float("inf") if est > 0 else float("-inf") if est < 0 else 0.0))
 
 
 def record_prefill(req_id, prefill_s: float, computed_tokens: int) -> None:
@@ -430,6 +454,19 @@ def gate_config_from_env(env=None) -> dict:
         "wait_policy_live": int(env.get("RLKV_WAIT_POLICY_LIVE", "0") or 0),        # k: invert the bottom k of 5 LIVE quintiles; 0 = off
         "wait_policy_window": int(env.get("RLKV_WAIT_POLICY_WINDOW", "500") or 500),   # trailing margins the quintiles are taken from
         "wait_policy_warmup": int(env.get("RLKV_WAIT_POLICY_WARMUP", "100") or 100),   # follow the rule until the window holds this many
+        # T80 (09-11): THE RULE-ANCHORED CAUSAL BANDIT. T79 derives the strata in-run but still carries k=3 -- a
+        # fitted choice of WHICH strata to invert, made offline on flip_w8l. Here nothing is fitted. Within each live
+        # margin quintile the engine randomises a small share of its own decisions (T37b's flip, now the learner's
+        # exploration), keeps the mean TTFT of followed and inverted decisions per quintile from the client's feed,
+        # and inverts the rule in a quintile iff its own estimate says inverting is faster. Within a quintile the
+        # action depends on nothing but the coin, so both means are unbiased -- the confound T77 found in every
+        # off-policy reward on this system cannot arise. The rule is the prior; the learner owns the residual; its
+        # worst case is bounded by eps times the cost of a random flip.
+        "wait_policy_online": int(env.get("RLKV_WAIT_POLICY_ONLINE", "0") or 0),      # 1 = on; 0 = off
+        "wait_policy_eps": float(env.get("RLKV_WAIT_POLICY_EPS", "0.2") or 0.2),      # exploration share of post-warm-up decisions
+        "wait_policy_nmin": int(env.get("RLKV_WAIT_POLICY_NMIN", "10") or 10),        # rewards per action per quintile before it may invert
+        "wait_policy_seed": int(env.get("RLKV_WAIT_POLICY_SEED", "80") or 80),        # the exploration coin's seed (reproducible from the log)
+        "wait_policy_forget": int(env.get("RLKV_WAIT_POLICY_FORGET", "0") or 0),    # effective memory in rewards per quintile; 0 = remember everything
         "wait_log": env.get("RLKV_WAIT_DECISION_LOG", ""),                         # T37 (09-05): per-decision jsonl (wait_s, backlog_s, rec_s, defer) for the lane-4 bound
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
@@ -693,6 +730,29 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             if _wu < 5 or _wu > _win:
                 raise RuntimeError(f"RLKV: wait policy warmup {_wu} must be in 5..window({_win})")
             self._wait_policy_live = {"k": _lk, "window": deque(maxlen=_win), "warmup": _wu}
+        # T80: the online policy, or None. Every refusal here is a refusal to run the RULE under a policy's name.
+        self._wait_policy_online = None
+        if int(_g.get("wait_policy_online") or 0):
+            if self._wait_policy is not None or self._wait_policy_live is not None:
+                raise RuntimeError("RLKV: the online policy (RLKV_WAIT_POLICY_ONLINE) cannot run beside a fitted (RLKV_WAIT_POLICY) "
+                                   "or a live-k (RLKV_WAIT_POLICY_LIVE) policy; an arm must carry exactly one treatment")
+            _eps = float(_g.get("wait_policy_eps") or 0.0); _nmin = int(_g.get("wait_policy_nmin") or 0)
+            if not 0.0 < _eps <= 0.5:
+                raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_EPS={_eps}: the exploration share must be in (0, 0.5] -- at 0 the "
+                                   "learner never sees the other action, above 0.5 the coin is the policy")
+            if _nmin < 2:
+                raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_NMIN={_nmin}: a quintile needs at least 2 rewards per action before "
+                                   "its mean means anything")
+            _win = int(_g.get("wait_policy_window") or 500); _wu = int(_g.get("wait_policy_warmup") or 100)
+            if _wu < 5 or _wu > _win:
+                raise RuntimeError(f"RLKV: wait policy warmup {_wu} must be in 5..window({_win})")
+            if not _g.get("ttft_feed"):
+                raise RuntimeError("RLKV: RLKV_WAIT_POLICY_ONLINE needs RLKV_TTFT_FEED: without the client's TTFT feed the learner "
+                                   "has no reward, and an arm that never learns is the rule wearing a policy's name")
+            _fg = int(_g.get("wait_policy_forget") or 0)
+            if _fg and _fg < _nmin:
+                raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_FORGET={_fg} is below nmin={_nmin}: the memory could never hold enough rewards to decide")
+            self._wait_policy_online = online_policy_state(_eps, _nmin, _win, _wu, int(_g.get("wait_policy_seed") or 80), _fg)
         # Capacity, not demand: the aggregate window rate is what the tier DELIVERED, which on a lightly used tier is
         # just the demand (T34b's failure). Each load's own service rate (bytes / its wall time) is what the drive can
         # do right now; on an idle tier it is the device speed, under saturation it falls to aggregate/concurrency.
@@ -748,6 +808,17 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                                "is. The first %d decisions follow the rule while the window fills.)",
                                self._wait_policy_live["k"], self._wait_policy_live["window"].maxlen,
                                self._wait_policy_live["warmup"])
+            if self._wait_policy_online is not None:
+                _o = self._wait_policy_online
+                logger.warning("RLKV: RESTRICTED WAIT POLICY ACTIVE (T80 ONLINE: a rule-anchored causal bandit. Each priced decision "
+                               "is ranked into one of 5 margin quintiles computed IN-RUN over the trailing %d decisions. Within a "
+                               "quintile the rule is INVERTED iff the mean TTFT of this run's own inverted decisions there beats "
+                               "the mean of its followed ones (>= %d rewards each, from the client's TTFT feed); %.0f%% of "
+                               "post-warm-up decisions take the opposite action at random (seed %d) so both means stay "
+                               "unbiased. Nothing is fitted: no cut points, no k. The first %d decisions follow the rule "
+                               "while the window fills. Memory per quintile: %s rewards.)",
+                               _o["window"].maxlen, _o["nmin"], _o["eps"] * 100, _o["seed"], _o["warmup"],
+                               _o["forget"] or "all")
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -1040,6 +1111,40 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 st["wait_policy_warmup"] = st.get("wait_policy_warmup", 0) + 1
             _w.append(_m)               # AFTER ranking: a decision is never ranked against itself
             rule_defer = defer
+        # T80: THE ONLINE POLICY. Same margin, same line, same live quintiles as T79; what differs is that the
+        # action in a quintile comes from this run's own rewards, and a share of decisions is randomised so those
+        # rewards identify the effect. rule_defer is left as the RULE's decision, so the log's policy_inverted is
+        # "the engine did the opposite of the rule", whether the estimate or the coin said so (explored says which).
+        _stratum = None; explored = False; _est_ms = None
+        _onl = getattr(self, "_wait_policy_online", None)
+        if _onl is not None and priced:
+            _m = wait_s - st.get("wait_last_backlog_ms", 0) / 1000.0 - rec_s      # identical to the two blocks above
+            _w = _onl["window"]
+            st["wait_policy_decisions"] = st.get("wait_policy_decisions", 0) + 1
+            if len(_w) >= _onl["warmup"]:
+                _rank = sum(1 for _x in _w if _x <= _m)                            # ranked before it is appended
+                _stratum = min(4, (5 * _rank) // len(_w))
+                _greedy = False
+                _row = _onl["stats"].get(_stratum)
+                _e = online_policy_estimate(_row, _onl["nmin"]) if _row is not None else None
+                if _e is not None:
+                    _est_ms = int(round(_e[0] * 1000))
+                    st[f"wait_policy_online_q{_stratum}_est_milli"] = _est_ms
+                    st[f"wait_policy_online_q{_stratum}_t_deci"] = int(round(max(-99.0, min(99.0, _e[1])) * 10))
+                    _greedy = _e[0] > 0.0
+                _act = _greedy
+                if sticky and req_id is not None and _onl["rng"].random() < _onl["eps"]:
+                    _act = not _greedy; explored = True
+                    st["wait_policy_explored"] = st.get("wait_policy_explored", 0) + 1
+                if _act:
+                    defer = not defer; inverted = True
+                    st["wait_policy_inverted"] = st.get("wait_policy_inverted", 0) + 1
+                st["wait_policy_online_inverting_strata"] = sum(
+                    1 for _r in _onl["stats"].values()
+                    if (online_policy_estimate(_r, _onl["nmin"]) or (0.0, 0.0))[0] > 0.0)
+            else:
+                st["wait_policy_warmup"] = st.get("wait_policy_warmup", 0) + 1
+            _w.append(_m)               # AFTER ranking: a decision is never ranked against itself
         flip_frac = getattr(self, "_wait_flip_frac", 0.0)
         if priced and sticky and req_id is not None and flip_frac > 0:
             rng = getattr(self, "_wait_flip_rng", None)
@@ -1059,9 +1164,12 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                         "c_us": int(c * 1e6) if c is not None else None, "defer": bool(defer), "sticky": bool(sticky),
                         "rule_defer": bool(rule_defer), "flipped": bool(flipped),
                         "policy_inverted": bool(inverted),
+                        "stratum": _stratum, "explored": bool(explored), "online_est_milli": _est_ms,
                         "margin": round(wait_s - st.get("wait_last_backlog_ms", 0) / 1000.0 - rec_s, 4) if priced else None})
         if sticky and req_id is not None:
             self._req_decision[req_id] = ("defer" if defer else "fetch", None, now, None)
+            if _onl is not None and _stratum is not None:
+                _onl["pending"][req_id] = (_stratum, bool(inverted), now)
             if len(self._req_decision) > 4096:
                 for k in [k for k, v in self._req_decision.items() if now - v[2] > 900.0]:
                     self._req_decision.pop(k, None)
@@ -1213,14 +1321,34 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 self._req_decision.pop(k, None); self._cost_req_keys.pop(k, None)
         return n
 
+    @staticmethod
+    def _online_reward(onl: dict, rid: str, ttft: float) -> int:
+        """T80: credit one client TTFT to the (quintile, action) that decided its request. The client's rid is a
+        fixed-width token the scheduler's id contains, so the pending record matches by substring, as the TTFT
+        bandit's does. Returns 1 if a record was rewarded."""
+        pend = onl["pending"]
+        hit = rid if rid in pend else next((k for k in pend if rid in str(k)), None)
+        if hit is None:
+            return 0
+        q, inv, _t0 = pend.pop(hit)
+        row = onl["stats"].setdefault(q, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        o = 3 if inv else 0
+        fg = onl.get("forget") or 0
+        if fg:                                   # exponential forgetting on THIS action's sums: memory ~ fg rewards
+            d = 1.0 - 1.0 / fg
+            row[o] *= d; row[o + 1] *= d; row[o + 2] *= d
+        row[o] += 1; row[o + 1] += ttft; row[o + 2] += ttft * ttft
+        return 1
+
     def _poll_ttft_feed(self) -> int:
         """Read new `{"rid","ttft"}` lines from the client's feed; reward the matching decisions.
         The client's rid is a fixed-width token (rlkv000123) that vLLM embeds in its request id, so a
         decision keyed by the scheduler's id matches by substring. Never raises on the hot path."""
         feed = getattr(self, "_ttft_feed", None)
-        if not feed or self._ttft is None:
+        _onl = getattr(self, "_wait_policy_online", None)
+        if not feed or (getattr(self, "_ttft", None) is None and _onl is None):
             return 0
-        n = 0
+        n = 0; n_on = 0
         try:
             with open(feed, "rb") as f:
                 f.seek(self._ttft_feed_pos)
@@ -1243,6 +1371,10 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 except (ValueError, KeyError, TypeError):
                     continue
                 self._ttft_ema = ttft if self._ttft_ema is None else 0.9 * self._ttft_ema + 0.1 * ttft
+                if _onl is not None:
+                    n_on += self._online_reward(_onl, rid, ttft)
+                if getattr(self, "_ttft", None) is None:
+                    continue
                 hit = rid if rid in self._req_decision else next(
                     (k for k in self._req_decision if rid in str(k)), None)
                 if hit is None:
@@ -1254,13 +1386,22 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             if len(self._req_decision) > 4096:
                 for k in [k for k, v in self._req_decision.items() if now - v[2] > 900.0]:
                     self._req_decision.pop(k, None)
+            if n_on:
+                with self._lock:
+                    self.stats["wait_policy_rewards"] = self.stats.get("wait_policy_rewards", 0) + n_on
+                    for _q, _r in _onl["stats"].items():
+                        self.stats[f"wait_policy_online_q{_q}_n_follow"] = int(_r[0])
+                        self.stats[f"wait_policy_online_q{_q}_n_invert"] = int(_r[3])
+                if len(_onl["pending"]) > 4096:
+                    for k in [k for k, v in _onl["pending"].items() if now - v[2] > 900.0]:
+                        _onl["pending"].pop(k, None)
             if n:
                 with self._lock:
                     self.stats.update(self._ttft.stats())
                     self.stats["ttft_ema_ms"] = int((self._ttft_ema or 0.0) * 1000)
         except OSError:
             self._ttft_feed_err += 1
-        return n
+        return n + n_on
 
     # ---- pinning ---------------------------------------------------------
 
@@ -1542,7 +1683,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         super().submit_load(job_metadata)
 
     def get_finished_jobs(self) -> Iterable:
-        if getattr(self, "_ttft", None) is not None:
+        if getattr(self, "_ttft", None) is not None or getattr(self, "_wait_policy_online", None) is not None:
             self._poll_ttft_feed()
         if getattr(self, "_cost", None) is not None:
             self._poll_prefill_done()

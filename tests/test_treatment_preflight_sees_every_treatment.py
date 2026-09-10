@@ -41,6 +41,12 @@ TREATMENTS = [
     ("live-quantile policy (T79)",
      f"RLKV_FETCH_GATE_BYTES={256*MB} RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_POLICY_LIVE=3",
      "wait_policy_warmup"),
+    # T80: the rule-anchored causal bandit. Like T79 its inversion cannot move in six tied decisions; the branch is
+    # proved wired by the warm-up counter, and the effect gate proves rewards (300) and exploration (1,500) live.
+    ("online policy (T80)",
+     f"RLKV_FETCH_GATE_BYTES={256*MB} RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_POLICY_ONLINE=1 "
+     f"RLKV_TTFT_FEED=/tmp/rlkv_preflight_feed_t80.jsonl",
+     "wait_policy_warmup"),
 ]
 
 

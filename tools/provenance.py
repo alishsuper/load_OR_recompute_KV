@@ -173,6 +173,13 @@ def stamp(extra_env=()):
                 # is the difference between a price and a constant. Unstamped, two arms differing in it
                 # read as an A/A, which is exactly what happened to T21's admission variables on 09-02.
                 "RLKV_STORE_ADMIT_PRICE", "RLKV_STORE_ADMIT_PRICE_MIN_N", "RLKV_MEASURE_PREFILL",
+                # 09-11: the wait-side treatments read their variables through gate_config_from_env(env), which the
+                # provenance test's os.environ scanner cannot see -- so T68's pair stamped IDENTICAL configs and
+                # check_pairing asked "is this an A/A pair?" of a policy that inverted 76% of its decisions.
+                "RLKV_WAIT_POLICY", "RLKV_WAIT_POLICY_LIVE", "RLKV_WAIT_POLICY_WINDOW", "RLKV_WAIT_POLICY_WARMUP",
+                "RLKV_WAIT_POLICY_ONLINE", "RLKV_WAIT_POLICY_EPS", "RLKV_WAIT_POLICY_NMIN", "RLKV_WAIT_POLICY_SEED",
+                "RLKV_WAIT_POLICY_FORGET", "RLKV_WAIT_FLIP_FRAC", "RLKV_WAIT_FLIP_SEED", "RLKV_WAIT_BACKLOG_ALPHA",
+                "RLKV_WAIT_DECISION_LOG", "RLKV_TTFT_FEED",
                 "RLKV_SYNC_LOOKUP", "RLKV_EVICT_WINDOW", "RLKV_HIT_PIN_TTL_S",
                 "RLKV_DECISION_LOG") + tuple(extra_env)
         p["config"] = {k: os.environ[k] for k in keys if k in os.environ}

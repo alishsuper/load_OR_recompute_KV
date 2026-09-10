@@ -1,0 +1,57 @@
+{
+ "model": "llama",
+ "decisions": 2699,
+ "params": {
+  "model": "llama",
+  "results": null,
+  "decisions": null,
+  "null_p95_ms": null,
+  "flip_frac": 0.2,
+  "eps": 0.2,
+  "nmin": 10,
+  "window": 500,
+  "warmup": 100,
+  "forget": 300,
+  "out": "results/sim/t80_stage1_llama.json"
+ },
+ "scored": 2599,
+ "rule_ms": 7241.719192317256,
+ "greedy_ms": 4593.818877841758,
+ "mix_ms": 5554.5990636166025,
+ "gain_greedy_ms": 2647.9003144754984,
+ "gain_mix_ms": 1687.1201287006545,
+ "last_change_at": 427,
+ "remaining_after_lock_in": 0.8417932567617636,
+ "final_inverting": [
+  0,
+  1,
+  2
+ ],
+ "offline_signs": {
+  "0": 6063.508821124325,
+  "1": 6316.428567078751,
+  "2": 1611.9117959265975,
+  "3": -4240.103721124927,
+  "4": -9064.984115602176
+ },
+ "disagree": [],
+ "curve_ms": [
+  [
+   773,
+   1794.5235133766028
+  ],
+  [
+   1447,
+   2382.580339499786
+  ],
+  [
+   2121,
+   2615.971114402412
+  ]
+ ],
+ "null_p95_ms": 452.3,
+ "G1": true,
+ "G2": true,
+ "G3": true,
+ "gate_open": true
+}

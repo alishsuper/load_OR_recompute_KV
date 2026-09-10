@@ -1,0 +1,59 @@
+{
+ "model": "qwen",
+ "decisions": 2499,
+ "params": {
+  "model": "qwen",
+  "results": null,
+  "decisions": null,
+  "null_p95_ms": null,
+  "flip_frac": 0.2,
+  "eps": 0.2,
+  "nmin": 10,
+  "window": 500,
+  "warmup": 100,
+  "forget": 300,
+  "out": "results/sim/t80_stage1_qwen.json"
+ },
+ "scored": 2399,
+ "rule_ms": 5919.132430280182,
+ "greedy_ms": 4480.007421125307,
+ "mix_ms": 4708.817438257386,
+ "gain_greedy_ms": 1439.1250091548761,
+ "gain_mix_ms": 1210.314992022797,
+ "last_change_at": 565,
+ "remaining_after_lock_in": 0.7739095638255302,
+ "final_inverting": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "offline_signs": {
+  "0": 2423.0524116650968,
+  "1": 1985.5824160711925,
+  "2": 2531.693127941935,
+  "3": 1339.2285213857695,
+  "4": 298.0091493978458
+ },
+ "disagree": [],
+ "curve_ms": [
+  [
+   723,
+   1048.250811475741
+  ],
+  [
+   1347,
+   1771.06188292026
+  ],
+  [
+   1971,
+   1609.0956699782087
+  ]
+ ],
+ "null_p95_ms": 214.4,
+ "G1": true,
+ "G2": true,
+ "G3": true,
+ "gate_open": true
+}
