@@ -1,0 +1,11 @@
+{
+ "n": 0,
+ "flips": 0,
+ "buckets": 0,
+ "thin_buckets": [],
+ "valid": false,
+ "per_bucket": {},
+ "headroom_ms": null,
+ "ci_ms": null,
+ "verdict": "INVALID (no number claimed: 0 flips < 200)"
+}

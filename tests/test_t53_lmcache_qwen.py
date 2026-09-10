@@ -83,10 +83,10 @@ class TheArms(unittest.TestCase):
         point of the shared variables is that the preflight and the arm get the same string, and a test that
         matched the literal text would stop checking that the moment the indirection was introduced."""
         runs = re.findall(r"^lm_run\s+\$\{LMP\}_(\S+)\s+(\d)\s+\"([^\"]*)\"", BODY, re.M)
-        self.assertEqual([r[0] for r in runs], ["cpuonly", "disk", "disk_wait"])
-        self.assertEqual([r[1] for r in runs], ["0", "1", "1"], "the disk flag is wrong on some arm")
+        self.assertEqual([r[0] for r in runs], ["cpuonly", "disk", "disk_wait", "admit", "both"])
+        self.assertEqual([r[1] for r in runs], ["0", "1", "1", "1", "1"], "the disk flag is wrong on some arm")
         assigns = [l for l in BODY.split("\n")
-                   if l.startswith("PREFILL_US=") or l.startswith("CTRL_ENV=") or l.startswith("WAIT_ENV=")]
+                   if re.match(r"^(PREFILL_US|INERT_GATE|CTRL_ENV|WAIT_ENV|ADMIT_ENV|BOTH_ENV)=", l)]
         def resolve(expr):
             r = subprocess.run(["bash", "-c", "\n".join(assigns) + f'\necho "{expr}"'],
                                cwd=REPO, capture_output=True, text=True, timeout=60)
@@ -96,14 +96,23 @@ class TheArms(unittest.TestCase):
         wait = resolve(runs[2][2])
         self.assertIn("RLKV_LMCACHE_GATE_MODE=wait", wait)
         self.assertIn("RLKV_LMCACHE_PREFILL_US_PER_TOKEN=240", wait, "the measured constant did not reach the arm")
+        self.assertNotIn("ADMIT_MIN_TOUCH", wait, "the rule-only rung carries admission")
+        admit = resolve(runs[3][2])
+        self.assertIn("RLKV_LMCACHE_ADMIT_MIN_TOUCH=2", admit)
+        self.assertNotIn("GATE_MODE=wait", admit, "the admission-only rung carries the fetch rule")
+        self.assertIn("RLKV_LMCACHE_GATE_BYTES=1000000000000", admit,
+                      "admission needs the hook installed, and only an INERT cap installs it without a fetch gate")
+        both = resolve(runs[4][2])
+        self.assertTrue(both.startswith(wait) and "ADMIT_MIN_TOUCH=2" in both, "BOTH must be the rule's env plus admission")
 
     def test_the_preflight_checks_the_same_string_the_arm_receives(self):
         """A preflight that proves something about a different string proves nothing about the arm -- which is
         exactly how T68 came to prove something about an EMPTY one on 09-10."""
         pre = re.findall(r'treatment_preflight\.py --lmcache --env "\$(\w+)"', BODY)
-        self.assertEqual(pre, ["WAIT_ENV", "CTRL_ENV"], f"the preflight checks {pre}, not the arms' own variables")
+        self.assertEqual(sorted(set(pre)), ["ADMIT_ENV", "BOTH_ENV", "CTRL_ENV", "WAIT_ENV"],
+                         f"the preflight checks {pre}, not the arms' own variables")
         runs = re.findall(r"^lm_run\s+\$\{LMP\}_\S+\s+\d\s+\"\$(\w+)\"", BODY, re.M)
-        self.assertEqual(runs, ["CTRL_ENV", "CTRL_ENV", "WAIT_ENV"])
+        self.assertEqual(runs, ["CTRL_ENV", "CTRL_ENV", "WAIT_ENV", "ADMIT_ENV", "BOTH_ENV"])
 
     def test_the_preflight_requires_the_rule_to_decide_BOTH_ways(self):
         """Running is not deciding. A rule that can only decline, or only fetch, is a constant -- which is what
@@ -117,6 +126,14 @@ class TheArms(unittest.TestCase):
     def test_the_control_preflight_result_is_inverted(self):
         self.assertRegex(BODY, r'--lmcache --env "\$CTRL_ENV"[^\n]*\n[^\n]*&& PRE_OK=0',
                          "a control that CAN reach the rule would not fail the run")
+
+    def test_the_admission_rung_is_verified_inert_at_runtime_and_the_substitution_is_watched(self):
+        """The 1 TB cap must be MEASURED inert (gate_deferred == 0), not assumed; and the question the two new
+        rungs exist for -- does the rule go quiet beside admission -- must be printed next to the number."""
+        self.assertIn("inert-cap check", BODY)
+        self.assertIn('[ "${GD:-0}" = 0 ]', BODY)
+        self.assertIn("SUBSTITUTION WATCH", BODY)
+        self.assertIn("t8 +ADMISSION -> +BOTH", BODY)
 
     def test_the_verify_requires_the_banner_absent_from_both_controls(self):
         self.assertRegex(BODY, r'\$\{CB:-0\}" = 0 \] && \[ "\$\{DB:-0\}" = 0')

@@ -80,6 +80,15 @@ say "T53 model=$MODEL tp=$TP kv=$KV_BYTES prefill=${PREFILL_US}us/token (measure
 # now enforces the order, and defining them here keeps this runner on the right side of it.
 CTRL_ENV=""                                                    # cpu-only and plain disk set no RLKV variable at all
 WAIT_ENV="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=wait RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US"
+# 09-11: THE TWO RUNGS T76 GAINED, for the same reason. T53 was built as T46's three-rung twin before the 09-10
+# finding that on LMCache the two mechanisms may SUBSTITUTE rather than stack (T54: the wait rule's decline share
+# fell from 90% to 1% once admission ran). On Qwen the tier already HELPS on our own stack (T34b, +1,430 ms), so
+# whether admission makes the fetch rule unnecessary is if anything more interesting here. Admission needs the
+# hook installed, and sitecustomize installs it only when GATE_BYTES is set -- so admission ALONE runs under a
+# 1 TB cap that installs the hook and cannot bind on a 916 GB tier (T62's method; verified inert at runtime).
+INERT_GATE="RLKV_LMCACHE_GATE_BYTES=1000000000000"
+ADMIT_ENV="$INERT_GATE RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"          # the write mechanism, fetch path untouched
+BOTH_ENV="$WAIT_ENV RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"            # the same rule, plus the write mechanism
 
 # TREATMENT PREFLIGHT for the LMCACHE HOOK (09-10). Until now tools/treatment_preflight.py knew only our own tier,
 # so an LMCache arm's treatment was verified for the first time by the effect gate -- ten minutes of engine time
@@ -93,16 +102,27 @@ WAIT_ENV="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=wait RLKV_LMC
 PRE_OK=1
 .venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$WAIT_ENV" \
   --expect wait_decisions --expect wait_defer --expect wait_fetch --name "${LMP}_disk_wait" >> $LOG 2>&1 || PRE_OK=0
-# and the CONTROLS must NOT reach it: a counter that moves for every arm identifies nothing.
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$WAIT_ENV" \
+  --expect admit_declined --name "${LMP}_disk_wait (must NOT admit)" >> $LOG 2>&1 && PRE_OK=0
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$ADMIT_ENV" \
+  --expect admit_declined --expect admit_stored --name "${LMP}_admit" >> $LOG 2>&1 || PRE_OK=0
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$ADMIT_ENV" \
+  --expect wait_decisions --name "${LMP}_admit (must NOT decide)" >> $LOG 2>&1 && PRE_OK=0
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$BOTH_ENV" \
+  --expect wait_decisions --expect wait_defer --expect wait_fetch \
+  --expect admit_declined --expect admit_stored --name "${LMP}_both" >> $LOG 2>&1 || PRE_OK=0
+# and the CONTROLS must NOT reach either: a counter that moves for every arm identifies nothing.
 .venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$CTRL_ENV" \
-  --expect wait_decisions --name "${LMP}_disk" >> $LOG 2>&1 && PRE_OK=0
+  --expect wait_decisions --name "${LMP}_disk (must NOT decide)" >> $LOG 2>&1 && PRE_OK=0
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$CTRL_ENV" \
+  --expect admit_declined --name "${LMP}_disk (must NOT admit)" >> $LOG 2>&1 && PRE_OK=0
 if [ "$PRE_OK" != 1 ]; then
   say "ABORT: treatment preflight failed -- either the wait rule is unreachable under WAIT_ENV, or the plain-disk"
   say "       control reaches it too, which would make t2 an A/A. See the preflight lines above."
   echo "=== T53 NOT RUN: the treatment is not reachable, or a control carries it too ===" >> $LOG
   exit 1
 fi
-say "treatment preflight: the wait rule runs under WAIT_ENV, decides BOTH ways, and is absent from the controls"
+say "treatment preflight: each rung carries exactly its own mechanisms -- the rule in disk_wait and both, admission in admit and both, neither in cpuonly/disk"
 
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
@@ -197,6 +217,8 @@ lm_run() { # tag disk_on extra_env
 lm_run ${LMP}_cpuonly       0 "$CTRL_ENV"
 lm_run ${LMP}_disk          1 "$CTRL_ENV"
 lm_run ${LMP}_disk_wait     1 "$WAIT_ENV"
+lm_run ${LMP}_admit         1 "$ADMIT_ENV"
+lm_run ${LMP}_both          1 "$BOTH_ENV"
 
 # ---------------------------------------------------------------- verify-by-effect + analysis
 wstat() { grep -oE "$1=[0-9]+" "$2" 2>/dev/null | cut -d= -f2 | sort -n | tail -1; }
@@ -208,11 +230,21 @@ verify_wait() {
   WDEC=$(wstat wait_decisions "$L"); WDEF=$(wstat wait_defer "$L"); WFET=$(wstat wait_fetch "$L"); WCOLD=$(wstat wait_cold_fetch "$L"); WSVC=$(wstat wait_svc_mbps "$L"); WW=$(wstat wait_last_wait_ms "$L"); WR=$(wstat wait_last_recompute_ms "$L")
   say "  wait verify: banner in cpuonly=${CB:-0} disk=${DB:-0} (both MUST be 0); disk_wait banner=${WB:-0} (>0) decisions=${WDEC:-0} declined=${WDEF:-0} fetched=${WFET:-0} cold=${WCOLD:-0} service ${WSVC:-MISSING} MB/s per read; last: wait ${WW:-?} ms vs recompute ${WR:-?} ms"
   say "  NOTE on Qwen: declines MAY be 0 and that is CORRECT here -- if every hit pays, a rule that declines nothing is the right rule, and t2 will show it as a disk replica."
-  WOK=0; [ "${CB:-0}" = 0 ] && [ "${DB:-0}" = 0 ] && [ "${WB:-0}" -gt 0 ] && [ "${WDEC:-0}" -gt 0 ] && [ "${WSVC:-0}" -gt 0 ] && WOK=1
+  local AB AB2 WB2 GD GC
+  AB=$(grep -c 'LMCACHE STORE ADMISSION ACTIVE' "logs/serve_lmcache_${LMP}_admit.log" 2>/dev/null)
+  AB2=$(grep -c 'LMCACHE STORE ADMISSION ACTIVE' "logs/serve_lmcache_${LMP}_both.log" 2>/dev/null)
+  WB2=$(grep -c 'LMCACHE WAIT RULE ACTIVE' "logs/serve_lmcache_${LMP}_admit.log" 2>/dev/null)
+  GD=$(wstat gate_deferred "logs/serve_lmcache_${LMP}_admit.log"); GC=$(wstat gate_calls "logs/serve_lmcache_${LMP}_admit.log")
+  say "  admission verify: banner admit=${AB:-0} both=${AB2:-0} (>0); wait banner in admit=${WB2:-0} (MUST be 0)"
+  say "  inert-cap check on ${LMP}_admit: gate_calls=${GC:-0} (>0: hook installed) gate_deferred=${GD:-0} (MUST be 0)"
+  say "  SUBSTITUTION WATCH: the wait rule declined $(wstat wait_defer "logs/serve_lmcache_${LMP}_disk_wait.log") alone and $(wstat wait_defer "logs/serve_lmcache_${LMP}_both.log") beside admission (T54 on Llama: 90% -> 1%)"
+  WOK=0; [ "${CB:-0}" = 0 ] && [ "${DB:-0}" = 0 ] && [ "${WB:-0}" -gt 0 ] && [ "${WDEC:-0}" -gt 0 ] && [ "${WSVC:-0}" -gt 0 ] \
+    && [ "${AB:-0}" -gt 0 ] && [ "${AB2:-0}" -gt 0 ] && [ "${WB2:-0}" = 0 ] && [ "${GC:-0}" -gt 0 ] && [ "${GD:-0}" = 0 ] && WOK=1
 }
 verify_wait
-ALL=1; for A in ${LMP}_cpuonly ${LMP}_disk ${LMP}_disk_wait; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
-VERD=1; for A in ${LMP}_cpuonly ${LMP}_disk ${LMP}_disk_wait; do .venv/bin/python3 tools/arm_verdict.py "$A" --lmcache > /dev/null 2>&1 || VERD=0; done
+ARMS="${LMP}_cpuonly ${LMP}_disk ${LMP}_disk_wait ${LMP}_admit ${LMP}_both"
+ALL=1; for A in $ARMS; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
+VERD=1; for A in $ARMS; do .venv/bin/python3 tools/arm_verdict.py "$A" --lmcache > /dev/null 2>&1 || VERD=0; done
 if [ "$ALL" = 1 ] && [ "$WOK" = 1 ] && [ "$VERD" = 1 ]; then
   say "analysis (the registration is printed before any number)"
   .venv/bin/python - "$LMP" >> $LOG 2>&1 <<'PY'
@@ -226,14 +258,24 @@ def pair(a, b, lab):
     A, B = rows(a), rows(b); c = sorted(set(A) & set(B)); d = [B[i] - A[i] for i in c]
     m = st.mean(d); se = st.stdev(d) / math.sqrt(len(c))
     print(f"  {lab:<52}{m*1000:>+7.0f} +/- {se*1000:<4.0f} t={m/se:>+5.1f} n={len(c)}"); return m, m / se
-C, D, W = f"{LMP}_cpuonly", f"{LMP}_disk", f"{LMP}_disk_wait"
+C, D, W, A, BO = f"{LMP}_cpuonly", f"{LMP}_disk", f"{LMP}_disk_wait", f"{LMP}_admit", f"{LMP}_both"
 print("(T53) LMCACHE ON QWEN2.5 (Crucial, LMCache 0.5.4, 1,000 requests each, same session). second minus first; NEGATIVE = second faster")
 print("  registered: t3 = cpuonly -> disk_wait PASSES if < 0 at t < -2; FAILS if > +500 ms. t1 and t2 are REPORTED:")
 print("  on Llama-2 t1 was +4,710 ms (the tier HARMS); a negative t1 here says that harm is a KV-SIZE property.")
-for a in (C, D, W): print(f"  {a:<20}{dev(a)}  mean ttft {st.mean(rows(a).values())*1000:.0f} ms")
+print("  09-11: two rungs added (admission alone under an inert cap; both), so t6/t7/t8 and the 2x2 are REPORTED too.")
+for a, lab in ((C, "cpu-only"), (D, "+disk"), (W, "+disk +RULE"), (A, "+disk +ADMISSION"), (BO, "+disk +BOTH")):
+    print(f"  {a:<20}({lab:<18}) {dev(a)}  mean ttft {st.mean(rows(a).values())*1000:.0f} ms")
 t1, z1 = pair(C, D, "t1 cpu-only -> +disk (the tier COSTS if >0, HELPS if <0)")
 t2, z2 = pair(D, W, "t2 disk -> +WAIT RULE (rule recovers if <0)")
 t3, z3 = pair(C, W, "t3 cpu-only -> disk + WAIT RULE (THE HEADLINE if <0)")
+t6, z6 = pair(D, A, "t6 disk -> +ADMISSION (write mechanism on the tier)")
+t7, z7 = pair(C, A, "t7 cpu-only -> +ADMISSION (NOVELTY 2 ALONE vs no disk)")
+t5, z5 = pair(W, BO, "t5 +RULE -> +BOTH (does admission ADD to the rule?)")
+t8, z8 = pair(A, BO, "t8 +ADMISSION -> +BOTH (does the rule ADD to admission?)")
+print()
+print("  THE 2x2 (mean TTFT, ms):        no admission      + admission")
+print(f"      no fetch rule   {st.mean(rows(D).values())*1000:>12.0f} {st.mean(rows(A).values())*1000:>16.0f}")
+print(f"      + fetch rule    {st.mean(rows(W).values())*1000:>12.0f} {st.mean(rows(BO).values())*1000:>16.0f}")
 if t3 < 0 and z3 < -2:
     verdict = ("PASS -- on Qwen the three-tier configuration with our rule BEATS LMCache's no-disk configuration. "
                "C5 gains its second model and C10 stops being a Llama-only statement.")
@@ -247,12 +289,26 @@ print(f"  VERDICT: {verdict}")
 if t1 < 0:
     print("  NOTE: t1 < 0 -- LMCache's disk tier HELPS on Qwen. That is the first evidence we have that the +4,710 ms")
     print("        cost measured on Llama-2 is a property of a 0.5 MB/token KV, not of LMCache's disk path.")
+import re as _re
+def declines(arm):
+    try:
+        txt = open(f"logs/serve_lmcache_{arm}.log", errors="replace").read()
+        d = max(int(x) for x in _re.findall(r"wait_defer=(\d+)", txt) or [0]); f = max(int(x) for x in _re.findall(r"wait_fetch=(\d+)", txt) or [0])
+        return 100.0 * d / (d + f) if d + f else None
+    except Exception:
+        return None
+sw, sb = declines(W), declines(BO)
+if sw is not None and sb is not None:
+    print(f"  SUBSTITUTION: the wait rule declined {sw:.0f}% of disk hits alone and {sb:.0f}% beside admission (T54 on Llama: 90% -> 1%)")
+    print("      -> " + ("the mechanisms SUBSTITUTE on Qwen too" if sw - sb > 30 else "the mechanisms STACK on Qwen: the rule keeps declining beside admission"))
+if abs(t8 * 1000) <= 200:
+    print(f"  AND: adding the rule to admission moves TTFT {t8*1000:+.0f} ms -- admission alone is as good as the pair here.")
 PY
-  for P in "${LMP}_cpuonly ${LMP}_disk" "${LMP}_disk ${LMP}_disk_wait" "${LMP}_cpuonly ${LMP}_disk_wait"; do
+  for P in "${LMP}_cpuonly ${LMP}_disk" "${LMP}_disk ${LMP}_disk_wait" "${LMP}_cpuonly ${LMP}_disk_wait" "${LMP}_disk ${LMP}_admit" "${LMP}_admit ${LMP}_both" "${LMP}_cpuonly ${LMP}_both"; do
     set -- $P
     PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$1.json" "results/prefetch_ceiling/$2.json" >> $LOG 2>&1
   done
-  echo "=== T53 COMPLETE (${LMP}_cpuonly/${LMP}_disk/${LMP}_disk_wait) ===" >> $LOG
+  echo "=== T53 COMPLETE ($ARMS) ===" >> $LOG
 else
   echo "=== T53 FAILED: an arm did not bank, the wait rule never decided, or an arm verdict is VOID ===" >> $LOG
   echo "ARM_FAILED t53_lmcache_qwen $(date '+%m-%d %H:%M')" > logs/ARM_ALERT
