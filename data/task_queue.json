@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 12,
+      "order": 11,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 10,
+      "order": 9,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1056,7 +1056,7 @@
       "start": "Fri 09-11 15:30",
       "eta_end": "Fri 09-11 18:50",
       "gating": [],
-      "order": 6,
+      "order": 5,
       "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not) | eta_end=Fri 09-11 ~22:30 | 09-09 18:30 MOVED from Fri 09-11 19:00 to the Thursday overnight block (was Fri 09-11 19:00 -> Fri 09-11 22:30). Between now and Fri 22:30 the schedule had 22 idle GPU-hours, two of them 8-hour overnight blocks, and unattended time is exactly what a 3.3 h arm set wants. T53 is the queue's declared filler and has no dependencies, so it is the one task that can move without disturbing anything. It starts 15 min after T49c11/T62 finish, which is inside their cool-down. Freeing Friday evening also de-risks T65: if T66 slips on Thursday, the live RL arm can take Friday evening instead of being squeezed against the weekend freeze."
     },
     {
@@ -1161,7 +1161,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 7,
+      "order": 6,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1572,7 +1572,7 @@
     {
       "id": "T68",
       "priority": "P1",
-      "order": 3,
+      "order": 2,
       "title": "THE LEARNER ON THE FETCH DECISION, aimed where the bound says the room is: a policy that acts only in the low-margin buckets T37b/T61 identified and defers to the wait rule everywhere else",
       "status": "BUILT — stage 1 passed, runner ready (llama)",
       "claims": [
@@ -1595,7 +1595,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 11,
+      "order": 10,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1615,7 +1615,7 @@
     {
       "id": "T70",
       "priority": "P1",
-      "order": 4,
+      "order": 3,
       "title": "C10's Qwen boundary: a concurrency sweep to find the load at which the wait rule starts paying, turning 'ties on the light load' into a stated boundary condition",
       "status": "BUILT -- runner and analysis ready, 14 tests",
       "claims": [
@@ -1654,12 +1654,12 @@
       "notes": "PROPOSED 09-10, accepted. As of 09-10 we have an empirical asymmetry with NO mechanism behind it: a learner has room on the fetch decision on BOTH models (T37b 2,548 ms, T61 1,601 ms) and none at all on the write decision (T66 stage C -- every gap-based candidate significantly WORSE than touch>=2). Hypothesis: the write decision's state is nearly summarised by the touch count, while the fetch decision depends on queue depth, in-flight bytes and the rule's own margin, which no counter captures. Testable from logs already banked -- T66's 691,200-row admission log and T37b/T61's wait decision logs -- so it costs no GPU time. Turns a results-section observation into a contribution.",
       "parallel_exception": "parallel (confirmed 2026-09-10) -- off-engine analysis on banked logs; no GPU, no serving path",
       "machine_hours": 0.0,
-      "result": "DONE 09-10 13:00, off-engine while T55 held the GPU. REGISTERED BAR FAILS and the mechanism test CONTRADICTS the hypothesis, in the opposite direction. Registered: WRITE AUC(all state) 0.736 vs FETCH 0.882, difference -0.145 against a bar of >= +0.10 -- the FETCH outcome is the more predictable one. Sufficiency: on the write side touch alone gives 0.630 and all state 0.736 (+0.107), while on the fetch side margin alone gives 0.859 and all state 0.882 (+0.023) -- so it is the MARGIN that is nearly sufficient, not the touch counter. By the registered fails_if the asymmetry is reported as an UNEXPLAINED empirical fact and is not dressed in a mechanism it does not have. TWO TENSIONS SURFACED, both worth more than the hypothesis was: (1) the write side has predictive signal beyond the counter (+0.107 AUC) and yet stage C found no policy beating touch>=2 -- both can hold if the signal is not expressible as a THRESHOLD, and every stage C candidate was a gap cutoff while P(loaded|gap) is U-shaped (57.4% / 31.2% / 50.7%). So the write-side negative may indict the POLICY CLASS rather than the room, which is a materially weaker claim than 'RL cannot help on writes' and must not be conflated with it. (2) on the fetch side the rule already HOLDS the informative state and uses it with a badly placed threshold, which is exactly T37b's bucket picture and a better motivation for T68 than the one it had. LIMITATION, stated before the run: the two AUCs are over different outcomes and sample sizes, so the absolute comparison is partly apples-to-oranges -- a weakness of how the bar was written, and part of why the honest reading is 'failed' rather than 'reinterpreted'. Full write-up: results/notes/t71_state_sufficiency_2026-09-10.md"
+      "result": "DONE 09-10 13:00, off-engine while T55 held the GPU. REGISTERED BAR FAILS and the mechanism test CONTRADICTS the hypothesis, in the opposite direction. Registered: WRITE AUC(all state) 0.736 vs FETCH 0.882, difference -0.145 against a bar of >= +0.10 -- the FETCH outcome is the more predictable one. Sufficiency: on the write side touch alone gives 0.630 and all state 0.736 (+0.107), while on the fetch side margin alone gives 0.859 and all state 0.882 (+0.023) -- so it is the MARGIN that is nearly sufficient, not the touch counter. By the registered fails_if the asymmetry is reported as an UNEXPLAINED empirical fact and is not dressed in a mechanism it does not have. TWO TENSIONS SURFACED, both worth more than the hypothesis was: (1) the write side has predictive signal beyond the counter (+0.107 AUC) and yet stage C found no policy beating touch>=2 -- both can hold if the signal is not expressible as a THRESHOLD, and every stage C candidate was a gap cutoff while P(loaded|gap) is U-shaped (by gap tercile 50.5% / 32.0% / 43.5%; CORRECTED 09-10 by T74 -- the figures first recorded here, 57.4/31.2/50.7, were hand-computed and no subset or bucketing reproduces them, though the U-SHAPE itself survives every subset and bucketing tried; re-run tools/t74_lru_model.py). So the write-side negative may indict the POLICY CLASS rather than the room, which is a materially weaker claim than 'RL cannot help on writes' and must not be conflated with it. (2) on the fetch side the rule already HOLDS the informative state and uses it with a badly placed threshold, which is exactly T37b's bucket picture and a better motivation for T68 than the one it had. LIMITATION, stated before the run: the two AUCs are over different outcomes and sample sizes, so the absolute comparison is partly apples-to-oranges -- a weakness of how the bar was written, and part of why the honest reading is 'failed' rather than 'reinterpreted'. Full write-up: results/notes/t71_state_sufficiency_2026-09-10.md"
     },
     {
       "id": "T72",
       "priority": "P1",
-      "order": 5,
+      "order": 4,
       "title": "T56's backlog-coefficient sweep on QWEN: stage 1 says the light load's headroom is UNIFORMLY signed, so a constant should recover it -- the same sweep that failed on Llama",
       "status": "BUILT -- launcher ready (scripts/t72_launch.sh)",
       "claims": [
@@ -1681,7 +1681,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 8,
+      "order": 7,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -1702,9 +1702,8 @@
     {
       "id": "T74",
       "priority": "P1",
-      "order": 2,
       "title": "C3's sharpest instance: WHY the write-side simulator and the live engine disagreed -- the LRU model makes long-gap blocks unhittable by construction, the real tier keeps them",
-      "status": "planned — off-engine, no GPU",
+      "status": "done -- registered FAIL: the hypothesis is refused",
       "claims": [
         "C3",
         "C6",
@@ -1719,12 +1718,14 @@
       "eta_end": "Thu 09-10 20:30",
       "parallel_exception": "parallel (confirmed 2026-09-10) -- off-engine on a banked trace and a banked log; no GPU, no serving path",
       "notes": "PROPOSED 09-10 by the user: 'T66 is the row I'd rehearse'. THE STORY SO FAR, all measured today: stage A cleared its registered bar at 30.3% oracle-gap capture on held-out TRACE data; stage C then found no candidate beats touch>=2 on the LIVE log, with every gap-capped policy significantly worse. The estimator is not at fault -- it passed a placebo test, 0 of 12 false positives at matched interval width -- and the live log shows P(loaded | gap) is U-SHAPED, so a gap CAP declines a population that is loaded 50.7% of the time. The hypothesis this task tests is that the simulator's LRU tier model makes a long-gap block unhittable BY CONSTRUCTION, so monotone decay is true of the model rather than of the workload. If it holds, C3 gains an instance where the exact predicate that inverted can be shown, which is far stronger than the other five. NOTE it is a hypothesis: the U-shape is measured, the CAUSE is not.",
-      "machine_hours": 0.0
+      "machine_hours": 0.0,
+      "result": "FAIL CONDITION MET (09-10, off-engine). P(loaded | gap) on ONE stream, scored two ways: LIVE 55.7/42.5/30.0/29.5/52.7% NON-MONOTONE; the simulator's LRU tier MONOTONE at 3,200 and 6,400 blocks but NEITHER at 12,800 and NON-MONOTONE at 25,600. An LRU tier gives monotone decay only where it binds hard, so the eviction model is NOT what separated stage A from stage C. C3 gains no instance and the mechanism sentence does not get written; T71's 'unexplained empirical fact' stands. Note: results/notes/t74_lru_model_2026-09-10.md. Also corrects the hand-made 57.4/31.2/50.7 figures in the T71 note -- no subset or bucketing reproduces them.",
+      "landed": "2026-09-10"
     },
     {
       "id": "T75",
       "priority": "P1",
-      "order": 9,
+      "order": 8,
       "machine_hours": 6.5,
       "title": "Replace touch>=2 with a LEARNED admitter that is not a threshold: stage C found no gap CUTOFF that beats the counter, but T71 shows the state carries signal a cutoff cannot express",
       "status": "planned — stage 1 off-engine gates the arm",

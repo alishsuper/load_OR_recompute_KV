@@ -40,11 +40,16 @@ from sim_write_bound import load_derived, tier_pass, wasted_positions   # noqa: 
 from sim_tier_bound import gpu_stage                                    # noqa: E402
 
 
-def policy_pass(residue, cap, decide, ghost_cap=200000, window=200):
+def policy_pass(residue, cap, decide, ghost_cap=200000, window=200, on_event=None):
     """Replay the tier, asking `decide(feats)` at every miss. Every feature is built from the PAST only.
 
     The loop mirrors heuristic_pass in sim_write_bound.py: same bounded ghost list, same LRU tier, same accounting.
     The only difference is that the admission test is a callable instead of a fixed count.
+
+    on_event, if given, is called as on_event(kind, pos, key, extra) with kind in {"load", "store"} -- "load" for a
+    hit and "store" for every admission DECISION, whose extra is {"feats": ..., "admitted": bool}. It exists so
+    T74 can measure this model's own P(loaded | gap) using THIS loop rather than a copy of it; it never changes
+    what the loop does, which tests/test_t74_lru_model.py checks by running both ways and comparing the counters.
     """
     tier: "OrderedDict[str, bool]" = OrderedDict()
     ghost: "OrderedDict[str, list]" = OrderedDict()
@@ -55,6 +60,8 @@ def policy_pass(residue, cap, decide, ghost_cap=200000, window=200):
             loads += 1
             tier.move_to_end(k)
             recent.append(1)
+            if on_event is not None:
+                on_event("load", pos, k, None)
             continue
         recent.append(0)
         rec = ghost.get(k)
@@ -65,8 +72,12 @@ def policy_pass(residue, cap, decide, ghost_cap=200000, window=200):
         if len(ghost) > ghost_cap:
             ghost.popitem(last=False)
         decisions += 1
-        if not decide({"n": n, "gap": gap, "occ": len(tier) / max(cap, 1),
-                       "hit_rate": (sum(recent) / len(recent)) if recent else 0.0, "pos": pos}):
+        feats = {"n": n, "gap": gap, "occ": len(tier) / max(cap, 1),
+                 "hit_rate": (sum(recent) / len(recent)) if recent else 0.0, "pos": pos}
+        ok = decide(feats)
+        if on_event is not None:
+            on_event("store", pos, k, {"feats": feats, "admitted": bool(ok)})
+        if not ok:
             continue
         admits += 1
         stores += 1
