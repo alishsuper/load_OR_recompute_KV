@@ -42,18 +42,23 @@ class Hygiene(unittest.TestCase):
 class TheRungsAreDistinct(unittest.TestCase):
     def test_there_are_exactly_four_arms_in_ladder_order(self):
         runs = re.findall(r"^lm_run\s+\$\{LMP\}_(\S+)\s+(\d)\s+\"\$(\w+)\"", BODY, re.M)
-        self.assertEqual([r[0] for r in runs], ["cpuonly", "disk", "disk_wait", "both"])
-        self.assertEqual([r[1] for r in runs], ["0", "1", "1", "1"], "the disk flag is wrong on some rung")
-        self.assertEqual([r[2] for r in runs], ["CTRL_ENV", "CTRL_ENV", "WAIT_ENV", "BOTH_ENV"])
+        self.assertEqual([r[0] for r in runs], ["cpuonly", "disk", "disk_wait", "admit", "both"])
+        self.assertEqual([r[1] for r in runs], ["0", "1", "1", "1", "1"], "the disk flag is wrong on some rung")
+        self.assertEqual([r[2] for r in runs], ["CTRL_ENV", "CTRL_ENV", "WAIT_ENV", "ADMIT_ENV", "BOTH_ENV"])
 
     def test_the_envs_add_exactly_one_mechanism_per_rung(self):
         assigns = [l for l in BODY.split("\n")
-                   if re.match(r"^(PREFILL_US|CTRL_ENV|WAIT_ENV|BOTH_ENV)=", l)]
+                   if re.match(r"^(PREFILL_US|INERT_GATE|CTRL_ENV|WAIT_ENV|ADMIT_ENV|BOTH_ENV)=", l)]
         def resolve(var):
             r = subprocess.run(["bash", "-c", "\n".join(assigns) + f'\necho "${var}"'],
                                cwd=REPO, capture_output=True, text=True, timeout=60)
             return r.stdout.strip()
         ctrl, wait, both = resolve("CTRL_ENV"), resolve("WAIT_ENV"), resolve("BOTH_ENV")
+        admit = resolve("ADMIT_ENV")
+        self.assertIn("RLKV_LMCACHE_ADMIT_MIN_TOUCH=2", admit)
+        self.assertNotIn("GATE_MODE=wait", admit, "the admission-only rung carries the fetch rule")
+        self.assertIn("RLKV_LMCACHE_GATE_BYTES=1000000000000", admit,
+                      "admission needs the hook installed, and only an INERT cap installs it without a fetch gate")
         self.assertEqual(ctrl, "", "the controls carry env")
         self.assertIn("RLKV_LMCACHE_GATE_MODE=wait", wait)
         self.assertNotIn("ADMIT_MIN_TOUCH", wait, "the rule-only rung carries admission; t3 would not be the rule alone")
@@ -71,11 +76,16 @@ class TheRungsAreDistinct(unittest.TestCase):
             if not line.rstrip().endswith("\\"):
                 joined.append(" ".join(buf.split())); buf = ""
         calls = [c for c in joined if "treatment_preflight.py" in c]
-        self.assertEqual(len(calls), 5, f"expected 5 preflight calls, got {len(calls)}: {calls}")
+        self.assertEqual(len(calls), 7, f"expected 7 preflight calls, got {len(calls)}: {calls}")
         must_pass = [c for c in calls if c.endswith("|| PRE_OK=0")]
         must_fail = [c for c in calls if c.endswith("&& PRE_OK=0")]
-        self.assertEqual(len(must_pass), 2, "the two treated rungs are not both proved reachable")
-        self.assertEqual(len(must_fail), 3, "the controls and the rule-only rung are not proved to LACK a mechanism")
+        self.assertEqual(len(must_pass), 3, "the three treated rungs are not all proved reachable")
+        self.assertEqual(len(must_fail), 4, "some rung is not proved to LACK the mechanism it must not have")
+        admit_pass = [c for c in must_pass if '"$ADMIT_ENV"' in c][0]
+        for e in ("admit_declined", "admit_stored"):
+            self.assertIn(f"--expect {e}", admit_pass)
+        self.assertTrue(any('"$ADMIT_ENV"' in c and "wait_decisions" in c for c in must_fail),
+                        "nothing proves the admission-only rung does NOT run the fetch rule")
         # the rule rung must prove the fetch mechanism and DISprove admission
         rule_pass = [c for c in must_pass if '"$WAIT_ENV"' in c][0]
         for e in ("wait_decisions", "wait_defer", "wait_fetch"):
@@ -153,3 +163,22 @@ class TheMachineryMatchesItsSibling(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheFifthRungAnswersStackOrSubstitute(unittest.TestCase):
+    """Without an admission-only arm the ladder measures the PAIR and cannot say which mechanism carries it.
+    T54 suggests they do not stack: the wait rule's decline share fell 90% -> 1% once admission ran."""
+
+    def test_the_inert_cap_is_verified_inert_at_runtime_not_assumed(self):
+        self.assertIn("inert-cap check", BODY)
+        self.assertIn("gate_deferred=${GD:-0} (MUST be 0)", BODY)
+
+    def test_it_reports_whether_the_rule_goes_quiet_beside_admission(self):
+        self.assertIn("SUBSTITUTION", BODY)
+        self.assertIn("t8 +ADMISSION -> +BOTH", BODY)
+
+    def test_novelty_two_gets_its_own_standalone_number(self):
+        self.assertIn("NOVELTY 2 ALONE vs no disk", BODY)
+
+    def test_all_five_arms_are_checked_before_the_analysis_runs(self):
+        self.assertIn('ARMS="${LMP}_cpuonly ${LMP}_disk ${LMP}_disk_wait ${LMP}_admit ${LMP}_both"', BODY)

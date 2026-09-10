@@ -21,8 +21,15 @@
 #
 #   lm_<sfx>_cpuonly     LMCache 0.5.4, CPU tier only (16 GB)              -- THE CONTROL for every comparison
 #   lm_<sfx>_disk        + local disk tier on the Crucial (2 x 200 GB)     -- the tier as they ship it
-#   lm_<sfx>_disk_wait   + our WAIT RULE  (the fetch mechanism)
-#   lm_<sfx>_both        + our STORE ADMISSION as well (the write mechanism)
+#   lm_<sfx>_disk_wait   + our WAIT RULE  (the fetch mechanism alone)
+#   lm_<sfx>_admit       + our STORE ADMISSION alone, fetch path untouched (1 TB cap: installs the hook, cannot bind)
+#   lm_<sfx>_both        + BOTH mechanisms
+#
+# THE FIFTH RUNG EXISTS BECAUSE THE FOUR-RUNG VERSION COULD NOT ANSWER THE QUESTION THAT MATTERS. Without an
+# admission-only arm the ladder measures the PAIR and cannot say which mechanism carries it -- and T54 suggests
+# they do not stack at all: there the wait rule's decline share fell from 90% to 1% once admission ran, i.e.
+# admission shrinks the footprint until declining stops paying and the fetch rule goes quiet. t8 (+ADMISSION ->
+# +BOTH) is the test: if adding the rule to admission moves nothing, admission alone is the LMCache result.
 #
 # 2 x 200 GB, NOT 2 x 400. That is the capacity matched to our own tier's budget (risk 15), it is the setting
 # T49c11 already measured the first three arms in, and it is the fair comparison a reviewer will ask for. This
@@ -88,6 +95,14 @@ say "T76 model=$(basename $MODEL) tp=$TP kv=$KV_BYTES prefill=${PREFILL_US}us/to
 CTRL_ENV=""                                                    # cpu-only and plain disk set no RLKV variable at all
 WAIT_ENV="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=wait RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US"
 BOTH_ENV="$WAIT_ENV RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"            # the same rule, plus the write-side mechanism
+# THE FIFTH RUNG (added 09-10 after the user asked whether the two mechanisms STACK). Admission needs the hook
+# installed, and lmcache_hook/sitecustomize.py installs it only when RLKV_LMCACHE_GATE_BYTES is set -- so running
+# admission ALONE means installing the hook under a cap that cannot bind. T62 did exactly this: 1 TB on a 916 GB
+# tier, verified inert (gate_calls 9,924, gate_deferred 0). Without this rung the ladder measures the pair and
+# cannot say WHICH mechanism carries it, which is the question worth asking: in T54 the wait rule's decline share
+# fell from 90% to 1% once admission ran, so they may SUBSTITUTE rather than stack.
+INERT_GATE="RLKV_LMCACHE_GATE_BYTES=1000000000000"
+ADMIT_ENV="$INERT_GATE RLKV_LMCACHE_ADMIT_MIN_TOUCH=2"          # the write mechanism with the fetch path untouched
 
 # TREATMENT PREFLIGHT for the LMCACHE HOOK (09-10). Until now tools/treatment_preflight.py knew only our own tier,
 # so an LMCache arm's treatment was verified for the first time by the effect gate -- ten minutes of engine time
@@ -108,6 +123,11 @@ PRE_OK=1
 .venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$BOTH_ENV" \
   --expect wait_decisions --expect wait_defer --expect wait_fetch \
   --expect admit_declined --expect admit_stored --name "${LMP}_both" >> $LOG 2>&1 || PRE_OK=0
+# the ADMISSION-ONLY arm: the write mechanism reachable, the fetch rule NOT
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$ADMIT_ENV" \
+  --expect admit_declined --expect admit_stored --name "${LMP}_admit" >> $LOG 2>&1 || PRE_OK=0
+.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$ADMIT_ENV" \
+  --expect wait_decisions --name "${LMP}_admit (must NOT decide)" >> $LOG 2>&1 && PRE_OK=0
 # the CONTROLS: neither mechanism may be reachable, or the ladder has no bottom rung
 .venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$CTRL_ENV" \
   --expect wait_decisions --name "${LMP}_disk (must NOT decide)" >> $LOG 2>&1 && PRE_OK=0
@@ -119,7 +139,7 @@ if [ "$PRE_OK" != 1 ]; then
   echo "=== T76 NOT RUN: the ladder's rungs are not distinct ===" >> $LOG
   exit 1
 fi
-say "treatment preflight: each rung carries exactly its own mechanisms -- rule in disk_wait and both; admission in both ONLY; neither in cpuonly/disk"
+say "treatment preflight: each rung carries exactly its own mechanisms -- the rule in disk_wait and both, admission in admit and both, neither in cpuonly/disk"
 
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
@@ -214,6 +234,7 @@ lm_run() { # tag disk_on extra_env
 lm_run ${LMP}_cpuonly       0 "$CTRL_ENV"
 lm_run ${LMP}_disk          1 "$CTRL_ENV"
 lm_run ${LMP}_disk_wait     1 "$WAIT_ENV"
+lm_run ${LMP}_admit         1 "$ADMIT_ENV"
 lm_run ${LMP}_both          1 "$BOTH_ENV"
 
 # ---------------------------------------------------------------- verify-by-effect + analysis
@@ -235,16 +256,25 @@ verify_ladder() {
     D=$(wstat wait_defer "logs/serve_lmcache_${LMP}_${A}.log"); F=$(wstat wait_fetch "logs/serve_lmcache_${LMP}_${A}.log")
     say "  ${LMP}_${A}: wait rule declined ${D:-0} of $(( ${D:-0} + ${F:-0} )) disk hits"
   done
-  B=$(grep -c 'LMCACHE STORE ADMISSION ACTIVE' "logs/serve_lmcache_${LMP}_both.log" 2>/dev/null)
-  [ "${B:-0}" -gt 0 ] || { say "  VERIFY FAIL: ${LMP}_both has no admission banner"; WOK_L=0; }
+  B=$(grep -c 'LMCACHE WAIT RULE ACTIVE' "logs/serve_lmcache_${LMP}_admit.log" 2>/dev/null)
+  [ "${B:-0}" = 0 ] || { say "  VERIFY FAIL: the admission-only arm carries the WAIT RULE; then it is not admission alone"; WOK_L=0; }
+  # the inert cap must be MEASURED inert, not assumed: if it ever binds, this arm has a fetch gate in it too
+  GD=$(wstat gate_deferred "logs/serve_lmcache_${LMP}_admit.log"); GC=$(wstat gate_calls "logs/serve_lmcache_${LMP}_admit.log")
+  say "  ${LMP}_admit: inert-cap check gate_calls=${GC:-0} (>0: the hook installed) gate_deferred=${GD:-0} (MUST be 0)"
+  [ "${GC:-0}" -gt 0 ] && [ "${GD:-0}" = 0 ] || { say "  VERIFY FAIL: the 1 TB cap was not inert (or the hook never installed)"; WOK_L=0; }
+  for A in admit both; do
+    B=$(grep -c 'LMCACHE STORE ADMISSION ACTIVE' "logs/serve_lmcache_${LMP}_${A}.log" 2>/dev/null)
+    [ "${B:-0}" -gt 0 ] || { say "  VERIFY FAIL: ${LMP}_${A} has no admission banner"; WOK_L=0; }
+  done
   local AO AD
   AO=$(wstat admit_offers "logs/serve_lmcache_${LMP}_both.log"); AD=$(wstat admit_declined "logs/serve_lmcache_${LMP}_both.log")
+  say "  SUBSTITUTION WATCH: the wait rule declined $(wstat wait_defer "logs/serve_lmcache_${LMP}_disk_wait.log") of its decisions alone, and $(wstat wait_defer "logs/serve_lmcache_${LMP}_both.log") beside admission (T54: 90% -> 1%)"
   say "  ${LMP}_both: admission declined ${AD:-0} of ${AO:-0} store offers"
   [ "${AD:-0}" -gt 0 ] || { say "  VERIFY FAIL: admission never declined a store -- it is not a policy"; WOK_L=0; }
   WOK=$WOK_L
 }
 verify_ladder
-ARMS="${LMP}_cpuonly ${LMP}_disk ${LMP}_disk_wait ${LMP}_both"
+ARMS="${LMP}_cpuonly ${LMP}_disk ${LMP}_disk_wait ${LMP}_admit ${LMP}_both"
 ALL=1; for A in $ARMS; do [ -s "results/prefetch_ceiling/$A.json" ] || ALL=0; done
 VERD=1; for A in $ARMS; do .venv/bin/python3 tools/arm_verdict.py "$A" --lmcache > /dev/null 2>&1 || VERD=0; done
 if [ "$ALL" = 1 ] && [ "$WOK" = 1 ] && [ "$VERD" = 1 ]; then
@@ -261,24 +291,33 @@ def pair(a, b, lab):
     A, B = rows(a), rows(b); c = sorted(set(A) & set(B)); d = [B[i] - A[i] for i in c]
     m = st.mean(d); se = st.stdev(d)/math.sqrt(len(c))
     print(f"  {lab:<54}{m*1000:>+7.0f} +/- {se*1000:<4.0f} t={m/se:>+6.1f} n={len(c)}"); return m*1000, m/se
-C, D, W, BO = f"{LMP}_cpuonly", f"{LMP}_disk", f"{LMP}_disk_wait", f"{LMP}_both"
+C, D, W, A, BO = (f"{LMP}_cpuonly", f"{LMP}_disk", f"{LMP}_disk_wait", f"{LMP}_admit", f"{LMP}_both")
 print("(T76) THE LMCACHE LADDER AGAINST CPU-ONLY (Crucial, LMCache 0.5.4, Llama-2 TP2, 2 x 200 GB, 1,000 req/arm, ONE session)")
 print("  registered: t4 = cpuonly -> BOTH is the headline. PASSES if < 0 at t < -2 (their tier BEATS no disk once")
 print("  both our mechanisms run); PARITY if |t4| <= 300 ms (the tier becomes FREE); FAILS if > +500 ms.")
-print("  t1/t2/t3/t5 are REPORTED. T49c11 measured t1 +3,245 +/- 106 and t3 +534 +/- 34 on these same three rungs.")
-for a, lab in ((C, "cpu-only"), (D, "+disk"), (W, "+disk +WAIT RULE"), (BO, "+disk +RULE +ADMISSION")):
+print("  The ADMISSION-ONLY rung decides whether the two mechanisms STACK or whether one substitutes for the")
+print("  other -- in T54 the wait rule's decline share fell from 90% to 1% once admission ran.")
+for a, lab in ((C, "cpu-only"), (D, "+disk"), (W, "+disk +RULE"), (A, "+disk +ADMISSION"), (BO, "+disk +BOTH")):
     r = rows(a); rd, wr = dev(a)
-    print(f"  {a:<22}({lab:<22}) mean {st.mean(r.values())*1000:>7.0f} ms  n={len(r):<5} "
+    print(f"  {a:<22}({lab:<18}) mean {st.mean(r.values())*1000:>7.0f} ms  n={len(r):<5} "
           f"read {'?' if rd is None else f'{rd:7.1f}'} GB  wrote {'?' if wr is None else f'{wr:7.1f}'} GB")
 t1, z1 = pair(C, D,  "t1 cpu-only -> +disk            (their tier's cost)")
-t2, z2 = pair(D, W,  "t2 disk -> +WAIT RULE           (the fetch mechanism)")
+t2, z2 = pair(D, W,  "t2 disk -> +RULE                (fetch mechanism on the tier)")
 t3, z3 = pair(C, W,  "t3 cpu-only -> +RULE            (NOVELTY 1 ALONE vs no disk)")
-t5, z5 = pair(W, BO, "t5 +RULE -> +RULE +ADMISSION    (the write mechanism on top)")
+t6, z6 = pair(D, A,  "t6 disk -> +ADMISSION           (write mechanism on the tier)")
+t7, z7 = pair(C, A,  "t7 cpu-only -> +ADMISSION       (NOVELTY 2 ALONE vs no disk)")
+t5, z5 = pair(W, BO, "t5 +RULE -> +BOTH               (does admission ADD to the rule?)")
+t8, z8 = pair(A, BO, "t8 +ADMISSION -> +BOTH          (does the rule ADD to admission?)")
 t4, z4 = pair(C, BO, "t4 cpu-only -> BOTH             (THE HEADLINE)")
-_, wc = dev(C); _, wd = dev(D); _, ww = dev(W); _, wb = dev(BO)
-if wd and wb:
-    print(f"  device writes: plain disk {wd:.0f} GB -> rule {ww:.0f} GB -> both {wb:.0f} GB "
-          f"({100*wb/wd:.0f}% of the plain tier)")
+_, wd = dev(D); _, ww = dev(W); _, wa = dev(A); _, wb = dev(BO)
+if wd:
+    print(f"  device writes: plain {wd:.0f} GB | rule {ww:.0f} | admission {wa:.0f} | both {wb:.0f} GB")
+print()
+print("  THE 2x2 (mean TTFT, ms):")
+print(f"                        no admission      + admission")
+print(f"      no fetch rule   {st.mean(rows(D).values())*1000:>12.0f} {st.mean(rows(A).values())*1000:>16.0f}")
+print(f"      + fetch rule    {st.mean(rows(W).values())*1000:>12.0f} {st.mean(rows(BO).values())*1000:>16.0f}")
+print()
 if t4 < 0 and z4 < -2:
     v = ("PASS -- HEADLINE: with BOTH mechanisms LMCache's disk tier BEATS having no disk at all. C5/C10 stop being "
          "'we repaired their tier' and become 'we made their tier worth having'.")
@@ -291,9 +330,31 @@ elif t4 > 500:
 else:
     v = "INCONCLUSIVE -- t4 sits between the parity band and the fail bar; report the interval, claim nothing."
 print(f"  VERDICT: {v}")
+# STACK OR SUBSTITUTE, decided in-session rather than across three of them
+import re as _re
+def declines(arm):
+    try:
+        txt = open(f"logs/serve_lmcache_{arm}.log", errors="replace").read()
+        d = max(int(x) for x in _re.findall(r"wait_defer=(\d+)", txt) or [0])
+        f = max(int(x) for x in _re.findall(r"wait_fetch=(\d+)", txt) or [0])
+        return 100.0 * d / (d + f) if d + f else None
+    except Exception:
+        return None
+sw, sb = declines(W), declines(BO)
+if sw is not None and sb is not None:
+    print(f"  SUBSTITUTION: the wait rule declined {sw:.0f}% of disk hits alone and {sb:.0f}% beside admission "
+          f"(T54 saw 90% -> 1%)")
+    if sw - sb > 30:
+        print("      -> the mechanisms SUBSTITUTE: admission shrinks the footprint until declining stops paying,")
+        print("         so the fetch rule goes quiet. The pair is not two effects adding up.")
+    else:
+        print("      -> the mechanisms STACK: the rule keeps declining at a similar rate beside admission.")
+if abs(t8) <= 200:
+    print(f"  AND: adding the rule to admission moves TTFT {t8:+.0f} ms -- on this configuration admission alone is")
+    print("      as good as the pair, so the fetch rule is not what carries the LMCache result.")
 print(f"  NOVELTY 1 ON ITS OWN (t3): {t3:+.0f} ms vs no disk -- the fetch rule's standalone result on their stack.")
 PY2
-  for P in "${LMP}_cpuonly ${LMP}_disk" "${LMP}_disk ${LMP}_disk_wait" "${LMP}_disk_wait ${LMP}_both" "${LMP}_cpuonly ${LMP}_both"; do
+  for P in "${LMP}_cpuonly ${LMP}_disk" "${LMP}_disk ${LMP}_disk_wait" "${LMP}_disk ${LMP}_admit" "${LMP}_admit ${LMP}_both" "${LMP}_cpuonly ${LMP}_both"; do
     set -- $P
     PYTHONPATH=.:tools .venv/bin/python tools/check_pairing.py "results/prefetch_ceiling/$1.json" "results/prefetch_ceiling/$2.json" >> $LOG 2>&1
   done

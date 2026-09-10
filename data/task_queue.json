@@ -1053,10 +1053,10 @@
       "registration": "to be registered before the arm runs: t1 = cpuonly -> disk (expected < 0 on the light load); t3 = cpuonly -> disk_wait < 0 at t < -2 = the rule extracts value on their stack; t2 as T46",
       "passes_if": "t3 < 0 at t < -2: LMCache's three-tier configuration with our rule beats its no-disk configuration on Qwen",
       "fails_if": "t3 > +500 ms (the rule cannot find paying hits even where the tier helps)",
-      "start": "Fri 09-11 04:15",
-      "eta_end": "Fri 09-11 07:35",
+      "start": "Fri 09-11 13:00",
+      "eta_end": "Fri 09-11 16:20",
       "gating": [],
-      "order": 3,
+      "order": 4,
       "notes": "planned (added 09-06 22:40 at the user's request; not scheduled -- fits Monday only in T47llama's slot) RE-POINTED 09-07 23:40 (user): given a conditional slot. It is the filler, not the priority -- a failed T57 or T55 takes Thursday ahead of it. PROMOTED AND SCHEDULED 09-08 09:45 (user): given the Thursday daytime slot that was idle. It is C5's second model and the only LMCache evidence we would have on the substrate where a read is cheap (57 us/token against 300 to recompute), which is where LMCache's own design assumptions are closest to true. | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Fri 09-11 ~19:00 (swapped with T61: T53 is the filler, the RL gate is not) | eta_end=Fri 09-11 ~22:30 | 09-09 18:30 MOVED from Fri 09-11 19:00 to the Thursday overnight block (was Fri 09-11 19:00 -> Fri 09-11 22:30). Between now and Fri 22:30 the schedule had 22 idle GPU-hours, two of them 8-hour overnight blocks, and unattended time is exactly what a 3.3 h arm set wants. T53 is the queue's declared filler and has no dependencies, so it is the one task that can move without disturbing anything. It starts 15 min after T49c11/T62 finish, which is inside their cool-down. Freeing Friday evening also de-risks T65: if T66 slips on Thursday, the live RL arm can take Friday evening instead of being squeezed against the weekend freeze.\n\n09-10 BUILT as scripts/t53_lmcache_qwen.sh, T46's machinery verbatim with three constants that do NOT carry across from the Llama sibling: (a) LMCACHE_MAX_LOCAL_DISK_SIZE is PER RANK, so the free-space requirement is TP x 400 + 50 = 450 GB at TP=1, not T46's hard-coded 850 -- copying that would have aborted the run for a footprint it does not have; (b) Qwen's KV budget and TP=1; (c) the hook's prefill constant, 240 us/token, the median of what OUR engine measured on this GPU for this model (wait_g7q 228-257, flip_w7q 198-247) rather than T46's Llama 300. THE FOOTPRINT IS THE POINT: 1,000 Qwen requests is ~336 GB of KV against a 400 GB disk, so the disk holds the working set; the same 1,000 requests on Llama-2 are ~3 TB against the same disk, which is why T46's thrashed. Same configuration, opposite regime. A ZERO decline count is documented as CORRECT here: where every hit pays, a rule that declines nothing is the right rule, and t2 reports it as a disk replica rather than the run being thrown away.\n\n09-10 TREATMENT PREFLIGHT ADDED. Until now tools/treatment_preflight.py knew only our own bounded_fs_tier, so an LMCache arm's treatment was verified for the FIRST time by the effect gate -- ten minutes of engine time and hundreds of GB of writes into a 3.3 h run, and the same blind spot that let the hook run on the wrong code path TWICE. --lmcache imports lmcache_hook/rlkv_lmcache_gate.py in a CHILD carrying the arm's env (its config is read into module constants at import, so there is no in-process way to ask) and drives the real _wait_declines with a stand-in backend. Reachability is the serving path's own condition verbatim -- CAP_BYTES > 0 and MODE == 'wait', the pair at lines 383/432 -- so a control that sets no RLKV variable comes back with every counter at zero. It requires the rule to decide BOTH WAYS (wait_defer AND wait_fetch), because running is not deciding: a branch that can only decline is a constant, which is exactly what T55's priced admitter turned out to be today. Verified by running the runner's own block: treatment mode=wait cap=256MB prefill=240us decisions=2 defer=1 fetch=1; control mode=fixed cap=0, nothing moves. CTRL_ENV/WAIT_ENV are defined ONCE and shared by the preflight and the arms -- a preflight that checks a string the arm does not receive proves nothing, which is how T68 came to prove something about an EMPTY one at 16:45.\n\n09-10 20:30 MOVED UP, ahead of T70 and T72 (user's call, asked directly). T53 is the ONLY arm that makes the LMCache result two-model, and every banked LMCache arm is Llama-2 TP2 -- T44, T46, T49/c9/c10/c11, T54, T62 all launch models/llama-2-7b-hf. One of the three novelties being presented on Tue 09-15 rests on it, it costs 3.3 h, and it was scheduled last behind 14.5 h of other arms in a chain that had already slipped twice that day. T72 absorbs the slip: it is the least load-bearing of the three."
     },
     {
@@ -1093,7 +1093,7 @@
     },
     {
       "id": "T55",
-      "order": 2,
+      "order": 3,
       "priority": "P1",
       "status": "arm 2 ABORTED; fix on t55b, re-runs as p3",
       "title": "Priced store admission on our own stack: admit iff P(reuse) x (recompute - read) > write cost -- the zero-constant form of C11, against the touch >= 2 counter",
@@ -1113,8 +1113,8 @@
       "blocked_by_short": "after T54 (which measures the counter form on LMCache); the build starts off-engine any time",
       "work_hours": 9.0,
       "machine_hours": 4.0,
-      "start": "Fri 09-11 00:00",
-      "eta_end": "Fri 09-11 04:00",
+      "start": "Fri 09-11 08:45",
+      "eta_end": "Fri 09-11 12:45",
       "gating": [
         "simulator pre-step PASSED 09-07: 41.7% admit-set disagreement on Qwen's geometry (gate was >= 10%); degenerate on Llama-2, so the live arm runs on Qwen"
       ],
@@ -1179,8 +1179,8 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Sat 09-12 05:05",
-      "eta_end": "Sat 09-12 07:35",
+      "start": "Sat 09-12 07:35",
+      "eta_end": "Sat 09-12 10:05",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1574,7 +1574,7 @@
       "priority": "P1",
       "order": 1,
       "title": "THE LEARNER ON THE FETCH DECISION, aimed where the bound says the room is: a policy that acts only in the low-margin buckets T37b/T61 identified and defers to the wait rule everywhere else",
-      "status": "RUNNING since 17:11 (arm 1)",
+      "status": "RELAUNCHED 21:57 -- arm 1 banked, treatment arm re-runs",
       "claims": [
         "C6",
         "C10",
@@ -1586,8 +1586,8 @@
       ],
       "passes_if": "live: the learner beats the RECALIBRATED wait rule by > 200 ms at t > 3, AND at least 60% of the gain comes from the bottom two margin quintiles -- i.e. it took the room where the bound said the room was, rather than winning somewhere the bound did not predict",
       "fails_if": "loses by > 100 ms at t < -3. THE REGISTERED NULL, and the likeliest outcome: |V| <= 200 ms with the bound still VALID -- five learner attempts against a measured ceiling of 1,600-2,500 ms, the last one aimed directly at it, is C6's strongest form: the room is real and NOT reachable by a policy class that can run inside a serving engine. That is a contribution, not a disappointment",
-      "start": "Thu 09-10 17:11",
-      "eta_end": "Thu 09-10 23:45",
+      "start": "Thu 09-10 21:57",
+      "eta_end": "Fri 09-11 00:50",
       "notes": "PROPOSED 09-10 by me, accepted by the user. WHY NOW: T37b (Llama, H_adj 2,548 ms) and T61 (Qwen, 1,601 ms) both say a learner has room on the FETCH decision, and no live learner has ever been aimed at it -- T24 floored one with the wait rule and TIED, T26/T38 cost-learners LOST, T57 and T65 were both re-pointed elsewhere, and T66's stage C found no room on the WRITE side at all. So the current answer to the advisor is 'the bound says there is room and we have not tried to take it'. WHAT IS NEW is that T61 says WHERE: the per-bucket gains fall monotonically across the rule's margin quintiles, 2,437 ms at the tightest down to 245 ms at the loosest. So this is deliberately NOT a learner that acts everywhere -- it acts only in the low-margin buckets and defers to the rule elsewhere, which is a far smaller hypothesis and the only one the bound actually supports. STAGE 1 IS OFF-ENGINE and gates the arm: fit the restricted policy on T37b's and T61's decision logs and evaluate it off-policy the way tools/t66_stage_c.py does for the write side. No live arm unless stage 1 clears, so a fifth negative costs nothing. | 09-10 STAGE 1 DONE, off-engine while T55 held the GPU, gates registered in tools/t68_stage1.py BEFORE the first run. LLAMA: GATE OPEN. Q1 LEARNER-SHAPED -- 6 of 10 buckets favour flipping, positive mass 51%, and the negative buckets are large (-3,766 to -9,114 ms), so the rule is genuinely right in the top two quintiles and genuinely wrong in the bottom three. Q2 CLEAN -- Spearman(local flip share, followed TTFT) = +0.028 over 2,178 followed requests, against a 0.20 bar, so the headroom is NOT an interference artefact; that was the worry that would have invalidated the whole bound, and it is now tested rather than assumed (this also narrows C2's own stated interference caveat, on two models). Q3 a FEASIBLE restricted policy -- take the bucket's better action in the k lowest-margin quintiles, follow the rule elsewhere, bucket computable at decision time from the rule's own margin -- captures +2,796 ms [+2,587, +3,013] at k=3 against a permutation null p95 of 452. k=4 and k=5 add nothing, which is the right behaviour: the policy stops where the negative buckets begin rather than being told to. QWEN: GATE CLOSED, 10 of 10 buckets favour flipping (positive mass 100%), so a constant captures that headroom and no policy is needed -- see T72, which tests exactly that prediction. DESIGN CONSEQUENCE: the arm targets LLAMA. I had told the user the RL room 'exists on both models'; the H_adj numbers do, but only Llama's is learner-shaped. REGISTRATION REFINEMENT, stated rather than quietly applied: the original passes_if said '>= 60% of the gain from the bottom TWO quintiles', written before stage 1 existed. Stage 1 measured k=3 as the right restriction. The TTFT bar (> 200 ms at t > 3) is UNCHANGED; only the attribution check follows the measured k, and that is what stage 1 was built to decide. | 09-10 BUILT. Serving path: RLKV_WAIT_POLICY loads a json of margin-quintile cut points, a token split and the buckets to invert; the engine buckets each decision by the SAME expression the decision log records (wait_s - backlog_s - rec_s), so the quantity stage 1 fitted on and the quantity the engine acts on are one line of code rather than two that agree today. Applied BEFORE T37b's counterfactual flip so the two can never interact, and rule_defer becomes the POLICY's decision so any future flip is measured against this arm's rule. An unloadable policy RAISES in __init__ (before an engine exists) and a policy that inverts NOTHING raises too -- it would be an A/A pair wearing a treatment's name. THE GATE IS THE FILE: stage 1 writes it only when its three questions pass and refuses for a closed gate, and the runner aborts with a NOT RUN marker when it is absent, which is exercised by a test against qwen. effect_gate.py bounds the inverted share at 20-90%: if the live margin distribution drifts from the fit, the quintile cut points stop splitting the run and the policy silently becomes a constant -- this arm's version of the failure that has cost four nights. The analysis ATTRIBUTES the gain, separating requests where the policy inverted from those where it followed the rule, because a policy that wins for some other reason has not demonstrated the bound's mechanism. 26 tests.",
       "runner": "scripts/t68_restricted_policy.sh",
       "machine_hours": 6.5
@@ -1615,7 +1615,7 @@
     {
       "id": "T70",
       "priority": "P1",
-      "order": 4,
+      "order": 5,
       "title": "C10's Qwen boundary: a concurrency sweep to find the load at which the wait rule starts paying, turning 'ties on the light load' into a stated boundary condition",
       "status": "BUILT -- runner and analysis ready, 14 tests",
       "claims": [
@@ -1628,8 +1628,8 @@
       ],
       "passes_if": "some concurrency level exists at which the rule beats always-fetch by > 100 ms at t > 3, so C10 can state 'the rule pays above load X and is free below it' -- a boundary, not a hedge",
       "fails_if": "the rule ties or loses at every level up to saturation -- then C10's scope is Llama-class KV sizes and the paper must SAY so rather than implying generality from one model",
-      "start": "Fri 09-11 07:50",
-      "eta_end": "Fri 09-11 16:20",
+      "start": "Fri 09-11 16:35",
+      "eta_end": "Sat 09-12 01:05",
       "notes": "PROPOSED 09-10, accepted. C10 is the rank-1 contribution and its headline (+2,818 +/- 96 ms) is Llama-only; on Qwen the FINAL rule ties always-fetch at -23 +/- 11 ms (T47qwen). 'It does no harm on the light load' reads as a hedge. This also closes risk 4, which has sat at 'caveat stands' for weeks. Sweep concurrency on Qwen with the final rule against always-fetch, same session per level.\n\nBUILT 09-10 in the T55 window. THREE DESIGN FACTS, each measured rather than chosen:\n  (a) ARM LENGTH. A truncation check on T47qwen's banked pair shows V = keep - wait changing SIGN with n: +48 ms at 600, +38 at 1,200, +19 at 1,800, -7 at 2,400, -23 at 4,800. A short arm here does not lose power, it reports the wrong sign -- so every arm runs the full 4,800 and the sweep costs 8.5 machine hours, not 6.\n  (b) SATURATION IS vLLM'S OWN NUMBER. Its startup line for this config reads 'GPU KV cache size: 65,536 tokens / Maximum concurrency for 8,192 tokens per request: 8.00x'. Batch 8 IS the KV ceiling here, so L2 = (client 32, batch 8) is the engine at saturation with a 4x deeper client queue; client concurrency past 8 adds queueing without adding concurrent tier reads.\n  (c) THE ABSOLUTE WAIT GUARD SCALES WITH THE LEVEL. The tier's concurrent-read count is the batch cap, so the async lookup delay roughly doubles from L1 to L2 BY DESIGN; the fixed 10 s/lookup limit would have aborted the heavy level for being heavy (the 09-04 bypass-guard mistake in a new place). LV_ABS is derived as 10 x batch/4 and printed on each arm's START line.\nBoth levels run FRESH in one session: the wait path has been touched since 09-06 (T68, T55), so a banked L1 against a fresh L2 would differ in code sha as well as in load, and the sweep's whole content is the difference BETWEEN levels. T47qwen's pair is reported as out-of-session corroboration instead.\nA MANIPULATION CHECK gates the reading: if the heavy level was not actually heavier (control TTFT and lookup delay both up), a tie there is INCONCLUSIVE rather than the registered null.",
       "parallel_exception": "parallel (confirmed 2026-09-10) -- the RUNNER is built off-engine beside T55/T68; the arms themselves take the GPU slot below and overlap nothing",
       "machine_hours": 8.5
@@ -1659,7 +1659,7 @@
     {
       "id": "T72",
       "priority": "P1",
-      "order": 5,
+      "order": 6,
       "title": "T56's backlog-coefficient sweep on QWEN: stage 1 says the light load's headroom is UNIFORMLY signed, so a constant should recover it -- the same sweep that failed on Llama",
       "status": "BUILT -- launcher ready (scripts/t72_launch.sh)",
       "claims": [
@@ -1673,8 +1673,8 @@
       ],
       "passes_if": "some alpha beats the shipped rule by > 500 ms at t > 3 -- T56's bar VERBATIM, so the Llama and Qwen answers are comparable by construction. That would confirm stage 1's shape diagnostic: a uniformly signed headroom IS reachable by a constant",
       "fails_if": "no alpha beats it by > 100 ms. Then a uniform sign did NOT mean a constant captures it, and stage 1's Q1 diagnostic is wrong or incomplete -- which would also weaken the reason T68 targets Llama, so this is a check on our own instrument, not only on the rule",
-      "start": "Fri 09-11 16:35",
-      "eta_end": "Fri 09-11 22:35",
+      "start": "Sat 09-12 01:20",
+      "eta_end": "Sat 09-12 07:20",
       "notes": "PROPOSED 09-10 after T68 stage 1, accepted by the user. THE PREDICTION IS THE POINT: T56 asked 'does one constant recover T37b's 2,548 ms?' on Llama and got a registered NO (alpha 0.5 lost by 262 +/- 56 ms; alpha 0.0 collapsed to never-fetch, 100% defers, firing T56's own watch). Stage 1 now says Llama's headroom is CONTEXT-shaped (6 of 10 buckets favour flipping, positive mass 51%) while Qwen's is UNIFORM (10 of 10, 100%). If the shape diagnostic means anything, the sweep that failed on Llama should SUCCEED on Qwen. Registering that before running it is much stronger evidence than either result alone, and a failure here impeaches our own diagnostic rather than just the rule. MECHANISM, already written into bounded_fs_tier.py's config comment: the backlog term credits a fetch with fully overlapping the GPU queue, which a saturated drive does not deliver. On the light load it should be wrong UNIFORMLY rather than conditionally. RUNNER: scripts/t56_backlog_alpha.sh already carries a full Qwen config (port 8070, TP1, hiloc4800) but refuses non-llama at line 31 -- 'T56 is registered for llama only (the saturated tier is where the term binds)'. That guard is RIGHT: Qwen is a different question, not a re-run. So this needs a launcher that declares the run as T72 under its own registration, exactly as scripts/t61_launch.sh does for T37b. Small build, not a new runner.",
       "machine_hours": 6.0
     },
@@ -1694,8 +1694,8 @@
       ],
       "passes_if": "a MINIMAL reproduction crashes stock LMCache 0.5.4 with no RLKV code in the process -- then it is an upstream defect, C5 can report 'the shipped disk backend cannot complete a capacity-bounded run', and the crash guard is a contribution rather than a workaround",
       "fails_if": "it cannot be reproduced without our modifications. Then it is OUR bug, every LMCache number that ran under the guard needs re-examination, and this is a correction to C5 rather than a finding about LMCache. That outcome is more likely than it feels and is the reason to do the repro FIRST",
-      "start": "Sat 09-12 07:50",
-      "eta_end": "Sat 09-12 08:50",
+      "start": "Sat 09-12 10:20",
+      "eta_end": "Sat 09-12 11:20",
       "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive.",
       "machine_hours": 1.0
     },
@@ -1747,9 +1747,9 @@
     },
     {
       "id": "T76",
-      "status": "BUILT -- runner ready, 16 tests",
+      "status": "BUILT -- 5 rungs, 20 tests; runs FIRST",
       "priority": "P1",
-      "title": "THE LMCACHE LADDER AGAINST CPU-ONLY: cpu-only / disk / +wait rule / +wait rule +admission in ONE session, capacity-matched 2 x 200 GB -- does their disk tier become worth having once both our mechanisms run?",
+      "title": "THE LMCACHE LADDER AGAINST CPU-ONLY: cpu-only / disk / +wait rule / +admission / +both in ONE session, capacity-matched 2 x 200 GB -- does their disk tier become worth having once both our mechanisms run?",
       "why": "The user asked why T54 and T62 had no cpu-only arm. They were registered as WRITE-side experiments, so their control is the same config minus admission -- one variable -- and cpu-only differs by two. The consequence is that we cannot say whether admission closes the gap T46 left open, and the numbers hint that it does: cpu-only is 7,664/7,605/7,587 ms across three sessions (spread 77 ms, 1.0%, because it never touches the device) while lm_s1_rule_admit is 7,596 and lm_a2_admit 7,509 -- both AT or BELOW it. That cannot be claimed: the admission arms DO touch the device (796 and 783 GB read) and device-touching configurations drift 9-12.5% between sessions here, which is +/-700-1,500 ms against a margin of ~110. The drift is ten times the effect. This settles it in one session.",
       "claims": [
         "C10",
@@ -1765,12 +1765,12 @@
       ],
       "passes_if": "t4 = cpu-only -> BOTH < 0 at t < -2: with both mechanisms LMCache's disk tier BEATS having no disk, and C5/C10 stop being 'we repaired their tier' and become 'we made their tier worth having'. PARITY band |t4| <= 300 ms is a distinct reportable outcome -- the tier becomes FREE, against +4,946 unaided (T46) and +534 for the fetch rule alone (T49c11).",
       "fails_if": "t4 > +500 ms -- the tier still costs more than no disk even with both mechanisms, the cross-session hint was drift, and it must not be repeated anywhere.",
-      "machine_hours": 6.0,
+      "machine_hours": 7.4,
       "work_hours": 2.0,
-      "start": "Fri 09-11 22:50",
-      "eta_end": "Sat 09-12 04:50",
-      "notes": "BUILT 09-10 after the user's question. 2 x 200 GB, NOT 2 x 400: that is the budget matched to our own tier (risk 15), it is the setting T49c11 already measured the first three rungs in, and it is where the fetch rule alone already reaches +534 -- so admission only has to find ~500 ms for the ladder to reach parity, against ~1,100 at the 400 GB budget. This run therefore REPLICATES T49c11's three arms and adds the fourth, so a disagreement with it is itself a result. Every rung's mechanisms are proved distinct BEFORE the first engine by tools/treatment_preflight.py --lmcache, in a child carrying each arm's own env: the rule reachable in disk_wait and both, admission in both ONLY, neither in cpuonly/disk -- five checks, two that must pass and three that must fail. Verified by executing the runner's own block. NOVELTY MAPPING: t3 (cpu-only -> +rule) is novelty 1 standing alone against no disk; t5 (+rule -> +rule+admission) is novelty 2's increment on top of it; t4 is both together.",
-      "order": 6
+      "start": "Fri 09-11 01:05",
+      "eta_end": "Fri 09-11 08:30",
+      "notes": "BUILT 09-10 after the user's question. 2 x 200 GB, NOT 2 x 400: that is the budget matched to our own tier (risk 15), it is the setting T49c11 already measured the first three rungs in, and it is where the fetch rule alone already reaches +534 -- so admission only has to find ~500 ms for the ladder to reach parity, against ~1,100 at the 400 GB budget. This run therefore REPLICATES T49c11's three arms and adds the fourth, so a disagreement with it is itself a result. Every rung's mechanisms are proved distinct BEFORE the first engine by tools/treatment_preflight.py --lmcache, in a child carrying each arm's own env: the rule reachable in disk_wait and both, admission in both ONLY, neither in cpuonly/disk -- five checks, two that must pass and three that must fail. Verified by executing the runner's own block. NOVELTY MAPPING: t3 (cpu-only -> +rule) is novelty 1 standing alone against no disk; t5 (+rule -> +rule+admission) is novelty 2's increment on top of it; t4 is both together.\n\n09-10 FIFTH RUNG ADDED and MOVED FIRST, both on the user's call. The four-rung version measured the PAIR and could not say which mechanism carries it -- and T54 says they may not stack at all: there the wait rule's decline share fell from 90% to 1% once admission ran, i.e. admission shrinks the footprint until declining stops paying and the fetch rule goes quiet. The admission-only rung runs under a 1 TB INERT cap, which installs the hook (admission needs it) without a fetch gate -- T62's method, and the arm verifies gate_deferred=0 at runtime rather than assuming it. t8 (+ADMISSION -> +BOTH) is the test: if adding the rule to admission moves nothing, admission alone IS the LMCache result. Moved ahead of T55/T53/T70/T72 because the user will present it for certain, and because today two arms aborted mid-run -- the earliest slot is also the one with the most room for a re-run. It needs nothing from the t55b merge, and running entirely before that merge keeps all five arms on one code sha.",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
