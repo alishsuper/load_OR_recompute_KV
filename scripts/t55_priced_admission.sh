@@ -81,8 +81,13 @@ COUNT=t55_count_${SUFFIX}${M}; PRICED=t55_priced_${SUFFIX}${M}
 # The counter is the CONTROL and runs first; the price REPLACES it in the treatment arm. Both carry
 # RLKV_STORE_ADMIT_SEEN=2 so the admission path is entered identically and the only difference is which
 # criterion decides -- the treatment adds exactly one variable.
-COUNT_ENV="RLKV_STORE_ADMIT_SEEN=2"
-PRICED_ENV="RLKV_STORE_ADMIT_SEEN=2 RLKV_STORE_ADMIT_PRICE=1"
+# RLKV_MEASURE_PREFILL=1 is on BOTH arms and used by NEITHER rule: it installs the scheduler-side prefill
+# recorder so the two arms carry the identical hook and differ only in whether the price CONSULTS it. The 09-10
+# run failed exactly here -- the recorder installs only for a fetch-gate mode, T55 carries none by design, so
+# `c` stayed None and 3,726 of 3,726 decisions took the cold-start branch: the arm admitted everything and
+# called it a price. Same shape as T62, where removing the wait rule removed the hook that implements admission.
+COUNT_ENV="RLKV_STORE_ADMIT_SEEN=2 RLKV_MEASURE_PREFILL=1"
+PRICED_ENV="RLKV_STORE_ADMIT_SEEN=2 RLKV_MEASURE_PREFILL=1 RLKV_STORE_ADMIT_PRICE=1"
 say "T55 model=$MODEL tp=$TP workload=$(basename "$(dirname "$WORKLOAD")") arms=$COUNT,$PRICED port=$PORT abs_limit=$ABS_LIMIT"
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
 # 09-02 (T32): thermal() read /dev/nvme0n1 unconditionally, so every Crucial arm recorded the

@@ -1,0 +1,11 @@
+{
+ "write_auc_counter": 0.6295588241696745,
+ "write_auc_all": 0.7362501410794107,
+ "fetch_auc_counter": 0.859194465035829,
+ "fetch_auc_all": 0.8816986519506905,
+ "registered_gap": -0.14544851087127986,
+ "registered_pass": false,
+ "sufficiency_supported": false,
+ "n_write": 11623,
+ "n_fetch": 2699
+}

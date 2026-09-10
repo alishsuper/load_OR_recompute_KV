@@ -172,7 +172,7 @@ def stamp(extra_env=()):
                 # variable, not a tuning knob -- raise it and more decisions take the cold branch, which
                 # is the difference between a price and a constant. Unstamped, two arms differing in it
                 # read as an A/A, which is exactly what happened to T21's admission variables on 09-02.
-                "RLKV_STORE_ADMIT_PRICE", "RLKV_STORE_ADMIT_PRICE_MIN_N",
+                "RLKV_STORE_ADMIT_PRICE", "RLKV_STORE_ADMIT_PRICE_MIN_N", "RLKV_MEASURE_PREFILL",
                 "RLKV_SYNC_LOOKUP", "RLKV_EVICT_WINDOW", "RLKV_HIT_PIN_TTL_S",
                 "RLKV_DECISION_LOG") + tuple(extra_env)
         p["config"] = {k: os.environ[k] for k in keys if k in os.environ}

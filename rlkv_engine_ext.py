@@ -1033,7 +1033,20 @@ def _install_prefill_cost_hooks() -> None:
     of the connector (same process): each request's prompt length at its first lookup
     (bounded_fs_tier.record_request) and its prefill wall time once the prompt is fully computed
     (bounded_fs_tier.record_prefill). Installed for RLKV_FETCH_GATE_MODE=cost, =wait (T30) and =mtds (T41); inert otherwise."""
-    if os.environ.get("RLKV_FETCH_GATE_MODE") not in ("cost", "wait", "mtds", "ttft"):   # T30/T41 (09-04): the zero-constant rule and the MTDS comparison arm need the same two quantities
+    # T55 (09-10): the PRICED admitter needs the same prefill measurement, and it deliberately carries NO gate
+    # mode -- its whole point is to price the store decision with the fetch rule absent. Without this clause the
+    # recorder stayed inert, `_wait_prefill_s_per_token` stayed None, and 3,726 of 3,726 decisions took the
+    # cold-start branch: the arm admitted everything by default and called it a price. That is the SAME shape as
+    # T62 on 09-09, where removing the wait rule removed the LMCache hook that implements admission, and it is
+    # the second time a treatment has been silently disarmed by depending on another treatment's switch.
+    # RLKV_MEASURE_PREFILL=1 installs the recorder WITHOUT any rule using it, so a pair can carry the identical
+    # hook on both arms and differ only in whether the measurement is CONSULTED. Installing it on the treatment
+    # alone would wrap two scheduler-side calls on one arm and not the other -- a code-path difference between two
+    # arms whose TTFT is about to be compared, which is the confound T62's inert 1 TB cap exists to avoid.
+    _priced = str(os.environ.get("RLKV_STORE_ADMIT_PRICE", "")).strip() in ("1", "true", "True")
+    _measure = str(os.environ.get("RLKV_MEASURE_PREFILL", "")).strip() in ("1", "true", "True")
+    if (os.environ.get("RLKV_FETCH_GATE_MODE") not in ("cost", "wait", "mtds", "ttft")
+            and not _priced and not _measure):   # T30/T41 (09-04): the zero-constant rule and the MTDS comparison arm need the same two quantities
         return
     from vllm.distributed.kv_transfer.kv_connector.v1.offloading.scheduler \
         import OffloadingConnectorScheduler as Sched

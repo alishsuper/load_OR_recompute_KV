@@ -21,5 +21,12 @@ if [ -n "$allstaged" ]; then
   # shellcheck disable=SC2086
   tools/large_file_guard.sh $allstaged || exit 1
 fi
+# 09-10: the cheap invariants run FIRST. Three commits in one morning were refused after a full ~400 s
+# suite for things that cost half a second to check -- an unstamped env var, a queue whose order
+# disagreed with its own table, a test that assumed the world had stopped moving. The full suite below
+# still has the final word; this only moves the fast failures to the front of it.
+if [ -x tools/precommit_fast.sh ] && ! tools/precommit_fast.sh; then
+  echo "PRE-COMMIT: refused by the fast invariants (above) -- fix these before paying for the full suite"; exit 1
+fi
 out=$(timeout 900 .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1) || { echo "$out" | tail -25; echo "PRE-COMMIT: tests red -- commit refused (git commit --no-verify only with the user's say-so)"; exit 1; }
 echo "$out" | tail -1

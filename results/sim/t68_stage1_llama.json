@@ -1,0 +1,16 @@
+{
+ "model": "llama",
+ "arm": "flip_w8l",
+ "shaped": true,
+ "positive_mass": 0.5117339687967875,
+ "rho": 0.028388895318298638,
+ "clean": true,
+ "best_k": 3,
+ "capture_ms": 2796.412413424397,
+ "ci": [
+  2586.824860531409,
+  3012.890037674081
+ ],
+ "null_p95_ms": 452.3,
+ "gate_open": true
+}

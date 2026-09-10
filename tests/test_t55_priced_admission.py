@@ -34,6 +34,13 @@ class Ctx:
 
 
 def tier(price=True, admit=2, min_n=3, block_mb=0.875):
+    """NOTE: this fixture INJECTS _wait_prefill_s_per_token and _wait_svc_bps by hand.
+
+    That is deliberate here -- these tests are about the price's ARITHMETIC -- but it is also exactly why
+    the 09-10 cold-start failure reached an engine: production installs the prefill recorder only for a
+    fetch-gate mode, T55 carries none, and no test noticed because every test supplied the value itself.
+    tests/test_treatment_measurements_install.py pins the plumbing; this file pins the arithmetic.
+    """
     t = object.__new__(BoundedFileSystemTierManager)
     t._resident = {}
     t._lock = threading.Lock()

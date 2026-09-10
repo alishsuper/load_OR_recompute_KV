@@ -1,0 +1,48 @@
+{
+ "fitted_from": {
+  "arm": "flip_w8l",
+  "decisions": 2699,
+  "flipped": 521
+ },
+ "margin_quintiles": [
+  -4.6066,
+  -1.4789,
+  1.1753,
+  2.4893
+ ],
+ "token_split": 6770,
+ "invert_buckets": [
+  [
+   0,
+   0
+  ],
+  [
+   0,
+   1
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   1,
+   1
+  ],
+  [
+   2,
+   0
+  ],
+  [
+   2,
+   1
+  ]
+ ],
+ "k": 3,
+ "expected_capture_ms": 2796.412413424397,
+ "ci_ms": [
+  2586.824860531409,
+  3012.890037674081
+ ],
+ "null_p95_ms": 452.3,
+ "note": "Bucket = (number of margin quintile cut points at or below this decision's margin, 0 if tokens < token_split else 1). In invert_buckets the engine takes the OPPOSITE of the wait rule's decision; everywhere else it follows the rule unchanged."
+}

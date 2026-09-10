@@ -415,6 +415,12 @@ def gate_config_from_env(env=None) -> dict:
         "wait_backlog_alpha": float(env.get("RLKV_WAIT_BACKLOG_ALPHA", "1.0") or 1.0),
         "wait_flip_frac": float(env.get("RLKV_WAIT_FLIP_FRAC", "0") or 0),     # T37b (09-06): randomised counterfactual -- flip this share of priced sticky decisions
         "wait_flip_seed": int(env.get("RLKV_WAIT_FLIP_SEED", "43") or 43),     # T37b: seeded so the flip set is reproducible from the log
+        # T68 (09-10): THE RESTRICTED POLICY. T37b/T61 priced lane 4 and stage 1 found the headroom is
+        # CONTEXT-shaped on Llama -- the rule is right in the top two margin quintiles and wrong in the
+        # bottom three -- so a policy that inverts the rule ONLY there, and follows it elsewhere, captures
+        # +2,796 ms of a 2,795 ms bound. The bucket is computable at decision time from the rule's own
+        # margin, which is what makes this implementable rather than an oracle.
+        "wait_policy": env.get("RLKV_WAIT_POLICY", ""),
         "wait_log": env.get("RLKV_WAIT_DECISION_LOG", ""),                         # T37 (09-05): per-decision jsonl (wait_s, backlog_s, rec_s, defer) for the lane-4 bound
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
@@ -649,6 +655,22 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
         self._mtds_bw_mode = _g["mtds_bw_mode"] if _g["mtds_bw_mode"] in ("nominal", "measured") else "nominal"
         self._wait_tokens_per_block = _g["tokens_per_block"]
         self._wait_prefill_s_per_token = None      # EMA of prefill_s / computed_tokens, from the scheduler side
+        # T68: the restricted policy, or None. Loaded here so a bad file stops the arm before an engine
+        # exists -- an arm that silently runs the RULE under the policy's name is the failure this project
+        # has hit four times, and it is why T65's admitter raises rather than falling back.
+        self._wait_policy = None
+        _wp = _g.get("wait_policy") or ""
+        if _wp:
+            with open(_wp) as _fh:
+                _pol = json.load(_fh)
+            for _k in ("margin_quintiles", "token_split", "invert_buckets"):
+                if _k not in _pol:
+                    raise RuntimeError(f"RLKV: wait policy {_wp} has no {_k!r}; refusing to start")
+            _pol["invert_buckets"] = {tuple(b) for b in _pol["invert_buckets"]}
+            if not _pol["invert_buckets"]:
+                raise RuntimeError(f"RLKV: wait policy {_wp} inverts nothing -- it IS the rule, so the arm "
+                                   "would be an A/A pair wearing a treatment's name")
+            self._wait_policy = _pol
         # Capacity, not demand: the aggregate window rate is what the tier DELIVERED, which on a lightly used tier is
         # just the demand (T34b's failure). Each load's own service rate (bytes / its wall time) is what the drive can
         # do right now; on an idle tier it is the device speed, under saturation it falls to aggregate/concurrency.
@@ -687,6 +709,16 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             logger.warning("RLKV: WAIT-VS-RECOMPUTE GATE ACTIVE (zero-constant: defer iff (in-flight load bytes + this "
                            "request's bytes) / measured capacity - GPU backlog wait > this request's prompt tokens x measured "
                            "prefill s/token; cold start = fetch; %d tokens/block)", self._wait_tokens_per_block)
+            if self._wait_policy is not None:
+                logger.warning("RLKV: RESTRICTED WAIT POLICY ACTIVE (T68: the rule is INVERTED in %d of its own "
+                               "margin buckets and followed in the rest; fitted on %s over %s decisions, expected "
+                               "capture %.0f ms against a permutation null p95 of %.0f. Bucket is the rule's own "
+                               "margin quintile x token class, computed at decision time.)",
+                               len(self._wait_policy["invert_buckets"]),
+                               self._wait_policy.get("fitted_from", {}).get("arm", "?"),
+                               self._wait_policy.get("fitted_from", {}).get("decisions", "?"),
+                               float(self._wait_policy.get("expected_capture_ms") or 0),
+                               float(self._wait_policy.get("null_p95_ms") or 0))
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -944,6 +976,21 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             defer = max(wait_s - backlog_s, 0.0) > rec_s
             st["wait_last_backlog_ms"] = int(round(backlog_s * 1000)); st["wait_backlog_tokens"] = int(backlog)
         rule_defer = defer; flipped = False
+        # T68: THE RESTRICTED POLICY, applied before the counterfactual flip so the two never interact. The margin
+        # is recomputed by the SAME expression the decision log records, so the quantity stage 1 fitted on and the
+        # quantity the engine buckets by cannot drift apart -- they are one line of code, not two that agree today.
+        inverted = False
+        _pol = getattr(self, "_wait_policy", None)
+        if _pol is not None and priced:
+            _m = wait_s - st.get("wait_last_backlog_ms", 0) / 1000.0 - rec_s
+            _q = sum(1 for _x in _pol["margin_quintiles"] if _m >= _x)
+            _t = 0 if tokens < _pol["token_split"] else 1
+            st["wait_policy_decisions"] = st.get("wait_policy_decisions", 0) + 1
+            if (_q, _t) in _pol["invert_buckets"]:
+                defer = not defer
+                inverted = True
+                st["wait_policy_inverted"] = st.get("wait_policy_inverted", 0) + 1
+            rule_defer = defer          # the policy IS this arm's rule; the flip below is measured against it
         flip_frac = getattr(self, "_wait_flip_frac", 0.0)
         if priced and sticky and req_id is not None and flip_frac > 0:
             rng = getattr(self, "_wait_flip_rng", None)
@@ -962,6 +1009,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                         "backlog_s": round(st.get("wait_last_backlog_ms", 0) / 1000.0, 4), "rec_s": round(rec_s, 4),
                         "c_us": int(c * 1e6) if c is not None else None, "defer": bool(defer), "sticky": bool(sticky),
                         "rule_defer": bool(rule_defer), "flipped": bool(flipped),
+                        "policy_inverted": bool(inverted),
                         "margin": round(wait_s - st.get("wait_last_backlog_ms", 0) / 1000.0 - rec_s, 4) if priced else None})
         if sticky and req_id is not None:
             self._req_decision[req_id] = ("defer" if defer else "fetch", None, now, None)

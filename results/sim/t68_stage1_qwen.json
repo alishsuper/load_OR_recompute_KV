@@ -1,0 +1,16 @@
+{
+ "model": "qwen",
+ "arm": "flip_w7q",
+ "shaped": false,
+ "positive_mass": 1.0,
+ "rho": 0.08561431796951628,
+ "clean": true,
+ "best_k": 5,
+ "capture_ms": 1715.7034946368653,
+ "ci": [
+  1566.5960608475527,
+  1856.4335179470309
+ ],
+ "null_p95_ms": 214.4,
+ "gate_open": false
+}

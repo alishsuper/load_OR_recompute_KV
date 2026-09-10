@@ -19,6 +19,9 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
                          Qwen only decisions > 0 (its idle tier legitimately yields ~0% deferrals)
   lmcache guard        : EVERY lmcache arm must carry the eviction crash guard, gated or not (T49 c9/c10 died without it)
   lmcache admission    : the admission banner; admit_declined > 0 and admit_stored > 0 (T54: both ways, or it is not a policy)
+  restricted policy    : the T68 banner; the policy EVALUATED (decisions > 0) and still a policy rather
+                         than a constant (inverted share 20-90% at 1500) -- outside that the fitted
+                         quintiles no longer split the live run
   priced admission     : the PRICED banner; the criterion EVALUATED (decisions > 0, cold share < 50% at 1500,
                          a populated P(reuse|k) bucket, theta measured) -- T55, so a constant cannot wear a price's name
   alpha arm (T56)      : an arm named *_a05_* / *_a00_* must show its BACKLOG ALPHA banner at 300; *_a10_* must not
@@ -175,6 +178,21 @@ def judge(arm, text, n, lmcache=False):
         (ok if sto > 0 else fail)(f"lmcache admission storing: admit_stored={sto} (0 = it declines everything -- not a policy)")
     if admit_b and n >= 1500:
         d = int(st.get("store_declined_admission", "0") or 0); (ok if d > 0 else fail)(f"admission acted by {n}: store_declined_admission={d}")
+    if "RESTRICTED WAIT POLICY ACTIVE" in text:
+        # T68. The policy inverts the rule inside its fitted margin buckets and follows it outside them, so the
+        # failure that matters is a policy that is really a CONSTANT: if the live margin distribution differs from
+        # the one stage 1 fitted, the quintile cut points stop splitting the run and the policy inverts nearly
+        # everything or nearly nothing. Either way it is no longer a context policy, and the pair answers a
+        # different question than the one registered.
+        dec = int(st.get("wait_policy_decisions", "0") or 0)
+        inv = int(st.get("wait_policy_inverted", "0") or 0)
+        (ok if dec > 0 else fail)(f"restricted policy deciding: wait_policy_decisions={dec} (0 = it never ran)")
+        if n >= 1500 and dec > 0:
+            share = inv / dec
+            (ok if 0.20 <= share <= 0.90 else fail)(
+                f"restricted policy is a POLICY not a constant: inverted {inv:,} of {dec:,} decisions "
+                f"({share:.0%}); it was fitted to invert 3 of 5 margin quintiles, so outside 20-90% the live "
+                "margin distribution no longer matches the fit and the cut points are not splitting this run")
     if "PRICED STORE ADMISSION ACTIVE" in text:
         # T55. The failure this arm can have is not a wrong threshold, it is running a CONSTANT under a price's
         # name: a cold start that never warms admits everything, a degenerate margin declines everything, and
