@@ -59,7 +59,16 @@ CANDIDATES = [
 
 
 def decide(pol, row):
-    """The policy's action for a logged context. Mirrors bounded_fs_tier.py's learned admitter exactly."""
+    """The policy's action for a logged context. Mirrors bounded_fs_tier.py's learned admitter exactly.
+
+    A policy carrying "score_key" is NOT a threshold rule: it is T75's learned admitter, and its action is
+    score > threshold where the score was precomputed OUT OF FOLD on this row. It dispatches here, in the one
+    decide() the estimator uses, so a learned policy cannot be scored by a different code path than the
+    counter it is being compared against. The six registered threshold candidates are untouched.
+    """
+    if "score_key" in pol:
+        v = row.get(pol["score_key"])
+        return v is not None and v > pol["threshold"]
     if row["touch"] < pol["min_touch"]:
         return False
     lim = pol["max_gap_when_full"] if row["full"] >= pol["occ_threshold"] else pol["max_gap"]
