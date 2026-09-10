@@ -421,6 +421,15 @@ def gate_config_from_env(env=None) -> dict:
         # +2,796 ms of a 2,795 ms bound. The bucket is computable at decision time from the rule's own
         # margin, which is what makes this implementable rather than an oracle.
         "wait_policy": env.get("RLKV_WAIT_POLICY", ""),
+        # T79 (09-10): THE SAME POLICY, SELF-CALIBRATING. T68's arm carried four quintile cut points fitted offline
+        # on flip_w8l's margins; the live distribution moved and it inverted 82% of decisions where it was fitted
+        # to invert ~60%, pushing the rule from 51% to 95% deferral. A fitted quantile boundary is only a quantile
+        # of the distribution it was fitted on. Here the cut points are DERIVED in-run from the trailing window
+        # of margins, the way the wait rule derives its service rate -- so the policy carries no fitted magnitude
+        # at all, only k (an integer stage 1 chose on held-out evidence) and a smoothing window.
+        "wait_policy_live": int(env.get("RLKV_WAIT_POLICY_LIVE", "0") or 0),        # k: invert the bottom k of 5 LIVE quintiles; 0 = off
+        "wait_policy_window": int(env.get("RLKV_WAIT_POLICY_WINDOW", "500") or 500),   # trailing margins the quintiles are taken from
+        "wait_policy_warmup": int(env.get("RLKV_WAIT_POLICY_WARMUP", "100") or 100),   # follow the rule until the window holds this many
         "wait_log": env.get("RLKV_WAIT_DECISION_LOG", ""),                         # T37 (09-05): per-decision jsonl (wait_s, backlog_s, rec_s, defer) for the lane-4 bound
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
@@ -671,6 +680,19 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 raise RuntimeError(f"RLKV: wait policy {_wp} inverts nothing -- it IS the rule, so the arm "
                                    "would be an A/A pair wearing a treatment's name")
             self._wait_policy = _pol
+        self._wait_policy_live = None
+        _lk = int(_g.get("wait_policy_live") or 0)
+        if _lk:
+            if not 1 <= _lk <= 4:
+                raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_LIVE={_lk}: k must be 1..4 -- k=5 inverts every decision and "
+                                   "k=0 is the rule, and neither is a policy")
+            if self._wait_policy is not None:
+                raise RuntimeError("RLKV: both a fitted policy (RLKV_WAIT_POLICY) and a live one (RLKV_WAIT_POLICY_LIVE) "
+                                   "are set; an arm must carry exactly one treatment")
+            _win = int(_g.get("wait_policy_window") or 500); _wu = int(_g.get("wait_policy_warmup") or 100)
+            if _wu < 5 or _wu > _win:
+                raise RuntimeError(f"RLKV: wait policy warmup {_wu} must be in 5..window({_win})")
+            self._wait_policy_live = {"k": _lk, "window": deque(maxlen=_win), "warmup": _wu}
         # Capacity, not demand: the aggregate window rate is what the tier DELIVERED, which on a lightly used tier is
         # just the demand (T34b's failure). Each load's own service rate (bytes / its wall time) is what the drive can
         # do right now; on an idle tier it is the device speed, under saturation it falls to aggregate/concurrency.
@@ -719,6 +741,13 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                                self._wait_policy.get("fitted_from", {}).get("decisions", "?"),
                                float(self._wait_policy.get("expected_capture_ms") or 0),
                                float(self._wait_policy.get("null_p95_ms") or 0))
+            if self._wait_policy_live is not None:
+                logger.warning("RLKV: RESTRICTED WAIT POLICY ACTIVE (T79 LIVE: the rule is INVERTED in the bottom %d of 5 "
+                               "margin quintiles computed IN-RUN over the trailing %d decisions and followed elsewhere. "
+                               "No fitted cut points: the quantiles are derived from this run the way the service rate "
+                               "is. The first %d decisions follow the rule while the window fills.)",
+                               self._wait_policy_live["k"], self._wait_policy_live["window"].maxlen,
+                               self._wait_policy_live["warmup"])
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -991,6 +1020,26 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 inverted = True
                 st["wait_policy_inverted"] = st.get("wait_policy_inverted", 0) + 1
             rule_defer = defer          # the policy IS this arm's rule; the flip below is measured against it
+        _live = getattr(self, "_wait_policy_live", None)
+        if _live is not None and priced:
+            _m = wait_s - st.get("wait_last_backlog_ms", 0) / 1000.0 - rec_s      # identical to the fitted block above
+            _w = _live["window"]
+            st["wait_policy_decisions"] = st.get("wait_policy_decisions", 0) + 1
+            if len(_w) >= _live["warmup"]:
+                # rank THIS margin among the trailing window; the window does not yet contain it
+                _rank = sum(1 for _x in _w if _x <= _m)
+                _q = min(4, (5 * _rank) // len(_w))
+                _s = sorted(_w)
+                for _i, _nm in enumerate(("q20", "q40", "q60", "q80"), 1):
+                    st[f"wait_policy_live_{_nm}_milli"] = int(_s[min(len(_s) - 1, (_i * len(_s)) // 5)] * 1000)
+                if _q < _live["k"]:
+                    defer = not defer
+                    inverted = True
+                    st["wait_policy_inverted"] = st.get("wait_policy_inverted", 0) + 1
+            else:
+                st["wait_policy_warmup"] = st.get("wait_policy_warmup", 0) + 1
+            _w.append(_m)               # AFTER ranking: a decision is never ranked against itself
+            rule_defer = defer
         flip_frac = getattr(self, "_wait_flip_frac", 0.0)
         if priced and sticky and req_id is not None and flip_frac > 0:
             rng = getattr(self, "_wait_flip_rng", None)

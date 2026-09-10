@@ -35,6 +35,12 @@ TREATMENTS = [
     ("restricted policy (T68)",
      f"RLKV_FETCH_GATE_BYTES={256*MB} RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_POLICY={POLICY}",
      "wait_policy_decisions"),
+    # T79: the same policy with its cut points derived in-run. Its INVERSION cannot move here -- six identical
+    # margins tie, ties rank high, and a margin equal to its whole window follows the rule by design -- so the
+    # counter that proves the branch is wired is the warm-up one, and the effect gate proves inversion live.
+    ("live-quantile policy (T79)",
+     f"RLKV_FETCH_GATE_BYTES={256*MB} RLKV_FETCH_GATE_MODE=wait RLKV_WAIT_POLICY_LIVE=3",
+     "wait_policy_warmup"),
 ]
 
 

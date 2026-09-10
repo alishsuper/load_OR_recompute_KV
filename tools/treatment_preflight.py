@@ -103,6 +103,15 @@ def build(env):
             _pol = _json.load(_fh)
         _pol["invert_buckets"] = {tuple(b) for b in _pol["invert_buckets"]}
         tier._wait_policy = _pol
+    # T79 (09-10): the self-calibrating policy. Wired the same evening it was written, because this fixture's
+    # first run on the T79 runner reported "wait_policy_decisions never moved" -- a false FAIL for the fifth
+    # treatment in a row to drift behind __init__, and the exact thing the every-treatment test exists for.
+    tier._wait_policy_live = None
+    _lk = int(g.get("wait_policy_live") or 0)
+    if _lk:
+        from collections import deque as _deque
+        tier._wait_policy_live = {"k": _lk, "window": _deque(maxlen=int(g.get("wait_policy_window") or 500)),
+                                  "warmup": int(g.get("wait_policy_warmup") or 100)}
     tier._admit_price = str(g.get("admit_price") or "").strip() not in ("", "0", "false", "False")
     tier._reuse_num, tier._reuse_den = {}, {}
     tier._admit_price_min_n = int(os.environ.get("RLKV_STORE_ADMIT_PRICE_MIN_N", "200"))
