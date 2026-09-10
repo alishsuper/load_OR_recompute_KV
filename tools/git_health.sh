@@ -29,10 +29,29 @@ U=$(git ls-files -u | wc -l)
 B=$(git rev-parse --abbrev-ref HEAD)
 [ "$B" = HEAD ] && bad "DETACHED HEAD -- commits here are unreachable once you switch away" || ok "on branch $B"
 
+# 3b. IS THERE A WORK TREE AT ALL. 09-10 18:50: `core.bare` was flipped to TRUE on this repo, so every work-tree
+# operation -- commit, status, checkout -- failed with "this operation must be run in a work tree" and the branch
+# could not be advanced at all. The cause was the same environment leak that corrupted the index: the suite runs
+# from inside the pre-commit hook, git exports GIT_DIR to hooks, and a test's `git init <tmpdir>` inherited it and
+# re-initialised OUR repository as bare. It cost half an hour to find because nothing in the health check looked
+# at the one config value that had changed. It does now.
+if [ "$(git config --bool core.bare 2>/dev/null)" = true ] || [ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" != true ]; then
+  bad "core.bare is TRUE (or there is no work tree): commits, status and checkout will all refuse. Fix with: git config --local core.bare false"
+else
+  ok "work tree present (core.bare is false)"
+fi
+
 # 4. THE HOOK. Untracked for months: it lived only in .git/hooks, so a fresh clone had no guard at all.
-if [ ! -x .git/hooks/pre-commit ]; then
-  bad "pre-commit hook is NOT installed -- run tools/hooks/install.sh"
-elif ! diff -q tools/hooks/pre-commit .git/hooks/pre-commit >/dev/null 2>&1; then
+# 09-10: the path was the literal `.git/hooks/pre-commit`, which does not exist inside a WORKTREE -- there `.git`
+# is a FILE pointing at the common dir, and the hooks live in the common dir. So this reported "hook is NOT
+# installed" in every worktree, i.e. exactly where serving-path changes are developed, while the hook was in fact
+# running and refusing commits. A guard whose own FAIL is wrong teaches you to ignore it. Ask git where the hooks
+# are instead of assuming, and honour core.hooksPath if one is set.
+HOOKDIR=$(git config --path core.hooksPath 2>/dev/null)
+[ -n "$HOOKDIR" ] || HOOKDIR="$(git rev-parse --git-common-dir 2>/dev/null || echo .git)/hooks"
+if [ ! -x "$HOOKDIR/pre-commit" ]; then
+  bad "pre-commit hook is NOT installed at $HOOKDIR -- run tools/hooks/install.sh"
+elif ! diff -q tools/hooks/pre-commit "$HOOKDIR/pre-commit" >/dev/null 2>&1; then
   bad "the installed hook DIFFERS from the tracked copy -- one of them is stale"
 else
   ok "pre-commit hook installed and matches its tracked copy"

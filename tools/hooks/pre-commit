@@ -28,5 +28,22 @@ fi
 if [ -x tools/precommit_fast.sh ] && ! tools/precommit_fast.sh; then
   echo "PRE-COMMIT: refused by the fast invariants (above) -- fix these before paying for the full suite"; exit 1
 fi
+# THE SUITE MUST NOT REWRITE THE COMMIT IT IS GATING (09-10). git exports GIT_DIR and GIT_INDEX_FILE to its
+# hooks, so any test that shells out to git and does not strip them acts on THIS repo and THIS index. On 09-10
+# tests/test_git_health.py's sandbox did exactly that: `git -C <tmpdir> add -A` ran against our index from a
+# directory holding three files, staged the deletion of everything else, and the commit that followed carried a
+# tree of 6 files where the parent had 893. Nothing warned; the branch simply became wrong. The test is fixed,
+# but the class of bug is not -- any future test that shells out to git can do it again, and it is silent.
+# So the hook checks: whatever is staged before the suite must be exactly what is staged after it.
+staged_before=$(git diff --cached --name-status | sha256sum)
 out=$(timeout 900 .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1) || { echo "$out" | tail -25; echo "PRE-COMMIT: tests red -- commit refused (git commit --no-verify only with the user's say-so)"; exit 1; }
+staged_after=$(git diff --cached --name-status | sha256sum)
+if [ "$staged_before" != "$staged_after" ]; then
+  echo "PRE-COMMIT: THE TEST SUITE CHANGED WHAT IS STAGED. Something in tests/ shelled out to git without"
+  echo "  stripping GIT_DIR/GIT_INDEX_FILE, so it operated on this repo instead of its own sandbox. The commit"
+  echo "  is refused because the tree it would record is no longer the one you staged. Run"
+  echo "    git status --porcelain"
+  echo "  and re-stage; then find the test (it will be one that runs 'git add' or 'git commit' in a tmpdir)."
+  exit 1
+fi
 echo "$out" | tail -1

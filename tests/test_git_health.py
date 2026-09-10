@@ -24,8 +24,27 @@ F = os.path.join(REPO, "tools", "precommit_fast.sh")
 HOOK = os.path.join(REPO, "tools", "hooks", "pre-commit")
 
 
+
+def _clean_git_env():
+    """The environment for git commands that must act on a SCRATCH repo, not on ours.
+
+    2026-09-10: this suite is run by the pre-commit hook, and git exports GIT_DIR, GIT_INDEX_FILE and friends to
+    its hooks. A `git -C <tmpdir> commit` inherits them and quietly operates on the REPO BEING COMMITTED instead
+    of the sandbox -- so these tests passed when run by hand and failed only from inside the hook, which is the
+    one context where a failure blocks work. Strip every GIT_* variable; -C and the explicit -c settings then
+    fully determine where the command acts.
+    """
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+
 def run(script, cwd=REPO, args=()):
-    p = subprocess.run(["bash", script, *args], cwd=cwd, capture_output=True, text=True, timeout=300)
+    # env is scrubbed of GIT_* for the same reason the sandbox's git calls are: this suite runs from inside the
+    # pre-commit hook, where git exports GIT_DIR and GIT_INDEX_FILE. git_health.sh asks git which repo it is in,
+    # so an inherited GIT_DIR makes it report on the repo being COMMITTED while the test believes it is looking
+    # at a sandbox -- and the sandbox tests then pass or fail for reasons that have nothing to do with them.
+    # cwd alone must decide which repo a check reads.
+    p = subprocess.run(["bash", script, *args], cwd=cwd, capture_output=True, text=True, timeout=300,
+                       env=_clean_git_env())
     return p.returncode, p.stdout + p.stderr
 
 
@@ -47,17 +66,19 @@ class ItIsReadOnly(unittest.TestCase):
         self.assertIn("VERDICT", out)
 
 
+
 class ItCatchesWhatActuallyWentWrong(unittest.TestCase):
     def _sandbox(self):
         d = tempfile.mkdtemp()
-        subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+        env = _clean_git_env()
+        subprocess.run(["git", "init", "-q", "-b", "main", d], check=True, env=env)
         os.makedirs(os.path.join(d, "tools", "hooks"))
         shutil.copy(H, os.path.join(d, "tools", "git_health.sh"))
         shutil.copy(HOOK, os.path.join(d, "tools", "hooks", "pre-commit"))
         open(os.path.join(d, "seed"), "w").write("x")
-        subprocess.run(["git", "-C", d, "add", "-A"], check=True)
+        subprocess.run(["git", "-C", d, "add", "-A"], check=True, env=env)
         subprocess.run(["git", "-C", d, "-c", "user.email=t@t", "-c", "user.name=t",
-                        "commit", "-qm", "seed"], check=True)
+                        "commit", "-qm", "seed"], check=True, env=env)
         return d
 
     def test_a_missing_hook_is_a_failure_not_a_warning(self):
@@ -86,8 +107,8 @@ class ItCatchesWhatActuallyWentWrong(unittest.TestCase):
         d = self._sandbox()
         try:
             sha = subprocess.run(["git", "-C", d, "rev-parse", "HEAD"],
-                                 capture_output=True, text=True).stdout.strip()
-            subprocess.run(["git", "-C", d, "checkout", "-q", "--detach", sha], check=True)
+                                 capture_output=True, text=True, env=_clean_git_env()).stdout.strip()
+            subprocess.run(["git", "-C", d, "checkout", "-q", "--detach", sha], check=True, env=_clean_git_env())
             rc, out = run(os.path.join(d, "tools", "git_health.sh"), cwd=d)
             self.assertEqual(rc, 1, out)
             self.assertIn("DETACHED HEAD", out)
@@ -138,3 +159,37 @@ class TheFastGateComesFirst(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheHookCheckWorksInAWorktree(unittest.TestCase):
+    """09-10: git_health reported "pre-commit hook is NOT installed" inside every worktree.
+
+    In a worktree `.git` is a FILE pointing at the common dir, so the literal path `.git/hooks/pre-commit` does
+    not exist -- while the hook itself was installed and running (it refused a commit minutes earlier). A guard
+    whose own FAIL is wrong is worse than no guard: it teaches you to skim past its output. Worktrees are exactly
+    where serving-path changes are developed here, so this was the one place the check had to be right.
+    """
+
+    BODY = open(os.path.join(REPO, "tools", "git_health.sh"), errors="ignore").read()
+
+    def test_it_asks_git_for_the_hook_directory_rather_than_assuming(self):
+        self.assertNotIn("[ ! -x .git/hooks/pre-commit ]", self.BODY,
+                         "the literal path is back; it does not exist in a worktree")
+        self.assertIn("git rev-parse --git-common-dir", self.BODY)
+
+    def test_it_honours_core_hookspath(self):
+        self.assertIn("core.hooksPath", self.BODY,
+                      "a repo that sets core.hooksPath would be reported as having no hook")
+
+    def test_the_derivation_resolves_here_and_finds_the_installed_hook(self):
+        """Run the runner's own derivation in a real shell, in THIS checkout, whatever kind it is."""
+        script = [l for l in self.BODY.split("\n")
+                  if l.startswith("HOOKDIR=") or l.startswith('[ -n "$HOOKDIR" ]')]
+        self.assertEqual(len(script), 2, f"the derivation changed shape: {script}")
+        r = subprocess.run(["bash", "-c", "\n".join(script) + '\necho "$HOOKDIR"'],
+                           cwd=REPO, capture_output=True, text=True, timeout=60)
+        hookdir = r.stdout.strip()
+        self.assertTrue(hookdir, "the derivation produced no directory")
+        self.assertTrue(os.path.isdir(hookdir), f"{hookdir} is not a directory")
+        self.assertTrue(os.access(os.path.join(hookdir, "pre-commit"), os.X_OK),
+                        f"no executable pre-commit under {hookdir}")
