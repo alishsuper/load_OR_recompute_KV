@@ -1,0 +1,67 @@
+{
+  "nominal_bw_bps": 3500000000.0,
+  "validation": [
+    {
+      "arm": "mtds_m6",
+      "model": "Llama-2",
+      "mode": "nominal",
+      "predicted": "FETCH everything",
+      "observed_defer": 0.0,
+      "observed_fetch": 2785.0,
+      "agrees": true
+    },
+    {
+      "arm": "mtdsn_x2",
+      "model": "Llama-2",
+      "mode": "nominal",
+      "predicted": "FETCH everything",
+      "observed_defer": 0.0,
+      "observed_fetch": 2745.0,
+      "agrees": true
+    },
+    {
+      "arm": "mtdsm_x3",
+      "model": "Llama-2",
+      "mode": "measured",
+      "predicted": "DEFER everything",
+      "observed_defer": 2580.0,
+      "observed_fetch": 6.0,
+      "agrees": true
+    }
+  ],
+  "table": [
+    {
+      "model": "Llama-2",
+      "bw": "nominal 3.5 GB/s",
+      "load_us_per_token": 149.79657142857144,
+      "c_us_per_token": 274.5,
+      "says": "FETCH everything",
+      "ratio": 0.5457069997397866
+    },
+    {
+      "model": "Llama-2",
+      "bw": "measured 684 MB/s",
+      "load_us_per_token": 767.0636430138991,
+      "c_us_per_token": 274.5,
+      "says": "DEFER everything",
+      "ratio": 2.7944030710888854
+    },
+    {
+      "model": "Qwen2.5",
+      "bw": "nominal 3.5 GB/s",
+      "load_us_per_token": 16.384,
+      "c_us_per_token": 213.0,
+      "says": "FETCH everything",
+      "ratio": 0.07692018779342723
+    },
+    {
+      "model": "Qwen2.5",
+      "bw": "measured 1468 MB/s",
+      "load_us_per_token": 39.07597955706984,
+      "c_us_per_token": 213.0,
+      "says": "FETCH everything",
+      "ratio": 0.18345530308483493
+    }
+  ],
+  "qwen_can_bind": false
+}
