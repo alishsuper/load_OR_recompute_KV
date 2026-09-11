@@ -100,9 +100,10 @@ def main(width=150):
     # novelty_rank stays as its own column: the two orders differ on purpose (C7 novelty 2 -> bottom; C5 novelty 10 -> paper 4).
     for k, v in sorted(c.items(), key=lambda kv: (kv[1].get("status_code") == "WITHDRAWN", kv[1].get("paper_rank", 99))):
         out.append(f"| {v.get('paper_rank','')} | {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {cut(v.get('status_code',''), 60)} | {cut(v.get('gap',''), 70)} |")
-    out.append(""); out.append("### 4. Risk register")
+    out.append(""); out.append("### 4. Risk register (P1 first, then P2, P3, closed; by id within a priority -- user, 09-11)")
     out.append("| id | pri | risk | state |"); out.append("|---|---|---|---|")
-    for x in r:
+    _PRI = {"P1": 0, "P2": 1, "P3": 2}
+    for x in sorted(r, key=lambda x: (_PRI.get(str(x.get("priority", "")).strip(), 9), int(str(x.get("id", "0")) or 0))):
         out.append(f"| {x['id']} | {x.get('priority','')} | {cut(x.get('risk',''), 70)} | {cut(x.get('state',''), 110)} |")
     out.append(""); out.append("### 5. The ten closest works (no public code except where marked)")
     out.append("| # | work | venue | tiers | our delta |"); out.append("|---|---|---|---|---|")
