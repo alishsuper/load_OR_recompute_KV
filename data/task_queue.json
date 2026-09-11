@@ -1872,7 +1872,7 @@
     },
     {
       "id": "T81",
-      "status": "planned -- build today off-engine; runs Sat 15:00",
+      "status": "BUILT on branch t81; launches at T80's marker",
       "priority": "P2",
       "title": "THE STOCK-vLLM ANCHOR: vanilla vLLM (GPU prefix cache only, no connector) / LMCache cpu-only / LMCache disk + both mechanisms, Llama-2, 2 x 200 GB, one session -- what the ladder's parity means against what people actually run",
       "why": "T76's reference rung is LMCache cpu-only, which already carries a DRAM tier; the paper's reader runs vanilla vLLM. Three arms in one session anchor the ladder: the CPU tier's value (stock -> cpu-only), the disk tier's cost as shipped (T76: +3,373), and 'ours makes it free' (cpu-only -> both, T76: +20 +/- 63). Replaces T78 (cancelled 09-11): the interaction question is answered on LMCache, and the anchor is what a reviewer will ask for first.",
@@ -1891,7 +1891,7 @@
       "work_hours": 1.0,
       "start": "Sat 09-12 15:00",
       "eta_end": "Sat 09-12 17:15",
-      "notes": "PROPOSED 09-11 09:15 in discussion, accepted by the user ('cancel t78 and add t81 for saturday'). Build off-engine today: a connector-less arm in the LMCache ladder's harness (check run_baseline.sh for a no-connector mode before writing one), the ladder's same-session and effect-gate machinery, 1,000 requests per arm. Runs after T80 (Sat ~12:00) with a cool-down; armed on T80's marker.",
+      "notes": "PROPOSED 09-11 09:15 in discussion, accepted by the user ('cancel t78 and add t81 for saturday'). Build off-engine today: a connector-less arm in the LMCache ladder's harness (check run_baseline.sh for a no-connector mode before writing one), the ladder's same-session and effect-gate machinery, 1,000 requests per arm. Runs after T80 (Sat ~12:00) with a cool-down; armed on T80's marker. BUILT 09-11 10:10 on worktree branch t81 (b182502): the stock arm shares the ladder's engine launch minus every tier, so only what is tiered differs; effect_gate.py and arm_verdict.py gain a stock-arm branch keyed on the banner the runner writes; 32 tests; runner and launcher mirrored on main; waiter armed on T80's marker.",
       "order": 6
     }
   ],
