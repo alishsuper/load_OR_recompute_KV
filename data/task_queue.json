@@ -1679,7 +1679,7 @@
     },
     {
       "id": "T88",
-      "status": "BUILT -- armed on T87's marker, holds until Sun 09:00",
+      "status": "BUILT -- armed on T87's marker, starts Sat 12:45",
       "priority": "P2",
       "title": "THE THIRD REPLICATE of the Llama anchor (T81's runner verbatim, suffix n2): native vLLM / LMCache cpu-only / LMCache disk + both, one session -- which of T76's +20 and T81's -291 is the session noise?",
       "why": "T76 (05:38) and T81 (21:40) measured the same configuration at the same 2 x 200 GB budget on the same workload and disagree on cpu-only -> both: +20 +/- 63 against -291 +/- 61, non-overlapping, at similar hit volume (2.40M vs 2.43M hit tokens). With two points the report cannot say whether the disk tier with both mechanisms is free or modestly better than cpu-only. A third session decides, and because it reuses T81's runner it replicates the +641 ms stock result at no extra cost. Requested by the user 09-11 22:25 ('add the third replicate for sunday').",
@@ -1696,15 +1696,15 @@
       "fails_if": "n2 is a third mutually non-overlapping value -- then the both configuration is not reproducible at this budget and the paper reports a RANGE across sessions, never a point estimate, and says so as a finding about the baseline's variance.",
       "machine_hours": 2.5,
       "work_hours": 0.5,
-      "start": "Sun 09-13 09:00",
-      "eta_end": "Sun 09-13 11:30",
-      "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests.",
-      "order": 8
+      "start": "Sat 09-12 12:45",
+      "eta_end": "Sat 09-12 15:15",
+      "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests. RE-POINTED 09-11 23:00: the meeting moved to Mon 09-14 09:00 and the report is written Sunday from 17:00, so the Sunday hold became wrong; the target is now Sat 12:45, i.e. as soon as the chain ends.",
+      "order": 7
     },
     {
       "id": "T73",
       "priority": "P2",
-      "order": 7,
+      "order": 8,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -2083,11 +2083,7 @@
   },
   "_deadline_note": "2026-09-07 (user): 'forget about other meetings that I told you. On September 15 we must show good results' -- both the rule and RL, and the RL arm must be a LIVE experiment, not a bound. The Tue 09-08 report was delivered from banked results; the Fri 09-11 professors' meeting was cancelled 09-07; Fri 09-18 is superseded. Tue 09-15 is the only deadline.",
   "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval. CONFIRMED 2026-09-02 17:55: T35 and T42 as parallel work beside T33 (T35 moved to slot 2; T42 stays in its P1 place because it cannot be built before the marker). SPLIT (user, 2026-09-02 18:05): T34 -> T34a (LMCache set + R6, tonight) and T34b (claim 1 remainder + Qwen, the following night, gated on a day's slope read). USER 2026-09-02 20:15: T37 and T36 moved into Thursday's daytime gap (between T34a and T34b), each arm behind its own 20-min cool-down floor; table order follows execution order inside the P1 band.",
-  "_deadlines": {
-    "2026-09-15 Tue": "THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.",
-    "superseded": "2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)",
-    "planning rule": "user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand."
-  },
+  "_deadlines": "{'2026-09-15 Tue': \"THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.\", 'superseded': \"2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)\", 'planning rule': 'user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand.'} || 2026-09-11 23:00 (user): the meeting MOVED from Tue 09-15 to MON 09-14 09:00; the report is written Sunday from 17:00. Experiments must finish by Sun 09-13 17:00, not Monday evening.",
   "_reminders": {
     "2026-09-06 morning": "Audit of the summary tables (workflow wf_462fd72b-175) was stopped 09-05 23:00 with the five auditors done, verifiers partial, critic not run. Options: read journal.jsonl findings (no agents) / resume with refuters dropped / resume as-is. Script: ~/.claude/projects/-home-alisher-RL-KV/f474cffc-15b6-494d-8aca-135ccc9269eb/workflows/scripts/audit-summary-tables-wf_462fd72b-175.js",
     "2026-09-06 18:00": "DONE 18:36-19:07: w9 relaunched by hand; the audit's 12 residual edits + C7 rewrite + T43 runner patch committed (c962280); arm_health hold fix (1bcded7). STILL OPEN: (a) after w9 COMPLETES (~22:45) give the T46 runner a per-suffix chain log (w9 overwrote w8's) -- the script is running, never edit it live; (b) quarantine the T30 w4l/w5l stopped-pair files with a README (tests/test_arm_verdict.py mentions w5l: check first); (c) git add the week's results + the two quarantine folders at a marker.",

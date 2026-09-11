@@ -1,5 +1,5 @@
 #!/bin/bash
-# T88 LAUNCHER — the THIRD replicate of the Llama anchor, held until Sunday 09:00 (2026-09-11).
+# T88 LAUNCHER — the THIRD replicate of the Llama anchor, held until a target time (2026-09-11).
 #
 # WHY. T76 (09-11 05:38) and T81 (09-11 21:40) disagree on cpu-only -> both: +20 +/- 63 against -291 +/- 61,
 # non-overlapping, same configuration, same 2 x 200 GB budget, similar hit volume (2.40M vs 2.43M hit tokens).
@@ -7,9 +7,10 @@
 # VERBATIM under suffix n2 -- three arms (native vLLM / LMCache cpu-only / LMCache disk + both), so the +641 ms
 # stock result gets a replicate too, at no extra cost, and nothing about the measured configuration can drift.
 #
-# WHY IT HOLDS UNTIL SUNDAY. The chain ends Saturday ~12:30 and Saturday afternoon is kept as re-run slack for
-# anything that aborted (user, 09-11). This launcher is armed on T87's marker, then waits for the target time,
-# then for five quiet minutes with no engine, then gates and starts.
+# WHY IT STILL HOLDS. Re-pointed 09-11 23:00: the meeting moved from Tue 09-15 to MON 09-14 09:00 and the report
+# is written Sunday from 17:00, so results must be in hand by then -- Sunday is no longer slack to spend. The hold
+# is now only until Saturday 12:45, i.e. it starts as soon as the chain ends; if the chain runs late the target is
+# already past and it proceeds at once. It still waits for five quiet minutes with no engine, then gates.
 #
 # WHY IT DOES NOT exec. It keeps its own log (logs/t88_launch.log) because the runner truncates its chain log at
 # start, and tests/test_chain_log_paths.py requires that a launcher with its own log write a terminal marker on
@@ -19,7 +20,7 @@ LOG=logs/t88_launch.log
 say() { echo "$(date '+%m-%d %H:%M:%S') [t88] $*" >> "$LOG"; }
 cd /home/alisher/RL_KV || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
-TARGET=$(date -d "2026-09-13 09:00" +%s 2>/dev/null) || {
+TARGET=$(date -d "2026-09-12 12:45" +%s 2>/dev/null) || {
   say "ABORT: cannot resolve the target time"
   echo "=== T88 NOT RUN: the target time could not be resolved ===" >> "$LOG"; exit 1; }
 say "armed; holding until $(date -d @"$TARGET" '+%a %m-%d %H:%M') before the third replicate (suffix $SUFFIX)"

@@ -26,7 +26,9 @@ class TheLauncher(unittest.TestCase):
         self.assertIn("V='vllm '", BODY)
 
     def test_it_holds_until_the_target_time_before_anything_else(self):
-        self.assertIn('date -d "2026-09-13 09:00" +%s', BODY)
+        # the DATE is a schedule decision and moves (it did, when the meeting moved to Mon 09-14); the HOLD is the
+        # invariant, so pin the shape and not the literal.
+        self.assertRegex(BODY, r'TARGET=\$\(date -d "20\d\d-\d\d-\d\d \d\d:\d\d" \+%s')
         hold = BODY.index('while [ "$(date +%s)" -lt "$TARGET" ]')
         self.assertLess(hold, BODY.index("chain_gate.sh"), "it gates before it has waited")
         self.assertLess(hold, BODY.index("bash scripts/t81_stock_anchor.sh n2"))
