@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 12,
+      "order": 13,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 10,
+      "order": 11,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 11,
+      "order": 12,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1680,7 +1680,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 9,
+      "order": 10,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -2012,6 +2012,31 @@
       "eta_end": "Sat 09-12 17:30",
       "notes": "BUILT 09-11 11:40 from T81's runner: levels 16:8 and 32:8 (T70's convention; the 17 GB per-rank KV budget holds 8 x 8k sequences at TP2), two arms per level, the admission-only arm under the inert 1 TB cap verified inert at every level. Armed on T85's marker. Costs ~13 TB.",
       "order": 8
+    },
+    {
+      "id": "T87",
+      "status": "BUILT -- armed on T86's marker",
+      "priority": "P2",
+      "title": "THE LOAD RUNG ON QWEN, INSIDE LMCACHE: cpu-only / disk / +both at client concurrency 32, engine batch 8 -- does the tier start to pay (or hurt) on Qwen under load? (T70's question, asked on the baseline)",
+      "why": "T53 measures the Qwen ladder at 8:4, the light load where the rule ties always-fetch and a disk tier may already help. T70 (our stack, 8.5 h) was cancelled 09-11 -- everything through LMCache -- so its question moves here at a fifth of the cost: three arms at T70's heavy level, T53's 8:4 numbers read from its banked arms. The 3.7 GB KV budget holds 8 x 8k Qwen sequences.",
+      "claims": [
+        "C10",
+        "C5",
+        "C4"
+      ],
+      "risks": [
+        13,
+        19,
+        4
+      ],
+      "passes_if": "the tier PAYS under load on Qwen: t4 = cpu-only -> both < -200 ms at t < -3 at 32:8.",
+      "fails_if": "t4 > +500 (under load the tier hurts even with both mechanisms). REGISTERED NULL: |t4| <= 300 -- parity at both loads; the tier is free on Qwen, not profitable.",
+      "machine_hours": 1.75,
+      "work_hours": 0.75,
+      "start": "Sat 09-12 17:45",
+      "eta_end": "Sat 09-12 19:30",
+      "notes": "BUILT 09-11 12:20 from T84's runner (Qwen constants) with T86's level knobs; 6 tests. Armed on T86's marker. Costs ~4 TB.",
+      "order": 9
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
