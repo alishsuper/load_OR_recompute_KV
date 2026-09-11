@@ -1919,7 +1919,7 @@
     },
     {
       "id": "T82",
-      "status": "LAUNCHING at T81's marker (merges t82, then five rungs)",
+      "status": "RUNNING since 21:49 (t82 merged 7eed5aa); rung 2 of 5",
       "priority": "P2",
       "title": "MTDS's Eq. 9 INSIDE LMCACHE: their decline rule (nominal bandwidth, and measured -- 'at its best') as rungs beside plain disk and our wait rule, Llama-2, 2 x 200 GB, one session -- is it a constant on the production system too?",
       "why": "T41/T58 beat MTDS on our tier (+2,233 nominal, +925 measured); C10's related-work sentence should hold on the system people run. Eq. 9 declines iff bytes / B_w >= tokens x c, and tokens cancels: with nominal PCIe bandwidth it fetches every hit (= plain disk), with the measured ~1 GB/s it declines every hit (= never-fetch). Ours sits between, with the queue and backlog terms Eq. 9 lacks. The hook already measures the per-read service rate and carries c for the wait rule; the mtds mode is the wait rule with those two terms removed. Proposed 09-11 after T76; accepted by the user ('register it as T82 and build it').",
