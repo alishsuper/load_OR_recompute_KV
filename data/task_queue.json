@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 11,
+      "order": 10,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 9,
+      "order": 8,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 10,
+      "order": 9,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1680,7 +1680,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 8,
+      "order": 7,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -1871,7 +1871,7 @@
     },
     {
       "id": "T81",
-      "status": "RUNNING since 19:03 (t81 merged 2388978); stock arm first",
+      "status": "done 09-11 -- LMCache cpu-only is +641 ms worse than native",
       "priority": "P2",
       "title": "THE STOCK-vLLM ANCHOR: vanilla vLLM (GPU prefix cache only, no connector) / LMCache cpu-only / LMCache disk + both mechanisms, Llama-2, 2 x 200 GB, one session -- what the ladder's parity means against what people actually run",
       "why": "T76's reference rung is LMCache cpu-only, which already carries a DRAM tier; the paper's reader runs vanilla vLLM. Three arms in one session anchor the ladder: the CPU tier's value (stock -> cpu-only), the disk tier's cost as shipped (T76: +3,373), and 'ours makes it free' (cpu-only -> both, T76: +20 +/- 63). Replaces T78 (cancelled 09-11): the interaction question is answered on LMCache, and the anchor is what a reviewer will ask for first.",
@@ -1890,12 +1890,12 @@
       "work_hours": 1.0,
       "start": "Fri 09-11 19:03",
       "eta_end": "Fri 09-11 21:30",
-      "notes": "PROPOSED 09-11 09:15 in discussion, accepted by the user ('cancel t78 and add t81 for saturday'). Build off-engine today: a connector-less arm in the LMCache ladder's harness (check run_baseline.sh for a no-connector mode before writing one), the ladder's same-session and effect-gate machinery, 1,000 requests per arm. Runs after T80 (Sat ~12:00) with a cool-down; armed on T80's marker. BUILT 09-11 10:10 on worktree branch t81 (b182502): the stock arm shares the ladder's engine launch minus every tier, so only what is tiered differs; effect_gate.py and arm_verdict.py gain a stock-arm branch keyed on the banner the runner writes; 32 tests; runner and launcher mirrored on main; waiter armed on T80's marker. RE-POINTED 09-11 10:20: the waiter fires at the previous marker, so it follows the chain, not the old T78 slot.",
-      "order": 1
+      "notes": "PROPOSED 09-11 09:15 in discussion, accepted by the user ('cancel t78 and add t81 for saturday'). Build off-engine today: a connector-less arm in the LMCache ladder's harness (check run_baseline.sh for a no-connector mode before writing one), the ladder's same-session and effect-gate machinery, 1,000 requests per arm. Runs after T80 (Sat ~12:00) with a cool-down; armed on T80's marker. BUILT 09-11 10:10 on worktree branch t81 (b182502): the stock arm shares the ladder's engine launch minus every tier, so only what is tiered differs; effect_gate.py and arm_verdict.py gain a stock-arm branch keyed on the banner the runner writes; 32 tests; runner and launcher mirrored on main; waiter armed on T80's marker. RE-POINTED 09-11 10:20: the waiter fires at the previous marker, so it follows the chain, not the old T78 slot. || DONE 09-11 21:40: the anchor inverted the framing -- LMCache cpu-only is not the floor, native vLLM is, and it is 641 ms below cpu-only. T84 asks the same on Qwen, where the disk tier already helps.",
+      "result": "BANKED 09-11 21:40 (Crucial, LMCache 0.5.4, disk 2 x 200 GB, Llama-2 TP2, 1,000 requests per arm, ONE session, all three verdicts PASS, every effect gate PASS; the stock arm verified native at runtime -- no tier, no LMCache, no connector lines): native vLLM 6,963 / LMCache cpu-only 7,604 / LMCache disk + both mechanisms 7,312 ms. t_a stock -> cpu-only +641 +/- 19 (t 34.3): LMCACHE'S OWN CPU TIER COSTS 641 ms against native vLLM -- its 16 GB CPU backend serves ~3% of prompt tokens while the connector's lookup path is paid on every request, and vLLM's native GPU prefix cache already catches most of this workload's 78% KV reuse. t_b cpu-only -> both -291 +/- 61 (t -4.8) vs T76's +20 +/- 63 -- the intervals do NOT overlap (both arms 7,312 vs 7,644 at similar hit volume, 2.43M vs 2.40M hit tokens); session-level variation ~330 ms, report both. t_c stock -> both +350 +/- 62 (t 5.6): the whole LMCache configuration with our two mechanisms is still 350 ms worse than native vLLM. Consequence: never claim 'the tier is free' in absolute terms; the ladder needs a native-vLLM bar on its left. Note: results/notes/t81_stock_anchor_2026-09-11.md."
     },
     {
       "id": "T82",
-      "status": "BUILT, committed on t82 (3c116e6); launches at T81's marker",
+      "status": "LAUNCHING at T81's marker (merges t82, then five rungs)",
       "priority": "P2",
       "title": "MTDS's Eq. 9 INSIDE LMCACHE: their decline rule (nominal bandwidth, and measured -- 'at its best') as rungs beside plain disk and our wait rule, Llama-2, 2 x 200 GB, one session -- is it a constant on the production system too?",
       "why": "T41/T58 beat MTDS on our tier (+2,233 nominal, +925 measured); C10's related-work sentence should hold on the system people run. Eq. 9 declines iff bytes / B_w >= tokens x c, and tokens cancels: with nominal PCIe bandwidth it fetches every hit (= plain disk), with the measured ~1 GB/s it declines every hit (= never-fetch). Ours sits between, with the queue and backlog terms Eq. 9 lacks. The hook already measures the per-read service rate and carries c for the wait rule; the mtds mode is the wait rule with those two terms removed. Proposed 09-11 after T76; accepted by the user ('register it as T82 and build it').",
@@ -1914,7 +1914,7 @@
       "start": "Fri 09-11 21:45",
       "eta_end": "Sat 09-12 01:00",
       "notes": "PROPOSED 09-11 09:30, accepted. Five rungs, 1,000 requests each, one session: cpu-only / disk / disk + MTDS nominal / disk + MTDS measured / disk + wait rule (ours). lmcache_hook/ is a serving path: build on branch t82 with a launcher that merges at T81's marker (Sat ~17:15) and runs its tests on the merged tree. Costs ~15 TB of the Crucial's remaining rated life (152 TB at 02:17). If T80 or T81 abort, this slot is the re-run slack first. BUILT 09-11 10:45 on worktree branch t82: MODE=mtds in the hook (both variants), the probe, the gate/verdict branches, provenance, the five-rung runner and launcher; 48 tests; runner and launcher mirrored on main (5b68f39); waiter armed on T81's marker. Prediction registered in the runner header: both variants always-fetch (Eq. 9 prices the read, which is fast here; the queue is the cost). RE-POINTED 09-11 10:20: the waiter fires at the previous marker, so it follows the chain, not the old T78 slot.",
-      "order": 2
+      "order": 1
     },
     {
       "id": "T83",
@@ -1938,7 +1938,7 @@
       "start": "Sat 09-12 01:15",
       "eta_end": "Sat 09-12 01:20",
       "notes": "BUILT 09-11 10:10: scripts/t83_launch.sh reads T80 p1's VERDICT line, execs scripts/t80_online_policy.sh llama p2 on PASS/NULL, otherwise writes '=== T80 NOT RUN: replication skipped' into the p2 chain log so the next waiter proceeds. Armed on T82's marker.",
-      "order": 3
+      "order": 2
     },
     {
       "id": "T84",
@@ -1962,7 +1962,7 @@
       "start": "Sat 09-12 01:30",
       "eta_end": "Sat 09-12 04:00",
       "notes": "BUILT 09-11 10:10 from T81's runner with T53's model block (TP=1, KV 3.7 GB, 1 x 400 GB, 240 us/token, hiloc4800); scripts/t84_launch.sh checks the stock-arm branches are in the gate and the verdict (landed with t81), then starts it. Armed on the T80 p2 chain log's marker, which T83 writes whether it runs or not.",
-      "order": 4
+      "order": 3
     },
     {
       "id": "T85",
@@ -1986,7 +1986,7 @@
       "start": "Sat 09-12 04:15",
       "eta_end": "Sat 09-12 07:45",
       "notes": "BUILT 09-11 11:40 from T81's runner (six arms, the workload switched per triple; T76's hiloc numbers read from lm_s1_* at analysis time). Workloads zipf4800L (2,950 unique + 1,850 Zipf-oversampled, alpha 1.0) and lorep4800L (3,350 + 1,450 uniform), corpus 500, 6,770 mean Llama tokens. Honest scope: three reuse knobs of ONE RAG generator; production traces (risk 13) are future work. Costs ~20 TB of the Crucial's rated life.",
-      "order": 5
+      "order": 4
     },
     {
       "id": "T86",
@@ -2011,7 +2011,7 @@
       "start": "Sat 09-12 08:00",
       "eta_end": "Sat 09-12 10:30",
       "notes": "BUILT 09-11 11:40 from T81's runner: levels 16:8 and 32:8 (T70's convention; the 17 GB per-rank KV budget holds 8 x 8k sequences at TP2), two arms per level, the admission-only arm under the inert 1 TB cap verified inert at every level. Armed on T85's marker. Costs ~13 TB.",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T87",
@@ -2036,7 +2036,7 @@
       "start": "Sat 09-12 10:45",
       "eta_end": "Sat 09-12 12:30",
       "notes": "BUILT 09-11 12:20 from T84's runner (Qwen constants) with T86's level knobs; 6 tests. Armed on T86's marker. Costs ~4 TB.",
-      "order": 7
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
