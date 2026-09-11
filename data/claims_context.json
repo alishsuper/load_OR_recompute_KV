@@ -10,7 +10,7 @@
    "status_code": "SUPPORTED",
    "gap": "",
    "novelty_rank": 9,
-   "paper_rank": 9,
+   "paper_rank": 8,
    "role": "methodology",
    "improves": "vs CHEOPS'25 (emulated NVMe, no policy) and IMNS (block layer, layout remedy): policy-scale effects on power-capped consumer GPUs with the working footprint, drift-controlled"
   },
@@ -34,7 +34,7 @@
    "status_code": "SUPPORTED, GAP",
    "gap": "LPC names one of the six gaps (synthetic timestamps) -- credit it in the claim's text; nobody measures any of the six. Re-graded WEAK -> SUPPORTED, GAP on 2026-09-03 (user may veto).",
    "novelty_rank": 7,
-   "paper_rank": 8,
+   "paper_rank": 6,
    "role": "evidence (why in-engine)",
    "improves": "vs KVP (trains in a simulator) and LPC/LCR/Wild (in-engine, name no gap): we name six train/serve gaps and measure each against the engine"
   },
@@ -46,7 +46,7 @@
    "status_code": "SUPPORTED",
    "gap": "offline-capture claim, substrate-neutral",
    "novelty_rank": 5,
-   "paper_rank": 6,
+   "paper_rank": 4,
    "role": "insight (why C10 exists: the proxy inverts)",
    "improves": "vs KVP/LPC/LCR (optimise hit rate, infer TTFT from it): we measure the proxy-to-TTFT gap and show it inverts twice on a tiered system"
   },
@@ -58,12 +58,12 @@
    "status_code": "SUPPORTED, GAP",
    "gap": "capacity caveat: LMCache's disk was 2 x 400 GB per-rank budgets (800 GB) vs our 400 GB SSD tier -- no capacity-matched (200 GB per rank) set is queued; T46 w9 (Sun) adds the wait rule on top | 09-11: capacity-matched set banked (T49c11, T76); remaining: Qwen (T53, today).",
    "novelty_rank": 10,
-   "paper_rank": 4,
+   "paper_rank": 9,
    "role": "baseline (LMCache reproduction)",
    "improves": "vs the LMCache paper (v0.3.6, 500 GB DRAM on 8xH100, no SSD arm): we run its shipped disk backend (0.5.4) on a saturated consumer SSD and find the tier costs +4,710 ms per request even at a 47% hit share (43-44% on the gated arms)"
   },
   "C6": {
-   "claim": "The lever survey - optimizer, features, action granularity, semantics",
+   "claim": "THE RULE-ANCHORED CAUSAL BANDIT (restated 09-11): a learner that owns only the residual over the zero-constant rule -- it may invert the rule per live margin quintile, only where its own randomised decisions (the counterfactual machinery, now its exploration) say inverting is faster, with a bounded worst case (eps x the flip cost) and estimates that follow the regime the policy itself creates. Its evidence is the lever survey: The lever survey - optimizer, features, action granularity, semantics",
    "status": "holds | 09-07 T37b: the ceiling is NOT reached -- a context policy has 2,548 ms of headroom over the wait rule on Llama-2 under saturation, and the gain is monotone in the rule's own margin. The four learner negatives stand, but they are now negatives about OUR learners, not about the problem. | 09-11 T68 (live, Llama): the restricted policy fitted on T37b's own room LOST 1,008 +/- 56 (t -18.1): it inverted 76% of decisions (fitted for 60%) and deferred 97%; the 1,974 inverted requests were +82 ms each, the loss sat on the 2,221 requests with no priced decision -- the policy's footprint on the queueing state. Six learner results now: T24 tie, T26 -208, T38 -176, T64 tie (off-policy, richer state), T68 -1,008, T77 refused (confounded reward). The negative has a MECHANISM: acting on a measured room changes the state it was measured in, and a fitted policy cannot notice. T80 -- the rule-anchored causal bandit, nothing fitted, its own randomised decisions as the causal measurement, memory ~300 (stage-1 replay +2,648 ms/decision, gate OPEN) -- runs Sat as the last live test.",
    "nearest": "CacheTune (2605.24022) 'hardware-aware adaptive recomputation-ratio'; KVP (2602.10238)",
    "delta": "CacheTune's recompute selection is SEMANTIC (quality recovery in the CacheBlend line) and its ratio is calibrated offline; ours is a runtime congestion signal. We report the survey's NEGATIVE results, which the lever papers do not. 09-02: LCR (2509.20979) independently states that RL caching (LeCaR, CACHEUS) 'adapt[s] slowly and incur[s] high inference cost, making them ill-suited for dynamic LLM workloads' and chose a GBDT -- published corroboration of the lever survey's optimizer finding, not proof. CacheScout (read 09-02) adds a third independent hot-path-budget statement: 'spending milliseconds to make a better cache decision would easily cost more than the prefill computation it saves' -- it uses a counter, not a model. T33 BANKED 09-02 22:31 (Crucial, Llama, conc 8): adaptive cap minus fixed 256 MB constant = -50 +/- 58 ms (t=-0.9, n=4800) = TIE; with T27-vs-T31 on Kingston (-211 +/- 141) the constant is never beaten on mean TTFT on either drive (p99 improves ~0.9 s). Registered reading: a null is evidence for a constant sufficing. T34a arm 4: corrected rule vs fixed constant +96 +/- 55 ms (t=1.7), share 44% vs 39%. T34b: on Qwen the rule loses to always-fetch (+144 +/- 18) and to the constant (+30 +/- 14) -- the lever that failed is the estimator (throughput = demand on a light stream).",
@@ -71,7 +71,7 @@
    "gap": "T24 landed 09-06 02:50: with the client-measured TTFT reward and the wait rule as its floor, the learner ties the rule (-58 +/- 58 ms, 770 overrides, 0 reverts) -- the clean learner test says the rule captures what the learner can see; the earlier cost-learner negatives (T26/T38) stay suspect but are no longer load-bearing. T29: flat cap curve. Remaining: T47 (rule vs gate same-session, both models). | 09-11: T80 Sat. If it passes, C6 gains its positive; if it fails, its final form is the footprint result, stated as a mechanism.",
    "novelty_rank": 6,
    "paper_rank": 5,
-   "role": "evidence (the RL/learner rung: negative results that justify the rule)",
+   "role": "contribution (novelty 3: RL as a residual over the measured rule; live test T80 today)",
    "improves": "vs the learned-cache line (bandit, cost learner; LCR/CacheScout say RL is too slow): we measure four levers in the engine and report the negatives -- the fetch-delay bandit (-887 +/- 68) and the TTFT-reward learner (-853 +/- 69) lose to the rule (Kingston, 08-29); the cost-learner negatives (T26 -208, T38 -176) are suspect (inflated recompute reward); T24 (09-06): the learner floored by the wait rule ties it (-58 +/- 58)"
   },
   "C7": {
@@ -157,5 +157,6 @@
   "WITHDRAWN": "retracted; kept in the register as a worked example of a retraction",
   "VOID": "every experiment behind the claim is void (a measurement defect found after banking); the claim is neither supported nor withdrawn until the queued re-measurement lands -- the gap field names the task"
  },
- "_roles": "contribution = a novel mechanism or finding the paper claims as its own; method: pricing = the measurement method that makes contributions credible; insight/evidence/methodology = supporting claims (must not be sold as contributions); baseline = the reproduction the paper stands on"
+ "_roles": "contribution = a novel mechanism or finding the paper claims as its own; method: pricing = the measurement method that makes contributions credible; insight/evidence/methodology = supporting claims (must not be sold as contributions); baseline = the reproduction the paper stands on",
+ "_ranking_note": "USER 2026-09-11: paper_rank follows INNOVATION and technical novelty of the method, not what we measured or found not to work for us. Methods first (C10 the rule, C11 admission, C2 in-run pricing, C6 the rule-anchored bandit), then insights and evidence (C4, C3), then methodology (C9, C1), then the baseline measurement (C5); withdrawn last with C8 final."
 }
