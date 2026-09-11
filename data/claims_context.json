@@ -82,7 +82,7 @@
    "status_code": "WITHDRAWN",
    "gap": "none: no re-measurement can revive it; the finding lives in C9 (trap 11: a saturated lookup engine manufactured an inversion) and in the ceiling table (lane 3 re-priced at zero on the Crucial)",
    "novelty_rank": 2,
-   "paper_rank": 11,
+   "paper_rank": "10",
    "role": "withdrawn contribution (kept as C9 trap 11)",
    "improves": "vs AttentionStore/PCR/LMCache 5.2 (prefetch on queue signals) and PBKV/CacheScout (idle-gate on GPU-DRAM): under a saturated SSD tier (Kingston, August) a one-bit idle signal beat a clairvoyant prefetcher by 1,089 +/- 181 ms paired (1,127 as a difference of gains vs no-warming); on the healthy Crucial (T43) warming buys nothing, which is evidence for C10's point that the fetch decision, not prefetch prediction, is the lever"
   },
@@ -94,7 +94,7 @@
    "status_code": "WITHDRAWN",
    "gap": "the 89-97% form was a defect artefact; the clean 65/35 split stands",
    "novelty_rank": 12,
-   "paper_rank": 12,
+   "paper_rank": "11",
    "role": "withdrawn",
    "improves": "withdrawn -- the 89-97% form was a defect artefact"
   },
@@ -137,14 +137,14 @@
   },
   "C12": {
    "claim": "Mutual exclusivity (PCR reproduction, Kingston, August): reproducing a tiering system's headline speedup (1.87x over native at ~100% ratio) and studying its eviction policy (LRU == PCR, 44 ms apart, 84.8% hits both) are incompatible configurations -- the 70-84% hit rates other papers headline are cache sizing, not prediction",
-   "status": "Kingston-substrate measurement (August); not re-run on the Crucial; the 1.87x / 44 ms / 84.8% figures are quoted from the WRITEUP and must be re-checked against their result files before this is written up (audit 09-06)",
+   "status": "Kingston-substrate measurement (August); not re-run on the Crucial; the 1.87x / 44 ms / 84.8% figures are quoted from the WRITEUP and must be re-checked against their result files before this is written up (audit 09-06) | WITHDRAWN 09-11 (user: 'we don't need C12 anymore, LMCache is our baseline'): the Kingston PCR reproduction (August) is not re-run on the Crucial and does not enter the report; the baseline is LMCache 0.5.4 (C5), anchored to native vLLM by T81/T84.",
    "nearest": "PCR (2603.23049)",
    "delta": "PCR displaced from the top-10 on 09-02 (queue-depth prefetch trigger, never decides fetch-vs-recompute); the reproduction stays as evidence behind C4",
-   "status_code": "DATED",
-   "gap": "Kingston only; no Crucial re-run queued; figures unverified against result files",
+   "status_code": "WITHDRAWN",
+   "gap": "none: superseded by C5. If C9 wants the eviction==LRU observation as a trap, it can cite the August figures as Kingston-only history.",
    "novelty_rank": 11,
-   "paper_rank": 10,
-   "role": "evidence (PCR reproduction)",
+   "paper_rank": "12",
+   "role": "withdrawn evidence (PCR reproduction; LMCache is the baseline)",
    "improves": "vs PCR (2603.23049): we reproduce its 1.87x and show its eviction == LRU at the ratio where the speedup appears"
   }
  },
