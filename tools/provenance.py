@@ -141,7 +141,8 @@ def stamp(extra_env=()):
         keys = ("RLKV_MODEL", "CONCURRENCY", "RATE", "TENSOR_PARALLEL", "MAX_NUM_SEQS",
                 "KV_CACHE_BYTES", "DRAM_BYTES", "SSD_BYTES", "RLKV_TIER_READ_BYPASS",
                 "RLKV_FETCH_GATE_BYTES", "RLKV_FETCH_GATE_ADAPTIVE", "RLKV_FETCH_GATE_MODE", "RLKV_FETCH_GATE_HOLD",
-                "RLKV_LMCACHE_GATE_BYTES", "RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_GATE_HOLD",   # 09-03: the LMCache hook's treatment was invisible (T34a's lm3 pair read as A/A)
+                "RLKV_LMCACHE_GATE_BYTES", "RLKV_LMCACHE_GATE_MODE", "RLKV_LMCACHE_GATE_HOLD",
+                "RLKV_LMCACHE_MTDS_BW_MODE", "RLKV_LMCACHE_MTDS_BW_BPS",   # 09-11 T82: MTDS Eq. 9 inside the hook   # 09-03: the LMCache hook's treatment was invisible (T34a's lm3 pair read as A/A)
                 "RLKV_PCIE_PAD_FACTOR", "RLKV_TIER_PAD_FACTOR",
                 "RLKV_WARM_POLICY", "RLKV_WARM_ONLINE", "RLKV_WARM_LEAD", "RLKV_WARM_PRIORITY", "RLKV_WARM_TROUGH_ONLY", "RLKV_WARM_EVERY",
                 "RLKV_SCHED_FILE", "RLKV_SCHED_POLICY",

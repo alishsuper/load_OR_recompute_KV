@@ -91,6 +91,7 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
         fixed_b = len(re.findall(r"RLKV: LMCACHE CONGESTION GATE ACTIVE", serve_text))
         adapt_b = len(re.findall(r"RLKV: LMCACHE ADAPTIVE GATE ACTIVE", serve_text))
         wait_b = len(re.findall(r"RLKV: LMCACHE WAIT RULE ACTIVE", serve_text))
+        mtds_b = len(re.findall(r"RLKV: LMCACHE MTDS RULE ACTIVE", serve_text))
         note(f"lmcache arm: fixed-gate banner lines={fixed_b}, adaptive banner lines={adapt_b}")
         last = None
         # 09-05: every process (workers AND the scheduler) prints its own 'gate stats' line and the scheduler's final line is
@@ -128,6 +129,12 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                     (ok if wd > 0 else bad)(f"lmcache wait rule decided: wait_decisions={wd} (defer={gs.get('wait_defer', '0')}, fetch={gs.get('wait_fetch', '0')}; declines MAY be 0)")
                     (ok if gs.get("wait_svc_mbps", "0") not in ("0", "") else bad)(f"lmcache wait rule measured service rate: {gs.get('wait_svc_mbps', '0')} MB/s per read")
                     (ok if cold / max(wd, 1) < FALLBACK_SHARE_LIMIT else bad)(f"lmcache wait rule cold-start fetches: {cold} of {wd}")
+                elif mtds_b:
+                    # T82: MTDS Eq. 9 -- a constant is its EXPECTED live behaviour, so declines may be 0 or all; it must have DECIDED
+                    md = int(gs.get("mtds_decisions", "0") or 0); cold = int(gs.get("mtds_cold_fetch", "0") or 0)
+                    (ok if md > 0 else bad)(f"lmcache mtds rule decided: mtds_decisions={md} (defer={gs.get('mtds_defer', '0')}, fetch={gs.get('mtds_fetch', '0')}; a constant either way is the point)")
+                    (ok if cold / max(md, 1) < FALLBACK_SHARE_LIMIT else bad)(f"lmcache mtds rule cold-start fetches: {cold} of {md}")
+                    note(f"lmcache mtds last decision: load {gs.get('mtds_last_load_ms', '?')} ms at {gs.get('mtds_bw_mbps', '?')} MB/s vs saved {gs.get('mtds_last_saved_ms', '?')} ms")
                 else:
                     cap = int(gs.get("gate_cap_bytes", "0") or 0)
                     if cap >= INERT_GATE_CAP_BYTES:
