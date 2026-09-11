@@ -60,7 +60,7 @@
    "novelty_rank": 10,
    "paper_rank": 9,
    "role": "baseline (LMCache reproduction)",
-   "improves": "vs the LMCache paper (v0.3.6, 500 GB DRAM on 8xH100, no SSD arm, no native-vLLM anchor): we run its shipped disk backend (0.5.4) on a saturated consumer SSD at a capacity-matched 400 GB and anchor it to native vLLM. The tier's sign is model-dependent (+3,373 ms on Llama, -2,388 on Qwen), and on Llama LMCache's own CPU tier is +641 +/- 19 ms WORSE than native vLLM (T81) -- cpu-only is not the floor."
+   "improves": "vs the LMCache paper (v0.3.6, 500 GB DRAM on 8xH100, no SSD arm, no native-vLLM anchor): we run its shipped disk backend (0.5.4) on a saturated consumer SSD at a capacity-matched 400 GB and anchor it to native vLLM. The tier's sign is model-dependent (+3,373 ms on Llama, -2,388 on Qwen), and on Llama LMCache's own CPU tier is +641 +/- 19 ms WORSE than native vLLM (T81) -- cpu-only is not the floor. At the earlier 800 GB budget the tier costs +4,710 ms per request even at a 47% hit share (43-44% on the gated arms)."
   },
   "C6": {
    "claim": "THE RULE-ANCHORED CAUSAL BANDIT (restated 09-11): a learner that owns only the residual over the zero-constant rule -- it may invert the rule per live margin quintile, only where its own randomised decisions (the counterfactual machinery, now its exploration) say inverting is faster, with a bounded worst case (eps x the flip cost) and estimates that follow the regime the policy itself creates. Its evidence is the lever survey: The lever survey - optimizer, features, action granularity, semantics",
@@ -72,7 +72,7 @@
    "novelty_rank": 6,
    "paper_rank": 3,
    "role": "contribution (novelty 3: RL as a residual over the measured rule; live test T80 today)",
-   "improves": "vs the learned-cache line (KVP trains RL in a simulator; LCR/CacheScout assert RL is too slow and use a GBDT / a counter): a learner that owns only the RESIDUAL over the measured rule, explores inside the rule's own margin strata and is causally identified in-engine. Live (T80, 09-11): the first of seven learners whose own decisions beat the rule (+1,230 ms on the 1,038 requests it chose to invert) and it still lost -511 +/- 59, because its reward is per-request while its cost is shared: each excess deferral costs the undecided requests ~4.4 s (T68 -4.35, T80 -4.48). Nobody in the corpus prices that externality; T89 measures it near the rule's operating point."
+   "improves": "vs the learned-cache line (KVP trains RL in a simulator; LCR/CacheScout assert RL is too slow and use a GBDT / a counter): a learner that owns only the RESIDUAL over the measured rule, explores inside the rule's own margin strata and is causally identified in-engine. Live (T80, 09-11): the first of seven learners whose own decisions beat the rule (+1,230 ms on the 1,038 requests it chose to invert) and it still lost -511 +/- 59, because its reward is per-request while its cost is shared: each excess deferral costs the undecided requests ~4.4 s (T68 -4.35, T80 -4.48). Nobody in the corpus prices that externality; T89 measures it near the rule's operating point. Evidence, the lever survey: the fetch-delay bandit (-887 +/- 68) and the TTFT-reward learner (-853 +/- 69) lose to the rule (Kingston, 08-29); the cost-learner negatives (T26 -208, T38 -176) are suspect (inflated recompute reward); T24 (09-06): the learner floored by the wait rule ties it (-58 +/- 58)."
   },
   "C7": {
    "claim": "The inversion - a one-bit idle signal beats full foresight",
