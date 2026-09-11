@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 12,
+      "order": 13,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 10,
+      "order": 11,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1161,7 +1161,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 7,
+      "order": 8,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1595,7 +1595,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 11,
+      "order": 12,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1681,7 +1681,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 8,
+      "order": 9,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -1794,7 +1794,7 @@
       "start": "Sun 09-13 05:15",
       "eta_end": "Sun 09-13 10:15",
       "notes": "BUILT 09-10 22:50 on worktree branch t79 (bounded_fs_tier.py is a serving path and T68->T76->T55->T53->T70 are chained on main). 15 unit tests; the shipped preflight (build() wired, registered in the every-treatment test) proves the branch reachable under POL_ENV and unreachable under RULE_ENV, executed as the runner's own block. The preflight cannot prove an INVERSION -- six identical margins tie, ties rank high, and a margin equal to its whole window follows the rule by design -- so it expects the warm-up counter and the effect gate's 20-90% inverted band proves inversion live at 1,500. Reuses T68's counters and banner phrase so the deferral-band exemption written tonight covers it. Merge t79 at a chain window before running; never mid-chain. T78 (both mechanisms on our own tier) is NOT built: treatment_preflight.py's exercise() drives only the fetch path, so it cannot prove a store-admission treatment on our tier -- that gap must close first. || HELD 09-11: T68 lost through its footprint (97% deferral moved the state), not its decisions; a live-quantile policy with k=3 fitted would invert ~60% and create the same state. T80 learns the per-quintile action from its own rewards; T79 is its special case and runs only if T80 cannot.",
-      "order": 9
+      "order": 10
     },
     {
       "id": "T80",
@@ -1893,6 +1893,29 @@
       "eta_end": "Sat 09-12 17:15",
       "notes": "PROPOSED 09-11 09:15 in discussion, accepted by the user ('cancel t78 and add t81 for saturday'). Build off-engine today: a connector-less arm in the LMCache ladder's harness (check run_baseline.sh for a no-connector mode before writing one), the ladder's same-session and effect-gate machinery, 1,000 requests per arm. Runs after T80 (Sat ~12:00) with a cool-down; armed on T80's marker. BUILT 09-11 10:10 on worktree branch t81 (b182502): the stock arm shares the ladder's engine launch minus every tier, so only what is tiered differs; effect_gate.py and arm_verdict.py gain a stock-arm branch keyed on the banner the runner writes; 32 tests; runner and launcher mirrored on main; waiter armed on T80's marker.",
       "order": 6
+    },
+    {
+      "id": "T82",
+      "status": "planned -- build today off-engine; runs Sat 17:30",
+      "priority": "P2",
+      "title": "MTDS's Eq. 9 INSIDE LMCACHE: their decline rule (nominal bandwidth, and measured -- 'at its best') as rungs beside plain disk and our wait rule, Llama-2, 2 x 200 GB, one session -- is it a constant on the production system too?",
+      "why": "T41/T58 beat MTDS on our tier (+2,233 nominal, +925 measured); C10's related-work sentence should hold on the system people run. Eq. 9 declines iff bytes / B_w >= tokens x c, and tokens cancels: with nominal PCIe bandwidth it fetches every hit (= plain disk), with the measured ~1 GB/s it declines every hit (= never-fetch). Ours sits between, with the queue and backlog terms Eq. 9 lacks. The hook already measures the per-read service rate and carries c for the wait rule; the mtds mode is the wait rule with those two terms removed. Proposed 09-11 after T76; accepted by the user ('register it as T82 and build it').",
+      "claims": [
+        "C10",
+        "C5"
+      ],
+      "risks": [
+        13,
+        19
+      ],
+      "passes_if": "ours (disk + wait rule) beats MTDS-measured by > 500 ms at t > 3 on LMCache, and each MTDS variant is a CONSTANT live (decline share <= 5% for nominal, >= 95% for measured): the gap is the rule's FORM, replicated on the production system.",
+      "fails_if": "MTDS-measured comes within 500 ms of ours on LMCache -- then on their stack the contribution is the measured rate, not the form; or an MTDS variant is NOT a constant live (5-95%), which would contradict the Eq. 9 analysis (tools/mtds_eq9_binding.py) and be reported as such.",
+      "machine_hours": 3.0,
+      "work_hours": 3.0,
+      "start": "Sat 09-12 17:30",
+      "eta_end": "Sat 09-12 20:45",
+      "notes": "PROPOSED 09-11 09:30, accepted. Five rungs, 1,000 requests each, one session: cpu-only / disk / disk + MTDS nominal / disk + MTDS measured / disk + wait rule (ours). lmcache_hook/ is a serving path: build on branch t82 with a launcher that merges at T81's marker (Sat ~17:15) and runs its tests on the merged tree. Costs ~15 TB of the Crucial's remaining rated life (152 TB at 02:17). If T80 or T81 abort, this slot is the re-run slack first.",
+      "order": 7
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
