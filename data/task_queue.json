@@ -1844,7 +1844,7 @@
     },
     {
       "id": "T78",
-      "status": "blocked",
+      "status": "cancelled 09-11 -- T76 answered the interaction on LMCache",
       "priority": "P1",
       "blocked_by": [
         "treatment_preflight.exercise() drives only the FETCH path"
@@ -1868,6 +1868,30 @@
       "start": "Sat 09-12 15:00",
       "eta_end": "Sun 09-13 01:00",
       "notes": "PLANNED 09-10 at the user's request; NOT BUILT. Building it was stopped by the shipped preflight itself: tools/treatment_preflight.py's exercise() drives only _gate_defers (the fetch path), so it can never reach store admission and reported 'store_declined_admission never moved' for admission-alone, rule-alone AND both alike -- i.e. it cannot distinguish a wired admission arm from an inert one on our tier. T54/T62/T76 prove admission on LMCache through the hook probe; our own tier has no equivalent yet. BLOCKER TO CLOSE FIRST: extend exercise() to drive the STORE path (submit a few stores under RLKV_STORE_ADMIT_SEEN=2 and require store_declined_admission to move), with the every-treatment test registering it. Envs when built: plain=\"\"; rule=\"RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait\"; admit=\"RLKV_STORE_ADMIT_SEEN=2 RLKV_STORE_ADMIT_TRACK=500000\" (T21/T36 verbatim); both = rule + admit. ~10 h: four Llama arms at 4,800 requests (the truncation lesson forbids shorter). Scheduled after T79; T37c/T73 shift behind it.",
+      "cancelled": "2026-09-11 09:20 (user): T76's 2x2 on LMCache answered the interaction question (substitution: the rule declines 84% of disk hits alone, 1% beside admission; +77 +/- 60 on top of admission) on the system that matters; each mechanism alone is banked on our tier (T30, T36, T55). The paper never says 'both mechanisms on our tier'. Its slot goes to T81, the stock-vLLM anchor."
+    },
+    {
+      "id": "T81",
+      "status": "planned -- build today off-engine; runs Sat 15:00",
+      "priority": "P2",
+      "title": "THE STOCK-vLLM ANCHOR: vanilla vLLM (GPU prefix cache only, no connector) / LMCache cpu-only / LMCache disk + both mechanisms, Llama-2, 2 x 200 GB, one session -- what the ladder's parity means against what people actually run",
+      "why": "T76's reference rung is LMCache cpu-only, which already carries a DRAM tier; the paper's reader runs vanilla vLLM. Three arms in one session anchor the ladder: the CPU tier's value (stock -> cpu-only), the disk tier's cost as shipped (T76: +3,373), and 'ours makes it free' (cpu-only -> both, T76: +20 +/- 63). Replaces T78 (cancelled 09-11): the interaction question is answered on LMCache, and the anchor is what a reviewer will ask for first.",
+      "claims": [
+        "C5",
+        "C10",
+        "C11"
+      ],
+      "risks": [
+        13,
+        19
+      ],
+      "passes_if": "VALID anchor: all three arms bank with verdict PASS, both LMCache arms serve hits (> 0 hit tokens); report t_a = stock minus cpu-only and t_b = cpu-only -> both. EXPECTED: t_b within +/- 300 ms of T76's +20 (replication of parity in a second session).",
+      "fails_if": "the stock arm cannot run connector-less in the harness (then the anchor is built as vLLM with the offloading connector disabled and reported as such), or t_b > +500 ms (would contradict T76 and reopens the parity claim).",
+      "machine_hours": 2.0,
+      "work_hours": 1.0,
+      "start": "Sat 09-12 15:00",
+      "eta_end": "Sat 09-12 17:15",
+      "notes": "PROPOSED 09-11 09:15 in discussion, accepted by the user ('cancel t78 and add t81 for saturday'). Build off-engine today: a connector-less arm in the LMCache ladder's harness (check run_baseline.sh for a no-connector mode before writing one), the ladder's same-session and effect-gate machinery, 1,000 requests per arm. Runs after T80 (Sat ~12:00) with a cool-down; armed on T80's marker.",
       "order": 6
     }
   ],
