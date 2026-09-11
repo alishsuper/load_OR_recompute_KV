@@ -950,8 +950,8 @@
       "id": "T52",
       "order": 10,
       "priority": "P1",
-      "status": "queued",
-      "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
+      "status": "queued -- the user writes it Sunday from 17:00",
+      "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
       "why": "USER 09-07 20:15: the 09-15 meeting is the only target and must show good results",
       "claims": [
         "C10",
@@ -974,10 +974,10 @@
       "machine_hours": 0,
       "passes_if": "the report states each novelty with its registered pass/fail and the banked number; the RL question answered as a bound (T37b) or as an open gap, never as 'our learners failed'",
       "fails_if": "a claim without its registration or a withdrawn claim presented as live",
-      "start": "Mon 09-14 09:00",
-      "eta_end": "Mon 09-14 20:00",
+      "start": "Sun 09-13 17:00",
+      "eta_end": "Sun 09-13 23:00",
       "gating": [],
-      "notes": "queued (off-engine); THE deliverable now -- 09-18 is superseded | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Mon 09-14 09:00 (writing day)"
+      "notes": "queued (off-engine); THE deliverable now -- 09-18 is superseded | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Mon 09-14 09:00 (writing day) || 09-12 00:15: the meeting moved to MON 09-14 09:00 (user, 09-11 23:00); the report and deck are written Sunday from 17:00, so every result they cite must be banked by then (the chain ends Sun ~07:15)."
     },
     {
       "id": "T47qwen",
@@ -1594,9 +1594,9 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 12,
+      "order": 11,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
-      "status": "drafted; raised at the Tue 09-15 meeting",
+      "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
         "C1",
         "C2"
@@ -1606,9 +1606,9 @@
       ],
       "passes_if": "the request is sent with a concrete window, the hardware spec we need, and the ONE arm we would run on it named in advance, so the loan is not spent deciding what to do with it",
       "fails_if": "n/a (an action, not an experiment)",
-      "start": "Tue 09-15 09:00",
-      "eta_end": "Tue 09-15 10:00",
-      "notes": "PROPOSED 09-10, accepted. Risk 5 (single machine, consumer GPUs) is the largest external-validity hole and the first thing a reviewer pushes on. The advisor lends an A100 ON ADVANCE NOTICE, so the lead time IS the cost and asking today is free. The ask goes out whether or not the arm can land before Tuesday: one arm there turns 'measured on one consumer box' into 'the sign holds on datacentre hardware'. Name the arm in the request -- the obvious candidate is T30's wait-rule pair, the method's headline, since that is the number a reviewer will want replicated. | 09-10 (user): the A100 will be ASKED FOR AT THE 09-15 MEETING rather than sent ahead. The draft stands as the thing to say there -- results/notes/T69_a100_request_DRAFT.md -- and the point that survives editing is that the machine needs a LOCAL NVMe we can write to. Fast GPUs with only network storage cannot run this experiment at all, and that is easy for someone to not think to mention.",
+      "start": "Mon 09-14 09:00",
+      "eta_end": "Mon 09-14 10:00",
+      "notes": "PROPOSED 09-10, accepted. Risk 5 (single machine, consumer GPUs) is the largest external-validity hole and the first thing a reviewer pushes on. The advisor lends an A100 ON ADVANCE NOTICE, so the lead time IS the cost and asking today is free. The ask goes out whether or not the arm can land before Tuesday: one arm there turns 'measured on one consumer box' into 'the sign holds on datacentre hardware'. Name the arm in the request -- the obvious candidate is T30's wait-rule pair, the method's headline, since that is the number a reviewer will want replicated. | 09-10 (user): the A100 will be ASKED FOR AT THE 09-15 MEETING rather than sent ahead. The draft stands as the thing to say there -- results/notes/T69_a100_request_DRAFT.md -- and the point that survives editing is that the machine needs a LOCAL NVMe we can write to. Fast GPUs with only network storage cannot run this experiment at all, and that is easy for someone to not think to mention. || 09-12: the ask moves with the meeting to Mon 09-14.",
       "machine_hours": 0.0
     },
     {
@@ -1752,7 +1752,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 11,
+      "order": 12,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [
