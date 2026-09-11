@@ -1888,9 +1888,9 @@
       "fails_if": "the stock arm cannot run connector-less in the harness (then the anchor is built as vLLM with the offloading connector disabled and reported as such), or t_b > +500 ms (would contradict T76 and reopens the parity claim).",
       "machine_hours": 2.0,
       "work_hours": 1.0,
-      "start": "Sat 09-12 15:00",
-      "eta_end": "Sat 09-12 17:15",
-      "notes": "PROPOSED 09-11 09:15 in discussion, accepted by the user ('cancel t78 and add t81 for saturday'). Build off-engine today: a connector-less arm in the LMCache ladder's harness (check run_baseline.sh for a no-connector mode before writing one), the ladder's same-session and effect-gate machinery, 1,000 requests per arm. Runs after T80 (Sat ~12:00) with a cool-down; armed on T80's marker. BUILT 09-11 10:10 on worktree branch t81 (b182502): the stock arm shares the ladder's engine launch minus every tier, so only what is tiered differs; effect_gate.py and arm_verdict.py gain a stock-arm branch keyed on the banner the runner writes; 32 tests; runner and launcher mirrored on main; waiter armed on T80's marker.",
+      "start": "Sat 09-12 12:15",
+      "eta_end": "Sat 09-12 14:30",
+      "notes": "PROPOSED 09-11 09:15 in discussion, accepted by the user ('cancel t78 and add t81 for saturday'). Build off-engine today: a connector-less arm in the LMCache ladder's harness (check run_baseline.sh for a no-connector mode before writing one), the ladder's same-session and effect-gate machinery, 1,000 requests per arm. Runs after T80 (Sat ~12:00) with a cool-down; armed on T80's marker. BUILT 09-11 10:10 on worktree branch t81 (b182502): the stock arm shares the ladder's engine launch minus every tier, so only what is tiered differs; effect_gate.py and arm_verdict.py gain a stock-arm branch keyed on the banner the runner writes; 32 tests; runner and launcher mirrored on main; waiter armed on T80's marker. RE-POINTED 09-11 10:20: the waiter fires at the previous marker, so it follows the chain, not the old T78 slot.",
       "order": 5
     },
     {
@@ -1911,9 +1911,9 @@
       "fails_if": "MTDS-measured comes within 500 ms of ours on LMCache -- then on their stack the contribution is the measured rate, not the form; or an MTDS variant is NOT a constant live (5-95%), which would contradict the Eq. 9 analysis (tools/mtds_eq9_binding.py) and be reported as such.",
       "machine_hours": 3.0,
       "work_hours": 3.0,
-      "start": "Sat 09-12 17:30",
-      "eta_end": "Sat 09-12 20:45",
-      "notes": "PROPOSED 09-11 09:30, accepted. Five rungs, 1,000 requests each, one session: cpu-only / disk / disk + MTDS nominal / disk + MTDS measured / disk + wait rule (ours). lmcache_hook/ is a serving path: build on branch t82 with a launcher that merges at T81's marker (Sat ~17:15) and runs its tests on the merged tree. Costs ~15 TB of the Crucial's remaining rated life (152 TB at 02:17). If T80 or T81 abort, this slot is the re-run slack first. BUILT 09-11 10:45 on worktree branch t82: MODE=mtds in the hook (both variants), the probe, the gate/verdict branches, provenance, the five-rung runner and launcher; 48 tests; runner and launcher mirrored on main (5b68f39); waiter armed on T81's marker. Prediction registered in the runner header: both variants always-fetch (Eq. 9 prices the read, which is fast here; the queue is the cost).",
+      "start": "Sat 09-12 14:45",
+      "eta_end": "Sat 09-12 18:00",
+      "notes": "PROPOSED 09-11 09:30, accepted. Five rungs, 1,000 requests each, one session: cpu-only / disk / disk + MTDS nominal / disk + MTDS measured / disk + wait rule (ours). lmcache_hook/ is a serving path: build on branch t82 with a launcher that merges at T81's marker (Sat ~17:15) and runs its tests on the merged tree. Costs ~15 TB of the Crucial's remaining rated life (152 TB at 02:17). If T80 or T81 abort, this slot is the re-run slack first. BUILT 09-11 10:45 on worktree branch t82: MODE=mtds in the hook (both variants), the probe, the gate/verdict branches, provenance, the five-rung runner and launcher; 48 tests; runner and launcher mirrored on main (5b68f39); waiter armed on T81's marker. Prediction registered in the runner header: both variants always-fetch (Eq. 9 prices the read, which is fast here; the queue is the cost). RE-POINTED 09-11 10:20: the waiter fires at the previous marker, so it follows the chain, not the old T78 slot.",
       "order": 6
     }
   ],
