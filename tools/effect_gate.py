@@ -200,7 +200,27 @@ def judge(arm, text, n, lmcache=False):
         dec = int(st.get("wait_policy_decisions", "0") or 0)
         inv = int(st.get("wait_policy_inverted", "0") or 0)
         (ok if dec > 0 else fail)(f"restricted policy deciding: wait_policy_decisions={dec} (0 = it never ran)")
-        if n >= 1500 and dec > 0:
+        online = "T80 ONLINE" in text
+        if online:
+            # T80. The learner's failures are different from T68's: it can be BLIND (the client's TTFT feed never
+            # reaches it, so it runs the rule under a policy's name), it can stop EXPLORING (then its estimates are
+            # confounded like every off-policy reward on this system), or it can have no estimates at all. What it
+            # may NOT be failed for is inverting nearly everything or nearly nothing: a learner that finds the rule
+            # wrong everywhere (Qwen's shape) or right everywhere is doing its job, so the share is a NOTE here.
+            rw = int(st.get("wait_policy_rewards", "0") or 0)
+            (ok if rw > 0 else fail)(f"online policy rewarded: wait_policy_rewards={rw} (0 = the client's TTFT feed is not "
+                                     "reaching the learner; it would run the rule under a policy's name)")
+            if n >= 1500 and dec > 0:
+                ex = int(st.get("wait_policy_explored", "0") or 0); wu = int(st.get("wait_policy_warmup", "0") or 0)
+                post = max(dec - wu, 0); ex_share = ex / post if post else 0.0
+                (ok if 0.05 <= ex_share <= 0.40 else fail)(
+                    f"online policy exploring: {ex:,} of {post:,} post-warm-up decisions ({ex_share:.0%}; registered "
+                    "5-40% around eps=20% -- below it the estimates are confounded, above it the coin is the policy)")
+                strata = len(set(re.findall(r"wait_policy_online_q(\d)_est_milli=-?\d+", text)))
+                (ok if strata >= 3 else fail)(f"online policy has an estimate in {strata} of 5 quintiles by {n} (>= 3)")
+                note(f"online policy inverted {inv:,} of {dec:,} decisions ({inv / dec:.0%}) -- NOT banded: the share is "
+                     "what the learner found, and the T68 band would fail it for finding a constant")
+        elif n >= 1500 and dec > 0:
             share = inv / dec
             (ok if 0.20 <= share <= 0.90 else fail)(
                 f"restricted policy is a POLICY not a constant: inverted {inv:,} of {dec:,} decisions "
