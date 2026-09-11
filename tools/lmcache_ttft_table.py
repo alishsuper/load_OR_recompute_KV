@@ -49,6 +49,16 @@ SETS = [
     ("T62", "admission ALONE (no wait rule)", "Llama-2 TP2", "2 x 400 GB",
      "CONTROL HAS 111 of 1,000 REQUESTS WITH NO RECORDED TTFT (no errors); paired on the 889 that have one",
      [("lm_a2_plain", "disk, no admission"), ("lm_a2_admit", "+ OUR STORE ADMISSION")]),
+    ("T76", "THE FULL LADDER on Llama-2 (five rungs, one session)", "Llama-2 TP2", "2 x 200 GB",
+     "banked 09-11 05:38; every verdict and gate PASS; parity with no disk once both mechanisms run (t4 +20 +/- 63)",
+     [("lm_s1_cpuonly", "cpu-only (no disk)"), ("lm_s1_disk", "+ disk tier"),
+      ("lm_s1_disk_wait", "+ disk + OUR WAIT RULE"), ("lm_s1_admit", "+ disk + OUR STORE ADMISSION"),
+      ("lm_s1_both", "+ disk + BOTH")]),
+    ("T53", "THE FULL LADDER on Qwen2.5 (five rungs, one session)", "Qwen2.5-7B TP1", "1 x 400 GB",
+     "banked 09-11 13:27; every verdict and gate PASS; the tier HELPS as shipped, the rule is inert, admission hurts",
+     [("lm_q1_cpuonly", "cpu-only (no disk)"), ("lm_q1_disk", "+ disk tier"),
+      ("lm_q1_disk_wait", "+ disk + OUR WAIT RULE"), ("lm_q1_admit", "+ disk + OUR STORE ADMISSION"),
+      ("lm_q1_both", "+ disk + BOTH")]),
 ]
 
 VOID = [
