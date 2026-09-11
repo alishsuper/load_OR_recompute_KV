@@ -82,7 +82,7 @@
    "status_code": "WITHDRAWN",
    "gap": "none: no re-measurement can revive it; the finding lives in C9 (trap 11: a saturated lookup engine manufactured an inversion) and in the ceiling table (lane 3 re-priced at zero on the Crucial)",
    "novelty_rank": 2,
-   "paper_rank": "10",
+   "paper_rank": 10,
    "role": "withdrawn contribution (kept as C9 trap 11)",
    "improves": "vs AttentionStore/PCR/LMCache 5.2 (prefetch on queue signals) and PBKV/CacheScout (idle-gate on GPU-DRAM): under a saturated SSD tier (Kingston, August) a one-bit idle signal beat a clairvoyant prefetcher by 1,089 +/- 181 ms paired (1,127 as a difference of gains vs no-warming); on the healthy Crucial (T43) warming buys nothing, which is evidence for C10's point that the fetch decision, not prefetch prediction, is the lever"
   },
@@ -94,7 +94,7 @@
    "status_code": "WITHDRAWN",
    "gap": "the 89-97% form was a defect artefact; the clean 65/35 split stands",
    "novelty_rank": 12,
-   "paper_rank": "11",
+   "paper_rank": 12,
    "role": "withdrawn",
    "improves": "withdrawn -- the 89-97% form was a defect artefact"
   },
@@ -143,7 +143,7 @@
    "status_code": "WITHDRAWN",
    "gap": "none: superseded by C5. If C9 wants the eviction==LRU observation as a trap, it can cite the August figures as Kingston-only history.",
    "novelty_rank": 11,
-   "paper_rank": "12",
+   "paper_rank": 11,
    "role": "withdrawn evidence (PCR reproduction; LMCache is the baseline)",
    "improves": "vs PCR (2603.23049): we reproduce its 1.87x and show its eviction == LRU at the ratio where the speedup appears"
   }
