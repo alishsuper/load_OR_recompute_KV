@@ -52,7 +52,7 @@ if ! grep -q 'STOCK VLLM ARM' tools/effect_gate.py || ! grep -q 'STOCK VLLM ARM'
 fi
 say "verified: the stock-arm branches are present in the gate and the verdict"
 # 4. THE RUNNER'S OWN TESTS on the merged tree, so a merge that is clean by git and wrong by effect still starts nothing.
-if ! .venv/bin/python3 -m unittest tests.test_t81_stock_anchor tests.test_t81_launcher >> "$LOG" 2>&1; then
+if ! .venv/bin/python3 -m unittest tests.test_t81_stock_anchor tests.test_t81_stock_branches tests.test_t81_launcher >> "$LOG" 2>&1; then
   say "ABORT: T81's tests fail on the merged tree; starting nothing"; exit 1
 fi
 say "T81's tests pass on the merged tree"

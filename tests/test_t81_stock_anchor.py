@@ -3,10 +3,9 @@
 Pins: the three arms in order with the right flags; the stock arm's launch carries NO connector, NO LMCACHE_*
 variable and NO hook, and writes its banner before the engine starts; the LMCache-hook preflight proves the BOTH env
 reaches both mechanisms and the control neither; the runtime verify refuses a stock arm that is not native; the
-registration prints before any number; the markers a chain waits on; every guard T76 has is here; and the effect
-gate and the arm verdict judge a stock arm by its banner -- passing a native log and failing one that carries a tier.
+registration prints before any number; the markers a chain waits on; every guard T76 has is here. The gate's and
+the verdict's stock branches are pinned in tests/test_t81_stock_branches.py, which lives on the branch.
 """
-import importlib.util
 import os
 import re
 import subprocess
@@ -16,12 +15,6 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 R = os.path.join(REPO, "scripts", "t81_stock_anchor.sh")
 BODY = open(R, errors="ignore").read()
 SIB = open(os.path.join(REPO, "scripts", "t76_lmcache_ladder.sh"), errors="ignore").read()
-
-
-def load(rel, name):
-    spec = importlib.util.spec_from_file_location(name, os.path.join(REPO, rel))
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-    return m
 
 
 class Hygiene(unittest.TestCase):
@@ -119,50 +112,6 @@ class TheMachineryMatchesItsSibling(unittest.TestCase):
     def test_same_budget_model_and_request_count_as_t76(self):
         for k in ("LM_DISK_GB=200", "LM_REQS=1000", "KV_BYTES=17179869184", "PREFILL_US=300", "TP=2"):
             self.assertIn(k, BODY, k)
-
-
-STOCK_LOG = ("RLKV: STOCK VLLM ARM (native vLLM, GPU prefix cache only: no kv-transfer connector, no LMCache, no RLKV hook)\n"
-             "INFO model='/home/alisher/RL_KV/models/llama-2-7b-hf'\nINFO Application startup complete\n"
-             + "INFO: 127.0.0.1 POST /v1/completions HTTP/1.1 200 OK\n" * 400)
-
-
-class TheEffectGateJudgesTheStockArmByItsBanner(unittest.TestCase):
-    def test_a_native_log_passes(self):
-        m = load("tools/effect_gate.py", "eg")
-        verdict, lines = m.judge("lm_n1_stock", STOCK_LOG, 300, lmcache=True)
-        self.assertEqual(verdict, "PASS", lines)
-        self.assertFalse(any("lmcache hits" in l for l in lines), "the LMCache hit check must not run on a stock arm")
-
-    def test_a_stock_log_carrying_a_tier_fails(self):
-        m = load("tools/effect_gate.py", "eg")
-        for bad in ("RLKV-SSD tier=fs loads=3\n", "LMCache hit tokens: 512\n", 'kv_connector":"LMCacheConnectorV1"\n'):
-            verdict, lines = m.judge("lm_n1_stock", STOCK_LOG + bad, 300, lmcache=True)
-            self.assertEqual(verdict, "FAIL", (bad, lines))
-
-    def test_a_stock_arm_that_serves_nothing_fails(self):
-        m = load("tools/effect_gate.py", "eg")
-        verdict, lines = m.judge("lm_n1_stock", STOCK_LOG.replace("200 OK", "..."), 300, lmcache=True)
-        self.assertEqual(verdict, "FAIL", lines)
-
-    def test_an_lmcache_arm_is_still_judged_as_before(self):
-        m = load("tools/effect_gate.py", "eg")
-        verdict, lines = m.judge("lm_n1_cpuonly", "INFO model='llama-2-7b-hf'\n" + "200 OK\n" * 300, 300, lmcache=True)
-        self.assertEqual(verdict, "FAIL", "an LMCache arm with no hits and no crash guard must still fail")
-
-
-class TheArmVerdictJudgesTheStockArmByItsBanner(unittest.TestCase):
-    def test_a_native_log_with_a_clean_client_passes(self):
-        m = load("tools/arm_verdict.py", "av")
-        res = {"results": [{"index": i, "ttft": 1.0} for i in range(1000)]}
-        verdict, lines = m.judge("lm_n1_stock", STOCK_LOG, res, {"bytes_read": 0, "bytes_written": 0}, lmcache=True)
-        self.assertEqual(verdict, "PASS", lines)
-        self.assertFalse(any("hit tokens" in l and "VOID" in l for l in lines))
-
-    def test_a_stock_log_carrying_a_connector_is_void(self):
-        m = load("tools/arm_verdict.py", "av")
-        res = {"results": [{"index": i, "ttft": 1.0} for i in range(1000)]}
-        verdict, lines = m.judge("lm_n1_stock", STOCK_LOG + "OffloadingConnector loaded\n", res, None, lmcache=True)
-        self.assertEqual(verdict, "VOID", lines)
 
 
 if __name__ == "__main__":

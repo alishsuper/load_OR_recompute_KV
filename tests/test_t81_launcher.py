@@ -41,7 +41,7 @@ class ItRefusesRatherThanGuesses(unittest.TestCase):
         self.assertLess(BODY.index("STOCK VLLM ARM' tools/effect_gate.py"), BODY.index("exec bash"))
 
     def test_it_runs_the_t81_tests_on_the_merged_tree_before_starting(self):
-        self.assertIn("tests.test_t81_stock_anchor tests.test_t81_launcher", BODY)
+        self.assertIn("tests.test_t81_stock_anchor tests.test_t81_stock_branches tests.test_t81_launcher", BODY)
         self.assertLess(BODY.index("tests.test_t81_stock_anchor"), BODY.index("exec bash"))
         self.assertIn("starting nothing", BODY)
 
