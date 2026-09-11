@@ -247,6 +247,15 @@ def judge(arm, text, n, lmcache=False):
                 f"restricted policy is a POLICY not a constant: inverted {inv:,} of {dec:,} decisions "
                 f"({share:.0%}); it was fitted to invert 3 of 5 margin quintiles, so outside 20-90% the live "
                 "margin distribution no longer matches the fit and the cut points are not splitting this run")
+    if "FORCED DEFERRAL DOSE ACTIVE" in text:
+        # T89. The dose's whole purpose is to move the deferral share by a known amount; an arm whose counter never
+        # moves is the control wearing a dose's name, and that is the only failure this arm can have. The realised
+        # share is REPORTED, not banded -- it is the independent variable.
+        fd = int(st.get("wait_forced_defer", "0") or 0)
+        (ok if fd > 0 else fail)(f"forced deferral dose acting: wait_forced_defer={fd} (0 = the dose never fired)")
+        d = int(st.get("wait_defer", "0") or 0); f = int(st.get("wait_fetch", "0") or 0)
+        if d + f:
+            note(f"dosed deferral share at {n}: {d / (d + f):.0%} ({fd:,} of the deferrals were forced) -- the independent variable")
     if "PRICED STORE ADMISSION ACTIVE" in text:
         # T55. The failure this arm can have is not a wrong threshold, it is running a CONSTANT under a price's
         # name: a cold start that never warms admits everything, a degenerate margin declines everything, and
