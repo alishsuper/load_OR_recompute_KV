@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 12,
+      "order": 14,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 10,
+      "order": 12,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1160,7 +1160,7 @@
     {
       "id": "T37c",
       "priority": "P1",
-      "order": 7,
+      "order": 9,
       "title": "Re-price lane 4 on the recalibrated rule: the randomised counterfactual again at the best alpha -- how much room is left after the fix?",
       "why": "the loop only closes if the bound is re-measured on the fixed rule: 'we found 2,548 ms, recalibrated, and X remains' is the sentence the 09-15 meeting needs. Same instrument as T37b, same registration, one arm.",
       "claims": [
@@ -1178,8 +1178,8 @@
       "blocked_by_short": "after T56 picks alpha",
       "work_hours": 0.5,
       "machine_hours": 2.5,
-      "start": "Sun 09-13 01:15",
-      "eta_end": "Sun 09-13 03:45",
+      "start": "Sun 09-13 02:15",
+      "eta_end": "Sun 09-13 04:45",
       "registration": "as T37b, verbatim, at the alpha T56 selects: flip 0.20, seed 43, margin quintiles x median token split, H judged against its permutation null. Reported beside T37b's 2,548 ms.",
       "passes_if": "H_adj falls below 300 ms: the recalibration closed the room",
       "fails_if": "H_adj stays above 1,000 ms: the room is real and not a coefficient -- the RL arm is the route",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 11,
+      "order": 13,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1680,7 +1680,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 8,
+      "order": 10,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned — off-engine first (repro), then one short arm",
       "claims": [
@@ -1693,8 +1693,8 @@
       ],
       "passes_if": "a MINIMAL reproduction crashes stock LMCache 0.5.4 with no RLKV code in the process -- then it is an upstream defect, C5 can report 'the shipped disk backend cannot complete a capacity-bounded run', and the crash guard is a contribution rather than a workaround",
       "fails_if": "it cannot be reproduced without our modifications. Then it is OUR bug, every LMCache number that ran under the guard needs re-examination, and this is a correction to C5 rather than a finding about LMCache. That outcome is more likely than it feels and is the reason to do the repro FIRST",
-      "start": "Sun 09-13 04:00",
-      "eta_end": "Sun 09-13 05:00",
+      "start": "Sun 09-13 05:00",
+      "eta_end": "Sun 09-13 06:00",
       "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive.",
       "machine_hours": 1.0
     },
@@ -1790,10 +1790,10 @@
       "fails_if": "V < -100 ms at t < -3. REGISTERED NULL: |V| <= 200 with the bound still valid -- the room is real and not reachable by an in-engine policy, now with the drift explanation removed. GATED ON T68: if T68 fails hard the inversion DIRECTION is wrong and this inherits it -- do not run.",
       "machine_hours": 5.0,
       "work_hours": 2.0,
-      "start": "Sun 09-13 05:15",
-      "eta_end": "Sun 09-13 10:15",
+      "start": "Sun 09-13 06:15",
+      "eta_end": "Sun 09-13 11:15",
       "notes": "BUILT 09-10 22:50 on worktree branch t79 (bounded_fs_tier.py is a serving path and T68->T76->T55->T53->T70 are chained on main). 15 unit tests; the shipped preflight (build() wired, registered in the every-treatment test) proves the branch reachable under POL_ENV and unreachable under RULE_ENV, executed as the runner's own block. The preflight cannot prove an INVERSION -- six identical margins tie, ties rank high, and a margin equal to its whole window follows the rule by design -- so it expects the warm-up counter and the effect gate's 20-90% inverted band proves inversion live at 1,500. Reuses T68's counters and banner phrase so the deferral-band exemption written tonight covers it. Merge t79 at a chain window before running; never mid-chain. T78 (both mechanisms on our own tier) is NOT built: treatment_preflight.py's exercise() drives only the fetch path, so it cannot prove a store-admission treatment on our tier -- that gap must close first. || HELD 09-11: T68 lost through its footprint (97% deferral moved the state), not its decisions; a live-quantile policy with k=3 fitted would invert ~60% and create the same state. T80 learns the per-quintile action from its own rewards; T79 is its special case and runs only if T80 cannot.",
-      "order": 9
+      "order": 11
     },
     {
       "id": "T80",
@@ -1915,6 +1915,54 @@
       "eta_end": "Sat 09-12 18:00",
       "notes": "PROPOSED 09-11 09:30, accepted. Five rungs, 1,000 requests each, one session: cpu-only / disk / disk + MTDS nominal / disk + MTDS measured / disk + wait rule (ours). lmcache_hook/ is a serving path: build on branch t82 with a launcher that merges at T81's marker (Sat ~17:15) and runs its tests on the merged tree. Costs ~15 TB of the Crucial's remaining rated life (152 TB at 02:17). If T80 or T81 abort, this slot is the re-run slack first. BUILT 09-11 10:45 on worktree branch t82: MODE=mtds in the hook (both variants), the probe, the gate/verdict branches, provenance, the five-rung runner and launcher; 48 tests; runner and launcher mirrored on main (5b68f39); waiter armed on T81's marker. Prediction registered in the runner header: both variants always-fetch (Eq. 9 prices the read, which is fast here; the queue is the cost). RE-POINTED 09-11 10:20: the waiter fires at the previous marker, so it follows the chain, not the old T78 slot.",
       "order": 6
+    },
+    {
+      "id": "T83",
+      "status": "BUILT -- conditional launcher, armed on T82's marker",
+      "priority": "P1",
+      "title": "T80 REPLICATED in a second session (suffix p2), ONLY if the first session earned it: the same rule / online-policy pair, run again iff T80 p1's verdict is a PASS or the REGISTERED NULL",
+      "why": "A positive RL result from one session is a talking point; from two it is a claim, and the meeting is about exactly that claim. On a FAIL there is nothing to replicate and the slot is returned to slack. Proposed 09-11 in the schedule review, accepted by the user ('build both and arm them on T82's marker').",
+      "claims": [
+        "C6",
+        "C10",
+        "C2"
+      ],
+      "risks": [
+        3,
+        17
+      ],
+      "passes_if": "same bars as T80 (V > +200 ms at t > 3 and >= 60% attribution to inverted decisions), in the SECOND session; two sessions agreeing is the replication.",
+      "fails_if": "V < -100 at t < -3 in the second session while p1 passed -- one session was luck; report both. NOT RUN if p1 failed or never ran (the launcher writes the marker and starts nothing).",
+      "machine_hours": 5.0,
+      "work_hours": 0.5,
+      "start": "Sat 09-12 18:15",
+      "eta_end": "Sat 09-12 23:15",
+      "notes": "BUILT 09-11 10:10: scripts/t83_launch.sh reads T80 p1's VERDICT line, execs scripts/t80_online_policy.sh llama p2 on PASS/NULL, otherwise writes '=== T80 NOT RUN: replication skipped' into the p2 chain log so the next waiter proceeds. Armed on T82's marker.",
+      "order": 7
+    },
+    {
+      "id": "T84",
+      "status": "BUILT -- armed on T83's marker (the p2 chain log)",
+      "priority": "P2",
+      "title": "THE STOCK-vLLM ANCHOR ON QWEN: T81's three arms (native vLLM / LMCache cpu-only / LMCache disk + both) with T53's constants, one session -- both models anchored to what people run",
+      "why": "T81 anchors the Llama ladder to native vLLM; without the same on Qwen the second model's 'cpu-only -> both' has no anchor. Three arms, 1,000 requests each, ~2.5 h; the reference for t_b is T53's own cpu-only -> both, read from its banked arms at analysis time.",
+      "claims": [
+        "C5",
+        "C10",
+        "C11"
+      ],
+      "risks": [
+        13,
+        19
+      ],
+      "passes_if": "VALID anchor: all three arms bank with verdict PASS and both LMCache arms serve hits; t_b within +/- 300 ms of T53's cpu-only -> both.",
+      "fails_if": "the stock arm cannot run connector-less, or t_b exceeds T53's by > 500 ms (two sessions disagreeing on the Qwen headline).",
+      "machine_hours": 2.5,
+      "work_hours": 0.5,
+      "start": "Sat 09-12 23:30",
+      "eta_end": "Sun 09-13 02:00",
+      "notes": "BUILT 09-11 10:10 from T81's runner with T53's model block (TP=1, KV 3.7 GB, 1 x 400 GB, 240 us/token, hiloc4800); scripts/t84_launch.sh checks the stock-arm branches are in the gate and the verdict (landed with t81), then starts it. Armed on the T80 p2 chain log's marker, which T83 writes whether it runs or not.",
+      "order": 8
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
