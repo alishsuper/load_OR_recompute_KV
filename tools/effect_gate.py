@@ -87,6 +87,16 @@ def judge(arm, text, n, lmcache=False):
                 wd = _max_counter(text, "wait_decisions") or 0; svc = _max_counter(text, "wait_svc_mbps") or 0
                 (ok if wd > 0 else fail)(f"lmcache wait rule deciding: wait_decisions={wd} (0 = the rule sits on a path LMCache does not call)")
                 (ok if svc > 0 else fail)(f"lmcache wait rule measured service rate: {svc} MB/s")
+            if "LMCACHE MTDS RULE ACTIVE" in text:
+                # T82: MTDS's Eq. 9 is EXPECTED to be a constant (always-fetch or never-fetch), so there is no band on its
+                # decline share -- the checks are that it decided, and that its measured variant had a rate to decide with.
+                md = _max_counter(text, "mtds_decisions") or 0
+                (ok if md > 0 else fail)(f"lmcache mtds rule deciding: mtds_decisions={md} (0 = the rule sits on a path LMCache does not call)")
+                if "measured per-read service rate" in text:
+                    bw = _max_counter(text, "mtds_bw_mbps") or 0
+                    (ok if bw > 0 else fail)(f"lmcache mtds rule (measured) had a bandwidth: mtds_bw_mbps={bw}")
+                dfr = _max_counter(text, "mtds_defer") or 0; fch = _max_counter(text, "mtds_fetch") or 0
+                note(f"lmcache mtds rule declined {dfr:,} of {dfr + fch:,} hits ({(100.0 * dfr / max(dfr + fch, 1)):.0f}%) -- a constant is the registered expectation")
         return ("PASS" if not bad else "FAIL"), lines
     st_line = _last_tier_line(text)
     if st_line is None:

@@ -163,8 +163,9 @@ except Exception as e:
     print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e)})); raise SystemExit(0)
 
 hdr = {"mode": G.MODE, "cap_bytes": G.CAP_BYTES,
-       "chunk_tokens": G.CHUNK_TOKENS, "prefill_us_per_token": G.PREFILL_US_PER_TOKEN}
-reachable = G.CAP_BYTES > 0 and G.MODE == "wait"       # the serving path's own condition, verbatim
+       "chunk_tokens": G.CHUNK_TOKENS, "prefill_us_per_token": G.PREFILL_US_PER_TOKEN,
+       "mtds_bw_mode": getattr(G, "MTDS_BW_MODE", None)}
+reachable = G.CAP_BYTES > 0 and G.MODE in ("wait", "mtds")       # the serving path's own condition, verbatim (T82 added mtds)
 if reachable:
     class _Meta:
         def __init__(self, n): self.size = n
@@ -176,14 +177,23 @@ if reachable:
     for k in big:
         b.dict[k] = _Meta(64 * 1024 * 1024)            # 8 x 64 MB
     try:
-        # a MEASURED service rate, recorded the way the hook records one (bytes / wall per wrapped read).
-        # Without it every decision takes the cold-fetch escape and the rule is never actually exercised --
-        # which is the T55 failure in a different file, so the probe must not reproduce it.
-        G._note_service(64 * 1024 * 1024, 0.064)       # ~1 GB/s
-        G._inflight_bytes = 0
-        G._wait_declines(b, ["small"])                 # tiny read, empty queue -> must FETCH
-        G._inflight_bytes = 8 * 1024 ** 3              # a queue far past any plausible recompute -> must DECLINE
-        G._wait_declines(b, big)
+        if G.MODE == "mtds":
+            # T82: Eq. 9 has no queue term, so it is driven by SIZE. A 1 MB read at any plausible bandwidth is worth
+            # its 256 tokens (FETCH); a 200 GB read is not (DECLINE) -- in both bandwidth modes, so the probe proves
+            # the branch decides both ways whichever variant the arm carries. The measured mode needs a rate first.
+            b.dict["huge"] = _Meta(200 * 1024 ** 3)
+            G._note_service(64 * 1024 * 1024, 0.001)   # 64 GB/s: measured mode sees a fast read; nominal ignores it
+            G._mtds_declines(b, ["small"])
+            G._mtds_declines(b, ["huge"])
+        else:
+            # a MEASURED service rate, recorded the way the hook records one (bytes / wall per wrapped read).
+            # Without it every decision takes the cold-fetch escape and the rule is never actually exercised --
+            # which is the T55 failure in a different file, so the probe must not reproduce it.
+            G._note_service(64 * 1024 * 1024, 0.064)       # ~1 GB/s
+            G._inflight_bytes = 0
+            G._wait_declines(b, ["small"])                 # tiny read, empty queue -> must FETCH
+            G._inflight_bytes = 8 * 1024 ** 3              # a queue far past any plausible recompute -> must DECLINE
+            G._wait_declines(b, big)
     except Exception as e:
         print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e), "header": hdr})); raise SystemExit(0)
 
@@ -226,7 +236,7 @@ def check(env_text, expected, name="", lmcache=False):
         lines = [f"TREATMENT PREFLIGHT {label}[LMCache hook] mode={g.get('mode')} "
                  f"cap_bytes={g.get('cap_bytes')} chunk_tokens={g.get('chunk_tokens')} "
                  f"prefill={g.get('prefill_us_per_token')} us/token "
-                 f"admit_min_touch={g.get('admit_min_touch')}"]
+                 f"admit_min_touch={g.get('admit_min_touch')} mtds_bw_mode={g.get('mtds_bw_mode')}"]
     else:
         tier, g = build(env)
         stats = exercise(tier)

@@ -51,7 +51,7 @@ from collections import OrderedDict, deque
 
 CAP_BYTES = int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0"))
 MODE = os.environ.get("RLKV_LMCACHE_GATE_MODE", "fixed")
-if MODE not in ("fixed", "adaptive", "wait"):
+if MODE not in ("fixed", "adaptive", "wait", "mtds"):
     MODE = "fixed"
 # T46 (2026-09-05): THE WAIT RULE ON LMCACHE. T44 l7 showed LMCache's disk tier costs +4,710 ms per request at 45% hit
 # share because a disk hit is read as a serial chain of 64 MB files per rank (~3 GB per hit), slower than recomputing;
@@ -63,6 +63,17 @@ if MODE not in ("fixed", "adaptive", "wait"):
 # and cannot see vLLM's scheduler, so it cannot re-measure it or the GPU backlog here (both are stated as limits).
 PREFILL_US_PER_TOKEN = float(os.environ.get("RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "300"))
 CHUNK_TOKENS = int(os.environ.get("RLKV_LMCACHE_CHUNK_TOKENS", "256"))
+# T82 (2026-09-11): MTDS's Eq. 9 INSIDE LMCACHE. T41/T58 beat their rule on our tier (+2,233 nominal, +925 measured);
+# this runs it on the production system, beside plain disk and our wait rule, in one session. Eq. 9 declines a load
+# iff V / B_w >= T_saved, i.e. own bytes / bandwidth >= hit tokens x c -- no queue term, no backlog term, which is the
+# whole comparison. B_w is their nominal constant (T41's default: the tier drive's spec sequential read) or, "at their
+# best", the SAME measured per-read service rate the wait rule uses. Because tokens cancels, each variant is a
+# per-token constant; the prediction registered before the run is that both fetch every hit here, since the per-read
+# rate on this backend is fast (T76 measured ~5 GB/s) while the QUEUE is the cost -- the term Eq. 9 does not have.
+MTDS_BW_MODE = (os.environ.get("RLKV_LMCACHE_MTDS_BW_MODE", "nominal") or "nominal").strip().lower()
+if MTDS_BW_MODE not in ("nominal", "measured"):
+    MTDS_BW_MODE = "nominal"
+MTDS_BW_BPS = float(os.environ.get("RLKV_LMCACHE_MTDS_BW_BPS", "3.5e9"))
 _svc_bps = None                                   # EMA of bytes / wall time per wrapped read call
 WAIT_S = float(os.environ.get("RLKV_LMCACHE_GATE_WAIT_S", "0.5"))
 WINDOW_S = float(os.environ.get("RLKV_LMCACHE_GATE_WINDOW_S", "2.0"))
@@ -116,7 +127,10 @@ stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
          "gate_cap_updates": 0, "gate_fallbacks": 0, "gate_rate_held": 0, "gate_calls": 0,
          "wait_decisions": 0, "wait_defer": 0, "wait_fetch": 0, "wait_cold_fetch": 0, "wait_svc_mbps": 0,
          "admit_min_touch": ADMIT_MIN_TOUCH, "admit_offers": 0, "admit_declined": 0, "admit_stored": 0, "admit_tracked": 0,
-         "wait_last_wait_ms": 0, "wait_last_recompute_ms": 0, "wait_c_us": int(PREFILL_US_PER_TOKEN)}
+         "wait_last_wait_ms": 0, "wait_last_recompute_ms": 0, "wait_c_us": int(PREFILL_US_PER_TOKEN),
+         "mtds_decisions": 0, "mtds_defer": 0, "mtds_fetch": 0, "mtds_cold_fetch": 0,
+         "mtds_bw_mbps": int(MTDS_BW_BPS / 1e6) if MTDS_BW_MODE == "nominal" else 0,
+         "mtds_last_load_ms": 0, "mtds_last_saved_ms": 0}
 
 
 class LoadRateWindow:
@@ -246,6 +260,34 @@ def _wait_declines(backend, hit_keys) -> bool:
         return decline
 
 
+def _mtds_declines(backend, hit_keys) -> bool:
+    """T82: MTDS Eq. 9 for one lookup's hit chunks. Decline iff own bytes / B_w >= tokens x c -- no queue, no backlog."""
+    own = sum(_meta_size(backend, k) for k in hit_keys)
+    tokens = len(hit_keys) * CHUNK_TOKENS
+    with _lock:
+        stats["mtds_decisions"] += 1
+        bw = MTDS_BW_BPS if MTDS_BW_MODE == "nominal" else _svc_bps
+        if not bw or tokens <= 0:
+            stats["mtds_cold_fetch"] += 1; stats["mtds_fetch"] += 1
+            return False
+        load_s = own / bw
+        saved_s = tokens * PREFILL_US_PER_TOKEN / 1e6
+        decline = load_s >= saved_s
+        stats["mtds_defer" if decline else "mtds_fetch"] += 1
+        stats["mtds_bw_mbps"] = int(bw / 1e6)
+        stats["mtds_last_load_ms"] = int(load_s * 1000); stats["mtds_last_saved_ms"] = int(saved_s * 1000)
+        return decline
+
+
+def _declines(backend, hit_keys) -> bool:
+    """The per-hit decision of the mode that has one; fixed and adaptive decide on the cap in contains()."""
+    if MODE == "wait":
+        return _wait_declines(backend, hit_keys)
+    if MODE == "mtds":
+        return _mtds_declines(backend, hit_keys)
+    return False
+
+
 def _meta_size(backend, key) -> int:
     """Bytes this key would move, or 0 if we cannot tell (never blocks on unknown)."""
     try:
@@ -319,14 +361,14 @@ def install() -> bool:
         with _lock:
             cap = _effective_cap(time.monotonic())
             congested = _inflight_bytes > cap
-            if congested and MODE != "wait":     # T46: in wait mode the per-key cap never declines; batched_contains decides per hit
+            if congested and MODE not in ("wait", "mtds"):     # T46: in wait mode the per-key cap never declines; batched_contains decides per hit
                 stats["gate_deferred"] += 1
             stats["gate_calls"] += 1
             emit = STATS_EVERY > 0 and stats["gate_calls"] % STATS_EVERY == 0
             line = stats_line() if emit else None
         if line:
             _emit(line)
-        if congested and MODE != "wait":
+        if congested and MODE not in ("wait", "mtds"):
             # Report MISS: the block is on disk, but fetching it now would queue
             # behind in-flight reads and charge that delay to everyone else.
             # Deliberately does NOT pin -- a deferred hit must stay evictable.
@@ -380,7 +422,7 @@ def install() -> bool:
             """T46 (09-06): the SYNC lookup path. LMCache 0.5.4's lookup server calls cache_engine.lookup ->
             storage_manager.batched_contains -> backend.batched_contains (prefix hit count). The wait rule decides per HIT here."""
             n = real_batched_contains(self, keys, pin)
-            if n and MODE == "wait" and _wait_declines(self, keys[:n]):
+            if n and MODE in ("wait", "mtds") and _declines(self, keys[:n]):
                 if pin:
                     for k in keys[:n]:
                         try:
@@ -425,11 +467,11 @@ def install() -> bool:
                 line = stats_line() if emit else None
             if line:
                 _emit(line)
-            if congested and MODE != "wait":
+            if congested and MODE not in ("wait", "mtds"):
                 # 0 hit chunks = a miss to the storage manager: the engine recomputes; nothing pinned.
                 return 0
             n = await real_async_contains(self, lookup_id, keys, pin)
-            if n and MODE == "wait" and _wait_declines(self, keys[:n]):
+            if n and MODE in ("wait", "mtds") and _declines(self, keys[:n]):
                 if pin:
                     for k in keys[:n]:
                         try:
@@ -479,6 +521,11 @@ def install() -> bool:
         _emit("RLKV: LMCACHE WAIT RULE ACTIVE (decline a disk hit iff (queued + own bytes) / measured per-read service rate > "
               "hit tokens x %.0f us/token, the prefill cost T30 measured on this GPU pair; cold start = fetch; no GPU-backlog "
               "term here -- the hook cannot see vLLM's scheduler)" % PREFILL_US_PER_TOKEN)
+    if MODE == "mtds":
+        _emit("RLKV: LMCACHE MTDS RULE ACTIVE (T82: MTDS Eq. 9 per lookup -- decline a disk hit iff own bytes / B_w >= hit "
+              "tokens x %.0f us/token; B_w = %s; NO queue term and NO backlog term, which is the comparison; cold start = "
+              "fetch)" % (PREFILL_US_PER_TOKEN, ("nominal %.2f GB/s" % (MTDS_BW_BPS / 1e9)) if MTDS_BW_MODE == "nominal"
+                          else "the measured per-read service rate, their rule at its best"))
     if ADMIT_MIN_TOUCH > 0:
         _emit("RLKV: LMCACHE STORE ADMISSION ACTIVE (T54: admit a chunk on offer %d, recompute it before that -- C11's "
               "criterion, a KV write is worth P(reuse) x (recompute - read) and on this tier the read loses to the "
