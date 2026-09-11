@@ -64,6 +64,17 @@ def judge(arm, text, n, lmcache=False):
     fatal = len([l for l in text.splitlines() if "import_utils.py" not in l and re.search(r"Errno 28|No space left|EngineCore encountered a fatal|EngineDeadError|CUDA error|OutOfMemory", l)])
     (fail if fatal else ok)(f"fatal/ENOSPC lines: {fatal}")
     model = "qwen" if re.search(r"model'?\s*[:=]\s*'[^']*qwen", text, re.I) else ("llama" if re.search(r"model'?\s*[:=]\s*'[^']*llama", text, re.I) else "unknown")
+    if "STOCK VLLM ARM" in text:
+        # T81 (09-11): native vLLM, GPU prefix cache only. Its treatment is the ABSENCE of every tier -- no kv-transfer
+        # connector, no LMCache, no RLKV hook -- so the gate checks that nothing is there, and that it is serving. The
+        # banner is written by the runner into the serve log before the engine starts, so this keys on the property
+        # (what the arm IS), not on its name.
+        (ok if "RLKV-SSD tier=" not in text else fail)("stock arm carries no RLKV tier stats line (one present = our connector loaded)")
+        (ok if "LMCache hit tokens" not in text and "RLKV-LMCACHE" not in text else fail)("stock arm carries no LMCache lines")
+        (ok if "kv_connector" not in text and "OffloadingConnector" not in text else fail)("stock arm carries no kv-transfer connector")
+        served = len(re.findall(r"200 OK", text))
+        (ok if served >= min(n, 1) else fail)(f"stock arm serving: {served} completed requests by {n}")
+        return ("PASS" if not bad else "FAIL"), lines
     if lmcache:
         hits = [int(x) for x in re.findall(r"LMCache hit tokens: (\d+)", text)]
         if n >= 300:

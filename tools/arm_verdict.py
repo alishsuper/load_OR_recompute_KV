@@ -61,7 +61,16 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
     n_enospc = sum(1 for ln in serve_text.splitlines() if ENOSPC.search(ln))
     (bad if n_enospc else ok)(f"enospc: {n_enospc} out-of-space error line(s) in the serve log")
 
-    if lmcache:
+    stock = "STOCK VLLM ARM" in serve_text
+    if stock:
+        # T81 (09-11): native vLLM. Valid iff nothing tiered loaded and the client completed; keyed on the banner the
+        # runner writes into the serve log, never on the arm's name.
+        (ok if "RLKV-SSD tier=" not in serve_text else bad)("stock arm: no RLKV tier stats line")
+        (ok if "LMCache hit tokens" not in serve_text and "RLKV-LMCACHE" not in serve_text else bad)("stock arm: no LMCache lines")
+        (ok if "kv_connector" not in serve_text and "OffloadingConnector" not in serve_text else bad)("stock arm: no kv-transfer connector")
+        served = len(re.findall(r"200 OK", serve_text))
+        (ok if served > 0 else bad)(f"stock arm served {served} requests")
+    elif lmcache:
         # 09-04 13:10 FINDING: every LMCache arm ever banked (Kingston and Crucial, 0.5.3 and 0.5.4) served ZERO hit tokens.
         # LMCache falls back to Python's builtin hash for its chunk keys, which is randomised per process unless
         # PYTHONHASHSEED is set; vLLM's scheduler process computes the lookup hashes and the workers compute the store
@@ -208,7 +217,9 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                 (ok if d > 0 else bad)(f"fixed gate acted: fetch_gate_deferred={d} (must be > 0)")
     if device is not None:
         rb = int(device.get("bytes_read", 0)); wb = int(device.get("bytes_written", 0))
-        if lmcache:
+        if stock:
+            note(f"device: read {rb/1e9:.1f} GB, wrote {wb/1e9:.1f} GB (a stock arm has no tier; any traffic is the model load and the OS)")
+        elif lmcache:
             # 09-06 audit: the page-cache reading applies ONLY when the device read nothing (and lm3's 0 GB was the absence of
             # hits, not the page cache); with reads the device serves ~93% of the backend's bytes (risk 9), so say that instead.
             if rb == 0:
