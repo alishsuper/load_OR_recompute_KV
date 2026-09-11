@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 10,
+      "order": 11,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 8,
+      "order": 9,
       "priority": "P1",
       "status": "queued",
       "title": "Tue 09-15 meeting: the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 9,
+      "order": 10,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Tue 09-15 meeting",
       "claims": [
@@ -1676,6 +1676,30 @@
       "notes": "PROPOSED 09-10 after T68 stage 1, accepted by the user. THE PREDICTION IS THE POINT: T56 asked 'does one constant recover T37b's 2,548 ms?' on Llama and got a registered NO (alpha 0.5 lost by 262 +/- 56 ms; alpha 0.0 collapsed to never-fetch, 100% defers, firing T56's own watch). Stage 1 now says Llama's headroom is CONTEXT-shaped (6 of 10 buckets favour flipping, positive mass 51%) while Qwen's is UNIFORM (10 of 10, 100%). If the shape diagnostic means anything, the sweep that failed on Llama should SUCCEED on Qwen. Registering that before running it is much stronger evidence than either result alone, and a failure here impeaches our own diagnostic rather than just the rule. MECHANISM, already written into bounded_fs_tier.py's config comment: the backlog term credits a fetch with fully overlapping the GPU queue, which a saturated drive does not deliver. On the light load it should be wrong UNIFORMLY rather than conditionally. RUNNER: scripts/t56_backlog_alpha.sh already carries a full Qwen config (port 8070, TP1, hiloc4800) but refuses non-llama at line 31 -- 'T56 is registered for llama only (the saturated tier is where the term binds)'. That guard is RIGHT: Qwen is a different question, not a re-run. So this needs a launcher that declares the run as T72 under its own registration, exactly as scripts/t61_launch.sh does for T37b. Small build, not a new runner.",
       "machine_hours": 6.0,
       "cancelled": "2026-09-11 12:05 (user): every remaining run goes through LMCache, the baseline; our own tier stays the instrument for novelty 3 only (T80/T83). The backlog coefficient has no LMCache form (the hook cannot see the GPU backlog); the Qwen story on our stack ends at T47qwen's tie and T61's constant-shaped room."
+    },
+    {
+      "id": "T88",
+      "status": "BUILT -- armed on T87's marker, holds until Sun 09:00",
+      "priority": "P2",
+      "title": "THE THIRD REPLICATE of the Llama anchor (T81's runner verbatim, suffix n2): native vLLM / LMCache cpu-only / LMCache disk + both, one session -- which of T76's +20 and T81's -291 is the session noise?",
+      "why": "T76 (05:38) and T81 (21:40) measured the same configuration at the same 2 x 200 GB budget on the same workload and disagree on cpu-only -> both: +20 +/- 63 against -291 +/- 61, non-overlapping, at similar hit volume (2.40M vs 2.43M hit tokens). With two points the report cannot say whether the disk tier with both mechanisms is free or modestly better than cpu-only. A third session decides, and because it reuses T81's runner it replicates the +641 ms stock result at no extra cost. Requested by the user 09-11 22:25 ('add the third replicate for sunday').",
+      "claims": [
+        "C5",
+        "C11",
+        "C10"
+      ],
+      "risks": [
+        13,
+        19
+      ],
+      "passes_if": "the three sessions reconcile: n2's t_b falls within +/- 300 ms of one of the two banked values, and the report quotes the pooled interval over three sessions with the session count stated.",
+      "fails_if": "n2 is a third mutually non-overlapping value -- then the both configuration is not reproducible at this budget and the paper reports a RANGE across sessions, never a point estimate, and says so as a finding about the baseline's variance.",
+      "machine_hours": 2.5,
+      "work_hours": 0.5,
+      "start": "Sun 09-13 09:00",
+      "eta_end": "Sun 09-13 11:30",
+      "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests.",
+      "order": 8
     },
     {
       "id": "T73",
