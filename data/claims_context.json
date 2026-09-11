@@ -22,8 +22,8 @@
    "status_code": "SUPPORTED, GAP",
    "gap": "all five lanes priced; lane 4's bound assumes no interference between requests (SUTVA), which a shared queue violates -- it is an upper bound under that assumption and is reported as one",
    "novelty_rank": 4,
-   "paper_rank": 3,
-   "role": "method: pricing (how each contribution is shown to capture a real share of an oracle, in-run, on a real tier)",
+   "paper_rank": 4,
+   "role": "method: in-run pricing (the evaluation technique behind C10/C11/C6, ranked below the mechanisms -- user, 09-11)",
    "improves": "vs CacheFlow (analytical bound on an emulated link) and LPC (hit-ratio oracle on the GPU): we price every lane IN-RUN against an oracle on a real SSD tier and report the share each rule captures"
   },
   "C3": {
@@ -46,7 +46,7 @@
    "status_code": "SUPPORTED",
    "gap": "offline-capture claim, substrate-neutral",
    "novelty_rank": 5,
-   "paper_rank": 4,
+   "paper_rank": 5,
    "role": "insight (why C10 exists: the proxy inverts)",
    "improves": "vs KVP/LPC/LCR (optimise hit rate, infer TTFT from it): we measure the proxy-to-TTFT gap and show it inverts twice on a tiered system"
   },
@@ -70,7 +70,7 @@
    "status_code": "SUPPORTED, GAP",
    "gap": "T24 landed 09-06 02:50: with the client-measured TTFT reward and the wait rule as its floor, the learner ties the rule (-58 +/- 58 ms, 770 overrides, 0 reverts) -- the clean learner test says the rule captures what the learner can see; the earlier cost-learner negatives (T26/T38) stay suspect but are no longer load-bearing. T29: flat cap curve. Remaining: T47 (rule vs gate same-session, both models). | 09-11: T80 Sat. If it passes, C6 gains its positive; if it fails, its final form is the footprint result, stated as a mechanism.",
    "novelty_rank": 6,
-   "paper_rank": 5,
+   "paper_rank": 3,
    "role": "contribution (novelty 3: RL as a residual over the measured rule; live test T80 today)",
    "improves": "vs the learned-cache line (bandit, cost learner; LCR/CacheScout say RL is too slow): we measure four levers in the engine and report the negatives -- the fetch-delay bandit (-887 +/- 68) and the TTFT-reward learner (-853 +/- 69) lose to the rule (Kingston, 08-29); the cost-learner negatives (T26 -208, T38 -176) are suspect (inflated recompute reward); T24 (09-06): the learner floored by the wait rule ties it (-58 +/- 58)"
   },
@@ -158,5 +158,5 @@
   "VOID": "every experiment behind the claim is void (a measurement defect found after banking); the claim is neither supported nor withdrawn until the queued re-measurement lands -- the gap field names the task"
  },
  "_roles": "contribution = a novel mechanism or finding the paper claims as its own; method: pricing = the measurement method that makes contributions credible; insight/evidence/methodology = supporting claims (must not be sold as contributions); baseline = the reproduction the paper stands on",
- "_ranking_note": "USER 2026-09-11: paper_rank follows INNOVATION and technical novelty of the method, not what we measured or found not to work for us. Methods first (C10 the rule, C11 admission, C2 in-run pricing, C6 the rule-anchored bandit), then insights and evidence (C4, C3), then methodology (C9, C1), then the baseline measurement (C5); withdrawn last with C8 final."
+ "_ranking_note": "USER 2026-09-11: paper_rank follows INNOVATION and technical novelty of the method, not what we measured or found not to work for us. Mechanisms first (C10 the rule, C11 admission, C6 the rule-anchored bandit), then the in-run pricing technique (C2, an evaluation method, not a system method -- user's option 2, 09-11), then insight and evidence (C4, C3), methodology (C9, C1), the baseline measurement (C5); withdrawn last with C8 final."
 }
