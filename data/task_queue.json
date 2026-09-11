@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 12,
+      "order": 11,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 9,
+      "order": 8,
       "priority": "P1",
       "status": "queued -- the user writes it Sunday from 17:00",
       "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 10,
+      "order": 9,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
@@ -1699,7 +1699,7 @@
       "start": "Sat 09-12 14:15",
       "eta_end": "Sat 09-12 16:45",
       "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests. RE-POINTED 09-11 23:00: the meeting moved to Mon 09-14 09:00 and the report is written Sunday from 17:00, so the Sunday hold became wrong; the target is now Sat 12:45, i.e. as soon as the chain ends.",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T89",
@@ -1723,7 +1723,7 @@
       "start": "Sat 09-12 17:00",
       "eta_end": "Sun 09-13 03:30",
       "notes": "BUILT 09-11 (branch t89, worktree RL_KV_t89). Serving path: RLKV_WAIT_FORCE_DEFER_FRAC/_SEED (defers a seeded share of the rule's FETCH decisions; only ever adds deferrals; rule_defer keeps the rule's answer; refused above 0.9 and outside mode=wait) and, for T90, RLKV_WAIT_POLICY_PRICE_MS + RLKV_WAIT_POLICY_EPS_LOCKED. Runner scripts/t89_deferral_price.sh (T80's machinery verbatim; four arms t89_x00/x05/x10/x20_d1l with doses 0/0.11/0.21/0.43 of the rule's fetches; preflight proves each dose fires and the control does not; verify per arm; analysis tools/t89_price.py writes results/sim/t89_price.json). Launcher scripts/t89_launch.sh merges t89 at T88's marker, runs the covering suites on the merged tree, execs the runner. Effect gate: a dose that never fired FAILs; the share is reported. The preflight fixture was blind to fetch-side treatments (its tier rate priced every decision as a defer) and now decides both ways. Tests: test_t89_t90 (28), test_t89_runner (11), test_t89_price (5), test_t89_t90_launchers (10).",
-      "order": 7
+      "order": 6
     },
     {
       "id": "T90",
@@ -1747,12 +1747,12 @@
       "start": "Sun 09-13 03:45",
       "eta_end": "Sun 09-13 08:45",
       "notes": "BUILT 09-11 (branch t89). Runner scripts/t90_priced_policy.sh = T80's verbatim with the price read from results/sim/t89_price.json (never typed; aborts without it) and RLKV_WAIT_POLICY_EPS_LOCKED=0.05; verify requires the CONGESTION PRICE and EXPLORATION LOCKS banners on the learner and none on the control. Launcher scripts/t90_launch.sh (armed on T89's marker) runs it only when t89_price.json says valid and t90_gate_open, else writes '=== T90 NOT RUN: gate closed'. Tests: test_t90_runner (8) + the tier tests in test_t89_t90.",
-      "order": 8
+      "order": 7
     },
     {
       "id": "T73",
       "priority": "P2",
-      "order": 11,
+      "order": 10,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [
@@ -2014,7 +2014,7 @@
     },
     {
       "id": "T84",
-      "status": "BUILT -- armed on T83's marker (the p2 chain log)",
+      "status": "done 09-12 -- Qwen: cpu-only -649 ms BETTER than native",
       "priority": "P2",
       "title": "THE STOCK-vLLM ANCHOR ON QWEN: T81's three arms (native vLLM / LMCache cpu-only / LMCache disk + both) with T53's constants, one session -- both models anchored to what people run",
       "why": "T81 anchors the Llama ladder to native vLLM; without the same on Qwen the second model's 'cpu-only -> both' has no anchor. Three arms, 1,000 requests each, ~2.5 h; the reference for t_b is T53's own cpu-only -> both, read from its banked arms at analysis time.",
@@ -2033,12 +2033,12 @@
       "work_hours": 0.5,
       "start": "Sat 09-12 03:00",
       "eta_end": "Sat 09-12 05:30",
-      "notes": "BUILT 09-11 10:10 from T81's runner with T53's model block (TP=1, KV 3.7 GB, 1 x 400 GB, 240 us/token, hiloc4800); scripts/t84_launch.sh checks the stock-arm branches are in the gate and the verdict (landed with t81), then starts it. Armed on the T80 p2 chain log's marker, which T83 writes whether it runs or not.",
-      "order": 2
+      "notes": "BUILT 09-11 10:10 from T81's runner with T53's model block (TP=1, KV 3.7 GB, 1 x 400 GB, 240 us/token, hiloc4800); scripts/t84_launch.sh checks the stock-arm branches are in the gate and the verdict (landed with t81), then starts it. Armed on the T80 p2 chain log's marker, which T83 writes whether it runs or not. || DONE 09-12 05:30: the two-model native-anchor figure is the cleanest picture of the thesis -- same magnitude, opposite sign, set by KV size.",
+      "result": "BANKED 09-12 05:30 (Crucial, LMCache 0.5.4, Qwen2.5-7B TP1, 1 x 400 GB, 1,000 req/arm, one session, three verdicts PASS, every gate PASS, stock arm verified native): native vLLM 6,704 / LMCache cpu-only 6,055 / LMCache disk + both 4,719 ms. t_a stock -> cpu-only -649 +/- 32 (t -20.3): on Qwen LMCache's CPU tier is BETTER than native by the same ~640 ms it is WORSE on Llama (T81 +641 +/- 19) -- the sign is the model's KV bytes/token (56 KB vs 0.5 MB). t_b cpu-only -> both -1,336 +/- 45 replicates T53's -1,381 (VALID, EXPECTED). t_c stock -> both -1,985 +/- 46. The device saw 0 GB of reads: at 400 GB Qwen's working set is page-cache resident, so the tier is host RAM here. Note: results/notes/t84_stock_anchor_qwen_2026-09-12.md."
     },
     {
       "id": "T85",
-      "status": "BUILT -- armed on T84's marker",
+      "status": "LAUNCHING at T84's marker (gate suite running)",
       "priority": "P2",
       "title": "THE LADDER ON TWO OTHER REUSE STRUCTURES: cpu-only / disk / +both on zipf4800L (KV reuse 72%) and lorep4800L (70%), Llama-2, 2 x 200 GB, one session -- does T76's parity survive lower reuse?",
       "why": "Every LMCache number is on hiloc4800L (reuse 78%, repeats 61%). Both mechanisms depend on reuse, so this is the first reviewer question about the parity. Two Llama-tokenised workloads from the same RAG generator (generated 09-11; manifests record what was built), three arms each. Prediction: parity holds or improves. Proposed 09-11 in discussion ('another dataset'), accepted.",
@@ -2055,10 +2055,10 @@
       "fails_if": "t4 > +500 ms on either workload -- parity is workload-specific; the paper reports where it holds and where it does not.",
       "machine_hours": 3.5,
       "work_hours": 1.5,
-      "start": "Sat 09-12 05:45",
+      "start": "Sat 09-12 05:40",
       "eta_end": "Sat 09-12 09:15",
       "notes": "BUILT 09-11 11:40 from T81's runner (six arms, the workload switched per triple; T76's hiloc numbers read from lm_s1_* at analysis time). Workloads zipf4800L (2,950 unique + 1,850 Zipf-oversampled, alpha 1.0) and lorep4800L (3,350 + 1,450 uniform), corpus 500, 6,770 mean Llama tokens. Honest scope: three reuse knobs of ONE RAG generator; production traces (risk 13) are future work. Costs ~20 TB of the Crucial's rated life.",
-      "order": 3
+      "order": 2
     },
     {
       "id": "T86",
@@ -2083,7 +2083,7 @@
       "start": "Sat 09-12 09:30",
       "eta_end": "Sat 09-12 12:00",
       "notes": "BUILT 09-11 11:40 from T81's runner: levels 16:8 and 32:8 (T70's convention; the 17 GB per-rank KV budget holds 8 x 8k sequences at TP2), two arms per level, the admission-only arm under the inert 1 TB cap verified inert at every level. Armed on T85's marker. Costs ~13 TB.",
-      "order": 4
+      "order": 3
     },
     {
       "id": "T87",
@@ -2108,7 +2108,7 @@
       "start": "Sat 09-12 12:15",
       "eta_end": "Sat 09-12 14:00",
       "notes": "BUILT 09-11 12:20 from T84's runner (Qwen constants) with T86's level knobs; 6 tests. Armed on T86's marker. Costs ~4 TB.",
-      "order": 5
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
