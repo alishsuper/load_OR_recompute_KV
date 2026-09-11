@@ -59,7 +59,7 @@
    "id": "10",
    "risk": "Prior-art map stale",
    "priority": "P1",
-   "state": "ten full reads done; CHEOPS'25 + backward pass DONE 09-02; CacheFlow admitted #2; KVP forward pass done (all off-axis); LPC read 09-03; T41 turns the MTDS comparison from analytical to measured | T41 BUILT 09-04 (575870e), chained Mon 07 after T36."
+   "state": "ten full reads done; CHEOPS'25 + backward pass DONE 09-02; CacheFlow admitted #2; KVP forward pass done (all off-axis); LPC read 09-03; T41 turns the MTDS comparison from analytical to measured | T41 BUILT 09-04 (575870e), chained Mon 07 after T36. | 09-08 T40 DONE: 129 LMCache citers triaged, backward pass over the ten, 16 papers read in full with every quotation grepped. | 09-11: two claims were re-worded today and are unchecked in that form -- C11 as 'the counter gated on the measured read-vs-recompute sign' and C6 as 'the rule-anchored causal bandit'. Mitigation: a final off-engine sweep on Sunday for (a) per-request fetch-or-recompute decisions on SSD/disk KV tiers posted since 09-08, (b) in-engine / safe / residual RL for cache decisions, (c) KV-write admission conditioned on a measured cost -- PDF text only, never a search summariser. Down to P2 after the sweep."
   },
   {
    "id": "11",
