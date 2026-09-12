@@ -104,7 +104,7 @@ slide as its own two-row mini table.
 | Is parity workload-specific? (Llama, 2 x 200 GB) | hiloc4800L (reuse 78%): +20 +/- 63; zipf4800L (72%): -128 +/- 61; lorep4800L (70%): +176 +/- 53. Tier cost +3,373 / +2,954 / +3,114. Writes -73 / -74 / -75%. Hit tokens rose 4-8% under admission. | T76, T85 (notes `t85_workloads_2026-09-12.md`) |
 | Does the fetch rule return under load? (Llama, conc 16 and 32 with max-num-seqs 8, admission alone vs admission + rule) | c16: admission 3,795 / +rule 3,825 (t8 +30), rule declined 0%; c32: 3,769 / 3,835 (+62), declined 0%. REGISTERED NULL: beside admission the read point does not return up to 4x load (the rule sees the page cache's rate). Absolute TTFT not comparable to the 8:4 ladder (max-num-seqs 4 -> 8): show only the within-level contrast. | T86 (note `t86_load_axis_2026-09-12.md`) |
 | The load rung on Qwen (conc 32: cpu-only / disk / both) | PENDING -- T87 (Sat ~16:00) | `logs/t87_qwen_load_chain.log` |
-| Third replicate of the Llama anchor | PENDING -- T88 (Sat ~19:00): native / cpu-only / both, suffix n2 | `logs/t81_stock_anchor_n2_chain.log` |
+| Third replicate of the Llama anchor | PENDING -- T88 (Sun ~12:00, moved behind the RL pair): native / cpu-only / both, suffix n2 | `logs/t81_stock_anchor_n2_chain.log` |
 | MTDS on our own tier (the mechanism cell) | MTDS nominal 8,810 (declined 0 of 2,745) / MTDS measured 6,542 (declined 99.8%) / ours 5,617 (declined 53%); measured -> ours +925 +/- 56 (t 16.4), n=4,800. MTDS-measured p99 11.3 s vs ours 18.5 s. | T41, T58 |
 
 ### TABLE D -- the learners (novelty 3), all in-engine against a measured ceiling, all Llama on our tier
@@ -118,8 +118,8 @@ slide as its own two-row mini table.
 | T75 learned admitter (write side) | uplift model, zero constants | loses to touch >= 2 offline | the room is the asymmetry, not the policy class |
 | T68 fitted policy, live | inverts where the counterfactual bound said the room is | -1,008 +/- 56 (loses); deferral 97% | THE FOOTPRINT: the 2,221 requests it never decided paid -2,322 ms each |
 | T80 rule-anchored causal bandit, live | residual over the rule, coin inside live margin quintiles, causal | -511 +/- 59 (loses) BUT its own inversions were +1,230 ms faster (n=1,038) | first learner whose decisions beat the rule; lost to exploration (-1,413 s) and the footprint (-2,319 s): each excess deferral costs the undecided ~4.4 s |
-| T89 the price of a deferral | the rule at +0/+5/+10/+20 points of forced deferral | PENDING (Sun ~05:30) | LINEAR -> -4.4 s is the marginal price and no learner on this decision can pay it; CONVEX -> room near the rule |
-| T90 the congestion-priced bandit | T80 + the measured price as its bar + exploration locked at 5% | PENDING, runs only if T89 opens the gate (PRICE(+5) < 3 s) | predicted NULL: "priced correctly, the learner is the rule" |
+| T89 the price of a deferral | the rule at +0/+5/+10/+20 points of forced deferral | PENDING (Sun ~04:00) | LINEAR -> -4.4 s is the marginal price and no learner on this decision can pay it; CONVEX -> room near the rule |
+| T90 the congestion-priced bandit | T80 + the measured price as its bar + exploration locked at 5% | PENDING (Sun ~09:15), runs only if T89 opens the gate (PRICE(+5) < 3 s) | predicted NULL: "priced correctly, the learner is the rule" |
 
 The counterfactual bound that opened the RL task: T37b, H = 2,795 ms per request (null p95 452), 20% randomised
 flips; on Qwen T61 H = 1,718. Both are the ceiling the learners were measured against.
@@ -181,6 +181,6 @@ tests whether it is also a GPU-class property. T15 is built; only the lead time 
 
 ## 9. Pending cells the chain session fills in (do not guess them)
 
-T86 (load axis, Sat ~14:00), T87 (Qwen load rung, ~16:00), T88 (third Llama anchor, ~19:00), T89 (the price of a
-deferral, Sun ~05:30), T90 (the priced learner, Sun ~10:50 if it runs). This file is updated in place as each lands;
+T87 (Qwen load rung, Sat ~17:15), T89 (the price of a deferral, Sun ~04:00), T90 (the priced learner, Sun ~09:15 if it
+runs), T88 (third Llama anchor, Sun ~12:00; moved behind the RL pair on 09-12 so a T90 re-run fits). This file is updated in place as each lands;
 `git log -- docs/meeting_0914/HANDOUT.md` shows the revisions.
