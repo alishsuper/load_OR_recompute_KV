@@ -102,7 +102,7 @@ slide as its own two-row mini table.
 | question | cells | source |
 |---|---|---|
 | Is parity workload-specific? (Llama, 2 x 200 GB) | hiloc4800L (reuse 78%): +20 +/- 63; zipf4800L (72%): -128 +/- 61; lorep4800L (70%): +176 +/- 53. Tier cost +3,373 / +2,954 / +3,114. Writes -73 / -74 / -75%. Hit tokens rose 4-8% under admission. | T76, T85 (notes `t85_workloads_2026-09-12.md`) |
-| Does the fetch rule return under load? (Llama, conc 16 and 32, admission alone vs admission + rule) | PENDING -- T86 (Sat ~14:00) | `logs/t86_load_chain.log` -> chain session updates this row |
+| Does the fetch rule return under load? (Llama, conc 16 and 32 with max-num-seqs 8, admission alone vs admission + rule) | c16: admission 3,795 / +rule 3,825 (t8 +30), rule declined 0%; c32: 3,769 / 3,835 (+62), declined 0%. REGISTERED NULL: beside admission the read point does not return up to 4x load (the rule sees the page cache's rate). Absolute TTFT not comparable to the 8:4 ladder (max-num-seqs 4 -> 8): show only the within-level contrast. | T86 (note `t86_load_axis_2026-09-12.md`) |
 | The load rung on Qwen (conc 32: cpu-only / disk / both) | PENDING -- T87 (Sat ~16:00) | `logs/t87_qwen_load_chain.log` |
 | Third replicate of the Llama anchor | PENDING -- T88 (Sat ~19:00): native / cpu-only / both, suffix n2 | `logs/t81_stock_anchor_n2_chain.log` |
 | MTDS on our own tier (the mechanism cell) | MTDS nominal 8,810 (declined 0 of 2,745) / MTDS measured 6,542 (declined 99.8%) / ours 5,617 (declined 53%); measured -> ours +925 +/- 56 (t 16.4), n=4,800. MTDS-measured p99 11.3 s vs ours 18.5 s. | T41, T58 |
