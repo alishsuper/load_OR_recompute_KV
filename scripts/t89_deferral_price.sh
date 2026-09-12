@@ -72,10 +72,16 @@ L10=$PWD/logs/wait_decisions_${A10}.jsonl; L20=$PWD/logs/wait_decisions_${A20}.j
 # Every arm is the SAME rule; the only variable is the dose. The doses are fractions of the rule's FETCH decisions,
 # chosen so the excess lands near +5, +10 and +20 points given the ~47% fetch share T80 measured on this workload.
 BASE="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait"
-E0="$BASE RLKV_WAIT_DECISION_LOG=$L0"
-E5="$BASE RLKV_WAIT_DECISION_LOG=$L5 RLKV_WAIT_FORCE_DEFER_FRAC=0.11 RLKV_WAIT_FORCE_DEFER_SEED=89"
-E10="$BASE RLKV_WAIT_DECISION_LOG=$L10 RLKV_WAIT_FORCE_DEFER_FRAC=0.21 RLKV_WAIT_FORCE_DEFER_SEED=89"
-E20="$BASE RLKV_WAIT_DECISION_LOG=$L20 RLKV_WAIT_FORCE_DEFER_FRAC=0.43 RLKV_WAIT_FORCE_DEFER_SEED=89"
+# RLKV_TTFT_FEED on EVERY arm (09-12 21:20, found the hard way): the client sends the X-Request-Id header (rlkvNNNNNN)
+# ONLY when the feed is on, and vLLM otherwise names the request cmpl-<random hex>. Without the id the decision log
+# cannot be joined to the request index, the priced/undecided split -- THE ESTIMAND -- is not computable, and the
+# analysis would silently price every request as undecided. The first d1 session ran the control without the feed
+# (its TTFTs are valid and kept; the feed is never read by the wait rule -- only _ttft_defers/_cost_defers use it)
+# and lost an hour of the +5 arm to this. The feed is inert for the rule; it is here for the request ids.
+E0="$BASE RLKV_WAIT_DECISION_LOG=$L0 RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$A0.jsonl"
+E5="$BASE RLKV_WAIT_DECISION_LOG=$L5 RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$A5.jsonl RLKV_WAIT_FORCE_DEFER_FRAC=0.11 RLKV_WAIT_FORCE_DEFER_SEED=89"
+E10="$BASE RLKV_WAIT_DECISION_LOG=$L10 RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$A10.jsonl RLKV_WAIT_FORCE_DEFER_FRAC=0.21 RLKV_WAIT_FORCE_DEFER_SEED=89"
+E20="$BASE RLKV_WAIT_DECISION_LOG=$L20 RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$A20.jsonl RLKV_WAIT_FORCE_DEFER_FRAC=0.43 RLKV_WAIT_FORCE_DEFER_SEED=89"
 # TREATMENT PREFLIGHT: the dose must be reachable in each dosed arm and unreachable in the control. A dose that
 # cannot fire makes that arm a second control wearing a dose's name, which is the whole failure this checks for.
 PRE_OK=1

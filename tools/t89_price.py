@@ -60,6 +60,12 @@ def analyse(arms, out_path=None, root=ROOT):
         common = sorted(set(base) & set(r))
         dall = [r[i] - base[i] for i in common]
         P = priced_ids(a, root)
+        if not P:
+            p(f"  {a:<20}INVALID: its decision log has no joinable rlkv request ids (the client sends X-Request-Id only with "
+              "RLKV_TTFT_FEED set) -- the priced/undecided split cannot be made and no price is computed")
+            out["arms"].append({"arm": a, "share": share, "excess_pts": excess * 100 if False else (share - bshare) * 100,
+                                "forced": forced, "delta_all_ms": None, "delta_und_ms": None, "price_s": None, "unjoinable": True})
+            continue
         und = [r[i] - base[i] for i in common if i not in P]
         m_all = st.mean(dall); se_all = st.stdev(dall) / math.sqrt(len(dall))
         m_und = st.mean(und) if und else float("nan")
@@ -74,8 +80,9 @@ def analyse(arms, out_path=None, root=ROOT):
     shares = [bshare] + [x["share"] for x in out["arms"]]
     monotone = all(shares[i] < shares[i + 1] for i in range(len(shares) - 1))
     apart = all((shares[i + 1] - shares[i]) >= 0.02 for i in range(len(shares) - 1))
-    p(f"  shares monotone: {monotone}; every step >= 2 points: {apart}")
-    out["valid"] = bool(monotone and apart)
+    joinable = not any(x.get("unjoinable") for x in out["arms"])
+    p(f"  shares monotone: {monotone}; every step >= 2 points: {apart}; every dosed arm joinable: {joinable}")
+    out["valid"] = bool(monotone and apart and joinable)
     if not out["valid"]:
         p("  VERDICT: INVALID -- the doses did not separate; nothing is measurable from this session")
         out["t90_gate_open"] = False

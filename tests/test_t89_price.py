@@ -71,6 +71,15 @@ class ThePrice(unittest.TestCase):
         self.assertFalse(out["valid"]); self.assertFalse(out["t90_gate_open"])
         self.assertTrue(any("VERDICT: INVALID" in l for l in lines))
 
+    def test_an_unjoinable_decision_log_makes_the_set_invalid_not_all_undecided(self):
+        root, arms = make_root(prices=(4.4, 4.4, 4.4))
+        os.remove(os.path.join(root, "logs", f"wait_decisions_{arms[1]}.jsonl"))          # the +5 arm loses its ids
+        out, lines = M.analyse(arms, root=root)
+        self.assertFalse(out["valid"]); self.assertFalse(out["t90_gate_open"])
+        self.assertTrue(out["arms"][0].get("unjoinable"))
+        self.assertIsNone(out["arms"][0]["price_s"])
+        self.assertTrue(any("no joinable rlkv request ids" in l for l in lines), lines)
+
     def test_the_registration_prints_before_any_number(self):
         root, arms = make_root(prices=(4.4, 4.4, 4.4))
         _, lines = M.analyse(arms, root=root)

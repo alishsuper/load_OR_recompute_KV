@@ -27,12 +27,21 @@ class TheRunner(unittest.TestCase):
         self.assertEqual(order, sorted(order))
 
     def test_the_control_is_the_rule_as_shipped_and_the_doses_are_distinct(self):
-        self.assertIn('E0="$BASE RLKV_WAIT_DECISION_LOG=$L0"', BODY)
-        self.assertNotIn("E0=\"$BASE RLKV_WAIT_DECISION_LOG=$L0 RLKV_WAIT_FORCE", BODY)
+        e0 = next(l for l in BODY.split("\n") if l.startswith('E0="'))
+        self.assertIn("RLKV_WAIT_DECISION_LOG=$L0", e0)
+        self.assertNotIn("RLKV_WAIT_FORCE_DEFER", e0, "the control must carry no dose")
+        self.assertNotIn("RLKV_WAIT_POLICY", e0, "the control must carry no learner")
         doses = re.findall(r'E(5|10|20)="\$BASE [^"]*RLKV_WAIT_FORCE_DEFER_FRAC=([0-9.]+) RLKV_WAIT_FORCE_DEFER_SEED=89"', BODY)
         self.assertEqual([d[0] for d in doses], ["5", "10", "20"])
         fr = [float(d[1]) for d in doses]
         self.assertEqual(fr, sorted(fr)); self.assertLess(fr[-1], 0.9, "0.9+ is refused by the tier; 1.0 is the never-fetch constant")
+
+    def test_every_arm_carries_the_ttft_feed_so_the_client_sends_request_ids(self):
+        """The client sets X-Request-Id (rlkvNNNNNN) only when the feed is on; without it the decision log cannot be
+        joined to requests and the estimand does not exist. Found on 09-12 after an hour of a dosed arm."""
+        for v in ("E0", "E5", "E10", "E20"):
+            line = next(l for l in BODY.split("\n") if l.startswith(f'{v}="'))
+            self.assertIn("RLKV_TTFT_FEED=$PWD/logs/ttft_feed_$A", line, v)
 
     def test_every_arm_is_the_wait_rule(self):
         self.assertIn('BASE="RLKV_FETCH_GATE_BYTES=268435456 RLKV_FETCH_GATE_MODE=wait"', BODY)
