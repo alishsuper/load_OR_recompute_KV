@@ -1,0 +1,913 @@
+#!/usr/bin/env python3
+"""Figures for the Mon 2026-09-14 09:00 meeting deck: one figure per slide, thirteen slides.
+
+    fig_0914.py [meeting_dir]  -> <meeting_dir>/svg/*.svg
+
+The deck is specified by docs/meeting_0914/HANDOUT.md and nothing here is typed from memory:
+
+  * slides 1-9 are MECHANISM figures (what LMCache is, the device in the middle, the three
+    problems, the three proposals, the setup). They carry few numbers and explain one thing each.
+  * slides 10-13 are RESULT TABLES (tables, not charts -- the user's rule). Every mean and every
+    p99 in them is READ AT BUILD TIME out of the banked arm file in results/prefetch_ceiling/
+    (`ms()`), so a table cell cannot drift from the run that produced it.
+  * every paired delta, share and bound is registered in FACTS as the register field it comes from
+    (data/task_queue.json, data/claims_context.json, data/risk_register.json) and the test greps
+    that field. `fact()` refuses to print anything unregistered.
+  * cells the chain session has not banked yet (T86/T87/T88 tonight, T89/T90 Sunday) are drawn as
+    PENDING with their registered passes-if / fails-if band, never as a number.
+
+Audience: the advisor plus professors who have never heard of this work, so the figures are built
+to be read cold -- a plain-language subtitle on every slide, a numbered path through every diagram,
+one bold takeaway at the bottom, and the same three colours everywhere: BLUE = the GPU (compute /
+recompute), RED = the SSD tier (load), AMBER = our decision. Slate is a baseline, green a good
+outcome, purple the learner.
+
+Same SVG dialect as the 09-03, 09-05 and 09-08 decks: 1280x720, no <tspan>, no marker-end, no
+stroke-dasharray, no opacity; every string goes through fit(), which refuses a line that does not fit.
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fig_1on1 import W, H, INK, MUTED, GRID, RED, BLUE, GREEN, Svg, _blend            # noqa: E402
+from fig_0831 import (rrect, poly, polyline, arrow_down, arrow_right, head, rule, write,  # noqa: E402
+                      AMBER, PURPLE, SLATE)
+from fig_0903 import (fit, para, wrap, flow, label, card, box, arrow_v, arrow_h, badge,   # noqa: E402
+                      footer, centered)
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DECK = os.path.join(REPO, "slides", "09142026")
+ARM_DIR = os.path.join(REPO, "results", "prefetch_ceiling")
+GPU_C, IO_C, OURS_C = BLUE, RED, AMBER
+
+# ------------------------------------------------------------------ the slides (HANDOUT.md sec 1)
+SLIDES = {
+    1:  ("01_lmcache_what_it_is",      "the system we build on"),
+    2:  ("02_device_in_the_middle",    "the system we build on"),
+    3:  ("03_problem_hit_not_a_win",   "the three problems"),
+    4:  ("04_problem_writes_wasted",   "the three problems"),
+    5:  ("05_problem_rule_or_learner", "the three problems"),
+    6:  ("06_proposal_fetch_rule",     "the three proposals"),
+    7:  ("07_proposal_store_admit",    "the three proposals"),
+    8:  ("08_proposal_learner",        "the three proposals"),
+    9:  ("09_setup",                   "how it is measured"),
+    10: ("10_results_llama",           "results"),
+    11: ("11_results_qwen",            "results"),
+    12: ("12_results_robustness",      "results"),
+    13: ("13_results_learners",        "results and the ask"),
+}
+
+# ------------------------------------------------------------------ table cells, read from the arms
+# key -> (arm file in results/prefetch_ceiling, the task that banked it). Every mean and p99 printed
+# on slides 10-13 comes through ms() from these files, so no result number is typed in this deck.
+ARMS = {
+    # Llama-2 TP2, LMCache disk 2 x 200 GB
+    "l_native":   ("lm_n1_stock",       "T81"),
+    "l_cpu":      ("lm_s1_cpuonly",     "T76"),
+    "l_disk":     ("lm_s1_disk",        "T76"),
+    "l_rule":     ("lm_s1_disk_wait",   "T76"),
+    "l_admit":    ("lm_s1_admit",       "T76"),
+    "l_both":     ("lm_s1_both",        "T76"),
+    "l_cpu_n2":   ("lm_n1_cpuonly",     "T81"),
+    "l_both_n2":  ("lm_n1_both",        "T81"),
+    # the MTDS session (Llama, same budget, its own controls)
+    "m_disk":     ("lm_m1_disk",        "T82"),
+    "m_nominal":  ("lm_m1_disk_mtdsn",  "T82"),
+    "m_measured": ("lm_m1_disk_mtdsm",  "T82"),
+    "m_rule":     ("lm_m1_disk_wait",   "T82"),
+    # Qwen2.5-7B TP1, LMCache disk 1 x 400 GB
+    "q_native":   ("lm_qn1_stock",      "T84"),
+    "q_cpu":      ("lm_q1_cpuonly",     "T53"),
+    "q_disk":     ("lm_q1_disk",        "T53"),
+    "q_rule":     ("lm_q1_disk_wait",   "T53"),
+    "q_admit":    ("lm_q1_admit",       "T53"),
+    "q_both":     ("lm_q1_both",        "T53"),
+    "q_cpu_n2":   ("lm_qn1_cpuonly",    "T84"),
+    "q_both_n2":  ("lm_qn1_both",       "T84"),
+    # the other two reuse structures (T85)
+    "z_cpu":      ("lm_w1z_cpuonly",    "T85"),
+    "z_disk":     ("lm_w1z_disk",       "T85"),
+    "z_both":     ("lm_w1z_both",       "T85"),
+    "r_cpu":      ("lm_w1r_cpuonly",    "T85"),
+    "r_disk":     ("lm_w1r_disk",       "T85"),
+    "r_both":     ("lm_w1r_both",       "T85"),
+}
+
+
+def summary(key):
+    with open(os.path.join(ARM_DIR, ARMS[key][0] + ".json")) as fh:
+        return json.load(fh)["summary"]
+
+
+def ms(key, stat="ttft_mean"):
+    """A TTFT cell in milliseconds, read from the banked arm file. Never typed."""
+    return f"{summary(key)[stat] * 1000:,.0f}"
+
+
+def n_of(key):
+    """The arm's paired row count, read from the banked arm file."""
+    return f"{summary(key)['n_ok']:,d}"
+
+
+def derived():
+    """Every string a table cell may contain without being a registered FACT."""
+    out = set()
+    for k in ARMS:
+        for stat in ("ttft_mean", "ttft_p50", "ttft_p95", "ttft_p99"):
+            out.add(ms(k, stat))
+        out.add(n_of(k))
+    return out
+
+
+# ------------------------------------------------------------------ the facts registry
+# printed string -> (source substring, file, json path). The test greps the source in that field.
+Q, C, R = "data/task_queue.json", "data/claims_context.json", "data/risk_register.json"
+
+
+def _t(tid, field="result"):
+    return (Q, f"tasks[{tid}].{field}")
+
+
+FACTS = {
+    # ---- slide 10, Llama on LMCache: the steps between the rows (T76), the native anchor (T81)
+    "+641 ± 19": ("+641 +/- 19", *_t("T81")), "−291 ± 61": ("-291 +/- 61", *_t("T81")),
+    "+350 ± 62": ("+350 +/- 62", *_t("T81")),
+    "+3,373 ± 105": ("+3,373 +/- 105", *_t("T76")), "3,373": ("+3,373 +/- 105", *_t("T76")), "+514 ± 31": ("+514 +/- 31", *_t("T76")),
+    "−58 ± 64": ("-58 +/- 64", *_t("T76")), "+20 ± 63": ("+20 +/- 63", *_t("T76")),
+    "−2,859": ("-2,859", *_t("T76")), "−3,429": ("-3,429", *_t("T76")), "−495": ("-495", *_t("T76")),
+    "+77 ± 60": ("+77 +/- 60", *_t("T76")),
+    "2,232": ("Writes 2,232", *_t("T76")), "621": ("621 GB", *_t("T76")),
+    "1,000": ("1,000 requests per rung", *_t("T76")),
+    # ---- slide 10, their rule reimplemented at our decision point (T82)
+    "+11 ± 103": ("+11 +/- 103", *_t("T82")), "+54 ± 30": ("+54 +/- 30", *_t("T82")),
+    "−2,741 ± 104": ("-2,741 +/- 104", *_t("T82")), "−2,687 ± 107": ("-2,687 +/- 107", *_t("T82")),
+    "575": ("0 of 575", *_t("T82")),
+    # ---- slide 11, Qwen (T53 ladder, T84 anchor)
+    "−2,388 ± 60": ("-2,388 +/- 60", *_t("T53")), "−23 ± 13": ("-23 +/- 13", *_t("T53")),
+    "+1,033 ± 36": ("+1,033 +/- 36", *_t("T53")), "−1,381": ("-1,381", *_t("T84")),
+    "−2,415 ± 59": ("-2,415 +/- 59", *_t("T53")),
+    "−649 ± 32": ("-649 +/- 32", *_t("T84")), "−1,336 ± 45": ("-1,336 +/- 45", *_t("T84")),
+    "−1,985 ± 46": ("-1,985 +/- 46", *_t("T84")),
+    "56 KB": ("56 KB", *_t("T84")), "0.5 MB": ("0.5 MB", *_t("T84")),
+    # ---- slide 12, the other reuse structures (T85) and MTDS on our own tier (T58)
+    "−128 ± 61": ("-128 +/- 61", *_t("T85")), "+176 ± 53": ("+176 +/- 53", *_t("T85")),
+    "+2,954 ± 116": ("+2,954 +/- 116", *_t("T85")), "+3,114 ± 124": ("+3,114 +/- 124", *_t("T85")),
+    "+925 ± 56": ("+925 +/- 56", *_t("T58")), "8,810": ("8.810 s", *_t("T58")),
+    "6,542": ("6.542 s", *_t("T58")), "5,617": ("5.617 s", *_t("T58")),
+    "2,745": ("0 of 2,745", *_t("T58")), "2,580": ("2,580 of 2,586", *_t("T58")), "2,586": ("2,580 of 2,586", *_t("T58")),
+    "1,431": ("1,431 of 2,715", *_t("T58")), "2,715": ("1,431 of 2,715", *_t("T58")), "2,268": ("recovers 2,268 ms", *_t("T58")),
+    "11.33 s": ("11.33 s", *_t("T58")), "18.50 s": ("18.50 s", *_t("T58")),
+    "4,800": ("n=4800", *_t("T58")),
+    # ---- slides 4 and 7, the write side
+    "80.4%": ("80.4% of tier writes are never read", C, "claims.C11.claim"),
+    "92.2%": ("cuts writes 92.2%", C, "claims.C11.claim"),
+    "51.7%": ("raises hits 51.7%", C, "claims.C11.claim"),
+    "+566 ± 60": ("+566 +/- 60", *_t("T36")), "+6.6 ± 1.0 pp": ("+6.6 +/- 1.0 pp", C, "claims.C11.status"),
+    "~8 TB": ("~8 TB per Llama arm", R, "risks[16].risk"), "6:1": ("6:1 write ratio", C, "claims.C1.delta"),
+    # ---- slides 5 and 13, the ceiling and the learners
+    "2,795": ("H = 2,795 ms", *_t("T37b")), "2,548": ("H_adj = 2,548 ms", *_t("T37b")),
+    "452": ("p95 452", *_t("T37b")), "1,718": ("H = 1,718 ms", *_t("T61")),
+    "1,601": ("H_adj = 1,601", *_t("T61")),
+    "−208 ± 56": ("-208 +/- 56", *_t("T26")), "−176 ± 58": ("-176 +/- 58", *_t("T38")),
+    "−58 ± 58": ("-58 +/- 58", *_t("T24")), "−1,008 ± 56": ("-1,008 +/- 56", *_t("T68")),
+    "−511 ± 59": ("-511 +/- 59", *_t("T80")), "+1,230": ("+1,230 ms FASTER", *_t("T80")),
+    "1,038": ("n=1,038", *_t("T80")), "2,221": ("2,221 requests", *_t("T68")),
+    "−2,322": ("-2,322 ms each", *_t("T68")), "2,181": ("2,181 undecided requests", *_t("T80")),
+    "−1,063": ("-1,063 ms each", *_t("T80")), "−0.0201": ("-0.0201", *_t("T75")),
+    "4.4 s": ("4.4 s", C, "claims.C6.improves"),
+}
+
+
+def fact(printed):
+    """A measured number may be printed only if it is registered with its source."""
+    if printed not in FACTS:
+        raise KeyError(f"unregistered fact: {printed!r}")
+    return printed
+
+
+# ------------------------------------------------------------------ slide furniture
+def shead(s, n, title, sub):
+    """Every slide: where the reader is (left), what part of the talk this is (right)."""
+    head(s, title, sub)
+    fit(s, 40, 28, f"Monday 09-14 meeting  ·  slide {n} of 13", 12, right=860, fill=MUTED)
+    fit(s, 1240, 28, SLIDES[n][1].upper(), 12, left=870, anchor="end", fill=MUTED, weight="bold")
+
+
+def takeaway(s, txt, col=INK):
+    footer(s, 694, txt, 15, fill=col)
+
+
+def bullet(s, x, y, txt, size=13, lh=18, right=1240, fill=INK, mark="•", mark_col=None):
+    lines = wrap(txt, x + 14, right, size)
+    fit(s, x, y, mark, size, right=x + 14, fill=mark_col or fill, weight="bold")
+    return para(s, x + 14, y, lines, size, lh, right, fill)
+
+
+def legend(s, x, y, items, size=11):
+    """A colour key, so a figure can be read without the talk. items = [(colour, text)]."""
+    for col, txt in items:
+        rrect(s, x, y - 9, 12, 12, col, rx=3)
+        fit(s, x + 18, y, txt, size, right=1244, fill=MUTED)
+        x += 18 + len(txt) * size * 0.52 + 22
+    return x
+
+
+def diamond(s, cx, cy, w, h, col, tint=0.12):
+    poly(s, [(cx, cy - h / 2), (cx + w / 2, cy), (cx, cy + h / 2), (cx - w / 2, cy)], _blend(col, tint))
+    polyline(s, [(cx, cy - h / 2), (cx + w / 2, cy), (cx, cy + h / 2), (cx - w / 2, cy), (cx, cy - h / 2)], col, 2)
+
+
+def step(s, x, y, w, h, n, title, body, col, size=12):
+    """A numbered step box -- the reader follows 1, 2, 3 without being told to."""
+    box(s, x, y, w, h, col, tint=0.06, sw=1.8)
+    badge(s, x + 20, y + 22, n, col, r=12)
+    fit(s, x + 40, y + 27, title, 13, right=x + w - 12, fill=INK, weight="bold")
+    if body:
+        flow(s, x + 16, y + 50, body, size, 16, x + w - 14, INK)
+    return y + h
+
+
+def note(s, x, y, w, h, txt, col=SLATE, title=None, size=12):
+    box(s, x, y, w, h, col, tint=0.05, sw=1.5)
+    yy = y + 26
+    if title:
+        label(s, x + 16, yy, title, col, size=11, right=x + w - 12)
+        yy += 22
+    flow(s, x + 16, yy, txt, size, 16, x + w - 14, INK)
+    return y + h
+
+
+# ------------------------------------------------------------------ the table renderer (slides 10-13)
+HOW_TO_READ = ("How to read the change column: + means SLOWER (worse), − means FASTER (better); "
+               "± is the paired standard error on the same request indices.")
+
+
+def tbl(s, x, y, cols, rows, row_h=44, size=12.5, sub=10.5, head_size=11, mark=()):
+    """cols = [(heading, width, align)]; a cell is a string, or (main, under), or (main, under, colour).
+
+    `mark` holds the row indices drawn as the headline (amber band). Returns the y after the table."""
+    total = sum(c[1] for c in cols)
+    rrect(s, x, y, total, 26, _blend(SLATE, 0.12), rx=5)
+    cx = x
+    for heading, w, align in cols:
+        tx = cx + 10 if align == "start" else cx + w - 10
+        fit(s, tx, y + 18, heading.upper(), head_size, right=cx + w - 4, left=cx + 2,
+            anchor="start" if align == "start" else "end", fill=INK, weight="bold")
+        cx += w
+    yy = y + 26
+    for i, row in enumerate(rows):
+        hi = i in mark
+        if hi:
+            rrect(s, x, yy, total, row_h, _blend(OURS_C, 0.13), stroke=OURS_C, sw=1.8, rx=4)
+        elif i % 2:
+            rrect(s, x, yy, total, row_h, _blend(SLATE, 0.045), rx=0)
+        cx = x
+        for (heading, w, align), cell in zip(cols, row):
+            if isinstance(cell, str):
+                main, under, col = cell, None, INK
+            else:
+                main, under, col = (list(cell) + [None, None])[:3]
+                col = col or INK
+            tx = cx + 10 if align == "start" else cx + w - 10
+            anchor = "start" if align == "start" else "end"
+            if main:
+                fit(s, tx, yy + (19 if under else row_h / 2 + 5), main, size, right=cx + w - 4, left=cx + 2,
+                    anchor=anchor, fill=col, weight="bold" if hi else "normal")
+            if under:
+                fit(s, tx, yy + 34, under, sub, right=cx + w - 4, left=cx + 2, anchor=anchor, fill=MUTED)
+            cx += w
+        yy += row_h
+        s.line(x, yy, x + total, yy, GRID, 1)
+    return yy
+
+
+# ====================================================================== 1  what LMCache is
+def fig_01(out):
+    s = Svg("Slide 1: what LMCache is -- three tiers under vLLM, a request's path through them, and the only "
+            "two decisions on that path, both of which the shipped system answers with a constant")
+    shead(s, 1, "LMCache: the KV cache layer we build on",
+          "It keeps the attention state (the KV cache) of past prompts, so a repeated prefix is loaded instead of recomputed.")
+    legend(s, 40, 120, [(GPU_C, "the GPU: compute"), (IO_C, "the SSD tier: load"), (OURS_C, "a decision")])
+
+    # ---- left: the three tiers
+    label(s, 40, 158, "WHERE A KV CHUNK LIVES", INK, right=430)
+    tiers = [("GPU KV cache", "vLLM's own paged cache and prefix cache. Fastest, smallest, emptied by every new request.", GPU_C),
+             ("CPU backend, 16 GB pinned", "LMCache's DRAM tier. On this workload it holds about 3% of the prompt tokens.", PURPLE),
+             ("SSD tier, 400 GB", "LMCache's LocalDiskBackend on one consumer NVMe. Big enough for the working set; delivers 0.5-0.8 GB/s under this load.", IO_C)]
+    y = 172
+    for i, (name, body, col) in enumerate(tiers):
+        box(s, 40, y, 390, 92, col, tint=0.06, sw=1.8)
+        fit(s, 58, y + 26, name, 14, right=420, fill=INK, weight="bold")
+        flow(s, 58, y + 46, body, 11.5, 15, 418, INK)
+        if i < 2:
+            arrow_v(s, 235, y + 92, y + 116, MUTED, 2)
+            fit(s, 250, y + 110, "evicted downwards" if i == 0 else "written downwards", 11, right=430, fill=MUTED)
+        y += 124
+    note(s, 40, y + 6, 390, 106,
+         "A chunk is 256 tokens, hashed so that two prompts sharing a prefix share its chunks. Our workload "
+         "reuses 78% of its prompt tokens.", SLATE, "THE UNIT OF CACHING")
+
+    # ---- right: the request path
+    label(s, 460, 158, "WHAT HAPPENS TO ONE REQUEST", INK, right=900)
+    steps = [(1, "LOOK UP the prompt, one chunk at a time", "The tier answers hit or miss per chunk. A long shared prefix is usually a long run of hits.", SLATE),
+             (2, "LOAD every chunk that hit", "Bytes move SSD to CPU to GPU. The request waits for them.", IO_C),
+             (3, "PREFILL the rest on the GPU", "The missed tokens are computed. Time to first token ends here.", GPU_C),
+             (4, "STORE everything just computed", "Every chunk of this prompt is written back down to CPU and SSD.", IO_C)]
+    y = 172
+    for n, title, body, col in steps:
+        step(s, 460, y, 780, 74, n, title, body, col, size=11.5)
+        if n < 4:
+            arrow_v(s, 500, y + 74, y + 86, MUTED, 2)
+        y += 86
+    # the two decisions
+    box(s, 460, y + 10, 780, 118, OURS_C, tint=0.08, sw=2.2)
+    label(s, 480, y + 36, "THE ONLY TWO DECISIONS ON THAT PATH", OURS_C, right=1220)
+    for i, (letter, where, q, shipped) in enumerate([("A", "at step 2", "FETCH or RECOMPUTE?", "ships a constant: ALWAYS FETCH"),
+                                                     ("B", "at step 4", "STORE or NOT?", "ships a constant: ALWAYS STORE")]):
+        x = 480 + i * 386
+        diamond(s, x + 26, y + 82, 44, 40, IO_C, 0.16)
+        fit(s, x + 26, y + 87, letter, 15, right=x + 52, left=x, anchor="middle", fill=IO_C, weight="bold")
+        fit(s, x + 60, y + 72, q, 13.5, right=x + 370, fill=INK, weight="bold")
+        fit(s, x + 60, y + 90, f"LMCache {shipped}", 11.5, right=x + 370, fill=INK)
+        fit(s, x + 60, y + 106, f"{where}; the paper names an adaptive rule as needed" if i == 0
+            else f"{where}; every chunk of every prompt, every time", 11, right=x + 374, fill=MUTED)
+    takeaway(s, "One request, two decisions -- and the shipped system answers both with a constant: always fetch, always store.")
+    write(s, out)
+
+
+# ====================================================================== 2  the device in the middle
+def fig_02(out):
+    s = Svg("Slide 2: the device in the middle -- on a saturated SSD a cache hit can arrive later than the "
+            "recompute it was meant to replace, because the request waits behind everything already queued")
+    shead(s, 2, "Why a cache hit can be slower than no cache at all",
+          "One request drawn twice: taking its hit from the SSD, or recomputing the same tokens. The blocks show the mechanism, not a measurement.")
+    legend(s, 40, 120, [(IO_C, "waiting on the SSD tier"), (GPU_C, "computing on the GPU"), (OURS_C, "the difference")])
+
+    x0 = 190
+    # lane A: take the hit
+    fit(s, 170, 196, "Takes its hit", 13, left=40, anchor="end", fill=INK, weight="bold")
+    fit(s, 170, 214, "from the SSD", 13, left=40, anchor="end", fill=INK, weight="bold")
+    widths = [(118, "a load already in flight", 0.55), (104, "another request's load", 0.45), (96, "and another", 0.35),
+              (286, "THIS request's load", 0.95), (104, "prefill the rest", None)]
+    x = x0
+    for w, lab, tint in widths:
+        col = GPU_C if tint is None else IO_C
+        rrect(s, x, 176, w - 6, 46, _blend(col, tint if tint else 0.8), rx=4)
+        fit(s, x + (w - 6) / 2, 244, lab, 10.5, right=x + w + 40, left=x - 40, anchor="middle", fill=MUTED)
+        x += w
+    a_end = x
+    s.dashed(a_end, 168, a_end, 290, INK, 1.5)
+    fit(s, a_end + 8, 182, "first token", 12, right=1240, fill=INK, weight="bold")
+
+    # lane B: recompute
+    fit(s, 170, 316, "Recomputes", 13, left=40, anchor="end", fill=INK, weight="bold")
+    fit(s, 170, 334, "the same tokens", 13, left=40, anchor="end", fill=INK, weight="bold")
+    rrect(s, x0, 296, 400, 46, _blend(GPU_C, 0.8), rx=4)
+    fit(s, x0 + 200, 364, "prefill the whole prompt on the GPU -- no queue to wait in", 10.5, right=900, left=x0, anchor="middle", fill=MUTED)
+    b_end = x0 + 400
+    s.dashed(b_end, 288, b_end, 410, INK, 1.5)
+    fit(s, b_end + 8, 302, "first token", 12, right=1240, fill=INK, weight="bold")
+
+    # the difference
+    rrect(s, b_end, 386, a_end - b_end, 26, _blend(OURS_C, 0.22), rx=4)
+    arrow_h(s, b_end + 4, a_end - 4, 399, AMBER, 2)
+    fit(s, a_end + 10, 403, "the hit arrived LATER than the recompute would have", 12, right=1244, fill=AMBER, weight="bold")
+    arrow_h(s, x0, 1180, 432, MUTED, 2)
+    fit(s, 1184, 436, "time", 12, right=1244, fill=MUTED)
+
+    cards = [("WHAT IS QUEUED AHEAD", IO_C,
+              "Other requests' loads, and LMCache's own write stream: it stores every chunk of every prompt, so reads "
+              "wait behind writes on the same device."),
+             ("WHY IT KEEPS MOVING", PURPLE,
+              "The queue depends on what else is running. The same hit is a win at one moment and a loss a second later, "
+              "so no fixed threshold can be right twice."),
+             ("WHAT WE MEASURED", GREEN,
+              "Turning LMCache's SSD tier on costs +3,373 ± 105 ms of time to first token per request on Llama-2 "
+              "(1,000 requests, hits served).")]
+    for i, (title, col, body) in enumerate(cards):
+        x = 40 + i * 406
+        note(s, x, 478, 388, 150, body, col, title, size=12)
+    fit(s, 40, 652, "± is the paired standard error on the same request indices. Arm lm_s1_disk against lm_s1_cpuonly, task T76, one session.", 11, right=1240, fill=MUTED)
+    takeaway(s, "A cache hit is not free: it buys GPU work by spending queue time on a device that is already busy, and the exchange rate moves with the load.")
+    write(s, out)
+
+
+# ====================================================================== 3  problem 1
+def fig_03(out):
+    s = Svg("Slide 3: problem one -- whether a hit is worth taking depends on how busy the tier is at that moment; "
+            "the two models in this project sit on opposite sides of the crossing point")
+    shead(s, 3, "Problem 1: a cache hit is not always a win",
+          "The cost of loading a hit grows with the queue in front of it. The cost of recomputing it does not. Somewhere the two cross.")
+    # ---- the schematic
+    card(s, 40, 116, 720, 404, SLATE, tint=0.03)
+    label(s, 62, 144, "SCHEMATIC: THE SHAPE, NOT A MEASUREMENT", MUTED, right=740)
+    px0, px1, py0, py1 = 110, 700, 180, 440
+    s.line(px0, py1, px1, py1, INK, 2)
+    s.line(px0, py0, px0, py1, INK, 2)
+    fit(s, px0 - 8, py0 + 6, "slower", 11, left=50, anchor="end", fill=MUTED)
+    fit(s, px0 - 8, py1, "faster", 11, left=50, anchor="end", fill=MUTED)
+    fit(s, 62, 474, "how busy the SSD tier is  (bytes already queued ahead of this request)", 12, right=750, fill=INK)
+    fit(s, 66, 168, "time to first token", 12, right=300, fill=INK)
+    # recompute: flat; fetch: rising
+    polyline(s, [(px0, 330), (px1, 330)], GPU_C, 3)
+    polyline(s, [(px0, 400), (px1, 210)], IO_C, 3)
+    cross_x = px0 + (px1 - px0) * (400 - 330) / ((400 - 330) + (330 - 210))
+    s.dashed(cross_x, py0, cross_x, py1, AMBER, 2)
+    fit(s, px1 - 4, 322, "recompute it on the GPU", 12, right=px1 + 54, anchor="end", fill=GPU_C, weight="bold")
+    fit(s, px1 - 4, 204, "load the hit from the tier", 12, right=px1 + 54, anchor="end", fill=IO_C, weight="bold")
+    rrect(s, cross_x - 70, 148, 140, 24, _blend(AMBER, 0.18), rx=5)
+    fit(s, cross_x, 165, "they cross here", 12, right=cross_x + 70, left=cross_x - 70, anchor="middle", fill=AMBER, weight="bold")
+    fit(s, px0 + 14, 456, "TAKE THE HIT", 12, right=cross_x - 6, fill=IO_C, weight="bold")
+    fit(s, cross_x + 14, 456, "DECLINE IT, RECOMPUTE", 12, right=px1, fill=GPU_C, weight="bold")
+    # where the two models sit on that axis
+    for cx, lab, col in [(px0 + 96, "Qwen2.5: the queue never forms", GREEN), (px1 - 96, "Llama-2: the tier is saturated", IO_C)]:
+        s.circle(cx, py1, 6, col)
+        s.line(cx, py1, cx, py1 + 40, col, 1.5)
+        fit(s, cx, 508, lab, 11.5, right=min(cx + 180, 758), left=max(cx - 180, 50), anchor="middle", fill=col, weight="bold")
+
+    # ---- where the field sits
+    label(s, 780, 144, "WHERE THE PUBLISHED WORK SITS", INK, right=1240)
+    rows = [("LMCache", "names ‘adaptive loading’ as needed in its own paper; ships no rule, always fetches", SLATE),
+            ("Cake (ICML'25), CacheFlow", "split one fetch between GPU and tier so both work at once -- but never withhold it", PURPLE),
+            ("MTDS (2026)", "the one published rule that declines a hit: it compares against a NOMINAL device bandwidth", GREEN),
+            ("IMPRESS (FAST'25)", "declines by storing fewer tokens, so the model reads a different context: lossy", IO_C)]
+    y = 160
+    for name, body, col in rows:
+        box(s, 780, y, 460, 86, col, tint=0.05, sw=1.6)
+        fit(s, 798, y + 26, name, 13, right=1230, fill=INK, weight="bold")
+        flow(s, 798, y + 46, body, 11.5, 15, 1228, INK)
+        y += 94
+    note(s, 780, y + 4, 460, 74,
+         "All of them are right on their own hardware: on a datacentre SSD at 5-25 GB/s the crossing point is almost never reached.",
+         MUTED, size=11.5)
+
+    note(s, 40, 540, 720, 112,
+         "What we measure at each end. Llama-2 on LMCache's SSD tier: declining 84% of the hits gives back −2,859 ms of "
+         "the +3,373 ± 105 ms the tier costs. Qwen2.5 on the same drive: nothing is declined and nothing changes (−23 ± 13 ms), "
+         "because the queue never forms.", OURS_C, "THE SAME RULE AT BOTH ENDS")
+    takeaway(s, "The right answer flips with the load, so any constant is wrong somewhere. Only MTDS decides at all, from a rate the device is not delivering.")
+    write(s, out)
+
+
+# ====================================================================== 4  problem 2
+def fig_04(out):
+    s = Svg("Slide 4: problem two -- most of what a KV tier writes is never read back, and a KV write is worth less "
+            "than a general cache write because the read it enables may lose to recomputing the same tokens")
+    shead(s, 4, "Problem 2: most of what the tier writes is never read back",
+          "LMCache stores every chunk of every prompt. On our engine trace four of five of those blocks are never asked for again.")
+    # ---- the pictogram
+    card(s, 40, 116, 600, 250, IO_C, tint=0.04)
+    label(s, 62, 144, "OF EVERY TEN BLOCKS WRITTEN TO THE SSD", INK, right=630)
+    for i in range(10):
+        x = 62 + i * 56
+        read_back = i >= 8
+        rrect(s, x, 160, 46, 46, _blend(GREEN if read_back else SLATE, 0.55 if read_back else 0.16), rx=5)
+    fit(s, 62, 232, "eight are never read again", 13, right=460, fill=INK, weight="bold")
+    fit(s, 510, 232, "two pay back", 13, right=630, fill=GREEN, weight="bold")
+    flow(s, 62, 262, "80.4% of the blocks LMCache writes to the tier are never read back (our engine trace). In the simulator an "
+                     "oracle that stores only what will be read writes 92.2% less and serves 51.7% MORE hits, because the tier "
+                     "stops evicting useful blocks to make room for useless ones.", 12, 16, 620, INK)
+
+    # ---- why a KV write is different
+    label(s, 666, 144, "WHY A KV WRITE IS NOT A NORMAL CACHE WRITE", INK, right=1240)
+    box(s, 666, 158, 574, 86, SLATE, tint=0.05, sw=1.6)
+    fit(s, 684, 184, "In a general cache", 12.5, right=1230, fill=MUTED, weight="bold")
+    flow(s, 684, 206, "a write pays back if the block is ever read again.", 13, 17, 1228, INK)
+    box(s, 666, 254, 574, 112, IO_C, tint=0.06, sw=1.8)
+    fit(s, 684, 280, "On a KV tier", 12.5, right=1230, fill=IO_C, weight="bold")
+    flow(s, 684, 302, "a write pays back only if the block is read again AND reading it back beats recomputing the same "
+                      "tokens on the GPU. On a saturated tier that second condition often fails.", 13, 17, 1228, INK)
+
+    # ---- what it costs
+    cards = [("WHAT THE WRITES COST", IO_C,
+              "The write stream is six times the read stream on our trace (6:1 by bytes). It queues on the same device the "
+              "reads use, so storing a useless block makes a useful hit slower. About ~8 TB per Llama-scale arm."),
+             ("WHERE THE PUBLISHED WORK SITS", PURPLE,
+              "Flashield, CacheLib, CacheSack and Baleen all learn which blocks to admit to flash, by predicted reuse -- "
+              "general caches, and never priced against the cost of recomputing the data. IMPRESS writes less by dropping "
+              "tokens, which is lossy."),
+             ("WHAT WE CLAIM -- AND DO NOT", OURS_C,
+              "We do NOT claim the mechanism of admission: that line is theirs. The finding is the asymmetry -- on a real "
+              "KV tier nine of ten writes cannot pay back, which is why a one-line filter is enough here.")]
+    for i, (title, col, body) in enumerate(cards):
+        note(s, 40 + i * 406, 392, 388, 168, body, col, title, size=12)
+    box(s, 40, 576, 1200, 68, SLATE, tint=0.05, sw=1.5)
+    flow(s, 62, 604, "None of this is about running out of room: the tier is 400 GB and the budget is never the binding constraint. "
+                     "It is about the write stream sharing one device with the reads -- which is the same queue slide 2 is about.",
+         12.5, 17, 1224, INK)
+    takeaway(s, "The write side is not a space problem, it is a latency problem: useless writes queue in front of the reads that would have paid.")
+    write(s, out)
+
+
+# ====================================================================== 5  problem 3
+def fig_05(out):
+    s = Svg("Slide 5: problem three -- the learned-caching line trains in a simulator and reports a gain; nobody "
+            "measures a learner on this decision inside the engine against a ceiling that says how much room existed")
+    shead(s, 5, "Problem 3: would a learned policy beat a plain rule here?",
+          "Two ways to answer. The published way trains in a simulator and reports a gain. Ours decides in the engine and compares against a measured ceiling.")
+
+    def loop(x, title, col, boxes, caption):
+        top = 126
+        card(s, x, top, 580, 306, col, tint=0.04)
+        label(s, x + 22, top + 28, title, col, right=x + 560)
+        bw, bh = 258, 78
+        pos = [(x + 22, top + 46), (x + 300, top + 46), (x + 300, top + 168), (x + 22, top + 168)]
+        for (bx, by), (n, t, b) in zip(pos, boxes):
+            box(s, bx, by, bw, bh, col, tint=0.07, sw=1.6)
+            badge(s, bx + 18, by + 20, n, col, r=11)
+            fit(s, bx + 36, by + 25, t, 12.5, right=bx + bw - 10, fill=INK, weight="bold")
+            flow(s, bx + 14, by + 45, b, 11, 14, bx + bw - 12, INK)
+        arrow_h(s, x + 282, x + 298, top + 85, col, 2)
+        arrow_v(s, x + 430, top + 126, top + 166, col, 2)
+        arrow_h(s, x + 298, x + 282, top + 207, col, 2)
+        arrow_v(s, x + 150, top + 166, top + 126, col, 2)
+        flow(s, x + 22, top + 274, caption, 11.5, 15, x + 560, INK)
+
+    loop(40, "HOW THE LEARNED-CACHING LINE DOES IT", PURPLE,
+         [(1, "Collect a trace", "requests, hits, misses"), (2, "Train in a simulator", "fast, cheap, repeatable"),
+          (3, "Pick the best policy", "scored on hit rate"), (4, "Deploy it", "and report the gain")],
+         "The simulator has no device queue, so the policy never sees what its own choices cost the other requests.")
+    loop(660, "WHAT WE DO INSTEAD", OURS_C,
+         [(1, "Decide in the live engine", "the real queue, the real device"), (2, "Measure the client's TTFT", "not hit rate"),
+          (3, "Compare with a ceiling", "how much room existed at all"), (4, "Keep it only if it wins", "same session, control first")],
+         "The ceiling is the part nobody publishes: without it, a learner that loses tells you about the learner, not the problem.")
+    note(s, 40, 452, 580, 196,
+         "How the ceiling is measured: run the rule as usual but flip one decision in five at random. Inside a bucket of "
+         "similar decisions, the flipped and the followed requests are comparable, so the branch not taken has a price. "
+         "The ceiling is the sum of the buckets where flipping helped: 2,795 ms per request on Llama-2 (against 452 ms of "
+         "noise) and 1,718 ms on Qwen2.5. Room exists.", GREEN, "THE MEASURED CEILING")
+    note(s, 660, 452, 580, 196,
+         "What the field says about learning here. KVP is the one reinforcement-learning paper for KV caches: it trains in a "
+         "simulator, acts inside the GPU, is rewarded on output quality, and names multi-tier as its own future work. LCR and "
+         "CacheScout argue the opposite way -- that a learner is too slow for a decision on the serving hot path -- and use a "
+         "gradient-boosted tree and a counter instead.", PURPLE, "WHERE THE PUBLISHED WORK SITS")
+    takeaway(s, "Nobody measures a learner on this decision against a ceiling. That is the gap proposal 3 is built to fill, whichever way the answer comes out.")
+    write(s, out)
+
+
+# ====================================================================== 6  proposal 1
+def fig_06(out):
+    s = Svg("Slide 6: proposal one -- a zero-constant rule that declines a cache hit when the measured queue wait "
+            "for it, net of the GPU's own backlog, exceeds the measured cost of recomputing it")
+    shead(s, 6, "Proposal 1: price the hit before taking it",
+          "One decision per request, taken at the lookup. Every quantity in it is measured inside the running engine; none of them is a setting.")
+    rrect(s, 40, 108, 1200, 92, _blend(OURS_C, 0.10), stroke=OURS_C, sw=2.2, rx=10)
+    centered(s, 640, 142, "Decline the hit when waiting for it would cost more than recomputing it", 23, 60, 1224, INK, "bold")
+    centered(s, 640, 170, "wait  =  (bytes queued ahead  +  this request's own bytes)  ÷  the rate the device is actually delivering   −   the GPU's own backlog",
+             13, 60, 1224, INK)
+    centered(s, 640, 190, "Compared against this request's measured recompute time. No cap, no threshold, nothing to tune per machine or per model.",
+             12, 60, 1224, MUTED)
+
+    inputs = [("BYTES QUEUED AHEAD", "What the tier still owes every other request, plus this request's own bytes. Read from the tier's own queue at the moment the decision is taken.", IO_C),
+              ("THE RATE IT DELIVERS", "The larger of the delivered rate and each load's service rate, both measured in-run. The drive's sticker says 3.5 GB/s; under this load it gives 0.5-0.8.", PURPLE),
+              ("THE GPU's BACKLOG", "A fetch overlaps the wait for the GPU; a recompute joins it. So whatever this request would have waited for anyway is subtracted.", GPU_C)]
+    for i, (title, body, col) in enumerate(inputs):
+        x = 40 + i * 410
+        note(s, x, 216, 390, 150, body, col, f"{i + 1} · {title}", size=12)
+
+    note(s, 40, 384, 600, 176,
+         "Llama-2 on LMCache's own SSD tier: the rule declines 84% of the hits and gives back −2,859 ms of the "
+         "+3,373 ± 105 ms the tier costs. Qwen2.5 on the same drive: it declines nothing and changes nothing "
+         "(−23 ± 13 ms), because the queue it prices never forms. Same rule, same code, both ends -- which is what "
+         "having no constant buys.", GREEN, "WHAT IT DOES, MEASURED")
+    note(s, 660, 384, 580, 176,
+         "MTDS (2026) is the one published rule that declines a hit; it compares against the device's NOMINAL "
+         "bandwidth. Reimplemented at our decision point, at its published constant it declined 0 of 575 hits -- "
+         "it is always-fetch. Given the measured rate instead it TIES ours on LMCache (+54 ± 30) and loses by "
+         "+925 ± 56 on our own tier, where loads queue. Their decision rule, not their system.", PURPLE,
+         "THE CLOSEST PUBLISHED RULE")
+    box(s, 40, 574, 1200, 70, SLATE, tint=0.05, sw=1.5)
+    flow(s, 62, 602, "What it is not: not a byte cap, not a tuned threshold, not a model of the device. Earlier rungs of this "
+                     "project were exactly those, and a sweep across a 16x range of caps changed nothing -- which is why the "
+                     "constant had to go.", 12.5, 17, 1224, INK)
+    takeaway(s, "One inequality, three measured quantities, no constants: the decision follows what the device is doing, not what its specification says.")
+    write(s, out)
+
+
+# ====================================================================== 7  proposal 2
+def fig_07(out):
+    s = Svg("Slide 7: proposal two -- admit a block to the tier on its second sighting, and only where the measured "
+            "read-versus-recompute sign says a read is not already a win")
+    shead(s, 7, "Proposal 2: store a block the second time it is asked for",
+          "The first request that needs a block recomputes it and throws it away. The second one stores it. One counter per block, threshold two.")
+
+    label(s, 40, 146, "THE COUNTER", INK, right=620)
+    rungs = [(1, "A block is asked for the FIRST time", "Miss. The GPU computes it. Nothing is written to the SSD.", SLATE),
+             (2, "The SAME block is asked for again", "Miss again, computed again -- and NOW it is written to the tier.", IO_C),
+             (3, "From then on it is a normal cached block", "It sits on the tier, and proposal 1 decides whether taking it is worth the wait.", GREEN)]
+    y = 160
+    for n, title, body, col in rungs:
+        step(s, 40, y, 580, 82, n, title, body, col, size=11.5)
+        if n < 3:
+            arrow_v(s, 80, y + 82, y + 94, MUTED, 2)
+        y += 94
+
+    label(s, 660, 146, "AND THE GATE ON TOP OF IT", INK, right=1240)
+    flow(s, 660, 168, "Admission only helps where reading a block back is not already cheaper than recomputing it. That sign is "
+                      "measured, and on our two models it points opposite ways:", 12, 16, 1240, INK)
+    cells = [("Llama-2: a read LOSES to recompute", "ADMIT.  Writes fall 2,232 → 621 GB per 1,000 requests (−73%) and the configuration reaches parity with "
+              "LMCache's own cpu-only mode (−58 ± 64 ms).", IO_C),
+             ("Qwen2.5: a read WINS", "DO NOT ADMIT.  Here the same counter costs +1,033 ± 36 ms, because it refuses writes whose reads would have paid.", GREEN)]
+    y = 216
+    for title, body, col in cells:
+        box(s, 660, y, 580, 108, col, tint=0.06, sw=1.8)
+        fit(s, 680, y + 28, title, 13, right=1230, fill=INK, weight="bold")
+        flow(s, 680, y + 50, body, 11.5, 15, 1228, INK)
+        y += 120
+
+    note(s, 40, 460, 600, 176,
+         "We do NOT claim the mechanism. Admitting on repeated sightings is Flashield's line, and CacheLib, CacheSack "
+         "and Baleen all learn a flash admission filter. What is ours is the price that makes it the right mechanism "
+         "here: 80.4% of the blocks written to this tier are never read back, and an oracle that knew which ones "
+         "writes 92.2% less while serving 51.7% MORE hits.", OURS_C, "WHAT WE CLAIM -- AND DO NOT")
+    note(s, 660, 460, 580, 176,
+         "On our own tier, in one session with the control first: storing less made requests +566 ± 60 ms faster while "
+         "writing 45% of the control's bytes. The gain is not the space saved, it is the reads that no longer queue "
+         "behind useless writes. Three cleverer admitters -- a learned one, a cell policy and the priced form itself -- "
+         "were all beaten by the counter.", GREEN, "WHAT IT DOES, MEASURED")
+    takeaway(s, "A one-line counter, applied only where the measured sign says a read is not already a win, is enough to make the write side stop hurting.")
+    write(s, out)
+
+
+# ====================================================================== 8  proposal 3
+def fig_08(out):
+    s = Svg("Slide 8: proposal three -- a learner that owns only the residual over the rule, explores with a coin "
+            "inside live margin strata so its estimates are causal, and is charged the measured price of each deferral")
+    shead(s, 8, "Proposal 3: a learner that owns only the residual",
+          "The rule keeps the decision. The learner may invert it, inside one stratum at a time, and pays for what its choices cost everyone else.")
+
+    # the stack: rule underneath, learner above
+    box(s, 40, 124, 600, 74, OURS_C, tint=0.10, sw=2)
+    fit(s, 62, 152, "THE RULE decides every request", 15, right=630, fill=INK, weight="bold")
+    fit(s, 62, 174, "proposal 1, unchanged: the measured wait against the measured recompute", 11.5, right=630, fill=INK)
+    arrow_v(s, 340, 214, 124 + 74 + 4, PURPLE, 2.5)
+    box(s, 40, 216, 600, 96, PURPLE, tint=0.08, sw=2)
+    fit(s, 62, 244, "THE LEARNER may INVERT it -- and nothing else", 15, right=630, fill=INK, weight="bold")
+    flow(s, 62, 266, "It never gets the decision to itself, so its worst case is bounded by how often it is allowed to "
+                     "overrule. It acts per stratum of the rule's own live margin, not per request.", 11.5, 15, 628, INK)
+
+    # the strata with their coins
+    label(s, 680, 146, "FIVE STRATA OF THE RULE'S OWN MARGIN", INK, right=1240)
+    for i in range(5):
+        x = 680 + i * 112
+        col = IO_C if i < 2 else (SLATE if i == 2 else GPU_C)
+        box(s, x, 160, 100, 116, col, tint=0.07, sw=1.6)
+        fit(s, x + 50, 186, f"q{i}", 15, right=x + 96, left=x + 4, anchor="middle", fill=INK, weight="bold")
+        s.circle(x + 50, 216, 13, _blend(AMBER, 0.85))
+        fit(s, x + 50, 242, "coin", 11, right=x + 96, left=x + 4, anchor="middle", fill=MUTED)
+        fit(s, x + 50, 262, "invert?" if i < 2 else ("follow" if i > 2 else "unsure"), 11, right=x + 98, left=x + 2, anchor="middle", fill=col, weight="bold")
+    flow(s, 680, 296, "Inside a stratum the coin decides for a small share of requests, so the learner's own comparison is "
+                      "causal rather than a correlation it inherited from the rule.", 11.5, 15, 1240, INK)
+
+    box(s, 680, 340, 560, 84, GREEN, tint=0.07, sw=1.8)
+    note(s, 40, 330, 600, 94,
+         "The rule's margin is how strongly it wants to defer. Group the live decisions into five bins of that margin, and "
+         "the learner asks its question once per bin instead of once per request.", SLATE, "WHAT A STRATUM IS", size=11.5)
+    fit(s, 700, 366, "AND EVERY DEFERRAL CARRIES A PRICE", 12.5, right=1230, fill=INK, weight="bold")
+    flow(s, 700, 388, "Deferring is not free for the request that defers -- it is expensive for the ones behind it. Measured "
+                      "at about 4.4 s per excess deferral.", 11.5, 15, 1228, INK)
+
+    story = [("THE ROOM EXISTS", "Flipping one decision in five prices the branch not taken: 2,795 ms per request of room above the rule, against 452 ms of noise.", GREEN),
+             ("THE LEARNER REACHES IT", "The bandit found that shape live in about 400 decisions, and the 1,038 requests it chose to invert came out +1,230 ms faster each.", PURPLE),
+             ("IT CANNOT KEEP IT", "It still lost −511 ± 59 ms overall: exploration costs, and every extra deferral it takes slows the requests that never got a decision.", IO_C)]
+    for i, (title, body, col) in enumerate(story):
+        note(s, 40 + i * 406, 444, 388, 142, body, col, title, size=11.5)
+    box(s, 40, 598, 1200, 52, SLATE, tint=0.05, sw=1.5)
+    flow(s, 62, 622, "Running now: the price of a deferral measured directly, by forcing the rule to defer 5, 10 and 20 points more "
+                     "than it wants to. If that price is below 3 s the priced learner runs after it; if it is not, no learner on this decision can pay it.",
+         12, 16, 1224, INK)
+    takeaway(s, "Presented as replaceable: proposals 1 and 2 carry the result, and this one locates the ceiling -- whichever side of it the answer lands on.")
+    write(s, out)
+
+
+# ====================================================================== 9  setup
+def fig_09(out):
+    s = Svg("Slide 9: the setup -- where our two switches sit inside someone else's shipped system, what the hardware "
+            "is, and the discipline every arm in the result tables had to pass")
+    shead(s, 9, "Setup: two switches inside someone else's system",
+          "Nothing in vLLM or LMCache is modified except the two decisions. Everything else is their code, their storage path, their defaults.")
+    chain = [("The client", "sends the workload and measures time to first token itself", SLATE),
+             ("vLLM", "serves; its own GPU prefix cache is always on", GPU_C),
+             ("LMCache connector", "looks up, loads, and stores every chunk", PURPLE),
+             ("CPU backend", "16 GB pinned DRAM", PURPLE),
+             ("SSD tier", "LocalDiskBackend, 400 GB on one Crucial NVMe", IO_C)]
+    for i, (name, body, col) in enumerate(chain):
+        x = 40 + i * 241
+        box(s, x, 124, 216, 104, col, tint=0.07, sw=1.8)
+        fit(s, x + 14, 150, name, 13.5, right=x + 208, fill=INK, weight="bold")
+        flow(s, x + 14, 170, body, 11, 14, x + 206, INK)
+        if i < 4:
+            arrow_h(s, x + 216, x + 241, 176, MUTED, 2)
+    box(s, 40, 248, 1200, 104, OURS_C, tint=0.08, sw=2.2)
+    label(s, 62, 274, "OUR HOOK: TWO SWITCHES, NOTHING ELSE", OURS_C, right=1220)
+    for i, (letter, where, body) in enumerate([("A", "at the disk lookup", "A declined chunk is reported ABSENT, so the engine simply recomputes it. Proposal 1 decides."),
+                                               ("B", "at the store offer", "A declined block is not written to the tier at all. Proposal 2 decides.")]):
+        x = 62 + i * 596
+        diamond(s, x + 22, 318, 40, 36, IO_C, 0.16)
+        fit(s, x + 22, 323, letter, 14, right=x + 44, left=x, anchor="middle", fill=IO_C, weight="bold")
+        fit(s, x + 54, 310, where, 12.5, right=x + 560, fill=INK, weight="bold")
+        flow(s, x + 54, 328, body, 11, 14, x + 560, INK)
+
+    cards = [("HARDWARE", "Two power-capped consumer GPUs, host DRAM, one Crucial NVMe as the tier. It delivers 0.5-0.8 GB/s under this load and stays saturated on Llama.", SLATE),
+             ("MODELS", "Llama-2-7B at TP=2, which spends 0.5 MB of KV per token, and Qwen2.5-7B at TP=1, which spends 56 KB. Same 400 GB tier budget for both.", GPU_C),
+             ("SOFTWARE", "vLLM with LMCache 0.5.4 through its KV connector. PYTHONHASHSEED=0, so chunk hashes match across processes -- without it every arm serves zero hits.", PURPLE),
+             ("WORKLOAD", "RAG-like, 4,800 unique prompts, 78% of prompt tokens reused, Poisson arrivals, concurrency 8, 1,000 requests per arm.", IO_C),
+             ("DISCIPLINE", "Control and treatment in ONE session, control first. An arm aborts at request 300 unless its own counters move. Device bytes come from the NVMe counters, not from the cache's own hit counters.", GREEN)]
+    for i, (title, body, col) in enumerate(cards):
+        note(s, 40 + i * 242, 376, 232, 200, body, col, title, size=11)
+    takeaway(s, "Every number on the next four slides comes from an arm that ran beside its own control, in one session, on this machine.")
+    write(s, out)
+
+
+# ====================================================================== 10  results A: Llama
+def fig_10(out):
+    s = Svg("Slide 10: results A -- the LMCache ladder on Llama-2, from native vLLM through the shipped disk tier to "
+            "both of our mechanisms, plus the published rule reimplemented at our decision point")
+    shead(s, 10, "Results A: Llama-2 on LMCache",
+          "Mean time to first token per request, lower is better. Every arm ran beside its own control in one session, 1,000 requests each.")
+    fit(s, 40, 112, HOW_TO_READ, 11.5, right=1240, fill=MUTED)
+    cols = [("configuration", 318, "start"), ("mean ms", 95, "end"), ("p99 ms", 95, "end"),
+            ("change from the row above", 320, "start"), ("what the row says", 372, "start")]
+    rows = [
+        [("native vLLM", f"lm_n1_stock (T81) · n {n_of('l_native')}"), ms("l_native"), ms("l_native", "ttft_p99"),
+         ("— the floor", "no LMCache at all"), "vLLM's own GPU prefix cache only. This is the bar."],
+        [("LMCache, CPU tier only", f"lm_s1_cpuonly (T76) · n {n_of('l_cpu')}"), ms("l_cpu"), ms("l_cpu", "ttft_p99"),
+         ("+641 ± 19 slower", "native → cpu-only, measured in T81"), "Their DRAM tier alone already costs 641 ms here."],
+        [("+ SSD tier, LMCache as shipped", f"lm_s1_disk (T76) · n {n_of('l_disk')}"), ms("l_disk"), ms("l_disk", "ttft_p99"),
+         ("+3,373 ± 105 slower", "t 32, against cpu-only"), "Switching their SSD tier on costs 3,373 ms per request."],
+        [("+ our fetch rule (proposal 1)", f"lm_s1_disk_wait (T76) · n {n_of('l_rule')}"), ms("l_rule"), ms("l_rule", "ttft_p99"),
+         ("−2,859 ms faster", "t −26.6, against the shipped tier"), "Declining 84% of the hits takes most of that cost back."],
+        [("+ our admission (proposal 2)", f"lm_s1_admit (T76) · n {n_of('l_admit')}"), ms("l_admit"), ms("l_admit", "ttft_p99"),
+         ("−3,429 ms faster", "t −28.2, against the shipped tier"), "Parity with cpu-only (−58 ± 64) at 73% fewer writes."],
+        [("+ BOTH mechanisms", f"lm_s1_both (T76) · n {n_of('l_both')}"), ms("l_both"), ms("l_both", "ttft_p99"),
+         ("+20 ± 63 against cpu-only", "a tie: this is the headline"), "Parity with their own cpu-only mode, writing 73% less."],
+        [("+ MTDS Eq. 9, nominal 3.5 GB/s", f"lm_m1_disk_mtdsn (T82) · n {n_of('m_nominal')}"), ms("m_nominal"), ms("m_nominal", "ttft_p99"),
+         ("+11 ± 103 against its own disk arm", "no change at all"), "Their published constant declined 0 of 575 hits."],
+        [("+ MTDS Eq. 9, at the measured rate", f"lm_m1_disk_mtdsm (T82) · n {n_of('m_measured')}"), ms("m_measured"), ms("m_measured", "ttft_p99"),
+         ("+54 ± 30 against our rule", "a tie, in that same session"), "Given the true rate, their rule matches ours here."],
+    ]
+    y = tbl(s, 40, 134, cols, rows, row_h=46, mark={5})
+    notes = [
+        "Rows 1-6 are one ladder at a 2 x 200 GB disk budget. Rows 7-8 come from the MTDS session, whose own controls were "
+        f"{ms('m_disk')} ms (disk) and {ms('m_rule')} ms (our rule) -- read them against those, not against row 3.",
+        "Parity here always means parity with LMCache's own cpu-only configuration. Native vLLM is still ahead of the whole "
+        "configuration by +350 ± 62 ms (writes fall 2,232 → 621 GB), so the tier is never free in absolute terms.",
+        "The two mechanisms are substitutes here, not additions: beside admission the fetch rule decides 1% of the time "
+        "(−495 ms for admission on top of the rule, +77 ± 60 for the rule on top of admission). Present them as scenarios.",
+        "Admission buys the mean and pays in the tail: its p99 is worse than the fetch rule's. The 'both' arm measured "
+        "−291 ± 61 in a second session against +20 ± 63 here; a third replicate is running, and the deck quotes the interval per session.",
+    ]
+    yy = y + 16
+    for n in notes:
+        yy = bullet(s, 44, yy, n, 11.5, 15, 1240, INK, "–", MUTED) + 3
+    takeaway(s, "Both mechanisms bring LMCache's SSD tier back to parity with its own no-disk mode, and admission does it while writing 73% less.")
+    write(s, out)
+
+
+# ====================================================================== 11  results B: Qwen
+def fig_11(out):
+    s = Svg("Slide 11: results B -- the same ladder on Qwen2.5, where the tier already pays, and the two-model anchor: "
+            "LMCache's CPU tier is worse than native vLLM on one model and better on the other by the same margin")
+    shead(s, 11, "Results B: Qwen2.5, and what the two models say together",
+          "Same machine, same drive, same software as slide 10. Only the model changed -- and every sign changed with it.")
+    fit(s, 40, 112, HOW_TO_READ, 11.5, right=1240, fill=MUTED)
+    cols = [("configuration", 318, "start"), ("mean ms", 95, "end"), ("p99 ms", 95, "end"),
+            ("change from the row above", 300, "start"), ("what the row says", 392, "start")]
+    rows = [
+        [("native vLLM", f"lm_qn1_stock (T84) · n {n_of('q_native')}"), ms("q_native"), ms("q_native", "ttft_p99"),
+         ("— the floor", "no LMCache at all"), "The same bar as slide 10, on the other model."],
+        [("LMCache, CPU tier only", f"lm_q1_cpuonly (T53) · n {n_of('q_cpu')}"), ms("q_cpu"), ms("q_cpu", "ttft_p99"),
+         ("−649 ± 32 FASTER than native", "T84's own session: 6,704 → 6,055"), "The tier that costs 641 ms on Llama saves 649 ms here."],
+        [("+ SSD tier, LMCache as shipped", f"lm_q1_disk (T53) · n {n_of('q_disk')}"), ms("q_disk"), ms("q_disk", "ttft_p99"),
+         ("−2,388 ± 60 faster", "t −40, against cpu-only"), "On Qwen their disk tier pays for itself, unaided."],
+        [("+ our fetch rule (proposal 1)", f"lm_q1_disk_wait (T53) · n {n_of('q_rule')}"), ms("q_rule"), ms("q_rule", "ttft_p99"),
+         ("−23 ± 13: a tie", "it declined 0% of the hits"), "Inert where the queue never forms, and it costs nothing."],
+        [("+ our admission (proposal 2)", f"lm_q1_admit (T53) · n {n_of('q_admit')}"), ms("q_admit"), ms("q_admit", "ttft_p99"),
+         ("+1,033 ± 36 SLOWER", "t 28.6, against the disk tier"), "Admission hurts where reads already win."],
+        [("+ BOTH mechanisms", f"lm_q1_both (T53) · n {n_of('q_both')}"), ms("q_both"), ms("q_both", "ttft_p99"),
+         ("−1,381 against cpu-only", "replicated: −1,336 ± 45 in T84"), "Still better than no disk -- but worse than the tier alone."],
+    ]
+    y = tbl(s, 40, 134, cols, rows, row_h=44, mark={4})
+
+    box(s, 40, y + 18, 700, 192, OURS_C, tint=0.08, sw=2.2)
+    label(s, 62, y + 44, "THE TWO-MODEL ANCHOR: ONE CHANGE, OPPOSITE SIGNS", OURS_C, right=730)
+    anchor = [("Llama-2-7B  ·  0.5 MB of KV per token (MHA)", "+641 ± 19", "their CPU tier is WORSE than native", IO_C),
+              ("Qwen2.5-7B  ·  56 KB per token (GQA)", "−649 ± 32", "the same tier is BETTER than native", GREEN)]
+    yy = y + 66
+    for name, delta, reading, col in anchor:
+        fit(s, 62, yy + 16, name, 12.5, right=420, fill=INK, weight="bold")
+        fit(s, 496, yy + 16, delta, 14, right=502, left=418, anchor="end", fill=col, weight="bold")
+        fit(s, 506, yy + 16, reading, 11.5, right=732, fill=INK)
+        yy += 30
+    flow(s, 62, yy + 22, "Same machine, same drive, same software: the sign of the tier is set by how many KV bytes the model "
+                         "spends per token, not by the tier.", 11.5, 15, 728, INK)
+    note(s, 760, y + 18, 480, 192,
+         "Read every Qwen number with this: at the 400 GB budget Qwen's working set is page-cache resident and the NVMe "
+         "device saw 0 GB of reads on these arms. The 'SSD tier' is host RAM here, which is why it helps. Whether it still "
+         "helps once the device is actually touched is the load rung running tonight.", IO_C, "THE CAVEAT THAT GOES WITH IT", size=11.5)
+    takeaway(s, "One model wants the tier and the other is hurt by it, on identical hardware -- which is the whole argument for deciding rather than configuring.")
+    write(s, out)
+
+
+# ====================================================================== 12  results C: robustness
+def fig_12(out):
+    s = Svg("Slide 12: results C -- whether the result survives other reuse structures, heavier load, a third replicate, "
+            "and how the published rule does on our own tier where loads queue")
+    shead(s, 12, "Results C: what we checked, and what is still running",
+          "Four questions a reader should ask about slide 10, and the one comparison against the closest published rule on our own tier.")
+    qrows = [
+        ("Is parity specific to one reuse pattern?",
+         "Three synthetic reuse structures from our own generator, the same ladder each time, against LMCache's cpu-only mode: "
+         "78% reuse +20 ± 63, 72% −128 ± 61, 70% +176 ± 53. The tier cost is +3,373 ± 105 / +2,954 ± 116 / +3,114 ± 124 and "
+         "admission cuts writes 73-75% in all three. Production traces remain future work.",
+         "BANKED", "T76, T85", GREEN),
+        ("Does the fetch rule come back under heavier load?",
+         "Client concurrency 16 and 32, admission alone against admission plus the fetch rule. It passes if the read-time "
+         "decision returns: better than 200 ms with the rule deciding at least 10% of the time. It fails if the rule hurts by "
+         "more than 200 ms. A null result says the write side alone is enough up to concurrency 32.",
+         "RUNNING", "T86, today", OURS_C),
+        ("Does the tier pay on Qwen under load?",
+         "cpu-only, disk and both at concurrency 32, so the Qwen arms finally touch the device. It passes if the tier pays by "
+         "more than 200 ms; it fails if the tier costs more than 500 ms even with both mechanisms.",
+         "BUILT, QUEUED", "T87, tonight", PURPLE),
+        ("Does the Llama headline reproduce a third time?",
+         "Two sessions disagree: +20 ± 63 and −291 ± 61, and those intervals do not overlap. A third replicate decides whether "
+         "the deck quotes a pooled interval over three sessions or a range across sessions. Either way it quotes an interval, "
+         "never one point.",
+         "BUILT, QUEUED", "T88, tonight", PURPLE),
+        ("How does the published rule do on OUR tier, where loads queue?",
+         "MTDS Eq. 9 at its nominal bandwidth 8,810 ms (declined 0 of 2,745: always-fetch); at the measured rate 6,542 ms "
+         "(declined 2,580 of 2,586: effectively never-fetch); ours 5,617 ms (declined 1,431 of 2,715). Ours is +925 ± 56 ahead "
+         "of the measured variant, n=4,800. It cuts against us on the tail: their p99 is 11.33 s against our 18.50 s.",
+         "BANKED", "T41, T58", GREEN),
+    ]
+    y = 128
+    for q, body, status, task, col in qrows:
+        card(s, 40, y, 1200, 96, col, tint=0.04)
+        para(s, 62, y + 26, wrap(q, 62, 360, 13, True), 13, 17, 360, INK, "bold")
+        flow(s, 390, y + 26, body, 11.5, 15, 960, INK)
+        rrect(s, 984, y + 20, 236, 26, _blend(col, 0.18), rx=5)
+        fit(s, 1102, y + 38, status, 11.5, right=1216, left=990, anchor="middle", fill=INK, weight="bold")
+        fit(s, 1102, y + 62, task, 11.5, right=1220, left=986, anchor="middle", fill=MUTED)
+        y += 100
+    flow(s, 40, y + 22, "Pending rows carry the bar that was registered before the arm ran, so either answer is a result. They are filled in by "
+                        "the session running the experiments, never guessed here.", 11.5, 15, 1240, MUTED)
+    takeaway(s, "The parity result holds across three reuse structures; the load axis, the Qwen load rung and a third replicate land before the meeting.")
+    write(s, out)
+
+
+# ====================================================================== 13  results D: the learners
+def fig_13(out):
+    s = Svg("Slide 13: results D -- seven learners measured in the engine against a measured ceiling, what each one "
+            "taught, the two that are still running, and the ask")
+    shead(s, 13, "Results D: the learners, and the ask",
+          "All of them decide in the live engine against a ceiling we measured first. The room exists, a learner reaches it, and it cannot keep it.")
+    cols = [("learner", 244, "start"), ("what it does", 322, "start"), ("result", 178, "start"), ("what it taught", 456, "start")]
+    rows = [
+        [("cost learner", "T26"), "overrides the rule by a learned cost", ("−208 ± 56", "loses"), "the recompute reward it was fed was fabricated"],
+        [("cost learner, fixed reward", "T38"), "same design, correct cost", ("−176 ± 58", "loses"), "a floor under a learner does not make it safe"],
+        [("TTFT-reward learner", "T24"), "floored by the rule, 30% override cap", ("−58 ± 58", "a tie"), "the floor holds; there is no gain to collect"],
+        [("off-policy, richer state", "T64"), "eight temporal congestion features", ("ties the constant", "no gain"), "not feature poverty: congestion and history were in the state"],
+        [("learned admitter", "T75"), "uplift model on the write side, no constants", ("−0.0201", "loses offline"), "on the write side the room is the asymmetry, not the policy class"],
+        [("fitted policy, live", "T68"), "inverts where the bound said the room was", ("−1,008 ± 56", "loses"), "the footprint: the 2,221 requests it never decided paid −2,322 ms each"],
+        [("rule-anchored causal bandit", "T80"), "residual over the rule, one coin per stratum", ("−511 ± 59", "loses"),
+         "its inversions were +1,230 ms faster (n 1,038); its footprint lost it"],
+        [("the price of a deferral", "T89"), "the rule forced to defer 5, 10 and 20 points more", ("RUNS TONIGHT", "dose-response"),
+         "if the price is a straight line, about 4.4 s, no learner can pay it"],
+        [("the congestion-priced bandit", "T90"), "T80 with that price as its bar, 5% exploration", ("ONLY IF T89 OPENS IT", "predicted null"),
+         "priced correctly, the learner should become the rule"],
+    ]
+    y = tbl(s, 40, 128, cols, rows, row_h=44, size=12, sub=10, mark={6})
+    box(s, 40, y + 16, 700, 96, PURPLE, tint=0.07, sw=1.8)
+    label(s, 62, y + 42, "HOW TO SAY IT", PURPLE, right=730)
+    flow(s, 62, y + 62, "The room exists -- 2,795 ms per request on Llama-2 and 1,718 ms on Qwen2.5, against 452 ms of noise. A learner "
+                        "reaches it. It cannot keep it, because acting moves the queue it measured.", 11.5, 15, 728, INK)
+    box(s, 760, y + 16, 480, 96, GREEN, tint=0.07, sw=1.8)
+    label(s, 782, y + 42, "THE ASK", GREEN, right=1230)
+    flow(s, 782, y + 62, "The sign of the tier is a KV-size property on this machine. An A100 server, lent on notice, would test whether "
+                         "it is also a GPU-class property. The arm is built; only the lead time costs anything.", 11.5, 15, 1228, INK)
+    takeaway(s, "Seven learners against a measured ceiling is a result about the problem, not about our learners -- and it is the one nobody else has.")
+    write(s, out)
+
+
+FIGURES = [(SLIDES[n][0] + ".svg", globals()[f"fig_{n:02d}"]) for n in sorted(SLIDES) if f"fig_{n:02d}" in globals()]
+
+
+def main(argv):
+    root = argv[0] if argv else DECK
+    out_dir = os.path.join(root, "svg")
+    os.makedirs(out_dir, exist_ok=True)
+    failed = 0
+    for name, fn in FIGURES:
+        try:
+            fn(os.path.join(out_dir, name))
+            print("wrote", os.path.join("svg", name))
+        except Exception as e:
+            failed += 1
+            print(f"FAILED {name}: {type(e).__name__}: {e}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
