@@ -467,6 +467,23 @@ def gate_config_from_env(env=None) -> dict:
         "wait_policy_nmin": int(env.get("RLKV_WAIT_POLICY_NMIN", "10") or 10),        # rewards per action per quintile before it may invert
         "wait_policy_seed": int(env.get("RLKV_WAIT_POLICY_SEED", "80") or 80),        # the exploration coin's seed (reproducible from the log)
         "wait_policy_forget": int(env.get("RLKV_WAIT_POLICY_FORGET", "0") or 0),    # effective memory in rewards per quintile; 0 = remember everything
+        # T89 (09-11): THE PRICE OF A DEFERRAL. T68 and T80 both lost on requests they never decided -- the extra
+        # deferrals a policy makes add prefill to the GPU queue that everyone waits behind. Measured on those two arms
+        # the externality is -4.35 and -4.48 s per excess deferral, but both sit at LARGE excess (44 and 20 points of
+        # deferral share) and nothing is known below that. This knob forces a SEEDED share of the decisions the rule
+        # wanted to FETCH to defer instead, so the excess can be dialled to +5, +10 and +20 points in one session and
+        # the externality curve measured near the rule's own operating point. It changes no decision the rule makes:
+        # rule_defer keeps the rule's answer and the forced ones are logged as such.
+        "wait_force_defer_frac": float(env.get("RLKV_WAIT_FORCE_DEFER_FRAC", "0") or 0),
+        "wait_force_defer_seed": int(env.get("RLKV_WAIT_FORCE_DEFER_SEED", "89") or 89),
+        # T90 (09-11): THE CONGESTION PRICE the online learner must clear. T80's learner inverted wherever its own
+        # causal estimate was positive (est > 0) and lost 511 ms: its private gain per inversion was worth less than
+        # the queue time each extra deferral imposed on everyone else. This raises the bar from 0 to a MEASURED price
+        # (T89's, read from its banked output by the runner -- never typed in), so the learner inverts only where the
+        # gain exceeds the externality. 0 keeps T80's behaviour exactly.
+        "wait_policy_price_ms": float(env.get("RLKV_WAIT_POLICY_PRICE_MS", "0") or 0),
+        # T90: the exploration rate once a stratum is estimating (has >= nmin rewards on both sides); -1 keeps eps.
+        "wait_policy_eps_locked": float(env.get("RLKV_WAIT_POLICY_EPS_LOCKED", "-1") or -1),
         "wait_log": env.get("RLKV_WAIT_DECISION_LOG", ""),                         # T37 (09-05): per-decision jsonl (wait_s, backlog_s, rec_s, defer) for the lane-4 bound
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
@@ -753,6 +770,24 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             if _fg and _fg < _nmin:
                 raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_FORGET={_fg} is below nmin={_nmin}: the memory could never hold enough rewards to decide")
             self._wait_policy_online = online_policy_state(_eps, _nmin, _win, _wu, int(_g.get("wait_policy_seed") or 80), _fg)
+            _price = float(_g.get("wait_policy_price_ms") or 0.0)
+            if _price < 0:
+                raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_PRICE_MS={_price}: a congestion price cannot be negative")
+            self._wait_policy_online["price_s"] = _price / 1000.0
+            _el = float(_g.get("wait_policy_eps_locked") if _g.get("wait_policy_eps_locked") is not None else -1)
+            if _el > 1.0:
+                raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_EPS_LOCKED={_el}: a probability")
+            self._wait_policy_online["eps_locked"] = _el if _el >= 0 else None
+        # T89: the forced-deferral knob. Refused above 0.9 -- at 1.0 every fetch becomes a defer and the arm is the
+        # never-fetch constant under a measurement's name, which is the failure T56's alpha-0 arm already covers.
+        self._wait_force_defer_frac = float(_g.get("wait_force_defer_frac") or 0.0)
+        if not 0.0 <= self._wait_force_defer_frac <= 0.9:
+            raise RuntimeError(f"RLKV: RLKV_WAIT_FORCE_DEFER_FRAC={self._wait_force_defer_frac}: must be in 0..0.9 "
+                               "(1.0 is the never-fetch constant, not a dose)")
+        if self._wait_force_defer_frac > 0 and _g["mode"] != "wait":
+            raise RuntimeError("RLKV: RLKV_WAIT_FORCE_DEFER_FRAC needs the wait rule (mode=wait): it doses the rule's "
+                               "own fetch decisions, and there are none in another mode")
+        self._wait_force_defer_rng = random.Random(int(_g.get("wait_force_defer_seed") or 89))
         # Capacity, not demand: the aggregate window rate is what the tier DELIVERED, which on a lightly used tier is
         # just the demand (T34b's failure). Each load's own service rate (bytes / its wall time) is what the drive can
         # do right now; on an idle tier it is the device speed, under saturation it falls to aggregate/concurrency.
@@ -819,6 +854,21 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                                "while the window fills. Memory per quintile: %s rewards.)",
                                _o["window"].maxlen, _o["nmin"], _o["eps"] * 100, _o["seed"], _o["warmup"],
                                _o["forget"] or "all")
+                if _o.get("price_s"):
+                    logger.warning("RLKV: ONLINE POLICY CONGESTION PRICE ACTIVE (T90: the learner inverts only where its own "
+                                   "causal estimate exceeds %.0f ms -- the price of one extra deferral, MEASURED by T89 and "
+                                   "read from its banked output, not chosen. At 0 this is T80's rule (invert wherever the "
+                                   "estimate is positive), which lost 511 ms to exactly this externality.)",
+                                   _o["price_s"] * 1000)
+                if _o.get("eps_locked") is not None:
+                    logger.warning("RLKV: ONLINE POLICY EXPLORATION LOCKS at %.0f%% once a stratum is estimating (T90; T80 held %.0f%% throughout)",
+                                   _o["eps_locked"] * 100, _o["eps"] * 100)
+            if getattr(self, "_wait_force_defer_frac", 0.0) > 0:
+                logger.warning("RLKV: FORCED DEFERRAL DOSE ACTIVE (T89: %.0f%% of the decisions the wait rule wanted to FETCH "
+                               "are deferred instead, seeded %d. The rule's own answer is untouched and still logged as "
+                               "rule_defer; this dials the excess deferral share so the price of a deferral can be measured "
+                               "near the rule's operating point.)",
+                               self._wait_force_defer_frac * 100, int(_g.get("wait_force_defer_seed") or 89))
         self._recent_hits: OrderedDict[OffloadKey, float] = OrderedDict()
         self._recent_hits_ttl = float(os.environ.get("RLKV_HIT_PIN_TTL_S", "60"))
         self._store_backlog_cap = int(os.environ.get(
@@ -1168,9 +1218,14 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     _est_ms = int(round(_e[0] * 1000))
                     st[f"wait_policy_online_q{_stratum}_est_milli"] = _est_ms
                     st[f"wait_policy_online_q{_stratum}_t_deci"] = int(round(max(-99.0, min(99.0, _e[1])) * 10))
-                    _greedy = _e[0] > 0.0
+                    # T90: the bar is the congestion PRICE where inverting would ADD a deferral (the rule said fetch);
+                    # an inversion that fetches relieves the queue and keeps T80's bar of 0.
+                    _greedy = _e[0] > (0.0 if defer else _onl.get("price_s", 0.0))
                 _act = _greedy
-                if sticky and req_id is not None and _onl["rng"].random() < _onl["eps"]:
+                # T90: once a stratum has an estimate on both sides the coin only maintains it -- T80 kept exploring at
+                # 20% for 2,200 decisions after its strata had locked (by ~400), and that randomisation cost -1,413 s.
+                _eps = _onl["eps"] if (_e is None or _onl.get("eps_locked") is None) else _onl["eps_locked"]
+                if sticky and req_id is not None and _onl["rng"].random() < _eps:
                     _act = not _greedy; explored = True
                     st["wait_policy_explored"] = st.get("wait_policy_explored", 0) + 1
                 if _act:
@@ -1182,6 +1237,18 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             else:
                 st["wait_policy_warmup"] = st.get("wait_policy_warmup", 0) + 1
             _w.append(_m)               # AFTER ranking: a decision is never ranked against itself
+        # T89: THE FORCED DEFERRAL DOSE. Applied after the rule and any policy, before the counterfactual flip, and only
+        # to priced sticky decisions the rule wanted to FETCH -- so it only ever ADDS deferrals, never removes one, and
+        # the excess is exactly the dose. rule_defer is left alone: the log keeps the rule's own answer beside the dosed one.
+        forced = False
+        _fd = getattr(self, "_wait_force_defer_frac", 0.0)
+        if _fd > 0 and priced and sticky and req_id is not None and not defer:
+            _rng = getattr(self, "_wait_force_defer_rng", None)
+            if _rng is None:
+                _rng = self._wait_force_defer_rng = random.Random(89)
+            if _rng.random() < _fd:
+                defer = True; forced = True
+                st["wait_forced_defer"] = st.get("wait_forced_defer", 0) + 1
         flip_frac = getattr(self, "_wait_flip_frac", 0.0)
         if priced and sticky and req_id is not None and flip_frac > 0:
             rng = getattr(self, "_wait_flip_rng", None)
@@ -1202,6 +1269,7 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                         "rule_defer": bool(rule_defer), "flipped": bool(flipped),
                         "policy_inverted": bool(inverted),
                         "stratum": _stratum, "explored": bool(explored), "online_est_milli": _est_ms,
+                        "forced": bool(forced),
                         "margin": round(wait_s - st.get("wait_last_backlog_ms", 0) / 1000.0 - rec_s, 4) if priced else None})
         if sticky and req_id is not None:
             self._req_decision[req_id] = ("defer" if defer else "fetch", None, now, None)

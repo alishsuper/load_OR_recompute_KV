@@ -125,6 +125,14 @@ def build(env):
             float(g.get("wait_policy_eps") or 0.2), int(g.get("wait_policy_nmin") or 10),
             int(g.get("wait_policy_window") or 500), int(g.get("wait_policy_warmup") or 100),
             int(g.get("wait_policy_seed") or 80), int(g.get("wait_policy_forget") or 0))
+    # T89/T90 (09-11): the forced-deferral dose and the online learner's congestion price. Wired here the same day
+    # they were written, because this fixture has drifted behind __init__ six times and each time reported a false FAIL.
+    tier._wait_force_defer_frac = float(g.get("wait_force_defer_frac") or 0.0)
+    tier._wait_force_defer_rng = random.Random(int(g.get("wait_force_defer_seed") or 89))
+    if tier._wait_policy_online is not None:
+        tier._wait_policy_online["price_s"] = float(g.get("wait_policy_price_ms") or 0.0) / 1000.0
+        _el = float(g.get("wait_policy_eps_locked") if g.get("wait_policy_eps_locked") is not None else -1)
+        tier._wait_policy_online["eps_locked"] = _el if _el >= 0 else None
     tier._admit_price = str(g.get("admit_price") or "").strip() not in ("", "0", "false", "False")
     tier._reuse_num, tier._reuse_den = {}, {}
     tier._admit_price_min_n = int(os.environ.get("RLKV_STORE_ADMIT_PRICE_MIN_N", "200"))
@@ -151,12 +159,20 @@ def exercise(tier, decisions=6):
     # a load is submitted and completes: this is where a mode gated on the wrong flag silently records nothing
     tier.submit_load(_Job("preflight-1", ["k0", "k1", "k2", "k3"]))
     if tier._wait_load_t0:
-        tier._wait_note_service(4 * 512 * 1024, 0.02)
+        # 09-11: the rate was 104 MB/s, which prices EVERY decision as a defer -- bytes/token over that rate (315 us)
+        # exceeds the prefill cost (300 us), and tokens cancel, so no token count could ever produce a fetch. That made
+        # the fixture blind to any treatment that only acts on the rule's FETCH decisions (T89's dose was the first).
+        # A fast tier plus a queue injected halfway gives BOTH answers, which is what T53's LMCache probe already
+        # demands of the hook: running is not deciding.
+        tier._wait_note_service(4 * 512 * 1024, 0.002)
 
     bounded_fs_tier.record_prefill("warm", 0.6, 2000)
     for i in range(decisions):
         rid = f"preflight-r{i}"
         bounded_fs_tier.record_request(rid, 4096)
+        # first half: an empty queue on a fast tier -> the rule FETCHES. second half: a queue far past any plausible
+        # recompute -> the rule DEFERS. Both branches run in every probe.
+        tier._inflight_load_bytes = 0 if i < decisions // 2 else 8 * 1024 ** 3
         try:
             tier._gate_defers(f"key{i}", rid)
         except Exception as e:                                   # a treatment that raises is also a treatment that
