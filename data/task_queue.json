@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 11,
+      "order": 10,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 8,
+      "order": 7,
       "priority": "P1",
       "status": "queued -- the user writes it Sunday from 17:00",
       "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 9,
+      "order": 8,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
@@ -1679,7 +1679,7 @@
     },
     {
       "id": "T88",
-      "status": "BUILT -- armed on T87's marker, starts Sat 12:45",
+      "status": "BUILT -- armed on T87's marker (starts at once)",
       "priority": "P2",
       "title": "THE THIRD REPLICATE of the Llama anchor (T81's runner verbatim, suffix n2): native vLLM / LMCache cpu-only / LMCache disk + both, one session -- which of T76's +20 and T81's -291 is the session noise?",
       "why": "T76 (05:38) and T81 (21:40) measured the same configuration at the same 2 x 200 GB budget on the same workload and disagree on cpu-only -> both: +20 +/- 63 against -291 +/- 61, non-overlapping, at similar hit volume (2.40M vs 2.43M hit tokens). With two points the report cannot say whether the disk tier with both mechanisms is free or modestly better than cpu-only. A third session decides, and because it reuses T81's runner it replicates the +641 ms stock result at no extra cost. Requested by the user 09-11 22:25 ('add the third replicate for sunday').",
@@ -1696,10 +1696,10 @@
       "fails_if": "n2 is a third mutually non-overlapping value -- then the both configuration is not reproducible at this budget and the paper reports a RANGE across sessions, never a point estimate, and says so as a finding about the baseline's variance.",
       "machine_hours": 2.5,
       "work_hours": 0.5,
-      "start": "Sat 09-12 14:15",
-      "eta_end": "Sat 09-12 16:45",
+      "start": "Sat 09-12 16:20",
+      "eta_end": "Sat 09-12 18:50",
       "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests. RE-POINTED 09-11 23:00: the meeting moved to Mon 09-14 09:00 and the report is written Sunday from 17:00, so the Sunday hold became wrong; the target is now Sat 12:45, i.e. as soon as the chain ends.",
-      "order": 5
+      "order": 4
     },
     {
       "id": "T89",
@@ -1720,10 +1720,10 @@
       "fails_if": "the doses do not separate (INVALID: nothing measurable), or a dose never fires (the effect gate FAILs the arm at 300).",
       "machine_hours": 10.5,
       "work_hours": 3.0,
-      "start": "Sat 09-12 17:00",
-      "eta_end": "Sun 09-13 03:30",
+      "start": "Sat 09-12 19:05",
+      "eta_end": "Sun 09-13 05:35",
       "notes": "BUILT 09-11 (branch t89, worktree RL_KV_t89). Serving path: RLKV_WAIT_FORCE_DEFER_FRAC/_SEED (defers a seeded share of the rule's FETCH decisions; only ever adds deferrals; rule_defer keeps the rule's answer; refused above 0.9 and outside mode=wait) and, for T90, RLKV_WAIT_POLICY_PRICE_MS + RLKV_WAIT_POLICY_EPS_LOCKED. Runner scripts/t89_deferral_price.sh (T80's machinery verbatim; four arms t89_x00/x05/x10/x20_d1l with doses 0/0.11/0.21/0.43 of the rule's fetches; preflight proves each dose fires and the control does not; verify per arm; analysis tools/t89_price.py writes results/sim/t89_price.json). Launcher scripts/t89_launch.sh merges t89 at T88's marker, runs the covering suites on the merged tree, execs the runner. Effect gate: a dose that never fired FAILs; the share is reported. The preflight fixture was blind to fetch-side treatments (its tier rate priced every decision as a defer) and now decides both ways. Tests: test_t89_t90 (28), test_t89_runner (11), test_t89_price (5), test_t89_t90_launchers (10).",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T90",
@@ -1744,15 +1744,15 @@
       "fails_if": "V < -100 ms at t < -3 -- then even the priced residual loses, and no learner on this decision is left to try.",
       "machine_hours": 5.0,
       "work_hours": 0.5,
-      "start": "Sun 09-13 03:45",
-      "eta_end": "Sun 09-13 08:45",
+      "start": "Sun 09-13 05:50",
+      "eta_end": "Sun 09-13 10:50",
       "notes": "BUILT 09-11 (branch t89). Runner scripts/t90_priced_policy.sh = T80's verbatim with the price read from results/sim/t89_price.json (never typed; aborts without it) and RLKV_WAIT_POLICY_EPS_LOCKED=0.05; verify requires the CONGESTION PRICE and EXPLORATION LOCKS banners on the learner and none on the control. Launcher scripts/t90_launch.sh (armed on T89's marker) runs it only when t89_price.json says valid and t90_gate_open, else writes '=== T90 NOT RUN: gate closed'. Tests: test_t90_runner (8) + the tier tests in test_t89_t90.",
-      "order": 7
+      "order": 6
     },
     {
       "id": "T73",
       "priority": "P2",
-      "order": 10,
+      "order": 9,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [
@@ -1990,7 +1990,7 @@
     },
     {
       "id": "T83",
-      "status": "NOT RUN -- T80 p1 failed; launcher wrote its skip marker",
+      "status": "skipped 09-12 03:00 -- T80 p1 failed; no replication",
       "priority": "P1",
       "title": "T80 REPLICATED in a second session (suffix p2), ONLY if the first session earned it: the same rule / online-policy pair, run again iff T80 p1's verdict is a PASS or the REGISTERED NULL",
       "why": "A positive RL result from one session is a talking point; from two it is a claim, and the meeting is about exactly that claim. On a FAIL there is nothing to replicate and the slot is returned to slack. Proposed 09-11 in the schedule review, accepted by the user ('build both and arm them on T82's marker').",
@@ -2010,7 +2010,7 @@
       "start": "Sat 09-12 01:15",
       "eta_end": "Sat 09-12 01:20",
       "notes": "BUILT 09-11 10:10: scripts/t83_launch.sh reads T80 p1's VERDICT line, execs scripts/t80_online_policy.sh llama p2 on PASS/NULL, otherwise writes '=== T80 NOT RUN: replication skipped' into the p2 chain log so the next waiter proceeds. Armed on T82's marker.",
-      "order": 1
+      "result": "NOT RUN 09-12 03:00: the launcher read T80 p1's verdict (FAIL CONDITION MET) and wrote its skip marker; a replication would only replicate the loss. T89/T90 carry novelty 3 from here."
     },
     {
       "id": "T84",
@@ -2056,9 +2056,9 @@
       "machine_hours": 3.5,
       "work_hours": 1.5,
       "start": "Sat 09-12 05:40",
-      "eta_end": "Sat 09-12 09:15",
+      "eta_end": "Sat 09-12 11:20",
       "notes": "BUILT 09-11 11:40 from T81's runner (six arms, the workload switched per triple; T76's hiloc numbers read from lm_s1_* at analysis time). Workloads zipf4800L (2,950 unique + 1,850 Zipf-oversampled, alpha 1.0) and lorep4800L (3,350 + 1,450 uniform), corpus 500, 6,770 mean Llama tokens. Honest scope: three reuse knobs of ONE RAG generator; production traces (risk 13) are future work. Costs ~20 TB of the Crucial's rated life.",
-      "order": 2
+      "order": 1
     },
     {
       "id": "T86",
@@ -2080,10 +2080,10 @@
       "fails_if": "t8 > +200 at t > 3 at either level (the rule hurts under load). REGISTERED NULL: |t8| <= 200 at both levels -- the write side is sufficient up to concurrency 32 on this backend and the read-time decision has no regime of its own here; the paper then keeps novelty 1 as the principle, the instrument and the no-write-control lever.",
       "machine_hours": 2.5,
       "work_hours": 1.5,
-      "start": "Sat 09-12 09:30",
-      "eta_end": "Sat 09-12 12:00",
+      "start": "Sat 09-12 11:35",
+      "eta_end": "Sat 09-12 14:05",
       "notes": "BUILT 09-11 11:40 from T81's runner: levels 16:8 and 32:8 (T70's convention; the 17 GB per-rank KV budget holds 8 x 8k sequences at TP2), two arms per level, the admission-only arm under the inert 1 TB cap verified inert at every level. Armed on T85's marker. Costs ~13 TB.",
-      "order": 3
+      "order": 2
     },
     {
       "id": "T87",
@@ -2105,10 +2105,10 @@
       "fails_if": "t4 > +500 (under load the tier hurts even with both mechanisms). REGISTERED NULL: |t4| <= 300 -- parity at both loads; the tier is free on Qwen, not profitable.",
       "machine_hours": 1.75,
       "work_hours": 0.75,
-      "start": "Sat 09-12 12:15",
-      "eta_end": "Sat 09-12 14:00",
+      "start": "Sat 09-12 14:20",
+      "eta_end": "Sat 09-12 16:05",
       "notes": "BUILT 09-11 12:20 from T84's runner (Qwen constants) with T86's level knobs; 6 tests. Armed on T86's marker. Costs ~4 TB.",
-      "order": 4
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
