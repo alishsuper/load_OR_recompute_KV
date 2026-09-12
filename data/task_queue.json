@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 8,
+      "order": 7,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 5,
+      "order": 4,
       "priority": "P1",
       "status": "queued -- the user writes it Sunday from 17:00",
       "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 6,
+      "order": 5,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
@@ -1699,11 +1699,11 @@
       "start": "Sun 09-13 09:30",
       "eta_end": "Sun 09-13 12:00",
       "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests. RE-POINTED 09-11 23:00: the meeting moved to Mon 09-14 09:00 and the report is written Sunday from 17:00, so the Sunday hold became wrong; the target is now Sat 12:45, i.e. as soon as the chain ends. || 09-12 16:36 (user): moved BEHIND T89/T90 so the RL pair ends by Sun ~09:15 and a re-run of T90 has room; T88 is the replicate and is the one to squeeze if that re-run happens. Waiter re-armed on T90's marker (the T90 launcher writes a marker on every path).",
-      "order": 4
+      "order": 3
     },
     {
       "id": "T89",
-      "status": "BUILT on branch t89; launches at T87's marker (merge)",
+      "status": "LAUNCHING at T87's marker (gate suite, then the t89 merge)",
       "priority": "P1",
       "title": "THE PRICE OF A DEFERRAL: the wait rule at four forced-deferral doses (+0 / +5 / +10 / +20 points of deferral share), one session -- the dose-response curve of the externality a policy imposes on the requests it never decides",
       "why": "T68 and T80 both lost on requests they never decided: -4.35 and -4.48 s per EXCESS deferral, two policies on opposite principles, the same price. Both points sit at large excess (44 and 20 pts) and nothing is known near the rule's own operating point, which is where any learner worth building would sit. If the curve is linear, -4.4 s is the marginal price and the negative on novelty 3 is quantitative (the room costs more than it is worth). If it is convex, a learner that stays close to the rule has room and T90 is justified. This is a paper result either way, and it independently justifies the backlog term in C10's rule. User 09-11 23:05: 'yes, build t89 and t90 tonight'.",
@@ -1723,7 +1723,7 @@
       "start": "Sat 09-12 17:30",
       "eta_end": "Sun 09-13 04:00",
       "notes": "BUILT 09-11 (branch t89, worktree RL_KV_t89). Serving path: RLKV_WAIT_FORCE_DEFER_FRAC/_SEED (defers a seeded share of the rule's FETCH decisions; only ever adds deferrals; rule_defer keeps the rule's answer; refused above 0.9 and outside mode=wait) and, for T90, RLKV_WAIT_POLICY_PRICE_MS + RLKV_WAIT_POLICY_EPS_LOCKED. Runner scripts/t89_deferral_price.sh (T80's machinery verbatim; four arms t89_x00/x05/x10/x20_d1l with doses 0/0.11/0.21/0.43 of the rule's fetches; preflight proves each dose fires and the control does not; verify per arm; analysis tools/t89_price.py writes results/sim/t89_price.json). Launcher scripts/t89_launch.sh merges t89 at T88's marker, runs the covering suites on the merged tree, execs the runner. Effect gate: a dose that never fired FAILs; the share is reported. The preflight fixture was blind to fetch-side treatments (its tier rate priced every decision as a defer) and now decides both ways. Tests: test_t89_t90 (28), test_t89_runner (11), test_t89_price (5), test_t89_t90_launchers (10). || 09-12 16:36: launcher re-armed on T87's marker (was T88's).",
-      "order": 2
+      "order": 1
     },
     {
       "id": "T90",
@@ -1747,12 +1747,12 @@
       "start": "Sun 09-13 04:15",
       "eta_end": "Sun 09-13 09:15",
       "notes": "BUILT 09-11 (branch t89). Runner scripts/t90_priced_policy.sh = T80's verbatim with the price read from results/sim/t89_price.json (never typed; aborts without it) and RLKV_WAIT_POLICY_EPS_LOCKED=0.05; verify requires the CONGESTION PRICE and EXPLORATION LOCKS banners on the learner and none on the control. Launcher scripts/t90_launch.sh (armed on T89's marker) runs it only when t89_price.json says valid and t90_gate_open, else writes '=== T90 NOT RUN: gate closed'. Tests: test_t90_runner (8) + the tier tests in test_t89_t90.",
-      "order": 3
+      "order": 2
     },
     {
       "id": "T73",
       "priority": "P2",
-      "order": 7,
+      "order": 6,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [
@@ -2087,7 +2087,7 @@
     },
     {
       "id": "T87",
-      "status": "RUNNING since 15:04; arm 3 of 3 next (disk + both)",
+      "status": "done 09-12 -- PASS: tier pays on Qwen under load (-1,671)",
       "priority": "P2",
       "title": "THE LOAD RUNG ON QWEN, INSIDE LMCACHE: cpu-only / disk / +both at client concurrency 32, engine batch 8 -- does the tier start to pay (or hurt) on Qwen under load? (T70's question, asked on the baseline)",
       "why": "T53 measures the Qwen ladder at 8:4, the light load where the rule ties always-fetch and a disk tier may already help. T70 (our stack, 8.5 h) was cancelled 09-11 -- everything through LMCache -- so its question moves here at a fifth of the cost: three arms at T70's heavy level, T53's 8:4 numbers read from its banked arms. The 3.7 GB KV budget holds 8 x 8k Qwen sequences.",
@@ -2107,8 +2107,8 @@
       "work_hours": 0.75,
       "start": "Sat 09-12 15:05",
       "eta_end": "Sat 09-12 16:50",
-      "notes": "BUILT 09-11 12:20 from T84's runner (Qwen constants) with T86's level knobs; 6 tests. Armed on T86's marker. Costs ~4 TB.",
-      "order": 1
+      "notes": "BUILT 09-11 12:20 from T84's runner (Qwen constants) with T86's level knobs; 6 tests. Armed on T86's marker. Costs ~4 TB. || DONE 09-12 17:13: the two-model scenario table has its load column on both models; on Qwen disk alone remains the best configuration at both loads.",
+      "result": "BANKED 09-12 17:13 (Crucial, LMCache 0.5.4, Qwen2.5-7B TP1, 1 x 400 GB, concurrency 32 with max-num-seqs 8, 1,000 req/arm, one session, three verdicts PASS, every gate PASS): cpu-only 3,510 / disk 1,839 / disk + both 2,464. t1 cpu-only -> disk -1,671 +/- 45 (t -37; -48% vs -39% at 8:4): the tier pays MORE under load on Qwen. t6 disk -> both +625 +/- 33: admission still costs where reads are free (T53 +1,033), 1.1 M fewer hit tokens for -110 GB of writes. t4 cpu-only -> both -1,046 +/- 39: REGISTERED PASS. The rule declined 0% (silent, as at 8:4). Absolute TTFT not comparable to 8:4 (max-num-seqs 4 -> 8). Note: results/notes/t87_qwen_load_2026-09-12.md."
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
