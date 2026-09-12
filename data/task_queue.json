@@ -2087,7 +2087,7 @@
     },
     {
       "id": "T87",
-      "status": "LAUNCHING at T86's marker (gate suite running)",
+      "status": "RUNNING since 15:04; arm 3 of 3 next (disk + both)",
       "priority": "P2",
       "title": "THE LOAD RUNG ON QWEN, INSIDE LMCACHE: cpu-only / disk / +both at client concurrency 32, engine batch 8 -- does the tier start to pay (or hurt) on Qwen under load? (T70's question, asked on the baseline)",
       "why": "T53 measures the Qwen ladder at 8:4, the light load where the rule ties always-fetch and a disk tier may already help. T70 (our stack, 8.5 h) was cancelled 09-11 -- everything through LMCache -- so its question moves here at a fifth of the cost: three arms at T70's heavy level, T53's 8:4 numbers read from its banked arms. The 3.7 GB KV budget holds 8 x 8k Qwen sequences.",
