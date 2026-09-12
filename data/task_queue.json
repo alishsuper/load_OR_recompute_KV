@@ -2062,7 +2062,7 @@
     },
     {
       "id": "T86",
-      "status": "LAUNCHING at T85's marker (gate suite running)",
+      "status": "RUNNING since 11:25 (four arms: conc 16 / 32 x admit / both)",
       "priority": "P2",
       "title": "THE LOAD AXIS ON LMCACHE: admission alone vs admission + the wait rule at client concurrency 16 and 32 (engine batch 8), Llama-2 -- does the read-time decision return when the shrunken footprint cannot absorb the load?",
       "why": "T76 showed substitution at concurrency 8: admission removes the standing queue and the rule goes quiet (84% -> 1% declines, +77 on top of admission). Admission cannot react to a burst. This is the one framing that gives novelty 1 a regime of its own on the baseline, and it is a measurement, not an argument. Proposed 09-11 in the novelty-1 brainstorm (option D), accepted.",
