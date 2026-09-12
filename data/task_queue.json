@@ -2038,7 +2038,7 @@
     },
     {
       "id": "T85",
-      "status": "LAUNCHING at T84's marker (gate suite running)",
+      "status": "RUNNING since 05:39; arm 6 of 6 (lorep disk + both)",
       "priority": "P2",
       "title": "THE LADDER ON TWO OTHER REUSE STRUCTURES: cpu-only / disk / +both on zipf4800L (KV reuse 72%) and lorep4800L (70%), Llama-2, 2 x 200 GB, one session -- does T76's parity survive lower reuse?",
       "why": "Every LMCache number is on hiloc4800L (reuse 78%, repeats 61%). Both mechanisms depend on reuse, so this is the first reviewer question about the parity. Two Llama-tokenised workloads from the same RAG generator (generated 09-11; manifests record what was built), three arms each. Prediction: parity holds or improves. Proposed 09-11 in discussion ('another dataset'), accepted.",
