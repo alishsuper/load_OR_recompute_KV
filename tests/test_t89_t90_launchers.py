@@ -19,6 +19,13 @@ class T89Launcher(unittest.TestCase):
         self.assertIn('[ "$AFTER" -lt "$BEFORE" ]', L89)
         self.assertLess(L89.index('pgrep -f "${V}serve"'), L89.index("git merge --no-edit -q t89"))
 
+    def test_a_deleted_branch_with_the_merge_in_head_is_not_an_abort(self):
+        """09-12 21:22: the worktree and branch are pruned after the merge; a relaunch must not abort on the missing branch."""
+        blk = L89.split("if ! git rev-parse --verify -q t89 >/dev/null; then", 1)[1][:600]
+        self.assertIn("grep -q 'wait_force_defer_frac' bounded_fs_tier.py", blk)
+        self.assertIn("going straight to the arms", blk)
+        self.assertIn("nothing to merge and nothing to run", blk)
+
     def test_it_verifies_the_dose_is_in_the_serving_path_after_the_merge(self):
         self.assertIn("grep -q 'wait_force_defer_frac' bounded_fs_tier.py", L89)
         self.assertIn("every dosed arm would be the control under a dose's name", L89)

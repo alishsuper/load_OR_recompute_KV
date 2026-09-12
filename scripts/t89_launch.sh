@@ -19,10 +19,16 @@ if pgrep -f "${V}serve" >/dev/null 2>&1; then
 fi
 
 # 2. THE MERGE, dry-run first. git merge-tree reports conflicts without touching anything.
+# 09-12 21:22: the branch is DELETED once its worktree is pruned after the merge, and this launcher aborted on a
+# relaunch because it asked for the branch before asking whether the merge was already in HEAD. The serving-path
+# grep below is the real question; a missing branch with the dose already in the tier means "merged", not "nothing".
 if ! git rev-parse --verify -q t89 >/dev/null; then
-  say "ABORT: branch t89 does not exist -- nothing to merge"; exit 1
-fi
-if git merge-base --is-ancestor t89 HEAD; then
+  if grep -q 'wait_force_defer_frac' bounded_fs_tier.py; then
+    say "branch t89 is gone but its merge is in HEAD (the dose is in bounded_fs_tier.py); going straight to the arms"
+  else
+    say "ABORT: branch t89 does not exist and the dose is not in bounded_fs_tier.py -- nothing to merge and nothing to run"; exit 1
+  fi
+elif git merge-base --is-ancestor t89 HEAD; then
   say "t89 is already merged; going straight to the arms"
 else
   if ! git merge-tree --write-tree main t89 >/dev/null 2>&1; then
