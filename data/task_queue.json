@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 6,
+      "order": 5,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 3,
+      "order": 2,
       "priority": "P1",
       "status": "queued -- the user writes it Sunday from 17:00",
       "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 4,
+      "order": 3,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
@@ -1679,7 +1679,7 @@
     },
     {
       "id": "T88",
-      "status": "BUILT -- armed on T90's marker (moved behind the RL pair)",
+      "status": "LAUNCHING at T90's marker (quiet wait, gate, three arms)",
       "priority": "P2",
       "title": "THE THIRD REPLICATE of the Llama anchor (T81's runner verbatim, suffix n2): native vLLM / LMCache cpu-only / LMCache disk + both, one session -- which of T76's +20 and T81's -291 is the session noise?",
       "why": "T76 (05:38) and T81 (21:40) measured the same configuration at the same 2 x 200 GB budget on the same workload and disagree on cpu-only -> both: +20 +/- 63 against -291 +/- 61, non-overlapping, at similar hit volume (2.40M vs 2.43M hit tokens). With two points the report cannot say whether the disk tier with both mechanisms is free or modestly better than cpu-only. A third session decides, and because it reuses T81's runner it replicates the +641 ms stock result at no extra cost. Requested by the user 09-11 22:25 ('add the third replicate for sunday').",
@@ -1699,7 +1699,7 @@
       "start": "Sun 09-13 10:25",
       "eta_end": "Sun 09-13 12:55",
       "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests. RE-POINTED 09-11 23:00: the meeting moved to Mon 09-14 09:00 and the report is written Sunday from 17:00, so the Sunday hold became wrong; the target is now Sat 12:45, i.e. as soon as the chain ends. || 09-12 16:36 (user): moved BEHIND T89/T90 so the RL pair ends by Sun ~09:15 and a re-run of T90 has room; T88 is the replicate and is the one to squeeze if that re-run happens. Waiter re-armed on T90's marker (the T90 launcher writes a marker on every path).",
-      "order": 2
+      "order": 1
     },
     {
       "id": "T89",
@@ -1727,7 +1727,7 @@
     },
     {
       "id": "T90",
-      "status": "RUNNING since 05:06; learner arm (bar 1,004 ms) since 07:59",
+      "status": "done 09-13 -- FAIL -695: fixed bar did not bound the excess",
       "priority": "P1",
       "title": "THE CONGESTION-PRICED BANDIT: T80's learner with the measured price of a deferral as its bar and exploration locked at 5% once a stratum estimates -- runs ONLY if T89 opens the gate",
       "why": "T80's learner found the room (its own inversions were +1,230 ms each on 1,038 requests) and lost the arm to two costs its reward could not see: exploration after the strata had locked (-1,413 s) and the queue time its extra deferrals imposed on everyone else (-2,319 s). T90 puts both into the objective: an inversion that ADDS a deferral must clear T89's measured price (the +10 arm's), an inversion that fetches keeps the bar of 0, and the coin drops to 5% once a stratum has an estimate on both sides. It is the last learner design with a mechanism behind it; if it lands in the null band the paper's sentence is 'priced correctly, the learner is the rule'.",
@@ -1746,13 +1746,13 @@
       "work_hours": 0.5,
       "start": "Sun 09-13 05:06",
       "eta_end": "Sun 09-13 10:10",
-      "notes": "BUILT 09-11 (branch t89). Runner scripts/t90_priced_policy.sh = T80's verbatim with the price read from results/sim/t89_price.json (never typed; aborts without it) and RLKV_WAIT_POLICY_EPS_LOCKED=0.05; verify requires the CONGESTION PRICE and EXPLORATION LOCKS banners on the learner and none on the control. Launcher scripts/t90_launch.sh (armed on T89's marker) runs it only when t89_price.json says valid and t90_gate_open, else writes '=== T90 NOT RUN: gate closed'. Tests: test_t90_runner (8) + the tier tests in test_t89_t90.",
-      "order": 1
+      "notes": "BUILT 09-11 (branch t89). Runner scripts/t90_priced_policy.sh = T80's verbatim with the price read from results/sim/t89_price.json (never typed; aborts without it) and RLKV_WAIT_POLICY_EPS_LOCKED=0.05; verify requires the CONGESTION PRICE and EXPLORATION LOCKS banners on the learner and none on the control. Launcher scripts/t90_launch.sh (armed on T89's marker) runs it only when t89_price.json says valid and t90_gate_open, else writes '=== T90 NOT RUN: gate closed'. Tests: test_t90_runner (8) + the tier tests in test_t89_t90. || DONE 09-13 10:15: seven learners, seven losses or ties, one measured mechanism. The budgeted residual (invert the best strata up to ~+7-10 pts) is the proposal's shape; not run; +100-300 ms is the most it could net.",
+      "result": "BANKED 09-13 10:15 (Crucial, Llama-2 TP2, conc 8, 4,800 req/arm, same session, both verdicts PASS, every gate PASS, price + lock banners on the learner only): rule 5,670 vs priced learner 6,365, V = -695 +/- 60 (t -11.7) -- FAIL CONDITION MET (prediction NULL: wrong). Locked exploration cut the exploration cost from -1,413 s (T80) to -304 s, but the fixed 1,004 ms bar constrained nothing: every T80 stratum (2.2-5.1 s) clears it, the learner inverted 53% and deferred 80% (+28 pts excess, T80 +20) and paid 4.3 s per excess deferral (undecided -1,481 ms each, -3,230 s). Its own inversions still paid (+561 ms each, n=1,303) and even the requests it followed the rule on lost -464 ms each (the learner's own queue). The price curve now has six points and saturates: +4 1.1 / +7 1.0 / +13 1.9 / +20 4.5 / +28 4.3 / +44 4.35 s. Mechanism, final form: a learner must BUDGET its excess deferral, not bar its per-stratum gain. Note: results/notes/t90_priced_bandit_2026-09-13.md."
     },
     {
       "id": "T73",
       "priority": "P2",
-      "order": 5,
+      "order": 4,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [

@@ -119,7 +119,7 @@ slide as its own two-row mini table.
 | T68 fitted policy, live | inverts where the counterfactual bound said the room is | -1,008 +/- 56 (loses); deferral 97% | THE FOOTPRINT: the 2,221 requests it never decided paid -2,322 ms each |
 | T80 rule-anchored causal bandit, live | residual over the rule, coin inside live margin quintiles, causal | -511 +/- 59 (loses) BUT its own inversions were +1,230 ms faster (n=1,038) | first learner whose decisions beat the rule; lost to exploration (-1,413 s) and the footprint (-2,319 s): each excess deferral costs the undecided ~4.4 s |
 | T89 the price of a deferral | the rule at +0/+5/+10/+20 points of forced deferral (realised +4.1 / +6.9 / +13.4) | PRICE 1.12 / 1.00 / 1.88 s per excess deferral (undecided +79 +/- 52 / +147 +/- 53 / +617 +/- 55 ms over ~2,100 each); VALID, CONVEX (ratio 0.60, on the boundary), gate OPEN. vs the learners' ~4.4 s at +20/+44. Prediction (linear, closed) was wrong. | LINEAR -> -4.4 s is the marginal price and no learner on this decision can pay it; CONVEX -> room near the rule |
-| T90 the congestion-priced bandit | T80 + the measured price (the +10 arm's 1,004 ms) as its bar + exploration locked at 5% | RUNNING (verdict Sun ~10:10); at 3,000 requests: 51% inverted, 6% explored, deferral 77% (T80: 73%) -- with a 1 s bar every T80 stratum still clears | predicted NULL: "priced correctly, the learner is the rule" |
+| T90 the congestion-priced bandit | T80 + the measured price (the +10 arm's 1,004 ms) as its bar + exploration locked at 5% | -695 +/- 60 (loses); exploration cost -1,413 -> -304 s, but deferral 80% (+28 pts) and 4.3 s per excess deferral on 2,181 undecided (-3,230 s); own inversions +561 ms each | THE CURVE: +4 1.1 / +7 1.0 / +13 1.9 / +20 4.5 / +28 4.3 / +44 4.35 s per deferral. A learner must BUDGET its excess, not bar its gain; the budgeted residual (best strata up to ~+7-10 pts) is the proposal, not run, +100-300 ms at most | predicted NULL: "priced correctly, the learner is the rule" |
 
 The counterfactual bound that opened the RL task: T37b, H = 2,795 ms per request (null p95 452), 20% randomised
 flips; on Qwen T61 H = 1,718. Both are the ceiling the learners were measured against.
@@ -181,6 +181,5 @@ tests whether it is also a GPU-class property. T15 is built; only the lead time 
 
 ## 9. Pending cells the chain session fills in (do not guess them)
 
-T87 (Qwen load rung, Sat ~17:15), T89 (the price of a deferral, Sun ~04:40), T90 (the priced learner, Sun ~10:00 if it
-runs), T88 (third Llama anchor, Sun ~12:45; moved behind the RL pair on 09-12 so a T90 re-run fits). This file is updated in place as each lands;
+T87 (Qwen load rung, Sat ~17:15), T88 (third Llama anchor, Sun ~12:55). T89 and T90 are banked (rows above). This file is updated in place as each lands;
 `git log -- docs/meeting_0914/HANDOUT.md` shows the revisions.
