@@ -272,7 +272,7 @@ class FigTest(unittest.TestCase):
     def test_the_architecture_figure_is_the_stock_system_with_nothing_of_ours(self):
         """User 09-13: 'show them how gpu, cpu, ssd, vllm and lmcache are integrated together, but without our
         novelties'. B1 sits outside the thirteen numbered slides, so their order is untouched."""
-        self.assertEqual([n for n, _ in f.EXTRA], ["B1_architecture.svg"])
+        self.assertEqual([n for n, _ in f.EXTRA], ["B1_architecture.svg", "B2_architecture_with_rules.svg"])
         self.assertGreater("B1_architecture.svg", max(n for n, _ in f.FIGURES))   # render.sh puts it last
         t = self.t["B1_architecture.svg"]
         for part in ("GPU workers", "LMCache CPU backend", "Linux page cache", "LMCache disk backend",
@@ -291,6 +291,35 @@ class FigTest(unittest.TestCase):
             launch = fh.read()
         for setting in ("LM_CPU_GB=16", "LM_DISK_GB=200", "TP=2", "--max-num-seqs 4", "LMCacheConnectorV1", "PYTHONHASHSEED=0"):
             self.assertIn(setting, launch)
+
+    def test_the_rules_figure_names_the_methods_the_hook_really_wraps(self):
+        """User 09-13: 'based on b1 architecture, show where exactly we inject the wait rule and admission rule'. The
+        method names on B2 must be the ones lmcache_hook/rlkv_lmcache_gate.py assigns, and the LMCache version of the
+        wait rule must be stated with its limit (no GPU-backlog term), which slide 6's rule does have."""
+        t = self.t["B2_architecture_with_rules.svg"]
+        with open(os.path.join(REPO, "lmcache_hook", "rlkv_lmcache_gate.py")) as fh:
+            hook = fh.read()
+        self.assertIn("LocalDiskBackend.batched_contains = batched_contains", hook)
+        self.assertIn("LocalDiskBackend.submit_put_task = submit_put_task", hook)
+        self.assertIn("LocalDiskBackend.batched_async_contains = batched_async_contains", hook)
+        self.assertIn("LocalDiskBackend.batched_contains", t)
+        self.assertIn("(and its async twin)", t)
+        self.assertIn("LocalDiskBackend.submit_put_task", t)
+        self.assertIn("no GPU-backlog term", t)
+        self.assertIn("a prefill cost measured earlier on this GPU pair", t)
+        self.assertIn("report 0 chunks on disk", t)
+        self.assertIn("write the chunk on its second", t)
+        self.assertIn("neither rule touches it", t)                              # the CPU backend is not gated
+        self.assertIn("Baseline arms get neither rule", t)
+        self.assertIn("disk-eviction crash", t)                                   # the guard every arm carries
+        with open(os.path.join(REPO, "lmcache_hook", "sitecustomize.py")) as fh:
+            site = fh.read()
+        self.assertIn("install_crash_guard()", site)
+        self.assertIn('RLKV_LMCACHE_GATE_BYTES', site)
+        # B2 repeats B1's parts, so the audience recognises the same system
+        for part in ("GPU workers, one per GPU", "LMCache CPU backend", "Linux page cache", "LMCache disk backend"):
+            self.assertIn(part, t)
+            self.assertIn(part, self.t["B1_architecture.svg"])
 
     def test_no_ttft_win_is_claimed_over_peek(self):
         self.assertNotIn("PEEK", self.all)

@@ -1080,10 +1080,98 @@ def fig_b1(out):
     write(s, out)
 
 
+# ====================================================================== B2  the same architecture, with our two rules in it
+def fig_b2(out):
+    """B1 with the two rules drawn where lmcache_hook/rlkv_lmcache_gate.py actually installs them: both wrap methods of
+    LMCache 0.5.4's LocalDiskBackend at start-up (sitecustomize.py), nothing in either package is edited.
+      A, the wait rule: LocalDiskBackend.batched_contains (and its async twin) -- the disk's prefix hit count at lookup;
+         a decline returns 0 so vLLM recomputes. Inputs: bytes queued for disk reads + own bytes, the per-read service
+         rate measured in-run, tokens x RLKV_LMCACHE_PREFILL_US_PER_TOKEN. No GPU-backlog term (the hook cannot see
+         vLLM's scheduler), unlike the rule on our own tier.
+      B, admission: LocalDiskBackend.submit_put_task, the funnel batched_submit_put_task loops over; a chunk is written
+         only on its second offer. The CPU backend's copy is untouched."""
+    s = Svg("Where our two rules plug into LMCache: both wrap methods of its disk backend -- the wait rule at the disk's "
+            "lookup, which can report a hit as absent, and admission at the disk's store funnel, which skips a first write")
+    head(s, "Where our two rules plug into LMCache",
+         "The same system as the architecture slide. Both rules wrap a method of LMCache's disk backend when the engine starts.")
+    fit(s, 40, 28, "Monday 09-14 meeting  ·  the architecture, with our two rules in it", 12, right=860, fill=MUTED)
+    fit(s, 1240, 28, "WHERE THE PROPOSALS PLUG IN", 12, left=870, anchor="end", fill=MUTED, weight="bold")
+
+    top = [(40, 230, "Benchmark client", SLATE), (270, 620, "vLLM: API server and scheduler", GPU_C),
+           (660, 1240, "LMCache connector: asks what is cached, loads and stores", PURPLE)]
+    for x0, x1, name, col in top:
+        box(s, x0, 104, x1 - x0, 50, col, tint=0.07, sw=1.6)
+        fit(s, x0 + 14, 134, name, 13, right=x1 - 8, fill=INK, weight="bold")
+    arrow_h(s, 230, 270, 129, MUTED, 2)
+    arrow_h(s, 620, 660, 129, MUTED, 2)
+
+    G0, G1, C0, C1, D0, D1 = 40, 360, 470, 800, 910, 1240
+    for x0, x1, title, col in [(G0, G1, "ON THE GPUs", GPU_C), (C0, C1, "IN HOST MEMORY (DRAM)", PURPLE), (D0, D1, "ON THE SSD", IO_C)]:
+        label(s, x0, 182, title, col, size=11, right=x1)
+    box(s, G0, 194, G1 - G0, 122, GPU_C, tint=0.08, sw=1.6)
+    fit(s, G0 + 14, 216, "GPU workers, one per GPU", 13, right=G1 - 8, fill=INK, weight="bold")
+    flow(s, G0 + 14, 238, "the model and its paged KV cache, with vLLM's own prefix cache", 11, 14, G1 - 10, INK)
+    box(s, C0, 194, C1 - C0, 52, PURPLE, tint=0.08, sw=1.6)
+    fit(s, C0 + 14, 216, "LMCache CPU backend", 13, right=C1 - 8, fill=INK, weight="bold")
+    fit(s, C0 + 14, 235, "pinned; neither rule touches it", 11, right=C1 - 6, fill=INK)
+    box(s, C0, 264, C1 - C0, 52, SLATE, tint=0.06, sw=1.4)
+    fit(s, C0 + 14, 286, "Linux page cache", 13, right=C1 - 8, fill=INK, weight="bold")
+    box(s, D0, 194, D1 - D0, 122, IO_C, tint=0.08, sw=2.4)
+    fit(s, D0 + 14, 216, "LMCache disk backend", 13, right=D1 - 8, fill=INK, weight="bold")
+    flow(s, D0 + 14, 238, "both rules wrap this backend's methods, so both act at its door", 11, 14, D1 - 10, INK)
+
+    def step_arrow(x_from, x_to, y, n, col, bx):
+        arrow_h(s, x_from, x_to, y, col, 2.5)
+        badge(s, bx, y, n, col, r=11)
+    step_arrow(G1 + 2, C0 - 2, 214, 1, INK, (G1 + C0) / 2)
+    step_arrow(C1 + 2, D0 - 2, 214, 2, INK, C1 + 28)
+    step_arrow(D0 - 2, C1 + 2, 292, 3, GREEN, C1 + 28)
+    arrow_v(s, 635, 263, 248, GREEN, 2.5)
+    step_arrow(C0 - 2, G1 + 2, 238, 4, GREEN, (G1 + C0) / 2)
+    for y, letter in ((214, "B"), (292, "A")):                   # our two rules, at the disk backend's door
+        diamond(s, D0 - 36, y, 40, 36, OURS_C, 0.30)
+        fit(s, D0 - 36, y + 5, letter, 15, right=D0 - 16, left=D0 - 56, anchor="middle", fill=AMBER, weight="bold")
+    fit(s, 40, 340, "STORE  1 GPU → pinned DRAM,  2 → a file on the SSD, which rule B can skip", 12, right=640, fill=INK, weight="bold")
+    fit(s, 660, 340, "LOAD  3 SSD → page cache, which rule A can stop at lookup,  4 → GPU", 12, right=1240, fill=GREEN, weight="bold")
+
+    def rule_card(x, w, letter, title, rows):
+        box(s, x, 356, w, 240, OURS_C, tint=0.07, sw=2.2)
+        diamond(s, x + 26, 382, 34, 30, OURS_C, 0.30)
+        fit(s, x + 26, 387, letter, 13, right=x + 44, left=x + 8, anchor="middle", fill=AMBER, weight="bold")
+        fit(s, x + 52, 388, title, 14, right=x + w - 10, fill=INK, weight="bold")
+        y = 414
+        for key, text in rows:
+            fit(s, x + 16, y, key, 11, right=x + 104, fill=AMBER, weight="bold")
+            y = flow(s, x + 106, y, text, 11.5, 15, x + w - 14, INK) + 7
+        return y
+
+    rule_card(40, 592, "A", "The wait rule (proposal 1), at lookup", [
+        ("WRAPS", "LocalDiskBackend.batched_contains, the disk's answer to 'how many prefix chunks do you have?' (and its async twin)"),
+        ("WHEN", "every lookup the CPU backend could not answer"),
+        ("READS", "bytes already queued for disk reads plus this hit's bytes, the read speed measured in this run, and the "
+                  "hit's tokens times a prefill cost measured earlier on this GPU pair"),
+        ("DECLINE", "report 0 chunks on disk, so vLLM recomputes those tokens; the files stay where they are"),
+        ("LIMIT", "no GPU-backlog term: the hook runs inside LMCache and cannot see vLLM's scheduler"),
+    ])
+    rule_card(648, 592, "B", "Store admission (proposal 2), at the write", [
+        ("WRAPS", "LocalDiskBackend.submit_put_task, the one funnel every disk write passes through"),
+        ("WHEN", "every time LMCache offers a chunk to the disk after prefill"),
+        ("READS", "how many times this same chunk has been offered before, from a bounded counter per chunk"),
+        ("DECLINE", "skip the SSD write on the first offer, and write the chunk on its second"),
+        ("UNTOUCHED", "the chunk's copy in pinned DRAM, and every read"),
+    ])
+    box(s, 40, 608, 1200, 50, SLATE, tint=0.05, sw=1.4)
+    flow(s, 58, 628, "Installed at start-up by a sitecustomize.py on PYTHONPATH, only in arms that set the rules' variables; nothing "
+                     "inside vLLM or LMCache is edited. Baseline arms get neither rule, only the guard every arm carries for a "
+                     "disk-eviction crash in LMCache 0.5.4.", 11, 14, 1226, INK)
+    takeaway(s, "Both rules sit at one door, LMCache's disk backend: rule A decides whether a chunk comes out, rule B whether it goes in.")
+    write(s, out)
+
+
 FIGURES = [(SLIDES[n][0] + ".svg", globals()[f"fig_{n:02d}"]) for n in sorted(SLIDES) if f"fig_{n:02d}" in globals()]
 # Figures outside the thirteen numbered slides. 'B' sorts after the digits, so render.sh puts them at the end of
 # deck.pptx and the numbered order is untouched; drag one into place in the deck to use it.
-EXTRA = [("B1_architecture.svg", fig_b1)]
+EXTRA = [("B1_architecture.svg", fig_b1), ("B2_architecture_with_rules.svg", fig_b2)]
 
 
 def main(argv):

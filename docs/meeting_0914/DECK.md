@@ -58,6 +58,12 @@ greps that field. `fact()` refuses an unregistered number.
   slide 1). It states LMCache's CPU and disk budgets as PER GPU WORKER (2 × 16 GB and 2 × 200 GB for Llama-2),
   which slides 1 and 9 still state as single totals ("16 GB pinned").
 
+* **09-13, later** — `B2_architecture_with_rules` added on the user's request: B1 with the two rules drawn at the
+  methods lmcache_hook/rlkv_lmcache_gate.py wraps (wait rule at LocalDiskBackend.batched_contains and its async
+  twin; admission at LocalDiskBackend.submit_put_task). It states the LMCache version's limit -- no GPU-backlog
+  term, a prefill cost measured earlier on this GPU pair -- which slide 6's wording ("no constant", backlog
+  subtracted) describes only for our own tier.
+
 ## Known discrepancies against HANDOUT.md (09-12)
 
 * Table A's disk row: the handout says 10,997 ms; the banked arm file `lm_s1_disk.json` and T76's own
