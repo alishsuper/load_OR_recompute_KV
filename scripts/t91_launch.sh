@@ -55,7 +55,7 @@ if ! grep -q 'wait_policy_excess_budget' bounded_fs_tier.py; then
 fi
 say "verified: the online policy is present in the serving path"
 # 4. THE RUNNER'S OWN TESTS on the merged tree, so a merge that is clean by git and wrong by effect still starts nothing.
-if ! .venv/bin/python3 -m unittest tests.test_t91_t90 tests.test_t91_runner tests.test_t90_runner tests.test_t91_t90_launchers tests.test_t91_price >> "$LOG" 2>&1; then
+if ! .venv/bin/python3 -m unittest tests.test_t91_budget tests.test_t91_runner tests.test_t89_t90 tests.test_t80_online_policy >> "$LOG" 2>&1; then
   say "ABORT: T91's tests fail on the merged tree; starting nothing"; exit 1
 fi
 say "T91's tests pass on the merged tree"
