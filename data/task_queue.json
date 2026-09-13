@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 5,
+      "order": 6,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -947,8 +947,32 @@
       "notes": "CANCELLED 2026-09-07 (user): the Fri 09-11 professors' MEETING is off -- 'the meeting is canceled and I just need to provide a report'. The deck is not needed; the written report carries the same content (T50 Tue 09-08 preliminary, T52 Fri 09-18 professor report). Kept here with its id retired, out of both tables."
     },
     {
+      "id": "T91",
+      "status": "BUILT on branch t91; launches at T88's marker (merge)",
+      "priority": "P1",
+      "title": "THE BUDGETED RESIDUAL: T80's learner that prices its own footprint -- a deferring inversion must clear a bar that rises while the learner's excess deferral over the rule exceeds 8 points and falls while it is under (plus T90's locked exploration; no fixed price)",
+      "why": "T89 measured the externality as a convex curve (1.1 / 1.0 / 1.9 s per excess deferral at +4 / +7 / +13 points; ~4.4 s at the learners' +20 and +44) and T90 showed that a FIXED bar bounds nothing: every stratum clears it and the learner walks onto the steep part (+28 points, -695). The one design left with a mechanism behind it is a learner that bounds its own excess. This is the RL slide's missing experiment; a null is a clean ending ('bounded to the cheap region, the residual is worth a few hundred ms at most'), a positive is the first learner win of the project. User 09-13: 'any suggestion what we could run before 6pm?'.",
+      "claims": [
+        "C6",
+        "C10",
+        "C2"
+      ],
+      "risks": [
+        17,
+        3
+      ],
+      "passes_if": "V = rule - learner > +200 ms at t > 3 AND >= 60% of the gain in the buckets the learner acts in (T80's bars). REGISTERED NULL: |V| <= 200. The realised excess is REPORTED (the budget's job is to hold it near 8 points). PREDICTION: NULL to a small positive (+0..+150 ms by the arithmetic: ~215 inversions worth +2-5 s against ~1.1 s each on the undecided and ~-300 s of exploration).",
+      "fails_if": "V < -100 ms at t < -3 -- then even a footprint-bounded residual loses, and the RL chapter closes with the curve and eight learners.",
+      "machine_hours": 5.0,
+      "work_hours": 1.5,
+      "start": "Sun 09-13 13:15",
+      "eta_end": "Sun 09-13 18:15",
+      "notes": "BUILT 09-13 12:20 on branch t91 (worktree RL_KV_t91). Serving path: RLKV_WAIT_POLICY_EXCESS_BUDGET / _ETA in bounded_fs_tier.py (the learner counts the rule's deferrals and its own on every sticky priced decision; the bar rises by eta x (excess - budget) per decision and floors at 0; only deferring inversions pay it; combined with any fixed price as a max). Runner scripts/t91_budget_policy.sh = T80's pair + lock + budget 0.08 / eta 0.5; arms t91_rule_p1l / t91_budget_p1l. Launcher scripts/t91_launch.sh merges t91 at T88's marker. 22 tests. The existing suite caught one defect before commit (the inverted counter slipped under the budget block).",
+      "order": 2
+    },
+    {
       "id": "T52",
-      "order": 2,
+      "order": 3,
       "priority": "P1",
       "status": "queued -- the user writes it Sunday from 17:00",
       "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1618,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 3,
+      "order": 4,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
@@ -1752,7 +1776,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 4,
+      "order": 5,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [
@@ -1767,7 +1791,7 @@
       "fails_if": "it cannot be reproduced without our modifications. Then it is OUR bug, every LMCache number that ran under the guard needs re-examination, and this is a correction to C5 rather than a finding about LMCache. That outcome is more likely than it feels and is the reason to do the repro FIRST",
       "start": "Mon 09-14 14:00",
       "eta_end": "Mon 09-14 15:00",
-      "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive. || 09-11 23:30: moved from Sun 04:00 to after Monday's meeting. It sat at Sun 04:00 from before the deadline moved (Sunday was slack then); with the report written Sunday from 17:00 the Saturday-night/Sunday slot goes to T89/T90, and this repro is a footnote to C9/C5, not report material.",
+      "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive. || 09-11 23:30: moved from Sun 04:00 to after Monday's meeting. It sat at Sun 04:00 from before the deadline moved (Sunday was slack then); with the report written Sunday from 17:00 the Saturday-night/Sunday slot goes to T89/T90, and this repro is a footnote to C9/C5, not report material. || 09-13 12:00 off-engine findings: two mechanisms ELIMINATED -- (a) the TP ranks do not share file names (worker_id is in CacheEngineKey.to_string(): the crashed paths were ...@2@0@... and ...@2@1@...), (b) no ENOSPC / Errno 28 in c9's or a2_plain's serve logs and 855 GB free at c9's start. insert_key runs AFTER the file is written (line 658), so a pending write is not it either. The in-situ half is already answered: c9 and c10 crashed with the hook imported but nothing patched (0 RLKV lines). evict_missing_file across banked arms: a2_plain 5,352, mtdsn 1, c11 5. The minimal repro needs the mechanism, which is still unknown; stays a C9 footnote, no engine time before the meeting.",
       "machine_hours": 1.0
     },
     {
