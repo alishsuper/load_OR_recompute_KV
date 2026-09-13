@@ -92,6 +92,28 @@ ARMS = {
     "r_cpu":      ("lm_w1r_cpuonly",    "T85"),
     "r_disk":     ("lm_w1r_disk",       "T85"),
     "r_both":     ("lm_w1r_both",       "T85"),
+    # the load axis on Llama (T86: concurrency 16 and 32, engine batch 8)
+    "l_c16_admit": ("lm_l1c16_admit",   "T86"),
+    "l_c16_both":  ("lm_l1c16_both",    "T86"),
+    "l_c32_admit": ("lm_l1c32_admit",   "T86"),
+    "l_c32_both":  ("lm_l1c32_both",    "T86"),
+    # the load rung on Qwen (T87: concurrency 32, engine batch 8)
+    "q_c32_cpu":  ("lm_qLc32_cpuonly",  "T87"),
+    "q_c32_disk": ("lm_qLc32_disk",     "T87"),
+    "q_c32_both": ("lm_qLc32_both",     "T87"),
+    # the third session of the Llama anchor (T88)
+    "l_native_n3": ("lm_n2_stock",      "T88"),
+    "l_cpu_n3":    ("lm_n2_cpuonly",    "T88"),
+    "l_both_n3":   ("lm_n2_both",       "T88"),
+    # the price of a deferral (T89) and the two priced learners (T90, T91), Llama on our own tier, 4,800 requests
+    "p_control":  ("t89_x00_d1l",       "T89"),
+    "p_dose05":   ("t89_x05_d1l",       "T89"),
+    "p_dose10":   ("t89_x10_d1l",       "T89"),
+    "p_dose20":   ("t89_x20_d1l",       "T89"),
+    "t90_rule":   ("t90_rule_p1l",      "T90"),
+    "t90_learner": ("t90_priced_p1l",   "T90"),
+    "t91_rule":   ("t91_rule_p1l",      "T91"),
+    "t91_learner": ("t91_budget_p1l",   "T91"),
 }
 
 
@@ -176,6 +198,33 @@ FACTS = {
     "−2,322": ("-2,322 ms each", *_t("T68")), "2,181": ("2,181 undecided requests", *_t("T80")),
     "−1,063": ("-1,063 ms each", *_t("T80")), "−0.0201": ("-0.0201", *_t("T75")),
     "4.4 s": ("4.4 s", C, "claims.C6.improves"),
+    # ---- 09-13: everything that was pending on 09-12 is banked
+    # T86, the load axis on Llama (registered null)
+    "+30": ("t8 +30", *_t("T86")), "+62": ("t8 +62", *_t("T86")),
+    "3 of 607": ("3 of 607", *_t("T86")), "0 of 602": ("0 of 602", *_t("T86")),
+    "8.8-9.1 GB/s": ("8.8-9.1 GB/s", *_t("T86")), "max-num-seqs 4 → 8": ("max-num-seqs 4 -> 8", *_t("T86")),
+    # T87, the load rung on Qwen -- still page-cache resident (the note carries the device counters)
+    "−1,671 ± 45": ("-1,671 +/- 45", *_t("T87")), "+625 ± 33": ("+625 +/- 33", *_t("T87")),
+    "−1,046 ± 39": ("-1,046 +/- 39", *_t("T87")), "−48%": ("-48% vs -39%", *_t("T87")), "−39%": ("-48% vs -39%", *_t("T87")),
+    "20 GB": ("read 20 GB", "results/notes/t87_qwen_load_2026-09-12.md", "text"),
+    "3.6 M": ("3.60 M", "results/notes/t87_qwen_load_2026-09-12.md", "text"),
+    # T88, the third session of the Llama anchor
+    "−44 ± 62": ("-44 +/- 62", *_t("T88")), "+626 ± 21": ("+626 +/- 21", *_t("T88")), "+583 ± 64": ("+583 +/- 64", *_t("T88")),
+    # T89, the price of a deferral: three forced doses (TABLE E, upper half)
+    "1.12 s": ("PRICE 1.12 s", *_t("T89")), "1.00 s": ("PRICE 1.00 s", *_t("T89")), "1.88 s": ("PRICE 1.88 s", *_t("T89")),
+    "+4.1": ("+4.1 pts, 148 forced", *_t("T89")), "+6.9": ("+6.9 pts, 313 forced", *_t("T89")),
+    "+13.4": ("+13.4 pts realised, 711 forced", *_t("T89")),
+    "+79 ± 52": ("+79 +/- 52", *_t("T89")), "+147 ± 53": ("+147 +/- 53", *_t("T89")), "+617 ± 55": ("+617 +/- 55", *_t("T89")),
+    # the learners' own points on the same curve (TABLE E, lower half; T90's result carries all six)
+    "4.5 s": ("+20 4.5", *_t("T90")), "4.3 s": ("+28 4.3", *_t("T90")), "4.35 s": ("+44 4.35 s", *_t("T90")),
+    # T80's strata: what an inversion was worth to its own request
+    "5.1 s": ("q0 +5,082", *_t("T80")), "2.6 s": ("q2 +2,560", *_t("T80")),
+    # T90, the congestion-priced bandit
+    "−695 ± 60": ("-695 +/- 60", *_t("T90")), "+561": ("+561 ms each", *_t("T90")), "1,303": ("n=1,303", *_t("T90")),
+    "−1,481": ("-1,481 ms each", *_t("T90")), "1.0 s": ("1,004 ms bar", *_t("T90")),
+    # T91, the budgeted residual
+    "−274 ± 60": ("-274 +/- 60", *_t("T91")), "+3.7": ("+3.7 pts", *_t("T91")), "−233": ("-233 ms each", *_t("T91")),
+    "−740": ("-740 ms each", *_t("T91")),
 }
 
 
@@ -632,10 +681,10 @@ def fig_07(out):
 
 # ====================================================================== 8  proposal 3
 def fig_08(out):
-    s = Svg("Slide 8: proposal three -- a learner that owns only the residual over the rule, explores with a coin "
-            "inside live margin strata so its estimates are causal, and is charged the measured price of each deferral")
+    s = Svg("Slide 8: proposal three -- a constrained contextual bandit that owns only the residual over the rule, explores "
+            "with a coin inside live margin strata, and must pay for the queue time its extra deferrals impose on everyone else")
     shead(s, 8, "Proposal 3: a learner that owns only the residual",
-          "The rule keeps the decision. The learner may invert it, inside one stratum at a time, and pays for what its choices cost everyone else.")
+          "The rule keeps the decision. The learner may invert it, one stratum at a time, and must pay for what its choices cost everyone else.")
 
     # the stack: rule underneath, learner above
     box(s, 40, 124, 600, 74, OURS_C, tint=0.10, sw=2)
@@ -646,6 +695,9 @@ def fig_08(out):
     fit(s, 62, 244, "THE LEARNER may INVERT it -- and nothing else", 15, right=630, fill=INK, weight="bold")
     flow(s, 62, 266, "It never gets the decision to itself, so its worst case is bounded by how often it is allowed to "
                      "overrule. It acts per stratum of the rule's own live margin, not per request.", 11.5, 15, 628, INK)
+    note(s, 40, 330, 600, 94,
+         "The rule's margin is how strongly it wants to defer. Group the live decisions into five bins of that margin, and "
+         "the learner asks its question once per bin instead of once per request.", SLATE, "WHAT A STRATUM IS", size=11.5)
 
     # the strata with their coins
     label(s, 680, 146, "FIVE STRATA OF THE RULE'S OWN MARGIN", INK, right=1240)
@@ -661,23 +713,23 @@ def fig_08(out):
                       "causal rather than a correlation it inherited from the rule.", 11.5, 15, 1240, INK)
 
     box(s, 680, 340, 560, 84, GREEN, tint=0.07, sw=1.8)
-    note(s, 40, 330, 600, 94,
-         "The rule's margin is how strongly it wants to defer. Group the live decisions into five bins of that margin, and "
-         "the learner asks its question once per bin instead of once per request.", SLATE, "WHAT A STRATUM IS", size=11.5)
-    fit(s, 700, 366, "AND EVERY DEFERRAL CARRIES A PRICE", 12.5, right=1230, fill=INK, weight="bold")
-    flow(s, 700, 388, "Deferring is not free for the request that defers -- it is expensive for the ones behind it. Measured "
-                      "at about 4.4 s per excess deferral.", 11.5, 15, 1228, INK)
+    fit(s, 700, 366, "AND IT PAYS FOR ITS FOOTPRINT", 12.5, right=1230, fill=INK, weight="bold")
+    flow(s, 700, 388, "Cheap for the request that defers, costly for the ones behind it: measured at about 1 s each near the "
+                      "rule and 4.4 s each beyond twenty points.", 11.5, 15, 1228, INK)
 
-    story = [("THE ROOM EXISTS", "Flipping one decision in five prices the branch not taken: 2,795 ms per request of room above the rule, against 452 ms of noise.", GREEN),
-             ("THE LEARNER REACHES IT", "The bandit found that shape live in about 400 decisions, and the 1,038 requests it chose to invert came out +1,230 ms faster each.", PURPLE),
-             ("IT CANNOT KEEP IT", "It still lost −511 ± 59 ms overall: exploration costs, and every extra deferral it takes slows the requests that never got a decision.", IO_C)]
+    story = [("THE ROOM NEAR THE RULE IS REAL", "Near the rule an extra deferral costs the others about a second, while the best "
+              "strata were worth 2.6 s to 5.1 s to their own requests. A learner could still pay there.", GREEN),
+             ("THE FOOTPRINT IS CONTROLLABLE", "A learner with a budget on its extra deferrals stayed within +3.7 points of the rule, and "
+              "the undecided requests paid −233 ms each instead of −1,063.", PURPLE),
+             ("NO LEARNER YET KEEPS THE ROOM", "−511 ± 59, −695 ± 60 and −274 ± 60 ms: three live learners, three losses. "
+              "Each failed a different way, and slide 13 names how.", IO_C)]
     for i, (title, body, col) in enumerate(story):
         note(s, 40 + i * 406, 444, 388, 142, body, col, title, size=11.5)
     box(s, 40, 598, 1200, 52, SLATE, tint=0.05, sw=1.5)
-    flow(s, 62, 622, "Running now: the price of a deferral measured directly, by forcing the rule to defer 5, 10 and 20 points more "
-                     "than it wants to. If that price is below 3 s the priced learner runs after it; if it is not, no learner on this decision can pay it.",
+    flow(s, 62, 622, "The corrected design is next week's: excess measured against the realised deferral share over a trailing window, "
+                     "a bar that can release, and exploration that stays stationary. The arithmetic caps its upside at a few hundred ms.",
          12, 16, 1224, INK)
-    takeaway(s, "Presented as replaceable: proposals 1 and 2 carry the result, and this one locates the ceiling -- whichever side of it the answer lands on.")
+    takeaway(s, "A proposal with its feasible region measured: proposals 1 and 2 carry the result, and this one says where a learner could still pay.")
     write(s, out)
 
 
@@ -712,7 +764,7 @@ def fig_09(out):
     cards = [("HARDWARE", "Two power-capped consumer GPUs, host DRAM, one Crucial NVMe as the tier. It delivers 0.5-0.8 GB/s under this load and stays saturated on Llama.", SLATE),
              ("MODELS", "Llama-2-7B at TP=2, which spends 0.5 MB of KV per token, and Qwen2.5-7B at TP=1, which spends 56 KB. Same 400 GB tier budget for both.", GPU_C),
              ("SOFTWARE", "vLLM with LMCache 0.5.4 through its KV connector. PYTHONHASHSEED=0, so chunk hashes match across processes -- without it every arm serves zero hits.", PURPLE),
-             ("WORKLOAD", "RAG-like, 4,800 unique prompts, 78% of prompt tokens reused, Poisson arrivals, concurrency 8, 1,000 requests per arm.", IO_C),
+             ("WORKLOAD", "RAG-like, 4,800 unique prompts, 78% of prompt tokens reused, Poisson arrivals, concurrency 8 (16 and 32 on the load rows), 1,000 requests per arm.", IO_C),
              ("DISCIPLINE", "Control and treatment in ONE session, control first. An arm aborts at request 300 unless its own counters move. Device bytes come from the NVMe counters, not from the cache's own hit counters.", GREEN)]
     for i, (title, body, col) in enumerate(cards):
         note(s, 40 + i * 242, 376, 232, 200, body, col, title, size=11)
@@ -733,7 +785,7 @@ def fig_10(out):
         [("native vLLM", f"lm_n1_stock (T81) · n {n_of('l_native')}"), ms("l_native"), ms("l_native", "ttft_p99"),
          ("— the floor", "no LMCache at all"), "vLLM's own GPU prefix cache only. This is the bar."],
         [("LMCache, CPU tier only", f"lm_s1_cpuonly (T76) · n {n_of('l_cpu')}"), ms("l_cpu"), ms("l_cpu", "ttft_p99"),
-         ("+641 ± 19 slower", "native → cpu-only, measured in T81"), "Their DRAM tier alone already costs 641 ms here."],
+         ("+641 ± 19 slower", "native → cpu-only in T81; +626 ± 21 in T88"), "Their DRAM tier alone already costs 641 ms here."],
         [("+ SSD tier, LMCache as shipped", f"lm_s1_disk (T76) · n {n_of('l_disk')}"), ms("l_disk"), ms("l_disk", "ttft_p99"),
          ("+3,373 ± 105 slower", "t 32, against cpu-only"), "Switching their SSD tier on costs 3,373 ms per request."],
         [("+ our fetch rule (proposal 1)", f"lm_s1_disk_wait (T76) · n {n_of('l_rule')}"), ms("l_rule"), ms("l_rule", "ttft_p99"),
@@ -752,16 +804,16 @@ def fig_10(out):
         "Rows 1-6 are one ladder at a 2 x 200 GB disk budget. Rows 7-8 come from the MTDS session, whose own controls were "
         f"{ms('m_disk')} ms (disk) and {ms('m_rule')} ms (our rule) -- read them against those, not against row 3.",
         "Parity here always means parity with LMCache's own cpu-only configuration. Native vLLM is still ahead of the whole "
-        "configuration by +350 ± 62 ms (writes fall 2,232 → 621 GB), so the tier is never free in absolute terms.",
-        "The two mechanisms are substitutes here, not additions: beside admission the fetch rule decides 1% of the time "
-        "(−495 ms for admission on top of the rule, +77 ± 60 for the rule on top of admission). Present them as scenarios.",
-        "Admission buys the mean and pays in the tail: its p99 is worse than the fetch rule's. The 'both' arm measured "
-        "−291 ± 61 in a second session against +20 ± 63 here; a third replicate is running, and the deck quotes the interval per session.",
+        "configuration, by +350 ± 62 and +583 ± 64 ms in two sessions, so the tier is never free in absolute terms.",
+        "The two mechanisms are substitutes, not additions: beside admission the fetch rule decides 1% of the time here "
+        "(+77 ± 60 for the rule on top of admission) and 0% at concurrency 16 and 32. Present them as scenarios, never stacked.",
+        "The 'both' arm was measured in three sessions against its own cpu-only arm: +20 ± 63 here, −291 ± 61 and −44 ± 62. "
+        "Parity in two of three; quote all three, never one point. Admission buys the mean and pays in the tail.",
     ]
     yy = y + 16
     for n in notes:
         yy = bullet(s, 44, yy, n, 11.5, 15, 1240, INK, "–", MUTED) + 3
-    takeaway(s, "Both mechanisms bring LMCache's SSD tier back to parity with its own no-disk mode, and admission does it while writing 73% less.")
+    takeaway(s, "In two of three sessions both mechanisms bring LMCache's SSD tier to parity with its own no-disk mode, writing 73% less.")
     write(s, out)
 
 
@@ -801,46 +853,48 @@ def fig_11(out):
         fit(s, 506, yy + 16, reading, 11.5, right=732, fill=INK)
         yy += 30
     flow(s, 62, yy + 22, "Same machine, same drive, same software: the sign of the tier is set by how many KV bytes the model "
-                         "spends per token, not by the tier.", 11.5, 15, 728, INK)
+                         "spends per token, not by the tier. Llama's gap replicated in a third session: +626 ± 21.", 11.5, 15, 728, INK)
     note(s, 760, y + 18, 480, 192,
          "Read every Qwen number with this: at the 400 GB budget Qwen's working set is page-cache resident and the NVMe "
-         "device saw 0 GB of reads on these arms. The 'SSD tier' is host RAM here, which is why it helps. Whether it still "
-         "helps once the device is actually touched is the load rung running tonight.", IO_C, "THE CAVEAT THAT GOES WITH IT", size=11.5)
+         "device saw 0 GB of reads on these arms. The 'SSD tier' is host RAM here, which is why it helps. At 4x the load it "
+         "still is: the disk arm read 20 GB from the device for 3.6 M hit tokens, and the tier helped by −1,671 ± 45 ms.",
+         IO_C, "THE CAVEAT THAT GOES WITH IT", size=11.5)
     takeaway(s, "One model wants the tier and the other is hurt by it, on identical hardware -- which is the whole argument for deciding rather than configuring.")
     write(s, out)
 
 
 # ====================================================================== 12  results C: robustness
 def fig_12(out):
-    s = Svg("Slide 12: results C -- whether the result survives other reuse structures, heavier load, a third replicate, "
-            "and how the published rule does on our own tier where loads queue")
-    shead(s, 12, "Results C: what we checked, and what is still running",
-          "Four questions a reader should ask about slide 10, and the one comparison against the closest published rule on our own tier.")
+    s = Svg("Slide 12: results C -- the result survives three reuse structures, heavier load on both models and a third "
+            "session, and the published rule loses on our own tier where loads queue, with a better tail")
+    shead(s, 12, "Results C: does it hold up?",
+          "Four questions a reader should ask about slides 10 and 11, and one comparison with the closest published rule on our own tier.")
     qrows = [
         ("Is parity specific to one reuse pattern?",
          "Three synthetic reuse structures from our own generator, the same ladder each time, against LMCache's cpu-only mode: "
          "78% reuse +20 ± 63, 72% −128 ± 61, 70% +176 ± 53. The tier cost is +3,373 ± 105 / +2,954 ± 116 / +3,114 ± 124 and "
          "admission cuts writes 73-75% in all three. Production traces remain future work.",
-         "BANKED", "T76, T85", GREEN),
+         "PASS", "T76, T85", GREEN),
         ("Does the fetch rule come back under heavier load?",
-         "Client concurrency 16 and 32, admission alone against admission plus the fetch rule. It passes if the read-time "
-         "decision returns: better than 200 ms with the rule deciding at least 10% of the time. It fails if the rule hurts by "
-         "more than 200 ms. A null result says the write side alone is enough up to concurrency 32.",
-         "RUNNING", "T86, today", OURS_C),
-        ("Does the tier pay on Qwen under load?",
-         "cpu-only, disk and both at concurrency 32, so the Qwen arms finally touch the device. It passes if the tier pays by "
-         "more than 200 ms; it fails if the tier costs more than 500 ms even with both mechanisms.",
-         "BUILT, QUEUED", "T87, tonight", PURPLE),
-        ("Does the Llama headline reproduce a third time?",
-         "Two sessions disagree: +20 ± 63 and −291 ± 61, and those intervals do not overlap. A third replicate decides whether "
-         "the deck quotes a pooled interval over three sessions or a range across sessions. Either way it quotes an interval, "
-         "never one point.",
-         "BUILT, QUEUED", "T88, tonight", PURPLE),
+         "At client concurrency 16 and 32, admission plus the rule against admission alone: +30 and +62 ms. The rule declined "
+         "3 of 607 and 0 of 602 hits, because once admission takes the writes off the device the rate it sees is the page "
+         "cache's, 8.8-9.1 GB/s. On this device and budget, admission alone absorbs 4x the load.",
+         "NULL, AS REGISTERED", "T86", SLATE),
+        ("Does the tier still pay on Qwen under load?",
+         "At concurrency 32 the tier helps by −1,671 ± 45 ms (−48%, against −39% at the base load), admission still costs "
+         "+625 ± 33 where reads are free, and the rule stays silent. Still page-cache resident: the device is not what "
+         "this row tests.",
+         "PASS", "T87", GREEN),
+        ("Does the Llama headline reproduce?",
+         "In two of three sessions. LMCache cpu-only against both mechanisms: +20 ± 63, −291 ± 61 and −44 ± 62, with the "
+         "same configuration and hit volume each time. The native gap replicates too: +641 ± 19 and +626 ± 21. The deck "
+         "quotes all three sessions, never one point.",
+         "REPLICATES", "T76, T81, T88", GREEN),
         ("How does the published rule do on OUR tier, where loads queue?",
          "MTDS Eq. 9 at its nominal bandwidth 8,810 ms (declined 0 of 2,745: always-fetch); at the measured rate 6,542 ms "
          "(declined 2,580 of 2,586: effectively never-fetch); ours 5,617 ms (declined 1,431 of 2,715). Ours is +925 ± 56 ahead "
          "of the measured variant, n=4,800. It cuts against us on the tail: their p99 is 11.33 s against our 18.50 s.",
-         "BANKED", "T41, T58", GREEN),
+         "PASS", "T41, T58", GREEN),
     ]
     y = 128
     for q, body, status, task, col in qrows:
@@ -851,45 +905,70 @@ def fig_12(out):
         fit(s, 1102, y + 38, status, 11.5, right=1216, left=990, anchor="middle", fill=INK, weight="bold")
         fit(s, 1102, y + 62, task, 11.5, right=1220, left=986, anchor="middle", fill=MUTED)
         y += 100
-    flow(s, 40, y + 22, "Pending rows carry the bar that was registered before the arm ran, so either answer is a result. They are filled in by "
-                        "the session running the experiments, never guessed here.", 11.5, 15, 1240, MUTED)
-    takeaway(s, "The parity result holds across three reuse structures; the load axis, the Qwen load rung and a third replicate land before the meeting.")
+    fit(s, 40, y + 20, "The two load rows also raise the engine's batch (max-num-seqs 4 → 8): compare within a load level only, "
+                       "never with the absolute TTFT on slides 10 and 11.", 11.5, right=1240, fill=MUTED)
+    takeaway(s, "Parity holds across three reuse structures and in two of three sessions; under load admission alone suffices, and Qwen's tier pays more.")
     write(s, out)
 
 
 # ====================================================================== 13  results D: the learners
 def fig_13(out):
-    s = Svg("Slide 13: results D -- seven learners measured in the engine against a measured ceiling, what each one "
-            "taught, the two that are still running, and the ask")
-    shead(s, 13, "Results D: the learners, and the ask",
-          "All of them decide in the live engine against a ceiling we measured first. The room exists, a learner reaches it, and it cannot keep it.")
-    cols = [("learner", 244, "start"), ("what it does", 322, "start"), ("result", 178, "start"), ("what it taught", 456, "start")]
-    rows = [
-        [("cost learner", "T26"), "overrides the rule by a learned cost", ("−208 ± 56", "loses"), "the recompute reward it was fed was fabricated"],
-        [("cost learner, fixed reward", "T38"), "same design, correct cost", ("−176 ± 58", "loses"), "a floor under a learner does not make it safe"],
-        [("TTFT-reward learner", "T24"), "floored by the rule, 30% override cap", ("−58 ± 58", "a tie"), "the floor holds; there is no gain to collect"],
-        [("off-policy, richer state", "T64"), "eight temporal congestion features", ("ties the constant", "no gain"), "not feature poverty: congestion and history were in the state"],
-        [("learned admitter", "T75"), "uplift model on the write side, no constants", ("−0.0201", "loses offline"), "on the write side the room is the asymmetry, not the policy class"],
-        [("fitted policy, live", "T68"), "inverts where the bound said the room was", ("−1,008 ± 56", "loses"), "the footprint: the 2,221 requests it never decided paid −2,322 ms each"],
-        [("rule-anchored causal bandit", "T80"), "residual over the rule, one coin per stratum", ("−511 ± 59", "loses"),
-         "its inversions were +1,230 ms faster (n 1,038); its footprint lost it"],
-        [("the price of a deferral", "T89"), "the rule forced to defer 5, 10 and 20 points more", ("RUNS TONIGHT", "dose-response"),
-         "if the price is a straight line, about 4.4 s, no learner can pay it"],
-        [("the congestion-priced bandit", "T90"), "T80 with that price as its bar, 5% exploration", ("ONLY IF T89 OPENS IT", "predicted null"),
-         "priced correctly, the learner should become the rule"],
-    ]
-    y = tbl(s, 40, 128, cols, rows, row_h=44, size=12, sub=10, mark={6})
-    box(s, 40, y + 16, 700, 96, PURPLE, tint=0.07, sw=1.8)
-    label(s, 62, y + 42, "HOW TO SAY IT", PURPLE, right=730)
-    flow(s, 62, y + 62, "The room exists -- 2,795 ms per request on Llama-2 and 1,718 ms on Qwen2.5, against 452 ms of noise. A learner "
-                        "reaches it. It cannot keep it, because acting moves the queue it measured.", 11.5, 15, 728, INK)
-    box(s, 760, y + 16, 480, 96, GREEN, tint=0.07, sw=1.8)
-    label(s, 782, y + 42, "THE ASK", GREEN, right=1230)
-    flow(s, 782, y + 62, "The sign of the tier is a KV-size property on this machine. An A100 server, lent on notice, would test whether "
-                         "it is also a GPU-class property. The arm is built; only the lead time costs anything.", 11.5, 15, 1228, INK)
-    takeaway(s, "Seven learners against a measured ceiling is a result about the problem, not about our learners -- and it is the one nobody else has.")
-    write(s, out)
+    s = Svg("Slide 13: results D -- the measured price of one extra deferral, a convex curve, and the three live learners "
+            "measured against it: the room near the rule is real, the footprint is controllable, no learner yet keeps the room")
+    shead(s, 13, "Results D: what a learner has to pay, and the ask",
+          "Every row ran live beside the rule on Llama-2 on our own tier, 4,800 requests per arm, one session per pair.")
+    fit(s, 40, 112, "Price = the extra time the requests with no decision of their own paid, per extra deferral. "
+                    "V = rule minus learner: − means the learner lost.", 11.5, right=1240, fill=MUTED)
 
+    # ---- TABLE E: the price curve
+    label(s, 40, 140, "THE PRICE OF ONE EXTRA DEFERRAL", INK, right=680)
+    cols = [("extra deferral", 196, "start"), ("measured by", 310, "start"), ("price", 134, "end")]
+    rows = [
+        ["+4.1 points", "T89: the rule, 148 deferrals forced", ("1.12 s", None, GREEN)],
+        ["+6.9 points", "T89: the rule, 313 deferrals forced", ("1.00 s", None, GREEN)],
+        ["+13.4 points", "T89: the rule, 711 deferrals forced", ("1.88 s", None, AMBER)],
+        ["+20 points", "T80: the rule-anchored bandit's own excess", ("4.5 s", None, IO_C)],
+        ["+28 points", "T90: the congestion-priced bandit's own excess", ("4.3 s", None, IO_C)],
+        ["+44 points", "T68: the fitted live policy's own excess", ("4.35 s", None, IO_C)],
+    ]
+    tbl(s, 40, 152, cols, rows, row_h=32, size=12, sub=10)
+    note(s, 700, 132, 540, 238,
+         "About 1 s per extra deferral within ten points of the rule, about 4.4 s beyond twenty. The best strata the bandit "
+         "found were worth 2.6 s to 5.1 s to their own requests, so near the rule there is room a learner could keep. Every "
+         "learner so far deferred its way onto the steep part of the curve. The registered prediction was a straight line; "
+         "it was wrong, and that is recorded.", GREEN, "WHAT THE CURVE SAYS", size=13)
+    for i, (where, price, col) in enumerate([("within 10 points of the rule", "about 1 s", GREEN), ("beyond 20 points", "about 4.4 s", IO_C)]):
+        x = 722 + i * 262
+        fit(s, x, 324, where, 12, right=x + 250, fill=MUTED)
+        fit(s, x, 354, price, 24, right=x + 250, fill=col, weight="bold")
+
+    # ---- TABLE D: the three live learners
+    label(s, 40, 392, "THE THREE LIVE LEARNERS, AGAINST THAT CURVE", INK, right=900)
+    cols = [("live learner", 220, "start"), ("what it adds", 318, "start"), ("V", 120, "end"),
+            ("extra deferral", 124, "end"), ("per undecided request", 178, "end"), ("its own inversions", 240, "start")]
+    rows = [
+        [("rule-anchored causal bandit", "T80"), ("a coin inside each stratum", "the base design"), ("−511 ± 59", "loses"),
+         "+20 points", ("−1,063 ms", None, IO_C), ("+1,230 ms each", "n 1,038: its choices beat the rule")],
+        [("congestion-priced bandit", "T90"), ("a fixed 1.0 s bar, 5% exploration", "a bar on gain bounds nothing"), ("−695 ± 60", "loses"),
+         "+28 points", ("−1,481 ms", None, IO_C), ("+561 ms each", "n 1,303")],
+        [("budgeted residual", "T91"), ("a bar that rises past 8 points", "it wound up and froze"), ("−274 ± 60", "smallest loss"),
+         ("+3.7 points", None, GREEN), ("−233 ms", None, GREEN), ("−740 ms each", "the frozen fill phase lost")],
+    ]
+    y = tbl(s, 40, 402, cols, rows, row_h=42, size=12, sub=10)
+    fit(s, 40, y + 18, "Before these: six more learners against the same ceiling -- cost learners −208 ± 56 and −176 ± 58, a floored "
+                       "TTFT learner −58 ± 58, richer off-policy state tied a constant, a fitted policy −1,008 ± 56.", 11, right=1240, fill=MUTED)
+
+    box(s, 40, y + 30, 700, 72, PURPLE, tint=0.07, sw=1.8)
+    label(s, 62, y + 50, "HOW TO SAY IT", PURPLE, size=11, right=730)
+    flow(s, 62, y + 70, "A constrained contextual bandit that owns the residual over the rule and prices its own footprint. "
+                        "Never say RL failed, never say RL works; next week's corrected budget caps the upside at a few hundred ms.",
+         11.5, 15, 728, INK)
+    box(s, 760, y + 30, 480, 72, GREEN, tint=0.07, sw=1.8)
+    label(s, 782, y + 50, "THE ASK", GREEN, size=11, right=1230)
+    flow(s, 782, y + 70, "The tier's sign is a KV-size property on this machine. An A100 on loan would test whether it is "
+                         "also a GPU-class property.", 11.5, 15, 1228, INK)
+    takeaway(s, "The room near the rule is real, the footprint is controllable, no learner yet keeps the room -- the rule and admission carry the result.")
+    write(s, out)
 
 FIGURES = [(SLIDES[n][0] + ".svg", globals()[f"fig_{n:02d}"]) for n in sorted(SLIDES) if f"fig_{n:02d}" in globals()]
 

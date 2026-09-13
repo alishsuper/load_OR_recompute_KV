@@ -24,12 +24,12 @@ figure code and its test; this file is the pointer.
 | 5 | `05_problem_rule_or_learner` | mechanism: the two loops, and the ceiling |
 | 6 | `06_proposal_fetch_rule` | the rule and its three measured inputs |
 | 7 | `07_proposal_store_admit` | the counter and the gate |
-| 8 | `08_proposal_learner` | the residual, the strata, the price |
+| 8 | `08_proposal_learner` | the residual, the strata, the footprint, the feasible region |
 | 9 | `09_setup` | the chain and the two switches |
 | 10 | `10_results_llama` | TABLE A |
 | 11 | `11_results_qwen` | TABLE B + the two-model anchor |
 | 12 | `12_results_robustness` | TABLE C |
-| 13 | `13_results_learners` | TABLE D + the ask |
+| 13 | `13_results_learners` | TABLE E + TABLE D (three live learners) + the ask |
 
 ## Where the numbers come from
 
@@ -38,20 +38,15 @@ build time (`ms()` in `fig_0914.py`), so a cell cannot drift from the run that p
 deltas, shares and bounds are registered in `FACTS` with the register field they come from, and the test
 greps that field. `fact()` refuses an unregistered number.
 
-## The pending cells to fill in
+## Updates
 
-Drawn today as their registered passes-if / fails-if band, never as a number:
-
-| task | what it fills | where |
-|---|---|---|
-| T86 | the load axis row (concurrency 16 and 32) | slide 12, row 2 |
-| T87 | the Qwen load rung | slide 12, row 3 |
-| T88 | the third Llama anchor replicate | slide 12, row 4 (and slide 10's cross-session note) |
-| T89 | the price of a deferral | slide 13, row 8 (and slide 8's closing strip) |
-| T90 | the congestion-priced bandit, if T89 opens the gate | slide 13, row 9 |
-
-Each one is a FACTS entry plus the cell that prints it, then `render.sh`. The test refuses the number
-if the register field does not contain it.
+* **09-12 ~14:00** — first build, five cells drawn as registered bands (T86-T90).
+* **09-13 evening** — rebuilt from the final handout (nothing pending). Slide 8 reframed as a constrained
+  contextual bandit that pays for its footprint, with the measured feasible region; slide 13 now shows
+  TABLE E (the price of one extra deferral, a convex curve) and the three live learners (T80, T90, T91);
+  slide 12's load axis (T86, registered null), Qwen load rung (T87) and third Llama session (T88) are
+  banked; slides 10 and 11 quote the third session; slide 11's caveat says T87 was still page-cache
+  resident, which corrects the 09-12 wording that the load rung would touch the device.
 
 ## Known discrepancies against HANDOUT.md (09-12)
 

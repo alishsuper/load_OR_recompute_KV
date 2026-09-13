@@ -2,8 +2,8 @@
 
 Three things are pinned here. (1) PROVENANCE: every mean and p99 in a result table is read out of the banked
 arm file in results/prefetch_ceiling/ at build time, and every paired delta is registered in FACTS with the
-register field it comes from, which this test greps. (2) THE PENDING CELLS: arms that have not banked yet
-(T86-T90) appear as their registered pass/fail band, never as a number. (3) THE WORDING RULES from
+register field it comes from, which this test greps. (2) NOTHING PENDING: as of the final handout
+(09-13 18:50) every arm on the deck is banked, so no figure may still say running, queued or tonight. (3) THE WORDING RULES from
 docs/meeting_0914/HANDOUT.md sec 2 -- each one has cost this project a wrong sentence before.
 """
 import json
@@ -32,8 +32,11 @@ def _texts(path):
 
 
 def _field(file, path):
-    """'tasks[T76].result' in data/task_queue.json; 'claims.C11.claim'; 'risks[16].risk'."""
+    """'tasks[T76].result' in data/task_queue.json; 'claims.C11.claim'; 'risks[16].risk'; or a banked note's whole text
+    (results/notes/*.md, path 'text') for the device counters that only the note carries."""
     with open(os.path.join(REPO, file)) as fh:
+        if file.endswith(".md"):
+            return fh.read()
         doc = json.load(fh)
     m = re.match(r"tasks\[(\w+)\]\.(\w+)", path)
     if m:
@@ -160,19 +163,35 @@ class FigTest(unittest.TestCase):
         self.assertIn("11.33 s", self.fig(12))              # MTDS-measured's better tail on our own tier
         self.assertIn("18.50 s", self.fig(12))
 
-    # ------------------------------------------------------------------ the pending cells
-    def test_unbanked_arms_are_shown_as_a_registered_band_not_as_a_number(self):
-        c = self.fig(12)
-        for task, word in (("T86", "RUNNING"), ("T87", "BUILT, QUEUED"), ("T88", "BUILT, QUEUED")):
-            self.assertIn(task, c)
-            self.assertIn(word, c)
-        self.assertIn("It passes if", c)
-        self.assertIn("It fails if", c)
-        self.assertIn("registered before the arm ran", c)
-        d = self.fig(13)
-        self.assertIn("RUNS TONIGHT", d)                     # T89
-        self.assertIn("ONLY IF T89 OPENS IT", d)             # T90 is conditional
+    # ------------------------------------------------------------------ nothing pending (final handout, 09-13)
+    def test_every_cell_is_banked_and_nothing_still_reads_as_pending(self):
+        # the 09-12 status words (slide 2's "what is queued ahead" is about the device, not about an arm)
+        for word in ("PENDING", "RUNNING", "BUILT, QUEUED", "TONIGHT", "tonight", "Running now", "ONLY IF T89", "T86, today"):
+            self.assertNotIn(word, self.all, word)
         self.assertNotIn("falsifier", self.all.lower())      # the user's word is "fails if"
+        c = self.fig(12)
+        for task in ("T86", "T87", "T88"):
+            self.assertIn(task, c)
+        self.assertIn("NULL, AS REGISTERED", c)               # T86 is a registered null, and says so
+        self.assertIn("+30 and +62 ms", c)
+        self.assertIn("−1,671 ± 45", c)
+        self.assertIn(f.ms("l_c32_both"), f.derived())       # the load arms are readable, even where only contrasts are shown
+
+    def test_the_load_rows_carry_the_engine_batch_caveat(self):
+        """T86/T87 raise max-num-seqs 4 -> 8, so their absolute TTFT must never sit beside the 8:4 ladders."""
+        c = self.fig(12)
+        self.assertIn("max-num-seqs 4 → 8", c)
+        self.assertIn("compare within a load level only", c)
+        for n in (10, 11):                                    # the ladders never print a load-row TTFT
+            for key in ("l_c16_admit", "l_c16_both", "l_c32_admit", "l_c32_both", "q_c32_cpu", "q_c32_disk", "q_c32_both"):
+                self.assertNotIn(f.ms(key), self.fig(n), key)
+
+    def test_the_llama_headline_is_quoted_as_three_sessions(self):
+        for n in (10, 12):
+            for cell in ("+20 ± 63", "−291 ± 61", "−44 ± 62"):
+                self.assertIn(cell, self.fig(n), (n, cell))
+        self.assertIn("two of three", self.fig(10))
+        self.assertIn("+626 ± 21", self.fig(11))              # the native gap replicated
 
     # ------------------------------------------------------------------ the wording rules (HANDOUT sec 2)
     def test_mtds_is_two_cells_and_never_beaten_bare(self):
@@ -194,6 +213,9 @@ class FigTest(unittest.TestCase):
         self.assertIn("page-cache resident", b)
         self.assertIn("0 GB of reads", b)
         self.assertIn("host RAM", b)
+        self.assertIn("20 GB from the device for 3.6 M hit tokens", b)   # T87: still resident at 4x the load
+        self.assertIn("Still page-cache resident", self.fig(12))
+        self.assertNotIn("finally touch the device", self.all)           # the 09-12 guess T87 disproved
 
     def test_the_admission_mechanism_is_conceded_and_the_asymmetry_claimed(self):
         for n in (4, 7):
@@ -207,16 +229,32 @@ class FigTest(unittest.TestCase):
         self.assertIn("Three synthetic reuse structures from our own generator", c)
         self.assertIn("Production traces remain future work", c)
 
-    def test_the_learner_slide_is_a_bound_not_a_verdict_on_rl(self):
+    def test_the_learner_slides_tell_the_final_rl_story(self):
+        """HANDOUT sec 10 (09-13): the room near the rule is real, the footprint is controllable, no learner yet keeps
+        the room; the rule and admission carry the result. Never "RL failed", never "RL works"."""
         for n in (8, 13):
-            self.assertNotIn("RL failed", self.fig(n))
+            t = self.fig(n)
+            self.assertNotIn("RL failed", t.replace("Never say RL failed", ""))
+            self.assertNotIn("RL works", t.replace("never say RL works", ""))
         d = self.fig(13)
-        self.assertIn("The room exists", d)
-        self.assertIn("reaches it", d)
-        self.assertIn("cannot keep it", d)
-        self.assertIn("+1,230", d)                            # its own inversions DID beat the rule
-        self.assertIn("2,795", d)                             # against a measured ceiling
-        self.assertIn("replaceable", self.fig(8))             # proposals 1 and 2 carry the result
+        self.assertIn("The room near the rule is real, the footprint is controllable, no learner yet keeps the room", d)
+        self.assertIn("the rule and admission carry the result", d)
+        self.assertIn("constrained contextual bandit", d)
+        # TABLE E: the convex price curve, all six points
+        for price in ("1.12 s", "1.00 s", "1.88 s", "4.5 s", "4.3 s", "4.35 s"):
+            self.assertIn(price, d)
+        self.assertIn("straight line; it was wrong", d)        # the registered prediction, recorded
+        # TABLE D: the three live learners, V and the footprint beside each
+        for v in ("−511 ± 59", "−695 ± 60", "−274 ± 60"):
+            self.assertIn(v, d)
+        for cell in ("−1,063 ms", "−1,481 ms", "−233 ms", "+1,230 ms each", "+3.7 points"):
+            self.assertIn(cell, d)
+        self.assertNotIn("4.4 s per excess deferral", self.fig(8))   # the 09-12 constant; it is a curve now
+        e = self.fig(8)
+        self.assertIn("about 1 s each near the rule and 4.4 s each beyond twenty points", e)
+        self.assertIn("THE FOOTPRINT IS CONTROLLABLE", e)
+        self.assertIn("proposals 1 and 2 carry the result", e)
+        self.assertIn("feasible region measured", e)
 
     def test_no_ttft_win_is_claimed_over_peek(self):
         self.assertNotIn("PEEK", self.all)
@@ -225,6 +263,7 @@ class FigTest(unittest.TestCase):
         with open(HANDOUT) as fh:
             handout = fh.read()
         self.assertIn("Thirteen slides", handout)
+        self.assertIn("nothing pending", handout)             # the deck is built from the final revision
         for n in range(1, 14):
             self.assertIn(f"| {n} |", handout)                # the slide is in the handout's table
 
