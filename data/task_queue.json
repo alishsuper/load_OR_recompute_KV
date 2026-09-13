@@ -948,7 +948,7 @@
     },
     {
       "id": "T91",
-      "status": "BUILT on branch t91; launches at T88's marker (merge)",
+      "status": "BUILT (f329b18 on t91); launches at T88's marker (merge)",
       "priority": "P1",
       "title": "THE BUDGETED RESIDUAL: T80's learner that prices its own footprint -- a deferring inversion must clear a bar that rises while the learner's excess deferral over the rule exceeds 8 points and falls while it is under (plus T90's locked exploration; no fixed price)",
       "why": "T89 measured the externality as a convex curve (1.1 / 1.0 / 1.9 s per excess deferral at +4 / +7 / +13 points; ~4.4 s at the learners' +20 and +44) and T90 showed that a FIXED bar bounds nothing: every stratum clears it and the learner walks onto the steep part (+28 points, -695). The one design left with a mechanism behind it is a learner that bounds its own excess. This is the RL slide's missing experiment; a null is a clean ending ('bounded to the cheap region, the residual is worth a few hundred ms at most'), a positive is the first learner win of the project. User 09-13: 'any suggestion what we could run before 6pm?'.",
@@ -965,8 +965,8 @@
       "fails_if": "V < -100 ms at t < -3 -- then even a footprint-bounded residual loses, and the RL chapter closes with the curve and eight learners.",
       "machine_hours": 5.0,
       "work_hours": 1.5,
-      "start": "Sun 09-13 13:15",
-      "eta_end": "Sun 09-13 18:15",
+      "start": "Sun 09-13 13:35",
+      "eta_end": "Sun 09-13 18:35",
       "notes": "BUILT 09-13 12:20 on branch t91 (worktree RL_KV_t91). Serving path: RLKV_WAIT_POLICY_EXCESS_BUDGET / _ETA in bounded_fs_tier.py (the learner counts the rule's deferrals and its own on every sticky priced decision; the bar rises by eta x (excess - budget) per decision and floors at 0; only deferring inversions pay it; combined with any fixed price as a max). Runner scripts/t91_budget_policy.sh = T80's pair + lock + budget 0.08 / eta 0.5; arms t91_rule_p1l / t91_budget_p1l. Launcher scripts/t91_launch.sh merges t91 at T88's marker. 22 tests. The existing suite caught one defect before commit (the inverted counter slipped under the budget block).",
       "order": 2
     },
@@ -1703,7 +1703,7 @@
     },
     {
       "id": "T88",
-      "status": "RUNNING since 10:25 (three arms: stock / cpu-only / both)",
+      "status": "RUNNING since 10:25; arm 2 of 3 (cpu-only); stock banked",
       "priority": "P2",
       "title": "THE THIRD REPLICATE of the Llama anchor (T81's runner verbatim, suffix n2): native vLLM / LMCache cpu-only / LMCache disk + both, one session -- which of T76's +20 and T81's -291 is the session noise?",
       "why": "T76 (05:38) and T81 (21:40) measured the same configuration at the same 2 x 200 GB budget on the same workload and disagree on cpu-only -> both: +20 +/- 63 against -291 +/- 61, non-overlapping, at similar hit volume (2.40M vs 2.43M hit tokens). With two points the report cannot say whether the disk tier with both mechanisms is free or modestly better than cpu-only. A third session decides, and because it reuses T81's runner it replicates the +641 ms stock result at no extra cost. Requested by the user 09-11 22:25 ('add the third replicate for sunday').",
@@ -1721,7 +1721,7 @@
       "machine_hours": 2.5,
       "work_hours": 0.5,
       "start": "Sun 09-13 10:25",
-      "eta_end": "Sun 09-13 12:55",
+      "eta_end": "Sun 09-13 13:20",
       "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests. RE-POINTED 09-11 23:00: the meeting moved to Mon 09-14 09:00 and the report is written Sunday from 17:00, so the Sunday hold became wrong; the target is now Sat 12:45, i.e. as soon as the chain ends. || 09-12 16:36 (user): moved BEHIND T89/T90 so the RL pair ends by Sun ~09:15 and a re-run of T90 has room; T88 is the replicate and is the one to squeeze if that re-run happens. Waiter re-armed on T90's marker (the T90 launcher writes a marker on every path).",
       "order": 1
     },
