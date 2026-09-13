@@ -387,58 +387,79 @@ def fig_01(out):
 
 # ====================================================================== 2  the device in the middle
 def fig_02(out):
-    s = Svg("Slide 2: the device in the middle -- on a saturated SSD a cache hit can arrive later than the "
-            "recompute it was meant to replace, because the request waits behind everything already queued")
+    s = Svg("Slide 2: the device in the middle -- one request R and its two choices. Fetching its cached KV means waiting "
+            "behind the requests already reading from the SSD; recomputing skips the SSD and shares the GPU. On a busy drive "
+            "the recompute gives R its first token sooner")
     shead(s, 2, "Why a cache hit can be slower than no cache at all",
-          "One request drawn twice: taking its hit from the SSD, or recomputing the same tokens. The blocks show the mechanism, not a measurement.")
-    legend(s, 40, 120, [(IO_C, "waiting on the SSD tier"), (GPU_C, "computing on the GPU"), (OURS_C, "the difference")])
+          "One request, R, arriving at one moment, and its two choices. The blocks show the mechanism, not a measurement.")
+    x0 = 200                                            # R arrives here; both choices share this time axis
+    X = lambda t: x0 + t
+    Q = 300                                             # the SSD queue ahead of R: requests 1, 2, 3 reading first
+    t_a, t_b = 620, 400                                 # R's first token under choice A and under choice B
 
-    x0 = 190
-    # lane A: take the hit
-    fit(s, 170, 196, "Takes its hit", 13, left=40, anchor="end", fill=INK, weight="bold")
-    fit(s, 170, 214, "from the SSD", 13, left=40, anchor="end", fill=INK, weight="bold")
-    widths = [(118, "a load already in flight", 0.55), (104, "another request's load", 0.45), (96, "and another", 0.35),
-              (286, "THIS request's load", 0.95), (104, "prefill the rest", None)]
-    x = x0
-    for w, lab, tint in widths:
-        col = GPU_C if tint is None else IO_C
-        rrect(s, x, 176, w - 6, 46, _blend(col, tint if tint else 0.8), rx=4)
-        fit(s, x + (w - 6) / 2, 244, lab, 10.5, right=x + w + 40, left=x - 40, anchor="middle", fill=MUTED)
-        x += w
-    a_end = x
-    s.dashed(a_end, 168, a_end, 290, INK, 1.5)
-    fit(s, a_end + 8, 182, "first token", 12, right=1240, fill=INK, weight="bold")
+    legend(s, 40, 104, [(SLATE, "dark blocks: R, the request we follow"), (_blend(SLATE, 0.28), "pale blocks: requests 1, 2, 3"),
+                        (IO_C, "red: work on the SSD"), (GPU_C, "blue: work on the GPU")])
 
-    # lane B: recompute
-    fit(s, 170, 316, "Recomputes", 13, left=40, anchor="end", fill=INK, weight="bold")
-    fit(s, 170, 334, "the same tokens", 13, left=40, anchor="end", fill=INK, weight="bold")
-    rrect(s, x0, 296, 400, 46, _blend(GPU_C, 0.8), rx=4)
-    fit(s, x0 + 200, 364, "prefill the whole prompt on the GPU -- no queue to wait in", 10.5, right=900, left=x0, anchor="middle", fill=MUTED)
-    b_end = x0 + 400
-    s.dashed(b_end, 288, b_end, 410, INK, 1.5)
-    fit(s, b_end + 8, 302, "first token", 12, right=1240, fill=INK, weight="bold")
+    def blk(t0, t1, y, h, col, strong, text, size=11):
+        rrect(s, X(t0) + 1, y, t1 - t0 - 2, h, _blend(col, 0.88 if strong else 0.28), rx=4)
+        fit(s, X((t0 + t1) / 2), y + h / 2 + 4, text, size, right=X(t1) + 2, left=X(t0) - 2, anchor="middle",
+            fill="#ffffff" if strong else INK, weight="bold" if strong else "normal")
 
-    # the difference
-    rrect(s, b_end, 386, a_end - b_end, 26, _blend(OURS_C, 0.22), rx=4)
-    arrow_h(s, b_end + 4, a_end - 4, 399, AMBER, 2)
-    fit(s, a_end + 10, 403, "the hit arrived LATER than the recompute would have", 12, right=1244, fill=AMBER, weight="bold")
-    arrow_h(s, x0, 1180, 432, MUTED, 2)
-    fit(s, 1184, 436, "time", 12, right=1244, fill=MUTED)
+    def lanes(y_ssd, y_gpu_r, y_gpu_o):
+        fit(s, 186, y_ssd + 20, "SSD", 13, left=40, anchor="end", fill=IO_C, weight="bold")
+        fit(s, 186, y_gpu_r + 18, "GPU · R", 12, left=40, anchor="end", fill=GPU_C, weight="bold")
+        fit(s, 186, y_gpu_o + 14, "GPU · others", 11, left=40, anchor="end", fill=GPU_C)
+        for k in range(3):                              # requests 1-3 read first, then prefill -- in BOTH choices
+            blk(k * 100, (k + 1) * 100, y_ssd, 30, IO_C, False, f"req {k + 1} load")
+            blk(k * 100 + 100, k * 100 + 170, y_gpu_o, 20, GPU_C, False, f"req {k + 1}", 10.5)
 
-    cards = [("WHAT IS QUEUED AHEAD", IO_C,
-              "Other requests' loads, and LMCache's own write stream: it stores every chunk of every prompt, so reads "
-              "wait behind writes on the same device."),
-             ("WHY IT KEEPS MOVING", PURPLE,
-              "The queue depends on what else is running. The same hit is a win at one moment and a loss a second later, "
-              "so no fixed threshold can be right twice."),
+    def first_token(t, y0, y1, label_y):
+        s.line(X(t), y0, X(t), y1, INK, 2)
+        fit(s, X(t) + 8, label_y, "R's first token", 12.5, right=1240, fill=INK, weight="bold")
+
+    # ---- choice A: fetch
+    card(s, 40, 116, 1200, 172, IO_C, tint=0.04)
+    label(s, 62, 138, "CHOICE A · FETCH R'S CACHED KV FROM THE SSD", IO_C, size=11, right=1230)
+    lanes(150, 188, 218)
+    blk(Q, 540, 150, 30, IO_C, True, "R's load: its cached KV")
+    blk(540, t_a, 188, 26, GPU_C, True, "prefill rest", 10.5)
+    first_token(t_a, 146, 242, 170)
+    polyline(s, [(X(0), 246), (X(0), 252), (X(Q), 252), (X(Q), 246)], AMBER, 2)
+    fit(s, X(0), 272, "R waits here: the drive is still busy with requests 1, 2 and 3, which asked first", 11.5,
+        right=1230, fill=AMBER, weight="bold")
+
+    # ---- choice B: recompute
+    card(s, 40, 296, 1200, 150, GPU_C, tint=0.04)
+    label(s, 62, 318, "CHOICE B · RECOMPUTE: R SKIPS THE SSD", GPU_C, size=11, right=1230)
+    lanes(330, 368, 398)
+    fit(s, X(t_b + 16), 350, "R does not use the SSD at all", 11.5, right=X(t_a) - 8, fill=MUTED)
+    blk(0, t_b, 368, 26, GPU_C, True, "R: prefill the whole prompt")
+    first_token(t_b, 326, 422, 386)
+    fit(s, X(0), 436, "requests 1-3 still prefill beside R on the GPU", 11, right=X(t_b) - 6, fill=MUTED)
+
+    # ---- the comparison, on the shared time axis
+    s.dashed(X(t_a), 242, X(t_a), 486, INK, 1.2)
+    s.dashed(X(t_b), 422, X(t_b), 486, INK, 1.2)
+    rrect(s, X(t_b), 458, t_a - t_b, 26, _blend(AMBER, 0.22), rx=4)
+    arrow_h(s, X(t_b) + 4, X(t_a) - 4, 471, AMBER, 2)
+    fit(s, X(t_a) + 10, 468, "this gap: recomputing gave R its first token sooner", 12.5, right=1240, fill=AMBER, weight="bold")
+    fit(s, X(t_a) + 10, 484, "empty the drive's queue and choice A wins instead", 11.5, right=1240, fill=INK)
+    arrow_h(s, X(0), 1180, 504, MUTED, 2)
+    s.line(X(0), 498, X(0), 510, MUTED, 2)
+    fit(s, X(0), 522, "R arrives", 11, right=X(0) + 60, left=X(0) - 60, anchor="middle", fill=MUTED)
+    fit(s, 1184, 508, "time", 12, right=1244, fill=MUTED)
+
+    cards = [("WHAT R WAITS BEHIND", IO_C,
+              "Other requests' reads, and LMCache's own writes: it stores every chunk of every prompt on the same drive."),
+             ("THE QUEUE DECIDES", PURPLE,
+              "With nothing queued, R's load starts at once and fetching wins. The queue changes with the traffic, so no "
+              "fixed threshold is right twice."),
              ("WHAT WE MEASURED", GREEN,
-              "Turning LMCache's SSD tier on costs +3,373 ± 105 ms of time to first token per request on Llama-2 "
-              "(1,000 requests, hits served).")]
+              "Turning LMCache's SSD tier on costs +3,373 ± 105 ms per request on Llama-2 (T76, 1,000 requests; ± is the "
+              "paired standard error).")]
     for i, (title, col, body) in enumerate(cards):
-        x = 40 + i * 406
-        note(s, x, 478, 388, 150, body, col, title, size=12)
-    fit(s, 40, 652, "± is the paired standard error on the same request indices. Arm lm_s1_disk against lm_s1_cpuonly, task T76, one session.", 11, right=1240, fill=MUTED)
-    takeaway(s, "A cache hit is not free: it buys GPU work by spending queue time on a device that is already busy, and the exchange rate moves with the load.")
+        note(s, 40 + i * 406, 534, 388, 116, body, col, title, size=12)
+    takeaway(s, "A cache hit is not free: it trades GPU time for time waiting on a busy drive, and the exchange rate moves with the queue.")
     write(s, out)
 
 

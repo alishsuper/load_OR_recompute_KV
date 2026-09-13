@@ -48,6 +48,11 @@ greps that field. `fact()` refuses an unregistered number.
   banked; slides 10 and 11 quote the third session; slide 11's caveat says T87 was still page-cache
   resident, which corrects the 09-12 wording that the load rung would touch the device.
 
+* **09-13, later** — slide 2 redrawn on the user's request: one request R with two labelled choices (fetch,
+  recompute) on one time axis, an SSD lane and a GPU lane in each, and requests 1-3 drawn in both, so the
+  queue R waits behind and the other requests' prefills are visible. The old label "no queue to wait in"
+  is gone, since a recompute still shares the GPU.
+
 ## Known discrepancies against HANDOUT.md (09-12)
 
 * Table A's disk row: the handout says 10,997 ms; the banked arm file `lm_s1_disk.json` and T76's own

@@ -256,6 +256,19 @@ class FigTest(unittest.TestCase):
         self.assertIn("proposals 1 and 2 carry the result", e)
         self.assertIn("feasible region measured", e)
 
+    def test_slide_two_draws_one_request_and_its_two_choices(self):
+        """User 09-13: the old slide 2 read as two scenarios and hid the other requests' prefills. It must show ONE
+        request R with two labelled choices, an SSD and a GPU lane in each, and requests 1-3 in both."""
+        t = self.fig(2)
+        self.assertIn("CHOICE A · FETCH R'S CACHED KV FROM THE SSD", t)
+        self.assertIn("CHOICE B · RECOMPUTE: R SKIPS THE SSD", t)
+        self.assertEqual(t.count("R's first token"), 2)
+        self.assertEqual(t.count("GPU · others"), 2)             # the other requests' prefills are drawn in both
+        self.assertEqual(t.count("req 1 load"), 2)               # and their loads are the same in both choices
+        self.assertIn("R waits here", t)
+        self.assertIn("empty the drive's queue and choice A wins instead", t)
+        self.assertNotIn("no queue to wait in", t)                # the recompute still shares the GPU
+
     def test_no_ttft_win_is_claimed_over_peek(self):
         self.assertNotIn("PEEK", self.all)
 
