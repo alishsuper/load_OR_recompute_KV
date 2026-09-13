@@ -1,4 +1,4 @@
-# Handout for the Mon 2026-09-14 09:00 meeting deck (written Sat 09-12 12:30; cells marked PENDING land tonight)
+# Handout for the Mon 2026-09-14 09:00 meeting deck (final: Sun 09-13 18:50 -- every experiment is banked, nothing pending)
 
 Read this whole file before opening a figure file. It is the contract between the session that runs the
 experiments (the "chain session", which keeps banking results into `data/` and `results/` until Sunday ~11:00)
@@ -29,12 +29,12 @@ Every number in a table carries its arm name, task, session and n. Say "fails if
 | 5 | Problem 3: can a learned policy beat a rule here? | two loops: "train in a simulator, deploy" (KVP) vs "measure in the engine against a ceiling" (nobody). LCR and CacheScout assert RL is too slow and use a GBDT / a counter. The question mark sits over the decision diamond. | claims register C6 `improves`, C3 |
 | 6 | Proposal 1: the zero-constant fetch-or-recompute rule | the inequality with its three MEASURED inputs: decline a hit iff (bytes queued ahead + its own bytes) / measured delivered rate, net of the GPU backlog, exceeds its recompute time. No constant anywhere; the inputs are read from the tier and the engine at decision time. | claim C10 (`data/claims_context.json`), `bounded_fs_tier.py` wait mode |
 | 7 | Proposal 2: store admission by the recompute asymmetry | the counter (admit on the second sighting, touch >= 2) AND the gate (act only where the measured read-vs-recompute sign says a read is not already a win). Caption must say: the mechanism is classical; the finding is that on a real KV tier 9 of 10 writes never pay back, so the counter recovers most of the oracle losslessly. | claim C11; T36, T54, T62, T76, T53 |
-| 8 | Proposal 3: a learner as a RESIDUAL over the rule (the proposal slide) | the rule stays in charge; the bandit may INVERT it per live margin stratum (quintiles of the rule's own margin), explores with a coin inside each stratum so its estimates are causal, and charges each extra deferral its measured price. Frame explicitly as replaceable: proposals 1 and 2 carry the result; this one locates the ceiling. | claim C6; notes `t68_live_2026-09-11.md`, `t80_live_2026-09-11.md`, `t89_*` (PENDING) |
+| 8 | Proposal 3: a learner as a RESIDUAL over the rule (the proposal slide) | the rule stays in charge; a constrained contextual bandit may INVERT it per live margin stratum (quintiles of the rule's own margin), explores with a coin inside each stratum so its estimates are causal, and must pay for its FOOTPRINT: the queue time its extra deferrals impose on everyone else, which we measured as a curve (TABLE E). Frame explicitly as a PROPOSAL whose feasible region is measured: proposals 1 and 2 carry the result; this one says where a learner could still pay and why every learner so far did not. | claim C6; notes `t80_live_2026-09-11.md`, `t89_price_of_a_deferral_2026-09-13.md`, `t90_priced_bandit_2026-09-13.md`, `t91_budgeted_residual_2026-09-13.md` |
 | 9 | Setup | vLLM engine <-> LMCache connector <-> CPU tier <-> SSD, with OUR HOOK as two small switches at the lookup and at the store; the client sends the workload; the counters we read. Text block below. | section 4 of this file |
 | 10 | Results A: Llama on LMCache | TABLE A | section 3 |
 | 11 | Results B: Qwen on LMCache, and the two-model anchor | TABLE B | section 3 |
 | 12 | Results C: robustness (workloads, load, replicates, MTDS) | TABLE C | section 3 |
-| 13 | The RL result and the ask | TABLE D (the learners) + one line for the A100 ask | section 3, section 5 |
+| 13 | The RL result and the ask | TABLE E (the price curve) + TABLE D (the learners, three live rows) + one line for the A100 ask. The sentence: "the room near the rule is real, the footprint is controllable, no learner yet keeps the room; the rule and admission carry the result". | section 3, section 5 |
 
 ## 2. Wording rules (each one has cost us before)
 
@@ -180,7 +180,49 @@ tests whether it is also a GPU-class property. T15 is built; only the lead time 
 `docs/paper/WRITEUP.md` (contribution list), `docs/analysis/RELATED_WORK.md` sec 0 (what prior art already did);
 `data/claims_context.json` (the register, ranked by novelty of the method).
 
-## 9. Pending cells the chain session fills in (do not guess them)
+## 9. Status at hand-over (Sun 09-13 18:50)
 
-T87 (Qwen load rung, Sat ~17:15), Nothing pending: T88, T89, T90 and T91 are all banked (rows above). The chain is idle. This file is updated in place as each lands;
-`git log -- docs/meeting_0914/HANDOUT.md` shows the revisions.
+Nothing pending. Every task in the chain is banked: T76, T55, T68, T53, T80, T81, T82, T84, T85, T86, T87, T88, T89, T90,
+T91. The machine is idle (no engine, no waiter, no alert). The queue holds only the report (T52), Monday's A100 ask (T69),
+the T73 footnote and eleven PLANNED tasks for next week (T92-T102, not built) -- see `data/task_queue.json`.
+`git log -- docs/meeting_0914/HANDOUT.md` shows this file's revisions; main is at the commit that banked T91.
+
+## 10. The RL story in one table (slides 8 and 13) -- TABLE E, the price of a deferral, and the three live learners
+
+The externality: what one EXTRA deferral (a hit the policy declines beyond what the rule declines) costs the OTHER requests
+in the queue, per excess deferral, measured on Llama-2 on our tier (the instrument), same session as its control.
+
+| excess deferral share over the rule | source | price per excess deferral |
+|---|---|---:|
+| +4.1 points (148 forced) | T89 dose arm, undecided +79 +/- 52 ms over 2,101 | **1.12 s** |
+| +6.9 points (313 forced) | T89 dose arm, +147 +/- 53 over 2,141 | **1.00 s** |
+| +13.4 points (711 forced) | T89 dose arm, +617 +/- 55 over 2,161 | **1.88 s** |
+| +20 points | T80's learner, -1,063 ms x 2,181 undecided | ~4.5 s |
+| +28 points | T90's learner, -1,481 ms x 2,181 undecided | ~4.3 s |
+| +44 points | T68's fitted policy, -2,322 ms x 2,221 undecided | ~4.35 s |
+
+Reading: ~1 s within ten points of the rule, ~4.4 s beyond twenty; convex (T89's registered ratio 0.60, on the boundary).
+Against it, T80's strata were worth +5.1 / +4.4 / +2.6 s to their OWN requests: the room near the rule is real.
+
+| live learner (Llama, our tier, same session, 4,800 requests) | what it added to T80 | V = rule - learner | excess | footprint per undecided | its own inversions |
+|---|---|---:|---:|---:|---:|
+| T80 rule-anchored causal bandit | -- | -511 +/- 59 | +20 pts | -1,063 ms | **+1,230 ms** each (n=1,038) |
+| T90 congestion-priced bandit | a fixed 1.0 s bar (T89's +10 price) + exploration locked at 5% | -695 +/- 60 | +28 pts | -1,481 ms | +561 each |
+| T91 budgeted residual | a self-rising bar while the excess exceeds 8 points | **-274 +/- 60** | **+3.7 pts** | **-233 ms** | -740 each (froze in the fill phase) |
+
+Reading for the slide: the footprint is CONTROLLABLE (T91), the room is REAL (T80's own inversions, T89's curve), and no
+learner yet keeps the room: T80 lost it to the footprint, T90's fixed bar bounded nothing, T91's bar wound up on the wrong
+excess measure and froze. The corrected design is next week's T93 (trailing-window excess against the realised share, a bar
+that can release, stationary exploration); the arithmetic caps its upside at a few hundred ms. Say "a constrained contextual
+bandit that owns the residual over the rule and prices its own footprint"; never "RL failed"; never "RL works".
+
+## 11. What changed since the plan of Saturday noon (for the deck session)
+
+- T86: beside admission the fetch rule has NO regime on LMCache up to concurrency 32 (0% declines; the rate it sees is the
+  page cache's). Scenario framing by write-path control, never stacked.
+- T87: on Qwen the tier pays MORE under load (-1,671, -48%); admission still costs (+625); the rule silent.
+- T88: parity replicates (-44; three sessions +20 / -44 / -291); the native gap replicates (+626 / +641).
+- T89 / T90 / T91: TABLE E and TABLE D above. My registered predictions were wrong three times (linear -> convex; null ->
+  fail; null -> fail) and each is recorded in the task's result.
+- The engine-batch caveat: T86/T87's load levels raise max-num-seqs 4 -> 8, so their absolute TTFT is not comparable to
+  the 8:4 ladders; only within-level contrasts are estimands.
