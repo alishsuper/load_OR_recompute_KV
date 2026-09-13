@@ -153,7 +153,7 @@ class AfterTheWindowFills(unittest.TestCase):
         t = online_tier(); fill(t, [1e6] * 20); n0 = len(t._wait_policy_online["window"])
         go(t, "f")
         self.assertEqual(len(t._wait_policy_online["window"]), n0 + 1)
-        blk = SRC.split('_onl = getattr(self, "_wait_policy_online", None)', 1)[1][:2500]
+        blk = SRC.split('_onl = getattr(self, "_wait_policy_online", None)', 1)[1][:4500]   # the block grew with T90/T91
         self.assertLess(blk.index("_rank = sum("), blk.index("_w.append(_m)"))
 
 

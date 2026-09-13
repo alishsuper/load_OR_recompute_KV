@@ -484,6 +484,15 @@ def gate_config_from_env(env=None) -> dict:
         "wait_policy_price_ms": float(env.get("RLKV_WAIT_POLICY_PRICE_MS", "0") or 0),
         # T90: the exploration rate once a stratum is estimating (has >= nmin rewards on both sides); -1 keeps eps.
         "wait_policy_eps_locked": float(env.get("RLKV_WAIT_POLICY_EPS_LOCKED", "-1") or -1),
+        # T91 (09-13): THE LEARNER PRICES ITS OWN FOOTPRINT. T89 measured the externality as a convex curve (~1 s per excess
+        # deferral within ~10 points of the rule, ~4.4 s beyond 20) and T90 showed a FIXED bar bounds nothing: every stratum
+        # clears it and the learner walks onto the steep part. Here a deferring inversion must clear a bar that RISES while the
+        # learner's excess deferral over the rule (its deferrals minus the rule's own, over its priced decisions) exceeds the
+        # budget and falls back toward 0 while it is under -- a Lagrangian price on the footprint, set by the learner itself.
+        # -1 = off (T80/T90 behaviour). ETA is seconds of bar per unit of excess per decision (0.5: an overshoot of 5 points
+        # raises the bar ~2.5 s over 100 decisions).
+        "wait_policy_excess_budget": float(env.get("RLKV_WAIT_POLICY_EXCESS_BUDGET", "-1") or -1),
+        "wait_policy_excess_eta": float(env.get("RLKV_WAIT_POLICY_EXCESS_ETA", "0.5") or 0.5),
         "wait_log": env.get("RLKV_WAIT_DECISION_LOG", ""),                         # T37 (09-05): per-decision jsonl (wait_s, backlog_s, rec_s, defer) for the lane-4 bound
         "tokens_per_block": int(env.get("RLKV_TOKENS_PER_BLOCK", "16")),
         "ttft_feed": env.get("RLKV_TTFT_FEED") or None,
@@ -778,6 +787,16 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
             if _el > 1.0:
                 raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_EPS_LOCKED={_el}: a probability")
             self._wait_policy_online["eps_locked"] = _el if _el >= 0 else None
+            _bud = float(_g.get("wait_policy_excess_budget") if _g.get("wait_policy_excess_budget") is not None else -1)
+            if _bud > 0.9:
+                raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_EXCESS_BUDGET={_bud}: a fraction of decisions, not points")
+            _eta = float(_g.get("wait_policy_excess_eta") if _g.get("wait_policy_excess_eta") is not None else 0.5)
+            if _eta < 0:
+                raise RuntimeError(f"RLKV: RLKV_WAIT_POLICY_EXCESS_ETA={_eta}: cannot be negative")
+            self._wait_policy_online["budget"] = _bud if _bud >= 0 else None
+            self._wait_policy_online["eta"] = _eta
+            self._wait_policy_online["bar_s"] = 0.0
+            self._wait_policy_online["n_dec"] = 0; self._wait_policy_online["n_defer_learner"] = 0; self._wait_policy_online["n_defer_rule"] = 0
         # T89: the forced-deferral knob. Refused above 0.9 -- at 1.0 every fetch becomes a defer and the arm is the
         # never-fetch constant under a measurement's name, which is the failure T56's alpha-0 arm already covers.
         self._wait_force_defer_frac = float(_g.get("wait_force_defer_frac") or 0.0)
@@ -860,6 +879,12 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                                    "read from its banked output, not chosen. At 0 this is T80's rule (invert wherever the "
                                    "estimate is positive), which lost 511 ms to exactly this externality.)",
                                    _o["price_s"] * 1000)
+                if _o.get("budget") is not None:
+                    logger.warning("RLKV: ONLINE POLICY EXCESS BUDGET ACTIVE (T91: the learner prices its own footprint -- a deferring "
+                                   "inversion must clear a bar that rises while the learner's excess deferral over the rule exceeds "
+                                   "%.1f points and falls while it is under; eta %.2f s per unit excess per decision. T89 measured the "
+                                   "externality at ~1 s per deferral within 10 points of the rule and ~4.4 s beyond 20; T90's fixed bar "
+                                   "bounded nothing.)", _o["budget"] * 100, _o["eta"])
                 if _o.get("eps_locked") is not None:
                     logger.warning("RLKV: ONLINE POLICY EXPLORATION LOCKS at %.0f%% once a stratum is estimating (T90; T80 held %.0f%% throughout)",
                                    _o["eps_locked"] * 100, _o["eps"] * 100)
@@ -1220,7 +1245,17 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                     st[f"wait_policy_online_q{_stratum}_t_deci"] = int(round(max(-99.0, min(99.0, _e[1])) * 10))
                     # T90: the bar is the congestion PRICE where inverting would ADD a deferral (the rule said fetch);
                     # an inversion that fetches relieves the queue and keeps T80's bar of 0.
-                    _greedy = _e[0] > (0.0 if defer else _onl.get("price_s", 0.0))
+                    # T91: the self-priced bar. Only a DEFERRING inversion (the rule said fetch) pays it; the bar is the larger of
+                    # the fixed price (T90) and the learner's own running price of its excess (T91).
+                    _bar = _onl.get("price_s", 0.0)
+                    if _onl.get("budget") is not None:
+                        _n = max(_onl.get("n_dec", 0), 1)
+                        _excess = (_onl.get("n_defer_learner", 0) - _onl.get("n_defer_rule", 0)) / _n
+                        _onl["bar_s"] = max(0.0, _onl.get("bar_s", 0.0) + _onl["eta"] * (_excess - _onl["budget"]))
+                        st["wait_policy_excess_milli"] = int(round(_excess * 1000))
+                        st["wait_policy_bar_milli"] = int(round(_onl["bar_s"] * 1000))
+                        _bar = max(_bar, _onl["bar_s"])
+                    _greedy = _e[0] > (0.0 if defer else _bar)
                 _act = _greedy
                 # T90: once a stratum has an estimate on both sides the coin only maintains it -- T80 kept exploring at
                 # 20% for 2,200 decisions after its strata had locked (by ~400), and that randomisation cost -1,413 s.
@@ -1228,9 +1263,15 @@ class BoundedFileSystemTierManager(FileSystemTierManager):
                 if sticky and req_id is not None and _onl["rng"].random() < _eps:
                     _act = not _greedy; explored = True
                     st["wait_policy_explored"] = st.get("wait_policy_explored", 0) + 1
+                _rule_said_defer = defer
                 if _act:
                     defer = not defer; inverted = True
                     st["wait_policy_inverted"] = st.get("wait_policy_inverted", 0) + 1
+                # T91: the running excess is counted on every sticky priced decision, inverted or not.
+                if _onl.get("budget") is not None and sticky and req_id is not None:
+                    _onl["n_dec"] = _onl.get("n_dec", 0) + 1
+                    _onl["n_defer_rule"] = _onl.get("n_defer_rule", 0) + int(bool(_rule_said_defer))
+                    _onl["n_defer_learner"] = _onl.get("n_defer_learner", 0) + int(bool(defer))
                 st["wait_policy_online_inverting_strata"] = sum(
                     1 for _r in _onl["stats"].values()
                     if (online_policy_estimate(_r, _onl["nmin"]) or (0.0, 0.0))[0] > 0.0)

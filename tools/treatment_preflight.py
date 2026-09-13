@@ -133,6 +133,11 @@ def build(env):
         tier._wait_policy_online["price_s"] = float(g.get("wait_policy_price_ms") or 0.0) / 1000.0
         _el = float(g.get("wait_policy_eps_locked") if g.get("wait_policy_eps_locked") is not None else -1)
         tier._wait_policy_online["eps_locked"] = _el if _el >= 0 else None
+        _bud = float(g.get("wait_policy_excess_budget") if g.get("wait_policy_excess_budget") is not None else -1)
+        tier._wait_policy_online["budget"] = _bud if _bud >= 0 else None
+        tier._wait_policy_online["eta"] = float(g.get("wait_policy_excess_eta") or 0.5)
+        tier._wait_policy_online["bar_s"] = 0.0; tier._wait_policy_online["n_dec"] = 0
+        tier._wait_policy_online["n_defer_learner"] = 0; tier._wait_policy_online["n_defer_rule"] = 0
     tier._admit_price = str(g.get("admit_price") or "").strip() not in ("", "0", "false", "False")
     tier._reuse_num, tier._reuse_den = {}, {}
     tier._admit_price_min_n = int(os.environ.get("RLKV_STORE_ADMIT_PRICE_MIN_N", "200"))

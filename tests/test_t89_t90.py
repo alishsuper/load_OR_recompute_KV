@@ -183,11 +183,11 @@ class ThePrice(unittest.TestCase):
 
     def test_the_bar_is_conditional_on_the_rules_own_decision_in_the_source(self):
         blk = SRC.split('_greedy = _e[0] >', 1)[1][:120]
-        self.assertIn('(0.0 if defer else _onl.get("price_s", 0.0))', blk)
+        self.assertIn('(0.0 if defer else _bar)', blk)
 
     def test_the_bar_is_the_price_not_zero_in_the_source(self):
-        blk = SRC.split('_greedy = _e[0] >', 1)[1][:120]
-        self.assertIn('_onl.get("price_s", 0.0)', blk)
+        blk = SRC.split('_bar = _onl.get("price_s", 0.0)', 1)[1][:900]
+        self.assertIn('_greedy = _e[0] > (0.0 if defer else _bar)', blk)
 
 
 class TheLockedExploration(unittest.TestCase):
