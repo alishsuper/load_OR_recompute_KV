@@ -247,6 +247,10 @@ def judge(arm, text, n, lmcache=False):
                 f"restricted policy is a POLICY not a constant: inverted {inv:,} of {dec:,} decisions "
                 f"({share:.0%}); it was fitted to invert 3 of 5 margin quintiles, so outside 20-90% the live "
                 "margin distribution no longer matches the fit and the cut points are not splitting this run")
+    if "EXCESS BUDGET ACTIVE" in text:
+        # T91. The budget's job is to keep the learner's excess near B; report both, band neither (the estimand is V).
+        ex = int(st.get("wait_policy_excess_milli", "0") or 0); bar = int(st.get("wait_policy_bar_milli", "0") or 0)
+        note(f"excess budget at {n}: the learner's excess deferral is {ex / 10:.1f} points, its self-priced bar {bar:,} ms (reported, not banded)")
     if "FORCED DEFERRAL DOSE ACTIVE" in text:
         # T89. The dose's whole purpose is to move the deferral share by a known amount; an arm whose counter never
         # moves is the control wearing a dose's name, and that is the only failure this arm can have. The realised
