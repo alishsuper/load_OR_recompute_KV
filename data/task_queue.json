@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 16,
+      "order": 15,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T91",
-      "status": "RUNNING since 13:27 (t91 merged 9869860); control arm first",
+      "status": "done 09-13 -- FAIL -274: footprint bounded, inversions lost",
       "priority": "P1",
       "title": "THE BUDGETED RESIDUAL: T80's learner that prices its own footprint -- a deferring inversion must clear a bar that rises while the learner's excess deferral over the rule exceeds 8 points and falls while it is under (plus T90's locked exploration; no fixed price)",
       "why": "T89 measured the externality as a convex curve (1.1 / 1.0 / 1.9 s per excess deferral at +4 / +7 / +13 points; ~4.4 s at the learners' +20 and +44) and T90 showed that a FIXED bar bounds nothing: every stratum clears it and the learner walks onto the steep part (+28 points, -695). The one design left with a mechanism behind it is a learner that bounds its own excess. This is the RL slide's missing experiment; a null is a clean ending ('bounded to the cheap region, the residual is worth a few hundred ms at most'), a positive is the first learner win of the project. User 09-13: 'any suggestion what we could run before 6pm?'.",
@@ -967,12 +967,12 @@
       "work_hours": 1.5,
       "start": "Sun 09-13 13:27",
       "eta_end": "Sun 09-13 18:35",
-      "notes": "BUILT 09-13 12:20 on branch t91 (worktree RL_KV_t91). Serving path: RLKV_WAIT_POLICY_EXCESS_BUDGET / _ETA in bounded_fs_tier.py (the learner counts the rule's deferrals and its own on every sticky priced decision; the bar rises by eta x (excess - budget) per decision and floors at 0; only deferring inversions pay it; combined with any fixed price as a max). Runner scripts/t91_budget_policy.sh = T80's pair + lock + budget 0.08 / eta 0.5; arms t91_rule_p1l / t91_budget_p1l. Launcher scripts/t91_launch.sh merges t91 at T88's marker. 22 tests. The existing suite caught one defect before commit (the inverted counter slipped under the budget block).",
-      "order": 1
+      "notes": "BUILT 09-13 12:20 on branch t91 (worktree RL_KV_t91). Serving path: RLKV_WAIT_POLICY_EXCESS_BUDGET / _ETA in bounded_fs_tier.py (the learner counts the rule's deferrals and its own on every sticky priced decision; the bar rises by eta x (excess - budget) per decision and floors at 0; only deferring inversions pay it; combined with any fixed price as a max). Runner scripts/t91_budget_policy.sh = T80's pair + lock + budget 0.08 / eta 0.5; arms t91_rule_p1l / t91_budget_p1l. Launcher scripts/t91_launch.sh merges t91 at T88's marker. 22 tests. The existing suite caught one defect before commit (the inverted counter slipped under the budget block). || DONE 09-13 18:29: the footprint is controllable; the corrected design (trailing-window excess vs the realised share, anti-windup, stationary exploration) is T93.",
+      "result": "BANKED 09-13 18:29 (Crucial, Llama-2 TP2, conc 8, 4,800 req/arm, same session, both verdicts PASS, every gate PASS, budget + lock banners on the learner only): rule 5,649 vs budgeted learner 5,923, V = -274 +/- 60 (t -4.6) -- FAIL CONDITION MET, the smallest loss of the three live learners (T80 -511, T90 -695). THE BUDGET BOUNDED THE FOOTPRINT: realised deferral 56.0% vs 52.3% (+3.7 pts; T80 +20, T90 +28), undecided -233 ms each (T80 -1,063, T90 -1,481). AND IT BROKE THE LEARNER: the bar tracked excess against the rule's own answer IN THE LEARNER'S REGIME (+24.7 pts: the learner's deferrals shorten the queue so the rule wants to fetch more), wound up to 21 s and froze greedy inversions after ~300 decisions; the inversions that happened sat in the fill phase and lost -740 ms each (n=591), and the within-stratum estimates became time-confounded. Prediction (NULL..+150) wrong. Note: results/notes/t91_budgeted_residual_2026-09-13.md."
     },
     {
       "id": "T52",
-      "order": 2,
+      "order": 1,
       "priority": "P1",
       "status": "queued -- the user writes it Sunday from 17:00",
       "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 3,
+      "order": 2,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
@@ -1775,7 +1775,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 4,
+      "order": 3,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [
@@ -2155,7 +2155,7 @@
       "start": "Tue 09-15 14:00",
       "eta_end": "Wed 09-16 02:00",
       "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch.",
-      "order": 7
+      "order": 6
     },
     {
       "id": "T100",
@@ -2179,7 +2179,7 @@
       "start": "Tue 09-15 10:00",
       "eta_end": "Tue 09-15 14:00",
       "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2.",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T92",
@@ -2203,16 +2203,16 @@
       "start": "Wed 09-16 03:00",
       "eta_end": "Wed 09-16 09:00",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run.",
-      "order": 9
+      "order": 8
     },
     {
       "id": "T93",
       "status": "planned -- next week, not built",
       "priority": "P1",
-      "title": "REPLICATE T91 (the budgeted residual) in a second session -- ONLY if T91's verdict is PASS or NULL; a second FAIL is not worth five hours",
-      "why": "One session of a learner result is a session; the chapter's positive (or its clean null) must replicate before it is claimed. T83 had the same role for T80 and correctly did not run.",
-      "passes_if": "T91's verdict reproduces within +/- 200 ms in the second session.",
-      "fails_if": "the two sessions disagree by > 300 ms -- then the learner's effect is not stable across sessions and the claim is the range.",
+      "title": "THE CORRECTED BUDGETED RESIDUAL (not a replicate): T91's learner with the excess measured against the REALISED deferral share over a trailing window, a bar that can release (anti-windup, capped at the largest stratum estimate), and stationary exploration",
+      "why": "T91 bounded the footprint (+3.7 pts, undecided -233 ms) but lost -274 for two design reasons: its bar tracked excess against the rule's own answer in the learner's regime (which inflates to +25 pts because the learner's deferrals shorten the queue), wound up to 21 s and froze all greedy inversions after ~300 decisions, leaving the inversions in the fill phase (-740 ms each) and the strata estimates time-confounded. Each fix is a few lines; the mechanism is unchanged. This is the last learner design with a measured reason to run.",
+      "passes_if": "V = rule - learner > +200 ms at t > 3 AND >= 60% of the gain in the buckets the learner acts in (T80's bars); the realised excess within 5-10 points throughout (reported).",
+      "fails_if": "V < -100 ms at t < -3 -- then a footprint-bounded, stationary residual still loses and the RL chapter closes with four live learners and the curve.",
       "claims": [
         "C6",
         "C10"
@@ -2225,8 +2225,8 @@
       "work_hours": 0.5,
       "start": "Wed 09-16 10:00",
       "eta_end": "Wed 09-16 15:00",
-      "notes": "PLANNED 09-13, CONDITIONAL on T91 (Sun 18:35). Runner: scripts/t91_budget_policy.sh llama p2; launcher pattern of T83 (reads T91's verdict line).",
-      "order": 10
+      "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs.",
+      "order": 9
     },
     {
       "id": "T96",
@@ -2250,7 +2250,7 @@
       "start": "Wed 09-16 16:00",
       "eta_end": "Wed 09-16 20:00",
       "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen.",
-      "order": 11
+      "order": 10
     },
     {
       "id": "T95",
@@ -2273,7 +2273,7 @@
       "start": "Thu 09-17 03:00",
       "eta_end": "Thu 09-17 09:00",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free.",
-      "order": 12
+      "order": 11
     },
     {
       "id": "T94",
@@ -2295,7 +2295,7 @@
       "start": "Tue 09-15 15:00",
       "eta_end": "Tue 09-15 17:00",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm.",
-      "order": 8
+      "order": 7
     },
     {
       "id": "T101",
@@ -2319,7 +2319,7 @@
       "start": "Thu 09-17 10:00",
       "eta_end": "Thu 09-17 14:00",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh.",
-      "order": 13
+      "order": 12
     },
     {
       "id": "T97",
@@ -2342,7 +2342,7 @@
       "start": "Thu 09-17 15:00",
       "eta_end": "Thu 09-17 22:00",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama.",
-      "order": 14
+      "order": 13
     },
     {
       "id": "T99",
@@ -2364,7 +2364,7 @@
       "start": "Fri 09-18 01:00",
       "eta_end": "Fri 09-18 06:00",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes.",
-      "order": 15
+      "order": 14
     },
     {
       "id": "T98",
@@ -2386,7 +2386,7 @@
       "start": "Mon 09-14 15:15",
       "eta_end": "Mon 09-14 16:15",
       "notes": "PLANNED 09-13. The canary = scripts/t89_deferral_price.sh's control arm alone (x00) once a week, compared with 5,645 / 5,658 / 5,670 / 5,681.",
-      "order": 5
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
