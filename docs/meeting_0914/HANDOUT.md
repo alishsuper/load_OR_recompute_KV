@@ -66,12 +66,12 @@ Sessions are named by task; arms in the same task ran back to back in one sessio
 
 | configuration | mean ms | p99 ms | arm (task) | vs the row above it |
 |---|---:|---:|---|---|
-| native vLLM (GPU prefix cache only, no connector) | 6,963 | 9,917 | lm_n1_stock (T81) | |
+| native vLLM (GPU prefix cache only, no connector) | 6,963 | 9,917 | lm_n1_stock (T81); T88 7,005 | |
 | LMCache cpu-only (16 GB CPU backend, no disk) | 7,624 | 10,843 | lm_s1_cpuonly (T76) | native -> cpu-only +641 +/- 19 (T81: 6,963 -> 7,604) |
 | + disk (LMCache as shipped) | 10,997 | 20,958 | lm_s1_disk (T76) | +3,373 +/- 105 (t 32) |
 | + disk + our fetch rule | 8,138 | 13,954 | lm_s1_disk_wait (T76) | disk -> rule -2,859 +/- 107; vs cpu-only +514 +/- 31 |
 | + disk + admission (touch >= 2) | 7,566 | 16,034 | lm_s1_admit (T76) | disk -> admission -3,429 +/- 122; vs cpu-only -58 +/- 64 (parity); writes 602 GB vs ~2,234-3,168 |
-| + disk + both | 7,644 | 15,851 | lm_s1_both (T76) | vs cpu-only +20 +/- 63 (THE HEADLINE: parity at -73% writes); second session (T81) 7,312 = -291 +/- 61; third session PENDING (T88) |
+| + disk + both | 7,644 | 15,851 | lm_s1_both (T76) | vs cpu-only +20 +/- 63 (THE HEADLINE: parity at -73% writes); second session (T81) 7,312 = -291 +/- 61; third session (T88) 7,587 = -44 +/- 62. Quote all three. |
 | + disk + MTDS Eq. 9, nominal 3.5 GB/s | 10,762 | 20,311 | lm_m1_disk_mtdsn (T82) | declined 0 of 575 hits: always-fetch (+11 +/- 103 vs disk) |
 | + disk + MTDS Eq. 9, measured rate | 8,011 | 12,610 | lm_m1_disk_mtdsm (T82) | declined 84%; vs our rule in the same session (8,065) +54 +/- 30, a tie |
 
@@ -104,7 +104,7 @@ slide as its own two-row mini table.
 | Is parity workload-specific? (Llama, 2 x 200 GB) | hiloc4800L (reuse 78%): +20 +/- 63; zipf4800L (72%): -128 +/- 61; lorep4800L (70%): +176 +/- 53. Tier cost +3,373 / +2,954 / +3,114. Writes -73 / -74 / -75%. Hit tokens rose 4-8% under admission. | T76, T85 (notes `t85_workloads_2026-09-12.md`) |
 | Does the fetch rule return under load? (Llama, conc 16 and 32 with max-num-seqs 8, admission alone vs admission + rule) | c16: admission 3,795 / +rule 3,825 (t8 +30), rule declined 0%; c32: 3,769 / 3,835 (+62), declined 0%. REGISTERED NULL: beside admission the read point does not return up to 4x load (the rule sees the page cache's rate). Absolute TTFT not comparable to the 8:4 ladder (max-num-seqs 4 -> 8): show only the within-level contrast. | T86 (note `t86_load_axis_2026-09-12.md`) |
 | The load rung on Qwen (conc 32 with max-num-seqs 8: cpu-only / disk / both) | cpu-only 3,510 / disk 1,839 / both 2,464: the tier helps -1,671 +/- 45 (-48%; -39% at 8:4), admission still costs +625 +/- 33 (T53 +1,033), the rule silent (0%). cpu-only -> both -1,046 (PASS). Absolute TTFT not comparable to 8:4 (engine batch 4 -> 8). | T87 (note `t87_qwen_load_2026-09-12.md`) |
-| Third replicate of the Llama anchor | PENDING -- T88 (Sun ~12:00, moved behind the RL pair): native / cpu-only / both, suffix n2 | `logs/t81_stock_anchor_n2_chain.log` |
+| Third replicate of the Llama anchor | native 7,005 / cpu-only 7,631 / both 7,587: cpu-only -> both -44 +/- 62 (T76 +20, T81 -291: parity in two of three sessions, report all three); native -> cpu-only +626 +/- 21 (T81 +641). | T88 (note `t88_third_anchor_2026-09-13.md`) | `logs/t81_stock_anchor_n2_chain.log` |
 | MTDS on our own tier (the mechanism cell) | MTDS nominal 8,810 (declined 0 of 2,745) / MTDS measured 6,542 (declined 99.8%) / ours 5,617 (declined 53%); measured -> ours +925 +/- 56 (t 16.4), n=4,800. MTDS-measured p99 11.3 s vs ours 18.5 s. | T41, T58 |
 
 ### TABLE D -- the learners (novelty 3), all in-engine against a measured ceiling, all Llama on our tier
@@ -181,5 +181,5 @@ tests whether it is also a GPU-class property. T15 is built; only the lead time 
 
 ## 9. Pending cells the chain session fills in (do not guess them)
 
-T87 (Qwen load rung, Sat ~17:15), T88 (third Llama anchor, Sun ~12:55). T89 and T90 are banked (rows above). This file is updated in place as each lands;
+T87 (Qwen load rung, Sat ~17:15), T91 (the budgeted residual, Sun ~18:35; launched at T88's marker). T88, T89 and T90 are banked (rows above). This file is updated in place as each lands;
 `git log -- docs/meeting_0914/HANDOUT.md` shows the revisions.
