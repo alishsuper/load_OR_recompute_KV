@@ -948,7 +948,7 @@
     },
     {
       "id": "T91",
-      "status": "LAUNCHING at T88's marker (gate suite, then the t91 merge)",
+      "status": "RUNNING since 13:27 (t91 merged 9869860); control arm first",
       "priority": "P1",
       "title": "THE BUDGETED RESIDUAL: T80's learner that prices its own footprint -- a deferring inversion must clear a bar that rises while the learner's excess deferral over the rule exceeds 8 points and falls while it is under (plus T90's locked exploration; no fixed price)",
       "why": "T89 measured the externality as a convex curve (1.1 / 1.0 / 1.9 s per excess deferral at +4 / +7 / +13 points; ~4.4 s at the learners' +20 and +44) and T90 showed that a FIXED bar bounds nothing: every stratum clears it and the learner walks onto the steep part (+28 points, -695). The one design left with a mechanism behind it is a learner that bounds its own excess. This is the RL slide's missing experiment; a null is a clean ending ('bounded to the cheap region, the residual is worth a few hundred ms at most'), a positive is the first learner win of the project. User 09-13: 'any suggestion what we could run before 6pm?'.",
@@ -965,7 +965,7 @@
       "fails_if": "V < -100 ms at t < -3 -- then even a footprint-bounded residual loses, and the RL chapter closes with the curve and eight learners.",
       "machine_hours": 5.0,
       "work_hours": 1.5,
-      "start": "Sun 09-13 13:35",
+      "start": "Sun 09-13 13:27",
       "eta_end": "Sun 09-13 18:35",
       "notes": "BUILT 09-13 12:20 on branch t91 (worktree RL_KV_t91). Serving path: RLKV_WAIT_POLICY_EXCESS_BUDGET / _ETA in bounded_fs_tier.py (the learner counts the rule's deferrals and its own on every sticky priced decision; the bar rises by eta x (excess - budget) per decision and floors at 0; only deferring inversions pay it; combined with any fixed price as a max). Runner scripts/t91_budget_policy.sh = T80's pair + lock + budget 0.08 / eta 0.5; arms t91_rule_p1l / t91_budget_p1l. Launcher scripts/t91_launch.sh merges t91 at T88's marker. 22 tests. The existing suite caught one defect before commit (the inverted counter slipped under the budget block).",
       "order": 1
