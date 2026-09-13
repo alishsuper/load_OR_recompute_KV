@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 7,
+      "order": 6,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -948,7 +948,7 @@
     },
     {
       "id": "T52",
-      "order": 4,
+      "order": 3,
       "priority": "P1",
       "status": "queued -- the user writes it Sunday from 17:00",
       "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
@@ -1594,7 +1594,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 5,
+      "order": 4,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
@@ -1696,14 +1696,14 @@
       "fails_if": "n2 is a third mutually non-overlapping value -- then the both configuration is not reproducible at this budget and the paper reports a RANGE across sessions, never a point estimate, and says so as a finding about the baseline's variance.",
       "machine_hours": 2.5,
       "work_hours": 0.5,
-      "start": "Sun 09-13 10:15",
-      "eta_end": "Sun 09-13 12:45",
+      "start": "Sun 09-13 10:25",
+      "eta_end": "Sun 09-13 12:55",
       "notes": "BUILT 09-11 22:25. NO new runner: scripts/t88_launch.sh holds until Sun 09:00, waits five quiet minutes, gates, then execs scripts/t81_stock_anchor.sh n2 (arms lm_n2_stock / lm_n2_cpuonly / lm_n2_both; its own log is logs/t88_launch.log because the runner truncates the chain log). Armed on T87's marker, so it is picked up automatically when the chain ends Saturday and then waits. Saturday afternoon stays re-run slack. Costs ~0.6 TB. 7 tests. RE-POINTED 09-11 23:00: the meeting moved to Mon 09-14 09:00 and the report is written Sunday from 17:00, so the Sunday hold became wrong; the target is now Sat 12:45, i.e. as soon as the chain ends. || 09-12 16:36 (user): moved BEHIND T89/T90 so the RL pair ends by Sun ~09:15 and a re-run of T90 has room; T88 is the replicate and is the one to squeeze if that re-run happens. Waiter re-armed on T90's marker (the T90 launcher writes a marker on every path).",
-      "order": 3
+      "order": 2
     },
     {
       "id": "T89",
-      "status": "RE-LAUNCHING 21:15 (control kept; dosed arms re-run w/ feed)",
+      "status": "done 09-13 -- CONVEX: 1.1/1.0/1.9 s per deferral; gate OPEN",
       "priority": "P1",
       "title": "THE PRICE OF A DEFERRAL: the wait rule at four forced-deferral doses (+0 / +5 / +10 / +20 points of deferral share), one session -- the dose-response curve of the externality a policy imposes on the requests it never decides",
       "why": "T68 and T80 both lost on requests they never decided: -4.35 and -4.48 s per EXCESS deferral, two policies on opposite principles, the same price. Both points sit at large excess (44 and 20 pts) and nothing is known near the rule's own operating point, which is where any learner worth building would sit. If the curve is linear, -4.4 s is the marginal price and the negative on novelty 3 is quantitative (the room costs more than it is worth). If it is convex, a learner that stays close to the rule has room and T90 is justified. This is a paper result either way, and it independently justifies the backlog term in C10's rule. User 09-11 23:05: 'yes, build t89 and t90 tonight'.",
@@ -1722,12 +1722,12 @@
       "work_hours": 3.0,
       "start": "Sat 09-12 17:30",
       "eta_end": "Sun 09-13 04:40",
-      "notes": "BUILT 09-11 (branch t89, worktree RL_KV_t89). Serving path: RLKV_WAIT_FORCE_DEFER_FRAC/_SEED (defers a seeded share of the rule's FETCH decisions; only ever adds deferrals; rule_defer keeps the rule's answer; refused above 0.9 and outside mode=wait) and, for T90, RLKV_WAIT_POLICY_PRICE_MS + RLKV_WAIT_POLICY_EPS_LOCKED. Runner scripts/t89_deferral_price.sh (T80's machinery verbatim; four arms t89_x00/x05/x10/x20_d1l with doses 0/0.11/0.21/0.43 of the rule's fetches; preflight proves each dose fires and the control does not; verify per arm; analysis tools/t89_price.py writes results/sim/t89_price.json). Launcher scripts/t89_launch.sh merges t89 at T88's marker, runs the covering suites on the merged tree, execs the runner. Effect gate: a dose that never fired FAILs; the share is reported. The preflight fixture was blind to fetch-side treatments (its tier rate priced every decision as a defer) and now decides both ways. Tests: test_t89_t90 (28), test_t89_runner (11), test_t89_price (5), test_t89_t90_launchers (10). || 09-12 16:36: launcher re-armed on T87's marker (was T88's). || 09-12 21:00 STOPPED BY HAND at the +5 arm's 1,500-request checkpoint: its decision log named requests cmpl-<random hex> -- the client sends X-Request-Id (rlkvNNNNNN) only with RLKV_TTFT_FEED on, and T89's envs had dropped the feed as a learner-only knob, so the priced/undecided split (the estimand) could not be made. Fix ab463c5: the feed on every arm (inert for the wait rule, verified at source), the analysis marks an unjoinable arm INVALID, tests pin both. The banked control (valid TTFTs) is kept and the runner resumes past it. ~1 h lost.",
-      "order": 1
+      "notes": "BUILT 09-11 (branch t89, worktree RL_KV_t89). Serving path: RLKV_WAIT_FORCE_DEFER_FRAC/_SEED (defers a seeded share of the rule's FETCH decisions; only ever adds deferrals; rule_defer keeps the rule's answer; refused above 0.9 and outside mode=wait) and, for T90, RLKV_WAIT_POLICY_PRICE_MS + RLKV_WAIT_POLICY_EPS_LOCKED. Runner scripts/t89_deferral_price.sh (T80's machinery verbatim; four arms t89_x00/x05/x10/x20_d1l with doses 0/0.11/0.21/0.43 of the rule's fetches; preflight proves each dose fires and the control does not; verify per arm; analysis tools/t89_price.py writes results/sim/t89_price.json). Launcher scripts/t89_launch.sh merges t89 at T88's marker, runs the covering suites on the merged tree, execs the runner. Effect gate: a dose that never fired FAILs; the share is reported. The preflight fixture was blind to fetch-side treatments (its tier rate priced every decision as a defer) and now decides both ways. Tests: test_t89_t90 (28), test_t89_runner (11), test_t89_price (5), test_t89_t90_launchers (10). || 09-12 16:36: launcher re-armed on T87's marker (was T88's). || 09-12 21:00 STOPPED BY HAND at the +5 arm's 1,500-request checkpoint: its decision log named requests cmpl-<random hex> -- the client sends X-Request-Id (rlkvNNNNNN) only with RLKV_TTFT_FEED on, and T89's envs had dropped the feed as a learner-only knob, so the priced/undecided split (the estimand) could not be made. Fix ab463c5: the feed on every arm (inert for the wait rule, verified at source), the analysis marks an unjoinable arm INVALID, tests pin both. The banked control (valid TTFTs) is kept and the runner resumes past it. ~1 h lost. || DONE 09-13 04:56: the externality is a measured CURVE. T90's fixed 1.0 s bar (the +10 arm's price) lets every T80 stratum clear, so the learner sits at ~+25 pts where the price is ~4 s -- the bar must be the marginal price at the learner's own excess.",
+      "result": "BANKED 09-13 04:56 (Crucial, Llama-2 TP2, conc 8, 4,800 req/arm, one session, four verdicts PASS, every gate PASS): control 5,658 (52.0%); +5 dose 5,753 (+4.1 pts, 148 forced) PRICE 1.12 s; +10 dose 5,748 (+6.9 pts, 313 forced) PRICE 1.00 s; +20 dose 5,903 (+13.4 pts realised, 711 forced) PRICE 1.88 s per excess deferral (DELTA_und +79 +/- 52 / +147 +/- 53 / +617 +/- 55 ms over ~2,100 undecided each). VALID; ratio 0.60 -> CONVEX (on the registered boundary); T90 GATE OPEN (1.12 < 3.0). The registered prediction (LINEAR, closed) was WRONG. The externality is ~1 s per deferral near the rule and rises to ~4.4 s at the learners' +20/+44 (T80/T68): the learners lost by deferring onto the steep part of the curve. Pairing one_variable FAIL adjudicated to WARN (feed inert for the rule; log path per arm; frac+seed one mechanism). Note: results/notes/t89_price_of_a_deferral_2026-09-13.md."
     },
     {
       "id": "T90",
-      "status": "BUILT on branch t89; conditional launcher on T89's marker",
+      "status": "RUNNING since 05:06; learner arm (bar 1,004 ms) since 07:59",
       "priority": "P1",
       "title": "THE CONGESTION-PRICED BANDIT: T80's learner with the measured price of a deferral as its bar and exploration locked at 5% once a stratum estimates -- runs ONLY if T89 opens the gate",
       "why": "T80's learner found the room (its own inversions were +1,230 ms each on 1,038 requests) and lost the arm to two costs its reward could not see: exploration after the strata had locked (-1,413 s) and the queue time its extra deferrals imposed on everyone else (-2,319 s). T90 puts both into the objective: an inversion that ADDS a deferral must clear T89's measured price (the +10 arm's), an inversion that fetches keeps the bar of 0, and the coin drops to 5% once a stratum has an estimate on both sides. It is the last learner design with a mechanism behind it; if it lands in the null band the paper's sentence is 'priced correctly, the learner is the rule'.",
@@ -1744,15 +1744,15 @@
       "fails_if": "V < -100 ms at t < -3 -- then even the priced residual loses, and no learner on this decision is left to try.",
       "machine_hours": 5.0,
       "work_hours": 0.5,
-      "start": "Sun 09-13 05:00",
-      "eta_end": "Sun 09-13 10:00",
+      "start": "Sun 09-13 05:06",
+      "eta_end": "Sun 09-13 10:10",
       "notes": "BUILT 09-11 (branch t89). Runner scripts/t90_priced_policy.sh = T80's verbatim with the price read from results/sim/t89_price.json (never typed; aborts without it) and RLKV_WAIT_POLICY_EPS_LOCKED=0.05; verify requires the CONGESTION PRICE and EXPLORATION LOCKS banners on the learner and none on the control. Launcher scripts/t90_launch.sh (armed on T89's marker) runs it only when t89_price.json says valid and t90_gate_open, else writes '=== T90 NOT RUN: gate closed'. Tests: test_t90_runner (8) + the tier tests in test_t89_t90.",
-      "order": 2
+      "order": 1
     },
     {
       "id": "T73",
       "priority": "P2",
-      "order": 6,
+      "order": 5,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [
