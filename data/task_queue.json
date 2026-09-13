@@ -2299,10 +2299,10 @@
     },
     {
       "id": "T101",
-      "status": "planned -- next week, not built",
+      "status": "planned -- CONDITIONAL on T98 (new drive) or T15 (A100)",
       "priority": "P1",
-      "title": "THE KINGSTON REPLICATE of the LMCache ladder: cpu-only / disk / +rule / +admission / +both on the second drive -- is the parity story a Crucial story?",
-      "why": "Risk 5 (single machine) and risk 8 (substrate split): every LMCache number in the deck is Crucial-only, and the two drives are separate experimental worlds by the project's own rule. The Kingston is slower under load (the gate paid 3.1x more on the Crucial in T31), so the sign of the tier and the size of the recovery may differ.",
+      "title": "THE SECOND-SUBSTRATE REPLICATE of the LMCache ladder (cpu-only / disk / +rule / +admission / +both) -- on the replacement drive if T98 buys one, else on the A100 server's drive as part of T15. NOT the Kingston: it is the OS disk and its speed collapsed at the tier's working footprint (09-01), so it is not a measurement substrate",
+      "why": "Risks 8 and 5: every LMCache number in the deck is Crucial-only. The Kingston cannot serve as the second substrate: it is the root filesystem (/dev/nvme1n1p2), 618 TB written, and on 09-01 the root cause of the August collapse was that it degrades at the 400 GB working footprint (the floor fell out on the same test three days apart) -- serviceable as an OS disk, not as a tier. The second substrate is therefore either the 2 TB replacement part (T98's decision; ~3 months of life at our 35 TB/day per docs/notes/ssd_purchase_case.md) or the A100 server's own drive (T15), which also answers the single-machine half of risk 5 in one run.",
       "passes_if": "the ladder's shape replicates on the Kingston (tier costs, rule recovers most of it, admission reaches parity) with the numbers reported per drive.",
       "fails_if": "the shape differs (e.g. parity not reached) -- then the deck's claims are drive-qualified.",
       "claims": [
@@ -2316,10 +2316,10 @@
       ],
       "machine_hours": 3.5,
       "work_hours": 1.5,
-      "start": "Thu 09-17 10:00",
-      "eta_end": "Thu 09-17 14:00",
-      "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh.",
-      "order": 12
+      "start": "Fri 09-18 14:00",
+      "eta_end": "TBD",
+      "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison.",
+      "order": 14
     },
     {
       "id": "T97",
@@ -2342,7 +2342,7 @@
       "start": "Thu 09-17 15:00",
       "eta_end": "Thu 09-17 22:00",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama.",
-      "order": 13
+      "order": 12
     },
     {
       "id": "T99",
@@ -2364,7 +2364,7 @@
       "start": "Fri 09-18 01:00",
       "eta_end": "Fri 09-18 06:00",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes.",
-      "order": 14
+      "order": 13
     },
     {
       "id": "T98",
