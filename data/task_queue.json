@@ -1679,7 +1679,7 @@
     },
     {
       "id": "T88",
-      "status": "LAUNCHING at T90's marker (quiet wait, gate, three arms)",
+      "status": "RUNNING since 10:25 (three arms: stock / cpu-only / both)",
       "priority": "P2",
       "title": "THE THIRD REPLICATE of the Llama anchor (T81's runner verbatim, suffix n2): native vLLM / LMCache cpu-only / LMCache disk + both, one session -- which of T76's +20 and T81's -291 is the session noise?",
       "why": "T76 (05:38) and T81 (21:40) measured the same configuration at the same 2 x 200 GB budget on the same workload and disagree on cpu-only -> both: +20 +/- 63 against -291 +/- 61, non-overlapping, at similar hit volume (2.40M vs 2.43M hit tokens). With two points the report cannot say whether the disk tier with both mechanisms is free or modestly better than cpu-only. A third session decides, and because it reuses T81's runner it replicates the +641 ms stock result at no extra cost. Requested by the user 09-11 22:25 ('add the third replicate for sunday').",
