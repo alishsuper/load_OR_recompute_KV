@@ -60,7 +60,7 @@ class FigTest(unittest.TestCase):
         p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "fig_0914.py"), cls.out],
                            capture_output=True, text=True)
         assert p.returncode == 0, p.stdout[-2000:] + p.stderr[-2000:]
-        cls.path = {n: os.path.join(cls.out, "svg", n) for n, _ in f.FIGURES}
+        cls.path = {n: os.path.join(cls.out, "svg", n) for n, _ in f.FIGURES + f.EXTRA}
         cls.t = {n: _texts(pth) for n, pth in cls.path.items()}
         cls.all = " ".join(cls.t.values())
 
@@ -98,7 +98,7 @@ class FigTest(unittest.TestCase):
     def test_the_meeting_folder_is_self_contained(self):
         """Memory rule: a meeting folder holds ALL its figures as svg + png + editable pptx, numbered in
         slide order, with render.sh, deck.pptx and an index. It never points at an older folder."""
-        want = sorted(n[:-4] for n, _ in f.FIGURES)
+        want = sorted(n[:-4] for n, _ in f.FIGURES + f.EXTRA)
         for sub, ext in (("svg", ".svg"), ("png", ".png"), ("pptx", ".pptx")):
             got = sorted(n[: -len(ext)] for n in os.listdir(os.path.join(DECK, sub)) if n.endswith(ext))
             self.assertEqual(got, want, sub)
@@ -110,7 +110,7 @@ class FigTest(unittest.TestCase):
             self.assertIn("fig_0914", fh.read())
         with open(os.path.join(DECK, "README.md")) as fh:
             readme = fh.read()
-        for name, _ in f.FIGURES:
+        for name, _ in f.FIGURES + f.EXTRA:
             self.assertIn(name[:-4], readme, name)
         self.assertNotIn("report_0908", readme)             # never point at an older folder
 
@@ -268,6 +268,29 @@ class FigTest(unittest.TestCase):
         self.assertIn("R waits here", t)
         self.assertIn("empty the drive's queue and choice A wins instead", t)
         self.assertNotIn("no queue to wait in", t)                # the recompute still shares the GPU
+
+    def test_the_architecture_figure_is_the_stock_system_with_nothing_of_ours(self):
+        """User 09-13: 'show them how gpu, cpu, ssd, vllm and lmcache are integrated together, but without our
+        novelties'. B1 sits outside the thirteen numbered slides, so their order is untouched."""
+        self.assertEqual([n for n, _ in f.EXTRA], ["B1_architecture.svg"])
+        self.assertGreater("B1_architecture.svg", max(n for n, _ in f.FIGURES))   # render.sh puts it last
+        t = self.t["B1_architecture.svg"]
+        for part in ("GPU workers", "LMCache CPU backend", "Linux page cache", "LMCache disk backend",
+                     "LMCache connector", "vLLM: API server and scheduler", "RTX 3090", "Threadripper", "Crucial P5"):
+            self.assertIn(part, t)
+        for n in ("1", "2", "3", "4"):                                             # the numbered store and load paths
+            self.assertIn(f" {n} ", f" {t} ")
+        self.assertIn("16 GB per GPU worker", t)                                  # LMCACHE_MAX_LOCAL_CPU_SIZE is per worker
+        self.assertIn("2 × 16 GB pinned and 2 × 200 GB", t)
+        self.assertIn("half of every layer's weights", t)                          # tensor parallel, not half the layers
+        self.assertNotIn("half of the model's layers", t)
+        for novelty in ("our rule", "admission", "switch", "hook", "proposal", "decline", "gate", "learner", "fetch rule"):
+            self.assertNotIn(novelty, t.lower(), novelty)
+        self.assertIsNone(re.search(r"\bRL\b", t))
+        with open(os.path.join(REPO, "scripts", "t76_lmcache_ladder.sh")) as fh:   # the numbers on it are the launch's
+            launch = fh.read()
+        for setting in ("LM_CPU_GB=16", "LM_DISK_GB=200", "TP=2", "--max-num-seqs 4", "LMCacheConnectorV1", "PYTHONHASHSEED=0"):
+            self.assertIn(setting, launch)
 
     def test_no_ttft_win_is_claimed_over_peek(self):
         self.assertNotIn("PEEK", self.all)

@@ -53,6 +53,11 @@ greps that field. `fact()` refuses an unregistered number.
   queue R waits behind and the other requests' prefills are visible. The old label "no queue to wait in"
   is gone, since a recompute still shares the GPU.
 
+* **09-13, later** — `B1_architecture` added on the user's request: the stock vLLM + LMCache architecture with
+  nothing of ours on it, outside the thirteen numbered slides (it is last in deck.pptx; it belongs before
+  slide 1). It states LMCache's CPU and disk budgets as PER GPU WORKER (2 × 16 GB and 2 × 200 GB for Llama-2),
+  which slides 1 and 9 still state as single totals ("16 GB pinned").
+
 ## Known discrepancies against HANDOUT.md (09-12)
 
 * Table A's disk row: the handout says 10,997 ms; the banked arm file `lm_s1_disk.json` and T76's own

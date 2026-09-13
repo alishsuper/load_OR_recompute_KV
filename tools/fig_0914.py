@@ -991,7 +991,99 @@ def fig_13(out):
     takeaway(s, "The room near the rule is real, the footprint is controllable, no learner yet keeps the room -- the rule and admission carry the result.")
     write(s, out)
 
+# ====================================================================== B1  the architecture, before anything of ours
+def fig_b1(out):
+    """The stock system as our arms run it: what runs where, and which way the KV cache moves. No proposal, no hook.
+    Configuration read from scripts/t76_lmcache_ladder.sh (TP=2, --kv-cache-memory-bytes 16 GiB per GPU,
+    LMCACHE_MAX_LOCAL_CPU_SIZE=16 and LMCACHE_MAX_LOCAL_DISK_SIZE=200, both PER WORKER, max-num-seqs 4,
+    LMCacheConnectorV1 kv_both) and from LMCache 0.5.4's storage manager (CPU backend searched before disk, a disk
+    hit copied into the CPU backend, disk writes on a background worker, O_DIRECT off so reads go through the page cache)."""
+    s = Svg("The system we build on: vLLM 0.27.1 with LMCache 0.5.4 on one machine -- two GPUs running the model and its "
+            "KV cache, LMCache keeping copies in pinned DRAM and on one NVMe SSD, and the store and load paths between them")
+    head(s, "The system we build on: vLLM with LMCache on one machine",
+         "Which part runs where, and which way the KV cache moves. Stock vLLM 0.27.1 and LMCache 0.5.4, configured as in every run.")
+    fit(s, 40, 28, "Monday 09-14 meeting  ·  the setup, before anything of ours", 12, right=860, fill=MUTED)
+    fit(s, 1240, 28, "THE SYSTEM WE BUILD ON", 12, left=870, anchor="end", fill=MUTED, weight="bold")
+
+    # ---- control plane: who talks to whom
+    top = [(40, 230, "Benchmark client", "sends the prompts and measures time to first token", SLATE),
+           (270, 620, "vLLM: API server and scheduler", "runs on the CPU; admits up to 4 requests at a time and hands them to the GPU workers", GPU_C),
+           (660, 1240, "LMCache connector (LMCacheConnectorV1)", "a plug-in inside vLLM: its scheduler part asks LMCache how much of a prompt is cached; its part in each GPU worker loads and stores the KV", PURPLE)]
+    for x0, x1, name, body, col in top:
+        box(s, x0, 106, x1 - x0, 84, col, tint=0.07, sw=1.8)
+        fit(s, x0 + 14, 130, name, 13.5, right=x1 - 8, fill=INK, weight="bold")
+        flow(s, x0 + 14, 150, body, 11, 14, x1 - 10, INK)
+    arrow_h(s, 230, 270, 148, MUTED, 2)
+    arrow_h(s, 620, 660, 148, MUTED, 2)
+
+    # ---- the three memories, as columns with room for the arrows between them
+    G0, G1, C0, C1, D0, D1 = 40, 360, 470, 800, 910, 1240
+    for x0, x1, title, col in [(G0, G1, "ON THE GPUs", GPU_C), (C0, C1, "IN HOST MEMORY (DRAM)", PURPLE), (D0, D1, "ON THE SSD", IO_C)]:
+        label(s, x0, 218, title, col, size=11, right=x1)
+    box(s, G0, 230, G1 - G0, 140, GPU_C, tint=0.08, sw=1.8)
+    fit(s, G0 + 14, 252, "GPU workers, one per GPU", 13, right=G1 - 8, fill=INK, weight="bold")
+    yy = bullet(s, G0 + 14, 274, "vLLM runs a worker on each GPU; with TP=2 each holds half of every layer's weights", 11, 14, G1 - 10) + 4
+    bullet(s, G0 + 14, yy, "each keeps a paged KV cache (16 GB per GPU for Llama-2) and vLLM's own prefix cache", 11, 14, G1 - 10)
+    box(s, C0, 230, C1 - C0, 58, PURPLE, tint=0.08, sw=1.8)
+    fit(s, C0 + 14, 252, "LMCache CPU backend", 13, right=C1 - 8, fill=INK, weight="bold")
+    fit(s, C0 + 14, 272, "pinned memory, 16 GB per GPU worker", 11, right=C1 - 6, fill=INK)
+    box(s, C0, 312, C1 - C0, 58, SLATE, tint=0.06, sw=1.5)
+    fit(s, C0 + 14, 334, "Linux page cache", 13, right=C1 - 8, fill=INK, weight="bold")
+    fit(s, C0 + 14, 354, "spare DRAM the kernel fills with recently read files", 11, right=C1 - 6, fill=INK)
+    box(s, D0, 230, D1 - D0, 140, IO_C, tint=0.08, sw=1.8)
+    fit(s, D0 + 14, 252, "LMCache disk backend", 13, right=D1 - 8, fill=INK, weight="bold")
+    flow(s, D0 + 14, 274, "one file per KV chunk: 200 GB per GPU worker for Llama-2, 400 GB for Qwen2.5 on its one worker",
+         11, 14, D1 - 10, INK)
+
+    # ---- the store and load paths, drawn between the boxes and numbered
+    def step_arrow(x_from, x_to, y, n, col):
+        arrow_h(s, x_from, x_to, y, col, 2.5)
+        badge(s, (x_from + x_to) / 2, y, n, col, r=11)
+    step_arrow(G1 + 2, C0 - 2, 248, 1, INK)            # GPU -> pinned DRAM
+    step_arrow(C1 + 2, D0 - 2, 248, 2, INK)            # pinned DRAM -> file on the SSD
+    step_arrow(D0 - 2, C1 + 2, 342, 3, GREEN)          # file -> through the page cache
+    arrow_v(s, 635, 311, 290, GREEN, 2.5)              # page cache -> pinned DRAM
+    step_arrow(C0 - 2, G1 + 2, 276, 4, GREEN)          # pinned DRAM -> the GPU's paged cache
+
+    legend_rows = [("STORE", INK, [(1, "after prefill, the new KV is copied from the GPU into pinned DRAM"),
+                                    (2, "a background worker writes each chunk to its own file on the SSD")]),
+                   ("LOAD", GREEN, [(3, "a chunk found on disk is read back through the page cache"),
+                                     (4, "its KV is copied from pinned DRAM into the GPU's paged cache")])]
+    y = 402
+    for name, col, items in legend_rows:
+        fit(s, G0, y + 5, name, 12.5, right=G0 + 70, fill=col, weight="bold")
+        for k, (n, text) in enumerate(items):
+            x = 120 + k * 560
+            badge(s, x, y, n, col, r=11)
+            fit(s, x + 18, y + 5, text, 12, right=x + 550, fill=INK)
+        y += 30
+
+    # ---- the machine underneath
+    label(s, G0, 474, "THE MACHINE", INK, size=11, right=420)
+    hw = [(G0, G1, "2 × NVIDIA RTX 3090, 24 GB each", "one model split across both; PCIe, no NVLink", GPU_C),
+          (C0, C1, "AMD Threadripper 3960X, 188 GB DRAM", "runs vLLM's scheduler and LMCache", PURPLE),
+          (D0, D1, "Crucial P5 NVMe SSD, 1 TB", "one consumer drive holds the whole disk tier", IO_C)]
+    for x0, x1, name, body, col in hw:
+        rrect(s, x0, 486, x1 - x0, 58, _blend(col, 0.16), rx=8)
+        fit(s, x0 + 14, 509, name, 13, right=x1 - 8, fill=INK, weight="bold")
+        fit(s, x0 + 14, 530, body, 11, right=x1 - 6, fill=INK)
+
+    notes = [("ONE LMCACHE PER GPU WORKER", "Llama-2 runs on two GPUs, so LMCache exists twice: 2 × 16 GB pinned and 2 × 200 GB on "
+              "disk. Qwen2.5 runs on one GPU: 1 × 16 GB and 1 × 400 GB.", PURPLE),
+             ("WHERE A PROMPT IS LOOKED UP", "vLLM's own prefix cache on the GPU first, then LMCache's CPU backend, then its "
+              "disk. A chunk found on disk is also kept in the CPU backend on its way up.", GREEN),
+             ("SETTINGS WE DID NOT CHANGE", "Chunks of 256 tokens, disk I/O through the page cache (no O_DIRECT), LMCache's "
+              "default eviction. PYTHONHASHSEED=0 so chunk hashes match across processes.", SLATE)]
+    for i, (title, body, col) in enumerate(notes):
+        note(s, 40 + i * 406, 558, 388, 96, body, col, title, size=11)
+    takeaway(s, "Three memories, one path: vLLM computes on the GPUs, LMCache keeps copies in DRAM and on the SSD, and every copy crosses PCIe.")
+    write(s, out)
+
+
 FIGURES = [(SLIDES[n][0] + ".svg", globals()[f"fig_{n:02d}"]) for n in sorted(SLIDES) if f"fig_{n:02d}" in globals()]
+# Figures outside the thirteen numbered slides. 'B' sorts after the digits, so render.sh puts them at the end of
+# deck.pptx and the numbered order is untouched; drag one into place in the deck to use it.
+EXTRA = [("B1_architecture.svg", fig_b1)]
 
 
 def main(argv):
@@ -999,7 +1091,7 @@ def main(argv):
     out_dir = os.path.join(root, "svg")
     os.makedirs(out_dir, exist_ok=True)
     failed = 0
-    for name, fn in FIGURES:
+    for name, fn in FIGURES + EXTRA:
         try:
             fn(os.path.join(out_dir, name))
             print("wrote", os.path.join("svg", name))
