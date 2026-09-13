@@ -226,3 +226,28 @@ bandit that owns the residual over the rule and prices its own footprint"; never
   fail; null -> fail) and each is recorded in the task's result.
 - The engine-batch caveat: T86/T87's load levels raise max-num-seqs 4 -> 8, so their absolute TTFT is not comparable to
   the 8:4 ladders; only within-level contrasts are estimands.
+
+## 12. A labmate's proposal for the same meeting: "Bandwidth-Aware Multi-Tier Cache Orchestration" (KVP inside LMCache)
+
+Read 09-13 22:15 (a 10-slide deck the user dropped in the repo; not versioned, removed after reading). Three ideas:
+(a) pre-RPC filtering -- KVP scores tokens and the lowest-ranked are TRUNCATED before LMCache serialises a chunk (lossy);
+(b) RL-driven routing by KVP utility: top 20% of tokens pinned in GPU, mid 50% to CPU, bottom 30% to remote storage;
+(c) an offline RL loop (stable-baselines3) with a "migration latency penalty", then TTFT/ITL under PD disaggregation.
+
+Where it meets our results (say this constructively; it is complementary, not competing -- they are on the WHAT-to-keep axis,
+we are on the WHEN-to-fetch/store axis):
+- (a) is IMPRESS's territory (FAST'25, top-10 #4): lossy truncation at the tier; the model reads a different context, so a
+  quality measurement is mandatory before any TTFT number. We never ran a lossy arm by design (C10/C11 are lossless).
+- (b) rests on token utility predicting TTFT. Our C4 measured that it does not on a tiered system: learned eviction that
+  WON on capture lost +90-109 ms live (fragmentation of whole-prefix loads + the per-call compute tax), and a 26.9 pp
+  Belady-vs-LRU hit-rate gap was worth ~nothing in TTFT. Per-token routing also fragments the 256-token chunks that make
+  LMCache's I/O efficient (their own slide 4). And the tier's sign is set by KV bytes/token and device saturation, not by
+  token utility: on Llama the SSD tier costs +3.4 s as shipped (T76), on Qwen it helps (T53/T84).
+- (c) an OFFLINE reward cannot see the queue the policy creates at serving time: T68 (a fitted policy, -1,008 ms) and
+  T89's curve (1 s per excess deferral near the rule, 4.4 s beyond +20) are the measured version of exactly that gap
+  (C3: six train/serve gaps). If they build it, the in-engine counterfactual bound (T37b's design) is the cheap first test.
+- KVP's per-head MLP scores every token in the hot path; LCR/CacheScout's hot-path budget objection (and our compute-tax
+  measurement, 36-41 ms/request) applies at store/load time.
+What of ours helps them directly: the native-vLLM anchor (their "network I/O overhead" baseline is LMCache's, which is
++641 ms worse than native on Llama), the price of a deferral (a migration penalty they could MEASURE instead of shaping),
+and the effect-gate/preflight harness. Offer the handout's tables, not a critique.
