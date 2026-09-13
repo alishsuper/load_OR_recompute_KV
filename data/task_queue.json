@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 5,
+      "order": 16,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1214,7 +1214,6 @@
     {
       "id": "T57",
       "priority": "P1",
-      "order": 6,
       "title": "The learned policy, LIVE: a contextual policy trained off-policy on T37b's flip log, run in the engine against the recalibrated rule (same session, Llama-2)",
       "why": "USER 09-07 20:20: the 09-15 meeting needs a live RL experiment. T37b's log is exploration data with a KNOWN propensity (20% flips, seed 43), so a policy can be trained and EVALUATED OFF-POLICY before any engine time is spent, and the live arm only runs if the off-policy estimate beats the recalibrated rule. The four earlier learner negatives were against a rule we now know was miscalibrated; this one is judged against the fixed rule, which is the only comparison that means anything.",
       "claims": [
@@ -1242,9 +1241,9 @@
       "gating": [
         "off-policy estimate must beat the recalibrated rule by > 200 ms before any engine time"
       ],
-      "status": "done",
+      "status": "superseded 09-13 by T68/T80/T90/T91 (the live learners)",
       "result": "planned 09-07 20:20 (the user: LIVE experiment): stage 1 off-policy on T37b's log gates stage 2, the live pair against the recalibrated rule RE-POINTED 09-07 23:40 (user): pulled a full day earlier. Stage 1 needs nothing from the engine -- it trains off-policy on T37b's flip log (flip_w8l), which banked 09-07 19:47 -- so it is built Tuesday alongside T56, and the arms start the moment T37c clears at ~19:45. The dependency on T56's alpha is met at ~16:30 Tuesday, so nothing waits on Wednesday. The point of the move is a RECOVERY NIGHT: this is new serving-path code and the live RL arm the meeting requires, and the old Thu-only slot gave it exactly one attempt. STAGE 1 DONE 09-08 01:10 (tools/t57_offpolicy.py, results/offpolicy/t57_stage1_w8l.json, commit d336295, 16 tests). Two integrity checks pass before any estimate: the logged flip rate is 0.193 against the registered 0.20, and the shipped rule is reproduced from the logged features on 100.0000% of rows (which is what licenses evaluating the swept alphas off-policy). VALIDATION: on the one comparison with a live answer the estimator lands within 382 ms -- T30 banked the rule at +2,818 ms over always-fetch, this estimates +3,200 on the priced subset, from a DIFFERENT run. RESULT: all three learned classes (linear rule with learned constants, T37b's per-bucket tabular policy, logistic on six features) pick the same policy -- NEVER READ THE TIER, defer share 100%, every fold choosing alpha 0. Gate 1 clears (+3,172 ms over the shipped rule) purely by being that constant. AMENDMENT registered before stage 2 was designed: the class must also beat the better CONSTANT by > 200 ms; it ties always-defer at -1 ms, so GATE 2 FAILS. A live learner-vs-rule pair would measure a constant, not learning. REGISTERED PREDICTION for T56 tonight: alpha 0.5 beats alpha 1.0 by ~934 ms, alpha 0.0 by ~2,882 ms. CAVEAT: the estimator is live-validated in the FETCH direction only; deferring moves work onto the GPU in a way a per-request counterfactual cannot see, and T56's alpha-0 arm (94% defer) tests exactly that tonight. STAGE 2 AS DESIGNED IS ON HOLD pending T56 + T37c and the user's call. STAGE 2 REPLACED 09-08 08:30 (user): the live learner-vs-rule pair is NOT run. Stage 1 showed every learned class collapses to a constant on Llama-2, so that arm would measure a constant rather than learning, and the off-policy negative is the stronger result. T61 replaces it: the same question on QWEN, where the decision actually binds. FINAL DISPOSITION 09-08: stage 1 is the deliverable and stage 2 is NOT run as designed. T64 confirmed the collapse is not a feature artefact -- with inflight and seven temporal columns the logistic still defers 99.85% and lands -7 ms against always-defer. The live-arm question moves to T65, gated on T61 (Qwen) or T66 (the write side), so this task is closed rather than pending.",
-      "notes": ""
+      "notes": " || 09-13: superseded -- its stage 2 (the live learner) ran as T68 (fitted), T80 (causal bandit), T90 (priced), T91 (budgeted)."
     },
     {
       "id": "T58",
@@ -2133,6 +2132,261 @@
       "eta_end": "Sat 09-12 16:50",
       "notes": "BUILT 09-11 12:20 from T84's runner (Qwen constants) with T86's level knobs; 6 tests. Armed on T86's marker. Costs ~4 TB. || DONE 09-12 17:13: the two-model scenario table has its load column on both models; on Qwen disk alone remains the best configuration at both loads.",
       "result": "BANKED 09-12 17:13 (Crucial, LMCache 0.5.4, Qwen2.5-7B TP1, 1 x 400 GB, concurrency 32 with max-num-seqs 8, 1,000 req/arm, one session, three verdicts PASS, every gate PASS): cpu-only 3,510 / disk 1,839 / disk + both 2,464. t1 cpu-only -> disk -1,671 +/- 45 (t -37; -48% vs -39% at 8:4): the tier pays MORE under load on Qwen. t6 disk -> both +625 +/- 33: admission still costs where reads are free (T53 +1,033), 1.1 M fewer hit tokens for -110 GB of writes. t4 cpu-only -> both -1,046 +/- 39: REGISTERED PASS. The rule declined 0% (silent, as at 8:4). Absolute TTFT not comparable to 8:4 (max-num-seqs 4 -> 8). Note: results/notes/t87_qwen_load_2026-09-12.md."
+    },
+    {
+      "id": "T102",
+      "status": "planned -- next week, not built",
+      "priority": "P1",
+      "title": "ONE CONFIGURATION FOR BOTH MODELS: admission that switches itself off where the measured read-vs-recompute sign says a read is already a win -- the gated counter as a MECHANISM, then the LMCache ladder on Llama and Qwen under the same config",
+      "why": "C11 is stated as 'admit by the counter only where recompute - read < 0', but the gate is a sentence, not code: on Llama admission reaches parity (T76/T85/T88), on Qwen it costs +1,033 / +625 (T53/T87) because there every read is a win. A learner is not needed to fix this -- the sign is measured by the wait rule's own inputs (bytes/token over the measured delivered rate vs prefill cost). Implementing the gate turns two per-model configurations into one, which is the difference between 'two mechanisms with a table of when to use each' and 'one system that is right on both models'. Highest-value gap in the register.",
+      "passes_if": "on Qwen the gated admission is within +/- 100 ms of disk alone (the gate stays off; T53: disk 3,677, admission 4,711) AND on Llama it keeps parity with cpu-only (T76 +20, T88 -44) with writes down >= 70% -- one config, both models, same session per model.",
+      "fails_if": "the gate flips on Qwen (admission engages where reads are wins) or fails to engage on Llama -- then the sign estimator is not a sufficient switch and C11 stays a two-config claim.",
+      "claims": [
+        "C11",
+        "C10",
+        "C5"
+      ],
+      "risks": [
+        20,
+        4
+      ],
+      "machine_hours": 8.0,
+      "work_hours": 4.0,
+      "start": "Tue 09-15 14:00",
+      "eta_end": "Wed 09-16 02:00",
+      "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch.",
+      "order": 7
+    },
+    {
+      "id": "T100",
+      "status": "planned -- next week, not built",
+      "priority": "P1",
+      "title": "PRIOR-ART SWEEP for the three claims re-worded this week: the gated counter (C11), the constrained/budgeted residual bandit (C6), the measured externality curve of a deferral (C10/C6) -- PDF text only, never a search summariser",
+      "why": "Risk 10 is P1 because three claims are worded as absences. The sweep planned for Sunday was displaced by the chain. Since 09-08: any paper on per-request fetch-or-recompute on SSD/disk KV tiers; constrained or budgeted bandits / safe RL for cache decisions in serving engines; write admission conditioned on a measured cost; anything that prices a cache decision's externality on co-scheduled requests.",
+      "passes_if": "every quotation grepped in the PDF; the ten closest works re-ranked; each re-worded claim either keeps its 'nobody' or names the neighbour and is re-worded (a named neighbour is a result, not a failure).",
+      "fails_if": "a quotation that is not in its source, or a claim left in 'nobody' form without the sweep having covered its wording.",
+      "claims": [
+        "C10",
+        "C11",
+        "C6"
+      ],
+      "risks": [
+        10,
+        11
+      ],
+      "machine_hours": 0.0,
+      "work_hours": 4.0,
+      "start": "Tue 09-15 10:00",
+      "eta_end": "Tue 09-15 14:00",
+      "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2.",
+      "order": 6
+    },
+    {
+      "id": "T92",
+      "status": "planned -- next week, not built",
+      "priority": "P1",
+      "title": "THE EXTERNALITY-AWARE RULE: shift the zero-constant rule's threshold by the MEASURED marginal price of a deferral (T89's curve) -- does a rule with one more measured input take the room the learners chased, without a learner?",
+      "why": "T37b showed the rule under-defers in its three lowest margin quintiles (flipping fetch -> defer gains 1.4-6.7 s there); every learner that tried to take that room lost to the footprint (T68/T80/T90). T89 measured the footprint as a curve (~1 s per excess deferral within 10 points, ~4.4 s beyond 20). A rule can use that: defer iff wait - backlog - recompute + price(excess) > 0 with price read from T89's curve and excess tracked live -- no learner, no exploration cost, the same estimand. If it wins, novelty 1 absorbs novelty 3's room; if it ties, the room is not reachable by any per-request decision and the learner chapter closes cleanly.",
+      "passes_if": "V = shipped rule - externality-aware rule > +200 ms at t > 3, same session, Llama; the realised excess stays <= 10 points.",
+      "fails_if": "V < -100 ms at t < -3, or the realised excess exceeds 15 points (then the price term does not bound the footprint either).",
+      "claims": [
+        "C10",
+        "C6",
+        "C2"
+      ],
+      "risks": [
+        17,
+        3
+      ],
+      "machine_hours": 5.5,
+      "work_hours": 3.0,
+      "start": "Wed 09-16 03:00",
+      "eta_end": "Wed 09-16 09:00",
+      "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run.",
+      "order": 9
+    },
+    {
+      "id": "T93",
+      "status": "planned -- next week, not built",
+      "priority": "P1",
+      "title": "REPLICATE T91 (the budgeted residual) in a second session -- ONLY if T91's verdict is PASS or NULL; a second FAIL is not worth five hours",
+      "why": "One session of a learner result is a session; the chapter's positive (or its clean null) must replicate before it is claimed. T83 had the same role for T80 and correctly did not run.",
+      "passes_if": "T91's verdict reproduces within +/- 200 ms in the second session.",
+      "fails_if": "the two sessions disagree by > 300 ms -- then the learner's effect is not stable across sessions and the claim is the range.",
+      "claims": [
+        "C6",
+        "C10"
+      ],
+      "risks": [
+        3,
+        17
+      ],
+      "machine_hours": 5.0,
+      "work_hours": 0.5,
+      "start": "Wed 09-16 10:00",
+      "eta_end": "Wed 09-16 15:00",
+      "notes": "PLANNED 09-13, CONDITIONAL on T91 (Sun 18:35). Runner: scripts/t91_budget_policy.sh llama p2; launcher pattern of T83 (reads T91's verdict line).",
+      "order": 10
+    },
+    {
+      "id": "T96",
+      "status": "planned -- next week, not built",
+      "priority": "P2",
+      "title": "QWEN BEYOND THE PAGE CACHE: the Qwen ladder with the working set larger than host RAM (bound the page cache with a cgroup memory limit on the engine, or a workload with a 3x larger unique set) so the device actually serves the reads",
+      "why": "Every Qwen result (T53/T84/T87) carries the caveat 'the device saw 0 GB of reads: the tier is host RAM at 400 GB'. The two-model story (the tier's sign is KV bytes/token) is therefore confounded with 'Qwen's working set fits in RAM'. One ladder where Qwen's reads hit the SSD separates the two explanations.",
+      "passes_if": "with device reads > 50% of the disk arm's read bytes, the tier's sign on Qwen is reported (helps or hurts) and the rule's decline share is > 0 -- the model-size story either survives (tier still helps) or becomes a working-set story (tier hurts once reads hit the device).",
+      "fails_if": "the page cache cannot be bounded without destabilising the engine (cgroup OOM), or the larger workload does not fit the 400 GB budget -- then the caveat stays as text.",
+      "claims": [
+        "C5",
+        "C4",
+        "C10"
+      ],
+      "risks": [
+        9,
+        13
+      ],
+      "machine_hours": 4.0,
+      "work_hours": 3.0,
+      "start": "Wed 09-16 16:00",
+      "eta_end": "Wed 09-16 20:00",
+      "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen.",
+      "order": 11
+    },
+    {
+      "id": "T95",
+      "status": "planned -- next week, not built",
+      "priority": "P2",
+      "title": "SESSION-TO-SESSION VARIANCE of one configuration: the LMCache disk + both arm three more times in three sessions (7,644 / 7,312 / 7,587 so far) with the control beside it, to put a between-session SD on the parity claim",
+      "why": "C11's parity is quoted as three sessions (+20 / -44 / -291) because the both arm moved ~330 ms between sessions while cpu-only did not. A between-session SD lets the paper state parity with a proper interval instead of listing sessions, and tells the deck which differences across the whole ladder are real.",
+      "passes_if": "a between-session SD for the both arm and for cpu-only, and a pooled parity interval; the paper reports 'parity, between-session SD X'.",
+      "fails_if": "n/a (a measurement); if the SD exceeds 300 ms the parity claim is re-worded as a range.",
+      "claims": [
+        "C11",
+        "C5"
+      ],
+      "risks": [
+        5,
+        1
+      ],
+      "machine_hours": 6.0,
+      "work_hours": 1.0,
+      "start": "Thu 09-17 03:00",
+      "eta_end": "Thu 09-17 09:00",
+      "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free.",
+      "order": 12
+    },
+    {
+      "id": "T94",
+      "status": "planned -- next week, not built",
+      "priority": "P2",
+      "title": "THE INTERFERENCE-CORRECTED CEILING (off-engine): re-state T37b's counterfactual bound with the measured externality subtracted -- H minus the price curve applied to the flips' excess deferral",
+      "why": "C2's gap: lane 4's bound assumes no interference between requests (SUTVA), which a shared queue violates. T89 measured the interference. The corrected ceiling is the number a learner could actually reach, and it should land near what T91 measures live.",
+      "passes_if": "H_corrected computed from T37b's log and T89's curve, with its interval; compared with T91's live V; the paper reports both ceilings.",
+      "fails_if": "n/a (a computation); if H_corrected <= 0 the RL chapter's 'room' claim is withdrawn in its SUTVA form.",
+      "claims": [
+        "C2",
+        "C6"
+      ],
+      "risks": [
+        17
+      ],
+      "machine_hours": 0.0,
+      "work_hours": 2.0,
+      "start": "Tue 09-15 15:00",
+      "eta_end": "Tue 09-15 17:00",
+      "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm.",
+      "order": 8
+    },
+    {
+      "id": "T101",
+      "status": "planned -- next week, not built",
+      "priority": "P1",
+      "title": "THE KINGSTON REPLICATE of the LMCache ladder: cpu-only / disk / +rule / +admission / +both on the second drive -- is the parity story a Crucial story?",
+      "why": "Risk 5 (single machine) and risk 8 (substrate split): every LMCache number in the deck is Crucial-only, and the two drives are separate experimental worlds by the project's own rule. The Kingston is slower under load (the gate paid 3.1x more on the Crucial in T31), so the sign of the tier and the size of the recovery may differ.",
+      "passes_if": "the ladder's shape replicates on the Kingston (tier costs, rule recovers most of it, admission reaches parity) with the numbers reported per drive.",
+      "fails_if": "the shape differs (e.g. parity not reached) -- then the deck's claims are drive-qualified.",
+      "claims": [
+        "C5",
+        "C10",
+        "C11"
+      ],
+      "risks": [
+        8,
+        5
+      ],
+      "machine_hours": 3.5,
+      "work_hours": 1.5,
+      "start": "Thu 09-17 10:00",
+      "eta_end": "Thu 09-17 14:00",
+      "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh.",
+      "order": 13
+    },
+    {
+      "id": "T97",
+      "status": "planned -- next week, not built",
+      "priority": "P2",
+      "title": "A PRODUCTION-DERIVED TRACE through the generator: match the reuse statistics of a public serving trace (the ATC'25 Aliyun figures, or a Mooncake trace) and run the Llama ladder on it",
+      "why": "Risk 13: on production traces a DRAM cache of 2-4x HBM reaches the ideal hit rate, so the SSD tier may be unnecessary for the common workload; T85 covered three structures from our own generator only. One production-shaped trace is the minimum the paper needs to say 'synthetic and production-shaped'.",
+      "passes_if": "the ladder's shape holds on the production-shaped trace, or the paper reports where it does not.",
+      "fails_if": "no public trace with the needed statistics is obtainable -- then the paper keeps 'three synthetic structures' and names the limitation.",
+      "claims": [
+        "C5",
+        "C11",
+        "C10"
+      ],
+      "risks": [
+        13
+      ],
+      "machine_hours": 3.5,
+      "work_hours": 4.0,
+      "start": "Thu 09-17 15:00",
+      "eta_end": "Thu 09-17 22:00",
+      "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama.",
+      "order": 14
+    },
+    {
+      "id": "T99",
+      "status": "planned -- next week, not built",
+      "priority": "P1",
+      "title": "THE COOL-DOWN FLOOR: does the 5-7 C tier_temp difference the pairs carry move the measured wait? One pair of the same arm at a forced 49 C vs 54 C start (or a longer cool-down cap), to size the tier_temp WARN",
+      "why": "Risk 8's open caveat: the 20-minute cool-down times out at 49-54 C on later arms, so every pair since 09-05 carries a tier_temp WARN; the direction has been conservative but the size is unmeasured.",
+      "passes_if": "the same arm at the two start temperatures differs by < 100 ms -- the WARN is documented as immaterial; or the difference is measured and every affected pair gets a stated correction.",
+      "fails_if": "n/a (a measurement).",
+      "claims": [
+        "C1",
+        "C9"
+      ],
+      "risks": [
+        8
+      ],
+      "machine_hours": 5.0,
+      "work_hours": 1.0,
+      "start": "Fri 09-18 01:00",
+      "eta_end": "Fri 09-18 06:00",
+      "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes.",
+      "order": 15
+    },
+    {
+      "id": "T98",
+      "status": "planned -- next week, not built",
+      "priority": "P2",
+      "title": "THE ENDURANCE DECISION: the Crucial crossed its 600 TBW rating during T89; decide the 2 TB replacement, and add a weekly substrate canary (the rule as shipped, one control arm) whose wait slope is the trigger",
+      "why": "Risk 16: ~500 TB written; the rating is crossed; the drive's own wear counter says weeks; the per-arm wait slope is flat. A replacement changes the substrate (the Kingston/Crucial rule says a new drive is a new world), so the decision and its timing belong to the meeting, and the canary keeps the trigger measured rather than guessed.",
+      "passes_if": "a decision recorded (keep / replace when) and the canary scheduled; if replaced, one ladder re-run on the new drive before any cross-drive comparison.",
+      "fails_if": "n/a (a decision).",
+      "claims": [
+        "C1",
+        "C5"
+      ],
+      "risks": [
+        16
+      ],
+      "machine_hours": 2.5,
+      "work_hours": 0.5,
+      "start": "Mon 09-14 15:15",
+      "eta_end": "Mon 09-14 16:15",
+      "notes": "PLANNED 09-13. The canary = scripts/t89_deferral_price.sh's control arm alone (x00) once a week, compared with 5,645 / 5,658 / 5,670 / 5,681.",
+      "order": 5
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
