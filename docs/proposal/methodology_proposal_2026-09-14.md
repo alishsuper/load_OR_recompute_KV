@@ -160,3 +160,18 @@ only if its excess deferral stays inside the region where the footprint is cheap
   regime) and the three-term rule says where; a two-hour fit on banked load timings settles it before any engine time.
 - **A learner keeps the room.** Rung 3 becomes the headline and the rule its floor; the proposal is written so that
   either outcome is a result.
+
+## 9. What the next step needs, and what it buys
+
+Everything in §7 was measured on one machine with one consumer NVMe as the tier. That drive has now written 562 TB
+against a 600 TBW rating (55 % of its own life counter), and the final evaluation in §6 — both models, three
+workloads, three sessions per headline — writes an estimated 50–100 TB more. Two resources turn the preliminary
+evidence into the study:
+
+| resource | what it buys | cost |
+|---|---|---|
+| a 2 TB NVMe for the tier (consumer part, e.g. Crucial T500) | the final runs on a drive with known headroom; the current drive becomes the **second substrate** for the cross-drive replicate a reviewer will ask for | one drive |
+| an A100 server, on loan for ~1 week | separates the GPU-class term (`c₁`, prefill speed) from the device term (`B`): whether the tier's sign is a property of the model's KV size or of consumer hardware | lead time |
+
+Without them the study is a single-machine, single-drive result; with them it has two substrates and two GPU classes,
+which is the minimum a systems venue expects for a claim about a decision rule.
