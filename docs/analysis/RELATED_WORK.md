@@ -114,6 +114,35 @@ See `reference_notes/cake-2410.03065.md` and `reference_notes/mtds-s40747-2026.m
 
 **NARROWED 2026-09-02 (C2, by CacheFlow 2604.25080 — read in full):** "nobody bounds the fetch-vs-recompute decision" is too strong. CacheFlow, on vLLM + LMCache, derives the optimal per-request compute/load *split* analytically (T* = T_comp·T_io/(T_comp+T_io) ≤ min(T_comp, T_io)) and allocates the I/O channel across a batch by marginal recompute saved. What it still does not do: measure the gap to its optimum, price its scheduler against an oracle, model a device whose delivered bandwidth depends on the policy's own load, or ever *withhold* the tier. The sentence we may keep: **nobody measures the decision's ceiling in-run against an oracle on a real SSD tier.** And our R6 oracle min(keep, bypass) is a *choice* oracle — a two-pointer restore beats min() by construction, so our ceiling is the value of choosing, not a restoration floor. See `reference_notes/cacheflow-2604.25080.md`.
 
+### ⚠ The paper the professors matched us to (Mon 09-14): FairCache (TPDS 2026) — and the token-length rule they proposed instead
+
+**FairCache** (Bai et al., IEEE TPDS 2026, DOI 10.1109/TPDS.2026.3729988; code public, on vLLM 0.6.2 + LMCache;
+`reference_notes/faircache-tpds2026.md`, full read 09-14, quotes grepped). Pitched as "smart scheduling under heavy
+load", our fetch rule was matched to it. **It is not the same decision.** FairCache decides *which tenant's request
+runs next* (start-time fair queuing over a Combined Price Index `α(T_P − T_C) + β T_D + γ T_C`) and *which block is
+evicted*; on a hit it always loads — *"the serving system retrieves the hit KV cache from the off-GPU caching layer
+to the GPU HBM rather than recomputing it"* — and its I/O price γ is *"obtain[ed] … via one-time offline profiling"*,
+*"α : β : γ ≈ 1:10.71:0.07"* on Mistral-7B/A10, host memory only. It prices I/O to **charge** a tenant; we price it to
+**choose**. Orthogonal (scheduler above the load path; our hook inside it), composable, and its fixed γ = 0.07 α is
+the constant our measurement contradicts (Llama on the Crucial: load 767 vs prefill 274 µs/token, γ/α ≈ 2.8). Say
+"they schedule across tenants for fairness with a profiled price; nobody on that stack declines a hit on a measured
+one" — never "FairCache does not consider I/O" (it does, as a constant).
+
+**The professors' counter-proposal — "decide by token size" (LMCache §8.7's own sentence) — is not novel as
+stated, and the record says why:** (1) it is LMCache's published recommendation, which the authors can ship in any
+release; (2) it is already implemented as **MTDS Policy #3** (No Load when transfer time exceeds recompute time,
+Eq. 9, Jan 2026) and, in continuous form, as **CacheFlow's** length threshold L_Δ; (3) at RAG lengths both sides
+are linear in tokens, so **tokens cancel** (`results/notes/mtds_eq9_binding_2026-09-10.md`): the rule reduces to
+`bytes_per_token / B_w ≥ c`, a per-(model, device) constant that selects always-fetch or never-fetch. We ran it
+inside LMCache: **T82**, nominal bandwidth, **declined 0 of 575 hits** (always-fetch under another name); at the
+*measured* rate it declines 84 % and ties our rule (+54 ± 30). LMCache's 256K-token crossover is the long-context /
+32 Gbps-network regime (quadratic attention on B200), not ours. What survives of their instinct: length re-enters
+at the two ends — a per-load **setup cost** at short hits (LMCache §8.4's "short context") and the **quadratic
+prefill term** at very long ones — so the general rule has three terms, `t_setup + bytes/B_measured(queue)` vs
+`c₁L + c₂L²`, and the token-only rule is its fixed-bandwidth special case. Accept their rung as the first arm of
+the ladder and show where it is silent; that is the argument, not a refusal. Full write-up:
+`docs/meetings/meeting_2026-09-14_feedback.md`.
+
 ## 1. True three-tier peers (GPU / DRAM / SSD)
 
 | work | what it is | relation to us | could our rules improve it? |

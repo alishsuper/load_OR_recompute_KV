@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 15,
+      "order": 16,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -974,7 +974,7 @@
       "id": "T52",
       "order": 1,
       "priority": "P1",
-      "status": "queued -- the user writes it Sunday from 17:00",
+      "status": "done 09-14 -- the meeting was held",
       "title": "Mon 09-14 09:00 meeting (moved from Tue 09-15): the report and the deck -- the two contributions, the LMCache baseline, and the RL question answered with the lane-4 bound",
       "why": "USER 09-07 20:15: the 09-15 meeting is the only target and must show good results",
       "claims": [
@@ -1001,7 +1001,7 @@
       "start": "Sun 09-13 17:00",
       "eta_end": "Sun 09-13 23:00",
       "gating": [],
-      "notes": "queued (off-engine); THE deliverable now -- 09-18 is superseded | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Mon 09-14 09:00 (writing day) || 09-12 00:15: the meeting moved to MON 09-14 09:00 (user, 09-11 23:00); the report and deck are written Sunday from 17:00, so every result they cite must be banked by then (the chain ends Sun ~07:15)."
+      "notes": "queued (off-engine); THE deliverable now -- 09-18 is superseded | SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=Mon 09-14 09:00 (writing day) || 09-12 00:15: the meeting moved to MON 09-14 09:00 (user, 09-11 23:00); the report and deck are written Sunday from 17:00, so every result they cite must be banked by then (the chain ends Sun ~07:15). | 09-14: held; feedback in docs/meetings/meeting_2026-09-14_feedback.md"
     },
     {
       "id": "T47qwen",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 2,
+      "order": 1,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "drafted; raised at the Mon 09-14 meeting",
       "claims": [
@@ -2178,7 +2178,7 @@
       "work_hours": 4.0,
       "start": "Tue 09-15 10:00",
       "eta_end": "Tue 09-15 14:00",
-      "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2.",
+      "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2. | 09-14: FairCache (TPDS 2026) read in full and placed (reference_notes/faircache-tpds2026.md, RELATED_WORK sec 0): a fairness scheduler with a profiled I/O constant, never decides load-vs-recompute; not admitted. The three re-worded claims still owe the sweep.",
       "order": 5
     },
     {
@@ -2203,7 +2203,7 @@
       "start": "Wed 09-16 03:00",
       "eta_end": "Wed 09-16 09:00",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run.",
-      "order": 8
+      "order": 9
     },
     {
       "id": "T93",
@@ -2226,7 +2226,7 @@
       "start": "Wed 09-16 10:00",
       "eta_end": "Wed 09-16 15:00",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs.",
-      "order": 9
+      "order": 10
     },
     {
       "id": "T96",
@@ -2250,7 +2250,7 @@
       "start": "Wed 09-16 16:00",
       "eta_end": "Wed 09-16 20:00",
       "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen.",
-      "order": 10
+      "order": 11
     },
     {
       "id": "T95",
@@ -2273,7 +2273,7 @@
       "start": "Thu 09-17 03:00",
       "eta_end": "Thu 09-17 09:00",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free.",
-      "order": 11
+      "order": 12
     },
     {
       "id": "T94",
@@ -2295,7 +2295,7 @@
       "start": "Tue 09-15 15:00",
       "eta_end": "Tue 09-15 17:00",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm.",
-      "order": 7
+      "order": 8
     },
     {
       "id": "T101",
@@ -2319,7 +2319,7 @@
       "start": "Fri 09-18 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison.",
-      "order": 14
+      "order": 15
     },
     {
       "id": "T97",
@@ -2342,7 +2342,7 @@
       "start": "Thu 09-17 15:00",
       "eta_end": "Thu 09-17 22:00",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama.",
-      "order": 12
+      "order": 13
     },
     {
       "id": "T99",
@@ -2364,7 +2364,7 @@
       "start": "Fri 09-18 01:00",
       "eta_end": "Fri 09-18 06:00",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes.",
-      "order": 13
+      "order": 14
     },
     {
       "id": "T98",
@@ -2387,6 +2387,51 @@
       "eta_end": "Mon 09-14 16:15",
       "notes": "PLANNED 09-13. The canary = scripts/t89_deferral_price.sh's control arm alone (x00) once a week, compared with 5,645 / 5,658 / 5,670 / 5,681.",
       "order": 4
+    },
+    {
+      "id": "T103",
+      "status": "queued -- drafted 09-14; user review, then send",
+      "priority": "P1",
+      "title": "THE METHODOLOGY PROPOSAL the professors asked for on 09-14: the method as reasoning from the literature (LMCache sec 8.4/8.7 -> MTDS -> Cake/CacheFlow -> FairCache on its own axis -> the three-term measured rule, gated admission, the budgeted residual learner), banked numbers only in a boxed preliminary section",
+      "why": "Professors 09-14 (relayed): the fetch rule was matched to FairCache when pitched as 'scheduling'; they proposed a token-size condition (LMCache's own sec 8.7 sentence, = MTDS nominal, 0 of 575 declined in T82); they asked for 'your thinking, how it could work, based on the existing papers', not an experiment report. The document is the vehicle to convince them: it accepts their length rule as rung 0 and shows where it is silent.",
+      "passes_if": "every quotation in it is grepped in its PDF; every number maps to a banked arm; the FairCache separation (schedules tenants / evicts / loads every hit / profiled gamma) and the tokens-cancel argument are in it; the user has edited and sent it.",
+      "fails_if": "a claim of novelty for the token-size rule; a sentence that says FairCache ignores I/O (it prices it as a constant); a number not in the register.",
+      "claims": [
+        "C10",
+        "C11",
+        "C6"
+      ],
+      "risks": [
+        10
+      ],
+      "machine_hours": 0.0,
+      "work_hours": 3.0,
+      "start": "Mon 09-14 12:00",
+      "eta_end": "Mon 09-14 15:00",
+      "notes": "Draft: docs/proposal/methodology_proposal_2026-09-14.md. Feedback record: docs/meetings/meeting_2026-09-14_feedback.md. Framing decision pending the user: the professors' token-size rule as rung 0 of the ladder. Send date: the user sets it (eta_end is the draft).",
+      "order": 2
+    },
+    {
+      "id": "T104",
+      "status": "planned -- not built",
+      "priority": "P1",
+      "title": "THE SETUP-COST FIT (off-engine): t_load = t_setup + bytes / B on banked LMCache load timings -- is there a per-load fixed cost large enough that a LENGTH threshold exists at the short end (LMCache sec 8.4's 'short context'), which is the one regime where the professors' token-size rule would fire?",
+      "why": "The three-term rule in the proposal (t_setup + (Q_ahead + L*b)/B vs c1*L + c2*L^2) reduces to the professors' length rule only through t_setup at short hits or c2 at very long ones. Our requests never reach the c2 regime; whether t_setup binds is unknown and cheap to learn from timings already on disk. If it is significant, the proposal says so with their name on it; if not, 'tokens cancel' (mtds_eq9_binding) stands for the whole workload.",
+      "passes_if": "a fit on >= 1,000 completed loads from banked LMCache arms (Llama and Qwen) reporting t_setup with a CI, the chunk-length below which a load cannot beat recompute at the measured rate, and the share of served hits below it.",
+      "fails_if": "the load timings are not recoverable per load from the banked logs (then the task needs one instrumented arm and moves to the engine queue).",
+      "claims": [
+        "C10"
+      ],
+      "risks": [
+        10,
+        7
+      ],
+      "machine_hours": 0.0,
+      "work_hours": 2.0,
+      "start": "Tue 09-15 14:00",
+      "eta_end": "Tue 09-15 16:00",
+      "notes": "PLANNED 09-14 from the professors' feedback. Inherits P1 from risk 10 by the user's rule; off-engine, can run beside any arm. Runs beside T100 (off-engine).",
+      "order": 7
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
@@ -2409,7 +2454,7 @@
   },
   "_deadline_note": "2026-09-07 (user): 'forget about other meetings that I told you. On September 15 we must show good results' -- both the rule and RL, and the RL arm must be a LIVE experiment, not a bound. The Tue 09-08 report was delivered from banked results; the Fri 09-11 professors' meeting was cancelled 09-07; Fri 09-18 is superseded. Tue 09-15 is the only deadline.",
   "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval. CONFIRMED 2026-09-02 17:55: T35 and T42 as parallel work beside T33 (T35 moved to slot 2; T42 stays in its P1 place because it cannot be built before the marker). SPLIT (user, 2026-09-02 18:05): T34 -> T34a (LMCache set + R6, tonight) and T34b (claim 1 remainder + Qwen, the following night, gated on a day's slope read). USER 2026-09-02 20:15: T37 and T36 moved into Thursday's daytime gap (between T34a and T34b), each arm behind its own 20-min cool-down floor; table order follows execution order inside the P1 band.",
-  "_deadlines": "{'2026-09-15 Tue': \"THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.\", 'superseded': \"2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)\", 'planning rule': 'user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand.'} || 2026-09-11 23:00 (user): the meeting MOVED from Tue 09-15 to MON 09-14 09:00; the report is written Sunday from 17:00. Experiments must finish by Sun 09-13 17:00, not Monday evening. || 2026-09-12 16:36 (user): T90 is the risky one -- run the RL pair (T89 -> T90) right after T87 and put T88 after it, so a T90 re-run fits before Sunday 17:00.",
+  "_deadlines": "{'2026-09-15 Tue': \"THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.\", 'superseded': \"2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)\", 'planning rule': 'user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand.'} || 2026-09-11 23:00 (user): the meeting MOVED from Tue 09-15 to MON 09-14 09:00; the report is written Sunday from 17:00. Experiments must finish by Sun 09-13 17:00, not Monday evening. || 2026-09-12 16:36 (user): T90 is the risky one -- run the RL pair (T89 -> T90) right after T87 and put T88 after it, so a T90 re-run fits before Sunday 17:00. | 2026-09-14 Mon: HELD (moved from Tue 09-15). Feedback: docs/meetings/meeting_2026-09-14_feedback.md. Next deliverable: T103, the methodology proposal (draft done 09-14; send date to be set by the user).",
   "_reminders": {
     "2026-09-06 morning": "Audit of the summary tables (workflow wf_462fd72b-175) was stopped 09-05 23:00 with the five auditors done, verifiers partial, critic not run. Options: read journal.jsonl findings (no agents) / resume with refuters dropped / resume as-is. Script: ~/.claude/projects/-home-alisher-RL-KV/f474cffc-15b6-494d-8aca-135ccc9269eb/workflows/scripts/audit-summary-tables-wf_462fd72b-175.js",
     "2026-09-06 18:00": "DONE 18:36-19:07: w9 relaunched by hand; the audit's 12 residual edits + C7 rewrite + T43 runner patch committed (c962280); arm_health hold fix (1bcded7). STILL OPEN: (a) after w9 COMPLETES (~22:45) give the T46 runner a per-suffix chain log (w9 overwrote w8's) -- the script is running, never edit it live; (b) quarantine the T30 w4l/w5l stopped-pair files with a README (tests/test_arm_verdict.py mentions w5l: check first); (c) git add the week's results + the two quarantine folders at a marker.",

@@ -1,0 +1,162 @@
+# Improving LMCache's TTFT by pricing its two decisions in-run — a methodology proposal
+
+*Draft 2026-09-14, written at the professors' request after the Monday meeting: the method as reasoning from the
+published literature, not as an experimental report. Our own measurements appear only in §7, boxed and labelled as
+preliminary evidence, so the reader can separate the argument from the numbers.*
+
+## 1. The problem, in the incumbent's own words
+
+LMCache (Cheng et al., arXiv 2510.09665) is the deployment standard for KV-cache reuse beyond GPU memory: it keeps KV
+chunks in CPU memory and on disk and loads them back on a prefix hit. Its own paper identifies a decision it does not
+make. §8.4: *"the loading delay may even surpass the prefill delay, particularly when the input context is short or
+model is small … Thus, adaptive decisions between KV cache loading and prefilling need to be made when KV cache resides
+in a remote storage server."* §8.7 measures the crossover — at 32 Gbps, loading beats prefill only above 256K tokens —
+and concludes: *"LMCACHE's KV cache loading should be adaptive: under low bandwidth, loading should be enabled only
+when the context length surpasses the crossover point where loading becomes faster than prefilling."* As shipped
+(0.5.4, checked 09-02), LMCache always loads a hit and always stores after prefill.
+
+So the system has exactly two decisions on the TTFT path and takes neither:
+
+1. **Fetch or recompute** — on a hit, load the chunk from the tier or recompute it on the GPU.
+2. **Store or not** — after prefill, write the new KV to the tier or discard it.
+
+The proposal is a method for taking both, with no tuned constants, from quantities the serving system can measure
+while it runs; and a statement of where a learned policy can and cannot improve on that.
+
+## 2. What the literature already has
+
+| work | decides fetch-vs-recompute? | on what signal | tier | code |
+|---|---|---|---|---|
+| LMCache (2510.09665) §8.4/§8.7 | names it; ships no rule | context length at a fixed bandwidth (recommendation) | CPU + disk + remote | yes |
+| MTDS (Complex & Intell. Syst. 12:104, 2026) | yes — Policy #3 *No Load* when *"the transfer time for the match exceeds the recomputation time"* | nominal PCIe bandwidth, `bytes / B_w` vs recompute (Eq. 9) | GPU+DRAM+SSD; the loader prices the DRAM→GPU hop | no |
+| Cake (ICML 2025) / CacheFlow (2604.25080) | no — they **split** each fetch between compute and I/O and never withhold it | analytical: harmonic-mean optimum under a known link; CacheFlow adds batch-level I/O allocation | emulated link, no device | no |
+| IMPRESS (FAST'25) | yes, lossily — drops tokens to shrink the load | importance scores | SSD | — |
+| FairCache (TPDS 2026) | no — schedules **which tenant** runs next and **which block** is evicted; loads every hit | a Combined Price Index with an I/O coefficient γ *"obtain[ed] … via one-time offline profiling"*, γ ≈ 0.07 α | host memory | yes |
+| Flashield / CacheLib / Baleen (flash caching) | store side: admit by predicted reuse | reuse prediction | flash | partly |
+
+Two observations organise the table. **(a)** Every rule that decides uses a *constant* price for the tier — nominal
+bandwidth (MTDS), a profiled coefficient (FairCache), a known link (Cake/CacheFlow) — and every constant is set once,
+offline. **(b)** Nobody on the store side conditions admission on whether a *read* of the stored data would beat
+recomputing it; flash-cache admission assumes a miss must be fetched, which is false for KV.
+
+## 3. Why a constant price cannot decide on a real tier
+
+Write the two sides for a request of `L` tokens whose KV is `b` bytes per token, on a tier delivering `B` bytes/s:
+
+    t_load(L)      = t_setup + (Q_ahead + L·b) / B
+    t_recompute(L) = c₁·L + c₂·L²
+
+`c₁` is the engine's prefill cost per token, `c₂` the attention term that only matters at very long contexts,
+`t_setup` the fixed cost of a load (file open, object deserialisation, RPC), `Q_ahead` the bytes already queued on the
+tier ahead of this request. Load iff `t_load < t_recompute`.
+
+Every published rule is a special case. LMCache §8.7 and MTDS take `t_setup = 0`, `Q_ahead = 0`, `B` fixed; at RAG
+lengths (`c₂L² ≪ c₁L`) the tokens then **cancel** and the rule collapses to `b / B ≥ c₁` — a per-(model, device)
+constant that returns the same answer for every request in a run. The crossover LMCache measured is real, but it
+lives in the long-context regime where `c₂L²` binds, over a link whose bandwidth really is fixed. On a local disk tier
+none of that holds: `B` is whatever the queue leaves after the store stream and the other loads, and it moves
+within a run by a factor of five. A rule with a constant `B` therefore selects always-fetch or never-fetch for the
+whole deployment and cannot be right for both halves of the run.
+
+The method follows from the equation: **measure `B` and `Q_ahead` at decision time, take `c₁` from the engine's
+recent prefill rate, and decide per request.** No constant is fitted; every term is read from the system. The
+professors' length rule, MTDS's nominal rule and ours are the same inequality with progressively fewer terms held
+constant, and the proposal evaluates them as a ladder (§6).
+
+## 4. The method
+
+### 4.1 Rung 1 — the measured fetch-or-recompute rule
+
+At LMCache's lookup (`LocalDiskBackend.batched_contains` and its async twin), for each chunk hit:
+
+- `B` — the delivered rate of the tier, from a trailing window of completed loads (bytes / wall time), held at the
+  last value when the window is empty;
+- `Q_ahead` — the bytes of loads already issued and not yet complete;
+- `c₁` — the engine's prefill cost per token, from its recent prefills on this GPU pair;
+- a **backlog term**: the GPU time this request would wait for anyway (queued prefills), subtracted from the load
+  side, since a load that finishes inside that wait costs nothing.
+
+Decline the hit iff `t_setup + (Q_ahead + L·b) / B − backlog ≥ c₁·L`. A declined chunk reads as absent, so the engine
+recomputes it through its normal path — the rule adds no code to vLLM. Where the tier is fast enough that the
+inequality never holds (small-KV models, idle tiers), the rule is silent and costs nothing; that is the intended
+behaviour of a rule with no constant.
+
+### 4.2 Rung 2 — store admission by the recompute asymmetry
+
+A KV write is worth `P(reuse) · (t_recompute − t_load) − t_write`. Two consequences: **(i)** where `t_recompute <
+t_load` (rung 1's own quantity is negative) no write can pay, and the tier should admit nothing; **(ii)** where it is
+positive, `P(reuse)` is the whole question, and its cheapest lossless estimator is a reuse count — admit a chunk on its
+second sighting. The mechanism is classical (Flashield, CacheLib, Baleen); what is new is conditioning it on the
+measured sign, which no flash-cache system can do because in flash caching a miss cannot be recomputed. Hook:
+`submit_put_task`. Expected effect: most writes never pay back on a reuse-structured workload, so the write stream —
+which is what saturates the device and lowers `B` for everyone — shrinks by a large factor, and rung 1 has less to
+decline.
+
+### 4.3 Rung 3 — a learner as a residual over the rule, paying for its footprint
+
+The rule is a one-sided estimate: it prices this request's load against this request's recompute and ignores the
+effect of its decision on the queue. A learned policy could in principle do better by acting where the rule's margin
+is small. The published learned-cache line (KVP, LPC) trains in simulators or on hit-ratio proxies; LCR and CacheScout
+argue RL is too slow for the hot path. Our proposal is narrower: a **contextual bandit that owns only the residual** —
+it may invert the rule inside strata of the rule's own margin, explores with a coin inside each stratum so its
+estimates are causal, and is charged a **footprint**: the queue time its extra deferrals impose on requests it does not
+decide. The footprint must be measured, not shaped; a learner whose reward omits it will take room that exists on
+the requests it decides and lose it on the requests it does not. The claim for rung 3 is conditional: a learner pays
+only if its excess deferral stays inside the region where the footprint is cheap; outside it, the rule is the policy.
+
+## 5. How this differs from each neighbour
+
+- **LMCache**: their §8.4/§8.7 asks for the rule; we supply one with the bandwidth and queue measured in-run and show
+  their length rule as its fixed-bandwidth special case.
+- **MTDS**: same decision, nominal bandwidth; on a saturated device their Eq. 9 never fires. Ours adds `B_measured`,
+  `Q_ahead` and the backlog term. Their SSD is the eviction sink and never enters the loader's price.
+- **Cake / CacheFlow**: they split, we choose; a split is right when the two resources are balanced, a choice when
+  one dominates — Cake's own tables lose to compute-only at short sequences and its future work names the fallback.
+  The two compose (choose first, split what is fetched).
+- **FairCache**: a scheduler above the load path, for fairness across tenants, with the I/O price as a profiled
+  constant used to charge. Ours is inside the load path, for TTFT, with the price measured to choose. Composable; and
+  on a saturated tier their constant under-charges a hit by more than an order of magnitude, which makes the unfairness
+  they study worse — a measured price would serve them too.
+- **Flash-cache admission**: mechanism inherited; the recompute asymmetry (a miss can be recomputed, and often
+  cheaper than the read) is the condition they cannot express.
+
+## 6. Evaluation plan
+
+- **Baseline**: LMCache 0.5.4 as shipped (CPU backend + `LocalDiskBackend`), anchored to native vLLM (GPU prefix cache
+  only) so the tier's value is stated against the configuration a reader actually runs.
+- **The ladder of fetch rules, same session, same requests**: always-fetch (LMCache) → length rule at nominal bandwidth
+  (LMCache §8.7 / MTDS Eq. 9) → the same at the measured rate → the full rule (rung 1). Then admission alone (rung 2),
+  both, and the residual learner (rung 3) with its footprint reported.
+- **Metrics**: mean and p99 TTFT; bytes written to the device (endurance); hit tokens served; the rule's decline share.
+- **Models**: one MHA (Llama-2-7B, 0.5 MB/token) and one GQA (Qwen2.5-7B, 56 KB/token), because `b` is the largest
+  term in the inequality and the tier's sign is expected to flip between them.
+- **Workloads**: RAG-shaped with three reuse structures; one production-shaped trace (ATC'25 Aliyun statistics).
+- **Hardware**: a power-capped consumer pair now; an A100 server when available, to separate the GPU-class term (`c₁`)
+  from the device term (`B`).
+- **Discipline**: control and treatment in one session, control first; 1,000 requests per arm; an effect gate at
+  300 requests that aborts an arm whose own counters do not move; three sessions for any headline; device bytes read
+  from the NVMe counters, not from the cache's hit counters.
+
+## 7. Preliminary evidence (boxed: motivation, not results)
+
+> On LMCache 0.5.4, Llama-2-7B, a 400 GB disk tier on a consumer NVMe, 1,000 requests per arm, one session (T76):
+> the tier as shipped costs **+3,373 ± 105 ms** per request over LMCache's CPU-only configuration; rung 1 alone recovers
+> **2,859 ± 107** of it; rung 2 alone reaches parity (−58 ± 64) with **73 % fewer device writes**; both, parity in
+> three sessions (+20 / −44 / −291). On Qwen2.5-7B (T53) the tier *helps* as shipped (−2,388 ± 60), rung 1 is inert
+> (0 % declines) and rung 2 alone hurts (+1,033) — the sign condition in §4.2 is why it is stated as gated.
+> The length rule at nominal bandwidth, run inside LMCache (T82): **0 of 575 hits declined** — always-fetch under
+> another name; at the measured rate, 84 % declined and a tie with rung 1 (+54 ± 30).
+> The footprint of §4.3 is a measured convex curve (T89): ~1 s per excess deferral within ten points of the rule's
+> deferral share, ~4.4 s beyond twenty; three live learners lost −511 / −695 / −274 ms and the third bounded its
+> footprint to +3.7 points.
+
+## 8. Risks, and what would falsify each rung
+
+- **LMCache ships an adaptive rule.** Then rung 1 becomes "the measured version of what they shipped"; the length
+  rule's silence on a local tier (§3) remains the finding.
+- **On enterprise NVMe the queue never forms.** Rung 1 is silent by design; rung 2 carries the endurance result; the
+  claim narrows to write-dominated tiers. The A100 arm tests this.
+- **`t_setup` is large on LMCache's disk path.** Then a length threshold exists at the short end (the professors'
+  regime) and the three-term rule says where; a two-hour fit on banked load timings settles it before any engine time.
+- **A learner keeps the room.** Rung 3 becomes the headline and the rule its floor; the proposal is written so that
+  either outcome is a result.
