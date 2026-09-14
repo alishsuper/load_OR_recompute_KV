@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 15,
+      "order": 18,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -408,10 +408,10 @@
       "claims_why": "a second machine is the only test of whether the prices generalise",
       "eta_end": "TBD",
       "pin": "USER 2026-09-02 17:45: keep T15 as the LAST P2 task until the user says the advisor approved the A100; do not move it up, do not schedule it",
-      "start": "Fri 09-18 14:00",
+      "start": "Mon 09-28 10:00",
       "passes_if": "the gate/rule effect reproduces on the A100 server",
       "fails_if": "the effect is specific to power-capped consumer GPUs",
-      "notes": "SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=after the professor report and the advisor's approval (before 09-18 only if the server is lent early) | eta_end=next week at the earliest | 09-10: T69 is the ask that unblocks this. Name the arm in the request (T30's wait-rule pair, the method's headline) so the loan is not spent deciding."
+      "notes": "SCHEDULING (09-09, normalised to 'Ddd MM-DD HH:MM'): start=after the professor report and the advisor's approval (before 09-18 only if the server is lent early) | eta_end=next week at the earliest | 09-10: T69 is the ask that unblocks this. Name the arm in the request (T30's wait-rule pair, the method's headline) so the loan is not spent deciding. | 09-14: dated after the 09-21 ask (T69); stays the last P2 row until the user reports approval."
     },
     {
       "id": "T30",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 16,
+      "order": 8,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "queued -- asked AFTER the proposal (user 09-14)",
       "claims": [
@@ -1775,9 +1775,9 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 2,
+      "order": 17,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
-      "status": "planned AFTER Monday's meeting -- a C9 footnote",
+      "status": "held -- rules first (user 09-14)",
       "claims": [
         "C5",
         "C9"
@@ -1788,9 +1788,9 @@
       ],
       "passes_if": "a MINIMAL reproduction crashes stock LMCache 0.5.4 with no RLKV code in the process -- then it is an upstream defect, C5 can report 'the shipped disk backend cannot complete a capacity-bounded run', and the crash guard is a contribution rather than a workaround",
       "fails_if": "it cannot be reproduced without our modifications. Then it is OUR bug, every LMCache number that ran under the guard needs re-examination, and this is a correction to C5 rather than a finding about LMCache. That outcome is more likely than it feels and is the reason to do the repro FIRST",
-      "start": "Mon 09-14 14:00",
-      "eta_end": "Mon 09-14 15:00",
-      "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive. || 09-11 23:30: moved from Sun 04:00 to after Monday's meeting. It sat at Sun 04:00 from before the deadline moved (Sunday was slack then); with the report written Sunday from 17:00 the Saturday-night/Sunday slot goes to T89/T90, and this repro is a footnote to C9/C5, not report material. || 09-13 12:00 off-engine findings: two mechanisms ELIMINATED -- (a) the TP ranks do not share file names (worker_id is in CacheEngineKey.to_string(): the crashed paths were ...@2@0@... and ...@2@1@...), (b) no ENOSPC / Errno 28 in c9's or a2_plain's serve logs and 855 GB free at c9's start. insert_key runs AFTER the file is written (line 658), so a pending write is not it either. The in-situ half is already answered: c9 and c10 crashed with the hook imported but nothing patched (0 RLKV lines). evict_missing_file across banked arms: a2_plain 5,352, mtdsn 1, c11 5. The minimal repro needs the mechanism, which is still unknown; stays a C9 footnote, no engine time before the meeting. || 09-13 22:10 (user): keep for after the meeting. Off-engine lead from tonight: on lm_a2_plain (5,352 events) the evict_missing_file increments coincide with LMCache's CPU pinned-memory allocator running dry ('Failed to allocate memory block of size 67108864 because no memory is available'), so the minimal repro should target a tiny CPU allocator + a bounded disk with LMCache's own classes; the in-situ zero-RLKV arm (hook not on PYTHONPATH) costs ~2.5 TB on the Crucial (562/600 TBW) and waits for T98's drive decision.",
+      "start": "Thu 09-24 10:00",
+      "eta_end": "TBD",
+      "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive. || 09-11 23:30: moved from Sun 04:00 to after Monday's meeting. It sat at Sun 04:00 from before the deadline moved (Sunday was slack then); with the report written Sunday from 17:00 the Saturday-night/Sunday slot goes to T89/T90, and this repro is a footnote to C9/C5, not report material. || 09-13 12:00 off-engine findings: two mechanisms ELIMINATED -- (a) the TP ranks do not share file names (worker_id is in CacheEngineKey.to_string(): the crashed paths were ...@2@0@... and ...@2@1@...), (b) no ENOSPC / Errno 28 in c9's or a2_plain's serve logs and 855 GB free at c9's start. insert_key runs AFTER the file is written (line 658), so a pending write is not it either. The in-situ half is already answered: c9 and c10 crashed with the hook imported but nothing patched (0 RLKV lines). evict_missing_file across banked arms: a2_plain 5,352, mtdsn 1, c11 5. The minimal repro needs the mechanism, which is still unknown; stays a C9 footnote, no engine time before the meeting. || 09-13 22:10 (user): keep for after the meeting. Off-engine lead from tonight: on lm_a2_plain (5,352 events) the evict_missing_file increments coincide with LMCache's CPU pinned-memory allocator running dry ('Failed to allocate memory block of size 67108864 because no memory is available'), so the minimal repro should target a tiny CPU allocator + a bounded disk with LMCache's own classes; the in-situ zero-RLKV arm (hook not on PYTHONPATH) costs ~2.5 TB on the Crucial (562/600 TBW) and waits for T98's drive decision. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
       "machine_hours": 1.0
     },
     {
@@ -2152,10 +2152,10 @@
       ],
       "machine_hours": 8.0,
       "work_hours": 4.0,
-      "start": "Tue 09-15 14:00",
-      "eta_end": "Wed 09-16 02:00",
-      "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch.",
-      "order": 5
+      "start": "Tue 09-15 20:00",
+      "eta_end": "Wed 09-16 08:00",
+      "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch. | 09-14 plan: arms Llama cpu-only + gated-both, Qwen disk + gated-both; NO store-all control (drive policy; the tier cost is banked three times T76/T85/T88). Serving-path change: counters into effect_gate.py first, side branch, merge at the marker, full suite at the chain gate. ~0.9 TB.",
+      "order": 6
     },
     {
       "id": "T100",
@@ -2183,7 +2183,7 @@
     },
     {
       "id": "T92",
-      "status": "planned -- next week, not built",
+      "status": "held -- rules first (user 09-14)",
       "priority": "P1",
       "title": "THE EXTERNALITY-AWARE RULE: shift the zero-constant rule's threshold by the MEASURED marginal price of a deferral (T89's curve) -- does a rule with one more measured input take the room the learners chased, without a learner?",
       "why": "T37b showed the rule under-defers in its three lowest margin quintiles (flipping fetch -> defer gains 1.4-6.7 s there); every learner that tried to take that room lost to the footprint (T68/T80/T90). T89 measured the footprint as a curve (~1 s per excess deferral within 10 points, ~4.4 s beyond 20). A rule can use that: defer iff wait - backlog - recompute + price(excess) > 0 with price read from T89's curve and excess tracked live -- no learner, no exploration cost, the same estimand. If it wins, novelty 1 absorbs novelty 3's room; if it ties, the room is not reachable by any per-request decision and the learner chapter closes cleanly.",
@@ -2200,14 +2200,14 @@
       ],
       "machine_hours": 5.5,
       "work_hours": 3.0,
-      "start": "Wed 09-16 03:00",
-      "eta_end": "Wed 09-16 09:00",
-      "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run.",
-      "order": 8
+      "start": "Tue 09-22 10:00",
+      "eta_end": "TBD",
+      "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
+      "order": 13
     },
     {
       "id": "T93",
-      "status": "planned -- next week, not built",
+      "status": "held -- rules first (user 09-14)",
       "priority": "P1",
       "title": "THE CORRECTED BUDGETED RESIDUAL (not a replicate): T91's learner with the excess measured against the REALISED deferral share over a trailing window, a bar that can release (anti-windup, capped at the largest stratum estimate), and stationary exploration",
       "why": "T91 bounded the footprint (+3.7 pts, undecided -233 ms) but lost -274 for two design reasons: its bar tracked excess against the rule's own answer in the learner's regime (which inflates to +25 pts because the learner's deferrals shorten the queue), wound up to 21 s and froze all greedy inversions after ~300 decisions, leaving the inversions in the fill phase (-740 ms each) and the strata estimates time-confounded. Each fix is a few lines; the mechanism is unchanged. This is the last learner design with a measured reason to run.",
@@ -2223,10 +2223,10 @@
       ],
       "machine_hours": 5.0,
       "work_hours": 0.5,
-      "start": "Wed 09-16 10:00",
-      "eta_end": "Wed 09-16 15:00",
-      "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs.",
-      "order": 9
+      "start": "Tue 09-22 16:00",
+      "eta_end": "TBD",
+      "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
+      "order": 14
     },
     {
       "id": "T96",
@@ -2247,14 +2247,14 @@
       ],
       "machine_hours": 4.0,
       "work_hours": 3.0,
-      "start": "Wed 09-16 16:00",
-      "eta_end": "Wed 09-16 20:00",
-      "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen.",
-      "order": 10
+      "start": "Thu 09-17 10:00",
+      "eta_end": "Thu 09-17 16:00",
+      "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen. | 09-14 plan: Qwen only, ~0.5 TB; second and last engine task of the week.",
+      "order": 7
     },
     {
       "id": "T95",
-      "status": "planned -- next week, not built",
+      "status": "held -- waits for a drive (user 09-14)",
       "priority": "P2",
       "title": "SESSION-TO-SESSION VARIANCE of one configuration: the LMCache disk + both arm three more times in three sessions (7,644 / 7,312 / 7,587 so far) with the control beside it, to put a between-session SD on the parity claim",
       "why": "C11's parity is quoted as three sessions (+20 / -44 / -291) because the both arm moved ~330 ms between sessions while cpu-only did not. A between-session SD lets the paper state parity with a proper interval instead of listing sessions, and tells the deck which differences across the whole ladder are real.",
@@ -2270,14 +2270,14 @@
       ],
       "machine_hours": 6.0,
       "work_hours": 1.0,
-      "start": "Thu 09-17 03:00",
-      "eta_end": "Thu 09-17 09:00",
-      "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free.",
-      "order": 11
+      "start": "Mon 09-21 14:00",
+      "eta_end": "TBD",
+      "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
+      "order": 9
     },
     {
       "id": "T94",
-      "status": "planned -- next week, not built",
+      "status": "held -- rules first (user 09-14)",
       "priority": "P2",
       "title": "THE INTERFERENCE-CORRECTED CEILING (off-engine): re-state T37b's counterfactual bound with the measured externality subtracted -- H minus the price curve applied to the flips' excess deferral",
       "why": "C2's gap: lane 4's bound assumes no interference between requests (SUTVA), which a shared queue violates. T89 measured the interference. The corrected ceiling is the number a learner could actually reach, and it should land near what T91 measures live.",
@@ -2292,14 +2292,14 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 2.0,
-      "start": "Tue 09-15 15:00",
-      "eta_end": "Tue 09-15 17:00",
-      "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm.",
-      "order": 7
+      "start": "Wed 09-23 10:00",
+      "eta_end": "TBD",
+      "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
+      "order": 15
     },
     {
       "id": "T101",
-      "status": "planned -- CONDITIONAL on T98 (new drive) or T15 (A100)",
+      "status": "planned -- CONDITIONAL on a drive or the A100",
       "priority": "P1",
       "title": "THE SECOND-SUBSTRATE REPLICATE of the LMCache ladder (cpu-only / disk / +rule / +admission / +both) -- on the replacement drive if T98 buys one, else on the A100 server's drive as part of T15. NOT the Kingston: it is the OS disk and its speed collapsed at the tier's working footprint (09-01), so it is not a measurement substrate",
       "why": "Risks 8 and 5: every LMCache number in the deck is Crucial-only. The Kingston cannot serve as the second substrate: it is the root filesystem (/dev/nvme1n1p2), 618 TB written, and on 09-01 the root cause of the August collapse was that it degrades at the 400 GB working footprint (the floor fell out on the same test three days apart) -- serviceable as an OS disk, not as a tier. The second substrate is therefore either the 2 TB replacement part (T98's decision; ~3 months of life at our 35 TB/day per docs/notes/ssd_purchase_case.md) or the A100 server's own drive (T15), which also answers the single-machine half of risk 5 in one run.",
@@ -2316,14 +2316,14 @@
       ],
       "machine_hours": 3.5,
       "work_hours": 1.5,
-      "start": "Fri 09-18 14:00",
+      "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
-      "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison.",
-      "order": 14
+      "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate.",
+      "order": 11
     },
     {
       "id": "T97",
-      "status": "planned -- next week, not built",
+      "status": "held -- waits for a drive (user 09-14)",
       "priority": "P2",
       "title": "A PRODUCTION-DERIVED TRACE through the generator: match the reuse statistics of a public serving trace (the ATC'25 Aliyun figures, or a Mooncake trace) and run the Llama ladder on it",
       "why": "Risk 13: on production traces a DRAM cache of 2-4x HBM reaches the ideal hit rate, so the SSD tier may be unnecessary for the common workload; T85 covered three structures from our own generator only. One production-shaped trace is the minimum the paper needs to say 'synthetic and production-shaped'.",
@@ -2339,14 +2339,14 @@
       ],
       "machine_hours": 3.5,
       "work_hours": 4.0,
-      "start": "Thu 09-17 15:00",
-      "eta_end": "Thu 09-17 22:00",
-      "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama.",
-      "order": 12
+      "start": "Mon 09-21 14:00",
+      "eta_end": "TBD",
+      "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
+      "order": 10
     },
     {
       "id": "T99",
-      "status": "planned -- next week, not built",
+      "status": "held -- rules first (user 09-14)",
       "priority": "P1",
       "title": "THE COOL-DOWN FLOOR: does the 5-7 C tier_temp difference the pairs carry move the measured wait? One pair of the same arm at a forced 49 C vs 54 C start (or a longer cool-down cap), to size the tier_temp WARN",
       "why": "Risk 8's open caveat: the 20-minute cool-down times out at 49-54 C on later arms, so every pair since 09-05 carries a tier_temp WARN; the direction has been conservative but the size is unmeasured.",
@@ -2361,14 +2361,14 @@
       ],
       "machine_hours": 5.0,
       "work_hours": 1.0,
-      "start": "Fri 09-18 01:00",
-      "eta_end": "Fri 09-18 06:00",
-      "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes.",
-      "order": 13
+      "start": "Wed 09-23 16:00",
+      "eta_end": "TBD",
+      "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
+      "order": 16
     },
     {
       "id": "T98",
-      "status": "planned -- next week, not built",
+      "status": "decided 09-14 -- replace when the 09-21 ask is approved",
       "priority": "P2",
       "title": "THE ENDURANCE DECISION: the Crucial crossed its 600 TBW rating during T89; decide the 2 TB replacement, and add a weekly substrate canary (the rule as shipped, one control arm) whose wait slope is the trigger",
       "why": "Risk 16: ~500 TB written; the rating is crossed; the drive's own wear counter says weeks; the per-arm wait slope is flat. A replacement changes the substrate (the Kingston/Crucial rule says a new drive is a new world), so the decision and its timing belong to the meeting, and the canary keeps the trigger measured rather than guessed.",
@@ -2385,8 +2385,8 @@
       "work_hours": 0.5,
       "start": "Mon 09-14 15:15",
       "eta_end": "Mon 09-14 16:15",
-      "notes": "PLANNED 09-13. The canary = scripts/t89_deferral_price.sh's control arm alone (x00) once a week, compared with 5,645 / 5,658 / 5,670 / 5,681.",
-      "order": 3
+      "notes": "PLANNED 09-13. The canary = scripts/t89_deferral_price.sh's control arm alone (x00) once a week, compared with 5,645 / 5,658 / 5,670 / 5,681. | 09-14 SMART: 562 TB written (600 TBW), 55% used, spare 99%, 0 errors; slow-sample fraction 0->16->19->33->46->22% over 09-08..13 (the Kingston shape on store-all days); drain OK. DECISION: the experiments are unapproved (memory approval-is-the-goal), so the 2 TB part is part of the Mon 09-21 ask (proposal sec 9); until then a minimal-write week: no store-all Llama arm, guard T105 before any launch.",
+      "order": 2
     },
     {
       "id": "T103",
@@ -2431,13 +2431,59 @@
       "start": "Tue 09-15 14:00",
       "eta_end": "Tue 09-15 16:00",
       "notes": "PLANNED 09-14 from the professors' feedback. Inherits P1 from risk 10 by the user's rule; off-engine, can run beside any arm. Runs beside T100 (off-engine).",
-      "order": 6
+      "order": 5
+    },
+    {
+      "id": "T105",
+      "status": "queued -- build Mon, tests, merge at a marker",
+      "priority": "P1",
+      "title": "THE STOP-EARLY DRIVE GUARD: (a) launch gate -- drain_check OK, SMART spare/errors clean, and if the slow-sample fraction was >= 40% on two consecutive days the 400 GB footprint probe must pass (p25 >= 2.5 GB/s, stalls <= 10%) before any engine starts; override only by a hold marker. (b) in-arm abort at the 300/1,500 marks -- our tier: within-arm wait slope >= +500 ms/1k after the tier is full; LMCache: the hook's wait_svc_mbps below half its 300-mark value or wait_last_wait_ms doubled -> abort + ALERT + hold marker, arm marked VOID (substrate), never FAIL",
+      "why": "The Crucial is at 562 of 600 TBW and its slow-sample fraction climbed 0->46% on store-all days -- the Kingston's signature, which cost three days and nine arms because nobody read the slope. The experiments are unapproved and there is no replacement drive; every arm this week runs on the user's own risk, so the machine must stop itself before a collapse voids arms silently (user 09-14: 'make sure we don't run the experiments on bad SSD and we stop earlier').",
+      "passes_if": "contract tests: a synthetic two-day 40%+ sar history blocks a launch without a probe; a synthetic climbing wait log aborts at 1,500 with VOID; a synthetic LMCache stats log with wait_svc_mbps halved aborts; the hold marker overrides; the 09-13 real logs (flat) pass untouched. Merged at a marker, full suite green at the chain gate.",
+      "fails_if": "a guard that trips on the banked 09-13 arms (false positive), or one that lets the 09-12 sar day launch without a probe.",
+      "claims": [
+        "C1",
+        "C9",
+        "C5"
+      ],
+      "risks": [
+        8,
+        16
+      ],
+      "machine_hours": 0.0,
+      "work_hours": 4.0,
+      "start": "Mon 09-14 16:00",
+      "eta_end": "Tue 09-15 12:00",
+      "notes": "PLANNED 09-14 from the user's go. Off-engine build on a side branch (touches runners + effect_gate.py + the chain gate). The footprint probe is drive time, not GPU time. Guards need hold markers (memory).",
+      "order": 3
+    },
+    {
+      "id": "T106",
+      "status": "planned -- CONDITIONAL on T104 and a new drive",
+      "priority": "P1",
+      "title": "THE LENGTH-THRESHOLD LADDER, the professors' own rule run live: fetch only when the hit is >= K tokens, K in {512, 2048}, beside always-fetch (LMCache as shipped) and our measured rule, Llama-2 on LMCache, one session -- does ANY token-size condition beat always-fetch, and does the measured rule beat the best K?",
+      "why": "Professors 09-14: novelty from a fetch/recompute condition on token size (LMCache sec 8.7). T82 shows the rule at nominal bandwidth never fires (0 of 575) and mtds_eq9_binding shows tokens cancel at RAG lengths; T104 (off-engine) tests whether a per-load setup cost gives length a regime at the short end. If T104 finds one, this ladder is the live test with their name on it; if not, the question closes off-engine and this task is cancelled. Needs store-all controls (~2.5 TB each), so it waits for the new drive.",
+      "passes_if": "the ladder banks with every verdict PASS; the best K vs always-fetch and the measured rule vs the best K are both reported with same-session intervals; whichever wins, the proposal's three-term rule names the regime.",
+      "fails_if": "cancelled if T104 finds t_setup negligible (no K can fire below recompute at the measured rate); INVALID if a K arm declines 0% or 100% (the effect gate's 5-95% band).",
+      "claims": [
+        "C10"
+      ],
+      "risks": [
+        10,
+        7
+      ],
+      "machine_hours": 5.0,
+      "work_hours": 3.0,
+      "start": "Mon 09-21 16:00",
+      "eta_end": "TBD",
+      "notes": "PLANNED 09-14. Conditional twice: on T104's fit and on a drive with headroom (four arms, ~10 TB).",
+      "order": 12
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
   "_priority": "P1 | P2 | P3 -- grounded in data/risk_register.json (and the professors' LMCache directive), never assigned by feel. USER RULE 2026-09-02 17:40: a task inherits at least the highest priority of the risks it addresses -- if any of its risks is P1, the task is P1. 'blocked' always carries blocked_by_short.",
   "_render": "Table 2 columns: # | id | pri | status | task | ETA | claim | risk. ETA is the projected COMPLETION time (eta_end), not a duration -- append the duration after it as '· Nh' and '(N eng)' only when machine_hours differs from work_hours. DONE tasks do NOT appear in table 2; they move to table 1 (key experiments & proofs) with their result. Engine-bound tasks are scheduled sequentially in priority order because only one engine runs at a time; off-engine tasks show 'any time'. SORT: by priority (P1 < P2 < P3), then by `order`. A task carrying `parallel_exception` renders with that text after its status. USER 2026-09-02 20:10: NO '#' column; add a START column next to ETA (columns: id | pri | status | task | start | ETA | claim | risk). Engine-bound starts are sequential in table order except pinned ones (T34b = Thursday night). | USER 2026-09-07: a CANCELLED task appears in NEITHER table -- its status carries the reason and the date, its `order` is dropped, and its id is retired (never reused). T51 is the first.",
-  "_scheduling": "Re-pointed 2026-09-07 23:40 (user: 'yes, re-point the queue'). ONE deadline: Tue 09-15, the meeting that must show BOTH the adaptive rule and a LIVE RL arm. Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm. Every engine task moves one slot earlier than the 09-07 plan, so the two NEW serving-path arms (T57, T55) each get a recovery night instead of one attempt: RE-POINTED 09-08 09:45 after the user asked why the DAYTIME was empty: the 19:00-start convention left 52 h idle against 20.5 h of planned work, and no replication had been queued at all though every headline rests on one session. Full schedule: Tue -- T56 to ~18:00, T37c 18:15-20:45, T58 21:00 -> Wed ~03:00. Wed -- T63 (three-arm replication) ~04:00-12:15; T49c11 + T62 ~19:00 -> Thu ~01:00. Thu -- T53 (LMCache Qwen) ~09:00-12:30; T55's Qwen arms ~19:00 -> Fri ~01:00. Fri -- daytime free as the week's recovery slot; T61 ~19:00-21:30. Sat + Sun -- engine FROZEN. Mon -- T52, writing. Tue 09-15 -- the meeting. That is ~33 h of engine time and takes the drive from 32% to roughly 40%, against 710 TB remaining.",
+  "_scheduling": "Re-pointed 2026-09-07 23:40 (user: 'yes, re-point the queue'). ONE deadline: Tue 09-15, the meeting that must show BOTH the adaptive rule and a LIVE RL arm. Engine-bound items run sequentially in chain order; off-engine work overlaps a running arm. Every engine task moves one slot earlier than the 09-07 plan, so the two NEW serving-path arms (T57, T55) each get a recovery night instead of one attempt: RE-POINTED 09-08 09:45 after the user asked why the DAYTIME was empty: the 19:00-start convention left 52 h idle against 20.5 h of planned work, and no replication had been queued at all though every headline rests on one session. Full schedule: Tue -- T56 to ~18:00, T37c 18:15-20:45, T58 21:00 -> Wed ~03:00. Wed -- T63 (three-arm replication) ~04:00-12:15; T49c11 + T62 ~19:00 -> Thu ~01:00. Thu -- T53 (LMCache Qwen) ~09:00-12:30; T55's Qwen arms ~19:00 -> Fri ~01:00. Fri -- daytime free as the week's recovery slot; T61 ~19:00-21:30. Sat + Sun -- engine FROZEN. Mon -- T52, writing. Tue 09-15 -- the meeting. That is ~33 h of engine time and takes the drive from 32% to roughly 40%, against 710 TB remaining. | RE-POINTED 09-14 (user: go): the experiments are unapproved and the tier drive is at 562 of 600 TBW, so this is a MINIMAL-WRITE week until the Mon 09-21 proposal earns approval -- two engine tasks only (T102 ~0.9 TB, T96 ~0.5 TB), no store-all Llama arm, T105 guard before any launch; T95/T97/T101/T106 wait for a drive; RL (T92/T93/T94) and hygiene (T99/T73) parked.",
   "_claim_index": {
     "C1": "Measurement methodology — policy-scale effects on power-capped GPUs",
     "C2": "Priced ceilings for all five lanes (the pricing method; rank 4)",
