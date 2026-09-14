@@ -64,6 +64,37 @@ done
 ROOM=$(( ${FREE:-0} + RECLAIM ))
 [ "$ROOM" -ge 450 ] || { say "REFUSE: /mnt/tier has ${FREE}G free + ${RECLAIM}G reclaimable by $NEXT = ${ROOM}G, need >= 450G (risk 15: LMCache's budget is PER RANK)"; exit 1; }
 
+# 2b. THE DRIVE (T105, 09-14). Both tier drives failed by getting SLOW under the working footprint with clean
+# counters, and the Kingston's slow-sample fraction climbed for four days before anything aborted. tools/drive_gate.py
+# reads SMART, tools/drain_check.py and the tier's sar history: REFUSE on a moved counter, a suspected slope or
+# logs/DRIVE_HOLD; PROBE when the fraction is high, in which case the 400 GB footprint replay runs here (~20 min,
+# ~0.7 TB) and the launch waits for its verdict (logs/DRIVE_ALLOW launches without it, on the human's word). The
+# in-arm half is tools/drive_keeper.sh, which must be alive -- a guard that is not running is a guard that passes
+# (T60), so its absence refuses too. RLKV_GATE_SKIP_DRIVE=1 is for the space-logic tests; the chain never sets it.
+# Fails CLOSED: a missing or broken drive_gate.py is a refusal, not a pass.
+if [ "${RLKV_GATE_SKIP_DRIVE:-0}" != 1 ]; then
+  pgrep -f '^bash tools/drive_keeper\.sh' >/dev/null 2>&1 || { say "REFUSE: tools/drive_keeper.sh is not running (start it with scripts/keepers_up.sh)"; echo "DRIVE_KEEPER_DOWN $(date '+%m-%d %H:%M') $NEXT $ARG" > logs/ARM_ALERT; exit 1; }
+  DG_OUT=$(.venv/bin/python3 tools/drive_gate.py --launch 2>&1); DG_RC=$?
+  echo "$DG_OUT" | sed 's/^/    /' | tee -a "$LOG"
+  if [ "$DG_RC" = 4 ]; then
+    say "drive gate: PROBE REQUIRED before $NEXT -- running tools/drive_probe.sh (~20 min, ~0.7 TB); touch logs/DRIVE_ALLOW to launch without it"
+    if bash tools/drive_probe.sh >> "$LOG" 2>&1; then
+      DG_OUT=$(.venv/bin/python3 tools/drive_gate.py --launch 2>&1); DG_RC=$?
+      echo "$DG_OUT" | sed 's/^/    /' | tee -a "$LOG"
+    else
+      say "REFUSE: the drive probe FAILED or could not run -- logs/DRIVE_HOLD written; look at the drive before launching anything"
+      echo "DRIVE_PROBE_FAILED $(date '+%m-%d %H:%M') $NEXT $ARG" > logs/ARM_ALERT
+      echo "DRIVE_PROBE_FAILED $(date '+%m-%d %H:%M') -- see logs/drive_probe.log; remove this file after looking" > logs/DRIVE_HOLD
+      exit 1
+    fi
+  fi
+  if [ "$DG_RC" != 0 ]; then
+    say "REFUSE: drive gate rc=$DG_RC -- not launching $NEXT on this drive"
+    echo "DRIVE_GATE_REFUSED $(date '+%m-%d %H:%M') $NEXT $ARG" > logs/ARM_ALERT
+    exit 1
+  fi
+fi
+
 # 3. the tree: an arm that starts dirty is stamped "not reproducible" (it did that to T54, and to T49 c11 today)
 if [ -n "$(git status --porcelain | grep -v '^?? results/' || true)" ]; then
   say "WARN: the tree is dirty -- the next arms will stamp code_version 'not reproducible'"

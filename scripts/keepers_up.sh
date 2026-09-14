@@ -27,17 +27,21 @@ start '^bash tools/write_budget_keeper\.sh' bash tools/write_budget_keeper.sh 30
 # previous attempt's serve log (T58 attempt 2, 09-08, lost before it could be classified).
 start '^bash tools/effect_keeper\.sh'      bash tools/effect_keeper.sh
 start '^bash tools/serve_log_archiver\.sh' bash tools/serve_log_archiver.sh 60
+# 09-14 (T105): the drive keeper samples the tier device's await every 30 s and aborts an arm whose trailing await
+# doubles past 400 ms (or passes 1 s) -- the collapse both tier drives showed with clean counters. The launch gate
+# refuses to start an engine unless this is running.
+start '^bash tools/drive_keeper\.sh'       bash tools/drive_keeper.sh 30 logs/tier_await.csv
 sudo -n powerprofilesctl set performance 2>/dev/null
 sleep 15
 NOW=$(date +%s); RC=0
 # file:max_age_s -- write_budget.csv samples every 300 s, so it gets its own bound
-for spec in logs/host_state.csv:120 logs/nvme_temp.csv:120 logs/gpu_mem.csv:120 logs/write_budget.csv:400; do
+for spec in logs/host_state.csv:120 logs/nvme_temp.csv:120 logs/gpu_mem.csv:120 logs/write_budget.csv:400 logs/tier_await.csv:120; do
   f=${spec%:*}; MAX=${spec##*:}
   AGE=$(( NOW - $(stat -c %Y "$f" 2>/dev/null || echo 0) ))
   if [ "$AGE" -gt "$MAX" ]; then echo "STALE: $f last written ${AGE}s ago (max ${MAX}s) — sampler not writing"; RC=1
   else echo "ok: $f written ${AGE}s ago"; fi
 done
 echo "profile: $(powerprofilesctl get 2>/dev/null) epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
-echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh') effect=$(pgrep -cf '^bash tools/effect_keeper\.sh') archiver=$(pgrep -cf '^bash tools/serve_log_archiver\.sh')"
+echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh') effect=$(pgrep -cf '^bash tools/effect_keeper\.sh') archiver=$(pgrep -cf '^bash tools/serve_log_archiver\.sh') drive=$(pgrep -cf '^bash tools/drive_keeper\.sh')"
 bash tools/write_budget_keeper.sh --check logs/write_budget.csv "${RLKV_WRITE_BUDGET_TB:-10}" | sed 's/^/write budget: /'
 exit $RC

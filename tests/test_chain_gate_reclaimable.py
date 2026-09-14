@@ -66,7 +66,9 @@ def run_gate(free_g, residue_g, runner_body=CLEARS, runner_path=None):
 
     # RLKV_GATE_SKIP_SUITE: these tests check the gate's SPACE logic, not the full suite it now also runs before
     # a launch -- and without it the suite would run a test that runs the gate that runs the suite.
-    env = dict(os.environ, PATH=bin_ + os.pathsep + os.environ["PATH"], RLKV_GATE_SKIP_SUITE="1")
+    # RLKV_GATE_SKIP_DRIVE (09-14, T105): the drive gate is exercised by tests/test_drive_gate.py in its own sandbox;
+    # here it would need a keeper, SMART and sar, none of which are the space logic under test.
+    env = dict(os.environ, PATH=bin_ + os.pathsep + os.environ["PATH"], RLKV_GATE_SKIP_SUITE="1", RLKV_GATE_SKIP_DRIVE="1")
     p = subprocess.run(["bash", os.path.join(d, "tools", "chain_gate.sh"), runner_path],
                        capture_output=True, text=True, env=env, cwd=d)
     shutil.rmtree(d, ignore_errors=True)

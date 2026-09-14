@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 18,
+      "order": 17,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 8,
+      "order": 7,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "queued -- asked AFTER the proposal (user 09-14)",
       "claims": [
@@ -1775,7 +1775,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 17,
+      "order": 16,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2155,7 +2155,7 @@
       "start": "Tue 09-15 20:00",
       "eta_end": "Wed 09-16 08:00",
       "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch. | 09-14 plan: arms Llama cpu-only + gated-both, Qwen disk + gated-both; NO store-all control (drive policy; the tier cost is banked three times T76/T85/T88). Serving-path change: counters into effect_gate.py first, side branch, merge at the marker, full suite at the chain gate. ~0.9 TB.",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T100",
@@ -2179,7 +2179,7 @@
       "start": "Tue 09-15 10:00",
       "eta_end": "Tue 09-15 14:00",
       "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2. | 09-14: FairCache (TPDS 2026) read in full and placed (reference_notes/faircache-tpds2026.md, RELATED_WORK sec 0): a fairness scheduler with a profiled I/O constant, never decides load-vs-recompute; not admitted. The three re-worded claims still owe the sweep.",
-      "order": 4
+      "order": 3
     },
     {
       "id": "T92",
@@ -2203,7 +2203,7 @@
       "start": "Tue 09-22 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 13
+      "order": 12
     },
     {
       "id": "T93",
@@ -2226,7 +2226,7 @@
       "start": "Tue 09-22 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 14
+      "order": 13
     },
     {
       "id": "T96",
@@ -2250,7 +2250,7 @@
       "start": "Thu 09-17 10:00",
       "eta_end": "Thu 09-17 16:00",
       "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen. | 09-14 plan: Qwen only, ~0.5 TB; second and last engine task of the week.",
-      "order": 7
+      "order": 6
     },
     {
       "id": "T95",
@@ -2273,7 +2273,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 9
+      "order": 8
     },
     {
       "id": "T94",
@@ -2295,7 +2295,7 @@
       "start": "Wed 09-23 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 15
+      "order": 14
     },
     {
       "id": "T101",
@@ -2319,7 +2319,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate.",
-      "order": 11
+      "order": 10
     },
     {
       "id": "T97",
@@ -2342,7 +2342,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 10
+      "order": 9
     },
     {
       "id": "T99",
@@ -2364,7 +2364,7 @@
       "start": "Wed 09-23 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 16
+      "order": 15
     },
     {
       "id": "T98",
@@ -2431,11 +2431,11 @@
       "start": "Tue 09-15 14:00",
       "eta_end": "Tue 09-15 16:00",
       "notes": "PLANNED 09-14 from the professors' feedback. Inherits P1 from risk 10 by the user's rule; off-engine, can run beside any arm. Runs beside T100 (off-engine).",
-      "order": 5
+      "order": 4
     },
     {
       "id": "T105",
-      "status": "queued -- build Mon, tests, merge at a marker",
+      "status": "done 09-14 -- armed; 141 tests; live gate LAUNCH",
       "priority": "P1",
       "title": "THE STOP-EARLY DRIVE GUARD: (a) launch gate -- drain_check OK, SMART spare/errors clean, and if the slow-sample fraction was >= 40% on two consecutive days the 400 GB footprint probe must pass (p25 >= 2.5 GB/s, stalls <= 10%) before any engine starts; override only by a hold marker. (b) in-arm abort at the 300/1,500 marks -- our tier: within-arm wait slope >= +500 ms/1k after the tier is full; LMCache: the hook's wait_svc_mbps below half its 300-mark value or wait_last_wait_ms doubled -> abort + ALERT + hold marker, arm marked VOID (substrate), never FAIL",
       "why": "The Crucial is at 562 of 600 TBW and its slow-sample fraction climbed 0->46% on store-all days -- the Kingston's signature, which cost three days and nine arms because nobody read the slope. The experiments are unapproved and there is no replacement drive; every arm this week runs on the user's own risk, so the machine must stop itself before a collapse voids arms silently (user 09-14: 'make sure we don't run the experiments on bad SSD and we stop earlier').",
@@ -2453,9 +2453,10 @@
       "machine_hours": 0.0,
       "work_hours": 4.0,
       "start": "Mon 09-14 16:00",
-      "eta_end": "Tue 09-15 12:00",
-      "notes": "PLANNED 09-14 from the user's go. Off-engine build on a side branch (touches runners + effect_gate.py + the chain gate). The footprint probe is drive time, not GPU time. Guards need hold markers (memory).",
-      "order": 3
+      "eta_end": "Mon 09-14 17:15",
+      "notes": "PLANNED 09-14 from the user's go. Off-engine build on a side branch (touches runners + effect_gate.py + the chain gate). The footprint probe is drive time, not GPU time. Guards need hold markers (memory). Built on main with the machine idle (no chain running, so no side branch was needed).",
+      "order": 3,
+      "result": "BUILT 09-14 17:15 (off-engine, main; machine idle). tools/drive_gate.py (--launch / --arm / --probe-verdict), tools/drive_keeper.sh (30-s /proc/diskstats rows by serial; abort by pid; markers ARM_ALERT, DRIVE_HOLD, .effect_fail_<arm>, .substrate_void_<arm>), tools/drive_probe.sh (400 GB tier_replay, first probe per serial = baseline), chain_gate.sh step 2b (fails CLOSED; keeper must be alive; PROBE runs the probe; DRIVE_ALLOW/DRIVE_HOLD), keepers_up.sh + status_snapshot arm/list it. CALIBRATION CHANGED THE DESIGN: the await level is NOT a rule -- healthy days 09-11/12/13 reached 1.1-1.9 s of 10-min await under store-all arms (queueing, not health); the in-arm rules are the wait SLOPE (drain_check's +250/+500 bars, 48 healthy + 3 collapsed arms) and the STALL share (device >= 90% utilised yet < 350 MB/s; every utilised healthy sar sample delivered >= 1,180 MB/s; the 09-01 collapse sat at 220-340). Launch bars: latest busy day >= 40% or two days >= 30% -> probe; the Kingston would have probed 08-29 and 08-31, the Crucial only on the 12th evening (51%). FOUND AND FIXED: tools/drive_health.py read wkB/s + dkB/s as 'busy' (reads invisible) -- the corrected Crucial history is 0/0/0/14/10/31/51/21% (was 0/0/0/16/19/33/46/22). Also: today's 14:35 reboot swapped the nvme names back (journalctl -b 0 -k) -> drive_ident.py has three eras + tests. Live verdict 17:12: LAUNCH (SMART used 55% spare 99% 0 errors; drain OK; 31/51/21%). Full suite green at commit. No Crucial probe baseline yet (the first probe writes ~0.7 TB; the fixed 350 MB/s bar applies until then)."
     },
     {
       "id": "T106",
@@ -2477,7 +2478,7 @@
       "start": "Mon 09-21 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-14. Conditional twice: on T104's fit and on a drive with headroom (four arms, ~10 TB).",
-      "order": 12
+      "order": 11
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
@@ -2500,7 +2501,7 @@
   },
   "_deadline_note": "2026-09-07 (user): 'forget about other meetings that I told you. On September 15 we must show good results' -- both the rule and RL, and the RL arm must be a LIVE experiment, not a bound. The Tue 09-08 report was delivered from banked results; the Fri 09-11 professors' meeting was cancelled 09-07; Fri 09-18 is superseded. Tue 09-15 is the only deadline.",
   "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval. CONFIRMED 2026-09-02 17:55: T35 and T42 as parallel work beside T33 (T35 moved to slot 2; T42 stays in its P1 place because it cannot be built before the marker). SPLIT (user, 2026-09-02 18:05): T34 -> T34a (LMCache set + R6, tonight) and T34b (claim 1 remainder + Qwen, the following night, gated on a day's slope read). USER 2026-09-02 20:15: T37 and T36 moved into Thursday's daytime gap (between T34a and T34b), each arm behind its own 20-min cool-down floor; table order follows execution order inside the P1 band.",
-  "_deadlines": "{'2026-09-15 Tue': \"THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.\", 'superseded': \"2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)\", 'planning rule': 'user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand.'} || 2026-09-11 23:00 (user): the meeting MOVED from Tue 09-15 to MON 09-14 09:00; the report is written Sunday from 17:00. Experiments must finish by Sun 09-13 17:00, not Monday evening. || 2026-09-12 16:36 (user): T90 is the risky one -- run the RL pair (T89 -> T90) right after T87 and put T88 after it, so a T90 re-run fits before Sunday 17:00. | 2026-09-14 Mon: HELD (moved from Tue 09-15). Feedback: docs/meetings/meeting_2026-09-14_feedback.md. Next deliverable: T103, the methodology proposal (draft done 09-14; send date to be set by the user). | 2026-09-21 Mon: the methodology proposal (T103) is DUE (user 09-14). The A100 ask (T69) follows it; T15 waits on T69.",
+  "_deadlines": "{'2026-09-15 Tue': \"THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.\", 'superseded': \"2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)\", 'planning rule': 'user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand.'} || 2026-09-11 23:00 (user): the meeting MOVED from Tue 09-15 to MON 09-14 09:00; the report is written Sunday from 17:00. Experiments must finish by Sun 09-13 17:00, not Monday evening. || 2026-09-12 16:36 (user): T90 is the risky one -- run the RL pair (T89 -> T90) right after T87 and put T88 after it, so a T90 re-run fits before Sunday 17:00. | 2026-09-14 Mon: HELD (moved from Tue 09-15). Feedback: docs/meetings/meeting_2026-09-14_feedback.md. Next deliverable: T103, the methodology proposal (draft done 09-14; send date to be set by the user). | 2026-09-21 Mon: the methodology proposal (T103) is DUE (user 09-14). The A100 ask (T69) follows it; T15 waits on T69. | 09-14 17:15: T105 armed -- nothing launches without the drive keeper; logs/DRIVE_HOLD stops launches, logs/DRIVE_ALLOW overrides a probe request.",
   "_reminders": {
     "2026-09-06 morning": "Audit of the summary tables (workflow wf_462fd72b-175) was stopped 09-05 23:00 with the five auditors done, verifiers partial, critic not run. Options: read journal.jsonl findings (no agents) / resume with refuters dropped / resume as-is. Script: ~/.claude/projects/-home-alisher-RL-KV/f474cffc-15b6-494d-8aca-135ccc9269eb/workflows/scripts/audit-summary-tables-wf_462fd72b-175.js",
     "2026-09-06 18:00": "DONE 18:36-19:07: w9 relaunched by hand; the audit's 12 residual edits + C7 rewrite + T43 runner patch committed (c962280); arm_health hold fix (1bcded7). STILL OPEN: (a) after w9 COMPLETES (~22:45) give the T46 runner a per-suffix chain log (w9 overwrote w8's) -- the script is running, never edit it live; (b) quarantine the T30 w4l/w5l stopped-pair files with a README (tests/test_arm_verdict.py mentions w5l: check first); (c) git add the week's results + the two quarantine folders at a marker.",

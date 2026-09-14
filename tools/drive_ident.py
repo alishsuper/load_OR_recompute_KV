@@ -31,6 +31,10 @@ _REGISTRY = os.path.join(_REPO, "data", "arm_substrate.json")
 RENAME_EPOCH = 1788882600          # 2026-09-08 23:50:00 +08:00, the boot at which they swapped
 _BEFORE = {"nvme1n1": "crucial", "nvme0n1": "kingston"}
 _AFTER = {"nvme0n1": "crucial", "nvme1n1": "kingston"}
+# 09-14 14:35:52 +08:00: the box rebooted again and the kernel probed 21:00.0 (Kingston) first, so the names went
+# BACK (journalctl -b 0 -k: nvme0 = 21:00.0, nvme1 = 22:00.0). Every boot is a coin flip; the eras are a list now.
+RENAME_EPOCH_2 = 1789367752
+_ERAS = [(0, _BEFORE), (RENAME_EPOCH, _AFTER), (RENAME_EPOCH_2, _BEFORE)]
 
 
 def _disk(device):
@@ -71,10 +75,15 @@ def drive_of_record(device, epoch=None):
     if not disk:
         return None
     if epoch is None:
-        # Undated. Only answer if BOTH eras agree, which they never do for our two drives -- so this is None in
+        # Undated. Only answer if EVERY era agrees, which they never do for our two drives -- so this is None in
         # practice and the caller must find a date. That is the point: guessing is what caused this.
-        return _BEFORE.get(disk) if _BEFORE.get(disk) == _AFTER.get(disk) else None
-    return (_AFTER if float(epoch) >= RENAME_EPOCH else _BEFORE).get(disk)
+        answers = {m.get(disk) for _, m in _ERAS}
+        return answers.pop() if len(answers) == 1 else None
+    era = _BEFORE
+    for start, m in _ERAS:
+        if float(epoch) >= start:
+            era = m
+    return era.get(disk)
 
 
 def current_drive(tier_dir):

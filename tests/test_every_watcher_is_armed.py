@@ -21,7 +21,7 @@ ARMING = [os.path.join(REPO, "scripts", n) for n in ("guards_up.sh", "keepers_up
 # every long-lived watcher we rely on, and which of them the reboot exposed as unarmed
 WATCHERS = ["mem_guard", "chain_watchdog", "arm_health", "wait_watch", "engine_start_watchdog",
             "profile_keeper", "trim_keeper", "write_budget_keeper",
-            "effect_keeper", "serve_log_archiver"]
+            "effect_keeper", "serve_log_archiver", "drive_keeper"]
 
 
 def arming_text():

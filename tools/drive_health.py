@@ -45,7 +45,10 @@ def slow_fraction(dev, days):
             if len(p) < 10 or p[9] != dev:
                 continue
             try:
-                rk, wk, await_ms = float(p[3]), float(p[4]), float(p[7])
+                # sar -d -p columns (sysstat 12): time tps rkB/s wkB/s dkB/s areq-sz aqu-sz await %util DEV.
+                # 09-14 (T105): this read p[3]/p[4] = wkB/s + dkB/s, so "busy" was WRITE throughput only and every
+                # read-heavy sample was invisible. rkB/s is p[2].
+                rk, wk, await_ms = float(p[2]), float(p[3]), float(p[7])
             except ValueError:
                 continue
             if (rk + wk) / 1024 > 300:
