@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 16,
+      "order": 15,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 1,
+      "order": 16,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "queued -- asked AFTER the proposal (user 09-14)",
       "claims": [
@@ -1629,8 +1629,8 @@
       ],
       "passes_if": "the request is sent with a concrete window, the hardware spec we need, and the ONE arm we would run on it named in advance, so the loan is not spent deciding what to do with it",
       "fails_if": "n/a (an action, not an experiment)",
-      "start": "Mon 09-14 09:00",
-      "eta_end": "Mon 09-14 10:00",
+      "start": "Mon 09-21 10:00",
+      "eta_end": "Mon 09-21 11:00",
       "notes": "PROPOSED 09-10, accepted. Risk 5 (single machine, consumer GPUs) is the largest external-validity hole and the first thing a reviewer pushes on. The advisor lends an A100 ON ADVANCE NOTICE, so the lead time IS the cost and asking today is free. The ask goes out whether or not the arm can land before Tuesday: one arm there turns 'measured on one consumer box' into 'the sign holds on datacentre hardware'. Name the arm in the request -- the obvious candidate is T30's wait-rule pair, the method's headline, since that is the number a reviewer will want replicated. | 09-10 (user): the A100 will be ASKED FOR AT THE 09-15 MEETING rather than sent ahead. The draft stands as the thing to say there -- results/notes/T69_a100_request_DRAFT.md -- and the point that survives editing is that the machine needs a LOCAL NVMe we can write to. Fast GPUs with only network storage cannot run this experiment at all, and that is easy for someone to not think to mention. || 09-12: the ask moves with the meeting to Mon 09-14. | 09-14: NOT raised at the meeting; the user will ask for the A100 once the proposal (T103) is in, so T15 stays blocked behind T103.",
       "machine_hours": 0.0
     },
@@ -1775,7 +1775,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 3,
+      "order": 2,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "planned AFTER Monday's meeting -- a C9 footnote",
       "claims": [
@@ -2155,7 +2155,7 @@
       "start": "Tue 09-15 14:00",
       "eta_end": "Wed 09-16 02:00",
       "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch.",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T100",
@@ -2179,7 +2179,7 @@
       "start": "Tue 09-15 10:00",
       "eta_end": "Tue 09-15 14:00",
       "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2. | 09-14: FairCache (TPDS 2026) read in full and placed (reference_notes/faircache-tpds2026.md, RELATED_WORK sec 0): a fairness scheduler with a profiled I/O constant, never decides load-vs-recompute; not admitted. The three re-worded claims still owe the sweep.",
-      "order": 5
+      "order": 4
     },
     {
       "id": "T92",
@@ -2203,7 +2203,7 @@
       "start": "Wed 09-16 03:00",
       "eta_end": "Wed 09-16 09:00",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run.",
-      "order": 9
+      "order": 8
     },
     {
       "id": "T93",
@@ -2226,7 +2226,7 @@
       "start": "Wed 09-16 10:00",
       "eta_end": "Wed 09-16 15:00",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs.",
-      "order": 10
+      "order": 9
     },
     {
       "id": "T96",
@@ -2250,7 +2250,7 @@
       "start": "Wed 09-16 16:00",
       "eta_end": "Wed 09-16 20:00",
       "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen.",
-      "order": 11
+      "order": 10
     },
     {
       "id": "T95",
@@ -2273,7 +2273,7 @@
       "start": "Thu 09-17 03:00",
       "eta_end": "Thu 09-17 09:00",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free.",
-      "order": 12
+      "order": 11
     },
     {
       "id": "T94",
@@ -2295,7 +2295,7 @@
       "start": "Tue 09-15 15:00",
       "eta_end": "Tue 09-15 17:00",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm.",
-      "order": 8
+      "order": 7
     },
     {
       "id": "T101",
@@ -2319,7 +2319,7 @@
       "start": "Fri 09-18 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison.",
-      "order": 15
+      "order": 14
     },
     {
       "id": "T97",
@@ -2342,7 +2342,7 @@
       "start": "Thu 09-17 15:00",
       "eta_end": "Thu 09-17 22:00",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama.",
-      "order": 13
+      "order": 12
     },
     {
       "id": "T99",
@@ -2364,7 +2364,7 @@
       "start": "Fri 09-18 01:00",
       "eta_end": "Fri 09-18 06:00",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes.",
-      "order": 14
+      "order": 13
     },
     {
       "id": "T98",
@@ -2386,7 +2386,7 @@
       "start": "Mon 09-14 15:15",
       "eta_end": "Mon 09-14 16:15",
       "notes": "PLANNED 09-13. The canary = scripts/t89_deferral_price.sh's control arm alone (x00) once a week, compared with 5,645 / 5,658 / 5,670 / 5,681.",
-      "order": 4
+      "order": 3
     },
     {
       "id": "T103",
@@ -2409,7 +2409,7 @@
       "start": "Mon 09-14 12:00",
       "eta_end": "Mon 09-21 09:00",
       "notes": "Draft: docs/proposal/methodology_proposal_2026-09-14.md. Feedback record: docs/meetings/meeting_2026-09-14_feedback.md. Framing decision pending the user: the professors' token-size rule as rung 0 of the ladder. Send date: the user sets it (eta_end is the draft). USER 09-14: the proposal is due Monday 09-21. Week plan: T104 + T100 feed revisions Tue; user review Fri; send Mon.",
-      "order": 2
+      "order": 1
     },
     {
       "id": "T104",
@@ -2431,7 +2431,7 @@
       "start": "Tue 09-15 14:00",
       "eta_end": "Tue 09-15 16:00",
       "notes": "PLANNED 09-14 from the professors' feedback. Inherits P1 from risk 10 by the user's rule; off-engine, can run beside any arm. Runs beside T100 (off-engine).",
-      "order": 7
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
