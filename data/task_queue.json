@@ -2152,14 +2152,14 @@
       ],
       "machine_hours": 8.0,
       "work_hours": 4.0,
-      "start": "Tue 09-15 20:00",
-      "eta_end": "Wed 09-16 08:00",
+      "start": "Sun 09-20 03:30",
+      "eta_end": "Sun 09-20 08:00",
       "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch. | 09-14 plan: arms Llama cpu-only + gated-both, Qwen disk + gated-both; NO store-all control (drive policy; the tier cost is banked three times T76/T85/T88). Serving-path change: counters into effect_gate.py first, side branch, merge at the marker, full suite at the chain gate. ~0.9 TB.",
-      "order": 5
+      "order": 6
     },
     {
       "id": "T100",
-      "status": "planned -- next week, not built",
+      "status": "running -- off-engine agent, Sat 09-19 night",
       "priority": "P1",
       "title": "PRIOR-ART SWEEP for the three claims re-worded this week: the gated counter (C11), the constrained/budgeted residual bandit (C6), the measured externality curve of a deferral (C10/C6) -- PDF text only, never a search summariser",
       "why": "Risk 10 is P1 because three claims are worded as absences. The sweep planned for Sunday was displaced by the chain. Since 09-08: any paper on per-request fetch-or-recompute on SSD/disk KV tiers; constrained or budgeted bandits / safe RL for cache decisions in serving engines; write admission conditioned on a measured cost; anything that prices a cache decision's externality on co-scheduled requests.",
@@ -2176,8 +2176,8 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 4.0,
-      "start": "Tue 09-15 10:00",
-      "eta_end": "Tue 09-15 14:00",
+      "start": "Sat 09-19 23:00",
+      "eta_end": "Sun 09-20 03:00",
       "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2. | 09-14: FairCache (TPDS 2026) read in full and placed (reference_notes/faircache-tpds2026.md, RELATED_WORK sec 0): a fairness scheduler with a profiled I/O constant, never decides load-vs-recompute; not admitted. The three re-worded claims still owe the sweep.",
       "order": 3
     },
@@ -2230,7 +2230,7 @@
     },
     {
       "id": "T96",
-      "status": "planned -- next week, not built",
+      "status": "running -- launched Sat 09-19 night; 3 Qwen rungs",
       "priority": "P2",
       "title": "QWEN BEYOND THE PAGE CACHE: the Qwen ladder with the working set larger than host RAM (bound the page cache with a cgroup memory limit on the engine, or a workload with a 3x larger unique set) so the device actually serves the reads",
       "why": "Every Qwen result (T53/T84/T87) carries the caveat 'the device saw 0 GB of reads: the tier is host RAM at 400 GB'. The two-model story (the tier's sign is KV bytes/token) is therefore confounded with 'Qwen's working set fits in RAM'. One ladder where Qwen's reads hit the SSD separates the two explanations.",
@@ -2247,10 +2247,10 @@
       ],
       "machine_hours": 4.0,
       "work_hours": 3.0,
-      "start": "Thu 09-17 10:00",
-      "eta_end": "Thu 09-17 16:00",
-      "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen. | 09-14 plan: Qwen only, ~0.5 TB; second and last engine task of the week.",
-      "order": 6
+      "start": "Sat 09-19 23:50",
+      "eta_end": "Sun 09-20 03:00",
+      "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen. | 09-14 plan: Qwen only, ~0.5 TB; second and last engine task of the week. | 09-19 BUILT: scripts/t96_qwen_pagecache.sh = T53 machinery, three rungs (cpu-only / disk / disk+rule), engine scope MemoryHigh=44G MemoryMax=56G (T53: 120G -- host Cached grew 46 -> 166 GB inside its disk arms, which is why the device saw 0 GB). Startup check: anon+shmem from the scope memory.stat must leave >= 8 GB under MemoryHigh or the arm ends at minute five, no retry; cgroup anon/shmem/file + high events logged every 5 min. Validity (registered): device reads >= 50% of the DISK-ATTRIBUTABLE load = (tokens loaded in disk arm - tokens loaded in cpu-only) x 57,344 B. Analysis is tools/t96_analysis.py (tested). Stated limit: the ceiling also throttles writeback. User 09-19: run tonight with T102, meeting Mon 09-21.",
+      "order": 5
     },
     {
       "id": "T95",
@@ -2413,7 +2413,7 @@
     },
     {
       "id": "T104",
-      "status": "planned -- not built",
+      "status": "running -- off-engine agent, Sat 09-19 night",
       "priority": "P1",
       "title": "THE SETUP-COST FIT (off-engine): t_load = t_setup + bytes / B on banked LMCache load timings -- is there a per-load fixed cost large enough that a LENGTH threshold exists at the short end (LMCache sec 8.4's 'short context'), which is the one regime where the professors' token-size rule would fire?",
       "why": "The three-term rule in the proposal (t_setup + (Q_ahead + L*b)/B vs c1*L + c2*L^2) reduces to the professors' length rule only through t_setup at short hits or c2 at very long ones. Our requests never reach the c2 regime; whether t_setup binds is unknown and cheap to learn from timings already on disk. If it is significant, the proposal says so with their name on it; if not, 'tokens cancel' (mtds_eq9_binding) stands for the whole workload.",
@@ -2428,8 +2428,8 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 2.0,
-      "start": "Tue 09-15 14:00",
-      "eta_end": "Tue 09-15 16:00",
+      "start": "Sat 09-19 23:00",
+      "eta_end": "Sun 09-20 02:00",
       "notes": "PLANNED 09-14 from the professors' feedback. Inherits P1 from risk 10 by the user's rule; off-engine, can run beside any arm. Runs beside T100 (off-engine).",
       "order": 4
     },
