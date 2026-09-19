@@ -95,6 +95,29 @@ if [ "${RLKV_GATE_SKIP_DRIVE:-0}" != 1 ]; then
   fi
 fi
 
+# 2c. THE GPU (09-19). The box is NOT exclusively ours, which is the assumption every check here was written under.
+# `carina` has systemd linger enabled, so her session is rebuilt at every boot and runs a Gradio face-swap app on
+# 0.0.0.0:7860 with no auth and LAZY-LOADED models: it holds zero GPU memory while idle and allocates the moment a
+# stranger opens the page -- no ssh login, no trace in `last`. Step 1's post_reboot_check.sh sees foreign compute
+# processes and WARNs, which arrives here as a pass: the comment at the top of step 1 promised an enforcement that
+# did not exist. That WARN is deliberate and was left alone (09-08: a diagnostic should not veto another user's job
+# unilaterally); the refusal belongs here instead, where -- unlike a guard's verdict -- it can be overridden on
+# purpose. tools/gpu_gate.py --launch refuses on a foreign process, on one of ours that was
+# never reaped, on gpu_preflight's measured memory/utilisation bars for BOTH GPUs (every arm here is TP=2, and
+# hw_etiquette asked about gpu0 alone), and while logs/GPU_HOLD exists. The in-arm half is tools/gpu_keeper.sh: a
+# guard that is not running is a guard that passes (T60), so its absence refuses too. Fails CLOSED.
+# RLKV_GATE_SKIP_GPU=1 is for the space-logic tests; the chain never sets it.
+if [ "${RLKV_GATE_SKIP_GPU:-0}" != 1 ]; then
+  pgrep -f '^bash tools/gpu_keeper\.sh' >/dev/null 2>&1 || { say "REFUSE: tools/gpu_keeper.sh is not running (start it with scripts/keepers_up.sh)"; echo "GPU_KEEPER_DOWN $(date '+%m-%d %H:%M') $NEXT $ARG" > logs/ARM_ALERT; exit 1; }
+  GG_OUT=$(.venv/bin/python3 tools/gpu_gate.py --launch 2>&1); GG_RC=$?
+  echo "$GG_OUT" | sed 's/^/    /' | tee -a "$LOG"
+  if [ "$GG_RC" != 0 ]; then
+    say "REFUSE: gpu gate rc=$GG_RC -- not launching $NEXT onto a GPU that is not ours alone"
+    echo "GPU_GATE_REFUSED $(date '+%m-%d %H:%M') $NEXT $ARG" > logs/ARM_ALERT
+    exit 1
+  fi
+fi
+
 # 3. the tree: an arm that starts dirty is stamped "not reproducible" (it did that to T54, and to T49 c11 today)
 if [ -n "$(git status --porcelain | grep -v '^?? results/' || true)" ]; then
   say "WARN: the tree is dirty -- the next arms will stamp code_version 'not reproducible'"

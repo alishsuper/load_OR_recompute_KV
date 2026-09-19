@@ -15,6 +15,7 @@ import logging
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -57,34 +58,77 @@ def _run(cmd: list[str]) -> str:
     return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
 
 
-def check_gpu(gpu_index: int = GPU_INDEX) -> CheckResult:
+def _gpu_preflight():
+    """tools/gpu_preflight.py, imported lazily and by path so this module stays stdlib-only and cwd-independent.
+    It owns the MEASURED memory/utilisation bars (09-08: idle is 38 MiB, a held engine 23.7 GB). Re-deriving them
+    here would mean two definitions of "the GPU is free" that drift apart, and the one that drifts is always the one
+    nobody is looking at."""
+    tools = str(Path(__file__).parent / "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import gpu_preflight
+    return gpu_preflight
+
+
+def check_gpu(gpu_index: int = GPU_INDEX, scope: str = "all") -> CheckResult:
+    """Is another USER computing here, and is there GPU memory nobody owns?
+
+    SCOPE IS EVERY GPU BY DEFAULT (09-19). This used to ask about GPU_INDEX alone while every serving arm in this
+    project runs --tensor-parallel-size 2, so anything that landed on gpu1 was invisible to all six runners that
+    call this file. `carina`'s lingering session and its lazy-loading face-swap app is exactly that shape: idle it
+    holds no GPU memory at all, and it allocates on whichever device it is pointed at the moment a stranger opens
+    its page. scope="index" restores the single-GPU question for a caller that really means one GPU.
+
+    OUR OWN compute processes still pass, unchanged. This answers "is someone else on the box", and
+    EtiquetteMonitor calls it DURING our own runs, when our engine is supposed to be holding 23.7 GB. "Is the GPU
+    free enough to START an engine" is a different question; tools/gpu_gate.py --launch is what asks that, and
+    tools/chain_gate.sh is where it is asked.
+    """
+    cmd = ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"]
+    if scope != "all":
+        cmd.insert(1, f"--id={gpu_index}")
     try:
-        out = _run([
-            "nvidia-smi",
-            f"--id={gpu_index}",
-            "--query-compute-apps=pid,used_memory",
-            "--format=csv,noheader,nounits",
-        ])
+        out = _run(cmd)
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
         return CheckResult("abort", f"could not query nvidia-smi: {e}")
 
+    where = "all GPUs" if scope == "all" else f"GPU {gpu_index}"
     my_uid = os.getuid()
-    foreign = []
+    foreign, mine = [], 0
     for line in out.strip().splitlines():
         if not line.strip():
             continue
-        pid_str, mem_str = (p.strip() for p in line.split(","))
+        parts = [p.strip() for p in line.split(",")]
+        pid_str, mem_str = parts[0], (parts[1] if len(parts) > 1 else "?")
         try:
             owner_uid = os.stat(f"/proc/{pid_str}").st_uid
-        except FileNotFoundError:
+        except (FileNotFoundError, OSError):
             continue  # process exited between query and stat
         if owner_uid != my_uid:
             foreign.append((pid_str, mem_str, owner_uid))
+        else:
+            mine += 1
 
     if foreign:
-        detail = f"GPU {gpu_index} has foreign process(es): {foreign}"
-        return CheckResult("abort", detail)
-    return CheckResult("pass", f"GPU {gpu_index} clear of foreign processes")
+        return CheckResult("abort", f"{where}: foreign process(es) {foreign} -- another user is computing here. "
+                                    "Do not kill them; an arm that shares SMs measures their job too.")
+
+    # An allocation with no process behind it answers nothing above and still breaks the next engine (09-08,
+    # "memory was not released"). Only asked when nothing of OURS is running: during our own arm the engine's
+    # 23.7 GB is the point, not a leak.
+    if not mine:
+        held = []
+        try:
+            gp = _gpu_preflight()
+            gpus, _ = gp.read_state()
+            held = [(g[0], g[1]) for g in (gpus or []) if g[1] > gp.MEM_MIB_MAX]
+        except Exception:  # never let the extra question break the check that was already answered
+            logger.exception("orphan-memory check failed; foreign-process verdict stands")
+        if held:
+            return CheckResult("abort", f"{where}: memory held with no compute process: "
+                                        + ", ".join(f"gpu{i} {m} MiB" for i, m in held)
+                                        + " -- an engine did not release it; reap by pid and re-check")
+    return CheckResult("pass", f"{where} clear of foreign processes")
 
 
 # ---- DRAM ----------------------------------------------------------------

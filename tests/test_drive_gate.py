@@ -293,7 +293,7 @@ class Wiring(unittest.TestCase):
             self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, s)]).returncode, 0, s)
 
 
-def run_gate(drive_rc, probe_rc=1, drive_present=True):
+def run_gate(drive_rc, probe_rc=1, drive_present=True, gpu_rc=0):
     """The REAL chain gate in a sandbox: host check, disk tools, git and pgrep stubbed; the drive gate stubbed to a
     given exit code; the space step satisfied; the suite skipped. Returns (rc, output, DRIVE_HOLD written?)."""
     d = tempfile.mkdtemp()
@@ -309,6 +309,11 @@ def run_gate(drive_rc, probe_rc=1, drive_present=True):
              "bin/pgrep": "#!/bin/bash\nexit 0\n"}
     if drive_present:
         stubs["tools/drive_gate.py"] = f"import sys\nprint('drive gate: stub')\nsys.exit({drive_rc})\n"
+    # 09-19: the gate grew a GPU block (2c) after this one. These tests are about the DRIVE half failing closed, so
+    # the GPU half is stubbed to LAUNCH here and exercised in tests/test_gpu_gate.py. Without the stub the sandbox
+    # has no tools/gpu_gate.py and the gate refuses -- correctly, since a missing gate is a refusal, but for a
+    # reason that has nothing to do with what these tests assert.
+    stubs["tools/gpu_gate.py"] = f"import sys\nprint('gpu gate: stub')\nsys.exit({gpu_rc})\n"
     for rel, body in stubs.items():
         p = os.path.join(d, rel)
         with open(p, "w") as fh:

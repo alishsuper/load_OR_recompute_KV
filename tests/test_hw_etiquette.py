@@ -29,7 +29,72 @@ class TestGpuCheck(unittest.TestCase):
         self.assertEqual(result.verdict, "pass")
 
     def test_empty_gpu_passes(self):
-        with mock.patch.object(hwe, "_run", return_value=""):
+        with mock.patch.object(hwe, "_run", return_value=""), \
+             mock.patch.object(hwe, "_gpu_preflight") as gp:
+            gp.return_value.read_state.return_value = ([(0, 38, 0, 36, "Enabled"), (1, 15, 0, 32, "Enabled")], [])
+            gp.return_value.MEM_MIB_MAX = 1024
+            result = hwe.check_gpu()
+        self.assertEqual(result.verdict, "pass")
+
+
+class TestGpuScope(unittest.TestCase):
+    """09-19: this asked about GPU_INDEX (0) ALONE while every serving arm runs --tensor-parallel-size 2, so anything
+    that landed on gpu1 was invisible to all six runners that call this file. The box turned out not to be exclusive:
+    a lingering user session's lazy-loading app allocates on whichever device it is pointed at."""
+
+    def test_the_default_scope_asks_about_every_gpu(self):
+        seen = {}
+
+        def fake_run(cmd):
+            seen["cmd"] = cmd
+            return ""
+
+        with mock.patch.object(hwe, "_run", fake_run), mock.patch.object(hwe, "_gpu_preflight") as gp:
+            gp.return_value.read_state.return_value = ([], [])
+            gp.return_value.MEM_MIB_MAX = 1024
+            result = hwe.check_gpu()
+        self.assertFalse(any(a.startswith("--id=") for a in seen["cmd"]),
+                         "a per-GPU query cannot see the other GPU of a TP=2 arm")
+        self.assertIn("all GPUs", result.detail)
+
+    def test_a_caller_that_really_means_one_gpu_can_still_say_so(self):
+        seen = {}
+
+        def fake_run(cmd):
+            seen["cmd"] = cmd
+            return ""
+
+        with mock.patch.object(hwe, "_run", fake_run), mock.patch.object(hwe, "_gpu_preflight") as gp:
+            gp.return_value.read_state.return_value = ([], [])
+            gp.return_value.MEM_MIB_MAX = 1024
+            hwe.check_gpu(gpu_index=1, scope="index")
+        self.assertIn("--id=1", seen["cmd"])
+
+    def test_memory_held_with_no_process_aborts(self):
+        """An orphaned allocation names no pid, so the ownership query above says nothing, and it still breaks the
+        next engine (09-08: 'memory was not released')."""
+        with mock.patch.object(hwe, "_run", return_value=""), \
+             mock.patch.object(hwe, "_gpu_preflight") as gp:
+            gp.return_value.read_state.return_value = ([(0, 9000, 0, 45, "Enabled"), (1, 15, 0, 40, "Enabled")], [])
+            gp.return_value.MEM_MIB_MAX = 1024
+            result = hwe.check_gpu()
+        self.assertEqual(result.verdict, "abort")
+        self.assertIn("gpu0 9000 MiB", result.detail)
+
+    def test_our_own_engines_memory_is_not_an_orphan(self):
+        """Mid-run the monitor calls this while OUR engine holds 23.7 GB. That is the run, not a leak."""
+        with mock.patch.object(hwe, "_run", return_value="307888, 23716\n"), \
+             mock.patch("os.stat") as st, mock.patch.object(hwe, "_gpu_preflight") as gp:
+            st.return_value.st_uid = os.getuid()
+            gp.return_value.read_state.return_value = ([(0, 23716, 100, 82, "Enabled")], ["307888"])
+            gp.return_value.MEM_MIB_MAX = 1024
+            result = hwe.check_gpu()
+        self.assertEqual(result.verdict, "pass")
+        gp.return_value.read_state.assert_not_called()
+
+    def test_a_broken_orphan_check_never_overturns_the_answer_already_reached(self):
+        with mock.patch.object(hwe, "_run", return_value=""), \
+             mock.patch.object(hwe, "_gpu_preflight", side_effect=ImportError("no tools/ on this path")):
             result = hwe.check_gpu()
         self.assertEqual(result.verdict, "pass")
 

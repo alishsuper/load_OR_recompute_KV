@@ -11,7 +11,7 @@ B = open(os.path.join(REPO, "scripts", "keepers_up.sh")).read()
 class KeepersUpTest(unittest.TestCase):
     def test_every_pattern_is_anchored(self):
         # 08-31: `pgrep -f tools/profile_keeper` matched the backgrounded subshell running the check itself
-        for name in ("profile_keeper", "trim_keeper", "host_state_sampler", "nvme_temp_sampler", "gpu_mem_trace", "write_budget_keeper"):
+        for name in ("profile_keeper", "trim_keeper", "host_state_sampler", "nvme_temp_sampler", "gpu_mem_trace", "write_budget_keeper", "gpu_keeper"):
             self.assertIn(f"'^bash tools/{name}\\.sh'", B, name)
         code = "\n".join(l for l in B.splitlines() if not l.lstrip().startswith("#"))
         self.assertNotIn("pgrep -f tools/", code, "unanchored pattern would self-match")
@@ -22,7 +22,10 @@ class KeepersUpTest(unittest.TestCase):
                     "bash tools/host_state_sampler.sh 10 logs/host_state.csv",
                     "bash tools/nvme_temp_sampler.sh 5 logs/nvme_temp.csv",
                     "bash tools/gpu_mem_trace.sh logs/gpu_mem.csv 1",
-                    "bash tools/write_budget_keeper.sh 300 logs/write_budget.csv"):
+                    "bash tools/write_budget_keeper.sh 300 logs/write_budget.csv",
+                    # 09-19: the in-arm GPU guard. The launch gate refuses while it is down, so an unarmed
+                    # keeper stops the chain rather than silently passing every arm (T60).
+                    "bash tools/gpu_keeper.sh 30"):
             self.assertIn(cmd, B, cmd)
         self.assertIn("powerprofilesctl set performance", B)
 

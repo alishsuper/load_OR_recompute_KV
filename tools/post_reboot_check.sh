@@ -32,10 +32,31 @@ else bad "$N 'Cannot map memory' since boot -- the reboot did NOT clear it; a co
 X=$($KMSG 2>/dev/null | grep -ci "Xid")
 [ "$X" -eq 0 ] && ok "no Xid errors since boot" || bad "$X Xid error(s) -- that IS the GPU, not driver state"
 
-# 3. nobody else is computing
-C=$($SMI 2>/dev/null | grep -c .)
+# 3. nobody else is computing.
+#
+# THE VERDICT HERE IS STILL A WARNING, DELIBERATELY. tests/test_post_reboot_check.py pins the 09-08 decision: on a
+# shared box another user's process is a reason to ASK, not for this guard to veto unilaterally. That still holds --
+# this file is also run by hand as a diagnostic, and a standing veto on someone else's long job would block our own
+# work with no way to say "yes, I know".
+#
+# What changed on 09-19 is WHAT IT CAN TELL YOU, and where the refusal lives. It warned "check whose" because it
+# could not say whose; /proc/<pid> is world-stat'able, so now it names them. And the refusal that was genuinely
+# missing is in tools/gpu_gate.py --launch, called from tools/chain_gate.sh (2c): that one refuses, and it can be
+# overridden on purpose (remove logs/GPU_HOLD, or RLKV_GATE_SKIP_GPU=1) rather than by editing a guard.
+# RLKV_PROC_OWNER_CMD lets the tests supply ownership without fabricating /proc entries -- the same reason every
+# other source in this file is overridable.
+OWNER_CMD=${RLKV_PROC_OWNER_CMD:-'stat -c %u /proc/$P'}
+PIDS=$($SMI 2>/dev/null | tr -d ' ' | cut -d, -f1 | grep -E '^[0-9]+$')
+C=$(echo "$PIDS" | grep -c .)
+MINE=$(id -u); WHO=""
+for P in $PIDS; do
+  U=$(eval "$OWNER_CMD" 2>/dev/null)
+  [ -z "$U" ] && continue                             # it exited between the query and the stat
+  if [ "$U" = "$MINE" ]; then WHO="$WHO $P(ours)"
+  else WHO="$WHO $P($(id -nu "$U" 2>/dev/null || echo "uid $U"))"; fi
+done
 [ "$C" -eq 0 ] && ok "no GPU compute processes (shared box: Xorg/gnome-shell do not count)" \
-                || warn "$C GPU compute process(es) -- check whose before launching"
+                || warn "$C GPU compute process(es):$WHO -- check whose before launching (gpu_gate.py --launch refuses)"
 
 # 4. host memory is there for the 69.79 GB region
 FREE_GB=$(awk '/^MemAvailable/{print int($2/1048576)}' "$MEMINFO")

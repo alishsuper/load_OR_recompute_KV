@@ -31,6 +31,11 @@ start '^bash tools/serve_log_archiver\.sh' bash tools/serve_log_archiver.sh 60
 # doubles past 400 ms (or passes 1 s) -- the collapse both tier drives showed with clean counters. The launch gate
 # refuses to start an engine unless this is running.
 start '^bash tools/drive_keeper\.sh'       bash tools/drive_keeper.sh 30 logs/tier_await.csv
+# 09-19: the GPU keeper. The box is not exclusively ours -- a lingering user session rebuilds a Gradio face-swap
+# app at every boot, on 0.0.0.0 with no auth and lazy-loaded models, so a stranger opening the page allocates GPU
+# mid-arm with no login and no trace. tools/gpu_gate.py --arm judges ownership (never memory: our own engine holds
+# 23.7 GB and that IS the arm) and the keeper voids the arm BY SUBSTRATE. The launch gate refuses while this is down.
+start '^bash tools/gpu_keeper\.sh'        bash tools/gpu_keeper.sh 30
 sudo -n powerprofilesctl set performance 2>/dev/null
 sleep 15
 NOW=$(date +%s); RC=0
@@ -42,6 +47,6 @@ for spec in logs/host_state.csv:120 logs/nvme_temp.csv:120 logs/gpu_mem.csv:120 
   else echo "ok: $f written ${AGE}s ago"; fi
 done
 echo "profile: $(powerprofilesctl get 2>/dev/null) epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
-echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh') effect=$(pgrep -cf '^bash tools/effect_keeper\.sh') archiver=$(pgrep -cf '^bash tools/serve_log_archiver\.sh') drive=$(pgrep -cf '^bash tools/drive_keeper\.sh')"
+echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh') effect=$(pgrep -cf '^bash tools/effect_keeper\.sh') archiver=$(pgrep -cf '^bash tools/serve_log_archiver\.sh') drive=$(pgrep -cf '^bash tools/drive_keeper\.sh') gpu=$(pgrep -cf '^bash tools/gpu_keeper\.sh')"
 bash tools/write_budget_keeper.sh --check logs/write_budget.csv "${RLKV_WRITE_BUDGET_TB:-10}" | sed 's/^/write budget: /'
 exit $RC
