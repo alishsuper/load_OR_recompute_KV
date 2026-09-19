@@ -216,7 +216,14 @@ class TheLaunchGateIsActuallyWired(unittest.TestCase):
     def test_the_division_of_labour_with_post_reboot_check(self):
         """09-08 decided post_reboot_check.sh must NOT veto on another user's process -- it is also a hand-run
         diagnostic. That decision stands; it only names them now. The veto lives here, at the launch gate, where
-        removing logs/GPU_HOLD or RLKV_GATE_SKIP_GPU=1 is a deliberate act rather than an edit to a guard."""
+        removing logs/GPU_HOLD or RLKV_GATE_SKIP_GPU=1 is a deliberate act rather than an edit to a guard.
+
+        RE-LITIGATED 09-19 and UPHELD by the user, with the carina finding in hand and after the coverage was
+        checked end to end: a chain launch refuses at chain_gate 2c, each of the six runners that call
+        hw_etiquette.py directly aborts on a foreign uid (verified against carina's live pid, not a mock), and
+        gpu_keeper.sh voids mid-arm. Every path that can start an engine already refuses, so a FAIL here would add
+        no protection and would only stop the box answering a question while someone else is on the GPU. Revisit
+        ONLY if a launch path appears that calls neither chain_gate.sh nor hw_etiquette.py."""
         prc = open(os.path.join(REPO, "tools", "post_reboot_check.sh")).read()
         self.assertIn("check whose before launching", prc, "the 09-08 wording is pinned by its own test")
         seg = prc[prc.index("# 3. nobody else is computing"):prc.index("# 4. host memory")]
