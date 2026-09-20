@@ -1,4 +1,6 @@
-"""The Mon 2026-09-21 deck (tools/fig_0921.py): seven slides answering the professors' three points of 09-14.
+"""The Mon 2026-09-21 deck (tools/fig_0921.py): eight slides -- two technical novelties and the model that ties them together (user 09-20; RL is off the table;
+the professors' token-size condition lives inside novelty 1, made adaptive), the model
+the board asked for, and the answers to the professors' three points of 09-14.
 
 Nothing on a slide is typed from memory: every measured number is registered with the register field or note it comes
 from (and grepped there), every quotation is grepped in its PDF's text, a task that has not banked is drawn as
@@ -33,9 +35,9 @@ TEXT = {n: " ".join(re.findall(r">([^<]+)</text>", s)) for n, s in SVG.items()}
 
 
 class Figures(unittest.TestCase):
-    def test_seven_figures_in_slide_order_and_well_formed(self):
+    def test_eight_figures_in_slide_order_and_well_formed(self):
         self.assertEqual(list(SVG), [f.SLIDES[n][0] + ".svg" for n in sorted(f.SLIDES)])
-        self.assertEqual(len(SVG), 7)
+        self.assertEqual(len(SVG), 8)
         for n, s in SVG.items():
             xml.dom.minidom.parseString(s)
             for banned in ("<tspan", "marker-end", "stroke-dasharray", "opacity"):
@@ -43,7 +45,7 @@ class Figures(unittest.TestCase):
 
     def test_each_figure_says_which_slide_it_is(self):
         for i, n in enumerate(SVG, 1):
-            self.assertIn(f"slide {i} of 7", TEXT[n])
+            self.assertIn(f"slide {i} of 8", TEXT[n])
 
 
 class Facts(unittest.TestCase):
@@ -111,12 +113,16 @@ class Quotes(unittest.TestCase):
 
 
 class Pending(unittest.TestCase):
-    def test_a_task_that_has_not_banked_shows_its_registration_and_no_result(self):
-        for tid, name in (("T102", "05_one_config_both_models.svg"), ("T96", "06_qwen_beyond_page_cache.svg")):
+    def test_a_task_that_has_not_banked_shows_its_bars_in_plain_words_and_no_result(self):
+        for tid, name in (("T108", "04_novelty1_adaptive_token_threshold.svg"), ("T107", "05_novelty2_gated_admission.svg")):
             if f.banked(tid):
                 self.assertNotIn("PENDING", TEXT[name], f"{tid} is done but the slide still says PENDING")
             else:
-                self.assertIn("PASSES IF", TEXT[name]); self.assertIn("FAILS IF", TEXT[name]); self.assertIn("PENDING", TEXT[name])
+                for need in ("PENDING", "no number until it banks", "Passes if", "ails if"):
+                    self.assertIn(need, TEXT[name], f"{tid}: {need}")
+
+    def test_t96_is_banked_and_its_slide_is_not_pending(self):
+        self.assertTrue(f.banked("T96")); self.assertNotIn("PENDING", TEXT["07_qwen_beyond_page_cache.svg"])
 
     def test_fails_if_never_falsifier(self):
         for n, t in TEXT.items():
@@ -125,59 +131,96 @@ class Pending(unittest.TestCase):
 
 class Wording(unittest.TestCase):
     def test_faircache_prices_io_as_a_constant_and_is_never_said_to_ignore_it(self):
-        t = TEXT["02_faircache_vs_ours.svg"]
+        t = TEXT["06_faircache_vs_ours.svg"]
         self.assertIn("a constant, profiled once offline", t)
         self.assertIn("always loads it", t)
         for wrong in ("ignores I/O", "does not consider I/O", "no I/O"):
             self.assertNotIn(wrong, t)
         self.assertIn("complementary", t)
 
-    def test_the_token_size_rule_is_credited_and_kept_as_rung_zero(self):
-        t3, t4 = TEXT["03_token_size_rule.svg"], TEXT["04_the_ladder.svg"]
-        self.assertIn("LMCache", t3); self.assertIn("MTDS", t3); self.assertIn("CANCELS", t3)
-        self.assertIn("0 of 575", t3); self.assertIn("rung 0", t4)
-        self.assertIn("LMCache setting, MTDS, py-kvcache", t4)
+    def test_the_token_size_rule_is_credited_as_the_baseline_of_novelty_one(self):
+        t4 = TEXT["04_novelty1_adaptive_token_threshold.svg"]
+        for need in ("LMCache", "MTDS", "py-kvcache", "CANCELS", "0 of 575", "with R frozen", "Novelty 1", "your token-size condition",
+                     "h > h* = Q / ( R · p − k )", "and never when R · p ≤ k", "Worked from the formula, not measured", "2,700", "8,000"):
+            self.assertIn(need, " ".join(t4.replace("&gt;", ">").replace("&lt;", "<").split()), need)      # TEXT is the raw SVG: < and > are escaped
+        self.assertIn("your condition made ADAPTIVE", TEXT["01_what_you_asked.svg"])
+
+    def test_the_token_size_condition_is_never_claimed_as_ours(self):
+        """User 09-20: 'i'm not sure if it's really a novelty after mtds and py-kvcache' -- it is not; the ADAPTIVE threshold is."""
+        everything = " ".join(TEXT.values())
+        for wrong in (r"\bour token-size condition", r"we propose a token-size", r"token-size rule is new", r"[Nn]ovelty 3"):
+            self.assertNotRegex(everything, wrong)                                  # \b: "your token-size condition" is the credit, not a claim
+        self.assertIn("The token-size condition exists, with the threshold FIXED before serving", TEXT["02_two_novelties.svg"])
 
     def test_the_0920_sweep_is_on_the_slides_lmcache_ships_the_knob_and_py_kvcache_is_named(self):
         """T100: 'LMCache ships no rule' and 'nobody declines an SSD hit on a device signal' are retired sentences."""
-        t1, t3, t4 = TEXT["01_what_you_asked.svg"], TEXT["03_token_size_rule.svg"], TEXT["04_the_ladder.svg"]
+        t1, t3, t4 = TEXT["01_what_you_asked.svg"], TEXT["04_novelty1_adaptive_token_threshold.svg"], TEXT["02_two_novelties.svg"]
         self.assertIn("min_retrieve_tokens", t1); self.assertIn("off by default", t1); self.assertIn("py-kvcache", t1)
         self.assertIn("py-kvcache", t3); self.assertIn("calibrated offline", t3)
         self.assertIn("Nothing is measured or fitted while serving.", t3)
         self.assertIn("names the measured version as future work", t3)
-        self.assertIn("Dynamo", t4); self.assertIn("HiCache", t4); self.assertIn("measured while serving", t4)
+        self.assertIn("Dynamo", t4); self.assertIn("HiCache", t4); self.assertIn("four incumbents name that as future work", t4)
         everything = " ".join(TEXT.values())
         for retired in ("ships no rule", "never declines a hit", "nobody declines", "no one declines"):
             self.assertNotIn(retired, everything)
 
     def test_the_short_hit_regime_is_a_fitted_number_and_the_professors_direction_is_credited(self):
-        t3 = TEXT["03_token_size_rule.svg"]
-        for need in ("+0.80 ms", "+0.19 ms", "at most 11 tokens", "56.3%", "50.1%", "+1,078 ms", "+270 ms", "the way you expected"):
+        t3 = TEXT["04_novelty1_adaptive_token_threshold.svg"]
+        for need in ("+0.80 ms", "+0.19 ms", "at most 11 tokens", "56.3%", "50.1%", "+1,078 ms", "+270 ms", "the direction you expected"):
             self.assertIn(need, t3, need)
-        self.assertNotIn("PENDING", t3)
 
     def test_mtds_is_never_beaten_bare_and_the_admission_mechanism_is_conceded(self):
         everything = " ".join(TEXT.values())
         self.assertNotRegex(everything, r"beats? MTDS")
-        self.assertIn("tied our rule", TEXT["03_token_size_rule.svg"])
-        self.assertIn("mechanism classical", TEXT["04_the_ladder.svg"])
+        self.assertIn("tied our rule", TEXT["04_novelty1_adaptive_token_threshold.svg"])
+        self.assertIn("the mechanism is classical", TEXT["05_novelty2_gated_admission.svg"])
 
-    def test_parity_names_its_anchor_and_the_learners_are_parked_not_failed(self):
-        t4 = TEXT["04_the_ladder.svg"]
-        self.assertIn("parity with no-disk", t4)
-        self.assertIn("Parked for now", t4); self.assertNotIn("RL failed", t4)
+    def test_two_novelties_each_with_idea_new_because_shown_and_to_prove_and_the_open_problems_are_not_claimed(self):
+        """User 09-20: technical novelties, not measurements; focus on 1 and 2; the probe and the externality are future work."""
+        t = TEXT["02_two_novelties.svg"]
+        for lab in ("THE IDEA", "NEW BECAUSE", "SHOWN SO FAR", "TO PROVE"):
+            self.assertEqual(t.count(lab), 2, lab)
+        for need in ("adaptive token threshold", "decided once per engine", "parity with no disk tier", "slide 4", "slide 5", "not a measurement",
+                     "OPEN, AND NOT CLAIMED", "bounded probe", "Both are future work", "A learned policy is out of scope", "alternates light and heavy phases"):
+            self.assertIn(need, t, need)
+        everything = " ".join(TEXT.values()).lower()
+        for gone in ("reinforcement", "bandit", "three live learners", "rl failed"):
+            self.assertNotIn(gone, everything, gone)
+
+    def test_novelty_two_reports_both_halves_as_registered_and_names_the_defect(self):
+        t = TEXT["05_novelty2_gated_admission.svg"]
+        for need in ("+14 ± 11", "0 of 627 lost", "PASS", "+680 ± 50", "FAIL, on a defect", "ONE OF TWO GPU WORKERS", "183 of 183", "1 of 255",
+                     "one-way latch", "publishes it", "2,677 GB"):
+            self.assertIn(need, t, need)
 
     def test_t96_is_drawn_from_registered_numbers_with_its_validity_and_its_warning(self):
         if not f.banked("T96"):
             self.skipTest("T96 not banked")
-        t6 = TEXT["06_qwen_beyond_page_cache.svg"]
+        t6 = TEXT["07_qwen_beyond_page_cache.svg"]
         for need in ("6,051 ms", "3,706 ms", "3,728 ms", "−2,340 ± 56", "−2,388 ± 60", "+19 ± 11", "0 of 627", "120.2 GB", "82%", "19.7 GB"):
             self.assertIn(need, t6, need)
         self.assertIn("not significant", t6)
         self.assertIn("untracked result files", t6, "the pairing WARN is reported on the slide, not hidden")
 
+    def test_the_model_slide_answers_the_board_in_its_own_letters(self):
+        """Board of 09-14 (slides/09142026/S__20324355.jpg): B, L, S, G; 'is there any formal model? assumptions, trade-offs';
+        'which part of prompt becomes a prefix?'; 'where is the directory? checking time'."""
+        t = TEXT["03_the_model.svg"]
+        for need in ("batch size", "length of prefill", "tokens per step", "GPU memory for KV", "B = 4", "6,770", "2,048", "65,536",
+                     "A CACHE HIT IS A REDUCTION OF L", "L − h → 0", "L → ∞", "PROPOSITION 1", "t_set + (Q + h·k) / R", "CANCELS",
+                     "h* = (k/R − p) / a", "ASSUMPTIONS", "TRADE-OFFS", "ONE PER ENGINE", "bounded probe", "256 tokens", "hash chained",
+                     "all in DRAM", "5.6 µs", "13.6 µs", "77 ms", "§3"):
+            self.assertIn(need, t, need)
+        self.assertIn("formal model", TEXT["01_what_you_asked.svg"]); self.assertIn("slide 3", TEXT["01_what_you_asked.svg"])
+
+    def test_the_tiers_rate_is_r_because_the_boards_b_is_batch_size(self):
+        t3 = " ".join(TEXT["04_novelty1_adaptive_token_threshold.svg"].replace("&lt;", "<").split())      # TEXT is read from the raw SVG: "<" is escaped there
+        self.assertIn("( Q + h · k ) / R", t3); self.assertIn("k / R < p", t3)
+        for old in ("L · b", "b / B", "B = the rate"):
+            self.assertNotIn(old, t3, "the professors read B as batch size")
+
     def test_the_ask_is_a_replicate_not_a_replacement(self):
-        t7 = TEXT["07_what_the_next_step_needs.svg"]
+        t7 = TEXT["08_what_the_next_step_needs.svg"]
         self.assertIn("SECOND SUBSTRATE", t7); self.assertIn("562 TB", t7); self.assertIn("A100", t7)
 
 
