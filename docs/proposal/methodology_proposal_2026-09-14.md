@@ -91,7 +91,7 @@ batch size):
 | `c` | chunk size, 256 tokens |
 | `k` | KV bytes per token: 0.5 MB for Llama-2-7B, 56 KB for Qwen2.5-7B |
 | `R` | the rate the tier is **delivering now**, bytes/s (was `B` in the 09-14 draft) |
-| `Q` | bytes of loads already issued to the tier and not yet complete |
+| `Q` | the wait loads suffer on the tier **now**, behind reads and writes, as bytes (`Q = wait × R`); not the request queue |
 | `W` | the time this request will wait for the GPU anyway (no free slot among the B, or the step budget S already taken) |
 | `t_chk`, `t_set` | time to check the directory; fixed cost of starting a load |
 
@@ -230,7 +230,10 @@ At LMCache's lookup (`LocalDiskBackend.batched_contains` and its async twin), fo
 
 - `R` — the delivered rate of the tier, from a trailing window of completed loads (bytes / wall time), held at the
   last value when the window is empty;
-- `Q` — the bytes of loads already issued and not yet complete;
+- `Q` — the wait that loads are suffering on the tier right now, expressed as bytes (`Q = wait × R`). It is measured from the loads
+  that just finished (their wall time minus `bytes / R`), so it includes waiting behind writes and behind the other workers' reads.
+  The bytes of loads issued and not yet complete are only a part of it: priced that way, a load that took 2.0 s against 1.0 s to
+  recompute was called a win (T108, §8);
 - `p` — the engine's prefill cost per token, from its recent prefills on this GPU pair;
 - `W` — the **backlog term**: the GPU time this request would wait for anyway (queued prefills), subtracted from the load
   side where the load can start early, since a load that finishes inside that wait costs nothing.
@@ -319,8 +322,9 @@ A learned policy over the rule is out of scope of this proposal.
 ## 8. Preliminary evidence (boxed: motivation, not results)
 
 > On LMCache 0.5.4, Llama-2-7B, a 400 GB disk tier on a consumer NVMe, 1,000 requests per arm, one session (T76):
-> the tier as shipped costs **+3,373 ± 105 ms** per request over LMCache's CPU-only configuration; novelty 1 alone recovers
-> **2,859 ± 107** of it; novelty 2's mechanism, ungated, reaches parity (−58 ± 64) with **73 % fewer device writes**; both, parity in
+> the tier as shipped costs **+3,373 ± 105 ms** per request over LMCache's CPU-only configuration; declining its hits recovers
+> **2,859 ± 107** of it (read with the T108 correction at the end of this box: that arm stopped loading early, so this is what
+> *never load* recovers, not the adaptive threshold at work); novelty 2's mechanism, ungated, reaches parity (−58 ± 64) with **73 % fewer device writes**; both, parity in
 > three sessions (+20 / −44 / −291). On Qwen2.5-7B (T53) the tier *helps* as shipped (−2,388 ± 60), novelty 1 is inert
 > (0 % declines) and ungated admission hurts (+1,033) — the sign condition in §5.2 is why it is stated as gated.
 > The length rule at nominal bandwidth, run inside LMCache (T82): **0 of 575 hits declined** — always-fetch under
@@ -333,6 +337,13 @@ A learned policy over the rule is out of scope of this proposal.
 > New since 09-14. With the page cache bounded so that 82 % of the disk tier's loads came off the device (T96), the tier still helps
 > on Qwen2.5-7B: **−2,340 ± 56 ms** (−2,388 with the cache unbounded) — the sign is the model's KV size, not the host's RAM. And a
 > fit on 15,000 completed loads (T104) puts the fixed per-load cost at 0.2–0.8 ms: no length threshold reaches a served hit.
+> The token-size rule, run live (T108, 09-20 night): LMCache's own `min_retrieve_tokens = 4,096` **helps Llama-2 (−2,561 ± 111 ms) and
+> hurts Qwen (+1,625 ± 39 ms)** — one fixed token count cannot be right on both, which is novelty 1's premise. The same session went
+> against our rule *as built*: the fixed threshold beat it on Llama-2 by 2,248 ± 122 ms. Two defects of the estimator, not of the
+> inequality: its rate is fed only by the loads it allows, so once it declines it never measures again (the earlier sessions froze
+> just under the 873 MB/s break-even and were never-load arms); and it under-measures the wait (a one-document load took 2.0 s
+> against 1.0 s to recompute while being priced as a win). §5.1 therefore defines `Q` from finished loads; keeping the measurement
+> alive is the first open problem of §5.3 (a bounded probe, under test in T109); the alternating-load experiment of §7 is the test.
 > The rate the rule measures is not a constant of the drive: inside one arm (T102, 09-20) the per-read service rate fell from
 > 4.65 to 0.88 GB/s in four minutes as the store stream built up.
 
