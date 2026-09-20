@@ -59,6 +59,8 @@ def load_times(text):
     by = {}
     for m in LOAD_RE.finditer(text):
         tok, gib, ms = int(m.group(1)), float(m.group(2)), float(m.group(3))
+        if tok <= 0:
+            continue                   # "Retrieved 0 out of N": a declined hit leaves LMCache nothing to load (T110's arm logs these)
         d = by.setdefault(tok, {"bytes": gib * GIB, "ms": []})
         d["ms"].append(ms)
     return by

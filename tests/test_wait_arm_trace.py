@@ -57,6 +57,11 @@ class Loads(unittest.TestCase):
         self.assertAlmostEqual(w.breakeven_mbps(loads, 300), 873.8, places=1)  # ONE load line is enough
         self.assertIsNone(w.breakeven_mbps({}, 300))
 
+    def test_a_load_of_zero_tokens_is_not_a_load(self):                         # T110: a declined hit logs "Retrieved 0 out of N"; it crashed the tool
+        loads = w.load_times("\n".join(ONE_DOC + [load(0, 0.0, 0.4)]))
+        self.assertEqual(sorted(loads), [3328])
+        self.assertAlmostEqual(w.breakeven_mbps(loads, 300), 873.8, places=1)
+
     def test_the_fit_recovers_a_planted_wait_and_rate(self):
         rate, wait = 1.0e9, 1.2                                                # bytes/s, s
         lines = []
