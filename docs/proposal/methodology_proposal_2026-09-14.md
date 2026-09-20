@@ -344,6 +344,12 @@ A learned policy over the rule is out of scope of this proposal.
 > just under the 873 MB/s break-even and were never-load arms); and it under-measures the wait (a one-document load took 2.0 s
 > against 1.0 s to recompute while being priced as a win). §5.1 therefore defines `Q` from finished loads; keeping the measurement
 > alive is the first open problem of §5.3 (a bounded probe, under test in T109); the alternating-load experiment of §7 is the test.
+> The correction, run the same night (T110, one session): with the wait measured from finished loads and the probe, the rule **ties the
+> fixed threshold on Llama-2 (−90 ± 91 ms)** — it declined 221 of 258 priced hits where the uncorrected rule declined 8 of 569 — and is
+> **silent on Qwen (+8 ± 12 ms, 0 of 630 declined)**, where that same threshold cost +1,625 ms. A tie, not a win; it wrote 40 % more
+> than LMCache's own threshold because a declined hit is re-stored (the argument for integrating at LMCache's threshold point). The probe
+> (T109) un-froze the rule twice from under the break-even; gated admission with it met parity (+141 ± 67) at 61 % of store-all's writes —
+> short of the registered 30 %, because ~70 % of that budget is written before the gate can latch.
 > The rate the rule measures is not a constant of the drive: inside one arm (T102, 09-20) the per-read service rate fell from
 > 4.65 to 0.88 GB/s in four minutes as the store stream built up.
 
