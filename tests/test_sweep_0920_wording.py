@@ -83,14 +83,14 @@ class Registers(unittest.TestCase):
         self.assertIn("09-20 CORRECTED (T100)", c["C11"]["improves"]); self.assertIn("BASELINE", c["C11"]["improves"])
         self.assertIn("T96", c["C5"]["status"]); self.assertIn("never 'nobody has seen it'", c["C6"]["delta"])
 
-    def test_py_kvcache_is_recorded_as_admitted_with_the_re_rank_owed(self):
+    def test_py_kvcache_is_rank_one_and_pbkv_is_recorded_as_displaced(self):
         t = json.loads(read(os.path.join(REPO, "data", "related_top10.json")))
-        rows = [r for r in t["_considered"] if r["work"].startswith("py-kvcache")]
-        self.assertEqual(len(rows), 1)
-        self.assertIn("RE-RANK OWED", rows[0]["verdict"]); self.assertIn("needs the user's go", rows[0]["verdict"])
-        if any("py-kvcache" in w["name"] for w in t["works"]):
-            self.fail("py-kvcache entered `works`: delete the RE-RANK OWED row and this branch in the same commit")
-
+        self.assertEqual([w["rank"] for w in t["works"]], list(range(1, 11)))
+        self.assertTrue(t["works"][0]["name"].startswith("py-kvcache")); self.assertTrue(t["works"][0]["code"])
+        self.assertIn("measured while serving", t["works"][0]["delta"])
+        self.assertFalse([w for w in t["works"] if w["name"].startswith("PBKV")])
+        self.assertTrue([d for d in t["_displaced"] if d["work"].startswith("PBKV") and d["date"] == "2026-09-20"])
+        self.assertFalse([r for r in t["_considered"] if "RE-RANK OWED" in r["verdict"]], "the owed re-rank was done on 09-20")
 
 class NoteQuotes(unittest.TestCase):
     def test_every_quotation_in_the_note_is_in_the_pdf(self):

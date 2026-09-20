@@ -167,9 +167,49 @@ class FigTest(unittest.TestCase):
             for gone in ("±", "t = ", "results/", "ms faster", "ms slower"):
                 self.assertNotIn(gone, t, f"{name}: {gone}")
 
-    # ------------------------------------------------------------------ paper 1 · Cake
+    # ------------------------------------------------------------------ paper 1 · py-kvcache (entered 2026-09-20, T100 sweep)
+    def test_pykv_a_shows_the_gate_the_offline_curve_and_their_three_values(self):
+        t = self.flat["01a_pykv_idea.svg"]
+        for must in ("break-even LENGTH, calibrated offline", "LONGER · LOAD IT", "SHORTER · DECLINE IT", "Lossless",
+                     "the manager declines the load and lets vLLM recompute the prefix", "is run once per node and model as an offline calibration",
+                     "Nothing is measured or fitted while serving", "23.2 GB/s", "10.4 GB/s", "3.5 GB/s", "13.5 GB/s", "6.5 GB/s", "114,688",
+                     "straight lines between them are ours", "that threshold moves out to 32k", "io_uring", "Public code"):
+            self.assertIn(must, t, must)
+        for _, _, need in f.PK_NEED:
+            self.assertIn(need, t)
+
+    def test_pykv_b_says_idle_and_read_only_and_that_the_headline_ran_with_the_gate_off(self):
+        t = self.flat["01b_pykv_evidence.svg"]
+        for must in ("allocated exclusively", "our workload primarily stresses the read performance", "NEVER IN THE EVALUATION",
+                     "A saturated drive", "2.0×", "1.34×", "1.12–1.79×", "3.4 TB", "85 GB", "v0.4.7", "4× Nvidia H100",
+                     "the break-even gate are disabled", "It is not evidence for the gate", "6,203",
+                     "The gate therefore protects against a loss rather than producing a gain", "setup specific admission decision"):
+            self.assertIn(must, t, must)
+
+    def test_pykv_c_retires_our_sentence_quotes_their_concession_and_their_future_work(self):
+        t = self.flat["01c_pykv_vs_ours.svg"]
+        for must in ("SAME DECISION, SAME GAP", "A SENTENCE WE RETIRED", "py-kvcache does", "WHAT WE SAY INSTEAD", "while serving",
+                     "THE SAME HIT, TWO MOMENTS", "quiet drive", "busy drive", "a length gives the same answer twice",
+                     "cannot distinguish a demand read from a preload that may be hidden by queueing", "THEIR FUTURE WORK IS OURS",
+                     "A dynamic serving engine could continuously estimate prefill time, tier bandwidth, queue delay",
+                     "treats every prefix hit as a win", "it does not cite MTDS, Cake, CacheFlow", "BY AXIS"):
+            self.assertIn(must, t, must)
+        for heading, _, _ in f.PK_AXES:
+            self.assertIn(heading, t, heading)
+        self.assertEqual(t.count("theirs:"), len(f.PK_AXES))
+        for wrong in ("beats py-kvcache", "no one declines", "nobody declines"):
+            self.assertNotIn(wrong, t)
+
+    def test_pbkv_left_the_deck_with_its_eviction_recorded(self):
+        self.assertNotIn("pbkv", f.PAPERS); self.assertFalse([n for n, _ in f.FIGURES if "pbkv" in n])
+        with open(os.path.join(REPO, "data", "related_top10.json")) as fh:
+            reg = json.load(fh)
+        self.assertTrue(any("PBKV" in d.get("work", "") and "2026-09-20" in d.get("date", "") for d in reg["_displaced"]))
+        self.assertEqual(reg["works"][0]["name"].split()[0], "py-kvcache")
+
+    # ------------------------------------------------------------------ paper 2 · Cake
     def test_cake_a_shows_the_two_pointers_the_insight_and_the_headline(self):
-        t = self.flat["01a_cake_idea.svg"]
+        t = self.flat["02a_cake_idea.svg"]
         self.assertLess(t.index("chunk 1"), t.index("chunk 8"))
         for must in ("computes from the first chunk, forward", "loads from the last chunk, backward",
                      "they meet here", "The split is not chosen", "compute cost per chunk",
@@ -178,7 +218,7 @@ class FigTest(unittest.TestCase):
         self.assertIn("Compute cost increases for later tokens", t)          # the insight, quoted
 
     def test_cake_b_names_the_simulator_and_the_losing_cells(self):
-        t = self.flat["01b_cake_evidence.svg"]
+        t = self.flat["02b_cake_evidence.svg"]
         for must in ("delay simulator", "precompute and store", "1,000 lines of code", "v0.1.4", "v0.6.2",
                      "A SIMULATOR", "WHERE IT LOSES", "single scenario", "four data points",
                      "Code: not published"):
@@ -189,7 +229,7 @@ class FigTest(unittest.TestCase):
             self.assertIn(v, t, v)
 
     def test_cake_c_quotes_the_future_work_twice_and_draws_the_rule(self):
-        t = self.flat["01c_cake_vs_ours.svg"]
+        t = self.flat["02c_cake_vs_ours.svg"]
         self.assertIn("adaptively fall back to a single-resource mode", t)
         self.assertIn("incorporating a fallback mechanism", t)
         for must in ("NAMED TWICE, NEVER BUILT", "is loading cheaper than", "recomputing, right now?",
@@ -201,9 +241,9 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("ours:"), len(f.CANNOT_SEE))
         self.assertIn("Complementary, not competing", t)
 
-    # ------------------------------------------------------------------ paper 2 · CacheFlow
+    # ------------------------------------------------------------------ paper 3 · CacheFlow
     def test_cacheflow_a_shows_three_axes_the_scheduler_and_the_bound(self):
-        t = self.flat["02a_cacheflow_idea.svg"]
+        t = self.flat["03a_cacheflow_idea.svg"]
         for must in ("1 · TOKENS", "2 · LAYERS", "3 · GPUs", "WHO GETS THE LINK NEXT", "THE BOUND",
                      "harmonic mean of computation and I/O costs", "largest remaining recomputation cost",
                      "content-agnostic", "T* = T_compute × T_load / (T_compute + T_load)",
@@ -213,7 +253,7 @@ class FigTest(unittest.TestCase):
         self.assertLess(t.index("2 · LAYERS"), t.index("3 · GPUs"))
 
     def test_cacheflow_b_names_the_fixed_link_and_the_numbers(self):
-        t = self.flat["02b_cacheflow_evidence.svg"]
+        t = self.flat["03b_cacheflow_evidence.svg"]
         for must in ("v0.3.1", "By default, we use 10 Gbps", "80 Gbps, 40 Gbps, and 10 Gbps", "10%–62%", "1.6×–2.6×",
                      "88%", "78%", "91%", "10%", "saturated", "idle", "Code: none stated", "SGLang HiCache",
                      "preprint", "Whether a request should use the link at all is never asked"):
@@ -221,7 +261,7 @@ class FigTest(unittest.TestCase):
         self.assertEqual([n for n, _, _ in f.UTIL], ["vLLM", "LMCache", "CacheFlow"])
 
     def test_cacheflow_c_puts_the_two_questions_side_by_side(self):
-        t = self.flat["02c_cacheflow_vs_ours.svg"]
+        t = self.flat["03c_cacheflow_vs_ours.svg"]
         for must in ("WHAT IT SHARES WITH US", "CACHEFLOW ASKS", "OURS ASKS", "Gate first, split second",
                      "critically ignore resource contention under batched serving", "WHAT THE BOUND ASSUMES"):
             self.assertIn(must, t, must)
@@ -233,9 +273,9 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("CacheFlow:"), len(f.CF_ASSUMES))
         self.assertEqual(t.count("ours:"), len(f.CF_ASSUMES))
 
-    # ------------------------------------------------------------------ paper 3 · MTDS
+    # ------------------------------------------------------------------ paper 4 · MTDS
     def test_mtds_a_shows_the_three_policies_and_the_curve(self):
-        t = self.flat["03a_mtds_idea.svg"]
+        t = self.flat["04a_mtds_idea.svg"]
         for i, (name, _, _) in enumerate(f.POLICIES):
             self.assertIn(f"Policy #{i + 1} · {name}", t, name)
         for must in ("the transfer time for the match exceeds the recomputation time",
@@ -247,7 +287,7 @@ class FigTest(unittest.TestCase):
         self.assertLess(t.index("Policy #1"), t.index("Policy #3"))
 
     def test_mtds_b_names_the_dram_hop_and_who_gets_the_credit(self):
-        t = self.flat["03b_mtds_evidence.svg"]
+        t = self.flat["04b_mtds_evidence.svg"]
         for must in ("DRAM→GPU", "fully matches an existing KV cache in the DRAM database", "the PCIe transfer bandwidth",
                      "evicted to SSD", "no SSD read time, bandwidth or hit enters the decision", "25–31%", "more than 20%",
                      "primarily stems from MTDS providing additional storage space", "limited to fixed strategies",
@@ -256,7 +296,7 @@ class FigTest(unittest.TestCase):
             self.assertIn(must, t, must)
 
     def test_mtds_c_keeps_the_decision_theirs_and_separates_on_hop_and_signal(self):
-        t = self.flat["03c_mtds_vs_ours.svg"]
+        t = self.flat["04c_mtds_vs_ours.svg"]
         for must in ("THE SAME DECISION", "A SENTENCE WE RETIRED", "MTDS does.", "WHAT WE SAY INSTEAD",
                      "THE SAME HIT, TWO MOMENTS", "quiet drive", "busy drive", "MTDS says", "ours says",
                      "AXIS BY AXIS"):
@@ -267,9 +307,9 @@ class FigTest(unittest.TestCase):
         self.assertNotIn("no one has considered", t.lower())
         self.assertNotIn("beats MTDS", t)
 
-    # ------------------------------------------------------------------ paper 4 · IMPRESS
+    # ------------------------------------------------------------------ paper 5 · IMPRESS
     def test_impress_a_publishes_the_effect_and_names_the_diet(self):
-        t = self.flat["04a_impress_idea.svg"]
+        t = self.flat["05a_impress_idea.svg"]
         for must in ("reusing them does not always reduce TTFT", "loading from SSD leads to longer TTFT",
                      "accounts for 51%-98% of the total TTFT", "schematic of their figure", "load from SSD",
                      "probe heads", "do not participate in further inference", "Lossy by design",
@@ -278,7 +318,7 @@ class FigTest(unittest.TestCase):
         self.assertLess(t.index("recompute"), t.index("load from SSD"))
 
     def test_impress_b_says_single_stream_and_draws_the_tail_from_the_registered_cells(self):
-        t = self.flat["04b_impress_evidence.svg"]
+        t = self.flat["05b_impress_evidence.svg"]
         for must in ("on top of FlexGen", "We pre-warm both CPU and GPU caches", "single-stream",
                      "scheduler-aware optimizations", "normal distribution", "5GB/s", "2.8×", "0.2%",
                      "P99 TAIL", "Code: not released", "Peer-reviewed: USENIX FAST 2025"):
@@ -290,7 +330,7 @@ class FigTest(unittest.TestCase):
         self.assertIn(f"reuse from disk: {f.p99_tail_ratio():.1f}× the tail of never reusing", t)
 
     def test_impress_c_owes_the_effect_and_separates_diet_from_decision(self):
-        t = self.flat["04c_impress_vs_ours.svg"]
+        t = self.flat["05c_impress_vs_ours.svg"]
         for must in ("WHAT WE OWE IT", "A SENTENCE WE RETIRED", "IMPRESS did.", "WHAT WE SAY INSTEAD",
                      "A DIET, OR A DECISION", "always loads", "sometimes does not load", "AXIS BY AXIS",
                      "may fail under heavy request loads"):
@@ -301,9 +341,9 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("ours:"), len(f.IM_AXES))
         self.assertNotIn("beats IMPRESS", t)
 
-    # ------------------------------------------------------------------ paper 5 · LMCache
+    # ------------------------------------------------------------------ paper 6 · LMCache
     def test_lmcache_a_shows_the_three_layers_and_the_three_contributions(self):
-        t = self.flat["05a_lmcache_idea.svg"]
+        t = self.flat["06a_lmcache_idea.svg"]
         for must in ("vLLM (or SGLang)", "LMCache", "connector", "cache engine", "storage backends", "control API",
                      "CPU memory (DRAM)", "local disk (SSD)", "remote: Redis, Mooncake, S3", "Batched movement",
                      "Compute and I/O overlap", "A standard connector", "400 Gbps", "88 Gbps", "1.46×",
@@ -313,7 +353,7 @@ class FigTest(unittest.TestCase):
         self.assertAlmostEqual(f.lm_bandwidth_ratio(), 400 / 88, places=6)
 
     def test_lmcache_b_marks_the_local_ssd_as_not_measured_and_draws_the_crossover(self):
-        t = self.flat["05b_lmcache_evidence.svg"]
+        t = self.flat["06b_lmcache_evidence.svg"]
         for must in ("v0.3.6", "8× H100", "500 GB", "not measured", "no SSD arm anywhere in the paper", "measured once",
                      "15 Gbps", "1.9–8.1×", "2.3–14×", "15×", "22–32% lower TTFT", "85% to 45%",
                      "crossover: 256K tokens at 32 Gbps", "schematic of their figure", "loading should be adaptive",
@@ -323,7 +363,7 @@ class FigTest(unittest.TestCase):
         self.assertEqual(f.LM_TIERS[-1][2], "not measured")
 
     def test_lmcache_c_quotes_the_call_names_the_gap_and_places_the_branch(self):
-        t = self.flat["05c_lmcache_vs_ours.svg"]
+        t = self.flat["06c_lmcache_vs_ours.svg"]
         for must in ("THE RULE THEY ASK FOR", "BUILT FOR IT SO FAR: NOTHING", "Returns None if the LMCache decides",
                      "v0.5.5rc3 (checked 2026-09-02)", "WHERE OUR CHANGE SITS", "NEW · on a disk hit",
                      "yes: report the hit", "no: report a miss, for now", "A DRAM hit is never in question",
@@ -337,9 +377,9 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("LMCache:"), len(f.LM_AXES))
         self.assertNotIn("LMCACHE", t)                         # the small caps are never printed raw
 
-    # ------------------------------------------------------------------ paper 6 · HBF Sucks?
+    # ------------------------------------------------------------------ paper 7 · HBF Sucks?
     def test_hbf_a_shows_the_swap_and_the_three_failed_conditions(self):
-        t = self.flat["06a_hbf_idea.svg"]
+        t = self.flat["07a_hbf_idea.svg"]
         for must in ("We find the opposite", "IN SIMULATION", "today: the SSD baseline", "HBF-1 / HBF-2", "capacity given up",
                      "C1 · read I/O is on the critical path", "C2 · reads outweigh writes", "C3 · delivered bandwidth is sustainable",
                      "2–5.5×", "3.75×", "less than 1%", "1.14×", "4.90×", "202.27 GB/s", "48–140 TB/day", "0.56×",
@@ -349,7 +389,7 @@ class FigTest(unittest.TestCase):
         self.assertLess(t.index("C2 ·"), t.index("C3 ·"))
 
     def test_hbf_b_says_simulated_and_draws_the_write_ratio_from_registered_cells(self):
-        t = self.flat["06b_hbf_evidence.svg"]
+        t = self.flat["07b_hbf_evidence.svg"]
         for must in ("A simulation, not a machine", "TokenSim", "3D-ICE", "projected hardware", "KIOXIA", "Never a bottleneck",
                      "better isolated medium", "No decision anywhere", "2–5.5×", "2.65×", "ceiling, not a tuning outcome",
                      "WRITES ÷ READS", "1.0: reads equal writes", "mispredict service time"):
@@ -360,7 +400,7 @@ class FigTest(unittest.TestCase):
             self.assertGreater(float(val.rstrip("×")), 1.0)           # every trace writes more than it reads
 
     def test_hbf_c_is_corroboration_with_the_three_mechanisms_and_the_trap(self):
-        t = self.flat["06c_hbf_vs_ours.svg"]
+        t = self.flat["07c_hbf_vs_ours.svg"]
         for must in ("WHAT IT SAYS IS NEEDED", "reuse-aware admission, and thermal-aware write budgeting",
                      "why that design is needed", "THE THREE, SIDE BY SIDE", "AND A TRAP TO AVOID", "never by disputing their number",
                      "AXIS BY AXIS", "nobody bounds the decision"):
@@ -374,9 +414,9 @@ class FigTest(unittest.TestCase):
         for gone in ("beats HBF", "T21", "777"):                        # no result of ours, no task ids
             self.assertNotIn(gone, t, gone)
 
-    # ------------------------------------------------------------------ paper 7 · Cache-Craft
+    # ------------------------------------------------------------------ paper 8 · Cache-Craft
     def test_cachecraft_a_shows_the_moving_chunk_and_the_three_parts(self):
-        t = self.flat["07a_cachecraft_idea.svg"]
+        t = self.flat["08a_cachecraft_idea.svg"]
         for must in ("CHUNKS MOVE, PREFIXES DO NOT", "request 1", "request 2", "c7", "small fraction (8%) of requests",
                      "must not negate the savings", "Reuse out of position, then fix", "Store by frequency",
                      "Mask the load", "layer-wise preloading", "0.59 s", "0.27 s", "0.12 s", "24 of 32",
@@ -385,7 +425,7 @@ class FigTest(unittest.TestCase):
         self.assertGreaterEqual(t.count("c7"), 2)                 # the same chunk in both requests, and named below
 
     def test_cachecraft_b_states_the_drive_the_hot_set_and_computes_the_ratio(self):
-        t = self.flat["07b_cachecraft_evidence.svg"]
+        t = self.flat["08b_cachecraft_evidence.svg"]
         for must in ("16 GB/s", "0.59 s", "0.32 s", "2.15 s", "7.15 s", "13.5% of chunks", "119 GB", "135 GB",
                      "cold tail", "51%", "75%", "1.6×", "2×", "99th percentile", "ROUGE F1", "plan to open-source it",
                      "THE MASKING CLAIM, AS A RATIO", "load ÷ queue wait", "completely mask the loading time",
@@ -397,7 +437,7 @@ class FigTest(unittest.TestCase):
         self.assertGreater(ratios["queue wait, typical (Sys-X)"], 1.0)  # a typical wait does not hide the load
 
     def test_cachecraft_c_keeps_the_pipelining_and_ranks_the_four_ways_to_decline(self):
-        t = self.flat["07c_cachecraft_vs_ours.svg"]
+        t = self.flat["08c_cachecraft_vs_ours.svg"]
         for must in ("THE OBJECTION, OUR ANSWERS", "We keep the pipelining", "Masking is a ratio", "hot set fits the GPU",
                      "FOUR WAYS TO DECLINE", "THEIRS, ON A TIMELINE", "paid twice", "AXIS BY AXIS"):
             self.assertIn(must, t, must)
@@ -411,9 +451,9 @@ class FigTest(unittest.TestCase):
         for gone in ("SOTA", "beats Cache-Craft"):
             self.assertNotIn(gone, t, gone)
 
-    # ------------------------------------------------------------------ paper 8 · IMNS'26
+    # ------------------------------------------------------------------ paper 9 · IMNS'26
     def test_imns_a_shows_the_snapshots_the_matrix_and_the_three_findings(self):
-        t = self.flat["08a_imns_idea.svg"]
+        t = self.flat["09a_imns_idea.svg"]
         for must in ("TWO SNAPSHOTS, FOUR WORKLOADS", "legacy: LMCache 0.3.0", "current: LMCache 0.3.16", "O_DIRECT",
                      "Samsung 980", "Crucial P310", "same prompt", "different context", "THREE FINDINGS",
                      "683 ms", "11.75 MB", "27 ms to 93 ms", "observational rather than factorial",
@@ -423,7 +463,7 @@ class FigTest(unittest.TestCase):
             self.assertIn(f"Set {name} · {toks} tokens", t, name)
 
     def test_imns_b_draws_table_ii_and_states_the_caveats(self):
-        t = self.flat["08b_imns_evidence.svg"]
+        t = self.flat["09b_imns_evidence.svg"]
         for must in ("Block-device traces", "the same class of drive as ours", "IEEE IMNS 2026", "code: not stated",
                      "do not propose a new serving engine or a new KV policy", "no single number is a direct-I/O effect",
                      "no queue, no concurrency", "27 ms → 93.1 ms", "TABLE II", "legacy Set A",
@@ -434,7 +474,7 @@ class FigTest(unittest.TestCase):
         self.assertEqual(max(f.IMNS_SETS, key=lambda r: float(r[3].split()[0]))[0], "A")   # the shortest is the slowest
 
     def test_imns_c_is_an_ally_with_layout_against_policy(self):
-        t = self.flat["08c_imns_vs_ours.svg"]
+        t = self.flat["09c_imns_vs_ours.svg"]
         for must in ("WHAT IT GIVES US", "LAYOUT, OR POLICY", "their remedy: layout", "ours: policy",
                      "We do not propose a new serving engine or a new KV policy", "The two compose", "AXIS BY AXIS",
                      "co-optimized rather than treated as separate choices"):
@@ -444,9 +484,9 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("IMNS'26:"), len(f.IN_AXES))
         self.assertLess(t.index("their remedy: layout"), t.index("ours: policy"))
 
-    # ------------------------------------------------------------------ paper 9 · CachedAttention
+    # ------------------------------------------------------------------ paper 10 · CachedAttention
     def test_cachedattention_a_shows_the_tiers_the_asymmetry_and_the_two_windows(self):
-        t = self.flat["09a_cachedattention_idea.svg"]
+        t = self.flat["10a_cachedattention_idea.svg"]
         for must in ("THREE TIERS, AND WHAT EACH HOP COSTS", "the capacity tier", "128 GB", "10 TB",
                      "less than 5 GB/s", "360 ms", "192 ms", "more than 1,000 ms",
                      "most KV caches are retained in disks", "THE JOB QUEUE IS THE ORACLE",
@@ -462,7 +502,7 @@ class FigTest(unittest.TestCase):
         self.assertIn(f"{f.ca_disk_over_prefill():.1f}×", t)
 
     def test_cachedattention_b_names_the_engine_the_scope_and_where_the_hits_landed(self):
-        t = self.flat["09b_cachedattention_evidence.svg"]
+        t = self.flat["10b_cachedattention_evidence.svg"]
         for must in ("WHAT THEY BUILT AND RAN", "not vLLM and not LMCache", "4× A100", "PCIe Gen 4",
                      "We compare CachedAttention (CA) with recomputation (RE)", "USENIX ATC 2024",
                      "THE SCOPE THEY STATE", "λ = 1.0", "DRAM-hit regime", "Since it is not open-source",
@@ -481,7 +521,7 @@ class FigTest(unittest.TestCase):
             self.assertGreater(k, 20 * d)
 
     def test_cachedattention_c_states_the_three_conditions_and_keeps_the_prefetch(self):
-        t = self.flat["09c_cachedattention_vs_ours.svg"]
+        t = self.flat["10c_cachedattention_vs_ours.svg"]
         for must in ("WHAT IT GIVES US", "WHAT THE 99.6% ASSUMES", "AXIS BY AXIS",
                      "placement rule, not a decision rule", "This is the paper to cite for it",
                      "we never call queue-driven prefetching new",
@@ -496,71 +536,6 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("CA:"), len(f.CA_AXES))
         self.assertEqual(t.count("ours:"), len(f.CA_AXES) + len(f.CA_ASSUMES))
         self.assertNotIn("beats CachedAttention", t)
-
-    # ------------------------------------------------------------------ paper 10 · PBKV
-    def test_pbkv_a_shows_the_loop_the_two_tiers_and_the_three_locks(self):
-        t = self.flat["10a_pbkv_idea.svg"]
-        for must in ("THE WORKLOAD: A WORKFLOW THAT LOOPS", "Planner", "Analyzer", "Tester", "Committer",
-                     "retry: the Tester sends the code back",
-                     "cache reuse is determined by the workflow’s structure rather than temporal locality",
-                     "LRU may evict it prematurely during this idle period",
-                     "TWO TIERS, AND NO THIRD", "GPU memory", "Host memory", "SGLang's radix tree",
-                     "PCIe · 20 GB/s", "There is no third tier in this paper: no SSD, no remote store",
-                     "extend this with hierarchical GPU-CPU-disk offloading",
-                     "THE FORECAST, AND WHAT IT IS ALLOWED TO DRIVE", "GraphSAGE", "Score(c)", "350K", "1.56 ms",
-                     "EVICTION: THE DETERMINISTIC PART GOES FIRST",
-                     "embed deterministic guardrails within a probabilistic system",
-                     "PREFETCH: THE ASYMMETRY, AND THE THREE LOCKS",
-                     "a prefetch always pays its cost while the benefit materializes only when the prediction is correct",
-                     "SPACE", "TIME", "DOSE", "PBKV activates prefetching only on pure-decode batches",
-                     "S_bw = Bandwidth × StepDuration"):
-            self.assertIn(must, t, must)
-
-    def test_pbkv_b_draws_the_ablation_and_prices_the_prefetch_from_the_cells(self):
-        t = self.flat["10b_pbkv_evidence.svg"]
-        for must in ("WHAT THEY BUILT AND RAN", "Built on SGLang, not vLLM", "8× A6000", "HICACHE_RATIO=1",
-                     "the default policy of SGLang", "72/24/48", "THE SCOPE THEY STATE",
-                     "No SSD in this paper, so no miss ever pays a disk",
-                     "Below 60 workflows, evictions are too rare to differentiate any policy",
-                     "The predictor needs to be trained on a specific workload",
-                     "with full hyperparameters in the supplementary code", "THE HEADLINE", "1.85×", "2.55×",
-                     "WHAT EACH MECHANISM IS WORTH (TABLE 1)", "bar = end-to-end workflow latency",
-                     "WHAT THE PREFETCH LEVER IS WORTH",
-                     "modest but consistent margin, reflecting the bounded but stable benefit",
-                     "aggressive prefetching becomes counterproductive under inaccurate predictions"):
-            self.assertIn(must, t, must)
-        for name, sub, lat, hit, _ in f.PBKV_STEPS:
-            for cell in (name, sub, lat, f"{hit} hit rate"):
-                self.assertIn(cell, t, cell)
-        # the waterfall is their four cells; every step is the difference of the two either side of it
-        self.assertAlmostEqual(f.pbkv_gain(1), 42.99, places=2)
-        self.assertAlmostEqual(f.pbkv_gain(2), 37.81, places=2)
-        self.assertAlmostEqual(f.pbkv_gain(3), 6.26, places=2)
-        self.assertAlmostEqual(f.pbkv_total_gain(), 87.06, places=2)
-        # and the idle-gated prefetch is the smallest of the three, by their own numbers
-        self.assertEqual(min(f.pbkv_gain(i) for i in (1, 2, 3)), f.pbkv_gain(3))
-        self.assertLess(f.pbkv_prefetch_share(), 10)
-        for printed in (f"{f.pbkv_gain(3):.2f} s", f"{f.pbkv_total_gain():.2f} s", f"{f.pbkv_prefetch_share():.1f}%",
-                        f"{100 - f.pbkv_prefetch_share():.0f}% of the win is eviction"):
-            self.assertIn(printed, t, printed)
-
-    def test_pbkv_c_cites_the_gate_and_claims_nothing_about_prefetch_timing(self):
-        t = self.flat["10c_pbkv_vs_ours.svg"]
-        for must in ("WHAT IT TAKES OFF OUR LIST", "WHEN DOES A PREFETCH FIRE?", "AXIS BY AXIS",
-                     "restricts prefetching to otherwise-idle GPU space and PCIe bandwidth",
-                     "Budgeting a prefetch against measured bandwidth is prior art too",
-                     "So PBKV is the citation for the principle. We never present idle-gating as our own insight, and "
-                     "we never call it new.",
-                     "ON THE QUEUE", "ON IDLE CAPACITY", "#9 CachedAttention", "#10 PBKV",
-                     "So prefetch timing is a lane to price, not a contribution to claim."):
-            self.assertIn(must, t, must)
-        for heading, _, _ in f.PBKV_AXES:
-            self.assertIn(heading, t, heading)
-        self.assertEqual(t.count("PBKV:"), len(f.PBKV_AXES))
-        self.assertEqual(t.count("ours:"), len(f.PBKV_AXES))
-        # the deck never claims the timing question for us, and never claims to beat the paper
-        for gone in ("beats PBKV", "our insight", "we were first", "novel"):
-            self.assertNotIn(gone, t, gone)
 
 
 if __name__ == "__main__":

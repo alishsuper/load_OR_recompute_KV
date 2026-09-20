@@ -4,7 +4,7 @@
     fig_0905.py [meeting_dir]  -> <meeting_dir>/svg/*.svg
 
 One figure set per work, in the rank order of `data/related_top10.json`, numbered <rank><letter>:
-01a/01b/01c for Cake, 02a/... for CacheFlow, and so on. Each set answers three questions an
+01a/01b/01c for py-kvcache (rank 1 since the 2026-09-20 sweep; PBKV left the ten that day), 02a/... for Cake, and so on. Each set answers three questions an
 advisor asks about a related work — what is its idea (a), what did it build and show (b), and
 where does our work differ or pick up (c) — in pictures that need no prior reading of the paper.
 
@@ -20,6 +20,7 @@ Rules inherited from the 09-03 deck (`tools/fig_0903.py`):
 
 Built paper by paper: the user checks each set before the next is drawn.
 """
+import math
 import os
 import sys
 import textwrap
@@ -43,36 +44,36 @@ GPU_C, IO_C, OURS_C = BLUE, RED, AMBER
 # rank and pdf must agree with data/related_top10.json (a test checks); col is the work's colour
 # on its title cards.
 PAPERS = {
-    "cake": dict(rank=1, short="Cake", title="Compute or Load KV Cache? Why Not Both?",
+    "pykv": dict(rank=1, short="py-kvcache", title="External KV caching for vLLM with NVMe SSDs",
+                 cite="Kanichai, De Matteis, Trivedi · VU Amsterdam + IBM Zurich · arXiv 2609.11744, Sep 2026",
+                 pdf="py-kvcache-2609.11744.pdf", col=GPU_C),
+    "cake": dict(rank=2, short="Cake", title="Compute or Load KV Cache? Why Not Both?",
                  cite="Jin, Liu, Zhang, Mao · University of Michigan · ICML 2025 · arXiv 2410.03065",
                  pdf="cake-2410.03065.pdf", col=BLUE),
-    "cacheflow": dict(rank=2, short="CacheFlow", title="3D-Parallel KV Cache Restoration",
+    "cacheflow": dict(rank=3, short="CacheFlow", title="3D-Parallel KV Cache Restoration",
                       cite="Nian, Fang, Feng, Wu, Lai · UIUC + NUS · arXiv 2604.25080, preprint, April 2026",
                       pdf="cacheflow-2604.25080.pdf", col=PURPLE),
-    "mtds": dict(rank=3, short="MTDS", title="Multi-tier dynamic storage of KV cache",
+    "mtds": dict(rank=4, short="MTDS", title="Multi-tier dynamic storage of KV cache",
                  cite="Wang, Hu, Cao, Zhu, Lin · China Telecom · Complex & Intelligent Systems, January 2026",
                  pdf="mtds-s40747-025-02200-4.pdf", col=GREEN),
-    "impress": dict(rank=4, short="IMPRESS", title="Importance-informed multi-tier prefix KV storage",
+    "impress": dict(rank=5, short="IMPRESS", title="Importance-informed multi-tier prefix KV storage",
                     cite="Chen, He, et al. · Zhejiang University + Huawei Cloud · USENIX FAST 2025",
                     pdf="impress-fast25.pdf", col=RED),
-    "lmcache": dict(rank=5, short="LMCache", title="Efficient KV cache layer for enterprise-scale inference",
+    "lmcache": dict(rank=6, short="LMCache", title="Efficient KV cache layer for enterprise-scale inference",
                     cite="Liu, Yao, Cheng, Jiang et al. · Tensormesh + UChicago · arXiv 2510.09665, Oct 2025",
                     pdf="lmcache-2510.09665.pdf", col=OURS_C),
-    "hbf": dict(rank=6, short="HBF Sucks?", title="A full-stack characterization of High-Bandwidth Flash",
+    "hbf": dict(rank=7, short="HBF Sucks?", title="A full-stack characterization of High-Bandwidth Flash",
                 cite="Li, Bian, Huang, Zhao, Sun, Zhuo · Peking U. + Fudan · arXiv 2608.11668, Aug 2026",
                 pdf="hbf-sucks-2608.11668.pdf", col=SLATE),
-    "cachecraft": dict(rank=7, short="Cache-Craft", title="Managing chunk-caches for efficient RAG",
+    "cachecraft": dict(rank=8, short="Cache-Craft", title="Managing chunk-caches for efficient RAG",
                        cite="Agarwal, Sundaresan, Mitra et al. · Adobe Research + IIT · SIGMOD 2025 · arXiv 2502.15734",
                        pdf="cache-craft-2502.15734.pdf", col=PURPLE),
-    "imns": dict(rank=8, short="IMNS'26", title="KV-cache SSD offloading in LMCache, characterized",
+    "imns": dict(rank=9, short="IMNS'26", title="KV-cache SSD offloading in LMCache, characterized",
                  cite="He, Shi, Dai, Chen, Fu, Tsu, Feng, Fu · North Texas + Initio · IEEE IMNS 2026",
                  pdf="kvcache-ssd-offload-lmcache-imns26.pdf", col=GPU_C),
-    "cachedattention": dict(rank=9, short="CachedAttention", title="Cost-efficient serving for multi-turn conversations",
+    "cachedattention": dict(rank=10, short="CachedAttention", title="Cost-efficient serving for multi-turn conversations",
                             cite="Gao, He, Jevdjic, Zuo et al. · NUS + SJTU + Huawei Cloud · USENIX ATC 2024",
                             pdf="cachedattention-2403.19708.pdf", col=PURPLE),
-    "pbkv": dict(rank=10, short="PBKV", title="Prediction-based KV-Cache management for agent workflows",
-                 cite="Zheng, Fu, Wu, Yuan et al. · Wuhan U. + SJTU + HKUST · arXiv 2605.06472, May 2026",
-                 pdf="pbkv-2605.06472.pdf", col=GREEN),
 }
 N_PAPERS = 10
 
@@ -80,6 +81,29 @@ N_PAPERS = 10
 # paper -> quotations; each is a tuple of fragments, each of which must appear verbatim
 # (whitespace-normalised) in the pdftotext output of that paper.
 QUOTES = {
+    "py-kvcache-2609.11744.pdf": [
+        ("If loading is predicted to cost more than recomputation, the manager declines the load and lets vLLM "
+         "recompute the prefix",),                                                                          # 0
+        ("is run once per node and model as an offline calibration",),                                       # 1
+        ("Nothing is measured or fitted while serving",),                                                    # 2
+        # one sentence; pdftotext drops Figure 6's text into the middle of it, so it is registered as its two halves
+        ("Below roughly 8k tokens the prefill is short enough that no storage device we measured can load the "
+         "prompt faster than the GPU", "rebuilds it, and on a mid-range drive that threshold moves out to 32k"),   # 3
+        ("GPU prefix caching and the break-even gate are disabled so that every matched prefix exercises the disk "
+         "path",),                                                                                          # 4
+        ("The gate therefore protects against a loss rather than producing a gain",),                        # 5
+        ("External KV caching should therefore be treated as a setup specific admission decision",),          # 6
+        ("A static threshold based only on prefix length and device bandwidth cannot distinguish a demand read "
+         "from a preload that may be hidden by queueing",),                                                 # 7
+        ("for short prefixes or fast GPUs, recomputation can be faster than loading from an external cache",),   # 8
+        ("which starts disk reads while requests are still waiting, overlapping with compute",),              # 9
+        ("allocated exclusively",),                                                                          # 10
+        ("our workload primarily stresses the read performance",),                                           # 11
+        ("pair them with a fixed policy that treats every prefix hit as a win",),                             # 12
+        ("What is missing is a policy that decides when a lookup pays for itself",),                          # 13
+        ("A dynamic serving engine could continuously estimate prefill time, tier bandwidth, queue delay, and "
+         "promotion success, then update store, load, and defer decisions as the workload changes",),        # 14
+    ],
     "cake-2410.03065.pdf": [
         ("Cake employs a bidirectional scheduling strategy that dynamically balances KV cache computation "
          "and loading",),
@@ -275,57 +299,22 @@ QUOTES = {
         ("the cache hit rate has a slight drop down, from 82% to 77%",),                                  # 18
         ("Dedicated CUDA streams are used for moving data between the GPUs and the host memory",),        # 19
     ],
-    "pbkv-2605.06472.pdf": [
-        ("KV-Cache management is fundamentally a problem of predicting future access patterns",),      # 0
-        ("cache reuse is determined by the workflow’s structure rather than temporal locality",),      # 1
-        ("LRU may evict it prematurely during this idle period",),                                     # 2
-        ("a cache miss in multi-agent serving may force re-prefill of tens of thousands of tokens "
-         "accumulated along the entire workflow context",),                                            # 3
-        ("This assumption fails on realistic dynamic workloads, where workflows are runtime-dependent",),   # 4
-        ("effective KV-Cache management must shift from assuming the future to predicting it",),       # 5
-        ("extends the cache into a two-tier hierarchy where cache evicted from GPU is retained in host "
-         "memory and swapped back on a hit, avoiding full re-prefill at the cost of a PCIe transfer",),  # 6
-        ("roughly 350K parameters and processes a batch of 1,024 requests in 1.56 ms, rendering its "
-         "runtime overhead negligible",),                                                              # 7
-        ("active cache is spared until all retired cache is drained",),                                # 8
-        ("embed deterministic guardrails within a probabilistic system",),                             # 9
-        ("prefetching trades known-valuable GPU cache for speculatively valuable host cache, with the "
-         "fixed costs in scheduling and PCIe bandwidth",),                                             # 10
-        ("a prefetch always pays its cost while the benefit materializes only when the prediction is "
-         "correct",),                                                                                  # 11
-        ("restricts prefetching to otherwise-idle GPU space and PCIe bandwidth, so that even under poor "
-         "predictions, prefetching neither displaces valuable cache nor competes for on-path bandwidth",),   # 12
-        ("we do not evict any active cache to make room for prefetched data",),                        # 13
-        ("PBKV activates prefetching only on pure-decode batches",),                                   # 14
-        ("typically hides prefetching cost behind a single decode step and uses only otherwise-idle "
-         "bandwidth",),                                                                                # 15
-        ("the default policy of SGLang",),                                                             # 16
-        ("we set the number of concurrent workflows to induce memory pressure, thereby effectively "
-         "evaluating KV-Cache management policies",),                                                  # 17
-        ("Below 60 workflows, evictions are too rare to differentiate any policy",),                   # 18
-        ("LRU exhausts memory and crashes in 3/10 trials at concurrency 84 and 10/10 at 96",),         # 19
-        ("The predictor needs to be trained on a specific workload",),                                 # 20
-        ("with full hyperparameters in the supplementary code",),                                      # 21
-        ("Restricted to the steady-state interior, LRU’s hit rate drops to ∼10% while full PBKV’s "
-         "sustains ∼50%",),                                                                            # 22
-        ("modest but consistent margin, reflecting the bounded but stable benefit of conservative "
-         "prefetching",),                                                                              # 23
-        ("aggressive prefetching becomes counterproductive under inaccurate predictions, with its cost "
-         "outweighing its benefit",),                                                                  # 24
-        ("conservative prefetching consistently outperforms PBKV-HE across all noise levels, reflecting "
-         "its lower-bound guarantee",),                                                                # 25
-        ("extend this with hierarchical GPU-CPU-disk offloading",),                                    # 26
-        ("the eviction-only abstraction",),                                                            # 27
-        ("is agnostic to whether a second-tier storage is present",),                                  # 28
-        ("the asymmetry between deterministic cost and probabilistic benefit motivates a conservative "
-         "principle that prefers risk avoidance over aggressive speculation",),                        # 29
-    ],
 }
 
 # ------------------------------------------------------------------ the numbers, traced to a cell
 # paper -> [(what the figure prints, the token in the PDF text it comes from)]. Table cells in Cake
 # read "I/O-only \ compute-only", so a cell pins both the value and the column it was read from.
 FACTS = {
+    "py-kvcache-2609.11744.pdf": [
+        ("23.2 GB/s", "23.2 GB/s at 1k tokens"), ("10.4 GB/s", "10.4 GB/s at 8k"), ("3.5 GB/s", "3.5 GB/s at 80k"),   # §4.1
+        ("114,688", "114,688 bytes per token"),
+        ("13.5 GB/s", "fio measured 13.5 GB/s"), ("6.5 GB/s", "Samsung PM9A3 (6.5 GB/s)"),
+        ("4× Nvidia H100", "4× Nvidia H100"), ("v0.4.7", "LMCache (v0.4.7)"),
+        ("2.0×", "py-kvcache loading from disk is 2.0× faster than LMCache"), ("1.34×", "with preloading contributing 1.34×"),
+        ("1.12–1.79×", "1.12–1.79× faster than GPU prefix caching"),
+        ("3.4 TB", "read 3.4 TB from disk"), ("85 GB", "bounded staging reads 85 GB"),
+        ("6,203", "6,203 token SSD break-even point"),
+    ],
     "cake-2410.03065.pdf": [
         ("2.23×", "2.23x"), ("3.76×", "3.76x"),                       # Table 3 averages, §5.2
         ("0.99", "9.06\\0.99"), ("1.04", "8.65\\1.04"),                # Table 4, 7 Gbps / 100 %, vs compute-only
@@ -412,30 +401,6 @@ FACTS = {
         ("0.122 s", "from 0.122s to 0.154s"), ("0.154 s", "from 0.122s to 0.154s"),             # §4.3.8
         ("0.5 to 2.0", "session arrival rates varying from 0.5/s to 2.0/s"),
     ],
-    "pbkv-2605.06472.pdf": [
-        ("1.85×", "achieves up to 1.85× speedup over LRU"),                     # §1 and §6.2, HoVer + LangChain
-        ("2.03×", "TTFT by up to 1.85× and 2.03× over LRU"),
-        ("2.55×", "a hit rate of 69.10% (2.55× over LRU)"),
-        ("1.26×", "by up to 1.26× and 1.39×"), ("1.39×", "by up to 1.26× and 1.39×"),   # vs KVFlow, static workload
-        ("189.66 s", "Full PBKV 189.66 ± 4.70"),                                # Table 1 / Appendix A, the latency
-        ("146.67 s", "189.66 ± 4.70 146.67 ± 6.73"),                            # column in the order it is printed:
-        ("108.86 s", "146.67 ± 6.73 108.86 ± 6.93"),                            # each cell pins its own predecessor
-        ("102.60 s", "108.86 ± 6.93 102.60 ± 7.28"),
-        ("27.09%", "27.09 ± 1.16"), ("44.91%", "27.09 ± 1.16 44.91 ± 2.20"),    # and the hit-rate column beside it
-        ("66.01%", "44.91 ± 2.20 66.01 ± 2.79"), ("69.10%", "66.01 ± 2.79 69.10 ± 2.23"),
-        ("8× A6000", "8× NVIDIA A6000 (48 GB)"), ("48 GB", "8× NVIDIA A6000 (48 GB)"),   # §6.1, the testbed
-        ("512 GB", "512 GB of memory"), ("20 GB/s", "20 GB/s PCIe bandwidth"),
-        ("Qwen3-14B and Qwen3-32B", "We use Qwen3-14B and Qwen3-32B"), ("TP=2", "(two-way tensor parallelism)"),
-        ("HICACHE_RATIO=1", "SGLang+HiCache (HICACHE_RATIO=1"), ("72/24/48", "we set the concurrency limit to 72/24/48"),
-        ("HoVer", "the HoVer [20] dataset with the LangChain [1] agent framework"),
-        ("SWE-bench", "using SWE-bench [21] with Microsoft AutoGen [2]"),
-        ("FinanceBench", "using FinanceBench [22] with CrewAI [23]"),
-        ("more than 90%", "pure-decode batches (>90% of all batches in our measurements)"),   # §4.3, the time lock
-        ("350K", "roughly 350K parameters"), ("1.56 ms", "a batch of 1,024 requests in 1.56 ms"),
-        ("K=3", "the best hit rate occurs at K=3"),                             # §6.3, the horizon they run
-        ("0.44 ms", "PrefetchDecision 0.44 ms 1.18 ms 1.53 µs 0.64 ms"),        # Table 4, App. F: mean column
-        ("0.64 ms", "0.44 ms 1.18 ms 1.53 µs 0.64 ms"), ("12.34 ms", "DecodeStep 12.34 ms 43.14 ms"),
-    ],
 }
 
 
@@ -498,7 +463,215 @@ def chunk_strip(s, x, y, n, cw, gap, h, split, front_col, back_col, size=12):
     return x + split * (cw + gap) - gap / 2
 
 
-# ============================================================== 01a  Cake: the idea
+# ============================================================== 01  py-kvcache
+PK = "py-kvcache-2609.11744.pdf"
+PK_NEED = [   # prompt length (label, tokens) and the bandwidth loading needs to break even with prefill, as printed (registered facts)
+    ("1k", 1_000, "23.2 GB/s"), ("8k", 8_000, "10.4 GB/s"), ("80k", 80_000, "3.5 GB/s"),
+]
+PK_DRIVES = [("Kioxia CM7-R / Samsung PM1743", "13.5 GB/s"), ("Samsung PM9A3", "6.5 GB/s")]
+PK_AXES = [   # heading, py-kvcache, ours
+    ("the signal", "the reusable prefix LENGTH against a break-even length per source tier",
+     "bytes queued ahead and the rate the drive is delivering, against this hit's prefill cost"),
+    ("when it is measured", "once per node and model, offline; nothing while serving",
+     "at every lookup, while serving"),
+    ("the regime", "prompts of 1k to 80k tokens, small-KV models, an idle enterprise drive allocated exclusively, reads only",
+     "hits of a few thousand tokens, a large-KV model, a saturated consumer drive with the store stream writing"),
+    ("the store side", "withholds a store below the same static length",
+     "admits a block on its second sighting, gated on the measured sign of read against recompute"),
+    ("what the decision is worth", "by their own account it avoids a loss; never priced against a bound",
+     "priced against a clairvoyant gate in the same run"),
+    ("code", "public, a vLLM connector; its calibrated gate is runnable as an arm beside ours",
+     "on LMCache's public code"),
+]
+
+
+def _gbps(printed):
+    return float(printed.split()[0])
+
+
+def fig_pykv_idea(out):
+    Q = QUOTES[PK]
+    s = Svg("py-kvcache in one picture: at every lookup the manager compares the reusable prefix length with a break-even "
+            "length calibrated offline for that node, model and tier; shorter prefixes are declined and recomputed")
+    deck_head(s, "pykv", 1, 3,
+              "py-kvcache: a break-even LENGTH, calibrated offline, declines an SSD hit",
+              "A vLLM KV Offload connector over GPU, CPU and NVMe tiers. At every lookup it asks: is this prefix long enough "
+              "for loading to beat recomputing it?",
+              "Their motivation: " + q(*Q[8]))
+    # ---------------------------------------------------------------- left · the gate
+    X0, X1 = 40, 640
+    label(s, X0, 140, "THE GATE, AT EVERY LOOKUP", INK, right=X1)
+    rrect(s, 60, 156, 250, 40, _blend(SLATE, 0.12), stroke=SLATE, sw=1.5, rx=8)
+    centered(s, 185, 181, "a prefix hit on the CPU or the SSD tier", 12, 60, 310, INK, "bold")
+    arrow_h(s, 314, 340, 176, INK, 2, 6)
+    rrect(s, 344, 156, 276, 40, _blend(OURS_C, 0.12), stroke=OURS_C, sw=1.5, rx=8)
+    centered(s, 482, 181, "is it longer than this tier's break-even?", 12, 344, 620, OURS_C, "bold")
+    arrow_v(s, 482, 196, 220, INK, 2, 6)
+    outcomes = [("LONGER · LOAD IT", GREEN, "The read may start while the request still waits in the queue (preload), so it overlaps "
+                                            "with compute already running."),
+                ("SHORTER · DECLINE IT", RED, "vLLM recomputes the prefix. Lossless: nothing is dropped, the saved KV stays where it is.")]
+    for i, (name, col, what) in enumerate(outcomes):
+        y = 224 + i * 76
+        rrect(s, 60, y, 560, 66, _blend(col, 0.08), stroke=col, sw=1.5, rx=8)
+        fit(s, 76, y + 24, name, 14, right=600, fill=col, weight="bold")
+        para(s, 76, y + 44, wrap(what, 76, 604, 11), 11, 14, 604, INK)
+    quote_block(s, X0, 398, Q[0], 96, 11, 14, X1, MUTED, lead="In their words: ")
+    label(s, X0, 452, "WHAT THE CONNECTOR IS", INK, right=X1)
+    y = 474
+    for b in ("asynchronous direct I/O through io_uring, driven by one reactor thread",
+              "a bounded staging area in host memory, shared by all transfers",
+              "scheduler-aware preload: " + q(*Q[9])):
+        y = bullet(s, X0, y, b, 11, 15, X1) + 4
+    para(s, X0, y + 12, wrap("Compared, in the same paper, with LMCache, llm-d and vLLM's native KV offload. Public code.", X0, X1, 11, True),
+         11, 14, X1, INK, "bold")
+    # ---------------------------------------------------------------- right · where the break-even comes from
+    BX0, BX1 = 680, 1240
+    label(s, BX0, 140, "THE BREAK-EVEN COMES FROM AN OFFLINE CURVE", INK, right=BX1)
+    ox, oy, tx, ty = 750, 410, 1200, 166
+    vmax = 26.0
+
+    def X(tokens):
+        return ox + 40 + (math.log10(tokens) - 3.0) / (math.log10(80_000) - 3.0) * (tx - ox - 80)
+
+    def Y(v):
+        return oy - v / vmax * (oy - ty - 8)
+
+    s.line(ox, oy, tx + 6, oy, INK, 1.5)
+    s.line(ox, oy, ox, ty - 6, INK, 1.5)
+    for name, rate in PK_DRIVES:
+        yy = Y(_gbps(fact(PK, rate)))
+        s.dashed(ox, yy, tx, yy, IO_C, 1.5, 6, 4)
+        fit(s, tx, yy - 6, f"{name}: {rate}", 10, left=ox + 150, anchor="end", fill=IO_C, weight="bold")
+    pts = [(X(tok), Y(_gbps(fact(PK, need)))) for _, tok, need in PK_NEED]
+    polyline(s, pts, GPU_C, 3)
+    for (lab, tok, need), (px, py) in zip(PK_NEED, pts):
+        s.parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{GPU_C}"/>')
+        fit(s, px + 8, py - 8, need, 11, right=px + 90, fill=GPU_C, weight="bold")
+        centered(s, px, oy + 16, lab + " tokens", 10, px - 40, px + 40, MUTED)
+    fit(s, ox - 8, ty + 4, "GB/s", 10, left=BX0, anchor="end", fill=MUTED)
+    centered(s, (ox + tx) / 2, oy + 34, "prompt length →", 11, ox, tx, MUTED)
+    para(s, BX0, oy + 54, wrap("Blue: the bandwidth loading needs to break even with prefill (their three stated values, Llama-3.2-3B, "
+                               f"{fact(PK, '114,688')} bytes of KV per token; straight lines between them are ours). It FALLS with length, because prefill "
+                               "grows faster than the KV. Where it drops under a drive's line, loading starts to win: that length is the threshold.",
+                               BX0, BX1, 11), 11, 14, BX1, INK)
+    quote_block(s, BX0, 538, Q[1], 92, 11, 14, BX1, MUTED, lead="The Pareto front procedure ", tail=" — and then: " + q(*Q[2]))
+    quote_block(s, BX0, 590, Q[3], 92, 11, 14, BX1, MUTED, lead="What it means in practice: ")
+    footer(s, 692, "A per-machine answer, fixed before serving, to the question we ask per request: is this hit worth loading? What a fixed length cannot see is figure 3.", 14)
+    write(s, out)
+
+
+def fig_pykv_evidence(out):
+    Q = QUOTES[PK]
+    s = Svg("py-kvcache: what was built and where it ran (idle enterprise NVMe, reads only), what it reports against LMCache, "
+            "and what the break-even gate itself is worth by the authors' own account")
+    deck_head(s, "pykv", 2, 3,
+              "py-kvcache: where it ran, what it reports, and what the gate itself is worth",
+              "A performance characterisation first, a connector second. The gate is one section of it, and the authors size its value "
+              "themselves.")
+    top, hgt = 104, 550
+    # ---------------------------------------------------------------- left · the testbed
+    card(s, 40, top, 380, hgt, SLATE, tint=0.05)
+    label(s, 62, top + 28, "WHERE IT RAN", SLATE, right=408)
+    y = top + 52
+    for b in (f"two nodes: a workstation GPU, and a cluster node with {fact(PK, '4× Nvidia H100')}",
+              f"drives: enterprise NVMe at {fact(PK, '13.5 GB/s')} (Kioxia CM7-R, Samsung PM1743) and a mid-range Samsung PM9A3 at {fact(PK, '6.5 GB/s')}, read with direct I/O",
+              "models with a small KV footprint (Llama-3.2-3B, Qwen3-4B); prompts from 1k to 80k tokens",
+              f"baselines: LMCache {fact(PK, 'v0.4.7')}, llm-d, vLLM's native KV offload",
+              "the nodes were " + q(*Q[10]) + " — nothing else touches the drive",
+              q(*Q[11]) + " — no write stream competes with a load"):
+        y = bullet(s, 62, y, b, 12, 17, 406) + 8
+    label(s, 62, y + 18, "NEVER IN THE EVALUATION", RED, right=408)
+    para(s, 62, y + 40, wrap("A saturated drive. A store stream writing while hits are read. A threshold that has to move during a run.",
+                             62, 406, 12, True), 12, 17, 406, RED, "bold")
+    # ---------------------------------------------------------------- middle · what it reports
+    MX0, MX1 = 450, 830
+    card(s, MX0, top, 380, hgt, GPU_C, tint=0.05)
+    label(s, MX0 + 22, top + 28, "WHAT IT REPORTS", GPU_C, right=MX1 - 10)
+    rows = [(fact(PK, "2.0×"), "faster than LMCache loading from disk at 80k tokens"),
+            (fact(PK, "1.34×"), "of that is preload: the read starts while the request waits"),
+            (fact(PK, "1.12–1.79×"), "over GPU-only prefix caching on production traces, on the smaller GPU"),
+            (fact(PK, "3.4 TB"), f"read by native vLLM's unbounded promotions where bounded staging reads {fact(PK, '85 GB')}")]
+    y = top + 56
+    for big, what in rows:
+        fit(s, MX0 + 22, y + 8, big, 22, right=MX0 + 150, fill=GPU_C, weight="bold")
+        para(s, MX0 + 156, y - 6, wrap(what, MX0 + 156, MX1 - 14, 11), 11, 14, MX1 - 14, INK)
+        y += 62
+    label(s, MX0 + 22, y + 10, "THE HEAD-TO-HEAD, AS RUN", INK, right=MX1 - 10)
+    y = quote_block(s, MX0 + 22, y + 32, Q[4], 58, 11, 15, MX1 - 12, MUTED)
+    para(s, MX0 + 22, y + 10, wrap("So the headline measures the transfer engine, with the gate switched off. It is not evidence for the gate.",
+                                   MX0 + 22, MX1 - 12, 12, True), 12, 17, MX1 - 12, INK, "bold")
+    # ---------------------------------------------------------------- right · what the gate is worth
+    RX0, RX1 = 860, 1240
+    card(s, RX0, top, 380, hgt, OURS_C, tint=0.05)
+    label(s, RX0 + 22, top + 28, "WHAT THE GATE IS WORTH", OURS_C, right=RX1 - 10)
+    y = top + 52
+    y = para(s, RX0 + 22, y, wrap(f"On the H100 node the production traces' average request is below the calibrated break-even of "
+                                  f"{fact(PK, '6,203')} tokens. The gate declines, and time to first token equals GPU-only caching.",
+                                  RX0 + 22, RX1 - 12, 12), 12, 17, RX1 - 12, INK)
+    y = quote_block(s, RX0 + 22, y + 12, Q[5], 56, 12, 17, RX1 - 12, OURS_C)
+    y = para(s, RX0 + 22, y + 12, wrap("That is an honest sentence and the right reading of their regime: on an idle drive a short prefix is cheap "
+                                       "either way, so declining it avoids wasted transfers and little else.", RX0 + 22, RX1 - 12, 12), 12, 17, RX1 - 12, INK)
+    label(s, RX0 + 22, y + 22, "THEIR CONCLUSION", INK, right=RX1 - 10)
+    y = quote_block(s, RX0 + 22, y + 44, Q[6], 56, 12, 17, RX1 - 12, MUTED)
+    para(s, RX0 + 22, y + 12, wrap("Setup specific: one threshold per node, model and tier, set before serving.", RX0 + 22, RX1 - 12, 12, True),
+         12, 17, RX1 - 12, INK, "bold")
+    footer(s, 692, "A careful characterisation on an idle, read-only enterprise drive. There the question is a length, and the gate only avoids a loss.", 15)
+    write(s, out)
+
+
+def fig_pykv_vs_ours(out):
+    Q = QUOTES[PK]
+    s = Svg("Where we differ from py-kvcache: the same decision on the same hop, from a threshold fixed before serving instead of "
+            "the rate and queue the drive shows while serving; their own discussion names the difference and the future work")
+    deck_head(s, "pykv", 3, 3,
+              "py-kvcache and us: decided before serving, or measured while serving",
+              "The closest work we know: it declines an SSD hit, losslessly, on vLLM, on a real NVMe, with public code. "
+              "We differ in the signal, and when.")
+    top, hgt = 104, 550
+    # ---------------------------------------------------------------- left · the same decision
+    card(s, 40, top, 390, hgt, GREEN, tint=0.05)
+    label(s, 62, top + 28, "SAME DECISION, SAME GAP", GREEN, right=418)
+    y = top + 52
+    y = bullet(s, 62, y, "Per lookup, lossless, on vLLM: load the hit from the SSD tier or let the engine recompute it", 12, 17, 414) + 8
+    y = bullet(s, 62, y, "Its statement of the gap is ours — existing caches " + q(*Q[12]) + " … " + q(*Q[13]), 12, 17, 414) + 8
+    y = bullet(s, 62, y, "Reached independently: it does not cite MTDS, Cake, CacheFlow or LMCache's own call for an adaptive rule", 12, 17, 414) + 8
+    label(s, 62, y + 22, "A SENTENCE WE RETIRED", RED, right=418)
+    y = para(s, 62, y + 44, wrap("‘No one declines an SSD hit on a signal from the device.’ py-kvcache does, on a break-even "
+                                 "calibrated on the device. We never say it.", 62, 414, 12, True), 12, 17, 414, RED, "bold")
+    label(s, 62, y + 22, "WHAT WE SAY INSTEAD", INK, right=418)
+    flow(s, 62, y + 44, "The decision exists with a threshold fixed before serving. We make it from the rate and the queue the "
+                        "drive shows while serving, under saturation, and we price it against a clairvoyant bound.",
+         12, 17, 414, INK, "bold")
+    # ---------------------------------------------------------------- middle · the same hit, two moments
+    MX0, MX1 = 460, 820
+    card(s, MX0, top, 360, hgt, OURS_C, tint=0.05)
+    label(s, MX0 + 20, top + 28, "THE SAME HIT, TWO MOMENTS", OURS_C, right=MX1 - 10)
+    fit(s, MX0 + 170, top + 60, "py-kvcache", 11, right=MX0 + 262, fill=GPU_C, weight="bold")
+    fit(s, MX0 + 268, top + 60, "ours says", 11, right=MX1 - 10, fill=OURS_C, weight="bold")
+    rows = [("quiet drive", "nothing else in flight", "load", "load", GREEN),
+            ("busy drive", "reads queued, the store stream writing", "load", "recompute", RED)]
+    for i, (when, why, theirs, ours, ocol) in enumerate(rows):
+        y = top + 84 + i * 96
+        rrect(s, MX0 + 20, y, 140, 72, _blend(IO_C, 0.08), stroke=IO_C, sw=1.5, rx=8)
+        centered(s, MX0 + 90, y + 22, when, 12, MX0 + 20, MX0 + 160, IO_C, "bold")
+        para(s, MX0 + 28, y + 40, wrap(why, MX0 + 28, MX0 + 154, 10), 10, 13, MX0 + 154, INK)
+        rrect(s, MX0 + 176, y + 20, 76, 30, _blend(GREEN, 0.12), stroke=GREEN, sw=1.5, rx=6)
+        centered(s, MX0 + 214, y + 39, theirs, 11, MX0 + 176, MX0 + 252, GREEN, "bold")
+        rrect(s, MX0 + 268, y + 20, 80, 30, _blend(ocol, 0.12), stroke=ocol, sw=1.5, rx=6)
+        centered(s, MX0 + 308, y + 39, ours, 11, MX0 + 268, MX0 + 348, ocol, "bold")
+    y = top + 282
+    y = para(s, MX0 + 20, y, wrap("The hit is as long on the busy drive as on the quiet one, so a length gives the same answer twice. "
+                                  "Their discussion says so:", MX0 + 20, MX1 - 12, 11), 11, 14, MX1 - 12, INK)
+    y = quote_block(s, MX0 + 20, y + 8, Q[7], 58, 11, 14, MX1 - 12, MUTED)
+    label(s, MX0 + 20, y + 20, "THEIR FUTURE WORK IS OURS", OURS_C, right=MX1 - 10)
+    quote_block(s, MX0 + 20, y + 40, Q[14], 58, 11, 14, MX1 - 12, MUTED)
+    # ---------------------------------------------------------------- right · axis by axis
+    pairs_card(s, 850, top, 390, hgt, "PY-KVCACHE VS OURS, BY AXIS", OURS_C, PK_AXES, "theirs", GPU_C)
+    footer(s, 692, "py-kvcache asks our question and answers it before serving. We answer it while serving: the version its own discussion names as future work.", 15)
+    write(s, out)
+
+
+# ============================================================== 02a  Cake: the idea
 def fig_cake_idea(out):
     C = QUOTES["cake-2410.03065.pdf"]
     s = Svg("Cake in one picture: the GPU computes the prompt's KV from the first chunk forward while storage "
@@ -579,7 +752,7 @@ def fig_cake_idea(out):
     write(s, out)
 
 
-# ============================================================== 01b  Cake: what it built, showed, and where it loses
+# ============================================================== 02b  Cake: what it built, showed, and where it loses
 LOSING_CELLS = [   # group, x-label lines, printed value (must be a registered fact), colour of the group title
     ("vs compute-only — 7 Gbps, GPU fully free (Table 4)", GPU_C,
      [(["4k"], "0.99"), (["8k"], "1.04"), (["12k"], "1.08"), (["16k"], "1.10")]),
@@ -660,7 +833,7 @@ def fig_cake_evidence(out):
     write(s, out)
 
 
-# ============================================================== 01c  Cake: where we differ
+# ============================================================== 02c  Cake: where we differ
 CANNOT_SEE = [   # heading, what Cake has, what we do
     ("the storage", "a programmed delay at one constant bandwidth; no device, no contention",
      "a real NVMe under our own load, inside LMCache's disk backend"),
@@ -753,7 +926,7 @@ def _pair(s, x, y, who, txt, col, right):
     return para(s, x + indent, y, wrap(txt, x + indent, right, 11), 11, 15, right, INK)
 
 
-# ============================================================== 02  CacheFlow
+# ============================================================== 03  CacheFlow
 CF = "cacheflow-2604.25080.pdf"
 
 
@@ -878,7 +1051,7 @@ def fig_cacheflow_idea(out):
     write(s, out)
 
 
-# ============================================================== 02b  CacheFlow: what it built, showed
+# ============================================================== 03b  CacheFlow: what it built, showed
 UTIL = [("vLLM", "91%", "idle"), ("LMCache", "10%", "saturated"), ("CacheFlow", "88%", "78%")]   # Figure 5, in the text
 
 
@@ -942,7 +1115,7 @@ def fig_cacheflow_evidence(out):
     write(s, out)
 
 
-# ============================================================== 02c  CacheFlow: where we differ
+# ============================================================== 03c  CacheFlow: where we differ
 CF_ASSUMES = [   # heading, what CacheFlow has, what we do
     ("the link", "one fixed, known bandwidth: the load time is a constant times the bytes",
      "a drive whose delivered rate depends on the load we put on it: the load time is not a constant"),
@@ -1023,7 +1196,7 @@ def fig_cacheflow_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 03  MTDS
+# ============================================================== 04  MTDS
 MT = "mtds-s40747-025-02200-4.pdf"
 POLICIES = [   # name, colour, what it means, said in one line each
     ("Full Load", GREEN, "every token matches, and loading beats recomputing → load it all, skip the prefill"),
@@ -1101,7 +1274,7 @@ def fig_mtds_idea(out):
     write(s, out)
 
 
-# ============================================================== 03b  MTDS: what it built, showed
+# ============================================================== 04b  MTDS: what it built, showed
 def fig_mtds_evidence(out):
     Q = QUOTES[MT]
     s = Svg("MTDS: what was built, which hop the loader prices (DRAM to GPU over PCIe, never the SSD), the headline "
@@ -1156,7 +1329,7 @@ def fig_mtds_evidence(out):
     write(s, out)
 
 
-# ============================================================== 03c  MTDS: where we differ
+# ============================================================== 04c  MTDS: where we differ
 MT_AXES = [   # heading, MTDS, ours
     ("the hop", "DRAM → GPU over PCIe; the SSD never enters the cost model",
      "the SSD → GPU path, the hop where fetching loses more often"),
@@ -1226,7 +1399,7 @@ def fig_mtds_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 04  IMPRESS
+# ============================================================== 05  IMPRESS
 IM = "impress-fast25.pdf"
 P99 = [   # §6.2, RTE / OPT-30B: system, what it does, printed p99 (a registered fact), colour
     ("ReComp", "never reuses", "3.9 s", GPU_C),
@@ -1309,7 +1482,7 @@ def fig_impress_idea(out):
     write(s, out)
 
 
-# ============================================================== 04b  IMPRESS: what it built, showed
+# ============================================================== 05b  IMPRESS: what it built, showed
 def fig_impress_evidence(out):
     Q = QUOTES[IM]
     s = Svg("IMPRESS: what was built (on FlexGen, one A100, a 5 GB/s SSD), how it was measured (pre-warmed, single-stream, "
@@ -1369,7 +1542,7 @@ def fig_impress_evidence(out):
     write(s, out)
 
 
-# ============================================================== 04c  IMPRESS: where we differ
+# ============================================================== 05c  IMPRESS: where we differ
 IM_AXES = [   # heading, IMPRESS, ours
     ("lossless", "no: tokens leave the context; the paper measures the accuracy cost",
      "yes: the same KV in the GPU either way"),
@@ -1445,7 +1618,7 @@ def fig_impress_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 05  LMCache
+# ============================================================== 06  LMCache
 LM = "lmcache-2510.09665.pdf"
 LM_TIERS = [   # tier, colour, measured?, note
     ("GPU", GPU_C, "measured", "the engine's own prefix cache"),
@@ -1527,7 +1700,7 @@ def fig_lmcache_idea(out):
     write(s, out)
 
 
-# ============================================================== 05b  LMCache: what it measures, and the tier it does not
+# ============================================================== 06b  LMCache: what it measures, and the tier it does not
 def fig_lmcache_evidence(out):
     Q = QUOTES[LM]
     s = Svg("LMCache: what the paper measures (v0.3.6 on 8 H100s with 500 GB of DRAM), the tiers one by one (the local SSD "
@@ -1603,7 +1776,7 @@ def fig_lmcache_evidence(out):
     write(s, out)
 
 
-# ============================================================== 05c  LMCache and us
+# ============================================================== 06c  LMCache and us
 LM_AXES = [   # heading, LMCache, ours
     ("decides?", "no: every hit is loaded; the connector can defer a request, never decline a hit",
      "yes: per hit, on the disk tier"),
@@ -1680,7 +1853,7 @@ def fig_lmcache_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 06  HBF Sucks?
+# ============================================================== 07  HBF Sucks?
 HB = "hbf-sucks-2608.11668.pdf"
 HBF_WRITE_RATIO = [   # Table 7: trace, flash-tier writes ÷ reads by bytes (printed form, a registered fact)
     ("traceA", "2.14×"), ("traceB", "4.90×"), ("coder", "1.14×"), ("thinking", "2.20×"),
@@ -1755,7 +1928,7 @@ def fig_hbf_idea(out):
     write(s, out)
 
 
-# ============================================================== 06b  HBF: what was simulated, and what it reports
+# ============================================================== 07b  HBF: what was simulated, and what it reports
 def fig_hbf_evidence(out):
     Q = QUOTES[HB]
     s = Svg("HBF Sucks?: what was simulated (TokenSim + a thermal model, four production traces, five models), the SSD pool "
@@ -1816,7 +1989,7 @@ def fig_hbf_evidence(out):
     write(s, out)
 
 
-# ============================================================== 06c  HBF and us
+# ============================================================== 07c  HBF and us
 HB_AXES = [   # heading, HBF Sucks?, ours
     ("what it bounds", "the device-speed lever: ΔT/T ≤ f, so even an infinitely fast tier cannot beat f",
      "what deciding is worth: a clairvoyant gate in the same run"),
@@ -1876,7 +2049,7 @@ def fig_hbf_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 07  Cache-Craft
+# ============================================================== 08  Cache-Craft
 CC = "cache-craft-2502.15734.pdf"
 CC_WAITS = [   # §3.5 and §5.3.1: what the queue offers to hide the load in (printed form, a registered fact)
     ("queue wait, typical (Sys-X)", "0.32 s"), ("queue wait, medium load", "2.15 s"), ("queue wait, high load", "7.15 s"),
@@ -1956,7 +2129,7 @@ def fig_cachecraft_idea(out):
     write(s, out)
 
 
-# ============================================================== 07b  Cache-Craft: what it built, showed
+# ============================================================== 08b  Cache-Craft: what it built, showed
 def fig_cachecraft_evidence(out):
     Q = QUOTES[CC]
     s = Svg("Cache-Craft: what was built (in vLLM, on 8 A100s with a 16 GB/s NVMe, two production RAG systems), the drive "
@@ -2018,7 +2191,7 @@ def fig_cachecraft_evidence(out):
     write(s, out)
 
 
-# ============================================================== 07c  Cache-Craft and us
+# ============================================================== 08c  Cache-Craft and us
 CC_AXES = [   # heading, Cache-Craft, ours
     ("decides?", "only on a missed deadline, after the bytes are spent", "before the bytes, per hit"),
     ("lossless", "no: 30% of tokens recomputed, 90% of the base ROUGE F1 kept", "yes: the same KV either way"),
@@ -2084,7 +2257,7 @@ def fig_cachecraft_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 08  IMNS'26 — SSD offloading in LMCache, characterized
+# ============================================================== 09  IMNS'26 — SSD offloading in LMCache, characterized
 IN = "kvcache-ssd-offload-lmcache-imns26.pdf"
 IMNS_SETS = [   # Table I / Table II: set, pattern (context / prompt), tokens, warm TTFT on the current stack (ms)
     ("A", "same / same", "~94", "93.1 ms"),
@@ -2160,7 +2333,7 @@ def fig_imns_idea(out):
     write(s, out)
 
 
-# ============================================================== 08b  IMNS'26: what was measured, per workload
+# ============================================================== 09b  IMNS'26: what was measured, per workload
 def fig_imns_evidence(out):
     Q = QUOTES[IN]
     s = Svg("IMNS'26: what was measured (block traces, two snapshots, four short stateless workloads on a consumer NVMe), "
@@ -2221,7 +2394,7 @@ def fig_imns_evidence(out):
     write(s, out)
 
 
-# ============================================================== 08c  IMNS'26 and us
+# ============================================================== 09c  IMNS'26 and us
 IN_AXES = [   # heading, IMNS'26, ours
     ("what it is", "a characterisation: traces and findings, no new mechanism", "a decision, and a bound on what it is worth"),
     ("the regime", "~94–450-token stateless requests, one at a time; the partial-chunk tail",
@@ -2285,7 +2458,7 @@ def fig_imns_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 09  CachedAttention / AttentionStore
+# ============================================================== 10  CachedAttention / AttentionStore
 CA = "cachedattention-2403.19708.pdf"
 
 
@@ -2407,7 +2580,7 @@ def fig_cachedattention_idea(out):
     write(s, out)
 
 
-# ============================================================== 09b  CachedAttention: what it built and showed
+# ============================================================== 10b  CachedAttention: what it built and showed
 def fig_cachedattention_evidence(out):
     Q = QUOTES[CA]
     s = Svg("CachedAttention: what was built and measured (their own PyTorch engine on four A100s with 128 GB of DRAM and "
@@ -2482,7 +2655,7 @@ def fig_cachedattention_evidence(out):
     write(s, out)
 
 
-# ============================================================== 09c  CachedAttention and us
+# ============================================================== 10c  CachedAttention and us
 CA_ASSUMES = [   # the assumption under the 99.6 %, what it needs to hold, and what we do about it
     ("The queue is an oracle",
      "the KV a request needs is known while the request is still waiting",
@@ -2554,309 +2727,38 @@ def fig_cachedattention_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 10  PBKV
-PB = "pbkv-2605.06472.pdf"
-
-PBKV_STEPS = [   # variant, what it turns on, end-to-end latency, GPU hit rate, colour
-    ("LRU", "SGLang's default", "189.66 s", "27.09%", SLATE),           # Table 1 / App. A, HoVer + LangChain,
-    ("PBKV-LAE", "+ lifecycle eviction", "146.67 s", "44.91%", GPU_C),  # Qwen3-32B, in the order the paper
-    ("PBKV-HE", "+ lookahead scoring", "108.86 s", "66.01%", PURPLE),   # turns each mechanism on
-    ("Full PBKV", "+ prefetching", "102.60 s", "69.10%", GREEN),
-]
-
-
-def pbkv_seconds(printed):
-    return float(printed.rstrip(" s"))
-
-
-def pbkv_gain(i):
-    """What the i-th mechanism takes off the latency, from the two cells either side of it."""
-    return pbkv_seconds(PBKV_STEPS[i - 1][2]) - pbkv_seconds(PBKV_STEPS[i][2])
-
-
-def pbkv_total_gain():
-    """The whole win over LRU, first cell minus last."""
-    return pbkv_seconds(PBKV_STEPS[0][2]) - pbkv_seconds(PBKV_STEPS[-1][2])
-
-
-def pbkv_prefetch_share():
-    """The prefetching step as a share of that win — their own cells, divided. Not a number they print."""
-    return pbkv_gain(len(PBKV_STEPS) - 1) / pbkv_total_gain() * 100
-
-
-def fig_pbkv_idea(out):
-    Q = QUOTES[PB]
-    s = Svg("PBKV in one picture: an agent workflow whose retry loop LRU cannot read, a two-tier cache with no SSD "
-            "under it, and a forecast that drives eviction outright but is allowed to drive prefetching only into "
-            "space and bandwidth that nothing else wants")
-    deck_head(s, "pbkv", 1, 3,
-              "Predict the workflow, then prefetch only what nobody else wants",
-              "arXiv 2605.06472, May 2026 — the newest work here, and the one that already argues for gating a "
-              "prefetch on idle capacity.",
-              "A forecast of the next K agent invocations scores every cache node. It drives eviction outright; "
-              "it drives prefetching only where a wrong guess costs nothing.")
-    X0, X1 = 40, 640
-    # ---------------------------------------------------------------- left · the workload LRU cannot read
-    label(s, X0, 140, "THE WORKLOAD: A WORKFLOW THAT LOOPS", INK, right=X1)
-    AW, AG, AY = 88, 40, 164
-    for i, name in enumerate(("Planner", "Analyzer", "Coder", "Tester", "Committer")):
-        x = X0 + i * (AW + AG)
-        col = OURS_C if name in ("Analyzer", "Tester") else GPU_C
-        box(s, x, AY, AW, 34, col, tint=0.12, sw=1.5, rx=6)
-        centered(s, x + AW / 2, AY + 22, name, 11, x, x + AW, col, "bold")
-        if i:
-            arrow_h(s, x - AG + 6, x - 4, AY + 17, INK, 1.6, 5)
-    centered(s, X0 + 4 * (AW + AG) - AG / 2, AY - 4, "pass", 10, X0 + 470, X1, MUTED, "bold")
-    tx, ax = X0 + 3 * (AW + AG) + AW / 2, X0 + AW + AG + AW / 2
-    polyline(s, [(tx, AY + 34), (tx, AY + 58), (ax, AY + 58)], RED, 1.8)
-    arrow_v(s, ax, AY + 58, AY + 36, RED, 1.8, 5)
-    centered(s, (tx + ax) / 2, AY + 74, "retry: the Tester sends the code back", 10, X0, X1, RED, "bold")
-    y = quote_block(s, X0, 258, Q[1], 94, 11, 15, X1, INK, lead="Reuse here is structural, not temporal — ")
-    y = quote_block(s, X0, y + 4, Q[2], 94, 11, 15, X1, MUTED,
-                    lead="so a node idles across a tool call or an agent hop, and ")
-    quote_block(s, X0, y + 4, Q[3], 94, 11, 15, X1, INK, lead="which is expensive because ")
-    # ---------------------------------------------------------------- left · two tiers, and no third
-    label(s, X0, 372, "TWO TIERS, AND NO THIRD", INK, right=X1)
-    for ty, name, what, col in ((394, "GPU memory", "SGLang's radix tree", GPU_C),
-                                (486, "Host memory", "HiCache holds what the GPU evicts", PURPLE)):
-        box(s, X0, ty, 190, 50, col, tint=0.10)
-        centered(s, X0 + 95, ty + 24, name, 14, X0, X0 + 190, col, "bold")
-        centered(s, X0 + 95, ty + 40, what, 9, X0, X0 + 190, MUTED)
-    arrow_v(s, 150, 444, 486, INK, 1.8, 5)
-    arrow_v(s, 178, 486, 444, INK, 1.8, 5)
-    fit(s, X0, 470, f"PCIe · {fact(PB, '20 GB/s')}", 11, right=138, fill=MUTED, weight="bold")
-    y = quote_block(s, 252, 398, Q[6], 62, 11, 15, X1, INK, lead="HiCache ")
-    y = para(s, 252, y + 8, wrap("There is no third tier in this paper: no SSD, no remote store. Whatever misses host "
-                                 "memory is a full re-prefill.", 252, X1, 11, True), 11, 15, X1, RED, "bold")
-    para(s, 252, y + 8, wrap("Their own related work notes that HiCache and LMCache " + q(*Q[26]) +
-                             " — the disk tier exists in the systems they build on; PBKV simply never uses one.",
-                             252, X1, 11), 11, 15, X1, INK)
-    para(s, X0, 574, wrap("So every prefetch in this paper is GPU ← host DRAM. The worst a wrong guess can cost is "
-                          "that transfer.", X0, X1, 11, True), 11, 15, X1, INK, "bold")
-    # ---------------------------------------------------------------- right · the forecast and what it may drive
-    BX0, BX1 = 680, 1240
-    label(s, BX0, 140, "THE FORECAST, AND WHAT IT IS ALLOWED TO DRIVE", INK, right=BX1)
-    stages = [(BX0, "Two signals", "the call graph G + this prefill"),
-              (BX0 + 196, "GraphSAGE", f"a {fact(PB, 'K=3')}-step forecast"),
-              (BX0 + 392, "Score(c)", "a reuse value per cache node")]
-    for i, (x, name, what) in enumerate(stages):
-        box(s, x, 162, 168, 48, GPU_C, tint=0.10, sw=1.5, rx=6)
-        centered(s, x + 84, 184, name, 12, x, x + 168, GPU_C, "bold")
-        centered(s, x + 84, 200, what, 9, x, x + 168, MUTED)
-        if i:
-            arrow_h(s, x - 26, x - 4, 186, INK, 1.6, 5)
-    para(s, BX0, 232, wrap(f"The predictor is small and pluggable: {fact(PB, '350K')} parameters, {fact(PB, '1.56 ms')} "
-                           "for a batch of 1,024 requests, trained on this workload's own traces.", BX0, BX1, 11),
-         11, 15, BX1, INK)
-    label(s, BX0, 282, "EVICTION: THE DETERMINISTIC PART GOES FIRST", INK, right=BX1)
-    y = para(s, BX0, 302, wrap("Retired cache — the private KV of a workflow that has already finished — has no reuse "
-                               "value at all, so it is drained before the score is trusted with anything: " + q(*Q[8]) + ".",
-                               BX0, BX1, 11), 11, 15, BX1, INK)
-    quote_block(s, BX0, y + 4, Q[9], 94, 11, 15, BX1, MUTED, lead="Their phrase for it: ")
-    # ---------------------------------------------------------------- right · the asymmetry and the three locks
-    label(s, BX0, 392, "PREFETCH: THE ASYMMETRY, AND THE THREE LOCKS", INK, right=BX1)
-    box(s, BX0, 410, 560, 62, OURS_C, tint=0.12)
-    quote_block(s, BX0 + 16, 434, Q[11], 84, 12, 16, BX1 - 16, INK,
-                lead="Why prefetching is treated differently from eviction: ")
-    locks = [
-        ("SPACE", "It never evicts live cache to make room for a guess: " + q(*Q[13]) + ". The prefetch region is free "
-                  "space plus retired cache, nothing else."),
-        ("TIME", q(*Q[14]) + f" — {fact(PB, 'more than 90%')} of all batches — so a prefetch never competes with a "
-                 "prefill on the critical path."),
-        ("DOSE", "S = min{S_a, S_bw}, with S_bw = Bandwidth × StepDuration from runtime averages, which " + q(*Q[15]) + "."),
-    ]
-    y = 484
-    for i, (name, body) in enumerate(locks):
-        badge(s, BX0 + 12, y + 10, i + 1, OURS_C, r=10)
-        fit(s, BX0 + 32, y + 14, name, 12, right=BX1, fill=OURS_C, weight="bold")
-        y = para(s, BX0 + 32, y + 30, wrap(body, BX0 + 32, BX1, 10), 10, 12, BX1, INK) + 8
-    footer(s, 692, "The forecast is allowed to be wrong. Eviction gets a deterministic guardrail; prefetching gets only "
-                   "space and bandwidth nobody else wants.", 15)
-    write(s, out)
-
-
-# ============================================================== 10b  PBKV: what it built and what each part was worth
-def fig_pbkv_evidence(out):
-    Q = QUOTES[PB]
-    s = Svg("PBKV: what was built and run (SGLang with HiCache on eight A6000s, two Qwen3 models, three agent "
-            "benchmarks), the scope the paper states, the headline against LRU, and the ablation that prices each "
-            "of the three mechanisms — the idle-gated prefetch last and smallest")
-    deck_head(s, "pbkv", 2, 3,
-              "PBKV: what it built, what it showed, and what each mechanism was worth",
-              "Every number is the paper's own: setup §6.1 · Table 1 and Appendix A · ablation §6.2 · pressure §6.3 · "
-              "overheads Appendix F.")
-    top, hgt, cw = 104, 290, 380
-    for x, col, title in ((40, GPU_C, "WHAT THEY BUILT AND RAN"), (450, IO_C, "THE SCOPE THEY STATE"),
-                          (860, GREEN, "THE HEADLINE")):
-        card(s, x, top, cw, hgt, col, tint=0.05)
-        label(s, x + 22, top + 28, title, col, right=x + cw - 12)
-    x, R = 62, 404
-    y = top + 52
-    y = bullet(s, x, y, "Built on SGLang, not vLLM: a radix tree on the GPU with HiCache holding what the GPU evicts",
-               12, 17, R) + 6
-    y = bullet(s, x, y, f"{fact(PB, '8× A6000')} {fact(PB, '48 GB')} over NVLink, {fact(PB, '512 GB')} of host memory, "
-                        f"{fact(PB, '20 GB/s')} PCIe; {fact(PB, 'Qwen3-14B and Qwen3-32B')} ({fact(PB, 'TP=2')})",
-               12, 17, R) + 6
-    y = bullet(s, x, y, f"The baseline is LRU on SGLang+HiCache at {fact(PB, 'HICACHE_RATIO=1')} — " + q(*Q[16]),
-               12, 17, R) + 6
-    bullet(s, x, y, f"Three benchmarks on three real agent frameworks: {fact(PB, 'HoVer')} + LangChain, "
-                    f"{fact(PB, 'SWE-bench')} + AutoGen, {fact(PB, 'FinanceBench')} + CrewAI, at concurrency "
-                    f"{fact(PB, '72/24/48')}", 12, 17, R)
-    x, R = 472, 814
-    y = top + 52
-    y = bullet(s, x, y, "Two tiers, and no third: GPU and host memory. No SSD in this paper, so no miss ever pays a disk",
-               12, 17, R) + 6
-    y = bullet(s, x, y, "Pressure has to be manufactured before anything shows: " + q(*Q[18]), 12, 17, R) + 6
-    y = bullet(s, x, y, "And too much of it breaks the baseline: " + q(*Q[19]), 12, 17, R) + 6
-    bullet(s, x, y, "Preprint; the predictor is per-workload — " + q(*Q[20]) + " — and the code is only " +
-           q(*Q[21]), 12, 17, R)
-    x, R = 882, 1224
-    fit(s, x, top + 84, fact(PB, "1.85×"), 30, right=x + 100, fill=GREEN, weight="bold")
-    para(s, x + 104, top + 70, ["over LRU on end-to-end", "workflow latency"], 12, lh=16, right=R, fill=INK)
-    y = top + 112
-    y = bullet(s, x, y, f"HoVer + LangChain on Qwen3-32B: {fact(PB, '189.66 s')} down to {fact(PB, '102.60 s')}, "
-                        f"per-agent TTFT better by up to {fact(PB, '2.03×')}", 12, 17, R) + 6
-    y = bullet(s, x, y, f"GPU cache hit rate {fact(PB, '27.09%')} up to {fact(PB, '69.10%')} — {fact(PB, '2.55×')} "
-                        "over LRU", 12, 17, R) + 6
-    bullet(s, x, y, f"On the static workload, {fact(PB, '1.26×')} and {fact(PB, '1.39×')} over KVFlow — which needed a "
-                    "constructed static scenario to compare at all", 12, 17, R)
-    # ---------------------------------------------------------------- the ablation, in their own order
-    label(s, 40, 422, "WHAT EACH MECHANISM IS WORTH (TABLE 1)", INK, right=700)
-    fit(s, 40, 440, "bar = end-to-end workflow latency, HoVer + LangChain on Qwen3-32B", 10, right=700, fill=MUTED)
-    BAR, SC = 196, 1.9                                      # bar origin, px per second
-    for i, (name, sub, lat, hit, col) in enumerate(PBKV_STEPS):
-        y = 456 + i * 36
-        fit(s, 40, y + 11, name, 12, right=BAR - 8, fill=col, weight="bold")
-        fit(s, 40, y + 24, sub, 10, right=BAR - 8, fill=MUTED)
-        w = pbkv_seconds(fact(PB, lat)) * SC
-        rrect(s, BAR, y, w, 26, col, rx=3)
-        fit(s, BAR + 10, y + 18, f"{fact(PB, hit)} hit rate", 11, right=BAR + w, fill="#ffffff", weight="bold")
-        fit(s, BAR + w + 8, y + 18, lat, 11, right=700, fill=col, weight="bold")
-        if i:
-            fit(s, BAR + w + 66, y + 18, f"−{pbkv_gain(i):.2f} s", 11, right=700, fill=col, weight="bold")
-    para(s, 40, 612, wrap(f"Their three mechanisms, in the order they turn on. The last one is the idle-gated prefetch: "
-                          f"{pbkv_gain(3):.2f} s of the {pbkv_total_gain():.2f} s PBKV takes off LRU, "
-                          f"{pbkv_prefetch_share():.1f}% of its own win.", 40, 700, 11), 11, 15, 700, INK)
-    # ---------------------------------------------------------------- what the lever is worth, in their words
-    card(s, 720, 404, 520, 252, IO_C, tint=0.05)
-    label(s, 742, 428, "WHAT THE PREFETCH LEVER IS WORTH", IO_C, right=1230)
-    y = quote_block(s, 742, 452, Q[23], 76, 11, 15, 1224, INK, lead="Their own words for that last step: PBKV improves "
-                                                                   "PBKV-HE by a ")
-    y = quote_block(s, 742, y + 7, Q[22], 76, 11, 15, 1224, MUTED, lead="And where the run actually hurts: ")
-    y = quote_block(s, 742, y + 7, Q[24], 76, 11, 15, 1224, INK,
-                    lead="Appendix E relaxes the space lock and measures what happens: ")
-    y = para(s, 742, y + 7, wrap(f"The machinery is cheap: an evict decision {fact(PB, '0.44 ms')}, a prefetch decision "
-                                 f"{fact(PB, '0.64 ms')}, against a {fact(PB, '12.34 ms')} decode step.", 742, 1224, 11),
-             11, 15, 1224, INK)
-    para(s, 742, y + 7, wrap("So the lever is real, stable, and small — on this tier.", 742, 1224, 11, True), 11, 15,
-         1224, IO_C, "bold")
-    footer(s, 692, f"{100 - pbkv_prefetch_share():.0f}% of the win is eviction. The idle-gated prefetch is the last "
-                   f"{pbkv_prefetch_share():.0f}% — and that is the paper's own verdict on its own tier.", 15)
-    write(s, out)
-
-
-# ============================================================== 10c  PBKV and us
-PBKV_AXES = [   # heading, PBKV, ours
-    ("the tiers", "GPU memory and host DRAM over PCIe; no SSD in the paper", "DRAM and a local SSD"),
-    ("what the gate protects", "a guess must not displace live cache or take on-path bandwidth",
-     "the same, one tier down"),
-    ("what it decides", "which node to evict, which to pull up; never whether pulling up beats recomputing",
-     "load or recompute, per hit"),
-    ("what the forecast needs", "a predictor trained on this workload's own call graph",
-     "no forecast: it reads the tier at the hit"),
-    ("where it lives", "inside the engine: SGLang's radix tree and scheduler", "one branch in a stock cache layer"),
-    ("what is bounded", "eviction regret under prediction error, eviction-only abstraction",
-     "what deciding is worth, against a clairvoyant run"),
-]
-
-
-def fig_pbkv_vs_ours(out):
-    Q = QUOTES[PB]
-    s = Svg("PBKV and us: the argument for gating a prefetch on idle capacity is theirs and we cite it; what their own "
-            "ablation prices that gate at on a GPU-to-DRAM tier; the two published answers to when a prefetch should "
-            "fire; and an axis-by-axis comparison")
-    deck_head(s, "pbkv", 3, 3,
-              "PBKV and us: it states the gate first, and prices it on its own tier",
-              "The idle-capacity gate is theirs, argued from the same asymmetry. What their own ablation prices it at, "
-              "and what it never had to face.")
-    top, hgt = 104, 550
-    # ---------------------------------------------------------------- left · what it takes off our list
-    card(s, 40, top, 390, hgt, RED, tint=0.05)
-    label(s, 62, top + 28, "WHAT IT TAKES OFF OUR LIST", RED, right=418)
-    y = top + 52
-    y = bullet(s, 62, y, "The argument for gating a prefetch on idle capacity is in print, from May 2026, and made from "
-                         "the asymmetry we make it from: " + q(*Q[11]) + ".", 12, 17, 414) + 8
-    y = bullet(s, 62, y, "And the gate itself: PBKV " + q(*Q[12]) + ".", 12, 17, 414) + 8
-    y = bullet(s, 62, y, "And the transfer is dosed, not only gated: S = min{S_a, S_bw}, with S_bw = Bandwidth × "
-                         "StepDuration read from runtime averages. Budgeting a prefetch against measured bandwidth is "
-                         "prior art too.", 12, 17, 414) + 8
-    y = bullet(s, 62, y, "So is the space lock — " + q(*Q[13]) + " — with Appendix E measuring the variant that does, "
-                         "and rejecting it.", 12, 17, 414) + 8
-    para(s, 62, y + 4, wrap("So PBKV is the citation for the principle. We never present idle-gating as our own insight, "
-                            "and we never call it new.", 62, 414, 12, True), 12, 17, 414, INK, "bold")
-    # ---------------------------------------------------------------- middle · when should a prefetch fire?
-    MX0, MX1 = 460, 820
-    card(s, MX0, top, 360, hgt, OURS_C, tint=0.05)
-    label(s, MX0 + 20, top + 28, "WHEN DOES A PREFETCH FIRE?", OURS_C, right=MX1 - 10)
-    sides = [
-        (152, PURPLE, "ON THE QUEUE", "#9 CachedAttention, earlier on this deck: on a disk hit for a job that is still "
-                                      "waiting, pull the KV up before that job runs. It fires when work is queued."),
-        (278, GREEN, "ON IDLE CAPACITY", "#10 PBKV — only on a pure-decode batch, only into free or retired space, only "
-                                         "within one decode step's bandwidth. It fires when nothing else wants the bus."),
-    ]
-    for by, col, name, body in sides:
-        rrect(s, MX0 + 20, by, 320, 112, _blend(col, 0.08), stroke=col, sw=1.5, rx=8)
-        fit(s, MX0 + 32, by + 24, name, 12, right=MX1 - 22, fill=col, weight="bold")
-        para(s, MX0 + 32, by + 44, wrap(body, MX0 + 32, MX1 - 26, 11), 11, 15, MX1 - 26, INK)
-    y = para(s, MX0 + 20, 410, wrap("Both are published and both are argued. They answer the same question in opposite "
-                                    "directions, and this deck carries both.", MX0 + 20, MX1 - 12, 11), 11, 15,
-             MX1 - 12, INK)
-    y = para(s, MX0 + 20, y + 8, wrap(f"PBKV prices its own answer on its own tier: {pbkv_gain(3):.2f} s of "
-                                      f"{pbkv_total_gain():.2f} s, {pbkv_prefetch_share():.1f}% of its win.",
-                                      MX0 + 20, MX1 - 12, 11), 11, 15, MX1 - 12, INK)
-    y = quote_block(s, MX0 + 20, y + 8, Q[25], 54, 11, 15, MX1 - 12, MUTED, lead="Appendix E's verdict: ")
-    para(s, MX0 + 20, y + 8, wrap("So prefetch timing is a lane to price, not a contribution to claim. We price it one "
-                                  "tier down, where the load is slowest.", MX0 + 20, MX1 - 12, 11, True), 11, 15,
-         MX1 - 12, OURS_C, "bold")
-    # ---------------------------------------------------------------- right · axis by axis
-    pairs_card(s, 850, top, 390, hgt, "AXIS BY AXIS", OURS_C, PBKV_AXES, "PBKV", GREEN)
-    footer(s, 692, "It states the gate before us and prices it on its own tier. What it never faces is a tier where the "
-                   "fetch can cost more than the recompute.", 14)
-    write(s, out)
-
-
 # ============================================================== the deck
 FIGURES = [
-    ("01a_cake_idea.svg",     fig_cake_idea),
-    ("01b_cake_evidence.svg", fig_cake_evidence),
-    ("01c_cake_vs_ours.svg",  fig_cake_vs_ours),
-    ("02a_cacheflow_idea.svg",     fig_cacheflow_idea),
-    ("02b_cacheflow_evidence.svg", fig_cacheflow_evidence),
-    ("02c_cacheflow_vs_ours.svg",  fig_cacheflow_vs_ours),
-    ("03a_mtds_idea.svg",     fig_mtds_idea),
-    ("03b_mtds_evidence.svg", fig_mtds_evidence),
-    ("03c_mtds_vs_ours.svg",  fig_mtds_vs_ours),
-    ("04a_impress_idea.svg",     fig_impress_idea),
-    ("04b_impress_evidence.svg", fig_impress_evidence),
-    ("04c_impress_vs_ours.svg",  fig_impress_vs_ours),
-    ("05a_lmcache_idea.svg",     fig_lmcache_idea),
-    ("05b_lmcache_evidence.svg", fig_lmcache_evidence),
-    ("05c_lmcache_vs_ours.svg",  fig_lmcache_vs_ours),
-    ("06a_hbf_idea.svg",     fig_hbf_idea),
-    ("06b_hbf_evidence.svg", fig_hbf_evidence),
-    ("06c_hbf_vs_ours.svg",  fig_hbf_vs_ours),
-    ("07a_cachecraft_idea.svg",     fig_cachecraft_idea),
-    ("07b_cachecraft_evidence.svg", fig_cachecraft_evidence),
-    ("07c_cachecraft_vs_ours.svg",  fig_cachecraft_vs_ours),
-    ("08a_imns_idea.svg",     fig_imns_idea),
-    ("08b_imns_evidence.svg", fig_imns_evidence),
-    ("08c_imns_vs_ours.svg",  fig_imns_vs_ours),
-    ("09a_cachedattention_idea.svg",     fig_cachedattention_idea),
-    ("09b_cachedattention_evidence.svg", fig_cachedattention_evidence),
-    ("09c_cachedattention_vs_ours.svg",  fig_cachedattention_vs_ours),
-    ("10a_pbkv_idea.svg",     fig_pbkv_idea),
-    ("10b_pbkv_evidence.svg", fig_pbkv_evidence),
-    ("10c_pbkv_vs_ours.svg",  fig_pbkv_vs_ours),
+    ("01a_pykv_idea.svg",     fig_pykv_idea),
+    ("01b_pykv_evidence.svg", fig_pykv_evidence),
+    ("01c_pykv_vs_ours.svg",  fig_pykv_vs_ours),
+    ("02a_cake_idea.svg", fig_cake_idea),
+    ("02b_cake_evidence.svg", fig_cake_evidence),
+    ("02c_cake_vs_ours.svg", fig_cake_vs_ours),
+    ("03a_cacheflow_idea.svg", fig_cacheflow_idea),
+    ("03b_cacheflow_evidence.svg", fig_cacheflow_evidence),
+    ("03c_cacheflow_vs_ours.svg", fig_cacheflow_vs_ours),
+    ("04a_mtds_idea.svg", fig_mtds_idea),
+    ("04b_mtds_evidence.svg", fig_mtds_evidence),
+    ("04c_mtds_vs_ours.svg", fig_mtds_vs_ours),
+    ("05a_impress_idea.svg", fig_impress_idea),
+    ("05b_impress_evidence.svg", fig_impress_evidence),
+    ("05c_impress_vs_ours.svg", fig_impress_vs_ours),
+    ("06a_lmcache_idea.svg", fig_lmcache_idea),
+    ("06b_lmcache_evidence.svg", fig_lmcache_evidence),
+    ("06c_lmcache_vs_ours.svg", fig_lmcache_vs_ours),
+    ("07a_hbf_idea.svg", fig_hbf_idea),
+    ("07b_hbf_evidence.svg", fig_hbf_evidence),
+    ("07c_hbf_vs_ours.svg", fig_hbf_vs_ours),
+    ("08a_cachecraft_idea.svg", fig_cachecraft_idea),
+    ("08b_cachecraft_evidence.svg", fig_cachecraft_evidence),
+    ("08c_cachecraft_vs_ours.svg", fig_cachecraft_vs_ours),
+    ("09a_imns_idea.svg", fig_imns_idea),
+    ("09b_imns_evidence.svg", fig_imns_evidence),
+    ("09c_imns_vs_ours.svg", fig_imns_vs_ours),
+    ("10a_cachedattention_idea.svg", fig_cachedattention_idea),
+    ("10b_cachedattention_evidence.svg", fig_cachedattention_evidence),
+    ("10c_cachedattention_vs_ours.svg", fig_cachedattention_vs_ours),
 ]
 
 

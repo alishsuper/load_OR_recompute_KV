@@ -44,5 +44,5 @@ found by the T100 sweep (`sweep_2026-09-20.md`)
   LMCache's own `min_retrieve_tokens` knob is the shipped version of the same thing.
 
 **Verdict for the ten:** by the registry's rule (makes the decision; real SSD tier; composes with vLLM; public code) it is **rank 1**.
-NOT re-ranked on 09-20: `tools/fig_0905.py` pins every approved paper-survey figure to its work's rank, so the insertion renumbers that
-deck and needs the user's go. Recorded in `data/related_top10.json` `_considered` as ADMITTED, re-rank owed.
+RE-RANKED on 09-20 with the user's go: py-kvcache entered `data/related_top10.json` at rank 1, PBKV was displaced, and the survey
+deck (`tools/fig_0905.py`) was renumbered in the same commit; 01a–01c are its figures.
