@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 14,
+      "order": 15,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 4,
+      "order": 5,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "queued -- asked AFTER the proposal (user 09-14)",
       "claims": [
@@ -1775,7 +1775,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 13,
+      "order": 14,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2153,9 +2153,32 @@
       "machine_hours": 4.0,
       "work_hours": 4.0,
       "start": "Sun 09-20 13:00",
-      "eta_end": "Sun 09-20 17:45",
+      "eta_end": "Sun 09-20 16:20",
       "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch. | 09-14 plan: arms Llama cpu-only + gated-both, Qwen disk + gated-both; NO store-all control (drive policy; the tier cost is banked three times T76/T85/T88). Serving-path change: counters into effect_gate.py first, side branch, merge at the marker, full suite at the chain gate. ~0.9 TB. | 09-19 BUILT (worktree t102, applied at the T96 marker by scripts/gated_t102_launch.sh): the gate is a ONE-WAY LATCH, not a live switch -- the sign is measured in the state admission itself creates (T76: the rule declined 84% alone, 1% beside admission), so a gate that followed the current sign would oscillate: the policy footprint in miniature. Start store-all, sample the wait rule's own priced hits, latch the counter on once >= 30 seen and half or more of the last 60 lose; offers counted from request 0 so the counter is warm at the latch; after-latch lose share recorded (the footprint), not acted on. Stated limits: needs the wait rule (INERT banner otherwise, effect gate fails it); never re-opens. Counters in effect_gate.py first (09-06 mandate), preflight proves the whole sequence, real-class smoke test on LocalDiskBackend, provenance stamps the two new variables. Arms: lm_g1l_cpuonly / lm_g1l_gated / lm_g1q_disk / lm_g1q_gated; analysis tools/t102_analysis.py. | 09-20 01:16 THE FIRST LAUNCH ABORTED, my bug: the launcher's clean-tree check counted T96's own freshly banked, UNTRACKED result files as dirt ('main's tree is not clean at the marker'). tools/chain_gate.sh excludes '?? results/' for exactly this reason and the launcher did not. The session was disconnected from 23:25, so nobody saw the ARM_ALERT and the machine sat idle for eleven hours. Fixed (the check excludes untracked results/, pinned by a test), T96's arms committed first so T102's arms stamp a clean tree, relaunched 09-20 ~13:00.",
       "order": 3
+    },
+    {
+      "id": "T107",
+      "status": "queued -- launches at T102's marker (armed 15:23)",
+      "priority": "P1",
+      "title": "T102's LLAMA PAIR RE-RUN WITH ONE LATCH PER ENGINE: cpu-only beside gated admission, Llama-2 TP2 on LMCache, same env as T102 -- does the gate, latched on EVERY rank, keep parity with no-disk?",
+      "why": "T102's gated Llama arm (lm_g1l_gated) latched on rank 1 at priced hit 81 and never on rank 0: each TP rank prices its own reads and their held service rates froze either side of the break-even (882 and 847 MB/s against 873). Rank 0 kept writing every block of chunks the engine serves only when both ranks hold them; the arm cost +680 +/- 50 ms and wrote 2,677 GB. That measured a defect, not the mechanism. T102b makes the latch one decision per engine (the first rank to latch publishes it, peers adopt it; the effect gate fails an arm whose ranks still disagree after 60 s). User 09-20: 'it's okay to re-run (let's run all the experiments until we understand we can't run anymore)'.",
+      "passes_if": "T102's Llama bars, unchanged: tL = cpu-only -> gated within +/-300 ms AND the gate latched on EVERY rank that sees store offers AND device writes <= 30% of T76's store-all arm (2,232 GB -> <= 670 GB, cross-session). STATED BEFORE THE RUN: the write bar is expected to be missed -- the latch cannot close before the device saturates (~7 min of store-all in a 32-min arm, ~0.7 TB); that outcome is INCONCLUSIVE-on-writes by the registration and is reported as such, not re-drawn.",
+      "fails_if": "tL > +500 ms, or the gate never latches, or the ranks still disagree on the latch at the end of the arm (the fix did not take). Anything between is INCONCLUSIVE with the missed bar named.",
+      "claims": [
+        "C11",
+        "C10"
+      ],
+      "risks": [
+        20,
+        16
+      ],
+      "machine_hours": 1.8,
+      "work_hours": 2.0,
+      "start": "Sun 09-20 16:35",
+      "eta_end": "Sun 09-20 18:25",
+      "notes": "BUILT 09-20 in the t102b worktree while T102's session was live (serving path: applied to main by scripts/gated_t107_launch.sh after T102's terminal marker; 160 tests green there; patch checked to apply). Runner scripts/t107_gated_llama_pair.sh = T102's runner minus the Qwen phase, machinery verbatim, env byte for byte; arms lm_g2l_cpuonly / lm_g2l_gated; analysis tools/t102_analysis.py lm_g1 --llama-lmp lm_g2 (Qwen half from T102, never pooled with the defective Llama arm). KNOWN LIMIT not fixed here: after the latch the rule's held rate is refreshed only by reads it allows, so it may keep declining (183 of 183 in lm_g1l_gated); on Llama-2 that costs nothing and the share is reported. ~1.2 TB of writes expected.",
+      "order": 4
     },
     {
       "id": "T100",
@@ -2204,7 +2227,7 @@
       "start": "Tue 09-22 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 9
+      "order": 10
     },
     {
       "id": "T93",
@@ -2227,7 +2250,7 @@
       "start": "Tue 09-22 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 10
+      "order": 11
     },
     {
       "id": "T96",
@@ -2275,7 +2298,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 5
+      "order": 6
     },
     {
       "id": "T94",
@@ -2297,7 +2320,7 @@
       "start": "Wed 09-23 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 11
+      "order": 12
     },
     {
       "id": "T101",
@@ -2321,7 +2344,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate.",
-      "order": 7
+      "order": 8
     },
     {
       "id": "T97",
@@ -2344,7 +2367,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 6
+      "order": 7
     },
     {
       "id": "T99",
@@ -2366,7 +2389,7 @@
       "start": "Wed 09-23 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 12
+      "order": 13
     },
     {
       "id": "T98",
@@ -2481,7 +2504,7 @@
       "start": "Mon 09-21 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-14. Conditional twice: on T104's fit and on a drive with headroom (four arms, ~10 TB).",
-      "order": 8
+      "order": 9
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
