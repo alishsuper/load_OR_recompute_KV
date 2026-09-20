@@ -110,6 +110,81 @@ ADMIT_GATED = os.environ.get("RLKV_LMCACHE_ADMIT_GATED", "0") == "1"
 ADMIT_GATE_MIN = max(1, int(os.environ.get("RLKV_LMCACHE_ADMIT_GATE_MIN_DECISIONS", "30")))
 _gate_window: "deque[bool]" = deque(maxlen=2 * ADMIT_GATE_MIN)
 _gate_latched = False
+#   T102b (09-20): ONE LATCH PER ENGINE, NOT PER WORKER. Under TP > 1 every rank runs this module in its own process and
+#   prices its own reads. On the first gated Llama arm rank 1 latched at 81 priced hits; rank 0 -- its held rate frozen 1%
+#   ABOVE the break-even (882 against 873 MB/s) where rank 1's froze 3% below (847) -- never lost a hit, never latched, and
+#   went on writing every block of chunks the engine can only serve when BOTH ranks hold them: half the write stream, for
+#   nothing. A latch is a fact about the tier, so the first rank to see it PUBLISHES it -- an empty marker named for the
+#   ranks' common parent (the EngineCore process) and that parent's start time, so a recycled pid cannot hand a new engine
+#   an old latch -- and every other rank ADOPTS it on its next offer or priced hit (one stat() per 0.25 s while open).
+#   With TP = 1 there is no peer and the marker is simply its own. Markers of engines that no longer exist are swept at
+#   import, because workers are reaped by signal and never run an exit hook.
+GATE_LATCH_DIR = os.environ.get("RLKV_LMCACHE_ADMIT_GATE_LATCH_DIR", "/dev/shm")
+GATE_PEER_PERIOD_S = float(os.environ.get("RLKV_LMCACHE_ADMIT_GATE_PEER_PERIOD_S", "0.25"))
+_GATE_LATCH_PREFIX = "rlkv_admit_gate."
+_gate_peer_checked = 0.0
+
+
+def _proc_start(pid) -> str:
+    """Field 22 of /proc/<pid>/stat (start time in jiffies since boot); '' if the process is gone. The comm field may
+    hold spaces and parentheses, so the fields are counted after the LAST ')'."""
+    try:
+        with open("/proc/%d/stat" % int(pid)) as fh:
+            return fh.read().rsplit(")", 1)[1].split()[19]
+    except Exception:
+        return ""
+
+
+def _gate_latch_path() -> str:
+    ppid = os.getppid()
+    return os.path.join(GATE_LATCH_DIR, "%s%d.%s" % (_GATE_LATCH_PREFIX, ppid, _proc_start(ppid) or "0"))
+
+
+_GATE_LATCH_FILE = os.environ.get("RLKV_LMCACHE_ADMIT_GATE_LATCH_FILE") or _gate_latch_path()
+
+
+def _gate_sweep_stale() -> int:
+    """Remove markers whose engine is gone (pid dead, or alive with another start time). Never touches a live engine's."""
+    n = 0
+    try:
+        names = [f for f in os.listdir(GATE_LATCH_DIR) if f.startswith(_GATE_LATCH_PREFIX)]
+    except OSError:
+        return 0
+    for f in names:
+        parts = f[len(_GATE_LATCH_PREFIX):].split(".")
+        if len(parts) != 2 or not parts[0].isdigit():
+            continue
+        if _proc_start(parts[0]) != parts[1]:
+            try:
+                os.unlink(os.path.join(GATE_LATCH_DIR, f)); n += 1
+            except OSError:
+                pass
+    return n
+
+
+def _gate_publish() -> None:
+    """This rank latched: tell the others. A failure is counted, never raised -- the rank itself is latched either way."""
+    try:
+        os.close(os.open(_GATE_LATCH_FILE, os.O_CREAT | os.O_WRONLY, 0o644))
+        stats["admit_gate_published"] = 1
+    except OSError:
+        stats["admit_gate_publish_failed"] = 1
+
+
+def _gate_adopt():
+    """Lock held, gate open: has a peer rank latched? Returns the message on the call that adopts it, else None."""
+    global _gate_latched, _gate_peer_checked
+    now = time.monotonic()
+    if now - _gate_peer_checked < GATE_PEER_PERIOD_S:
+        return None
+    _gate_peer_checked = now
+    if not os.path.exists(_GATE_LATCH_FILE):
+        return None
+    _gate_latched = True
+    stats["admit_gate_latched"] = 1; stats["admit_gate_latched_by_peer"] = 1
+    stats["admit_gate_latched_at"] = stats["admit_gate_shadow"]
+    return ("RLKV: LMCACHE ADMISSION GATE LATCHED ON BY A PEER RANK after %d priced disk hits here (%d lost): one latch per "
+            "engine -- a chunk is served only when every rank holds it" % (stats["admit_gate_shadow"], stats["admit_gate_lose"]))
 STATS_EVERY = int(os.environ.get("RLKV_LMCACHE_GATE_STATS_EVERY", "200"))       # 09-03 22:30: 2000 was never reached -- the disk backend is asked only on CPU misses
 STATS_PERIOD_S = float(os.environ.get("RLKV_LMCACHE_GATE_STATS_PERIOD_S", "30"))  # a timer line every 30 s and one at exit, so a quiet process still reports
 
@@ -124,8 +199,11 @@ def _admits(key) -> bool:
     change must degrade to 'admit', never to a crash inside someone else's store path)."""
     if ADMIT_MIN_TOUCH <= 0:
         return True
+    adopted_msg = None
     try:
         with _lock:
+            if ADMIT_GATED and not _gate_latched:
+                adopted_msg = _gate_adopt()                # T102b: a peer rank's latch is this rank's latch
             n = _offer_counts.get(key, 0) + 1
             _offer_counts[key] = n
             _offer_counts.move_to_end(key)
@@ -141,6 +219,8 @@ def _admits(key) -> bool:
                 return True
             ok = n >= ADMIT_MIN_TOUCH
             stats["admit_stored" if ok else "admit_declined"] += 1
+        if adopted_msg:
+            _emit(adopted_msg)                             # outside the lock, like every other emit here
         return ok
     except TypeError:                                  # unhashable key: do not stand between LMCache and its disk
         with _lock:
@@ -158,7 +238,8 @@ stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
          "mtds_last_load_ms": 0, "mtds_last_saved_ms": 0,
          "admit_gated": int(ADMIT_GATED), "admit_gate_min": ADMIT_GATE_MIN, "admit_gate_shadow": 0, "admit_gate_lose": 0,
          "admit_gate_latched": 0, "admit_gate_latched_at": 0, "admit_gate_passthrough": 0,
-         "admit_gate_shadow_after": 0, "admit_gate_lose_after": 0}
+         "admit_gate_shadow_after": 0, "admit_gate_lose_after": 0,
+         "admit_gate_latched_by_peer": 0, "admit_gate_published": 0, "admit_gate_publish_failed": 0, "admit_gate_swept": 0}
 
 
 class LoadRateWindow:
@@ -277,6 +358,13 @@ def _gate_observe(loses: bool):
     global _gate_latched
     if not ADMIT_GATED:
         return None
+    if not _gate_latched:
+        adopted = _gate_adopt()                            # T102b: before this rank counts another open-gate sample
+        if adopted:
+            stats["admit_gate_shadow_after"] += 1
+            if loses:
+                stats["admit_gate_lose_after"] += 1
+            return adopted
     if _gate_latched:
         stats["admit_gate_shadow_after"] += 1
         if loses:
@@ -290,6 +378,7 @@ def _gate_observe(loses: bool):
     if stats["admit_gate_shadow"] >= ADMIT_GATE_MIN and 2 * lose >= n:
         _gate_latched = True
         stats["admit_gate_latched"] = 1; stats["admit_gate_latched_at"] = stats["admit_gate_shadow"]
+        _gate_publish()                                    # T102b: one latch per engine; a create on tmpfs, microseconds
         return ("RLKV: LMCACHE ADMISSION GATE LATCHED ON after %d priced disk hits (%d of the last %d lose to their "
                 "recompute): admission by the counter (offer >= %d) from here to the end of the run"
                 % (stats["admit_gate_shadow"], lose, n, ADMIT_MIN_TOUCH))
@@ -594,6 +683,9 @@ def install() -> bool:
               "priced hits say reads LOSE -- at least %d seen and half or more of the last %d losing -- then LATCH "
               "admission by the counter on for the rest of the run; one-way, because admission itself makes the reads "
               "win again; offers are counted from the first request)" % (ADMIT_GATE_MIN, 2 * ADMIT_GATE_MIN))
+        stats["admit_gate_swept"] = _gate_sweep_stale()
+        _emit("RLKV: LMCACHE GATED ADMISSION: ONE LATCH PER ENGINE (T102b: the first rank to latch publishes %s and every "
+              "rank adopts it; %d stale marker(s) of dead engines swept)" % (_GATE_LATCH_FILE, stats["admit_gate_swept"]))
     elif ADMIT_GATED:
         _emit("RLKV: LMCACHE GATED ADMISSION INERT (RLKV_LMCACHE_ADMIT_GATED=1 needs GATE_MODE=wait and "
               "ADMIT_MIN_TOUCH > 0: the wait rule supplies the read-vs-recompute samples; without them the gate never "

@@ -274,7 +274,17 @@ def lmcache_probe(env):
             del child[k]                                 # our own shell must not leak into the arm's config
     child.update(env)
     child["RLKV_PREFLIGHT_HOOK_DIR"] = os.path.join(_REPO, "lmcache_hook")
-    r = subprocess.run([sys.executable, "-c", _LM_PROBE], capture_output=True, text=True, timeout=120, env=child)
+    # T102b: a gated probe latches, and a latch is PUBLISHED for peer ranks. The probe's must never reach a real engine's
+    # directory, nor the next probe of this same process (same parent pid = same marker name).
+    import shutil
+    import tempfile
+    latch_dir = tempfile.mkdtemp(prefix="rlkv_preflight_latch_")
+    child["RLKV_LMCACHE_ADMIT_GATE_LATCH_DIR"] = latch_dir
+    child.pop("RLKV_LMCACHE_ADMIT_GATE_LATCH_FILE", None)
+    try:
+        r = subprocess.run([sys.executable, "-c", _LM_PROBE], capture_output=True, text=True, timeout=120, env=child)
+    finally:
+        shutil.rmtree(latch_dir, ignore_errors=True)
     try:
         out = json.loads(r.stdout.strip().split("\n")[-1])
     except Exception:

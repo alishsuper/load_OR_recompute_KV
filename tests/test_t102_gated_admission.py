@@ -51,9 +51,20 @@ POST = "\nout['stats'] = dict(G.stats); out['latched'] = G._gate_latched; print(
 
 
 def drive(env, body):
+    """One child = one rank. T102b publishes a latch for PEER ranks under a marker named for the parent process, and every
+    child here has this test process as its parent -- so each drive gets a private latch directory unless it brings one."""
+    import shutil
+    import tempfile
     child = {k: v for k, v in os.environ.items() if not k.startswith("RLKV_LMCACHE")}
     child.update(env)
-    r = subprocess.run([sys.executable, "-c", PRE + body + POST], cwd=REPO, capture_output=True, text=True, timeout=120, env=child)
+    own = None
+    if "RLKV_LMCACHE_ADMIT_GATE_LATCH_DIR" not in child and "RLKV_LMCACHE_ADMIT_GATE_LATCH_FILE" not in child:
+        own = child["RLKV_LMCACHE_ADMIT_GATE_LATCH_DIR"] = tempfile.mkdtemp(prefix="rlkv_gate_test_")
+    try:
+        r = subprocess.run([sys.executable, "-c", PRE + body + POST], cwd=REPO, capture_output=True, text=True, timeout=120, env=child)
+    finally:
+        if own:
+            shutil.rmtree(own, ignore_errors=True)
     assert r.returncode == 0, r.stderr[-1500:]
     return json.loads(r.stdout.strip().splitlines()[-1])
 
@@ -170,6 +181,8 @@ sys.path.insert(0, os.path.join(os.getcwd(), "lmcache_hook"))
 os.environ["RLKV_LMCACHE_GATE_BYTES"] = str(256 * 1024 ** 2); os.environ["RLKV_LMCACHE_GATE_MODE"] = "wait"
 os.environ["RLKV_LMCACHE_PREFILL_US_PER_TOKEN"] = "300"; os.environ["RLKV_LMCACHE_GATE_STATS_PERIOD_S"] = "0"
 os.environ["RLKV_LMCACHE_ADMIT_MIN_TOUCH"] = "2"; os.environ["RLKV_LMCACHE_ADMIT_GATED"] = "1"
+import shutil, tempfile                                # T102b: the latch is published for peer ranks -- never into /dev/shm from a test
+_latch_dir = os.environ["RLKV_LMCACHE_ADMIT_GATE_LATCH_DIR"] = tempfile.mkdtemp(prefix="rlkv_gate_smoke_")
 import logging; logging.disable(logging.CRITICAL)
 from lmcache.v1.storage_backend.local_disk_backend import LocalDiskBackend
 stored = []
@@ -197,6 +210,7 @@ out["latched"] = g._gate_latched; out["latched_at"] = g.stats["admit_gate_latche
 LocalDiskBackend.submit_put_task(b, "c", MO()); LocalDiskBackend.submit_put_task(b, "c", MO()); LocalDiskBackend.submit_put_task(b, "a", MO())
 out["after_latch_stored"] = list(stored)[2:]
 out["declined"] = g.stats["admit_declined"]; out["passthrough"] = g.stats["admit_gate_passthrough"]
+out["published"] = os.listdir(_latch_dir); shutil.rmtree(_latch_dir, ignore_errors=True)
 print(json.dumps(out))
 '''
 
@@ -209,6 +223,8 @@ class OnTheRealClass(unittest.TestCase):
         out = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual(out["open_stored"], ["a", "b"], "while the gate is open every offer reaches LMCache's own submit")
         self.assertTrue(out["latched"]); self.assertEqual(out["latched_at"], 30)
+        self.assertEqual(len(out["published"]), 1, "T102b: the latch reached on the real lookup path is published for peer ranks")
+        self.assertTrue(out["published"][0].startswith("rlkv_admit_gate."))
         self.assertEqual(out["after_latch_stored"], ["c", "a"], "first offer of c declined, second stored; a (seen before the latch) stored at once")
         self.assertEqual(out["declined"], 1); self.assertEqual(out["passthrough"], 2)
 

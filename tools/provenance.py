@@ -169,6 +169,9 @@ def stamp(extra_env=()):
                 "RLKV_LMCACHE_CHUNK_TOKENS", "RLKV_LMCACHE_PREFILL_US_PER_TOKEN",
                 "RLKV_LMCACHE_ADMIT_MIN_TOUCH", "RLKV_LMCACHE_ADMIT_TRACK_MAX",
                 "RLKV_LMCACHE_ADMIT_GATED", "RLKV_LMCACHE_ADMIT_GATE_MIN_DECISIONS",   # 09-19 T102: the gated counter IS the treatment; unstamped, a gated pair would read as T54's
+                # 09-20 T102b: where the one-per-engine latch is published and how often a peer looks. Not knobs of the treatment's
+                # logic, but a pair whose arms differ in one (a latch file shared ACROSS engines, say) is not an A/A -- so stamped.
+                "RLKV_LMCACHE_ADMIT_GATE_LATCH_DIR", "RLKV_LMCACHE_ADMIT_GATE_LATCH_FILE", "RLKV_LMCACHE_ADMIT_GATE_PEER_PERIOD_S",
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
                 # T55 (09-10): the PRICED criterion and its sample floor. The floor is a treatment
                 # variable, not a tuning knob -- raise it and more decisions take the cold branch, which

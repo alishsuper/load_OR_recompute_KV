@@ -34,6 +34,27 @@ def counters(text):
     return out
 
 
+def rank_latches(text):
+    """T102b: {process: latched} from each WORKER process's LAST stats line that carries store offers. Under TP > 1 every
+    rank runs the hook in its own process; counters() takes maxima, so 'latched' there means 'at least one rank did'. On
+    09-20 rank 1 latched and rank 0 never did -- half the write stream went on for chunks the engine could not serve."""
+    last = {}
+    for line in text.splitlines():
+        if "gate stats:" not in line:
+            continue
+        m = re.search(r"\((\w+) pid=(\d+)\)", line)
+        who = f"{m.group(1)}:{m.group(2)}" if m else "main"
+        kv = dict(re.findall(r"\b(\w+)=(\d+)", line))
+        if int(kv.get("admit_offers", 0)) > 0:
+            last[who] = bool(int(kv.get("admit_gate_latched", 0)))
+    return last
+
+
+def ranks_disagree(text):
+    r = rank_latches(text)
+    return len(set(r.values())) > 1
+
+
 def qwen_verdict(t_ms, latched):
     if latched:
         return "FAIL", "the gate LATCHED on Qwen: it read a substrate where reads win as one where they lose"
@@ -44,7 +65,11 @@ def qwen_verdict(t_ms, latched):
     return "INCONCLUSIVE", f"gate open, but {t_ms:+.0f} ms vs plain disk is outside the +/-{Q_TIE_MS:.0f} ms tie band"
 
 
-def llama_verdict(t_ms, latched, write_gb, store_all_gb):
+def llama_verdict(t_ms, latched, write_gb, store_all_gb, ranks_split=False):
+    if ranks_split:
+        return "INCONCLUSIVE", ("the latch closed on SOME tensor-parallel ranks only: the unlatched rank kept writing every block of "
+                                "chunks the engine serves only when all ranks hold them -- not the mechanism as designed (fixed in "
+                                f"T102b: one latch per engine); this arm measured {t_ms:+.0f} ms vs cpu-only and {write_gb:.0f} GB written")
     if not latched:
         return "FAIL", "the gate never latched on Llama-2: the arm was store-all with the rule, not admission"
     if t_ms > L_FAIL_MS:
@@ -100,9 +125,15 @@ def _log(arm):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("lmp"); ap.add_argument("--store-all-gb", type=float, default=2232.0)
+    ap.add_argument("--llama-lmp", default=None,
+                    help="T107: take the Llama pair from another session's prefix (the re-run with one latch per engine); "
+                         "each pair is still same-session, the two halves are not -- and were never compared with each other")
     a = ap.parse_args(argv)
-    LC, LG, QD, QG = f"{a.lmp}l_cpuonly", f"{a.lmp}l_gated", f"{a.lmp}q_disk", f"{a.lmp}q_gated"
+    llmp = a.llama_lmp or a.lmp
+    LC, LG, QD, QG = f"{llmp}l_cpuonly", f"{llmp}l_gated", f"{a.lmp}q_disk", f"{a.lmp}q_gated"
     print("(T102) GATED STORE ADMISSION ON LMCACHE -- one env on both models (Crucial, LMCache 0.5.4, 1,000 requests per arm, same session per model).")
+    if llmp != a.lmp:
+        print(f"  LLAMA HALF FROM THE RE-RUN {llmp} (T107: one latch per engine); Qwen half from {a.lmp}. {a.lmp}l_gated latched on one rank only and is reported beside it, not pooled.")
     print(f"  second minus first; NEGATIVE = second faster. Registered: Qwen PASSES if |tQ| <= {Q_TIE_MS:.0f} ms and the gate stays OPEN;")
     print(f"  Llama PASSES if |tL| <= {L_PARITY_MS:.0f} ms, the gate LATCHES, and writes <= {WRITE_SHARE:.0%} of T76's store-all arm ({a.store_all_gb:.0f} GB, cross-session).")
     for arm, lab in ((LC, "llama cpu-only"), (LG, "llama GATED"), (QD, "qwen plain disk"), (QG, "qwen GATED")):
@@ -117,15 +148,23 @@ def main(argv=None):
         pre = f"{c['admit_gate_lose']} of {c['admit_gate_shadow']} priced hits lost before"
         if c["admit_gate_latched"]:
             post = c["admit_gate_shadow_after"]
+            share = (100.0 * c['admit_gate_lose_after'] / post) if post else 0.0
+            # 09-20: 183 of 183 lost AFTER the latch and this line called it "admission's own footprint". It was the opposite:
+            # the rule's held rate is refreshed only by the reads it allows, so a rule that declines stops measuring.
+            why = ("the rule STILL declines: its held rate is refreshed only by reads it allows (svc %d MB/s at the end)" % c["wait_svc_mbps"]
+                   if share >= 50.0 else "admission's own footprint")
             print(f"  {arm}: LATCHED at priced hit {c['admit_gate_latched_at']} ({pre}); after it {c['admit_gate_lose_after']} of {post} lose "
-                  f"({(100.0 * c['admit_gate_lose_after'] / post if post else 0):.0f}%) -- admission's own footprint; declined {c['admit_declined']:,} of {c['admit_offers']:,} offers, "
+                  f"({share:.0f}%) -- {why}; declined {c['admit_declined']:,} of {c['admit_offers']:,} offers, "
                   f"{c['admit_gate_passthrough']:,} stored while open")
         else:
             print(f"  {arm}: gate OPEN for the whole run ({pre}, {(100.0 * c['admit_gate_lose'] / c['admit_gate_shadow'] if c['admit_gate_shadow'] else 0):.0f}%); "
                   f"all {c['admit_offers']:,} offers stored, as LMCache ships")
     _, wL = _dev(LG)
     qv, qd = qwen_verdict(tQ, bool(counters(_log(QG))["admit_gate_latched"]))
-    lv, ld = llama_verdict(tL, bool(counters(_log(LG))["admit_gate_latched"]), wL or 0.0, a.store_all_gb)
+    split = ranks_disagree(_log(LG))
+    if split:
+        print(f"  {LG}: RANKS DISAGREE on the latch: {rank_latches(_log(LG))}")
+    lv, ld = llama_verdict(tL, bool(counters(_log(LG))["admit_gate_latched"]), wL or 0.0, a.store_all_gb, ranks_split=split)
     print(f"  QWEN  {qv}: {qd}")
     print(f"  LLAMA {lv}: {ld}")
     print(f"  VERDICT: {overall(qv, lv)}")

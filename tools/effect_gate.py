@@ -42,6 +42,30 @@ import sys
 _RLKV_ID = re.compile(r"rlkv\d{6}")
 
 
+def rank_latch_split(text, grace_s=60.0):
+    """T102b: the worker processes whose LAST stats line still says admit_gate_latched=0 more than grace_s after some peer's
+    line first said 1. Only processes that see store offers count (APIServer / EngineCore import the hook and report zeros).
+    The grace covers the stats period: a peer adopts within a second, but its next line may be 30 s away."""
+    import datetime as _dt
+    first_latched = None; last = {}
+    for line in text.splitlines():
+        if "gate stats:" not in line:
+            continue
+        kv = dict(re.findall(r"\b(\w+)=(\d+)", line))
+        if int(kv.get("admit_offers", 0)) <= 0:
+            continue
+        m = re.search(r"\((\w+) pid=(\d+)\)", line); who = f"{m.group(1)}:{m.group(2)}" if m else "main"
+        t = re.search(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", line)
+        ts = _dt.datetime.strptime(t.group(1), "%Y-%m-%d %H:%M:%S").timestamp() if t else 0.0
+        lat = bool(int(kv.get("admit_gate_latched", 0)))
+        if lat and first_latched is None:
+            first_latched = ts
+        last[who] = (ts, lat)
+    if first_latched is None:
+        return []
+    return sorted(w for w, (ts, lat) in last.items() if not lat and ts - first_latched > grace_s)
+
+
 def _max_counter(text, key):
     vals = [int(x) for x in re.findall(r"\b%s=(\d+)" % re.escape(key), text)]
     return max(vals) if vals else None
@@ -125,8 +149,18 @@ def judge(arm, text, n, lmcache=False):
                 dec = _max_counter(text, "admit_declined") or 0; at = _max_counter(text, "admit_gate_latched_at") or 0
                 sa = _max_counter(text, "admit_gate_shadow_after") or 0; la = _max_counter(text, "admit_gate_lose_after") or 0
                 (ok if dec > 0 else fail)(f"latched at sample {at} and the counter declines: admit_declined={dec} (0 after a latch = admission never took effect)")
-                note(f"gate LATCHED at priced hit {at} ({lose} of {sh} lost before it); after the latch {la} of {sa} lose "
-                     f"({(100.0 * la / sa if sa else 0):.0f}%) -- the fall is admission's own footprint, and why the latch is one-way")
+                # T102b (09-20): under TP > 1 the counters above are maxima over ranks -- and rank 1 latched while rank 0
+                # never did, writing every block for chunks the engine serves only when both hold them. One latch per engine.
+                behind = rank_latch_split(text)
+                (fail if behind else ok)("every rank that sees store offers is latched" + (
+                    f" -- NOT: {', '.join(behind)} still open 60 s after a peer latched (the unlatched rank writes every block, for nothing)" if behind else ""))
+                share = (100.0 * la / sa) if sa else 0.0
+                if share >= 50.0:
+                    note(f"gate LATCHED at priced hit {at}; after the latch {la} of {sa} priced hits STILL lose ({share:.0f}%): the rule's held "
+                         "rate is refreshed only by the reads it allows, so a rule that declines stops measuring (wait_svc_mbps frozen?)")
+                else:
+                    note(f"gate LATCHED at priced hit {at} ({lose} of {sh} lost before it); after the latch {la} of {sa} lose "
+                         f"({share:.0f}%) -- the fall is admission's own footprint, and why the latch is one-way")
             else:
                 note(f"gate OPEN at {n}: {lose} of {sh} priced hits lose ({(100.0 * lose / sh if sh else 0):.0f}%) -- reads win, so every offer is "
                      "stored; on a substrate where reads win this is the treatment acting, not a fault")
