@@ -13,7 +13,8 @@ model is small … Thus, adaptive decisions between KV cache loading and prefill
 in a remote storage server."* §8.7 measures the crossover — at 32 Gbps, loading beats prefill only above 256K tokens —
 and concludes: *"LMCACHE's KV cache loading should be adaptive: under low bandwidth, loading should be enabled only
 when the context length surpasses the crossover point where loading becomes faster than prefilling."* As shipped
-(0.5.4, checked 09-02), LMCache always loads a hit and always stores after prefill.
+(0.5.4 and 0.5.5, checked at source 09-20), LMCache loads every hit and stores after every prefill by default. Its one way to decline a
+hit is a static token count (`min_retrieve_tokens`, since v0.3.14, off by default) that knows nothing about the tier.
 
 So the system has exactly two decisions on the TTFT path and takes neither:
 
@@ -27,17 +28,23 @@ while it runs; and a statement of where a learned policy can and cannot improve 
 
 | work | decides fetch-vs-recompute? | on what signal | tier | code |
 |---|---|---|---|---|
-| LMCache (2510.09665) §8.4/§8.7 | names it; ships no rule | context length at a fixed bandwidth (recommendation) | CPU + disk + remote | yes |
+| LMCache (2510.09665) §8.4/§8.7 | names it; ships one static knob (`min_retrieve_tokens`: skip the load below a token count; default off) and no rule that looks at the tier | a constant token count; the paper recommends context length at a fixed bandwidth | CPU + disk + remote | yes |
+| py-kvcache (arXiv 2609.11744, Sep 2026) | yes — declines a DRAM/SSD hit below a break-even prefix LENGTH; its code (not its paper) adds a load / defer / decline planner | an **offline calibration** per node and model (*"Nothing is measured or fitted while serving"*); the planner uses a modelled queue and GPU backlog | GPU + DRAM + real enterprise NVMe, idle and read-dominated | yes |
 | MTDS (Complex & Intell. Syst. 12:104, 2026) | yes — Policy #3 *No Load* when *"the transfer time for the match exceeds the recomputation time"* | nominal PCIe bandwidth, `bytes / B_w` vs recompute (Eq. 9) | GPU+DRAM+SSD; the loader prices the DRAM→GPU hop | no |
 | Cake (ICML 2025) / CacheFlow (2604.25080) | no — they **split** each fetch between compute and I/O and never withhold it | analytical: harmonic-mean optimum under a known link; CacheFlow adds batch-level I/O allocation | emulated link, no device | no |
 | IMPRESS (FAST'25) | yes, lossily — drops tokens to shrink the load | importance scores | SSD | — |
 | FairCache (TPDS 2026) | no — schedules **which tenant** runs next and **which block** is evicted; loads every hit | a Combined Price Index with an I/O coefficient γ *"obtain[ed] … via one-time offline profiling"*, γ ≈ 0.07 α | host memory | yes |
 | Flashield / CacheLib / Baleen (flash caching) | store side: admit by predicted reuse | reuse prediction | flash | partly |
+| NVIDIA Dynamo KVBM (default since 2025-10) / SGLang HiCache (option) | store side: write a KV block to disk only on its second sighting, *"to extend SSD lifespan"* | a sighting count ≥ 2 | DRAM → SSD | yes |
 
-Two observations organise the table. **(a)** Every rule that decides uses a *constant* price for the tier — nominal
-bandwidth (MTDS), a profiled coefficient (FairCache), a known link (Cake/CacheFlow) — and every constant is set once,
-offline. **(b)** Nobody on the store side conditions admission on whether a *read* of the stored data would beat
-recomputing it; flash-cache admission assumes a miss must be fetched, which is false for KV.
+Two observations organise the table. **(a)** Every rule that decides prices the tier from something fixed before serving — a
+token count (LMCache's knob), a nominal bandwidth (MTDS), a profiled coefficient (FairCache), a known link (Cake/CacheFlow), a
+break-even calibrated offline (py-kvcache, whose unpublished-in-paper planner adds a *modelled* queue). None reads the rate the
+device is delivering now. py-kvcache says why that matters in its own discussion: *"A static threshold based only on prefix
+length and device bandwidth cannot distinguish a demand read from a preload that may be hidden by queueing."* **(b)** On the
+store side, second-sighting admission is shipped practice (Dynamo, HiCache), adopted for drive endurance, and py-kvcache withholds
+a store below its static break-even. Nobody conditions the write on the *measured* price of reading it back, and nobody reports
+what the stored bytes were causally worth; flash-cache admission assumes a miss must be fetched, which is false for KV.
 
 ## 3. Why a constant price cannot decide on a real tier
 
@@ -57,6 +64,15 @@ lives in the long-context regime where `c₂L²` binds, over a link whose bandwi
 none of that holds: `B` is whatever the queue leaves after the store stream and the other loads, and it moves
 within a run by a factor of five. A rule with a constant `B` therefore selects always-fetch or never-fetch for the
 whole deployment and cannot be right for both halves of the run.
+
+Two measurements bound the other terms (T104, 15,000 completed loads read from LMCache's own per-load lines). The fixed cost
+`t_setup` is 0.2–0.8 ms, so the length below which a load cannot win is at most 11 tokens — under the 256-token chunk that is the
+smallest hit the system can serve. And the several hundred milliseconds in a Llama load that do not scale with its bytes are a wait,
+not a setup cost: +1,078 ms where every KV block is written, +270 ms where writes are admitted sparingly. Length does re-enter, in
+the direction the professors expected and by a small amount — a two-document hit beats recompute 56 % of the time against 50 % for
+one document — which is the `c₂` term beginning to show. Where prompts run to tens of thousands of tokens on an idle drive, as in
+py-kvcache's study, that term dominates and the crossover really is a length (6,203 tokens for their 4B model). At our lengths, on a
+saturated drive, it is the queue.
 
 The method follows from the equation: **measure `B` and `Q_ahead` at decision time, take `c₁` from the engine's
 recent prefill rate, and decide per request.** No constant is fitted; every term is read from the system. The
@@ -110,6 +126,11 @@ only if its excess deferral stays inside the region where the footprint is cheap
   their length rule as its fixed-bandwidth special case.
 - **MTDS**: same decision, nominal bandwidth; on a saturated device their Eq. 9 never fires. Ours adds `B_measured`,
   `Q_ahead` and the backlog term. Their SSD is the eviction sink and never enters the loader's price.
+- **py-kvcache**: the closest work. Same decision, lossless, on a real NVMe, with public code — priced by a break-even length
+  calibrated offline, evaluated on an idle read-dominated enterprise drive, where by their own account the gate *"protects
+  against a loss rather than producing a gain"*. Ours measures the rate and the queue while serving, on a saturated drive with a
+  competing write stream, where the decision is worth seconds. They name that version as future work; the two regimes are
+  complementary, and their calibrated gate is a baseline arm we can run (it is LMCache's `min_retrieve_tokens` with a measured value).
 - **Cake / CacheFlow**: they split, we choose; a split is right when the two resources are balanced, a choice when
   one dominates — Cake's own tables lose to compute-only at short sequences and its future work names the fallback.
   The two compose (choose first, split what is fetched).
@@ -117,8 +138,9 @@ only if its excess deferral stays inside the region where the footprint is cheap
   constant used to charge. Ours is inside the load path, for TTFT, with the price measured to choose. Composable; and
   on a saturated tier their constant under-charges a hit by more than an order of magnitude, which makes the unfairness
   they study worse — a measured price would serve them too.
-- **Flash-cache admission**: mechanism inherited; the recompute asymmetry (a miss can be recomputed, and often
-  cheaper than the read) is the condition they cannot express.
+- **Flash-cache admission, Dynamo KVBM, SGLang HiCache**: mechanism inherited — second-sighting admission is shipped for KV
+  caches already, for endurance. The recompute asymmetry (a miss can be recomputed, and often cheaper than the read) is the
+  condition none of them expresses, and the measured sign is what our gate latches on.
 
 ## 6. Evaluation plan
 
@@ -149,6 +171,9 @@ only if its excess deferral stays inside the region where the footprint is cheap
 > The footprint of §4.3 is a measured convex curve (T89): ~1 s per excess deferral within ten points of the rule's
 > deferral share, ~4.4 s beyond twenty; three live learners lost −511 / −695 / −274 ms and the third bounded its
 > footprint to +3.7 points.
+> New since 09-14. With the page cache bounded so that 82 % of the disk tier's loads came off the device (T96), the tier still helps
+> on Qwen2.5-7B: **−2,340 ± 56 ms** (−2,388 with the cache unbounded) — the sign is the model's KV size, not the host's RAM. And a
+> fit on 15,000 completed loads (T104) puts the fixed per-load cost at 0.2–0.8 ms: no length threshold reaches a served hit.
 
 ## 8. Risks, and what would falsify each rung
 
@@ -156,8 +181,10 @@ only if its excess deferral stays inside the region where the footprint is cheap
   rule's silence on a local tier (§3) remains the finding.
 - **On enterprise NVMe the queue never forms.** Rung 1 is silent by design; rung 2 carries the endurance result; the
   claim narrows to write-dominated tiers. The A100 arm tests this.
-- **`t_setup` is large on LMCache's disk path.** Then a length threshold exists at the short end (the professors'
-  regime) and the three-term rule says where; a two-hour fit on banked load timings settles it before any engine time.
+- **`t_setup` is large on LMCache's disk path.** CLOSED by T104: 0.2–0.8 ms, a threshold of at most 11 tokens. What remains of the
+  length effect (56 % vs 50 %) is reported and credited; it is the quadratic term, and py-kvcache's long-prompt regime is where it rules.
+- **LMCache moves under us.** v0.5.5 (09-12) rewrote the store function our admission hook wraps and made the disk path faster again;
+  every number here is 0.5.4. The hook's contract test runs on the real class before any 0.5.5 arm, and the margin is expected to shrink.
 - **A learner keeps the room.** Rung 3 becomes the headline and the rule its floor; the proposal is written so that
   either outcome is a result.
 

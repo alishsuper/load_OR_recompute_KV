@@ -46,7 +46,9 @@ LMCache's own paper (2510.09665, §8.4) — the deployment SOTA, the system we c
 
 And §8.7 **measures the crossover**: at 32 Gbps, loading beats prefill *only above 256K tokens*; at
 64/128 Gbps it always wins — *"LMCACHE's KV cache loading **should be adaptive**"*. They name the
-mechanism, measure the crossover, and do not implement the rule. **This supersedes KVP's future-work
+mechanism, measure the crossover, and implement no rule that looks at the tier. (**Corrected 09-20:** they DO ship one way to decline a
+hit — `min_retrieve_tokens`, a static token count, default off, since v0.3.14, in our installed 0.5.4 — so never write "ships no rule";
+write "ships no *adaptive* rule". See the 09-20 block below.) **This supersedes KVP's future-work
 line as our "the field names this gap" citation** — it is on our exact axis, from the incumbent.
 
 Two disciplines it imposes: (a) their §8.8 lesson runs the *other* way — Company C gets **22–32%
@@ -107,12 +109,32 @@ split only when balanced (Cake)** — complementary, not competing.
    hop, and the SSD is only where evictions go. We saturate a real consumer NVMe at a 400 GB working footprint, where the wait is
    CPU-bound and the tail explodes (p99 5.9 → 61–78 s), and we destroyed a drive establishing it.
 
-**Discipline this imposes:** never write "no one decides whether a hit is worth taking" (MTDS does — a DRAM hit, on PCIe; say "no one declines an SSD hit on a measured device signal" instead) and
+**Discipline this imposes:** never write "no one decides whether a hit is worth taking" (MTDS does — a DRAM hit, on PCIe; say "no one declines a tier hit on a rate measured IN-RUN" instead — corrected 09-20: py-kvcache (2609.11744) declines an SSD hit on a break-even calibrated offline on the device) and
 never write "no one has considered compute-versus-load" (Cake's title is exactly that). The defensible
 sentence is about the **signal** and the **bound**, not the existence of the question.
 See `reference_notes/cake-2410.03065.md` and `reference_notes/mtds-s40747-2026.md`.
 
 **NARROWED 2026-09-02 (C2, by CacheFlow 2604.25080 — read in full):** "nobody bounds the fetch-vs-recompute decision" is too strong. CacheFlow, on vLLM + LMCache, derives the optimal per-request compute/load *split* analytically (T* = T_comp·T_io/(T_comp+T_io) ≤ min(T_comp, T_io)) and allocates the I/O channel across a batch by marginal recompute saved. What it still does not do: measure the gap to its optimum, price its scheduler against an oracle, model a device whose delivered bandwidth depends on the policy's own load, or ever *withhold* the tier. The sentence we may keep: **nobody measures the decision's ceiling in-run against an oracle on a real SSD tier.** And our R6 oracle min(keep, bypass) is a *choice* oracle — a two-pointer restore beats min() by construction, so our ceiling is the value of choosing, not a restoration floor. See `reference_notes/cacheflow-2604.25080.md`.
+
+### ⚠⚠⚠ THE 09-20 SWEEP (T100) — three sentences of ours that were no longer true, and the closest work so far
+
+Full record: `reference_notes/sweep_2026-09-20.md` (every claim below re-checked at source on 09-20) and
+`reference_notes/py-kvcache-2609.11744.md` (full read).
+
+| we used to say | what is true | what remains ours |
+|---|---|---|
+| "LMCache names the mechanism and **ships no rule** / never declines a hit" | LMCache ships **`min_retrieve_tokens`** (PR #2484, v0.3.14, 2026-02-17; in our installed 0.5.4, `vllm_v1_adapter.py:1458`): below a static token count the retrieve is skipped and the engine recomputes. Default 0 = off. v0.5.5 (09-12) adds nothing adaptive; an open PR (#5255, 09-19) adds a fixed load DEADLINE with recompute fallback (reactive, MP mode) | "LMCache ships one decline knob — a static token count, default off — and no rule that looks at the tier." The professors' token-size condition is that knob. T82 is what it does here: 0 of 575 declined |
+| "**no one declines an SSD hit on a measured device signal**" | **py-kvcache** (arXiv 2609.11744, 09-10; vLLM, real NVMe, public code) declines an SSD hit when an OFFLINE-calibrated break-even length says recompute is faster (*"Nothing is measured or fitted while serving"*); its code's planner prices a MODELLED storage queue and the GPU backlog | "nobody declines on a rate **measured in-run**, under saturation, with a same-session control and an oracle ceiling, inside LMCache." Their §8 concedes it: *"A static threshold based only on prefix length and device bandwidth cannot distinguish a demand read from a preload that may be hidden by queueing."* |
+| "second-sighting admission is classical (flash caches)" — true but incomplete | it is **shipped for KV**: NVIDIA Dynamo KVBM offloads CPU→disk only at frequency ≥ 2, **default on since 2025-10-10**, *"to extend SSD lifespan"* (PR #3532); SGLang HiCache `write_through_selective` (hit count ≥ 2); LMCache PR #2777 wrote it for `LocalDiskBackend` (approved, closed unmerged 09-15); py-kvcache withholds stores below its break-even | the mechanism is a baseline. Ours is the **measurement**: the causal effect of storing (+6.6 ± 1.0 pp), the write volume, parity on LMCache, and the gate on the measured sign (T102) |
+
+Four incumbents now name the adaptive version as future work: LMCache §8.4/§8.7, Cake §5.4, Mooncake §6.2 (*"This threshold is currently
+adjusted manually, but can be adaptively adjusted by an algorithm in the future"*), py-kvcache §10 (*"A dynamic serving engine could
+continuously estimate prefill time, tier bandwidth, queue delay, and promotion success, then update store, load, and defer decisions as the
+workload changes"*). For C6: nobody prices a policy's externality per decision, but it has been SEEN — Bidaw (FAST'26) schedules around
+*"a severe request blocking problem"*, 2609.16215 simulates an oracle prefetcher losing *"on a contended link"*, 2606.17081 names cache
+externalities; ParetoBandit (2604.00136) is the method neighbour (a budget-paced contextual bandit, for model routing). Say "nobody prices
+it", never "nobody has seen it". And before ANY run on LMCache 0.5.5: PRs #4656 and #4660 rewrote `submit_put_task`, the function our
+admission hook wraps — re-run the hook's real-class contract test first.
 
 ### ⚠ The paper the professors matched us to (Mon 09-14): FairCache (TPDS 2026) — and the token-length rule they proposed instead
 

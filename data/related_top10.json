@@ -274,6 +274,37 @@
    "date": "2026-09-03",
    "source": "LLM-Prefetch [10]; user supplied the PDF",
    "verdict": "NOT ADMITTED (read in full 09-03): supervised continuation predictor driving GPU prefix-cache eviction in vLLM; no tier, no decision; TTFT inferred from an emulated microbenchmark. Required citation: C4 (canonical proxy case), C3 (names one gap: synthetic timestamps), C2 (oracle-ceiling framing on hit ratio). Note: reference_notes/lpc-neurips25.md"
+  },
+  {
+   "work": "py-kvcache (arXiv 2609.11744, VU Amsterdam / IBM Zurich, 2026-09-10; code public)",
+   "date": "2026-09-20",
+   "source": "T100 sweep",
+   "pdf": "reference_papers/py-kvcache-2609.11744.pdf",
+   "verdict": "ADMITTED AT RANK 1 BY THE RULE -- RE-RANK OWED. It makes the decision (declines an SSD hit, losslessly), on a real NVMe, on vLLM, with public code: closer than MTDS (DRAM hop) or Cake/CacheFlow (never decide). Signal: an OFFLINE-calibrated break-even length ('Nothing is measured or fitted while serving'); its code adds a modelled queue + GPU backlog; it concedes a static length cannot see queueing and names the in-run version as future work. NOT inserted into `works` on 09-20 because tools/fig_0905.py pins every approved paper-survey figure to its work's rank: the insertion renumbers that deck and needs the user's go. Full read: reference_notes/py-kvcache-2609.11744.md."
+  },
+  {
+   "work": "Bidaw (FAST'26, Tsinghua / China Telecom)",
+   "date": "2026-09-20",
+   "source": "T100 sweep; py-kvcache names it its closest relative",
+   "verdict": "NOT ADMITTED: DRAM + real SSDs on a vLLM reimplementation, but it SCHEDULES around a slow SSD load (dual queues) and always loads -- never declines. The scheduling answer to the externality C6 prices; cite it there."
+  },
+  {
+   "work": "NVIDIA Dynamo KVBM disk-offload filter (PR #3532, default on since 2025-10-10) and SGLang HiCache write_through_selective",
+   "date": "2026-09-20",
+   "source": "T100 sweep, read at source",
+   "verdict": "NOT PAPERS, and not on the fetch decision -- but SHIPPED prior art for C11's mechanism (write to disk only on the second sighting, for SSD lifespan). Cite as the KV-specific baseline beside Flashield/CacheLib/Baleen."
+  },
+  {
+   "work": "LMCache min_retrieve_tokens (PR #2484, v0.3.14, 2026-02-17) and open PR #5255 (L2 load deadline, 2026-09-19)",
+   "date": "2026-09-20",
+   "source": "T100 sweep, verified in our installed 0.5.4",
+   "verdict": "Part of rank-5 LMCache's entry, not a new work: a static token-count decline knob, default off (the professors' token-size rule as shipped), and a reactive fixed deadline in review. 'LMCache ships no rule' is retired."
+  },
+  {
+   "work": "Mooncake Conductor (2407.00079v4 sec 6)",
+   "date": "2026-09-20",
+   "source": "T100 sweep",
+   "verdict": "NOT ADMITTED: an estimated transfer-vs-recompute comparison with a queue term, fused into cluster routing over remote DRAM, with a manual threshold it says 'can be adaptively adjusted by an algorithm in the future'. The earliest per-request compare with a queue term; cite as the third incumbent naming the adaptive version."
   }
  ]
 }
