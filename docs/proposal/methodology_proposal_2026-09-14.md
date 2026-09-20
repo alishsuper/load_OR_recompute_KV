@@ -108,6 +108,16 @@ measured sign, which no flash-cache system can do because in flash caching a mis
 which is what saturates the device and lowers `B` for everyone — shrinks by a large factor, and rung 1 has less to
 decline.
 
+Two design rules follow from the first gated run (T102, 09-20), and both belong to the method rather than to the code.
+**One decision per engine.** Under tensor parallelism every rank prices its own reads, and a chunk is served only when every
+rank holds it; ranks whose measured rates sit either side of the break-even (882 and 847 MB/s against 873, in that run) reach
+opposite conclusions, so the sign must be decided once and shared — a rank that concludes "reads lose" publishes it and its
+peers adopt it. **A measured rule must keep measuring.** The rate is sampled by the reads the rule allows, so "decline" is an
+absorbing state: once the held rate falls below the break-even nothing refreshes it, even after admission has removed the
+write stream and the device has recovered. The remedy is a bounded probe — fetch one priced hit when the held rate is older
+than a staleness window — whose cost is one possibly-losing load per window and whose benefit is that the rule can notice a
+regime change, including the one its own admission decision causes (§4.3's footprint, in miniature).
+
 ### 4.3 Rung 3 — a learner as a residual over the rule, paying for its footprint
 
 The rule is a one-sided estimate: it prices this request's load against this request's recompute and ignores the
@@ -175,7 +185,7 @@ only if its excess deferral stays inside the region where the footprint is cheap
 > on Qwen2.5-7B: **−2,340 ± 56 ms** (−2,388 with the cache unbounded) — the sign is the model's KV size, not the host's RAM. And a
 > fit on 15,000 completed loads (T104) puts the fixed per-load cost at 0.2–0.8 ms: no length threshold reaches a served hit.
 
-## 8. Risks, and what would falsify each rung
+## 8. Risks, and what each rung fails on
 
 - **LMCache ships an adaptive rule.** Then rung 1 becomes "the measured version of what they shipped"; the length
   rule's silence on a local tier (§3) remains the finding.
@@ -185,6 +195,11 @@ only if its excess deferral stays inside the region where the footprint is cheap
   length effect (56 % vs 50 %) is reported and credited; it is the quadratic term, and py-kvcache's long-prompt regime is where it rules.
 - **LMCache moves under us.** v0.5.5 (09-12) rewrote the store function our admission hook wraps and made the disk path faster again;
   every number here is 0.5.4. The hook's contract test runs on the real class before any 0.5.5 arm, and the margin is expected to shrink.
+- **The rule's estimator starves itself.** Seen on 09-20: after the latch the rule declined 183 of 183 priced hits on a rate
+  last measured ten minutes earlier. On Llama-2 this costs nothing (the tier's best outcome there is parity with no tier), but
+  on a model between the two regimes it would hide a recovered device. The probe of §4.2 is the remedy; it fails if its cost
+  under sustained saturation exceeds what it recovers after a regime change — a three-arm test (rule, rule + probe, each under
+  store-all and under admission) that needs the second drive.
 - **A learner keeps the room.** Rung 3 becomes the headline and the rule its floor; the proposal is written so that
   either outcome is a result.
 
