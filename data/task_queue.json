@@ -2160,7 +2160,7 @@
     },
     {
       "id": "T107",
-      "status": "queued -- launcher re-armed 16:25 after a stamp fix",
+      "status": "done 09-20 -- INCONCLUSIVE: both ranks latch; rule blind",
       "priority": "P1",
       "title": "T102's LLAMA PAIR RE-RUN WITH ONE LATCH PER ENGINE: cpu-only beside gated admission, Llama-2 TP2 on LMCache, same env as T102 -- does the gate, latched on EVERY rank, keep parity with no-disk?",
       "why": "T102's gated Llama arm (lm_g1l_gated) latched on rank 1 at priced hit 81 and never on rank 0: each TP rank prices its own reads and their held service rates froze either side of the break-even (882 and 847 MB/s against 873). Rank 0 kept writing every block of chunks the engine serves only when both ranks hold them; the arm cost +680 +/- 50 ms and wrote 2,677 GB. That measured a defect, not the mechanism. T102b makes the latch one decision per engine (the first rank to latch publishes it, peers adopt it; the effect gate fails an arm whose ranks still disagree after 60 s). User 09-20: 'it's okay to re-run (let's run all the experiments until we understand we can't run anymore)'.",
@@ -2176,14 +2176,14 @@
       ],
       "machine_hours": 1.8,
       "work_hours": 2.0,
-      "start": "Sun 09-20 16:50",
-      "eta_end": "Sun 09-20 18:40",
+      "start": "Sun 09-20 16:56",
+      "eta_end": "Sun 09-20 18:46",
       "notes": "BUILT 09-20 in the t102b worktree while T102's session was live (serving path: applied to main by scripts/gated_t107_launch.sh after T102's terminal marker; 160 tests green there; patch checked to apply). Runner scripts/t107_gated_llama_pair.sh = T102's runner minus the Qwen phase, machinery verbatim, env byte for byte; arms lm_g2l_cpuonly / lm_g2l_gated; analysis tools/t102_analysis.py lm_g1 --llama-lmp lm_g2 (Qwen half from T102, never pooled with the defective Llama arm). KNOWN LIMIT not fixed here: after the latch the rule's held rate is refreshed only by reads it allows, so it may keep declining (183 of 183 in lm_g1l_gated); on Llama-2 that costs nothing and the share is reported. ~1.2 TB of writes expected.",
-      "order": 3
+      "result": "BANKED 09-20 18:46 (Crucial, LMCache 0.5.4, Llama-2 TP2 2 x 200 GB, 1,000 req/arm, conc 8, one session, both arm verdicts and every effect gate PASS, both arms stamped a clean tree). REGISTERED VERDICT: INCONCLUSIVE -- latched, missed parity and writes. THE FIX WORKS: both TP ranks latched, at the same priced hit (30, 30 of 30 lost, 18:17:53) and both published; the rank split of T102 is gone. cpu-only 7,621 -> gated 7,990 ms: tL +368 +/- 18 (t +20.9; bar +/-300 missed by 68 ms, FAIL bar +500 not met; by quarter +197 / +168 / +582 / +526). The device wrote 2,105 GB = 94% of store-all (bar 30%). WHY, and it is NOT the warm-up the registration predicted (only 2,977 offers were stored while the gate was open): the fetch rule went BLIND. Its one cold-start fetch (13 reads) measured 201 MB/s against the opening write burst; after it the rule declined 215 of 216 priced hits (185 of 185 after the latch), so the rate was never refreshed (reads stayed at 13 for 30 minutes), every reused chunk was recomputed, offered again, admitted on its second sighting and WRITTEN again: 15,617 of 24,949 offers stored. A declined hit is reported to LMCache as a MISS, so the recomputed blocks are offered again and the counter reads the re-offer as a second sighting. T76's ungated 'both' arm (lm_s1_both: the rule loaded 99% of hits; 4,680 of 16,588 offers stored) reaches parity at -73% writes because admission from the first request keeps the drive fast and the rule keeps reading. So gated admission needs two fixes: decline the LOAD without hiding the hit from the store path (LMCache's own min_retrieve_tokens path does exactly that), and a rule that keeps measuring (the bounded probe). Pairing WARN (one_variable: the client cannot see the engine's env; tier_temp 4 C apart). Note: results/notes/t107_gated_llama_pair_2026-09-20.md."
     },
     {
       "id": "T108",
-      "status": "queued -- launches at T107's marker (tonight)",
+      "status": "running -- six arms, launched Sun 09-20 18:58",
       "priority": "P1",
       "title": "THE TOKEN-SIZE RULE, RUN LIVE: LMCache's own min_retrieve_tokens=4096 beside LMCache as shipped and our measured rule, with ONE threshold on both models -- can a token count be right on Llama-2 and on Qwen?",
       "why": "The professors' 09-14 proposal (decide fetch-or-recompute by token size) is shipped as LMCache's min_retrieve_tokens (T100) and calibrated offline by py-kvcache. We argued against a length rule twice (tokens cancel; T104: length moves the win share 50% -> 56%) and never RAN one; 'did you try loading only the long hits?' is the first question novelty 1 will get. On this workload a hit is 3,328 tokens (one document) or 6,656 (two), so K = 4,096 is the only threshold that is a policy of its own. No code of ours is in the K arms. User 09-20: 'yes, build piece A and run it tonight after T107'.",
@@ -2199,9 +2199,32 @@
       ],
       "machine_hours": 4.6,
       "work_hours": 3.0,
-      "start": "Sun 09-20 18:45",
-      "eta_end": "Sun 09-20 23:20",
+      "start": "Sun 09-20 18:58",
+      "eta_end": "Mon 09-21 00:05",
       "notes": "BUILT 09-20 in the t108 worktree (runner = T102's machinery verbatim, wait env = T76's byte for byte; analysis tools/t108_analysis.py prints the registration before any number; effect gate: a K arm that never skips, or skips every hit, is ended at 300 requests). Arms lm_k1l_cpuonly / l_disk / l_minret / l_wait / q_disk / q_minret. Our rule on Qwen is NOT re-run (banked three times as silent and free: T53, T96, T102). NOT TESTED HERE, stated: a threshold calibrated PER model (py-kvcache's design) reduces to never-fetch on Llama and always-fetch on Qwen, both banked; what it cannot do is follow a change of the device's state inside one deployment. ~8-9 TB of writes (three store-all Llama arms); the brake is the drive gate and keeper (user 09-20: run until the drive says stop).",
+      "order": 3
+    },
+    {
+      "id": "T109",
+      "status": "queued -- launches at T108's marker (armed tonight)",
+      "priority": "P1",
+      "title": "GATED ADMISSION ON LLAMA-2, THIRD RUN: the bounded probe, then the skip-existing put beside it -- does a fetch rule that keeps measuring (and a store path that does not re-write declined hits) recover the write saving the gate is for?",
+      "why": "T107 validated one-latch-per-engine and was INCONCLUSIVE: +368 +/- 18 ms and 2,105 GB written (94% of store-all). Not the warm-up its registration predicted. The fetch rule went blind after ONE sample (201 MB/s against the opening write burst): it declined 215 of 216 priced hits and never measured again; and every declined hit, reported to LMCache as a MISS, was recomputed, re-offered and written again (15,617 of 24,949 offers stored; upstream skips only a put still in flight). Two fixes, default off, one added per arm so each is attributable. User 09-20: 'go, build the probe and queue the third run'.",
+      "passes_if": "T102's Llama bars UNCHANGED, per treatment arm: t = cpu-only -> arm within +/-300 ms AND the gate latched on every rank AND device writes <= 30% of T76's store-all arm (2,232 GB -> <= 670 GB, cross-session). STATED BEFORE THE RUN: the store-all opening (~380 GB in T107) plus admission's own level (621 GB in T76) imply about 1,000 GB = 45%, so the write bar may be missed by design at 1,000 requests -- INCONCLUSIVE-on-writes, reported as such. REPORTED, no bar: the probe fires (wait_probe > 0); the share of priced hits the rule still declines after the latch (T107: 185 of 185); writes against T107's 2,105 GB.",
+      "fails_if": "per arm: t > +500 ms, or the gate never latches, or the ranks disagree; and the effect gate ends a probe arm that has declined >= 20 hits by 600 requests without one probe (T107 again). If the probe arm writes as much as T107 did (>= 1,900 GB) the probe did not restore the read path, and that is reported as the probe failing at what it is for.",
+      "claims": [
+        "C11",
+        "C10"
+      ],
+      "risks": [
+        20,
+        16
+      ],
+      "machine_hours": 2.8,
+      "work_hours": 3.0,
+      "start": "Mon 09-21 00:30",
+      "eta_end": "Mon 09-21 03:15",
+      "notes": "BUILT 09-20 in the t109 worktree (serving path: applied to main by scripts/gated_t109_launch.sh after T108's marker; 235 tests green there incl. the store-path contract test and the fast invariants on a scratch checkout). Hook: RLKV_LMCACHE_WAIT_PROBE_STALE_S=60 (probe only where the rule would decline, only when the held rate is >= 60 s old, at most once per 60 s WALL-CLOCK slot so TP ranks probe the same hit; the gate is still told the priced sign) and RLKV_LMCACHE_SKIP_EXISTING_PUT=1 (drop a put whose key the backend holds). Cost bound of the probe: one possibly-losing load a minute. Arms lm_g3l_cpuonly / l_probe / l_probe_skip; runner = T107's machinery verbatim, env = T107's plus the fix; analysis tools/t109_analysis.py. ~2 TB of writes expected.",
       "order": 4
     },
     {

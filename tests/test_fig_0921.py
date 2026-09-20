@@ -190,8 +190,19 @@ class Wording(unittest.TestCase):
     def test_novelty_two_reports_both_halves_as_registered_and_names_the_defect(self):
         t = TEXT["05_novelty2_gated_admission.svg"]
         for need in ("+14 ± 11", "0 of 627 lost", "PASS", "+680 ± 50", "FAIL, on a defect", "ONE OF TWO GPU WORKERS", "183 of 183", "1 of 255",
-                     "one-way latch", "publishes it", "2,677 GB"):
+                     "one-way latch", "2,677 GB"):
             self.assertIn(need, t, need)
+
+    def test_t107_is_reported_as_registered_with_the_write_saving_it_did_not_show(self):
+        """T107 (09-20): the latch fix works; the drive was NOT spared. The slide must say both, and why."""
+        if not f.banked("T107"):
+            self.skipTest("T107 not banked")
+        t = TEXT["05_novelty2_gated_admission.svg"]
+        for need in ("THE FIX WORKS", "+368 ± 18", "REGISTERED VERDICT: INCONCLUSIVE", "THE DRIVE WAS NOT SPARED", "2,105 GB", "201 MB/s", "215 of 216",
+                     "15,617 of 24,949", "4,680 of 16,588", "offers its blocks AGAIN", "THE WRITES ARE NOT SAVED YET"):
+            self.assertIn(need, t, need)
+        self.assertNotIn("saves the drive", " ".join(TEXT.values()), "not shown under the gate on Llama-2")
+        self.assertIn("re-run saved none", TEXT["02_two_novelties.svg"])
 
     def test_t96_is_drawn_from_registered_numbers_with_its_validity_and_its_warning(self):
         if not f.banked("T96"):

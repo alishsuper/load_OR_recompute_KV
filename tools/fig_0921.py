@@ -76,6 +76,10 @@ FACTS = {
     "2,677 GB": ("device wrote 2,677 GB", Q, "tasks[T102].result"), "183 of 183": ("declined 183 of 183", Q, "tasks[T102].result"),
     "1 of 255": ("rank 0 lost 1 of 255", Q, "tasks[T102].result"), "882 and 847": ("882 and 847 MB/s against 873", Q, "tasks[T102].result"),
     "4,653": ("4,653 MB/s at 14:29:45", MODEL, "text"), "882 MB/s": ("882 (14:33:45)", MODEL, "text"),
+    # T107 (the Llama pair again, one latch per engine), banked 09-20
+    "+368 ± 18": ("tL +368 +/- 18", Q, "tasks[T107].result"), "2,105 GB": ("device wrote 2,105 GB", Q, "tasks[T107].result"),
+    "201 MB/s": ("measured 201 MB/s", Q, "tasks[T107].result"), "215 of 216": ("declined 215 of 216", Q, "tasks[T107].result"),
+    "15,617 of 24,949": ("15,617 of 24,949 offers stored", Q, "tasks[T107].result"), "4,680 of 16,588": ("4,680 of 16,588", Q, "tasks[T107].result"),
     # T96 (Qwen beyond the page cache), banked 09-20
     "6,051": ("cpu-only 6,051", Q, "tasks[T96].result"), "3,706": ("+disk 3,706", Q, "tasks[T96].result"),
     "3,728": ("+disk+rule 3,728", Q, "tasks[T96].result"), "−2,340 ± 56": ("-2,340 +/- 56", Q, "tasks[T96].result"),
@@ -199,12 +203,13 @@ def fig_02(out):
         ("2", "Store admission driven by the measured sign, decided once per engine", GREEN,
          "Store everything while measured reads beat recompute; when they start losing, latch write-on-second-sighting for the rest of the run. "
          "One-way, because admission itself makes reads win again; one shared decision across GPU workers, because a chunk is a hit only if every "
-         "worker holds it. One configuration for both models; on a model where the tier cannot help, it does no harm and saves the drive.",
+         "worker holds it. The aim is one configuration for both models: open where reads win, closed (and sparing the drive) where they lose.",
          "Second-sighting admission ships in NVIDIA Dynamo and SGLang HiCache, unconditionally, for drive endurance. Nobody ties the write "
          "decision to the measured read-versus-recompute sign; flash caches cannot, because there a miss cannot be recomputed.",
          f"Ungated on Llama-2: parity with no disk tier ({fact('+20 ± 63')} ms) on 73% fewer writes; ungated on Qwen it cost {fact('+1,033 ± 36')}. "
-         f"Gated on Qwen: {fact('+14 ± 11')} ms, the gate never closed.",
-         "Llama-2 with the one-per-engine fix (running tonight); a longer run for the steady-state write share.", "slide 5"),
+         f"Gated on Qwen: {fact('+14 ± 11')} ms, the gate never closed. Gated on Llama-2: every worker latches, {fact('+368 ± 18')} ms.",
+         "The write saving UNDER THE GATE on Llama-2: the re-run saved none, because a declined hit is re-offered and stored again (slide 5). "
+         "The fix is to decline the load without hiding the hit from the store path.", "slide 5"),
     ]
     x = 40
     for n, title, col, idea, new, shown, todo, where in cols:
@@ -372,7 +377,15 @@ def fig_05(out):
     # ------------------------------------------------------------ bottom: the fix and the re-run
     t107 = task("T107")
     if banked("T107"):
-        note(s, 40, 476, 1200, 172, str(t107.get("result", ""))[:900], GREEN, "THE RE-RUN WITH ONE LATCH PER ENGINE (T107)", size=11.5, lh=15)
+        note(s, 40, 476, 1200, 172,
+             "THE FIX WORKS: both workers latched, at the same priced hit, and the in-run check passed at 300, 600 and 900 requests. No-disk against "
+             f"gated: {fact('+368 ± 18')} ms (first run +680): 68 ms outside the ±300 parity bar, inside the +500 fail bar. REGISTERED VERDICT: INCONCLUSIVE.  "
+             f"BUT THE DRIVE WAS NOT SPARED: it wrote {fact('2,105 GB')}, 94% of what it writes when every block is stored, and not because of the warm-up. "
+             f"The rule's first read measured {fact('201 MB/s')}; it then declined {fact('215 of 216')} hits and never measured again. A declined hit is "
+             "reported to LMCache as a miss, so the engine recomputes it and offers its blocks AGAIN, and the counter reads the re-offer as a second "
+             f"sighting: {fact('15,617 of 24,949')} offers stored (ungated, with the rule loading 99% of hits: {fact('4,680 of 16,588')}).  NEXT: decline the "
+             "load without hiding the hit from the store path, which is how LMCache's own setting does it; and keep the rule measuring.",
+             SLATE, "THE RE-RUN WITH ONE LATCH PER ENGINE (T107): THE LATCH IS FIXED, THE WRITES ARE NOT SAVED YET", size=11.5, lh=15.5)
     else:
         note(s, 40, 476, 1200, 172,
              "The fix: a latch is a fact about the drive, not about a worker, so the first worker to latch publishes it and every other adopts it; "
@@ -382,7 +395,7 @@ def fig_05(out):
              "because the gate needs about seven minutes of full writes before it can know that reads lose.  Fails if the gated arm is more than "
              "500 ms slower, or never latches, or the workers still disagree at the end.",
              SLATE, "ONE DECISION PER ENGINE, AND THE RE-RUN (T107, RUNNING TONIGHT)", size=12, lh=16.5)
-    takeaway(s, "New: the store policy is driven by the fetch rule's own measurement, so one configuration is right on both models.")
+    takeaway(s, "New: the store policy follows the fetch rule's own measurement. Shown on Qwen; on Llama-2 the latch now holds and the write saving is the next fix.")
     write(s, out)
 
 
