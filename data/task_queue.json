@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 14,
+      "order": 13,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 5,
+      "order": 4,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "queued -- asked AFTER the proposal (user 09-14)",
       "claims": [
@@ -1775,7 +1775,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 13,
+      "order": 12,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2207,7 +2207,7 @@
     },
     {
       "id": "T109",
-      "status": "running -- three arms, launched Mon 09-21 00:38",
+      "status": "done 09-21 -- INCONCLUSIVE: probe works; write bar missed",
       "priority": "P1",
       "title": "GATED ADMISSION ON LLAMA-2, THIRD RUN: the bounded probe, then the skip-existing put beside it -- does a fetch rule that keeps measuring (and a store path that does not re-write declined hits) recover the write saving the gate is for?",
       "why": "T107 validated one-latch-per-engine and was INCONCLUSIVE: +368 +/- 18 ms and 2,105 GB written (94% of store-all). Not the warm-up its registration predicted. The fetch rule went blind after ONE sample (201 MB/s against the opening write burst): it declined 215 of 216 priced hits and never measured again; and every declined hit, reported to LMCache as a MISS, was recomputed, re-offered and written again (15,617 of 24,949 offers stored; upstream skips only a put still in flight). Two fixes, default off, one added per arm so each is attributable. User 09-20: 'go, build the probe and queue the third run'.",
@@ -2224,13 +2224,14 @@
       "machine_hours": 2.8,
       "work_hours": 3.0,
       "start": "Mon 09-21 00:38",
-      "eta_end": "Mon 09-21 03:40",
+      "eta_end": "Mon 09-21 03:22",
       "notes": "BUILT 09-20 in the t109 worktree (serving path: applied to main by scripts/gated_t109_launch.sh after T108's marker; 235 tests green there incl. the store-path contract test and the fast invariants on a scratch checkout). Hook: RLKV_LMCACHE_WAIT_PROBE_STALE_S=60 (probe only where the rule would decline, only when the held rate is >= 60 s old, at most once per 60 s WALL-CLOCK slot so TP ranks probe the same hit; the gate is still told the priced sign) and RLKV_LMCACHE_SKIP_EXISTING_PUT=1 (drop a put whose key the backend holds). Cost bound of the probe: one possibly-losing load a minute. Arms lm_g3l_cpuonly / l_probe / l_probe_skip; runner = T107's machinery verbatim, env = T107's plus the fix; analysis tools/t109_analysis.py. ~2 TB of writes expected.",
-      "order": 3
+      "order": 3,
+      "result": "BANKED 09-21 03:22 (Crucial, LMCache 0.5.4, Llama-2 TP2, 2 x 200 GB, 1,000 requests per arm, one session, three arm verdicts PASS, every effect gate PASS incl. 'the rule declines and the probe fires', every arm stamped a clean tree; tools/t109_analysis.py lm_g3; note results/notes/t109_gated_probe_llama_2026-09-21.md). cpu-only 7,621 / gated + probe 7,761 / gated + probe + skip-existing 8,056 ms. REGISTERED VERDICT (T102's Llama bars): BOTH ARMS INCONCLUSIVE. Probe arm: cpu-only -> arm +141 +/- 67 (t +2.1; parity met), latched on both ranks at priced hit 72, writes 1,352 GB = 61% of store-all (bar 30%; T107 94%). Probe + skip arm: +435 +/- 69 (t +6.3; parity missed by 135 ms, the +500 FAIL bar not met), latched at 80, writes 957 GB = 43% (the ~45% floor stated before the run). THE PROBE WORKS: the rule went under the 873 MB/s break-even in both arms (lowest 720 and 822 MB/s; 869 at request 300 of arm 3) and came back (final 2,634 / 1,766 MB/s); 4 and 8 probes, both ranks probing the same hits; after the latch it declined 58 of 490 (12%) and 163 of 597 (27%) priced hits -- T107: 185 of 185. With admission on a one-document load took 0.91 s against 1.00 s to recompute (T108 under store-all: 2.03 s); by quarter the probe arm is +909 / -817 / -322 / +791 ms against cpu-only. WHAT DID NOT: the store-all opening alone wrote ~511 and ~467 GB before the latch (~7 minutes; the early hits WIN, so the gate latches late) -- ~70% of the 670 GB bar; and skip-existing saved 29% of the writes (2,782 re-offers per rank not re-written) while that arm was +296 +/- 81 ms (t +3.6) slower than the probe arm -- cause not established (one session, sequential arms; candidate: the dropped re-put also drops the key's recency refresh). OWED: a shorter opening; a replicate of the skip arm."
     },
     {
       "id": "T110",
-      "status": "queued -- launches at T109's marker (building tonight)",
+      "status": "running -- mode A, four arms, launched Mon 09-21 03:45",
       "priority": "P1",
       "title": "THE CORRECTED RULE AGAINST THE FIXED THRESHOLD, ON BOTH MODELS: the wait measured from FINISHED loads (plus T109's probe) beside LMCache's min_retrieve_tokens=4096 on Llama-2, and beside LMCache as shipped on Qwen -- is ONE rule right on both models where T108 showed a fixed token count right on one?",
       "why": "T108 (09-20 night): Claim A passed (the same K gives -2,561 +/- 111 on Llama-2 and +1,625 +/- 39 on Qwen) and the fixed threshold BEAT our rule on Llama-2 by +2,248 +/- 122. The rule priced bytes in flight, loaded 561 of 569 priced hits, and LMCache's own timing says those one-document loads took 2.0 s against 1.0 s to recompute: the wait a load suffers (behind writes, behind the other rank, inside LMCache) is not in bytes in flight. The six earlier 'wins' were never-load arms frozen under the 873 MB/s break-even. This is the estimator fix T108 called for, tested against the arm that beat it. User 09-21 01:10: 'go A'.",
@@ -2245,10 +2246,10 @@
       ],
       "machine_hours": 3.2,
       "work_hours": 3.0,
-      "start": "Mon 09-21 04:30",
-      "eta_end": "Mon 09-21 07:45",
+      "start": "Mon 09-21 03:45",
+      "eta_end": "Mon 09-21 07:15",
       "notes": "BUILDING 09-21 in the t110 worktree (serving path: applied to main by scripts/gated_t110_launch.sh after T109's marker). Hook: RLKV_LMCACHE_WAIT_FINISHED=1 (default off) times LMCacheEngine.retrieve, keeps an EMA of wall - own disk bytes / service rate, and prices a hit with that wait + own bytes / rate where it is the larger price -- so the fix can only ADD declines; loads with no disk bytes and overlapping loads are counted, not sampled. Arms lm_f1l_minret / l_fin / q_disk / q_fin (mode A) or lm_f1l_minret / l_never (mode B); control first in each pair; ~5 TB of writes. Effect gate: a fin arm with wait_fin_samples = 0 at 300 requests, or an INERT banner, is ended; a threshold at the context length is judged as never-load. KNOWN LIMITS, stated before the run: each TP rank keeps its own wait EMA (near the break-even the ranks can split and the engine follows the declining rank); the EMA weight is the rate's (0.9/0.1), so under probes alone it follows a recovering drive slowly -- that is the alternating-load experiment's question, not this one's.",
-      "order": 4
+      "order": 3
     },
     {
       "id": "T100",
@@ -2297,7 +2298,7 @@
       "start": "Tue 09-22 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 9
+      "order": 8
     },
     {
       "id": "T93",
@@ -2320,7 +2321,7 @@
       "start": "Tue 09-22 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 10
+      "order": 9
     },
     {
       "id": "T96",
@@ -2368,7 +2369,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T94",
@@ -2390,7 +2391,7 @@
       "start": "Wed 09-23 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 11
+      "order": 10
     },
     {
       "id": "T101",
@@ -2414,7 +2415,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate.",
-      "order": 8
+      "order": 7
     },
     {
       "id": "T97",
@@ -2437,7 +2438,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 7
+      "order": 6
     },
     {
       "id": "T99",
@@ -2459,7 +2460,7 @@
       "start": "Wed 09-23 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 12
+      "order": 11
     },
     {
       "id": "T98",
