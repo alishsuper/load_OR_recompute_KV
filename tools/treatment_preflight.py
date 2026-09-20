@@ -237,6 +237,17 @@ if reachable:
             G._wait_declines(b, ["small"])                 # tiny read, empty queue -> must FETCH
             G._inflight_bytes = 8 * 1024 ** 3              # a queue far past any plausible recompute -> must DECLINE
             G._wait_declines(b, big)
+            # T109: a PROBE arm must prove the probe fires and is bounded. The rate above is fresh, so age it past the
+            # window the way thirty blind minutes would; the next losing hit must be FETCHED (wait_probe = 1) and the one
+            # after it, in the same wall-clock slot, declined again. Needs no sleep: the clock is the hook's own variable.
+            if getattr(G, "WAIT_PROBE_S", 0) > 0:
+                import time as _t
+                _slot_start = (_t.time() // G.WAIT_PROBE_S) * G.WAIT_PROBE_S
+                if _t.time() - _slot_start > G.WAIT_PROBE_S - 2.0:
+                    _t.sleep(2.5)                          # never straddle a slot boundary between the two calls below
+                G._svc_last_sample = _t.monotonic() - 10 * G.WAIT_PROBE_S
+                hdr["probe_fetched"] = (G._wait_declines(b, big) is False)
+                hdr["probe_then_declined"] = (G._wait_declines(b, big) is True)
     except Exception as e:
         print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e), "header": hdr})); raise SystemExit(0)
 

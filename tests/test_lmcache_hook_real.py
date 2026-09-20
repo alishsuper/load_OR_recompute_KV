@@ -207,7 +207,11 @@ class RealLMCacheHook(unittest.TestCase):
 
     def test_store_admission_is_off_by_default(self):
         self.assertIn('ADMIT_MIN_TOUCH = int(os.environ.get("RLKV_LMCACHE_ADMIT_MIN_TOUCH", "0"))', open(HOOK).read())
-        self.assertIn("if real_submit is not None and ADMIT_MIN_TOUCH > 0:", open(HOOK).read())
+        # T109 (09-20): the wrapper is also installed for the skip-existing put -- which is itself off by default, so with no env
+        # of ours LMCache's store path is still untouched, which is the property this test exists for.
+        self.assertIn("if real_submit is not None and (ADMIT_MIN_TOUCH > 0 or SKIP_EXISTING_PUT):", open(HOOK).read())
+        self.assertIn('SKIP_EXISTING_PUT = os.environ.get("RLKV_LMCACHE_SKIP_EXISTING_PUT", "0") == "1"', open(HOOK).read())
+        self.assertIn('WAIT_PROBE_S = max(0.0, float(os.environ.get("RLKV_LMCACHE_WAIT_PROBE_STALE_S", "0") or 0))', open(HOOK).read())
 
 
 if __name__ == "__main__":

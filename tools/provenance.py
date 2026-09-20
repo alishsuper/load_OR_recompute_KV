@@ -172,6 +172,8 @@ def stamp(extra_env=()):
                 # 09-20 T102b: where the one-per-engine latch is published and how often a peer looks. Not knobs of the treatment's
                 # logic, but a pair whose arms differ in one (a latch file shared ACROSS engines, say) is not an A/A -- so stamped.
                 "RLKV_LMCACHE_ADMIT_GATE_LATCH_DIR", "RLKV_LMCACHE_ADMIT_GATE_LATCH_FILE", "RLKV_LMCACHE_ADMIT_GATE_PEER_PERIOD_S",
+                # 09-20 T109: the bounded probe (a change to the fetch rule itself) and the skip-existing put. Both are treatments.
+                "RLKV_LMCACHE_WAIT_PROBE_STALE_S", "RLKV_LMCACHE_SKIP_EXISTING_PUT",
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
                 # T55 (09-10): the PRICED criterion and its sample floor. The floor is a treatment
                 # variable, not a tuning knob -- raise it and more decisions take the cold branch, which

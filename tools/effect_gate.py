@@ -147,6 +147,20 @@ def judge(arm, text, n, lmcache=False):
                                              + ("" if loaded > 0 else " -- it skipped EVERY hit: this arm is never-fetch under a new name"))
             else:
                 note(f"min_retrieve_tokens={k}: skipped {skipped}, loaded {loaded} so far (judged from 300 requests)")
+        # T109 (09-20): the bounded probe and the skip-existing put, keyed on their banners. The probe's failure mode is T107's:
+        # a rule that declines and never re-measures. It can only be judged once the rule HAS been declining for a while.
+        if "LMCACHE WAIT RULE PROBE INERT" in text:
+            fail("the probe is INERT: RLKV_LMCACHE_WAIT_PROBE_STALE_S is set without the wait rule -- the arm is not the treatment it is named for")
+        if "LMCACHE WAIT RULE PROBE ACTIVE" in text:
+            pr = _max_counter(text, "wait_probe") or 0; dfr = _max_counter(text, "wait_defer") or 0
+            age = _max_counter(text, "wait_rate_age_s") or 0; win = _max_counter(text, "wait_probe_stale_s") or 0
+            if n >= 600 and dfr >= 20:
+                (ok if pr > 0 else fail)(f"the rule declines ({dfr}) and the probe fires: wait_probe={pr}"
+                                         + ("" if pr > 0 else " -- a declining rule that never re-measures is T107 again"))
+            else:
+                note(f"probe armed (window {win} s): wait_probe={pr}, wait_defer={dfr}, held rate {age} s old (judged from 600 requests, once it declines)")
+        if "LMCACHE SKIP-EXISTING PUT ACTIVE" in text:
+            note(f"skip-existing put: {_max_counter(text, 'put_skip_existing') or 0} re-offered chunk(s) NOT written again")
         if "LMCACHE GATED ADMISSION INERT" in text:
             fail("gated admission is INERT: the arm set RLKV_LMCACHE_ADMIT_GATED=1 without the wait rule that supplies its samples -- it is store-all under a treatment's name")
         if "LMCACHE GATED ADMISSION ACTIVE" in text:

@@ -75,6 +75,23 @@ if MTDS_BW_MODE not in ("nominal", "measured"):
     MTDS_BW_MODE = "nominal"
 MTDS_BW_BPS = float(os.environ.get("RLKV_LMCACHE_MTDS_BW_BPS", "3.5e9"))
 _svc_bps = None                                   # EMA of bytes / wall time per wrapped read call
+# T109 (09-20): THE BOUNDED PROBE. The rate above is sampled only by the reads the rule ALLOWS, so "decline" is an absorbing
+#   state: T107's rule took ONE sample (13 reads against the opening write burst: 201 MB/s), declined 215 of the next 216 priced
+#   hits and never measured again -- for thirty minutes, while the latch it had just triggered was changing the very regime the
+#   sample came from. With RLKV_LMCACHE_WAIT_PROBE_STALE_S = S > 0: when the rule would decline AND its held rate is at least S
+#   seconds old, it fetches that ONE hit anyway and lets the read refresh the rate -- at most one probe per S-second wall-clock
+#   slot. Cost, bounded by construction: one possibly-losing load per S seconds. The slot is WALL-CLOCK so that tensor-parallel
+#   ranks, which see the same lookup within milliseconds and do not talk to each other, probe the SAME hit: a chunk is loaded
+#   only if every rank allows it, and a probe only one rank allows measures nothing. 0 = off: every arm banked before 09-20.
+WAIT_PROBE_S = max(0.0, float(os.environ.get("RLKV_LMCACHE_WAIT_PROBE_STALE_S", "0") or 0))
+_svc_last_sample = None                           # monotonic time of the last service-rate sample
+_probe_slot = None                                # the wall-clock slot this rank last probed in
+# T109: DO NOT WRITE WHAT IS ALREADY ON DISK. A declined hit reads as a MISS, so LMCache recomputes the chunks and offers them
+#   to the store path AGAIN; LocalDiskBackend.submit_put_task skips only a put that is still IN FLIGHT, not a key it already
+#   holds, so every declined hit was written again (T107: 15,617 of 24,949 offers stored, 2,105 GB; LMCache's own
+#   min_retrieve_tokens path avoids this by keeping the hit count for the save-skip). RLKV_LMCACHE_SKIP_EXISTING_PUT=1 drops a
+#   put whose key is in the backend's index. Off by default: every arm banked before 09-20.
+SKIP_EXISTING_PUT = os.environ.get("RLKV_LMCACHE_SKIP_EXISTING_PUT", "0") == "1"
 WAIT_S = float(os.environ.get("RLKV_LMCACHE_GATE_WAIT_S", "0.5"))
 WINDOW_S = float(os.environ.get("RLKV_LMCACHE_GATE_WINDOW_S", "2.0"))
 HOLD = os.environ.get("RLKV_LMCACHE_GATE_HOLD", "1") == "1"
@@ -239,7 +256,9 @@ stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
          "admit_gated": int(ADMIT_GATED), "admit_gate_min": ADMIT_GATE_MIN, "admit_gate_shadow": 0, "admit_gate_lose": 0,
          "admit_gate_latched": 0, "admit_gate_latched_at": 0, "admit_gate_passthrough": 0,
          "admit_gate_shadow_after": 0, "admit_gate_lose_after": 0,
-         "admit_gate_latched_by_peer": 0, "admit_gate_published": 0, "admit_gate_publish_failed": 0, "admit_gate_swept": 0}
+         "admit_gate_latched_by_peer": 0, "admit_gate_published": 0, "admit_gate_publish_failed": 0, "admit_gate_swept": 0,
+         "wait_probe_stale_s": int(WAIT_PROBE_S), "wait_probe": 0, "wait_rate_age_s": 0,
+         "put_skip_existing_on": int(SKIP_EXISTING_PUT), "put_skip_existing": 0}
 
 
 class LoadRateWindow:
@@ -343,11 +362,12 @@ def _emit(msg: str) -> None:
 
 def _note_service(nbytes: int, dt: float) -> None:
     """Per-read service rate (bytes / wall) -- capacity as the reads experience it, not aggregate demand. Lock held."""
-    global _svc_bps
+    global _svc_bps, _svc_last_sample
     if nbytes <= 0 or dt <= 0:
         return
     r = nbytes / dt
     _svc_bps = r if _svc_bps is None else 0.9 * _svc_bps + 0.1 * r
+    _svc_last_sample = time.monotonic()
     stats["wait_svc_mbps"] = int(_svc_bps / 1e6)
 
 
@@ -385,6 +405,23 @@ def _gate_observe(loses: bool):
     return None
 
 
+def _probe_due(now_mono: float, now_wall: float) -> bool:
+    """T109. Lock held; called only when the rule is about to DECLINE. True at most once per WAIT_PROBE_S wall-clock slot, and
+    only if the held rate is at least WAIT_PROBE_S old. Claims the slot when it returns True."""
+    global _probe_slot
+    if WAIT_PROBE_S <= 0 or _svc_last_sample is None:
+        return False
+    age = now_mono - _svc_last_sample
+    stats["wait_rate_age_s"] = int(age)
+    if age < WAIT_PROBE_S:
+        return False
+    slot = int(now_wall // WAIT_PROBE_S)
+    if slot == _probe_slot:
+        return False
+    _probe_slot = slot
+    return True
+
+
 def _wait_declines(backend, hit_keys) -> bool:
     """T46: the wait rule for one lookup's hit chunks. Decline iff (queued + own bytes) / service rate > tokens x c."""
     own = sum(_meta_size(backend, k) for k in hit_keys)
@@ -398,10 +435,14 @@ def _wait_declines(backend, hit_keys) -> bool:
             return False
         wait_s = (_inflight_bytes + own) / svc
         rec_s = tokens * PREFILL_US_PER_TOKEN / 1e6
-        decline = wait_s > rec_s
+        priced_lose = wait_s > rec_s
+        decline = priced_lose
+        if decline and _probe_due(time.monotonic(), time.time()):
+            decline = False                            # T109: fetch this ONE hit to refresh a rate nothing else will refresh
+            stats["wait_probe"] += 1
         stats["wait_defer" if decline else "wait_fetch"] += 1
         stats["wait_last_wait_ms"] = int(wait_s * 1000); stats["wait_last_recompute_ms"] = int(rec_s * 1000)
-        latched_msg = _gate_observe(decline)           # T102: a cold decision (above) is not a sample; this one is
+        latched_msg = _gate_observe(priced_lose)       # T102: the PRICED sign is the sample -- a probe fetches a hit priced to lose
     if latched_msg:
         _emit(latched_msg)                             # outside the lock, like every other emit here
     return decline
@@ -592,9 +633,19 @@ def install() -> bool:
     # wrapper covers both. A decline simply does not call the real method: the real one ref_count_up()s the memory
     # object and hands it to the disk worker, so skipping it leaks nothing (the caller still owns its reference).
     real_submit = getattr(LocalDiskBackend, "submit_put_task", None)
-    if real_submit is not None and ADMIT_MIN_TOUCH > 0:
+    if real_submit is not None and (ADMIT_MIN_TOUCH > 0 or SKIP_EXISTING_PUT):
         def submit_put_task(self, key, memory_obj, on_complete_callback=None):
-            if not _admits(key):
+            if SKIP_EXISTING_PUT:
+                try:
+                    with self.disk_lock:
+                        held = key in self.dict
+                except Exception:  # noqa: BLE001 -- never stand between LMCache and its disk over a bookkeeping question
+                    held = False
+                if held:
+                    with _lock:
+                        stats["put_skip_existing"] += 1
+                    return None                  # already on disk: a second write of the same bytes buys nothing
+            if ADMIT_MIN_TOUCH > 0 and not _admits(key):
                 return None                      # not stored: this chunk will be recomputed, and offered again
             return real_submit(self, key, memory_obj, on_complete_callback=on_complete_callback)
         LocalDiskBackend.submit_put_task = submit_put_task
@@ -678,6 +729,15 @@ def install() -> bool:
               "criterion, a KV write is worth P(reuse) x (recompute - read) and on this tier the read loses to the "
               "recompute; the mechanism is classical, the price is ours; tracking at most %d keys)"
               % (ADMIT_MIN_TOUCH, ADMIT_TRACK_MAX))
+    if WAIT_PROBE_S > 0 and MODE == "wait" and CAP_BYTES > 0:
+        _emit("RLKV: LMCACHE WAIT RULE PROBE ACTIVE (T109: when the rule would decline and its held rate is >= %d s old, fetch that one "
+              "hit and let the read refresh the rate; at most one probe per %d s wall-clock slot, so TP ranks probe the same hit)"
+              % (int(WAIT_PROBE_S), int(WAIT_PROBE_S)))
+    elif WAIT_PROBE_S > 0:
+        _emit("RLKV: LMCACHE WAIT RULE PROBE INERT (RLKV_LMCACHE_WAIT_PROBE_STALE_S is set without GATE_MODE=wait: nothing to probe for)")
+    if SKIP_EXISTING_PUT:
+        _emit("RLKV: LMCACHE SKIP-EXISTING PUT ACTIVE (T109: a put whose key the disk backend already holds is dropped -- a declined "
+              "hit is recomputed and re-offered, and upstream skips only a put still in flight)")
     if ADMIT_GATED and ADMIT_MIN_TOUCH > 0 and MODE == "wait":
         _emit("RLKV: LMCACHE GATED ADMISSION ACTIVE (T102: store everything, as LMCache ships, until the wait rule's own "
               "priced hits say reads LOSE -- at least %d seen and half or more of the last %d losing -- then LATCH "
