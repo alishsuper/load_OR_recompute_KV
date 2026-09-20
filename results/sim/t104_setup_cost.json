@@ -1,0 +1,3158 @@
+{
+ "task": "T104",
+ "generated_by": "tools/t104_setup_fit.py",
+ "n_boot": 2000,
+ "seed": 104,
+ "model": "t_load = t_setup + bytes/B ; L* = t_setup/(c1 - bytes_per_token/B), defined only when c1 > bytes_per_token/B",
+ "banked_sets": [
+  {
+   "experiment": "T44",
+   "recorded_in": "tools/lmcache_ttft_table.py SETS",
+   "arms": [
+    "lm_l7_cpuonly",
+    "lm_l7_disk",
+    "lm_l7_disk_gated",
+    "lm_l7_disk_adaptive"
+   ]
+  },
+  {
+   "experiment": "T46",
+   "recorded_in": "tools/lmcache_ttft_table.py SETS",
+   "arms": [
+    "lm_w9_cpuonly",
+    "lm_w9_disk",
+    "lm_w9_disk_wait"
+   ]
+  },
+  {
+   "experiment": "T49c11",
+   "recorded_in": "tools/lmcache_ttft_table.py SETS",
+   "arms": [
+    "lm_c11_cpuonly",
+    "lm_c11_disk",
+    "lm_c11_disk_wait"
+   ]
+  },
+  {
+   "experiment": "T54",
+   "recorded_in": "tools/lmcache_ttft_table.py SETS",
+   "arms": [
+    "lm_s1_rule",
+    "lm_s1_rule_admit"
+   ]
+  },
+  {
+   "experiment": "T62",
+   "recorded_in": "tools/lmcache_ttft_table.py SETS",
+   "arms": [
+    "lm_a2_plain",
+    "lm_a2_admit"
+   ]
+  },
+  {
+   "experiment": "T76",
+   "recorded_in": "tools/lmcache_ttft_table.py SETS",
+   "arms": [
+    "lm_s1_cpuonly",
+    "lm_s1_disk",
+    "lm_s1_disk_wait",
+    "lm_s1_admit",
+    "lm_s1_both"
+   ]
+  },
+  {
+   "experiment": "T53",
+   "recorded_in": "tools/lmcache_ttft_table.py SETS",
+   "arms": [
+    "lm_q1_cpuonly",
+    "lm_q1_disk",
+    "lm_q1_disk_wait",
+    "lm_q1_admit",
+    "lm_q1_both"
+   ]
+  },
+  {
+   "experiment": "T81",
+   "recorded_in": "results/notes/t81_stock_anchor_2026-09-11.md",
+   "arms": [
+    "lm_n1_cpuonly",
+    "lm_n1_both"
+   ]
+  },
+  {
+   "experiment": "T82",
+   "recorded_in": "results/notes/t82_lmcache_mtds_2026-09-12.md",
+   "arms": [
+    "lm_m1_cpuonly",
+    "lm_m1_disk",
+    "lm_m1_disk_wait",
+    "lm_m1_disk_mtdsn",
+    "lm_m1_disk_mtdsm"
+   ]
+  },
+  {
+   "experiment": "T84",
+   "recorded_in": "results/notes/t84_stock_anchor_qwen_2026-09-12.md",
+   "arms": [
+    "lm_qn1_cpuonly",
+    "lm_qn1_both"
+   ]
+  },
+  {
+   "experiment": "T87",
+   "recorded_in": "results/notes/t87_qwen_load_2026-09-12.md",
+   "arms": [
+    "lm_qLc32_cpuonly",
+    "lm_qLc32_disk",
+    "lm_qLc32_both"
+   ]
+  },
+  {
+   "experiment": "T88",
+   "recorded_in": "results/notes/t88_third_anchor_2026-09-13.md",
+   "arms": [
+    "lm_n2_cpuonly",
+    "lm_n2_both"
+   ]
+  }
+ ],
+ "lmcache": {
+  "llama": {
+   "label": "Llama-2-7B TP2",
+   "constants": {
+    "label": "Llama-2-7B TP2",
+    "bytes_per_token": 524288,
+    "c1_s": 0.000274,
+    "B_measured": 684000000.0,
+    "B_nominal": 3500000000.0,
+    "source": "results/notes/mtds_eq9_binding_2026-09-10.md"
+   },
+   "n_completed_loads_banked": 9485,
+   "n_banked_arms_with_loads": 21,
+   "n_failed_retrieves_excluded": 101,
+   "failed_retrieve_cost_median_s": 0.004384000000000001,
+   "chunk_recompute_s": 0.070144,
+   "n_unpaired_rank_lines_excluded": 0,
+   "implied_bytes_per_token_from_logged_size": 524306.3545952304,
+   "parsing_checks": {
+    "rank_pairs": 9485,
+    "rank_time_disagreement_median": 0.0026213446908335816,
+    "consecutive_retrieve_pairs_within_a_rank": 19130,
+    "of_which_overlap_in_time": 0
+   },
+   "load_length_distribution_tokens": {
+    "256": 5,
+    "512": 4,
+    "768": 1,
+    "1024": 9,
+    "1280": 5,
+    "1536": 1,
+    "1792": 2,
+    "2048": 1,
+    "2304": 13,
+    "2560": 1,
+    "2816": 1,
+    "3328": 7916,
+    "5376": 1,
+    "6656": 1525
+   },
+   "min_load_tokens": 256,
+   "lookup_hit_tokens": {
+    "n": 10804,
+    "min": 256,
+    "share_below_one_chunk": 0.0
+   },
+   "need_to_load_tokens": {
+    "n": 9586,
+    "min": 256
+   },
+   "fits": {
+    "A_all_banked": {
+     "n": 9485,
+     "n_arms": 21,
+     "n_distinct_sizes": 13,
+     "fit": {
+      "t_setup_s": 0.46285487087876787,
+      "s_per_byte": 6.611743073427654e-10,
+      "implied_rate_Bps": 1512460464.5013542,
+      "r2": 0.046522484769926264
+     },
+     "ci_row": {
+      "a": [
+       0.3175246035214105,
+       0.6132718386752538
+      ],
+      "b": [
+       5.864567007546499e-10,
+       7.36491938164716e-10
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": {
+      "a": [
+       0.22530942935262666,
+       0.8042663002906119
+      ],
+      "b": [
+       5.473175946198899e-10,
+       7.268081164145022e-10
+      ],
+      "n_boot": 2000
+     },
+     "min_t_s": 0.003034,
+     "min_t_tokens": 256,
+     "arms": {
+      "lm_a2_admit": 617,
+      "lm_a2_plain": 535,
+      "lm_c11_disk": 564,
+      "lm_c11_disk_wait": 45,
+      "lm_l7_disk": 726,
+      "lm_l7_disk_adaptive": 672,
+      "lm_l7_disk_gated": 670,
+      "lm_m1_disk": 563,
+      "lm_m1_disk_mtdsm": 47,
+      "lm_m1_disk_mtdsn": 564,
+      "lm_m1_disk_wait": 42,
+      "lm_n1_both": 600,
+      "lm_n2_both": 593,
+      "lm_s1_admit": 601,
+      "lm_s1_both": 592,
+      "lm_s1_disk": 564,
+      "lm_s1_disk_wait": 45,
+      "lm_s1_rule": 62,
+      "lm_s1_rule_admit": 607,
+      "lm_w9_disk": 726,
+      "lm_w9_disk_wait": 50
+     },
+     "t_setup_ci_conservative": [
+      0.22530942935262666,
+      0.8042663002906119
+     ],
+     "ci_excludes_zero_positive": true,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 684000000.0,
+       "load_us_per_token": 766.5029239766081,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.1962247485380117,
+       "t_setup_over_chunk_transfer": 2.358799663790146,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 149.79657142857144,
+       "c1_us_per_token": 274.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.038347922285714285,
+       "t_setup_over_chunk_transfer": 12.069881320563612,
+       "L_star_tokens": 3726.5869082879876,
+       "L_star_tokens_at_ci_upper": 6475.395321539644,
+       "t_setup_needed_for_one_chunk_s": 0.03179607771428571,
+       "share_of_completed_loads_below": 0.8391143911439114,
+       "share_of_completed_loads_below_at_ci_upper": 0.8392198207696363,
+       "share_of_lookup_hits_below": 0.8438541281007035
+      },
+      "fitted": {
+       "rate_Bps": 1512460464.5013542,
+       "load_us_per_token": 346.6457552481238,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.08874131334351969,
+       "t_setup_over_chunk_transfer": 5.215776659593102,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      }
+     }
+    },
+    "B_cpuonly_banked": {
+     "n": 0,
+     "n_arms": 0,
+     "n_distinct_sizes": 0,
+     "fit": null,
+     "why_no_fit": "fewer than 10 loads",
+     "arms": {}
+    },
+    "C_short_rule_arms_banked": {
+     "n": 28,
+     "n_arms": 6,
+     "n_distinct_sizes": 8,
+     "fit": {
+      "t_setup_s": 0.000795972262432873,
+      "s_per_byte": 1.8881879592092137e-11,
+      "implied_rate_Bps": 52960829197.25889,
+      "r2": 0.9771196405181924
+     },
+     "ci_row": {
+      "a": [
+       0.0003958866929077499,
+       0.0011648916228746819
+      ],
+      "b": [
+       1.8334921924650245e-11,
+       2.0070811863219406e-11
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": {
+      "a": [
+       0.00039898666927286997,
+       0.0013446624013806786
+      ],
+      "b": [
+       1.829259716309479e-11,
+       2.071124917039504e-11
+      ],
+      "n_boot": 2000
+     },
+     "min_t_s": 0.003034,
+     "min_t_tokens": 256,
+     "arms": {
+      "lm_c11_disk_wait": 5,
+      "lm_m1_disk_mtdsm": 6,
+      "lm_m1_disk_wait": 2,
+      "lm_s1_disk_wait": 4,
+      "lm_s1_rule": 8,
+      "lm_w9_disk_wait": 3
+     },
+     "t_setup_ci_conservative": [
+      0.0003958866929077499,
+      0.0013446624013806786
+     ],
+     "ci_excludes_zero_positive": true,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 684000000.0,
+       "load_us_per_token": 766.5029239766081,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.1962247485380117,
+       "t_setup_over_chunk_transfer": 0.004056431558013596,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 149.79657142857144,
+       "c1_us_per_token": 274.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.038347922285714285,
+       "t_setup_over_chunk_transfer": 0.020756594229601737,
+       "L_star_tokens": 6.408617472062091,
+       "L_star_tokens_at_ci_upper": 10.826290520695025,
+       "t_setup_needed_for_one_chunk_s": 0.03179607771428571,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "fitted": {
+       "rate_Bps": 52960829197.25889,
+       "load_us_per_token": 9.899542887578802,
+       "c1_us_per_token": 274.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.0025342829792201734,
+       "t_setup_over_chunk_transfer": 0.31408184048878485,
+       "L_star_tokens": 3.0138996014461528,
+       "L_star_tokens_at_ci_upper": 5.091480780013525,
+       "t_setup_needed_for_one_chunk_s": 0.06760971702077982,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      }
+     }
+    },
+    "D_class_disk_banked": {
+     "n": 5584,
+     "n_arms": 9,
+     "n_distinct_sizes": 5,
+     "fit": {
+      "t_setup_s": 1.0777200685643769,
+      "s_per_byte": 6.288959674152444e-10,
+      "implied_rate_Bps": 1590088109.6598363,
+      "r2": 0.03912537708875263
+     },
+     "ci_row": {
+      "a": [
+       0.8801333047490525,
+       1.2764306620463293
+      ],
+      "b": [
+       5.329776711881521e-10,
+       7.27067542336004e-10
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": {
+      "a": [
+       0.9167850778681916,
+       1.245205681395666
+      ],
+      "b": [
+       5.502900487314029e-10,
+       7.06320062837995e-10
+      ],
+      "n_boot": 2000
+     },
+     "min_t_s": 0.0935917,
+     "min_t_tokens": 2304,
+     "arms": {
+      "lm_a2_plain": 535,
+      "lm_c11_disk": 564,
+      "lm_l7_disk": 726,
+      "lm_l7_disk_adaptive": 672,
+      "lm_l7_disk_gated": 670,
+      "lm_m1_disk": 563,
+      "lm_m1_disk_mtdsn": 564,
+      "lm_s1_disk": 564,
+      "lm_w9_disk": 726
+     },
+     "t_setup_ci_conservative": [
+      0.8801333047490525,
+      1.2764306620463293
+     ],
+     "ci_excludes_zero_positive": true,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 684000000.0,
+       "load_us_per_token": 766.5029239766081,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.1962247485380117,
+       "t_setup_over_chunk_transfer": 5.492273918524636,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 149.79657142857144,
+       "c1_us_per_token": 274.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.038347922285714285,
+       "t_setup_over_chunk_transfer": 28.103740811164073,
+       "L_star_tokens": 8677.055705789855,
+       "L_star_tokens_at_ci_upper": 10276.935803847497,
+       "t_setup_needed_for_one_chunk_s": 0.03179607771428571,
+       "share_of_completed_loads_below": 1.0,
+       "share_of_completed_loads_below_at_ci_upper": 1.0,
+       "share_of_lookup_hits_below": 1.0
+      },
+      "fitted": {
+       "rate_Bps": 1590088109.6598363,
+       "load_us_per_token": 329.7226089642037,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.08440898789483614,
+       "t_setup_over_chunk_transfer": 12.767835457369678,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      }
+     }
+    },
+    "D_class_admit_banked": {
+     "n": 3610,
+     "n_arms": 6,
+     "n_distinct_sizes": 3,
+     "fit": {
+      "t_setup_s": 0.2703028111819967,
+      "s_per_byte": 3.1391285845834614e-10,
+      "implied_rate_Bps": 3185597445.4537754,
+      "r2": 0.028860687786352646
+     },
+     "ci_row": {
+      "a": [
+       0.14624808198669326,
+       0.3946386806758474
+      ],
+      "b": [
+       2.5284989525217367e-10,
+       3.779614805564543e-10
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": {
+      "a": [
+       0.17496614471882743,
+       0.3659527001141464
+      ],
+      "b": [
+       2.747279376464711e-10,
+       3.534999143793576e-10
+      ],
+      "n_boot": 2000
+     },
+     "min_t_s": 0.0950239,
+     "min_t_tokens": 2304,
+     "arms": {
+      "lm_a2_admit": 617,
+      "lm_n1_both": 600,
+      "lm_n2_both": 593,
+      "lm_s1_admit": 601,
+      "lm_s1_both": 592,
+      "lm_s1_rule_admit": 607
+     },
+     "t_setup_ci_conservative": [
+      0.14624808198669326,
+      0.3946386806758474
+     ],
+     "ci_excludes_zero_positive": true,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 684000000.0,
+       "load_us_per_token": 766.5029239766081,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.1962247485380117,
+       "t_setup_over_chunk_transfer": 1.3775164101160002,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 149.79657142857144,
+       "c1_us_per_token": 274.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.038347922285714285,
+       "t_setup_over_chunk_transfer": 7.048695081002925,
+       "L_star_tokens": 2176.291059683166,
+       "L_star_tokens_at_ci_upper": 3177.3573822794538,
+       "t_setup_needed_for_one_chunk_s": 0.03179607771428571,
+       "share_of_completed_loads_below": 0.002952029520295203,
+       "share_of_completed_loads_below_at_ci_upper": 0.004533473906167633,
+       "share_of_lookup_hits_below": 0.006479081821547575
+      },
+      "fitted": {
+       "rate_Bps": 3185597445.4537754,
+       "load_us_per_token": 164.58074473540938,
+       "c1_us_per_token": 274.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.0421326706522648,
+       "t_setup_over_chunk_transfer": 6.415515726807288,
+       "L_star_tokens": 2470.340439882979,
+       "L_star_tokens_at_ci_upper": 3606.665752947756,
+       "t_setup_needed_for_one_chunk_s": 0.028011329347735196,
+       "share_of_completed_loads_below": 0.004322614654717976,
+       "share_of_completed_loads_below_at_ci_upper": 0.8391143911439114,
+       "share_of_lookup_hits_below": 0.0072195483154387265
+      }
+     }
+    },
+    "D_class_rule_banked": {
+     "n": 291,
+     "n_arms": 6,
+     "n_distinct_sizes": 11,
+     "fit": {
+      "t_setup_s": 0.644611239417229,
+      "s_per_byte": 6.827886905856781e-10,
+      "implied_rate_Bps": 1464581961.8690906,
+      "r2": 0.04533931219143228
+     },
+     "ci_row": {
+      "a": [
+       -0.0164971262618035,
+       1.2860334198359205
+      ],
+      "b": [
+       3.2444300367189666e-10,
+       1.1066645502503735e-09
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": {
+      "a": [
+       0.03844352319132094,
+       1.1781567795781545
+      ],
+      "b": [
+       4.116310960537161e-10,
+       9.709523506015507e-10
+      ],
+      "n_boot": 2000
+     },
+     "min_t_s": 0.003034,
+     "min_t_tokens": 256,
+     "arms": {
+      "lm_c11_disk_wait": 45,
+      "lm_m1_disk_mtdsm": 47,
+      "lm_m1_disk_wait": 42,
+      "lm_s1_disk_wait": 45,
+      "lm_s1_rule": 62,
+      "lm_w9_disk_wait": 50
+     },
+     "t_setup_ci_conservative": [
+      -0.0164971262618035,
+      1.2860334198359205
+     ],
+     "ci_excludes_zero_positive": false,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 684000000.0,
+       "load_us_per_token": 766.5029239766081,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.1962247485380117,
+       "t_setup_over_chunk_transfer": 3.285065947185342,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 149.79657142857144,
+       "c1_us_per_token": 274.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.038347922285714285,
+       "t_setup_over_chunk_transfer": 16.809547975363593,
+       "L_star_tokens": 5189.963327353055,
+       "L_star_tokens_at_ci_upper": 10354.2505599701,
+       "t_setup_needed_for_one_chunk_s": 0.03179607771428571,
+       "share_of_completed_loads_below": 0.8391143911439114,
+       "share_of_completed_loads_below_at_ci_upper": 1.0,
+       "share_of_lookup_hits_below": 0.8438541281007035
+      },
+      "fitted": {
+       "rate_Bps": 1464581961.8690906,
+       "load_us_per_token": 357.97791700978405,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.09164234675450472,
+       "t_setup_over_chunk_transfer": 7.03398878625446,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      }
+     }
+    },
+    "S_every_arm_with_a_retrieved_line": {
+     "n": 17852,
+     "n_arms": 40,
+     "n_distinct_sizes": 13,
+     "fit": {
+      "t_setup_s": 0.5274162521829378,
+      "s_per_byte": 6.398262143363776e-10,
+      "implied_rate_Bps": 1562924396.6460354,
+      "r2": 0.04488964977735366
+     },
+     "ci_row": {
+      "a": [
+       0.42038050050382747,
+       0.6370637978945686
+      ],
+      "b": [
+       5.861573512460697e-10,
+       6.949234352425809e-10
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": {
+      "a": [
+       0.28431312202634523,
+       0.8037992835982846
+      ],
+      "b": [
+       5.38074207045659e-10,
+       7.121161911825958e-10
+      ],
+      "n_boot": 2000
+     },
+     "min_t_s": 0.003034,
+     "min_t_tokens": 256,
+     "arms": {
+      "lm_a1_admit": 726,
+      "lm_a1_plain": 726,
+      "lm_a2_admit": 617,
+      "lm_a2_plain": 535,
+      "lm_c10_disk": 504,
+      "lm_c10_disk_wait": 42,
+      "lm_c11_disk": 564,
+      "lm_c11_disk_wait": 45,
+      "lm_c9_disk": 504,
+      "lm_c9_disk_wait": 46,
+      "lm_l1c16_admit": 602,
+      "lm_l1c16_both": 599,
+      "lm_l1c32_admit": 601,
+      "lm_l1c32_both": 602,
+      "lm_l6_disk": 272,
+      "lm_l6_disk_gated": 257,
+      "lm_l7_disk": 726,
+      "lm_l7_disk_adaptive": 672,
+      "lm_l7_disk_gated": 670,
+      "lm_m1_disk": 563,
+      "lm_m1_disk_mtdsm": 47,
+      "lm_m1_disk_mtdsn": 564,
+      "lm_m1_disk_wait": 42,
+      "lm_n1_both": 600,
+      "lm_n2_both": 593,
+      "lm_s1_admit": 601,
+      "lm_s1_both": 592,
+      "lm_s1_disk": 564,
+      "lm_s1_disk_wait": 45,
+      "lm_s1_rule": 62,
+      "lm_s1_rule_admit": 607,
+      "lm_w1r_both": 372,
+      "lm_w1r_disk": 316,
+      "lm_w1z_both": 420,
+      "lm_w1z_cpuonly": 1,
+      "lm_w1z_disk": 380,
+      "lm_w8_disk": 726,
+      "lm_w8_disk_wait": 671,
+      "lm_w9_disk": 726,
+      "lm_w9_disk_wait": 50
+     },
+     "t_setup_ci_conservative": [
+      0.28431312202634523,
+      0.8037992835982846
+     ],
+     "ci_excludes_zero_positive": true,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 684000000.0,
+       "load_us_per_token": 766.5029239766081,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.1962247485380117,
+       "t_setup_over_chunk_transfer": 2.687817189791273,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 149.79657142857144,
+       "c1_us_per_token": 274.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.038347922285714285,
+       "t_setup_over_chunk_transfer": 13.753450532557682,
+       "L_star_tokens": 4246.390443880735,
+       "L_star_tokens_at_ci_upper": 6471.635226526979,
+       "t_setup_needed_for_one_chunk_s": 0.03179607771428571,
+       "share_of_completed_loads_below": 0.8391143911439114,
+       "share_of_completed_loads_below_at_ci_upper": 0.8392198207696363,
+       "share_of_lookup_hits_below": 0.8438541281007035
+      },
+      "fitted": {
+       "rate_Bps": 1562924396.6460354,
+       "load_us_per_token": 335.4532062619908,
+       "c1_us_per_token": 274.0,
+       "defined": false,
+       "meaning_when_undefined": "c1 <= bytes_per_token/B: a load loses per token, so it loses at EVERY length; no length threshold exists and the constant answer is decline",
+       "chunk_transfer_s": 0.08587602080306964,
+       "t_setup_over_chunk_transfer": 6.14160096439966,
+       "L_star_tokens": null,
+       "L_star_tokens_at_ci_upper": null,
+       "t_setup_needed_for_one_chunk_s": null,
+       "share_of_completed_loads_below": null,
+       "share_of_completed_loads_below_at_ci_upper": null,
+       "share_of_lookup_hits_below": null
+      }
+     }
+    }
+   },
+   "quantile_profile_all_banked": [
+    {
+     "stat": "q05",
+     "t_setup_s": -0.010553949999999979,
+     "ci": [
+      -0.02107201000000002,
+      -0.005440055000000025
+     ],
+     "implied_rate_Bps": 11680910543.481228,
+     "n_lo": 7916,
+     "n_hi": 1525
+    },
+    {
+     "stat": "q10",
+     "t_setup_s": -0.39889164,
+     "ci": [
+      -0.41760599649999997,
+      -0.2654572160000003
+     ],
+     "implied_rate_Bps": 3225766517.5200915,
+     "n_lo": 7916,
+     "n_hi": 1525
+    },
+    {
+     "stat": "q25",
+     "t_setup_s": -0.33167454999999985,
+     "ci": [
+      -0.37721212,
+      -0.28792400375
+     ],
+     "implied_rate_Bps": 2509610478.879127,
+     "n_lo": 7916,
+     "n_hi": 1525
+    },
+    {
+     "stat": "q50",
+     "t_setup_s": 0.2291265,
+     "ci": [
+      0.12135590250000006,
+      0.29972715
+     ],
+     "implied_rate_Bps": 2561143276.275938,
+     "n_lo": 7916,
+     "n_hi": 1525
+    },
+    {
+     "stat": "q75",
+     "t_setup_s": -0.2670729000000005,
+     "ci": [
+      -0.9372314600000002,
+      0.2917272037499999
+     ],
+     "implied_rate_Bps": 798197875.5992268,
+     "n_lo": 7916,
+     "n_hi": 1525
+    },
+    {
+     "stat": "q90",
+     "t_setup_s": 2.9465103799999977,
+     "ci": [
+      2.5358553035000004,
+      3.2364649604999975
+     ],
+     "implied_rate_Bps": 888280535.2735542,
+     "n_lo": 7916,
+     "n_hi": 1525
+    },
+    {
+     "stat": "mean",
+     "t_setup_s": 0.48832689897288795,
+     "ci": [
+      0.3370217547042453,
+      0.6485400124831058
+     ],
+     "implied_rate_Bps": 1537056592.5917685,
+     "n_lo": 7916,
+     "n_hi": 1525
+    }
+   ],
+   "breakeven_rate_Bps": 1913459854.0145986,
+   "win_share_by_length_all_banked": [
+    {
+     "hit_length_tokens": "< 3328 (short)",
+     "n": 43,
+     "n_beat_recompute": 41,
+     "share_beat_recompute": 0.9534883720930233,
+     "ci_wilson": [
+      0.8454450187663708,
+      0.9871507400214253
+     ],
+     "median_load_over_recompute": 0.04343778512773723
+    },
+    {
+     "hit_length_tokens": "3328 (one document)",
+     "n": 7916,
+     "n_beat_recompute": 3965,
+     "share_beat_recompute": 0.5008842849924204,
+     "ci_wilson": [
+      0.4898720342460154,
+      0.5118956779074015
+     ],
+     "median_load_over_recompute": 0.9983820645880124
+    },
+    {
+     "hit_length_tokens": "3329..6655",
+     "n": 1,
+     "n_beat_recompute": 1,
+     "share_beat_recompute": 1.0,
+     "ci_wilson": [
+      0.2065493117918027,
+      1.0
+     ],
+     "median_load_over_recompute": 0.036088481925616964
+    },
+    {
+     "hit_length_tokens": "6656 (two documents)",
+     "n": 1525,
+     "n_beat_recompute": 859,
+     "share_beat_recompute": 0.5632786885245902,
+     "ci_wilson": [
+      0.5382574880035043,
+      0.5879818933782803
+     ],
+     "median_load_over_recompute": 0.8727468328888265
+    }
+   ],
+   "win_share_by_length_disk_class_banked": [
+    {
+     "hit_length_tokens": "< 3328 (short)",
+     "n": 9,
+     "n_beat_recompute": 7,
+     "share_beat_recompute": 0.7777777777777778,
+     "ci_wilson": [
+      0.4525889666922117,
+      0.9367748934594303
+     ],
+     "median_load_over_recompute": 0.1902850643755069
+    },
+    {
+     "hit_length_tokens": "3328 (one document)",
+     "n": 4474,
+     "n_beat_recompute": 1734,
+     "share_beat_recompute": 0.3875726419311578,
+     "ci_wilson": [
+      0.37339897523403603,
+      0.401939207406461
+     ],
+     "median_load_over_recompute": 1.2382928196062606
+    },
+    {
+     "hit_length_tokens": "6656 (two documents)",
+     "n": 1101,
+     "n_beat_recompute": 515,
+     "share_beat_recompute": 0.4677565849227975,
+     "ci_wilson": [
+      0.43844708748685524,
+      0.4972902986971399
+     ],
+     "median_load_over_recompute": 1.0675661167356822
+    }
+   ],
+   "quantile_profile_disk_class_banked": [
+    {
+     "stat": "q05",
+     "t_setup_s": -0.03422214000000001,
+     "ci": [
+      -0.35265697850000005,
+      -0.013313790000000002
+     ],
+     "implied_rate_Bps": 9535907404.064505,
+     "n_lo": 4474,
+     "n_hi": 1101
+    },
+    {
+     "stat": "q10",
+     "t_setup_s": -0.4753086999999999,
+     "ci": [
+      -0.5403638089999999,
+      -0.4291961955
+     ],
+     "implied_rate_Bps": 2603889176.6627674,
+     "n_lo": 4474,
+     "n_hi": 1101
+    },
+    {
+     "stat": "q25",
+     "t_setup_s": 0.16412865000000032,
+     "ci": [
+      0.07779641374999989,
+      0.23968524999999982
+     ],
+     "implied_rate_Bps": 3369891447.5674353,
+     "n_lo": 4474,
+     "n_hi": 1101
+    },
+    {
+     "stat": "q50",
+     "t_setup_s": 0.31136180000000013,
+     "ci": [
+      0.2165907049999999,
+      0.45033837250000025
+     ],
+     "implied_rate_Bps": 2133559056.8752675,
+     "n_lo": 4474,
+     "n_hi": 1101
+    },
+    {
+     "stat": "q75",
+     "t_setup_s": 2.766696350000001,
+     "ci": [
+      2.2515380912500005,
+      3.2031202674999997
+     ],
+     "implied_rate_Bps": 1439990251.6804914,
+     "n_lo": 4474,
+     "n_hi": 1101
+    },
+    {
+     "stat": "q90",
+     "t_setup_s": 3.2888305000000004,
+     "ci": [
+      2.7955552975000004,
+      3.715434919500002
+     ],
+     "implied_rate_Bps": 817380128.8091389,
+     "n_lo": 4474,
+     "n_hi": 1101
+    },
+    {
+     "stat": "mean",
+     "t_setup_s": 1.0877530026958464,
+     "ci": [
+      0.891759819203993,
+      1.285849347592834
+     ],
+     "implied_rate_Bps": 1599838619.4760394,
+     "n_lo": 4474,
+     "n_hi": 1101
+    }
+   ],
+   "per_arm": {
+    "lm_a1_admit": {
+     "n_loads": 726,
+     "class": "admit",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_a1_admit.log",
+     "fit": null
+    },
+    "lm_a1_plain": {
+     "n_loads": 726,
+     "class": "disk",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_a1_plain.log",
+     "fit": null
+    },
+    "lm_a2_admit": {
+     "n_loads": 617,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T62",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_a2_admit.log",
+     "fit": {
+      "t_setup_s": 0.09005072141764359,
+      "ci_row": [
+       -0.25228223385129567,
+       0.4038920566774723
+      ],
+      "implied_rate_Bps": 2564303406.218917,
+      "r2": 0.050829975012531725
+     }
+    },
+    "lm_a2_plain": {
+     "n_loads": 535,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T62",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 101,
+     "source": "logs/serve_lmcache_lm_a2_plain.log",
+     "fit": {
+      "t_setup_s": 1.5812135545794672,
+      "ci_row": [
+       1.0023581968472406,
+       2.212042431853052
+      ],
+      "implied_rate_Bps": 2492942734.537723,
+      "r2": 0.016722816696400966
+     }
+    },
+    "lm_c10_disk": {
+     "n_loads": 504,
+     "class": "disk",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_c10_disk.log",
+     "fit": null
+    },
+    "lm_c10_disk_wait": {
+     "n_loads": 42,
+     "class": "rule",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_c10_disk_wait.log",
+     "fit": null
+    },
+    "lm_c11_disk": {
+     "n_loads": 564,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T49c11",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_c11_disk.log",
+     "fit": {
+      "t_setup_s": 1.0423210268712872,
+      "ci_row": [
+       0.2677034792505465,
+       1.776797589086257
+      ],
+      "implied_rate_Bps": 1705830480.1950428,
+      "r2": 0.02747176221445613
+     }
+    },
+    "lm_c11_disk_wait": {
+     "n_loads": 45,
+     "class": "rule",
+     "banked": true,
+     "banked_by": [
+      "T49c11",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_c11_disk_wait.log",
+     "fit": null
+    },
+    "lm_c9_disk": {
+     "n_loads": 504,
+     "class": "disk",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_c9_disk.log",
+     "fit": null
+    },
+    "lm_c9_disk_wait": {
+     "n_loads": 46,
+     "class": "rule",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_c9_disk_wait.log",
+     "fit": null
+    },
+    "lm_l1c16_admit": {
+     "n_loads": 602,
+     "class": "admit",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l1c16_admit.log",
+     "fit": null
+    },
+    "lm_l1c16_both": {
+     "n_loads": 599,
+     "class": "admit",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l1c16_both.log",
+     "fit": null
+    },
+    "lm_l1c32_admit": {
+     "n_loads": 601,
+     "class": "admit",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l1c32_admit.log",
+     "fit": null
+    },
+    "lm_l1c32_both": {
+     "n_loads": 602,
+     "class": "admit",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l1c32_both.log",
+     "fit": null
+    },
+    "lm_l6_disk": {
+     "n_loads": 272,
+     "class": "disk",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l6_disk.log",
+     "fit": null
+    },
+    "lm_l6_disk_gated": {
+     "n_loads": 257,
+     "class": "disk",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l6_disk_gated.log",
+     "fit": null
+    },
+    "lm_l7_disk": {
+     "n_loads": 726,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T44",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l7_disk.log",
+     "fit": {
+      "t_setup_s": 1.152228985396753,
+      "ci_row": [
+       0.734137780207282,
+       1.6514988446246552
+      ],
+      "implied_rate_Bps": 1677277591.4482071,
+      "r2": 0.041372024466047375
+     }
+    },
+    "lm_l7_disk_adaptive": {
+     "n_loads": 672,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T44",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l7_disk_adaptive.log",
+     "fit": {
+      "t_setup_s": 1.3377896760816528,
+      "ci_row": [
+       0.8073064638563726,
+       1.8446574022747086
+      ],
+      "implied_rate_Bps": 1721423210.8903737,
+      "r2": 0.03801772079384824
+     }
+    },
+    "lm_l7_disk_gated": {
+     "n_loads": 670,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T44",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_l7_disk_gated.log",
+     "fit": {
+      "t_setup_s": 0.9950169925224044,
+      "ci_row": [
+       0.49991079297376545,
+       1.5082615047799166
+      ],
+      "implied_rate_Bps": 1345004304.6786995,
+      "r2": 0.05810034194487845
+     }
+    },
+    "lm_m1_disk": {
+     "n_loads": 563,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T82",
+      "results/notes/t82_lmcache_mtds_2026-09-12.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_m1_disk.log",
+     "fit": {
+      "t_setup_s": 1.3705926966653788,
+      "ci_row": [
+       0.7379625368248802,
+       2.033226887002789
+      ],
+      "implied_rate_Bps": 2440472086.3957624,
+      "r2": 0.014651096553753407
+     }
+    },
+    "lm_m1_disk_mtdsm": {
+     "n_loads": 47,
+     "class": "rule",
+     "banked": true,
+     "banked_by": [
+      "T82",
+      "results/notes/t82_lmcache_mtds_2026-09-12.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_m1_disk_mtdsm.log",
+     "fit": null
+    },
+    "lm_m1_disk_mtdsn": {
+     "n_loads": 564,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T82",
+      "results/notes/t82_lmcache_mtds_2026-09-12.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_m1_disk_mtdsn.log",
+     "fit": {
+      "t_setup_s": 1.0024385133836424,
+      "ci_row": [
+       0.3202555442711612,
+       1.6228237513243435
+      ],
+      "implied_rate_Bps": 1727515075.3033118,
+      "r2": 0.027360231893509668
+     }
+    },
+    "lm_m1_disk_wait": {
+     "n_loads": 42,
+     "class": "rule",
+     "banked": true,
+     "banked_by": [
+      "T82",
+      "results/notes/t82_lmcache_mtds_2026-09-12.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_m1_disk_wait.log",
+     "fit": null
+    },
+    "lm_n1_both": {
+     "n_loads": 600,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T81",
+      "results/notes/t81_stock_anchor_2026-09-11.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_n1_both.log",
+     "fit": {
+      "t_setup_s": 0.09684295425645528,
+      "ci_row": [
+       -0.2424149230457497,
+       0.402016433307601
+      ],
+      "implied_rate_Bps": 2637864321.178846,
+      "r2": 0.04246415574656659
+     }
+    },
+    "lm_n2_both": {
+     "n_loads": 593,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T88",
+      "results/notes/t88_third_anchor_2026-09-13.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_n2_both.log",
+     "fit": {
+      "t_setup_s": 0.32305269130670833,
+      "ci_row": [
+       -0.00450525339454033,
+       0.637097964327934
+      ],
+      "implied_rate_Bps": 3410627365.9668612,
+      "r2": 0.022484504080398926
+     }
+    },
+    "lm_s1_admit": {
+     "n_loads": 601,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T76",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_s1_admit.log",
+     "fit": {
+      "t_setup_s": 0.382958590472976,
+      "ci_row": [
+       0.13811965174525792,
+       0.632248142372029
+      ],
+      "implied_rate_Bps": 3766709663.0469933,
+      "r2": 0.019989270749569688
+     }
+    },
+    "lm_s1_both": {
+     "n_loads": 592,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T76",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_s1_both.log",
+     "fit": {
+      "t_setup_s": 0.36741582952032603,
+      "ci_row": [
+       0.06102525932696977,
+       0.6590516920694685
+      ],
+      "implied_rate_Bps": 3530919634.558198,
+      "r2": 0.02159204701528228
+     }
+    },
+    "lm_s1_disk": {
+     "n_loads": 564,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T76",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_s1_disk.log",
+     "fit": {
+      "t_setup_s": 0.6300603427605331,
+      "ci_row": [
+       -0.10474507253604597,
+       1.3668966489098235
+      ],
+      "implied_rate_Bps": 1230387239.2247765,
+      "r2": 0.050209552336896834
+     }
+    },
+    "lm_s1_disk_wait": {
+     "n_loads": 45,
+     "class": "rule",
+     "banked": true,
+     "banked_by": [
+      "T76",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_s1_disk_wait.log",
+     "fit": null
+    },
+    "lm_s1_rule": {
+     "n_loads": 62,
+     "class": "rule",
+     "banked": true,
+     "banked_by": [
+      "T54",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_s1_rule.log",
+     "fit": null
+    },
+    "lm_s1_rule_admit": {
+     "n_loads": 607,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T54",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_s1_rule_admit.log",
+     "fit": {
+      "t_setup_s": 0.36827548351168193,
+      "ci_row": [
+       0.11540177575238776,
+       0.6108914054636416
+      ],
+      "implied_rate_Bps": 3710169505.31804,
+      "r2": 0.023493443005998538
+     }
+    },
+    "lm_w1r_both": {
+     "n_loads": 372,
+     "class": "admit",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w1r_both.log",
+     "fit": null
+    },
+    "lm_w1r_disk": {
+     "n_loads": 316,
+     "class": "disk",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w1r_disk.log",
+     "fit": null
+    },
+    "lm_w1z_both": {
+     "n_loads": 420,
+     "class": "admit",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w1z_both.log",
+     "fit": null
+    },
+    "lm_w1z_cpuonly": {
+     "n_loads": 1,
+     "class": "cpuonly",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": false,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w1z_cpuonly.log",
+     "fit": null
+    },
+    "lm_w1z_disk": {
+     "n_loads": 380,
+     "class": "disk",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w1z_disk.log",
+     "fit": null
+    },
+    "lm_w8_disk": {
+     "n_loads": 726,
+     "class": "disk",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w8_disk.log",
+     "fit": null
+    },
+    "lm_w8_disk_wait": {
+     "n_loads": 671,
+     "class": "rule",
+     "banked": false,
+     "banked_by": [
+      null,
+      null
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w8_disk_wait.log",
+     "fit": null
+    },
+    "lm_w9_disk": {
+     "n_loads": 726,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T46",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w9_disk.log",
+     "fit": {
+      "t_setup_s": 0.9377067060655004,
+      "ci_row": [
+       0.4098682002190963,
+       1.4085962368555835
+      ],
+      "implied_rate_Bps": 1360196197.8150392,
+      "r2": 0.06077995205140352
+     }
+    },
+    "lm_w9_disk_wait": {
+     "n_loads": 50,
+     "class": "rule",
+     "banked": true,
+     "banked_by": [
+      "T46",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_w9_disk_wait.log",
+     "fit": null
+    }
+   }
+  },
+  "qwen": {
+   "label": "Qwen2.5-7B TP1",
+   "constants": {
+    "label": "Qwen2.5-7B TP1",
+    "bytes_per_token": 57344,
+    "c1_s": 0.000213,
+    "B_measured": 1468000000.0,
+    "B_nominal": 3500000000.0,
+    "source": "results/notes/mtds_eq9_binding_2026-09-10.md"
+   },
+   "n_completed_loads_banked": 5476,
+   "n_banked_arms_with_loads": 10,
+   "n_failed_retrieves_excluded": 0,
+   "failed_retrieve_cost_median_s": null,
+   "chunk_recompute_s": 0.054528,
+   "n_unpaired_rank_lines_excluded": 0,
+   "implied_bytes_per_token_from_logged_size": 57338.32508726583,
+   "parsing_checks": {
+    "rank_pairs": 0,
+    "rank_time_disagreement_median": null,
+    "consecutive_retrieve_pairs_within_a_rank": 5466,
+    "of_which_overlap_in_time": 0
+   },
+   "load_length_distribution_tokens": {
+    "2048": 1,
+    "2304": 10,
+    "2560": 1,
+    "3328": 4358,
+    "6656": 1106
+   },
+   "min_load_tokens": 2048,
+   "lookup_hit_tokens": {
+    "n": 6056,
+    "min": 2048,
+    "share_below_one_chunk": 0.0
+   },
+   "need_to_load_tokens": {
+    "n": 5476,
+    "min": 2048
+   },
+   "fits": {
+    "A_all_banked": {
+     "n": 5476,
+     "n_arms": 10,
+     "n_distinct_sizes": 5,
+     "fit": {
+      "t_setup_s": -0.007573441790490274,
+      "s_per_byte": 1.3195925421594695e-10,
+      "implied_rate_Bps": 7578096784.053759,
+      "r2": 0.33935035544150605
+     },
+     "ci_row": {
+      "a": [
+       -0.00904176211212941,
+       -0.00612945371667577
+      ],
+      "b": [
+       1.2495188831892419e-10,
+       1.3917050897200578e-10
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": {
+      "a": [
+       -0.0099945254071286,
+       0.00033808565701400506
+      ],
+      "b": [
+       8.048790541160687e-11,
+       1.456996362739296e-10
+      ],
+      "n_boot": 2000
+     },
+     "min_t_s": 0.0051113,
+     "min_t_tokens": 2048,
+     "arms": {
+      "lm_q1_admit": 617,
+      "lm_q1_both": 617,
+      "lm_q1_cpuonly": 228,
+      "lm_q1_disk": 774,
+      "lm_q1_disk_wait": 774,
+      "lm_qLc32_both": 617,
+      "lm_qLc32_cpuonly": 230,
+      "lm_qLc32_disk": 774,
+      "lm_qn1_both": 617,
+      "lm_qn1_cpuonly": 228
+     },
+     "t_setup_ci_conservative": [
+      -0.0099945254071286,
+      0.00033808565701400506
+     ],
+     "ci_excludes_zero_positive": false,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 1468000000.0,
+       "load_us_per_token": 39.06267029972752,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.010000043596730245,
+       "t_setup_over_chunk_transfer": -0.7573408772904343,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 1.9437210953887343,
+       "t_setup_needed_for_one_chunk_s": 0.04452795640326976,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 16.384,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.004194304,
+       "t_setup_over_chunk_transfer": -1.8056492305970844,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 1.719522607590456,
+       "t_setup_needed_for_one_chunk_s": 0.050333696,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "fitted": {
+       "rate_Bps": 7578096784.053759,
+       "load_us_per_token": 7.5670714737592615,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.001937170297282371,
+       "t_setup_over_chunk_transfer": -3.9095384650048315,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 1.6457228129852615,
+       "t_setup_needed_for_one_chunk_s": 0.052590829702717626,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      }
+     }
+    },
+    "B_cpuonly_banked": {
+     "n": 686,
+     "n_arms": 3,
+     "n_distinct_sizes": 5,
+     "fit": {
+      "t_setup_s": 0.00018754351390101384,
+      "s_per_byte": 4.0102359367943405e-11,
+      "implied_rate_Bps": 24936188687.17658,
+      "r2": 0.9746066386203959
+     },
+     "ci_row": {
+      "a": [
+       -2.2600299316978802e-05,
+       0.000370066702565127
+      ],
+      "b": [
+       3.9169874810341087e-11,
+       4.11948146132411e-11
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": null,
+     "min_t_s": 0.0051113,
+     "min_t_tokens": 2048,
+     "arms": {
+      "lm_q1_cpuonly": 228,
+      "lm_qLc32_cpuonly": 230,
+      "lm_qn1_cpuonly": 228
+     },
+     "t_setup_ci_conservative": [
+      -2.2600299316978802e-05,
+      0.000370066702565127
+     ],
+     "ci_excludes_zero_positive": false,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 1468000000.0,
+       "load_us_per_token": 39.06267029972752,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.010000043596730245,
+       "t_setup_over_chunk_transfer": 0.018754269627617993,
+       "L_star_tokens": 1.0782246354143037,
+       "L_star_tokens_at_ci_upper": 2.12758643129007,
+       "t_setup_needed_for_one_chunk_s": 0.04452795640326976,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 16.384,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.004194304,
+       "t_setup_over_chunk_transfer": 0.04471385810399385,
+       "L_star_tokens": 0.9538568270182175,
+       "L_star_tokens_at_ci_upper": 1.8821799983985383,
+       "t_setup_needed_for_one_chunk_s": 0.050333696,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "fitted": {
+       "rate_Bps": 24936188687.17658,
+       "load_us_per_token": 2.2996296955953466,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.0005887052020724087,
+       "t_setup_over_chunk_transfer": 0.3185694864608087,
+       "L_star_tokens": 0.8900957963674413,
+       "L_star_tokens_at_ci_upper": 1.756364746917537,
+       "t_setup_needed_for_one_chunk_s": 0.05393929479792759,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      }
+     }
+    },
+    "C_short_rule_arms_banked": {
+     "n": 1,
+     "n_arms": 1,
+     "n_distinct_sizes": 1,
+     "fit": null,
+     "why_no_fit": "fewer than 10 loads",
+     "arms": {
+      "lm_q1_disk_wait": 1
+     }
+    },
+    "D_class_disk_banked": {
+     "n": 1548,
+     "n_arms": 2,
+     "n_distinct_sizes": 3,
+     "fit": {
+      "t_setup_s": -0.006077535496888161,
+      "s_per_byte": 1.4543575870675794e-10,
+      "implied_rate_Bps": 6875888082.079591,
+      "r2": 0.34415929786612753
+     },
+     "ci_row": {
+      "a": [
+       -0.008833527228002793,
+       -0.003503353564597154
+      ],
+      "b": [
+       1.3367571483721402e-10,
+       1.5832646147421934e-10
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": null,
+     "min_t_s": 0.0054924,
+     "min_t_tokens": 2304,
+     "arms": {
+      "lm_q1_disk": 774,
+      "lm_qLc32_disk": 774
+     },
+     "t_setup_ci_conservative": [
+      -0.008833527228002793,
+      -0.003503353564597154
+     ],
+     "ci_excludes_zero_positive": false,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 1468000000.0,
+       "load_us_per_token": 39.06267029972752,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.010000043596730245,
+       "t_setup_over_chunk_transfer": -0.6077509000936113,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 0.0,
+       "t_setup_needed_for_one_chunk_s": 0.04452795640326976,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 16.384,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.004194304,
+       "t_setup_over_chunk_transfer": -1.448997377607384,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 0.0,
+       "t_setup_needed_for_one_chunk_s": 0.050333696,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "fitted": {
+       "rate_Bps": 6875888082.079591,
+       "load_us_per_token": 8.339868147280328,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.002135006245703764,
+       "t_setup_over_chunk_transfer": -2.8466125141871976,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 0.0,
+       "t_setup_needed_for_one_chunk_s": 0.052392993754296235,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      }
+     }
+    },
+    "D_class_admit_banked": {
+     "n": 2468,
+     "n_arms": 4,
+     "n_distinct_sizes": 3,
+     "fit": {
+      "t_setup_s": 0.0013556960322062793,
+      "s_per_byte": 8.411708532535467e-11,
+      "implied_rate_Bps": 11888191276.862738,
+      "r2": 0.2986509405061236
+     },
+     "ci_row": {
+      "a": [
+       -0.0002441792801739554,
+       0.0028569873762164725
+      ],
+      "b": [
+       7.667532627892792e-11,
+       9.211606252476275e-11
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": null,
+     "min_t_s": 0.0053305,
+     "min_t_tokens": 2304,
+     "arms": {
+      "lm_q1_admit": 617,
+      "lm_q1_both": 617,
+      "lm_qLc32_both": 617,
+      "lm_qn1_both": 617
+     },
+     "t_setup_ci_conservative": [
+      -0.0002441792801739554,
+      0.0028569873762164725
+     ],
+     "ci_excludes_zero_positive": false,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 1468000000.0,
+       "load_us_per_token": 39.06267029972752,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.010000043596730245,
+       "t_setup_over_chunk_transfer": 0.13556901218406256,
+       "L_star_tokens": 7.794163763134714,
+       "L_star_tokens_at_ci_upper": 16.425383677785625,
+       "t_setup_needed_for_one_chunk_s": 0.04452795640326976,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 16.384,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.004194304,
+       "t_setup_over_chunk_transfer": 0.3232231216922472,
+       "L_star_tokens": 6.8951460318909925,
+       "L_star_tokens_at_ci_upper": 14.530797982953944,
+       "t_setup_needed_for_one_chunk_s": 0.050333696,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "fitted": {
+       "rate_Bps": 11888191276.862738,
+       "load_us_per_token": 4.823610140897138,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.0012348441960696674,
+       "t_setup_over_chunk_transfer": 1.0978680845091762,
+       "L_star_tokens": 6.512246816864469,
+       "L_star_tokens_at_ci_upper": 13.723877996684099,
+       "t_setup_needed_for_one_chunk_s": 0.053293155803930334,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      }
+     }
+    },
+    "D_class_rule_banked": {
+     "n": 774,
+     "n_arms": 1,
+     "n_distinct_sizes": 3,
+     "fit": {
+      "t_setup_s": -0.005959515267774253,
+      "s_per_byte": 1.4423690670658264e-10,
+      "implied_rate_Bps": 6933038310.605717,
+      "r2": 0.3401994423405287
+     },
+     "ci_row": {
+      "a": [
+       -0.009946725808544757,
+       -0.0021633233712913583
+      ],
+      "b": [
+       1.278377039675068e-10,
+       1.621310787409289e-10
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": null,
+     "min_t_s": 0.0063656,
+     "min_t_tokens": 2304,
+     "arms": {
+      "lm_q1_disk_wait": 774
+     },
+     "t_setup_ci_conservative": [
+      -0.009946725808544757,
+      -0.0021633233712913583
+     ],
+     "ci_excludes_zero_positive": false,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 1468000000.0,
+       "load_us_per_token": 39.06267029972752,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.010000043596730245,
+       "t_setup_over_chunk_transfer": -0.5959489286349571,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 0.0,
+       "t_setup_needed_for_one_chunk_s": 0.04452795640326976,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 16.384,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.004194304,
+       "t_setup_over_chunk_transfer": -1.420859162276805,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 0.0,
+       "t_setup_needed_for_one_chunk_s": 0.050333696,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "fitted": {
+       "rate_Bps": 6933038310.605717,
+       "load_us_per_token": 8.271121178182275,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.0021174070216146623,
+       "t_setup_over_chunk_transfer": -2.8145345731543525,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 0.0,
+       "t_setup_needed_for_one_chunk_s": 0.05241059297838534,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      }
+     }
+    },
+    "S_every_arm_with_a_retrieved_line": {
+     "n": 5476,
+     "n_arms": 10,
+     "n_distinct_sizes": 5,
+     "fit": {
+      "t_setup_s": -0.007573441790490274,
+      "s_per_byte": 1.3195925421594695e-10,
+      "implied_rate_Bps": 7578096784.053759,
+      "r2": 0.33935035544150605
+     },
+     "ci_row": {
+      "a": [
+       -0.00904176211212941,
+       -0.00612945371667577
+      ],
+      "b": [
+       1.2495188831892419e-10,
+       1.3917050897200578e-10
+      ],
+      "n_boot": 2000
+     },
+     "ci_arm_cluster": {
+      "a": [
+       -0.0099945254071286,
+       0.00033808565701400506
+      ],
+      "b": [
+       8.048790541160687e-11,
+       1.456996362739296e-10
+      ],
+      "n_boot": 2000
+     },
+     "min_t_s": 0.0051113,
+     "min_t_tokens": 2048,
+     "arms": {
+      "lm_q1_admit": 617,
+      "lm_q1_both": 617,
+      "lm_q1_cpuonly": 228,
+      "lm_q1_disk": 774,
+      "lm_q1_disk_wait": 774,
+      "lm_qLc32_both": 617,
+      "lm_qLc32_cpuonly": 230,
+      "lm_qLc32_disk": 774,
+      "lm_qn1_both": 617,
+      "lm_qn1_cpuonly": 228
+     },
+     "t_setup_ci_conservative": [
+      -0.0099945254071286,
+      0.00033808565701400506
+     ],
+     "ci_excludes_zero_positive": false,
+     "L_star": {
+      "measured": {
+       "rate_Bps": 1468000000.0,
+       "load_us_per_token": 39.06267029972752,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.010000043596730245,
+       "t_setup_over_chunk_transfer": -0.7573408772904343,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 1.9437210953887343,
+       "t_setup_needed_for_one_chunk_s": 0.04452795640326976,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "nominal": {
+       "rate_Bps": 3500000000.0,
+       "load_us_per_token": 16.384,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.004194304,
+       "t_setup_over_chunk_transfer": -1.8056492305970844,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 1.719522607590456,
+       "t_setup_needed_for_one_chunk_s": 0.050333696,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      },
+      "fitted": {
+       "rate_Bps": 7578096784.053759,
+       "load_us_per_token": 7.5670714737592615,
+       "c1_us_per_token": 213.0,
+       "defined": true,
+       "meaning_when_undefined": null,
+       "chunk_transfer_s": 0.001937170297282371,
+       "t_setup_over_chunk_transfer": -3.9095384650048315,
+       "L_star_tokens": 0.0,
+       "L_star_tokens_at_ci_upper": 1.6457228129852615,
+       "t_setup_needed_for_one_chunk_s": 0.052590829702717626,
+       "share_of_completed_loads_below": 0.0,
+       "share_of_completed_loads_below_at_ci_upper": 0.0,
+       "share_of_lookup_hits_below": 0.0
+      }
+     }
+    }
+   },
+   "quantile_profile_all_banked": [
+    {
+     "stat": "q05",
+     "t_setup_s": 0.0002812200000000013,
+     "ci": [
+      0.0002469878750000016,
+      0.0003243267499999999
+     ],
+     "implied_rate_Bps": 25795698257.60848,
+     "n_lo": 4358,
+     "n_hi": 1106
+    },
+    {
+     "stat": "q10",
+     "t_setup_s": 0.00021646999999999986,
+     "ci": [
+      0.00015911524999999874,
+      0.0003003055000000008
+     ],
+     "implied_rate_Bps": 25421920516.215664,
+     "n_lo": 4358,
+     "n_hi": 1106
+    },
+    {
+     "stat": "q25",
+     "t_setup_s": -0.013897974999999996,
+     "ci": [
+      -0.014361167499999997,
+      -0.01347647875
+     ],
+     "implied_rate_Bps": 8760274686.937683,
+     "n_lo": 4358,
+     "n_hi": 1106
+    },
+    {
+     "stat": "q50",
+     "t_setup_s": 0.0007591500000000001,
+     "ci": [
+      0.0005105600000000021,
+      0.0009708299999999949
+     ],
+     "implied_rate_Bps": 9041375435.271822,
+     "n_lo": 4358,
+     "n_hi": 1106
+    },
+    {
+     "stat": "q75",
+     "t_setup_s": -0.00040057499999999677,
+     "ci": [
+      -0.001281463749999999,
+      0.00039025312499999643
+     ],
+     "implied_rate_Bps": 8259827307.86377,
+     "n_lo": 4358,
+     "n_hi": 1106
+    },
+    {
+     "stat": "q90",
+     "t_setup_s": -0.026902350000000005,
+     "ci": [
+      -0.028310095,
+      -0.025379738000000016
+     ],
+     "implied_rate_Bps": 3682977246.849489,
+     "n_lo": 4358,
+     "n_hi": 1106
+    },
+    {
+     "stat": "mean",
+     "t_setup_s": -0.00754174762623995,
+     "ci": [
+      -0.008926337955972759,
+      -0.006070211447388018
+     ],
+     "implied_rate_Bps": 7584373490.835667,
+     "n_lo": 4358,
+     "n_hi": 1106
+    }
+   ],
+   "breakeven_rate_Bps": 269220657.2769953,
+   "win_share_by_length_all_banked": [
+    {
+     "hit_length_tokens": "< 3328 (short)",
+     "n": 12,
+     "n_beat_recompute": 12,
+     "share_beat_recompute": 1.0,
+     "ci_wilson": [
+      0.7575059904469021,
+      1.0
+     ],
+     "median_load_over_recompute": 0.011042787395670318
+    },
+    {
+     "hit_length_tokens": "3328 (one document)",
+     "n": 4358,
+     "n_beat_recompute": 4358,
+     "share_beat_recompute": 1.0,
+     "ci_wilson": [
+      0.9991193034140491,
+      1.0
+     ],
+     "median_load_over_recompute": 0.030847454518779342
+    },
+    {
+     "hit_length_tokens": "6656 (two documents)",
+     "n": 1106,
+     "n_beat_recompute": 1106,
+     "share_beat_recompute": 1.0,
+     "ci_wilson": [
+      0.9965387318607035,
+      0.9999999999999998
+     ],
+     "median_load_over_recompute": 0.030311985091639577
+    }
+   ],
+   "win_share_by_length_disk_class_banked": [
+    {
+     "hit_length_tokens": "< 3328 (short)",
+     "n": 2,
+     "n_beat_recompute": 2,
+     "share_beat_recompute": 1.0,
+     "ci_wilson": [
+      0.3423802239546494,
+      1.0
+     ],
+     "median_load_over_recompute": 0.011220840669014085
+    },
+    {
+     "hit_length_tokens": "3328 (one document)",
+     "n": 1060,
+     "n_beat_recompute": 1060,
+     "share_beat_recompute": 1.0,
+     "ci_wilson": [
+      0.9963890682683719,
+      1.0
+     ],
+     "median_load_over_recompute": 0.03158751184994582
+    },
+    {
+     "hit_length_tokens": "6656 (two documents)",
+     "n": 486,
+     "n_beat_recompute": 486,
+     "share_beat_recompute": 1.0,
+     "ci_wilson": [
+      0.9921577506116587,
+      0.9999999999999999
+     ],
+     "median_load_over_recompute": 0.03063792913732394
+    }
+   ],
+   "quantile_profile_disk_class_banked": [
+    {
+     "stat": "q05",
+     "t_setup_s": 0.00031408000000000217,
+     "ci": [
+      8.87127500000008e-05,
+      0.00042343312500000093
+     ],
+     "implied_rate_Bps": 25434982010.732925,
+     "n_lo": 1060,
+     "n_hi": 486
+    },
+    {
+     "stat": "q10",
+     "t_setup_s": -0.01285999,
+     "ci": [
+      -0.01381976675,
+      0.0001390665000000013
+     ],
+     "implied_rate_Bps": 9200576021.814392,
+     "n_lo": 1060,
+     "n_hi": 486
+    },
+    {
+     "stat": "q25",
+     "t_setup_s": -0.024705125,
+     "ci": [
+      -0.025771649999999997,
+      -0.017622570625000004
+     ],
+     "implied_rate_Bps": 5778572743.568625,
+     "n_lo": 1060,
+     "n_hi": 486
+    },
+    {
+     "stat": "q50",
+     "t_setup_s": 0.0013462500000000002,
+     "ci": [
+      0.0009016787500000041,
+      0.0016024524999999983
+     ],
+     "implied_rate_Bps": 9068226752.197674,
+     "n_lo": 1060,
+     "n_hi": 486
+    },
+    {
+     "stat": "q75",
+     "t_setup_s": -0.0015285999999999945,
+     "ci": [
+      -0.018185936249999996,
+      0.0009138887500000014
+     ],
+     "implied_rate_Bps": 7327195317.434264,
+     "n_lo": 1060,
+     "n_hi": 486
+    },
+    {
+     "stat": "q90",
+     "t_setup_s": -0.022338640000000007,
+     "ci": [
+      -0.025821269000000004,
+      -0.01774764899999999
+     ],
+     "implied_rate_Bps": 3737285705.277414,
+     "n_lo": 1060,
+     "n_hi": 486
+    },
+    {
+     "stat": "mean",
+     "t_setup_s": -0.006045881181768777,
+     "ci": [
+      -0.008707822611809916,
+      -0.003524362729171525
+     ],
+     "implied_rate_Bps": 6880403038.986827,
+     "n_lo": 1060,
+     "n_hi": 486
+    }
+   ],
+   "per_arm": {
+    "lm_q1_admit": {
+     "n_loads": 617,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T53",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_q1_admit.log",
+     "fit": {
+      "t_setup_s": 0.0015327144815686748,
+      "ci_row": [
+       -0.0011824597324829045,
+       0.004876309947193144
+      ],
+      "implied_rate_Bps": 11963281276.420673,
+      "r2": 0.29505450101771413
+     }
+    },
+    "lm_q1_both": {
+     "n_loads": 617,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T53",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_q1_both.log",
+     "fit": {
+      "t_setup_s": 0.0011719806354727677,
+      "ci_row": [
+       -0.001834267704541848,
+       0.004610810036182088
+      ],
+      "implied_rate_Bps": 11725841865.506075,
+      "r2": 0.3012406248184737
+     }
+    },
+    "lm_q1_cpuonly": {
+     "n_loads": 228,
+     "class": "cpuonly",
+     "banked": true,
+     "banked_by": [
+      "T53",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": false,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_q1_cpuonly.log",
+     "fit": null
+    },
+    "lm_q1_disk": {
+     "n_loads": 774,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T53",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_q1_disk.log",
+     "fit": {
+      "t_setup_s": -0.006448342792816985,
+      "ci_row": [
+       -0.010522021349971804,
+       -0.0022958467172162406
+      ],
+      "implied_rate_Bps": 6766817012.467827,
+      "r2": 0.3330968738072867
+     }
+    },
+    "lm_q1_disk_wait": {
+     "n_loads": 774,
+     "class": "rule",
+     "banked": true,
+     "banked_by": [
+      "T53",
+      "tools/lmcache_ttft_table.py SETS"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_q1_disk_wait.log",
+     "fit": {
+      "t_setup_s": -0.005959515267774253,
+      "ci_row": [
+       -0.01000897054422378,
+       -0.002097021653651805
+      ],
+      "implied_rate_Bps": 6933038310.605717,
+      "r2": 0.3401994423405287
+     }
+    },
+    "lm_qLc32_both": {
+     "n_loads": 617,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T87",
+      "results/notes/t87_qwen_load_2026-09-12.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_qLc32_both.log",
+     "fit": {
+      "t_setup_s": 0.0014793805787887172,
+      "ci_row": [
+       -0.0013985035016514213,
+       0.004930500060431405
+      ],
+      "implied_rate_Bps": 11993955362.9203,
+      "r2": 0.29290950657710024
+     }
+    },
+    "lm_qLc32_cpuonly": {
+     "n_loads": 230,
+     "class": "cpuonly",
+     "banked": true,
+     "banked_by": [
+      "T87",
+      "results/notes/t87_qwen_load_2026-09-12.md"
+     ],
+     "has_disk": false,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_qLc32_cpuonly.log",
+     "fit": null
+    },
+    "lm_qLc32_disk": {
+     "n_loads": 774,
+     "class": "disk",
+     "banked": true,
+     "banked_by": [
+      "T87",
+      "results/notes/t87_qwen_load_2026-09-12.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_qLc32_disk.log",
+     "fit": {
+      "t_setup_s": -0.0057067282009593545,
+      "ci_row": [
+       -0.009211098587110578,
+       -0.001962843546734967
+      ],
+      "implied_rate_Bps": 6988532883.199991,
+      "r2": 0.3570711773494222
+     }
+    },
+    "lm_qn1_both": {
+     "n_loads": 617,
+     "class": "admit",
+     "banked": true,
+     "banked_by": [
+      "T84",
+      "results/notes/t84_stock_anchor_qwen_2026-09-12.md"
+     ],
+     "has_disk": true,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_qn1_both.log",
+     "fit": {
+      "t_setup_s": 0.001238708432994954,
+      "ci_row": [
+       -0.001592996928354573,
+       0.004488096299389046
+      ],
+      "implied_rate_Bps": 11873356892.885052,
+      "r2": 0.3056526236907129
+     }
+    },
+    "lm_qn1_cpuonly": {
+     "n_loads": 228,
+     "class": "cpuonly",
+     "banked": true,
+     "banked_by": [
+      "T84",
+      "results/notes/t84_stock_anchor_qwen_2026-09-12.md"
+     ],
+     "has_disk": false,
+     "n_failed": 0,
+     "source": "logs/serve_lmcache_lm_qn1_cpuonly.log",
+     "fit": null
+    }
+   }
+  }
+ },
+ "our_tier": {
+  "decision_logs": {
+   "logs/wait_decisions_flip_w7q.jsonl": {
+    "n_rows": 2500,
+    "n_priced": 2499,
+    "n_fetched": 2013,
+    "model_by_identity": "qwen",
+    "identity_max_abs_residual_s": 4.998358347524379e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6752,
+     6761,
+     6786
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_flip_w8l.jsonl": {
+    "n_rows": 2700,
+    "n_priced": 2699,
+    "n_fetched": 1347,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.999999999988347e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_hybrid_h7.jsonl": {
+    "n_rows": 202720,
+    "n_priced": 202509,
+    "n_fetched": 201005,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.997124400940578e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t68_pol_p1l.jsonl": {
+    "n_rows": 2580,
+    "n_priced": 2579,
+    "n_fetched": 83,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.982668167174964e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t80_online_p1l.jsonl": {
+    "n_rows": 2620,
+    "n_priced": 2619,
+    "n_fetched": 719,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.999999999988347e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t80_rule_p1l.jsonl": {
+    "n_rows": 2720,
+    "n_priced": 2719,
+    "n_fetched": 1283,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.994279490322384e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t89_x00_d1l.nofeed_ids.jsonl": {
+    "n_rows": 2720,
+    "n_priced": 2719,
+    "n_fetched": 1302,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.999999999988347e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": false,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t89_x05_d1l.jsonl": {
+    "n_rows": 2700,
+    "n_priced": 2699,
+    "n_fetched": 1184,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.999999999988347e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t89_x10_d1l.jsonl": {
+    "n_rows": 2660,
+    "n_priced": 2659,
+    "n_fetched": 1092,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.983310020101328e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t89_x20_d1l.jsonl": {
+    "n_rows": 2640,
+    "n_priced": 2639,
+    "n_fetched": 913,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.999999999988347e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t90_priced_p1l.jsonl": {
+    "n_rows": 2620,
+    "n_priced": 2619,
+    "n_fetched": 514,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.991004013632505e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t90_rule_p1l.jsonl": {
+    "n_rows": 2700,
+    "n_priced": 2699,
+    "n_fetched": 1297,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.990576681329628e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t91_budget_p1l.jsonl": {
+    "n_rows": 2680,
+    "n_priced": 2679,
+    "n_fetched": 1178,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.9987675112106444e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_t91_rule_p1l.jsonl": {
+    "n_rows": 2680,
+    "n_priced": 2679,
+    "n_fetched": 1284,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.999999999988347e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   },
+   "logs/wait_decisions_wait_h7.jsonl": {
+    "n_rows": 2680,
+    "n_priced": 2679,
+    "n_fetched": 1343,
+    "model_by_identity": "llama",
+    "identity_max_abs_residual_s": 4.999999999988347e-05,
+    "is_prediction_only": true,
+    "ids_joinable_rlkv": true,
+    "tokens_min_p50_max": [
+     6759,
+     6770,
+     6799
+    ],
+    "realised_fields": []
+   }
+  },
+  "gpu_leg": {
+   "llama": {
+    "n_intervals": 4429,
+    "n_transfers": 22696,
+    "arms": {
+     "t89_x00_d1l": 575,
+     "t89_x05_d1l": 575,
+     "t89_x10_d1l": 578,
+     "t89_x20_d1l": 570,
+     "t90_rule_p1l": 589,
+     "t91_rule_p1l": 578,
+     "t80_rule_p1l": 580,
+     "t68_pol_p1l": 384
+    },
+    "fit": {
+     "per_transfer_s": -0.0008025110477268629,
+     "s_per_byte": 1.0135785151844541e-10,
+     "implied_rate_Bps": 9866033908.75957
+    },
+    "ci_row": {
+     "per_transfer_s": [
+      -0.002303982611078764,
+      0.0008070602574332949
+     ],
+     "s_per_byte": [
+      9.972210093897437e-11,
+      1.0300412381840073e-10
+     ]
+    },
+    "what_it_is": "DRAM->GPU copy only, CUDA-event timed, aggregated per logging interval; NOT the SSD leg, NOT per load"
+   },
+   "qwen": {
+    "n_intervals": 2950,
+    "n_transfers": 16637,
+    "arms": {
+     "flip_w7q": 568,
+     "t55_count_p1q": 510,
+     "t55_count_p2q": 509,
+     "t55_count_p3q": 511,
+     "t55_priced_p1q": 156,
+     "t55_priced_p2q": 153,
+     "t55_priced_p3q": 543
+    },
+    "fit": {
+     "per_transfer_s": 0.0008493766648688741,
+     "s_per_byte": 8.14687997555143e-11,
+     "implied_rate_Bps": 12274637689.532354
+    },
+    "ci_row": {
+     "per_transfer_s": [
+      0.000627024250966234,
+      0.0011026961113973226
+     ],
+     "s_per_byte": [
+      8.033104940314256e-11,
+      8.247936060768188e-11
+     ]
+    },
+    "what_it_is": "DRAM->GPU copy only, CUDA-event timed, aggregated per logging interval; NOT the SSD leg, NOT per load"
+   }
+  },
+  "ssd_leg_async_lookup_delay": {
+   "llama": {
+    "per_arm": {
+     "t89_x00_d1l": {
+      "n_lookups": 1302,
+      "mean_delay_s": 7.783658732544683
+     },
+     "t89_x05_d1l": {
+      "n_lookups": 1184,
+      "mean_delay_s": 7.662021283906044
+     },
+     "t89_x10_d1l": {
+      "n_lookups": 1093,
+      "mean_delay_s": 7.651914567588043
+     },
+     "t89_x20_d1l": {
+      "n_lookups": 916,
+      "mean_delay_s": 7.039585214585773
+     },
+     "t90_rule_p1l": {
+      "n_lookups": 1297,
+      "mean_delay_s": 7.873832550072061
+     },
+     "t91_rule_p1l": {
+      "n_lookups": 1284,
+      "mean_delay_s": 7.845643953083578
+     },
+     "t80_rule_p1l": {
+      "n_lookups": 1283,
+      "mean_delay_s": 7.808760568620857
+     },
+     "t68_pol_p1l": {
+      "n_lookups": 85,
+      "mean_delay_s": 4.083986364154022
+     }
+    },
+    "what_it_is": "vLLM histogram (count, sum) per logging interval of the wait for a secondary-tier promotion; no bytes, no queue-ahead, not per load -- an aggregate mean only, so NO setup fit is possible"
+   },
+   "qwen": {
+    "per_arm": {
+     "flip_w7q": {
+      "n_lookups": 2021,
+      "mean_delay_s": 2.738222475858674
+     },
+     "t55_count_p1q": {
+      "n_lookups": 3082,
+      "mean_delay_s": 2.4226697603480267
+     },
+     "t55_count_p2q": {
+      "n_lookups": 3076,
+      "mean_delay_s": 2.41376499390919
+     },
+     "t55_count_p3q": {
+      "n_lookups": 3076,
+      "mean_delay_s": 2.4287213599123407
+     },
+     "t55_priced_p1q": {
+      "n_lookups": 725,
+      "mean_delay_s": 2.9212432336095513
+     },
+     "t55_priced_p2q": {
+      "n_lookups": 678,
+      "mean_delay_s": 2.8661537214978936
+     },
+     "t55_priced_p3q": {
+      "n_lookups": 2477,
+      "mean_delay_s": 2.697518336328973
+     }
+    },
+    "what_it_is": "vLLM histogram (count, sum) per logging interval of the wait for a secondary-tier promotion; no bytes, no queue-ahead, not per load -- an aggregate mean only, so NO setup fit is possible"
+   }
+  }
+ },
+ "verdict": {
+  "registered_condition_met": "PASSES",
+  "passes_if": "a fit on >= 1,000 completed loads from banked LMCache arms (Llama and Qwen) reporting t_setup with a CI, the chunk length below which a load cannot beat recompute at the measured rate, and the share of served hits below it",
+  "fails_if": "the load timings are not recoverable per load from the banked logs",
+  "lmcache_per_load_timings_recoverable": true,
+  "lmcache_not_logged_per_load": [
+   "which tier served each chunk (CPU buffer / page cache / drive)",
+   "bytes queued ahead (reads AND writes)"
+  ],
+  "our_tier_per_load_timings_recoverable": false,
+  "our_tier_decision_logs_are_prediction_only": true,
+  "per_model": {
+   "llama": {
+    "registered_fit": "A_all_banked",
+    "n_registered": 9485,
+    "t_setup_registered_s": 0.46285487087876787,
+    "t_setup_registered_ci": [
+     0.22530942935262666,
+     0.8042663002906119
+    ],
+    "registered_ci_excludes_zero_positive": true,
+    "registered_r2": 0.046522484769926264,
+    "L_star_at_measured_rate_defined": false,
+    "L_star_at_measured_rate_tokens": null,
+    "share_of_completed_loads_below_at_measured_rate": null,
+    "clean_path_fit": "C_short_rule_arms_banked",
+    "n_clean": 28,
+    "t_setup_clean_s": 0.000795972262432873,
+    "t_setup_clean_ci": [
+     0.0003958866929077499,
+     0.0013446624013806786
+    ],
+    "clean_largest_L_star_tokens_any_defined_rate_ci_upper": 10.826290520695025,
+    "min_served_load_tokens": 256,
+    "breakeven_rate_Bps": 1913459854.0145986,
+    "win_share_by_length_all_banked": {
+     "< 3328 (short)": 0.9534883720930233,
+     "3328 (one document)": 0.5008842849924204,
+     "3329..6655": 1.0,
+     "6656 (two documents)": 0.5632786885245902
+    },
+    "length_threshold_from_a_fixed_setup_cost_reaches_a_served_hit": false,
+    "why_the_registered_intercept_is_not_a_setup_cost": {
+     "intercept_by_arm_class_s": {
+      "D_class_disk_banked": 1.0777200685643769,
+      "D_class_admit_banked": 0.2703028111819967,
+      "D_class_rule_banked": 0.644611239417229
+     },
+     "two_level_intercept_range_over_quantiles_s": [
+      -0.39889164,
+      2.9465103799999977
+     ],
+     "disk_class_two_level_intercept_by_quantile_s": {
+      "q05": -0.03422214000000001,
+      "q10": -0.4753086999999999,
+      "q25": 0.16412865000000032,
+      "q50": 0.31136180000000013,
+      "q75": 2.766696350000001,
+      "q90": 3.2888305000000004,
+      "mean": 1.0877530026958464
+     },
+     "r2": 0.046522484769926264
+    }
+   },
+   "qwen": {
+    "registered_fit": "A_all_banked",
+    "n_registered": 5476,
+    "t_setup_registered_s": -0.007573441790490274,
+    "t_setup_registered_ci": [
+     -0.0099945254071286,
+     0.00033808565701400506
+    ],
+    "registered_ci_excludes_zero_positive": false,
+    "registered_r2": 0.33935035544150605,
+    "L_star_at_measured_rate_defined": true,
+    "L_star_at_measured_rate_tokens": 0.0,
+    "share_of_completed_loads_below_at_measured_rate": 0.0,
+    "clean_path_fit": "B_cpuonly_banked",
+    "n_clean": 686,
+    "t_setup_clean_s": 0.00018754351390101384,
+    "t_setup_clean_ci": [
+     -2.2600299316978802e-05,
+     0.000370066702565127
+    ],
+    "clean_largest_L_star_tokens_any_defined_rate_ci_upper": 2.12758643129007,
+    "min_served_load_tokens": 2048,
+    "breakeven_rate_Bps": 269220657.2769953,
+    "win_share_by_length_all_banked": {
+     "< 3328 (short)": 1.0,
+     "3328 (one document)": 1.0,
+     "6656 (two documents)": 1.0
+    },
+    "length_threshold_from_a_fixed_setup_cost_reaches_a_served_hit": false,
+    "why_the_registered_intercept_is_not_a_setup_cost": {
+     "intercept_by_arm_class_s": {
+      "D_class_disk_banked": -0.006077535496888161,
+      "D_class_admit_banked": 0.0013556960322062793,
+      "D_class_rule_banked": -0.005959515267774253
+     },
+     "two_level_intercept_range_over_quantiles_s": [
+      -0.026902350000000005,
+      0.0007591500000000001
+     ],
+     "disk_class_two_level_intercept_by_quantile_s": {
+      "q05": 0.00031408000000000217,
+      "q10": -0.01285999,
+      "q25": -0.024705125,
+      "q50": 0.0013462500000000002,
+      "q75": -0.0015285999999999945,
+      "q90": -0.022338640000000007,
+      "mean": -0.006045881181768777
+     },
+     "r2": 0.33935035544150605
+    }
+   }
+  }
+ }
+}

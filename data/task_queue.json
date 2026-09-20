@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 16,
+      "order": 14,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 6,
+      "order": 4,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "queued -- asked AFTER the proposal (user 09-14)",
       "claims": [
@@ -1775,7 +1775,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 15,
+      "order": 13,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2155,11 +2155,11 @@
       "start": "Sun 09-20 13:00",
       "eta_end": "Sun 09-20 17:45",
       "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch. | 09-14 plan: arms Llama cpu-only + gated-both, Qwen disk + gated-both; NO store-all control (drive policy; the tier cost is banked three times T76/T85/T88). Serving-path change: counters into effect_gate.py first, side branch, merge at the marker, full suite at the chain gate. ~0.9 TB. | 09-19 BUILT (worktree t102, applied at the T96 marker by scripts/gated_t102_launch.sh): the gate is a ONE-WAY LATCH, not a live switch -- the sign is measured in the state admission itself creates (T76: the rule declined 84% alone, 1% beside admission), so a gate that followed the current sign would oscillate: the policy footprint in miniature. Start store-all, sample the wait rule's own priced hits, latch the counter on once >= 30 seen and half or more of the last 60 lose; offers counted from request 0 so the counter is warm at the latch; after-latch lose share recorded (the footprint), not acted on. Stated limits: needs the wait rule (INERT banner otherwise, effect gate fails it); never re-opens. Counters in effect_gate.py first (09-06 mandate), preflight proves the whole sequence, real-class smoke test on LocalDiskBackend, provenance stamps the two new variables. Arms: lm_g1l_cpuonly / lm_g1l_gated / lm_g1q_disk / lm_g1q_gated; analysis tools/t102_analysis.py. | 09-20 01:16 THE FIRST LAUNCH ABORTED, my bug: the launcher's clean-tree check counted T96's own freshly banked, UNTRACKED result files as dirt ('main's tree is not clean at the marker'). tools/chain_gate.sh excludes '?? results/' for exactly this reason and the launcher did not. The session was disconnected from 23:25, so nobody saw the ARM_ALERT and the machine sat idle for eleven hours. Fixed (the check excludes untracked results/, pinned by a test), T96's arms committed first so T102's arms stamp a clean tree, relaunched 09-20 ~13:00.",
-      "order": 5
+      "order": 3
     },
     {
       "id": "T100",
-      "status": "running -- agent output drafted; review pending",
+      "status": "done 09-20 -- three wordings must change; py-kvcache found",
       "priority": "P1",
       "title": "PRIOR-ART SWEEP for the three claims re-worded this week: the gated counter (C11), the constrained/budgeted residual bandit (C6), the measured externality curve of a deferral (C10/C6) -- PDF text only, never a search summariser",
       "why": "Risk 10 is P1 because three claims are worded as absences. The sweep planned for Sunday was displaced by the chain. Since 09-08: any paper on per-request fetch-or-recompute on SSD/disk KV tiers; constrained or budgeted bandits / safe RL for cache decisions in serving engines; write admission conditioned on a measured cost; anything that prices a cache decision's externality on co-scheduled requests.",
@@ -2177,9 +2177,10 @@
       "machine_hours": 0.0,
       "work_hours": 4.0,
       "start": "Sat 09-19 23:00",
-      "eta_end": "Sun 09-20 16:00",
+      "eta_end": "Sun 09-20 13:20",
       "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2. | 09-14: FairCache (TPDS 2026) read in full and placed (reference_notes/faircache-tpds2026.md, RELATED_WORK sec 0): a fairness scheduler with a profiled I/O constant, never decides load-vs-recompute; not admitted. The three re-worded claims still owe the sweep. | 09-20: the off-engine agent was cut off by the session disconnect (23:25) but left its deliverables in the scratchpad; to be reviewed, verified and moved in.",
-      "order": 3
+      "order": 3,
+      "result": "DONE 09-20 (off-engine agent; every sentence-changing claim re-checked at source by the main session, 12 of 12 quotations grepped in the PDFs). (1) CORRECTION: LMCache SHIPS a decline knob -- min_retrieve_tokens, a static token count, default off, since v0.3.14 (PR #2484, 2026-02-15), present in our installed 0.5.4 (vllm_v1_adapter.py:1458): 'LMCache ships no rule / never declines a hit' is false as written; the professors' token-size rule is a shipped config option. (2) NEW CLOSEST WORK: py-kvcache (arXiv 2609.11744, 2026-09-10, VU Amsterdam / IBM Zurich; vLLM, real NVMe, public code) declines an SSD hit by an OFFLINE-calibrated break-even ('Nothing is measured or fitted while serving'); its code's planner compares max(storage queue, GPU wait) + load vs GPU wait + recompute on MODELLED times -- C10's inequality without the in-run measurement; it names the in-run version as future work. C10 narrows to 'nobody declines on a rate measured IN-RUN, under saturation, inside LMCache'. (3) Second-sighting admission is SHIPPED: NVIDIA Dynamo KVBM frequency >= 2 by default since 2025-10-10 (SSD lifespan), SGLang HiCache write_through_selective, LMCache PR #2777 (approved, closed unmerged); py-kvcache also withholds stores below break-even -- C11's claim is the measurement, not the mechanism. (4) LMCache v0.5.5 (09-12) rewrote submit_put_task (#4656, #4660): re-check the hook contract before any 0.5.5 run. (5) C6: no bandit/RL on a KV-tier decision in an engine and no per-decision externality price found; Bidaw (FAST'26), 2609.16215 and 2606.17081 see the effect without pricing it; ParetoBandit is the method neighbour. Note: docs/analysis/reference_notes/sweep_2026-09-20.md. OWED: RELATED_WORK sec 0, claims C10/C11, related_top10 (py-kvcache enters), proposal sec 2, slides 2-4."
     },
     {
       "id": "T92",
@@ -2203,7 +2204,7 @@
       "start": "Tue 09-22 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 11
+      "order": 9
     },
     {
       "id": "T93",
@@ -2226,7 +2227,7 @@
       "start": "Tue 09-22 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 12
+      "order": 10
     },
     {
       "id": "T96",
@@ -2274,7 +2275,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 7
+      "order": 5
     },
     {
       "id": "T94",
@@ -2296,7 +2297,7 @@
       "start": "Wed 09-23 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 13
+      "order": 11
     },
     {
       "id": "T101",
@@ -2320,7 +2321,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate.",
-      "order": 9
+      "order": 7
     },
     {
       "id": "T97",
@@ -2343,7 +2344,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 8
+      "order": 6
     },
     {
       "id": "T99",
@@ -2365,7 +2366,7 @@
       "start": "Wed 09-23 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 14
+      "order": 12
     },
     {
       "id": "T98",
@@ -2414,7 +2415,7 @@
     },
     {
       "id": "T104",
-      "status": "running -- agent output drafted; review pending",
+      "status": "done 09-20 -- PASSES: no length threshold; the rest is wait",
       "priority": "P1",
       "title": "THE SETUP-COST FIT (off-engine): t_load = t_setup + bytes / B on banked LMCache load timings -- is there a per-load fixed cost large enough that a LENGTH threshold exists at the short end (LMCache sec 8.4's 'short context'), which is the one regime where the professors' token-size rule would fire?",
       "why": "The three-term rule in the proposal (t_setup + (Q_ahead + L*b)/B vs c1*L + c2*L^2) reduces to the professors' length rule only through t_setup at short hits or c2 at very long ones. Our requests never reach the c2 regime; whether t_setup binds is unknown and cheap to learn from timings already on disk. If it is significant, the proposal says so with their name on it; if not, 'tokens cancel' (mtds_eq9_binding) stands for the whole workload.",
@@ -2430,9 +2431,10 @@
       "machine_hours": 0.0,
       "work_hours": 2.0,
       "start": "Sat 09-19 23:00",
-      "eta_end": "Sun 09-20 16:00",
+      "eta_end": "Sun 09-20 13:20",
       "notes": "PLANNED 09-14 from the professors' feedback. Inherits P1 from risk 10 by the user's rule; off-engine, can run beside any arm. Runs beside T100 (off-engine). | 09-20: the off-engine agent was cut off by the session disconnect (23:25) but left its deliverables in the scratchpad; to be reviewed, verified and moved in.",
-      "order": 4
+      "order": 4,
+      "result": "DONE 09-20 (off-engine agent 09-19 23:18; reviewed and reproduced 09-20: 41 tests, tool re-run, and an independent parse of the raw 'Retrieved' lines gives the same counts and shares). REGISTERED CONDITION PASSES: 9,485 completed Llama-2 loads (21 banked arms) and 5,476 Qwen loads (10 arms), per load, from LMCache's own lines. A true fixed per-load cost is +0.80 ms [+0.40, +1.34] (Llama, 28 memory-served short loads) and +0.19 ms [-0.02, +0.37] (Qwen, 686 cpu-only loads): L* is at most 11 tokens, below the 256-token chunk that is the smallest hit LMCache can serve -- 0.0% of served hits are below it on either model. At Llama's measured rate (684 MB/s, under the 1.91 GB/s break-even) L* is UNDEFINED: a load loses at every length. The pooled Llama intercept +463 ms [+225, +804] is NOT a setup cost: +1,078 ms in store-all arms vs +270 ms under admission, negative at the 5th percentile and ~3 s at the 90th -- it is the Q_ahead/B wait, the term the rule measures per request. Credit to the professors' intuition: a two-document hit beats recompute more often than a one-document hit (56.3% vs 50.1%; 46.8% vs 38.8% as shipped). On Qwen 5,476 of 5,476 loads won. Our own tier: decision logs hold the rule's PREDICTION (identity verified to 5e-05 s), so no fit is reported there. Note: results/notes/t104_setup_cost_2026-09-20.md."
     },
     {
       "id": "T105",
@@ -2479,7 +2481,7 @@
       "start": "Mon 09-21 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-14. Conditional twice: on T104's fit and on a drive with headroom (four arms, ~10 TB).",
-      "order": 10
+      "order": 8
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
