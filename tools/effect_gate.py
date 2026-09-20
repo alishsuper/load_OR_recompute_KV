@@ -132,6 +132,21 @@ def judge(arm, text, n, lmcache=False):
                     (ok if bw > 0 else fail)(f"lmcache mtds rule (measured) had a bandwidth: mtds_bw_mbps={bw}")
                 dfr = _max_counter(text, "mtds_defer") or 0; fch = _max_counter(text, "mtds_fetch") or 0
                 note(f"lmcache mtds rule declined {dfr:,} of {dfr + fch:,} hits ({(100.0 * dfr / max(dfr + fch, 1)):.0f}%) -- a constant is the registered expectation")
+        # T108 (09-20): LMCache's OWN token threshold (`min_retrieve_tokens`, the professors' token-size rule as shipped). The
+        # arm is keyed on LMCache's config line, not on the arm's name (the 09-06 rule). Its two failures are the two ends of
+        # the knob: a K that never skips is always-fetch under a new name, a K that skips every hit is never-fetch under one.
+        kconf = [int(x) for x in re.findall(r"'min_retrieve_tokens': (\d+)", text)]
+        if kconf and max(kconf) > 0:
+            k = max(kconf)
+            skipped = len(re.findall(r"but need to load: \d+ < min_retrieve \d+", text))
+            loaded = sum(1 for x in re.findall(r"LMCache hit tokens: \d+, need to load: (\d+)", text) if int(x) > 0)
+            if n >= 300:
+                (ok if skipped > 0 else fail)(f"min_retrieve_tokens={k}: the threshold fires -- skipped {skipped} hit(s) by {n} requests"
+                                              + ("" if skipped > 0 else " -- it never skipped: this arm is always-fetch under a new name"))
+                (ok if loaded > 0 else fail)(f"min_retrieve_tokens={k}: it still loads -- {loaded} hit(s) loaded"
+                                             + ("" if loaded > 0 else " -- it skipped EVERY hit: this arm is never-fetch under a new name"))
+            else:
+                note(f"min_retrieve_tokens={k}: skipped {skipped}, loaded {loaded} so far (judged from 300 requests)")
         if "LMCACHE GATED ADMISSION INERT" in text:
             fail("gated admission is INERT: the arm set RLKV_LMCACHE_ADMIT_GATED=1 without the wait rule that supplies its samples -- it is store-all under a treatment's name")
         if "LMCACHE GATED ADMISSION ACTIVE" in text:
