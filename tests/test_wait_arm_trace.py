@@ -42,6 +42,10 @@ class RateTrace(unittest.TestCase):
         api = stats("TP0", 0, 0, 0, 0).replace("(Worker_TP0 pid=1)", "(APIServer pid=1)")
         self.assertEqual(w.rate_trace(api + "\n" + stats("TP0", 9, 9, 9, 800, mode="cap")), {})
 
+    def test_at_tp1_the_rank_is_the_engine_core_process(self):                  # Qwen: no Worker_TPn process exists
+        line = stats("TP0", 700, 627, 0, 5200, c_us=240).replace("(Worker_TP0 pid=1)", "(EngineCore pid=7)")
+        self.assertEqual(w.rate_trace(line)["EngineCore"]["priced"], 627)
+
     def test_the_prefill_cost_is_read_from_the_line(self):
         self.assertEqual(w.rate_trace(stats("TP0", 9, 9, 0, 900, c_us=250))["Worker_TP0"]["c_us"], 250)
 
@@ -63,6 +67,12 @@ class Loads(unittest.TestCase):
         self.assertAlmostEqual(r, 1000.0, places=3)
         self.assertAlmostEqual(q, 1.2, places=6)
         self.assertIsNone(w.fit_wait(w.load_times("\n".join(lines[: w.MIN_LOADS]))))   # one length: nothing to fit
+
+    def test_an_idle_tier_fits_no_wait_and_a_threshold_of_zero(self):           # Qwen, T108: 0.02 s loads fitted -0.01 s and h* = -20
+        lines = [load(3328, 0.19, 20.0)] * w.MIN_LOADS + [load(6656, 0.38, 46.0)] * w.MIN_LOADS   # raw fit: 20 - 26 = -6 ms
+        rate, wait = w.fit_wait(w.load_times("\n".join(lines)))
+        self.assertEqual(wait, 0.0)
+        self.assertEqual(w.implied_threshold(rate, wait, 61300.0, 240), 0.0)
 
     def test_the_implied_threshold_is_the_proposals_formula_and_none_when_no_length_wins(self):
         k = 262144.0

@@ -174,6 +174,8 @@ def stamp(extra_env=()):
                 "RLKV_LMCACHE_ADMIT_GATE_LATCH_DIR", "RLKV_LMCACHE_ADMIT_GATE_LATCH_FILE", "RLKV_LMCACHE_ADMIT_GATE_PEER_PERIOD_S",
                 # 09-20 T109: the bounded probe (a change to the fetch rule itself) and the skip-existing put. Both are treatments.
                 "RLKV_LMCACHE_WAIT_PROBE_STALE_S", "RLKV_LMCACHE_SKIP_EXISTING_PUT",
+                # 09-21 T110: the wait measured from finished loads -- a change to what the fetch rule prices. A treatment.
+                "RLKV_LMCACHE_WAIT_FINISHED",
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
                 # T55 (09-10): the PRICED criterion and its sample floor. The floor is a treatment
                 # variable, not a tuning knob -- raise it and more decisions take the cold branch, which

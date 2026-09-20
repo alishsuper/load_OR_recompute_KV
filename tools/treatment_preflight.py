@@ -248,6 +248,13 @@ if reachable:
                 G._svc_last_sample = _t.monotonic() - 10 * G.WAIT_PROBE_S
                 hdr["probe_fetched"] = (G._wait_declines(b, big) is False)
                 hdr["probe_then_declined"] = (G._wait_declines(b, big) is True)
+            # T110: a FINISHED-WAIT arm must prove that a slow WHOLE load makes an otherwise-winning hit lose. One timed load of
+            # 64 MB that took 5 s is a wait of ~4.9 s; the 1 MB hit on an empty queue (77 ms to recompute) must now be DECLINED.
+            # The read inside the load refreshes the rate, so a probe arm does not probe this hit.
+            if getattr(G, "WAIT_FINISHED", False):
+                G._inflight_bytes = 0
+                G._fin_begin(); G._note_service(64 * 1024 * 1024, 0.064); G._fin_end(5.0)
+                hdr["fin_declined_small"] = (G._wait_declines(b, ["small"]) is True)
     except Exception as e:
         print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e), "header": hdr})); raise SystemExit(0)
 

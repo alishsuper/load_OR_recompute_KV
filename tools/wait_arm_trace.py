@@ -24,7 +24,8 @@ import re
 import statistics as st
 import sys
 
-STATS_RE = re.compile(r"\((Worker[^ )]*)[^)]*\).*gate stats:.*?\breads=(\d+).*?gate_mode=wait.*?wait_decisions=(\d+) wait_defer=(\d+)"
+# a rank is a Worker_TPn process under tensor parallelism and the EngineCore process itself at TP=1 (Qwen); the API server is neither
+STATS_RE = re.compile(r"\((Worker[^ )]*|EngineCore)[^)]*\).*gate stats:.*?\breads=(\d+).*?gate_mode=wait.*?wait_decisions=(\d+) wait_defer=(\d+)"
                       r" wait_fetch=(\d+).*?wait_svc_mbps=(\d+)(?:.*?wait_c_us=(\d+))?")
 LOAD_RE = re.compile(r"Retrieved (\d+) out of \d+ required tokens.*?size: ([\d.]+) gb, cost ([\d.]+) ms", re.I)
 GIB = 1024 ** 3
@@ -81,7 +82,7 @@ def fit_wait(loads):
     if mb <= ma:
         return None
     rate = (loads[b]["bytes"] - loads[a]["bytes"]) / (mb - ma)
-    return rate / 1e6, ma - loads[a]["bytes"] / rate
+    return rate / 1e6, max(0.0, ma - loads[a]["bytes"] / rate)      # an idle tier fits a wait of about zero, sometimes just under it
 
 
 def implied_threshold(rate_mbps, wait_s, bytes_per_token, c_us):

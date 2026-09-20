@@ -92,6 +92,16 @@ _probe_slot = None                                # the wall-clock slot this ran
 #   min_retrieve_tokens path avoids this by keeping the hit count for the save-skip). RLKV_LMCACHE_SKIP_EXISTING_PUT=1 drops a
 #   put whose key is in the backend's index. Off by default: every arm banked before 09-20.
 SKIP_EXISTING_PUT = os.environ.get("RLKV_LMCACHE_SKIP_EXISTING_PUT", "0") == "1"
+# T110 (2026-09-21): THE WAIT, MEASURED FROM FINISHED LOADS. T108 showed the rule under-measures the wait: it prices the bytes in
+# flight, and one-document loads it priced as wins took 2.0 s against 1.0 s to recompute -- the wait a load suffers behind writes,
+# behind the other rank and inside LMCache is not in "bytes in flight". With RLKV_LMCACHE_WAIT_FINISHED=1 the hook times every
+# whole load (LMCacheEngine.retrieve: the span of LMCache's own "Retrieved ... cost" line), subtracts the transfer time of the
+# disk bytes read inside it (bytes / the per-read service rate) and keeps an EMA of the rest: the wait. A hit is then priced with
+# that wait + own bytes / rate wherever that is the larger price. Off by default: every banked arm stays reproducible.
+WAIT_FINISHED = os.environ.get("RLKV_LMCACHE_WAIT_FINISHED", "0") == "1"
+_fin_wait_s = None                                # EMA of (a finished load's wall time - its disk bytes / service rate), seconds
+_fin = {"depth": 0, "bytes": 0, "overlap": False}  # the load in progress on this rank; overlapping loads are counted, not sampled
+_fin_installed = False                            # True once LMCacheEngine.retrieve is timed
 WAIT_S = float(os.environ.get("RLKV_LMCACHE_GATE_WAIT_S", "0.5"))
 WINDOW_S = float(os.environ.get("RLKV_LMCACHE_GATE_WINDOW_S", "2.0"))
 HOLD = os.environ.get("RLKV_LMCACHE_GATE_HOLD", "1") == "1"
@@ -258,7 +268,9 @@ stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
          "admit_gate_shadow_after": 0, "admit_gate_lose_after": 0,
          "admit_gate_latched_by_peer": 0, "admit_gate_published": 0, "admit_gate_publish_failed": 0, "admit_gate_swept": 0,
          "wait_probe_stale_s": int(WAIT_PROBE_S), "wait_probe": 0, "wait_rate_age_s": 0,
-         "put_skip_existing_on": int(SKIP_EXISTING_PUT), "put_skip_existing": 0}
+         "put_skip_existing_on": int(SKIP_EXISTING_PUT), "put_skip_existing": 0,
+         "wait_fin_on": int(WAIT_FINISHED), "wait_fin_samples": 0, "wait_fin_wait_ms": 0, "wait_fin_last_wall_ms": 0,
+         "wait_fin_priced": 0, "wait_fin_overlap": 0, "wait_fin_no_disk": 0}
 
 
 class LoadRateWindow:
@@ -369,6 +381,38 @@ def _note_service(nbytes: int, dt: float) -> None:
     _svc_bps = r if _svc_bps is None else 0.9 * _svc_bps + 0.1 * r
     _svc_last_sample = time.monotonic()
     stats["wait_svc_mbps"] = int(_svc_bps / 1e6)
+    if _fin["depth"] > 0:
+        _fin["bytes"] += nbytes                        # T110: this read belongs to the load being timed
+
+
+def _fin_begin() -> None:
+    """T110: a whole load starts on this rank. Loads on one rank are serial; if two ever overlap neither is a clean sample."""
+    with _lock:
+        _fin["depth"] += 1
+        if _fin["depth"] == 1:
+            _fin["bytes"] = 0; _fin["overlap"] = False
+        else:
+            _fin["overlap"] = True
+
+
+def _fin_end(wall_s: float) -> None:
+    """T110: the load finished after wall_s. Its wait is what is left once its own disk bytes are moved at the service rate."""
+    global _fin_wait_s
+    with _lock:
+        _fin["depth"] = max(0, _fin["depth"] - 1)
+        if _fin["depth"] > 0:
+            return
+        nbytes = _fin["bytes"]; _fin["bytes"] = 0
+        if _fin["overlap"]:
+            stats["wait_fin_overlap"] += 1
+            return
+        if nbytes <= 0 or not _svc_bps or wall_s <= 0:
+            stats["wait_fin_no_disk"] += 1                 # served from DRAM, or nothing loaded: not a sample of the DISK wait
+            return
+        w = max(0.0, wall_s - nbytes / _svc_bps)
+        _fin_wait_s = w if _fin_wait_s is None else 0.9 * _fin_wait_s + 0.1 * w
+        stats["wait_fin_samples"] += 1
+        stats["wait_fin_wait_ms"] = int(_fin_wait_s * 1000); stats["wait_fin_last_wall_ms"] = int(wall_s * 1000)
 
 
 def _gate_observe(loses: bool):
@@ -434,6 +478,10 @@ def _wait_declines(backend, hit_keys) -> bool:
             stats["wait_cold_fetch"] += 1; stats["wait_fetch"] += 1
             return False
         wait_s = (_inflight_bytes + own) / svc
+        if WAIT_FINISHED and _fin_wait_s is not None:
+            fin_s = _fin_wait_s + own / svc            # T110: the wait finished loads just suffered, then this hit's own bytes
+            if fin_s > wait_s:
+                wait_s = fin_s; stats["wait_fin_priced"] += 1
         rec_s = tokens * PREFILL_US_PER_TOKEN / 1e6
         priced_lose = wait_s > rec_s
         decline = priced_lose
@@ -704,6 +752,27 @@ def install() -> bool:
                     _note_service(n, time.monotonic() - t0)
         LocalDiskBackend.batched_get_non_blocking = batched_get_non_blocking
 
+    global _fin_installed
+    if WAIT_FINISHED and MODE == "wait":
+        try:
+            from lmcache.v1.cache_engine import LMCacheEngine
+            if not LMCacheEngine.__dict__.get("_rlkv_fin_timed", False):
+                real_retrieve = LMCacheEngine.retrieve
+
+                def retrieve(self, *args, **kwargs):
+                    _fin_begin()
+                    t0 = time.monotonic()
+                    try:
+                        return real_retrieve(self, *args, **kwargs)
+                    finally:
+                        _fin_end(time.monotonic() - t0)
+                LMCacheEngine.retrieve = retrieve
+                LMCacheEngine._rlkv_fin_timed = True
+            _fin_installed = True
+        except Exception as exc:  # noqa: BLE001 -- degrade the EXPERIMENT (the INERT banner fails the arm), never the engine
+            _fin_installed = False
+            print(f"RLKV: finished-load timing install FAILED ({exc!r})", flush=True)
+
     LocalDiskBackend._rlkv_gated = True
     _start_reporter()
 
@@ -735,6 +804,13 @@ def install() -> bool:
               % (int(WAIT_PROBE_S), int(WAIT_PROBE_S)))
     elif WAIT_PROBE_S > 0:
         _emit("RLKV: LMCACHE WAIT RULE PROBE INERT (RLKV_LMCACHE_WAIT_PROBE_STALE_S is set without GATE_MODE=wait: nothing to probe for)")
+    if WAIT_FINISHED and _fin_installed:
+        _emit("RLKV: LMCACHE WAIT RULE FINISHED-LOAD WAIT ACTIVE (T110: every whole load is timed; its wait = wall time - its disk "
+              "bytes / the per-read service rate, kept as an EMA; a hit is priced with that wait + own bytes / rate where that is "
+              "the larger price -- T108: bytes in flight priced 2.0 s loads as wins)")
+    elif WAIT_FINISHED:
+        _emit("RLKV: LMCACHE WAIT RULE FINISHED-LOAD WAIT INERT (RLKV_LMCACHE_WAIT_FINISHED=1 needs GATE_MODE=wait and a timed "
+              "LMCacheEngine.retrieve: the arm would run as the bytes-in-flight rule under this name)")
     if SKIP_EXISTING_PUT:
         _emit("RLKV: LMCACHE SKIP-EXISTING PUT ACTIVE (T109: a put whose key the disk backend already holds is dropped -- a declined "
               "hit is recomputed and re-offered, and upstream skips only a put still in flight)")

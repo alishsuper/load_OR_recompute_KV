@@ -140,7 +140,13 @@ def judge(arm, text, n, lmcache=False):
             k = max(kconf)
             skipped = len(re.findall(r"but need to load: \d+ < min_retrieve \d+", text))
             loaded = sum(1 for x in re.findall(r"LMCache hit tokens: \d+, need to load: (\d+)", text) if int(x) > 0)
-            if n >= 300:
+            ctx = [int(x) for x in re.findall(r"max_model_len['\"]?[=:] ?(\d+)", text)]
+            never = bool(ctx) and k >= max(ctx)        # T110: no hit can reach the context length, so this K is NEVER-LOAD by design
+            if never and n >= 300:
+                (ok if skipped > 0 else fail)(f"min_retrieve_tokens={k} >= the context ({max(ctx)}): a NEVER-LOAD arm -- skipped {skipped} hit(s) by {n} requests")
+                (ok if loaded == 0 else fail)(f"min_retrieve_tokens={k}: a never-load arm loads nothing -- {loaded} hit(s) loaded"
+                                              + ("" if loaded == 0 else " -- it LOADED: the threshold is not above every hit, this is not the never-load bound"))
+            elif n >= 300:
                 (ok if skipped > 0 else fail)(f"min_retrieve_tokens={k}: the threshold fires -- skipped {skipped} hit(s) by {n} requests"
                                               + ("" if skipped > 0 else " -- it never skipped: this arm is always-fetch under a new name"))
                 (ok if loaded > 0 else fail)(f"min_retrieve_tokens={k}: it still loads -- {loaded} hit(s) loaded"
@@ -159,6 +165,17 @@ def judge(arm, text, n, lmcache=False):
                                          + ("" if pr > 0 else " -- a declining rule that never re-measures is T107 again"))
             else:
                 note(f"probe armed (window {win} s): wait_probe={pr}, wait_defer={dfr}, held rate {age} s old (judged from 600 requests, once it declines)")
+        # T110 (09-21): the wait measured from FINISHED loads. Its failure mode is silent: if LMCacheEngine.retrieve is never timed the
+        # arm prices bytes in flight -- T108's rule -- under this arm's name. Keyed on the banner, judged from 300 requests.
+        if "FINISHED-LOAD WAIT INERT" in text:
+            fail("the finished-load wait is INERT: RLKV_LMCACHE_WAIT_FINISHED=1 without the wait rule or without a timed retrieve -- the arm is T108's rule under a new name")
+        if "FINISHED-LOAD WAIT ACTIVE" in text:
+            fs = _max_counter(text, "wait_fin_samples") or 0; fp = _max_counter(text, "wait_fin_priced") or 0
+            fw = _max_counter(text, "wait_fin_wait_ms") or 0; nd = _max_counter(text, "wait_fin_no_disk") or 0; ov = _max_counter(text, "wait_fin_overlap") or 0
+            if n >= 300:
+                (ok if fs > 0 else fail)(f"whole loads are timed: wait_fin_samples={fs}"
+                                         + ("" if fs > 0 else " -- no finished load was ever sampled: the arm prices bytes in flight under this name"))
+            note(f"finished-load wait: {fs} sample(s), highest EMA {fw} ms, priced {fp} hit(s) with it; {nd} load(s) without disk bytes, {ov} overlapping")
         if "LMCACHE SKIP-EXISTING PUT ACTIVE" in text:
             note(f"skip-existing put: {_max_counter(text, 'put_skip_existing') or 0} re-offered chunk(s) NOT written again")
         if "LMCACHE GATED ADMISSION INERT" in text:
