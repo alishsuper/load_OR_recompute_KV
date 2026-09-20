@@ -108,6 +108,28 @@ def judge(arm, text, n, lmcache=False):
                     (ok if bw > 0 else fail)(f"lmcache mtds rule (measured) had a bandwidth: mtds_bw_mbps={bw}")
                 dfr = _max_counter(text, "mtds_defer") or 0; fch = _max_counter(text, "mtds_fetch") or 0
                 note(f"lmcache mtds rule declined {dfr:,} of {dfr + fch:,} hits ({(100.0 * dfr / max(dfr + fch, 1)):.0f}%) -- a constant is the registered expectation")
+        if "LMCACHE GATED ADMISSION INERT" in text:
+            fail("gated admission is INERT: the arm set RLKV_LMCACHE_ADMIT_GATED=1 without the wait rule that supplies its samples -- it is store-all under a treatment's name")
+        if "LMCACHE GATED ADMISSION ACTIVE" in text:
+            # T102. The failure this arm can have is not a wrong answer, it is NO answer: a gate that never sees a priced
+            # hit cannot latch, and then the arm is plain disk under a treatment's name. What it may NOT be failed for is
+            # staying open -- on Qwen every read wins, so never latching IS the treatment acting (the 09-06 rule:
+            # key the check on what the arm is FOR). Once it does latch, the counter must actually decline.
+            off = _max_counter(text, "admit_offers") or 0; sh = _max_counter(text, "admit_gate_shadow") or 0
+            lose = _max_counter(text, "admit_gate_lose") or 0; lat = _max_counter(text, "admit_gate_latched") or 0
+            (ok if "LMCACHE WAIT RULE ACTIVE" in text else fail)("gated admission rides on the wait rule's banner (its samples come from there)")
+            (ok if off > 0 else fail)(f"gated admission sees offers: admit_offers={off} (0 = the hook missed the store path)")
+            if n >= 300:
+                (ok if sh > 0 else fail)(f"the read-vs-recompute sign is being sampled: admit_gate_shadow={sh} (0 = no priced disk hit by {n}; the gate cannot decide)")
+            if lat:
+                dec = _max_counter(text, "admit_declined") or 0; at = _max_counter(text, "admit_gate_latched_at") or 0
+                sa = _max_counter(text, "admit_gate_shadow_after") or 0; la = _max_counter(text, "admit_gate_lose_after") or 0
+                (ok if dec > 0 else fail)(f"latched at sample {at} and the counter declines: admit_declined={dec} (0 after a latch = admission never took effect)")
+                note(f"gate LATCHED at priced hit {at} ({lose} of {sh} lost before it); after the latch {la} of {sa} lose "
+                     f"({(100.0 * la / sa if sa else 0):.0f}%) -- the fall is admission's own footprint, and why the latch is one-way")
+            else:
+                note(f"gate OPEN at {n}: {lose} of {sh} priced hits lose ({(100.0 * lose / sh if sh else 0):.0f}%) -- reads win, so every offer is "
+                     "stored; on a substrate where reads win this is the treatment acting, not a fault")
         return ("PASS" if not bad else "FAIL"), lines
     st_line = _last_tier_line(text)
     if st_line is None:

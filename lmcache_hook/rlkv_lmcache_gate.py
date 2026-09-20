@@ -91,6 +91,25 @@ CAP_MAX = int(os.environ.get("RLKV_LMCACHE_GATE_CAP_MAX", str(2 * 1024 ** 3)))
 # 0 disables it (the default), so every arm before T54 is unchanged.
 ADMIT_MIN_TOUCH = int(os.environ.get("RLKV_LMCACHE_ADMIT_MIN_TOUCH", "0"))
 ADMIT_TRACK_MAX = int(os.environ.get("RLKV_LMCACHE_ADMIT_TRACK_MAX", "400000"))   # bounded: oldest keys fall out
+# T102 (2026-09-19): GATED ADMISSION -- ONE CONFIGURATION FOR BOTH MODELS. The counter reaches parity on Llama-2 (T76 +20,
+# T88 -44, writes -73%) and COSTS on Qwen (T53 +1,033, T87 +625), because there every read is already a win and a
+# filtered write is a lost hit. C11 says so in a sentence -- admit by the counter only where a read loses to recompute --
+# and until now that sentence was two per-model configurations. The sign is already measured here: every disk hit the
+# wait rule prices is one sample of "does this load lose to its recompute" (queue included).
+#   WHY A ONE-WAY LATCH AND NOT A LIVE SWITCH. The sign is measured in the state the admission itself creates. On
+#   Llama the counter removes the write stream, the device recovers and the rule goes quiet (T76: 84% of hits declined
+#   alone, 1% beside admission) -- so a gate that followed the CURRENT sign would switch admission off, the writes
+#   would return, the reads would lose again, and it would oscillate. That is the policy footprint (T68/T89) in
+#   miniature. So: start as LMCache ships (store everything, count offers), watch the last 2 x MIN priced hits, and
+#   once at least MIN have been seen and half or more of that window lose, LATCH admission on for the rest of the run.
+#   Qwen never latches and is plain disk + the (silent) rule; Llama latches as soon as the tier saturates. Offers are
+#   counted from the first request, so a chunk already seen twice is admitted the moment the latch closes.
+#   STATED LIMITS: needs the wait rule (it supplies the samples; without GATE_MODE=wait the gate is INERT and says so);
+#   one-way per run -- it never re-opens if load falls; the lose share AFTER the latch is reported, not acted on.
+ADMIT_GATED = os.environ.get("RLKV_LMCACHE_ADMIT_GATED", "0") == "1"
+ADMIT_GATE_MIN = max(1, int(os.environ.get("RLKV_LMCACHE_ADMIT_GATE_MIN_DECISIONS", "30")))
+_gate_window: "deque[bool]" = deque(maxlen=2 * ADMIT_GATE_MIN)
+_gate_latched = False
 STATS_EVERY = int(os.environ.get("RLKV_LMCACHE_GATE_STATS_EVERY", "200"))       # 09-03 22:30: 2000 was never reached -- the disk backend is asked only on CPU misses
 STATS_PERIOD_S = float(os.environ.get("RLKV_LMCACHE_GATE_STATS_PERIOD_S", "30"))  # a timer line every 30 s and one at exit, so a quiet process still reports
 
@@ -114,6 +133,12 @@ def _admits(key) -> bool:
                 _offer_counts.popitem(last=False)
             stats["admit_offers"] += 1
             stats["admit_tracked"] = len(_offer_counts)
+            if ADMIT_GATED and not _gate_latched:
+                # T102: the gate is open -- reads have not been measured to lose, so this is LMCache's own policy
+                # (store). The offer was still COUNTED above, so the counter is warm when the latch closes.
+                stats["admit_gate_passthrough"] += 1
+                stats["admit_stored"] += 1
+                return True
             ok = n >= ADMIT_MIN_TOUCH
             stats["admit_stored" if ok else "admit_declined"] += 1
         return ok
@@ -130,7 +155,10 @@ stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
          "wait_last_wait_ms": 0, "wait_last_recompute_ms": 0, "wait_c_us": int(PREFILL_US_PER_TOKEN),
          "mtds_decisions": 0, "mtds_defer": 0, "mtds_fetch": 0, "mtds_cold_fetch": 0,
          "mtds_bw_mbps": int(MTDS_BW_BPS / 1e6) if MTDS_BW_MODE == "nominal" else 0,
-         "mtds_last_load_ms": 0, "mtds_last_saved_ms": 0}
+         "mtds_last_load_ms": 0, "mtds_last_saved_ms": 0,
+         "admit_gated": int(ADMIT_GATED), "admit_gate_min": ADMIT_GATE_MIN, "admit_gate_shadow": 0, "admit_gate_lose": 0,
+         "admit_gate_latched": 0, "admit_gate_latched_at": 0, "admit_gate_passthrough": 0,
+         "admit_gate_shadow_after": 0, "admit_gate_lose_after": 0}
 
 
 class LoadRateWindow:
@@ -242,10 +270,37 @@ def _note_service(nbytes: int, dt: float) -> None:
     stats["wait_svc_mbps"] = int(_svc_bps / 1e6)
 
 
+def _gate_observe(loses: bool):
+    """T102: one priced disk hit = one sample of the read-vs-recompute sign. Lock held. Returns the latch message on the
+    call that closes the latch, else None. After the latch the samples are still counted (separately): the lose share
+    falling once admission is on IS the footprint that makes the latch one-way, and the arm should show it."""
+    global _gate_latched
+    if not ADMIT_GATED:
+        return None
+    if _gate_latched:
+        stats["admit_gate_shadow_after"] += 1
+        if loses:
+            stats["admit_gate_lose_after"] += 1
+        return None
+    stats["admit_gate_shadow"] += 1
+    if loses:
+        stats["admit_gate_lose"] += 1
+    _gate_window.append(bool(loses))
+    n = len(_gate_window); lose = sum(_gate_window)
+    if stats["admit_gate_shadow"] >= ADMIT_GATE_MIN and 2 * lose >= n:
+        _gate_latched = True
+        stats["admit_gate_latched"] = 1; stats["admit_gate_latched_at"] = stats["admit_gate_shadow"]
+        return ("RLKV: LMCACHE ADMISSION GATE LATCHED ON after %d priced disk hits (%d of the last %d lose to their "
+                "recompute): admission by the counter (offer >= %d) from here to the end of the run"
+                % (stats["admit_gate_shadow"], lose, n, ADMIT_MIN_TOUCH))
+    return None
+
+
 def _wait_declines(backend, hit_keys) -> bool:
     """T46: the wait rule for one lookup's hit chunks. Decline iff (queued + own bytes) / service rate > tokens x c."""
     own = sum(_meta_size(backend, k) for k in hit_keys)
     tokens = len(hit_keys) * CHUNK_TOKENS
+    latched_msg = None
     with _lock:
         stats["wait_decisions"] += 1
         svc = _svc_bps
@@ -257,7 +312,10 @@ def _wait_declines(backend, hit_keys) -> bool:
         decline = wait_s > rec_s
         stats["wait_defer" if decline else "wait_fetch"] += 1
         stats["wait_last_wait_ms"] = int(wait_s * 1000); stats["wait_last_recompute_ms"] = int(rec_s * 1000)
-        return decline
+        latched_msg = _gate_observe(decline)           # T102: a cold decision (above) is not a sample; this one is
+    if latched_msg:
+        _emit(latched_msg)                             # outside the lock, like every other emit here
+    return decline
 
 
 def _mtds_declines(backend, hit_keys) -> bool:
@@ -531,6 +589,15 @@ def install() -> bool:
               "criterion, a KV write is worth P(reuse) x (recompute - read) and on this tier the read loses to the "
               "recompute; the mechanism is classical, the price is ours; tracking at most %d keys)"
               % (ADMIT_MIN_TOUCH, ADMIT_TRACK_MAX))
+    if ADMIT_GATED and ADMIT_MIN_TOUCH > 0 and MODE == "wait":
+        _emit("RLKV: LMCACHE GATED ADMISSION ACTIVE (T102: store everything, as LMCache ships, until the wait rule's own "
+              "priced hits say reads LOSE -- at least %d seen and half or more of the last %d losing -- then LATCH "
+              "admission by the counter on for the rest of the run; one-way, because admission itself makes the reads "
+              "win again; offers are counted from the first request)" % (ADMIT_GATE_MIN, 2 * ADMIT_GATE_MIN))
+    elif ADMIT_GATED:
+        _emit("RLKV: LMCACHE GATED ADMISSION INERT (RLKV_LMCACHE_ADMIT_GATED=1 needs GATE_MODE=wait and "
+              "ADMIT_MIN_TOUCH > 0: the wait rule supplies the read-vs-recompute samples; without them the gate never "
+              "latches and every offer is stored)")
     if MODE == "adaptive":
         _emit("RLKV: LMCACHE ADAPTIVE GATE ACTIVE (cap = measured disk-read rate x %.2fs wait budget over a %.1fs window, "
               "clipped to %.0f..%.0fMB; fallback %.0fMB until reads complete; hold last rate across empty windows: %s)"

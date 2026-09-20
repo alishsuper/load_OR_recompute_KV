@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 17,
+      "order": 16,
       "status": "blocked",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1617,7 +1617,7 @@
     {
       "id": "T69",
       "priority": "P1",
-      "order": 7,
+      "order": 6,
       "title": "Request the A100 from the advisor (lead time is the cost, so the ask goes out today) — unblocks T15",
       "status": "queued -- asked AFTER the proposal (user 09-14)",
       "claims": [
@@ -1775,7 +1775,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 16,
+      "order": 15,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2135,12 +2135,12 @@
     },
     {
       "id": "T102",
-      "status": "planned -- next week, not built",
+      "status": "running -- relaunched Sun 09-20 13:00",
       "priority": "P1",
       "title": "ONE CONFIGURATION FOR BOTH MODELS: admission that switches itself off where the measured read-vs-recompute sign says a read is already a win -- the gated counter as a MECHANISM, then the LMCache ladder on Llama and Qwen under the same config",
       "why": "C11 is stated as 'admit by the counter only where recompute - read < 0', but the gate is a sentence, not code: on Llama admission reaches parity (T76/T85/T88), on Qwen it costs +1,033 / +625 (T53/T87) because there every read is a win. A learner is not needed to fix this -- the sign is measured by the wait rule's own inputs (bytes/token over the measured delivered rate vs prefill cost). Implementing the gate turns two per-model configurations into one, which is the difference between 'two mechanisms with a table of when to use each' and 'one system that is right on both models'. Highest-value gap in the register.",
-      "passes_if": "on Qwen the gated admission is within +/- 100 ms of disk alone (the gate stays off; T53: disk 3,677, admission 4,711) AND on Llama it keeps parity with cpu-only (T76 +20, T88 -44) with writes down >= 70% -- one config, both models, same session per model.",
-      "fails_if": "the gate flips on Qwen (admission engages where reads are wins) or fails to engage on Llama -- then the sign estimator is not a sufficient switch and C11 stays a two-config claim.",
+      "passes_if": "BOTH halves, one env on both models (RLKV_LMCACHE_ADMIT_GATED=1 + wait rule + touch>=2; only the measured prefill constant differs): QWEN tQ = plain disk -> gated within +/-100 ms AND the gate never latches (the ungated counter cost +1,033 here, T53); LLAMA tL = cpu-only -> gated within +/-300 ms (T85's parity bar) AND the gate latches AND device writes <= 30% of T76's store-all disk arm (2,232 GB -> <= 670 GB, cross-session and stated as such).",
+      "fails_if": "QWEN: tQ > +300 ms or the gate latches (it read a substrate where reads win as one where they lose). LLAMA: tL > +500 ms or the gate never latches (store-all under a treatment's name). Anything between is INCONCLUSIVE with the missed bar named -- the write bar is the one most at risk, because the warm-up before the latch is store-all by design.",
       "claims": [
         "C11",
         "C10",
@@ -2150,16 +2150,16 @@
         20,
         4
       ],
-      "machine_hours": 8.0,
+      "machine_hours": 4.0,
       "work_hours": 4.0,
-      "start": "Sun 09-20 03:30",
-      "eta_end": "Sun 09-20 08:00",
-      "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch. | 09-14 plan: arms Llama cpu-only + gated-both, Qwen disk + gated-both; NO store-all control (drive policy; the tier cost is banked three times T76/T85/T88). Serving-path change: counters into effect_gate.py first, side branch, merge at the marker, full suite at the chain gate. ~0.9 TB.",
-      "order": 6
+      "start": "Sun 09-20 13:00",
+      "eta_end": "Sun 09-20 17:45",
+      "notes": "PLANNED 09-13 (user: plan next week's work from the summary's gaps and risks). Build: the hook's admission consults the measured sign (a rolling read-vs-recompute margin from the wait rule's estimator) and admits everything while reads are wins; runner = T76's ladder (cpu-only / disk / gated) on both models. Serving-path change: side branch + merge-then-launch. | 09-14 plan: arms Llama cpu-only + gated-both, Qwen disk + gated-both; NO store-all control (drive policy; the tier cost is banked three times T76/T85/T88). Serving-path change: counters into effect_gate.py first, side branch, merge at the marker, full suite at the chain gate. ~0.9 TB. | 09-19 BUILT (worktree t102, applied at the T96 marker by scripts/gated_t102_launch.sh): the gate is a ONE-WAY LATCH, not a live switch -- the sign is measured in the state admission itself creates (T76: the rule declined 84% alone, 1% beside admission), so a gate that followed the current sign would oscillate: the policy footprint in miniature. Start store-all, sample the wait rule's own priced hits, latch the counter on once >= 30 seen and half or more of the last 60 lose; offers counted from request 0 so the counter is warm at the latch; after-latch lose share recorded (the footprint), not acted on. Stated limits: needs the wait rule (INERT banner otherwise, effect gate fails it); never re-opens. Counters in effect_gate.py first (09-06 mandate), preflight proves the whole sequence, real-class smoke test on LocalDiskBackend, provenance stamps the two new variables. Arms: lm_g1l_cpuonly / lm_g1l_gated / lm_g1q_disk / lm_g1q_gated; analysis tools/t102_analysis.py. | 09-20 01:16 THE FIRST LAUNCH ABORTED, my bug: the launcher's clean-tree check counted T96's own freshly banked, UNTRACKED result files as dirt ('main's tree is not clean at the marker'). tools/chain_gate.sh excludes '?? results/' for exactly this reason and the launcher did not. The session was disconnected from 23:25, so nobody saw the ARM_ALERT and the machine sat idle for eleven hours. Fixed (the check excludes untracked results/, pinned by a test), T96's arms committed first so T102's arms stamp a clean tree, relaunched 09-20 ~13:00.",
+      "order": 5
     },
     {
       "id": "T100",
-      "status": "running -- off-engine agent, Sat 09-19 night",
+      "status": "running -- agent output drafted; review pending",
       "priority": "P1",
       "title": "PRIOR-ART SWEEP for the three claims re-worded this week: the gated counter (C11), the constrained/budgeted residual bandit (C6), the measured externality curve of a deferral (C10/C6) -- PDF text only, never a search summariser",
       "why": "Risk 10 is P1 because three claims are worded as absences. The sweep planned for Sunday was displaced by the chain. Since 09-08: any paper on per-request fetch-or-recompute on SSD/disk KV tiers; constrained or budgeted bandits / safe RL for cache decisions in serving engines; write admission conditioned on a measured cost; anything that prices a cache decision's externality on co-scheduled requests.",
@@ -2177,8 +2177,8 @@
       "machine_hours": 0.0,
       "work_hours": 4.0,
       "start": "Sat 09-19 23:00",
-      "eta_end": "Sun 09-20 03:00",
-      "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2. | 09-14: FairCache (TPDS 2026) read in full and placed (reference_notes/faircache-tpds2026.md, RELATED_WORK sec 0): a fairness scheduler with a profiled I/O constant, never decides load-vs-recompute; not admitted. The three re-worded claims still owe the sweep.",
+      "eta_end": "Sun 09-20 16:00",
+      "notes": "PLANNED 09-13. Off-engine; can run beside any arm. Output: docs/analysis/RELATED_WORK.md sec 0 updated, data/related_top10.json re-ranked, risk 10 down to P2. | 09-14: FairCache (TPDS 2026) read in full and placed (reference_notes/faircache-tpds2026.md, RELATED_WORK sec 0): a fairness scheduler with a profiled I/O constant, never decides load-vs-recompute; not admitted. The three re-worded claims still owe the sweep. | 09-20: the off-engine agent was cut off by the session disconnect (23:25) but left its deliverables in the scratchpad; to be reviewed, verified and moved in.",
       "order": 3
     },
     {
@@ -2203,7 +2203,7 @@
       "start": "Tue 09-22 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 12
+      "order": 11
     },
     {
       "id": "T93",
@@ -2226,11 +2226,11 @@
       "start": "Tue 09-22 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 13
+      "order": 12
     },
     {
       "id": "T96",
-      "status": "running -- launched Sat 09-19 night; 3 Qwen rungs",
+      "status": "done 09-20 -- VALID; tier still helps with reads on device",
       "priority": "P2",
       "title": "QWEN BEYOND THE PAGE CACHE: the Qwen ladder with the working set larger than host RAM (bound the page cache with a cgroup memory limit on the engine, or a workload with a 3x larger unique set) so the device actually serves the reads",
       "why": "Every Qwen result (T53/T84/T87) carries the caveat 'the device saw 0 GB of reads: the tier is host RAM at 400 GB'. The two-model story (the tier's sign is KV bytes/token) is therefore confounded with 'Qwen's working set fits in RAM'. One ladder where Qwen's reads hit the SSD separates the two explanations.",
@@ -2248,9 +2248,10 @@
       "machine_hours": 4.0,
       "work_hours": 3.0,
       "start": "Sat 09-19 23:50",
-      "eta_end": "Sun 09-20 03:00",
+      "eta_end": "Sun 09-20 01:15",
       "notes": "PLANNED 09-13. Off-engine first: can systemd-run --scope -p MemoryMax bound the engine's page cache without touching pinned memory? Then cpu-only / disk / disk + rule on Qwen. | 09-14 plan: Qwen only, ~0.5 TB; second and last engine task of the week. | 09-19 BUILT: scripts/t96_qwen_pagecache.sh = T53 machinery, three rungs (cpu-only / disk / disk+rule), engine scope MemoryHigh=44G MemoryMax=56G (T53: 120G -- host Cached grew 46 -> 166 GB inside its disk arms, which is why the device saw 0 GB). Startup check: anon+shmem from the scope memory.stat must leave >= 8 GB under MemoryHigh or the arm ends at minute five, no retry; cgroup anon/shmem/file + high events logged every 5 min. Validity (registered): device reads >= 50% of the DISK-ATTRIBUTABLE load = (tokens loaded in disk arm - tokens loaded in cpu-only) x 57,344 B. Analysis is tools/t96_analysis.py (tested). Stated limit: the ceiling also throttles writeback. User 09-19: run tonight with T102, meeting Mon 09-21.",
-      "order": 5
+      "order": 5,
+      "result": "BANKED 09-20 01:14 (Crucial, LMCache 0.5.4, Qwen2.5-7B TP1, 1 x 400 GB, conc 8, 1,000 req/rung, one session, three verdicts PASS, every gate PASS; engine scope MemoryHigh 44G on every rung): cpu-only 6,051 / +disk 3,706 / +disk+rule 3,728 ms. VALID: the device read 120.2 GB = 82% of the 146.4 GB attributable to the disk tier (T53's disk arm: 19.7 GB). t1 cpu-only -> disk -2,340 +/- 56 (t -41.5): the tier STILL HELPS with its reads on the device (T53, cache unbounded: -2,388 +/- 60) -- the sign on Qwen is the model's KV bytes per token, not the host's RAM; the two-model figure stands. t2 disk -> +rule +19 +/- 11 (ns): the rule declined 0 of 627 priced hits and costs nothing. Measured bound: footprint anon 2.8 + shmem 16.0 GB, true page cache ~24.6 GB (T53 ~120 GB), 34,230 high events through the disk arm; device writes 173.0 GB (T53 169.8). Pairing WARN on all three pairs (tree dirty = untracked result files only; the session that commits between rungs was disconnected from 23:25). Note: results/notes/t96_qwen_pagecache_2026-09-20.md."
     },
     {
       "id": "T95",
@@ -2273,7 +2274,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 8
+      "order": 7
     },
     {
       "id": "T94",
@@ -2295,7 +2296,7 @@
       "start": "Wed 09-23 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 14
+      "order": 13
     },
     {
       "id": "T101",
@@ -2319,7 +2320,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate.",
-      "order": 10
+      "order": 9
     },
     {
       "id": "T97",
@@ -2342,7 +2343,7 @@
       "start": "Mon 09-21 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green.",
-      "order": 9
+      "order": 8
     },
     {
       "id": "T99",
@@ -2364,7 +2365,7 @@
       "start": "Wed 09-23 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting.",
-      "order": 15
+      "order": 14
     },
     {
       "id": "T98",
@@ -2413,7 +2414,7 @@
     },
     {
       "id": "T104",
-      "status": "running -- off-engine agent, Sat 09-19 night",
+      "status": "running -- agent output drafted; review pending",
       "priority": "P1",
       "title": "THE SETUP-COST FIT (off-engine): t_load = t_setup + bytes / B on banked LMCache load timings -- is there a per-load fixed cost large enough that a LENGTH threshold exists at the short end (LMCache sec 8.4's 'short context'), which is the one regime where the professors' token-size rule would fire?",
       "why": "The three-term rule in the proposal (t_setup + (Q_ahead + L*b)/B vs c1*L + c2*L^2) reduces to the professors' length rule only through t_setup at short hits or c2 at very long ones. Our requests never reach the c2 regime; whether t_setup binds is unknown and cheap to learn from timings already on disk. If it is significant, the proposal says so with their name on it; if not, 'tokens cancel' (mtds_eq9_binding) stands for the whole workload.",
@@ -2429,8 +2430,8 @@
       "machine_hours": 0.0,
       "work_hours": 2.0,
       "start": "Sat 09-19 23:00",
-      "eta_end": "Sun 09-20 02:00",
-      "notes": "PLANNED 09-14 from the professors' feedback. Inherits P1 from risk 10 by the user's rule; off-engine, can run beside any arm. Runs beside T100 (off-engine).",
+      "eta_end": "Sun 09-20 16:00",
+      "notes": "PLANNED 09-14 from the professors' feedback. Inherits P1 from risk 10 by the user's rule; off-engine, can run beside any arm. Runs beside T100 (off-engine). | 09-20: the off-engine agent was cut off by the session disconnect (23:25) but left its deliverables in the scratchpad; to be reviewed, verified and moved in.",
       "order": 4
     },
     {
@@ -2478,7 +2479,7 @@
       "start": "Mon 09-21 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-14. Conditional twice: on T104's fit and on a drive with headroom (four arms, ~10 TB).",
-      "order": 11
+      "order": 10
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

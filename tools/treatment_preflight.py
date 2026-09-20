@@ -244,10 +244,22 @@ if reachable:
 # offers per key and admits at the ADMIT_MIN_TOUCH-th, so offering ONE key twice must decline once and admit once
 # -- proving it decides both ways rather than merely running.
 hdr["admit_min_touch"] = G.ADMIT_MIN_TOUCH
+hdr["admit_gated"] = bool(getattr(G, "ADMIT_GATED", False))
 if G.ADMIT_MIN_TOUCH > 0:
     try:
         for _ in range(G.ADMIT_MIN_TOUCH + 1):
             G._admits("preflight-key")
+        # T102: a GATED arm must prove the whole sequence, not one branch of it: while the gate is open the offers
+        # above were STORED (passthrough > 0, nothing declined); enough LOSING priced hits close the latch; and only
+        # then does the counter decline a first offer. A gate that can never latch is store-all under another name,
+        # and one that starts latched is T54's counter -- either way the arm would not be the treatment it is named for.
+        if hdr["admit_gated"] and reachable and G.MODE == "wait":
+            G._inflight_bytes = 8 * 1024 ** 3
+            for _ in range(2 * G.ADMIT_GATE_MIN):
+                G._wait_declines(b, big)               # every one loses: the queue is far past any recompute
+            G._inflight_bytes = 0
+            for _ in range(G.ADMIT_MIN_TOUCH):
+                G._admits("preflight-key-after-latch") # first offer(s) declined, the MIN_TOUCH-th stored
     except Exception as e:
         print(json.dumps({"__error__": "%s: %s" % (type(e).__name__, e), "header": hdr})); raise SystemExit(0)
 print(json.dumps({"header": hdr, "stats": dict(G.stats), "reachable": reachable}))
