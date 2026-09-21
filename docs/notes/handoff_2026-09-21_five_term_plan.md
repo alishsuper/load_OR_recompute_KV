@@ -240,3 +240,32 @@ only if T114 shows the GPU terms move: pricing what a declined hit costs the OTH
 **T121 (proposed, off engine, ≈ 1 day, before T119's deck): prior-art sweep on GPU-load-aware load-or-recompute** — read at source:
 Mooncake §6 in full, py-kvcache's planner code, SGLang HiCache prefetch policies, Strata, CacheFlow's scheduler, plus a fresh search;
 update RELATED_WORK §0 and the quotes registry; every quotation grepped in the PDF text.
+
+## 9. Host CPU load (added 09-21 evening, the user's question: "how about cpu load? is it important too?")
+
+**Yes, and our own record already shows it.** 08-27 A/B on our own tier stack (`docs/notes/experiment_ledger.md`, "B/A = 1.58×"):
+switching the host's CPU power state from `performance` to `power-saver` moved the tier's per-lookup wait 1.58× (14.7 vs ~9
+s/lookup) with EngineCore at 74 % and the workers at 89 % CPU, while the GPU-bound bypass arm did not move; restated two days later
+as "the host's power state and the drive's state both move it". `logs/host_state.csv` (load1, PSI, MHz, profile) runs beside every
+arm, so every banked arm already has its host state.
+
+**Two meanings to keep apart on every slide:** (1) CPU MEMORY is a level of the cache — "time from CPU" is one of the five terms;
+(2) the HOST CPU is a shared resource that stretches several terms at once: the SSD read path (kernel I/O, LMCache's serial event
+loop, copies into pinned buffers), the CPU→GPU copy, the decision (a lookup thread competing under the GIL inside the busy worker;
+one scheduler process), even recompute (kernel launch from a busy worker). So host-CPU load is a LOAD VARIABLE, not a sixth term:
+the terms become functions of (GPU load, host-CPU load, drive load).
+
+**What it does for the novelty:** it is the strongest argument for "measured while serving". With three resources moving the
+answer, an offline fit (Mooncake) or an offline calibration (py-kvcache) knows the state of none of them; a rule that measures each
+term as it finishes follows whichever resource is slowing the machine, with no CPU model at all. Say it that way; do not add a
+"CPU-aware" claim. Two honest limits: the measurement follows a change only as fast as its average does, and only on paths that
+are exercised (the probe question again). Prior art on host CPU in this decision: NOT checked — add to T121's sweep (the two
+LMCache / NVMe characterisation papers in `reference_papers/` are the first to read).
+
+**On this 48-core box "CPU load" will not look like high utilisation** — the suspects are single threads (the GIL in each worker,
+LMCache's event loop, the scheduler process). Measure per process / thread, never the machine-wide load average.
+
+**Plan impact (small, no new axis next week):** T113 adds per-process CPU % (EngineCore, each worker) and the split of a load's
+wall time into disk read / queued inside LMCache / copy to the GPU; T119 cites the 08-27 A/B; OPTIONAL T114b: one load level of
+T114 repeated under the `power-saver` profile (the knob of the 08-27 A/B; the profile keeper needs its hold marker; it is
+machine-wide, so check the shared-hardware etiquette first) to show which of the five terms stretch. No GPU × CPU × drive sweep.
