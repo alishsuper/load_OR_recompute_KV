@@ -118,3 +118,10 @@ Order: 1 → 2 (banked logs) and 4's instrumentation in parallel → 6 → 3 and
 
 Carried over, unchanged: two more T110 sessions (one banked, three registered); the alternating-load design draft
 (`slides/09212026/NOVELTY1_alternating_load_design_draft.md`) — now part of item 6.
+
+## 5. The plan agreed the same day
+
+Target the **Fri 2026-10-02** end of the window; partial is fine ("we present what we have that moment"); the A100 is skipped for
+now; drive wear is not an input to the plan. The task-level plan — the five-term model as a formula, the facts verified in the code,
+eight proposed tasks with their order, the calendar and the process reminders — is the handout for the task-creating session:
+`docs/notes/handoff_2026-09-21_five_term_plan.md`.
