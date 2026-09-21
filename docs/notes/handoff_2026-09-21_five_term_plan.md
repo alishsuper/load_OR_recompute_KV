@@ -23,7 +23,7 @@ on 09-21; everything under "Proposed" is a plan, not a fact. Full meeting record
 | Target the **Fri 2026-10-02** end of the window (Tue 09-29 – Fri 10-02). | "I think we can target Friday first." |
 | Partial is fine. | "Even some tasks are not complete, it's fine. we present what we have that moment." |
 | A100: not in this plan. | "let's skip A100 for now, it doesn't impact our gpu server I guess" |
-| **Drive wear is not an input to the plan.** A replacement is bought only after the Crucial is unusable. | "don't need to care about crucial that much, if we can't use it anymore, I will just buy a new one. But I can't buy it now if it's still working. so let's just keep going" |
+| **The Crucial matters in ONE way: when to stop it and replace it.** Buying a new one has no blocker EXCEPT that the user must PROVE to the advisor that the old one cannot be used any more; a working drive cannot be replaced. So: never ration writes, never reorder tasks to spare it — but keep the stop rule sharp and the proof ready (§7, T120). | "we still should care about crucial but only in terms of when to stop it and replace it ... we don't have a blocker to buy a new crucial. but I must prove to my advisor that we can't use the old one anymore" (refines the earlier "don't worry about crucial") |
 | Task creation and runs happen in the other session; this one only discussed. | "this kinda of work with adding to the queue will be done in another session" |
 
 The drive guard still runs — it protects the RESULTS (arms on a slow drive are void), not the drive. State on 09-21 afternoon:
@@ -149,7 +149,7 @@ the run. Only if T117 is merged and smoke-tested by Tue 09-29 night.
 where/when figure (T116), "what is next" (T117, the A100, alternating load). Every mean has its P50 / P95 / P99 beside it.
 
 Deliberately NOT in this plan: the A100 bring-up; the alternating light / heavy load experiment; the remaining two T110 sessions
-beyond what T115 yields; anything that spares the drive.
+beyond what T115 yields; anything whose purpose is to spare the drive (§7 is about PROVING its end, not postponing it).
 
 ## 5. Calendar (target Fri 10-02; slip order = drop from the bottom of §4's stretch items upward)
 
@@ -175,3 +175,30 @@ beyond what T115 yields; anything that spares the drive.
   Llama TP = 2 starts; kill by pid.
 - Llama's sign flips at n = 600: truncation-check any shortened arm.
 - Commit locally after every task; no push; `slides/` is gitignored.
+
+## 7. The Crucial: the stop rule, and the proof for the advisor (added 09-21 evening, after the user's refinement)
+
+**Status today: there is NO case for replacement, and the record should say so.** The same 400 GB footprint replay, same parameters:
+nearly new (09-01, 80 h, 2 % used): p25 1.21 / p75 1.27 GB/s, no stalls (`docs/notes/experiment_ledger.md`, "Test 2"); on 09-20
+(57 % used, ~565 TB written): p25 1.24, mean 1.25, 0 % slow windows — the recorded baseline. It is as fast as when it was new. SMART
+09-21: 583.48 TB written of a 600 TBW rating, used 57 %, spare 99 % (threshold 5 %), media errors 0, critical warning 0. The one amber
+light is the slow-sample fraction (62 % / 80 % on 09-20 / 09-21), taken on store-all nights with 24 / 15 busy samples; the gate
+answers it with a probe, and the probe decides.
+
+**Proposed stop rule (to be agreed with the user, and ideally shown to the advisor BEFORE it fires — a rule agreed in advance is a
+proof; a rule written afterwards is an argument):**
+
+| tier | condition | why the advisor can accept it |
+|---|---|---|
+| HARD — any one | SMART `critical_warning` ≠ 0, or `media_errors` > 0, or `available_spare` ≤ 10 %, or `percentage_used` ≥ 100 %; or kernel I/O errors / the drive turns read-only | the manufacturer's own counters; no interpretation (the gate already REFUSES on these) |
+| PERFORMANCE — the Kingston's way, the likely one | the footprint probe FAILS against the baseline (p25 < 60 % of 1.24 = 0.74 GB/s, or slow windows > 10 %) **twice, ≥ 12 h apart, the second after TRIM and an idle period** | the same byte-identical test, new → 09-20 → failing: one table, as in `docs/notes/ssd_purchase_case.md` (that format convinced once) |
+| CONSEQUENCE — supports the above | ≥ 2 arms VOIDED by the in-arm drive keeper (wait slope ≥ +500 ms per 1,000 requests, or stall share ≥ 50 %) | shows the research is blocked, not only a benchmark |
+| SUPPORTING FACT — not a trigger alone | past the rated 600 TBW (16.5 TB to go on 09-21; T115 + T118 + probes ≈ 13–15 TB, so it is crossed around the week of 09-28) | "past rated endurance, out of warranty" is understood at once — but a drive that still passes the probe is a working drive, and by the user's own rule a working drive is not replaced |
+
+**T120 (proposed, small, off engine) — make the proof collectable on the day it is needed.** Two gaps found 09-21:
+(1) SMART is not archived (`logs/nvme_smart/` holds one file, from 08-27; `logs/write_budget.csv` keeps sectors written only) → a
+daily snapshot by serial, so every counter has a trend; (2) only ONE probe exists (the 09-20 baseline) because probes run only when
+the gate asks → run the probe on a fixed rhythm as well (before every SSD session, at least weekly; 20 min, ~0.75 TB), so the
+advisor sees a line, not a single point. Plus `tools/drive_case.py`: one page generated from the logs — SMART table, TB written
+against the rating, the probe series against the day-0 and 09-20 numbers, the slow-sample trend, the voided arms, the replacement
+part (2 TB, per the 09-09 note) — with a test. *work ≈ 3–4 h.* Nothing in T111–T119 waits for it.
