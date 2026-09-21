@@ -19,11 +19,31 @@ Relayed by the user the same day. Deck shown: `slides/09212026/v2/` (five slides
 | Q4 | The **decision time** — the calculation of the four times — matters; check it. |
 | Q5 | Specify clearly **where and when** exactly this decision happens. |
 
-"The four times" is read here as: time from GPU, time from CPU, time from SSD, time to recompute. (To confirm with the user.)
+"The four times" = time from GPU, time from CPU, time from SSD, time to recompute — **confirmed by the user (09-21)** — and the
+**decision time is a FIFTH term, added on top**.
+
+**The professors' principle (user, 09-21): no term is dropped because it is small.** *"It doesn't matter if some of these are small;
+under some GPU load the value of some of those times might be huge, so we need to consider that."* Every one of the five terms is
+therefore a quantity measured as a function of load, never a constant and never "≈ 0". This overrides three phrasings of ours:
+"a GPU hit is free" (proposal §3.3), "`t_chk ≈ 0` is a safe assumption" (A3), and "the CPU level is far from break-even" (§3 Q1
+below, written before the user's clarification — read it as a hypothesis to test, not as a result).
+
+Two checks made the same day say the principle is sound here, not only in general:
+- **The decision sits on the scheduler's critical path.** LMCache's lookup is a blocking round trip from the scheduler to every
+  worker (`lmcache_lookup_client.py`: `send_and_recv_all`, then `min(results)`), answered by a THREAD inside each worker process —
+  the process that is busy driving the GPU. Our 6–14 µs is the dictionary walk alone, measured offline; it excludes exactly the part
+  that load can stretch, and while the scheduler waits for it no running request advances.
+- **Averages hide the tail already, in banked data.** T110, Llama-2, the rule's arm (`tools/wait_arm_trace.py lm_f1l_fin`): whole
+  loads of one document (3,328 tokens, n = 54) — **median 0.39 s, mean 2.60 s, p90 5.84 s**; the fixed-threshold arm's two-document
+  loads (n = 170): median 3.66 s, mean 3.98 s, p90 8.81 s. The "recompute 1.00 s / 2.00 s" beside them is the constant
+  300 µs × tokens — not measured under GPU load, which is Q3. The tool does not yet split a load by the level that served it.
+
+Next meeting: **next week, between Tue 2026-09-29 and Fri 2026-10-02** (day not fixed). A100 details: the user got access on 09-21
+and will provide them.
 
 ## 3. Each question against what we have today (checked in the code and the proposal, 09-21)
 
-**Q1 — only the SSD.** Fair as a completeness question; the content half-exists. Proposal §3.3 already lists the three directories
+**Q1 — only the SSD.** (Written before the user's clarification in §2: read "expected result" below as a hypothesis to test.) Fair as a completeness question; the content half-exists. Proposal §3.3 already lists the three directories
 (GPU block table → `LocalCPUBackend` → `LocalDiskBackend`) and says a GPU hit "is free and never reaches us". What is missing: the
 inequality is written for ONE tier. It should be written per tier, `t_load,τ = t_set,τ + (Q_τ + h_τ·k) / R_τ`, with the hit a prefix
 that can span tiers (GPU part free, CPU part over PCIe, SSD remainder). Expected result, to be MEASURED not asserted: GPU is never a
@@ -70,23 +90,31 @@ a probe costs 5–7 s under full writes, bounded to one per S seconds.
     queue — so **Q3 and Q5 are answered by the same move**. The drive's state (R, Q) is measured in the workers and has to be carried
     to the scheduler (the lookup reply, or the /dev/shm file the admission latch already uses).
 
-## 4. To-do list (draft for the advisor)
+## 4. To-do list (for the advisor; v2 after the user's clarification, 09-21)
 
-1. **Complete the model: four times, not two.** For one hit, write the time from GPU, from CPU memory, from SSD, and to recompute;
-   a hit is a prefix that may span the levels; the decision is the minimum. State for each time whether it is a recent average or a
-   worst case. *(writing; 1 page + 1 slide)*
-2. **Measure the four times, average and tail.** Per-level load time and recompute time as mean / P50 / P95 / P99, first from the
-   banked logs, then on the A100; plus how well the rule's predicted load time matches the actual one. *(analysis, then one run)*
-3. **Put GPU load into the recompute time.** Measure prefill time per token against GPU load (running batch, waiting requests, step
-   budget); replace the constant with the value measured at the hit. *(offline sweep, then code)*
-4. **Fix the decision point and document it.** Move the decision from the workers' disk lookup to the scheduler side, where LMCache
-   applies its own token threshold: one decision per engine, GPU state visible, no re-written chunks. One timeline figure: where and
-   when, in the life of a request. *(code + tests + figure)*
-5. **Measure the decision time.** Lookup plus the four-time calculation, in µs per hit and as a share of TTFT, in-run; report the
-   probe's cost with it. *(small instrumentation; rides on the runs of item 2)*
-6. **Bring the experiments up on the A100.** Same two models and workload; re-measure p, R and the break-even per level (a faster GPU
-   moves every threshold); then LMCache as shipped vs its fixed threshold vs the rule, under steady and under alternating light /
-   heavy load. *(needs from the advisor: which server, its storage, dates, whether shared)*
+Goal for the next meeting (Tue 09-29 – Fri 10-02): the complete model, and each of its five terms measured under load.
+
+1. **Complete the model: five terms.** For one cache hit — time from GPU, time from CPU memory, time from SSD, time to recompute,
+   plus the time to decide. A hit is a prefix that can span the levels, so the decision is how far down to load and where to start
+   recomputing. No term is assumed small: each is a function of the load on the GPU and on the drive. *(writing: 1 page + 1 slide)*
+2. **Measure each term against load, average and tail.** Sweep GPU load (running batch, waiting requests) and drive load; report
+   every term as mean / P50 / P95 / P99 — first from the logs already banked, then on the A100. Deliverable: one table showing which
+   terms grow under load, and by how much. *(analysis now; runs once the A100 is up)*
+3. **Put GPU load into the recompute time.** Today it is a constant per token. Measure prefill time per token against GPU load and
+   use the value seen at the hit. *(offline sweep, then code + tests)*
+4. **Measure the decision time inside the engine, under load.** The cache lookup plus the five-term calculation, per hit, in µs and
+   as a share of TTFT — including what it costs the OTHER running requests, because the scheduler waits for it. Report the probe's
+   cost with it. *(small instrumentation; rides on the runs of item 2)*
+5. **Fix and document where and when the decision happens.** Once per request, when the scheduler first takes it from the waiting
+   queue, after the GPU prefix match and before any byte moves. Move it from the workers to the scheduler side, where LMCache applies
+   its own token threshold: one decision per engine, GPU state visible, declined chunks not re-written. One timeline figure.
+   *(code + tests + figure)*
+6. **Bring the experiments up on the A100.** Same two models and workload; re-measure all five terms there (a faster GPU moves every
+   break-even); then LMCache as shipped vs its fixed threshold vs the rule, under steady and under alternating light / heavy load.
+   *(starts when the server's details are in: storage, dates, sharing)*
+
+Order: 1 → 2 (banked logs) and 4's instrumentation in parallel → 6 → 3 and 5 → the comparison runs. Items 1, 2 (first half) and 4
+(instrumentation) need no engine time.
 
 Carried over, unchanged: two more T110 sessions (one banked, three registered); the alternating-load design draft
 (`slides/09212026/NOVELTY1_alternating_load_design_draft.md`) — now part of item 6.
