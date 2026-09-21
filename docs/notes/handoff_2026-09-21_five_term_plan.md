@@ -202,3 +202,41 @@ the gate asks → run the probe on a fixed rhythm as well (before every SSD sess
 advisor sees a line, not a single point. Plus `tools/drive_case.py`: one page generated from the logs — SMART table, TB written
 against the rating, the probe series against the day-0 and 09-20 numbers, the slow-sample trend, the voided arms, the replacement
 part (2 TB, per the 09-09 note) — with a test. *work ≈ 3–4 h.* Nothing in T111–T119 waits for it.
+
+## 8. GPU load and the novelty: what is already published (added 09-21 evening) — READ BEFORE ANY NOVELTY SENTENCE
+
+The user asked whether "compute the GPU / CPU / SSD / recompute times and pick the best, with GPU load in it" can be a new novelty.
+**As a structure it is published.** Verified at source on 09-21 (`reference_papers/mooncake-2407.00079.pdf`, §6.1 + Algorithm 1,
+quotes grepped in the PDF text):
+
+- Mooncake's Conductor computes, per prefill instance, `TTFT ← Ttransfer + Tqueue + Tprefill` and takes the minimum; *"a cache-aware
+  global scheduling algorithm that accounts for both the prefill time due to the prefix cache and the queuing time associated with
+  the load on the instance"*.
+- Its estimators are OFFLINE: *"we employ a predictive model derived from offline test data"*; *"The queuing time for a request is
+  calculated by aggregating the prefill times of all queued requests."*
+- It names the hard part we measure: *"More difficulty lies in predicting the transfer time because it is determined not only by the
+  size of the transferred data but also by the current network status, especially whether the sending node is under congestion."*
+- It ASSERTS the decision time away — the professors' Q4: *"TTFTs are computed in parallel, rendering the processing time negligible
+  compared to the inference time."*
+- §6.2: *"This threshold is currently adjusted manually, but can be adaptively adjusted by an algorithm in the future."*
+
+From the project's own record (`docs/analysis/RELATED_WORK.md`; read in full earlier, not re-verified today): **py-kvcache**'s code
+has a load / defer / decline planner that prices a MODELLED storage queue and the GPU backlog, calibrated offline (*"Nothing is
+measured or fitted while serving"*); **Cake** never decides — it computes from the front while loading from the back, so the GPU's
+share moves the split by itself (GPU share emulated by a token budget; the single-resource fallback is its future work);
+**CacheFlow** has a batch-aware restoration scheduler and names *"resource contention under batched serving"* (emulated link, never
+declines); **CachedAttention** fetches from the job queue (scheduler-aware prefetch; never decides); **PBKV / LLM-Prefetch** let GPU
+idleness gate PREFETCH, not fetch-or-recompute. NOT yet read at source here: SGLang HiCache's prefetch-stop policies (recalled: a
+best-effort mode stops the prefetch when the GPU is ready and recomputes the rest — GPU readiness sets the cut), Strata (2508.18572,
+in the corpus).
+
+**Recommendation given to the user (09-21; the user has not decided):** do NOT add a novelty; WIDEN the one we have — "the threshold
+is computed per hit from what BOTH resources are doing at that moment: the drive and the GPU; every term measured while serving" —
+against Mooncake (offline fits, cluster routing, manual threshold) and py-kvcache (offline calibration, modelled backlog). Never
+write "first to consider GPU load" or present "compute the times, take the minimum" as new. The possible SECOND novelty, later and
+only if T114 shows the GPU terms move: pricing what a declined hit costs the OTHER requests on a busy GPU (the externality; today
+"open, and not claimed").
+
+**T121 (proposed, off engine, ≈ 1 day, before T119's deck): prior-art sweep on GPU-load-aware load-or-recompute** — read at source:
+Mooncake §6 in full, py-kvcache's planner code, SGLang HiCache prefetch policies, Strata, CacheFlow's scheduler, plus a fresh search;
+update RELATED_WORK §0 and the quotes registry; every quotation grepped in the PDF text.
