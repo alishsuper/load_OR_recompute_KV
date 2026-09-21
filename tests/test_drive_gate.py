@@ -11,7 +11,6 @@ The calibration pass of 09-14 removed a rule: the await level. Healthy days 09-1
 await under LMCache's store-all arms, so an await bar cannot separate saturation from collapse; the test below keeps
 that fact on the record so the rule is not re-added.
 """
-import glob
 import os
 import shutil
 import subprocess
@@ -175,37 +174,45 @@ class SlopeRule(unittest.TestCase):
             shutil.rmtree(d, ignore_errors=True)
 
 
-def sar_samples(sa_file, dev):
-    """[(mbps, await_ms, util_pct)] of every sample for `dev` in a sar -d file, columns found by header name."""
-    r = subprocess.run(["sar", "-d", "-p", "-f", sa_file], capture_output=True, text=True, timeout=120,
-                       env={**os.environ, "LC_ALL": "C"})
-    idx = None; out = []
-    for line in r.stdout.splitlines():
-        p = line.split()
-        if "await" in p and "DEV" in p:
-            idx = {name: i for i, name in enumerate(p)}; continue
-        if idx is None or len(p) != len(idx) or p[idx["DEV"]] != dev:
-            continue
-        try:
-            out.append(((float(p[idx["rkB/s"]]) + float(p[idx["wkB/s"]])) / 1024, float(p[idx["await"]]), float(p[idx["%util"]])))
-        except (ValueError, KeyError):
-            continue
+FROZEN_HEALTHY_DAY = os.path.join(REPO, "tests", "fixtures", "sar_crucial_healthy_0913.csv")
+
+
+def frozen_samples(path, dev):
+    """[(mbps, await_ms, util_pct)] for `dev` from a frozen sar day (tests/fixtures; '#' lines are its provenance)."""
+    out = []
+    with open(path) as fh:
+        rows = [ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")]
+    head = rows[0].split(",")
+    for ln in rows[1:]:
+        r = dict(zip(head, ln.split(",")))
+        if r["dev"] == dev:
+            out.append((float(r["mbps"]), float(r["await_ms"]), float(r["util_pct"])))
     return out
 
 
-@unittest.skipUnless(glob.glob("/var/log/sysstat/sa[0-9][0-9]") and shutil.which("sar"), "no sysstat history on this box")
 class SarCalibration(unittest.TestCase):
-    """The healthy Crucial days (09-06 .. 09-13, every arm banked with a flat slope), read from the busier device name
-    of each day (sar names devices by today's table; the kernel swapped them on 09-08 and 09-14)."""
+    """The stall bar and the no-await-bar decision, calibrated on a banked-healthy Crucial day -- from a FROZEN copy.
+
+    09-22 00:25: this class read /var/log/sysstat/sa06..sa13 LIVE, and the chain gate refused T122 with a red suite: sysstat keeps
+    seven days (HISTORY=7), the 00:07 rotation had just deleted sa13, the last of the healthy days, and "the calibration ran on
+    nothing" is a failure by design. A calibration is a historical fact, so it is frozen: 09-13 (84 busy samples, every arm banked
+    with a flat slope) was recovered from sysstat's daily text report hours before that rotated out too. 09-06..12 are lost; their
+    result stays on the record in tools/drive_gate.py's docstring (utilised healthy floor >= 1,180 MB/s over the eight days; 09-13
+    alone: 1,267). The live glob could not simply be kept as a fallback: it selects files by DAY OF MONTH, so from 10-06 it would
+    have calibrated "the healthy days of September" on whatever October does to the drive."""
 
     def days(self):
-        for f in sorted(glob.glob("/var/log/sysstat/sa[0-9][0-9]")):
-            if not ("06" <= f[-2:] <= "13"):
-                continue
-            per = {d: sar_samples(f, d) for d in ("nvme0n1", "nvme1n1")}
-            dev = max(per, key=lambda d: sum(1 for mb, _, _ in per[d] if mb > dg.BUSY_MBPS))
-            if sum(1 for mb, _, _ in per[dev] if mb > dg.BUSY_MBPS) >= 10:
-                yield f[-2:], dev, per[dev]
+        per = {d: frozen_samples(FROZEN_HEALTHY_DAY, d) for d in ("nvme0n1", "nvme1n1")}
+        dev = max(per, key=lambda d: sum(1 for mb, _, _ in per[d] if mb > dg.BUSY_MBPS))   # names swap between boots
+        if sum(1 for mb, _, _ in per[dev] if mb > dg.BUSY_MBPS) >= 10:
+            yield "13", dev, per[dev]
+
+    def test_the_frozen_day_is_the_day_it_says_it_is(self):
+        """The fixture must stay the busy tier day the gate itself reported for 09-13 (84 busy samples, mean 1,205 MB/s)."""
+        (day, dev, rows), = list(self.days())
+        busy = [mb for mb, _, _ in rows if mb > dg.BUSY_MBPS]
+        self.assertTrue(80 <= len(busy) <= 88, len(busy))
+        self.assertAlmostEqual(sum(busy) / len(busy), 1205, delta=40)
 
     def test_no_utilised_healthy_sample_is_under_the_stall_bar(self):
         checked, floor = 0, float("inf")
