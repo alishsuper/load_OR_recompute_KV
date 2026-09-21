@@ -2575,7 +2575,7 @@
     },
     {
       "id": "T122",
-      "status": "queued -- tonight, after the reboot and the drive probe",
+      "status": "running -- launched 09-22 00:10 (gate + drive probe first)",
       "title": "T110, SESSION 2 OF 3 (the owed replicate): the corrected rule against LMCache's fixed threshold on both models, T110's runner verbatim with suffix f2 -- no new code",
       "why": "T110 banked a registered PASS from ONE session (Llama K=4096 -> corrected rule -90 +/- 91; Qwen as shipped -> rule +8 +/- 12) and registered three; every headline that rested on one session has moved before (T88). The engine is idle tonight and no new code is ready, so the replicate is free. It is also the second point of the drive's probe series (T120).",
       "passes_if": "T110's bars, unchanged, judged per session and then across sessions: llama K=4096 -> corrected rule <= +300 ms AND |qwen disk -> corrected rule| <= 100 ms; across sessions the two llama deltas agree within +/- 300 ms.",
@@ -2590,9 +2590,9 @@
       ],
       "machine_hours": 3.2,
       "work_hours": 1.0,
-      "start": "Tue 09-22 00:45",
-      "eta_end": "Tue 09-22 04:30",
-      "notes": "scripts/t110_finished_wait.sh f2 (arms lm_f2l_minret / lm_f2l_fin / lm_f2q_disk / lm_f2q_fin; logs logs/t110_finished_wait_f2_chain.log). BEFORE: reboot (uptime 7 d 9 h on 09-21 23:41; CUDA start faults reach ~50 % at day 8), guards up, drive gate = PROBE so the 20-minute footprint probe runs first, full suite at the chain gate, preflight + GPU gate. Read each wait arm with tools/wait_arm_trace.py before its TTFT; grep serve logs for Errno 28. SESSION 3: T115's concurrency-8 half if T114's timers-on/off pair shows no TTFT shift, else Sat 09-26 night. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): queued -- tonight, after the user's reboot and the drive probe",
+      "start": "Tue 09-22 00:10",
+      "eta_end": "Tue 09-22 04:45",
+      "notes": "scripts/t110_finished_wait.sh f2 (arms lm_f2l_minret / lm_f2l_fin / lm_f2q_disk / lm_f2q_fin; logs logs/t110_finished_wait_f2_chain.log). BEFORE: reboot (uptime 7 d 9 h on 09-21 23:41; CUDA start faults reach ~50 % at day 8), guards up, drive gate = PROBE so the 20-minute footprint probe runs first, full suite at the chain gate, preflight + GPU gate. Read each wait arm with tools/wait_arm_trace.py before its TTFT; grep serve logs for Errno 28. SESSION 3: T115's concurrency-8 half if T114's timers-on/off pair shows no TTFT shift, else Sat 09-26 night. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): queued -- tonight, after the user's reboot and the drive probe | 09-22 00:05: rebooted by the user (up 11 min), guards + keepers up, GPUs idle, only our user on the box, tree clean at 85d8f60. Launched detached: tools/chain_gate.sh scripts/t110_finished_wait.sh && bash scripts/t110_finished_wait.sh f2; launch log logs/t122_launch.log.",
       "priority": "P1",
       "order": 1
     },
