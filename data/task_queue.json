@@ -2672,7 +2672,7 @@
     },
     {
       "id": "T113",
-      "status": "built on branch t113 -- armed to merge at the pilot's marker",
+      "status": "armed to merge at the pilot's marker (branch t113)",
       "title": "TIMERS FOR EVERY TERM (RLKV_TERM_TIMERS=1, default off): the lookup as the SCHEDULER sees it and the rule's arithmetic; the scheduler's state at the decision (running, waiting, step tokens, free blocks); per load, per level, bytes and wall (CPU backend / disk backend / copy to GPU); prefill tokens and wall per step; per-process CPU %",
       "why": "Four of the five terms have never been measured inside the engine; the 6-14 us 'checking time' excludes the blocking round trip to a busy worker's thread; 'SSD time' is one number that T110 showed is mostly not the SSD.",
       "passes_if": "a contract test per monkeypatch and a smoke test on the real classes; the new counters in tools/effect_gate.py first; one log line per request joinable 1:1 to the client's rows (RLKV_TTFT_FEED set); every banked arm reproducible with the flag off (full suite green on the branch).",
@@ -2739,7 +2739,7 @@
     },
     {
       "id": "T114",
-      "status": "queued -- needs T113 merged at a marker",
+      "status": "armed -- waits for T113's merge marker",
       "title": "THE GPU-LOAD SWEEP (the table the professors asked for): CPU tier only, both models, client concurrency 1 / 4 / 8 / 16 (levels confirmed by T123), timers on, plus ONE timers-on / timers-off pair at concurrency 8 -- four of the five terms against GPU load, as mean / P50 / P95 / P99",
       "why": "Q1, Q3, Q4 in one experiment: which of 'time from GPU', 'time from CPU', 'time to recompute' and 'time to decide' grow under GPU load, and by how much. No SSD in the path, so nothing else moves.",
       "passes_if": "VALID if every arm banks PASS with hit tokens > 0, timer lines for >= 95 % of requests and a 1:1 join; the timers pair within the pairing band (else the timers are a treatment and the table says so).",
@@ -2758,7 +2758,7 @@
       "work_hours": 4.0,
       "start": "Wed 09-23 20:00",
       "eta_end": "Thu 09-24 04:00",
-      "notes": "Handout sec 4 (T114). 10 arms x ~42 min. All levels of one model in ONE session; concurrency 8 is the banked anchor. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22 THE LOAD AXIS IS THE SCHEDULE, NOT --concurrency (measured in the T123 pilot: at --concurrency 16 the mean in-flight was 6.77 vs 6.76 at 8, so that arm duplicated its neighbour and TTFT matched to 3 ms; stoch_a's first 1,000 indices offer a mean of 6.9 workers, peak 8, which is exactly what was measured). T114 sweeps TWO axes: B (max-num-seqs), which is what makes prefill per token rise ~30 % and is the recompute term the professors asked about, and the SCHEDULE level for the queueing term. Files generated and verified 09-22, to be committed at the chain's next quiet point: data/sched/stoch_a_w16.json (mean offered 13.8, peak 16) and stoch_a_w32.json (mean 27.6, peak 32) -- the same pattern as stoch_a (identical segments, regimes and pauses; only the allowance differs), so per-index pairing across levels stays valid. The runner must take RLKV_SCHED_FILE as a parameter; today it hard-codes stoch_a.",
+      "notes": "Handout sec 4 (T114). 10 arms x ~42 min. All levels of one model in ONE session; concurrency 8 is the banked anchor. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22 THE LOAD AXIS IS THE SCHEDULE, NOT --concurrency (measured in the T123 pilot: at --concurrency 16 the mean in-flight was 6.77 vs 6.76 at 8, so that arm duplicated its neighbour and TTFT matched to 3 ms; stoch_a's first 1,000 indices offer a mean of 6.9 workers, peak 8, which is exactly what was measured). T114 sweeps TWO axes: B (max-num-seqs), which is what makes prefill per token rise ~30 % and is the recompute term the professors asked about, and the SCHEDULE level for the queueing term. Files generated and verified 09-22, to be committed at the chain's next quiet point: data/sched/stoch_a_w16.json (mean offered 13.8, peak 16) and stoch_a_w32.json (mean 27.6, peak 32) -- the same pattern as stoch_a (identical segments, regimes and pauses; only the allowance differs), so per-index pairing across levels stays valid. The runner must take RLKV_SCHED_FILE as a parameter; today it hard-codes stoch_a. | 09-23 01:40: scripts/gated_t114_launch.sh has been armed since 22:11 and is alive; it gates ONCE (host, tier, drive, GPU, full suite) at the merge marker, then runs llama and qwen.",
       "priority": "P1",
       "order": 4
     },

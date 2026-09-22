@@ -69,6 +69,48 @@ def chain_logs_for(task_id):
     return chain + other
 
 
+LAUNCHER_SUFFIXES = ("_launch.log", "_merge.log")
+
+
+def is_launcher_log(path):
+    """A LAUNCHER's log is not a runner's chain log, and reading one as the other invents a state.
+
+    09-23: the hourly report carried three phantom DRIFT lines every hour -- T113, T114 and T114b all "started, 0 arm(s)
+    banked, no marker yet" -- because the only log matching their stem was a launcher's. A launcher that is armed and
+    waiting has banked no arms and written no marker, and that is not a symptom of anything. Name first (we control the
+    convention), content second, so a launcher log under some other name is still recognised."""
+    if os.path.basename(path).endswith(LAUNCHER_SUFFIXES):
+        return True
+    try:
+        with open(path, errors="ignore") as fh:
+            return "armed; waiting" in fh.read(2048)
+    except OSError:
+        return False
+
+
+def launcher_state(tid, path, ps_out):
+    """What a launcher's own log supports. None when this task is not the launcher's subject."""
+    try:
+        with open(path, errors="ignore") as fh:
+            text = fh.read()
+    except OSError:
+        return None
+    up = tid.upper()
+    if re.search(rf"=== {up} (MERGED|FINISHED|COMPLETE)", text):
+        return "done"
+    if re.search(rf"=== {up} (NOT MERGED|NOT RUN|FAILED|REFUSED)", text, re.I):
+        return "ran and refused (see notes for why)"
+    if not re.search(r"armed; waiting", text):
+        return None
+    # Is the launcher itself still alive? This is the question that matters: on 09-22 at 23:39 the merge launcher was
+    # simply gone, its log stuck on its first line, and nothing in the report said so. A waiting launcher and a dead
+    # one look identical from outside, so the deriver is where the difference has to be made visible.
+    stem = os.path.basename(path)[:-4]
+    alive = any(f"bash {os.path.relpath(s, REPO)}" in ps_out
+                for s in glob.glob(os.path.join(REPO, "scripts", f"*{stem}*.sh")))
+    return "armed, waiting for its trigger" if alive else "ARMED BUT ITS LAUNCHER IS NOT RUNNING"
+
+
 def arms_in(script):
     try:
         return len(re.findall(r'^run_guarded\s+"', open(script, errors="ignore").read(), re.M))
@@ -94,7 +136,19 @@ def actual_start(task_id, task=None):
                     m = re.match(r"(\d{2}):(\d{2}):(\d{2})\s", line)
                     if m:
                         import datetime
-                        d = datetime.date.fromtimestamp(os.path.getmtime(lg))
+                        # The line carries a TIME OF DAY and no date, so the date came from the log's mtime -- which is
+                        # the LAST write. Any run spanning midnight then reported a start in the future: on 09-23 at
+                        # 01:23 the report read "T123 ... its log started at Wed 09-23 23:34", 22 hours from now, for a
+                        # session that began the previous evening. The first line cannot be later than the last write,
+                        # so step the date back until it is not.
+                        mt = os.path.getmtime(lg)
+                        d = datetime.date.fromtimestamp(mt)
+                        for _ in range(14):
+                            cand = datetime.datetime.combine(
+                                d, datetime.time(int(m.group(1)), int(m.group(2)), int(m.group(3))))
+                            if cand.timestamp() <= mt + 60:
+                                break
+                            d -= datetime.timedelta(days=1)
                         return f"{d:%a %m-%d} {m.group(1)}:{m.group(2)}"
         except OSError:
             continue
@@ -112,9 +166,20 @@ def derive(task, ps_out):
     running = [s for s in scripts if f"bash {os.path.relpath(s, REPO)}" in ps_out
                or os.path.relpath(s, REPO) in ps_out and "chain_next" not in ps_out.split(os.path.relpath(s, REPO))[0][-80:]]
     logs = chain_logs_for(tid)
+    runner_logs = [l for l in logs if not is_launcher_log(l)]
+    launcher_logs = [l for l in logs if is_launcher_log(l)]
 
-    if logs:
-        text = open(logs[0], errors="ignore").read()
+    if not runner_logs and launcher_logs:
+        # A launcher's log is evidence about the task it launches, and about no variant of it: T114b shares T114's stem
+        # but has no launcher of its own, so claiming a state for it from T114's log would be inventing one.
+        if tid.lower() == stem_for(tid):
+            st = launcher_state(tid, launcher_logs[0], ps_out)
+            if st:
+                return st
+        return "running" if running else None
+
+    if runner_logs:
+        text = open(runner_logs[0], errors="ignore").read()
         banked = len(re.findall(r"^\s*\d\d:\d\d:\d\d\s+BANKED ", text, re.M))
         total = max((arms_in(s) for s in scripts), default=0)
         if running:
@@ -137,6 +202,29 @@ def derive(task, ps_out):
     return None                                        # no script, no log: a planned task; leave the stored text alone
 
 
+# The derived states that carry NO detail beyond naming the state itself. When the register's text begins with the same
+# state word, it says everything this tool knows and more, and flagging it as drift would train the reader to skip the
+# drift lines -- which is the one thing a staleness detector must not do.
+BARE_STATES = ("running", "armed, waiting for its trigger")
+
+
+def agrees(stored, derived):
+    """True when the stored text already says what the evidence says.
+
+    09-23: T113 and T114 produced a DRIFT line every hour reading `stored 'built on branch t113 -- armed to merge at the
+    pilot's marker' -> evidence says 'armed, waiting for its trigger'`. Both sentences are true and say the same thing;
+    the register's is more useful. A detector that cannot tell "stale" from "differently worded" reports noise hourly."""
+    st, dv = stored.strip().lower(), derived.strip().lower()
+    if st == dv:
+        return True
+    if dv not in BARE_STATES:
+        return False                                   # the evidence carries detail: any difference is worth showing
+    # Compare the STATE WORD only. "armed to merge at the pilot's marker" and "armed, waiting for its trigger" are the
+    # same state said two ways; "queued" against "armed" is a register that has not caught up, and must still be shown.
+    first = lambda x: (x.split() or [""])[0].strip(" ,-")
+    return first(st) == first(dv)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true", help="write the derived state into the register")
@@ -152,7 +240,7 @@ def main() -> int:
             continue
         checked += 1
         stored = str(t.get("status") or "").strip()
-        if d.lower() != stored.lower():
+        if not agrees(stored, d):
             drift.append((t["id"], stored, d))
             if a.apply:
                 t["status"] = d

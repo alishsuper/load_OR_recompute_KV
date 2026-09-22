@@ -55,6 +55,102 @@ class ItReadsBothLogConventions(unittest.TestCase):
             self.assertTrue(logs[0].endswith("_chain.log"), "a chain log is the better evidence when both exist")
 
 
+class ALauncherLogIsNotARunnersLog(unittest.TestCase):
+    """09-23: the hourly report carried three phantom DRIFT lines EVERY HOUR -- T113, T114 and T114b each "started,
+    0 arm(s) banked, no marker yet" -- because the only log matching their stem belonged to a launcher. A launcher that
+    is armed and waiting has banked no arms and written no marker; that is its healthy state, not a symptom. Worse, the
+    reading was identical whether the launcher was waiting or DEAD, which is exactly the failure that nearly cost the
+    09-22 overnight sweep: the merge launcher vanished at 23:39 and nothing in the report said so."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.real = ds.chain_logs_for
+
+        def fake(task_id):
+            import glob as g
+            return sorted(g.glob(os.path.join(self.tmp.name, "%s*.log" % ds.stem_for(task_id))))
+        ds.chain_logs_for = fake
+        self.addCleanup(lambda: setattr(ds, "chain_logs_for", self.real))
+
+    def write(self, name, body):
+        p = os.path.join(self.tmp.name, name)
+        with open(p, "w") as fh:
+            fh.write(body)
+        return p
+
+    def test_an_armed_launcher_with_a_live_process_is_armed_and_waiting(self):
+        self.write("t113_merge.log", "09-22 23:39:09 [t113] armed; waiting for every T123 session to finish\n")
+        ps = "bash scripts/gated_t113_merge.sh\n"
+        self.assertEqual(ds.derive({"id": "T113", "status": "queued"}, ps), "armed, waiting for its trigger")
+
+    def test_an_armed_launcher_whose_process_is_gone_is_an_alarm(self):
+        """THE case this was written for. Silence must not read the same as health."""
+        self.write("t113_merge.log", "09-22 23:39:09 [t113] armed; waiting for every T123 session to finish\n")
+        d = ds.derive({"id": "T113", "status": "queued"}, "")
+        self.assertEqual(d, "ARMED BUT ITS LAUNCHER IS NOT RUNNING")
+
+    def test_a_launcher_that_finished_is_done(self):
+        for marker in ("=== T113 MERGED abc123 ===", "=== T113 COMPLETE ==="):
+            self.write("t113_merge.log", "09-22 23:39 armed; waiting\n%s\n" % marker)
+            self.assertEqual(ds.derive({"id": "T113", "status": "queued"}, ""), "done", marker)
+
+    def test_a_launcher_that_refused_says_so(self):
+        self.write("t113_merge.log", "09-22 23:39 armed; waiting\n=== T113 NOT MERGED: main's tree is dirty ===\n")
+        self.assertIn("refused", ds.derive({"id": "T113", "status": "queued"}, ""))
+
+    def test_a_variant_id_claims_no_state_from_its_subjects_launcher(self):
+        """T114b shares T114's stem but has no launcher of its own; inventing a state for it is what produced the
+        third phantom line."""
+        self.write("t114_launch.log", "09-22 22:11:10 [t114] armed; waiting for T113's merge marker\n")
+        self.assertIsNone(ds.derive({"id": "T114b", "status": "planned -- OPTIONAL"}, ""))
+
+    def test_a_real_runner_log_still_wins_over_a_launcher_log(self):
+        self.write("t114_launch.log", "09-22 22:11 [t114] armed; waiting for T113's merge marker\n")
+        self.write("t114_sweep_g1l_chain.log", "22:30:00   BANKED lm_g1l_s8b4\n22:31:00   BANKED lm_g1l_s8b8\n")
+        d = ds.derive({"id": "T114", "status": "queued"}, "")
+        self.assertIn("banked", d, "the arms are the better evidence when both logs exist")
+
+
+class DifferentWordingIsNotStaleness(unittest.TestCase):
+    """A detector that cannot tell "stale" from "differently worded" reports noise hourly, and a reader who learns to
+    skip the drift lines gets no value from the one that matters."""
+
+    def test_the_register_may_say_more_than_the_evidence(self):
+        self.assertTrue(ds.agrees("running -- session 4 of 4 (qwen, max-num-seqs 8)", "running"))
+        self.assertTrue(ds.agrees("armed to merge at the pilot's marker", "armed, waiting for its trigger"))
+
+    def test_a_register_that_has_not_caught_up_is_still_reported(self):
+        self.assertFalse(ds.agrees("queued -- needs T113 merged at a marker", "armed, waiting for its trigger"))
+        self.assertFalse(ds.agrees("held -- rules first", "running"))
+
+    def test_detail_in_the_evidence_is_never_suppressed(self):
+        self.assertFalse(ds.agrees("running, arm 2 of 4", "running, arm 3 of 4"))
+        self.assertFalse(ds.agrees("armed, waiting for its trigger", "ARMED BUT ITS LAUNCHER IS NOT RUNNING"))
+
+
+class AStartTimeIsNotInTheFuture(unittest.TestCase):
+    """09-23 01:23: the report read "T123 ... its log started at Wed 09-23 23:34" -- twenty-two hours from now. The
+    line carries a time of day and no date, so the date was taken from the log's mtime, which is its LAST write; any
+    run spanning midnight therefore reported a start in the future."""
+
+    def test_a_log_written_across_midnight_reports_the_earlier_day(self):
+        import datetime
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        p = os.path.join(tmp.name, "t999_x_chain.log")
+        with open(p, "w") as fh:
+            fh.write("23:34:35 === lm_x START ===\n")
+        now = datetime.datetime.now().replace(hour=1, minute=23, second=0, microsecond=0)
+        os.utime(p, (now.timestamp(), now.timestamp()))
+        real = ds.chain_logs_for
+        ds.chain_logs_for = lambda _tid: [p]
+        self.addCleanup(lambda: setattr(ds, "chain_logs_for", real))
+        got = ds.actual_start("T999")
+        want = (now - datetime.timedelta(days=1)).strftime("%a %m-%d") + " 23:34"
+        self.assertEqual(got, want, "a 23:34 first line under a 01:23 mtime belongs to YESTERDAY")
+
+
 class ReportsRatherThanRewrites(unittest.TestCase):
     def test_the_default_run_writes_nothing(self):
         before = open(os.path.join(REPO, "data", "task_queue.json")).read()
