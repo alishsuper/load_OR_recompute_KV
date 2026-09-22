@@ -157,7 +157,8 @@ class Replay:
 
 
 def analyze(csv_path, fast_gbps=1.3, slow_gbps=1.0, warmup_rows=0):
-    rows = list(csv.DictReader(open(csv_path)))[warmup_rows:]
+    with open(csv_path) as fh:                       # 09-22: was an unclosed handle; drive_case.py calls this once per probe
+        rows = list(csv.DictReader(fh))[warmup_rows:]
     steady = [r for r in rows if float(r["r_ops"]) > 0]     # the hit phase: reads present
     if not steady:
         return {"n": 0}
