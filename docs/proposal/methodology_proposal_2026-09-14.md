@@ -353,10 +353,10 @@ constant, and the proposal evaluates them as a ladder (§7).
 
 **TWO contributions are proposed, and a third is reported as ready but not pitched** (decided 2026-09-23, after the ten closest
 works were re-read at source against the 09-21 questions). The first is the rule, and what is new in it is not its form but the
-PROVENANCE of its terms. The second follows from the five-term model of §3: it changes the SHAPE of the decision from a binary on
-one hop to a choice of where to stop loading. The third, store admission on the measured sign (§5.3), is evidenced and untouched
-by that re-read, but it is a different axis and is presented as what comes next rather than as a headline — three claims of
-unequal weight is a worse meeting than two of equal weight.
+PROVENANCE of its terms. The second follows from the five-term model of §3: it changes the SHAPE of the decision from a binary
+on one hop to a choice of where to stop loading. The third, store admission on the measured sign (§5.3), is evidenced and
+untouched by that re-read, but it is a different axis and is presented as what comes next rather than as a headline — three
+claims of unequal weight is a worse meeting than two of equal weight.
 
 **What none of them may claim.** A sweep of the literature on 2026-09-22 (`docs/analysis/sweep_0922_gpu_load_prior_art.md`, 53
 quotations checked at source) and a targeted re-read of the ten closest works on 09-23
@@ -366,19 +366,20 @@ difference; Cache-Craft divides one by the other. So we never write "first to co
 sentence is dead, and by two years. GPU state is also already on the KV load path in three shipped or published systems: SGLang
 HiCache terminates an in-flight storage read when the GPU is ready to run the request and prefills the remainder
 (`--hicache-storage-prefetch-policy=best_effort`); py-kvcache's repository compares a load time against a recompute time per hit
-with a `gpu_wait` term; Mooncake states an explicit "prefer to compute" rule (though its gate is a prefix-LENGTH ratio against a manually set
-constant, so it never prices a load against a recompute for the same hit — see below). So this proposal never writes *"first to consider
-GPU load"*, *"nobody uses the GPU's state to stop or shorten a storage read"*, or *"our model is the minimum over the four
-times"*. What distinguishes the work is **where the numbers come from**: py-kvcache calibrates offline per node and model
-(*"Nothing is measured or fitted while serving"*) and re-zeroes its `gpu_wait` on every planning call; Mooncake fits its
-estimates offline and adjusts its threshold by hand — and its compute-or-fetch branch is decided by a prefix-length ratio,
-so **the two options are never priced for the same hit**, which is the precise answer to "isn't this Mooncake?" (full text read
-2026-09-22: there is also no SSD in its evaluation — the word appears six times in 23 pages, the text contains no storage
-bandwidth figure at all, and the pool is CPU memory over RDMA); HiCache does measure its storage tier — its backends compute achieved bandwidth per operation and export it as a
-Prometheus histogram — but **no policy reads it back**: the stop is a binary edge (with `best_effort`, the read is cut the
-moment the prefill loop reaches the request with a free slot), its timeout budget is a hard-coded `2.0 s + 0.1 s per 1,024
-tokens`, and it models no recompute at all. So the sentence is **"no one uses a measured tier rate in the decision"**, never
-"no one measures the tier", which is false and checkable in a minute. Each sentence below is written to survive that comparison.
+with a `gpu_wait` term; Mooncake states an explicit "prefer to compute" rule (though its gate is a prefix-LENGTH ratio against a
+manually set constant, so it never prices a load against a recompute for the same hit — see below). So this proposal never
+writes *"first to consider GPU load"*, *"nobody uses the GPU's state to stop or shorten a storage read"*, or *"our model is the
+minimum over the four times"*. What distinguishes the work is **where the numbers come from**: py-kvcache calibrates offline per
+node and model (*"Nothing is measured or fitted while serving"*) and re-zeroes its `gpu_wait` on every planning call; Mooncake
+fits its estimates offline and adjusts its threshold by hand — and its compute-or-fetch branch is decided by a prefix-length
+ratio, so **the two options are never priced for the same hit**, which is the precise answer to "isn't this Mooncake?" (full
+text read 2026-09-22: there is also no SSD in its evaluation — the word appears six times in 23 pages, the text contains no
+storage bandwidth figure at all, and the pool is CPU memory over RDMA); HiCache does measure its storage tier — its backends
+compute achieved bandwidth per operation and export it as a Prometheus histogram — but **no policy reads it back**: the stop is
+a binary edge (with `best_effort`, the read is cut the moment the prefill loop reaches the request with a free slot), its
+timeout budget is a hard-coded `2.0 s + 0.1 s per 1,024 tokens`, and it models no recompute at all. So the sentence is **"no one
+uses a measured tier rate in the decision"**, never "no one measures the tier", which is false and checkable in a minute. Each
+sentence below is written to survive that comparison.
 
 ### 5.1 Contribution 1 — a threshold priced from BOTH resources, measured while serving
 
@@ -406,30 +407,32 @@ That framing is retired: every competitor can also say it has no tuned cap, and 
 **What the 09-21 questions change, and why it is not cosmetic.** In the prototype `p` is a constant measured offline (300 µs/token
 on Llama-2, 240 on Qwen2.5), so the rule reads the drive and is blind to the GPU. Solved for the hit length the rule is
 `h* = Q / (R·p − k)`, which means **the two resources move the threshold in opposite directions**: a busier drive raises `h*`
-(loading gets worse), while a busier GPU raises `p` and therefore lowers `h*` (loading gets better, because the recompute it saves
-now costs more). A rule that reads only one of them is biased in a known direction whenever the other moves — and the bias is not
-small. Measured (`tools/prefill_under_load.py` over T123's arms): the prefill a request experiences per token it must prefill rises
-from 260 to 343 µs on Llama-2 and 233 to 305 µs on Qwen2.5 as the machine fills — **+31 % on both** — then flattens once the step
-budget is saturated. Against the constants the rule prices with, the experienced rate is 1.13–1.14× on Llama and 1.27× on Qwen at
-the operating point, and past 2× at the 95th percentile. Under-estimating `p` makes the rule decline hits it should have loaded.
+(loading gets worse), while a busier GPU raises `p` and therefore lowers `h*` (loading gets better, because the recompute it
+saves now costs more). A rule that reads only one of them is biased in a known direction whenever the other moves — and the bias
+is not small. Measured (`tools/prefill_under_load.py` over T123's arms): the prefill a request experiences per token it must
+prefill rises from 260 to 343 µs on Llama-2 and 233 to 305 µs on Qwen2.5 as the machine fills — **+31 % on both** — then
+flattens once the step budget is saturated. Against the constants the rule prices with, the experienced rate is 1.13–1.14× on
+Llama and 1.27× on Qwen at the operating point, and past 2× at the 95th percentile. Under-estimating `p` makes the rule decline
+hits it should have loaded.
 
-The change is therefore: **take `p` from the engine's own recent prefills instead of from a constant**, which requires the decision
-to be taken where the engine's state is visible (§3.5, and contribution 2 below). Nothing else in the inequality moves.
+The change is therefore: **take `p` from the engine's own recent prefills instead of from a constant**, which requires the
+decision to be taken where the engine's state is visible (§3.5, and contribution 2 below). Nothing else in the inequality moves.
 
 ### 5.2 Contribution 2 — decide WHERE TO STOP LOADING, level by level
 
-This follows from the model of §3.2 and is the part the professors' own question produced. A hit is not one thing: it is a prefix
-that may be held in the GPU's block pool, then in CPU memory, then on the SSD. The decision is therefore not *load or recompute*
-but *where to cut* — take what the GPU has, then decide the CPU boundary, then the SSD boundary, and recompute the remainder:
+This follows from the model of §3.2 and is the part the professors' own question produced. A hit is not one thing: it is a
+prefix that may be held in the GPU's block pool, then in CPU memory, then on the SSD. The decision is therefore not *load or
+recompute* but *where to cut* — take what the GPU has, then decide the CPU boundary, then the SSD boundary, and recompute the
+remainder:
 
     cut* = argmin over cut ∈ { GPU only, GPU+CPU, GPU+CPU+SSD } of TTFT(cut)
 
 with each boundary priced by the same inequality as §5.1, using that level's own rate and queue. The levels are not
-interchangeable and the difference is measured, not assumed: the CPU level serves a one-document hit in **7.8 ms against 799 ms to
-recompute it**, and that figure does not move with GPU load (7.8 / 7.8 / 7.9 ms across three load levels), while the SSD level sits
-near break-even and moves with everything. So in our configuration the CPU boundary is never the binding one and the SSD boundary
-always is — which is the answer to "why does your comparison name only the SSD?", stated as an output of the model rather than as
-its scope.
+interchangeable and the difference is measured, not assumed: the CPU level serves a one-document hit in **7.8 ms against 799 ms
+to recompute it**, and that figure does not move with GPU load (7.8 / 7.8 / 7.9 ms across three load levels), while the SSD
+level sits near break-even and moves with everything. So in our configuration the CPU boundary is never the binding one and the
+SSD boundary always is — which is the answer to "why does your comparison name only the SSD?", stated as an output of the model
+rather than as its scope.
 
 **Why this is buildable rather than aspirational.** The objection to a per-level decision is that discovering the split costs an
 extra walk of the directories, which would inflate the decision time the same proposal is trying to bound. It does not: LMCache
@@ -444,16 +447,16 @@ If the remaining unmatched suffix is tiny, retrieving a whole partial chunk may 
 a warm request reads a full ~12 MB chunk *"even though only the tail remains logically useful after GPU prefix matching"*, about
 a **6.7× read amplification**. So contribution 2's founding observation was published before we made it, on the machine
 configuration we run. What they do not do is act on it: *"We do not propose a new serving engine or a new KV policy"*, and their
-stated direction is layout — *"Finer-grained persistence for partial tails"*. **We claim the mechanism, not the observation**: the
-cut chosen by price, per level, from rates and queues measured in-run. IMNS is cited as the measurement that motivates it.
+stated direction is layout — *"Finer-grained persistence for partial tails"*. **We claim the mechanism, not the observation**:
+the cut chosen by price, per level, from rates and queues measured in-run. IMNS is cited as the measurement that motivates it.
 
 **Position against the neighbours.** MTDS prices one hop (DRAM over PCIe) and treats the SSD as an eviction sink; py-kvcache
-prices a single offline break-even length; HiCache stops a storage read when the GPU is ready and keeps whatever arrived, which is
-stopping by accident rather than by price. Three works do already reason per level and must be named rather than folded into
+prices a single offline break-even length; HiCache stops a storage read when the GPU is ready and keeps whatever arrived, which
+is stopping by accident rather than by price. Three works do already reason per level and must be named rather than folded into
 "prior work decides one hop", which is false as a blanket: **IMPRESS** and **Cache-Craft** both treat the prefix as spanning
-levels, and **IMNS** analyses exactly this boundary. None of them chooses the cut by a price computed from the machine's measured
-state. py-kvcache's own §8.3 names this combination — prefix size, **source tier**, staging capacity, measured transfer rates of
-each medium, expected queue time — as the stronger policy it did not build.
+levels, and **IMNS** analyses exactly this boundary. None of them chooses the cut by a price computed from the machine's
+measured state. py-kvcache's own §8.3 names this combination — prefix size, **source tier**, staging capacity, measured transfer
+rates of each medium, expected queue time — as the stronger policy it did not build.
 
 ### 5.3 Reported, not pitched — store admission driven by the measured sign, decided once per engine
 
