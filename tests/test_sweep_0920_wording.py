@@ -99,9 +99,18 @@ class NoteQuotes(unittest.TestCase):
         raw = subprocess.run(["pdftotext", PDF, "-"], capture_output=True, text=True, timeout=120).stdout
         norm = lambda s: re.sub(r"\s+", " ", s.replace("×", "x").replace("’", "'")).lower()
         body = norm(raw); joined = body.replace("- ", "")
-        quotes = re.findall(r'\*"([^"]{20,})"\*', read(NOTE))
-        self.assertGreaterEqual(len(quotes), 10)
-        for q in quotes:
+        # 09-23: the note quotes the REPOSITORY as well as the paper, in the same italic form -- and a line of code is not in
+        # the PDF. Splitting them makes this guard sharper, not looser: a quote whose line names a source file (`cost_model.py`,
+        # `load_planner.py`, ...) is a CODE quote and must name that file; everything else is a PAPER quote and must be in the PDF.
+        paper, code = [], []
+        for line in read(NOTE).splitlines():
+            for q in re.findall(r'\*"([^"]{20,})"\*', line):
+                (code if re.search(r"`[\w/.-]+\.(py|json|toml|md|mdx|ya?ml)`", line.split('*"')[0]) else paper).append((q, line))
+        self.assertGreaterEqual(len(paper), 10, "the paper quotes vanished -- is every quote now attributed to code?")
+        for q, line in code:
+            self.assertRegex(line, r"`[\w/.-]+\.(py|json|toml|md|mdx|ya?ml)`",
+                             f"code quote names no file: {q[:60]!r}")
+        for q, _line in paper:
             # a quotation may elide with an ellipsis; and pdftotext drops a figure's text into the middle of one sentence
             # ("... faster than the GPU [Figure 6] rebuilds it ..."), so a part that is not verbatim may miss only the
             # four 5-word shingles that straddle ONE seam -- a fabricated sentence misses nearly all of them
