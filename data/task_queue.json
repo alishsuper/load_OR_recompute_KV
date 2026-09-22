@@ -2690,11 +2690,11 @@
       "eta_end": "Wed 09-23 18:00",
       "notes": "Handout sec 4 (T113) + sec 9 (per-process CPU, the split of a load's wall). machine_hours 0: smoke only, in a gap. The timers themselves are a term: T114 carries one timers-on / timers-off pair. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: T122's Qwen pair is +42 +/- 14 ms (t +3.0) with 0 declines -- time the hook's own path (pricing + load timing under the lock) on that arm first. | 09-22 DESIGN REQUIREMENT from T112: the level counters must be installable in a DECISION-FREE, read-only mode so a CONTROL arm can carry them. Today the hook is only installed when the rule is on, so the seven control arms print nothing and rule-vs-fixed-K by level cannot be compared at all. Also from T112: a load that touches the disk at all is typed 'disk' (a mixed retrieve lands there), the logs carry no GPU term whatsoever, and on Qwen 9-17 loads share a stats window so only 10 % can be typed -- the timers must stamp the level per load, not per window. | 09-22 (T124): the qwen 'cost of deciding with zero declines' is +18 +/- 7 ms pooled over three sessions, not the +42 session 2 alone showed -- T113 must measure it directly, and the timers pair is the instrument.",
       "priority": "P1",
-      "order": 2
+      "order": 3
     },
     {
       "id": "T123",
-      "status": "armed 09-22 10:29 -- starts at T124's marker (~13:00)",
+      "status": "running -- session 1 of 4 (llama, max-num-seqs 4)",
       "title": "PILOT OF THE GPU-LOAD SWEEP: LMCache CPU tier only (no SSD in the path), Llama-2, client concurrency 1 / 4 / 8 / 16 in one session, read from what is ALREADY logged (LMCache's 'Retrieved ... cost' lines, the client's TTFT, vLLM's own queue-time / prefill-time metrics if 0.27.1 exposes them)",
       "why": "Before building timers, see what the existing logs say under GPU load: it picks T114's load levels, shows where a queue forms, and tells T113 which terms to instrument first. The cheaper design first.",
       "passes_if": "VALID if all four arms bank with verdict PASS, hit tokens > 0, and concurrency 8 lands within the pairing band of the banked cpu-only arms (the anchor); deliverable = per level, the distribution of DRAM-load time, TTFT and (if exposed) queue and prefill time.",
@@ -2709,11 +2709,11 @@
       ],
       "machine_hours": 13.0,
       "work_hours": 3.0,
-      "start": "Tue 09-22 13:00",
+      "start": "Tue 09-22 12:40",
       "eta_end": "Wed 09-23 04:30",
       "notes": "Runner: scripts/t108_length_threshold.sh's DISK=0 arm in a concurrency loop; tests in the same commit; n = 1,000 per arm; PYTHONHASHSEED=0. To verify first: does vLLM 0.27.1's /metrics carry request queue and prefill time histograms. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): queued -- no new serving code; T110 session 3 runs instead if the runner is not tested by 20:00 | BUILT and committed 09-22 (ef21e7c): scripts/t123_gpu_load_pilot.sh <llama|qwen> <max-num-seqs> (T108's machinery verbatim + the two knobs + a /metrics scrape), tools/t123_analysis.py, tests/test_t123_gpu_load_pilot.py, launcher scripts/gated_t123_launch.sh (armed 10:29, waits for T124's marker, then FOUR sessions: llama/qwen at mns 4, then at mns 8 -- conc 1/4/8/16 each). FOUND IN THE BANKED LOGS BEFORE THE RUN: on Llama-2 the 16 GB CPU tier holds ~32K tokens and serves NO loads at all (lm_k1l_cpuonly: 0 'Retrieved' lines), so the CPU-level term is measurable on QWEN only (~230 loads per 1,000 requests) -- itself an answer to 'what about CPU memory' on a big-KV model; the analysis says NOT MEASURABLE, never zero.",
       "priority": "P1",
-      "order": 3
+      "order": 2
     },
     {
       "id": "T120",
