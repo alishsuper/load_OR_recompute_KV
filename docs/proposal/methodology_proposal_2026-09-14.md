@@ -53,8 +53,17 @@ what the stored bytes were causally worth; flash-cache admission assumes a miss 
 
 ## 3. System model, assumptions and trade-offs
 
-*This section answers the board of 09-14 ("Modeling: is there any formal model? Assumptions. Trade-offs.") in the letters used
-on it. Every parameter value below is read from our engine's own start-up log or from the installed source, not recalled.*
+*This section answers the board of 09-14 ("Modeling: is there any formal model? Assumptions. Trade-offs.") in the letters used on
+it, and the five questions of 09-21, which asked for the model to be completed: why the comparison names only the SSD's time and
+not the GPU's or CPU memory's; whether a load time is a worst case or an average; whether the recompute time accounts for the load
+on the GPU; what it costs to decide; and where and when exactly the decision is taken. Every parameter value below is read from our
+engine's own start-up log, from the installed source, or from a banked arm, not recalled.*
+
+**The rule this section works under, and the reason it is worth stating.** No term is dropped because it is small. A term that is
+microseconds on an idle machine is not thereby negligible: the quantity that matters is its value under load, and until that has
+been measured we write the symbol, not a zero. Three phrasings in the 09-14 draft are retired by this rule and do not appear below:
+that a hit served by the GPU is "free", that the directory check is "≈ 0", and that the CPU level is far from break-even. Each is
+now a quantity with a symbol, a measurement or a stated plan to measure it, and an estimator.
 
 ### 3.1 The serving system as two queues
 
@@ -65,49 +74,63 @@ vLLM is a waiting queue feeding a running queue. Four parameters fix it — the 
 | **B** | batch size: the running queue holds at most B requests | `max_num_seqs` | 4 (the client keeps up to 8 requests outstanding, so a waiting queue forms) |
 | **L** | length of prefill, in tokens | the prompt | 6,770 on average in the Llama-2 workload, at most 8,192 |
 | **S** | tokens per step: the upper bound on prefill work in one step | `max_num_batched_tokens`, chunked prefill on | 2,048 — vLLM 0.27.1's default for an API server on a GPU under 70 GB; we do not set it and the log does not print it (the board's example was 5,000) |
-| **G** | GPU memory allocated to inference | the KV block pool | 65,536 tokens on both models (set in bytes so the two models hold the same number of tokens) |
+| **G** | GPU memory allocated to inference | the KV block pool | 65,536 tokens on both models (vLLM's own line: "GPU KV cache size: 65,536 tokens"; set in bytes per rank, so TP=2 on Llama-2 and TP=1 on Qwen2.5 arrive at the same number) |
 
-One step of the engine: the scheduler first gives every RUNNING request its tokens (one each while decoding), then admits
-WAITING requests while fewer than B are running, G has blocks for them and the step's budget S is not spent. A prefill of `n` tokens
+One step of the engine: the scheduler first gives every RUNNING request its tokens (one each while decoding), then admits WAITING
+requests while fewer than B are running, G has blocks for them and the step's budget S is not spent. A prefill of `n` tokens
 therefore takes `⌈n / S⌉` steps when it has the budget to itself, and its cost is `T_pre(n) = p·n + a·n²` (`p`: prefill seconds per
-token; `a`: the attention term).
+token; `a`: the attention term). **`p` is not a constant of the machine.** It is the rate at which this request's prefill actually
+advances, and it falls when the step budget S is shared with other prefills and with every decoding request in the running queue.
+The rule as it stands today uses a fixed `p` measured offline (§4); making it a measured quantity is the first thing the 09-21
+questions require.
 
-**What a cache hit is in this model: a reduction of L.** If the first `h` tokens of the prompt are found in a cache, the request
-enters the running queue with `L − h` tokens left to prefill. The board's two limits are the two ends of that:
+### 3.2 What a cache hit is: a prefix that spans the levels, and the five times
 
-- `L − h → 0` (everything hits): no prefill is left. Time to first token is the wait for a slot plus **the load** — the tier's
-  speed is the whole answer.
-- `L → ∞`: `a·n²` dominates the prefill, so loading wins at any tier speed. This is the crossover LMCache measured (256K tokens on a
-  32 Gbps link) and py-kvcache calibrated (6,203 tokens for a 4B model on an idle enterprise NVMe).
+A hit is a reduction of L. If the first `h` tokens of the prompt are found below the GPU, the request enters the running queue with
+`L − h` tokens left to prefill. But "found" is not one place. The prefix is looked for in three stores, in order, and each may hold
+a longer run of it than the one above:
 
-Our workloads sit between the two, and that is where the decision is not obvious.
+- `h_G` tokens found in the GPU's own block pool (vLLM's prefix cache, inside G),
+- a further `h_C` found in CPU memory (LMCache's `LocalCPUBackend`),
+- a further `h_S` found on the SSD (LMCache's `LocalDiskBackend`).
 
-The tier adds the symbols the board did not need (and we rename our old `B`, the tier's bandwidth, so it no longer collides with the
-batch size):
+So the decision is not "load or recompute". It is **where to stop loading**: take the GPU part only, or also the CPU part, or also
+the SSD part, and recompute the rest. Writing `cut` for that choice and `loaded(cut)` for the tokens it brings up, time to first
+token is
 
-| symbol | meaning |
-|---|---|
-| `h` | hit length: tokens of the prompt's prefix found below the GPU, `0 ≤ h ≤ L`, a multiple of the chunk size `c` |
-| `c` | chunk size, 256 tokens |
-| `k` | KV bytes per token: 0.5 MB for Llama-2-7B, 56 KB for Qwen2.5-7B |
-| `R` | the rate the tier is **delivering now**, bytes/s (was `B` in the 09-14 draft) |
-| `Q` | the wait loads suffer on the tier **now**, behind reads and writes, as bytes (`Q = wait × R`); not the request queue |
-| `W` | the time this request will wait for the GPU anyway (no free slot among the B, or the step budget S already taken) |
-| `t_chk`, `t_set` | time to check the directory; fixed cost of starting a load |
+    TTFT(cut) = W(g) + t_dec(g) + T_GPU(h_G; g) + [cut ≥ C]·T_CPU(h_C; g) + [cut = S]·T_SSD(h_S; g, d) + T_rec(L − loaded(cut); g)
 
-Write `t_load = t_chk + t_set + (Q + h·k) / R` for the time to bring a hit of `h` tokens up from the tier. Time to first token of
-one request is then
+    the decision:  cut* = argmin over cut ∈ { GPU only, GPU+CPU, GPU+CPU+SSD } of TTFT(cut)
 
-    hit declined:                        TTFT = W + T_pre(L)
-    hit loaded, synchronously:           TTFT = W + t_load + T_pre(L − h)
-    hit loaded, started on arrival:      TTFT = max(W, t_load) + T_pre(L − h)
+with `g` the load on the GPU (running requests, waiting requests, tokens already committed to the step) and `d` the load on the
+drive. The five terms the professors named, and the symbols this proposal uses for them:
 
-LMCache as we run it is the second line: the load runs inside the step that first schedules the request
-(`enable_async_loading: False` in the run's own config line). The third line is a load that overlaps the wait — LMCache's async
-mode, vLLM's native offload, py-kvcache's preload — and it is where `W` earns its place: a load that finishes inside the wait costs
-nothing.
+| # | term | what it is | how it is paid |
+|---|---|---|---|
+| 1 | `T_GPU(h_G; g)` | serving the part of the prefix the GPU already holds: matching the blocks and pointing the request at them | once per request, inside the scheduler step |
+| 2 | `T_CPU(h_C; g)` | moving `h_C·k` bytes from host memory into the GPU over PCIe | inside the first forward step |
+| 3 | `T_SSD(h_S; g, d)` | `t_set + (Q + h_S·k) / R`: the fixed cost of starting a load, plus the bytes, plus the wait behind everything already on the device | inside the first forward step |
+| 4 | `T_rec(n; g)` | `p(g)·n + a·n²`: prefilling the tokens no level supplied | over `⌈n/S⌉` scheduler steps, sharing S and the GPU with everyone else |
+| 5 | `t_dec(g)` | deciding: the lookup across the levels plus the arithmetic of the rule | once per request, on the scheduler's critical path (§3.4) |
 
-### 3.2 Q1 — which part of the prompt becomes a prefix?
+`W(g)` is the wait for a slot, which the request owes whether or not anything is loaded; it matters because a load that runs inside
+that wait costs nothing extra (§3.3, third line).
+
+**A level can only pay if it holds a longer prefix than the level above it.** That is not a remark but the reason our comparison has
+named the SSD: it is measured, and it is the answer to "why only the SSD's time?".
+
+| | tokens the level holds | loads it actually served, per 1,000 requests |
+|---|---|---|
+| Llama-2-7B, TP=2 | GPU 65,536 · CPU tier ≈ 61,000 (16 GB at 256 KB per token per rank) · SSD 2 × 200 GB ≈ 800,000 | **CPU: 0** — in the banked cpu-only arm (`lm_k1l_cpuonly`) LMCache found a hit in all 1,000 requests and had to load in **none** of them: the GPU already held at least as much. SSD: hundreds |
+| Qwen2.5-7B, TP=1 | GPU 65,536 · CPU tier ≈ 279,000 (16 GB at 56 KB per token) · SSD 400 GB ≈ 7,000,000 | **CPU: 228** of 1,000 (`lm_qn1_cpuonly`), each taking 0.02–0.05 s against 0.8–1.6 s to recompute the same tokens |
+
+On Llama-2 the CPU tier holds about what the GPU holds, so it never has anything the GPU has not already got, and its term is not
+merely small — it never arises. On Qwen it holds four to five times the GPU and therefore serves a fifth of the hits, fast. In
+neither case does the CPU level pose the question this proposal is about, and on both models the SSD does. That is now a
+measurement rather than an assumption, and it is stated as a property of *this* configuration: raise the CPU tier above G on
+Llama-2 and the same question will arise one level higher, which is why the model keeps the term.
+
+### 3.3 Q1 — which part of the prompt becomes a prefix?
 
 In LMCache the answer is mechanical and we inherit it (A2 below): the prompt is cut into fixed chunks of `c = 256` tokens from its
 first token; chunk `i`'s key is a hash **chained** over chunks `1 … i`, so a chunk is reusable only if everything before it is
@@ -117,61 +140,145 @@ had. For a RAG prompt — system text, then retrieved documents, then the questi
 leading documents arrive in the same order. We do not change this. Works that do (Cache-Craft: reuse a chunk at a new position and
 repair it) trade exactness for coverage; our decisions are about a hit once it exists, whatever produced it.
 
-### 3.3 "How do you efficiently check?" — the directory
+Three ways the load can be placed against the request's own wait, which is why `W` earns a symbol:
+
+    hit declined:                        TTFT = W + t_dec + T_rec(L)
+    hit loaded, synchronously:           TTFT = W + t_dec + T_load + T_rec(L − h)
+    hit loaded, started on arrival:      TTFT = max(W, T_load) + t_dec + T_rec(L − h)
+
+LMCache as we run it is the second line (`enable_async_loading: False` in the run's own config line). The third is LMCache's async
+mode, vLLM's native offload and py-kvcache's preload, and it is where a load that finishes inside the wait costs nothing.
+
+### 3.4 "How do you efficiently check?" — the directory, and what deciding costs
 
 There are three directories, one per level, and the lookup walks them in order, each returning how many leading chunks it holds:
 
-1. **GPU** — vLLM's own block table (its prefix cache inside G). A hit here is free and never reaches us.
+1. **GPU** — vLLM's own block table (its prefix cache inside G), consulted by the scheduler in its own process.
 2. **CPU memory** — LMCache's `LocalCPUBackend`: a dictionary, chunk key → pinned buffer.
 3. **SSD** — LMCache's `LocalDiskBackend`: a dictionary, chunk key → file metadata. **The directory of the SSD level lives in DRAM**;
    only the KV bytes are on the device. Checking never touches the SSD.
 
 So "where is the directory?" — in host memory, one per level and, under tensor parallelism, one per GPU worker: the scheduler asks
 every worker and takes the **minimum** (`min(results)` in LMCache's lookup client), because a chunk can be served only if every
-worker holds its shard. **Checking time**: one dictionary probe per chunk, from the start of the prompt to the first miss. Measured
-on LMCache's own class with a 200,000-entry index: about **6 µs** for a one-document hit (13 chunks), **11 µs** for two documents and
-**14 µs** for a full 8,192-token prompt (p99 under 30 µs; `results/notes/system_model_parameters_2026-09-20.md`). Against one chunk's recompute (256 × 300 µs = 77 ms) the check is four orders of magnitude
-smaller, so `t_chk ≈ 0` is a safe assumption here. Two honest limits: the engine adds one inter-process round trip per worker that
-this number does not include, and a directory that did not fit in DRAM (a remote or a shared multi-node tier) would make `t_chk` a
-first-class term — which is why it has a symbol.
+worker holds its shard.
 
-### 3.4 Assumptions
+**What the check costs, and why it is not `≈ 0` until it has been measured under load.** The dictionary walk itself — one probe per
+chunk from the start of the prompt to the first miss — was measured offline on LMCache's own class with a 200,000-entry index:
+about **6 µs** for a one-document hit (13 chunks), **11 µs** for two documents and **14 µs** for a full 8,192-token prompt, p99
+under 30 µs (`results/notes/system_model_parameters_2026-09-20.md`). That number is the walk and nothing else. The decision as the
+engine actually pays for it is larger by construction, in three ways we have not yet measured and T113/T114 will:
+
+- it is a **blocking round trip**: the scheduler calls `lookup()`, which does `send_and_recv_all` to every worker and waits
+  (`lmcache/v1/lookup_client/lmcache_lookup_client.py`);
+- the answer comes from a **thread inside each worker process** — the process that is at that moment driving the GPU — so the
+  reply time is a function of `g`, not a constant;
+- while the scheduler waits, **no running request advances**, so `t_dec` is charged once to this request and again, as delay, to
+  everyone in the running queue.
+
+This is why `t_dec` is a term of the model and carries `g`. Mooncake, which computes the same kind of comparison across a cluster,
+disposes of it by assertion — *"TTFTs are computed in parallel, rendering the processing time negligible compared to the inference
+time"* (§6.1) — and that is exactly the assertion the 09-21 questions decline to accept without a measurement.
+
+**The rule's own arithmetic** is the other half of `t_dec`: one dictionary read per hit chunk plus a handful of multiplications,
+under a lock, inside each worker. It has never been timed. Its expected size is tens of microseconds against 77 ms to recompute a
+single 256-token chunk, but "expected" is not "measured", and there is one banked observation that says the hook's path is not
+free: on Qwen, where the rule declines nothing at all, the arm carrying it is **+42 ± 14 ms slower than the arm without it**
+(T122, t = +3.0, 0 of 627 hits declined). With no decision changed, that difference can only be the cost of deciding — or drift —
+and separating the two is a registered experiment (T113's timers, T114's timers-on/timers-off pair), not a matter of opinion.
+
+A third cost belongs here, because it is the real price of deciding well and it is not arithmetic: the rule learns `R` only from
+loads it allows, so a rule that declines everything goes blind. The bounded probe (§5.3) buys one possibly-losing load per window
+to keep measuring; under full writes such a probe costs 5–7 s. That is a decision cost too, and it is reported with the others.
+
+### 3.5 Where and when the decision is taken
+
+Once per request, at the scheduler step that first takes it out of the waiting queue:
+
+- **when:** inside the connector's `get_num_new_matched_tokens` (`lmcache/integration/vllm/vllm_v1_adapter.py`), **after** vLLM's
+  own GPU prefix match has fixed `h_G` (`num_computed_tokens`) and **before** KV blocks are allocated — that is, before any byte
+  moves. The load itself runs later, in `start_load_kv`, inside the first forward step.
+- **where, in the prototype:** in every tensor-parallel worker, at `LocalDiskBackend.batched_contains`; a decline returns zero hit
+  chunks, which reads to the caller as a miss, and the scheduler takes the minimum over workers.
+- **where, proposed:** on the scheduler side, at the line where LMCache already compares the hit against its own
+  `min_retrieve_tokens` threshold. The same decision is taken there once per engine rather than once per worker, the hit count is
+  kept (so a declined chunk is not recomputed and written again — the prototype's declines cost +36 to +40 % in device writes), and
+  B, S, G and the waiting queue are all visible to it, which is what the recompute term needs. The drive's state, which is measured
+  in the workers, has to be carried to the scheduler for this; the lookup reply and the shared-memory file the admission latch
+  already uses are the two candidates.
+
+Nothing in this is scheduling. The decision changes how one already-chosen request obtains its prefix; no request is reordered,
+delayed or dropped. It reads the scheduler's state and does not alter it.
+
+### 3.6 The symbols, their estimators, and "worst or average?"
+
+The tier adds the symbols the board did not need (we rename our old `B`, the tier's bandwidth, so it no longer collides with the
+batch size). The third column is the 09-21 question: for each quantity, what statistic stands in for it at decision time.
+
+| symbol | meaning | estimator used today, and what it is |
+|---|---|---|
+| `h` | hit length below the GPU, `0 ≤ h ≤ L`, a multiple of `c` | exact, from the lookup |
+| `c` | chunk size, 256 tokens | fixed |
+| `k` | KV bytes per token: 0.5 MB Llama-2-7B, 56 KB Qwen2.5-7B (per rank: `k/TP`) | fixed by the model |
+| `R` | the rate the tier is **delivering now**, bytes/s | **a recent average**: an exponential moving average (0.9 / 0.1) over completed reads. Not a worst case, not a long-run mean |
+| `Q` | the wait loads suffer on the tier **now**, as bytes (`Q = wait × R`); not the request queue | **a recent average**: an EMA over the wait that finished whole loads actually suffered |
+| `p` | prefill seconds per token | **a constant, measured offline** (300 µs Llama-2, 240 µs Qwen2.5) — the gap the 09-21 questions name; it should be the engine's recent rate under the load at the hit |
+| `a` | the quadratic attention term | not estimated; assumed small at our lengths (A7) |
+| `W` | the wait for a GPU slot this request owes anyway | not estimated in the prototype (A8); visible to the scheduler-side decision |
+| `t_set` | fixed cost of starting a load | measured 0.2–0.8 ms (T104, 15,000 loads) |
+| `t_dec` | cost of deciding | §3.4: the walk measured offline, the round trip and the rule's arithmetic not yet measured |
+
+So the answer to "is the load time the worst one or the average one?" is: **neither extreme — a recent average**, and we report mean
+TTFT. That is a choice with a visible cost, and the banked arms show it. Against LMCache's fixed threshold our rule moves the
+median the wrong way and the tail the right way, in both replicated sessions: P50 +327 / +542 ms, P95 **−3,027 / −3,312** ms, P99
+**−3,333 / −1,568** ms (T122 / T110). A mean alone would hide that the rule earns its keep on slow requests. Two consequences for
+the method: every number in this proposal's evaluation is reported as mean *and* P50 / P95 / P99 (§7), and a risk-averse variant of
+the rule — price at an upper quantile of the measured wait rather than at its mean — is named as an option to test, not as a claim.
+
+### 3.7 Assumptions
 
 | # | assumption | where it could fail |
 |---|---|---|
 | A1 | **Lossless.** A loaded hit is bit-identical to recomputing it; a decision changes latency, never the output. | compressed or position-repaired KV (CacheGen, Cache-Craft) |
-| A2 | **Chunked, chained prefix** (§3.2): `h` is a multiple of 256 and starts at token 1. | position-independent reuse |
-| A3 | **The directory is in DRAM**, so `t_chk ≈ 0` (§3.3). | remote or multi-node directories |
+| A2 | **Chunked, chained prefix** (§3.3): `h` is a multiple of 256 and starts at token 1. | position-independent reuse |
+| A3 | **The directory is in DRAM and the walk is short** (§3.4): the dictionary walk is 6–14 µs, four orders of magnitude under one chunk's recompute. It does **not** follow that `t_dec ≈ 0`: the round trip to a loaded worker and the rule's arithmetic are unmeasured, and one banked pair suggests tens of milliseconds. | under load; and a directory that did not fit in DRAM (a remote or shared multi-node tier) would make the walk itself a first-class term |
 | A4 | **All workers or none.** Under tensor parallelism a chunk is a hit only if every worker holds its shard; therefore every decision about a chunk must be the same on every worker. | we violated this ourselves on 09-20 (the admission latch closed on one of two workers) and fixed it: one decision per engine |
 | A5 | **One shared device.** Loads and stores share the tier's bandwidth, so `R` is *endogenous*: it depends on the store policy and on the loads already admitted. | — this is the assumption a constant-bandwidth rule drops |
-| A6 | **Short-horizon stationarity.** The rate delivered to the last few loads predicts the next one. | a rule that declines everything stops measuring (§5.3: the probe, future work) |
+| A6 | **Short-horizon stationarity.** The rate delivered to the last few loads predicts the next one. | a rule that declines everything stops measuring (§5.3: the bounded probe) |
 | A7 | **Near-linear recompute at our lengths.** Up to 8,192 tokens the quadratic term is small: we see it only as a shift from 50 % to 56 % in how often a load wins when the hit doubles. The saving from a hit is ≈ `p·h`. | long contexts, where the crossover becomes a length |
-| A8 | **W is observable** where it matters (early-started loads). | inside LMCache's hook it is not visible; there the load is synchronous, `W` drops out of Proposition 1, and the rule omits it and says so |
+| A8 | **W is observable** where it matters (early-started loads). | inside LMCache's hook it is not visible; there the load is synchronous, `W` drops out of Proposition 1, and the rule omits it and says so. The scheduler-side decision (§3.5) restores it |
+| A9 | **The GPU's own hit is already fixed when we decide.** `h_G` is settled by vLLM's prefix match before the connector is asked, so `T_GPU` is not a choice of ours; it is measured, not decided. | a design that re-plans the GPU part, or eviction between the match and the step |
 
-### 3.5 The two rules as propositions over the model
+### 3.8 The two rules as propositions over the model
 
-**Proposition 1 (fetch or recompute).** Under A1–A3, loading a hit of `h` tokens lowers that request's TTFT iff
+**Proposition 1 (where to stop loading).** Under A1–A2 and A9, extending the load from the GPU part to the SSD part lowers this
+request's TTFT iff
 
-    synchronous load:      t_set + (Q + h·k) / R             <   p·h + a·h²
-    load started early:    max(0, t_set + (Q + h·k)/R − W)   <   p·h + a·h²
+    synchronous load:      t_set + (Q + h·k) / R             <   p(g)·h + a·h²
+    load started early:    max(0, t_set + (Q + h·k)/R − W)   <   p(g)·h + a·h²
 
-(the saving is the prefill of the first `h` tokens only: the rest of the prompt attends to the prefix either way).
+(the saving is the prefill of the first `h` tokens only: the rest of the prompt attends to the prefix either way). The same
+inequality with `T_CPU` in place of `T_SSD` governs the CPU level; §3.2 shows it does not bind in our configuration.
 
-*Corollary 1a — the token-size rule is silent at our lengths.* With `Q = 0`, `t_set ≈ 0` (measured: 0.2–0.8 ms) and A7, the
-condition is `k / R < p`: `h` has cancelled. For a given model and device the rule answers the same for every request.
+*Corollary 1a — the token-size rule is silent at our lengths.* With `Q = 0`, `t_set` small and A7, the condition is `k / R < p`: `h`
+has cancelled. For a given model and device the rule answers the same for every request.
 *Corollary 1b — where length decides.* When `k / R > p`, loading wins only above `h* = (k/R − p) / a`. That is the regime of LMCache
 §8.7 and of py-kvcache; with a fixed `R` it is a constant of the machine, which is why it can be calibrated offline there.
 *Corollary 1c — what is left when neither holds.* `Q / R` and `R` itself: the queue on the device and the rate it delivers, both of
-which change with every request under A5. A rule must read them at decision time; that is novelty 1.
-
-*Corollary 1d — the rule IS a token-size condition, with a measured threshold.* Under A7 and with `t_set ≈ 0`, Proposition 1 solved for
-the hit length reads: **load iff `h > h* = Q / (R·p − k)` when `R·p > k`, and never when `R·p ≤ k`.** The token-size condition proposed on
-09-14 is therefore inside the rule; LMCache ships it with `h*` fixed by hand (`min_retrieve_tokens`), MTDS and py-kvcache fix it from a
-nominal or an offline-calibrated rate. What is new here is that `h*` is computed at every hit from the measured `R` and `Q`. A worked example
-from the formula, not a measurement (Llama-2-7B, `k` = 524,288 bytes, `p` = 300 µs): with the drive delivering 3 GB/s, 1 GB queued gives
-`h*` ≈ 2,700 tokens and 3 GB queued gives ≈ 8,000; at the 0.88 GB/s measured under full writes, no length wins. It is the queue that brings
-length back into the decision — a longer hit spreads the wait over more tokens — which is the direction the professors expected and the one
-T104 observes (a two-document hit wins 56 % of the time, a one-document hit 50 %).
+which change with every request under A5. A rule must read them at decision time.
+*Corollary 1d — the rule IS a token-size condition, with a measured threshold.* Under A7 and with `t_set` small, Proposition 1 solved
+for the hit length reads: **load iff `h > h* = Q / (R·p − k)` when `R·p > k`, and never when `R·p ≤ k`.** The token-size condition
+proposed on 09-14 is therefore inside the rule; LMCache ships it with `h*` fixed by hand (`min_retrieve_tokens`), MTDS and
+py-kvcache fix it from a nominal or an offline-calibrated rate. What is new is that `h*` is computed at every hit from the measured
+`R` and `Q`. A worked example from the formula, not a measurement (Llama-2-7B, `k` = 524,288 bytes, `p` = 300 µs): with the drive
+delivering 3 GB/s, 1 GB queued gives `h*` ≈ 2,700 tokens and 3 GB queued gives ≈ 8,000; at the 0.88 GB/s measured under full writes,
+no length wins. It is the queue that brings length back into the decision — a longer hit spreads the wait over more tokens — which
+is the direction the professors expected and the one T104 observes (a two-document hit wins 56 % of the time, a one-document hit
+50 %).
+*Corollary 1e — `p(g)` moves the threshold the other way.* `h*` falls as `p` rises: the busier the GPU, the more a load is worth,
+because the recompute it saves costs more. Today `p` is a constant, so this half of the picture is missing from the rule; the two
+resources push in opposite directions and only one of them is being read. Closing that is what the 09-21 questions ask for, and it
+is the measurement T114 registers. The banked hint that it matters: the step-level prefill cost T30 measured on this GPU pair
+ranges 244–313 µs/token on Llama-2 and 208–405 on Qwen2.5 — a factor of two, across conditions we did not vary deliberately.
 
 **Proposition 2 (store or not).** A chunk of `c` tokens is worth storing iff
 `P(reuse) · [ p·c − (c·k)/R′ ]⁺  >  the delay its write imposes on concurrent loads`, where `R′` is the rate at the future read. Two
@@ -179,24 +286,27 @@ consequences: where Proposition 1 fails for the typical hit (`k/R > p`), the bra
 `P(reuse)` is the whole question and a second sighting is its cheapest lossless estimator. Because of A5 the right-hand side is not
 zero: every write lowers `R` for the loads beside it.
 
-### 3.6 Trade-offs
+### 3.9 Trade-offs
 
 | decision | what it buys | what it costs | who pays |
 |---|---|---|---|
-| **fetch** instead of recompute | `p·h` of GPU time for this request | `(Q + h·k)/R` of device time, and a longer `Q` for every load behind it | this request, and the ones queued behind it |
+| **extend the load** one level down | `p(g)·h` of GPU time for this request | that level's time, and a longer `Q` for every load behind it | this request, and the ones queued behind it |
 | **store** a chunk | a possible future hit | write bandwidth now (a lower `R` for concurrent loads) and drive endurance | the requests loading now; the drive |
-| **measure** `R` in-run instead of a constant | the right answer when the device's state changes | `R` is sampled only by loads that are allowed, so a rule that declines goes blind; a probe costs at most one losing load per window | one request per window |
+| **measure** `R`, `Q`, `p` in-run instead of using constants | the right answer when the machine's state changes | the cost of deciding (§3.4), and blindness where the rule declines — a probe costs at most one losing load per window | this request; one request per window |
+| **decide in the scheduler** rather than in each worker | one decision per engine; the GPU's state visible; declined chunks not re-written | the drive's state must be carried out of the workers | an added message on the lookup path |
 | a larger step budget **S** | fewer steps per prefill, lower TTFT for long prompts | longer steps, so every running request's next token waits longer | decoding requests |
-| a larger batch **B** | less waiting (`W`) | more requests share each step and G | each running request |
-| more GPU memory **G** for KV | more hits served from the GPU, which are free | less room for weights and activations | — |
+| a larger batch **B** | less waiting (`W`) | more requests share each step and G, so `p(g)` falls | each running request |
+| more GPU memory **G** for KV | more of the prefix served at level 1, where no decision arises | less room for weights and activations; and a larger G makes the CPU level redundant, as §3.2 shows on Llama-2 | — |
 | a smaller chunk **c** | finer prefix reuse | a larger directory, more probes and more, smaller I/Os | lookup and device |
 
-The first three rows are this proposal. The other four are the engine's and LMCache's own knobs; we hold them fixed and state their
-values (§3.1), so that a result is attributable to the decision and not to a knob.
+The first four rows are this proposal. The others are the engine's and LMCache's own knobs; we hold them fixed and state their
+values (§3.1), so that a result is attributable to the decision and not to a knob — with one exception, deliberate: B and the
+offered load are swept in the experiment that measures how the five terms move (§7), because a term's value under load is the
+question.
 
 ## 4. Why a constant price cannot decide on a real tier
 
-Proposition 1 (§3.5) has four kinds of term: the hit's own size (`h·k`), the device's state (`R`, `Q`), the GPU's speed (`p`, `a`)
+Proposition 1 (§3.8) has four kinds of term: the hit's own size (`h·k`), the device's state (`R`, `Q`), the GPU's speed (`p`, `a`)
 and fixed costs (`t_set`, `t_chk`). Every published rule is that inequality with some of them frozen.
 
 LMCache §8.7, MTDS and LMCache's shipped `min_retrieve_tokens` take `t_set = 0`, `Q = 0` and `R` **fixed**. At RAG lengths
