@@ -109,8 +109,12 @@ class SiteCustomize(unittest.TestCase):
         self.assertIn("rlkv_lmcache_gate.install()", self.BODY)
 
     def test_neither_install_may_raise_into_the_engine(self):
-        self.assertEqual(self.BODY.count("except Exception as exc:"), 2)
-        self.assertEqual(self.BODY.count("print("), 2)
+        """Every install is wrapped, and every wrap reports. 09-22: a THIRD install joined (the T113 term timers), so the
+        count moved from 2 to 3 -- the invariant is one try/except and one print per install, never a fixed number."""
+        installs = self.BODY.count("rlkv_lmcache_gate.install")
+        self.assertEqual(installs, 3, "crash guard, term timers, gate")
+        self.assertEqual(self.BODY.count("except Exception as exc:"), installs)
+        self.assertEqual(self.BODY.count("print("), installs)
 
     def test_it_runs_end_to_end_in_a_baseline_environment(self):
         """A real subprocess with a bare environment: sitecustomize must install the guard and print its banner."""

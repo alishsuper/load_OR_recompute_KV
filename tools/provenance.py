@@ -176,6 +176,9 @@ def stamp(extra_env=()):
                 "RLKV_LMCACHE_WAIT_PROBE_STALE_S", "RLKV_LMCACHE_SKIP_EXISTING_PUT",
                 # 09-21 T110: the wait measured from finished loads -- a change to what the fetch rule prices. A treatment.
                 "RLKV_LMCACHE_WAIT_FINISHED",
+                # T113 (09-22): accounting only, but it MUST be stamped -- a timed arm beside an untimed one differs in a
+                # variable, and an unstamped variable makes the pairing gate read that pair as A/A.
+                "RLKV_TERM_TIMERS",
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
                 # T55 (09-10): the PRICED criterion and its sample floor. The floor is a treatment
                 # variable, not a tuning knob -- raise it and more decisions take the cold branch, which
