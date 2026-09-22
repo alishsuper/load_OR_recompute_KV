@@ -351,9 +351,12 @@ constant, and the proposal evaluates them as a ladder (§7).
 
 ## 5. The method
 
-Three contributions, in the order they should be read. The first is the rule itself, widened by the 09-21 questions from one
-resource to two. The second follows from the five-term model of §3 and is new here. The third is on the write side and is ready
-but independent.
+**TWO contributions are proposed, and a third is reported as ready but not pitched** (decided 2026-09-23, after the ten closest
+works were re-read at source against the 09-21 questions). The first is the rule, and what is new in it is not its form but the
+PROVENANCE of its terms. The second follows from the five-term model of §3: it changes the SHAPE of the decision from a binary on
+one hop to a choice of where to stop loading. The third, store admission on the measured sign (§5.3), is evidenced and untouched
+by that re-read, but it is a different axis and is presented as what comes next rather than as a headline — three claims of
+unequal weight is a worse meeting than two of equal weight.
 
 **What none of them may claim.** A sweep of the literature on 2026-09-22 (`docs/analysis/sweep_0922_gpu_load_prior_art.md`, 53
 quotations checked at source) and a targeted re-read of the ten closest works on 09-23
@@ -448,7 +451,15 @@ levels, and **IMNS** analyses exactly this boundary. None of them chooses the cu
 state. py-kvcache's own §8.3 names this combination — prefix size, **source tier**, staging capacity, measured transfer rates of
 each medium, expected queue time — as the stronger policy it did not build.
 
-### 5.3 Contribution 3 — store admission driven by the measured sign, decided once per engine
+### 5.3 Reported, not pitched — store admission driven by the measured sign, decided once per engine
+
+*Not offered as a contribution (09-23). Admitting a chunk on its SECOND SIGHTING is classical in flash caching (Flashield,
+CacheLib, Baleen) and — the part that settles it — **already shipped for KV**: NVIDIA Dynamo's KVBM offloads CPU→disk only at
+frequency ≥ 2 and has had it **on by default since 2025-10-10**, "to extend SSD lifespan"; SGLang HiCache ships a selective
+write-through on a hit count. So "store it only if it is hit more than once" is not ours and must never be written as ours. What
+remains is the CONDITION: gating that counter on the measured sign of read-versus-recompute, which no flash cache can do because
+in flash caching a miss cannot be recomputed. That is real but narrow, it is on the write side rather than the read side, and it
+is reported below for completeness.*
 
 A KV write is worth `P(reuse) · (t_recompute − t_load) − t_write`. Two consequences: **(i)** where `t_recompute <
 t_load` (contribution 1's own quantity is negative) no write can pay, and the tier should admit nothing; **(ii)** where it is

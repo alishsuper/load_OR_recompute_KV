@@ -141,11 +141,24 @@ class TheThreeContributions(unittest.TestCase):
         self.s5 = section(t, "## 5. The method", "## 6. How this differs")
         self.flat = " ".join(self.s5.split())
 
-    def test_all_three_are_present_and_are_mechanisms(self):
-        for head in ("Contribution 1", "Contribution 2", "Contribution 3"):
+    def test_two_are_proposed_and_the_write_side_is_reported_not_pitched(self):
+        """09-23 (user): go with two. Three claims of unequal weight is a worse meeting than two of equal weight, and the
+        write-side rule is a different axis. The section must still CARRY the third -- dropping it would hide evidence -- but
+        it may not be numbered as a contribution alongside the other two."""
+        for head in ("Contribution 1", "Contribution 2"):
             self.assertIn(head, self.s5)
+        self.assertNotIn("Contribution 3", self.s5, "the write side is reported, not pitched")
+        self.assertIn("Reported, not pitched", self.s5)
         self.assertIn("priced from BOTH resources", self.s5)
         self.assertIn("WHERE TO STOP LOADING", self.s5)
+
+    def test_second_sighting_admission_is_never_claimed_as_ours(self):
+        """It is classical in flash caching AND shipped for KV -- NVIDIA Dynamo KVBM has had it on by default since
+        2025-10-10. Only the CONDITION (the measured read-vs-recompute sign) is ours."""
+        s53 = section(self.s5, "### 5.3", "### 5.4")
+        self.assertIn("Dynamo", s53)
+        self.assertIn("default since 2025-10-10", s53)
+        self.assertRegex(s53, r"is not ours and must never be written as ours")
 
     def test_the_dead_sentences_cannot_grow_back(self):
         for dead in ("first to consider GPU load",
