@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 11,
+      "order": 10,
       "status": "queued -- A100 approved 09-21; waits for the server survey",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -2294,7 +2294,7 @@
       "start": "Mon 10-05 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake).",
-      "order": 13
+      "order": 12
     },
     {
       "id": "T93",
@@ -2411,7 +2411,7 @@
       "start": "Mon 10-05 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive",
-      "order": 12
+      "order": 11
     },
     {
       "id": "T97",
@@ -2783,7 +2783,7 @@
       "eta_end": "Fri 09-25 03:00",
       "notes": "Handout sec 4 (T115). Probe first (T120's series). Read wait arms with tools/wait_arm_trace.py before their TTFT. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: no longer doubles as T110's session 3 (T124 runs it); T115 is purely the SSD column of the five-term table. | 09-22 (T112): Qwen's 'SSD' loads are a 3:1 blend with DRAM hits (577 disk / 188 no-disk) -- T115's SSD column must be typed per load, not taken from the Retrieved lines.",
       "priority": "P1",
-      "order": 5
+      "order": 6
     },
     {
       "id": "T116",
@@ -2800,15 +2800,15 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 4.0,
-      "start": "Fri 09-25 10:00",
-      "eta_end": "Mon 09-28 12:00",
-      "notes": "Handout sec 4 (T116). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
+      "start": "Thu 09-24 10:00",
+      "eta_end": "Fri 09-25 12:00",
+      "notes": "Handout sec 4 (T116). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: pulled earlier -- it is a MUST-HAVE for a deck that may be presented on Monday 09-28.",
       "priority": "P1",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T117",
-      "status": "queued -- STRETCH; design from T114's table",
+      "status": "held -- after the presentation; the deck comes first",
       "title": "DECIDE ON THE SCHEDULER SIDE, WITH THE GPU'S STATE: move the decision to the line where LMCache compares the hit with min_retrieve_tokens (vllm_v1_adapter.py:1457) -- one decision per engine, the hit count kept (no re-written chunks), B / S / G and the waiting queue visible; the constant p replaced by the value measured at the hit",
       "why": "Q3 and Q5 are answered by the same move; it also ends the rank split (A4) and T110's +40 % writes. The workers' drive state has to reach the scheduler (the lookup reply, or /dev/shm as the admission latch does).",
       "passes_if": "default off; contract + smoke tests; with the flag on and the GPU terms frozen at their constants it reproduces the prototype's decisions on a recorded trace; full suite green on the branch.",
@@ -2822,11 +2822,11 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 20.0,
-      "start": "Fri 09-25 14:00",
-      "eta_end": "Tue 09-29 18:00",
-      "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
+      "start": "Mon 10-05 10:00",
+      "eta_end": "TBD",
+      "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: HELD. With the presentation possibly on Monday 09-28, a multi-day serving-path build between the sweep and the deck is the wrong risk: it cannot be finished and it competes for the days the deck needs. Present the DESIGN plus T116's figure instead, and build after.",
       "priority": "P1",
-      "order": 7
+      "order": 9
     },
     {
       "id": "T114b",
@@ -2846,14 +2846,14 @@
       ],
       "machine_hours": 1.5,
       "work_hours": 1.5,
-      "start": "Fri 09-25 20:00",
-      "eta_end": "Fri 09-25 22:30",
+      "start": "Sat 09-26 20:00",
+      "eta_end": "Sat 09-26 22:30",
       "notes": "Handout sec 9. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- OPTIONAL; machine-wide knob, shared-box check first",
       "order": 8
     },
     {
       "id": "T118",
-      "status": "planned -- STRETCH; only if T117 is ready by Tue 18:00",
+      "status": "held -- depends on T117, which is now after the presentation",
       "title": "FIRST RUN OF THE SCHEDULER-SIDE RULE: LMCache as shipped / K = 4,096 / the rule with the GPU's state, both models, one session",
       "why": "The first evidence that reading the GPU's state changes decisions -- and whether it pays.",
       "passes_if": "to be registered before the run, from T114 / T115's numbers (bars against the permutation null of the banked pairs).",
@@ -2867,16 +2867,16 @@
       ],
       "machine_hours": 3.5,
       "work_hours": 3.0,
-      "start": "Tue 09-29 20:00",
-      "eta_end": "Wed 09-30 00:00",
+      "start": "Mon 10-05 20:00",
+      "eta_end": "TBD",
       "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00",
       "priority": "P1",
-      "order": 9
+      "order": 13
     },
     {
       "id": "T119",
       "status": "queued",
-      "title": "THE 10-02 DECK: the five-term model, the table (which terms grow under load, average and tail), the decision time, the where / when figure, the 08-27 host-CPU A/B, and what is next (the scheduler-side rule, the A100, alternating load)",
+      "title": "THE PRESENTATION for the professors (week of 09-28, DAY NOT YET KNOWN -- plan for Monday): the five-term model, the table of which terms move under load, the decision time, the where/when figure, and what is next",
       "why": "Target Fri 10-02 (user 09-21); 'even some tasks are not complete, it's fine, we present what we have that moment'.",
       "passes_if": "self-contained folder slides/10022026 (svg + png + editable pptx, render.sh, deck.pptx, index); every mean has its P50 / P95 / P99 beside it; every number traces to a banked arm with its control; one slide at a time with the user's check; numbers frozen Wed 09-30 12:00.",
       "fails_if": "'free' / '~ 0' / 'negligible' for any term; 'scheduling' of our rule; a numbered novelty; a GPU-load novelty sentence that T121 did not clear.",
@@ -2890,11 +2890,11 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 10.0,
-      "start": "Wed 09-30 09:00",
-      "eta_end": "Thu 10-01 18:00",
-      "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
+      "start": "Fri 09-25 10:00",
+      "eta_end": "Sun 09-27 18:00",
+      "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23 (user): 'I'm not sending any proposal before next week Wednesday. And I'm going to do a presentation to my professors next week... I still don't know when exactly, but next week for sure.' TWO CONSEQUENCES. (1) The DECK is the deliverable, not the document -- the proposal is now the source of record the deck's claims are checked against, and it goes out on or after Wed 09-30. (2) The day is unknown and could be MONDAY 09-28, so the deck is re-dated to be finished Sunday evening rather than built Wednesday; a deck that exists on Sunday can be improved on Monday, a deck started on Wednesday cannot be presented on Monday. Ask the user for the day as soon as they have it and re-plan the moment it is known.",
       "priority": "P1",
-      "order": 10
+      "order": 7
     },
     {
       "id": "T124",
@@ -2941,7 +2941,7 @@
   },
   "_deadline_note": "2026-09-07 (user): 'forget about other meetings that I told you. On September 15 we must show good results' -- both the rule and RL, and the RL arm must be a LIVE experiment, not a bound. The Tue 09-08 report was delivered from banked results; the Fri 09-11 professors' meeting was cancelled 09-07; Fri 09-18 is superseded. Tue 09-15 is the only deadline.",
   "_ordering": "USER RULE (2026-09-02 17:35): table 2 is sorted P1 first, then P2, then P3; within a priority, keep the agreed relative order. EXCEPTION: a lower-priority task that can run IN PARALLEL with the current engine-bound task (off-engine work) may be moved up, but ONLY with the user's confirmation -- propose it, mark it 'parallel? (pending your confirmation)', and move it only after the user says yes. A confirmed exception is marked 'parallel (confirmed <date>)'. PIN (user, 2026-09-02 17:45): T15 stays the LAST P2 task until the user reports the advisor's approval. CONFIRMED 2026-09-02 17:55: T35 and T42 as parallel work beside T33 (T35 moved to slot 2; T42 stays in its P1 place because it cannot be built before the marker). SPLIT (user, 2026-09-02 18:05): T34 -> T34a (LMCache set + R6, tonight) and T34b (claim 1 remainder + Qwen, the following night, gated on a day's slope read). USER 2026-09-02 20:15: T37 and T36 moved into Thursday's daytime gap (between T34a and T34b), each arm behind its own 20-min cool-down floor; table order follows execution order inside the P1 band.",
-  "_deadlines": "{'2026-09-15 Tue': \"THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.\", 'superseded': \"2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)\", 'planning rule': 'user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand.'} || 2026-09-11 23:00 (user): the meeting MOVED from Tue 09-15 to MON 09-14 09:00; the report is written Sunday from 17:00. Experiments must finish by Sun 09-13 17:00, not Monday evening. || 2026-09-12 16:36 (user): T90 is the risky one -- run the RL pair (T89 -> T90) right after T87 and put T88 after it, so a T90 re-run fits before Sunday 17:00. | 2026-09-14 Mon: HELD (moved from Tue 09-15). Feedback: docs/meetings/meeting_2026-09-14_feedback.md. Next deliverable: T103, the methodology proposal (draft done 09-14; send date to be set by the user). | 2026-09-21 Mon: the methodology proposal (T103) is DUE (user 09-14). The A100 ask (T69) follows it; T15 waits on T69. | 09-14 17:15: T105 armed -- nothing launches without the drive keeper; logs/DRIVE_HOLD stops launches, logs/DRIVE_ALLOW overrides a probe request. || 2026-09-21 (user): next meeting next week between Tue 09-29 and Fri 10-02; TARGET Fri 10-02; numbers frozen Wed 09-30 12:00; if the day moves earlier the must-haves (T111, T114, T116, T119) stand by Mon 09-28.",
+  "_deadlines": "{'2026-09-15 Tue': \"THE MEETING. USER 09-07 20:15: 'forget about other meetings' -- 09-08, 09-11 and 09-18 are all superseded; the 09-08 results have already been reported. Everything is now aimed at Tue 09-15, where we must show GOOD RESULTS. Working backwards: all engine work complete by Sun 09-13 evening, Mon 09-14 is the writing day, no arm starts after Mon 09-14 09:00 without the user's say-so.\", 'superseded': \"2026-09-08 (reported), 2026-09-11 (meeting cancelled 09-07), 2026-09-18 (superseded 09-07 by the 09-15 meeting; T52's date moves accordingly)\", 'planning rule': 'user 09-07 20:15: the 09-15 meeting is the only target. Engine budget from Mon 09-07 20:00 to Sun 09-13 20:00 is about 144 h wall, of which the running chain (T41 -> T49 c10 -> T47llama -> T54) takes ~14 h and ends Tue 09-08 ~10:30. That leaves ~5 clear days for the work that makes the meeting: the recalibration the T37b bound points at, the RL arm the bound opens, T55 on Qwen, and any replication the results demand.'} || 2026-09-11 23:00 (user): the meeting MOVED from Tue 09-15 to MON 09-14 09:00; the report is written Sunday from 17:00. Experiments must finish by Sun 09-13 17:00, not Monday evening. || 2026-09-12 16:36 (user): T90 is the risky one -- run the RL pair (T89 -> T90) right after T87 and put T88 after it, so a T90 re-run fits before Sunday 17:00. | 2026-09-14 Mon: HELD (moved from Tue 09-15). Feedback: docs/meetings/meeting_2026-09-14_feedback.md. Next deliverable: T103, the methodology proposal (draft done 09-14; send date to be set by the user). | 2026-09-21 Mon: the methodology proposal (T103) is DUE (user 09-14). The A100 ask (T69) follows it; T15 waits on T69. | 09-14 17:15: T105 armed -- nothing launches without the drive keeper; logs/DRIVE_HOLD stops launches, logs/DRIVE_ALLOW overrides a probe request. || 2026-09-21 (user): next meeting next week between Tue 09-29 and Fri 10-02; TARGET Fri 10-02; numbers frozen Wed 09-30 12:00; if the day moves earlier the must-haves (T111, T114, T116, T119) stand by Mon 09-28. || 2026-09-23 (user): NO proposal before Wed 09-30. The deliverable is a PRESENTATION to the professors in the week of 09-28, day unknown. Plan for Monday 09-28: deck finished Sunday 09-27 evening. Must-haves unchanged in content (the five-term model, T114's table, T116's figure, T119's deck) but T119 and T116 move earlier and T117/T118 move AFTER the meeting.",
   "_reminders": {
     "2026-09-06 morning": "Audit of the summary tables (workflow wf_462fd72b-175) was stopped 09-05 23:00 with the five auditors done, verifiers partial, critic not run. Options: read journal.jsonl findings (no agents) / resume with refuters dropped / resume as-is. Script: ~/.claude/projects/-home-alisher-RL-KV/f474cffc-15b6-494d-8aca-135ccc9269eb/workflows/scripts/audit-summary-tables-wf_462fd72b-175.js",
     "2026-09-06 18:00": "DONE 18:36-19:07: w9 relaunched by hand; the audit's 12 residual edits + C7 rewrite + T43 runner patch committed (c962280); arm_health hold fix (1bcded7). STILL OPEN: (a) after w9 COMPLETES (~22:45) give the T46 runner a per-suffix chain log (w9 overwrote w8's) -- the script is running, never edit it live; (b) quarantine the T30 w4l/w5l stopped-pair files with a README (tests/test_arm_verdict.py mentions w5l: check first); (c) git add the week's results + the two quarantine folders at a marker.",
