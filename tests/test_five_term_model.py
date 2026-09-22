@@ -194,3 +194,24 @@ class TheThreeContributions(unittest.TestCase):
         lm = [l for l in s6.splitlines() if l.startswith("- **LMCache**")]
         self.assertTrue(lm, "the LMCache row is gone")
         self.assertIn("min_retrieve_tokens", lm[0] + s6[s6.index(lm[0]):s6.index(lm[0]) + 600])
+
+    def test_the_older_inequality_is_disclosed_before_any_claim(self):
+        """CachedAttention (ATC'24) already writes a load time against a prefill time: `Tload*Lhist > Tpref*Lnew`. Found on
+        09-23, two years older than anything the 09-22 sweep had. If §5 ever stops disclosing it, the section claims novelty
+        for an inequality that predates the project."""
+        for who in ("CachedAttention", "Cache-Craft"):
+            self.assertIn(who, self.s5, f"{who} compares the two times and must be conceded by name")
+        self.assertIn("older than this project", self.flat)
+        self.assertLess(self.flat.index("older than this project"), self.flat.index("Contribution 1"),
+                        "the concession comes before the contributions, not after")
+
+    def test_contribution_2_credits_imns_for_the_observation(self):
+        """The hardest finding of 09-23: contribution 2's founding observation is published, on our exact stack, by rank 9 of
+        our own list, three weeks before we made it. We claim the mechanism; the observation is cited."""
+        c2 = section(self.s5, "### 5.2", "### 5.3")
+        self.assertIn("IMNS", c2)
+        self.assertIn("6.7", c2, "their number, not a paraphrase")
+        self.assertIn("We do not propose a new serving engine", c2, "their own limit is what leaves us the mechanism")
+        self.assertRegex(c2, r"claim the mechanism, not the observation")
+        self.assertRegex(c2, r"IMPRESS.{0,120}Cache-Craft|Cache-Craft.{0,120}IMPRESS",
+                         "'prior work decides one hop' is false as a blanket and both counterexamples must be named")

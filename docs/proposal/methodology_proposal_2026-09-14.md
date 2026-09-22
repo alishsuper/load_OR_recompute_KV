@@ -356,7 +356,11 @@ resource to two. The second follows from the five-term model of §3 and is new h
 but independent.
 
 **What none of them may claim.** A sweep of the literature on 2026-09-22 (`docs/analysis/sweep_0922_gpu_load_prior_art.md`, 53
-quotations checked at source) found that GPU state is already on the KV load path in three shipped or published systems: SGLang
+quotations checked at source) and a targeted re-read of the ten closest works on 09-23
+(`docs/analysis/top10_three_questions_2026-09-23.md`) found that **putting a storage term and a GPU term in one inequality is
+older than this project**. CachedAttention (ATC'24) writes `Tload · Lhist > Tpref · Lnew` and sizes its buffer from the
+difference; Cache-Craft divides one by the other. So we never write "first to compare a load time with a prefill time" — that
+sentence is dead, and by two years. GPU state is also already on the KV load path in three shipped or published systems: SGLang
 HiCache terminates an in-flight storage read when the GPU is ready to run the request and prefills the remainder
 (`--hicache-storage-prefetch-policy=best_effort`); py-kvcache's repository compares a load time against a recompute time per hit
 with a `gpu_wait` term; Mooncake states an explicit "prefer to compute" rule (though its gate is a prefix-LENGTH ratio against a manually set
@@ -426,10 +430,23 @@ already computes the split at lookup and stores it under the request's own id (�
 number. The contribution is to price the boundaries it already knows about — plumbing at the decision point of §3.5, not new
 machinery, and `t_dec` does not grow.
 
+**The observation is not ours, and the honest thing is to say so first.** The IMNS characterisation — rank 9 in our own list,
+measured on **our exact stack** (vLLM + LMCache + a local NVMe) and read by us on 09-02 for a different question — states it
+plainly: *"whether loading wins depends on object granularity and the boundary between GPU-resident and storage-resident reuse.
+If the remaining unmatched suffix is tiny, retrieving a whole partial chunk may be worse than recomputation."* They quantify it:
+a warm request reads a full ~12 MB chunk *"even though only the tail remains logically useful after GPU prefix matching"*, about
+a **6.7× read amplification**. So contribution 2's founding observation was published before we made it, on the machine
+configuration we run. What they do not do is act on it: *"We do not propose a new serving engine or a new KV policy"*, and their
+stated direction is layout — *"Finer-grained persistence for partial tails"*. **We claim the mechanism, not the observation**: the
+cut chosen by price, per level, from rates and queues measured in-run. IMNS is cited as the measurement that motivates it.
+
 **Position against the neighbours.** MTDS prices one hop (DRAM over PCIe) and treats the SSD as an eviction sink; py-kvcache
 prices a single offline break-even length; HiCache stops a storage read when the GPU is ready and keeps whatever arrived, which is
-stopping by accident rather than by price. py-kvcache's own §8.3 names this combination — prefix size, **source tier**, staging
-capacity, measured transfer rates of each medium, expected queue time — as the stronger policy it did not build.
+stopping by accident rather than by price. Three works do already reason per level and must be named rather than folded into
+"prior work decides one hop", which is false as a blanket: **IMPRESS** and **Cache-Craft** both treat the prefix as spanning
+levels, and **IMNS** analyses exactly this boundary. None of them chooses the cut by a price computed from the machine's measured
+state. py-kvcache's own §8.3 names this combination — prefix size, **source tier**, staging capacity, measured transfer rates of
+each medium, expected queue time — as the stronger policy it did not build.
 
 ### 5.3 Contribution 3 — store admission driven by the measured sign, decided once per engine
 
