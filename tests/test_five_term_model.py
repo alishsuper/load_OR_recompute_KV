@@ -130,3 +130,49 @@ class TheFiveTerms(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheThreeContributions(unittest.TestCase):
+    """Section 5 after 09-22. The sweep of that day killed three sentences; a proposal is a living document and the easiest way
+    to lose a week is to let one of them grow back while nobody is reading."""
+
+    def setUp(self):
+        t = read(PROPOSAL)
+        self.s5 = section(t, "## 5. The method", "## 6. How this differs")
+        self.flat = " ".join(self.s5.split())
+
+    def test_all_three_are_present_and_are_mechanisms(self):
+        for head in ("Contribution 1", "Contribution 2", "Contribution 3"):
+            self.assertIn(head, self.s5)
+        self.assertIn("priced from BOTH resources", self.s5)
+        self.assertIn("WHERE TO STOP LOADING", self.s5)
+
+    def test_the_dead_sentences_cannot_grow_back(self):
+        for dead in ("first to consider GPU load",
+                     "nobody uses the GPU's state",
+                     "no one uses the GPU's state",
+                     "minimum over the four times"):
+            # they may be QUOTED in the list of what is never written; they may not be asserted
+            for m in re.finditer(re.escape(dead), self.flat):
+                window = self.flat[max(0, m.start() - 220):m.start()]
+                self.assertRegex(window, r"never writes|must NOT write|we do not say|never write",
+                                 f"{dead!r} appears outside the do-not-say list")
+
+    def test_the_sweep_is_cited_so_the_reader_can_check_the_concession(self):
+        self.assertIn("sweep_0922_gpu_load_prior_art", self.s5)
+        for system in ("HiCache", "py-kvcache", "Mooncake"):
+            self.assertIn(system, self.s5, f"{system} puts GPU state on the load path and must be conceded by name")
+
+    def test_contribution_1_says_what_actually_changes(self):
+        """The widening is `p` measured, not a new inequality. If the text stops saying that, the contribution reads as a
+        restatement of the rule we already had."""
+        c1 = section(self.s5, "### 5.1", "### 5.2")
+        self.assertIn("opposite directions", c1)
+        self.assertRegex(c1, r"260 to 343|\+31 %", "the measured rise in p is what makes the change non-cosmetic")
+        self.assertIn("instead of from a constant", c1)
+
+    def test_contribution_2_says_it_needs_no_second_walk(self):
+        c2 = section(self.s5, "### 5.2", "### 5.3")
+        self.assertIn("block_mapping", c2)
+        self.assertRegex(c2, r"does not grow|no extra walk|not new machinery|plumbing")
+        self.assertIn("7.8 ms", c2, "the CPU level's measured distance from break-even is the answer to 'why only the SSD?'")

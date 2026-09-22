@@ -202,7 +202,7 @@ free: on Qwen, where the rule declines nothing at all, the arm carrying it is **
 and separating the two is a registered experiment (T113's timers, T114's timers-on/timers-off pair), not a matter of opinion.
 
 A third cost belongs here, because it is the real price of deciding well and it is not arithmetic: the rule learns `R` only from
-loads it allows, so a rule that declines everything goes blind. The bounded probe (§5.3) buys one possibly-losing load per window
+loads it allows, so a rule that declines everything goes blind. The bounded probe (§5.4) buys one possibly-losing load per window
 to keep measuring; under full writes such a probe costs 5–7 s. That is a decision cost too, and it is reported with the others.
 
 ### 3.5 Where and when the decision is taken
@@ -351,7 +351,22 @@ constant, and the proposal evaluates them as a ladder (§7).
 
 ## 5. The method
 
-### 5.1 Novelty 1 — an adaptive token threshold: fetch-or-recompute priced while serving
+Three contributions, in the order they should be read. The first is the rule itself, widened by the 09-21 questions from one
+resource to two. The second follows from the five-term model of §3 and is new here. The third is on the write side and is ready
+but independent.
+
+**What none of them may claim.** A sweep of the literature on 2026-09-22 (`docs/analysis/sweep_0922_gpu_load_prior_art.md`, 53
+quotations checked at source) found that GPU state is already on the KV load path in three shipped or published systems: SGLang
+HiCache terminates an in-flight storage read when the GPU is ready to run the request and prefills the remainder
+(`--hicache-storage-prefetch-policy=best_effort`); py-kvcache's repository compares a load time against a recompute time per hit
+with a `gpu_wait` term; Mooncake states an explicit "prefer to compute" rule. So this proposal never writes *"first to consider
+GPU load"*, *"nobody uses the GPU's state to stop or shorten a storage read"*, or *"our model is the minimum over the four
+times"*. What distinguishes the work is **where the numbers come from**: py-kvcache calibrates offline per node and model
+(*"Nothing is measured or fitted while serving"*) and re-zeroes its `gpu_wait` on every planning call; Mooncake fits its
+estimates offline and adjusts its threshold by hand; HiCache measures neither the drive nor the recompute and so compares
+nothing. Each sentence below is written to survive that comparison.
+
+### 5.1 Contribution 1 — a threshold priced from BOTH resources, measured while serving
 
 At LMCache's lookup (`LocalDiskBackend.batched_contains` and its async twin), for each chunk hit:
 
@@ -361,7 +376,7 @@ At LMCache's lookup (`LocalDiskBackend.batched_contains` and its async twin), fo
   that just finished (their wall time minus `bytes / R`), so it includes waiting behind writes and behind the other workers' reads.
   The bytes of loads issued and not yet complete are only a part of it: priced that way, a load that took 2.0 s against 1.0 s to
   recompute was called a win (T108, §8);
-- `p` — the engine's prefill cost per token, from its recent prefills on this GPU pair;
+- `p` — the prefill cost per token **at the load this request will actually meet**, not a constant;
 - `W` — the **backlog term**: the GPU time this request would wait for anyway (queued prefills), subtracted from the load
   side where the load can start early, since a load that finishes inside that wait costs nothing.
 
@@ -370,7 +385,46 @@ recomputes it through its normal path — the rule adds no code to vLLM. Where t
 inequality never holds (small-KV models, idle tiers), the rule is silent and costs nothing; that is the intended
 behaviour of a rule with no constant.
 
-### 5.2 Novelty 2 — store admission driven by the measured sign, decided once per engine
+**What the 09-21 questions change, and why it is not cosmetic.** In the prototype `p` is a constant measured offline (300 µs/token
+on Llama-2, 240 on Qwen2.5), so the rule reads the drive and is blind to the GPU. Solved for the hit length the rule is
+`h* = Q / (R·p − k)`, which means **the two resources move the threshold in opposite directions**: a busier drive raises `h*`
+(loading gets worse), while a busier GPU raises `p` and therefore lowers `h*` (loading gets better, because the recompute it saves
+now costs more). A rule that reads only one of them is biased in a known direction whenever the other moves — and the bias is not
+small. Measured (`tools/prefill_under_load.py` over T123's arms): the prefill a request experiences per token it must prefill rises
+from 260 to 343 µs on Llama-2 and 233 to 305 µs on Qwen2.5 as the machine fills — **+31 % on both** — then flattens once the step
+budget is saturated. Against the constants the rule prices with, the experienced rate is 1.13–1.14× on Llama and 1.27× on Qwen at
+the operating point, and past 2× at the 95th percentile. Under-estimating `p` makes the rule decline hits it should have loaded.
+
+The change is therefore: **take `p` from the engine's own recent prefills instead of from a constant**, which requires the decision
+to be taken where the engine's state is visible (§3.5, and contribution 2 below). Nothing else in the inequality moves.
+
+### 5.2 Contribution 2 — decide WHERE TO STOP LOADING, level by level
+
+This follows from the model of §3.2 and is the part the professors' own question produced. A hit is not one thing: it is a prefix
+that may be held in the GPU's block pool, then in CPU memory, then on the SSD. The decision is therefore not *load or recompute*
+but *where to cut* — take what the GPU has, then decide the CPU boundary, then the SSD boundary, and recompute the remainder:
+
+    cut* = argmin over cut ∈ { GPU only, GPU+CPU, GPU+CPU+SSD } of TTFT(cut)
+
+with each boundary priced by the same inequality as §5.1, using that level's own rate and queue. The levels are not
+interchangeable and the difference is measured, not assumed: the CPU level serves a one-document hit in **7.8 ms against 799 ms to
+recompute it**, and that figure does not move with GPU load (7.8 / 7.8 / 7.9 ms across three load levels), while the SSD level sits
+near break-even and moves with everything. So in our configuration the CPU boundary is never the binding one and the SSD boundary
+always is — which is the answer to "why does your comparison name only the SSD?", stated as an output of the model rather than as
+its scope.
+
+**Why this is buildable rather than aspirational.** The objection to a per-level decision is that discovering the split costs an
+extra walk of the directories, which would inflate the decision time the same proposal is trying to bound. It does not: LMCache
+already computes the split at lookup and stores it under the request's own id (§3.2, `block_mapping`), then returns a single
+number. The contribution is to price the boundaries it already knows about — plumbing at the decision point of §3.5, not new
+machinery, and `t_dec` does not grow.
+
+**Position against the neighbours.** MTDS prices one hop (DRAM over PCIe) and treats the SSD as an eviction sink; py-kvcache
+prices a single offline break-even length; HiCache stops a storage read when the GPU is ready and keeps whatever arrived, which is
+stopping by accident rather than by price. py-kvcache's own §8.3 names this combination — prefix size, **source tier**, staging
+capacity, measured transfer rates of each medium, expected queue time — as the stronger policy it did not build.
+
+### 5.3 Contribution 3 — store admission driven by the measured sign, decided once per engine
 
 A KV write is worth `P(reuse) · (t_recompute − t_load) − t_write`. Two consequences: **(i)** where `t_recompute <
 t_load` (novelty 1's own quantity is negative) no write can pay, and the tier should admit nothing; **(ii)** where it is
@@ -387,9 +441,9 @@ rank holds it; ranks whose measured rates sit either side of the break-even (882
 opposite conclusions, so the sign must be decided once and shared — a rank that concludes "reads lose" publishes it and its
 peers adopt it. **A measured rule must keep measuring.** The rate is sampled by the reads the rule allows, so "decline" is an
 absorbing state: once the held rate falls below the break-even nothing refreshes it, even if the device later recovers. The
-remedy is known and is not claimed here (§5.3).
+remedy is known and is not claimed here (§5.4).
 
-### 5.3 Open, and not claimed
+### 5.4 Open, and not claimed
 
 Two problems follow from the model and are left as future work; neither is proposed as a contribution.
 
@@ -453,10 +507,10 @@ A learned policy over the rule is out of scope of this proposal.
 > **2,859 ± 107** of it (read with the T108 correction at the end of this box: that arm stopped loading early, so this is what
 > *never load* recovers, not the adaptive threshold at work); novelty 2's mechanism, ungated, reaches parity (−58 ± 64) with **73 % fewer device writes**; both, parity in
 > three sessions (+20 / −44 / −291). On Qwen2.5-7B (T53) the tier *helps* as shipped (−2,388 ± 60), novelty 1 is inert
-> (0 % declines) and ungated admission hurts (+1,033) — the sign condition in §5.2 is why it is stated as gated.
+> (0 % declines) and ungated admission hurts (+1,033) — the sign condition in §5.3 is why it is stated as gated.
 > The length rule at nominal bandwidth, run inside LMCache (T82): **0 of 575 hits declined** — always-fetch under
 > another name; at the measured rate, 84 % declined and a tie with novelty 1 (+54 ± 30).
-> One earlier measurement motivates the second open problem of §5.3 (T89): near the rule's operating point each extra declined hit
+> One earlier measurement motivates the second open problem of §5.4 (T89): near the rule's operating point each extra declined hit
 > cost the other requests about 1 s of queue time, and about 4.4 s further from it.
 > Gated admission, first run (T102, 09-20): on Qwen the gate stayed open for the whole run and cost **+14 ± 11 ms** (ungated: +1,033). On
 > Llama-2 the latch closed on one of two tensor-parallel workers, the other kept writing every block, and the arm cost +680 ± 50 ms — a
@@ -470,7 +524,7 @@ A learned policy over the rule is out of scope of this proposal.
 > inequality: its rate is fed only by the loads it allows, so once it declines it never measures again (the earlier sessions froze
 > just under the 873 MB/s break-even and were never-load arms); and it under-measures the wait (a one-document load took 2.0 s
 > against 1.0 s to recompute while being priced as a win). §5.1 therefore defines `Q` from finished loads; keeping the measurement
-> alive is the first open problem of §5.3 (a bounded probe, under test in T109); the alternating-load experiment of §7 is the test.
+> alive is the first open problem of §5.4 (a bounded probe, under test in T109); the alternating-load experiment of §7 is the test.
 > The correction, run the same night (T110, one session): with the wait measured from finished loads and the probe, the rule **ties the
 > fixed threshold on Llama-2 (−90 ± 91 ms)** — it declined 221 of 258 priced hits where the uncorrected rule declined 8 of 569 — and is
 > **silent on Qwen (+8 ± 12 ms, 0 of 630 declined)**, where that same threshold cost +1,625 ms. A tie, not a win; it wrote 40 % more
@@ -492,7 +546,7 @@ A learned policy over the rule is out of scope of this proposal.
   every number here is 0.5.4. The hook's contract test runs on the real class before any 0.5.5 arm, and the margin is expected to shrink.
 - **The rule's estimator starves itself.** Seen on 09-20: after the latch the rule declined 183 of 183 priced hits on a rate
   last measured ten minutes earlier. On Llama-2 this costs nothing (the tier's best outcome there is parity with no tier), but
-  on a model between the two regimes it would hide a recovered device. The probe of §5.3 is the remedy; it fails if its cost
+  on a model between the two regimes it would hide a recovered device. The probe of §5.4 is the remedy; it fails if its cost
   under sustained saturation exceeds what it recovers after a regime change — a three-arm test (rule, rule + probe, each under
   store-all and under admission) that needs the second drive.
 - **A fixed token threshold is enough.** If LMCache's own `min_retrieve_tokens` at one value serves both models (T108, running 09-20),
