@@ -85,6 +85,56 @@ class Loads(unittest.TestCase):
         self.assertIsNone(w.implied_threshold(800.0, 1.2, k, 300))            # 800 MB/s x 0.3 ms = 240 KB < k
 
 
+class Quantiles(unittest.TestCase):
+    """T112 (2026-09-22): the professors asked whether the load time is the worst or the average one, so the per-length row
+    carries P50 / P90 / P95 / P99. The estimator must keep the numbers already banked from this tool (T108 / T110 / T122)."""
+
+    def test_the_estimator_is_the_one_the_banked_numbers_were_printed_with(self):
+        v = list(range(1, 173))                                            # n = 172, as lm_f2l_minret's 6,656-token loads
+        self.assertEqual(w.quantiles(v), (87, 155, 164, 171))              # int(q x n), 0-indexed: the UPPER middle sample at P50
+        self.assertEqual(w.quantiles(v)[0], sorted(v)[len(v) // 2])        # exactly what the pre-T112 median line printed
+        self.assertEqual(w.quantiles(v)[1], sorted(v)[int(len(v) * 0.9)])  # ... and its p90
+
+    def test_it_sorts_its_input_and_survives_the_edges(self):
+        self.assertEqual(w.quantiles([3, 1, 2]), (2, 3, 3, 3))             # unsorted in
+        self.assertEqual(w.quantiles([]), ())                             # no loads: no quantiles, not a crash
+        self.assertEqual(w.quantiles([7.0]), (7.0, 7.0, 7.0, 7.0))        # one load is every quantile of itself
+        self.assertEqual(w.quantiles(list(range(10)), (0.0, 1.0)), (0, 9))  # q = 1 never runs off the end
+
+    def test_every_quantile_returned_is_a_load_that_really_happened(self):
+        v = [1.0, 2.0, 100.0, 200.0]                                       # no interpolation: a tail claim names a real load
+        self.assertTrue(set(w.quantiles(v)) <= set(v))
+
+    def test_the_row_prints_p95_and_p99_beside_the_recompute_time(self):
+        text = "\n".join([load(3328, 0.8125, float(x)) for x in range(1000, 1000 + w.MIN_LOADS)] + [stats("TP0", 9, 9, 0, 2000)])
+        out = io.StringIO()
+        w.report("lm_x", text, out)
+        line = next(x for x in out.getvalue().splitlines() if "loads of" in x)
+        for col in ("P50", "P90", "P95", "P99", "recompute 1.00 s"):
+            self.assertIn(col, line)
+
+
+class RecomputeConstant(unittest.TestCase):
+    """--c-us: a plain LMCache control arm installs no hook, so there is no wait_c_us in its log and the 300 default would
+    price a Qwen control at Llama's constant (lm_f1q_disk printed a break-even 'at 300 us/token' before T112)."""
+
+    def test_an_arm_with_no_stats_line_takes_the_given_constant(self):
+        out = io.StringIO()
+        w.report("lm_f2q_disk", "\n".join([load(3328, 0.1777, 8.2)] * w.MIN_LOADS), out, c_us=240)
+        self.assertIn("240 us/token", out.getvalue())
+        self.assertIn("recompute 0.80 s", out.getvalue())
+
+    def test_the_default_is_still_the_arms_own_value(self):
+        out = io.StringIO()
+        w.report("lm_x", "\n".join(ONE_DOC + [stats("TP0", 9, 9, 0, 2000, c_us=250)]), out)
+        self.assertIn("250 us/token", out.getvalue())
+
+    def test_the_override_wins_over_the_arms_own_value(self):
+        out = io.StringIO()
+        w.report("lm_x", "\n".join(ONE_DOC + [stats("TP0", 9, 9, 0, 2000, c_us=250)]), out, c_us=300)
+        self.assertIn("300 us/token", out.getvalue())
+
+
 class State(unittest.TestCase):
     BE = 873.8
 

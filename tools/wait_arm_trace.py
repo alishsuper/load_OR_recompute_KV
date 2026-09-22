@@ -17,7 +17,14 @@ priced hits and recovered 311 ms. This tool prints, per arm:
     transfer rate fitted to the means of the two hit lengths. That wait is the term the rule under-measures: it prices bytes in
     flight, and the wait a load suffers behind writes and behind the other rank is not in bytes in flight.
 
+T112 (2026-09-22): the professors asked whether the load time we use is "the worst one or the average one", so the per-length line
+now carries the TAIL (P50 / P90 / P95 / P99), not the mean and p90 alone, and `--c-us` sets the recompute constant for an arm that
+prints no stats line of ours (a plain LMCache control arm: the hook is not installed, so its `wait_c_us` cannot be read and the
+default 300 would price a Qwen arm at Llama's constant). The other three T112 questions -- the rule's priced wait against the actual
+load, and the split by the level that served the load -- are `tools/load_time_profile.py`, which imports this module.
+
 Units: the hook's rate is MB/s (1e6); LMCache prints sizes in GiB (1024**3) and calls them GB. Everything here is converted to MB.
+Loads are POOLED OVER RANKS: under tensor parallelism every rank loads its own shard of the same hit, so n is ranks x hits.
 """
 import argparse
 import re
@@ -31,6 +38,22 @@ LOAD_RE = re.compile(r"Retrieved (\d+) out of \d+ required tokens.*?size: ([\d.]
 GIB = 1024 ** 3
 FROZEN_SHARE = 0.5                     # a rank that declined at least half of what it priced ...
 MIN_LOADS = 20                         # a hit length with fewer loads than this is not summarised
+
+
+def quantiles(values, qs=(0.5, 0.9, 0.95, 0.99)):
+    """Order-statistic quantiles of an UNSORTED sequence, as a tuple in the order of qs. Empty in -> empty tuple.
+
+    Estimator: v[min(n-1, int(q x n))] on the sorted sample -- the one this tool already printed for its median and p90 before
+    T112 widened the row, so every number banked from it (T108, T110, T122) keeps its value and only the P95 / P99 columns are
+    new. It is not interpolating on purpose: every number returned is a load that really happened, which is what a tail
+    statement about the drive has to be. With n even it takes the upper of the two middle samples (172 loads: 3.24 s, not the
+    2.90 s below it) -- worth knowing before comparing against a tool that interpolates, such as the client's own TTFT
+    percentiles. n < 100 makes P99 the largest sample; that is said by printing n beside it, never by hiding the column."""
+    v = sorted(values)
+    n = len(v)
+    if n == 0:
+        return ()
+    return tuple(v[min(n - 1, max(0, int(q * n)))] for q in qs)
 
 
 def rate_trace(text):
@@ -105,9 +128,9 @@ def arm_state(trace, be_mbps):
     return "SPLIT" if any(under) else "MEASURING"
 
 
-def report(arm, text, out=sys.stdout):
+def report(arm, text, out=sys.stdout, c_us=None):
     trace, loads = rate_trace(text), load_times(text)
-    c_us = next((d["c_us"] for d in trace.values() if d["c_us"]), 300)
+    c_us = c_us or next((d["c_us"] for d in trace.values() if d["c_us"]), 300)
     be = breakeven_mbps(loads, c_us)
     state = arm_state(trace, be)
     print(f"{arm}: {state}" + (f"   (break-even for the shortest hit: {be:,.0f} MB/s at {c_us} us/token)" if be else ""), file=out)
@@ -117,13 +140,15 @@ def report(arm, text, out=sys.stdout):
             continue
         print(f"  {rank:11} priced {d['priced']:>4}  declined {d['declined']:>4}  reads {d['reads']:>5}  rate lowest {d['min_mbps']} / final {d['last_mbps']} MB/s", file=out)
     for tok in sorted(loads):
-        v = sorted(loads[tok]["ms"])
+        v = loads[tok]["ms"]
         n = len(v)
         if n < MIN_LOADS:
             continue
         rec = tok * c_us * 1e-3
-        print(f"  loads of {tok:>5} tokens  n={n:>4}  mean {st.mean(v) / 1e3:5.2f} s  median {v[n // 2] / 1e3:5.2f} s  p90 {v[int(n * 0.9)] / 1e3:5.2f} s"
-              f"   recompute {rec / 1e3:4.2f} s   slower than recompute {sum(x > rec for x in v) / n:4.0%}", file=out)
+        p50, p90, p95, p99 = quantiles(v)
+        print(f"  loads of {tok:>5} tokens  n={n:>4}  mean {st.mean(v) / 1e3:5.2f} s  P50 {p50 / 1e3:5.2f} s  P90 {p90 / 1e3:5.2f} s"
+              f"  P95 {p95 / 1e3:5.2f} s  P99 {p99 / 1e3:5.2f} s   recompute {rec / 1e3:4.2f} s"
+              f"   slower than recompute {sum(x > rec for x in v) / n:4.0%}", file=out)
     fit = fit_wait(loads)
     if fit:
         rate, wait = fit
@@ -142,10 +167,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("arms", nargs="+")
     ap.add_argument("--logs", default="logs")
+    ap.add_argument("--c-us", type=float, default=None, dest="c_us",
+                    help="recompute us/token; only needed for an arm with no stats line of ours (a plain LMCache control): "
+                         "300 on Llama-2, 240 on Qwen2.5. An arm that prints wait_c_us always uses its own value unless this is given.")
     a = ap.parse_args(argv)
     for arm in a.arms:
         with open(f"{a.logs}/serve_lmcache_{arm}.log", errors="replace") as fh:
-            report(arm, fh.read())
+            report(arm, fh.read(), c_us=a.c_us)
     return 0
 
 
