@@ -100,8 +100,22 @@ SKIP_EXISTING_PUT = os.environ.get("RLKV_LMCACHE_SKIP_EXISTING_PUT", "0") == "1"
 # that wait + own bytes / rate wherever that is the larger price. Off by default: every banked arm stays reproducible.
 WAIT_FINISHED = os.environ.get("RLKV_LMCACHE_WAIT_FINISHED", "0") == "1"
 _fin_wait_s = None                                # EMA of (a finished load's wall time - its disk bytes / service rate), seconds
-_fin = {"depth": 0, "bytes": 0, "overlap": False}  # the load in progress on this rank; overlapping loads are counted, not sampled
+_fin = {"depth": 0, "bytes": 0, "cpu_bytes": 0, "overlap": False}  # the load in progress on this rank; overlapping loads are counted, not sampled
 _fin_installed = False                            # True once LMCacheEngine.retrieve is timed
+# T113 (2026-09-22): TIMERS FOR THE FIVE TERMS, and the first of them that a CONTROL arm can carry.
+#   The professors asked on 09-21 what each of GPU / CPU / SSD / recompute / deciding costs, and the user's rule is that none may
+#   be dismissed as small. Two things blocked measuring them from the arms we had (T112): (a) LMCache's own per-load line names no
+#   backend, so a load served from DRAM and a load served from the drive are indistinguishable -- on Qwen a QUARTER of the loads in
+#   a "disk tier" arm never touched the drive; and (b) the hook is installed only when the gate is on, so the seven control arms
+#   print no counters at all and rule-vs-threshold BY LEVEL cannot be compared.
+#   RLKV_TERM_TIMERS=1 fixes both. It installs ACCOUNTING ONLY -- no cap, no rule, no admission, nothing that can decline a hit --
+#   so it is valid on a control arm, and sitecustomize installs it independently of RLKV_LMCACHE_GATE_BYTES. It adds:
+#     * the CPU level: LocalCPUBackend.get_blocking wrapped for count, bytes and wall time (the disk level was already wrapped);
+#     * a LEVEL STAMP PER LOAD -- a whole retrieve is classed cpu-only / disk / mixed from the bytes seen inside it, not inferred
+#       from which counters moved in a stats window (on Qwen 9-17 loads share a window, so only 10 % could be typed that way);
+#     * t_dec as the SCHEDULER experiences it: the lookup client's round trip to every worker, timed at the caller.
+#   Off by default, so every banked arm stays reproducible.
+TERM_TIMERS = os.environ.get("RLKV_TERM_TIMERS", "0") == "1"
 WAIT_S = float(os.environ.get("RLKV_LMCACHE_GATE_WAIT_S", "0.5"))
 WINDOW_S = float(os.environ.get("RLKV_LMCACHE_GATE_WINDOW_S", "2.0"))
 HOLD = os.environ.get("RLKV_LMCACHE_GATE_HOLD", "1") == "1"
@@ -270,7 +284,12 @@ stats = {"gate_deferred": 0, "gate_served": 0, "reads": 0, "read_bytes": 0,
          "wait_probe_stale_s": int(WAIT_PROBE_S), "wait_probe": 0, "wait_rate_age_s": 0,
          "put_skip_existing_on": int(SKIP_EXISTING_PUT), "put_skip_existing": 0,
          "wait_fin_on": int(WAIT_FINISHED), "wait_fin_samples": 0, "wait_fin_wait_ms": 0, "wait_fin_last_wall_ms": 0,
-         "wait_fin_priced": 0, "wait_fin_overlap": 0, "wait_fin_no_disk": 0}
+         "wait_fin_priced": 0, "wait_fin_overlap": 0, "wait_fin_no_disk": 0,
+         # T113: the five-term timers (accounting only; present whenever RLKV_TERM_TIMERS=1, gate or no gate)
+         "term_timers_on": int(TERM_TIMERS),
+         "term_cpu_reads": 0, "term_cpu_bytes": 0, "term_cpu_us": 0,          # the CPU level, its own entry point
+         "term_load_cpu_only": 0, "term_load_disk": 0, "term_load_mixed": 0, "term_load_empty": 0,   # level per whole load
+         "term_lookup_calls": 0, "term_lookup_us": 0, "term_lookup_us_max": 0}   # t_dec: the scheduler's round trip
 
 
 class LoadRateWindow:
@@ -334,8 +353,29 @@ def _effective_cap(now: float) -> int:
     return cap
 
 
+def _proc_cpu() -> dict:
+    """T113: this PROCESS's CPU seconds and resident size, for the host-CPU term.
+
+    The stats line already names the process that printed it (EngineCore at TP=1, Worker_TPn under tensor parallelism), so
+    attaching CPU here gives the term per ROLE with no sampler and no extra process -- which is what the 08-27 A/B needs to be
+    read properly: the CPU power state moved the tier's per-lookup wait 1.58x, and "the host CPU" was never resolved to a
+    process. Read from /proc/self/stat (utime + stime in clock ticks) and /proc/self/statm. Never raises: a missing procfs
+    entry just leaves the fields out."""
+    try:
+        with open("/proc/self/stat") as fh:
+            f = fh.read().rsplit(") ", 1)[-1].split()
+        ticks = os.sysconf("SC_CLK_TCK") or 100
+        cpu_s = (int(f[11]) + int(f[12])) / ticks                     # utime + stime, fields 14 and 15 (1-based)
+        with open("/proc/self/statm") as fh:
+            rss_pages = int(fh.read().split()[1])
+        return {"proc_cpu_s": round(cpu_s, 1),
+                "proc_rss_mb": rss_pages * (os.sysconf("SC_PAGE_SIZE") or 4096) // (1024 ** 2)}
+    except Exception:  # noqa: BLE001 -- accounting must never break serving
+        return {}
+
+
 def stats_line() -> str:
-    return "RLKV-LMCACHE gate stats: " + " ".join(f"{k}={v}" for k, v in stats.items())
+    return "RLKV-LMCACHE gate stats: " + " ".join(f"{k}={v}" for k, v in {**stats, **_proc_cpu()}.items())
 
 
 _reporter_started = False
@@ -390,7 +430,7 @@ def _fin_begin() -> None:
     with _lock:
         _fin["depth"] += 1
         if _fin["depth"] == 1:
-            _fin["bytes"] = 0; _fin["overlap"] = False
+            _fin["bytes"] = 0; _fin["cpu_bytes"] = 0; _fin["overlap"] = False
         else:
             _fin["overlap"] = True
 
@@ -402,7 +442,19 @@ def _fin_end(wall_s: float) -> None:
         _fin["depth"] = max(0, _fin["depth"] - 1)
         if _fin["depth"] > 0:
             return
-        nbytes = _fin["bytes"]; _fin["bytes"] = 0
+        nbytes = _fin["bytes"]; cpub = _fin["cpu_bytes"]; _fin["bytes"] = 0; _fin["cpu_bytes"] = 0
+        if TERM_TIMERS:
+            # T113: which LEVEL served this whole load. Measured from the bytes each backend actually moved inside it, so a
+            # retrieve that touched both is "mixed" and is never apportioned. T112 could only type ~10 % of Qwen's loads from
+            # stats windows; this types every one of them.
+            if nbytes > 0 and cpub > 0:
+                stats["term_load_mixed"] += 1
+            elif nbytes > 0:
+                stats["term_load_disk"] += 1
+            elif cpub > 0:
+                stats["term_load_cpu_only"] += 1
+            else:
+                stats["term_load_empty"] += 1
         if _fin["overlap"]:
             stats["wait_fin_overlap"] += 1
             return
@@ -531,6 +583,76 @@ def _meta_size(backend, key) -> int:
         return int(getattr(meta, "size", 0) or 0)
     except Exception:  # noqa: BLE001 - accounting must never break serving
         return 0
+
+
+def install_term_timers() -> bool:
+    """T113: ACCOUNTING ONLY -- the CPU level's own reads, a level stamp per whole load, and t_dec as the scheduler pays it.
+
+    Installs nothing that can change a decision: no cap, no rule, no admission. That is the point -- a CONTROL arm can carry it,
+    which is what makes rule-vs-threshold comparable BY LEVEL (T112 found the controls carry no counters at all, because the hook
+    is installed only when the gate is on). Returns True if anything was wrapped. Never raises into the host process.
+    """
+    if not TERM_TIMERS:
+        return False
+    wrapped = []
+
+    try:
+        from lmcache.v1.storage_backend.local_cpu_backend import LocalCPUBackend
+        if not LocalCPUBackend.__dict__.get("_rlkv_termed", False):
+            real_cpu_get = LocalCPUBackend.get_blocking
+
+            def get_blocking(self, key):
+                t0 = time.monotonic()
+                obj = real_cpu_get(self, key)
+                dt = time.monotonic() - t0
+                n = 0
+                try:
+                    n = int(getattr(getattr(obj, "metadata", None), "length", 0) or 0) or int(getattr(obj, "size", 0) or 0)
+                except Exception:  # noqa: BLE001 -- accounting must never break serving
+                    n = 0
+                with _lock:
+                    stats["term_cpu_reads"] += 1
+                    stats["term_cpu_bytes"] += n
+                    stats["term_cpu_us"] += int(dt * 1e6)
+                    if _fin["depth"] > 0:
+                        _fin["cpu_bytes"] += max(n, 1)     # this read belongs to the load being timed; a hit with unknown size still types the load
+                return obj
+
+            LocalCPUBackend.get_blocking = get_blocking
+            LocalCPUBackend._rlkv_termed = True
+            wrapped.append("LocalCPUBackend.get_blocking")
+    except Exception as exc:  # noqa: BLE001
+        _emit(f"RLKV: TERM TIMERS could not wrap the CPU level ({exc!r}) -- the CPU column will be empty")
+
+    try:
+        from lmcache.v1.lookup_client.lmcache_lookup_client import LMCacheLookupClient
+        if not LMCacheLookupClient.__dict__.get("_rlkv_termed", False):
+            real_lookup = LMCacheLookupClient.lookup
+
+            def lookup(self, *a, **kw):
+                t0 = time.monotonic()
+                try:
+                    return real_lookup(self, *a, **kw)
+                finally:
+                    us = int((time.monotonic() - t0) * 1e6)
+                    with _lock:
+                        stats["term_lookup_calls"] += 1
+                        stats["term_lookup_us"] += us
+                        if us > stats["term_lookup_us_max"]:
+                            stats["term_lookup_us_max"] = us
+
+            LMCacheLookupClient.lookup = lookup
+            LMCacheLookupClient._rlkv_termed = True
+            wrapped.append("LMCacheLookupClient.lookup")
+    except Exception as exc:  # noqa: BLE001
+        _emit(f"RLKV: TERM TIMERS could not wrap the lookup client ({exc!r}) -- t_dec will be empty in this process")
+
+    if wrapped:
+        _emit("RLKV: TERM TIMERS ACTIVE -- " + ", ".join(wrapped)
+              + " (accounting only: no cap, no rule, no admission; safe on a control arm)")
+    else:
+        _emit("RLKV: TERM TIMERS INERT -- nothing was wrapped; the arm measures no level and no decision time")
+    return bool(wrapped)
 
 
 def install_crash_guard() -> bool:

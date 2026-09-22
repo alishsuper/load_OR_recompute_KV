@@ -176,6 +176,24 @@ def judge(arm, text, n, lmcache=False):
                 (ok if fs > 0 else fail)(f"whole loads are timed: wait_fin_samples={fs}"
                                          + ("" if fs > 0 else " -- no finished load was ever sampled: the arm prices bytes in flight under this name"))
             note(f"finished-load wait: {fs} sample(s), highest EMA {fw} ms, priced {fp} hit(s) with it; {nd} load(s) without disk bytes, {ov} overlapping")
+        if "TERM TIMERS INERT" in text:
+            fail("term timers are INERT: RLKV_TERM_TIMERS=1 was set but nothing was wrapped -- the arm measures no level and no "
+                 "decision time, and its level columns would be silently empty")
+        if "TERM TIMERS ACTIVE" in text:
+            # T113. The failure mode is the familiar one: a treatment that is present but measures nothing, so the arm looks
+            # banked and its table is blank. Judged from 300 requests, like every other counter here.
+            cr = _max_counter(text, "term_cpu_reads") or 0
+            lc = _max_counter(text, "term_lookup_calls") or 0
+            lu = _max_counter(text, "term_lookup_us") or 0
+            lx = _max_counter(text, "term_lookup_us_max") or 0
+            dk = _max_counter(text, "term_load_disk") or 0
+            cp = _max_counter(text, "term_load_cpu_only") or 0
+            mx = _max_counter(text, "term_load_mixed") or 0
+            if n >= 300:
+                (ok if lc > 0 else fail)(f"the decision time is being measured: term_lookup_calls={lc}"
+                                         + ("" if lc > 0 else " -- the lookup client was never wrapped, so t_dec is empty"))
+            note(f"levels stamped per load: {dk} disk, {cp} cpu-only, {mx} mixed; CPU reads {cr:,}")
+            note(f"t_dec (scheduler round trip): {lc:,} lookups, mean {(lu / lc / 1000.0) if lc else 0:.2f} ms, max {lx / 1000.0:.2f} ms")
         if "LMCACHE SKIP-EXISTING PUT ACTIVE" in text:
             note(f"skip-existing put: {_max_counter(text, 'put_skip_existing') or 0} re-offered chunk(s) NOT written again")
         if "LMCACHE GATED ADMISSION INERT" in text:

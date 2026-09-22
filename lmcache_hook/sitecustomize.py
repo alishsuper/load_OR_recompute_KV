@@ -20,6 +20,16 @@ try:
 except Exception as exc:  # noqa: BLE001
     print(f"RLKV: LMCache crash guard install FAILED ({exc!r}); a bounded-disk arm may not survive eviction", flush=True)
 
+# T113 (2026-09-22): the term timers are ACCOUNTING ONLY and install independently of the gate, so a CONTROL arm can carry
+# them. That is the whole point: with the counters behind the gate condition, the control arms of every pair print nothing
+# and the levels cannot be compared between an arm that decides and one that does not.
+if os.environ.get("RLKV_TERM_TIMERS", "0") == "1":
+    try:
+        import rlkv_lmcache_gate
+        rlkv_lmcache_gate.install_term_timers()
+    except Exception as exc:  # noqa: BLE001
+        print(f"RLKV: TERM TIMERS install FAILED ({exc!r}); the arm measures no level and no decision time", flush=True)
+
 if int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0") or 0) > 0:
     try:
         import rlkv_lmcache_gate
