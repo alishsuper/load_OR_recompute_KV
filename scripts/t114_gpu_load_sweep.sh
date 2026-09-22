@@ -14,6 +14,12 @@
 #     per token rose 31 % from 1 to ~4 in flight and then FLATTENED while the queue took everything else (0 -> 5,096 ms).
 #   Varying one without the other cannot separate "waiting for a slot" (W) from "sharing a step" (p). So: a 2x2 per model.
 #
+#   BOTH AXES ARE STAMPED IN THE ARM. tools/provenance.py has always looked for MAX_NUM_SEQS and TENSOR_PARALLEL, and the pre-
+#   LMCache runners exported them; the LMCache-era runners stopped, because B goes straight to vLLM as --max-num-seqs and the
+#   client never hears it. The cost showed up in the T123 pilot: lm_p1lm4_* and lm_p1lm8_* differ ONLY in B, and NEITHER file
+#   records it -- the sessions are told apart by their filename, which T32 and T59 both say is a convention, not a guarantee.
+#   A 2x2 whose rows are distinguishable only by their tag is not a stamped experiment, so the client's env carries them here.
+#
 #     arm                    schedule      B     what it isolates
 #     <sfx>_s8b4   (anchor)  stoch_a       4     the banked configuration of every LMCache arm since T44; 8 offered, 4 running
 #     <sfx>_s8b8             stoch_a       8     same offered load, nothing waits -> what B alone does to p
@@ -153,6 +159,7 @@ lm_arm() { # tag disk_on extra_env
     done ) & local WD=$!
   RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE=$PWD/data/sched/${SCHED}.json RLKV_CHECKPOINT_EVERY=200 \
   RLKV_TTFT_FEED=$PWD/logs/ttft_feed_${ARM}.jsonl \
+  MAX_NUM_SEQS=$MNS TENSOR_PARALLEL=$TP CONCURRENCY=$CONC_CAP \
   .venv/bin/python3 "${B}ient.py" --requests "$WORKLOAD" \
     --base http://localhost:$LM_PORT --model "$MODEL" --rate 0.10 --burst 1 --concurrency $CONC_CAP --label lmcache --limit $LM_REQS \
     --out "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1

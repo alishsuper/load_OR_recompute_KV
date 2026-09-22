@@ -33,7 +33,11 @@ class TheRunner(unittest.TestCase):
         ours = (ours.replace("rlkv-t114-", "rlkv-t123-")
                     .replace("--concurrency $CONC_CAP ", "--concurrency $CONC ")
                     .replace("data/sched/${SCHED}.json", "data/sched/stoch_a.json"))
-        ours = "\n".join(l for l in ours.splitlines() if "RLKV_TTFT_FEED" not in l) + "\n"
+        # Two declared additions, both in the client's env and neither touching the machinery: the per-request feed (T89) and
+        # the stamp of the 2x2's own axes. The pilot has neither -- the feed did not exist yet, and the pilot is RUNNING while
+        # this is written, so it is not edited (09-07: rewriting a .sh a shell is executing kills it mid-run).
+        ours = "\n".join(l for l in ours.splitlines()
+                         if "RLKV_TTFT_FEED" not in l and "MAX_NUM_SEQS=" not in l) + "\n"
         self.assertEqual(ours.rstrip("\n"), theirs.rstrip("\n"))
 
     def test_the_two_by_two_is_schedule_x_batch(self):
@@ -66,6 +70,27 @@ class TheRunner(unittest.TestCase):
         t = read(R)
         self.assertRegex(t, r'if \[ "\$PHASE" = llama \]; then\s*\n\s*run_cell \$\{LMP\}_s8b4_notimers 4 stoch_a "\$CTRL_ENV"')
         self.assertIn('CTRL_ENV=""', t)
+
+    def test_both_axes_of_the_2x2_are_stamped_in_the_arm(self):
+        """B and TP must reach the CLIENT's environment, because that is the process that writes provenance.
+
+        The T123 pilot banked lm_p1lm4_* and lm_p1lm8_* -- eight arms whose only difference is B -- and not one of those files
+        contains the number. tools/provenance.py has looked for MAX_NUM_SEQS since the beginning and the pre-LMCache runners
+        exported it; this generation of runners passes --max-num-seqs straight to vLLM, where the client never sees it. An arm
+        whose treatment is recoverable only from its filename is exactly what T32 and T59 forbid."""
+        t = read(R)
+        client = t[t.index("RLKV_TTFT_FEED="):t.index('--out "$PWD/results')]
+        for var in ("MAX_NUM_SEQS=$MNS", "TENSOR_PARALLEL=$TP"):
+            self.assertIn(var, client, "%s is not in the client's env: the axis would not be stamped" % var)
+        self.assertIn("MAX_NUM_SEQS", read("tools/provenance.py"),
+                      "provenance.py no longer stamps MAX_NUM_SEQS; the runner's export would be inert")
+
+    def test_the_stamped_axis_is_the_one_the_engine_is_given(self):
+        """MAX_NUM_SEQS must carry the SAME shell variable that reaches --max-num-seqs, or the stamp is a plausible lie."""
+        t = read(R)
+        self.assertIn("--max-num-seqs $MNS", t)
+        self.assertIn("MAX_NUM_SEQS=$MNS", t)
+        self.assertIn("MNS=$2", t, "run_cell must be what sets MNS, so the table's column and the stamp cannot diverge")
 
     def test_nothing_of_ours_decides_anything(self):
         body = read(R)[read(R).index("phase_$PHASE"):]
