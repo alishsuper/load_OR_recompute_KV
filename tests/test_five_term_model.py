@@ -176,3 +176,21 @@ class TheThreeContributions(unittest.TestCase):
         self.assertIn("block_mapping", c2)
         self.assertRegex(c2, r"does not grow|no extra walk|not new machinery|plumbing")
         self.assertIn("7.8 ms", c2, "the CPU level's measured distance from break-even is the answer to 'why only the SSD?'")
+
+    def test_one_vocabulary_from_section_5_onward(self):
+        """09-22: the write-side rule was renumbered from 'novelty 2' to 'contribution 3', and two references to 'novelty 1'
+        survived inside it. Mixed vocabulary in a document the professors read closely invites the question of whether
+        something was renamed for presentation; worse, 'novelty 2' now points at a heading that does not exist."""
+        t = read(PROPOSAL)
+        after = t[t.index("## 5. The method"):]
+        stray = [l.strip()[:110] for l in after.splitlines() if re.search(r"\bnovelt(y|ies) [0-9]", l, re.I)]
+        self.assertEqual(stray, [], f"numbered 'novelty' references after section 5: {stray}")
+
+    def test_the_lmcache_line_cannot_contradict_the_retired_sentence(self):
+        """Section 6 used to say LMCache 'asks for the rule', which reads as the retired 'ships no rule' one paragraph from
+        a section that concedes the opposite."""
+        t = read(PROPOSAL)
+        s6 = section(t, "## 6. How this differs", "## 7.")
+        lm = [l for l in s6.splitlines() if l.startswith("- **LMCache**")]
+        self.assertTrue(lm, "the LMCache row is gone")
+        self.assertIn("min_retrieve_tokens", lm[0] + s6[s6.index(lm[0]):s6.index(lm[0]) + 600])

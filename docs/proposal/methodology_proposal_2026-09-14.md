@@ -427,12 +427,12 @@ capacity, measured transfer rates of each medium, expected queue time — as the
 ### 5.3 Contribution 3 — store admission driven by the measured sign, decided once per engine
 
 A KV write is worth `P(reuse) · (t_recompute − t_load) − t_write`. Two consequences: **(i)** where `t_recompute <
-t_load` (novelty 1's own quantity is negative) no write can pay, and the tier should admit nothing; **(ii)** where it is
+t_load` (contribution 1's own quantity is negative) no write can pay, and the tier should admit nothing; **(ii)** where it is
 positive, `P(reuse)` is the whole question, and its cheapest lossless estimator is a reuse count — admit a chunk on its
 second sighting. The mechanism is classical (Flashield, CacheLib, Baleen); what is new is conditioning it on the
 measured sign, which no flash-cache system can do because in flash caching a miss cannot be recomputed. Hook:
 `submit_put_task`. Expected effect: most writes never pay back on a reuse-structured workload, so the write stream —
-which is what saturates the device and lowers `R` for everyone — shrinks by a large factor, and novelty 1 has less to
+which is what saturates the device and lowers `R` for everyone — shrinks by a large factor, and contribution 1 has less to
 decline.
 
 Two design rules follow from the first gated run (T102, 09-20), and both belong to the method rather than to the code.
@@ -459,8 +459,9 @@ A learned policy over the rule is out of scope of this proposal.
 
 ## 6. How this differs from each neighbour
 
-- **LMCache**: their §8.4/§8.7 asks for the rule; we supply one with the bandwidth and queue measured in-run and show
-  their length rule as its fixed-bandwidth special case.
+- **LMCache**: they SHIP a static decline knob (`min_retrieve_tokens`, a token count, default off) and their §8.4/§8.7 asks for
+  the adaptive version; we supply one with the rate and queue measured in-run, and show their length rule as its
+  fixed-bandwidth special case. Never "ships no rule" (retired 09-20).
 - **MTDS**: same decision, nominal bandwidth; on a saturated device their Eq. 9 never fires. Ours adds the measured `R`,
   `Q` and the backlog term `W`. Their SSD is the eviction sink and never enters the loader's price.
 - **py-kvcache**: the closest work. Same decision, lossless, on a real NVMe, with public code — priced by a break-even length
@@ -485,9 +486,9 @@ A learned policy over the rule is out of scope of this proposal.
   only) so the tier's value is stated against the configuration a reader actually runs.
 - **The ladder of fetch rules, same session, same requests**: always-fetch (LMCache) → a static length threshold, run with
   LMCache's own `min_retrieve_tokens` at a break-even calibrated offline the way py-kvcache does → the length rule at nominal
-  bandwidth (LMCache §8.7 / MTDS Eq. 9) → the same at the measured rate → the full rule (novelty 1). Then admission alone, gated admission
-  (novelty 2), and both.
-- **The experiment novelty 1 needs most**: one model, one deployment, a load that alternates light and heavy phases. Under light load a read
+  bandwidth (LMCache §8.7 / MTDS Eq. 9) → the same at the measured rate → the full rule (contribution 1). Then admission alone, gated admission
+  (contribution 3), and both.
+- **The experiment contribution 1 needs most**: one model, one deployment, a load that alternates light and heavy phases. Under light load a read
   beats recompute; under heavy load it loses. Any threshold fixed before serving — a token count, or a per-model calibration — is wrong in one
   of the two phases; a threshold computed per hit should follow the change.
 - **Metrics**: mean and p99 TTFT; bytes written to the device (endurance); hit tokens served; the rule's decline share.
@@ -505,11 +506,11 @@ A learned policy over the rule is out of scope of this proposal.
 > On LMCache 0.5.4, Llama-2-7B, a 400 GB disk tier on a consumer NVMe, 1,000 requests per arm, one session (T76):
 > the tier as shipped costs **+3,373 ± 105 ms** per request over LMCache's CPU-only configuration; declining its hits recovers
 > **2,859 ± 107** of it (read with the T108 correction at the end of this box: that arm stopped loading early, so this is what
-> *never load* recovers, not the adaptive threshold at work); novelty 2's mechanism, ungated, reaches parity (−58 ± 64) with **73 % fewer device writes**; both, parity in
-> three sessions (+20 / −44 / −291). On Qwen2.5-7B (T53) the tier *helps* as shipped (−2,388 ± 60), novelty 1 is inert
+> *never load* recovers, not the adaptive threshold at work); contribution 3's mechanism, ungated, reaches parity (−58 ± 64) with **73 % fewer device writes**; both, parity in
+> three sessions (+20 / −44 / −291). On Qwen2.5-7B (T53) the tier *helps* as shipped (−2,388 ± 60), contribution 1 is inert
 > (0 % declines) and ungated admission hurts (+1,033) — the sign condition in §5.3 is why it is stated as gated.
 > The length rule at nominal bandwidth, run inside LMCache (T82): **0 of 575 hits declined** — always-fetch under
-> another name; at the measured rate, 84 % declined and a tie with novelty 1 (+54 ± 30).
+> another name; at the measured rate, 84 % declined and a tie with contribution 1 (+54 ± 30).
 > One earlier measurement motivates the second open problem of §5.4 (T89): near the rule's operating point each extra declined hit
 > cost the other requests about 1 s of queue time, and about 4.4 s further from it.
 > Gated admission, first run (T102, 09-20): on Qwen the gate stayed open for the whole run and cost **+14 ± 11 ms** (ungated: +1,033). On
@@ -519,7 +520,7 @@ A learned policy over the rule is out of scope of this proposal.
 > on Qwen2.5-7B: **−2,340 ± 56 ms** (−2,388 with the cache unbounded) — the sign is the model's KV size, not the host's RAM. And a
 > fit on 15,000 completed loads (T104) puts the fixed per-load cost at 0.2–0.8 ms: no length threshold reaches a served hit.
 > The token-size rule, run live (T108, 09-20 night): LMCache's own `min_retrieve_tokens = 4,096` **helps Llama-2 (−2,561 ± 111 ms) and
-> hurts Qwen (+1,625 ± 39 ms)** — one fixed token count cannot be right on both, which is novelty 1's premise. The same session went
+> hurts Qwen (+1,625 ± 39 ms)** — one fixed token count cannot be right on both, which is contribution 1's premise. The same session went
 > against our rule *as built*: the fixed threshold beat it on Llama-2 by 2,248 ± 122 ms. Two defects of the estimator, not of the
 > inequality: its rate is fed only by the loads it allows, so once it declines it never measures again (the earlier sessions froze
 > just under the 873 MB/s break-even and were never-load arms); and it under-measures the wait (a one-document load took 2.0 s
@@ -536,9 +537,9 @@ A learned policy over the rule is out of scope of this proposal.
 
 ## 9. Risks, and what each novelty fails on
 
-- **LMCache ships an adaptive rule.** Then novelty 1 becomes "the measured version of what they shipped"; the length
+- **LMCache ships an adaptive rule.** Then contribution 1 becomes "the measured version of what they shipped"; the length
   rule's silence on a local tier (§4) remains the finding.
-- **On enterprise NVMe the queue never forms.** Novelty 1 is silent by design; novelty 2 carries the endurance result; the
+- **On enterprise NVMe the queue never forms.** Contribution 1 is silent by design; contribution 3 carries the endurance result; the
   claim narrows to write-dominated tiers. The A100 arm tests this.
 - **`t_set` is large on LMCache's disk path.** CLOSED by T104: 0.2–0.8 ms, a threshold of at most 11 tokens. What remains of the
   length effect (56 % vs 50 %) is reported and credited; it is the quadratic term, and py-kvcache's long-prompt regime is where it rules.
@@ -550,7 +551,7 @@ A learned policy over the rule is out of scope of this proposal.
   under sustained saturation exceeds what it recovers after a regime change — a three-arm test (rule, rule + probe, each under
   store-all and under admission) that needs the second drive.
 - **A fixed token threshold is enough.** If LMCache's own `min_retrieve_tokens` at one value serves both models (T108, running 09-20),
-  novelty 1's advantage over a threshold is not shown by this workload, and the alternating-load experiment of §7 carries the claim alone.
+  contribution 1's advantage over a threshold is not shown by this workload, and the alternating-load experiment of §7 carries the claim alone.
 
 ## 10. What the next step needs, and what it buys
 
