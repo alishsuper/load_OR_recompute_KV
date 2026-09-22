@@ -110,6 +110,16 @@ class TheFiveTerms(unittest.TestCase):
         self.assertRegex(s32, r"\*\*CPU: 0\*\*")
         self.assertIn("longer prefix than the level above", s32)
 
+    def test_the_per_level_split_is_shown_to_exist_already(self):
+        """A decision over `cut` needs h_G / h_C / h_S. The proposal must say the split is already computed by LMCache and
+        merely not returned -- otherwise a reader assumes the model needs a second directory walk and charges t_dec for it."""
+        s32 = section(self.s3, "### 3.2", "### 3.3")
+        self.assertIn("block_mapping", s32)
+        self.assertIn("lookup_pins", s32, "name where LMCache keeps it, so the claim is checkable in the source")
+        self.assertIn("no new lookup and no second walk", s32)
+        self.assertRegex(s32, r"have not yet carried|plumbing, not machinery",
+                         "the limit must be stated: the system knows the split, our prototype does not")
+
     @unittest.skipUnless(os.path.exists(MOONCAKE) and shutil.which("pdftotext"), "mooncake pdf or pdftotext absent")
     def test_the_mooncake_sentence_we_quote_is_in_the_pdf(self):
         out = subprocess.run(["pdftotext", MOONCAKE, "-"], capture_output=True, text=True, timeout=120).stdout

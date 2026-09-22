@@ -124,6 +124,21 @@ named the SSD: it is measured, and it is the answer to "why only the SSD's time?
 | Llama-2-7B, TP=2 | GPU 65,536 · CPU tier ≈ 61,000 (16 GB at 256 KB per token per rank) · SSD 2 × 200 GB ≈ 800,000 | **CPU: 0** — in the banked cpu-only arm (`lm_k1l_cpuonly`) LMCache found a hit in all 1,000 requests and had to load in **none** of them: the GPU already held at least as much. SSD: hundreds |
 | Qwen2.5-7B, TP=1 | GPU 65,536 · CPU tier ≈ 279,000 (16 GB at 56 KB per token) · SSD 400 GB ≈ 7,000,000 | **CPU: 228** of 1,000 (`lm_qn1_cpuonly`), each taking 0.02–0.05 s against 0.8–1.6 s to recompute the same tokens |
 
+**The split is already computed — it is simply not carried to the decision.** A model whose decision is *where to stop loading*
+needs `h_G`, `h_C` and `h_S` separately, and it would be a fair objection that discovering them costs an extra walk of the
+directories. It does not. LMCache's storage manager already walks the levels in order and returns, beside the total,
+a **`block_mapping` keyed by backend name** — which chunks came from `LocalCPUBackend` and which from `LocalDiskBackend`
+(`lmcache/v1/storage_backend/storage_manager.py`, `batched_contains` → `(total_hit_chunks, block_mapping)`). The cache engine
+receives both, keeps the mapping under the request's own lookup id for pinning (`self.lookup_pins[lookup_id] = block_mapping` in
+`cache_engine.py`), and then returns a single number: the end of the longest prefix found anywhere. The per-level split is
+therefore produced, indexed by the very id the scheduler uses, and discarded on the way out.
+
+Two consequences, and both are good news for the method. First, the five-term decision needs **no new lookup and no second walk**:
+the information is already in the process, and what is missing is that it is not returned — plumbing, not machinery, and `t_dec`
+does not grow. Second, it tells us where the change belongs: at the decision point of §3.5, on the scheduler side, which is where
+the mapping would have to arrive anyway. Stated as a limit: we have read this in LMCache 0.5.4's source and have not yet carried
+it through; until we have, the model's `h_C` and `h_S` are quantities the system knows and our prototype does not.
+
 On Llama-2 the CPU tier holds about what the GPU holds, so it never has anything the GPU has not already got, and its term is not
 merely small — it never arises. On Qwen it holds four to five times the GPU and therefore serves a fifth of the hits, fast. In
 neither case does the CPU level pose the question this proposal is about, and on both models the SSD does. That is now a
@@ -200,7 +215,9 @@ Once per request, at the scheduler step that first takes it out of the waiting q
 - **where, in the prototype:** in every tensor-parallel worker, at `LocalDiskBackend.batched_contains`; a decline returns zero hit
   chunks, which reads to the caller as a miss, and the scheduler takes the minimum over workers.
 - **where, proposed:** on the scheduler side, at the line where LMCache already compares the hit against its own
-  `min_retrieve_tokens` threshold. The same decision is taken there once per engine rather than once per worker, the hit count is
+  `min_retrieve_tokens` threshold — the same place the per-level `block_mapping` of §3.2 would have to arrive, since a decision
+  about *where to stop loading* needs the split and the scheduler is the only process that also holds B, S, G and the waiting
+  queue. The same decision is taken there once per engine rather than once per worker, the hit count is
   kept (so a declined chunk is not recomputed and written again — the prototype's declines cost +36 to +40 % in device writes), and
   B, S, G and the waiting queue are all visible to it, which is what the recompute term needs. The drive's state, which is measured
   in the workers, has to be carried to the scheduler for this; the lookup reply and the shared-memory file the admission latch
