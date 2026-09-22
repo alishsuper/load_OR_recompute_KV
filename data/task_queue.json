@@ -2346,7 +2346,7 @@
     },
     {
       "id": "T95",
-      "status": "held -- not before the presentation (week of 09-28)",
+      "status": "held -- not before the 10-02 meeting",
       "priority": "P2",
       "title": "SESSION-TO-SESSION VARIANCE of one configuration: the LMCache disk + both arm three more times in three sessions (7,644 / 7,312 / 7,587 so far) with the control beside it, to put a between-session SD on the parity claim",
       "why": "C11's parity is quoted as three sessions (+20 / -44 / -291) because the both arm moved ~330 ms between sessions while cpu-only did not. A between-session SD lets the paper state parity with a proper interval instead of listing sessions, and tells the deck which differences across the whole ladder are real.",
@@ -2364,7 +2364,7 @@
       "work_hours": 1.0,
       "start": "Thu 10-08 10:00",
       "eta_end": "TBD",
-      "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary.",
+      "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
       "order": 16
     },
     {
@@ -2415,7 +2415,7 @@
     },
     {
       "id": "T97",
-      "status": "held -- not before the presentation (week of 09-28)",
+      "status": "held -- not before the 10-02 meeting",
       "priority": "P2",
       "title": "A PRODUCTION-DERIVED TRACE through the generator: match the reuse statistics of a public serving trace (the ATC'25 Aliyun figures, or a Mooncake trace) and run the Llama ladder on it",
       "why": "Risk 13: on production traces a DRAM cache of 2-4x HBM reaches the ideal hit rate, so the SSD tier may be unnecessary for the common workload; T85 covered three structures from our own generator only. One production-shaped trace is the minimum the paper needs to say 'synthetic and production-shaped'.",
@@ -2433,7 +2433,7 @@
       "work_hours": 4.0,
       "start": "Thu 10-08 16:00",
       "eta_end": "TBD",
-      "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary.",
+      "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
       "order": 17
     },
     {
@@ -2802,7 +2802,7 @@
       "work_hours": 4.0,
       "start": "Thu 09-24 10:00",
       "eta_end": "Fri 09-25 12:00",
-      "notes": "Handout sec 4 (T116). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: pulled earlier -- it is a MUST-HAVE for a deck that may be presented on Monday 09-28.",
+      "notes": "Handout sec 4 (T116). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: pulled earlier -- it is a MUST-HAVE for a deck that may be presented on Monday 09-28. | 09-23 user: THE MEETING IS FRI 10-02, not the week of 09-28 ('no meeting on 09282026. let's target october 2 and use that slides folder'). This reverses the 09-23 re-plan that assumed an unknown day in the week of 09-28 and had the deck finished Sun 09-27 evening. The deck folder is slides/10022026/ and no 09282026 folder is created. The figure goes in slides/10022026/. Proposed to the user 09-23 07:40 (two lanes, the five terms as spans, both decision points marked); awaiting the go before it is drawn.",
       "priority": "P1",
       "order": 3
     },
@@ -2824,7 +2824,7 @@
       "work_hours": 20.0,
       "start": "Mon 10-05 10:00",
       "eta_end": "TBD",
-      "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: HELD. With the presentation possibly on Monday 09-28, a multi-day serving-path build between the sweep and the deck is the wrong risk: it cannot be finished and it competes for the days the deck needs. Present the DESIGN plus T116's figure instead, and build after.",
+      "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: HELD. With the presentation possibly on Monday 09-28, a multi-day serving-path build between the sweep and the deck is the wrong risk: it cannot be finished and it competes for the days the deck needs. Present the DESIGN plus T116's figure instead, and build after. | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it.",
       "priority": "P1",
       "order": 7
     },
@@ -2849,7 +2849,7 @@
       "start": "Sat 09-26 20:00",
       "eta_end": "Sat 09-26 22:30",
       "notes": "Handout sec 9. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- OPTIONAL; machine-wide knob, shared-box check first",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T118",
@@ -2869,14 +2869,14 @@
       "work_hours": 3.0,
       "start": "Mon 10-05 20:00",
       "eta_end": "TBD",
-      "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00",
+      "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00 | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it.",
       "priority": "P1",
       "order": 11
     },
     {
       "id": "T119",
-      "status": "queued",
-      "title": "THE PRESENTATION for the professors (week of 09-28, DAY NOT YET KNOWN -- plan for Monday): the five-term model, the table of which terms move under load, the decision time, the where/when figure, and what is next",
+      "status": "queued -- the 10-02 deck",
+      "title": "THE PRESENTATION for the professors (FRI 2026-10-02; deck folder slides/10022026): the five-term model, the table of which terms move under load, the decision time, the where/when figure, and what is next",
       "why": "Target Fri 10-02 (user 09-21); 'even some tasks are not complete, it's fine, we present what we have that moment'.",
       "passes_if": "self-contained folder slides/10022026 (svg + png + editable pptx, render.sh, deck.pptx, index); every mean has its P50 / P95 / P99 beside it; every number traces to a banked arm with its control; one slide at a time with the user's check; numbers frozen Wed 09-30 12:00.",
       "fails_if": "'free' / '~ 0' / 'negligible' for any term; 'scheduling' of our rule; a numbered novelty; a GPU-load novelty sentence that T121 did not clear.",
@@ -2890,11 +2890,11 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 10.0,
-      "start": "Fri 09-25 10:00",
-      "eta_end": "Sun 09-27 18:00",
-      "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23 (user): 'I'm not sending any proposal before next week Wednesday. And I'm going to do a presentation to my professors next week... I still don't know when exactly, but next week for sure.' TWO CONSEQUENCES. (1) The DECK is the deliverable, not the document -- the proposal is now the source of record the deck's claims are checked against, and it goes out on or after Wed 09-30. (2) The day is unknown and could be MONDAY 09-28, so the deck is re-dated to be finished Sunday evening rather than built Wednesday; a deck that exists on Sunday can be improved on Monday, a deck started on Wednesday cannot be presented on Monday. Ask the user for the day as soon as they have it and re-plan the moment it is known.",
+      "start": "Mon 09-28 10:00",
+      "eta_end": "Thu 10-01 18:00",
+      "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23 (user): 'I'm not sending any proposal before next week Wednesday. And I'm going to do a presentation to my professors next week... I still don't know when exactly, but next week for sure.' TWO CONSEQUENCES. (1) The DECK is the deliverable, not the document -- the proposal is now the source of record the deck's claims are checked against, and it goes out on or after Wed 09-30. (2) The day is unknown and could be MONDAY 09-28, so the deck is re-dated to be finished Sunday evening rather than built Wednesday; a deck that exists on Sunday can be improved on Monday, a deck started on Wednesday cannot be presented on Monday. Ask the user for the day as soon as they have it and re-plan the moment it is known. | 09-23 user: THE MEETING IS FRI 10-02, not the week of 09-28 ('no meeting on 09282026. let's target october 2 and use that slides folder'). This reverses the 09-23 re-plan that assumed an unknown day in the week of 09-28 and had the deck finished Sun 09-27 evening. The deck folder is slides/10022026/ and no 09282026 folder is created. So the deck is written Mon 09-28 to Thu 10-01 and finished the evening before, instead of over the weekend.",
       "priority": "P1",
-      "order": 5
+      "order": 6
     },
     {
       "id": "T124",
