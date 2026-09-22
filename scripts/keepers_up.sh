@@ -39,6 +39,10 @@ start '^bash tools/gpu_keeper\.sh'        bash tools/gpu_keeper.sh 30
 # 09-22: an arm that starts while anything is uncommitted is stamped not reproducible; this commits a banked arm
 # file inside the cool-down, and stands down the moment anything else in the tree is dirty.
 start '^bash tools/arm_file_keeper\.sh'   bash tools/arm_file_keeper.sh 60
+# 09-22 (T120): the drive's own counters, archived by SERIAL every 6 h. Replacing the tier drive needs a TREND shown to the
+# advisor, and before today the project held one SMART reading in its whole history -- a single file from 08-27. Anything that
+# rotates (sysstat keeps seven days, and its rotation refused a launch on 09-22) is not evidence.
+start '^bash tools/smart_archiver\.sh'    bash tools/smart_archiver.sh 21600
 sudo -n powerprofilesctl set performance 2>/dev/null
 sleep 15
 NOW=$(date +%s); RC=0
@@ -50,7 +54,7 @@ for spec in logs/host_state.csv:120 logs/nvme_temp.csv:120 logs/gpu_mem.csv:120 
   else echo "ok: $f written ${AGE}s ago"; fi
 done
 echo "profile: $(powerprofilesctl get 2>/dev/null) epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
-echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh') effect=$(pgrep -cf '^bash tools/effect_keeper\.sh') archiver=$(pgrep -cf '^bash tools/serve_log_archiver\.sh') drive=$(pgrep -cf '^bash tools/drive_keeper\.sh') gpu=$(pgrep -cf '^bash tools/gpu_keeper\.sh') arm_file=$(pgrep -cf '^bash tools/arm_file_keeper\.sh')"
+echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh') effect=$(pgrep -cf '^bash tools/effect_keeper\.sh') archiver=$(pgrep -cf '^bash tools/serve_log_archiver\.sh') drive=$(pgrep -cf '^bash tools/drive_keeper\.sh') gpu=$(pgrep -cf '^bash tools/gpu_keeper\.sh') arm_file=$(pgrep -cf '^bash tools/arm_file_keeper\.sh') smart=$(pgrep -cf '^bash tools/smart_archiver\.sh')"
 # 09-22: this line passed a hard-coded 10 TB, the budget T32 REPLACED on 09-02 with 90 (set from the ~69 TB/day we
 # actually sustain back-to-back; 10 sits below the cost of a single pair). So the status line printed "OVER" on a
 # healthy night while the live keeper, which uses its own default, was quiet -- the "monitor that shouts during every
