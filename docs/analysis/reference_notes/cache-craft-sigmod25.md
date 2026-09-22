@@ -186,3 +186,62 @@ device keeps the ratio an order of magnitude below ours. Cite the two numbers si
 - *"Cache-Craft provides 3× reduction in the 99th percentile TTFT latency"* vs Prefix-Cache on the
   Sys-X trace (§5.4.1) — a p99 number to set beside IMPRESS's 9.3 s vs 3.9 s.
 - Code: the paper says *"plan to open-source it"* (§1); nothing public as of 09-02. Keep "not released".
+
+## Re-read 2026-09-23 against the three questions (GPU price / decision cost / per-level)
+
+**Q1 — does a GPU-side quantity enter the decision? YES-MODELLED. Cache-Craft is the only one of the four I
+re-read that puts a GPU time term in a formula, and we should stop implying no one does.**
+- Eq. 16 sets the preload depth from the ratio of a GPU time to an I/O time (§3.4.2):
+  `L_p = (L − 1)(1 − T_prefill / T_load) + 1`, and the paper defines the terms — *"where 𝐿 is the total number
+  of layers, 𝑇𝑝𝑟𝑒𝑓𝑖𝑙𝑙 is prefill computation time and 𝑇𝑙𝑜𝑎𝑑 is KV loading time."* The rule branches on the
+  comparison: *"When 𝑇𝑙𝑜𝑎𝑑 > 𝑇𝑝𝑟𝑒𝑓𝑖𝑙𝑙 , preloading 𝐿𝑝 layers minimizes wait times by eliminating layer
+  execution gaps. If 𝑇𝑝𝑟𝑒𝑓𝑖𝑙𝑙 ≥ 𝑇𝑙𝑜𝑎𝑑 , preloading just one layer is sufficient due to the longer prefill time."*
+- Provenance: the paper never says either term is sampled while serving. There is no estimator, no EMA, no
+  profiler described for them; they are used analytically. So **yes-modelled**, not yes-measured — but the
+  distinction rests on an absence in their text, so state it as such and do not over-read it.
+- Caveat that matters: Eq. 16 sets *how deep to preload*, not *whether to use the tier*. The only place
+  Cache-Craft gives up a load is a race against the queue, with no arithmetic (§3.5): *"If the caches are
+  available in GPU memory when the request is ready to be executed, Cache-Craft uses it; otherwise, it
+  defaults to prefill from scratch starting from input text tokens."*
+- Queue time is used as a **reported production average that justifies the design**, never as a runtime input:
+  *"In Sys-X a typical queue wait time is 0.32s, allowing for preloading chunks from CPU or SSD without
+  impacting latency significantly. For higher loads, queue time can completely mask the loading time even from
+  the SSD."* (The 0.32 s / 7.15 s pair is already the rebuttal in §2 above; unchanged.)
+- Verdict: **yes-modelled**.
+
+**Q2 — cost of deciding: ABSENT for the online path, and the design deliberately moves the expensive part
+offline so the question never has to be answered.**
+- The split is stated (§3.1): *"Cache-Craft operates in two phases: online and offline. The metadata
+  computation is performed in the offline phase, and the determination of its "usefulness" is performed in the
+  online phase, while serving a new request 𝑈 ′ ."*
+- The online path is not trivial and is never timed. Per request it does a hash-table probe — *"The system
+  first queries the Metadata Store, a CPU-memory-based hash-table, to determine which chunks have their
+  chunk-caches available."* — then scores variants (β′, CCI, CFO), then runs **Algorithm 1 over layers** with a
+  per-layer sort and an entropy argmax to pick the focused chunks and the recomputation cut-off layer. None of
+  that is measured, bounded or mentioned as a cost.
+- The framing is masking, not accounting (abstract): *"how to efficiently store and evict chunk-caches in the
+  hardware for maximizing reuse while masking any overheads."*
+- Verdict: **absent**.
+
+**Q3 — hit spanning levels: PER-LEVEL. The strongest per-level answer of my four, though nothing decides
+where to stop across levels.**
+- Placement is per chunk-cache and frequency-ordered (§3.5): *"the most frequently used chunk-caches are
+  stored in GPU, less frequently ones in CPU, and infrequent ones in SSD"* — so one request's chunks genuinely
+  sit at different levels, and the paper handles them as such: *"allowing for preloading chunks from CPU or
+  SSD"*.
+- The per-level prices are measured, separately, in the same sentence (§5.3.2): *"Cache loading takes 0.03s
+  from the CPU and 0.59s from the SSD"*, and Fig. 29 is exactly a per-level load-cost figure (*"Cache loading
+  overhead in Cache-Craft from different memory hierarchies"*).
+- There is a real stopping point, but it is on the **layer** axis and it is a depth, not a level: *"Through
+  layer-wise preloading, loading only the first 24 (out of a total of 32) layers in advance further reduces
+  SSD overhead to 0.12s."*
+- What it does **not** do: decide to take a prefix's first N chunks from DRAM and recompute the tail rather
+  than reach the SSD. Every available chunk is fetched from wherever it lives; only the timing is managed.
+- Verdict: **per-level** (spans levels and prices them per level; no cross-level stopping decision).
+
+**What this changes for us.** Two edits. (1) Any sentence of ours shaped "no one puts a GPU time into the
+fetch arithmetic" must be narrowed — Eq. 16 does, for preload depth. The defensible form is *no one sources
+that GPU term from the engine's measured state, and no one lets it decide whether to touch the tier at all*.
+(2) Cache-Craft is a stronger Q3 answer than its rank-8 position suggests; if we build a per-level story it is
+the work to beat on placement, and its weakness is that placement is frequency-ordered and static, with no
+decision about where a given hit should stop.

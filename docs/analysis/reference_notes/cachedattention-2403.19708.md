@@ -65,3 +65,76 @@ requests already running. Its 99.6 %-in-DRAM number is the outcome of an unsatur
 - Read buffer ablation (LLaMA-13B, 1K hist / 100 new): pre-loading −35 % prefill time with no buffer, −61 % with a
   15-layer buffer (§4.3.2). Async saving −13–15 %.
 - Context-overflow truncation invalidates 17.6–41.5 % of hits without decoupled PE (§4.3.4).
+
+---
+
+## Re-read 2026-09-23 against the three questions (GPU price / decision cost / per-level)
+
+Targeted pass over §2.4, §3.2.1, §3.3.1, §3.3.2, §4.3.3. Quotes grepped in
+`txt10/cachedattention-2403.19708.flow.txt`; line numbers are that file's.
+
+**Q1 — does a GPU-side quantity enter the decision arithmetic? → `yes-modelled`, but narrowly, and
+the job queue is *not* the place it happens.** Report the nuance first, because it cuts both ways.
+- **Where a GPU term really does enter an inequality:** §3.2.1, L744–752. *"Let Tload , Tpre f ,
+  Lhist / and Lnew denote the access time of the KV cache for a token, / the prefilling time for a
+  token, …. Imperfect overlapping happens when / Tload Lhist > Tpre f Lnew , which indicates that the
+  transmission / time is larger than the partial prefilling time. The buffer is / used to fill up the
+  time gap Tload Lhist − Tpre f Lnew . Combined / with the PCIe bandwidth B, the buffer size can be
+  set by the / following formula: Sbu f = B(Tload Lhist − Tpre f Lnew )."* `Tpref` **is** a prefill-rate
+  term, so a GPU-side quantity does sit inside a load-vs-prefill inequality. But it is an **analytic
+  per-token constant** — not measured while serving, not a function of load, batch or queue depth —
+  and what it prices is the **read-buffer size**, i.e. how far ahead to pre-load. There is no branch
+  where the same inequality declines the fetch. Same shape as Cache-Craft's `L_p` and Cake's split.
+- **The job queue enters as PREDICTION, never as PRICE.** This is the crux and it is clean.
+  Prefetching (§3.3.1, L932–940): *"the job scheduler maintains a job queue, thus having the full /
+  knowledge of waiting jobs. CachedAttention applies a look- / ahead prefetching window to watch for
+  the waiting jobs to / be executed. If the KV cache of the waiting jobs is hit in the / disks,
+  CachedAttention will pre-fetch the KV cache … The length of the look-ahead prefetching / window is
+  determined by the available capacity in the host / memory. Given the available memory capacity for
+  prefetching / Cmem and the average KV size of a session Skv , the prefetching / window length is
+  L pw = Cmem /Skv ."* The window length is a **capacity** ratio — bytes over bytes. No time, no
+  latency, no service rate, no queue *depth*; only queue **membership and order**.
+  Eviction (§3.3.2, L851–857) is the same: *"CachedAttention maintains a look-ahead eviction window
+  in the job / queue. The maximum length of the look-ahead eviction window is determined by the total
+  storage capacity of AttentionStore. … The / look-ahead eviction window length is (Cmem +Cdisk )/Skv
+  . / When CachedAttention attempts to evict one item out of AttentionStore, if finding the item to
+  be evicted in the look-ahead / eviction window, the item is exempted."* Belady over a known queue:
+  **set membership**, exemption and tail-ordering. Nothing is priced.
+- §2.4 (L500–508) compares load against recompute — *"The block time is non-negligible compared to
+  the repetitive / computation time of the KV cache, making the KV caching / solution lose efficacy"*,
+  then 360 ms prefill vs 192 ms load for 2K tokens on 4×A100 — but the conclusion drawn is
+  **placement** (*"It is essential to ensure"* the near-future KV sits in host memory, L426), never a
+  runtime choice.
+
+**Q2 — cost of deciding? → `ABSENT`, plainly.** The words *index*, *metadata*, *hash* and *lookup*
+do not occur anywhere in either extraction (0 hits, both `.flow.txt` and `.txt`). All 27 uses of
+"overhead" are data-movement or recomputation overhead. The cost of scanning the look-ahead window,
+of keeping the session→location map, or of the controller's own per-request work is never modelled,
+measured or mentioned. The one "negligible" in the paper (L500) is about **block time**, not
+decision time.
+
+**Q3 — hit spanning levels? → `one hop`, and explicitly so.** §3.3.2, L857–860: *"Note that one item
+corresponds to / all KV caches associated with a conversation session, which is / the minimal
+eviction and fetching granularity in CachedAttention. This is because the KV cache in the same
+conversation / session is either all used or none of it is used."* A session's KV is wholly in DRAM
+or wholly on disk; the SSD hit is promoted to DRAM *before* use, then loaded DRAM→HBM. The
+evaluation confirms the levels are disjoint, reporting *"DRAM hit rates, and / disk hit rates"*
+separately (§4.3.3, L1563) and *"over 99.6% of the hits occurring in DRAM"* (L1585). Layer-wise
+pre-loading splits one hop across layers in **time**; the buffer formula sizes the lead, it does not
+choose a stopping point, and no rule ever takes some layers from DRAM and the rest from disk.
+
+**What this changes for us.** The "queue as prediction, not price" separation survives verbatim and
+is now grep-anchored. But `Tload·Lhist > Tpref·Lnew` means we can no longer say *nobody puts a
+prefill term in an inequality with a load term* — ATC'24 did, two years ago, with analytic constants.
+
+**At risk from this pass.** Any sentence of ours of the form "prior work never compares load time
+against prefill time" or "we are the first to put both a storage term and a GPU term in one
+inequality". Rewrite to the surviving distinction: **measured in-run and load-dependent** (EMA of
+recent service) versus **analytic constants**, and **a decision to decline** versus **a sizing of an
+overlap**. The note's existing §"three sentences that matter" item 3 already says this; keep that
+wording and drop any stronger claim elsewhere.
+
+**Rank.** **Closer than 10.** It is the only paper in this batch with a real SSD tier, a real
+load-vs-prefill inequality, and a queue-driven policy — three of our four axes, all resolved the
+other way. Its weakness as a competitor is that it never decides; but as a *prior-art hazard* on the
+"both resources in one inequality" sentence it now outranks several papers above it.

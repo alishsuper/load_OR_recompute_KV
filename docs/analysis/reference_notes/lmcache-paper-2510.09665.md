@@ -189,3 +189,64 @@ References: *Jin, Liu, Zhang, Mao. Compute or load KV cache? why not both? ICML 
 corpus missed for a year was cited by the incumbent we compose with. Backward-citation passes over
 the incumbents' reference lists are the cheapest prior-art instrument we have, and we had not run one.
 Strata is cited too (Xie et al. 2025, for the 1–2 MB PCIe efficiency point).
+
+---
+
+## Re-read 2026-09-23 against the three questions (GPU price / decision cost / per-level)
+
+Targeted pass over §4, §5.2, §6, §7, §8.4, §8.7. Every quote below grepped in
+`txt10/lmcache-2510.09665.flow.txt`; line numbers are that file's.
+
+**Q1 — does a GPU-side quantity enter the decision arithmetic? → `no`.**
+There is no load-vs-prefill rule at all, and no GPU-side term anywhere in a threshold. The paper
+*asks for* the rule twice and builds neither:
+- §8.4 (L1434, L1509–1512): *"the loading delay may even surpass the / prefill delay, particularly
+  when the input context is short or model is small, as prefilling is too fast in such cases—a
+  scenario that we will demonstrate later in 8.7. Thus, adaptive / decisions between KV cache
+  loading and prefilling need to be made / when KV cache resides in a remote storage server."*
+- §8.7 / Fig. 15 (L1749–1752): *"results suggest that LMCACHE's KV cache loading should / be
+  adaptive: under low bandwidth, loading should be enabled / only when the context length surpasses
+  the crossover point / where loading becomes faster than prefilling."* — the proposed variable is
+  **context length alone**, parameterised offline by link bandwidth. No queue, batch, occupancy or
+  prefill-rate term. `min_retrieve_tokens` is never named in the paper.
+- The two places GPU state *is* read are not prices. §5.2 (L765–768): *"the arriving query has to
+  wait in queue. LMCACHE exploits / this idle interval to prefetch the queued queries' KV cache /
+  from slower storage tiers into faster ones"* — the queue wait is an **opportunity window**, not a
+  cost term. §6 Table 2 (L824–827): `get_num_new_matched_tokens` *"Returns None if the LMCACHE
+  decides to let vLLM / process other requests first and put this request back to waiting / queue"*
+  — a **defer** lever with no stated rule behind it, and still no decline branch. Routing (§7,
+  L1001–1003) targets *"the instance with the highest expected cache hit rate"*; "load balancing"
+  appears only as a trigger for `move` (L1039), never in arithmetic.
+
+**Q2 — cost of deciding? → `ASSERTED AWAY`** (and never numbered anywhere in the paper).
+§6 design objectives, L929: *"Minimum API-level overhead: it does not introduce overheads (e.g.,
+inter-process communication) at API level."* That is the only claim about the cost of its own
+control path. The cache controller keeps *"a token pool that records all tokens currently stored in
+the KV cache backend"* (§4 Lookup, L588–589) and the controller serves `lookup(tokens)` from an
+*"in-memory global KV cache state"* (L1033–1035), but **no lookup, hash, token-pool or controller
+latency is reported**. Greps over both extractions for `negligib|microsecond|µs|amortiz|ms` return
+nothing on this axis; every use of "overhead" (27 hits) is about data movement or CUDA launches.
+For a shipped production system this is a real gap and we can say so.
+
+**Q3 — hit spanning levels? → `one hop`.**
+A hit is located in one place and taken from there. Controller lookup returns
+`list[inst_id, device, hit_tokens]` (Table 3, L1009) and the P2P example picks a single source:
+*"The instance can then choose to, for example, load KV cache from a peer with maximum hit_chunks"*
+(L1050). Prefetch moves whole objects **ahead of time** between tiers, with the destination set by
+config, not by a per-hit rule: *"LMCACHE allows users / to configure the target tier for prefetching
+based on their own / needs in latency SLO and resource constraints"* (L771–773). Layer-wise
+pipelining (§5.2) splits a load across layers **in time within one hop**; nothing decides a
+stopping point or a per-level split.
+
+**What this changes for us.** Nothing is retired; the composition target is confirmed empty on all
+three axes, and §8.4/§8.7 remain the strongest "the incumbent names the gap" citation — but note
+precisely what it asks for: a **context-length** threshold calibrated against **link bandwidth**,
+i.e. their own ask is the offline, one-resource version of our rule. Our separation is (a) measured
+in-run and (b) both resources, not "they have no rule at all about loading vs prefilling".
+
+**At risk from this pass.** Nothing new. Keep the standing correction: LMCache ships a static
+decline knob (`min_retrieve_tokens`) in code even though the paper never names it — never write
+"ships no rule", only "no *adaptive* rule".
+
+**Rank.** Still 6. No movement: closer in ambition (it asks for our decision by name) but further in
+substance (it builds none of it, and has no SSD arm and no decision-cost accounting).

@@ -76,3 +76,46 @@ None of the four were in our corpus. Verdicts:
 - **FlashAccel** (2607.10186): abstract only — HBF hardware co-design, no policy. Not admitted.
 - **H3** (IEEE CAL 2026) and ***KVCache Cache in the Wild*** (ATC'25, the trace source): unread; the latter
   is the production-trace reference to cite for reuse skew if a reviewer asks where our workload sits.
+
+---
+
+## Re-read 2026-09-23 against the three questions (GPU price / decision cost / per-level)
+
+Brief targeted pass over §4.1–4.2, §5, §6.1, §8. Quotes grepped in
+`txt10/hbf-sucks-2608.11668.flow.txt`; line numbers are that file's.
+
+**Q1 — `no`.** No runtime policy exists, so no decision arithmetic to price. The three conditions are
+**design-time placement tests**, not per-request rules (Fig. 12, L2777, is a placement map). GPU
+state does appear inside the model's denominator — *"we / decompose end-to-end time as 𝑇 = 𝑇rest +
+𝑡 io , where 𝑡 io is the exposed, non-overlapped secondary-tier service and 𝑇rest covers compute,
+near-tier service, batching, and queueing; 𝑓 = 𝑡 io /𝑇 is the / exposed fraction"* (§5, L843) — and 𝑓
+is recovered from serving runs, but it is an aggregate campaign statistic, never consumed by any
+decision. The nearest thing to our concern is an *observation*, not a mechanism: *"A scheduler that
+assumes a fixed flash bandwidth will mispredict service time and build queues it did not expect"*
+(§8, L2619).
+
+**Q2 — `ABSENT` for decision cost.** No lookup, hash, index, matching or planning time is modelled.
+The connector is specified purely as a matching scheme with no cost: *"The connector uses 16-token
+hash / blocks: prefix lookup matches consecutive identifiers from the prompt / start, missing full
+blocks are saved during prefill after existing- / block filtering, and a later matching request
+restores them before / its missing suffix executes"* (§4.1, L623–626). They do add *"connector wait
+accounting"* to TokenSim (L615) and report *"queueing and connector delay"* (L778) with a number —
+*"HBF-1's cumulative connector service time across all requests is 3.2× / lower than SSD's (399 vs
+1,293 s)"* (L1072) — but that is **transfer service plus wait**, i.e. the cost of *using* the tier,
+not the cost of *deciding*. Greps for `negligib|we ignore|lookup time|hash cost` return nothing.
+
+**Q3 — `one hop`.** The same L623–626 sentence is the whole story: a matched prefix is restored from
+the far tier and the *"missing suffix"* is prefilled. Standard prefix/compute split, single source
+per hit. The near tier keeps hot blocks and HBF gets the write-once tail (L870) — a *placement*
+outcome, not a per-hit split, and nothing chooses a stopping point.
+
+**At risk / what this changes.** The one live hazard is our claim (c), the ceiling. Eq. 7 —
+*"The exposed fraction is a hard ceiling on any media improvement; / even an infinitely fast tier
+(𝑘 → ∞) cannot beat 𝑓 "* (L851–852) — plus *"The result is a ceiling, not a tuning outcome"*
+(L1082) and their own novelty claim *"which no serving study has measured"* (L932). Ours must stay
+scoped to a ceiling on **what deciding is worth**, theirs is a ceiling on **what a faster device is
+worth**; never write "we are the first to bound the tier" unqualified.
+
+**Rank.** Still 7, and the pending-eviction case is **weaker** than it looked: on the ceiling axis it
+is the closest published competitor to our claim (c), so evict it from the top-10 only if we also
+move the ceiling sentence's citation elsewhere.

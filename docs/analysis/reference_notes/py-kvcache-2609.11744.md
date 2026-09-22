@@ -46,3 +46,79 @@ found by the T100 sweep (`sweep_2026-09-20.md`)
 **Verdict for the ten:** by the registry's rule (makes the decision; real SSD tier; composes with vLLM; public code) it is **rank 1**.
 RE-RANKED on 09-20 with the user's go: py-kvcache entered `data/related_top10.json` at rank 1, PBKV was displaced, and the survey
 deck (`tools/fig_0905.py`) was renumbered in the same commit; 01a–01c are its figures.
+
+## Re-read 2026-09-23 against the three questions (GPU price / decision cost / per-level)
+
+**Q2 first, because it is the finding that costs us something: py-kvcache MEASURES the directory /
+checking cost, which is the board's own question (09-14), and we have been treating it as unanswered.**
+
+**Q1 — does a GPU-side quantity enter the decision? PAPER: no. CODE: yes-modelled (seeded at zero).**
+- Paper, §7 "Break-even": *"The Pareto front procedure described in section 4.1 is run once per node and
+  model as an offline calibration, and produces a small file holding the break-even prefix length for each
+  source tier. Nothing is measured or fitted while serving. At lookup, the manager compares the reusable
+  prefix with the threshold for its source tier."* Prefix length vs a per-tier constant — no GPU term.
+- The paper knows the gap and states it as future work (§9 discussion): *"A static threshold based only on
+  prefix length and device bandwidth cannot distinguish a demand read from a preload that may be hidden by
+  queueing."* and *"A stronger policy would combine prefix size, source tier, current staging capacity,
+  measured transfer rates of each medium, expected queue time."* Also §"When External Caching Should Be
+  Used": external reuse is less attractive for *"lightly loaded systems with little queueing time"* — load
+  is named as a *condition*, never read as a *signal*.
+- CODE (`py_kvcache/load_planner.py`, re-verified 09-23, same tree as the 09-22 pass). A GPU term is in the
+  arithmetic, and the comparison is genuinely fetch-vs-recompute per candidate:
+  `t_load = max(storage_done, gpu_wait) + self._tables.load_mem_s(c.load_blocks)` (l.272)
+  `t_recompute = gpu_wait + self._recompute_s_for_tokens(c.recompute_tokens)` (l.273)
+  `if t_recompute <= t_load:` → `PlanResult(LoadDecision.DECLINE, 0)` (l.275-276)
+  But `gpu_wait = 0.0` (l.133) at the top of every `plan()` call, and the only thing that ever raises it is
+  `gpu_wait += recompute_s` (l.188, l.277) — the recomputes *this call* has just decided to create. It is a
+  within-call serialisation model of the planner's own output, not the engine's observed backlog: nothing
+  reads vLLM's running batch, in-flight prefill or waiting queue.
+  The storage side is different and stronger than the GPU side: `storage_wait = max(self._shadow_residual(now),
+  self._jobs_floor(outstanding_load_blocks))` (l.130-132) — `outstanding_load_blocks` *is* real in-flight I/O.
+  So the repo prices the drive partly from observed state and the GPU not at all.
+- Every cost is read off the offline curves. `cost_model.py`: *"All accessors index a precomputed tuple;
+  nothing is recomputed per call."* and it warns `"cost model extrapolates: max_model_len=%d exceeds the last
+  measured curve knot at %d tokens ... and under-prices superlinear prefill"`.
+- Verdict: **PAPER no / CODE yes-modelled.** Both must be reported; citing only the paper understates them.
+
+**Q2 — cost of deciding: MEASURED. This is the uncomfortable one.**
+- §4.1 builds a dedicated instrument for it: *"To isolate these costs, we built a minimal filesystem metadata
+  microbenchmark that measures throughput and latency of various filesystem operations under various
+  configurable parameters."* — operations listed are `stat, access, open/close, create/unlink, rename,
+  readdir`, *"measured both individually and as the transactions a cache connector actually performs,
+  categorized as lookup or publication operations."*
+- §5 "Filesystem metadata scalability" gives the numbers at 10k/100k/1M files: *"lookup throughput remains
+  nearly constant at 1.21, 1.19, and 1.17 million operations/s, respectively. Publication operations achieve
+  122.7k, 87.4k, and 104.5k operations/s. For comparison, the instrumented vLLM workloads issue only
+  approximately 170 lookups/s and 1,500 publications/s."*
+- And they refuse to over-claim from it: *"This does not make individual metadata operations free, but it
+  shows that the filesystem namespace itself is unlikely to be the throughput bottleneck at the tested scale."*
+- A per-request latency figure exists too (§7.2 tracing): *"the first file read begins approximately 6 ms
+  after cache lookup starts"*.
+- They also price a *rival's* control-path call: *"queuing a copy through transfer_async has negligible cost
+  in our traces, whereas the corresponding wait_for_save call in LMCache takes approximately 400 µs."*
+- CODE: `plan()` times itself and emits its own duration as a trace event —
+  `add_event("py_kvcache.planner.plan", "kv_planner", call_start_ns, now_ns() - call_start_ns, ...)` (l.357-366).
+  So the decision cost is instrumented in the repo, though no planner-latency number is published.
+- Verdict: **MEASURED** — as a throughput/scalability bound and a 6 ms lookup→first-read latency, not as a
+  term inside the decision. The distinction is real but it is *thin*, and it is not the distinction we have
+  been drawing.
+
+**Q3 — hit spanning levels: ONE HOP for the decision, per-level for the price.**
+- The threshold is per tier and a prefix is attributed to one source tier: *"At lookup, the manager compares
+  the reusable prefix with the threshold for its source tier."* One binary admit/decline per request.
+- The code is explicit that it will not split a prefix: *"All-or-ADMIT: a DEFER is priced and charged for the
+  full distinct count, else it ADMITs foreground instead of staging a partial prefix."* (l.313-315).
+- But the *pricing* does span levels: `cost_model.build_cost_tables` keeps separate `g_ssd` and `g_mem`
+  curves and defines `service_s.append(max(0.0, ssd_v - mem_v))` — the SSD-only increment — and blocks a
+  preload already staged in DRAM are charged only the memory hop (`_covered_ready_in_s`, l.48-53), while the
+  rest are charged the storage hop. A hit that is half in DRAM and half on disk is priced correctly and then
+  decided all-or-nothing.
+- Note for honesty: the CPU-tier-as-gateway sentence in §3 (*"The CPU tier acts as a gateway between secondary
+  tiers and the GPU"*) describes **vLLM's native TieringOffloadingManager**, not py-kvcache. Do not attribute it.
+
+**What this changes for us.** (1) "Nobody prices the checking time" is dead — say instead that nobody puts it
+*inside the decision*, and be ready for the 6 ms number. (2) The repo's decline rule is a per-candidate
+fetch-vs-recompute inequality with a GPU term in it; our separation from it is *provenance* (their gpu_wait is
+a zero-seeded model of their own plan, ours is an EMA of the engine's measured state) and *regime*, not the
+existence of a GPU term. (3) Their own future-work sentence is close enough to our rule that we should cite it
+as motivation rather than let a reviewer find it first.
