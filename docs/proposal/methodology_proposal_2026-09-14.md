@@ -367,8 +367,11 @@ times"*. What distinguishes the work is **where the numbers come from**: py-kvca
 estimates offline and adjusts its threshold by hand -- and its compute-or-fetch branch is decided by a prefix-length ratio,
 so **the two options are never priced for the same hit**, which is the precise answer to "isn't this Mooncake?" (full text read
 2026-09-22: there is also no SSD in its evaluation -- the word appears six times in 23 pages, the text contains no storage
-bandwidth figure at all, and the pool is CPU memory over RDMA); HiCache measures neither the drive nor the recompute and so
-compares nothing. Each sentence below is written to survive that comparison.
+bandwidth figure at all, and the pool is CPU memory over RDMA); HiCache does measure its storage tier -- its backends compute achieved bandwidth per operation and export it as a
+Prometheus histogram -- but **no policy reads it back**: the stop is a binary edge (with `best_effort`, the read is cut the
+moment the prefill loop reaches the request with a free slot), its timeout budget is a hard-coded `2.0 s + 0.1 s per 1,024
+tokens`, and it models no recompute at all. So the sentence is **"no one uses a measured tier rate in the decision"**, never
+"no one measures the tier", which is false and checkable in a minute. Each sentence below is written to survive that comparison.
 
 ### 5.1 Contribution 1 — a threshold priced from BOTH resources, measured while serving
 

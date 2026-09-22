@@ -37,9 +37,17 @@ def load(path=REGISTRY):
 
 
 def entries(reg):
-    """Every row that owns a PDF: the current ten, then displaced works that kept one."""
+    """Every row that owns a PDF: the current ten, then displaced works that kept one.
+
+    09-22: a row may instead be a SHIPPED SYSTEM with no paper (`source_kind: "shipped"`). The closest competition for this
+    contribution is now shipped code -- SGLang's HiCache stops a storage read on engine state, which no paper in the list does --
+    so the table admits such a work, and its source of record is a PINNED COMMIT of the repository instead of a PDF on the shelf.
+    Those rows are skipped by the shelf check and audited by `shipped_problems` instead: the discipline is the same (a fixed
+    artefact anyone can re-read), the artefact is just not a file we keep."""
     rows = []
     for w in reg.get("works", []):
+        if w.get("source_kind") == "shipped":
+            continue
         rows.append({"status": "top-10", "rank": w.get("rank"), "name": w.get("name"),
                      "cite": w.get("cite", ""), "pdf": w.get("pdf"), "title_key": w.get("title_key")})
     for w in reg.get("_displaced", []):
@@ -126,3 +134,25 @@ def main(argv):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
+
+
+def shipped_problems(reg):
+    """A shipped work must pin what was read, so the claim stays checkable when the repo moves. Empty list == consistent."""
+    out = []
+    for w in reg.get("works", []):
+        if w.get("source_kind") != "shipped":
+            continue
+        who = f"#{w.get('rank')} {w.get('name')}"
+        if not w.get("repo"):
+            out.append(f"{who}: shipped work with no `repo`")
+        ref = str(w.get("pinned_ref", ""))
+        if not re.fullmatch(r"[0-9a-f]{7,40}", ref):
+            out.append(f"{who}: `pinned_ref` must be a commit sha (got {ref!r}) -- a branch name is not a fixed artefact")
+        if not w.get("read", "").startswith("full text"):
+            out.append(f"{who}: `read` must begin 'full text' like every other entry")
+        for f in w.get("files_read", []):
+            if ":" not in f and not f.endswith(".py") and not f.endswith(".mdx") and not f.endswith(".md"):
+                out.append(f"{who}: `files_read` entry {f!r} names no file")
+        if not w.get("files_read"):
+            out.append(f"{who}: `files_read` is empty -- name what was read end to end")
+    return out

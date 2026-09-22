@@ -149,3 +149,48 @@ prefixes with *"reuse frequency following a normal distribution"*, not a trace.
 Smaller: read amplification 2.2× at 46 % important-per-chunk (§3.2); score-based caching lifts the
 GPU hit ratio 68 % → 80 % (§6.3); the similarity threshold uses α = 0.6 (§4.3); retention 25 % (50 %
 on COPA) in the headline runs (§6.2). Code: not released; FlexGen fork.
+
+## Re-read 2026-09-23 against the three questions (GPU price / decision cost / per-level)
+
+Targeted pass over §4.1 dataflow, §4.3 threshold derivation, §4.4.2 cache management and §6.4
+"Overhead Analysis". Line numbers are in `impress-fast25.flow.txt`.
+
+**Q3 first, because it is the one that moves against us — `per-level`.**
+A single matched prefix genuinely spans three tiers in IMPRESS, and the fetch is satisfied piecewise
+from whichever tier holds each chunk. The dataflow says it outright: the longest-common-prefix result
+`R` is the run *"whose KVs are stored in **GPU memory, CPU memory, or disk**"* (l.706), and then *"If
+KVs in `R_important` are not in GPU memory, they are loaded from disk **or** CPU memory"* (l.714–715).
+§4.4.2 walks the levels explicitly per chunk: *"If the chunk is already in the GPU cache … If the chunk
+is in the CPU cache, after transferring the vectors to the GPU … Should the chunk reside on disk,
+IMPRESS loads it into CPU cache, transfers the necessary vectors to the GPU … This new score is then
+assessed against the lowest scores in both caches to decide whether the chunk should be **promoted to
+the GPU cache, remain in the CPU cache, or stay on disk**"* (l.1355–1369). **Caveat that keeps our
+separation alive:** the *stopping point* IMPRESS chooses is in **token-importance space** ("only the
+essential KVs to be loaded", l.633–634), not in level space. Which level a chunk is fetched from is a
+consequence of a *placement* policy, never a per-request cost comparison across levels. So "per-level
+data layout with a per-chunk level walk, but no per-level cost arithmetic" is the accurate sentence —
+**"one binary hop" is wrong for IMPRESS and must not be written.**
+
+**Q1 — GPU-side quantity in the decision arithmetic? `no`.**
+Two decision rules, neither reads the GPU. (a) The similarity threshold is a closed-form statistical
+expectation with a hand-tuned slack: `E(Jaccard) = (k/n)/(2−(k/n))`, *"We set the threshold `t = j^α`,
+where we **empirically choose α = 0.6** in our experiments"* (l.1168–1171) — MANUAL CONSTANT over an
+analytic expectation. (b) The admission score is *"a score to each chunk based on its **access
+frequency and the proportion of important keys or values** it holds"* (l.1324–1326), i.e. cache-side
+only; the worked example uses request frequency (a workload property), not GPU state. Queue depth,
+batch occupancy and prefill rate appear nowhere in either. Continuous batching is invoked only as
+motivation (l.399–402) and "heavy request loads" only as a criticism of AttentionStore (l.429).
+
+**Q2 — cost of deciding? `MEASURED` (as a fraction, not an absolute).**
+§"Overhead Analysis": *"The similarity-guided important token identification technique in IMPRESS
+loads keys from the probe heads to determine the important token index set. While this adds some I/O
+and computation overhead, **it averages only 6% of our system's overhead** due to the limited number of
+probe heads, resulting in minimal loading and computation"* (l.1796–1800). Index *construction* is
+measured and pushed off-path: *"KV reordering asynchronously sorts tokens by importance and repacks
+them onto disk, with a **total experimental execution time of less than one minute**. This process is
+non-intrusive to TTFT as it operates outside the critical path"* (l.1801–1803). Space cost measured
+too: *"less than 0.5% of the chunk's memory"* (l.1806–1807) and probe-head key replication at
+*"1.2% of the total storage of all prefix KVs"* (l.1810–1811). **Weakness to exploit:** "6% of our
+system's overhead" has an undefined denominator and no absolute time, and the reordering minute is a
+whole-corpus batch figure, not a per-request one — so they measure *that it is small*, not *what it
+costs a request*. Still: they did put a number on it and we must not say they ignored it.

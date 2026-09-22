@@ -24,12 +24,18 @@ class RegistryContract(unittest.TestCase):
     """Runs everywhere, PDFs or not."""
 
     def test_every_top10_work_declares_pdf_and_title_key(self):
+        """Every PAPER row. A shipped row (09-22) has no paper and pins a commit instead; ShippedWorksPinACommit audits those,
+        and test_shipped_rows_do_not_silently_leave_the_shelf_check stops a paper being relabelled to dodge this."""
         for w in REG["works"]:
+            if w.get("source_kind") == "shipped":
+                continue
             self.assertTrue(w.get("pdf"), f"#{w['rank']} {w['name']}: no pdf")
             self.assertTrue(w.get("title_key"), f"#{w['rank']} {w['name']}: no title_key")
 
     def test_pdfs_live_directly_in_the_folder_with_note_style_names(self):
         for w in REG["works"]:
+            if w.get("source_kind") == "shipped":
+                continue
             self.assertTrue(w["pdf"].startswith("reference_papers/top10/"), w["pdf"])
             name = Path(w["pdf"]).name
             self.assertNotIn("/", w["pdf"][len("reference_papers/top10/"):], w["pdf"])
@@ -94,3 +100,35 @@ class EveryClosestWorkIsReadInFull(unittest.TestCase):
         for w in REG["works"]:
             self.assertTrue(w.get("read", "").startswith("full text"),
                             f"#{w['rank']} {w['name']}: read={w.get('read')!r} — read it in full first")
+
+
+class ShippedWorksPinACommit(unittest.TestCase):
+    """09-22: the table was widened from 'published works' to 'closest works, published or shipped', because the closest
+    competition for this contribution is now shipped code -- SGLang's HiCache stops a storage read on engine state, which no
+    paper in the list does. A shipped row has no PDF, so the shelf check cannot audit it; what replaces the PDF is a PINNED
+    COMMIT and the list of files read. Same discipline (a fixed artefact anyone can re-read), different artefact -- and without
+    this the widening would have quietly removed the guard rather than extended it."""
+
+    def test_the_registry_says_what_a_shipped_row_pins(self):
+        self.assertIn("source_kind", REG.get("_pdfs", ""))
+        self.assertIn("pinned_ref", REG.get("_pdfs", ""))
+
+    def test_every_shipped_row_is_auditable(self):
+        self.assertEqual(top10_pdfs.shipped_problems(REG), [])
+
+    def test_a_branch_name_is_not_a_fixed_artefact(self):
+        bad = {"works": [{"rank": 1, "name": "x", "source_kind": "shipped", "repo": "r", "pinned_ref": "main",
+                          "read": "full text", "files_read": ["a.py"]}]}
+        self.assertTrue(any("commit sha" in p for p in top10_pdfs.shipped_problems(bad)))
+
+    def test_a_shipped_row_still_has_to_be_read_in_full(self):
+        bad = {"works": [{"rank": 1, "name": "x", "source_kind": "shipped", "repo": "r", "pinned_ref": "abc1234",
+                          "read": "skimmed the docs", "files_read": ["a.py"]}]}
+        self.assertTrue(any("full text" in p for p in top10_pdfs.shipped_problems(bad)))
+
+    def test_shipped_rows_do_not_silently_leave_the_shelf_check(self):
+        """The failure this guards: marking a PAPER as shipped to dodge the PDF requirement."""
+        shipped = [w for w in REG["works"] if w.get("source_kind") == "shipped"]
+        for w in shipped:
+            self.assertIsNone(w.get("pdf"), f"{w['name']} claims a PDF and shipped status at once")
+            self.assertTrue(w.get("repo"), f"{w['name']} is shipped but names no repository")

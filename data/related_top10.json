@@ -1,8 +1,8 @@
 {
- "_what": "The ten published works closest to our contribution (a runtime fetch-vs-recompute decision on a GPU/DRAM/SSD KV cache, gated on measured congestion, with priced ceilings). Rendered as TABLE 5 of the summary feature so table 3 can point at it. Source of record: docs/analysis/RELATED_WORK.md.",
+ "_what": "The ten closest works to our contribution -- published papers AND shipped systems (widened 2026-09-22: the closest competition is now shipped code, e.g. SGLang's HiCache, which stops a storage read on engine state where no paper in the list does; a shipped row carries source_kind='shipped' and pins a commit instead of a PDF) (a runtime fetch-vs-recompute decision on a GPU/DRAM/SSD KV cache, gated on measured congestion, with priced ceilings). Rendered as TABLE 5 of the summary feature so table 3 can point at it. Source of record: docs/analysis/RELATED_WORK.md.",
  "_render": "Table 5 columns: # | work | venue (+code) | tiers | our delta. FOLD CODE INTO THE VENUE CELL: append \"+ code\" only where a public repo exists, and put \"no public code except where marked\" in the caption -- only 1 of 10 has code, so marking the exception is far more compact than a column of crosses. Mark peer-reviewed with a tick and preprints with a warning sign. `read` records how much of each paper was read; not a column -- show it only when asked.",
  "_rule": "THIS LIST IS REPLACEABLE (user, 2026-09-02): if a closer work is found, evict the weakest entry and record the eviction in _displaced with the date and reason. Rank by proximity to OUR contribution -- (1) does it make the fetch-vs-recompute decision, (2) real SSD tier, (3) composes with LMCache/vLLM, (4) does it bound the decision -- never by fame or citation count.",
- "_pdfs": "Every work in this table keeps its PDF in reference_papers/top10/ (gitignored like all PDFs) under the reference_notes naming <slug>-<id>.pdf; `pdf` is the path and `title_key` a phrase that must appear on page 1 (tools/top10_pdfs.py check; tests/test_related_top10_pdfs.py). RULE (user, 2026-09-02): when a work is evicted from the top-10 its PDF STAYS in the folder and the _displaced entry keeps its `pdf` field -- the folder is the closest-works shelf, the table is the current ranking. `tools/top10_pdfs.py readme` regenerates the folder index.",
+ "_pdfs": "Every work in this table keeps its PDF in reference_papers/top10/ (gitignored like all PDFs) under the reference_notes naming <slug>-<id>.pdf; `pdf` is the path and `title_key` a phrase that must appear on page 1 (tools/top10_pdfs.py check; tests/test_related_top10_pdfs.py). RULE (user, 2026-09-02): when a work is evicted from the top-10 its PDF STAYS in the folder and the _displaced entry keeps its `pdf` field -- the folder is the closest-works shelf, the table is the current ranking. `tools/top10_pdfs.py readme` regenerates the folder index. || 09-22: a row with source_kind='shipped' has NO paper and therefore no PDF. Its source of record is `repo` + a `pinned_ref` commit sha + `files_read`, audited by tools/top10_pdfs.shipped_problems. Same discipline -- a fixed artefact anyone can re-read -- different artefact.",
  "works": [
   {
    "rank": 1,
@@ -34,6 +34,32 @@
   },
   {
    "rank": 3,
+   "source_kind": "shipped",
+   "name": "SGLang HiCache — hierarchical KV cache with GPU-gated storage prefetch",
+   "cite": "sgl-project/sglang (shipped code + docs; no paper)",
+   "repo": "https://github.com/sgl-project/sglang",
+   "pinned_ref": "c79510cc",
+   "files_read": [
+    "python/sglang/srt/mem_cache/hiradix_cache.py",
+    "python/sglang/srt/mem_cache/cache_controller.py",
+    "python/sglang/srt/mem_cache/hicache_storage.py",
+    "python/sglang/srt/managers/scheduler.py",
+    "python/sglang/srt/mem_cache/storage/hf3fs/storage_hf3fs.py",
+    "docs hicache_design.mdx",
+    "docs hicache_best_practices.mdx"
+   ],
+   "title_key": null,
+   "pdf": null,
+   "read": "full text 2026-09-22 of the files above at repo head c79510cc; every quotation grepped in the fetched source",
+   "peer_reviewed": false,
+   "multi_tier": true,
+   "tiers": "GPU radix tree -> host DRAM (L2) -> storage L3: `file` on any mount, or 3FS / Mooncake-over-RDMA / NIXL (POSIX and GDS, O_DIRECT). Every PUBLISHED number is 3FS or Mooncake; `HiCacheFile` is 'for demonstration purposes'",
+   "code": "https://github.com/sgl-project/sglang (the whole system)",
+   "why_close": "The only SHIPPED system that stops a storage read using engine state, and therefore the closest thing to our gate that anyone can install today. `--hicache-storage-prefetch-policy=best_effort` makes `can_terminate_prefetch()` return True unconditionally (hiradix_cache.py:1613) and the scheduler polls it INSIDE the prefill-batch-formation loop (scheduler.py:3966-3972, after the batch_is_full break), so when the loop reaches the request with a free slot the in-flight L3 read is cut, what arrived is inserted and the remainder is prefilled -- lossless, per request, in-run. It also ships a 256-token static admission gate, which is LMCache's min_retrieve_tokens in another engine.",
+   "delta": "The state it reads is a binary EDGE, not a quantity: nothing in the stop decision prices either side. The timeout budget is a hard-coded 2.0 s + 0.1 s per 1,024 tokens, the admission gate is a 256-token constant, and `prefetch_rate_limited()` caps host DRAM at half the pool under a literal 'todo: more sophisticated rate limiting based on storage backend performance'. IT DOES MEASURE THE TIER -- the hf3fs and Mooncake backends compute achieved bandwidth per operation (ionum / elapsed x gb_per_page) and export it as a Prometheus histogram -- but NO POLICY READS IT BACK, so our sentence is 'no one uses a measured tier rate in the decision', NEVER 'no one measures the tier', which is false and greppable in a minute. There is no recompute model anywhere, so it races the two rather than pricing them; termination is cooperative and batch-granular (128-page batches) and pages landing after the cut are freed as tail -- bytes paid for and thrown away. Ours prices BOTH resources in-run at the decision point, bounds the result against a same-session oracle, and runs inside LMCache/vLLM where this mechanism cannot go. Its own evidence does not defend the race: `best_effort` is not the default (`timeout` is) and appears in no published benchmark config and no registered test."
+  },
+  {
+   "rank": 4,
    "name": "CacheFlow — 3D-Parallel KV Cache Restoration",
    "cite": "Nian, Fang, Feng, Wu, Lai (UIUC/NUS) · arXiv 2604.25080 (Apr 2026)",
    "pdf": "reference_papers/top10/cacheflow-2604.25080.pdf",
@@ -47,7 +73,7 @@
    "delta": "It never DECIDES whether to touch the tier -- the split self-adjusts and the scheduler allocates the link, it never withholds it (78% I/O busy by design: on a hot, saturated SSD with a competing store stream that is the regime our gate exists for). Its bound is analytical under a known linear link and is never measured against an oracle; the delivered bandwidth of a real tier depends on the load the policy creates. Two consequences for us: our R6 oracle min(keep,bypass) is a CHOICE-oracle, not a restoration floor (a two-pointer restore beats min() by construction), and C2's 'nobody bounds the decision' narrows to 'nobody measures it in-run against an oracle on a real tier'. Composes: gate first, two-pointer second."
   },
   {
-   "rank": 4,
+   "rank": 5,
    "name": "MTDS — Selective KV Cache Loader",
    "cite": "China Telecom · Complex & Intelligent Systems 12:104, Jan 2026",
    "pdf": "reference_papers/top10/mtds-s40747-025-02200-4.pdf",
@@ -61,7 +87,7 @@
    "delta": "Its cold-start rule is nominal PCIe bandwidth (Eq. 9, T_saved <= V/B_w, admitted to ignore setup and chunking); in steady state it compares this request's historical measured load vs recompute times -- still no congestion term and it declines a DRAM hit under PCIe contention, never an SSD hit under device saturation. Never isolates what its own decision is worth (the 25-31 % is attributed to hit rate). No ceiling. Ours: measured congestion, the SSD hop, and a priced bound. T41 (Mon) runs its Eq. 9 beside ours."
   },
   {
-   "rank": 5,
+   "rank": 6,
    "name": "IMPRESS",
    "cite": "FAST'25",
    "pdf": "reference_papers/top10/impress-fast25.pdf",
@@ -75,7 +101,7 @@
    "delta": "LOSSY — pays in dropped tokens (the model reads a different context); ours is lossless. Its 'SSD hit loses to recompute' is a SINGLE-STREAM floor at 5 GB/s with no congestion; we measure what load adds and decide per request. No ceiling. The effect is co-citable, not novel."
   },
   {
-   "rank": 6,
+   "rank": 7,
    "name": "LMCache",
    "cite": "arXiv 2510.09665",
    "pdf": "reference_papers/top10/lmcache-2510.09665.pdf",
@@ -87,20 +113,6 @@
    "code": "https://github.com/LMCache/LMCache",
    "why_close": "The incumbent and our composition target. Sec 8.4/8.7 names our rule as needed and unbuilt.",
    "delta": "The regime its headline skips is ours, and its §8.4 remote arm sits at our tier's bandwidth: 'adaptive decisions between KV cache loading and prefilling need to be made'; §8.7 measures the crossover and builds no rule. Its connector has a DEFER lever (return None, re-queue) but no DECLINE lever — our gate is the missing branch on the same interface. We install it inside its own LocalDiskBackend. ONLY WORK IN THIS TABLE WITH PUBLIC CODE. MEASURED 09-05/06 (T44 l7, T46 w8; Crucial, 0.5.4, PYTHONHASHSEED=0, n=1,000/arm, same session): its disk tier costs +4,710 / +4,812 ms per request at a 43-47% hit share (7,664 -> 12,374); our cap gate inside its backend recovers -193 +/- 115 (ns); the wait rule on top is T46 w9."
-  },
-  {
-   "rank": 7,
-   "name": "HBF Sucks? — Full-Stack Characterization of High-Bandwidth Flash",
-   "cite": "arXiv 2608.11668 (Aug 2026)",
-   "pdf": "reference_papers/top10/hbf-sucks-2608.11668.pdf",
-   "title_key": "HBF Sucks",
-   "read": "full text 2026-09-02",
-   "peer_reviewed": false,
-   "multi_tier": true,
-   "tiers": "SSD baseline: HBM + host DRAM + shared KIOXIA CM7-V pool (12–48 TB, 54.7–218.8 GB/s aggregate read). HBF-1/HBF-2: GDDR7-or-halved-HBM near tier + 12–48 TB package-local HBF",
-   "code": "none for the HBF extension (base simulator TokenSim is public, footnote 1)",
-   "why_close": "'A faster storage device should make serving faster. We find the opposite.' Writes outnumber reads on EVERY trace (1.14–4.90× by bytes); thermal limit binds at 202 GB/s per stack; names reuse-aware placement + write budgeting + thermal coordination as requirements.",
-   "delta": "SIMULATED (TokenSim + 3D-ICE, H100/B200, projected 2028–2030 hardware); its SSD pool is 16–66× faster than our device and never a bottleneck; f≈1% is an E2E number where TTFT still worsens 2.65×. It BOUNDS THE DEVICE-SPEED LEVER (Eq. 7, ΔT/T ≤ f), not any decision. It builds none of the three mechanisms it names — all three of which we built and measured (T21, keeper, cool-down)."
   },
   {
    "rank": 8,
@@ -202,6 +214,13 @@
    "pdf": "reference_papers/top10/pbkv-2605.06472.pdf",
    "reason": "Was rank 10. Evicted as the weakest of the ten when py-kvcache entered at rank 1 (T100 sweep; user's go 09-20). PBKV idle-gates a PREFETCH between a GPU pool and host memory; it never decides load-versus-recompute and has no SSD tier. It stays cited for the idle gate (RELATED_WORK sec 0, prior-art-retired-three-claims). Its PDF stays on the shelf; its three survey figures (10a-10c) were removed from tools/fig_0905.py in the same commit and live in git history.",
    "title_key": "Prediction-based KV-Cache Management"
+  },
+  {
+   "work": "HBF Sucks? (2608.11668)",
+   "pdf": "reference_papers/top10/hbf-sucks-2608.11668.pdf",
+   "title_key": "HBF Sucks",
+   "date": "2026-09-22",
+   "reason": "Evicted 2026-09-22 to admit SGLang HiCache. Scores lowest of the ten on the rule: it makes no fetch-vs-recompute decision, its device is SIMULATED (TokenSim + 3D-ICE on projected 2028-2030 hardware, an SSD pool 16-66x faster than ours and never a bottleneck), it composes with nothing we run, and it bounds a device-speed lever rather than a decision. Keeps its citation value for 'a faster storage device should make serving faster -- we find the opposite' and for writes outnumbering reads on every trace; PDF stays on the shelf."
   }
  ],
  "_considered": [

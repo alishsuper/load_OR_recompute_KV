@@ -41,3 +41,42 @@ Set A (100 identical ~94-token requests) is the cleanest instance: `O_DIRECT` wa
 ## Lead it gave us
 
 Its ref [36] is **Cake** (arXiv 2410.03065) — *"Compute or load KV cache? Why not both?"* — which had **zero mentions** in our corpus. See `cake-2410.03065.md`.
+
+## Re-read 2026-09-23 against the three questions (GPU price / decision cost / per-level)
+
+Targeted pass over §II (related threads), §III (methodology), §IV.A–B, §V.A–B and §VI.B–C.
+Line numbers are in `kvcache-ssd-offload-lmcache-imns26.flow.txt`.
+
+**Q1 — GPU-side quantity in the decision arithmetic? `no`.** There is no decision arithmetic to put
+one in: *"We do not propose a new serving engine or a new KV policy"* (l.116–117). The one rule they
+offer is an **operator-time, configuration-time** choice between two I/O paths: *"The measurements
+suggest a simple decision rule based on two workload properties: **repetition structure and memory
+slack**"* (l.503–505) — and "memory slack" is **host RAM / page-cache residency**, not GPU state
+(*"stable warm latency independent of **host** memory pressure"*, l.511–513). The measurements are
+explicitly load-free: *"This is worse on average in our **single-user** short-context setting"*
+(l.462). Nothing reads a queue, a batch or a prefill rate. **This is the cleanest "no" of the three.**
+
+**Q2 — cost of deciding? `ABSENT` for any policy of their own** (they have none), **but they do
+measure filesystem metadata I/O**, which is the nearest datum and worth citing when we price our own
+directory lookup: *"The few residual reads in the old traces are **metadata reads** (e.g., ext4
+inode/journal activity), not LMCache data fetches. Across Set A–D, these metadata reads remain tiny
+compared with writes: the archived traces contain only **14–44 such events per scenario**, while write
+counts range from 13,199 to 30,994 … the ratio of metadata reads to data writes stays close to
+**1:900–1:1000**"* (l.289–298). That is a block-level bound on directory/index traffic on the exact
+stack we run — it is *not* a measurement of a decision's latency, and we should not present it as one.
+No "negligible", no "amortized", no microsecond figure appears anywhere in the paper.
+
+**Q3 — per-level or one hop? `per-level` in the ANALYSIS, no stopping mechanism.** ⚠ **This is the
+finding that moves against us.** They locate the problem exactly at the level boundary, and name it:
+whether loading wins *"depends on object granularity and **the boundary between GPU-resident and
+storage-resident reuse**"* (l.476–478). The mechanism is a two-level granularity mismatch, measured:
+*"vLLM's GPU prefix cache works at **16-token blocks**, while LMCache persists **256-token chunk
+files** … the first 80 tokens fit into five full GPU prefix blocks, but the remaining 14-token tail
+does not … a warm Set A request must read the full ~12 MB chunk file from SSD even though **only the
+tail remains logically useful after GPU prefix matching**. Relative to the unmatched 14-token tail,
+this is about a **6.7× read amplification**"* (l.345–354). So a single hit demonstrably lives partly in
+GPU and partly on SSD, and they price the split. **What they do NOT do is decide where to stop** —
+their remedy is layout (*"finer-grained persistence for partial tails"*, l.482–485), and the runtime
+decision is left explicitly unclaimed (l.496–501). Our per-request stopping rule survives; the
+*observation* that the hit spans levels and that the GPU-resident boundary decides the outcome is
+**already published, on our exact stack (vLLM + LMCache + local NVMe)**.
