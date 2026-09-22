@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 13,
+      "order": 12,
       "status": "queued -- A100 approved 09-21; waits for the server survey",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1769,7 +1769,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 19,
+      "order": 18,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2243,7 +2243,7 @@
       "work_hours": 3.0,
       "start": "Mon 09-21 03:45",
       "eta_end": "Mon 09-21 06:54",
-      "notes": "BUILDING 09-21 in the t110 worktree (serving path: applied to main by scripts/gated_t110_launch.sh after T109's marker). Hook: RLKV_LMCACHE_WAIT_FINISHED=1 (default off) times LMCacheEngine.retrieve, keeps an EMA of wall - own disk bytes / service rate, and prices a hit with that wait + own bytes / rate where it is the larger price -- so the fix can only ADD declines; loads with no disk bytes and overlapping loads are counted, not sampled. Arms lm_f1l_minret / l_fin / q_disk / q_fin (mode A) or lm_f1l_minret / l_never (mode B); control first in each pair; ~5 TB of writes. Effect gate: a fin arm with wait_fin_samples = 0 at 300 requests, or an INERT banner, is ended; a threshold at the context length is judged as never-load. KNOWN LIMITS, stated before the run: each TP rank keeps its own wait EMA (near the break-even the ranks can split and the engine follows the declining rank); the EMA weight is the rate's (0.9/0.1), so under probes alone it follows a recovering drive slowly -- that is the alternating-load experiment's question, not this one's. | 09-22: SESSION 2 BANKED as T122 (-154 +/- 81 on Llama, +42 +/- 14 on Qwen; PASS; cross-session agreement 64 ms).",
+      "notes": "BUILDING 09-21 in the t110 worktree (serving path: applied to main by scripts/gated_t110_launch.sh after T109's marker). Hook: RLKV_LMCACHE_WAIT_FINISHED=1 (default off) times LMCacheEngine.retrieve, keeps an EMA of wall - own disk bytes / service rate, and prices a hit with that wait + own bytes / rate where it is the larger price -- so the fix can only ADD declines; loads with no disk bytes and overlapping loads are counted, not sampled. Arms lm_f1l_minret / l_fin / q_disk / q_fin (mode A) or lm_f1l_minret / l_never (mode B); control first in each pair; ~5 TB of writes. Effect gate: a fin arm with wait_fin_samples = 0 at 300 requests, or an INERT banner, is ended; a threshold at the context length is judged as never-load. KNOWN LIMITS, stated before the run: each TP rank keeps its own wait EMA (near the break-even the ranks can split and the engine follows the declining rank); the EMA weight is the rate's (0.9/0.1), so under probes alone it follows a recovering drive slowly -- that is the alternating-load experiment's question, not this one's. | 09-22: SESSION 2 BANKED as T122 (-154 +/- 81 on Llama, +42 +/- 14 on Qwen; PASS; cross-session agreement 64 ms). | 09-22: SESSION 3 BANKED as T124 (-180 +/- 83 llama, +11 +/- 11 qwen). All three registered sessions complete; pooled llama -145 +/- 49.",
       "order": 3,
       "result": "BANKED 09-21 06:54 (Crucial, LMCache 0.5.4, 1,000 requests per arm, one session per model, mode A chosen by the launcher from T109's probe arm; four arm verdicts PASS, every effect gate PASS incl. 'whole loads are timed', every arm stamped a clean tree; tools/t110_analysis.py lm_f1 --mode A; note results/notes/t110_finished_load_wait_2026-09-21.md). Llama K=4096 8,395 / corrected rule 8,305; Qwen as shipped 3,647 / corrected rule 3,655 ms. REGISTERED VERDICT PASS: llama K=4096 -> corrected rule -90 +/- 91 (t -1.0; bar <= +300) -- a tie with the threshold that beat the rule by +2,248 +/- 122 in T108; qwen disk -> corrected rule +8 +/- 12 (t +0.6; bar +/-100) where the same K cost +1,625 +/- 39. Llama: priced 258, declined 221 (86%; T108's rule: 8 of 569), 24 probes, 33 finished loads sampled (0 overlapping), wait EMA median 2.9 s (max 4.3 s). Qwen: priced 630, declined 0, 580 finished loads sampled, wait EMA <= 23 ms, no probe needed. COSTS AND LIMITS, as they are: the corrected arm wrote 3,140 GB against the K arm's 2,239 (+40%) because a declined hit reads as a MISS and LMCache re-stores the recomputed chunk (the skip-existing put was not on: one variable per arm) -- the reason to integrate at min_retrieve_tokens' decision point; the TP ranks split on a handful of hits (212 vs 221 declined); probes under full writes cost 5-7 s each; pairing WARN tier_temp (3 C apart, limit 2) on both pairs; ONE session -- a headline needs three. Not shown: a win over the best fixed threshold on Llama (a tie), nor the rule following one model across time (the alternating-load experiment)."
     },
@@ -2294,7 +2294,7 @@
       "start": "Mon 10-05 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake).",
-      "order": 15
+      "order": 14
     },
     {
       "id": "T93",
@@ -2317,7 +2317,7 @@
       "start": "Tue 10-06 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 16
+      "order": 15
     },
     {
       "id": "T96",
@@ -2365,7 +2365,7 @@
       "start": "Thu 10-08 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20)",
-      "order": 20
+      "order": 19
     },
     {
       "id": "T94",
@@ -2387,7 +2387,7 @@
       "start": "Tue 10-06 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 17
+      "order": 16
     },
     {
       "id": "T101",
@@ -2411,7 +2411,7 @@
       "start": "Mon 10-05 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive",
-      "order": 14
+      "order": 13
     },
     {
       "id": "T97",
@@ -2434,7 +2434,7 @@
       "start": "Thu 10-08 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20)",
-      "order": 21
+      "order": 20
     },
     {
       "id": "T99",
@@ -2456,7 +2456,7 @@
       "start": "Wed 10-07 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 18
+      "order": 17
     },
     {
       "id": "T98",
@@ -2643,7 +2643,7 @@
       "eta_end": "Wed 09-23 12:00",
       "notes": "Handout sec 8. Runs beside T111 / T113 (all three are desk work). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 2
+      "order": 1
     },
     {
       "id": "T112",
@@ -2688,9 +2688,9 @@
       "work_hours": 11.0,
       "start": "Tue 09-22 13:00",
       "eta_end": "Wed 09-23 18:00",
-      "notes": "Handout sec 4 (T113) + sec 9 (per-process CPU, the split of a load's wall). machine_hours 0: smoke only, in a gap. The timers themselves are a term: T114 carries one timers-on / timers-off pair. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: T122's Qwen pair is +42 +/- 14 ms (t +3.0) with 0 declines -- time the hook's own path (pricing + load timing under the lock) on that arm first. | 09-22 DESIGN REQUIREMENT from T112: the level counters must be installable in a DECISION-FREE, read-only mode so a CONTROL arm can carry them. Today the hook is only installed when the rule is on, so the seven control arms print nothing and rule-vs-fixed-K by level cannot be compared at all. Also from T112: a load that touches the disk at all is typed 'disk' (a mixed retrieve lands there), the logs carry no GPU term whatsoever, and on Qwen 9-17 loads share a stats window so only 10 % can be typed -- the timers must stamp the level per load, not per window.",
+      "notes": "Handout sec 4 (T113) + sec 9 (per-process CPU, the split of a load's wall). machine_hours 0: smoke only, in a gap. The timers themselves are a term: T114 carries one timers-on / timers-off pair. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: T122's Qwen pair is +42 +/- 14 ms (t +3.0) with 0 declines -- time the hook's own path (pricing + load timing under the lock) on that arm first. | 09-22 DESIGN REQUIREMENT from T112: the level counters must be installable in a DECISION-FREE, read-only mode so a CONTROL arm can carry them. Today the hook is only installed when the rule is on, so the seven control arms print nothing and rule-vs-fixed-K by level cannot be compared at all. Also from T112: a load that touches the disk at all is typed 'disk' (a mixed retrieve lands there), the logs carry no GPU term whatsoever, and on Qwen 9-17 loads share a stats window so only 10 % can be typed -- the timers must stamp the level per load, not per window. | 09-22 (T124): the qwen 'cost of deciding with zero declines' is +18 +/- 7 ms pooled over three sessions, not the +42 session 2 alone showed -- T113 must measure it directly, and the timers pair is the instrument.",
       "priority": "P1",
-      "order": 3
+      "order": 2
     },
     {
       "id": "T123",
@@ -2713,7 +2713,7 @@
       "eta_end": "Wed 09-23 04:30",
       "notes": "Runner: scripts/t108_length_threshold.sh's DISK=0 arm in a concurrency loop; tests in the same commit; n = 1,000 per arm; PYTHONHASHSEED=0. To verify first: does vLLM 0.27.1's /metrics carry request queue and prefill time histograms. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): queued -- no new serving code; T110 session 3 runs instead if the runner is not tested by 20:00 | BUILT and committed 09-22 (ef21e7c): scripts/t123_gpu_load_pilot.sh <llama|qwen> <max-num-seqs> (T108's machinery verbatim + the two knobs + a /metrics scrape), tools/t123_analysis.py, tests/test_t123_gpu_load_pilot.py, launcher scripts/gated_t123_launch.sh (armed 10:29, waits for T124's marker, then FOUR sessions: llama/qwen at mns 4, then at mns 8 -- conc 1/4/8/16 each). FOUND IN THE BANKED LOGS BEFORE THE RUN: on Llama-2 the 16 GB CPU tier holds ~32K tokens and serves NO loads at all (lm_k1l_cpuonly: 0 'Retrieved' lines), so the CPU-level term is measurable on QWEN only (~230 loads per 1,000 requests) -- itself an answer to 'what about CPU memory' on a big-KV model; the analysis says NOT MEASURABLE, never zero.",
       "priority": "P1",
-      "order": 4
+      "order": 3
     },
     {
       "id": "T120",
@@ -2734,7 +2734,7 @@
       "start": "Wed 09-23 10:00",
       "eta_end": "Wed 09-23 15:00",
       "notes": "Handout sec 7. Nothing in the chain waits for it. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: ADD the sar history to the archive -- sysstat keeps 7 days (HISTORY=7) and the rotation of 09-22 00:07 cost the healthy-day calibration files (sa06..sa13) and a refused launch; archive /var/log/sysstat daily beside SMART (first copy: logs/sar_archive/2026-09-22/), and ask the user whether to raise HISTORY (needs sudo).",
-      "order": 5
+      "order": 4
     },
     {
       "id": "T114",
@@ -2759,7 +2759,7 @@
       "eta_end": "Thu 09-24 04:00",
       "notes": "Handout sec 4 (T114). 10 arms x ~42 min. All levels of one model in ONE session; concurrency 8 is the banked anchor. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T115",
@@ -2782,7 +2782,7 @@
       "eta_end": "Fri 09-25 03:00",
       "notes": "Handout sec 4 (T115). Probe first (T120's series). Read wait arms with tools/wait_arm_trace.py before their TTFT. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: no longer doubles as T110's session 3 (T124 runs it); T115 is purely the SSD column of the five-term table. | 09-22 (T112): Qwen's 'SSD' loads are a 3:1 blend with DRAM hits (577 disk / 188 no-disk) -- T115's SSD column must be typed per load, not taken from the Retrieved lines.",
       "priority": "P1",
-      "order": 7
+      "order": 6
     },
     {
       "id": "T116",
@@ -2803,7 +2803,7 @@
       "eta_end": "Mon 09-28 12:00",
       "notes": "Handout sec 4 (T116). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 8
+      "order": 7
     },
     {
       "id": "T117",
@@ -2825,7 +2825,7 @@
       "eta_end": "Tue 09-29 18:00",
       "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 9
+      "order": 8
     },
     {
       "id": "T114b",
@@ -2848,7 +2848,7 @@
       "start": "Fri 09-25 20:00",
       "eta_end": "Fri 09-25 22:30",
       "notes": "Handout sec 9. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- OPTIONAL; machine-wide knob, shared-box check first",
-      "order": 10
+      "order": 9
     },
     {
       "id": "T118",
@@ -2870,7 +2870,7 @@
       "eta_end": "Wed 09-30 00:00",
       "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00",
       "priority": "P1",
-      "order": 11
+      "order": 10
     },
     {
       "id": "T119",
@@ -2893,11 +2893,11 @@
       "eta_end": "Thu 10-01 18:00",
       "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 12
+      "order": 11
     },
     {
       "id": "T124",
-      "status": "running -- launched 09-22 09:15 (gate first)",
+      "status": "done 09-22 -- PASS; all three registered sessions banked",
       "priority": "P1",
       "title": "T110, SESSION 3 OF 3: the corrected rule against LMCache's fixed threshold on both models, T110's runner verbatim with suffix f3 -- no new code; closes the three registered sessions",
       "why": "Two sessions banked (T110 -90 +/- 91, T122 -154 +/- 81 on Llama; +8 / +42 on Qwen), three registered. The engine was idle from 03:47 (user 09-22 09:10: 'we should be running something, please don't stop for such a long time') and this is the one task that needs no code. Running it now also frees T115 from doubling as session 3.",
@@ -2914,9 +2914,10 @@
       "machine_hours": 3.2,
       "work_hours": 0.5,
       "start": "Tue 09-22 09:15",
-      "eta_end": "Tue 09-22 13:00",
+      "eta_end": "Tue 09-22 12:27",
       "notes": "REGISTERED 09-22 09:12, launched at once: tools/chain_gate.sh scripts/t110_finished_wait.sh && bash scripts/t110_finished_wait.sh f3 (arms lm_f3l_minret / lm_f3l_fin / lm_f3q_disk / lm_f3q_fin; logs/t110_finished_wait_f3_chain.log; launch log logs/t124_launch.log). The drive gate may ask for the probe again (day 22 now has store-all busy samples) -- a third point of the series. GPU persistence mode still OFF (sudo). Read each wait arm with tools/wait_arm_trace.py before its TTFT; commit each banked arm file inside the cool-down.",
-      "order": 1
+      "order": 1,
+      "result": "BANKED 09-22 12:27 (results/notes/t124_t110_session3_2026-09-22.md; four arm verdicts PASS, every effect gate PASS, 0 Errno 28, drive gate LAUNCH). Session 3: llama K=4096 -> corrected rule -180 +/- 83 (t -2.2, n=1000); qwen as shipped -> rule +11 +/- 11 (t +1.0). REGISTERED PASS, and the cross-session bar PASSES: the three llama deltas (-90, -154, -180) lie within 90 ms of each other against a 300 ms bar. Pooled by hand (NOT a banked number): llama -145 +/- 49 (t -3.0), qwen +18 +/- 7 (t +2.5). SAY 'TIES', NEVER 'BEATS' -- the registered bar was a tie and the pooled figure is arithmetic over three sessions. CORRECTION to what session 2 suggested: its qwen +42 +/- 14 (t +3.0) with zero declines was read as the decision's own cost; sessions 1 and 3 give +8 and +11, so pooled the cost is +18 +/- 7 ms -- real but half what session 2 alone implied, and still to be measured directly by T113 rather than inferred from a pair. Counters replicate tightly (llama declined 211 of 252, 21 probes, 38 finished loads; qwen 0 of 628, 0 probes; the K arm skipped 914 of 1,000 hits). Writes +42 % (3,163 vs 2,235 GB; +36 / +40 in the others). PROVENANCE: arms 2 and 4 started dirty (subagents' loose files; then arm 3's own result file through the cool-down) -- non-serving paths only, no number moves, but the stamp is lost; fixed the same day by tools/arm_file_keeper.sh, which made its first commit 70 s after arm 4 banked. T110's 'three sessions owed' is CLOSED."
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
