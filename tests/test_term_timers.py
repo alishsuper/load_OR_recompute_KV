@@ -100,7 +100,9 @@ class TheRealClasses(unittest.TestCase):
             "print(json.dumps(out))\n")
         r = subprocess.run([self.LM, "-c", code], capture_output=True, text=True, timeout=180, cwd=REPO)
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
-        d = json.loads(r.stdout.strip().splitlines()[-1])
+        # not "the last line": the timers now print a counter line at exit (09-23), so find OUR line rather than assume
+        # nothing follows it. A test that depends on being last breaks the moment the code it tests reports anything.
+        d = json.loads(next(l for l in reversed(r.stdout.strip().splitlines()) if l.lstrip().startswith("{")))
         self.assertEqual(d["cpu_get"][:2], ["self", "key"], "the CPU read signature moved; the wrapper forwards positionally")
         self.assertEqual(d["lookup"][0], "self")
 
@@ -119,10 +121,66 @@ class TheRealClasses(unittest.TestCase):
             "                  'twice': G.install_term_timers()}))\n") % REPO
         r = subprocess.run([self.LM, "-c", code], capture_output=True, text=True, timeout=180, cwd=REPO)
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
-        d = json.loads(r.stdout.strip().splitlines()[-1])
+        d = json.loads(next(l for l in reversed(r.stdout.strip().splitlines()) if l.lstrip().startswith("{")))
         self.assertTrue(d["ok"] and d["cpu"] and d["lookup"], d)
         self.assertIn("TERM TIMERS ACTIVE", r.stdout)
         self.assertFalse(d["twice"], "a second install must be a no-op, not a double wrap")
+
+
+class TheCountersReachTheLog(unittest.TestCase):
+    """THE defect of 09-23, and the reason a wrapping test is not enough.
+
+    T114's first arm failed its effect gate with term_lookup_calls=0 after wrapping everything correctly: the counters were
+    incremented in-process and NEVER PRINTED. The gate's reporter is started only when the GATE is on, and T113's whole
+    point is that the timers install independently of it -- so an arm with RLKV_TERM_TIMERS=1 and no gate variables (which
+    is exactly what the GPU-load sweep runs) counted everything and reported nothing. Numbers that never leave the process
+    are not measurements. Every test above this one passed while that was true."""
+
+    LM = os.path.join(REPO, ".venv_lmcache", "bin", "python3")
+
+    @unittest.skipUnless(os.path.exists(os.path.join(REPO, ".venv_lmcache", "bin", "python3")), "no lmcache venv")
+    def test_a_counter_line_is_emitted_without_the_gate_being_on(self):
+        code = (
+            "import os, sys\n"
+            "sys.path.insert(0, os.path.join(%r, 'lmcache_hook'))\n"
+            "os.environ['RLKV_TERM_TIMERS'] = '1'\n"
+            "os.environ['RLKV_TERM_TIMERS_PERIOD_S'] = '1'\n"   # no gate variable is set anywhere here
+            "import rlkv_lmcache_gate as G, time\n"
+            "G.install_term_timers()\n"
+            "with G._lock:\n"
+            "    G.stats['term_lookup_calls'] += 7\n"
+            "time.sleep(2.5)\n") % REPO
+        r = subprocess.run([self.LM, "-c", code], capture_output=True, text=True, timeout=180, cwd=REPO)
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        out = r.stdout + r.stderr
+        self.assertIn("term_lookup_calls=7", out,
+                      "the timers counted but printed nothing -- this is exactly what failed T114's anchor:\n" + out[-1200:])
+
+    @unittest.skipUnless(os.path.exists(os.path.join(REPO, ".venv_lmcache", "bin", "python3")), "no lmcache venv")
+    def test_an_arm_shorter_than_the_period_still_reports_at_exit(self):
+        """A 300-request gate can arrive before the first tick; without the atexit line a short arm reads as zero."""
+        code = (
+            "import os, sys\n"
+            "sys.path.insert(0, os.path.join(%r, 'lmcache_hook'))\n"
+            "os.environ['RLKV_TERM_TIMERS'] = '1'\n"
+            "os.environ['RLKV_TERM_TIMERS_PERIOD_S'] = '600'\n"  # the periodic tick will never come
+            "import rlkv_lmcache_gate as G\n"
+            "G.install_term_timers()\n"
+            "with G._lock:\n"
+            "    G.stats['term_cpu_reads'] += 3\n") % REPO
+        r = subprocess.run([self.LM, "-c", code], capture_output=True, text=True, timeout=180, cwd=REPO)
+        out = r.stdout + r.stderr
+        self.assertIn("term_cpu_reads=3", out, out[-1200:])
+        self.assertIn("final=1", out)
+
+    def test_the_line_carries_every_counter_the_effect_gate_reads(self):
+        """The gate greps `\\bname=(\\d+)`; a counter it asks for that the line omits reads as absent, not zero."""
+        sys.path.insert(0, os.path.join(REPO, "lmcache_hook"))
+        import rlkv_lmcache_gate as G
+        line = G.term_stats_line()
+        for key in ("term_lookup_calls", "term_lookup_us", "term_lookup_us_max", "term_cpu_reads",
+                    "term_load_disk", "term_load_cpu_only", "term_load_mixed"):
+            self.assertRegex(line, r"\b%s=\d+" % key, line)
 
 
 class TheEffectGate(unittest.TestCase):

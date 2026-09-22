@@ -585,6 +585,50 @@ def _meta_size(backend, key) -> int:
         return 0
 
 
+TERM_PERIOD_S = float(os.environ.get("RLKV_TERM_TIMERS_PERIOD_S", "30"))
+_term_reporter_started = False
+
+
+def term_stats_line() -> str:
+    """One line carrying every term_* counter this process has, in `name=value` form."""
+    keys = ("term_lookup_calls", "term_lookup_us", "term_lookup_us_max",
+            "term_cpu_reads", "term_cpu_bytes", "term_cpu_us",
+            "term_load_cpu_only", "term_load_disk", "term_load_mixed", "term_load_empty")
+    parts = []
+    for k in keys:
+        if k in stats:
+            parts.append(f"{k}={stats[k]}")
+    return "RLKV-TERMS " + " ".join(parts)
+
+
+def _start_term_reporter() -> None:
+    """The timers' OWN reporter, deliberately not the gate's.
+
+    09-23, found by the effect gate on T114's first arm: every counter above was being incremented correctly and NONE of
+    them ever reached the log, so `term_lookup_calls=0` failed the anchor and would have failed all nine arms. The gate's
+    reporter (_start_reporter) is started only when the GATE is on; T113's whole point is that the timers install
+    independently of it, so an arm with RLKV_TERM_TIMERS=1 and no gate variables -- which is exactly what the GPU-load
+    sweep runs -- wrapped everything, counted everything and printed nothing. Numbers that never leave the process are
+    not measurements, and a unit test that checks the wrapping cannot see that.
+    """
+    global _term_reporter_started
+    if _term_reporter_started or TERM_PERIOD_S <= 0:
+        return
+    _term_reporter_started = True
+    import atexit
+
+    def loop():
+        while True:
+            time.sleep(TERM_PERIOD_S)
+            with _lock:
+                line = term_stats_line()
+            _emit(line)
+
+    threading.Thread(target=loop, name="rlkv-term-timers-stats", daemon=True).start()
+    # one line at exit too, so an arm shorter than the period still reports
+    atexit.register(lambda: _emit(term_stats_line() + " final=1"))
+
+
 def install_term_timers() -> bool:
     """T113: ACCOUNTING ONLY -- the CPU level's own reads, a level stamp per whole load, and t_dec as the scheduler pays it.
 
@@ -650,6 +694,7 @@ def install_term_timers() -> bool:
     if wrapped:
         _emit("RLKV: TERM TIMERS ACTIVE -- " + ", ".join(wrapped)
               + " (accounting only: no cap, no rule, no admission; safe on a control arm)")
+        _start_term_reporter()
     else:
         _emit("RLKV: TERM TIMERS INERT -- nothing was wrapped; the arm measures no level and no decision time")
     return bool(wrapped)
