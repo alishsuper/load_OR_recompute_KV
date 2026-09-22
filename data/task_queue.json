@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 15,
+      "order": 14,
       "status": "queued -- A100 approved 09-21; waits for the server survey",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1769,7 +1769,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 21,
+      "order": 20,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2294,7 +2294,7 @@
       "start": "Mon 10-05 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake).",
-      "order": 17
+      "order": 16
     },
     {
       "id": "T93",
@@ -2317,7 +2317,7 @@
       "start": "Tue 10-06 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 18
+      "order": 17
     },
     {
       "id": "T96",
@@ -2365,7 +2365,7 @@
       "start": "Thu 10-08 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20)",
-      "order": 22
+      "order": 21
     },
     {
       "id": "T94",
@@ -2387,7 +2387,7 @@
       "start": "Tue 10-06 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 19
+      "order": 18
     },
     {
       "id": "T101",
@@ -2411,7 +2411,7 @@
       "start": "Mon 10-05 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive",
-      "order": 16
+      "order": 15
     },
     {
       "id": "T97",
@@ -2434,7 +2434,7 @@
       "start": "Thu 10-08 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20)",
-      "order": 23
+      "order": 22
     },
     {
       "id": "T99",
@@ -2456,7 +2456,7 @@
       "start": "Wed 10-07 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 20
+      "order": 19
     },
     {
       "id": "T98",
@@ -2600,7 +2600,7 @@
     },
     {
       "id": "T111",
-      "status": "queued",
+      "status": "done 09-22 10:40 -- section 3 rewritten, test pins it",
       "title": "THE FIVE-TERM MODEL, WRITTEN: time from GPU, from CPU memory, from SSD, to recompute, plus the time to decide -- a hit is a prefix that spans the levels, the decision is where to stop loading; every term a function of GPU, host-CPU and drive load; none assumed small",
       "why": "Professors 09-21: why only the SSD time; worst or average; GPU load in the recompute time; the decision time; where and when. The proposal's sec 3 has one tier, 'a GPU hit is free' (3.3) and 't_chk ~ 0' (A3). This is the spec T113's timers measure against, so it goes first.",
       "passes_if": "proposal sec 3 rewritten around TTFT(cut) = W + t_dec + T_GPU + T_CPU + T_SSD + T_rec with slide 3's h* shown as the special case and each dropped term named; an estimator column (recent average vs tail) for every term; no 'free', '~ 0' or 'negligible' left for any of the five; every quotation grepped in its PDF.",
@@ -2615,11 +2615,12 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 5.0,
-      "start": "Tue 09-22 09:00",
-      "eta_end": "Tue 09-22 18:00",
+      "start": "Tue 09-22 09:45",
+      "eta_end": "Tue 09-22 10:40",
       "notes": "Handout sec 3 has the formula. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 1
+      "order": 1,
+      "result": "DONE 09-22 (4cf2911). docs/proposal/methodology_proposal_2026-09-14.md sec 3 rewritten as a FIVE-term model: TTFT(cut) = W + t_dec(g) + T_GPU(h_G;g) + T_CPU(h_C;g) + T_SSD(h_S;g,d) + T_rec(L-loaded(cut);g), the decision being WHERE TO STOP LOADING rather than load-or-recompute; every term carries the load it depends on; the three dismissive phrasings ('a GPU hit is free', 't_chk ~ 0', 'the CPU level is far from break-even') are named and retired. NEW SUBSECTIONS: 3.2 the five times + the level table; 3.4 the directory AND what deciding costs (the walk is 6-14 us offline, but the lookup is a BLOCKING round trip to a thread inside the busy worker and no running request advances while the scheduler waits -- and Mooncake's sec 6.1 disposes of the same term by assertion, quoted and grepped in the PDF); 3.5 where and when, prototype and proposed, 'nothing in this is scheduling'; 3.6 the estimator column -- R and Q are a RECENT AVERAGE (EMA 0.9/0.1), p a constant measured offline (the gap Q3 names), with the banked tail beside every mean; 3.8 Corollary 1e: p(g) moves h* the OPPOSITE way to the drive's state, so the rule reads one resource of two; 3.9 trade-offs gains the deciding-cost and scheduler-side rows; A3 rewritten, A9 added. MEASUREMENT MADE WHILE WRITING (answers Q1 with numbers, not an assumption): a level can only pay if it holds a LONGER PREFIX than the level above. In lm_k1l_cpuonly (Llama-2, 16 GB CPU tier ~ the GPU's 65,536 tokens) LMCache found a hit in all 1,000 requests and had to load in NONE -- the CPU level never arises; in lm_qn1_cpuonly (Qwen, CPU tier ~4-5x the GPU) it served 228 of 1,000, each 0.02-0.05 s against 0.8-1.6 s to recompute. The SSD is the only level where the decision binds. tests/test_five_term_model.py (11 tests) pins the five terms, the estimator column, the no-dismissal rule sentence-wise, where/when, 'never scheduling', the CPU finding as a measurement, and greps the Mooncake quote in the PDF. OPEN, deliberately: the novelty paragraph waits for T121's sweep and the user's call on widening 'the novelty' to both resources."
     },
     {
       "id": "T121",
@@ -2642,7 +2643,7 @@
       "eta_end": "Wed 09-23 12:00",
       "notes": "Handout sec 8. Runs beside T111 / T113 (all three are desk work). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 3
+      "order": 2
     },
     {
       "id": "T112",
@@ -2665,7 +2666,7 @@
       "start": "Tue 09-22 10:00",
       "eta_end": "Tue 09-22 18:00",
       "notes": "Handout sec 4 (T112). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: T122 adds a second session: in BOTH, rule vs K is P50 +327 / +542 ms, P95 -3,027 / -3,312, P99 -3,333 / -1,568 -- start from these.",
-      "order": 4
+      "order": 3
     },
     {
       "id": "T113",
@@ -2688,7 +2689,7 @@
       "eta_end": "Wed 09-23 18:00",
       "notes": "Handout sec 4 (T113) + sec 9 (per-process CPU, the split of a load's wall). machine_hours 0: smoke only, in a gap. The timers themselves are a term: T114 carries one timers-on / timers-off pair. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: T122's Qwen pair is +42 +/- 14 ms (t +3.0) with 0 declines -- time the hook's own path (pricing + load timing under the lock) on that arm first.",
       "priority": "P1",
-      "order": 5
+      "order": 4
     },
     {
       "id": "T123",
@@ -2711,7 +2712,7 @@
       "eta_end": "Wed 09-23 04:30",
       "notes": "Runner: scripts/t108_length_threshold.sh's DISK=0 arm in a concurrency loop; tests in the same commit; n = 1,000 per arm; PYTHONHASHSEED=0. To verify first: does vLLM 0.27.1's /metrics carry request queue and prefill time histograms. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): queued -- no new serving code; T110 session 3 runs instead if the runner is not tested by 20:00 | BUILT and committed 09-22 (ef21e7c): scripts/t123_gpu_load_pilot.sh <llama|qwen> <max-num-seqs> (T108's machinery verbatim + the two knobs + a /metrics scrape), tools/t123_analysis.py, tests/test_t123_gpu_load_pilot.py, launcher scripts/gated_t123_launch.sh (armed 10:29, waits for T124's marker, then FOUR sessions: llama/qwen at mns 4, then at mns 8 -- conc 1/4/8/16 each). FOUND IN THE BANKED LOGS BEFORE THE RUN: on Llama-2 the 16 GB CPU tier holds ~32K tokens and serves NO loads at all (lm_k1l_cpuonly: 0 'Retrieved' lines), so the CPU-level term is measurable on QWEN only (~230 loads per 1,000 requests) -- itself an answer to 'what about CPU memory' on a big-KV model; the analysis says NOT MEASURABLE, never zero.",
       "priority": "P1",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T120",
@@ -2732,7 +2733,7 @@
       "start": "Wed 09-23 10:00",
       "eta_end": "Wed 09-23 15:00",
       "notes": "Handout sec 7. Nothing in the chain waits for it. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: ADD the sar history to the archive -- sysstat keeps 7 days (HISTORY=7) and the rotation of 09-22 00:07 cost the healthy-day calibration files (sa06..sa13) and a refused launch; archive /var/log/sysstat daily beside SMART (first copy: logs/sar_archive/2026-09-22/), and ask the user whether to raise HISTORY (needs sudo).",
-      "order": 7
+      "order": 6
     },
     {
       "id": "T114",
@@ -2757,7 +2758,7 @@
       "eta_end": "Thu 09-24 04:00",
       "notes": "Handout sec 4 (T114). 10 arms x ~42 min. All levels of one model in ONE session; concurrency 8 is the banked anchor. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 8
+      "order": 7
     },
     {
       "id": "T115",
@@ -2780,7 +2781,7 @@
       "eta_end": "Fri 09-25 03:00",
       "notes": "Handout sec 4 (T115). Probe first (T120's series). Read wait arms with tools/wait_arm_trace.py before their TTFT. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-22: no longer doubles as T110's session 3 (T124 runs it); T115 is purely the SSD column of the five-term table.",
       "priority": "P1",
-      "order": 9
+      "order": 8
     },
     {
       "id": "T116",
@@ -2801,7 +2802,7 @@
       "eta_end": "Mon 09-28 12:00",
       "notes": "Handout sec 4 (T116). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 10
+      "order": 9
     },
     {
       "id": "T117",
@@ -2823,7 +2824,7 @@
       "eta_end": "Tue 09-29 18:00",
       "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 11
+      "order": 10
     },
     {
       "id": "T114b",
@@ -2846,7 +2847,7 @@
       "start": "Fri 09-25 20:00",
       "eta_end": "Fri 09-25 22:30",
       "notes": "Handout sec 9. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- OPTIONAL; machine-wide knob, shared-box check first",
-      "order": 12
+      "order": 11
     },
     {
       "id": "T118",
@@ -2868,7 +2869,7 @@
       "eta_end": "Wed 09-30 00:00",
       "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00",
       "priority": "P1",
-      "order": 13
+      "order": 12
     },
     {
       "id": "T119",
@@ -2891,7 +2892,7 @@
       "eta_end": "Thu 10-01 18:00",
       "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md",
       "priority": "P1",
-      "order": 14
+      "order": 13
     },
     {
       "id": "T124",
@@ -2914,7 +2915,7 @@
       "start": "Tue 09-22 09:15",
       "eta_end": "Tue 09-22 13:00",
       "notes": "REGISTERED 09-22 09:12, launched at once: tools/chain_gate.sh scripts/t110_finished_wait.sh && bash scripts/t110_finished_wait.sh f3 (arms lm_f3l_minret / lm_f3l_fin / lm_f3q_disk / lm_f3q_fin; logs/t110_finished_wait_f3_chain.log; launch log logs/t124_launch.log). The drive gate may ask for the probe again (day 22 now has store-all busy samples) -- a third point of the series. GPU persistence mode still OFF (sudo). Read each wait arm with tools/wait_arm_trace.py before its TTFT; commit each banked arm file inside the cool-down.",
-      "order": 2
+      "order": 1
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
