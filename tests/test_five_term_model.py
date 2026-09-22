@@ -228,3 +228,18 @@ class TheThreeContributions(unittest.TestCase):
         self.assertRegex(c2, r"claim the mechanism, not the observation")
         self.assertRegex(c2, r"IMPRESS.{0,120}Cache-Craft|Cache-Craft.{0,120}IMPRESS",
                          "'prior work decides one hop' is false as a blanket and both counterexamples must be named")
+
+    def test_the_retired_no_constant_framing_cannot_return_as_a_claim(self):
+        """'A rule with no constant' was the headline until 09-23. It is retired because every competitor can say it, and
+        because §5.1's own p IS a constant in the prototype — the sentence contradicted the paragraph two below it. It may
+        appear only where the text is retiring it."""
+        for m in re.finditer(r"[^.]*no constant[^.]*\.", self.flat):
+            self.assertRegex(m.group(0), r"retired|Earlier drafts",
+                             f"the retired framing is asserted again: {m.group(0).strip()[:120]}")
+
+    def test_the_two_sections_agree_where_the_decision_lives(self):
+        """§5.1 described the rule as living at LMCache's lookup while §3.5 and §5.2 move it to the scheduler side. A reader
+        who notices asks which is true; the answer must be in one place, not two."""
+        c1 = section(self.s5, "### 5.1", "### 5.2")
+        self.assertIn("decision point of §3.5", c1)
+        self.assertIn("scheduler side", c1)

@@ -367,22 +367,24 @@ sentence is dead, and by two years. GPU state is also already on the KV load pat
 HiCache terminates an in-flight storage read when the GPU is ready to run the request and prefills the remainder
 (`--hicache-storage-prefetch-policy=best_effort`); py-kvcache's repository compares a load time against a recompute time per hit
 with a `gpu_wait` term; Mooncake states an explicit "prefer to compute" rule (though its gate is a prefix-LENGTH ratio against a manually set
-constant, so it never prices a load against a recompute for the same hit -- see below). So this proposal never writes *"first to consider
+constant, so it never prices a load against a recompute for the same hit — see below). So this proposal never writes *"first to consider
 GPU load"*, *"nobody uses the GPU's state to stop or shorten a storage read"*, or *"our model is the minimum over the four
 times"*. What distinguishes the work is **where the numbers come from**: py-kvcache calibrates offline per node and model
 (*"Nothing is measured or fitted while serving"*) and re-zeroes its `gpu_wait` on every planning call; Mooncake fits its
-estimates offline and adjusts its threshold by hand -- and its compute-or-fetch branch is decided by a prefix-length ratio,
+estimates offline and adjusts its threshold by hand — and its compute-or-fetch branch is decided by a prefix-length ratio,
 so **the two options are never priced for the same hit**, which is the precise answer to "isn't this Mooncake?" (full text read
-2026-09-22: there is also no SSD in its evaluation -- the word appears six times in 23 pages, the text contains no storage
-bandwidth figure at all, and the pool is CPU memory over RDMA); HiCache does measure its storage tier -- its backends compute achieved bandwidth per operation and export it as a
-Prometheus histogram -- but **no policy reads it back**: the stop is a binary edge (with `best_effort`, the read is cut the
+2026-09-22: there is also no SSD in its evaluation — the word appears six times in 23 pages, the text contains no storage
+bandwidth figure at all, and the pool is CPU memory over RDMA); HiCache does measure its storage tier — its backends compute achieved bandwidth per operation and export it as a
+Prometheus histogram — but **no policy reads it back**: the stop is a binary edge (with `best_effort`, the read is cut the
 moment the prefill loop reaches the request with a free slot), its timeout budget is a hard-coded `2.0 s + 0.1 s per 1,024
 tokens`, and it models no recompute at all. So the sentence is **"no one uses a measured tier rate in the decision"**, never
 "no one measures the tier", which is false and checkable in a minute. Each sentence below is written to survive that comparison.
 
 ### 5.1 Contribution 1 — a threshold priced from BOTH resources, measured while serving
 
-At LMCache's lookup (`LocalDiskBackend.batched_contains` and its async twin), for each chunk hit:
+At the decision point of §3.5 — today LMCache's lookup inside each worker (`LocalDiskBackend.batched_contains` and its async
+twin), and on the scheduler side once the move of §3.5 is made, which is where `p` and `W` become visible at all — for each
+chunk hit:
 
 - `R` — the delivered rate of the tier, from a trailing window of completed loads (bytes / wall time), held at the
   last value when the window is empty;
@@ -396,8 +398,10 @@ At LMCache's lookup (`LocalDiskBackend.batched_contains` and its async twin), fo
 
 Decline the hit iff `t_set + (Q + h·k) / R − W ≥ p·h` (Proposition 1 with A7). A declined chunk reads as absent, so the engine
 recomputes it through its normal path — the rule adds no code to vLLM. Where the tier is fast enough that the
-inequality never holds (small-KV models, idle tiers), the rule is silent and costs nothing; that is the intended
-behaviour of a rule with no constant.
+inequality never holds (small-KV models, idle tiers), the rule is silent and costs nothing; that is the intended behaviour of a
+rule whose terms are **read from the machine rather than fitted to it**. (Earlier drafts called this "a rule with no constant".
+That framing is retired: every competitor can also say it has no tuned cap, and it is not what separates this work — §5.1's own
+`p` is a constant in the prototype today. What separates it is that no term comes from a calibration.)
 
 **What the 09-21 questions change, and why it is not cosmetic.** In the prototype `p` is a constant measured offline (300 µs/token
 on Llama-2, 240 on Qwen2.5), so the rule reads the drive and is blind to the GPU. Solved for the hit length the rule is
