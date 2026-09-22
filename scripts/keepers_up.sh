@@ -51,5 +51,9 @@ for spec in logs/host_state.csv:120 logs/nvme_temp.csv:120 logs/gpu_mem.csv:120 
 done
 echo "profile: $(powerprofilesctl get 2>/dev/null) epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
 echo "keepers: profile=$(pgrep -cf '^bash tools/profile_keeper\.sh') trim=$(pgrep -cf '^bash tools/trim_keeper\.sh') write_budget=$(pgrep -cf '^bash tools/write_budget_keeper\.sh') effect=$(pgrep -cf '^bash tools/effect_keeper\.sh') archiver=$(pgrep -cf '^bash tools/serve_log_archiver\.sh') drive=$(pgrep -cf '^bash tools/drive_keeper\.sh') gpu=$(pgrep -cf '^bash tools/gpu_keeper\.sh') arm_file=$(pgrep -cf '^bash tools/arm_file_keeper\.sh')"
-bash tools/write_budget_keeper.sh --check logs/write_budget.csv "${RLKV_WRITE_BUDGET_TB:-10}" | sed 's/^/write budget: /'
+# 09-22: this line passed a hard-coded 10 TB, the budget T32 REPLACED on 09-02 with 90 (set from the ~69 TB/day we
+# actually sustain back-to-back; 10 sits below the cost of a single pair). So the status line printed "OVER" on a
+# healthy night while the live keeper, which uses its own default, was quiet -- the "monitor that shouts during every
+# arm" failure the keeper's own header warns about. Let the keeper's default speak.
+bash tools/write_budget_keeper.sh --check logs/write_budget.csv ${RLKV_WRITE_BUDGET_TB:+"$RLKV_WRITE_BUDGET_TB"} | sed 's/^/write budget: /'
 exit $RC
