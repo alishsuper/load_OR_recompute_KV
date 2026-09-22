@@ -2695,7 +2695,7 @@
     },
     {
       "id": "T123",
-      "status": "running -- session 2 of 4 (qwen, max-num-seqs 4)",
+      "status": "running -- session 3 of 4 (llama, max-num-seqs 8)",
       "title": "PILOT OF THE GPU-LOAD SWEEP: LMCache CPU tier only (no SSD in the path), Llama-2, client concurrency 1 / 4 / 8 / 16 in one session, read from what is ALREADY logged (LMCache's 'Retrieved ... cost' lines, the client's TTFT, vLLM's own queue-time / prefill-time metrics if 0.27.1 exposes them)",
       "why": "Before building timers, see what the existing logs say under GPU load: it picks T114's load levels, shows where a queue forms, and tells T113 which terms to instrument first. The cheaper design first.",
       "passes_if": "VALID if all four arms bank with verdict PASS, hit tokens > 0, and concurrency 8 lands within the pairing band of the banked cpu-only arms (the anchor); deliverable = per level, the distribution of DRAM-load time, TTFT and (if exposed) queue and prefill time.",
