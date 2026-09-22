@@ -21,7 +21,15 @@ Output:
   data/sched/<tag>_truth.json  -- per-index regime labels (analysis ONLY;
                                   no policy may read this)
 
-Usage: mk_stoch_sched.py SEED N_REQUESTS OUT_TAG
+Usage: mk_stoch_sched.py SEED N_REQUESTS OUT_TAG [WORKERS]
+       WORKERS = "burst=32,mid=16,drain=4" -- the per-regime concurrency allowance.
+
+A LOAD AXIS, added 2026-09-22. The worker levels are the only thing the RNG does not touch: it draws regime NAMES, segment
+COUNTS and pause lengths, never the allowance. So the same SEED and N with different WORKERS emits a byte-identical pattern --
+same segment boundaries, same regimes per index, same pauses -- at a different level, which is the one-variable load axis this
+project's pairing rules want. It exists because `--concurrency` turned out NOT to be a load axis: the client's worker count is
+capped per index by THIS file, so the T123 pilot's concurrency-16 arm never exceeded 8 in flight and duplicated its
+concurrency-8 arm (measured 09-22: mean in flight 6.77 vs 6.76). To offer more load, raise the allowance here.
 """
 import json
 import os
@@ -41,6 +49,13 @@ REGIMES = {
     "mid":    {"workers": 4, "count": (30, 70),  "weight": 0.25},
     "drain":  {"workers": 1, "count": (8, 20),   "weight": 0.30},
 }
+if len(sys.argv) > 4:                       # "burst=32,mid=16,drain=4": the level, not the pattern
+    for part in sys.argv[4].split(","):
+        name, _, val = part.partition("=")
+        name = name.strip()
+        if name not in REGIMES:
+            sys.exit(f"unknown regime {name!r}; expected one of {sorted(REGIMES)}")
+        REGIMES[name]["workers"] = int(val)
 # Pause after a segment: probability and length range (seconds). Long
 # pauses (> ~25s) exceed what a lead-12 warm survives at Qwen retention;
 # the clairvoyant fires LATE inside them, a fixed rule fires at entry.
@@ -82,4 +97,6 @@ n_burst = sum(s["count"] for s in segments if s["regime"] == "burst")
 n_drain = sum(s["count"] for s in segments if s["regime"] == "drain")
 print(f"{TAG}: {len(segments)} segments, {len(pauses)} pauses "
       f"(total pause {sum(p['seconds'] for p in pauses):.0f}s), "
-      f"burst={n_burst} mid={N-n_burst-n_drain} drain={n_drain} of {N}")
+      f"burst={n_burst} mid={N-n_burst-n_drain} drain={n_drain} of {N}; "
+      f"workers " + "/".join(f"{r}={REGIMES[r]['workers']}" for r in ("burst", "mid", "drain"))
+      + f", peak {max(s['workers'] for s in segments)}")
