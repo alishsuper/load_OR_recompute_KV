@@ -332,5 +332,34 @@
    "source": "T100 sweep",
    "verdict": "ADMITTED at rank 1 on 2026-09-20 with the user's go; PBKV displaced. The survey deck was renumbered in the same commit (01a-01c are py-kvcache's figures, awaiting the user's check like every set before them)."
   }
- ]
+ ],
+ "_figures_pending": {
+  "declared": "2026-09-23",
+  "why": "The 09-22 admission of SGLang HiCache at rank 3 (user: 'let's add hicache to top-10 too') renumbered ranks 3-7 and evicted 'HBF Sucks?'. slides/paper_survey still carries the 09-20 numbering, whose 30 figures the user approved one paper at a time. Catching up means regenerating 15 figures under new rank prefixes, retiring hbf's three, and DRAWING THREE NEW ONES for HiCache -- figure work that waits for the user's go, because a figure is never edited unasked. Declared here so the disagreement is owned and visible rather than silently tolerated or silently fixed.",
+  "stale_ranks": {
+   "cacheflow-2604.25080.pdf": [
+    3,
+    4
+   ],
+   "mtds-s40747-025-02200-4.pdf": [
+    4,
+    5
+   ],
+   "impress-fast25.pdf": [
+    5,
+    6
+   ],
+   "lmcache-2510.09665.pdf": [
+    6,
+    7
+   ]
+  },
+  "in_figures_not_in_registry": [
+   "hbf-sucks-2608.11668.pdf"
+  ],
+  "in_registry_without_figures": [
+   "SGLang HiCache — hierarchical KV cache with GPU-gated storage prefetch"
+  ],
+  "clears_when": "the user approves the renumber; then slides/paper_survey is rebuilt and this whole block is DELETED. tests/test_fig_0905.py fails if any entry here stops being true, so it cannot outlive the problem."
+ }
 }

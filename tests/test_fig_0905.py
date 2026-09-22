@@ -53,7 +53,8 @@ class FigTest(unittest.TestCase):
         cls.t = {n: _texts(pth) for n, pth in cls.path.items()}
         cls.flat = {n: _norm(_texts(pth, " ")) for n, pth in cls.path.items()}
         with open(os.path.join(REPO, "data", "related_top10.json")) as fh:
-            cls.registry = json.load(fh)["works"]
+            cls.reg_raw = json.load(fh)
+        cls.registry = cls.reg_raw["works"]
 
     # ------------------------------------------------------------------ the folder and the files
     def test_every_figure_written_and_well_formed(self):
@@ -99,16 +100,59 @@ class FigTest(unittest.TestCase):
             self.assertGreaterEqual(len(letters), 2, rank)
 
     def test_every_paper_sits_at_its_registry_rank(self):
-        """The file prefix and the header badge are the rank in data/related_top10.json."""
-        by_pdf = {os.path.basename(w["pdf"]): w for w in self.registry}
+        """The file prefix and the header badge are the rank in data/related_top10.json.
+
+        09-23: this raised TypeError instead of failing, because it indexed the registry by PDF basename and a row's
+        `pdf` can now be null. That is not a corrupt row -- the registry's own `_what` says so: the list was widened on
+        09-22 to published papers AND shipped systems, and a shipped row (SGLang HiCache) carries source_kind='shipped',
+        a pinned ref and no PDF, because there is no paper to keep. A test that cannot express the shape the register is
+        documented to have will crash on the first correct row rather than check anything."""
+        by_pdf = {os.path.basename(w["pdf"]): w for w in self.registry if w.get("pdf")}
+        pend = self.reg_raw.get("_figures_pending", {})
+        stale, orphan = pend.get("stale_ranks", {}), pend.get("in_figures_not_in_registry", [])
         for key, P in f.PAPERS.items():
-            self.assertIn(P["pdf"], by_pdf, key)
-            self.assertEqual(P["rank"], by_pdf[P["pdf"]]["rank"], key)
+            if P["pdf"] not in by_pdf:
+                self.assertIn(P["pdf"], orphan,
+                              f"{key} has figures but is not in the top-10, and the gap is not declared in "
+                              f"_figures_pending.in_figures_not_in_registry")
+            elif P["rank"] != by_pdf[P["pdf"]]["rank"]:
+                self.assertEqual(stale.get(P["pdf"]), [P["rank"], by_pdf[P["pdf"]]["rank"]],
+                                 f"{key} sits at figure rank {P['rank']} and registry rank "
+                                 f"{by_pdf[P['pdf']]['rank']}, and _figures_pending does not declare exactly that")
             figs = [n for n, _ in f.FIGURES if n.startswith(f"{P['rank']:02d}")]
             self.assertTrue(figs, key)
             for i, n in enumerate(figs, 1):
                 self.assertIn(f"paper {P['rank']} of {f.N_PAPERS} · figure {i} of {len(figs)}", self.flat[n], n)
                 self.assertIn(P["title"], self.flat[n], n)
+
+    def test_the_pending_figure_work_is_declared_accurately_and_not_a_moment_longer(self):
+        """A declared exception that nobody has to clear becomes a way to silence the check forever.
+
+        The 09-22 top-10 change (SGLang HiCache admitted at rank 3, 'HBF Sucks?' evicted) renumbered ranks 3-7, and the
+        30 approved figures in slides/paper_survey still carry the 09-20 numbering. Catching up means regenerating 15
+        figures, retiring three and DRAWING THREE NEW ONES -- the user's call, because a figure is never edited unasked.
+        So the lag is declared in data/related_top10.json's _figures_pending, and this asserts the declaration is exactly
+        true: every entry in it must still be a real disagreement. When the figures are rebuilt the block must be
+        DELETED, and if it is left behind this test fails."""
+        pend = self.reg_raw.get("_figures_pending")
+        if pend is None:
+            return                                          # nothing pending: the figures and the registry agree
+        by_pdf = {os.path.basename(w["pdf"]): w for w in self.registry if w.get("pdf")}
+        fig_rank = {P["pdf"]: P["rank"] for P in f.PAPERS.values()}
+        for pdf, pair in pend.get("stale_ranks", {}).items():
+            self.assertIn(pdf, fig_rank, f"{pdf} is declared stale but has no figures")
+            self.assertIn(pdf, by_pdf, f"{pdf} is declared stale but is not in the registry")
+            self.assertEqual([fig_rank[pdf], by_pdf[pdf]["rank"]], pair,
+                             f"{pdf}'s declared ranks {pair} are no longer what the two files say -- "
+                             f"if the figures were rebuilt, delete _figures_pending")
+        for pdf in pend.get("in_figures_not_in_registry", []):
+            self.assertIn(pdf, fig_rank, f"{pdf} is declared as an orphan figure but has no figures")
+            self.assertNotIn(pdf, by_pdf, f"{pdf} is declared absent from the top-10 but is in it")
+        for name in pend.get("in_registry_without_figures", []):
+            self.assertTrue(any(w.get("name") == name or w.get("cite") == name for w in self.registry),
+                            f"{name} is declared as a work awaiting figures but is not in the registry")
+        for field in ("declared", "why", "clears_when"):
+            self.assertTrue(str(pend.get(field, "")).strip(), f"_figures_pending needs a {field}")
 
     # ------------------------------------------------------------------ the guards are armed
     def test_fit_refuses_a_line_that_does_not_fit_its_column(self):
