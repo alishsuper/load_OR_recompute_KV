@@ -158,8 +158,9 @@
   },
   {
    "work": "Mooncake (2407.00079)",
-   "reason": "Production anchor citation, but multi-node cluster KV pool — not runnable on one 2x3090 box and no fetch decision.",
-   "date": "2026-09-02"
+   "reason": "Production anchor citation, but multi-node cluster KV pool. || RE-EXAMINED 2026-09-22, FULL TEXT (23 pp, docs/analysis/reference_notes/mooncake-2407.00079.md): the displacement STANDS, and the 09-02 reason needs one clause struck and one sharpened. STRUCK -- 'no fetch decision' is false: sec 6.2 states an explicit 'we prefer to compute the input tokens if the best remote prefix match length is no larger than the current local reusable prefix multiplied by a threshold'. SHARPENED -- the gate is a prefix-LENGTH RATIO against a constant 'currently adjusted manually' (fn. 1), so Algorithm 1's if/else picks which formula applies to a candidate and MOONCAKE NEVER PRICES A LOAD TIME AGAINST A RECOMPUTE TIME FOR THE SAME HIT; what it declines is the marginal remote transfer, not a hit. DECISIVE for criterion 2: there is NO SSD in the evaluation -- 'SSD' occurs 6 times in 23 pages, all framing, and the text contains ZERO occurrences of 'GB/s' or 'NVMe' (verified independently by the main session); the pool is 'The KVCache pool in CPU memory' over 800 Gbps RDMA, on a dummy LLaMA2-70B, with the one experiment that exercises sec 6.2 run 'using idle machines overnight'. Score 1.5 of 4 against a list whose weakest current entry scores 2. ALSO: this PDF is the arXiv PREPRINT TECH REPORT, not the FAST'25 paper -- a separate, differently-titled Mooncake paper exists at FAST'25 which we have NOT read; never cite this artifact as FAST'25 and treat peer_reviewed as false.",
+   "date": "2026-09-02",
+   "re_examined": "2026-09-22 (full text; verdict unchanged: stays out)"
   },
   {
    "work": "PEEK (2607.02525)",

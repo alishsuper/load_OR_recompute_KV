@@ -359,12 +359,16 @@ but independent.
 quotations checked at source) found that GPU state is already on the KV load path in three shipped or published systems: SGLang
 HiCache terminates an in-flight storage read when the GPU is ready to run the request and prefills the remainder
 (`--hicache-storage-prefetch-policy=best_effort`); py-kvcache's repository compares a load time against a recompute time per hit
-with a `gpu_wait` term; Mooncake states an explicit "prefer to compute" rule. So this proposal never writes *"first to consider
+with a `gpu_wait` term; Mooncake states an explicit "prefer to compute" rule (though its gate is a prefix-LENGTH ratio against a manually set
+constant, so it never prices a load against a recompute for the same hit -- see below). So this proposal never writes *"first to consider
 GPU load"*, *"nobody uses the GPU's state to stop or shorten a storage read"*, or *"our model is the minimum over the four
 times"*. What distinguishes the work is **where the numbers come from**: py-kvcache calibrates offline per node and model
 (*"Nothing is measured or fitted while serving"*) and re-zeroes its `gpu_wait` on every planning call; Mooncake fits its
-estimates offline and adjusts its threshold by hand; HiCache measures neither the drive nor the recompute and so compares
-nothing. Each sentence below is written to survive that comparison.
+estimates offline and adjusts its threshold by hand -- and its compute-or-fetch branch is decided by a prefix-length ratio,
+so **the two options are never priced for the same hit**, which is the precise answer to "isn't this Mooncake?" (full text read
+2026-09-22: there is also no SSD in its evaluation -- the word appears six times in 23 pages, the text contains no storage
+bandwidth figure at all, and the pool is CPU memory over RDMA); HiCache measures neither the drive nor the recompute and so
+compares nothing. Each sentence below is written to survive that comparison.
 
 ### 5.1 Contribution 1 — a threshold priced from BOTH resources, measured while serving
 
