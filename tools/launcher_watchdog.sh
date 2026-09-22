@@ -1,0 +1,67 @@
+#!/bin/bash
+# KEEP AN ARMED LAUNCHER ARMED (2026-09-22, 23:45).
+#
+# WHY. Tonight's chain is pilot -> merge the term timers -> the GPU-load sweep, and each stage waits for the previous stage's
+# MARKER. At 23:39 a routine check found `scripts/gated_t113_merge.sh` simply gone: logs/t113_merge.log did not exist at all, so
+# it had not merely exited, it had never written its first line since being started. Its most likely end is the one I watched
+# happen to the SMART archiver an hour earlier -- a detached process dying with the shell task that spawned it. Nothing noticed,
+# because a launcher that is waiting and a launcher that is dead look identical from outside: both are silent. The sweep would
+# have waited twelve hours for a marker nobody was left to write, and the night would have been lost with no alert.
+#
+# WHAT IT DOES. Every 60 s, for each (script, marker-file, marker-string) it is given: if the marker is already written, stop
+# watching that one -- its job is done. Otherwise, if no process is running that script, start it again, detached, and say so.
+#
+# WHY THIS IS SAFE TO RESTART. It restarts a LAUNCHER, never an arm. Every launcher here is written to be re-runnable: it waits
+# for its predecessor's marker, then re-checks holds, alerts, a clean tree and a quiet box immediately before acting, and
+# refuses rather than guesses. Starting a second copy is prevented by the process check; starting a copy after the work is done
+# is prevented by the marker check. It will not restart anything once logs/ARM_ALERT or its own hold marker exists, because at
+# that point a human has to look.
+#
+# TESTING THIS FILE. The watch list is overridable with RLKV_WATCHDOG_LIST (entries separated by ";"), and the test MUST use it
+# with script names that cannot match production. Writing the test against the real names cost the chain twice on 09-22: a bare
+# `pkill -f "bash scripts/gated_t113_merge.sh"` in a throwaway directory matches the REAL launcher, because pkill -f reads every
+# process's whole command line and does not care which directory you are standing in. Kill by PID in tests, never by pattern
+# (09-06, exit 144).
+#
+# Usage: tools/launcher_watchdog.sh [period_s]     (the watch list is below, edited per chain)
+set -u
+cd "$(dirname "$0")/.." || exit 1
+PERIOD=${1:-60}
+LOG=logs/launcher_watchdog.log
+say() { echo "$(date '+%m-%d %H:%M:%S') [wd] $*" >> "$LOG"; }
+
+# script | marker file | marker string that means "this launcher's work is finished, stop watching"
+if [ -n "${RLKV_WATCHDOG_LIST:-}" ]; then
+  IFS=';' read -r -a WATCH <<< "$RLKV_WATCHDOG_LIST"
+else
+  WATCH=(
+    "scripts/gated_t113_merge.sh|logs/t113_merge.log|=== T113 MERGED"
+    "scripts/gated_t114_launch.sh|logs/t114_launch.log|=== T114 FINISHED"
+  )
+fi
+
+say "up (period ${PERIOD}s), watching ${#WATCH[@]} launcher(s)"
+while true; do
+  if [ -f logs/LAUNCHER_WATCHDOG_HOLD ]; then sleep "$PERIOD"; continue; fi
+  LIVE=0
+  for spec in "${WATCH[@]}"; do
+    SCRIPT=${spec%%|*}; REST=${spec#*|}; MARKFILE=${REST%%|*}; MARK=${REST#*|}
+    # done? then this one is finished, not missing
+    grep -q "$MARK" "$MARKFILE" 2>/dev/null && continue
+    # a launcher that REFUSED wrote why; restarting it would only make it refuse again, and loudly
+    grep -qE "=== [A-Z0-9]+ (NOT MERGED|NOT RUN|REFUSED)" "$MARKFILE" 2>/dev/null && continue
+    LIVE=$((LIVE+1))
+    pgrep -f "bash $SCRIPT" >/dev/null 2>&1 && continue
+    if [ -f logs/ARM_ALERT ]; then
+      say "$SCRIPT is not running and its marker is unwritten, but logs/ARM_ALERT is present -- NOT restarting: $(head -c 120 logs/ARM_ALERT)"
+      continue
+    fi
+    say "RESTARTING $SCRIPT: no process, no marker in $MARKFILE, no alert"
+    nohup setsid bash "$SCRIPT" >/dev/null 2>&1 </dev/null &
+    disown 2>/dev/null
+    sleep 5
+    if pgrep -f "bash $SCRIPT" >/dev/null 2>&1; then say "  $SCRIPT is up again"; else say "  $SCRIPT DID NOT COME UP -- a human has to look"; fi
+  done
+  [ "$LIVE" = "0" ] && { say "every watched launcher has written its marker; standing down"; exit 0; }
+  sleep "$PERIOD"
+done
