@@ -178,6 +178,12 @@ def derive(task, ps_out):
                 return st
         return "running" if running else None
 
+    if runner_logs and tid.lower() != stem_for(tid) and not any(
+            re.search(rf"=== {re.escape(tid.upper())}\b", open(l, errors="ignore").read()) for l in runner_logs):
+        # 09-23: T114b shares T114's stem, so T114's own chain log read as T114b "started, 4 arm(s) banked, no marker yet"
+        # every hour. A variant's state comes from a log whose marker NAMES the variant; otherwise the stored text stands.
+        return "running" if running and any(tid.lower() in os.path.basename(l) for l in runner_logs) else None
+
     if runner_logs:
         text = open(runner_logs[0], errors="ignore").read()
         banked = len(re.findall(r"^\s*\d\d:\d\d:\d\d\s+BANKED ", text, re.M))

@@ -37,7 +37,9 @@ class TheRunner(unittest.TestCase):
             a = text.index('Q=0\nsay "waiting for 5 quiet minutes (no engine)"\n'); return text[a:text.index(end, a)]
         ours = mach(read(R), "\nphase_$PHASE\n#")
         theirs = mach(read(T114), "\nphase_$PHASE\n#")
-        ours = ours.replace("rlkv-t115-", "rlkv-t114-").replace("CONCURRENCY=$CONC_CAP $EXTRA \\\n", "CONCURRENCY=$CONC_CAP \\\n")
+        # 09-23 13:15: T114's client line gained $EXTRA too (the stamping fix, 36035fc), so the two runners are now identical
+        # there and the normalisation that declared it a difference had to go -- the chain gate refused T115 on this line.
+        ours = ours.replace("rlkv-t115-", "rlkv-t114-")
         self.assertEqual(ours.rstrip("\n"), theirs.rstrip("\n"))
 
     def test_the_load_axis_is_the_schedule_at_b4_never_concurrency(self):
@@ -147,6 +149,35 @@ class TheLauncher(unittest.TestCase):
         t = read(L)
         for word in ("vllm" + " serve", "bench_" + "client"):
             self.assertNotIn(word, t)
+
+
+
+class TheClientLineActuallyRuns(unittest.TestCase):
+    """09-23 13:56: T115's first arm died twice with `client exit 127` -- command not found -- before its first request.
+    $EXTRA had been put on the client line as a bare word; bash treats only LITERAL assignment words as an env prefix, and
+    a word that becomes an assignment by expansion is the command name. So `RLKV_TERM_TIMERS=1` was executed as a program.
+    The engine line never had this problem because it goes through `env`. This test EXECUTES the client prefix with a fake
+    client and a non-empty EXTRA, which is the only kind of test that catches it."""
+
+    def client_block(self):
+        t = read(R)
+        start = t.rindex("\n", 0, t.index("RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE")) + 1
+        end = t.index("\n", t.index('--out "$PWD/results', start))
+        return t[start:end]
+
+    def test_it_goes_through_env(self):
+        block = self.client_block()
+        first = [l for l in block.splitlines() if not l.strip().startswith("#")][0]
+        self.assertTrue(first.strip().startswith("env "), "the client line must be invoked through env:\n" + first)
+
+    def test_the_prefix_executes_with_an_expanded_assignment(self):
+        block = self.client_block()
+        # replace the real client with `true`, feed it a non-empty EXTRA, and RUN it
+        block = block.replace('.venv/bin/python3 "${B}ient.py"', "true")
+        script = ("set -u\nLM_DISK_DIR=/tmp; PWD=/tmp; SCHED=x; ARM=a; MNS=4; TP=1; CONC_CAP=64; B=x; WORKLOAD=w; LM_PORT=1; MODEL=m; LM_REQS=1\n"
+                  "EXTRA='RLKV_TERM_TIMERS=1 LMCACHE_MIN_RETRIEVE_TOKENS=4096'\n" + block + "\n")
+        r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, "the client prefix does not execute with an expanded assignment:\n" + r.stderr[-400:])
 
 
 if __name__ == "__main__":

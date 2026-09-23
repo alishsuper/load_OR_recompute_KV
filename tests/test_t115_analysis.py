@@ -68,7 +68,11 @@ class Tree:
         with open(os.path.join(self.tmp, "logs", f"device_reads_{name}.json"), "w") as fh:
             json.dump({"bytes_read": 12_000_000_000}, fh)
         with open(os.path.join(self.tmp, "logs", f"ttft_feed_{name}.jsonl"), "w") as fh:
-            fh.write("{}\n" * (n_ok if feed is None else feed))
+            ids = n_ok if feed is None else feed
+            for i in range(ids):
+                fh.write('{"rid": "rlkv%06d", "ttft": 1.0}\n' % i)
+                if i % 3 == 0:                          # a third of the ids logged twice, as the real feed does
+                    fh.write('{"rid": "rlkv%06d", "ttft": 1.0}\n' % i)
         if void:
             open(os.path.join(self.tmp, "logs", f".substrate_void_{name}"), "w").close()
 
@@ -155,7 +159,7 @@ class Validity(unittest.TestCase):
         cases = {
             "not banked": dict(lk_s32b4=dict(banked=False)),
             "Errno 28": dict(lr_s8b4=dict(enospc=2)),
-            "join degenerated": dict(lk_s8b4=dict(feed=600)),
+            "join degenerated": dict(lk_s8b4=dict(feed=600)),          # 600 distinct ids for 1,000 requests
             "VOIDED": dict(lr_s32b4=dict(void=True)),
             "INERT": dict(lk_s8b4=dict(inert=True)),
             "timers absent": dict(lk_s8b4=dict(timed=False)),

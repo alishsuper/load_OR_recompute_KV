@@ -130,7 +130,18 @@ def read_arm(arm, phase):
         with open(dr) as fh:
             r["device_bytes"] = json.load(fh).get("bytes_read")
     feed = os.path.join(ROOT, "logs", f"ttft_feed_{arm}.jsonl")
-    r["feed_rows"] = sum(1 for _ in open(feed)) if os.path.exists(feed) else 0
+    # DISTINCT request ids, not rows: a real 1,000-request arm's feed has 1,340 rows because 340 ids are logged twice
+    # (T114's anchor, read 09-23); the join degenerates when ids are MISSING, never when one is repeated.
+    r["feed_rows"] = 0
+    if os.path.exists(feed):
+        seen = set()
+        with open(feed) as fh:
+            for line in fh:
+                try:
+                    seen.add(json.loads(line)["rid"])
+                except (ValueError, KeyError):
+                    continue
+        r["feed_rows"] = len(seen)
     r["void"] = os.path.exists(os.path.join(ROOT, "logs", f".substrate_void_{arm}"))
     r["trace"] = None
     if r["gate_on"] and text:
@@ -173,7 +184,7 @@ def validity(rows):
             bad.append(f"{r['arm']} VOIDED by substrate")
         n_ok = r["summary"].get("n_ok") or 0
         if r["feed_rows"] and abs(r["feed_rows"] - n_ok) > 0.05 * max(n_ok, 1):
-            bad.append(f"{r['arm']} feed rows {r['feed_rows']} vs n_ok {n_ok}: the join degenerated (T89)")
+            bad.append(f"{r['arm']} feed has {r['feed_rows']} distinct ids vs n_ok {n_ok}: the join degenerated (T89)")
     return ("VALID", "every arm banked with loads, timers active, feed joined, no Errno 28, no VOID") if not bad \
         else ("INVALID", "; ".join(bad))
 
