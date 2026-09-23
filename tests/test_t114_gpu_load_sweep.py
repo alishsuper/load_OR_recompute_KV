@@ -38,6 +38,11 @@ class TheRunner(unittest.TestCase):
         # this is written, so it is not edited (09-07: rewriting a .sh a shell is executing kills it mid-run).
         ours = "\n".join(l for l in ours.splitlines()
                          if "RLKV_TTFT_FEED" not in l and "MAX_NUM_SEQS=" not in l) + "\n"
+        # and the env prefix on the client line (09-23): the pilot's client line carries no expanded assignment, so it
+        # needs none; ours does, and without `env` an expanded assignment is executed as the command (exit 127).
+        ours = ours.replace("  env RLKV_SSD_DIR=", "  RLKV_SSD_DIR=")
+        ours = "\n".join(l for l in ours.splitlines() if not l.strip().startswith("# `env`") and "is not an" not in l
+                         and "env prefix to bash" not in l and "always went through env" not in l) + "\n"
         self.assertEqual(ours.rstrip("\n"), theirs.rstrip("\n"))
 
     def test_the_two_by_two_is_schedule_x_batch(self):
@@ -158,6 +163,35 @@ class TheAnalysis(unittest.TestCase):
         out = buf.getvalue()
         self.assertLess(out.index("REGISTERED PREDICTIONS"), out.index("cell "))
         self.assertIn("cells banked: 0 of 4", out)
+
+
+
+class TheClientLineActuallyRuns(unittest.TestCase):
+    """09-23 13:56: T115's first arm died twice with `client exit 127` -- command not found -- before its first request.
+    $EXTRA had been put on the client line as a bare word; bash treats only LITERAL assignment words as an env prefix, and
+    a word that becomes an assignment by expansion is the command name. So `RLKV_TERM_TIMERS=1` was executed as a program.
+    The engine line never had this problem because it goes through `env`. This test EXECUTES the client prefix with a fake
+    client and a non-empty EXTRA, which is the only kind of test that catches it."""
+
+    def client_block(self):
+        t = read(R)
+        start = t.rindex("\n", 0, t.index("RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE")) + 1
+        end = t.index("\n", t.index('--out "$PWD/results', start))
+        return t[start:end]
+
+    def test_it_goes_through_env(self):
+        block = self.client_block()
+        first = [l for l in block.splitlines() if not l.strip().startswith("#")][0]
+        self.assertTrue(first.strip().startswith("env "), "the client line must be invoked through env:\n" + first)
+
+    def test_the_prefix_executes_with_an_expanded_assignment(self):
+        block = self.client_block()
+        # replace the real client with `true`, feed it a non-empty EXTRA, and RUN it
+        block = block.replace('.venv/bin/python3 "${B}ient.py"', "true")
+        script = ("set -u\nLM_DISK_DIR=/tmp; PWD=/tmp; SCHED=x; ARM=a; MNS=4; TP=1; CONC_CAP=64; B=x; WORKLOAD=w; LM_PORT=1; MODEL=m; LM_REQS=1\n"
+                  "EXTRA='RLKV_TERM_TIMERS=1 LMCACHE_MIN_RETRIEVE_TOKENS=4096'\n" + block + "\n")
+        r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, "the client prefix does not execute with an expanded assignment:\n" + r.stderr[-400:])
 
 
 if __name__ == "__main__":
