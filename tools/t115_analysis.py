@@ -42,7 +42,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
-from prefill_under_load import DEFAULT_C_US, REQ_RE       # noqa: E402
+from prefill_under_load import DEFAULT_C_US, prefilled_from_text   # noqa: E402
 from t123_analysis import hist_quantile, parse_prom_histograms  # noqa: E402
 from wait_arm_trace import load_times, report as trace_report   # noqa: E402
 
@@ -77,12 +77,11 @@ def _counter(text, name):
 
 
 def _prefilled(text):
-    """Tokens the engine prefilled, summed over requests, as tools/prefill_under_load counts them."""
-    tot = 0
-    for m in REQ_RE.finditer(text):
-        total, computed, hit = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        tot += max(total - max(computed, hit), 1)
-    return tot
+    """MEAN tokens the engine prefilled per request, as tools/prefill_under_load counts them (declined hits included). 09-23: this
+    returned the SUM over requests while p divides a per-request mean by it, so the Llama half's table printed p ~ 1 us/token on
+    every arm; the chain log carries that reading, the results note carries the corrected one."""
+    mean, _, _ = prefilled_from_text(text)
+    return mean
 
 
 def read_arm(arm, phase):
