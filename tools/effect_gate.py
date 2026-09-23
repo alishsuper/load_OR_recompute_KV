@@ -37,6 +37,7 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
 import os
 import re
 import sys
+import time
 
 
 _RLKV_ID = re.compile(r"rlkv\d{6}")
@@ -78,7 +79,79 @@ def _last_tier_line(text):
     return m.group(0) if m else None
 
 
+HOST_STATE = "logs/host_state.csv"
+
+
+def host_profile_by_effect(arm, marker=None, csv_path=None, now=None, grace_s=60):
+    """T114b (09-23). An arm that declares a host power profile -- logs/.host_profile_<arm>, written by the runner before the
+    engine starts as 'profile=<p> start=<epoch>' and closed with 'end=<epoch>' -- is judged by EFFECT: every logs/host_state.csv
+    row from grace_s after that start to the end (or now) must read that profile. The failure this guards is 08-28 21:24:51,
+    when the profile keeper re-pinned `performance` in the same second the runner set power-saver and the treatment arm ran as
+    a second control. Keyed on the marker (a property of the arm), never on its name. None when the arm declares nothing;
+    otherwise [(kind, message)] with kind in ok / fail / note. Too few rows is a FAIL, not a pass: a sampler that is not
+    running verifies nothing."""
+    marker = marker or f"logs/.host_profile_{arm}"
+    if not os.path.exists(marker):
+        return None
+    txt = open(marker, errors="replace").read()
+    m = re.search(r"profile=(\S+) start=(\d+)", txt)
+    if not m:
+        return [("fail", f"host profile marker {marker} is unreadable: {txt[:80]!r}")]
+    want, start = m.group(1), int(m.group(2))
+    e = re.search(r"end=(\d+)", txt)
+    end = int(e.group(1)) if e else int(now if now is not None else time.time())
+    rows = []
+    try:
+        with open(csv_path or HOST_STATE) as fh:
+            hdr = fh.readline().strip().split(",")
+            ti, pi, mi = hdr.index("t"), hdr.index("profile"), hdr.index("cpu_mhz_mean")
+            for line in fh:
+                f = line.rstrip("\n").split(",")
+                if len(f) <= max(ti, pi, mi):
+                    continue
+                try:
+                    t = int(f[ti])
+                except ValueError:
+                    continue
+                if start + grace_s <= t <= end:
+                    rows.append((t, f[pi], f[mi]))
+    except (OSError, ValueError) as exc:
+        return [("fail", f"host profile by effect: cannot read {csv_path or HOST_STATE} ({exc}) -- a guard that cannot read is a guard that passes")]
+    if len(rows) < 2:
+        return [("fail", f"host profile by effect: {len(rows)} host_state row(s) inside the arm (need >= 2) -- the sampler is not "
+                         f"running, so {want!r} is asserted, not verified")]
+    wrong = [(t, prof) for t, prof, _ in rows if prof != want]
+    out = []
+    if wrong:
+        out.append(("fail", f"host profile by effect: {len(wrong)} of {len(rows)} rows read {wrong[0][1]!r}, not {want!r} (first at "
+                            f"{wrong[0][0]}) -- the keeper or another hand changed the profile mid-arm; the arm is a second control"))
+    else:
+        out.append(("ok", f"host profile by effect: all {len(rows)} host_state rows inside the arm read {want!r}"))
+    mhz = []
+    for _, _, x in rows:
+        try:
+            mhz.append(float(x))
+        except ValueError:
+            pass
+    if mhz:
+        out.append(("note", f"cpu_mhz_mean over the arm: mean {sum(mhz) / len(mhz):,.0f}, min {min(mhz):,.0f}, max {max(mhz):,.0f} "
+                            f"({len(mhz)} samples)"))
+    return out
+
+
 def judge(arm, text, n, lmcache=False):
+    """The serve-log judgement, then (T114b, 09-23) the host profile by effect -- a wrapper, so that every early return of the
+    body (the stock arm's, the pre-LMCache arms') is covered and a control arm is held to its declared profile exactly as the
+    treatment arm is."""
+    verdict, lines = _judge(arm, text, n, lmcache)
+    bad = verdict != "PASS"
+    for kind, msg in (host_profile_by_effect(arm) or []):
+        lines.append(f"  {'PASS' if kind == 'ok' else 'FAIL' if kind == 'fail' else 'NOTE'}  {msg}")
+        bad = bad or kind == "fail"
+    return ("FAIL" if bad else "PASS"), lines
+
+
+def _judge(arm, text, n, lmcache=False):
     lines, bad = [], []
     def ok(msg): lines.append(f"  PASS  {msg}")
     def fail(msg): lines.append(f"  FAIL  {msg}"); bad.append(msg)

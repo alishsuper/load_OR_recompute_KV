@@ -180,6 +180,7 @@ def stamp(extra_env=()):
                 # variable, and an unstamped variable makes the pairing gate read that pair as A/A.
                 "LMCACHE_MIN_RETRIEVE_TOKENS",   # 09-23: LMCache's OWN threshold is a treatment (T108/T110/T115); it reached the engine only, so a K arm stamped like its control
                 "RLKV_TERM_TIMERS", "RLKV_TERM_TIMERS_PERIOD_S",   # 09-23: the reporter's period is read by the hook, so it is stamped
+                "RLKV_HOST_PROFILE",   # 09-23 T114b: the host power profile IS the treatment; unstamped, its pair reads as an A/A
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
                 # T55 (09-10): the PRICED criterion and its sample floor. The floor is a treatment
                 # variable, not a tuning knob -- raise it and more decisions take the cold branch, which
