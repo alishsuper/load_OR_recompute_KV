@@ -37,7 +37,9 @@ class TheRunner(unittest.TestCase):
             a = text.index('Q=0\nsay "waiting for 5 quiet minutes (no engine)"\n'); return text[a:text.index(end, a)]
         ours = mach(read(R), "\nphase_$PHASE\n#")
         theirs = mach(read(T114), "\nphase_$PHASE\n#")
-        ours = ours.replace("rlkv-t115-", "rlkv-t114-").replace("CONCURRENCY=$CONC_CAP $EXTRA \\\n", "CONCURRENCY=$CONC_CAP \\\n")
+        # 09-23 13:15: T114's client line gained $EXTRA too (the stamping fix, 36035fc), so the two runners are now identical
+        # there and the normalisation that declared it a difference had to go -- the chain gate refused T115 on this line.
+        ours = ours.replace("rlkv-t115-", "rlkv-t114-")
         self.assertEqual(ours.rstrip("\n"), theirs.rstrip("\n"))
 
     def test_the_load_axis_is_the_schedule_at_b4_never_concurrency(self):
