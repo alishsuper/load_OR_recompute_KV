@@ -2824,7 +2824,7 @@
       "work_hours": 20.0,
       "start": "Thu 09-24 10:00",
       "eta_end": "Sat 09-26 18:00",
-      "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: HELD. With the presentation possibly on Monday 09-28, a multi-day serving-path build between the sweep and the deck is the wrong risk: it cannot be finished and it competes for the days the deck needs. Present the DESIGN plus T116's figure instead, and build after. | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23 USER RESTATED THE GOAL: by 10-02 a PROPOSAL for the fetch-or-recompute decision under heavy load (GPU, CPU or SSD): measure fetch-from-GPU, fetch-from-CPU, fetch-from-SSD and recompute time and decide on the fastest; AND the index search for the hit's tokens is itself time -- the decision time -- and must be priced into each tier's fetch. 'not sure, but t117 might help here. let's run it before the meeting on October 2.' Moved from 'after the presentation' to Thu-Sat on a side branch (serving path). ADDED SCOPE from the user's index-search point: log t_dec PER LOOKUP with the token count and the level answered (GPU / CPU / SSD), so the proposal can price the decision as a function of prompt length and load -- today's counters are AGGREGATE (T113) and T114 could show t_dec vs B but not vs L. The scheduler-side rule then prices ALL FIVE terms at the min_retrieve_tokens line: W and t_dec as measured, T_GPU as vLLM's own hit, T_CPU / T_SSD from the level-typed loads (T115), T_rec = p(g) x remaining tokens with p read from the running engine (T114: 341-427 us/token with B), never the constant 300.",
+      "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: HELD. With the presentation possibly on Monday 09-28, a multi-day serving-path build between the sweep and the deck is the wrong risk: it cannot be finished and it competes for the days the deck needs. Present the DESIGN plus T116's figure instead, and build after. | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23 USER RESTATED THE GOAL: by 10-02 a PROPOSAL for the fetch-or-recompute decision under heavy load (GPU, CPU or SSD): measure fetch-from-GPU, fetch-from-CPU, fetch-from-SSD and recompute time and decide on the fastest; AND the index search for the hit's tokens is itself time -- the decision time -- and must be priced into each tier's fetch. 'not sure, but t117 might help here. let's run it before the meeting on October 2.' Moved from 'after the presentation' to Thu-Sat on a side branch (serving path). ADDED SCOPE from the user's index-search point: log t_dec PER LOOKUP with the token count and the level answered (GPU / CPU / SSD), so the proposal can price the decision as a function of prompt length and load -- today's counters are AGGREGATE (T113) and T114 could show t_dec vs B but not vs L. The scheduler-side rule then prices ALL FIVE terms at the min_retrieve_tokens line: W and t_dec as measured, T_GPU as vLLM's own hit, T_CPU / T_SSD from the level-typed loads (T115), T_rec = p(g) x remaining tokens with p read from the running engine (T114: 341-427 us/token with B), never the constant 300. | 09-23 11:30 DESIGN NOTE written for the user's check before anything is built: docs/notes/t117_design_2026-09-23.md (every line number verified at source today). Two choices left to the user: ties to 'load less' or 'load'; run T118 with the externality unpriced or wait for T92.",
       "priority": "P1",
       "order": 5
     },
@@ -2854,7 +2854,7 @@
     {
       "id": "T118",
       "status": "queued -- the night after T117 builds (user 09-23)",
-      "title": "FIRST RUN OF THE SCHEDULER-SIDE RULE: LMCache as shipped / K = 4,096 / the rule with the GPU's state, both models, one session",
+      "title": "FIRST RUN OF THE SCHEDULER-SIDE RULE: LMCache as shipped / K = 4,096 / the rule with the GPU's state, LLAMA half (Sat night; the Qwen half is T118b), one session",
       "why": "The first evidence that reading the GPU's state changes decisions -- and whether it pays.",
       "passes_if": "to be registered before the run, from T114 / T115's numbers (bars against the permutation null of the banked pairs).",
       "fails_if": "to be registered before the run.",
@@ -2865,11 +2865,11 @@
         21,
         17
       ],
-      "machine_hours": 3.5,
+      "machine_hours": 4.5,
       "work_hours": 3.0,
       "start": "Sat 09-26 20:00",
       "eta_end": "Sun 09-27 02:00",
-      "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00 | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23: moved before the meeting with T117. Runs Sat night into Sun: LMCache as shipped / K=4096 / the scheduler-side rule with the GPU's state, both models, under stoch_a and stoch_a_w32 at B=4 (T115's loads). Its result is what the 10-02 deck's last slide carries IF it banks by Mon morning; if it slips, the deck shows T115's SSD column and the T117 design.",
+      "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00 | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23: moved before the meeting with T117. Runs Sat night into Sun: LMCache as shipped / K=4096 / the scheduler-side rule with the GPU's state, both models, under stoch_a and stoch_a_w32 at B=4 (T115's loads). Its result is what the 10-02 deck's last slide carries IF it banks by Mon morning; if it slips, the deck shows T115's SSD column and the T117 design. | 09-23 11:30 SCOPE CORRECTED by the design note sec 10: 12 arms do not fit one night. T118 = the Llama half (shipped / K=4096 / the rule x two loads, 6 arms, ~4.5 h, Sat 20:00 -> Sun 02:00); the Qwen half is T118b, Sun night.",
       "priority": "P1",
       "order": 7
     },
@@ -2919,6 +2919,27 @@
       "notes": "REGISTERED 09-22 09:12, launched at once: tools/chain_gate.sh scripts/t110_finished_wait.sh && bash scripts/t110_finished_wait.sh f3 (arms lm_f3l_minret / lm_f3l_fin / lm_f3q_disk / lm_f3q_fin; logs/t110_finished_wait_f3_chain.log; launch log logs/t124_launch.log). The drive gate may ask for the probe again (day 22 now has store-all busy samples) -- a third point of the series. GPU persistence mode still OFF (sudo). Read each wait arm with tools/wait_arm_trace.py before its TTFT; commit each banked arm file inside the cool-down.",
       "order": 1,
       "result": "BANKED 09-22 12:27 (results/notes/t124_t110_session3_2026-09-22.md; four arm verdicts PASS, every effect gate PASS, 0 Errno 28, drive gate LAUNCH). Session 3: llama K=4096 -> corrected rule -180 +/- 83 (t -2.2, n=1000); qwen as shipped -> rule +11 +/- 11 (t +1.0). REGISTERED PASS, and the cross-session bar PASSES: the three llama deltas (-90, -154, -180) lie within 90 ms of each other against a 300 ms bar. Pooled by hand (NOT a banked number): llama -145 +/- 49 (t -3.0), qwen +18 +/- 7 (t +2.5). SAY 'TIES', NEVER 'BEATS' -- the registered bar was a tie and the pooled figure is arithmetic over three sessions. CORRECTION to what session 2 suggested: its qwen +42 +/- 14 (t +3.0) with zero declines was read as the decision's own cost; sessions 1 and 3 give +8 and +11, so pooled the cost is +18 +/- 7 ms -- real but half what session 2 alone implied, and still to be measured directly by T113 rather than inferred from a pair. Counters replicate tightly (llama declined 211 of 252, 21 probes, 38 finished loads; qwen 0 of 628, 0 probes; the K arm skipped 914 of 1,000 hits). Writes +42 % (3,163 vs 2,235 GB; +36 / +40 in the others). PROVENANCE: arms 2 and 4 started dirty (subagents' loose files; then arm 3's own result file through the cool-down) -- non-serving paths only, no number moves, but the stamp is lost; fixed the same day by tools/arm_file_keeper.sh, which made its first commit 70 s after arm 4 banked. T110's 'three sessions owed' is CLOSED."
+    },
+    {
+      "id": "T118b",
+      "status": "queued -- the Qwen half of T118 (design note sec 10)",
+      "priority": "P1",
+      "title": "FIRST RUN OF THE SCHEDULER-SIDE RULE, QWEN HALF: LMCache as shipped / the rule with the GPU's state, under stoch_a and stoch_a_w32 at B=4 (K=4096 on Qwen never fires, T82): 4 arms in ONE session",
+      "why": "T118's twelve arms do not fit one night; the Qwen half runs the night after, so the deck can carry both models if both bank by Monday.",
+      "passes_if": "to be registered before the run, from T114 / T115's numbers (bars against the permutation null of the banked pairs).",
+      "fails_if": "to be registered before the run.",
+      "claims": [
+        "C10"
+      ],
+      "risks": [
+        21,
+        17
+      ],
+      "machine_hours": 3.0,
+      "work_hours": 0.5,
+      "start": "Sun 09-27 20:00",
+      "eta_end": "Sun 09-27 23:30",
+      "notes": "09-23 11:30 registered from the T117 design note sec 10. Same runner as T118 with --phase qwen."
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
