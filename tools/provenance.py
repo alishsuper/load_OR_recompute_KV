@@ -178,6 +178,7 @@ def stamp(extra_env=()):
                 "RLKV_LMCACHE_WAIT_FINISHED",
                 # T113 (09-22): accounting only, but it MUST be stamped -- a timed arm beside an untimed one differs in a
                 # variable, and an unstamped variable makes the pairing gate read that pair as A/A.
+                "LMCACHE_MIN_RETRIEVE_TOKENS",   # 09-23: LMCache's OWN threshold is a treatment (T108/T110/T115); it reached the engine only, so a K arm stamped like its control
                 "RLKV_TERM_TIMERS", "RLKV_TERM_TIMERS_PERIOD_S",   # 09-23: the reporter's period is read by the hook, so it is stamped
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
                 # T55 (09-10): the PRICED criterion and its sample floor. The floor is a treatment
