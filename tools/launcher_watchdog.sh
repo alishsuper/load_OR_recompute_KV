@@ -63,6 +63,14 @@ while true; do
     sleep 5
     if pgrep -f "bash $SCRIPT" >/dev/null 2>&1; then say "  $SCRIPT is up again"; else say "  $SCRIPT DID NOT COME UP -- a human has to look"; fi
   done
-  [ "$LIVE" = "0" ] && { say "every watched launcher has written its marker; standing down"; exit 0; }
+  # NEVER exit when nothing is currently watched. 09-23: this stood down three times in one day -- each time a launcher had
+  # just written a terminal marker (a refusal, or FINISHED after a stop) seconds before that launcher's log was rotated and
+  # the launcher relaunched. Every one of those relaunches ran unguarded. A launcher with a rotated log is a launcher to watch.
+  if [ "$LIVE" = "0" ]; then
+    [ "${IDLE_SAID:-0}" = 0 ] && say "every watched launcher has written its marker; nothing to watch right now, still polling"
+    IDLE_SAID=1
+  else
+    IDLE_SAID=0
+  fi
   sleep "$PERIOD"
 done

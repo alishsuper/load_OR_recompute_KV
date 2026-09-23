@@ -143,10 +143,23 @@ class TheWatchdog(unittest.TestCase):
         """A finished launcher is not a missing one, and restarting it would re-run finished work."""
         with open(os.path.join(self.tmpdir.name, "logs", "alpha.log"), "w") as fh:
             fh.write("=== ALPHA DONE abc123 ===\n")
-        self.h.start(self.list_a)
+        wd = self.h.start(self.list_a)
         time.sleep(6)
         self.assertEqual(self.h.pids_of(FAKE_A), [], "it restarted work that was already finished\n%s" % self.h.log())
-        self.assertIn("standing down", self.h.log())
+        self.assertIn("still polling", self.h.log())
+        self.assertIsNone(wd.poll(), "09-23: it must NOT exit when nothing is watched -- a relaunch with a rotated log needs it")
+
+    def test_a_launcher_relaunched_after_its_marker_was_rotated_away_is_guarded_again(self):
+        """The 09-23 shape, three times over: marker written, log rotated, launcher relaunched, watchdog gone."""
+        alpha = os.path.join(self.tmpdir.name, "logs", "alpha.log")
+        with open(alpha, "w") as fh:
+            fh.write("=== ALPHA DONE abc ===\n")
+        self.h.start(self.list_a)
+        time.sleep(4)
+        self.assertEqual(self.h.pids_of(FAKE_A), [])
+        os.replace(alpha, alpha + ".old")                        # the rotation before a relaunch
+        self.assertTrue(self.h.wait_for(lambda: self.h.pids_of(FAKE_A)),
+                        "after the marker was rotated away the watchdog must start the launcher again\n%s" % self.h.log())
 
     def test_a_launcher_that_refused_is_not_restarted_into_refusing_again(self):
         with open(os.path.join(self.tmpdir.name, "logs", "alpha.log"), "w") as fh:
