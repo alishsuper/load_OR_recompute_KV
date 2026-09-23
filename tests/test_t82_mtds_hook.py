@@ -60,8 +60,11 @@ class TheMode(unittest.TestCase):
         self.assertEqual(load(RLKV_LMCACHE_MTDS_BW_MODE="banana").MTDS_BW_MODE, "nominal")
 
     def test_both_lookup_paths_dispatch_and_the_cap_never_declines_in_mtds_mode(self):
+        # 09-23 (T117): a MEASURE-ONLY mode joined. The cap must never decline in it either (three sites), and it must NEVER
+        # reach _declines (the two dispatch sites stay ("wait", "mtds") on purpose: measure mode decides nothing).
         self.assertEqual(SRC.count('if n and MODE in ("wait", "mtds") and _declines(self, keys[:n]):'), 2)
-        self.assertEqual(SRC.count('if congested and MODE not in ("wait", "mtds"):'), 3)
+        self.assertEqual(SRC.count('if congested and MODE not in ("wait", "mtds", "measure"):'), 3)
+        self.assertEqual(SRC.count('if congested and MODE not in ("wait", "mtds"):'), 0)
         self.assertNotIn('MODE != "wait"', SRC)
         self.assertNotIn('MODE == "wait" and _wait_declines', SRC)
 

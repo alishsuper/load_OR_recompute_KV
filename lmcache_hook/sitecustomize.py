@@ -30,6 +30,14 @@ if os.environ.get("RLKV_TERM_TIMERS", "0") == "1":
     except Exception as exc:  # noqa: BLE001
         print(f"RLKV: TERM TIMERS install FAILED ({exc!r}); the arm measures no level and no decision time", flush=True)
 
+if os.environ.get("RLKV_SCHED_RULE", "0") == "1":
+    # T117 (09-23): the scheduler-side decision. Separate from the gate on purpose: the gate's measure-only mode runs
+    # UNDER it in the worker (rates, the finished-load wait) and decides nothing; this decides, once per engine.
+    try:
+        import rlkv_sched_rule
+        rlkv_sched_rule.install_sched_rule()
+    except Exception as exc:  # noqa: BLE001
+        print(f"RLKV: SCHED RULE install FAILED ({exc!r}); the decision stays LMCache's own", flush=True)
 if int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0") or 0) > 0:
     try:
         import rlkv_lmcache_gate

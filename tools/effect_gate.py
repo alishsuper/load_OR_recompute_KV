@@ -194,6 +194,32 @@ def judge(arm, text, n, lmcache=False):
                                          + ("" if lc > 0 else " -- the lookup client was never wrapped, so t_dec is empty"))
             note(f"levels stamped per load: {dk} disk, {cp} cpu-only, {mx} mixed; CPU reads {cr:,}")
             note(f"t_dec (scheduler round trip): {lc:,} lookups, mean {(lu / lc / 1000.0) if lc else 0:.2f} ms, max {lx / 1000.0:.2f} ms")
+        if "SCHED RULE INERT" in text:
+            fail("the scheduler-side rule is INERT: RLKV_SCHED_RULE=1 was set but nothing was wrapped -- the arm decides nothing "
+                 "under this name")
+        sd = _max_counter(text, "sched_decisions") or 0
+        if "SCHED RULE ACTIVE" in text:
+            # T117. Same failure mode as every treatment here: present but not acting. Judged from 300 requests.
+            sm = _max_counter(text, "sched_split_missing") or 0
+            sp = _max_counter(text, "sched_p_us") or 0
+            sr = _max_counter(text, "sched_recompute") or 0; sc = _max_counter(text, "sched_cut_cpu") or 0
+            sa = _max_counter(text, "sched_load_all") or 0; st = _max_counter(text, "sched_tie") or 0
+            ru = _max_counter(text, "sched_rule_us_max") or 0; rt = _max_counter(text, "sched_rtt_us_max") or 0
+            if n >= 300:
+                (ok if sd > 0 else fail)(f"the scheduler-side rule is deciding: sched_decisions={sd}"
+                                         + ("" if sd > 0 else " -- no lookup reached a decision; the arm is LMCache as shipped under the rule's name"))
+                if sd > 0:
+                    (ok if sm <= 0.05 * sd else fail)(f"the tier split reached the scheduler: {sm} of {sd} lookups had no fresh record"
+                                                       + ("" if sm <= 0.05 * sd else " -- the side channel is stale or missing; the rule is falling back on most requests"))
+                    (ok if 150 <= sp <= 700 else fail)(f"the engine's prefill cost is being read: sched_p_us={sp}"
+                                                        + ("" if 150 <= sp <= 700 else " -- outside 150-700 us/token; the step-loop estimate is not the cost T114 measured (341-427 on Llama)"))
+                    (ok if "LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text else fail)(
+                        "the worker measures the finished-load wait under the rule (measure mode)"
+                        + ("" if ("LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text)
+                           else " -- no measure-mode banner: the load would be priced as bytes/rate only, T108's form that lost by 2,248 ms"))
+            note(f"decisions: {sr} recompute, {sc} cpu-prefix, {sa} load-all, {st} tie(s); rule arithmetic max {ru / 1000.0:.2f} ms, round trip max {rt / 1000.0:.2f} ms")
+        elif sd > 0:
+            fail(f"a CONTROL arm shows sched_decisions={sd}: the scheduler-side rule is acting under a control's name")
         if "LMCACHE SKIP-EXISTING PUT ACTIVE" in text:
             note(f"skip-existing put: {_max_counter(text, 'put_skip_existing') or 0} re-offered chunk(s) NOT written again")
         if "LMCACHE GATED ADMISSION INERT" in text:

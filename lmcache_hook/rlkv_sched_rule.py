@@ -1,0 +1,424 @@
+"""T117 -- DECIDE ON THE SCHEDULER SIDE, pricing all five terms from what the running engine measures (2026-09-23).
+
+Design and every line number: docs/notes/t117_design_2026-09-23.md (verified at source on LMCache 0.5.4 / vLLM 0.27.1).
+User's two decisions, 09-23: ties go to LOAD LESS; the first run (T118) prices its own request only, the externality is
+measured in that run and priced next (T92).
+
+WHERE. vllm_v1_adapter.LMCacheConnectorV1Impl.get_num_new_matched_tokens (line 1359) calls self.lookup_client.lookup(...)
+(1428) and THEN reads self.config.min_retrieve_tokens (1457) and sets need_to_allocate / capped_lmcache_tokens /
+LoadSpec (1489-1522). Two wraps in the SCHEDULER process:
+  * the outer wrap of get_num_new_matched_tokens stashes (adapter, num_computed_tokens) for the inner one and restores
+    config.min_retrieve_tokens afterwards;
+  * the inner wrap of LMCacheLookupClient.lookup times the round trip, reads the tier split of THIS lookup from the side
+    channel, prices the three cuts and returns the cut as the hit count -- LMCache's own chunk-aligned partial-load path then
+    loads exactly that prefix. A DECLINE returns the full hit count and raises config.min_retrieve_tokens above it for the
+    rest of that one call, so the adapter takes its own below-min branch: "skip retrieve but record hit tokens ... to avoid
+    re-storing existing chunks" (1453-1455). That is what makes a scheduler-side decline free of T110's +40 % re-store.
+    reqs_status[lookup_id] is set to the returned value so lookup_cache() on a preempted request agrees.
+And one wrap of build_connector_meta (1612), which sees every step's scheduled tokens and running set: the engine's realised
+prefill cost under its current load, p(g), and B_used, with no new IPC.
+
+In the WORKER process: a wrap of LMCacheEngine.lookup (cache_engine.py 1130) publishes, for each lookup_id, the hit count
+and the per-tier chunk split it pinned (lookup_pins[lookup_id] = block_mapping, a {backend_name: keys} dict, 1235) BEFORE
+the lookup server sends its 4-byte reply; and wraps of both backends' batched_get_non_blocking (the read path 0.5.4 actually
+uses, storage_manager.py 766 -- NOT get_blocking, which T113 wrapped and which never fires) measure each tier's service rate
+and bytes per chunk. The finished-load wait comes from the gate in its measure-only mode (RLKV_LMCACHE_GATE_MODE=measure).
+
+The side channel is one JSON file per worker rank under RLKV_SCHED_DIR (/dev/shm), keyed by RLKV_SCHED_KEY (the arm name,
+set identically for engine and client by the runner), written atomically, read once per decision; its age is bounded by
+RLKV_SCHED_STALE_S. A missing or stale record is COUNTED and falls back to LMCache's own behaviour for that request.
+
+NOTHING HERE REORDERS, DELAYS OR DROPS ANYTHING. It changes one integer for one request at the point LMCache already changes
+it. Default off: RLKV_SCHED_RULE unset installs nothing, so every banked arm reproduces.
+"""
+from __future__ import annotations
+
+import atexit
+import json
+import os
+import threading
+import time
+
+ON = os.environ.get("RLKV_SCHED_RULE", "0") == "1"
+KEY = os.environ.get("RLKV_SCHED_KEY", "default")
+DIR = os.environ.get("RLKV_SCHED_DIR", "/dev/shm")
+STALE_S = float(os.environ.get("RLKV_SCHED_STALE_S", "60"))
+TIE_FRAC = float(os.environ.get("RLKV_SCHED_TIE_FRAC", "0.10"))
+STATS_PERIOD_S = float(os.environ.get("RLKV_SCHED_STATS_PERIOD_S", "30"))
+CHUNK = int(os.environ.get("RLKV_LMCACHE_CHUNK_TOKENS", "256"))
+P_FALLBACK_US = float(os.environ.get("RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "300"))
+KEEP_LOOKUPS = 512
+CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
+
+_lock = threading.Lock()
+stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "sched_cut_cpu": 0, "sched_load_all": 0,
+         "sched_tie": 0, "sched_split_missing": 0, "sched_wait_missing": 0, "sched_rule_us_max": 0, "sched_rule_us": 0,
+         "sched_rtt_us": 0, "sched_rtt_us_max": 0, "sched_p_us": 0, "sched_p_step_us": 0, "sched_b_used": 0, "sched_steps": 0,
+         "sched_published": 0, "term_cpu_reads": 0, "term_cpu_bytes": 0, "term_cpu_us": 0,
+         "sched_r_c_mbps": 0, "sched_r_s_mbps": 0, "sched_wait_s_ms": 0}
+_stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None}
+_p = {"last_t": None, "ema_us": None, "ema_step_us": None}
+_rates = {"C": None, "S": None, "bytes_per_chunk": None}
+_lookups = {}                              # worker: lookup_id -> [hits_tok, hC, hS, ts]
+
+
+def _emit(msg):
+    print(msg, flush=True)
+
+
+# ------------------------------------------------------------------------------------------------ the arithmetic (pure)
+def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, tie_frac=TIE_FRAC):
+    """Price the three cuts for the hit beyond the GPU's own match and choose. Returns (cut_tokens, cls, tie, T_load_s, T_rec_s).
+
+    hits_beyond: hit tokens not already computed by vLLM; h_c / h_s: chunks of the hit resident in CPU memory / on disk;
+    the CPU-resident chunks are taken as the PREFIX (assumption, logged by the caller); tokens beyond the hit are recomputed
+    whichever cut is chosen, so they cancel and are not priced. Ties (within tie_frac of the larger) go to the cut that loads
+    FEWER tokens (user, 09-23): a load holds GPU blocks and the fatter tail is the load's."""
+    if hits_beyond <= 0:
+        return 0, "none", False, 0.0, 0.0
+    hc_tok = min(hits_beyond, h_c * chunk)
+    hs_tok = max(0, min(hits_beyond - hc_tok, h_s * chunk))
+    bpt = float(bytes_per_chunk) / chunk if bytes_per_chunk else 0.0
+    p = p_us / 1e6
+    load_c = (hc_tok * bpt / r_c_bps) if (hc_tok and r_c_bps) else 0.0
+    load_s = ((wait_s_s or 0.0) + hs_tok * bpt / r_s_bps) if (hs_tok and r_s_bps) else 0.0
+    cands = [  # (loaded tokens, class, T_load, T_rec)
+        (0, "recompute", 0.0, p * hits_beyond),
+        (hc_tok, "cpu", load_c, p * (hits_beyond - hc_tok)),
+        (hc_tok + hs_tok, "all", load_c + load_s, p * (hits_beyond - hc_tok - hs_tok)),
+    ]
+    # a cut that loads nothing new is not a distinct option
+    seen, opts = set(), []
+    for c in cands:
+        if c[0] not in seen:
+            seen.add(c[0]); opts.append(c)
+    best = min(opts, key=lambda c: (c[2] + c[3], c[0]))            # least total; then fewer loaded tokens
+    total_best = best[2] + best[3]
+    tie = False
+    for c in opts:
+        if c is best:
+            continue
+        tot = c[2] + c[3]
+        if abs(tot - total_best) <= tie_frac * max(tot, total_best, 1e-9):
+            tie = True
+            if c[0] < best[0]:
+                best = c; total_best = tot
+    return best[0], best[1], tie, best[2], best[3]
+
+
+# --------------------------------------------------------------------------------------------------- the side channel
+def _path(rank):
+    return os.path.join(DIR, "rlkv_sched.%s.rank%s.json" % (KEY, rank))
+
+
+def publish(rank):
+    """Worker: write this rank's rates and its recent lookups, atomically."""
+    rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": _rates["S"],
+           "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "lookups": _lookups}
+    p = _path(rank); tmp = "%s.%d.tmp" % (p, os.getpid())
+    with open(tmp, "w") as fh:
+        json.dump(rec, fh)
+    os.replace(tmp, p)
+    with _lock:
+        stats["sched_published"] += 1
+
+
+def read_split(lookup_id, now=None):
+    """Scheduler: (hits_tok, h_c, h_s, rates) for this lookup from every fresh rank, taking the minimum hit like LMCache does.
+    None when no fresh rank has it."""
+    now = time.time() if now is None else now
+    best, rates = None, None
+    try:
+        names = [n for n in os.listdir(DIR) if n.startswith("rlkv_sched.%s.rank" % KEY) and n.endswith(".json")]
+    except OSError:
+        return None
+    for n in names:
+        p = os.path.join(DIR, n)
+        try:
+            if now - os.path.getmtime(p) > STALE_S:
+                continue
+            with open(p) as fh:
+                rec = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        ent = rec.get("lookups", {}).get(lookup_id)
+        if not ent:
+            continue
+        if best is None or ent[0] < best[0]:
+            best = ent
+            rates = {"r_c_bps": rec.get("r_c_bps"), "r_s_bps": rec.get("r_s_bps"),
+                     "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s")}
+    if best is None:
+        return None
+    return best[0], best[1], best[2], rates
+
+
+def _gate_wait_s():
+    """The finished-load wait EMA from the gate (measure mode), or None when the gate is not installed here."""
+    try:
+        import rlkv_lmcache_gate as G
+        return G._fin_wait_s
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _note_rate(tier, nbytes, dt, nkeys):
+    if nbytes <= 0 or dt <= 0:
+        return
+    r = nbytes / dt
+    _rates[tier] = r if _rates[tier] is None else 0.9 * _rates[tier] + 0.1 * r
+    if nkeys:
+        bpc = nbytes / nkeys
+        _rates["bytes_per_chunk"] = bpc if _rates["bytes_per_chunk"] is None else 0.9 * _rates["bytes_per_chunk"] + 0.1 * bpc
+    stats["sched_r_c_mbps"] = int((_rates["C"] or 0) / 1e6); stats["sched_r_s_mbps"] = int((_rates["S"] or 0) / 1e6)
+
+
+# ------------------------------------------------------------------------------------------------------- the reporter
+def stats_line():
+    return "RLKV-SCHED " + " ".join("%s=%s" % (k, v) for k, v in stats.items())
+
+
+_reporter_started = False
+
+
+def _start_reporter():
+    global _reporter_started
+    if _reporter_started or STATS_PERIOD_S <= 0:
+        return
+    _reporter_started = True
+
+    def loop():
+        while True:
+            time.sleep(STATS_PERIOD_S)
+            with _lock:
+                line = stats_line()
+            _emit(line)
+    threading.Thread(target=loop, name="rlkv-sched-stats", daemon=True).start()
+    atexit.register(lambda: _emit(stats_line() + " final=1"))
+
+
+def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=None):
+    """The decision, at the lookup, for one request. `self` is the client instance (any class); `real_lookup` its bound lookup."""
+    t0 = time.monotonic()
+    hits = real_lookup(token_ids, lookup_id, request_configs)
+    rtt_us = int((time.monotonic() - t0) * 1e6)
+    t1 = time.monotonic()
+    adapter = _stash["adapter"]
+    if hits is None or adapter is None:
+        return hits
+    num_computed = _stash["num_computed"]
+    hits_beyond = int(hits) - num_computed
+    L = len(token_ids) if hasattr(token_ids, "__len__") else 0
+    decision, ret = "passthrough", hits
+    rec = read_split(lookup_id)
+    if hits_beyond <= 0:
+        decision = "no_hit"
+    elif rec is None:
+        with _lock:
+            stats["sched_split_missing"] += 1
+        decision = "split_missing"
+    else:
+        hits_w, h_c, h_s, rates = rec
+        p_us = _p["ema_us"] or P_FALLBACK_US
+        wait_s = rates.get("wait_s_s")
+        if wait_s is None:
+            with _lock:
+                stats["sched_wait_missing"] += 1
+            wait_s = 0.0
+        cut, cls, tie, t_load, t_rec = decide(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0,
+                                              p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s)
+        decision = cls
+        with _lock:
+            stats["sched_decisions"] += 1
+            if tie:
+                stats["sched_tie"] += 1
+        if cls == "recompute":
+            # decline through LMCache's own below-min branch: full hit recorded for save-skip, nothing loaded
+            try:
+                _stash["min_retrieve_saved"] = adapter.config.min_retrieve_tokens
+                adapter.config.min_retrieve_tokens = hits_beyond + 1
+            except Exception:  # noqa: BLE001
+                pass
+            ret = hits
+            with _lock:
+                stats["sched_recompute"] += 1
+        elif cls == "cpu":
+            ret = num_computed + (cut // CHUNK) * CHUNK
+            with _lock:
+                stats["sched_cut_cpu"] += 1
+        else:
+            ret = hits
+            with _lock:
+                stats["sched_load_all"] += 1
+        _emit("RLKV-DEC req=%s L=%d gpu=%d hits=%d hC=%d hS=%d p_us=%d rC_mbps=%d rS_mbps=%d waitS_ms=%d "
+              "cut=%d class=%s tie=%d t_load_ms=%d t_rec_ms=%d rtt_us=%d rule_us=%d"
+              % (lookup_id, L, num_computed, hits, h_c, h_s, p_us, (rates.get("r_c_bps") or 0) / 1e6,
+                 (rates.get("r_s_bps") or 0) / 1e6, wait_s * 1e3, ret - num_computed, cls, int(tie),
+                 t_load * 1e3, t_rec * 1e3, rtt_us, int((time.monotonic() - t1) * 1e6)))
+    try:
+        if hasattr(self, "reqs_status"):
+            self.reqs_status[lookup_id] = ret
+    except Exception:  # noqa: BLE001
+        pass
+    rule_us = int((time.monotonic() - t1) * 1e6)
+    with _lock:
+        stats["sched_rtt_us"] += rtt_us; stats["sched_rtt_us_max"] = max(stats["sched_rtt_us_max"], rtt_us)
+        stats["sched_rule_us"] += rule_us; stats["sched_rule_us_max"] = max(stats["sched_rule_us_max"], rule_us)
+    return ret
+
+
+# ------------------------------------------------------------------------------------------------------------ install
+def install_sched_rule() -> bool:
+    """Wrap what this process has. Returns True if anything was wrapped. Never raises into the host."""
+    if not ON:
+        return False
+    wrapped = []
+
+    # ---- worker: the split per lookup, published before the reply
+    try:
+        from lmcache.v1.cache_engine import LMCacheEngine
+        if not LMCacheEngine.__dict__.get("_rlkv_sched", False):
+            real_lookup = LMCacheEngine.lookup
+
+            def lookup(self, *a, **kw):
+                hits = real_lookup(self, *a, **kw)
+                lid = kw.get("lookup_id")
+                if lid is None and len(a) >= 5:
+                    lid = a[4]
+                try:
+                    mapping = getattr(self, "lookup_pins", {}).get(lid) or {}
+                    h_c = len(mapping.get(CPU_NAME, []) or []); h_s = len(mapping.get(DISK_NAME, []) or [])
+                    with _lock:
+                        _lookups[lid] = [int(hits or 0), h_c, h_s, time.time()]
+                        if len(_lookups) > KEEP_LOOKUPS:
+                            for k in sorted(_lookups, key=lambda k: _lookups[k][3])[: len(_lookups) - KEEP_LOOKUPS]:
+                                _lookups.pop(k, None)
+                    publish(_rank())
+                except Exception as exc:  # noqa: BLE001 -- publishing must never break a lookup
+                    _emit("RLKV-SCHED publish failed: %r" % (exc,))
+                return hits
+            LMCacheEngine.lookup = lookup
+            LMCacheEngine._rlkv_sched = True
+            wrapped.append("LMCacheEngine.lookup")
+    except Exception as exc:  # noqa: BLE001
+        _emit("RLKV: SCHED RULE could not wrap the worker lookup (%r) -- no split will be published here" % (exc,))
+
+    # ---- worker: each tier's service rate on the read path 0.5.4 actually uses
+    for name, tier, mod in ((CPU_NAME, "C", "lmcache.v1.storage_backend.local_cpu_backend"),
+                            (DISK_NAME, "S", "lmcache.v1.storage_backend.local_disk_backend")):
+        try:
+            cls = getattr(__import__(mod, fromlist=[name]), name)
+            if cls.__dict__.get("_rlkv_sched_rate", False):
+                continue
+            real_get = getattr(cls, "batched_get_non_blocking")
+
+            def _mk(real, tier=tier):
+                async def batched_get_non_blocking(self, lookup_id, keys, *a, **kw):
+                    t0 = time.monotonic()
+                    try:
+                        return await real(self, lookup_id, keys, *a, **kw)
+                    finally:
+                        dt = time.monotonic() - t0
+                        n = 0
+                        try:
+                            n = sum(int(getattr(self.dict[k], "size", 0) or 0) for k in keys if k in getattr(self, "dict", {})) \
+                                if hasattr(self, "dict") else 0
+                        except Exception:  # noqa: BLE001
+                            n = 0
+                        with _lock:
+                            _note_rate(tier, n, dt, len(keys))
+                            if tier == "C":
+                                stats["term_cpu_reads"] += len(keys); stats["term_cpu_bytes"] += n
+                                stats["term_cpu_us"] += int(dt * 1e6)
+                return batched_get_non_blocking
+            setattr(cls, "batched_get_non_blocking", _mk(real_get))
+            cls._rlkv_sched_rate = True
+            wrapped.append("%s.batched_get_non_blocking" % name)
+        except Exception as exc:  # noqa: BLE001
+            _emit("RLKV: SCHED RULE could not wrap %s reads (%r)" % (name, exc))
+
+    # ---- scheduler: the decision, at the lookup, with the stash from the outer wrap
+    try:
+        from lmcache.integration.vllm.vllm_v1_adapter import LMCacheConnectorV1Impl as Impl
+        if not Impl.__dict__.get("_rlkv_sched", False):
+            real_gnnmt = Impl.get_num_new_matched_tokens
+            real_bcm = Impl.build_connector_meta
+
+            def get_num_new_matched_tokens(self, request, num_computed_tokens):
+                _stash["adapter"] = self; _stash["num_computed"] = int(num_computed_tokens or 0)
+                _stash["min_retrieve_saved"] = None
+                # The deciding lookup is set on the client INSTANCE for this one call, whatever its class: LMCache's factory
+                # may hand the adapter a wrapper client (HitLimit, ChunkStatistics), and a class-level wrap on one client
+                # type would be bypassed by all the others. Restored in finally, so nothing leaks across requests.
+                client = getattr(self, "lookup_client", None)
+                real_lookup = getattr(client, "lookup", None) if client is not None else None
+                installed = False
+                if real_lookup is not None and not getattr(real_lookup, "_rlkv_deciding", False):
+                    def deciding(token_ids, lookup_id, request_configs=None, _real=real_lookup, _client=client):
+                        return _decide_at_lookup(_client, _real, token_ids, lookup_id, request_configs)
+                    deciding._rlkv_deciding = True
+                    try:
+                        client.lookup = deciding; installed = True
+                    except Exception:  # noqa: BLE001 -- a client that refuses the attribute keeps LMCache's own lookup
+                        installed = False
+                try:
+                    return real_gnnmt(self, request, num_computed_tokens)
+                finally:
+                    if installed:
+                        try:
+                            del client.lookup
+                        except Exception:  # noqa: BLE001
+                            client.lookup = real_lookup
+                    if _stash["min_retrieve_saved"] is not None:
+                        try:
+                            self.config.min_retrieve_tokens = _stash["min_retrieve_saved"]
+                        except Exception:  # noqa: BLE001
+                            pass
+                        _stash["min_retrieve_saved"] = None
+                    _stash["adapter"] = None
+
+            def build_connector_meta(self, scheduler_output):
+                try:
+                    now = time.monotonic()
+                    tot = int(getattr(scheduler_output, "total_num_scheduled_tokens", 0) or 0)
+                    new = list(getattr(scheduler_output, "scheduled_new_reqs", []) or [])
+                    cached = getattr(scheduler_output, "scheduled_cached_reqs", None)
+                    b_used = len(new) + len(getattr(cached, "req_ids", []) or [])
+                    if _p["last_t"] is not None and tot > 0 and new:
+                        step_us = (now - _p["last_t"]) * 1e6 / tot           # the engine's cost per scheduled token
+                        exp_us = step_us * max(b_used, 1)                      # what ONE request experiences while sharing the step
+                        _p["ema_step_us"] = step_us if _p["ema_step_us"] is None else 0.9 * _p["ema_step_us"] + 0.1 * step_us
+                        _p["ema_us"] = exp_us if _p["ema_us"] is None else 0.9 * _p["ema_us"] + 0.1 * exp_us
+                        with _lock:
+                            stats["sched_p_us"] = int(_p["ema_us"]); stats["sched_p_step_us"] = int(_p["ema_step_us"])
+                    _p["last_t"] = now
+                    with _lock:
+                        stats["sched_b_used"] = b_used; stats["sched_steps"] += 1
+                except Exception:  # noqa: BLE001 -- estimating must never break a step
+                    pass
+                return real_bcm(self, scheduler_output)
+
+            Impl.get_num_new_matched_tokens = get_num_new_matched_tokens
+            Impl.build_connector_meta = build_connector_meta
+            Impl._rlkv_sched = True
+            wrapped.append("LMCacheConnectorV1Impl.get_num_new_matched_tokens (the deciding lookup on the client instance per call) + build_connector_meta")
+
+    except Exception as exc:  # noqa: BLE001
+        _emit("RLKV: SCHED RULE could not wrap the scheduler side (%r) -- the decision stays LMCache's own" % (exc,))
+
+    if wrapped:
+        _emit("RLKV: SCHED RULE ACTIVE -- " + ", ".join(wrapped)
+              + " (one decision per engine at the lookup; prices the tier split, the measured rates, the finished-load wait and "
+                "the engine's own prefill cost; ties load less; reads the scheduler's state, reorders nothing)")
+        _start_reporter()
+    else:
+        _emit("RLKV: SCHED RULE INERT -- nothing was wrapped; the arm decides nothing under this name")
+    return bool(wrapped)
+
+
+def _rank():
+    for k in ("RANK", "LOCAL_RANK", "LMCACHE_WORKER_ID"):
+        v = os.environ.get(k)
+        if v is not None:
+            return v
+    return str(os.getpid())
