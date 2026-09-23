@@ -2987,9 +2987,10 @@
       "work_hours": 1.0,
       "start": "Thu 09-24 00:45",
       "eta_end": "Thu 09-24 14:30",
-      "notes": "REGISTERED 09-24 00:45 and STARTED the same minute through scripts/gated_t126_launch.sh (chain gate once, then the four sessions; hold file logs/T126_HOLD stops it between sessions; the watchdog's default list carries it). T115's runner is not touched: SUFFIX is its second argument (s2, s3), so the arms are lm_s2lk_s8b4 ... lm_s3q_s32b4 and the logs t115_ssd_term_s2l/s2q/s3l/s3q_chain.log. Runs through Thursday daytime beside the A100 build (T125); the pod's pulls are a few MB inside a cool-down. Drive: ~8 TB written per Llama session -- the stop rule is the slope (tools/drive_case.py), not the counter.",
+      "notes": "REGISTERED 09-24 00:45 and STARTED the same minute through scripts/gated_t126_launch.sh (chain gate once, then the four sessions; hold file logs/T126_HOLD stops it between sessions; the watchdog's default list carries it). T115's runner is not touched: SUFFIX is its second argument (s2, s3), so the arms are lm_s2lk_s8b4 ... lm_s3q_s32b4 and the logs t115_ssd_term_s2l/s2q/s3l/s3q_chain.log. Runs through Thursday daytime beside the A100 build (T125); the pod's pulls are a few MB inside a cool-down. Drive: ~8 TB written per Llama session -- the stop rule is the slope (tools/drive_case.py), not the counter. | 09-24 01:35 `runner` field added: the row reuses T115's runner, and the deriver's globs (t126*) found nothing, so the drift check skipped it while it ran.",
       "priority": "P1",
-      "order": 4
+      "order": 4,
+      "runner": "scripts/t115_ssd_term.sh"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
