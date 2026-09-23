@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 8,
+      "order": 9,
       "status": "queued -- A100 approved 09-21; waits for the server survey",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -2294,7 +2294,7 @@
       "start": "Mon 10-05 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake).",
-      "order": 10
+      "order": 11
     },
     {
       "id": "T93",
@@ -2411,7 +2411,7 @@
       "start": "Mon 10-05 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive",
-      "order": 9
+      "order": 10
     },
     {
       "id": "T97",
@@ -2808,7 +2808,7 @@
     },
     {
       "id": "T117",
-      "status": "held -- after the presentation; the deck comes first",
+      "status": "queued -- BEFORE the 10-02 meeting (user 09-23)",
       "title": "DECIDE ON THE SCHEDULER SIDE, WITH THE GPU'S STATE: move the decision to the line where LMCache compares the hit with min_retrieve_tokens (vllm_v1_adapter.py:1457) -- one decision per engine, the hit count kept (no re-written chunks), B / S / G and the waiting queue visible; the constant p replaced by the value measured at the hit",
       "why": "Q3 and Q5 are answered by the same move; it also ends the rank split (A4) and T110's +40 % writes. The workers' drive state has to reach the scheduler (the lookup reply, or /dev/shm as the admission latch does).",
       "passes_if": "default off; contract + smoke tests; with the flag on and the GPU terms frozen at their constants it reproduces the prototype's decisions on a recorded trace; full suite green on the branch.",
@@ -2822,15 +2822,15 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 20.0,
-      "start": "Mon 10-05 10:00",
-      "eta_end": "TBD",
-      "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: HELD. With the presentation possibly on Monday 09-28, a multi-day serving-path build between the sweep and the deck is the wrong risk: it cannot be finished and it competes for the days the deck needs. Present the DESIGN plus T116's figure instead, and build after. | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it.",
+      "start": "Thu 09-24 10:00",
+      "eta_end": "Sat 09-26 18:00",
+      "notes": "Handout sec 4 (T117). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: HELD. With the presentation possibly on Monday 09-28, a multi-day serving-path build between the sweep and the deck is the wrong risk: it cannot be finished and it competes for the days the deck needs. Present the DESIGN plus T116's figure instead, and build after. | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23 USER RESTATED THE GOAL: by 10-02 a PROPOSAL for the fetch-or-recompute decision under heavy load (GPU, CPU or SSD): measure fetch-from-GPU, fetch-from-CPU, fetch-from-SSD and recompute time and decide on the fastest; AND the index search for the hit's tokens is itself time -- the decision time -- and must be priced into each tier's fetch. 'not sure, but t117 might help here. let's run it before the meeting on October 2.' Moved from 'after the presentation' to Thu-Sat on a side branch (serving path). ADDED SCOPE from the user's index-search point: log t_dec PER LOOKUP with the token count and the level answered (GPU / CPU / SSD), so the proposal can price the decision as a function of prompt length and load -- today's counters are AGGREGATE (T113) and T114 could show t_dec vs B but not vs L. The scheduler-side rule then prices ALL FIVE terms at the min_retrieve_tokens line: W and t_dec as measured, T_GPU as vLLM's own hit, T_CPU / T_SSD from the level-typed loads (T115), T_rec = p(g) x remaining tokens with p read from the running engine (T114: 341-427 us/token with B), never the constant 300.",
       "priority": "P1",
-      "order": 7
+      "order": 5
     },
     {
       "id": "T114b",
-      "status": "planned -- OPTIONAL; shared-box check first",
+      "status": "held -- optional; after the 10-02 meeting",
       "priority": "P1",
       "title": "HOST-CPU LOAD, ONE ARM: T114's concurrency-8 level on one model repeated under the power-saver profile (the knob of the 08-27 A/B that moved the tier wait 1.58x) -- which of the five terms stretch when the host CPU slows",
       "why": "User 09-21: 'how about cpu load? is it important too?' Our own record says yes; this shows WHICH terms, with the timers.",
@@ -2846,14 +2846,14 @@
       ],
       "machine_hours": 1.5,
       "work_hours": 1.5,
-      "start": "Sat 09-26 20:00",
-      "eta_end": "Sat 09-26 22:30",
-      "notes": "Handout sec 9. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- OPTIONAL; machine-wide knob, shared-box check first",
-      "order": 5
+      "start": "Mon 10-05 10:00",
+      "eta_end": "TBD",
+      "notes": "Handout sec 9. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- OPTIONAL; machine-wide knob, shared-box check first | 09-23: its Sat 09-26 slot goes to T118 (user: run T117 before the meeting). Optional, so it yields.",
+      "order": 8
     },
     {
       "id": "T118",
-      "status": "held -- depends on T117, which is now after the presentation",
+      "status": "queued -- the night after T117 builds (user 09-23)",
       "title": "FIRST RUN OF THE SCHEDULER-SIDE RULE: LMCache as shipped / K = 4,096 / the rule with the GPU's state, both models, one session",
       "why": "The first evidence that reading the GPU's state changes decisions -- and whether it pays.",
       "passes_if": "to be registered before the run, from T114 / T115's numbers (bars against the permutation null of the banked pairs).",
@@ -2867,11 +2867,11 @@
       ],
       "machine_hours": 3.5,
       "work_hours": 3.0,
-      "start": "Mon 10-05 20:00",
-      "eta_end": "TBD",
-      "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00 | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it.",
+      "start": "Sat 09-26 20:00",
+      "eta_end": "Sun 09-27 02:00",
+      "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00 | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23: moved before the meeting with T117. Runs Sat night into Sun: LMCache as shipped / K=4096 / the scheduler-side rule with the GPU's state, both models, under stoch_a and stoch_a_w32 at B=4 (T115's loads). Its result is what the 10-02 deck's last slide carries IF it banks by Mon morning; if it slips, the deck shows T115's SSD column and the T117 design.",
       "priority": "P1",
-      "order": 11
+      "order": 6
     },
     {
       "id": "T119",
@@ -2892,9 +2892,9 @@
       "work_hours": 10.0,
       "start": "Mon 09-28 10:00",
       "eta_end": "Thu 10-01 18:00",
-      "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23 (user): 'I'm not sending any proposal before next week Wednesday. And I'm going to do a presentation to my professors next week... I still don't know when exactly, but next week for sure.' TWO CONSEQUENCES. (1) The DECK is the deliverable, not the document -- the proposal is now the source of record the deck's claims are checked against, and it goes out on or after Wed 09-30. (2) The day is unknown and could be MONDAY 09-28, so the deck is re-dated to be finished Sunday evening rather than built Wednesday; a deck that exists on Sunday can be improved on Monday, a deck started on Wednesday cannot be presented on Monday. Ask the user for the day as soon as they have it and re-plan the moment it is known. | 09-23 user: THE MEETING IS FRI 10-02, not the week of 09-28 ('no meeting on 09282026. let's target october 2 and use that slides folder'). This reverses the 09-23 re-plan that assumed an unknown day in the week of 09-28 and had the deck finished Sun 09-27 evening. The deck folder is slides/10022026/ and no 09282026 folder is created. So the deck is written Mon 09-28 to Thu 10-01 and finished the evening before, instead of over the weekend.",
+      "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23 (user): 'I'm not sending any proposal before next week Wednesday. And I'm going to do a presentation to my professors next week... I still don't know when exactly, but next week for sure.' TWO CONSEQUENCES. (1) The DECK is the deliverable, not the document -- the proposal is now the source of record the deck's claims are checked against, and it goes out on or after Wed 09-30. (2) The day is unknown and could be MONDAY 09-28, so the deck is re-dated to be finished Sunday evening rather than built Wednesday; a deck that exists on Sunday can be improved on Monday, a deck started on Wednesday cannot be presented on Monday. Ask the user for the day as soon as they have it and re-plan the moment it is known. | 09-23 user: THE MEETING IS FRI 10-02, not the week of 09-28 ('no meeting on 09282026. let's target october 2 and use that slides folder'). This reverses the 09-23 re-plan that assumed an unknown day in the week of 09-28 and had the deck finished Sun 09-27 evening. The deck folder is slides/10022026/ and no 09282026 folder is created. So the deck is written Mon 09-28 to Thu 10-01 and finished the evening before, instead of over the weekend. | 09-23: the deck now closes with T118's first run of the scheduler-side rule if it banks by Mon 09-28 morning; otherwise with T115's SSD column and T117's design. The user's own framing for the deck: fetch-from-GPU / CPU / SSD time and recompute time, decide on the fastest, with the index-search (decision) time priced in.",
       "priority": "P1",
-      "order": 6
+      "order": 7
     },
     {
       "id": "T124",
