@@ -55,6 +55,14 @@ class Ordering(unittest.TestCase):
         by_order = [t["id"] for t in sorted(LIVE, key=lambda t: t["order"])]
         self.assertEqual(by_order, rendered, "`order` disagrees with the run order the table renders")
 
+    def test_every_non_terminal_task_carries_an_order(self):
+        """09-23: T118b was registered without `order`, and is_live() -- which requires one -- silently dropped it from
+        table 2 AND from every test in this class, for four hours. A row that is neither done nor ordered is a row nobody
+        can see; refuse it at registration."""
+        import summary_tables
+        missing = [t["id"] for t in Q["tasks"] if not summary_tables.is_retired_or_done(t) and "order" not in t]
+        self.assertEqual(missing, [], f"non-terminal rows without an order are invisible to the table: {missing}")
+
     def test_orders_are_unique_and_dense(self):
         orders = sorted(t["order"] for t in LIVE)
         self.assertEqual(orders, list(range(1, len(LIVE) + 1)), orders)
