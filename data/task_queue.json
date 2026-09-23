@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 9,
+      "order": 8,
       "status": "queued -- pod in hand 09-22; T125 runs first (calibration)",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1769,7 +1769,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 15,
+      "order": 14,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2294,7 +2294,7 @@
       "start": "Mon 10-05 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake).",
-      "order": 11
+      "order": 10
     },
     {
       "id": "T93",
@@ -2317,7 +2317,7 @@
       "start": "Tue 10-06 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 12
+      "order": 11
     },
     {
       "id": "T96",
@@ -2365,7 +2365,7 @@
       "start": "Thu 10-08 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
-      "order": 16
+      "order": 15
     },
     {
       "id": "T94",
@@ -2387,7 +2387,7 @@
       "start": "Tue 10-06 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 13
+      "order": 12
     },
     {
       "id": "T101",
@@ -2411,7 +2411,7 @@
       "start": "Mon 10-05 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive | 09-23: the pod exposes no local disk (NFS home, ephemeral /), so this replicate cannot run there as registered; it waits for a drive the lab does not yet have (never assume one is coming).",
-      "order": 10
+      "order": 9
     },
     {
       "id": "T97",
@@ -2434,7 +2434,7 @@
       "start": "Thu 10-08 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
-      "order": 17
+      "order": 16
     },
     {
       "id": "T99",
@@ -2456,7 +2456,7 @@
       "start": "Wed 10-07 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 14
+      "order": 13
     },
     {
       "id": "T98",
@@ -2832,7 +2832,7 @@
     },
     {
       "id": "T114b",
-      "status": "chained behind T115 tonight (user 09-23); launcher armed",
+      "status": "done 09-23 -- VALID; TTFT +18 ms, t_dec +6 %, p flat",
       "priority": "P1",
       "title": "HOST-CPU LOAD, ONE ARM: T114's concurrency-8 level on one model repeated under the power-saver profile (the knob of the 08-27 A/B that moved the tier wait 1.58x) -- which of the five terms stretch when the host CPU slows",
       "why": "User 09-21: 'how about cpu load? is it important too?' Our own record says yes; this shows WHICH terms, with the timers.",
@@ -2849,9 +2849,10 @@
       "machine_hours": 2.5,
       "work_hours": 1.5,
       "start": "Wed 09-23 20:03",
-      "eta_end": "Wed 09-23 22:40",
-      "notes": "Handout sec 9. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- OPTIONAL; machine-wide knob, shared-box check first | 09-23: its Sat 09-26 slot goes to T118 (user: run T117 before the meeting). Optional, so it yields. | 09-23 10:00: placed in Thursday's idle slot by the eight-day plan (docs/notes/plan_2026-09-23_eight_days.md): it measures the host-CPU term under load, one of the five the professors asked for, and the engine would otherwise idle Thu night. Profile keeper HELD for its arm (guards honour hold markers). Optional: yields to any T115 re-run. | 09-23 16:20 PULLED FORWARD on the user's word ('pull t114b forward to tonight, chain it behind t115'): scripts/t114b_host_cpu.sh (T114's machinery verbatim; the anchor cell on Llama-2 twice in one session -- performance, then power-saver with logs/PROFILE_HOLD placed for that arm only and released after it and in the EXIT trap; RLKV_HOST_PROFILE on the client line, a stamped key), scripts/gated_t114b_launch.sh (waits for === T115 FINISHED; hold waits; refuses on a foreign busy process -- the knob is machine-wide; chain gate once), tools/effect_gate.py judges the profile BY EFFECT from logs/host_state.csv at every gate (a re-pin mid-arm FAILs the arm, a dead sampler FAILs it), tools/t114b_analysis.py (two-row table of the five terms + load times from LMCache's Retrieved lines + cpu_mhz per arm; predictions (a) t_dec grows, (b) the whole CPU-tier load grows, (c) p moves < 10 %). 23 tests. The watchdog's default list carries the launcher. | 09-23 20:03 STARTED (gate passed 20:03 after T115 finished 19:49, ahead of the 20:45 slot); control arm engine up 20:29.",
-      "order": 4
+      "eta_end": "Wed 09-23 21:52",
+      "notes": "Handout sec 9. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- OPTIONAL; machine-wide knob, shared-box check first | 09-23: its Sat 09-26 slot goes to T118 (user: run T117 before the meeting). Optional, so it yields. | 09-23 10:00: placed in Thursday's idle slot by the eight-day plan (docs/notes/plan_2026-09-23_eight_days.md): it measures the host-CPU term under load, one of the five the professors asked for, and the engine would otherwise idle Thu night. Profile keeper HELD for its arm (guards honour hold markers). Optional: yields to any T115 re-run. | 09-23 16:20 PULLED FORWARD on the user's word ('pull t114b forward to tonight, chain it behind t115'): scripts/t114b_host_cpu.sh (T114's machinery verbatim; the anchor cell on Llama-2 twice in one session -- performance, then power-saver with logs/PROFILE_HOLD placed for that arm only and released after it and in the EXIT trap; RLKV_HOST_PROFILE on the client line, a stamped key), scripts/gated_t114b_launch.sh (waits for === T115 FINISHED; hold waits; refuses on a foreign busy process -- the knob is machine-wide; chain gate once), tools/effect_gate.py judges the profile BY EFFECT from logs/host_state.csv at every gate (a re-pin mid-arm FAILs the arm, a dead sampler FAILs it), tools/t114b_analysis.py (two-row table of the five terms + load times from LMCache's Retrieved lines + cpu_mhz per arm; predictions (a) t_dec grows, (b) the whole CPU-tier load grows, (c) p moves < 10 %). 23 tests. The watchdog's default list carries the launcher. | 09-23 20:03 STARTED (gate passed 20:03 after T115 finished 19:49, ahead of the 20:45 slot); control arm engine up 20:29. | 09-23 21:52 DONE (both arms in 1 h 50 from the gate).",
+      "order": 4,
+      "result": "BANKED 09-23 21:52 (Crucial box, LMCache 0.5.4, CPU tier only, timers on, Llama-2 TP2, stoch_a at B=4, 1,000 req/arm, one session; both verdicts PASS, every effect gate PASS, feeds joined, 0 Errno 28; T114B FINISHED worst runner exit 0). The profile VERIFIED BY EFFECT on every arm: 301/301 host_state rows 'performance' on the control, 302/302 'power-saver' on the treatment; cpu_mhz_mean 2,250 -> 2,170. VALID. (a) MET: t_dec 0.80 -> 0.85 ms (+6 %); (b) NOT MEASURABLE: 0.5.4 prints its per-load line only on the disk path and the CPU wrap is INERT (T113) -- T117's per-load line; (c) MET: p 340 -> 340 us/token. TTFT 7,596 -> 7,614 ms (+18), P95 9,867 -> 9,925, W 5,063 -> 5,068. CAVEAT: a weak dose -- under a saturated load power-saver cut the mean frequency only 3.6 %, so 'the host-CPU term is small' holds for that cut on a CPU-only tier; a stronger host-side treatment is a different experiment. Note: results/notes/t114b_host_cpu_2026-09-23.md."
     },
     {
       "id": "T118",
@@ -2873,7 +2874,7 @@
       "eta_end": "Sun 09-27 02:00",
       "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00 | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23: moved before the meeting with T117. Runs Sat night into Sun: LMCache as shipped / K=4096 / the scheduler-side rule with the GPU's state, both models, under stoch_a and stoch_a_w32 at B=4 (T115's loads). Its result is what the 10-02 deck's last slide carries IF it banks by Mon morning; if it slips, the deck shows T115's SSD column and the T117 design. | 09-23 11:30 SCOPE CORRECTED by the design note sec 10: 12 arms do not fit one night. T118 = the Llama half (shipped / K=4096 / the rule x two loads, 6 arms, ~4.5 h, Sat 20:00 -> Sun 02:00); the Qwen half is T118b, Sun night. | 09-23 12:00: passes-if / fails-if rewritten for the unpriced-externality run the user chose: V split by decision class is the criterion, not the mean alone.",
       "priority": "P1",
-      "order": 6
+      "order": 5
     },
     {
       "id": "T119",
@@ -2896,7 +2897,7 @@
       "eta_end": "Thu 10-01 18:00",
       "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23 (user): 'I'm not sending any proposal before next week Wednesday. And I'm going to do a presentation to my professors next week... I still don't know when exactly, but next week for sure.' TWO CONSEQUENCES. (1) The DECK is the deliverable, not the document -- the proposal is now the source of record the deck's claims are checked against, and it goes out on or after Wed 09-30. (2) The day is unknown and could be MONDAY 09-28, so the deck is re-dated to be finished Sunday evening rather than built Wednesday; a deck that exists on Sunday can be improved on Monday, a deck started on Wednesday cannot be presented on Monday. Ask the user for the day as soon as they have it and re-plan the moment it is known. | 09-23 user: THE MEETING IS FRI 10-02, not the week of 09-28 ('no meeting on 09282026. let's target october 2 and use that slides folder'). This reverses the 09-23 re-plan that assumed an unknown day in the week of 09-28 and had the deck finished Sun 09-27 evening. The deck folder is slides/10022026/ and no 09282026 folder is created. So the deck is written Mon 09-28 to Thu 10-01 and finished the evening before, instead of over the weekend. | 09-23: the deck now closes with T118's first run of the scheduler-side rule if it banks by Mon 09-28 morning; otherwise with T115's SSD column and T117's design. The user's own framing for the deck: fetch-from-GPU / CPU / SSD time and recompute time, decide on the fastest, with the index-search (decision) time priced in.",
       "priority": "P1",
-      "order": 8
+      "order": 7
     },
     {
       "id": "T124",
@@ -2942,7 +2943,7 @@
       "start": "Sun 09-27 20:00",
       "eta_end": "Sun 09-27 23:30",
       "notes": "09-23 11:30 registered from the T117 design note sec 10. Same runner as T118 with --phase qwen. | 09-23 12:00: passes-if / fails-if rewritten for the unpriced-externality run the user chose: V split by decision class is the criterion, not the mean alone. | 09-23 13:40: registered without an `order`, so is_live() dropped it from table 2 and from every ordering test -- invisible for four hours. Order assigned; an invariant now refuses a non-terminal row without one.",
-      "order": 7
+      "order": 6
     },
     {
       "id": "T125",
@@ -2964,7 +2965,7 @@
       "eta_end": "Thu 09-24 18:00",
       "notes": "REGISTERED 09-23 at T115's cool-down (user 09-23 13:55: 'go, build it thursday'). Plan: docs/notes/a100_twin_plan_2026-09-23.md. Constraints (user): side branch a100, never main; commit nothing while a lab arm runs; T117/T118 keep priority for 10-02; large transfers only in lab cool-downs; results land in ~/rlkv_a100/results/ OUTSIDE the repo and are registered here at a cool-down. Pod prep done 09-23 by the A100 session: HF_HOME=/home/quanta/rlkv/hf (Qwen rev a09a35458c702b33eeacc393d103063234e8bc28, fingerprint-identical to the lab's cache), VLLM_CACHE_ROOT=/home/quanta/rlkv/cache/vllm, numactl installed per boot (/ is ephemeral), engine on NUMA node 0 (the A100's node), client on node 1; no storage of ours on the pod. T114's Qwen facts to sharpen against: p 307/375/303/402 us per token over the four cells, t_dec 0.57/0.58/0.57/0.52 ms and flat in load; the one-document hit is 3,328 tokens, so T_rec = 1.02 s at the anchor and the decision's share of it is 0.056 %. Machine hours are the pod's, not the lab engine's (0.0 here).",
       "priority": "P1",
-      "order": 5
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

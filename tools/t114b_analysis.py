@@ -9,6 +9,7 @@ registration is printed before any number.
 """
 import argparse
 import os
+import re
 import statistics as st
 import sys
 
@@ -50,7 +51,10 @@ def host_rows(arm):
     mhz = None
     for kind, msg in out:
         if kind == "note" and "cpu_mhz_mean" in msg:
-            mhz = float(msg.split("mean ")[1].split(",")[0].replace(",", ""))
+            # "cpu_mhz_mean over the arm: mean 2,151, min ..." -- the first "mean " is inside the counter's name (09-23: the
+            # split on it crashed the live analysis); read the number after "arm: mean"
+            m = re.search(r"arm: mean ([\d,]+)", msg)
+            mhz = float(m.group(1).replace(",", "")) if m else None
     return [("  " + ("INVALID: " if k == "fail" else "") + m) for k, m in out], mhz
 
 

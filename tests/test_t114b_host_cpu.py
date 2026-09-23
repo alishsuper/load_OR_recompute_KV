@@ -205,6 +205,23 @@ class TheWatchdogAndTheAnalysis(unittest.TestCase):
     def test_the_watchdog_watches_the_launcher_by_default(self):
         self.assertIn('"scripts/gated_t114b_launch.sh|logs/t114b_launch.log|=== T114B FINISHED"', read("tools/launcher_watchdog.sh"))
 
+    def test_the_analysis_reads_the_mhz_from_a_real_shaped_note(self):
+        """09-23 21:52: the live analysis crashed on 'cpu_mhz_mean over the arm: mean 2,151, ...' -- it split on the first
+        'mean ', which is inside the counter's name. The test that would have caught it never built a marker."""
+        import t114b_analysis as A
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        os.makedirs(os.path.join(tmp.name, "logs"))
+        with open(os.path.join(tmp.name, "logs", ".host_profile_lm_t_s8b4_saver"), "w") as fh:
+            fh.write("profile=power-saver start=1000\nend=1300\n")
+        with open(os.path.join(tmp.name, "logs", "host_state.csv"), "w") as fh:
+            fh.write(TheGate.HDR)
+            for t, mhz in ((1100, 2000), (1200, 2302)):
+                fh.write(f"{t},1,0,0,0,0,0,0,0,0,{mhz},80,power,power-saver,0\n")
+        real = A.REPO; A.REPO = tmp.name; self.addCleanup(setattr, A, "REPO", real)
+        lines, mhz = A.host_rows("lm_t_s8b4_saver")
+        self.assertEqual(mhz, 2151.0)
+        self.assertTrue(any("all 2 host_state rows" in l for l in lines), lines)
+
     def test_the_analysis_prints_its_registration_before_any_number(self):
         import t114b_analysis as A
         for word in ("(a)", "(b)", "(c)", "verified", "VALID iff"):
