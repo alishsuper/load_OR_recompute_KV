@@ -152,5 +152,29 @@ class TheMergeLauncher(unittest.TestCase):
         self.assertEqual(strip(ours).strip(), strip(theirs).strip())
 
 
+
+class TheClientLineActuallyRuns(unittest.TestCase):
+    """09-23 13:56: T115's first arm died twice with `client exit 127` before its first request -- $EXTRA on the client line
+    as a bare word, which bash executes as the command name. The engine line always went through env. This EXECUTES the
+    client prefix with a fake client and a non-empty EXTRA, the only kind of test that catches it."""
+
+    def client_block(self):
+        t = read(R)
+        start = t.rindex("\n", 0, t.index("RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE")) + 1
+        end = t.index("\n", t.index('--out "$PWD/results', start))
+        return t[start:end]
+
+    def test_it_goes_through_env(self):
+        first = [l for l in self.client_block().splitlines() if not l.strip().startswith("#")][0]
+        self.assertTrue(first.strip().startswith("env "), first)
+
+    def test_the_prefix_executes_with_an_expanded_assignment(self):
+        block = self.client_block().replace('.venv/bin/python3 "${B}ient.py"', "true")
+        script = ("set -u\nLM_DISK_DIR=/tmp; PWD=/tmp; SCHED=x; ARM=a; MNS=4; TP=1; CONC_CAP=64; B=x; WORKLOAD=w; LM_PORT=1; MODEL=m; LM_REQS=1\n"
+                  "EXTRA='RLKV_SCHED_RULE=1 RLKV_LMCACHE_GATE_MODE=measure'\n" + block + "\n")
+        r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+
+
 if __name__ == "__main__":
     unittest.main()
