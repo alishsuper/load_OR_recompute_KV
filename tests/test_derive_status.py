@@ -249,6 +249,31 @@ class ItMustActuallyMapTasksToRunners(unittest.TestCase):
         self.assertTrue(any("t49_capacity_matched" in p for p in scripts), scripts)
         self.assertTrue(any("t49" in os.path.basename(p) for p in logs), logs)
 
+    def test_a_variant_with_a_runner_of_its_own_maps_to_it_and_its_subject_never_reads_its_log(self):
+        """09-23 20:30: T114b was running its own runner (t114b_host_cpu.sh) and the drift check said 'none of the 17 live
+        tasks owns a runner or a log'. The subject's stem globbed T114's runner, the variant rule hid it, and the glob
+        t114*_chain.log handed T114 the variant's log too. Own id first; the subject's glob stops at [_.]."""
+        import tempfile
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        for d in ("scripts", "logs"):
+            os.makedirs(os.path.join(tmp.name, d))
+        for rel, body in (("scripts/t114_gpu.sh", 'run_cell a\nrun_cell b\n'),
+                          ("scripts/t114b_host.sh", 'run_profiled x performance\nrun_profiled y power-saver\n'),
+                          ("logs/t114_gpu_g1l_chain.log", "=== T114 COMPLETE\n"),
+                          ("logs/t114b_host_h1l_chain.log", "20:28:59 === lm_h1l_s8b4 START\n21:15:00   BANKED lm_h1l_s8b4\n")):
+            with open(os.path.join(tmp.name, rel), "w") as fh:
+                fh.write(body)
+        real = ds.REPO; ds.REPO = tmp.name; self.addCleanup(setattr, ds, "REPO", real)
+        self.assertEqual([os.path.basename(p) for p in ds.scripts_for("T114b")], ["t114b_host.sh"])
+        self.assertEqual([os.path.basename(p) for p in ds.scripts_for("T114")], ["t114_gpu.sh"])
+        self.assertEqual([os.path.basename(p) for p in ds.chain_logs_for("T114b")], ["t114b_host_h1l_chain.log"])
+        self.assertEqual([os.path.basename(p) for p in ds.chain_logs_for("T114")], ["t114_gpu_g1l_chain.log"])
+        self.assertEqual(ds.arms_in(os.path.join(tmp.name, "scripts", "t114b_host.sh")), 2)
+        st = ds.derive({"id": "T114b", "status": "chained behind T115 tonight; launcher armed"}, "bash scripts/t114b_host.sh llama")
+        self.assertEqual(st, "running, arm 2 of 2")
+        self.assertEqual(ds.derive({"id": "T114b", "status": "queued"}, ""), "started, 1 arm(s) banked, no marker yet",
+                         "its own log is evidence even when nothing runs: a stalled variant must be reported, not hidden")
+
     def test_an_explicit_runner_field_wins(self):
         got = ds.scripts_for("Tzzz", {"runner": "scripts/t49_capacity_matched.sh"})
         self.assertTrue(got and got[0].endswith("t49_capacity_matched.sh"))
