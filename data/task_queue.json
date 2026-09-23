@@ -2787,7 +2787,7 @@
     },
     {
       "id": "T116",
-      "status": "queued -- propose to the user first",
+      "status": "drawn 09-23 -- awaiting the user's check",
       "title": "THE WHERE / WHEN FIGURE: one request's life on a timeline (arrival -> waiting -> the scheduler takes it -> GPU prefix match -> LMCache lookup -> THE DECISION -> block allocation -> load -> prefill of the rest -> first token), the prototype's decision point and the proposed one marked, and where each of the five terms is spent",
       "why": "Q5: 'specify where and when exactly this decision happens'. The answer exists (vllm_v1_adapter.py:1359 / :1457; LocalDiskBackend.batched_contains) and was not on slide 3.",
       "passes_if": "schematic, no measured number on it; svg + png + editable pptx in slides/10022026/; the user's go before it is drawn and the user's check after; 'reads the scheduler's state, reorders nothing' on the figure.",
@@ -2800,9 +2800,9 @@
       ],
       "machine_hours": 0.0,
       "work_hours": 4.0,
-      "start": "Thu 09-24 10:00",
+      "start": "Wed 09-23 08:00",
       "eta_end": "Fri 09-25 12:00",
-      "notes": "Handout sec 4 (T116). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: pulled earlier -- it is a MUST-HAVE for a deck that may be presented on Monday 09-28. | 09-23 user: THE MEETING IS FRI 10-02, not the week of 09-28 ('no meeting on 09282026. let's target october 2 and use that slides folder'). This reverses the 09-23 re-plan that assumed an unknown day in the week of 09-28 and had the deck finished Sun 09-27 evening. The deck folder is slides/10022026/ and no 09282026 folder is created. The figure goes in slides/10022026/. Proposed to the user 09-23 07:40 (two lanes, the five terms as spans, both decision points marked); awaiting the go before it is drawn.",
+      "notes": "Handout sec 4 (T116). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23: pulled earlier -- it is a MUST-HAVE for a deck that may be presented on Monday 09-28. | 09-23 user: THE MEETING IS FRI 10-02, not the week of 09-28 ('no meeting on 09282026. let's target october 2 and use that slides folder'). This reverses the 09-23 re-plan that assumed an unknown day in the week of 09-28 and had the deck finished Sun 09-27 evening. The deck folder is slides/10022026/ and no 09282026 folder is created. The figure goes in slides/10022026/. Proposed to the user 09-23 07:40 (two lanes, the five terms as spans, both decision points marked); awaiting the go before it is drawn. | 09-23 08:05 DRAWN on the user's go ('go ahead and draw it'): tools/fig_1002.py -> slides/10022026/{svg,png,pptx}/01_where_and_when + deck.pptx + render.sh + README. Two lanes (scheduler / TP worker), seven stages in order, the five terms as spans under the stages they are spent in, TODAY marked in the worker at LocalDiskBackend.batched_contains and PROPOSED marked on the scheduler at the min_retrieve_tokens line; 'reads the scheduler's state, reorders nothing' printed twice. No measured number (tested: the only digits are the date, the slide counter and the v1 in a file name). 11 tests. Numbering provisional until T119 fixes the slide order.",
       "priority": "P1",
       "order": 3
     },
