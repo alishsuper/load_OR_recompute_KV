@@ -105,6 +105,13 @@ class ALauncherLogIsNotARunnersLog(unittest.TestCase):
         self.write("t114_launch.log", "09-22 22:11:10 [t114] armed; waiting for T113's merge marker\n")
         self.assertIsNone(ds.derive({"id": "T114b", "status": "planned -- OPTIONAL"}, ""))
 
+    def test_a_variant_id_claims_no_state_from_its_subjects_runner_log(self):
+        """09-23: T114's qwen chain log (4 BANKED, marker '=== T114 COMPLETE qwen') read as T114b 'started, 4 arm(s) banked,
+        no marker yet' every hour. A variant's state must come from a log whose marker names the VARIANT."""
+        self.write("t114_gpu_load_sweep_g1q_chain.log", "12:00:00   BANKED lm_g1q_s8b4\n=== T114 COMPLETE qwen (x) ===\n")
+        self.assertIsNone(ds.derive({"id": "T114b", "status": "queued -- Thu night"}, ""))
+        self.assertEqual(ds.derive({"id": "T114", "status": "queued"}, ""), "done")
+
     def test_a_real_runner_log_still_wins_over_a_launcher_log(self):
         self.write("t114_launch.log", "09-22 22:11 [t114] armed; waiting for T113's merge marker\n")
         self.write("t114_sweep_g1l_chain.log", "22:30:00   BANKED lm_g1l_s8b4\n22:31:00   BANKED lm_g1l_s8b8\n")
