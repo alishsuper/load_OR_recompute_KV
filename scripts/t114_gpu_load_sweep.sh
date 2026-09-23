@@ -19,6 +19,11 @@
 #   client never hears it. The cost showed up in the T123 pilot: lm_p1lm4_* and lm_p1lm8_* differ ONLY in B, and NEITHER file
 #   records it -- the sessions are told apart by their filename, which T32 and T59 both say is a convention, not a guarantee.
 #   A 2x2 whose rows are distinguishable only by their tag is not a stamped experiment, so the client's env carries them here.
+#   09-23: the SAME defect one level up -- RLKV_TERM_TIMERS reached the engine ($EXTRA) and never the client, so the timed
+#   anchor and its timers-off control stamped IDENTICALLY and check_pairing would read prediction (d)'s pair as A/A. Found at
+#   06:25 while this file was executing, and a running .sh is never edited (09-07), so it landed after the sweep: $EXTRA is now
+#   on the client's line too, exactly as T115 and T118 were written from the start. The sweep's own nine arms carry the old
+#   stamp; their timers-on/off difference is recoverable only from the serve logs' banners, and the analysis says so.
 #
 #     arm                    schedule      B     what it isolates
 #     <sfx>_s8b4   (anchor)  stoch_a       4     the banked configuration of every LMCache arm since T44; 8 offered, 4 running
@@ -159,7 +164,7 @@ lm_arm() { # tag disk_on extra_env
     done ) & local WD=$!
   RLKV_SSD_DIR=$LM_DISK_DIR RLKV_SCHED_FILE=$PWD/data/sched/${SCHED}.json RLKV_CHECKPOINT_EVERY=200 \
   RLKV_TTFT_FEED=$PWD/logs/ttft_feed_${ARM}.jsonl \
-  MAX_NUM_SEQS=$MNS TENSOR_PARALLEL=$TP CONCURRENCY=$CONC_CAP \
+  MAX_NUM_SEQS=$MNS TENSOR_PARALLEL=$TP CONCURRENCY=$CONC_CAP $EXTRA \
   .venv/bin/python3 "${B}ient.py" --requests "$WORKLOAD" \
     --base http://localhost:$LM_PORT --model "$MODEL" --rate 0.10 --burst 1 --concurrency $CONC_CAP --label lmcache --limit $LM_REQS \
     --out "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1

@@ -85,6 +85,13 @@ class TheRunner(unittest.TestCase):
         self.assertIn("MAX_NUM_SEQS", read("tools/provenance.py"),
                       "provenance.py no longer stamps MAX_NUM_SEQS; the runner's export would be inert")
 
+    def test_the_treatment_env_reaches_the_client_that_writes_provenance(self):
+        """09-23: RLKV_TERM_TIMERS reached the engine only, so a timed arm and its timers-off control stamped identically.
+        The client's line must carry $EXTRA, as T115's and T118's do."""
+        t = read(R)
+        client = t[t.index("RLKV_TTFT_FEED="):t.index('--out "$PWD/results')]
+        self.assertIn("$EXTRA", client, "the treatment env must reach the client, or the timers-on/off pair reads as A/A")
+
     def test_the_stamped_axis_is_the_one_the_engine_is_given(self):
         """MAX_NUM_SEQS must carry the SAME shell variable that reaches --max-num-seqs, or the stamp is a plausible lie."""
         t = read(R)
