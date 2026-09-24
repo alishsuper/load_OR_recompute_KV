@@ -2346,7 +2346,7 @@
     },
     {
       "id": "T95",
-      "status": "held -- not before the 10-02 meeting",
+      "status": "held -- not before the 09-30 meeting",
       "priority": "P2",
       "title": "SESSION-TO-SESSION VARIANCE of one configuration: the LMCache disk + both arm three more times in three sessions (7,644 / 7,312 / 7,587 so far) with the control beside it, to put a between-session SD on the parity claim",
       "why": "C11's parity is quoted as three sessions (+20 / -44 / -291) because the both arm moved ~330 ms between sessions while cpu-only did not. A between-session SD lets the paper state parity with a proper interval instead of listing sessions, and tells the deck which differences across the whole ladder are real.",
@@ -2415,7 +2415,7 @@
     },
     {
       "id": "T97",
-      "status": "held -- not before the 10-02 meeting",
+      "status": "held -- not before the 09-30 meeting",
       "priority": "P2",
       "title": "A PRODUCTION-DERIVED TRACE through the generator: match the reuse statistics of a public serving trace (the ATC'25 Aliyun figures, or a Mooncake trace) and run the Llama ladder on it",
       "why": "Risk 13: on production traces a DRAM cache of 2-4x HBM reaches the ideal hit rate, so the SSD tier may be unnecessary for the common workload; T85 covered three structures from our own generator only. One production-shaped trace is the minimum the paper needs to say 'synthetic and production-shaped'.",
@@ -2880,7 +2880,7 @@
     {
       "id": "T119",
       "status": "queued -- the WED 09-30 deck; folder slides/09302026",
-      "title": "THE PRESENTATION for the professors (FRI 2026-10-02; deck folder slides/10022026): the five-term model, the table of which terms move under load, the decision time, the where/when figure, and what is next",
+      "title": "THE PRESENTATION for the professors (WED 2026-09-30; deck folder slides/09302026): the five-term model, the table of which terms move under load, the decision time, the where/when figure, and what is next",
       "why": "Target Fri 10-02 (user 09-21); 'even some tasks are not complete, it's fine, we present what we have that moment'.",
       "passes_if": "self-contained folder slides/10022026 (svg + png + editable pptx, render.sh, deck.pptx, index); every mean has its P50 / P95 / P99 beside it; every number traces to a banked arm with its control; one slide at a time with the user's check; numbers frozen Wed 09-30 12:00.",
       "fails_if": "'free' / '~ 0' / 'negligible' for any term; 'scheduling' of our rule; a numbered novelty; a GPU-load novelty sentence that T121 did not clear.",
