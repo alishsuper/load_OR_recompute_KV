@@ -92,6 +92,7 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
         adapt_b = len(re.findall(r"RLKV: LMCACHE ADAPTIVE GATE ACTIVE", serve_text))
         wait_b = len(re.findall(r"RLKV: LMCACHE WAIT RULE ACTIVE", serve_text))
         mtds_b = len(re.findall(r"RLKV: LMCACHE MTDS RULE ACTIVE", serve_text))
+        measure_b = len(re.findall(r"RLKV: LMCACHE MEASURE MODE ACTIVE", serve_text))   # T117: the workers measure, the scheduler decides
         note(f"lmcache arm: fixed-gate banner lines={fixed_b}, adaptive banner lines={adapt_b}")
         last = None
         # 09-05: every process (workers AND the scheduler) prints its own 'gate stats' line and the scheduler's final line is
@@ -129,6 +130,21 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                     (ok if wd > 0 else bad)(f"lmcache wait rule decided: wait_decisions={wd} (defer={gs.get('wait_defer', '0')}, fetch={gs.get('wait_fetch', '0')}; declines MAY be 0)")
                     (ok if gs.get("wait_svc_mbps", "0") not in ("0", "") else bad)(f"lmcache wait rule measured service rate: {gs.get('wait_svc_mbps', '0')} MB/s per read")
                     (ok if cold / max(wd, 1) < FALLBACK_SHARE_LIMIT else bad)(f"lmcache wait rule cold-start fetches: {cold} of {wd}")
+                elif measure_b:
+                    # T117 (09-24, the live smoke's sixth pass banked VOID on this line): in measure mode the worker's gate declines
+                    # NOTHING by design -- the decision is the scheduler's, at the lookup -- so gate_deferred=0 is its designed outcome.
+                    # Judge the arm on the scheduler-side rule: it decided, the workers gave it a measured rate, and finished loads
+                    # were sampled. The counters live on the RLKV-SCHED lines (max across processes, like the gate stats).
+                    def sc(key):
+                        vals = [int(x) for x in re.findall(rf"\b{key}=(\d+)", serve_text)]
+                        return max(vals) if vals else 0
+                    sd, rs, rc = sc("sched_decisions"), sc("sched_r_s_mbps"), sc("sched_r_c_mbps")
+                    fin = int(gs.get("wait_fin_samples", "0") or 0)
+                    (ok if sd > 0 else bad)(f"scheduler-side rule decided: sched_decisions={sd} (recompute={sc('sched_recompute')}, cpu-cut={sc('sched_cut_cpu')}, "
+                                            f"load-all={sc('sched_load_all')}, ties={sc('sched_tie')}); 0 = the rule sat on a path the scheduler does not call")
+                    (ok if (rs > 0 or rc > 0) else bad)(f"the workers measured a service rate for the rule: r_s={rs} MB/s r_c={rc} MB/s (0 = every decision took the cold-fetch escape)")
+                    (ok if fin > 0 else bad)(f"measure mode sampled finished loads: wait_fin_samples={fin}")
+                    note(f"measure mode: the worker's gate declines nothing by design (gate_deferred={d}); the decision is the scheduler's")
                 elif mtds_b:
                     # T82: MTDS Eq. 9 -- a constant is its EXPECTED live behaviour, so declines may be 0 or all; it must have DECIDED
                     md = int(gs.get("mtds_decisions", "0") or 0); cold = int(gs.get("mtds_cold_fetch", "0") or 0)

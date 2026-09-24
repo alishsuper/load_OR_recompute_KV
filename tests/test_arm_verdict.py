@@ -259,3 +259,32 @@ class InertGateCap(unittest.TestCase):
         v, _ = arm_verdict.judge("lm4_disk_gated", HITLINES + self.FIXED + self._stats(gate_cap_bytes=900 * 1000 ** 3),
                                  lmcache=True)
         self.assertEqual(v, "VOID")
+
+
+class MeasureModeArms(unittest.TestCase):
+    """T117 (09-24): the live smoke's sixth pass banked VOID on "gate_deferred=0 (must be > 0)" -- in measure mode the worker's
+    gate declines nothing by design, the scheduler decides. Such an arm is judged on the RLKV-SCHED counters instead."""
+    MEASURE = ("RLKV: LMCACHE CONGESTION GATE ACTIVE (cap 268 MB)\n"
+               "RLKV: LMCACHE MEASURE MODE ACTIVE (T117: every measurement wrap of the wait rule is installed -- and NOTHING is declined here)\n"
+               "(Worker_TP0 pid=2) RLKV-LMCACHE gate stats: gate_deferred=0 gate_served=3000 reads=3224 read_bytes=99 gate_mode=measure gate_calls=3200 wait_fin_samples=180\n")
+
+    def sched(self, **kv):
+        base = dict(sched_rule_on=1, sched_decisions=556, sched_recompute=539, sched_cut_cpu=8, sched_load_all=9, sched_tie=51,
+                    sched_r_s_mbps=2164, sched_r_c_mbps=0, sched_p_us=267)
+        base.update(kv)
+        return "(EngineCore pid=1) RLKV-SCHED " + " ".join(f"{k}={v}" for k, v in base.items()) + "\n"
+
+    def test_a_deciding_measure_arm_passes_without_worker_declines(self):
+        v, lines = arm_verdict.judge("lm_zslz_s8b4", HITLINES + self.MEASURE + self.sched(), None, None, lmcache=True)
+        self.assertEqual(v, "PASS", "\n".join(lines))
+        self.assertTrue(any("scheduler-side rule decided: sched_decisions=556" in l for l in lines), lines)
+        self.assertFalse(any("gate acted: gate_deferred=0 (must be > 0)" in l for l in lines), lines)
+
+    def test_a_measure_arm_whose_rule_never_decided_is_void(self):
+        v, lines = arm_verdict.judge("x", HITLINES + self.MEASURE + self.sched(sched_decisions=0), None, None, lmcache=True)
+        self.assertEqual(v, "VOID"); self.assertTrue(any("sched_decisions=0" in l for l in lines), lines)
+
+    def test_a_measure_arm_without_a_measured_rate_is_void(self):
+        v, lines = arm_verdict.judge("x", HITLINES + self.MEASURE + self.sched(sched_r_s_mbps=0, sched_r_c_mbps=0), None, None, lmcache=True)
+        self.assertEqual(v, "VOID"); self.assertTrue(any("cold-fetch escape" in l for l in lines), lines)
+
