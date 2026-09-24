@@ -65,6 +65,18 @@ class TheTreatmentIsProvedReachable(unittest.TestCase):
 
 
 class TheControlIsProvedNotToReachIt(unittest.TestCase):
+    def test_a_measure_mode_arm_samples_finished_loads_and_never_decides(self):
+        """T117 (09-24): the live smoke's preflight failed its measure arm because this probe's reachable set was still
+        ("wait", "mtds") -- the seventh fixture drift, caught before any engine. Measure mode must move wait_fin_samples and
+        must NOT move wait_decisions."""
+        env = ("RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure RLKV_LMCACHE_PREFILL_US_PER_TOKEN=300 "
+               "RLKV_LMCACHE_WAIT_FINISHED=1 RLKV_TERM_TIMERS=1")
+        code, out = run(env, ["wait_fin_samples"])
+        self.assertEqual(code, 0, out)
+        self.assertIn("mode=measure", out)
+        code, out = run(env, ["wait_decisions"])
+        self.assertEqual(code, 1, "measure mode decided: " + out)
+
     def test_an_empty_env_never_reaches_the_rule(self):
         rc, out = run("", ["wait_decisions"])
         self.assertEqual(rc, 1, out)
