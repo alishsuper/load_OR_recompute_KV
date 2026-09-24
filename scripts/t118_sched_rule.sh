@@ -202,7 +202,10 @@ lm_run() { # tag disk_on extra_env
 
 phase_$PHASE
 #        arm                    disk  env                                   schedule       B
-run_cell() { MNS=$2; SCHED=$3; lm_run "$1" 1 "$4"; }
+run_cell() { MNS=$2; SCHED=$3
+  # RLKV_T118_CELLS names the cells to run (the 09-24 live smoke: the rule arm at the anchor load, alone, before READY); unset = every cell
+  if [ -n "${RLKV_T118_CELLS:-}" ]; then case " $RLKV_T118_CELLS " in *" ${1#$LMP} "*) ;; *) say "cell $1 skipped (RLKV_T118_CELLS=$RLKV_T118_CELLS)"; return 0;; esac; fi
+  lm_run "$1" 1 "$4"; }
 if [ "$PHASE" = qwen ]; then
   run_cell ${LMP}q0_s8b4   4 stoch_a     "$TIMERS_ENV"
   run_cell ${LMP}qz_s8b4   4 stoch_a     "$TIMERS_ENV $MEASURE_ENV_Q $RULE_ENV"

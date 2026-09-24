@@ -178,3 +178,24 @@ class TheClientLineActuallyRuns(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheCellFilter(unittest.TestCase):
+    """09-24: the live smoke (pulled forward from Friday on the user's go) is the rule arm ALONE, run through the real runner so
+    that the smoke exercises the same preflight, gate and verify lines T118 will. RLKV_T118_CELLS names the cells; unset runs all."""
+
+    def _run_cell_text(self):
+        t = read(R)
+        a = t.index("run_cell() {"); return t[a:t.index("\n", t.index('lm_run "$1" 1 "$4"; }', a)) + 1]
+
+    def test_unset_runs_every_cell_and_a_list_runs_only_the_named_ones(self):
+        fn = self._run_cell_text()
+        script = 'LMP=lm_zs; say() { :; }; lm_run() { echo "RUN $1"; }\n' + fn + '\n' \
+                 'run_cell ${LMP}l0_s8b4 4 stoch_a x; run_cell ${LMP}lz_s8b4 4 stoch_a x; run_cell ${LMP}lz_s32b4 4 stoch_a_w32 x\n'
+        r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+        self.assertEqual(r.stdout.split(), ["RUN", "lm_zsl0_s8b4", "RUN", "lm_zslz_s8b4", "RUN", "lm_zslz_s32b4"], r.stderr)
+        r = subprocess.run(["bash", "-c", 'export RLKV_T118_CELLS="lz_s8b4"\n' + script], capture_output=True, text=True)
+        self.assertEqual(r.stdout.split(), ["RUN", "lm_zslz_s8b4"], r.stderr)
+
+    def test_the_launcher_never_sets_the_filter(self):
+        self.assertNotIn("RLKV_T118_CELLS", read(L), "T118 proper runs every cell")
