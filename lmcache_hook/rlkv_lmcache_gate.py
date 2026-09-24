@@ -51,7 +51,7 @@ from collections import OrderedDict, deque
 
 CAP_BYTES = int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0"))
 MODE = os.environ.get("RLKV_LMCACHE_GATE_MODE", "fixed")
-if MODE not in ("fixed", "adaptive", "wait", "mtds"):
+if MODE not in ("fixed", "adaptive", "wait", "mtds", "measure"):   # measure (09-23, T117): every wrap installs, nothing declines
     MODE = "fixed"
 # T46 (2026-09-05): THE WAIT RULE ON LMCACHE. T44 l7 showed LMCache's disk tier costs +4,710 ms per request at 45% hit
 # share because a disk hit is read as a serial chain of 64 MB files per rank (~3 GB per hit), slower than recomputing;
@@ -764,14 +764,14 @@ def install() -> bool:
         with _lock:
             cap = _effective_cap(time.monotonic())
             congested = _inflight_bytes > cap
-            if congested and MODE not in ("wait", "mtds"):     # T46: in wait mode the per-key cap never declines; batched_contains decides per hit
+            if congested and MODE not in ("wait", "mtds", "measure"):     # T46: in wait mode the per-key cap never declines; batched_contains decides per hit
                 stats["gate_deferred"] += 1
             stats["gate_calls"] += 1
             emit = STATS_EVERY > 0 and stats["gate_calls"] % STATS_EVERY == 0
             line = stats_line() if emit else None
         if line:
             _emit(line)
-        if congested and MODE not in ("wait", "mtds"):
+        if congested and MODE not in ("wait", "mtds", "measure"):
             # Report MISS: the block is on disk, but fetching it now would queue
             # behind in-flight reads and charge that delay to everyone else.
             # Deliberately does NOT pin -- a deferred hit must stay evictable.
@@ -880,7 +880,7 @@ def install() -> bool:
                 line = stats_line() if emit else None
             if line:
                 _emit(line)
-            if congested and MODE not in ("wait", "mtds"):
+            if congested and MODE not in ("wait", "mtds", "measure"):
                 # 0 hit chunks = a miss to the storage manager: the engine recomputes; nothing pinned.
                 return 0
             n = await real_async_contains(self, lookup_id, keys, pin)
@@ -920,7 +920,7 @@ def install() -> bool:
         LocalDiskBackend.batched_get_non_blocking = batched_get_non_blocking
 
     global _fin_installed
-    if WAIT_FINISHED and MODE == "wait":
+    if WAIT_FINISHED and MODE in ("wait", "measure"):
         try:
             from lmcache.v1.cache_engine import LMCacheEngine
             if not LMCacheEngine.__dict__.get("_rlkv_fin_timed", False):
@@ -951,6 +951,12 @@ def install() -> bool:
         _log = None
     _emit("RLKV: LMCACHE CONGESTION GATE ACTIVE (cap %.0f MB in-flight disk reads; "
           "over cap -> contains() reports MISS and the engine recomputes)" % (CAP_BYTES / 1e6))
+    if MODE == "measure":
+        # 09-24, found by the live smoke's effect gate: this banner sat INSIDE `if MODE == "wait"` and was never printed, so the
+        # gate read a measure arm as "priced as bytes/rate only" while the sampler was in fact installed (wait_fin_samples=180).
+        _emit("RLKV: LMCACHE MEASURE MODE ACTIVE (T117: every measurement wrap of the wait rule is installed -- per-read "
+              "service rate, the finished-load wait, the level stamp -- and NOTHING is declined here; the decision is the "
+              "scheduler's, see RLKV: SCHED RULE)")
     if MODE == "wait":
         _emit("RLKV: LMCACHE WAIT RULE ACTIVE (decline a disk hit iff (queued + own bytes) / measured per-read service rate > "
               "hit tokens x %.0f us/token, the prefill cost T30 measured on this GPU pair; cold start = fetch; no GPU-backlog "

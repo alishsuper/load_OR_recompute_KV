@@ -103,3 +103,23 @@ class TheFixtureMustNotDriftAgain(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheProbeReachesEveryModeTheHookServes(unittest.TestCase):
+    """09-24: the hook's cap sites served ("wait", "mtds", "measure") while the probe's reachable set said ("wait", "mtds"), so
+    a measure arm's preflight reported a false FAIL. The probe's tuple must be the union of the hook's served modes."""
+
+    def test_the_probes_reachable_modes_are_the_hooks(self):
+        import re
+        hook = open(os.path.join(REPO, "lmcache_hook", "rlkv_lmcache_gate.py")).read()
+        probe = open(os.path.join(REPO, "tools", "treatment_preflight.py")).read()
+        served = set()
+        # the cap sites, the decide sites and the sampler all spell their tuple starting with "wait"; other variables
+        # (MTDS_BW_MODE's nominal/measured, the cap kinds fixed/adaptive) are not this set
+        for m in re.finditer(r'\bMODE (?:not )?in \(("wait"[^)]*)\)', hook):
+            served |= set(re.findall(r'"(\w+)"', m.group(1)))
+        m = re.search(r'reachable = G\.CAP_BYTES > 0 and G\.MODE in \(([^)]*)\)', probe)
+        self.assertIsNotNone(m, "the probe's reachable line moved")
+        reach = set(re.findall(r'"(\w+)"', m.group(1)))
+        self.assertEqual(reach, served, f"the probe reaches {sorted(reach)}, the hook serves {sorted(served)}")
+

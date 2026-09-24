@@ -111,10 +111,13 @@ class SiteCustomize(unittest.TestCase):
     def test_neither_install_may_raise_into_the_engine(self):
         """Every install is wrapped, and every wrap reports. 09-22: a THIRD install joined (the T113 term timers), so the
         count moved from 2 to 3 -- the invariant is one try/except and one print per install, never a fixed number."""
-        installs = self.BODY.count("rlkv_lmcache_gate.install")
-        self.assertEqual(installs, 3, "crash guard, term timers, gate")
-        self.assertEqual(self.BODY.count("except Exception as exc:"), installs)
-        self.assertEqual(self.BODY.count("print("), installs)
+        import re
+        # 09-23: a FOURTH install joined (T117's scheduler-side rule, its own module), and this still said "3" -- the
+        # docstring above already knew better. Count every rlkv_*.install*() call, whichever module it lives in.
+        installs = len(re.findall(r"rlkv_\w+\.install\w*\(", self.BODY))
+        self.assertGreaterEqual(installs, 3, "crash guard, term timers, gate -- and any later install")
+        self.assertEqual(self.BODY.count("except Exception as exc:"), installs, "one try/except per install")
+        self.assertEqual(self.BODY.count("print("), installs, "one report per install")
 
     def test_it_runs_end_to_end_in_a_baseline_environment(self):
         """A real subprocess with a bare environment: sitecustomize must install the guard and print its banner."""

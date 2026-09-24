@@ -64,12 +64,25 @@ class FakeEngine:
             pass
 
 
-def run_watchdog(deadline, seconds, log, flag=None):
+def run_watchdog(deadline, seconds, log, flag=None, until=None):
+    """Run the watchdog for `seconds`, or -- when `until` is given -- until that predicate holds, bounded by `seconds`.
+
+    09-23: the two kill-on-sight cases slept a FIXED 8 s and then read the log, and under a box running an arm plus the
+    full suite the 1-second poller had not yet probed the fake engine when the log was read (the log held only the "up"
+    line); three isolated runs passed, the loaded one refused a serving-path commit. A watchdog that must act is waited
+    FOR, with a bound; a watchdog that must NOT act keeps its fixed observation window, because there the point is that
+    nothing happens in it."""
     p = subprocess.Popen(["bash", str(WD), str(deadline), "1"], cwd=REPO,
                          env={**os.environ, "ENGINE_WD_LOG": str(log),
                               "ENGINE_WD_FLAG": str(flag or Path(log).parent / "ARM_ALERT")},
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(seconds)
+    if until is None:
+        time.sleep(seconds)
+    else:
+        end = time.time() + seconds
+        while time.time() < end and not until():
+            time.sleep(0.25)
+        time.sleep(0.5)                       # let the kill and the flag write that follow the log line complete
     p.send_signal(signal.SIGTERM)
     p.wait(timeout=10)
 
@@ -104,7 +117,8 @@ class TestWatchdog(unittest.TestCase):
     def test_an_unhealthy_engine_PAST_the_deadline_is_killed(self):
         e = FakeEngine(free_port(), healthy=False)
         try:
-            run_watchdog(deadline=0, seconds=8, log=self.log)
+            run_watchdog(deadline=0, seconds=30, log=self.log,
+                         until=lambda: self.log.exists() and "WEDGED START" in self.log.read_text())
             time.sleep(1)
             self.assertFalse(e.alive(), "a wedged engine was not killed")
             self.assertIn("WEDGED START", self.log.read_text())
@@ -119,7 +133,7 @@ class TestWatchdog(unittest.TestCase):
     def test_it_raises_ARM_ALERT_so_the_hourly_check_sees_it(self):
         e = FakeEngine(free_port(), healthy=False)
         try:
-            run_watchdog(deadline=0, seconds=8, log=self.log, flag=self.alert)
+            run_watchdog(deadline=0, seconds=30, log=self.log, flag=self.alert, until=lambda: self.alert.exists())
             self.assertTrue(self.alert.exists())
             self.assertIn("ENGINE_WEDGED", self.alert.read_text())
         finally:

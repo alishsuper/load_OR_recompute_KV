@@ -208,7 +208,10 @@ except Exception as e:
 hdr = {"mode": G.MODE, "cap_bytes": G.CAP_BYTES,
        "chunk_tokens": G.CHUNK_TOKENS, "prefill_us_per_token": G.PREFILL_US_PER_TOKEN,
        "mtds_bw_mode": getattr(G, "MTDS_BW_MODE", None)}
-reachable = G.CAP_BYTES > 0 and G.MODE in ("wait", "mtds")       # the serving path's own condition, verbatim (T82 added mtds)
+# the serving path's own conditions: the cap sites serve ("wait", "mtds", "measure"), the decide sites ("wait", "mtds"), the
+# finished-load sampler ("wait", "measure"). T82 added mtds; T117 (09-24, found by the live smoke's preflight) added measure --
+# a MEASURE arm samples finished loads and never decides, so it is driven through the sampler only.
+reachable = G.CAP_BYTES > 0 and G.MODE in ("wait", "mtds", "measure")
 if reachable:
     class _Meta:
         def __init__(self, n): self.size = n
@@ -228,6 +231,14 @@ if reachable:
             G._note_service(64 * 1024 * 1024, 0.001)   # 64 GB/s: measured mode sees a fast read; nominal ignores it
             G._mtds_declines(b, ["small"])
             G._mtds_declines(b, ["huge"])
+        elif G.MODE == "measure":
+            # T117: every measurement wrap of the wait rule, no decision. Drive the sampler the way a finished load does
+            # and touch nothing that decides: wait_fin_samples must move, wait_decisions must not.
+            G._note_service(64 * 1024 * 1024, 0.064)
+            if getattr(G, "WAIT_FINISHED", False):
+                G._inflight_bytes = 0
+                G._fin_begin(); G._note_service(64 * 1024 * 1024, 0.064); G._fin_end(5.0)
+                hdr["fin_sampled_only"] = True
         else:
             # a MEASURED service rate, recorded the way the hook records one (bytes / wall per wrapped read).
             # Without it every decision takes the cold-fetch escape and the rule is never actually exercised --

@@ -40,8 +40,13 @@ class PreflightOrdering(unittest.TestCase):
                 # every --env "$VAR" the preflight is handed, and the line it is handed on
                 reads = []
                 for i, line in enumerate(lines):
-                    for m in re.finditer(r'--env\s+"\$\{?(\w+)\}?"', line):
-                        reads.append((m.group(1), i))
+                    # every variable inside the quoted string, not only a lone one: 09-23 (T118) a runner whose every
+                    # preflight call reads TWO variables ("$MEASURE_ENV_L $TIMERS_ENV") matched nothing under the old
+                    # pattern and was refused as "hands it no --env"; and T115's two-variable calls had gone UNCHECKED
+                    # because its one lone-variable call satisfied the assertion. Now each variable in each call is read.
+                    for m in re.finditer(r'--env\s+"([^"]*)"', line):
+                        for var in re.findall(r"\$\{?(\w+)\}?", m.group(1)):
+                            reads.append((var, i))
                     # the call may wrap: a continuation line carrying --env belongs to the call above it
                 self.assertTrue(reads, f"{name} calls the preflight but hands it no --env \"$VAR\"")
                 for var, at in reads:
