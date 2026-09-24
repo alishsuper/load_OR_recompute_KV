@@ -53,11 +53,12 @@ CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 _lock = threading.Lock()
 stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "sched_cut_cpu": 0, "sched_load_all": 0,
          "sched_tie": 0, "sched_split_missing": 0, "sched_wait_missing": 0, "sched_rule_us_max": 0, "sched_rule_us": 0,
-         "sched_rtt_us": 0, "sched_rtt_us_max": 0, "sched_p_us": 0, "sched_p_step_us": 0, "sched_p_reqs": 0, "sched_b_used": 0, "sched_steps": 0,
+         "sched_rtt_us": 0, "sched_rtt_us_max": 0, "sched_p_us": 0, "sched_p_step_us": 0, "sched_p_reqs": 0, "sched_p_skipped_loads": 0, "sched_b_used": 0, "sched_steps": 0,
          "sched_published": 0, "term_cpu_reads": 0, "term_cpu_bytes": 0, "term_cpu_us": 0,
          "sched_r_c_mbps": 0, "sched_r_s_mbps": 0, "sched_wait_s_ms": 0}
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None}
-_p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None}
+_p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0}
+P_LOADED_KEEP = 4096        # request ids the rule chose to load, awaiting their admission; bounded
 P_IDLE_GAP_S = 1.0          # a call this long after the previous one is an idle engine, not a long step
 
 
@@ -91,9 +92,16 @@ def _p_observe(scheduler_output, now):
             _p["ema_us"] = us if _p["ema_us"] is None else 0.9 * _p["ema_us"] + 0.1 * us
             _p["n"] += 1
             del reqs[rid]
-    # 2. new requests: what the GPU must prefill for them
+    # 2. new requests: what the GPU must prefill for them -- EXCEPT the ones this rule chose to LOAD. 09-24, the smoke's
+    #    fifth reading: a loading request's prefill step carries LMCache's load inside it, so its wall priced the load as
+    #    compute (624-761 us/token against 358-379 from the histogram on the same cell). p(g) is the GPU's cost per token;
+    #    it is read from the requests that recompute or had no hit, which every load-heavy arm still has in numbers.
+    loaded = _p["loaded"]
     for nr in getattr(scheduler_output, "scheduled_new_reqs", None) or []:
         rid = getattr(nr, "req_id", None)
+        if rid is not None and loaded.pop(rid, False):
+            _p["skipped"] += 1
+            continue
         toks = getattr(nr, "prompt_token_ids", None)
         if toks is None:
             toks = getattr(nr, "prefill_token_ids", None)
@@ -284,6 +292,11 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             stats["sched_decisions"] += 1
             if tie:
                 stats["sched_tie"] += 1
+            if cls in ("all", "cpu"):
+                _p["loaded"][lookup_id] = True
+                if len(_p["loaded"]) > P_LOADED_KEEP:
+                    for k in list(_p["loaded"])[: len(_p["loaded"]) - P_LOADED_KEEP]:
+                        _p["loaded"].pop(k, None)
         if cls == "recompute":
             # decline through LMCache's own below-min branch: full hit recorded for save-skip, nothing loaded
             try:
@@ -476,7 +489,7 @@ def install_sched_rule() -> bool:
                             stats["sched_p_us"] = int(_p["ema_us"])
                         if _p["ema_step_us"] is not None:
                             stats["sched_p_step_us"] = int(_p["ema_step_us"])
-                        stats["sched_p_reqs"] = _p["n"]
+                        stats["sched_p_reqs"] = _p["n"]; stats["sched_p_skipped_loads"] = _p["skipped"]
                         stats["sched_b_used"] = b_used; stats["sched_steps"] += 1
                 except Exception:  # noqa: BLE001 -- estimating must never break a step
                     pass

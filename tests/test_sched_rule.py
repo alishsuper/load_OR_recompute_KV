@@ -84,7 +84,7 @@ class ThePrefillEstimator(unittest.TestCase):
     over the tokens the GPU prefills. Decode steps are not a request's prefill and cannot move it."""
 
     def setUp(self):
-        S._p.update({"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None})
+        S._p.update({"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0})
 
     @staticmethod
     def step(now, new=(), sched=None, finished=(), preempted=()):
@@ -130,8 +130,16 @@ class ThePrefillEstimator(unittest.TestCase):
         self.step(10.3, sched={})
         self.assertLess(S._p["ema_us"], 400.0, "10 s of idle must not become the request's prefill")
 
+    def test_a_request_the_rule_chose_to_load_is_not_a_p_sample(self):
+        """Its prefill step carries the load; pricing that as compute read 624-761 us/token on the smoke (histogram: 358-379)."""
+        S._p["loaded"]["L"] = True
+        self.step(0.0, new=[("L", 1000, 0), ("R", 1000, 0)], sched={"L": 1000, "R": 1000})
+        self.step(0.5, sched={"L": 1, "R": 1})
+        self.assertAlmostEqual(S._p["ema_us"], 500.0, places=6, msg="only R priced")
+        self.assertEqual(S._p["n"], 1); self.assertEqual(S._p["skipped"], 1); self.assertEqual(S._p["loaded"], {})
+
     def test_the_stats_line_carries_p_and_the_request_count(self):
-        for k in ("sched_p_us", "sched_p_step_us", "sched_p_reqs"):
+        for k in ("sched_p_us", "sched_p_step_us", "sched_p_reqs", "sched_p_skipped_loads"):
             self.assertIn(k, S.stats)
 
 
