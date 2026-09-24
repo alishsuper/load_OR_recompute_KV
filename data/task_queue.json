@@ -382,7 +382,7 @@
     },
     {
       "id": "T15",
-      "order": 7,
+      "order": 5,
       "status": "queued -- pod in hand 09-22; T125 runs first (calibration)",
       "title": "A100 generalisation arm (advisor lends a server on advance notice)",
       "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1769,7 +1769,7 @@
     {
       "id": "T73",
       "priority": "P2",
-      "order": 13,
+      "order": 11,
       "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
       "status": "held -- rules first (user 09-14)",
       "claims": [
@@ -2294,7 +2294,7 @@
       "start": "Mon 10-05 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake).",
-      "order": 9
+      "order": 7
     },
     {
       "id": "T93",
@@ -2317,7 +2317,7 @@
       "start": "Tue 10-06 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 10
+      "order": 8
     },
     {
       "id": "T96",
@@ -2365,7 +2365,7 @@
       "start": "Thu 10-08 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
-      "order": 14
+      "order": 12
     },
     {
       "id": "T94",
@@ -2387,7 +2387,7 @@
       "start": "Tue 10-06 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 11
+      "order": 9
     },
     {
       "id": "T101",
@@ -2411,7 +2411,7 @@
       "start": "Mon 10-05 14:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive | 09-23: the pod exposes no local disk (NFS home, ephemeral /), so this replicate cannot run there as registered; it waits for a drive the lab does not yet have (never assume one is coming).",
-      "order": 8
+      "order": 6
     },
     {
       "id": "T97",
@@ -2434,7 +2434,7 @@
       "start": "Thu 10-08 16:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
-      "order": 15
+      "order": 13
     },
     {
       "id": "T99",
@@ -2456,7 +2456,7 @@
       "start": "Wed 10-07 10:00",
       "eta_end": "TBD",
       "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-      "order": 12
+      "order": 10
     },
     {
       "id": "T98",
@@ -2857,7 +2857,7 @@
     },
     {
       "id": "T118",
-      "status": "running 09-24 19:40 -- llama then qwen from the merged main",
+      "status": "done 09-25 -- VALID; Llama (a)(b) MET, Qwen a tie; 1 session",
       "title": "FIRST RUN OF THE SCHEDULER-SIDE RULE: LMCache as shipped / K = 4,096 / the rule with the GPU's state, LLAMA half (Sat night; the Qwen half is T118b), one session",
       "why": "The first evidence that reading the GPU's state changes decisions -- and whether it pays.",
       "passes_if": "VALID as T115 (every arm banks, timers active, feed joined, no Errno 28, no VOID) AND the rule arm's effect gate shows sched_decisions > 0, sched_split_missing < 5 %, sched_p_us within 250-600; deliverable = rule vs K=4096 vs shipped under both loads, TTFT mean / P50 / P95, AND V SPLIT BY DECISION CLASS: the gain on the requests the rule acted on must exceed the loss on the requests it did not (the T68 lesson); the flip rate from the per-lookup log; the tie share (sched_tie).",
@@ -2872,10 +2872,11 @@
       "machine_hours": 4.5,
       "work_hours": 3.0,
       "start": "Thu 09-24 19:40",
-      "eta_end": "Fri 09-25 01:15",
-      "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00 | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23: moved before the meeting with T117. Runs Sat night into Sun: LMCache as shipped / K=4096 / the scheduler-side rule with the GPU's state, both models, under stoch_a and stoch_a_w32 at B=4 (T115's loads). Its result is what the 10-02 deck's last slide carries IF it banks by Mon morning; if it slips, the deck shows T115's SSD column and the T117 design. | 09-23 11:30 SCOPE CORRECTED by the design note sec 10: 12 arms do not fit one night. T118 = the Llama half (shipped / K=4096 / the rule x two loads, 6 arms, ~4.5 h, Sat 20:00 -> Sun 02:00); the Qwen half is T118b, Sun night. | 09-23 12:00: passes-if / fails-if rewritten for the unpriced-externality run the user chose: V split by decision class is the criterion, not the mean alone. | 09-24 12:51 the T117 live smoke runs THIS runner on the t117 worktree with RLKV_T118_CELLS=lz_s8b4 and suffix zs (arm lm_zslz_s8b4, log t118_sched_rule_zsl_chain.log) -- the deriver reads that log as T118's; T118 proper (suffix z1, every cell) launches from the merged main after logs/T117_READY -> the merge launcher -> its own launcher, expected this afternoon. | 09-24 19:10 LAUNCHED from the merged main (dbf822f) by scripts/gated_t118_launch.sh the minute T117 merged: chain gate, then llama (l0 shipped / lk K=4096 / lz the rule, x2 loads) then qwen (q0 / qz, x2 loads) in one launcher -- T118b's cells run here tonight. The smoke's log was renamed t117_smoke_zsl_chain.log so this row reads its own. The drive's second probe waits for this engine to go down. | 09-24 19:24 the first chain gate REFUSED: its suite read data/task_queue.json during a 30-second window in which a queue edit of mine had T118 and T118b overlapping (test_no_two_gpu_tasks_overlap); the queue was fixed and committed before the suite ended but after that test ran. Alert cleared, launcher log rotated (t118_launch.refused_1924.log), relaunched 19:25; gate PASSED 19:39:38, llama session started. | 09-25 01:23 LLAMA HALF COMPLETE, VALID: (a) MET -- rule - K=4096 = -498 ms mean at the anchor (P95 -3,563), -3,787 ms under deep waiting (P50 -2,278, P95 -11,247); vs shipped -3,141 / -17,315; (b) MET -- the gain is on the 556/548 requests the rule acted on (+708 ms per recompute decision at the anchor), the 10-16 loads lost little; (c) NOT MET -- worst decision 26 ms against 10, p read 308 vs the 341-427 band; (d) NOT MET -- the CPU counter is the rule's own. Note: results/notes/t118_llama_2026-09-25.md. The analysis's DEC regex was anchored at line start (the log prefixes the process) -- fixed with a test the same night.",
+      "eta_end": "Fri 09-25 03:54",
+      "notes": "Handout sec 4 (T118). | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | status in full (09-21): planned -- STRETCH; only if T117 is merged and smoke-tested by Tue 09-29 18:00 | 09-23: still after the meeting, which is FRI 10-02 -- the 10-05 start already sits behind it. | 09-23: moved before the meeting with T117. Runs Sat night into Sun: LMCache as shipped / K=4096 / the scheduler-side rule with the GPU's state, both models, under stoch_a and stoch_a_w32 at B=4 (T115's loads). Its result is what the 10-02 deck's last slide carries IF it banks by Mon morning; if it slips, the deck shows T115's SSD column and the T117 design. | 09-23 11:30 SCOPE CORRECTED by the design note sec 10: 12 arms do not fit one night. T118 = the Llama half (shipped / K=4096 / the rule x two loads, 6 arms, ~4.5 h, Sat 20:00 -> Sun 02:00); the Qwen half is T118b, Sun night. | 09-23 12:00: passes-if / fails-if rewritten for the unpriced-externality run the user chose: V split by decision class is the criterion, not the mean alone. | 09-24 12:51 the T117 live smoke runs THIS runner on the t117 worktree with RLKV_T118_CELLS=lz_s8b4 and suffix zs (arm lm_zslz_s8b4, log t118_sched_rule_zsl_chain.log) -- the deriver reads that log as T118's; T118 proper (suffix z1, every cell) launches from the merged main after logs/T117_READY -> the merge launcher -> its own launcher, expected this afternoon. | 09-24 19:10 LAUNCHED from the merged main (dbf822f) by scripts/gated_t118_launch.sh the minute T117 merged: chain gate, then llama (l0 shipped / lk K=4096 / lz the rule, x2 loads) then qwen (q0 / qz, x2 loads) in one launcher -- T118b's cells run here tonight. The smoke's log was renamed t117_smoke_zsl_chain.log so this row reads its own. The drive's second probe waits for this engine to go down. | 09-24 19:24 the first chain gate REFUSED: its suite read data/task_queue.json during a 30-second window in which a queue edit of mine had T118 and T118b overlapping (test_no_two_gpu_tasks_overlap); the queue was fixed and committed before the suite ended but after that test ran. Alert cleared, launcher log rotated (t118_launch.refused_1924.log), relaunched 19:25; gate PASSED 19:39:38, llama session started. | 09-25 01:23 LLAMA HALF COMPLETE, VALID: (a) MET -- rule - K=4096 = -498 ms mean at the anchor (P95 -3,563), -3,787 ms under deep waiting (P50 -2,278, P95 -11,247); vs shipped -3,141 / -17,315; (b) MET -- the gain is on the 556/548 requests the rule acted on (+708 ms per recompute decision at the anchor), the 10-16 loads lost little; (c) NOT MET -- worst decision 26 ms against 10, p read 308 vs the 341-427 band; (d) NOT MET -- the CPU counter is the rule's own. Note: results/notes/t118_llama_2026-09-25.md. The analysis's DEC regex was anchored at line start (the log prefixes the process) -- fixed with a test the same night. | 09-25 03:54 DONE (both halves); the drive's second probe runs right after.",
       "priority": "P1",
-      "order": 4
+      "order": 4,
+      "result": "BANKED 09-25 03:54 (Crucial, LMCache 0.5.4, disk on, timers on, 1,000 req/arm, B=4, one session per model from the merged main dbf822f; ten arm verdicts PASS, every effect gate PASS, 0 Errno 28, feeds joined; T118 FINISHED worst runner exit 0). LLAMA (results/notes/t118_llama_2026-09-25.md): (a) MET -- rule - K=4096 = -498 ms mean at the anchor (P50 +39, P95 -3,563), -3,787 ms under deep waiting (P50 -2,278, P95 -11,247); vs shipped -3,141 / -17,315; TTFT anchor 7,597 vs 8,094 / 10,738, deep 42,024 vs 45,811 / 59,339. (b) MET -- the gain sits on the 556 / 548 requests the rule acted on (+708 ms per recompute decision at the anchor), the 10 / 16 loads it kept lost little. (c) NOT MET on the max -- worst decision 26 ms against 10 (mean 2.6-3.8), p read 308 vs T114's 341-427 band. (d) NOT MET -- the CPU counter is the rule's own on Llama TP=2. QWEN (t118_qwen_2026-09-25.md): (a) MET -- a tie, +6 / +1 ms vs shipped; (b) NOT MET -- the CPU cuts (203 / 193) neither pay nor cost; (c) NOT MET on the max (31 ms); (d) MET -- CPU reads 3.1-3.3k on every Qwen arm: 0.5.4 does fetch CPU-resident chunks at TP=1 with one disk, so the Llama 'never fetched' fact is configuration-specific. FIRST SESSION -- replicates owed (T110 needed three)."
     },
     {
       "id": "T119",
@@ -2898,7 +2899,7 @@
       "eta_end": "Tue 09-29 22:00",
       "notes": "Handout sec 4 (T119). Must-haves if things slip: T111, T114, T116, T119. | REGISTERED 09-21 23:55 (user: 'go'); spec: docs/notes/handoff_2026-09-21_five_term_plan.md | 09-23 (user): 'I'm not sending any proposal before next week Wednesday. And I'm going to do a presentation to my professors next week... I still don't know when exactly, but next week for sure.' TWO CONSEQUENCES. (1) The DECK is the deliverable, not the document -- the proposal is now the source of record the deck's claims are checked against, and it goes out on or after Wed 09-30. (2) The day is unknown and could be MONDAY 09-28, so the deck is re-dated to be finished Sunday evening rather than built Wednesday; a deck that exists on Sunday can be improved on Monday, a deck started on Wednesday cannot be presented on Monday. Ask the user for the day as soon as they have it and re-plan the moment it is known. | 09-23 user: THE MEETING IS FRI 10-02, not the week of 09-28 ('no meeting on 09282026. let's target october 2 and use that slides folder'). This reverses the 09-23 re-plan that assumed an unknown day in the week of 09-28 and had the deck finished Sun 09-27 evening. The deck folder is slides/10022026/ and no 09282026 folder is created. So the deck is written Mon 09-28 to Thu 10-01 and finished the evening before, instead of over the weekend. | 09-23: the deck now closes with T118's first run of the scheduler-side rule if it banks by Mon 09-28 morning; otherwise with T115's SSD column and T117's design. The user's own framing for the deck: fetch-from-GPU / CPU / SSD time and recompute time, decide on the fastest, with the index-search (decision) time priced in. | 09-24 19:10 THE MEETING MOVED AGAIN (user, leaving for a trip until Mon evening): Wednesday morning -- taken as Wed 09-30 until confirmed; the deck must be ready Tue 09-29; the user is away Fri-Mon, so the write-up is Mon evening + Tue from an outline prepared 09-24 with the banked numbers (docs/proposal/outline_2026-09-24.md). | 09-24 19:25 CONFIRMED by the user: Wed 09-30 morning. Deck folder slides/09302026 (tools/fig_0930.py, renamed from fig_1002; T116's figure re-rendered there with its header re-dated). Deck ready Tue 09-29 from docs/proposal/outline_2026-09-24.md.",
       "priority": "P1",
-      "order": 6
+      "order": 4
     },
     {
       "id": "T124",
@@ -2926,7 +2927,7 @@
     },
     {
       "id": "T118b",
-      "status": "runs inside T118's launcher tonight (qwen after llama)",
+      "status": "done 09-25 -- ran inside T118's launcher; see T118",
       "priority": "P1",
       "title": "FIRST RUN OF THE SCHEDULER-SIDE RULE, QWEN HALF: LMCache as shipped / the rule with the GPU's state, under stoch_a and stoch_a_w32 at B=4 (K=4096 on Qwen never fires, T82): 4 arms in ONE session",
       "why": "T118's twelve arms do not fit one night; the Qwen half runs the night after, so the deck can carry both models if both bank by Monday.",
@@ -2942,9 +2943,10 @@
       "machine_hours": 3.0,
       "work_hours": 0.5,
       "start": "Fri 09-25 01:15",
-      "eta_end": "Fri 09-25 03:45",
+      "eta_end": "Fri 09-25 03:54",
       "notes": "09-23 11:30 registered from the T117 design note sec 10. Same runner as T118 with --phase qwen. | 09-23 12:00: passes-if / fails-if rewritten for the unpriced-externality run the user chose: V split by decision class is the criterion, not the mean alone. | 09-23 13:40: registered without an `order`, so is_live() dropped it from table 2 and from every ordering test -- invisible for four hours. Order assigned; an invariant now refuses a non-terminal row without one. | 09-24: the launcher runs both phases, so the Qwen half runs tonight after the Llama half, not Sunday.",
-      "order": 5
+      "order": 5,
+      "result": "Folded into T118 (09-24): the Qwen half ran inside T118's launcher the same night; its reading is in T118's result and results/notes/t118_qwen_2026-09-25.md."
     },
     {
       "id": "T125",
