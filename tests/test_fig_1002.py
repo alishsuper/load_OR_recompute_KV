@@ -9,6 +9,10 @@ WHAT IS PINNED, and why each rule exists:
     decision from a scheduler's.
   * both decision points are named where the code puts them: LocalDiskBackend.batched_contains today, the min_retrieve_tokens
     line in vllm_v1_adapter.py proposed.
+  * the DIFFERENCE is drawn, not only said (user 09-23, second look at the first drawing: "not very easy to understand what
+    is the difference between what is today and what is proposed"): two panels on one x-grid, each with the same lanes; the
+    decision is a diamond, repeated in every worker today and drawn once on the scheduler's lane proposed; what each side
+    can SEE is named on the figure; the who / sees / priced strip carries the same three facts in words.
   * the renderer's dialect (no <tspan>, no marker-end, no stroke-dasharray, no opacity), learned 08-27.
   * the meeting folder is self-contained: svg + png + editable pptx per figure, README naming each, render.sh, deck.pptx.
 """
@@ -107,6 +111,37 @@ class FigTest(unittest.TestCase):
             p = text.find(w, cursor)
             self.assertGreaterEqual(p, 0, f"{w!r} does not follow the stage before it in the text stream")
             cursor = p + len(w)
+
+
+    # ------------------------------------------------------------------ the difference is DRAWN (user 09-23, second look)
+    def test_both_sides_are_drawn_on_their_own_lanes_today_first(self):
+        """The first drawing put the two markers in ONE column, one lane apart, and the user could not tell the sides
+        apart. Each side now has its own panel with the same three lanes and the same columns, TODAY above PROPOSED."""
+        text = self.flat["01_where_and_when.svg"]
+        self.assertEqual(text.count("SCHEDULER"), 2)
+        self.assertEqual(text.count("TP WORKER"), 2)
+        self.assertEqual(text.count("ANOTHER WORKER"), 2)
+        self.assertLess(text.find("TODAY"), text.find("PROPOSED"))
+
+    def test_what_each_decision_can_see_is_on_the_figure(self):
+        text = self.flat["01_where_and_when.svg"]
+        self.assertIn("its own drive", text)
+        for src in ("the drive's answer", "the free blocks", "the waiting reads"):
+            self.assertIn(src, text)
+        self.assertIn("with a constant", text)
+        self.assertIn("from the GPU's real state", text)
+        for row in f.STRIP:
+            for cell in row:
+                self.assertIn(cell, text)
+
+    def test_the_decision_is_a_diamond_repeated_today_and_drawn_once_proposed(self):
+        """Arrowheads are three-point polygons; the decision is the only four-point one. Legend + two today (a worker and
+        another worker) + one proposed = four, with the colours that say which side each belongs to."""
+        polys = re.findall(r'<polygon points="([^"]+)" fill="([^"]+)"/>', self.body)
+        diamonds = [fill for pts, fill in polys if len(pts.split()) == 4]
+        self.assertEqual(len(diamonds), 4, diamonds)
+        self.assertEqual(diamonds.count(f.RED), 2, "today's decision is repeated in every worker")
+        self.assertEqual(diamonds.count(f.GREEN), 1, "the proposed decision is taken once")
 
     # ------------------------------------------------------------------ the guards are armed
     def test_fit_refuses_a_line_that_does_not_fit_its_column(self):

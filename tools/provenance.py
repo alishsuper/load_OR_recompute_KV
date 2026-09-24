@@ -182,6 +182,7 @@ def stamp(extra_env=()):
                 "RLKV_SCHED_RULE", "RLKV_SCHED_KEY", "RLKV_SCHED_DIR", "RLKV_SCHED_STALE_S", "RLKV_SCHED_TIE_FRAC",
                 "RLKV_SCHED_STATS_PERIOD_S",   # 09-23 T117: the scheduler-side decision and its side channel
                 "RLKV_TERM_TIMERS", "RLKV_TERM_TIMERS_PERIOD_S",   # 09-23: the reporter's period is read by the hook, so it is stamped
+                "RLKV_HOST_PROFILE",   # 09-23 T114b: the host power profile IS the treatment; unstamped, its pair reads as an A/A
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",
                 # T55 (09-10): the PRICED criterion and its sample floor. The floor is a treatment
                 # variable, not a tuning knob -- raise it and more decisions take the cold branch, which

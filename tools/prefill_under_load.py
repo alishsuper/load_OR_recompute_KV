@@ -32,8 +32,33 @@ from t123_analysis import hist_quantile, parse_prom_histograms  # noqa: E402
 # The engine's own per-request line carries all three quantities: the prompt, what vLLM's prefix cache already had, and what
 # LMCache found. Tokens the GPU must prefill = total - max(computed, hit): LMCache only adds what the GPU did not already have
 # (that is exactly its `need_to_load = hit - computed`, floored at zero).
-REQ_RE = re.compile(r"Total tokens (\d+), Inference Engine computed tokens: (\d+), LMCache hit tokens: (\d+)")
+# 0.5.4 prints, per request, what the GPU already had (computed), what LMCache MATCHED (hit) and -- after the decision -- what it
+# will LOAD ("need to load: N"; a declined hit prints "but need to load: 0 < min_retrieve K"). Group 4 is optional so that older
+# logs without it still parse.
+REQ_RE = re.compile(r"Total tokens (\d+), Inference Engine computed tokens: (\d+), LMCache hit tokens: (\d+)(?:, (?:but )?need to load: (\d+))?")
 DEFAULT_C_US = {"llama": 300.0, "qwen": 240.0}
+
+
+def prefilled_per_request(m):
+    """Tokens the GPU had to prefill for ONE request line. With the loaded count on the line (0.5.4), it is total - computed -
+    loaded: a hit that LMCache matched but DECLINED (K, the rule) is prefilled, not subtracted -- the 09-23 T115 read had every
+    declined hit's tokens missing from the prefill, so p read as ~1 us/token on the K arms. Without it (older logs): total -
+    max(computed, hit), because LMCache only supplies what the GPU did not already have (adding the two double-counts)."""
+    total, computed, hit = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if m.group(4) is not None:
+        return max(total - computed - int(m.group(4)), 1)
+    return max(total - max(computed, hit), 1)
+
+
+def prefilled_from_text(text):
+    """(mean tokens prefilled per request, mean hit, n) over every per-request line in `text`; (None, None, 0) if there is none."""
+    pre, hits = [], []
+    for m in REQ_RE.finditer(text):
+        pre.append(prefilled_per_request(m))
+        hits.append(int(m.group(3)))
+    if not pre:
+        return None, None, 0
+    return sum(pre) / len(pre), sum(hits) / len(hits), len(pre)
 
 
 def prefilled_tokens(arm):
@@ -41,15 +66,11 @@ def prefilled_tokens(arm):
     sl = os.path.join(REPO, "logs", f"serve_lmcache_{arm}.log")
     if not os.path.exists(sl):
         return None, None, 0, "no serve log"
-    pre, hits = [], []
     with open(sl, errors="replace") as fh:
-        for m in REQ_RE.finditer(fh.read()):
-            total, computed, hit = (int(m.group(i)) for i in (1, 2, 3))
-            pre.append(max(total - max(computed, hit), 1))
-            hits.append(hit)
-    if not pre:
+        toks, hit, n = prefilled_from_text(fh.read())
+    if not n:
         return None, None, 0, "the engine logged no per-request line"
-    return sum(pre) / len(pre), sum(hits) / len(hits), len(pre), None
+    return toks, hit, n, None
 
 
 def row(arm, c_us):

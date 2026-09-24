@@ -4,7 +4,8 @@
     fig_0905.py [meeting_dir]  -> <meeting_dir>/svg/*.svg
 
 One figure set per work, in the rank order of `data/related_top10.json`, numbered <rank><letter>:
-01a/01b/01c for py-kvcache (rank 1 since the 2026-09-20 sweep; PBKV left the ten that day), 02a/... for Cake, and so on. Each set answers three questions an
+01a/01b/01c for py-kvcache (rank 1 since the 2026-09-20 sweep; PBKV left the ten that day), 02a/... for Cake, 03a/... for
+SGLang HiCache (rank 3 since 2026-09-22; 'HBF Sucks?' left the ten that day), and so on. Each set answers three questions an
 advisor asks about a related work — what is its idea (a), what did it build and show (b), and
 where does our work differ or pick up (c) — in pictures that need no prior reading of the paper.
 
@@ -50,21 +51,23 @@ PAPERS = {
     "cake": dict(rank=2, short="Cake", title="Compute or Load KV Cache? Why Not Both?",
                  cite="Jin, Liu, Zhang, Mao · University of Michigan · ICML 2025 · arXiv 2410.03065",
                  pdf="cake-2410.03065.pdf", col=BLUE),
-    "cacheflow": dict(rank=3, short="CacheFlow", title="3D-Parallel KV Cache Restoration",
+    # a shipped system, not a paper: `pdf` names the pinned source on the shelf (reference_papers/top10/<dir>), and every
+    # quotation and number is grepped in those files exactly as a paper's are in its PDF text
+    "hicache": dict(rank=3, short="SGLang HiCache", title="Hierarchical KV cache with GPU-gated storage prefetch",
+                    cite="sgl-project/sglang · shipped code, no paper · read at c79510cc, 09-2026",
+                    pdf="sglang-hicache-c79510cc", ref="c79510cc", col=SLATE),
+    "cacheflow": dict(rank=4, short="CacheFlow", title="3D-Parallel KV Cache Restoration",
                       cite="Nian, Fang, Feng, Wu, Lai · UIUC + NUS · arXiv 2604.25080, preprint, April 2026",
                       pdf="cacheflow-2604.25080.pdf", col=PURPLE),
-    "mtds": dict(rank=4, short="MTDS", title="Multi-tier dynamic storage of KV cache",
+    "mtds": dict(rank=5, short="MTDS", title="Multi-tier dynamic storage of KV cache",
                  cite="Wang, Hu, Cao, Zhu, Lin · China Telecom · Complex & Intelligent Systems, January 2026",
                  pdf="mtds-s40747-025-02200-4.pdf", col=GREEN),
-    "impress": dict(rank=5, short="IMPRESS", title="Importance-informed multi-tier prefix KV storage",
+    "impress": dict(rank=6, short="IMPRESS", title="Importance-informed multi-tier prefix KV storage",
                     cite="Chen, He, et al. · Zhejiang University + Huawei Cloud · USENIX FAST 2025",
                     pdf="impress-fast25.pdf", col=RED),
-    "lmcache": dict(rank=6, short="LMCache", title="Efficient KV cache layer for enterprise-scale inference",
+    "lmcache": dict(rank=7, short="LMCache", title="Efficient KV cache layer for enterprise-scale inference",
                     cite="Liu, Yao, Cheng, Jiang et al. · Tensormesh + UChicago · arXiv 2510.09665, Oct 2025",
                     pdf="lmcache-2510.09665.pdf", col=OURS_C),
-    "hbf": dict(rank=7, short="HBF Sucks?", title="A full-stack characterization of High-Bandwidth Flash",
-                cite="Li, Bian, Huang, Zhao, Sun, Zhuo · Peking U. + Fudan · arXiv 2608.11668, Aug 2026",
-                pdf="hbf-sucks-2608.11668.pdf", col=SLATE),
     "cachecraft": dict(rank=8, short="Cache-Craft", title="Managing chunk-caches for efficient RAG",
                        cite="Agarwal, Sundaresan, Mitra et al. · Adobe Research + IIT · SIGMOD 2025 · arXiv 2502.15734",
                        pdf="cache-craft-2502.15734.pdf", col=PURPLE),
@@ -126,6 +129,29 @@ QUOTES = {
         ("We also identified four data points where Cake did not outperform the baseline",),
         ("This can be mitigated by incorporating a fallback mechanism that dynamically adjusts resource "
          "allocation when one resource significantly outperforms the other",),
+    ],
+    "sglang-hicache-c79510cc": [
+        ("the L1 and L2 KV caches are private to each inference instance, whereas the L3 KV cache is shared among all "
+         "inference instances within the cluster",),                                                      # 0  design doc
+        ("If the length of hit cache in L3 exceeds a threshold (default: 256 tokens, configurable), a prefetch "
+         "operation is triggered",),                                                                        # 1  design doc
+        ("Terminates immediately when GPU can execute prefill computation, with no waiting time, suitable for "
+         "scenarios extremely sensitive to latency",),                                                      # 2  best_effort
+        ("Must wait for all prefetch operations to complete, suitable for scenarios requiring high cache hit rates",),  # 3
+        ("Terminates after specified time or when complete, balancing latency and cache hit rate needs",),  # 4  timeout
+        ("After prefetching stops, the data already fetched is used together with the local data for the prefill "
+         "computation",),                                                                                   # 5
+        ("A simple file-based storage backend for demonstration purposes",),                                # 6
+        ("HiRadixTree does not store or continuously synchronize metadata for L3 KV cache",),               # 7
+        ("todo: more sophisticated rate limiting based on storage backend performance",),                   # 8
+        ("todo: threshold policy for prefetching",),                                                        # 9
+        ("TODO: support more timeout check functions",),                                                    # 10
+        # one docstring split across two string literals in the source, so registered as its two halves
+        ("Histogram of per-op L3 prefetch wire bandwidth in", "GB/s: transferred bytes"),                   # 11
+        ("terminate in-flight prefetching if a request becomes due for scheduling to minimize TTFT",),      # 12 blog
+        ("skip staging requests that are ongoing prefetch",),                                               # 13 scheduler.py
+        ("Rate limit the prefetching operations to avoid overwhelming the storage backend",),               # 14
+        ("cancel prefetch if too much memory is occupied",),                                                # 15
     ],
     "cacheflow-2604.25080.pdf": [
         ("treat restoration as a per-request tradeoff between recomputation and I/O transfer",),          # 0
@@ -205,31 +231,6 @@ QUOTES = {
          "prefilling",),                                                                                  # 12
         ("reduces the end-to-end delay by 1.46×",),                                                       # 13
         ("outperforms naive prefilling only when the input context length exceeds 256K",),               # 14
-    ],
-    "hbf-sucks-2608.11668.pdf": [
-        ("A faster storage device should make serving faster. We find the opposite.",),                 # 0
-        ("The device is fine; the drop-in deployment is not.",),                                         # 1
-        ("The exposed fraction is a hard ceiling on any media improvement",),                            # 2
-        ("Every trace writes more to the flash tier than it reads back",),                               # 3
-        ("A cache tier that mostly writes is therefore the hierarchy doing its job, not a misconfiguration.",),  # 4
-        ("a faster far tier pays off only when read I/O is the bottleneck, reads outweigh writes, and delivered "
-         "bandwidth is sustainable",),                                                                   # 5
-        ("Transient KV violates all three at once.",),                                                   # 6
-        ("HBF remains projected hardware, so its service parameters are sourced or swept, not claimed as "
-         "measured silicon.",),                                                                          # 7
-        ("it does not show that SSD is the better isolated medium",),                                    # 8
-        ("The result is a ceiling, not a tuning outcome.",),                                             # 9
-        ("A scheduler that assumes a fixed flash bandwidth will mispredict service time and build queues it "
-         "did not expect.",),                                                                            # 10
-        ("Stable, reusable objects fit the device; transient KV does not.",),                            # 11
-        ("A working runtime requires flat GPU-managed access, reuse-aware admission, and thermal-aware write "
-         "budgeting.",),                                                                                 # 12
-        ("This paper’s role is to establish, with measurements, why that design is needed.",),          # 13
-        ("earns its place in LLM serving when used selectively with reuse-aware placement, write budgeting, "
-         "and thermal coordination",),                                                                   # 14
-        ("Reuse is extremely skewed.",),                                                                 # 15
-        ("The top decile of unique blocks supplies 64% (traceA) to 95–100% (thinking, traceB) of all reuse "
-         "reads",),                                                                                      # 16
     ],
     "cache-craft-2502.15734.pdf": [
         ("exact prefix caching applies to only a small fraction (8%) of requests and 18% of total prefill tokens",),  # 0
@@ -325,6 +326,14 @@ FACTS = {
         ("512 tokens", "fixed 512 tokens"), ("128 tokens", "128 tokens"),
         ("7 · 25 · 32 · 56 · 100 Gbps", "7 Gbps 25 Gbps 32 Gbps 56 Gbps 100 Gbps"),   # Table 2
     ],
+    "sglang-hicache-c79510cc": [   # source defaults and the blog's sentences
+        ("256 tokens", 'extra_config.pop("prefetch_threshold", 256)'),
+        ("2.0 s", "base: float = 2.0"), ("0.1 s", "per_ki_token: float = 0.1"), ("30 s", "max: float = 30.0"),
+        ("128 pages", "STORAGE_BATCH_SIZE = 128"), ("half the host pool", "Budget speculative prefetch at half the host pool"),
+        ("6×", "up to 6× throughput improvement"), ("80%", "up to 80% reduction in TTFT"),
+        ("56%", "average TTFT dropped by 56%"), ("40% to 80%", "jumped from 40% to 80%"),
+        ("84%", "cache hits achieved an 84% reduction in TTFT"),
+    ],
     "cacheflow-2604.25080.pdf": [
         ("10%–62%", "reduces TTFT by 10%–62%"), ("1.6×–2.6×", "1.6×–2.6× across batch sizes"),
         ("91%", "91% GPU utilization"), ("10%", "only 10% GPU utilization"),          # Figure 5, in the text
@@ -351,14 +360,6 @@ FACTS = {
         ("v0.3.6", "LMCACHE v0.3.6"), ("8× H100", "8×H100 server"), ("500 GB", "500 GB"),
         ("1.9–8.1×", "1.9 to 8.1× smaller TTFT"), ("2.3–14×", "2.3–14× higher"), ("15×", "up to 15× improvement"),
         ("256K", "exceeds 256K"), ("32 Gbps", "32 Gbps"),
-    ],
-    "hbf-sucks-2608.11668.pdf": [
-        ("2–5.5×", "rises 2–5.5×"), ("1.1–2.7×", "falls 1.1–2.7×"), ("4–34%", "throughput down 4–34%"),
-        ("3.75×", "scaling it 3.75×"), ("less than 1%", "moves latency less than 1%"), ("2.65×", "2.65x"),
-        ("2.14×", "2.14×"), ("4.90×", "4.90× (traceB)"), ("1.14×", "1.14× (coder)"), ("2.20×", "2.20×"),    # Table 7
-        ("202.27 GB/s", "202.27 GB/s"), ("53.72 W", "53.72 W"), ("48–140 TB/day", "48–140 TB/day"),
-        ("21.7 TB/day", "21.7 TB/day"), ("0.56×", "0.56× the SSD pool"), ("54.7–218.8 GB/s", "54.7–218.8 GB/s read"),
-        ("2028", "2028"), ("2030", "2030"),
     ],
     "cache-craft-2502.15734.pdf": [
         ("0.59 s", "0.59s from the SSD"), ("0.27 s", "SSD overhead to 0.27s"), ("0.12 s", "SSD overhead to 0.12s"),
@@ -926,7 +927,215 @@ def _pair(s, x, y, who, txt, col, right):
     return para(s, x + indent, y, wrap(txt, x + indent, right, 11), 11, 15, right, INK)
 
 
-# ============================================================== 03  CacheFlow
+# ============================================================== 03  SGLang HiCache (a shipped system, entered 2026-09-22)
+HC = "sglang-hicache-c79510cc"
+HC_POLICIES = [   # --hicache-storage-prefetch-policy, the design doc's sentence for it (QUOTES index), what the timeline draws
+    ("best_effort", 2, "cut the moment a slot is free"),
+    ("wait_complete", 3, "hold the request until every page lands"),
+    ("timeout · the default", 4, "cut when a stopwatch runs out, or on completion"),
+]
+HC_AXES = [   # heading, HiCache, ours
+    ("the engine", "SGLang's own scheduler and radix tree", "vLLM with LMCache"),
+    ("what stops a read", "a free prefill slot (best_effort), or a stopwatch set from the token count (timeout, the default)",
+     "the sign of read against recompute for this hit"),
+    ("the tier's rate", "measured per operation for a dashboard; no policy reads it back",
+     "measured from finished loads and read at every lookup"),
+    ("the recompute cost", "not modelled anywhere on the path", "this hit's prefill cost"),
+    ("the admission gate", "a fixed 256 tokens", "a threshold that moves with the drive's state"),
+    ("what the decision is worth", "never measured: no published run compares the three policies",
+     "priced against a clairvoyant gate in the same run"),
+    ("code", "public and shipped", "on LMCache's public code"),
+]
+
+
+def _hc_bar(s, x0, x1, y, h, col, txt, size=10):
+    rrect(s, x0, y, x1 - x0, h, _blend(col, 0.16), stroke=col, sw=1.5, rx=4)
+    if txt:
+        centered(s, (x0 + x1) / 2, y + h / 2 + 4, txt, size, x0, x1, col, "bold")
+
+
+def fig_hicache_idea(out):
+    Q = QUOTES[HC]
+    s = Svg("SGLang HiCache in one picture: a storage read starts while the request waits, and races the scheduler; "
+            "one of three stop policies decides whether the read is cut when a prefill slot frees up, and the rest is recomputed")
+    deck_head(s, "hicache", 1, 3,
+              "SGLang HiCache: a storage read that races the scheduler",
+              "SGLang's three-tier KV cache (GPU, host DRAM, storage). A storage hit is read while the request waits; "
+              "a policy decides when to stop.",
+              "No paper: shipped code and docs, read in full at repo head c79510cc. Every quotation is grepped in that source.")
+    # ---------------------------------------------------------------- left · the path of one request
+    X0, X1 = 40, 640
+    label(s, X0, 140, "THE PATH OF ONE REQUEST", INK, right=X1)
+    steps = [
+        (SLATE, "1 · enqueued", "its prefix is found on the storage tier (L3): a live query to the backend, every time"),
+        (OURS_C, "2 · is the L3 hit long enough?", f"at least {fact(HC, '256 tokens')}, a fixed default; shorter is never read"),
+        (IO_C, "3 · the read starts", "L3 into host DRAM, while the request waits in the queue"),
+        (GPU_C, "4 · the scheduler reaches it", "a prefill batch is being formed and there is a free slot"),
+        (OURS_C, "5 · the stop policy decides", "stop the read now, or keep the request waiting"),
+    ]
+    y = 156
+    for i, (col, name, what) in enumerate(steps):
+        rrect(s, 60, y, 560, 44, _blend(col, 0.10), stroke=col, sw=1.5, rx=8)
+        fit(s, 76, y + 19, name, 12, right=290, fill=col, weight="bold")
+        para(s, 290, y + 19, wrap(what, 290, 608, 11), 11, 14, 608, INK)
+        if i < len(steps) - 1:
+            arrow_v(s, 340, y + 44, y + 56, INK, 2, 5)
+        y += 56
+    rrect(s, 60, y + 4, 560, 44, _blend(GREEN, 0.10), stroke=GREEN, sw=1.5, rx=8)
+    fit(s, 76, y + 23, "what landed is used, the rest is prefilled", 12, right=608, fill=GREEN, weight="bold")
+    fit(s, 76, y + 39, "Lossless: a cut read loses time, never accuracy.", 11, right=608, fill=INK)
+    y = quote_block(s, X0, y + 72, Q[5], 100, 11, 14, X1, MUTED, lead="Their design doc: ")
+    quote_block(s, X0, y + 6, Q[1], 100, 11, 14, X1, MUTED, lead="And on step 2: ")
+    # ---------------------------------------------------------------- right · the race, three ways
+    BX0, BX1 = 680, 1240
+    label(s, BX0, 140, "THE RACE, UNDER EACH STOP POLICY", INK, right=BX1)
+    fit(s, BX1, 140, "SCHEMATIC, NOT THEIR DATA", 10, left=BX0 + 330, anchor="end", fill=MUTED, weight="bold")
+    tx0, tx1 = 850, 1230          # the time axis
+    t_slot, t_budget, t_done = 960, 1060, 1150
+    rows_y = [184, 272, 360]
+    for x, txt, col in ((t_slot, "slot free", GPU_C), (t_budget, "stopwatch", OURS_C), (t_done, "last page", IO_C)):
+        s.line(x, 176, x, 428, col, 1.2)
+        centered(s, x, 444, txt, 10, x - 50, x + 50, col, "bold")
+    for (name, qi, what), ry in zip(HC_POLICIES, rows_y):
+        fit(s, BX0, ry + 14, name, 12, right=tx0 - 8, fill=OURS_C, weight="bold")
+        para(s, BX0, ry + 32, wrap(what, BX0, tx0 - 8, 10), 10, 13, tx0 - 8, INK)
+        cut = {"best_effort": t_slot, "wait_complete": t_done}.get(name, t_budget)
+        _hc_bar(s, tx0, cut, ry, 22, IO_C, "read from L3")
+        if cut < t_done:                                   # the pages that were never read are prefilled
+            _hc_bar(s, cut, t_done, ry + 28, 22, GPU_C, "prefill the rest")
+        else:                                              # the request waits for the last page, then prefills its own tail
+            s.dashed(t_slot, ry + 39, t_done, ry + 39, GPU_C, 2, 6, 4)
+            fit(s, t_slot + 6, ry + 53, "request held", 10, right=t_budget - 4, fill=GPU_C)
+    s.line(tx0, 432, tx1, 432, INK, 1.2)
+    fit(s, tx1, 460, "time →", 10, left=tx1 - 60, anchor="end", fill=MUTED)
+    y = para(s, BX0, 486, wrap(f"The stopwatch is {fact(HC, '2.0 s')} plus {fact(HC, '0.1 s')} per 1,024 tokens, at most {fact(HC, '30 s')}: "
+                               "set from the token count, the same on every drive. The read moves in batches of "
+                               f"{fact(HC, '128 pages')} and checks for a stop between batches; pages that land after the cut are freed.",
+                               BX0, BX1, 11), 11, 14, BX1, INK)
+    y = quote_block(s, BX0, y + 8, Q[2], 94, 11, 14, BX1, MUTED, lead="best_effort, in their words: ")
+    quote_block(s, BX0, y + 6, Q[12], 94, 11, 14, BX1, MUTED, lead="The announcement: it can ")
+    footer(s, 692, "The only shipped system that stops a storage read on the engine's state. The state is a free slot, not a price: figure 3.", 15)
+    write(s, out)
+
+
+def fig_hicache_evidence(out):
+    Q = QUOTES[HC]
+    s = Svg("SGLang HiCache: what ships (backends, write policy, L3 lookup), what the announcement reports (throughput and "
+            "time-to-first-token against a smaller cache), and that the stop policy which reads the GPU is in no published run")
+    deck_head(s, "hicache", 2, 3,
+              "SGLang HiCache: what ships, what is reported, and what is never tested",
+              "No paper and no controlled study: a subsystem of a production engine, an announcement with cluster numbers, "
+              "and the project's own tests.")
+    top, hgt = 104, 550
+    # ---------------------------------------------------------------- left · what ships
+    card(s, 40, top, 380, hgt, SLATE, tint=0.05)
+    label(s, 62, top + 28, "WHAT SHIPS", SLATE, right=408)
+    y = top + 52
+    for b in ("a subsystem of the SGLang engine, switched on by a flag; GPU and host DRAM per instance, storage shared: "
+              + q(*Q[0]),
+              "storage backends: a local file backend, 3FS, Mooncake, NIXL (POSIX and GPUDirect Storage) and more; "
+              "the file one is " + q(*Q[6]),
+              "the storage tier is not tracked in the tree: " + q(*Q[7]) + ", so every lookup asks the backend",
+              "stores: write-through by default, so every new block goes down to storage"):
+        y = bullet(s, 62, y, b, 11, 15, 406) + 8
+    para(s, 62, y + 10, wrap("Public code, the whole system.", 62, 406, 12, True), 12, 17, 406, GREEN, "bold")
+    # ---------------------------------------------------------------- middle · what is reported
+    MX0, MX1 = 450, 830
+    card(s, MX0, top, 380, hgt, GPU_C, tint=0.05)
+    label(s, MX0 + 22, top + 28, "WHAT IS REPORTED", GPU_C, right=MX1 - 10)
+    rows = [(fact(HC, "6×"), "throughput, up to, in the project's announcement (3FS and Mooncake-over-RDMA clusters)"),
+            (fact(HC, "80%"), "less time to first token, up to, same setups"),
+            (fact(HC, "56%"), f"less, a partner's coding agent on Qwen3-Coder-480B, hit rate {fact(HC, '40% to 80%')}"),
+            (fact(HC, "84%"), "less than full recompute on a hit, a partner's DeepSeek-R1 deployment")]
+    y = top + 56
+    for big, what in rows:
+        fit(s, MX0 + 22, y + 8, big, 22, right=MX0 + 110, fill=GPU_C, weight="bold")
+        para(s, MX0 + 116, y - 6, wrap(what, MX0 + 116, MX1 - 14, 11), 11, 14, MX1 - 14, INK)
+        y += 62
+    label(s, MX0 + 22, y + 10, "AGAINST WHAT", INK, right=MX1 - 10)
+    y = para(s, MX0 + 22, y + 32, wrap("Every number compares a larger cache with a smaller one, or none. None compares one stop "
+                                       "policy with another.", MX0 + 22, MX1 - 12, 12), 12, 17, MX1 - 12, INK)
+    label(s, MX0 + 22, y + 22, "NEVER PUBLISHED", RED, right=MX1 - 10)
+    para(s, MX0 + 22, y + 44, wrap("A single local drive. A drive under load. The three stop policies side by side.",
+                                   MX0 + 22, MX1 - 12, 12, True), 12, 17, MX1 - 12, RED, "bold")
+    # ---------------------------------------------------------------- right · the policy that reads the GPU
+    RX0, RX1 = 860, 1240
+    card(s, RX0, top, 380, hgt, OURS_C, tint=0.05)
+    label(s, RX0 + 22, top + 28, "BEST_EFFORT, UNTESTED", OURS_C, right=RX1 - 10)
+    y = top + 52
+    for b in ("best_effort, the one policy that stops a read on the engine's state, is opt-in: timeout is the default",
+              "the announcement's configurations use wait_complete and timeout; so do the docs' examples",
+              "the project's own storage tests pin wait_complete, to make hits repeatable"):
+        y = bullet(s, RX0 + 22, y, b, 11, 15, RX1 - 12) + 6
+    label(s, RX0 + 22, y + 18, "IT DOES MEASURE THE TIER", INK, right=RX1 - 10)
+    y = para(s, RX0 + 22, y + 40, wrap("The 3FS and Mooncake backends time every read and export the rate:", RX0 + 22, RX1 - 12, 11),
+             11, 15, RX1 - 12, INK)
+    y = quote_block(s, RX0 + 22, y + 2, Q[11], 56, 11, 15, RX1 - 12, MUTED)
+    y = para(s, RX0 + 22, y + 6, wrap("A dashboard reads it. No policy does.", RX0 + 22, RX1 - 12, 11, True), 11, 15, RX1 - 12, INK, "bold")
+    label(s, RX0 + 22, y + 18, "A RATE LIMIT, NOT A RATE", INK, right=RX1 - 10)
+    y = quote_block(s, RX0 + 22, y + 40, Q[14], 56, 11, 15, RX1 - 12, MUTED, lead="Its docstring: ")
+    y = para(s, RX0 + 22, y + 4, wrap(f"It caps prefetch at {fact(HC, 'half the host pool')}: host memory, not the drive. The next line:",
+                                      RX0 + 22, RX1 - 12, 11), 11, 15, RX1 - 12, INK)
+    quote_block(s, RX0 + 22, y + 2, Q[8], 56, 11, 15, RX1 - 12, OURS_C)
+    footer(s, 692, "Shipped, documented and widely deployed, but the policy that makes it prior art for us is off by default and in no published run.", 15)
+    write(s, out)
+
+
+def fig_hicache_vs_ours(out):
+    Q = QUOTES[HC]
+    s = Svg("SGLang HiCache and us: both stop a storage read per request, losslessly, at scheduling time; HiCache on a readiness "
+            "edge or a stopwatch, ours on a price of read against recompute measured while serving")
+    deck_head(s, "hicache", 3, 3,
+              "SGLang HiCache and us: a free slot, or a price",
+              "The closest thing to our rule that anyone can install today. Same place in the path, a different question at it.")
+    top, hgt = 104, 550
+    # ---------------------------------------------------------------- left · the same place
+    card(s, 40, top, 390, hgt, GREEN, tint=0.05)
+    label(s, 62, top + 28, "THE SAME PLACE IN THE PATH", GREEN, right=418)
+    y = top + 52
+    for b in ("Per request, lossless: stop the storage read and let the engine recompute what did not arrive",
+              "Decided on the engine's side, at the moment the scheduler takes the request",
+              f"Its gate at {fact(HC, '256 tokens')} is LMCache's static decline knob in another engine: the token-size condition, shipped"):
+        y = bullet(s, 62, y, b, 12, 17, 414) + 8
+    label(s, 62, y + 22, "TWO SENTENCES WE RETIRED", RED, right=418)
+    y = para(s, 62, y + 44, wrap("‘No one puts the GPU's state on the load path.’ HiCache does, with best_effort. "
+                                 "‘No one measures the tier.’ Its 3FS and Mooncake backends do, per read. We never say either.", 62, 414, 12, True),
+             12, 17, 414, RED, "bold")
+    label(s, 62, y + 22, "WHAT WE SAY INSTEAD", INK, right=418)
+    flow(s, 62, y + 44, "No shipped system puts a measured tier rate into the decision. Ours weighs the read against the "
+                        "recompute for each hit, from what the drive shows while serving, and prices the decision against a "
+                        "clairvoyant bound.", 12, 17, 414, INK, "bold")
+    # ---------------------------------------------------------------- middle · what each one reads at the decision
+    MX0, MX1 = 460, 820
+    card(s, MX0, top, 360, hgt, OURS_C, tint=0.05)
+    label(s, MX0 + 20, top + 28, "WHAT EACH ONE READS", OURS_C, right=MX1 - 10)
+    fit(s, MX0 + 20, top + 58, "HiCache", 12, right=MX1 - 10, fill=SLATE, weight="bold")
+    y = top + 70
+    for txt in ("is there a free slot?  yes / no",
+                f"has {fact(HC, '2.0 s')} + {fact(HC, '0.1 s')} per 1,024 tokens passed?",
+                f"is the hit at least {fact(HC, '256 tokens')}?"):
+        rrect(s, MX0 + 20, y, 320, 28, _blend(SLATE, 0.10), stroke=SLATE, sw=1.2, rx=6)
+        fit(s, MX0 + 30, y + 18, txt, 11, right=MX0 + 336, fill=INK)
+        y += 34
+    fit(s, MX0 + 20, y + 20, "ours", 12, right=MX1 - 10, fill=OURS_C, weight="bold")
+    y += 32
+    for txt in ("the bytes already queued on the drive", "the rate the drive is delivering now", "this hit's prefill cost"):
+        rrect(s, MX0 + 20, y, 320, 28, _blend(OURS_C, 0.10), stroke=OURS_C, sw=1.2, rx=6)
+        fit(s, MX0 + 30, y + 18, txt, 11, right=MX0 + 336, fill=INK)
+        y += 34
+    y = para(s, MX0 + 20, y + 14, wrap("An edge, a stopwatch and a length; against two measurements and a cost. Nothing on "
+                                       "HiCache's side prices the read or the recompute.", MX0 + 20, MX1 - 12, 11), 11, 14, MX1 - 12, INK)
+    label(s, MX0 + 20, y + 20, "THEIR OWN TODO NOTES", OURS_C, right=MX1 - 10)
+    y += 40
+    for qi in (8, 9, 10):
+        y = quote_block(s, MX0 + 20, y, Q[qi], 56, 11, 14, MX1 - 12, MUTED) + 4
+    # ---------------------------------------------------------------- right · axis by axis
+    pairs_card(s, 850, top, 390, hgt, "HICACHE VS OURS, BY AXIS", OURS_C, HC_AXES, "HiCache", SLATE)
+    footer(s, 692, "HiCache stops a read when the GPU is ready; we decide whether the read is worth it. The day its rate-limit todo lands, re-read it.", 15)
+    write(s, out)
+
+
+# ============================================================== 04  CacheFlow
 CF = "cacheflow-2604.25080.pdf"
 
 
@@ -1051,7 +1260,7 @@ def fig_cacheflow_idea(out):
     write(s, out)
 
 
-# ============================================================== 03b  CacheFlow: what it built, showed
+# ============================================================== 04b  CacheFlow: what it built, showed
 UTIL = [("vLLM", "91%", "idle"), ("LMCache", "10%", "saturated"), ("CacheFlow", "88%", "78%")]   # Figure 5, in the text
 
 
@@ -1115,7 +1324,7 @@ def fig_cacheflow_evidence(out):
     write(s, out)
 
 
-# ============================================================== 03c  CacheFlow: where we differ
+# ============================================================== 04c  CacheFlow: where we differ
 CF_ASSUMES = [   # heading, what CacheFlow has, what we do
     ("the link", "one fixed, known bandwidth: the load time is a constant times the bytes",
      "a drive whose delivered rate depends on the load we put on it: the load time is not a constant"),
@@ -1196,7 +1405,7 @@ def fig_cacheflow_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 04  MTDS
+# ============================================================== 05  MTDS
 MT = "mtds-s40747-025-02200-4.pdf"
 POLICIES = [   # name, colour, what it means, said in one line each
     ("Full Load", GREEN, "every token matches, and loading beats recomputing → load it all, skip the prefill"),
@@ -1274,7 +1483,7 @@ def fig_mtds_idea(out):
     write(s, out)
 
 
-# ============================================================== 04b  MTDS: what it built, showed
+# ============================================================== 05b  MTDS: what it built, showed
 def fig_mtds_evidence(out):
     Q = QUOTES[MT]
     s = Svg("MTDS: what was built, which hop the loader prices (DRAM to GPU over PCIe, never the SSD), the headline "
@@ -1329,7 +1538,7 @@ def fig_mtds_evidence(out):
     write(s, out)
 
 
-# ============================================================== 04c  MTDS: where we differ
+# ============================================================== 05c  MTDS: where we differ
 MT_AXES = [   # heading, MTDS, ours
     ("the hop", "DRAM → GPU over PCIe; the SSD never enters the cost model",
      "the SSD → GPU path, the hop where fetching loses more often"),
@@ -1399,7 +1608,7 @@ def fig_mtds_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 05  IMPRESS
+# ============================================================== 06  IMPRESS
 IM = "impress-fast25.pdf"
 P99 = [   # §6.2, RTE / OPT-30B: system, what it does, printed p99 (a registered fact), colour
     ("ReComp", "never reuses", "3.9 s", GPU_C),
@@ -1482,7 +1691,7 @@ def fig_impress_idea(out):
     write(s, out)
 
 
-# ============================================================== 05b  IMPRESS: what it built, showed
+# ============================================================== 06b  IMPRESS: what it built, showed
 def fig_impress_evidence(out):
     Q = QUOTES[IM]
     s = Svg("IMPRESS: what was built (on FlexGen, one A100, a 5 GB/s SSD), how it was measured (pre-warmed, single-stream, "
@@ -1542,7 +1751,7 @@ def fig_impress_evidence(out):
     write(s, out)
 
 
-# ============================================================== 05c  IMPRESS: where we differ
+# ============================================================== 06c  IMPRESS: where we differ
 IM_AXES = [   # heading, IMPRESS, ours
     ("lossless", "no: tokens leave the context; the paper measures the accuracy cost",
      "yes: the same KV in the GPU either way"),
@@ -1618,7 +1827,7 @@ def fig_impress_vs_ours(out):
     write(s, out)
 
 
-# ============================================================== 06  LMCache
+# ============================================================== 07  LMCache
 LM = "lmcache-2510.09665.pdf"
 LM_TIERS = [   # tier, colour, measured?, note
     ("GPU", GPU_C, "measured", "the engine's own prefix cache"),
@@ -1700,7 +1909,7 @@ def fig_lmcache_idea(out):
     write(s, out)
 
 
-# ============================================================== 06b  LMCache: what it measures, and the tier it does not
+# ============================================================== 07b  LMCache: what it measures, and the tier it does not
 def fig_lmcache_evidence(out):
     Q = QUOTES[LM]
     s = Svg("LMCache: what the paper measures (v0.3.6 on 8 H100s with 500 GB of DRAM), the tiers one by one (the local SSD "
@@ -1776,7 +1985,7 @@ def fig_lmcache_evidence(out):
     write(s, out)
 
 
-# ============================================================== 06c  LMCache and us
+# ============================================================== 07c  LMCache and us
 LM_AXES = [   # heading, LMCache, ours
     ("decides?", "no: every hit is loaded; the connector can defer a request, never decline a hit",
      "yes: per hit, on the disk tier"),
@@ -1850,202 +2059,6 @@ def fig_lmcache_vs_ours(out):
     # ---------------------------------------------------------------- right · axis by axis
     pairs_card(s, 850, top, 390, hgt, "AXIS BY AXIS", OURS_C, LM_AXES, "LMCache", GPU_C)
     footer(s, 692, "The system we build on names the decision, measures where it flips, and leaves it unbuilt. Our opening is inside it, not beside it.", 15)
-    write(s, out)
-
-
-# ============================================================== 07  HBF Sucks?
-HB = "hbf-sucks-2608.11668.pdf"
-HBF_WRITE_RATIO = [   # Table 7: trace, flash-tier writes ÷ reads by bytes (printed form, a registered fact)
-    ("traceA", "2.14×"), ("traceB", "4.90×"), ("coder", "1.14×"), ("thinking", "2.20×"),
-]
-HBF_MECHANISMS = [   # what the paper names as required (and does not build), and what we built on the write side
-    ("reuse-aware admission", "named: reuse is skewed, so most of what the tier stores is never read back",
-     "store admission: only KV likely to be read again is written to the tier"),
-    ("write budgeting", "named: the traces write 48–140 TB/day against a 21.7 TB/day budget",
-     "a write-budget keeper that caps the tier's bytes per day"),
-    ("thermal coordination", "named: the stack throttles at 202.27 GB/s, well below its rated peak",
-     "a per-arm cool-down, and every run stamped with the drive's temperature"),
-]
-
-
-def fig_hbf_idea(out):
-    Q = QUOTES[HB]
-    s = Svg("HBF Sucks? in one picture: swap the SSD pool under a Mooncake-style KV cache for package-local flash and "
-            "serving gets slower; the three conditions a faster far tier needs, and why transient KV fails all three")
-    deck_head(s, "hbf", 1, 3,
-              "HBF Sucks?: a faster flash tier under a KV-offload stack makes serving slower",
-              "Swap the SSD pool under a Mooncake-style KV cache for High-Bandwidth Flash, NAND stacked in the GPU package, "
-              "and serving gets slower.",
-              "In their words: " + q(*Q[0]))
-    # ---------------------------------------------------------------- left · the swap
-    X0, X1 = 40, 640
-    label(s, X0, 140, "THE SWAP THEY TEST — IN SIMULATION", INK, right=X1)
-    stacks = [
-        ("today: the SSD baseline", 60, [("GPU HBM, whole", GPU_C, 0.12), ("host DRAM", PURPLE, 0.12),
-                                          (f"shared SSD pool: 12–48 TB at {fact(HB, '54.7–218.8 GB/s')} read", RED, 0.12)]),
-        (f"HBF-1 / HBF-2 ({fact(HB, '2028')} / {fact(HB, '2030')})", 350,
-         [("GPU near tier: halved", GPU_C, 0.06), ("host DRAM", PURPLE, 0.12),
-          ("HBF in the package: 12–48 TB, 0.6–2.4 TB/s", OURS_C, 0.14)]),
-    ]
-    for title, x, tiers in stacks:
-        fit(s, x, 168, title, 12, right=x + 270, fill=INK, weight="bold")
-        for i, (name, col, tint) in enumerate(tiers):
-            y = 180 + i * 62
-            rrect(s, x, y, 270, 52, _blend(col, tint), stroke=col, sw=1.5, rx=8)
-            para(s, x + 10, y + 22, wrap(name, x + 10, x + 262, 11, True), 11, 14, x + 262, col, "bold")
-    fit(s, 360, 218, "GDDR7, or half the HBM — capacity given up", 9, right=620, fill=RED, weight="bold")
-    arrow_h(s, 334, 346, 258, INK, 2.5, 7)
-    rrect(s, 60, 372, 560, 54, _blend(RED, 0.08), stroke=RED, sw=1.5, rx=8)
-    fit(s, 76, 394, "the result, on every request metric:", 11, right=604, fill=RED, weight="bold")
-    fit(s, 76, 414, f"end-to-end latency {fact(HB, '2–5.5×')} higher · throughput down {fact(HB, '4–34%')} · goodput {fact(HB, '1.1–2.7×')} lower",
-        11, right=604, fill=INK)
-    y = quote_block(s, X0, 456, Q[1], 96, 11, 14, X1, MUTED)
-    para(s, X0, y + 8, wrap("The medium does not decide the traffic; the runtime does. A running KV hierarchy keeps the reused "
-                            "blocks near the GPU and hands the far tier what it evicts: transient, write-heavy KV.",
-                            X0, X1, 12), 12, 16, X1, INK)
-    # ---------------------------------------------------------------- right · the three conditions
-    BX0, BX1 = 680, 1240
-    label(s, BX0, 140, "THREE CONDITIONS, ALL THREE FAIL", INK, right=BX1)
-    conds = [
-        ("C1 · read I/O is on the critical path", GPU_C,
-         f"It is not: the exposed fraction f is about 1% — scaling the flash latency {fact(HB, '3.75×')} moves end-to-end "
-         f"latency {fact(HB, 'less than 1%')}. " + q(*Q[2]) + " (Eq. 7: ΔT/T ≤ f)"),
-        ("C2 · reads outweigh writes", RED,
-         "They do not: " + q(*Q[3]) + f", from {fact(HB, '1.14×')} to {fact(HB, '4.90×')} by bytes. " + q(*Q[4])),
-        ("C3 · delivered bandwidth is sustainable", OURS_C,
-         f"It is not: the thermal model hits its limit at {fact(HB, '202.27 GB/s')} and {fact(HB, '53.72 W')} per stack, well below "
-         f"the interface peak; the traces write {fact(HB, '48–140 TB/day')} against a {fact(HB, '21.7 TB/day')} budget, so the tier "
-         f"lasts {fact(HB, '0.56×')} the SSD pool's life."),
-    ]
-    for i, (title, col, body) in enumerate(conds):
-        y = 156 + i * 114
-        rrect(s, BX0, y, 560, 104, _blend(col, 0.07), stroke=col, sw=1.5, rx=8)
-        fit(s, BX0 + 16, y + 24, title, 13, right=BX1 - 10, fill=col, weight="bold")
-        para(s, BX0 + 16, y + 44, wrap(body, BX0 + 16, BX1 - 12, 11), 11, 14, BX1 - 12, INK)
-    y = quote_block(s, BX0, 518, Q[5], 92, 11, 14, BX1, MUTED, lead="Their rule: ")
-    quote_block(s, BX0, y + 2, Q[6], 92, 11, 14, BX1, MUTED)
-    footer(s, 692, "The device is not the lever. What the far tier receives — writes, reuse skew, heat — is decided by the runtime, and no runtime here decides anything per hit.", 14)
-    write(s, out)
-
-
-# ============================================================== 07b  HBF: what was simulated, and what it reports
-def fig_hbf_evidence(out):
-    Q = QUOTES[HB]
-    s = Svg("HBF Sucks?: what was simulated (TokenSim + a thermal model, four production traces, five models), the SSD pool "
-            "it compares against (never a bottleneck), the headline, and the write-over-read ratio on every trace")
-    deck_head(s, "hbf", 2, 3,
-              "HBF Sucks?: what was simulated, the SSD it compares against, what it reports",
-              "Every number is the paper's own: setup §4 · the model §5 · findings §6–§8 · limitations §9.3. A preprint "
-              "on hardware projected for 2028–2030.")
-    top, hgt, cw = 104, 300, 380
-    cols = [(40, GPU_C, "WHAT THEY BUILT"), (450, IO_C, "THE SSD IT COMPARES AGAINST"), (860, GREEN, "THE HEADLINE")]
-    for x, col, title in cols:
-        card(s, x, top, cw, hgt, col, tint=0.05)
-        label(s, x + 22, top + 28, title, col, right=x + cw - 12)
-    x, R = 62, 40 + cw - 16
-    y = top + 52
-    y = bullet(s, x, y, "A simulation, not a machine: an extended TokenSim (arrival, prefill, decode, batching, KV save and "
-                        "restore, tiers, queueing) plus a 3D-ICE thermal model and an endurance budget", 12, 17, R) + 6
-    y = bullet(s, x, y, "Four complete two-hour production traces from the Aliyun Qwen-Bailian deployment; five models from "
-                        "Qwen3-4B to a 1.1-trillion-parameter MoE; 8× H100 and B200 profiles", 12, 17, R) + 6
-    y = bullet(s, x, y, "The device is projected: " + q(*Q[7]), 12, 17, R) + 6
-    bullet(s, x, y, "Code: the TokenSim base is public; the HBF extension is not linked", 12, 17, R, AMBER)
-    x, R = 472, 450 + cw - 16
-    y = top + 52
-    y = bullet(s, x, y, f"A pool of KIOXIA CM7-V drives: 12–48 TB at {fact(HB, '54.7–218.8 GB/s')} aggregate read — tens of times "
-                        "faster than one consumer NVMe", 12, 17, R) + 6
-    y = bullet(s, x, y, "Never a bottleneck: no per-lookup wait anywhere in the paper; the far tier's cost is bytes and heat, "
-                        "not queueing on a saturated device", 12, 17, R) + 6
-    y = bullet(s, x, y, "Simulated too, and the paper says so: " + q(*Q[8]), 12, 17, R) + 6
-    bullet(s, x, y, "No decision anywhere: recompute happens only as the consequence of preemption", 12, 17, R)
-    x, R = 882, 860 + cw - 16
-    fit(s, x, top + 84, fact(HB, "2–5.5×"), 30, right=x + 110, fill=GREEN, weight="bold")
-    para(s, x + 114, top + 70, ["higher end-to-end latency with", "HBF than with the SSD pool"], 12, lh=16, right=R, fill=INK)
-    y = top + 112
-    y = bullet(s, x, y, f"Goodput {fact(HB, '1.1–2.7×')} lower; throughput down {fact(HB, '4–34%')}; TTFT {fact(HB, '2.65×')} worse in the "
-                        "matched pair (Fig. 4a)", 12, 17, R) + 6
-    y = bullet(s, x, y, "Faster flash cannot fix it: f is about 1%, and " + q(*Q[9]), 12, 17, R) + 6
-    bullet(s, x, y, f"The tier lasts {fact(HB, '0.56×')} the SSD pool's life, on every trace", 12, 17, R)
-    # ---------------------------------------------------------------- writes over reads
-    label(s, 40, 440, "WRITES ÷ READS ON THE FLASH TIER (TABLE 7)", INK, right=640)
-    base, scale, bw = 626, 30, 60
-    s.line(60, base, 640, base, INK, 1.5)
-    s.line(60, base - scale, 640, base - scale, INK, 1)
-    fit(s, 638, base - scale - 5, "1.0: reads equal writes", 9, left=400, anchor="end", fill=MUTED)
-    for i, (name, val) in enumerate(HBF_WRITE_RATIO):
-        v = float(fact(HB, val).rstrip("×"))
-        x = 90 + i * 130
-        h = v * scale
-        rrect(s, x, base - h, bw, h, RED, rx=3)
-        centered(s, x + bw / 2, base - h - 6, val, 11, x - 20, x + bw + 20, RED, "bold")
-        centered(s, x + bw / 2, base + 16, name, 10, x - 20, x + bw + 20, INK, "bold")
-    fit(s, 60, 656, "every trace writes more to the far tier than it reads back; by bytes", 10, right=640, fill=MUTED)
-    card(s, 660, 458, 580, 192, IO_C, tint=0.05)
-    label(s, 682, 482, "IN THEIR WORDS (§7, §8)", IO_C, right=1230)
-    y = quote_block(s, 682, 506, Q[4], 68, 12, 16, 1228)
-    y = quote_block(s, 682, y + 6, Q[10], 68, 12, 16, 1228)
-    quote_block(s, 682, y + 6, Q[11], 68, 12, 16, 1228, lead="On the queue that builds: ")
-    footer(s, 692, "In simulation, on a pool tens of times faster than a consumer drive, the far tier still writes more than it reads and throttles below its rated bandwidth.", 14)
-    write(s, out)
-
-
-# ============================================================== 07c  HBF and us
-HB_AXES = [   # heading, HBF Sucks?, ours
-    ("what it bounds", "the device-speed lever: ΔT/T ≤ f, so even an infinitely fast tier cannot beat f",
-     "what deciding is worth: a clairvoyant gate in the same run"),
-    ("the decision", "none: recompute happens only as the consequence of preemption",
-     "per hit: load it or recompute it"),
-    ("the device", "simulated: a KIOXIA pool at 54.7–218.8 GB/s, never a bottleneck, no per-lookup wait",
-     "measured: a consumer NVMe under our own load, which we saturate"),
-    ("the metric", "end-to-end latency on two-hour traces dominated by decode",
-     "TTFT, where the exposed load wait sits"),
-    ("the write side", "names admission, write budgeting and thermal coordination as required; builds none",
-     "built and measured: store admission, a write-budget keeper, a per-arm cool-down"),
-    ("code", "TokenSim public; the HBF extension not linked", "on LMCache's public code"),
-]
-
-
-def fig_hbf_vs_ours(out):
-    Q = QUOTES[HB]
-    s = Svg("HBF Sucks? and us: corroboration, not competition — it names three write-side mechanisms as required and "
-            "builds none; we built the three; it bounds the device lever, nobody bounds the decision")
-    deck_head(s, "hbf", 3, 3,
-              "HBF Sucks? and us: corroboration, not competition",
-              "It names three runtime mechanisms as required and builds none. Those three are what we built on the "
-              "write side.")
-    top, hgt = 104, 550
-    # ---------------------------------------------------------------- left · what it says is needed
-    card(s, 40, top, 390, hgt, GREEN, tint=0.05)
-    label(s, 62, top + 28, "WHAT IT SAYS IS NEEDED", GREEN, right=418)
-    fit(s, 62, top + 54, "§9.1, the synthesis:", 11, right=414, fill=MUTED)
-    y = quote_block(s, 62, top + 72, Q[12], 50, 12, 17, 414)
-    y = quote_block(s, 62, y + 2, Q[13], 50, 12, 17, 414)
-    fit(s, 62, y + 16, "Abstract:", 11, right=414, fill=MUTED)
-    y = quote_block(s, 62, y + 34, Q[14], 50, 12, 17, 414, lead="HBF ")
-    y = para(s, 62, y + 14, wrap("Three mechanisms, none built: the paper's stated role is to show why they are needed. "
-                                 "It is the third incumbent to name a piece of our work as unbuilt, after LMCache and Cake.",
-                                 62, 414, 12, True), 12, 17, 414, INK, "bold")
-    fit(s, 62, y + 22, "Where it comes from, in their own findings:", 11, right=414, fill=MUTED)
-    y = quote_block(s, 62, y + 40, Q[15], 50, 11, 14, 414, MUTED)
-    quote_block(s, 62, y + 2, Q[16], 50, 11, 14, 414, MUTED)
-    # ---------------------------------------------------------------- middle · the three, side by side
-    MX0, MX1 = 460, 820
-    card(s, MX0, top, 360, hgt, OURS_C, tint=0.05)
-    label(s, MX0 + 20, top + 28, "THE THREE, SIDE BY SIDE", OURS_C, right=MX1 - 10)
-    y = top + 52
-    for heading, theirs, ours in HBF_MECHANISMS:
-        fit(s, MX0 + 20, y, heading, 13, right=MX1 - 10, fill=INK, weight="bold")
-        y += 18
-        y = _pair(s, MX0 + 20, y, "HBF", theirs, SLATE, MX1 - 12)
-        y = _pair(s, MX0 + 20, y, "ours", ours, GREEN, MX1 - 12) + 12
-    label(s, MX0 + 20, y + 10, "AND A TRAP TO AVOID", RED, right=MX1 - 10)
-    para(s, MX0 + 20, y + 32, wrap(f"f ≈ 1% is an end-to-end number on two-hour traces dominated by decode; in the same paper "
-                                   f"TTFT is {fact(HB, '2.65×')} worse. Our metric is TTFT on a drive we saturate. Answer with the "
-                                   "metric and the device, never by disputing their number.", MX0 + 20, MX1 - 12, 11),
-         11, 14, MX1 - 12, INK)
-    # ---------------------------------------------------------------- right · axis by axis
-    pairs_card(s, 850, top, 390, hgt, "AXIS BY AXIS", OURS_C, HB_AXES, "HBF", SLATE)
-    footer(s, 692, "The strongest independent statement of our write-side motivation, from a device that does not exist yet. It bounds the device lever; nobody bounds the decision.", 14)
     write(s, out)
 
 
@@ -2735,21 +2748,21 @@ FIGURES = [
     ("02a_cake_idea.svg", fig_cake_idea),
     ("02b_cake_evidence.svg", fig_cake_evidence),
     ("02c_cake_vs_ours.svg", fig_cake_vs_ours),
-    ("03a_cacheflow_idea.svg", fig_cacheflow_idea),
-    ("03b_cacheflow_evidence.svg", fig_cacheflow_evidence),
-    ("03c_cacheflow_vs_ours.svg", fig_cacheflow_vs_ours),
-    ("04a_mtds_idea.svg", fig_mtds_idea),
-    ("04b_mtds_evidence.svg", fig_mtds_evidence),
-    ("04c_mtds_vs_ours.svg", fig_mtds_vs_ours),
-    ("05a_impress_idea.svg", fig_impress_idea),
-    ("05b_impress_evidence.svg", fig_impress_evidence),
-    ("05c_impress_vs_ours.svg", fig_impress_vs_ours),
-    ("06a_lmcache_idea.svg", fig_lmcache_idea),
-    ("06b_lmcache_evidence.svg", fig_lmcache_evidence),
-    ("06c_lmcache_vs_ours.svg", fig_lmcache_vs_ours),
-    ("07a_hbf_idea.svg", fig_hbf_idea),
-    ("07b_hbf_evidence.svg", fig_hbf_evidence),
-    ("07c_hbf_vs_ours.svg", fig_hbf_vs_ours),
+    ("03a_hicache_idea.svg", fig_hicache_idea),
+    ("03b_hicache_evidence.svg", fig_hicache_evidence),
+    ("03c_hicache_vs_ours.svg", fig_hicache_vs_ours),
+    ("04a_cacheflow_idea.svg", fig_cacheflow_idea),
+    ("04b_cacheflow_evidence.svg", fig_cacheflow_evidence),
+    ("04c_cacheflow_vs_ours.svg", fig_cacheflow_vs_ours),
+    ("05a_mtds_idea.svg", fig_mtds_idea),
+    ("05b_mtds_evidence.svg", fig_mtds_evidence),
+    ("05c_mtds_vs_ours.svg", fig_mtds_vs_ours),
+    ("06a_impress_idea.svg", fig_impress_idea),
+    ("06b_impress_evidence.svg", fig_impress_evidence),
+    ("06c_impress_vs_ours.svg", fig_impress_vs_ours),
+    ("07a_lmcache_idea.svg", fig_lmcache_idea),
+    ("07b_lmcache_evidence.svg", fig_lmcache_evidence),
+    ("07c_lmcache_vs_ours.svg", fig_lmcache_vs_ours),
     ("08a_cachecraft_idea.svg", fig_cachecraft_idea),
     ("08b_cachecraft_evidence.svg", fig_cachecraft_evidence),
     ("08c_cachecraft_vs_ours.svg", fig_cachecraft_vs_ours),

@@ -46,27 +46,46 @@ def stem_for(task_id):
     return f"t{m.group(1)}" if m else str(task_id).lower()
 
 
+def _glob_scripts(prefix):
+    return sorted(glob.glob(os.path.join(REPO, "scripts", f"{prefix}[_.]*.sh")) + glob.glob(os.path.join(REPO, "scripts", f"{prefix}.sh")))
+
+
 def scripts_for(task_id, task=None):
-    """The task's runner: an explicit `runner` field if the record carries one, else scripts/<stem>*.sh."""
+    """The task's runner: an explicit `runner` field if the record carries one; else scripts/<own id>[_.]*.sh when the VARIANT
+    has a runner of its own (09-23: T114b -> t114b_host_cpu.sh -- the subject's stem handed it T114's runner, the variant rule
+    then hid that as the subject's, and T114b was invisible to the drift check while it ran); else scripts/<stem>[_.]*.sh."""
     if task and task.get("runner"):
         p = os.path.join(REPO, task["runner"])
         return [p] if os.path.exists(p) else []
-    return sorted(glob.glob(os.path.join(REPO, "scripts", f"{stem_for(task_id)}[_.]*.sh"))
-                  + glob.glob(os.path.join(REPO, "scripts", f"{stem_for(task_id)}.sh")))
+    full = str(task_id).lower()
+    if full != stem_for(task_id):
+        own = _glob_scripts(full)
+        if own:
+            return own
+    return _glob_scripts(stem_for(task_id))
+
+
+def _logs_with(prefix):
+    """logs/<prefix>[_.]*.log -- the [_.] keeps a subject (t114) from reading a variant's log (t114b_...) as its own."""
+    hit = [p for p in glob.glob(os.path.join(REPO, "logs", f"{prefix}*.log"))
+           if re.match(rf"{re.escape(prefix)}[_.]", os.path.basename(p))]
+    chain = sorted((p for p in hit if p.endswith("_chain.log")), key=os.path.getmtime, reverse=True)
+    other = sorted((p for p in hit if not p.endswith("_chain.log")), key=os.path.getmtime, reverse=True)
+    return chain + other
 
 
 def chain_logs_for(task_id):
-    """*_chain.log first, then any other log the task writes.
+    """*_chain.log first, then any other log the task writes; a variant's OWN logs first, its subject's only if it has none.
 
     09-08: T37c had run and REFUSED, and the deriver reported "built, not yet started" because a launcher that may never
     start a runner writes logs/t37c_launch_<sfx>.log rather than a chain log. A deriver that only knows one naming
     convention is a deriver that confidently misreports every task using the other one."""
-    stem = stem_for(task_id)
-    chain = sorted(glob.glob(os.path.join(REPO, "logs", f"{stem}*_chain.log")),
-                   key=os.path.getmtime, reverse=True)
-    other = sorted((p for p in glob.glob(os.path.join(REPO, "logs", f"{stem}*.log"))
-                    if not p.endswith("_chain.log")), key=os.path.getmtime, reverse=True)
-    return chain + other
+    full, stem = str(task_id).lower(), stem_for(task_id)
+    if full != stem:
+        own = _logs_with(full)
+        if own:
+            return own
+    return _logs_with(stem)
 
 
 LAUNCHER_SUFFIXES = ("_launch.log", "_merge.log")
@@ -113,7 +132,8 @@ def launcher_state(tid, path, ps_out):
 
 def arms_in(script):
     try:
-        return len(re.findall(r'^run_guarded\s+"', open(script, errors="ignore").read(), re.M))
+        # run_guarded (the pre-LMCache runners), run_cell (T114/T115), run_profiled (T114b): one arm per top-level call
+        return len(re.findall(r'^run_(?:guarded|cell|profiled)\s+\S', open(script, errors="ignore").read(), re.M))
     except OSError:
         return 0
 
@@ -178,7 +198,7 @@ def derive(task, ps_out):
                 return st
         return "running" if running else None
 
-    if runner_logs and tid.lower() != stem_for(tid) and not any(
+    if runner_logs and tid.lower() != stem_for(tid) and not os.path.basename(runner_logs[0]).startswith(tid.lower() + "_") and not any(
             re.search(rf"=== {re.escape(tid.upper())}\b", open(l, errors="ignore").read()) for l in runner_logs):
         # 09-23: T114b shares T114's stem, so T114's own chain log read as T114b "started, 4 arm(s) banked, no marker yet"
         # every hour. A variant's state comes from a log whose marker NAMES the variant; otherwise the stored text stands.

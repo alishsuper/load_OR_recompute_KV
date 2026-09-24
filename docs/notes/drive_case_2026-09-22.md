@@ -67,3 +67,13 @@ seven days and rotates — which is the other reason the SMART archive exists):
 A 2 TB part (the 09-09 note). Nothing is bought while the drive passes its probe, and writes are never rationed to postpone that day:
 the drive exists to be spent. The one question this page answers is WHEN TO STOP, and today the answer is above.
 
+
+## 6. Log: 2026-09-24 -- the first probe failure
+
+11:01, right after T126 (four SSD-term sessions, ~8 TB/day for two days, no TRIM or idle between): the 400 GB footprint probe
+**FAILED on the slow-window share** -- p25 1.24 GB/s, equal to the baseline; mean 1.20; 3 of 22 windows slow (14 %, ceiling
+10 %), clustered at the start of the steady state. The throughput floor held; the latency tail did not. By the rule in section 1
+this is ONE failure: the rule fires on a second, >= 12 h later, after TRIM and an idle period -- armed for 23:05 tonight
+(fstrim /mnt/tier, 15 min idle, the same probe). If it fails again the verdict is REPLACE and the SSD-term chain moves to the
+replacement; if it passes, the first failure is read as the drive after two 8 TB days without TRIM, and WATCH stands.
+Launches are not blocked meanwhile (the launch gate demands a probe only on the amber fractions, and today's is 26 %).

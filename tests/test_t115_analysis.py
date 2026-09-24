@@ -107,6 +107,14 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(v["c"][0], "MET", v["c"])          # rule - K within +300 at both loads
         self.assertIn("P95", v["c"][1], "the gap is reported in the tail")
 
+    def test_p_divides_a_per_request_mean_by_a_per_request_mean(self):
+        """09-23: _prefilled summed tokens over requests while the prefill time is a per-request mean, so the Llama half's chain
+        log printed p ~ 1 us/token on every arm. The synthetic arm: 2,200 s over 1,000 requests; 4,800 - 3,328 = 1,472 tokens each."""
+        rows = llama_rows(self.tree)
+        r = rows["lk_s8b4"]
+        self.assertAlmostEqual(r["prefilled"], 4800 - 3328, places=6)
+        self.assertAlmostEqual(r["p_us"], 1e6 * 2.2 / (4800 - 3328), delta=1.0)
+
     def test_a_tail_that_does_not_move_fails_a(self):
         rows = llama_rows(self.tree, lk_s32b4=dict(loads=[3300] * 30 + [7900] * 10), lr_s32b4=dict(loads=[380] * 30 + [5500] * 10))
         v = {l: (s, d) for l, s, d in A.predictions(rows, "llama")}

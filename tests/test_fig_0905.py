@@ -32,7 +32,14 @@ def _norm(s):
 
 
 def _pdf_text(pdf):
-    txt = subprocess.run(["pdftotext", os.path.join(f.PDFS, pdf), "-"], capture_output=True, text=True).stdout
+    path = os.path.join(f.PDFS, pdf)
+    if os.path.isdir(path):     # a shipped system (SGLang HiCache): its pinned source files, grepped as a paper's text is
+        texts = []
+        for n in sorted(os.listdir(path)):
+            with open(os.path.join(path, n), errors="replace") as fh:
+                texts.append(fh.read())
+        return _norm(" ".join(texts))
+    txt = subprocess.run(["pdftotext", path, "-"], capture_output=True, text=True).stdout
     # pdftotext puts a space before a possessive apostrophe in this paper ("Cake ’s"); the figure
     # prints it the way it is written.
     # pdftotext splits the LMCache paper's small-caps name ("LMC ACHE"); the registry spells it whole.
@@ -108,6 +115,8 @@ class FigTest(unittest.TestCase):
         a pinned ref and no PDF, because there is no paper to keep. A test that cannot express the shape the register is
         documented to have will crash on the first correct row rather than check anything."""
         by_pdf = {os.path.basename(w["pdf"]): w for w in self.registry if w.get("pdf")}
+        by_pdf.update({P["pdf"]: w for w in self.registry if w.get("source_kind") == "shipped"
+                       for P in f.PAPERS.values() if P.get("ref") and P["ref"] == w.get("pinned_ref")})
         pend = self.reg_raw.get("_figures_pending", {})
         stale, orphan = pend.get("stale_ranks", {}), pend.get("in_figures_not_in_registry", [])
         for key, P in f.PAPERS.items():
@@ -285,9 +294,58 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("ours:"), len(f.CANNOT_SEE))
         self.assertIn("Complementary, not competing", t)
 
-    # ------------------------------------------------------------------ paper 3 · CacheFlow
+    # ------------------------------------------------------------------ paper 3 · SGLang HiCache (entered 2026-09-22, a shipped system)
+    def test_hicache_is_quoted_from_its_pinned_source_not_from_a_paper(self):
+        P = f.PAPERS["hicache"]
+        self.assertEqual(P["rank"], 3)
+        row = next(w for w in self.registry if w.get("source_kind") == "shipped" and w.get("pinned_ref") == P["ref"])
+        self.assertEqual(row["rank"], 3)
+        self.assertTrue(P["pdf"].endswith(P["ref"]), "the shelf directory is named by the ref the registry pins")
+        self.assertIn("no paper", " ".join(self.flat[n] for n in ("03a_hicache_idea.svg", "03b_hicache_evidence.svg")))
+
+    def test_hicache_a_shows_the_path_the_three_policies_and_the_stopwatch(self):
+        t = self.flat["03a_hicache_idea.svg"]
+        for must in ("THE PATH OF ONE REQUEST", "is the L3 hit long enough?", "256 tokens", "the scheduler reaches it",
+                     "the stop policy decides", "Lossless", "SCHEMATIC, NOT THEIR DATA", "slot free", "stopwatch", "last page",
+                     "2.0 s", "0.1 s", "30 s", "128 pages", "the same on every drive",
+                     "Terminates immediately when GPU can execute prefill computation",
+                     "the data already fetched is used together with the local data"):
+            self.assertIn(must, t, must)
+        for name, _, _ in f.HC_POLICIES:
+            self.assertIn(name, t, name)
+        self.assertIn("timeout · the default", t)                   # the default is timeout, never best_effort
+
+    def test_hicache_b_says_what_is_reported_against_what_and_that_best_effort_is_untested(self):
+        t = self.flat["03b_hicache_evidence.svg"]
+        for must in ("WHAT SHIPS", "A simple file-based storage backend for demonstration purposes", "6×", "80%", "56%",
+                     "40% to 80%", "84%", "AGAINST WHAT", "None compares one stop policy with another", "NEVER PUBLISHED",
+                     "A single local drive", "BEST_EFFORT, UNTESTED", "timeout is the default", "IT DOES MEASURE THE TIER",
+                     "Histogram of per-op L3 prefetch wire bandwidth", "No policy does", "A RATE LIMIT, NOT A RATE",
+                     "more sophisticated rate limiting based on storage backend performance"):
+            self.assertIn(must, t, must)
+
+    def test_hicache_c_retires_both_sentences_and_never_claims_what_the_source_refutes(self):
+        t = self.flat["03c_hicache_vs_ours.svg"]
+        for must in ("THE SAME PLACE IN THE PATH", "TWO SENTENCES WE RETIRED", "HiCache does, with best_effort",
+                     "Its 3FS and Mooncake backends do, per read", "WHAT WE SAY INSTEAD",
+                     "No shipped system puts a measured tier rate into the decision", "WHAT EACH ONE READS",
+                     "is there a free slot?", "THEIR OWN TODO NOTES", "todo: threshold policy for prefetching",
+                     "TODO: support more timeout check functions", "BY AXIS"):
+            self.assertIn(must, t, must)
+        for heading, _, _ in f.HC_AXES:
+            self.assertIn(heading, t, heading)
+        self.assertEqual(t.count("HiCache:"), len(f.HC_AXES))
+        for wrong in ("measures nothing", "first to consider", "beats HiCache", "no one measures"):
+            self.assertNotIn(wrong, t.replace("‘No one measures the tier.’", ""), wrong)
+
+    def test_hbf_left_the_deck_with_its_eviction_recorded(self):
+        self.assertNotIn("hbf", f.PAPERS); self.assertFalse([n for n, _ in f.FIGURES if "hbf" in n])
+        self.assertNotIn("hbf-sucks-2608.11668.pdf", f.QUOTES); self.assertNotIn("hbf-sucks-2608.11668.pdf", f.FACTS)
+        self.assertTrue(any("HBF" in d.get("work", "") and "2026-09-22" in d.get("date", "") for d in self.reg_raw["_displaced"]))
+
+    # ------------------------------------------------------------------ paper 4 · CacheFlow
     def test_cacheflow_a_shows_three_axes_the_scheduler_and_the_bound(self):
-        t = self.flat["03a_cacheflow_idea.svg"]
+        t = self.flat["04a_cacheflow_idea.svg"]
         for must in ("1 · TOKENS", "2 · LAYERS", "3 · GPUs", "WHO GETS THE LINK NEXT", "THE BOUND",
                      "harmonic mean of computation and I/O costs", "largest remaining recomputation cost",
                      "content-agnostic", "T* = T_compute × T_load / (T_compute + T_load)",
@@ -297,7 +355,7 @@ class FigTest(unittest.TestCase):
         self.assertLess(t.index("2 · LAYERS"), t.index("3 · GPUs"))
 
     def test_cacheflow_b_names_the_fixed_link_and_the_numbers(self):
-        t = self.flat["03b_cacheflow_evidence.svg"]
+        t = self.flat["04b_cacheflow_evidence.svg"]
         for must in ("v0.3.1", "By default, we use 10 Gbps", "80 Gbps, 40 Gbps, and 10 Gbps", "10%–62%", "1.6×–2.6×",
                      "88%", "78%", "91%", "10%", "saturated", "idle", "Code: none stated", "SGLang HiCache",
                      "preprint", "Whether a request should use the link at all is never asked"):
@@ -305,7 +363,7 @@ class FigTest(unittest.TestCase):
         self.assertEqual([n for n, _, _ in f.UTIL], ["vLLM", "LMCache", "CacheFlow"])
 
     def test_cacheflow_c_puts_the_two_questions_side_by_side(self):
-        t = self.flat["03c_cacheflow_vs_ours.svg"]
+        t = self.flat["04c_cacheflow_vs_ours.svg"]
         for must in ("WHAT IT SHARES WITH US", "CACHEFLOW ASKS", "OURS ASKS", "Gate first, split second",
                      "critically ignore resource contention under batched serving", "WHAT THE BOUND ASSUMES"):
             self.assertIn(must, t, must)
@@ -317,9 +375,9 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("CacheFlow:"), len(f.CF_ASSUMES))
         self.assertEqual(t.count("ours:"), len(f.CF_ASSUMES))
 
-    # ------------------------------------------------------------------ paper 4 · MTDS
+    # ------------------------------------------------------------------ paper 5 · MTDS
     def test_mtds_a_shows_the_three_policies_and_the_curve(self):
-        t = self.flat["04a_mtds_idea.svg"]
+        t = self.flat["05a_mtds_idea.svg"]
         for i, (name, _, _) in enumerate(f.POLICIES):
             self.assertIn(f"Policy #{i + 1} · {name}", t, name)
         for must in ("the transfer time for the match exceeds the recomputation time",
@@ -331,7 +389,7 @@ class FigTest(unittest.TestCase):
         self.assertLess(t.index("Policy #1"), t.index("Policy #3"))
 
     def test_mtds_b_names_the_dram_hop_and_who_gets_the_credit(self):
-        t = self.flat["04b_mtds_evidence.svg"]
+        t = self.flat["05b_mtds_evidence.svg"]
         for must in ("DRAM→GPU", "fully matches an existing KV cache in the DRAM database", "the PCIe transfer bandwidth",
                      "evicted to SSD", "no SSD read time, bandwidth or hit enters the decision", "25–31%", "more than 20%",
                      "primarily stems from MTDS providing additional storage space", "limited to fixed strategies",
@@ -340,7 +398,7 @@ class FigTest(unittest.TestCase):
             self.assertIn(must, t, must)
 
     def test_mtds_c_keeps_the_decision_theirs_and_separates_on_hop_and_signal(self):
-        t = self.flat["04c_mtds_vs_ours.svg"]
+        t = self.flat["05c_mtds_vs_ours.svg"]
         for must in ("THE SAME DECISION", "A SENTENCE WE RETIRED", "MTDS does.", "WHAT WE SAY INSTEAD",
                      "THE SAME HIT, TWO MOMENTS", "quiet drive", "busy drive", "MTDS says", "ours says",
                      "AXIS BY AXIS"):
@@ -351,9 +409,9 @@ class FigTest(unittest.TestCase):
         self.assertNotIn("no one has considered", t.lower())
         self.assertNotIn("beats MTDS", t)
 
-    # ------------------------------------------------------------------ paper 5 · IMPRESS
+    # ------------------------------------------------------------------ paper 6 · IMPRESS
     def test_impress_a_publishes_the_effect_and_names_the_diet(self):
-        t = self.flat["05a_impress_idea.svg"]
+        t = self.flat["06a_impress_idea.svg"]
         for must in ("reusing them does not always reduce TTFT", "loading from SSD leads to longer TTFT",
                      "accounts for 51%-98% of the total TTFT", "schematic of their figure", "load from SSD",
                      "probe heads", "do not participate in further inference", "Lossy by design",
@@ -362,7 +420,7 @@ class FigTest(unittest.TestCase):
         self.assertLess(t.index("recompute"), t.index("load from SSD"))
 
     def test_impress_b_says_single_stream_and_draws_the_tail_from_the_registered_cells(self):
-        t = self.flat["05b_impress_evidence.svg"]
+        t = self.flat["06b_impress_evidence.svg"]
         for must in ("on top of FlexGen", "We pre-warm both CPU and GPU caches", "single-stream",
                      "scheduler-aware optimizations", "normal distribution", "5GB/s", "2.8×", "0.2%",
                      "P99 TAIL", "Code: not released", "Peer-reviewed: USENIX FAST 2025"):
@@ -374,7 +432,7 @@ class FigTest(unittest.TestCase):
         self.assertIn(f"reuse from disk: {f.p99_tail_ratio():.1f}× the tail of never reusing", t)
 
     def test_impress_c_owes_the_effect_and_separates_diet_from_decision(self):
-        t = self.flat["05c_impress_vs_ours.svg"]
+        t = self.flat["06c_impress_vs_ours.svg"]
         for must in ("WHAT WE OWE IT", "A SENTENCE WE RETIRED", "IMPRESS did.", "WHAT WE SAY INSTEAD",
                      "A DIET, OR A DECISION", "always loads", "sometimes does not load", "AXIS BY AXIS",
                      "may fail under heavy request loads"):
@@ -385,9 +443,9 @@ class FigTest(unittest.TestCase):
         self.assertEqual(t.count("ours:"), len(f.IM_AXES))
         self.assertNotIn("beats IMPRESS", t)
 
-    # ------------------------------------------------------------------ paper 6 · LMCache
+    # ------------------------------------------------------------------ paper 7 · LMCache
     def test_lmcache_a_shows_the_three_layers_and_the_three_contributions(self):
-        t = self.flat["06a_lmcache_idea.svg"]
+        t = self.flat["07a_lmcache_idea.svg"]
         for must in ("vLLM (or SGLang)", "LMCache", "connector", "cache engine", "storage backends", "control API",
                      "CPU memory (DRAM)", "local disk (SSD)", "remote: Redis, Mooncake, S3", "Batched movement",
                      "Compute and I/O overlap", "A standard connector", "400 Gbps", "88 Gbps", "1.46×",
@@ -397,7 +455,7 @@ class FigTest(unittest.TestCase):
         self.assertAlmostEqual(f.lm_bandwidth_ratio(), 400 / 88, places=6)
 
     def test_lmcache_b_marks_the_local_ssd_as_not_measured_and_draws_the_crossover(self):
-        t = self.flat["06b_lmcache_evidence.svg"]
+        t = self.flat["07b_lmcache_evidence.svg"]
         for must in ("v0.3.6", "8× H100", "500 GB", "not measured", "no SSD arm anywhere in the paper", "measured once",
                      "15 Gbps", "1.9–8.1×", "2.3–14×", "15×", "22–32% lower TTFT", "85% to 45%",
                      "crossover: 256K tokens at 32 Gbps", "schematic of their figure", "loading should be adaptive",
@@ -407,7 +465,7 @@ class FigTest(unittest.TestCase):
         self.assertEqual(f.LM_TIERS[-1][2], "not measured")
 
     def test_lmcache_c_quotes_the_call_names_the_gap_and_places_the_branch(self):
-        t = self.flat["06c_lmcache_vs_ours.svg"]
+        t = self.flat["07c_lmcache_vs_ours.svg"]
         for must in ("THE RULE THEY ASK FOR", "BUILT FOR IT SO FAR: NOTHING", "Returns None if the LMCache decides",
                      "v0.5.5rc3 (checked 2026-09-02)", "WHERE OUR CHANGE SITS", "NEW · on a disk hit",
                      "yes: report the hit", "no: report a miss, for now", "A DRAM hit is never in question",
@@ -420,43 +478,6 @@ class FigTest(unittest.TestCase):
             self.assertIn(heading, t, heading)
         self.assertEqual(t.count("LMCache:"), len(f.LM_AXES))
         self.assertNotIn("LMCACHE", t)                         # the small caps are never printed raw
-
-    # ------------------------------------------------------------------ paper 7 · HBF Sucks?
-    def test_hbf_a_shows_the_swap_and_the_three_failed_conditions(self):
-        t = self.flat["07a_hbf_idea.svg"]
-        for must in ("We find the opposite", "IN SIMULATION", "today: the SSD baseline", "HBF-1 / HBF-2", "capacity given up",
-                     "C1 · read I/O is on the critical path", "C2 · reads outweigh writes", "C3 · delivered bandwidth is sustainable",
-                     "2–5.5×", "3.75×", "less than 1%", "1.14×", "4.90×", "202.27 GB/s", "48–140 TB/day", "0.56×",
-                     "Transient KV violates all three at once", "the hierarchy doing its job"):
-            self.assertIn(must, t, must)
-        self.assertLess(t.index("C1 ·"), t.index("C2 ·"))
-        self.assertLess(t.index("C2 ·"), t.index("C3 ·"))
-
-    def test_hbf_b_says_simulated_and_draws_the_write_ratio_from_registered_cells(self):
-        t = self.flat["07b_hbf_evidence.svg"]
-        for must in ("A simulation, not a machine", "TokenSim", "3D-ICE", "projected hardware", "KIOXIA", "Never a bottleneck",
-                     "better isolated medium", "No decision anywhere", "2–5.5×", "2.65×", "ceiling, not a tuning outcome",
-                     "WRITES ÷ READS", "1.0: reads equal writes", "mispredict service time"):
-            self.assertIn(must, t, must)
-        for name, val in f.HBF_WRITE_RATIO:
-            self.assertIn(name, t, name)
-            self.assertIn(val, t, val)
-            self.assertGreater(float(val.rstrip("×")), 1.0)           # every trace writes more than it reads
-
-    def test_hbf_c_is_corroboration_with_the_three_mechanisms_and_the_trap(self):
-        t = self.flat["07c_hbf_vs_ours.svg"]
-        for must in ("WHAT IT SAYS IS NEEDED", "reuse-aware admission, and thermal-aware write budgeting",
-                     "why that design is needed", "THE THREE, SIDE BY SIDE", "AND A TRAP TO AVOID", "never by disputing their number",
-                     "AXIS BY AXIS", "nobody bounds the decision"):
-            self.assertIn(must, t, must)
-        for heading, _, _ in f.HBF_MECHANISMS:
-            self.assertIn(heading, t, heading)
-        for heading, _, _ in f.HB_AXES:
-            self.assertIn(heading, t, heading)
-        self.assertEqual(t.count("HBF:"), len(f.HB_AXES) + len(f.HBF_MECHANISMS))
-        self.assertEqual(t.count("ours:"), len(f.HB_AXES) + len(f.HBF_MECHANISMS))
-        for gone in ("beats HBF", "T21", "777"):                        # no result of ours, no task ids
-            self.assertNotIn(gone, t, gone)
 
     # ------------------------------------------------------------------ paper 8 · Cache-Craft
     def test_cachecraft_a_shows_the_moving_chunk_and_the_three_parts(self):
