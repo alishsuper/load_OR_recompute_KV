@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Figures for the Fri 2026-10-02 meeting. T116 first: WHERE and WHEN the fetch-or-recompute decision happens.
+"""Figures for the Wed 2026-09-30 meeting (moved from Fri 10-02 on 09-24; the folder follows the date). T116 first: WHERE and WHEN
+the fetch-or-recompute decision happens.
 
-    fig_1002.py [meeting_dir]  -> <meeting_dir>/svg/*.svg          (default: slides/10022026)
+    fig_0930.py [meeting_dir]  -> <meeting_dir>/svg/*.svg          (default: slides/09302026)
 
 WHY THIS FIGURE. The professors' fifth question on 09-21 -- "specify where and when exactly this decision happens" -- was the
 one question on slide 3 that had no picture. The answer exists in the code and had never been drawn. One request's life is
@@ -33,7 +34,7 @@ from fig_0831 import rrect, head, write, poly, AMBER, PURPLE, SLATE             
 from fig_0903 import fit, label, box, arrow_v, arrow_h, footer, centered                   # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECK = os.path.join(REPO, "slides", "10022026")
+DECK = os.path.join(REPO, "slides", "09302026")
 
 # Where the two decision points live, as the code says on 09-21 (LMCache 0.5.4). These are LOCATIONS, not measurements.
 TODAY_WHERE = "LocalDiskBackend.batched_contains"
@@ -61,7 +62,7 @@ LANE_X0, LANE_X1 = 46, 1234
 
 def shead(s, n, title, sub):
     head(s, title, sub)
-    fit(s, 40, 28, f"Friday 10-02 meeting  ·  slide {n} of {len(SLIDES)}", 12, right=860, fill=MUTED)
+    fit(s, 40, 28, f"Wednesday 09-30 meeting  ·  slide {n} of {len(SLIDES)}", 12, right=860, fill=MUTED)
     fit(s, 1240, 28, SLIDES[n][1].upper(), 12, left=870, anchor="end", fill=MUTED, weight="bold")
 
 

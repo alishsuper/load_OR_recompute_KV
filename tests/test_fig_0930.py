@@ -1,4 +1,4 @@
-"""tools/fig_1002.py -- the figures for the Fri 2026-10-02 meeting; T116 (where and when the decision happens) first.
+"""tools/fig_0930.py -- the figures for the Wed 2026-09-30 meeting (moved from 10-02 on 09-24); T116 (where and when) first.
 
 WHAT IS PINNED, and why each rule exists:
   * NO MEASURED NUMBER on the figure (registration T116). The professors asked WHERE and WHEN; a number would turn a schematic
@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
-import fig_1002 as f  # noqa: E402
+import fig_0930 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"
 DECK = f.DECK
@@ -41,7 +41,7 @@ class FigTest(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
-        f.main(["fig_1002.py", cls.tmp.name])
+        f.main(["fig_0930.py", cls.tmp.name])
         cls.path = {n: os.path.join(cls.tmp.name, "svg", n) for n, _ in f.FIGURES}
         cls.flat = {n: _flat(p) for n, p in cls.path.items()}
         with open(cls.path["01_where_and_when.svg"]) as fh:
@@ -68,7 +68,7 @@ class FigTest(unittest.TestCase):
         """The header's date and slide counter are the only digits allowed. A millisecond, a byte or a percent would make
         this a result slide, and every result slide needs a banked source."""
         text = self.flat["01_where_and_when.svg"]
-        text = text.replace("10-02", "").replace(f"slide 1 of {len(f.SLIDES)}", "")
+        text = text.replace("09-30", "").replace(f"slide 1 of {len(f.SLIDES)}", "")
         # the two code LOCATIONS are names, not measurements, and another test requires them to be present ("v1" has a digit)
         for loc in (f.TODAY_WHERE, f.PROPOSED_WHERE, "vllm_v1_adapter.py"):
             text = text.replace(loc, "")
@@ -165,7 +165,7 @@ class FigTest(unittest.TestCase):
         for name, _ in f.FIGURES:
             self.assertIn(name[:-4], readme, name)
         with open(os.path.join(DECK, "render.sh")) as fh:
-            self.assertIn("fig_1002", fh.read(), "render.sh must name this module, not the one it was copied from")
+            self.assertIn("fig_0930", fh.read(), "render.sh must name this module, not the one it was copied from")
 
 
 if __name__ == "__main__":
