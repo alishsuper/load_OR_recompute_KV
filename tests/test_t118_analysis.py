@@ -165,3 +165,18 @@ class TheOutput(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheDecisionLineCarriesAProcessPrefix(unittest.TestCase):
+    """09-25, T118's first session: every RLKV-DEC line in the serve log reads "(EngineCore pid=N) RLKV-DEC ...", so the anchored
+    ^RLKV-DEC matched nothing and prediction (b) reported "no per-request join" with 564 decisions on disk."""
+
+    def test_a_prefixed_line_parses_and_joins_by_its_rlkv_id(self):
+        line = ("(EngineCore pid=3971572) RLKV-DEC req=cmpl-rlkv000068-0-8aed6e6e L=6773 gpu=0 hits=3328 hC=0 hS=13 p_us=285 rC_mbps=0 "
+                "rS_mbps=1817 waitS_ms=589 cut=3328 class=recompute tie=0 t_load_ms=0 t_rec_ms=949 rtt_us=2937 rule_us=575\n")
+        d = A.decisions(line)
+        self.assertEqual(list(d), ["rlkv000068"])
+        self.assertEqual(d["rlkv000068"]["class"], "recompute"); self.assertEqual(d["rlkv000068"]["t_rec_ms"], 949)
+        self.assertEqual(A.decisions("RLKV-DEC req=cmpl-rlkv000001-0-x L=1 gpu=0 hits=1 hC=0 hS=1 p_us=1 class=all tie=1 "
+                                     "t_load_ms=1 t_rec_ms=1 rtt_us=1 rule_us=1\n")["rlkv000001"]["class"], "all")
+

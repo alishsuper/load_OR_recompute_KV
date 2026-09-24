@@ -43,7 +43,9 @@ DEC_BAR_MS = 10.0
 P_BAND = {"llama": (341.0, 427.0), "qwen": (150.0, 700.0)}     # llama: T114's measured range at these loads; qwen: sanity only
 ACTED = ("recompute", "cpu")                                     # the rule changed what LMCache would have loaded
 RID_RE = re.compile(r"rlkv\d{6}")
-DEC_RE = re.compile(r"^RLKV-DEC req=(\S+) L=(\d+) gpu=(\d+) hits=(\d+) hC=(\d+) hS=(\d+) p_us=(\d+) .*?class=(\w+) tie=([01]) "
+# 09-25: the scheduler's line carries the process prefix "(EngineCore pid=N) " in the serve log, so an anchored ^RLKV-DEC matched
+# nothing and (b) read "no per-request join" on the first real session. Anchored at the marker, not at the line start.
+DEC_RE = re.compile(r"RLKV-DEC req=(\S+) L=(\d+) gpu=(\d+) hits=(\d+) hC=(\d+) hS=(\d+) p_us=(\d+) .*?class=(\w+) tie=([01]) "
                     r"t_load_ms=(\d+) t_rec_ms=(\d+) rtt_us=(\d+) rule_us=(\d+)", re.M)
 
 REGISTRATION = """(T118) FIRST RUN OF THE SCHEDULER-SIDE RULE -- LMCache as shipped / K=4096 (Llama) / the rule with the GPU's state, both
