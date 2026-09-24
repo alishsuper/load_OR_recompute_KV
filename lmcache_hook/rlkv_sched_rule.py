@@ -362,30 +362,59 @@ def install_sched_rule() -> bool:
             cls = getattr(__import__(mod, fromlist=[name]), name)
             if cls.__dict__.get("_rlkv_sched_rate", False):
                 continue
-            real_get = getattr(cls, "batched_get_non_blocking")
+            # 09-24, the live smoke: LMCacheEngine.retrieve -> storage_manager.batched_get -> backend.batched_get_blocking(keys),
+            # the SYNC batched read (storage_manager.py 492). Only the async batched_get_non_blocking was wrapped before, which
+            # retrieve never takes, so the rates stayed None and every decision took the cold-fetch escape. Both are wrapped now;
+            # tests/test_sched_rule.py pins the method batched_get actually calls against the installed LMCache.
+            def _bytes(self, keys):
+                n = 0
+                try:
+                    d = getattr(self, "dict", None) or {}
+                    for k in keys:
+                        m = d.get(k)
+                        if m is None:
+                            continue
+                        sz = getattr(m, "size", None)
+                        if sz is None and hasattr(m, "get_size"):
+                            sz = m.get_size()
+                        n += int(sz or 0)
+                except Exception:  # noqa: BLE001 -- accounting must never break a read
+                    n = 0
+                return n
 
-            def _mk(real, tier=tier):
-                async def batched_get_non_blocking(self, lookup_id, keys, *a, **kw):
-                    t0 = time.monotonic()
-                    try:
-                        return await real(self, lookup_id, keys, *a, **kw)
-                    finally:
-                        dt = time.monotonic() - t0
-                        n = 0
+            def _record(self, keys, dt, tier=tier):
+                n = _bytes(self, keys)
+                with _lock:
+                    _note_rate(tier, n, dt, len(keys))
+                    if tier == "C":
+                        stats["term_cpu_reads"] += len(keys); stats["term_cpu_bytes"] += n
+                        stats["term_cpu_us"] += int(dt * 1e6)
+
+            real_get = getattr(cls, "batched_get_non_blocking", None)
+            if real_get is not None:
+                def _mk(real, rec=_record):          # bound per iteration: a free variable would see the LAST tier's recorder
+                    async def batched_get_non_blocking(self, lookup_id, keys, *a, **kw):
+                        t0 = time.monotonic()
                         try:
-                            n = sum(int(getattr(self.dict[k], "size", 0) or 0) for k in keys if k in getattr(self, "dict", {})) \
-                                if hasattr(self, "dict") else 0
-                        except Exception:  # noqa: BLE001
-                            n = 0
-                        with _lock:
-                            _note_rate(tier, n, dt, len(keys))
-                            if tier == "C":
-                                stats["term_cpu_reads"] += len(keys); stats["term_cpu_bytes"] += n
-                                stats["term_cpu_us"] += int(dt * 1e6)
-                return batched_get_non_blocking
-            setattr(cls, "batched_get_non_blocking", _mk(real_get))
+                            return await real(self, lookup_id, keys, *a, **kw)
+                        finally:
+                            rec(self, keys, time.monotonic() - t0)
+                    return batched_get_non_blocking
+                setattr(cls, "batched_get_non_blocking", _mk(real_get))
+                wrapped.append("%s.batched_get_non_blocking" % name)
+            real_get_b = getattr(cls, "batched_get_blocking", None)
+            if real_get_b is not None:
+                def _mkb(real, rec=_record):
+                    def batched_get_blocking(self, keys, *a, **kw):
+                        t0 = time.monotonic()
+                        try:
+                            return real(self, keys, *a, **kw)
+                        finally:
+                            rec(self, keys, time.monotonic() - t0)
+                    return batched_get_blocking
+                setattr(cls, "batched_get_blocking", _mkb(real_get_b))
+                wrapped.append("%s.batched_get_blocking" % name)
             cls._rlkv_sched_rate = True
-            wrapped.append("%s.batched_get_non_blocking" % name)
         except Exception as exc:  # noqa: BLE001
             _emit("RLKV: SCHED RULE could not wrap %s reads (%r)" % (name, exc))
 

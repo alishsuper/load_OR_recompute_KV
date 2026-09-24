@@ -284,6 +284,9 @@ def _judge(arm, text, n, lmcache=False):
                 if sd > 0:
                     (ok if sm <= 0.05 * sd else fail)(f"the tier split reached the scheduler: {sm} of {sd} lookups had no fresh record"
                                                        + ("" if sm <= 0.05 * sd else " -- the side channel is stale or missing; the rule is falling back on most requests"))
+                    rs = _max_counter(text, "sched_r_s_mbps") or 0; rc = _max_counter(text, "sched_r_c_mbps") or 0
+                    (ok if (rs > 0 or rc > 0) else fail)(f"the workers measured a service rate for the rule: r_s={rs} MB/s r_c={rc} MB/s"
+                                                          + ("" if (rs > 0 or rc > 0) else " -- 0 = the read path was not wrapped and every decision took the cold-fetch escape (09-24 smoke)"))
                     (ok if 150 <= sp <= 700 else fail)(f"the engine's prefill cost is being read: sched_p_us={sp}"
                                                         + ("" if 150 <= sp <= 700 else " -- outside 150-700 us/token; the step-loop estimate is not the cost T114 measured (341-427 on Llama)"))
                     (ok if "LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text else fail)(

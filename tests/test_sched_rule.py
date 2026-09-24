@@ -135,6 +135,52 @@ class ThePrefillEstimator(unittest.TestCase):
             self.assertIn(k, S.stats)
 
 
+class TheReadPathTheRuleMeasures(unittest.TestCase):
+    """09-24, the live smoke: the rule wrapped only batched_get_non_blocking, which LMCacheEngine.retrieve never takes
+    (storage_manager.batched_get calls batched_get_blocking), so no rate was ever measured and every decision took the
+    cold-fetch escape. Pinned: the method batched_get calls in the INSTALLED LMCache is one the rule wraps, and driving
+    the sync path on the real classes records a rate for each tier."""
+
+    @unittest.skipUnless(HAVE_LM, "needs .venv_lmcache")
+    def test_the_installed_lmcache_read_path_is_wrapped(self):
+        r = subprocess.run([LM, "-c", "import inspect, lmcache.v1.storage_backend.storage_manager as m; print(inspect.getsource(m.StorageManager.batched_get))"],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr[-300:])
+        called = set(re.findall(r"storage_backend\.(batched_get_\w+)\(", r.stdout))
+        self.assertTrue(called, "batched_get calls no backend read?")
+        src = open(os.path.join(REPO, "lmcache_hook", "rlkv_sched_rule.py")).read()
+        for m in called:
+            self.assertIn(f'wrapped.append("%s.{m}" % name)', src, f"retrieve reads through {m}, which the rule does not wrap")
+
+    @unittest.skipUnless(HAVE_LM, "needs .venv_lmcache")
+    def test_the_sync_batched_read_records_a_rate_for_both_tiers(self):
+        script = r'''
+import os, sys, json, threading, logging, asyncio
+sys.path.insert(0, os.path.join(os.getcwd(), "lmcache_hook")); logging.disable(logging.CRITICAL)
+import rlkv_sched_rule as S
+from lmcache.v1.storage_backend.local_disk_backend import LocalDiskBackend
+from lmcache.v1.storage_backend.local_cpu_backend import LocalCPUBackend
+from lmcache.utils import DiskCacheMetadata
+import torch, time
+def fake_sync(self, keys, *a, **k):
+    time.sleep(0.005); return [None] * len(keys)
+LocalDiskBackend.batched_get_blocking = fake_sync; LocalCPUBackend.batched_get_blocking = fake_sync
+assert S.install_sched_rule()
+b = object.__new__(LocalDiskBackend); b.dict = {"k": DiskCacheMetadata(path="/x", size=64 << 20, shape=torch.Size([1]), dtype=torch.float16)}
+b.batched_get_blocking(["k"])
+class Obj:
+    def get_size(self): return 32 << 20
+c = object.__new__(LocalCPUBackend); c.dict = {"c": Obj()}
+c.batched_get_blocking(["c"])
+print(json.dumps({"S": S._rates["S"] or 0, "C": S._rates["C"] or 0, "bpc": S._rates["bytes_per_chunk"] or 0, "cpu_reads": S.stats["term_cpu_reads"]}))
+'''
+        env = dict(os.environ, RLKV_SCHED_RULE="1", RLKV_SCHED_KEY="t", RLKV_SCHED_DIR=tempfile.mkdtemp(), RLKV_SCHED_STATS_PERIOD_S="0")
+        r = subprocess.run([LM, "-c", script], cwd=REPO, capture_output=True, text=True, timeout=180, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr[-600:])
+        d = json.loads(r.stdout.strip().split("\n")[-1])
+        self.assertGreater(d["S"], 0); self.assertGreater(d["C"], 0); self.assertGreater(d["bpc"], 0); self.assertEqual(d["cpu_reads"], 1)
+
+
 class TheSideChannel(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
