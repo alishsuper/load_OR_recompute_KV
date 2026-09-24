@@ -216,3 +216,41 @@ class RealLMCacheHook(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# T117 (09-24): the MEASURE banner. Found by the live smoke's effect gate: the banner sat inside `if MODE == "wait"` and was
+# never printed, so a measure arm read as "priced as bytes/rate only" while its sampler was installed. Driven on the real
+# classes with _emit captured, in both modes.
+BANNERS = r'''
+import json, os, sys
+sys.path.insert(0, os.path.join(os.getcwd(), "lmcache_hook"))
+os.environ["RLKV_LMCACHE_GATE_BYTES"] = str(256 * 1024 ** 2); os.environ["RLKV_LMCACHE_GATE_MODE"] = sys.argv[1]
+os.environ["RLKV_LMCACHE_PREFILL_US_PER_TOKEN"] = "300"; os.environ["RLKV_LMCACHE_WAIT_FINISHED"] = "1"
+os.environ["RLKV_LMCACHE_GATE_STATS_PERIOD_S"] = "0"
+import logging; logging.disable(logging.CRITICAL)
+import rlkv_lmcache_gate as g
+seen = []
+g._emit = lambda m: seen.append(m)
+assert g.install(), "install() returned False"
+print(json.dumps({"measure": any("LMCACHE MEASURE MODE ACTIVE" in m for m in seen),
+                  "wait": any("LMCACHE WAIT RULE ACTIVE" in m for m in seen),
+                  "fin": g._fin_installed}))
+'''
+
+
+class TheModeBanners(unittest.TestCase):
+    def _run(self, mode):
+        r = subprocess.run([PY, "-c", BANNERS, mode], cwd=REPO, capture_output=True, text=True, timeout=180)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        return json.loads(r.stdout.strip().split("\n")[-1])
+
+    def test_measure_mode_says_so_and_never_claims_the_wait_rule(self):
+        d = self._run("measure")
+        self.assertTrue(d["measure"], "the MEASURE banner must print (09-24: it never did)")
+        self.assertFalse(d["wait"], "measure mode declines nothing and must not wear the wait rule's banner")
+        self.assertTrue(d["fin"], "the finished-load sampler is installed in measure mode")
+
+    def test_wait_mode_says_wait_and_not_measure(self):
+        d = self._run("wait")
+        self.assertTrue(d["wait"]); self.assertFalse(d["measure"])
+

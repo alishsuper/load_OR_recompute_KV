@@ -951,11 +951,13 @@ def install() -> bool:
         _log = None
     _emit("RLKV: LMCACHE CONGESTION GATE ACTIVE (cap %.0f MB in-flight disk reads; "
           "over cap -> contains() reports MISS and the engine recomputes)" % (CAP_BYTES / 1e6))
+    if MODE == "measure":
+        # 09-24, found by the live smoke's effect gate: this banner sat INSIDE `if MODE == "wait"` and was never printed, so the
+        # gate read a measure arm as "priced as bytes/rate only" while the sampler was in fact installed (wait_fin_samples=180).
+        _emit("RLKV: LMCACHE MEASURE MODE ACTIVE (T117: every measurement wrap of the wait rule is installed -- per-read "
+              "service rate, the finished-load wait, the level stamp -- and NOTHING is declined here; the decision is the "
+              "scheduler's, see RLKV: SCHED RULE)")
     if MODE == "wait":
-        if MODE == "measure":
-            _emit("RLKV: LMCACHE MEASURE MODE ACTIVE (T117: every measurement wrap of the wait rule is installed -- per-read "
-                  "service rate, the finished-load wait, the level stamp -- and NOTHING is declined here; the decision is the "
-                  "scheduler's, see RLKV: SCHED RULE)")
         _emit("RLKV: LMCACHE WAIT RULE ACTIVE (decline a disk hit iff (queued + own bytes) / measured per-read service rate > "
               "hit tokens x %.0f us/token, the prefill cost T30 measured on this GPU pair; cold start = fetch; no GPU-backlog "
               "term here -- the hook cannot see vLLM's scheduler)" % PREFILL_US_PER_TOKEN)

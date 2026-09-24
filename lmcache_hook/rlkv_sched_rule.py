@@ -53,11 +53,63 @@ CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 _lock = threading.Lock()
 stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "sched_cut_cpu": 0, "sched_load_all": 0,
          "sched_tie": 0, "sched_split_missing": 0, "sched_wait_missing": 0, "sched_rule_us_max": 0, "sched_rule_us": 0,
-         "sched_rtt_us": 0, "sched_rtt_us_max": 0, "sched_p_us": 0, "sched_p_step_us": 0, "sched_b_used": 0, "sched_steps": 0,
+         "sched_rtt_us": 0, "sched_rtt_us_max": 0, "sched_p_us": 0, "sched_p_step_us": 0, "sched_p_reqs": 0, "sched_b_used": 0, "sched_steps": 0,
          "sched_published": 0, "term_cpu_reads": 0, "term_cpu_bytes": 0, "term_cpu_us": 0,
          "sched_r_c_mbps": 0, "sched_r_s_mbps": 0, "sched_wait_s_ms": 0}
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None}
-_p = {"last_t": None, "ema_us": None, "ema_step_us": None}
+_p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None}
+P_IDLE_GAP_S = 1.0          # a call this long after the previous one is an idle engine, not a long step
+
+
+def _p_observe(scheduler_output, now):
+    """p(g) PER REQUEST, T114's definition: the wall from the step that schedules a request's first prefill chunk to the step
+    after its last one, over the tokens the GPU prefills for it (its prompt minus what was computed at admission -- the GPU
+    prefix and the tokens LMCache loads are both in num_computed_tokens). That is what one request EXPERIENCES under the
+    current sharing, the quantity T114 measured (341-427 us/token on Llama-2 at these loads) and the gate's band checks.
+
+    09-24, the live smoke: the step-loop ratio this replaces (step wall / tokens scheduled, times B) mixed DECODE steps --
+    ~25 ms for a handful of tokens -- into the average and read 8,642 us/token, so every decision was "load all". Decode
+    steps schedule one token per running request and are never a request's prefill, so a per-request wall ignores them.
+
+    A request whose last chunk was scheduled at the previous call completes at THIS call; if the engine idled in between
+    (gap > P_IDLE_GAP_S) the last step is priced at the running step-wall EMA rather than the idle time. Preempted or
+    finished-early requests are dropped, not measured. Never raises: the caller wraps it, and a broken estimate must never
+    break a step."""
+    reqs = _p["reqs"]
+    last_t = _p["last_t"]
+    if last_t is not None:
+        gap = now - last_t
+        if gap < P_IDLE_GAP_S:
+            _p["step_wall_ema"] = gap if _p["step_wall_ema"] is None else 0.9 * _p["step_wall_ema"] + 0.1 * gap
+    # 1. requests whose last chunk went out at the previous step finish now
+    for rid, r in list(reqs.items()):
+        if r["done"] >= r["need"]:
+            end = now
+            if last_t is not None and now - r["t_last"] > P_IDLE_GAP_S and _p["step_wall_ema"]:
+                end = r["t_last"] + _p["step_wall_ema"]
+            us = (end - r["t0"]) * 1e6 / max(r["need"], 1)
+            _p["ema_us"] = us if _p["ema_us"] is None else 0.9 * _p["ema_us"] + 0.1 * us
+            _p["n"] += 1
+            del reqs[rid]
+    # 2. new requests: what the GPU must prefill for them
+    for nr in getattr(scheduler_output, "scheduled_new_reqs", None) or []:
+        rid = getattr(nr, "req_id", None)
+        toks = getattr(nr, "prompt_token_ids", None)
+        if toks is None:
+            toks = getattr(nr, "prefill_token_ids", None)
+        need = (len(toks) if toks is not None else 0) - int(getattr(nr, "num_computed_tokens", 0) or 0)
+        if rid is not None and need > 0:
+            reqs[rid] = {"t0": now, "t_last": now, "need": need, "done": 0}
+    # 3. this step's chunks
+    for rid, n in (getattr(scheduler_output, "num_scheduled_tokens", None) or {}).items():
+        r = reqs.get(rid)
+        if r is not None:
+            r["done"] += int(n or 0); r["t_last"] = now
+    # 4. gone before their prefill completed: not measured
+    for attr in ("finished_req_ids", "preempted_req_ids"):
+        for rid in (getattr(scheduler_output, attr, None) or ()):
+            reqs.pop(rid, None)
+    _p["last_t"] = now
 _rates = {"C": None, "S": None, "bytes_per_chunk": None}
 _lookups = {}                              # worker: lookup_id -> [hits_tok, hC, hS, ts]
 
@@ -384,15 +436,18 @@ def install_sched_rule() -> bool:
                     new = list(getattr(scheduler_output, "scheduled_new_reqs", []) or [])
                     cached = getattr(scheduler_output, "scheduled_cached_reqs", None)
                     b_used = len(new) + len(getattr(cached, "req_ids", []) or [])
-                    if _p["last_t"] is not None and tot > 0 and new:
-                        step_us = (now - _p["last_t"]) * 1e6 / tot           # the engine's cost per scheduled token
-                        exp_us = step_us * max(b_used, 1)                      # what ONE request experiences while sharing the step
+                    last_t = _p["last_t"]
+                    if last_t is not None and tot > 0 and new:
+                        # the raw step ratio is kept as a NOTE (sched_p_step_us); it is not what prices a decision
+                        step_us = (now - last_t) * 1e6 / tot
                         _p["ema_step_us"] = step_us if _p["ema_step_us"] is None else 0.9 * _p["ema_step_us"] + 0.1 * step_us
-                        _p["ema_us"] = exp_us if _p["ema_us"] is None else 0.9 * _p["ema_us"] + 0.1 * exp_us
-                        with _lock:
-                            stats["sched_p_us"] = int(_p["ema_us"]); stats["sched_p_step_us"] = int(_p["ema_step_us"])
-                    _p["last_t"] = now
+                    _p_observe(scheduler_output, now)                          # p(g) per request -- the price
                     with _lock:
+                        if _p["ema_us"] is not None:
+                            stats["sched_p_us"] = int(_p["ema_us"])
+                        if _p["ema_step_us"] is not None:
+                            stats["sched_p_step_us"] = int(_p["ema_step_us"])
+                        stats["sched_p_reqs"] = _p["n"]
                         stats["sched_b_used"] = b_used; stats["sched_steps"] += 1
                 except Exception:  # noqa: BLE001 -- estimating must never break a step
                     pass

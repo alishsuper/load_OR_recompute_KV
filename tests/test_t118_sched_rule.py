@@ -65,6 +65,9 @@ class TheRunner(unittest.TestCase):
         t = read(R)
         self.assertIn('RULE_ENV="RLKV_SCHED_RULE=1 RLKV_SCHED_TIE_FRAC=0.10 RLKV_SCHED_STALE_S=60"', t)
         self.assertRegex(t, r'MEASURE_ENV_L="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure .*RLKV_LMCACHE_WAIT_FINISHED=1"')
+        for m in ("L", "Q"):
+            line = re.search(rf'^MEASURE_ENV_{m}="([^"]*)"', t, re.M).group(1)
+            self.assertNotIn("RLKV_LMCACHE_WAIT_PROBE_STALE_S", line, "09-24 smoke: the probe knob without the wait rule reads PROBE INERT")
         self.assertRegex(t, r'MEASURE_ENV_Q="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure .*PREFILL_US_PER_TOKEN=\$PREFILL_US_Q')
         self.assertNotIn("RLKV_LMCACHE_GATE_MODE=wait", t, "the worker must not decide in this task")
         self.assertNotIn("FIN_ENV", t); self.assertNotIn("wait_arm_trace", t)

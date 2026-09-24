@@ -78,6 +78,63 @@ class TheArithmetic(unittest.TestCase):
         self.assertIn(cls, ("recompute", "all", "cpu"))
 
 
+class ThePrefillEstimator(unittest.TestCase):
+    """09-24, the live smoke: the step-loop ratio read 8,642 us/token (decode steps mixed in) and every decision was "load
+    all". p(g) is now per request, T114's definition: wall from the first chunk's step to the step after the last chunk,
+    over the tokens the GPU prefills. Decode steps are not a request's prefill and cannot move it."""
+
+    def setUp(self):
+        S._p.update({"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None})
+
+    @staticmethod
+    def step(now, new=(), sched=None, finished=(), preempted=()):
+        from types import SimpleNamespace as NS
+        out = NS(scheduled_new_reqs=[NS(req_id=r, prompt_token_ids=[0] * n, num_computed_tokens=c) for r, n, c in new],
+                 num_scheduled_tokens=dict(sched or {}), finished_req_ids=set(finished), preempted_req_ids=set(preempted),
+                 total_num_scheduled_tokens=sum((sched or {}).values()), scheduled_cached_reqs=NS(req_ids=[]))
+        S._p_observe(out, now)
+
+    def test_one_request_in_two_chunks_is_priced_from_first_chunk_to_the_step_after_the_last(self):
+        self.step(0.0, new=[("A", 1200, 200)], sched={"A": 500})          # 1,000 to prefill: 200 were computed at admission
+        self.step(0.1, sched={"A": 500})                                   # last chunk
+        self.assertIsNone(S._p["ema_us"], "not priced until the step after its last chunk")
+        self.step(0.2, sched={"A": 1})                                     # its first decode step: the prefill is done
+        self.assertAlmostEqual(S._p["ema_us"], 200.0, places=6)            # 0.2 s / 1,000 tokens
+        self.assertEqual(S._p["n"], 1); self.assertEqual(S._p["reqs"], {})
+
+    def test_decode_steps_never_move_it(self):
+        self.step(0.0, new=[("A", 1000, 0)], sched={"A": 1000}); self.step(0.1, sched={"A": 1})
+        p0 = S._p["ema_us"]
+        for i in range(2, 50):
+            self.step(0.1 * i, sched={"A": 1})                             # 25 ms-class decode steps for one token each
+        self.assertEqual(S._p["ema_us"], p0)
+
+    def test_sharing_shows_as_a_longer_wall_per_token(self):
+        # two requests interleaved: each gets 500 of its 1,000 per step, so each spans two steps of 0.15 s
+        self.step(0.0, new=[("A", 1000, 0), ("B", 1000, 0)], sched={"A": 500, "B": 500})
+        self.step(0.15, sched={"A": 500, "B": 500})
+        self.step(0.30, sched={"A": 1, "B": 1})
+        self.assertAlmostEqual(S._p["ema_us"], 300.0, places=6)           # 0.30 s / 1,000 for each, the EMA of two equals
+
+    def test_a_preempted_or_finished_request_is_dropped_not_measured(self):
+        self.step(0.0, new=[("A", 1000, 0)], sched={"A": 500})
+        self.step(0.1, sched={}, preempted=["A"])
+        self.assertEqual(S._p["reqs"], {}); self.assertIsNone(S._p["ema_us"])
+        self.step(0.2, new=[("B", 1000, 0)], sched={"B": 500})
+        self.step(0.3, sched={}, finished=["B"])
+        self.assertEqual(S._p["reqs"], {}); self.assertIsNone(S._p["ema_us"])
+
+    def test_an_idle_gap_after_the_last_chunk_is_priced_at_the_step_wall_not_the_idle_time(self):
+        self.step(0.0, new=[("W", 1000, 0)], sched={"W": 500}); self.step(0.1, sched={"W": 500}); self.step(0.2, sched={"W": 1})
+        self.step(0.3, new=[("A", 1000, 0)], sched={"A": 1000})           # one chunk, then the engine idles 10 s
+        self.step(10.3, sched={})
+        self.assertLess(S._p["ema_us"], 400.0, "10 s of idle must not become the request's prefill")
+
+    def test_the_stats_line_carries_p_and_the_request_count(self):
+        for k in ("sched_p_us", "sched_p_step_us", "sched_p_reqs"):
+            self.assertIn(k, S.stats)
+
+
 class TheSideChannel(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)

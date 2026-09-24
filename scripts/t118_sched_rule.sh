@@ -73,8 +73,8 @@ CTRL_ENV=""                       # LMCache as shipped; the timers are added per
 TIMERS_ENV="RLKV_TERM_TIMERS=1"   # accounting only: no cap, no rule, no admission (T113); ON in every T115 arm
 PROBE_S=60                         # T109's staleness window, unchanged since T110
 MINRET_ENV="LMCACHE_MIN_RETRIEVE_TOKENS=$K_TOKENS"       # LMCache's OWN knob (T108's winner); no hook of ours decides in this arm
-MEASURE_ENV_L="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US_L RLKV_LMCACHE_WAIT_PROBE_STALE_S=$PROBE_S RLKV_LMCACHE_WAIT_FINISHED=1"
-MEASURE_ENV_Q="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US_Q RLKV_LMCACHE_WAIT_PROBE_STALE_S=$PROBE_S RLKV_LMCACHE_WAIT_FINISHED=1"
+MEASURE_ENV_L="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US_L RLKV_LMCACHE_WAIT_FINISHED=1"   # no probe knob: a probe re-measures a DECLINING rule, and measure mode declines nothing (09-24 smoke: PROBE INERT)
+MEASURE_ENV_Q="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US_Q RLKV_LMCACHE_WAIT_FINISHED=1"   # no probe knob: a probe re-measures a DECLINING rule, and measure mode declines nothing (09-24 smoke: PROBE INERT)
 RULE_ENV="RLKV_SCHED_RULE=1 RLKV_SCHED_TIE_FRAC=0.10 RLKV_SCHED_STALE_S=60"     # T117: the decision, in the scheduler; ties load less
 CONC_CAP=64                       # a CAP, never the load: the schedule sets the in-flight count per request index
 for S in stoch_a stoch_a_w32; do
