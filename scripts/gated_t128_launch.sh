@@ -3,8 +3,8 @@
 #
 # Everything from the quiet wait on is T126's launcher verbatim except the names, the runner and the session list (the test diffs
 # it): a hold (logs/T128_HOLD) is honoured before the gate and before every session, ARM_ALERT stops it the same way, the chain
-# gate runs ONCE (full suite + host/DRAM/GPU/drive gates). Built while the drive's second probe ran; only ONE of T127 / T128 is
-# launched, by the probe's verdict: PASS -> T127 (the tier takes writes again); FAIL -> T128 (CPU tier only, no tier writes).
+# gate runs ONCE (full suite + host/DRAM/GPU/drive gates). Built 04:00 as the FAIL branch of the drive's second probe (PASS -> T127,
+# FAIL -> T128); the probe PASSED, and 14:40 the same day this became T114's plain replicate, chained behind T129's marker (T118 s3).
 #
 # NOT NAMED t128_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
 MAIN=/home/alisher/RL_KV
@@ -15,7 +15,16 @@ stop() { say "ABORT: $1"; echo "=== T128 NOT RUN: $1 ===" >> "$LOG"; echo "T128_
 cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 
-say "armed; no marker to wait for (the box is idle) -- T114 session 2 (suffixes g2l / g2q), llama then qwen"
+say "armed; waiting for T129's FINISHED marker -- T114 session 2 (suffixes g2l / g2q), llama then qwen"
+TRIES=0
+until grep -q "=== T129 FINISHED" logs/t129_launch.log 2>/dev/null; do
+  if grep -qE "=== T129 NOT RUN" logs/t129_launch.log 2>/dev/null; then
+    stop "T129 did not run: $(grep -E '=== T129 NOT RUN' logs/t129_launch.log | tail -1 | cut -c1-140)"
+  fi
+  sleep 60; TRIES=$((TRIES+1))
+  [ "$TRIES" -gt 2880 ] && stop "two days and T129 never finished"
+done
+say "T129 finished: $(grep '=== T129 FINISHED' logs/t129_launch.log | tail -1)"
 HELD=0
 while [ -f logs/T128_HOLD ]; do
   [ "$HELD" = 0 ] && say "logs/T128_HOLD present -- waiting; remove the hold to proceed"
