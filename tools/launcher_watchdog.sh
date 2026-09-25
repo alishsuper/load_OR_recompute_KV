@@ -42,6 +42,8 @@ else
     "scripts/gated_t126_launch.sh|logs/t126_launch.log|=== T126 FINISHED"
     "scripts/gated_t117_merge.sh|logs/t117_merge.log|=== T117 MERGED"
     "scripts/gated_t118_launch.sh|logs/t118_launch.log|=== T118 FINISHED"
+    "scripts/gated_t127_launch.sh|logs/t127_launch.log|=== T127 FINISHED"
+    "scripts/gated_t128_launch.sh|logs/t128_launch.log|=== T128 FINISHED"
   )
 fi
 

@@ -77,3 +77,11 @@ this is ONE failure: the rule fires on a second, >= 12 h later, after TRIM and a
 (fstrim /mnt/tier, 15 min idle, the same probe). If it fails again the verdict is REPLACE and the SSD-term chain moves to the
 replacement; if it passes, the first failure is read as the drive after two 8 TB days without TRIM, and WATCH stands.
 Launches are not blocked meanwhile (the launch gate demands a probe only on the amber fractions, and today's is 26 %).
+
+## 7. Log: 2026-09-25 -- the second probe PASSED
+
+Run 04:04-04:19 behind `=== T118 FINISHED` (03:54), after `fstrim /mnt/tier` and 15 min idle, the same 400 GB footprint probe
+(`logs/drive_probe_second.log`): p25 1.25 GB/s against the 1.24 GB/s baseline (floor 60 %), slow share 0 % against 0 %
+(ceiling 10 %), 36 windows. By the rule in section 1 the 09-24 failure stays ONE failure, read as the drive after two 8 TB days
+without TRIM; the verdict is WATCH, the tier takes writes again, and T127 (T118 session 2) launches instead of T128. The next
+probe is owed when the launch gate's amber fraction demands one, or after the next full-write day without TRIM -- whichever first.
