@@ -347,8 +347,10 @@
     {
       "work": "PolarKV -- Tier Locally, Serve Globally: A KV Cache over Cloud Memory and Storage (PVLDB 19(12), 2026, DOI 10.14778/3827998.3828047)",
       "date": "2026-09-27",
-      "source": "09-27 forward-citation sweep (cites LMCache); PDF unreachable (ACM DL 403) -- UNREAD",
-      "verdict": "OPEN: a cloud DRAM + storage KV tier from a database group is exactly where a load-vs-recompute rule might appear. Fetch by hand and read in full before the next review."
+      "source": "09-27 forward-citation sweep (cites LMCache); fetched by hand from vldb.org (p4480-chen.pdf) the same day; READ IN FULL 09-27",
+      "verdict": "NOT ADMITTED (1.5 of 4): a commercial cloud KV pool (disaggregated DRAM over RDMA + ESSD block storage in co-located shard pairs) for vLLM/SGLang that ALWAYS loads a hit -- 'Correctness is preserved by falling back to local recomputation on cache misses or failures'; nothing priced, nothing read at the hit, no decision cost. Quotable: 20K-token load ~0.5 s vs ~3 s recompute on H20 at 12 GB/s; TTFT-vs-bandwidth knee at 12 GB/s; production coding-agent trace 192-160K tokens (mean 71K), hit rate 30% -> 85%. Note: reference_notes/polarkv-pvldb19.md; PDF reference_papers/top10/polarkv-pvldb19.pdf (shelf).",
+      "pdf": "reference_papers/top10/polarkv-pvldb19.pdf",
+      "title_key": "PolarKV"
     }
   ]
 }

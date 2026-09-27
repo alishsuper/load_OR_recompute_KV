@@ -157,9 +157,12 @@ professors' Q5 (where the decision sits), not as a competitor on the decision.
 * PrefixPlace (arXiv 2608.01655, Aug 2026, Wang & Buyya, Melbourne): an epoch-level placement plan across GPU workers with a measured
   per-hardware, per-depth "fetch/recompute crossover" ("Remote reuse is beneficial to requester m exactly when w_m(b) > f_m(b)"); no
   CPU/SSD tier, vLLM-APC only as a baseline; 2.0 of 4 = level with IMNS. Body read by the researcher; full read owed if a slot opens.
-* "To Keep or Not to Keep: Learning KV Cache Retention in Disaggregated LLM Serving" (SYSTOR 2026) and PolarKV (PVLDB 19(12), 2026):
-  UNREAD — texts unreachable (embargo / 403). Recorded as open; PolarKV (a cloud DRAM + storage KV tier from a database group) is the one
-  to fetch by hand.
+* PolarKV (PVLDB 19(12), Aug 2026, Alibaba Cloud + Zhejiang; `reference_notes/polarkv-pvldb19.md`, fetched by hand from vldb.org and read in
+  full the same day): a commercial cloud KV pool (disaggregated DRAM over RDMA + ESSD block storage in co-located shard pairs) for vLLM and
+  SGLang that ALWAYS loads a hit — "Correctness is preserved by falling back to local recomputation on cache misses or failures"; 1.5 of 4,
+  not admitted. Quotable for us: a 20K-token load at ~0.5 s vs ~3 s recompute on H20 at 12 GB/s; a TTFT-vs-bandwidth curve with a knee at
+  12 GB/s (our SSD term from the provisioning side); a production coding-agent trace (192–160K tokens, mean 71K; hit rate 30% → 85%).
+* "To Keep or Not to Keep: Learning KV Cache Retention in Disaggregated LLM Serving" (SYSTOR 2026): UNREAD — text embargoed. Recorded as open.
 * Already in the corpus and unchanged by the sweep: Talaria (2607.17181, triaged off 09-02: SGLang gateway pricing restore vs re-prefill
   from a measured H2D cost and a profiled recompute cost, no SSD), HyMCache (2607.18141, read; a 10-second timeout fallback, unpriced).
 * Screened and dropped (one sentence each in the sweep reports, scratchpad `sweep0927/`): Adaptive KV Retention for agents (2608.30830,
