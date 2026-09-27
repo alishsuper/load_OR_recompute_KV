@@ -1,336 +1,336 @@
 {
- "_what": "The ten closest works to our contribution -- published papers AND shipped systems (widened 2026-09-22: the closest competition is now shipped code, e.g. SGLang's HiCache, which stops a storage read on engine state where no paper in the list does; a shipped row carries source_kind='shipped' and pins a commit instead of a PDF) (a runtime fetch-vs-recompute decision on a GPU/DRAM/SSD KV cache, gated on measured congestion, with priced ceilings). Rendered as TABLE 5 of the summary feature so table 3 can point at it. Source of record: docs/analysis/RELATED_WORK.md.",
- "_render": "Table 5 columns: # | work | venue (+code) | tiers | our delta. FOLD CODE INTO THE VENUE CELL: append \"+ code\" only where a public repo exists, and put \"no public code except where marked\" in the caption -- only 1 of 10 has code, so marking the exception is far more compact than a column of crosses. Mark peer-reviewed with a tick and preprints with a warning sign. `read` records how much of each paper was read; not a column -- show it only when asked.",
- "_rule": "THIS LIST IS REPLACEABLE (user, 2026-09-02): if a closer work is found, evict the weakest entry and record the eviction in _displaced with the date and reason. Rank by proximity to OUR contribution -- (1) does it make the fetch-vs-recompute decision, (2) real SSD tier, (3) composes with LMCache/vLLM, (4) does it bound the decision -- never by fame or citation count.",
- "_pdfs": "Every work in this table keeps its PDF in reference_papers/top10/ (gitignored like all PDFs) under the reference_notes naming <slug>-<id>.pdf; `pdf` is the path and `title_key` a phrase that must appear on page 1 (tools/top10_pdfs.py check; tests/test_related_top10_pdfs.py). RULE (user, 2026-09-02): when a work is evicted from the top-10 its PDF STAYS in the folder and the _displaced entry keeps its `pdf` field -- the folder is the closest-works shelf, the table is the current ranking. `tools/top10_pdfs.py readme` regenerates the folder index. || 09-22: a row with source_kind='shipped' has NO paper and therefore no PDF. Its source of record is `repo` + a `pinned_ref` commit sha + `files_read`, audited by tools/top10_pdfs.shipped_problems. Same discipline -- a fixed artefact anyone can re-read -- different artefact.",
- "works": [
-  {
-   "rank": 1,
-   "name": "py-kvcache — Building py-kvcache: A Performance Characterization of External KV Caching for vLLM with NVMe SSDs",
-   "cite": "Kanichai, De Matteis, Trivedi (VU Amsterdam, IBM Research Zurich), arXiv 2609.11744, 10 Sep 2026; code github.com/atlarge-research/py-kvcache (Apache-2.0)",
-   "pdf": "reference_papers/top10/py-kvcache-2609.11744.pdf",
-   "title_key": "py-kvcache",
-   "read": "full text 2026-09-20 (24 pp); every quotation grepped in the PDF text; the planner lines read in the repository (load_planner.py). Note: docs/analysis/reference_notes/py-kvcache-2609.11744.md",
-   "peer_reviewed": false,
-   "multi_tier": true,
-   "tiers": "GPU + DRAM + real enterprise NVMe (Kioxia CM7-R / Samsung PM1743 13.5 GB/s, PM9A3 6.5 GB/s), direct I/O; idle, exclusively allocated, read-dominated",
-   "code": true,
-   "why_close": "It MAKES our decision on our hop: declines an SSD hit, losslessly, on vLLM, on a real NVMe, with public code -- by a break-even prefix LENGTH calibrated offline per node and model ('Nothing is measured or fitted while serving'). Its code (not its paper) adds a load / defer / decline planner over a MODELLED storage queue and a gpu_wait that starts at zero on every planning call (verified in load_planner.py, 09-22) -- not the engine's observed backlog. It also withholds a store below the same static length. Closer than MTDS (which prices the DRAM hop from nominal bandwidth) and than Cake/CacheFlow (which never withhold a fetch).",
-   "delta": "Theirs is an OFFLINE CALIBRATION run once per node and model ('Nothing is measured or fitted while serving', sec 6.6) -- so the threshold is not portable between machines; ours is measured while serving, in-run. Their REPO (not the paper) already compares a load time against a recompute time per hit, with a gpu_wait term -- but that term is re-zeroed at every plan() call and is never the engine's observed backlog, and every cost is read off the calibration curves (their cost model even warns when it extrapolates past the last measured knot). They say so themselves: 'A static threshold based only on prefix length and device bandwidth cannot distinguish a demand read from a preload that may be hidden by queueing', and their future work is our rule ('A dynamic serving engine could continuously estimate prefill time, tier bandwidth, queue delay, and promotion success ...'). Regimes are complementary: 1k-80k-token prompts, small-KV models, an idle read-only enterprise drive where by their own account the gate 'protects against a loss rather than producing a gain' -- against 3-7k-token hits, a 0.5 MB/token model and a saturated consumer drive with a store stream, where the decision is worth seconds. Not priced against a bound; the headline (2.0x over LMCache's disk path at 80k tokens) was run with the gate DISABLED. Its calibrated gate is a baseline arm we can run (LMCache's min_retrieve_tokens with a measured value). Does not cite MTDS, Cake, CacheFlow or LMCache sec 8.4/8.7."
-  },
-  {
-   "rank": 2,
-   "name": "Cake — Compute or Load KV Cache? Why Not Both?",
-   "cite": "Jin, Liu, Zhang, Mao · ICML 2025 (PMLR v267) · arXiv 2410.03065",
-   "pdf": "reference_papers/top10/cake-2410.03065.pdf",
-   "title_key": "why not both",
-   "read": "full text 2026-09-02",
-   "peer_reviewed": true,
-   "multi_tier": true,
-   "tiers": "GPU ~2 TB/s → CPU ~25 GB/s → disk 0.5–4 GB/s (~26 TB) in the framing (spec-sheet numbers). IN THE EVAL THE DISK DOES NOT EXIST: a delay simulator pauses each chunk for size/bandwidth (7–100 Gbps) and every KV is precomputed",
-   "code": "none (PMLR + OpenReview checked 2026-09-02)",
-   "why_close": "Same substrate — extends LMCache + vLLM (~1,000 LOC). Asks our exact question in its title. Its limitations name our rule as future work.",
-   "delta": "It PARALLELISES, never decides; claims optimality seven times, proves no bound. Loses on BOTH sides in its own tables (0.99× vs compute-only at 4k/7 Gbps; 0.80–0.99× vs I/O-only on GQA (four cells)) and names our fallback twice. Complementary: choose first (ours), split only when balanced (Cake). No device, no writes, no tail."
-  },
-  {
-   "rank": 3,
-   "source_kind": "shipped",
-   "name": "SGLang HiCache — hierarchical KV cache with GPU-gated storage prefetch",
-   "cite": "sgl-project/sglang (shipped code + docs; no paper)",
-   "repo": "https://github.com/sgl-project/sglang",
-   "pinned_ref": "c79510cc",
-   "files_read": [
-    "python/sglang/srt/mem_cache/hiradix_cache.py",
-    "python/sglang/srt/mem_cache/cache_controller.py",
-    "python/sglang/srt/mem_cache/hicache_storage.py",
-    "python/sglang/srt/managers/scheduler.py",
-    "python/sglang/srt/mem_cache/storage/hf3fs/storage_hf3fs.py",
-    "docs hicache_design.mdx",
-    "docs hicache_best_practices.mdx"
-   ],
-   "title_key": null,
-   "pdf": null,
-   "read": "full text 2026-09-22 of the files above at repo head c79510cc; every quotation grepped in the fetched source",
-   "peer_reviewed": false,
-   "multi_tier": true,
-   "tiers": "GPU radix tree -> host DRAM (L2) -> storage L3: `file` on any mount, or 3FS / Mooncake-over-RDMA / NIXL (POSIX and GDS, O_DIRECT). Every PUBLISHED number is 3FS or Mooncake; `HiCacheFile` is 'for demonstration purposes'",
-   "code": "https://github.com/sgl-project/sglang (the whole system)",
-   "why_close": "The only SHIPPED system that stops a storage read using engine state, and therefore the closest thing to our gate that anyone can install today. `--hicache-storage-prefetch-policy=best_effort` makes `can_terminate_prefetch()` return True unconditionally (hiradix_cache.py:1613) and the scheduler polls it INSIDE the prefill-batch-formation loop (scheduler.py:3966-3972, after the batch_is_full break), so when the loop reaches the request with a free slot the in-flight L3 read is cut, what arrived is inserted and the remainder is prefilled -- lossless, per request, in-run. It also ships a 256-token static admission gate, which is LMCache's min_retrieve_tokens in another engine.",
-   "delta": "The state it reads is a binary EDGE, not a quantity: nothing in the stop decision prices either side. The timeout budget is a hard-coded 2.0 s + 0.1 s per 1,024 tokens, the admission gate is a 256-token constant, and `prefetch_rate_limited()` caps host DRAM at half the pool under a literal 'todo: more sophisticated rate limiting based on storage backend performance'. IT DOES MEASURE THE TIER -- the hf3fs and Mooncake backends compute achieved bandwidth per operation (ionum / elapsed x gb_per_page) and export it as a Prometheus histogram -- but NO POLICY READS IT BACK, so our sentence is 'no one uses a measured tier rate in the decision', NEVER 'no one measures the tier', which is false and greppable in a minute. There is no recompute model anywhere, so it races the two rather than pricing them; termination is cooperative and batch-granular (128-page batches) and pages landing after the cut are freed as tail -- bytes paid for and thrown away. Ours prices BOTH resources in-run at the decision point, bounds the result against a same-session oracle, and runs inside LMCache/vLLM where this mechanism cannot go. Its own evidence does not defend the race: `best_effort` is not the default (`timeout` is) and appears in no published benchmark config and no registered test."
-  },
-  {
-   "rank": 4,
-   "name": "CacheFlow — 3D-Parallel KV Cache Restoration",
-   "cite": "Nian, Fang, Feng, Wu, Lai (UIUC/NUS) · arXiv 2604.25080 (Apr 2026)",
-   "pdf": "reference_papers/top10/cacheflow-2604.25080.pdf",
-   "title_key": "3D-Parallel",
-   "read": "full text 2026-09-02; quotes verified",
-   "peer_reviewed": false,
-   "multi_tier": false,
-   "tiers": "GPU + ONE external I/O link at an emulated 10/40/80 Gbps (10 Gbps default = 'typical disk or inter-node'); no SSD, no write stream, no thermal, no page cache; L40S/A100/H100",
-   "code": "none stated",
-   "why_close": "Cake's successor on OUR stack (vLLM + LMCache): two-pointer compute/load split on tokens, layers and GPUs, plus a batch-aware scheduler that allocates the I/O channel by marginal recompute saved. Names 'resource contention under batched serving' as the problem. States a bound: optimal split = harmonic mean, T* <= min(T_comp, T_io).",
-   "delta": "It never DECIDES whether to touch the tier -- the split self-adjusts and the scheduler allocates the link, it never withholds it (78% I/O busy by design: on a hot, saturated SSD with a competing store stream that is the regime our gate exists for). Its bound is analytical under a known linear link and is never measured against an oracle; the delivered bandwidth of a real tier depends on the load the policy creates. Two consequences for us: our R6 oracle min(keep,bypass) is a CHOICE-oracle, not a restoration floor (a two-pointer restore beats min() by construction), and C2's 'nobody bounds the decision' narrows to 'nobody measures it in-run against an oracle on a real tier'. Composes: gate first, two-pointer second."
-  },
-  {
-   "rank": 5,
-   "name": "MTDS — Selective KV Cache Loader",
-   "cite": "China Telecom · Complex & Intelligent Systems 12:104, Jan 2026",
-   "pdf": "reference_papers/top10/mtds-s40747-025-02200-4.pdf",
-   "title_key": "multi-tier dynamic storage",
-   "read": "full text 2026-08-27; re-read 2026-09-02, all quotations verified",
-   "peer_reviewed": true,
-   "multi_tier": true,
-   "tiers": "GPU VRAM + CPU DRAM + SSD in the box (4× A10, 64 GB, 2 TB, PCIe 4.0). THE LOADER'S DECISION IS DRAM→GPU OVER PCIe: Eq. 9's B_w is PCIe bandwidth, Policy #1 matches 'the DRAM database', the SSD is only the eviction sink and never enters the cost model",
-   "code": "none (datasets only)",
-   "why_close": "THE ONLY PAPER THAT DECLINES A HIT — Full Load / Partial Load / No Load, lossless, on vLLM.",
-   "delta": "Its cold-start rule is nominal PCIe bandwidth (Eq. 9, T_saved <= V/B_w, admitted to ignore setup and chunking); in steady state it compares this request's historical measured load vs recompute times -- still no congestion term and it declines a DRAM hit under PCIe contention, never an SSD hit under device saturation. Never isolates what its own decision is worth (the 25-31 % is attributed to hit rate). No ceiling. Ours: measured congestion, the SSD hop, and a priced bound. T41 (Mon) runs its Eq. 9 beside ours."
-  },
-  {
-   "rank": 6,
-   "name": "IMPRESS",
-   "cite": "FAST'25",
-   "pdf": "reference_papers/top10/impress-fast25.pdf",
-   "title_key": "IMPRESS",
-   "read": "full text 2026-08-27; re-read 2026-09-02, all quotations verified",
-   "peer_reviewed": true,
-   "multi_tier": true,
-   "tiers": "GPU + CPU memory + disk (2 TB Intel SSD, ~5 GB/s measured) on ONE A100 — a true three-tier prefix KV store, but on FlexGen with pre-warmed caches: single-stream, no arrival process, no queue",
-   "code": "not released; built on a FlexGen fork (AttentionStore reimplemented by them)",
-   "why_close": "States our effect in its abstract — 'reusing them does not always reduce TTFT'; measures SSD→GPU I/O at 51–98% of TTFT.",
-   "delta": "LOSSY — pays in dropped tokens (the model reads a different context); ours is lossless. Its 'SSD hit loses to recompute' is a SINGLE-STREAM floor at 5 GB/s with no congestion; we measure what load adds and decide per request. No ceiling. The effect is co-citable, not novel."
-  },
-  {
-   "rank": 7,
-   "name": "LMCache",
-   "cite": "arXiv 2510.09665",
-   "pdf": "reference_papers/top10/lmcache-2510.09665.pdf",
-   "title_key": "Enterprise-Scale",
-   "read": "full text 2026-08-27; re-read 2026-09-02, all quotations verified",
-   "peer_reviewed": false,
-   "multi_tier": true,
-   "tiers": "GPU → CPU DRAM → storage → network (Redis/Mooncake/S3/GDS…). Headline eval DRAM-only (500 GB, 8× H100); the ONE lower-bandwidth arm is a 15 Gbps remote server (§8.4) — 1.9 GB/s, i.e. our SSD tier's bandwidth — and that is where the paper calls for the adaptive rule. NO SSD arm. Paper evaluates v0.3.6",
-   "code": "https://github.com/LMCache/LMCache",
-   "why_close": "The incumbent and our composition target. Sec 8.4/8.7 names our rule as needed and unbuilt.",
-   "delta": "The regime its headline skips is ours, and its §8.4 remote arm sits at our tier's bandwidth: 'adaptive decisions between KV cache loading and prefilling need to be made'; §8.7 measures the crossover and builds no rule. Its connector has a DEFER lever (return None, re-queue) but no DECLINE lever — our gate is the missing branch on the same interface. We install it inside its own LocalDiskBackend. ONLY WORK IN THIS TABLE WITH PUBLIC CODE. MEASURED 09-05/06 (T44 l7, T46 w8; Crucial, 0.5.4, PYTHONHASHSEED=0, n=1,000/arm, same session): its disk tier costs +4,710 / +4,812 ms per request at a 43-47% hit share (7,664 -> 12,374); our cap gate inside its backend recovers -193 +/- 115 (ns); the wait rule on top is T46 w9."
-  },
-  {
-   "rank": 8,
-   "name": "Cache-Craft",
-   "cite": "SIGMOD 2025 (Adobe Research)",
-   "pdf": "reference_papers/top10/cache-craft-2502.15734.pdf",
-   "title_key": "Cache-Craft",
-   "read": "full text 2026-08-27; re-read 2026-09-02 (arXiv v1), all quotations verified, one number corrected",
-   "peer_reviewed": true,
-   "multi_tier": true,
-   "tiers": "GPU + CPU memory + SSD, frequency-ordered placement (hot→GPU, warm→CPU, cold→SSD) — but the SSD is an 8 TB NVMe at 16 GB/s (13× our Crucial) on 8× A100, and the hot set (119 GB) fits the 135 GB free GPU budget",
-   "code": "not released (paper: 'plan to open-source it'; nothing public 09-02)",
-   "why_close": "The strongest published form of 'pipeline it, don't decide' — the objection our framing must survive.",
-   "delta": "Their hot set fits GPU, so the decision never binds for them. Its 'queue time masks the SSD load' claim is a ratio: 0.59 s load vs 7.15 s queue at high load (8 %); on our device the same bytes take ~8 s, ratio ≥ 1. Declines a load only on a missed deadline (bytes already spent). Lossy (30 % recompute, ~90 % ROUGE)."
-  },
-  {
-   "rank": 9,
-   "name": "Characterizing Predictability–Latency Trade-offs of KV-Cache SSD Offloading in LMCache",
-   "cite": "IEEE IMNS 2026, DOI 10.1109/IMNS67862.2026.11655252",
-   "pdf": "reference_papers/top10/kvcache-ssd-offload-lmcache-imns26.pdf",
-   "title_key": "SSD Offloading in LMCache",
-   "read": "full text 2026-09-02",
-   "peer_reviewed": true,
-   "multi_tier": true,
-   "tiers": "LMCache GPU → CPU → SSD, block-layer; 0.3.0 buffered I/O vs 0.3.16 O_DIRECT",
-   "code": "not stated (a characterization)",
-   "why_close": "Block-level characterization of OUR EXACT SYSTEM; 'loading the reused KV object can cost more than recomputing the tail it is meant to save'.",
-   "delta": "Its remedy is LAYOUT (finer-grained persistence, chunk-aware dedup); ours is POLICY. It says explicitly 'We do not propose a new serving engine or a new KV policy'."
-  },
-  {
-   "rank": 10,
-   "name": "CachedAttention / AttentionStore",
-   "cite": "Gao, He, ..., Zuo (NUS + SJTU + Huawei Cloud) · USENIX ATC'24 · arXiv 2403.19708",
-   "pdf": "reference_papers/top10/cachedattention-2403.19708.pdf",
-   "title_key": "CachedAttention",
-   "read": "full text 2026-09-02",
-   "peer_reviewed": true,
-   "multi_tier": true,
-   "tiers": "HBM → host DRAM (128 GB) → SSD (10 TB, '<5 GB/s'), 4× A100; own engine (PyTorch/Transformers), not vLLM/LMCache",
-   "code": "not stated; IMPRESS reports it is not open-source and reimplemented it",
-   "why_close": "The ancestor of the 'prefetch the queue's KV from disk' family (PCR, LMCache §5.2): scheduler-aware fetching + Belady-over-the-known-queue eviction on a real SSD tier; cited by 6 of the other nine (8 of the 12 on the shelf, counting the displaced KVDrive and CacheTune). States the compute/load balance in numbers (2K prefill 360 ms vs 5 GB from DRAM 192 ms, disk <5 GB/s).",
-   "delta": "Never decides -- recompute is its BASELINE; it predicts which KV the queue needs and moves it early, reaching '99.6% of the hits occurring in DRAM' on an unsaturated tier. That is the strongest 'prefetch the queue and the SSD disappears' objection, and its premise (queue wait >> fetch, the fetch does not lengthen the queue) is exactly what our load-dependence measurements test. No bound; own engine. MEASURED 09-06 (T43, Crucial, saturated tier, n=4800, Llama-2): its trigger (warm when <= 1 in flight) is inert, -30 +/- 69 ms vs no warming (ns), and perfect queue foresight (clairvoyant) is worse, -234 +/- 72 (t -3.2): on a saturated device the prefetch competes with the demand reads (5.9 vs 5.5 TB) and the premise fails."
-  }
- ],
- "_displaced": [
-  {
-   "work": "PCR (2603.23049)",
-   "reason": "Was a headline baseline: we reproduced its 1.87x and showed its eviction == LRU. But it triggers prefetch on QUEUE DEPTH and never makes the fetch-vs-recompute decision, so it ranks below ten works that touch the decision or the substrate directly. Still cited for C7 (its trigger is the one we measure backwards). 09-06 (T43): its queue-depth trigger measured on the Crucial: inert (-30 +/- 69 ms vs no warming).",
-   "date": "2026-09-02"
-  },
-  {
-   "work": "Bayesian multi-tier (2604.26968)",
-   "reason": "An original baseline, but neither it nor PCR claims what we tested (see memory: baseline-papers-what-they-actually-claim). Adjacent, not near.",
-   "date": "2026-09-02"
-  },
-  {
-   "work": "Mooncake (2407.00079)",
-   "reason": "Production anchor citation, but multi-node cluster KV pool. || RE-EXAMINED 2026-09-22, FULL TEXT (23 pp, docs/analysis/reference_notes/mooncake-2407.00079.md): the displacement STANDS, and the 09-02 reason needs one clause struck and one sharpened. STRUCK -- 'no fetch decision' is false: sec 6.2 states an explicit 'we prefer to compute the input tokens if the best remote prefix match length is no larger than the current local reusable prefix multiplied by a threshold'. SHARPENED -- the gate is a prefix-LENGTH RATIO against a constant 'currently adjusted manually' (fn. 1), so Algorithm 1's if/else picks which formula applies to a candidate and MOONCAKE NEVER PRICES A LOAD TIME AGAINST A RECOMPUTE TIME FOR THE SAME HIT; what it declines is the marginal remote transfer, not a hit. DECISIVE for criterion 2: there is NO SSD in the evaluation -- 'SSD' occurs 6 times in 23 pages, all framing, and the text contains ZERO occurrences of 'GB/s' or 'NVMe' (verified independently by the main session); the pool is 'The KVCache pool in CPU memory' over 800 Gbps RDMA, on a dummy LLaMA2-70B, with the one experiment that exercises sec 6.2 run 'using idle machines overnight'. Score 1.5 of 4 against a list whose weakest current entry scores 2. ALSO: this PDF is the arXiv PREPRINT TECH REPORT, not the FAST'25 paper -- a separate, differently-titled Mooncake paper exists at FAST'25 which we have NOT read; never cite this artifact as FAST'25 and treat peer_reviewed as false.",
-   "date": "2026-09-02",
-   "re_examined": "2026-09-22 (full text; verdict unchanged: stays out)"
-  },
-  {
-   "work": "PEEK (2607.02525)",
-   "reason": "Strongest TTFT numbers in the corpus (7.9x) and public code, but GPU-only, reorders the pending queue rather than deciding on a tier fetch. Also deprioritised by the professors 2026-09-02 in favour of LMCache.",
-   "date": "2026-09-02"
-  },
-  {
-   "work": "Tutti (2605.03375)",
-   "reason": "SSD-backed KV made practical for long context — a true peer on substrate, but no fetch-vs-recompute decision and no bound. Closest of the near-misses; promote if it turns out to gate loads.",
-   "date": "2026-09-02"
-  },
-  {
-   "work": "SIFT (2606.09441)",
-   "reason": "Co-citable for 'KV reuse is often slower than full recomputation', but it stores NO KV data (attention-score locations as bit vectors) - a different axis entirely.",
-   "date": "2026-09-02"
-  },
-  {
-   "work": "DualPath (2602.21548)",
-   "reason": "Cluster disaggregation, dual-path RDMA loading; no SSD tier characterization, no decision, no bound.",
-   "date": "2026-09-02"
-  },
-  {
-   "work": "KVDrive (2605.18071)",
-   "reason": "Displaced 2026-09-02 by CachedAttention/AttentionStore (ATC'24): KVDrive is decode-side (one sequence's own KV, throughput metric, prefill untouched) while AttentionStore is prefill-side prefix reuse across sessions on a real 10 TB SSD with TTFT as the metric and queue-driven prefetch timing -- C7's axis -- and is cited by 8 of the ten. KVDrive keeps its note, its shelf PDF and its role as hardware-class validation (RTX 4090 arm).",
-   "date": "2026-09-02",
-   "pdf": "reference_papers/top10/kvdrive-2605.18071.pdf",
-   "title_key": "KVDrive"
-  },
-  {
-   "work": "CacheTune (2605.24022)",
-   "reason": "Displaced 2026-09-02 by CacheFlow (2604.25080): CacheTune's recompute ratio is profiled once per medium and load-blind, its SSD is 535 MB/s and its tier runs were not under concurrency; CacheFlow is on vLLM+LMCache, names batch-level I/O contention, adapts the compute/load split per request and states an analytical bound. CacheTune keeps its note and its shelf PDF; its 2x RTX 4090 SSD arm remains the hardware-class co-citation.",
-   "date": "2026-09-02",
-   "pdf": "reference_papers/top10/cachetune-2605.24022.pdf",
-   "title_key": "Adaptive KV Cache Reuse"
-  },
-  {
-   "work": "PBKV (2605.06472)",
-   "date": "2026-09-20",
-   "pdf": "reference_papers/top10/pbkv-2605.06472.pdf",
-   "reason": "Was rank 10. Evicted as the weakest of the ten when py-kvcache entered at rank 1 (T100 sweep; user's go 09-20). PBKV idle-gates a PREFETCH between a GPU pool and host memory; it never decides load-versus-recompute and has no SSD tier. It stays cited for the idle gate (RELATED_WORK sec 0, prior-art-retired-three-claims). Its PDF stays on the shelf; its three survey figures (10a-10c) were removed from tools/fig_0905.py in the same commit and live in git history.",
-   "title_key": "Prediction-based KV-Cache Management"
-  },
-  {
-   "work": "HBF Sucks? (2608.11668)",
-   "pdf": "reference_papers/top10/hbf-sucks-2608.11668.pdf",
-   "title_key": "HBF Sucks",
-   "date": "2026-09-22",
-   "reason": "Evicted 2026-09-22 to admit SGLang HiCache. Scores lowest of the ten on the rule: it makes no fetch-vs-recompute decision, its device is SIMULATED (TokenSim + 3D-ICE on projected 2028-2030 hardware, an SSD pool 16-66x faster than ours and never a bottleneck), it composes with nothing we run, and it bounds a device-speed lever rather than a decision. Keeps its citation value for 'a faster storage device should make serving faster -- we find the opposite' and for writes outnumbering reads on every trace; PDF stays on the shelf."
-  }
- ],
- "_considered": [
-  {
-   "work": "Strata (2508.18572)",
-   "date": "2026-09-02",
-   "source": "HBF Sucks? ref [22]",
-   "verdict": "NOT ADMITTED: GPU + CPU DRAM only ('Disk storage is not used in all benchmarks'), schedules/overlaps rather than decides, SGLang not LMCache, no bound. 5x TTFT over vLLM+LMCache on the DRAM path. SGLang-side comparator if meeting point 5 is pursued. Note: reference_notes/strata-2508.18572.md; PDF reference_papers/strata-2508.18572.pdf"
-  },
-  {
-   "work": "FlashAccel (2607.10186)",
-   "date": "2026-09-02",
-   "source": "HBF Sucks? ref [20]",
-   "verdict": "NOT ADMITTED (abstract only): hardware co-design integrating six HBF stacks into an HBM GPU; weights + KV layouts; no serving policy, no SSD, no decision."
-  },
-  {
-   "work": "Ren et al. CHEOPS'25 (DOI 10.1145/3719330.3721230)",
-   "date": "2026-09-02",
-   "source": "T40 acquisitions (user-supplied PDFs)",
-   "verdict": "NOT ADMITTED (read in full 09-02): block-layer characterization of DeepSpeed/FlexGen offload on an EMULATED NVMe; no serving engine, no reuse, no policy. Co-cite for C1/C9. Note: reference_notes/cheops25-io-offload-nvme.md"
-  },
-  {
-   "work": "H3 (IEEE CAL 2026)",
-   "date": "2026-09-02",
-   "source": "T40 acquisitions (user-supplied PDFs)",
-   "verdict": "NOT ADMITTED (read in full 09-02): simulated HBM+HBF hardware letter; background for HBF Sucks?."
-  },
-  {
-   "work": "InKubeator (ICC 2026)",
-   "date": "2026-09-02",
-   "source": "T40 acquisitions (user-supplied PDFs)",
-   "verdict": "NOT ADMITTED (read in full 09-02): startup-time disk->DRAM warm on LMCache; no decision; warming-axis endpoint, names page-cache thrashing."
-  },
-  {
-   "work": "LLM-Prefetch (ISCAIT 2026)",
-   "date": "2026-09-02",
-   "source": "T40 acquisitions (user-supplied PDFs)",
-   "verdict": "NOT ADMITTED (read in full 09-02): GPU<->DRAM frontend-signalled prefetch with idle-window preemption; C7 idle-window family; leads LPC/LCR for C3."
-  },
-  {
-   "work": "LCR / LARU (2509.20979)",
-   "date": "2026-09-02",
-   "source": "LLM-Prefetch [11]",
-   "verdict": "NOT ADMITTED (read in full 09-02): learning-augmented LRU for the GPU-resident KV index; no tier, no decision. Co-cite for C3 (in-engine online training), C4 (GPU-only co-movement), C6 (RL judged too slow); its bounded-advice pattern is the hybrid design. Note: reference_notes/lcr-2509.20979.md"
-  },
-  {
-   "work": "CacheScout (2608.14624)",
-   "date": "2026-09-02",
-   "source": "T40 owed reads (LMCache forward citers)",
-   "verdict": "NOT ADMITTED (read in full 09-02): GPU-tier agent-aware eviction + gated idle warmup on vLLM v0.11 by the LMCache group; no SSD, no fetch-vs-recompute decision. Strong co-citation: C7 (gate ablation: ungated prefetch +22% latency), Part B (cost-weighted eviction), C6 (hot-path budget). Note: reference_notes/cachescout-2608.14624.md"
-  },
-  {
-   "work": "Dual-Blade (2604.26557)",
-   "date": "2026-09-02",
-   "source": "T40 owed reads",
-   "verdict": "NOT ADMITTED (read in full 09-02): FlexLLMGen single-request decode offload with a page-cache/NVMe-direct dual path; no reuse, no content decision, no serving engine. Co-cite: risk 9 page-cache cliff (42% -> <1%), C1/C9 stack-vs-device regime. Note: reference_notes/dual-blade-2604.26557.md"
-  },
-  {
-   "work": "Unified KV Pooling (2606.14779)",
-   "date": "2026-09-02",
-   "source": "T40 owed reads",
-   "verdict": "NOT ADMITTED (read in full 09-02): striping + SPDK passthrough on LMCache 0.3.10's SSD path; single request, no decision. Required co-citation: C2 price caveat (84% of retrieval time is filesystem), C9 delivered-vs-device. Note: reference_notes/unified-kv-pooling-2606.14779.md"
-  },
-  {
-   "work": "Bounded-State Restoration (2608.17826)",
-   "date": "2026-09-02",
-   "source": "T40 owed reads",
-   "verdict": "NOT ADMITTED (read in full 09-02): capacity protocol on pinned LMCache+vLLM (whole-hit staging -> W-bounded windows); single request, no decision. Co-cite on C9: LMCache's FS adapter loaded objects serially (1->4 concurrency = 2.45x at 512K); whole-plan restore stages the entire hit in host memory. Note: reference_notes/bounded-state-restoration-2608.17826.md"
-  },
-  {
-   "work": "KVCache Cache in the Wild (ATC'25)",
-   "date": "2026-09-02",
-   "source": "held since 09-02; cited by HBF, LCR, LLM-Prefetch",
-   "verdict": "NOT ADMITTED (read in full 09-02): production trace characterization + GPU/CPU eviction in vLLM; no SSD, no decision. Required citation: motivation (RISK R13: DRAM of 2-4x HBM suffices for GQA chat/API -- name the regimes where a tier is needed), C3 (in-engine profiled policy), C2 (tail-caching caveat on the Cake line). Note: reference_notes/kvcache-cache-in-the-wild-atc25.md"
-  },
-  {
-   "work": "LPC -- Learned Prefix Caching (NeurIPS 2025)",
-   "date": "2026-09-03",
-   "source": "LLM-Prefetch [10]; user supplied the PDF",
-   "verdict": "NOT ADMITTED (read in full 09-03): supervised continuation predictor driving GPU prefix-cache eviction in vLLM; no tier, no decision; TTFT inferred from an emulated microbenchmark. Required citation: C4 (canonical proxy case), C3 (names one gap: synthetic timestamps), C2 (oracle-ceiling framing on hit ratio). Note: reference_notes/lpc-neurips25.md"
-  },
-  {
-   "work": "Bidaw (FAST'26, Tsinghua / China Telecom)",
-   "date": "2026-09-20",
-   "source": "T100 sweep; py-kvcache names it its closest relative",
-   "verdict": "NOT ADMITTED: DRAM + real SSDs on a vLLM reimplementation, but it SCHEDULES around a slow SSD load (dual queues) and always loads -- never declines. The scheduling answer to the externality C6 prices; cite it there."
-  },
-  {
-   "work": "NVIDIA Dynamo KVBM disk-offload filter (PR #3532, default on since 2025-10-10) and SGLang HiCache write_through_selective",
-   "date": "2026-09-20",
-   "source": "T100 sweep, read at source",
-   "verdict": "NOT PAPERS, and not on the fetch decision -- but SHIPPED prior art for C11's mechanism (write to disk only on the second sighting, for SSD lifespan). Cite as the KV-specific baseline beside Flashield/CacheLib/Baleen."
-  },
-  {
-   "work": "LMCache min_retrieve_tokens (PR #2484, v0.3.14, 2026-02-17) and open PR #5255 (L2 load deadline, 2026-09-19)",
-   "date": "2026-09-20",
-   "source": "T100 sweep, verified in our installed 0.5.4",
-   "verdict": "Part of rank-5 LMCache's entry, not a new work: a static token-count decline knob, default off (the professors' token-size rule as shipped), and a reactive fixed deadline in review. 'LMCache ships no rule' is retired."
-  },
-  {
-   "work": "Mooncake Conductor (2407.00079v4 sec 6)",
-   "date": "2026-09-20",
-   "source": "T100 sweep",
-   "verdict": "NOT ADMITTED: an estimated transfer-vs-recompute comparison with a queue term, fused into cluster routing over remote DRAM, with a manual threshold it says 'can be adaptively adjusted by an algorithm in the future'. The earliest per-request compare with a queue term; cite as the third incumbent naming the adaptive version."
-  },
-  {
-   "work": "py-kvcache (arXiv 2609.11744)",
-   "date": "2026-09-20",
-   "source": "T100 sweep",
-   "verdict": "ADMITTED at rank 1 on 2026-09-20 with the user's go; PBKV displaced. The survey deck was renumbered in the same commit (01a-01c are py-kvcache's figures, awaiting the user's check like every set before them)."
-  }
- ]
+  "_what": "The ten closest works to our contribution -- published papers AND shipped systems (widened 2026-09-22: the closest competition is now shipped code, e.g. SGLang's HiCache, which stops a storage read on engine state where no paper in the list does; a shipped row carries source_kind='shipped' and pins a commit instead of a PDF) (a runtime fetch-vs-recompute decision for a KV hit on a GPU/DRAM/SSD cache, priced IN THE RUNNING ENGINE from all five terms -- what the GPU holds, what the CPU tier holds, what the SSD holds, recompute under the current GPU load, and the cost of deciding, counted not asserted -- at the line where LMCache's static threshold sits; re-worded 2026-09-27 from the 09-02 'gated on measured congestion' framing; the structure of a four-time minimum is Mooncake's Algorithm 1 and py-kvcache's planner, the in-run provenance is ours). Rendered as TABLE 5 of the summary feature so table 3 can point at it. Source of record: docs/analysis/RELATED_WORK.md.",
+  "_render": "Table 5 columns: # | work | venue (+code) | tiers | our delta. FOLD CODE INTO THE VENUE CELL: append \"+ code\" only where a public repo exists, and put \"no public code except where marked\" in the caption -- only 1 of 10 has code, so marking the exception is far more compact than a column of crosses. Mark peer-reviewed with a tick and preprints with a warning sign. `read` records how much of each paper was read; not a column -- show it only when asked.",
+  "_rule": "THIS LIST IS REPLACEABLE (user, 2026-09-02): if a closer work is found, evict the weakest entry and record the eviction in _displaced with the date and reason. Rank by proximity to OUR contribution -- (1) does it make the fetch-vs-recompute decision, (2) real SSD tier, (3) composes with LMCache/vLLM, (4) does it bound the decision -- never by fame or citation count. ADMISSION (user, 2026-09-27): a work enters this list only AFTER a full read -- its PDF under reference_papers/top10/<slug>-<id>.pdf, a reference note in docs/analysis/reference_notes/ marked '[read: full text <date>; every quotation grepped]', its score under the four criteria, and a _displaced record for the row it evicts; an abstract, a summariser or a repository README is not a read. Re-sweep (new papers, shipped systems, forward citations of the ten) on request and before every meeting.",
+  "_pdfs": "Every work in this table keeps its PDF in reference_papers/top10/ (gitignored like all PDFs) under the reference_notes naming <slug>-<id>.pdf; `pdf` is the path and `title_key` a phrase that must appear on page 1 (tools/top10_pdfs.py check; tests/test_related_top10_pdfs.py). RULE (user, 2026-09-02): when a work is evicted from the top-10 its PDF STAYS in the folder and the _displaced entry keeps its `pdf` field -- the folder is the closest-works shelf, the table is the current ranking. `tools/top10_pdfs.py readme` regenerates the folder index. || 09-22: a row with source_kind='shipped' has NO paper and therefore no PDF. Its source of record is `repo` + a `pinned_ref` commit sha + `files_read`, audited by tools/top10_pdfs.shipped_problems. Same discipline -- a fixed artefact anyone can re-read -- different artefact.",
+  "works": [
+    {
+      "rank": 1,
+      "name": "py-kvcache — Building py-kvcache: A Performance Characterization of External KV Caching for vLLM with NVMe SSDs",
+      "cite": "Kanichai, De Matteis, Trivedi (VU Amsterdam, IBM Research Zurich), arXiv 2609.11744, 10 Sep 2026; code github.com/atlarge-research/py-kvcache (Apache-2.0)",
+      "pdf": "reference_papers/top10/py-kvcache-2609.11744.pdf",
+      "title_key": "py-kvcache",
+      "read": "full text 2026-09-20 (24 pp); every quotation grepped in the PDF text; the planner lines read in the repository (load_planner.py). Note: docs/analysis/reference_notes/py-kvcache-2609.11744.md",
+      "peer_reviewed": false,
+      "multi_tier": true,
+      "tiers": "GPU + DRAM + real enterprise NVMe (Kioxia CM7-R / Samsung PM1743 13.5 GB/s, PM9A3 6.5 GB/s), direct I/O; idle, exclusively allocated, read-dominated",
+      "code": true,
+      "why_close": "It MAKES our decision on our hop: declines an SSD hit, losslessly, on vLLM, on a real NVMe, with public code -- by a break-even prefix LENGTH calibrated offline per node and model ('Nothing is measured or fitted while serving'). Its code (not its paper) adds a load / defer / decline planner over a MODELLED storage queue and a gpu_wait that starts at zero on every planning call (verified in load_planner.py, 09-22) -- not the engine's observed backlog. It also withholds a store below the same static length. Closer than MTDS (which prices the DRAM hop from nominal bandwidth) and than Cake/CacheFlow (which never withhold a fetch).",
+      "delta": "Theirs is an OFFLINE CALIBRATION run once per node and model ('Nothing is measured or fitted while serving', sec 6.6) -- so the threshold is not portable between machines; ours is measured while serving, in-run. Their REPO (not the paper) already compares a load time against a recompute time per hit, with a gpu_wait term -- but that term is re-zeroed at every plan() call and is never the engine's observed backlog, and every cost is read off the calibration curves (their cost model even warns when it extrapolates past the last measured knot). They say so themselves: 'A static threshold based only on prefix length and device bandwidth cannot distinguish a demand read from a preload that may be hidden by queueing', and their future work is our rule ('A dynamic serving engine could continuously estimate prefill time, tier bandwidth, queue delay, and promotion success ...'). Regimes are complementary: 1k-80k-token prompts, small-KV models, an idle read-only enterprise drive where by their own account the gate 'protects against a loss rather than producing a gain' -- against 3-7k-token hits, a 0.5 MB/token model and a saturated consumer drive with a store stream, where the decision is worth seconds. Not priced against a bound; the headline (2.0x over LMCache's disk path at 80k tokens) was run with the gate DISABLED. Its calibrated gate is a baseline arm we can run (LMCache's min_retrieve_tokens with a measured value). Does not cite MTDS, Cake, CacheFlow or LMCache sec 8.4/8.7."
+    },
+    {
+      "rank": 2,
+      "name": "Cake — Compute or Load KV Cache? Why Not Both?",
+      "cite": "Jin, Liu, Zhang, Mao · ICML 2025 (PMLR v267) · arXiv 2410.03065",
+      "pdf": "reference_papers/top10/cake-2410.03065.pdf",
+      "title_key": "why not both",
+      "read": "full text 2026-09-02",
+      "peer_reviewed": true,
+      "multi_tier": true,
+      "tiers": "GPU ~2 TB/s → CPU ~25 GB/s → disk 0.5–4 GB/s (~26 TB) in the framing (spec-sheet numbers). IN THE EVAL THE DISK DOES NOT EXIST: a delay simulator pauses each chunk for size/bandwidth (7–100 Gbps) and every KV is precomputed",
+      "code": "none (PMLR + OpenReview checked 2026-09-02)",
+      "why_close": "Same substrate — extends LMCache + vLLM (~1,000 LOC). Asks our exact question in its title. Its limitations name our rule as future work.",
+      "delta": "It PARALLELISES, never decides; claims optimality seven times, proves no bound. Loses on BOTH sides in its own tables (0.99× vs compute-only at 4k/7 Gbps; 0.80–0.99× vs I/O-only on GQA (four cells)) and names our fallback twice. Complementary: choose first (ours), split only when balanced (Cake). No device, no writes, no tail."
+    },
+    {
+      "rank": 3,
+      "source_kind": "shipped",
+      "name": "SGLang HiCache — hierarchical KV cache with GPU-gated storage prefetch",
+      "cite": "sgl-project/sglang (shipped code + docs; no paper)",
+      "repo": "https://github.com/sgl-project/sglang",
+      "pinned_ref": "c79510cc",
+      "files_read": [
+        "python/sglang/srt/mem_cache/hiradix_cache.py",
+        "python/sglang/srt/mem_cache/cache_controller.py",
+        "python/sglang/srt/mem_cache/hicache_storage.py",
+        "python/sglang/srt/managers/scheduler.py",
+        "python/sglang/srt/mem_cache/storage/hf3fs/storage_hf3fs.py",
+        "docs hicache_design.mdx",
+        "docs hicache_best_practices.mdx"
+      ],
+      "title_key": null,
+      "pdf": null,
+      "read": "full text 2026-09-22 of the files above at repo head c79510cc; every quotation grepped in the fetched source",
+      "peer_reviewed": false,
+      "multi_tier": true,
+      "tiers": "GPU radix tree -> host DRAM (L2) -> storage L3: `file` on any mount, or 3FS / Mooncake-over-RDMA / NIXL (POSIX and GDS, O_DIRECT). Every PUBLISHED number is 3FS or Mooncake; `HiCacheFile` is 'for demonstration purposes'",
+      "code": "https://github.com/sgl-project/sglang (the whole system)",
+      "why_close": "The only SHIPPED system that stops a storage read using engine state, and therefore the closest thing to our gate that anyone can install today. `--hicache-storage-prefetch-policy=best_effort` makes `can_terminate_prefetch()` return True unconditionally (hiradix_cache.py:1613) and the scheduler polls it INSIDE the prefill-batch-formation loop (scheduler.py:3966-3972, after the batch_is_full break), so when the loop reaches the request with a free slot the in-flight L3 read is cut, what arrived is inserted and the remainder is prefilled -- lossless, per request, in-run. It also ships a 256-token static admission gate, which is LMCache's min_retrieve_tokens in another engine.",
+      "delta": "The state it reads is a binary EDGE, not a quantity: nothing in the stop decision prices either side. The timeout budget is a hard-coded 2.0 s + 0.1 s per 1,024 tokens, the admission gate is a 256-token constant, and `prefetch_rate_limited()` caps host DRAM at half the pool under a literal 'todo: more sophisticated rate limiting based on storage backend performance'. IT DOES MEASURE THE TIER -- the hf3fs and Mooncake backends compute achieved bandwidth per operation (ionum / elapsed x gb_per_page) and export it as a Prometheus histogram -- but NO POLICY READS IT BACK, so our sentence is 'no one uses a measured tier rate in the decision', NEVER 'no one measures the tier', which is false and greppable in a minute. There is no recompute model anywhere, so it races the two rather than pricing them; termination is cooperative and batch-granular (128-page batches) and pages landing after the cut are freed as tail -- bytes paid for and thrown away. Ours prices BOTH resources in-run at the decision point, bounds the result against a same-session oracle, and runs inside LMCache/vLLM where this mechanism cannot go. Its own evidence does not defend the race: `best_effort` is not the default (`timeout` is) and appears in no published benchmark config and no registered test."
+    },
+    {
+      "rank": 4,
+      "name": "CacheFlow — 3D-Parallel KV Cache Restoration",
+      "cite": "Nian, Fang, Feng, Wu, Lai (UIUC/NUS) · arXiv 2604.25080 (Apr 2026)",
+      "pdf": "reference_papers/top10/cacheflow-2604.25080.pdf",
+      "title_key": "3D-Parallel",
+      "read": "full text 2026-09-02; quotes verified",
+      "peer_reviewed": false,
+      "multi_tier": false,
+      "tiers": "GPU + ONE external I/O link at an emulated 10/40/80 Gbps (10 Gbps default = 'typical disk or inter-node'); no SSD, no write stream, no thermal, no page cache; L40S/A100/H100",
+      "code": "none stated",
+      "why_close": "Cake's successor on OUR stack (vLLM + LMCache): two-pointer compute/load split on tokens, layers and GPUs, plus a batch-aware scheduler that allocates the I/O channel by marginal recompute saved. Names 'resource contention under batched serving' as the problem. States a bound: optimal split = harmonic mean, T* <= min(T_comp, T_io).",
+      "delta": "It never DECIDES whether to touch the tier -- the split self-adjusts and the scheduler allocates the link, it never withholds it (78% I/O busy by design: on a hot, saturated SSD with a competing store stream that is the regime our gate exists for). Its bound is analytical under a known linear link and is never measured against an oracle; the delivered bandwidth of a real tier depends on the load the policy creates. Two consequences for us: our R6 oracle min(keep,bypass) is a CHOICE-oracle, not a restoration floor (a two-pointer restore beats min() by construction), and C2's 'nobody bounds the decision' narrows to 'nobody measures it in-run against an oracle on a real tier'. Composes: gate first, two-pointer second."
+    },
+    {
+      "rank": 5,
+      "name": "MTDS — Selective KV Cache Loader",
+      "cite": "China Telecom · Complex & Intelligent Systems 12:104, Jan 2026",
+      "pdf": "reference_papers/top10/mtds-s40747-025-02200-4.pdf",
+      "title_key": "multi-tier dynamic storage",
+      "read": "full text 2026-08-27; re-read 2026-09-02, all quotations verified",
+      "peer_reviewed": true,
+      "multi_tier": true,
+      "tiers": "GPU VRAM + CPU DRAM + SSD in the box (4× A10, 64 GB, 2 TB, PCIe 4.0). THE LOADER'S DECISION IS DRAM→GPU OVER PCIe: Eq. 9's B_w is PCIe bandwidth, Policy #1 matches 'the DRAM database', the SSD is only the eviction sink and never enters the cost model",
+      "code": "none (datasets only)",
+      "why_close": "THE ONLY PAPER THAT DECLINES A HIT — Full Load / Partial Load / No Load, lossless, on vLLM.",
+      "delta": "Its cold-start rule is nominal PCIe bandwidth (Eq. 9, T_saved <= V/B_w, admitted to ignore setup and chunking); in steady state it compares this request's historical measured load vs recompute times -- still no congestion term and it declines a DRAM hit under PCIe contention, never an SSD hit under device saturation. Never isolates what its own decision is worth (the 25-31 % is attributed to hit rate). No ceiling. Ours: measured congestion, the SSD hop, and a priced bound. T41 (Mon) runs its Eq. 9 beside ours."
+    },
+    {
+      "rank": 6,
+      "name": "IMPRESS",
+      "cite": "FAST'25",
+      "pdf": "reference_papers/top10/impress-fast25.pdf",
+      "title_key": "IMPRESS",
+      "read": "full text 2026-08-27; re-read 2026-09-02, all quotations verified",
+      "peer_reviewed": true,
+      "multi_tier": true,
+      "tiers": "GPU + CPU memory + disk (2 TB Intel SSD, ~5 GB/s measured) on ONE A100 — a true three-tier prefix KV store, but on FlexGen with pre-warmed caches: single-stream, no arrival process, no queue",
+      "code": "not released; built on a FlexGen fork (AttentionStore reimplemented by them)",
+      "why_close": "States our effect in its abstract — 'reusing them does not always reduce TTFT'; measures SSD→GPU I/O at 51–98% of TTFT.",
+      "delta": "LOSSY — pays in dropped tokens (the model reads a different context); ours is lossless. Its 'SSD hit loses to recompute' is a SINGLE-STREAM floor at 5 GB/s with no congestion; we measure what load adds and decide per request. No ceiling. The effect is co-citable, not novel."
+    },
+    {
+      "rank": 7,
+      "name": "LMCache",
+      "cite": "arXiv 2510.09665",
+      "pdf": "reference_papers/top10/lmcache-2510.09665.pdf",
+      "title_key": "Enterprise-Scale",
+      "read": "full text 2026-08-27; re-read 2026-09-02, all quotations verified",
+      "peer_reviewed": false,
+      "multi_tier": true,
+      "tiers": "GPU → CPU DRAM → storage → network (Redis/Mooncake/S3/GDS…). Headline eval DRAM-only (500 GB, 8× H100); the ONE lower-bandwidth arm is a 15 Gbps remote server (§8.4) — 1.9 GB/s, i.e. our SSD tier's bandwidth — and that is where the paper calls for the adaptive rule. NO SSD arm. Paper evaluates v0.3.6",
+      "code": "https://github.com/LMCache/LMCache",
+      "why_close": "The incumbent and our composition target. Sec 8.4/8.7 names our rule as needed and unbuilt.",
+      "delta": "The regime its headline skips is ours, and its §8.4 remote arm sits at our tier's bandwidth: 'adaptive decisions between KV cache loading and prefilling need to be made'; §8.7 measures the crossover and builds no rule. Its connector has a DEFER lever (return None, re-queue) but no DECLINE lever — our gate is the missing branch on the same interface. We install it inside its own LocalDiskBackend. ONLY WORK IN THIS TABLE WITH PUBLIC CODE. MEASURED 09-05/06 (T44 l7, T46 w8; Crucial, 0.5.4, PYTHONHASHSEED=0, n=1,000/arm, same session): its disk tier costs +4,710 / +4,812 ms per request at a 43-47% hit share (7,664 -> 12,374); our cap gate inside its backend recovers -193 +/- 115 (ns); the wait rule on top is T46 w9."
+    },
+    {
+      "rank": 8,
+      "name": "Cache-Craft",
+      "cite": "SIGMOD 2025 (Adobe Research)",
+      "pdf": "reference_papers/top10/cache-craft-2502.15734.pdf",
+      "title_key": "Cache-Craft",
+      "read": "full text 2026-08-27; re-read 2026-09-02 (arXiv v1), all quotations verified, one number corrected",
+      "peer_reviewed": true,
+      "multi_tier": true,
+      "tiers": "GPU + CPU memory + SSD, frequency-ordered placement (hot→GPU, warm→CPU, cold→SSD) — but the SSD is an 8 TB NVMe at 16 GB/s (13× our Crucial) on 8× A100, and the hot set (119 GB) fits the 135 GB free GPU budget",
+      "code": "not released (paper: 'plan to open-source it'; nothing public 09-02)",
+      "why_close": "The strongest published form of 'pipeline it, don't decide' — the objection our framing must survive.",
+      "delta": "Their hot set fits GPU, so the decision never binds for them. Its 'queue time masks the SSD load' claim is a ratio: 0.59 s load vs 7.15 s queue at high load (8 %); on our device the same bytes take ~8 s, ratio ≥ 1. Declines a load only on a missed deadline (bytes already spent). Lossy (30 % recompute, ~90 % ROUGE)."
+    },
+    {
+      "rank": 9,
+      "name": "Characterizing Predictability–Latency Trade-offs of KV-Cache SSD Offloading in LMCache",
+      "cite": "IEEE IMNS 2026, DOI 10.1109/IMNS67862.2026.11655252",
+      "pdf": "reference_papers/top10/kvcache-ssd-offload-lmcache-imns26.pdf",
+      "title_key": "SSD Offloading in LMCache",
+      "read": "full text 2026-09-02",
+      "peer_reviewed": true,
+      "multi_tier": true,
+      "tiers": "LMCache GPU → CPU → SSD, block-layer; 0.3.0 buffered I/O vs 0.3.16 O_DIRECT",
+      "code": "not stated (a characterization)",
+      "why_close": "Block-level characterization of OUR EXACT SYSTEM; 'loading the reused KV object can cost more than recomputing the tail it is meant to save'.",
+      "delta": "Its remedy is LAYOUT (finer-grained persistence, chunk-aware dedup); ours is POLICY. It says explicitly 'We do not propose a new serving engine or a new KV policy'."
+    },
+    {
+      "rank": 10,
+      "name": "CachedAttention / AttentionStore",
+      "cite": "Gao, He, ..., Zuo (NUS + SJTU + Huawei Cloud) · USENIX ATC'24 · arXiv 2403.19708",
+      "pdf": "reference_papers/top10/cachedattention-2403.19708.pdf",
+      "title_key": "CachedAttention",
+      "read": "full text 2026-09-02",
+      "peer_reviewed": true,
+      "multi_tier": true,
+      "tiers": "HBM → host DRAM (128 GB) → SSD (10 TB, '<5 GB/s'), 4× A100; own engine (PyTorch/Transformers), not vLLM/LMCache",
+      "code": "not stated; IMPRESS reports it is not open-source and reimplemented it",
+      "why_close": "The ancestor of the 'prefetch the queue's KV from disk' family (PCR, LMCache §5.2): scheduler-aware fetching + Belady-over-the-known-queue eviction on a real SSD tier; cited by 6 of the other nine (8 of the 12 on the shelf, counting the displaced KVDrive and CacheTune). States the compute/load balance in numbers (2K prefill 360 ms vs 5 GB from DRAM 192 ms, disk <5 GB/s).",
+      "delta": "Never decides -- recompute is its BASELINE; it predicts which KV the queue needs and moves it early, reaching '99.6% of the hits occurring in DRAM' on an unsaturated tier. That is the strongest 'prefetch the queue and the SSD disappears' objection, and its premise (queue wait >> fetch, the fetch does not lengthen the queue) is exactly what our load-dependence measurements test. No bound; own engine. MEASURED 09-06 (T43, Crucial, saturated tier, n=4800, Llama-2): its trigger (warm when <= 1 in flight) is inert, -30 +/- 69 ms vs no warming (ns), and perfect queue foresight (clairvoyant) is worse, -234 +/- 72 (t -3.2): on a saturated device the prefetch competes with the demand reads (5.9 vs 5.5 TB) and the premise fails."
+    }
+  ],
+  "_displaced": [
+    {
+      "work": "PCR (2603.23049)",
+      "reason": "Was a headline baseline: we reproduced its 1.87x and showed its eviction == LRU. But it triggers prefetch on QUEUE DEPTH and never makes the fetch-vs-recompute decision, so it ranks below ten works that touch the decision or the substrate directly. Still cited for C7 (its trigger is the one we measure backwards). 09-06 (T43): its queue-depth trigger measured on the Crucial: inert (-30 +/- 69 ms vs no warming).",
+      "date": "2026-09-02"
+    },
+    {
+      "work": "Bayesian multi-tier (2604.26968)",
+      "reason": "An original baseline, but neither it nor PCR claims what we tested (see memory: baseline-papers-what-they-actually-claim). Adjacent, not near.",
+      "date": "2026-09-02"
+    },
+    {
+      "work": "Mooncake (2407.00079)",
+      "reason": "Production anchor citation, but multi-node cluster KV pool. || RE-EXAMINED 2026-09-22, FULL TEXT (23 pp, docs/analysis/reference_notes/mooncake-2407.00079.md): the displacement STANDS, and the 09-02 reason needs one clause struck and one sharpened. STRUCK -- 'no fetch decision' is false: sec 6.2 states an explicit 'we prefer to compute the input tokens if the best remote prefix match length is no larger than the current local reusable prefix multiplied by a threshold'. SHARPENED -- the gate is a prefix-LENGTH RATIO against a constant 'currently adjusted manually' (fn. 1), so Algorithm 1's if/else picks which formula applies to a candidate and MOONCAKE NEVER PRICES A LOAD TIME AGAINST A RECOMPUTE TIME FOR THE SAME HIT; what it declines is the marginal remote transfer, not a hit. DECISIVE for criterion 2: there is NO SSD in the evaluation -- 'SSD' occurs 6 times in 23 pages, all framing, and the text contains ZERO occurrences of 'GB/s' or 'NVMe' (verified independently by the main session); the pool is 'The KVCache pool in CPU memory' over 800 Gbps RDMA, on a dummy LLaMA2-70B, with the one experiment that exercises sec 6.2 run 'using idle machines overnight'. Score 1.5 of 4 against a list whose weakest current entry scores 2. ALSO: this PDF is the arXiv PREPRINT TECH REPORT, not the FAST'25 paper -- a separate, differently-titled Mooncake paper exists at FAST'25 which we have NOT read; never cite this artifact as FAST'25 and treat peer_reviewed as false.",
+      "date": "2026-09-02",
+      "re_examined": "2026-09-22 (full text; verdict unchanged: stays out)"
+    },
+    {
+      "work": "PEEK (2607.02525)",
+      "reason": "Strongest TTFT numbers in the corpus (7.9x) and public code, but GPU-only, reorders the pending queue rather than deciding on a tier fetch. Also deprioritised by the professors 2026-09-02 in favour of LMCache.",
+      "date": "2026-09-02"
+    },
+    {
+      "work": "Tutti (2605.03375)",
+      "reason": "SSD-backed KV made practical for long context — a true peer on substrate, but no fetch-vs-recompute decision and no bound. Closest of the near-misses; promote if it turns out to gate loads.",
+      "date": "2026-09-02"
+    },
+    {
+      "work": "SIFT (2606.09441)",
+      "reason": "Co-citable for 'KV reuse is often slower than full recomputation', but it stores NO KV data (attention-score locations as bit vectors) - a different axis entirely.",
+      "date": "2026-09-02"
+    },
+    {
+      "work": "DualPath (2602.21548)",
+      "reason": "Cluster disaggregation, dual-path RDMA loading; no SSD tier characterization, no decision, no bound.",
+      "date": "2026-09-02"
+    },
+    {
+      "work": "KVDrive (2605.18071)",
+      "reason": "Displaced 2026-09-02 by CachedAttention/AttentionStore (ATC'24): KVDrive is decode-side (one sequence's own KV, throughput metric, prefill untouched) while AttentionStore is prefill-side prefix reuse across sessions on a real 10 TB SSD with TTFT as the metric and queue-driven prefetch timing -- C7's axis -- and is cited by 8 of the ten. KVDrive keeps its note, its shelf PDF and its role as hardware-class validation (RTX 4090 arm).",
+      "date": "2026-09-02",
+      "pdf": "reference_papers/top10/kvdrive-2605.18071.pdf",
+      "title_key": "KVDrive"
+    },
+    {
+      "work": "CacheTune (2605.24022)",
+      "reason": "Displaced 2026-09-02 by CacheFlow (2604.25080): CacheTune's recompute ratio is profiled once per medium and load-blind, its SSD is 535 MB/s and its tier runs were not under concurrency; CacheFlow is on vLLM+LMCache, names batch-level I/O contention, adapts the compute/load split per request and states an analytical bound. CacheTune keeps its note and its shelf PDF; its 2x RTX 4090 SSD arm remains the hardware-class co-citation.",
+      "date": "2026-09-02",
+      "pdf": "reference_papers/top10/cachetune-2605.24022.pdf",
+      "title_key": "Adaptive KV Cache Reuse"
+    },
+    {
+      "work": "PBKV (2605.06472)",
+      "date": "2026-09-20",
+      "pdf": "reference_papers/top10/pbkv-2605.06472.pdf",
+      "reason": "Was rank 10. Evicted as the weakest of the ten when py-kvcache entered at rank 1 (T100 sweep; user's go 09-20). PBKV idle-gates a PREFETCH between a GPU pool and host memory; it never decides load-versus-recompute and has no SSD tier. It stays cited for the idle gate (RELATED_WORK sec 0, prior-art-retired-three-claims). Its PDF stays on the shelf; its three survey figures (10a-10c) were removed from tools/fig_0905.py in the same commit and live in git history.",
+      "title_key": "Prediction-based KV-Cache Management"
+    },
+    {
+      "work": "HBF Sucks? (2608.11668)",
+      "pdf": "reference_papers/top10/hbf-sucks-2608.11668.pdf",
+      "title_key": "HBF Sucks",
+      "date": "2026-09-22",
+      "reason": "Evicted 2026-09-22 to admit SGLang HiCache. Scores lowest of the ten on the rule: it makes no fetch-vs-recompute decision, its device is SIMULATED (TokenSim + 3D-ICE on projected 2028-2030 hardware, an SSD pool 16-66x faster than ours and never a bottleneck), it composes with nothing we run, and it bounds a device-speed lever rather than a decision. Keeps its citation value for 'a faster storage device should make serving faster -- we find the opposite' and for writes outnumbering reads on every trace; PDF stays on the shelf."
+    }
+  ],
+  "_considered": [
+    {
+      "work": "Strata (2508.18572)",
+      "date": "2026-09-02",
+      "source": "HBF Sucks? ref [22]",
+      "verdict": "NOT ADMITTED: GPU + CPU DRAM only ('Disk storage is not used in all benchmarks'), schedules/overlaps rather than decides, SGLang not LMCache, no bound. 5x TTFT over vLLM+LMCache on the DRAM path. SGLang-side comparator if meeting point 5 is pursued. Note: reference_notes/strata-2508.18572.md; PDF reference_papers/strata-2508.18572.pdf"
+    },
+    {
+      "work": "FlashAccel (2607.10186)",
+      "date": "2026-09-02",
+      "source": "HBF Sucks? ref [20]",
+      "verdict": "NOT ADMITTED (abstract only): hardware co-design integrating six HBF stacks into an HBM GPU; weights + KV layouts; no serving policy, no SSD, no decision."
+    },
+    {
+      "work": "Ren et al. CHEOPS'25 (DOI 10.1145/3719330.3721230)",
+      "date": "2026-09-02",
+      "source": "T40 acquisitions (user-supplied PDFs)",
+      "verdict": "NOT ADMITTED (read in full 09-02): block-layer characterization of DeepSpeed/FlexGen offload on an EMULATED NVMe; no serving engine, no reuse, no policy. Co-cite for C1/C9. Note: reference_notes/cheops25-io-offload-nvme.md"
+    },
+    {
+      "work": "H3 (IEEE CAL 2026)",
+      "date": "2026-09-02",
+      "source": "T40 acquisitions (user-supplied PDFs)",
+      "verdict": "NOT ADMITTED (read in full 09-02): simulated HBM+HBF hardware letter; background for HBF Sucks?."
+    },
+    {
+      "work": "InKubeator (ICC 2026)",
+      "date": "2026-09-02",
+      "source": "T40 acquisitions (user-supplied PDFs)",
+      "verdict": "NOT ADMITTED (read in full 09-02): startup-time disk->DRAM warm on LMCache; no decision; warming-axis endpoint, names page-cache thrashing."
+    },
+    {
+      "work": "LLM-Prefetch (ISCAIT 2026)",
+      "date": "2026-09-02",
+      "source": "T40 acquisitions (user-supplied PDFs)",
+      "verdict": "NOT ADMITTED (read in full 09-02): GPU<->DRAM frontend-signalled prefetch with idle-window preemption; C7 idle-window family; leads LPC/LCR for C3."
+    },
+    {
+      "work": "LCR / LARU (2509.20979)",
+      "date": "2026-09-02",
+      "source": "LLM-Prefetch [11]",
+      "verdict": "NOT ADMITTED (read in full 09-02): learning-augmented LRU for the GPU-resident KV index; no tier, no decision. Co-cite for C3 (in-engine online training), C4 (GPU-only co-movement), C6 (RL judged too slow); its bounded-advice pattern is the hybrid design. Note: reference_notes/lcr-2509.20979.md"
+    },
+    {
+      "work": "CacheScout (2608.14624)",
+      "date": "2026-09-02",
+      "source": "T40 owed reads (LMCache forward citers)",
+      "verdict": "NOT ADMITTED (read in full 09-02): GPU-tier agent-aware eviction + gated idle warmup on vLLM v0.11 by the LMCache group; no SSD, no fetch-vs-recompute decision. Strong co-citation: C7 (gate ablation: ungated prefetch +22% latency), Part B (cost-weighted eviction), C6 (hot-path budget). Note: reference_notes/cachescout-2608.14624.md"
+    },
+    {
+      "work": "Dual-Blade (2604.26557)",
+      "date": "2026-09-02",
+      "source": "T40 owed reads",
+      "verdict": "NOT ADMITTED (read in full 09-02): FlexLLMGen single-request decode offload with a page-cache/NVMe-direct dual path; no reuse, no content decision, no serving engine. Co-cite: risk 9 page-cache cliff (42% -> <1%), C1/C9 stack-vs-device regime. Note: reference_notes/dual-blade-2604.26557.md"
+    },
+    {
+      "work": "Unified KV Pooling (2606.14779)",
+      "date": "2026-09-02",
+      "source": "T40 owed reads",
+      "verdict": "NOT ADMITTED (read in full 09-02): striping + SPDK passthrough on LMCache 0.3.10's SSD path; single request, no decision. Required co-citation: C2 price caveat (84% of retrieval time is filesystem), C9 delivered-vs-device. Note: reference_notes/unified-kv-pooling-2606.14779.md"
+    },
+    {
+      "work": "Bounded-State Restoration (2608.17826)",
+      "date": "2026-09-02",
+      "source": "T40 owed reads",
+      "verdict": "NOT ADMITTED (read in full 09-02): capacity protocol on pinned LMCache+vLLM (whole-hit staging -> W-bounded windows); single request, no decision. Co-cite on C9: LMCache's FS adapter loaded objects serially (1->4 concurrency = 2.45x at 512K); whole-plan restore stages the entire hit in host memory. Note: reference_notes/bounded-state-restoration-2608.17826.md"
+    },
+    {
+      "work": "KVCache Cache in the Wild (ATC'25)",
+      "date": "2026-09-02",
+      "source": "held since 09-02; cited by HBF, LCR, LLM-Prefetch",
+      "verdict": "NOT ADMITTED (read in full 09-02): production trace characterization + GPU/CPU eviction in vLLM; no SSD, no decision. Required citation: motivation (RISK R13: DRAM of 2-4x HBM suffices for GQA chat/API -- name the regimes where a tier is needed), C3 (in-engine profiled policy), C2 (tail-caching caveat on the Cake line). Note: reference_notes/kvcache-cache-in-the-wild-atc25.md"
+    },
+    {
+      "work": "LPC -- Learned Prefix Caching (NeurIPS 2025)",
+      "date": "2026-09-03",
+      "source": "LLM-Prefetch [10]; user supplied the PDF",
+      "verdict": "NOT ADMITTED (read in full 09-03): supervised continuation predictor driving GPU prefix-cache eviction in vLLM; no tier, no decision; TTFT inferred from an emulated microbenchmark. Required citation: C4 (canonical proxy case), C3 (names one gap: synthetic timestamps), C2 (oracle-ceiling framing on hit ratio). Note: reference_notes/lpc-neurips25.md"
+    },
+    {
+      "work": "Bidaw (FAST'26, Tsinghua / China Telecom)",
+      "date": "2026-09-20",
+      "source": "T100 sweep; py-kvcache names it its closest relative",
+      "verdict": "NOT ADMITTED: DRAM + real SSDs on a vLLM reimplementation, but it SCHEDULES around a slow SSD load (dual queues) and always loads -- never declines. The scheduling answer to the externality C6 prices; cite it there."
+    },
+    {
+      "work": "NVIDIA Dynamo KVBM disk-offload filter (PR #3532, default on since 2025-10-10) and SGLang HiCache write_through_selective",
+      "date": "2026-09-20",
+      "source": "T100 sweep, read at source",
+      "verdict": "NOT PAPERS, and not on the fetch decision -- but SHIPPED prior art for C11's mechanism (write to disk only on the second sighting, for SSD lifespan). Cite as the KV-specific baseline beside Flashield/CacheLib/Baleen."
+    },
+    {
+      "work": "LMCache min_retrieve_tokens (PR #2484, v0.3.14, 2026-02-17) and open PR #5255 (L2 load deadline, 2026-09-19)",
+      "date": "2026-09-20",
+      "source": "T100 sweep, verified in our installed 0.5.4",
+      "verdict": "Part of rank-5 LMCache's entry, not a new work: a static token-count decline knob, default off (the professors' token-size rule as shipped), and a reactive fixed deadline in review. 'LMCache ships no rule' is retired."
+    },
+    {
+      "work": "Mooncake Conductor (2407.00079v4 sec 6)",
+      "date": "2026-09-20",
+      "source": "T100 sweep",
+      "verdict": "NOT ADMITTED: an estimated transfer-vs-recompute comparison with a queue term, fused into cluster routing over remote DRAM, with a manual threshold it says 'can be adaptively adjusted by an algorithm in the future'. The earliest per-request compare with a queue term; cite as the third incumbent naming the adaptive version."
+    },
+    {
+      "work": "py-kvcache (arXiv 2609.11744)",
+      "date": "2026-09-20",
+      "source": "T100 sweep",
+      "verdict": "ADMITTED at rank 1 on 2026-09-20 with the user's go; PBKV displaced. The survey deck was renumbered in the same commit (01a-01c are py-kvcache's figures, awaiting the user's check like every set before them)."
+    }
+  ]
 }
