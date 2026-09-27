@@ -45,6 +45,7 @@ else
     "scripts/gated_t127_launch.sh|logs/t127_launch.log|=== T127 FINISHED"
     "scripts/gated_t128_launch.sh|logs/t128_launch.log|=== T128 FINISHED"
     "scripts/gated_t129_launch.sh|logs/t129_launch.log|=== T129 FINISHED"
+    "scripts/gated_t130_launch.sh|logs/t130_launch.log|=== T130 FINISHED"
   )
 fi
 
