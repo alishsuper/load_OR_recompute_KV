@@ -137,6 +137,67 @@ externalities; ParetoBandit (2604.00136) is the method neighbour (a budget-paced
 it", never "nobody has seen it". And before ANY run on LMCache 0.5.5: PRs #4656 and #4660 rewrote `submit_put_task`, the function our
 admission hook wraps — re-run the hook's real-class contract test first.
 
+### ⚠ THE 09-27 SWEEP — three researchers (new papers since 08-01, shipped systems, forward citations); no row changes
+
+Run 2026-09-27 on the user's request ("check one more time existing works and make sure our top-10 list is up to date"), under the
+admission rule written the same day into `data/related_top10.json` `_rule` (a full read before any work enters the ten). Verdict:
+**nothing found makes an adaptive fetch-vs-recompute decision from load measured in the run, and nothing prices the decision per request;
+the ten stand.** A process lesson is recorded first because it nearly cost a row.
+
+**Two re-reads, not discoveries.** The sweep reported Bounded-State Restoration (2608.17826) and CacheTune (2605.24022) as new; both were
+already read in full on 09-02 — BSR NOT ADMITTED ("capacity protocol, single request, no decision"; `_considered`), CacheTune DISPLACED from
+the ten (`_displaced`). The researchers' "already known" list had been written from memory instead of from `reference_notes/`, `_considered`
+and `_displaced`; an admission of BSR in place of AttentionStore was approved on that briefing and reverted before the commit when the copy
+showed the notes as *modified*. Re-reads on 09-27 confirm both verdicts (a 09-27 line is appended to each note). What the BSR re-read adds
+for us: its probe-only lookup ("H(S) is a decision contract"; "the runtime first discovers the complete reusable prefix without staging the
+whole hit") is the decide-before-materialize shape our scheduler-side rule assumes at LMCache's `min_retrieve_tokens` line — cite it for the
+professors' Q5 (where the decision sits), not as a competitor on the decision.
+
+**Genuinely new to the corpus, none admitted:**
+* PrefixPlace (arXiv 2608.01655, Aug 2026, Wang & Buyya, Melbourne): an epoch-level placement plan across GPU workers with a measured
+  per-hardware, per-depth "fetch/recompute crossover" ("Remote reuse is beneficial to requester m exactly when w_m(b) > f_m(b)"); no
+  CPU/SSD tier, vLLM-APC only as a baseline; 2.0 of 4 = level with IMNS. Body read by the researcher; full read owed if a slot opens.
+* "To Keep or Not to Keep: Learning KV Cache Retention in Disaggregated LLM Serving" (SYSTOR 2026) and PolarKV (PVLDB 19(12), 2026):
+  UNREAD — texts unreachable (embargo / 403). Recorded as open; PolarKV (a cloud DRAM + storage KV tier from a database group) is the one
+  to fetch by hand.
+* Already in the corpus and unchanged by the sweep: Talaria (2607.17181, triaged off 09-02: SGLang gateway pricing restore vs re-prefill
+  from a measured H2D cost and a profiled recompute cost, no SSD), HyMCache (2607.18141, read; a 10-second timeout fallback, unpriced).
+* Screened and dropped (one sentence each in the sweep reports, scratchpad `sweep0927/`): Adaptive KV Retention for agents (2608.30830,
+  host-reload vs re-prefill priced at suspension time, no SSD); LM-CXD (2609.26828, LMCache backend on an emulated CXL-SSD that measures
+  its per-retrieve bookkeeping at 15.4 ms); Unified AI Gateway (2609.06940, min of transfer vs re-prefill with a BUDGETED lookup constant,
+  analytical only); VAMP (2609.13537, re-prefill priced with a static 15 us/token coefficient inside vLLM); "An Internet for the KV Cache"
+  (2608.01526, the LMCache group's position paper: store-vs-recompute from OFFLINE parameters); "When Fancy Eviction Fails" (2609.28870);
+  "Where Should the KV Cache Live?" (2609.16215, simulation; SSD fetch only matches recompute); Tutti (2605.03375, displaced 09-02, 
+  scheduling into slack, never declines a hit).
+
+**Shipped systems (every quote read from release notes, PRs or source; details in the sweep report):**
+* LMCache 0.5.5 (09-12) and 0.5.6rc1 (09-26): `min_retrieve_tokens` unchanged -- a static integer, default 0, at the hit-comparison line
+  of `vllm_v1_adapter.py`; the sync retrieve path is still `batched_get_blocking`. Our description of the shipped knob is exact through 0.5.6rc1.
+* LMCache measured its own decision cost and moved it off the scheduler thread: PR #4935 ("13-30 ms observed" per new request), #5053,
+  #5024 (`vllm:lmcache_mp_lookup_duration_seconds`). No rule reads the number. Corroborates pricing the decision rather than asserting it.
+* LMCache PR #5255 (open, 09-19): a wall-clock deadline on an L2 load with recompute of what did not arrive -- **a deadline, not a price**;
+  multiprocess mode only. If it merges, LMCache ships a runtime recompute fallback and our sentence must say so.
+* LMCache PR #4847 (0.5.6rc1): a store policy that watches the GPU block pool's free queue -- the GPU's state read on the WRITE path.
+* vLLM `EMABackpressureDetector` (since v0.22): an in-run EMA of tier latency against watermarks that drops STORES under pressure --
+  measured and adaptive, never on the load side. vLLM's tiered offloading blog (09-10): "the first tier that holds the chunk serves it".
+* llm-d `minCachedTokenDelta` (blog 08-15): a pull-vs-recompute crossover calibrated OFFLINE, static per deployment, decided at the router;
+  the only in-run quantity (waiting queue) picks which peer, not whether to pull.
+* SGLang HiCache through v0.5.20: static 256-token threshold + linear timeout; default policy now "timeout"; `declined_device_covered`
+  skips the storage read when the GPU tree already covers the span (binary). "GPU already holds" is thus read by two shipped mechanisms
+  besides ours (HiCache, LMCache #4847), neither converted to a cost.
+* Dynamo KVBM, TensorRT-LLM, Mooncake store, AIBrix, Huawei UCM: tier-order rules, static count/ratio gates, store-side thresholds; nothing
+  on the load side.
+
+**An operational finding, not prior art:** Frank Li's reports (2609.15021, 2609.15030) run LMCache 0.5.4 and isolate a stream-ordering
+fault in the raw-pointer `lmcache_memcpy_async` PyTorch fallback (taken only when the compiled `lmcache.cuda_ops` extension is absent,
+through the lazy host allocator). Checked 09-27 against our install: `lmcache.cuda_ops` is present and imports, our engines log
+`enable_lazy_memory_allocator: False`, and 0.5.4's code disables that allocator anyway. Not exposed. Our client never checks output
+equivalence -- a gap to close after the meeting.
+
+Sentences this sweep sharpens for 09-30: "LMCache documents its own lookup at 13-30 ms per request"; "a deadline, not a price" (#5255);
+"two shipped mechanisms read what the GPU holds, both binary". Sentences it leaves intact: "no ADAPTIVE rule ships"; "measured IN-RUN";
+"the decision cost counted, not asserted". Coverage gap: IMPRESS's citers were not enumerable (rate limits); the SYSTOR and PVLDB papers are unread.
+
 ### ⚠ The paper the professors matched us to (Mon 09-14): FairCache (TPDS 2026) — and the token-length rule they proposed instead
 
 **FairCache** (Bai et al., IEEE TPDS 2026, DOI 10.1109/TPDS.2026.3729988; code public, on vLLM 0.6.2 + LMCache;

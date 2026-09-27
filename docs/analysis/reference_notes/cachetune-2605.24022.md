@@ -138,3 +138,12 @@ the tier experiments were not run under load.
 ## 3. Bibliography
 Cites Cache-Craft, LMCache, Mooncake, CacheSlide (FAST'26), CacheClip, and **Ren et al. CHEOPS'25**
 (the NVMe-offload I/O characterization) — now cited by four of our ten; it must enter the corpus.
+
+## Re-read 2026-09-27 (sections 1–5.1; quotations grepped in the reading-order `pdftotext` output)
+
+Reported as new by the 09-27 sweep; it was displaced from the ten on 09-02 and stays displaced. Two researchers disagreed on it (2.5 vs "a
+CacheBlend-style quality rule"); the read settles it: non-prefix reuse, with the recompute ratio set once per hardware/storage configuration
+— t_c, t_i, t_o "can all be measured by a one-time hardware-profiling step during deployment initialization"; the profiled quantities
+depend on the hardware/storage path "rather than by the particular downstream workload"; "The crossover point at which the transfer time
+equals the recomputation time yields the first-order analytical optimum" r0 = t_i/(t_c+t_i), refined by golden-section search. 2.0 of 4.
+Our one-line answer: their transfer and recompute costs are constants profiled at deployment; ours are read per request from the running engine.

@@ -203,7 +203,7 @@
     },
     {
       "work": "CacheTune (2605.24022)",
-      "reason": "Displaced 2026-09-02 by CacheFlow (2604.25080): CacheTune's recompute ratio is profiled once per medium and load-blind, its SSD is 535 MB/s and its tier runs were not under concurrency; CacheFlow is on vLLM+LMCache, names batch-level I/O contention, adapts the compute/load split per request and states an analytical bound. CacheTune keeps its note and its shelf PDF; its 2x RTX 4090 SSD arm remains the hardware-class co-citation.",
+      "reason": "Displaced 2026-09-02 by CacheFlow (2604.25080): CacheTune's recompute ratio is profiled once per medium and load-blind, its SSD is 535 MB/s and its tier runs were not under concurrency; CacheFlow is on vLLM+LMCache, names batch-level I/O contention, adapts the compute/load split per request and states an analytical bound. CacheTune keeps its note and its shelf PDF; its 2x RTX 4090 SSD arm remains the hardware-class co-citation. RE-READ 09-27 (sections 1-5.1): verdict unchanged -- non-prefix reuse with a recompute ratio profiled once per hardware/storage configuration; 2.0 of 4.",
       "date": "2026-09-02",
       "pdf": "reference_papers/top10/cachetune-2605.24022.pdf",
       "title_key": "Adaptive KV Cache Reuse"
@@ -288,7 +288,7 @@
       "work": "Bounded-State Restoration (2608.17826)",
       "date": "2026-09-02",
       "source": "T40 owed reads",
-      "verdict": "NOT ADMITTED (read in full 09-02): capacity protocol on pinned LMCache+vLLM (whole-hit staging -> W-bounded windows); single request, no decision. Co-cite on C9: LMCache's FS adapter loaded objects serially (1->4 concurrency = 2.45x at 512K); whole-plan restore stages the entire hit in host memory. Note: reference_notes/bounded-state-restoration-2608.17826.md"
+      "verdict": "NOT ADMITTED (read in full 09-02): capacity protocol on pinned LMCache+vLLM (whole-hit staging -> W-bounded windows); single request, no decision. Co-cite on C9: LMCache's FS adapter loaded objects serially (1->4 concurrency = 2.45x at 512K); whole-plan restore stages the entire hit in host memory. Note: reference_notes/bounded-state-restoration-2608.17826.md RE-READ 09-27 (full text, quotes grepped): verdict unchanged; the sweep had reported it as new. Worth citing for Q5 -- probe-only lookup separates the decision from materialization ('H(S) is a decision contract'), the shape our scheduler-side rule assumes; its recompute stays fail-closed, never priced."
     },
     {
       "work": "KVCache Cache in the Wild (ATC'25)",
@@ -331,6 +331,24 @@
       "date": "2026-09-20",
       "source": "T100 sweep",
       "verdict": "ADMITTED at rank 1 on 2026-09-20 with the user's go; PBKV displaced. The survey deck was renumbered in the same commit (01a-01c are py-kvcache's figures, awaiting the user's check like every set before them)."
+    },
+    {
+      "work": "PrefixPlace -- Provable Prefix KV Placement under Heterogeneous Compute and Transfer Costs (2608.01655)",
+      "date": "2026-09-27",
+      "source": "09-27 forward-citation sweep (cites Mooncake, IMPRESS, CachedAttention); HTML body read by the researcher, quotes grepped there; NOT yet read in full by us",
+      "verdict": "NOT ADMITTED (2.0 of 4 = level with IMNS): an epoch-level placement plan across GPU workers with a measured per-hardware, per-depth 'fetch/recompute crossover' ('Remote reuse is beneficial to requester m exactly when w_m(b) > f_m(b)'); no CPU/SSD tier; vLLM-APC only as a baseline; planning time reported, per-request decision time not. Full read owed before any admission."
+    },
+    {
+      "work": "To Keep or Not to Keep: Learning KV Cache Retention in Disaggregated LLM Serving (SYSTOR 2026)",
+      "date": "2026-09-27",
+      "source": "09-27 forward-citation sweep (cites Mooncake, LMCache); text embargoed (NSF PAR until 2027-09) -- UNREAD",
+      "verdict": "OPEN: title says a learned RETENTION (keep/evict) decision, not load-vs-recompute; unverified. Fetch when reachable."
+    },
+    {
+      "work": "PolarKV -- Tier Locally, Serve Globally: A KV Cache over Cloud Memory and Storage (PVLDB 19(12), 2026, DOI 10.14778/3827998.3828047)",
+      "date": "2026-09-27",
+      "source": "09-27 forward-citation sweep (cites LMCache); PDF unreachable (ACM DL 403) -- UNREAD",
+      "verdict": "OPEN: a cloud DRAM + storage KV tier from a database group is exactly where a load-vs-recompute rule might appear. Fetch by hand and read in full before the next review."
     }
   ]
 }

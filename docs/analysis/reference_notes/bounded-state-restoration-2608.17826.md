@@ -29,3 +29,15 @@ as the lower tier
 - **Fallback-to-recompute exists in LMCache's ecosystem only as a failure path**, not a cost decision — supports the gap sentence.
 
 **Verdict for the ten:** not admitted (capacity protocol, single request, no decision). Recorded in `_considered`. Co-cite on C9.
+
+## Re-read 2026-09-27 (full text again; every quotation grepped in the `pdftotext -layout` output)
+
+The 09-27 sweep reported this paper as new; it was not — this note existed and the `_considered` verdict stands. Re-scored under the
+registry rule: (1) 0–0.5 (recompute only as the failure branch: "failures invalidate the advertised prefix and fall back to a lower valid
+tier or deterministic recomputation"), (2) 1, (3) 1, (4) 0 → at most 2.5, and the half point is a judgment the 09-02 read did not grant; the
+rule does not reward a fail-closed fallback (HyMCache's 10-second timeout is the same class). Not admitted. What the re-read adds for the
+09-30 deck: the probe-only lookup is the decide-before-materialize shape our scheduler-side rule assumes at LMCache's `min_retrieve_tokens`
+line — "the runtime first discovers the complete reusable prefix without staging the whole hit"; "Thus H(S) is a decision contract; Eq. 3
+is a resource contract" — cite it for the professors' Q5, never as a competitor on the decision ("BSR is a space abstraction, not a
+constant-time restoration claim"; "We do not claim that the current implementation is latency-optimal"). Its acceptance contract (canonical
+output hash on every accepted run) is stronger than our client's, which checks no outputs.
