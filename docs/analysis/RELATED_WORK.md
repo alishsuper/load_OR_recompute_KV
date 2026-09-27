@@ -162,6 +162,11 @@ professors' Q5 (where the decision sits), not as a competitor on the decision.
   SGLang that ALWAYS loads a hit — "Correctness is preserved by falling back to local recomputation on cache misses or failures"; 1.5 of 4,
   not admitted. Quotable for us: a 20K-token load at ~0.5 s vs ~3 s recompute on H20 at 12 GB/s; a TTFT-vs-bandwidth curve with a knee at
   12 GB/s (our SSD term from the provisioning side); a production coding-agent trace (192–160K tokens, mean 71K; hit rate 30% → 85%).
+* BatchLLM (arXiv 2412.03594v3, Microsoft; `reference_notes/batchllm-2412.03594.md`; shared by the professors 09-27 as "related ... but
+  different aspects"): GPU-only offline batching that finds shared prefixes over the whole batch and ORDERS requests so the KV is computed
+  once and stays resident; no tier, no fetch-vs-recompute, no swaps or recomputations by its own account. Upstream of our decision and
+  composable with it: it raises hits, we decide what to do with a hit that is off the GPU. 1.0 of 4, not admitted. Second time (after
+  FairCache) the professors matched us to a request-ORDERING paper: slide 1 must anchor "the KV sits off the GPU; bring it or redo it".
 * "To Keep or Not to Keep: Learning KV Cache Retention in Disaggregated LLM Serving" (SYSTOR 2026): UNREAD — text embargoed. Recorded as open.
 * Already in the corpus and unchanged by the sweep: Talaria (2607.17181, triaged off 09-02: SGLang gateway pricing restore vs re-prefill
   from a measured H2D cost and a profiled recompute cost, no SSD), HyMCache (2607.18141, read; a 10-second timeout fallback, unpriced).

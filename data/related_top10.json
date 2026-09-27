@@ -351,6 +351,14 @@
       "verdict": "NOT ADMITTED (1.5 of 4): a commercial cloud KV pool (disaggregated DRAM over RDMA + ESSD block storage in co-located shard pairs) for vLLM/SGLang that ALWAYS loads a hit -- 'Correctness is preserved by falling back to local recomputation on cache misses or failures'; nothing priced, nothing read at the hit, no decision cost. Quotable: 20K-token load ~0.5 s vs ~3 s recompute on H20 at 12 GB/s; TTFT-vs-bandwidth knee at 12 GB/s; production coding-agent trace 192-160K tokens (mean 71K), hit rate 30% -> 85%. Note: reference_notes/polarkv-pvldb19.md; PDF reference_papers/top10/polarkv-pvldb19.pdf (shelf).",
       "pdf": "reference_papers/top10/polarkv-pvldb19.pdf",
       "title_key": "PolarKV"
+    },
+    {
+      "work": "BatchLLM -- Optimizing Large Batched LLM Inference with Global Prefix Sharing and Throughput-oriented Token Batching (2412.03594v3, Microsoft)",
+      "date": "2026-09-27",
+      "source": "shared by the professors on 09-27 ('related to my work but taking different aspects'); abstract, intro, design overview and related work read the same day, quotes grepped",
+      "verdict": "NOT ADMITTED (1.0 of 4): GPU-only, offline batches, throughput; decides WHICH REQUESTS RUN TOGETHER so a shared prefix's KV is computed once and reused while resident ('BatchLLM explicitly identifies the common prefixes globally'; 'The requests sharing the same prefix will be scheduled together'); 'it does not have KV swaps/recomputations'. Upstream of our decision: it raises hits, we decide what to do with a hit that is off the GPU. Orthogonal and composable. Note: reference_notes/batchllm-2412.03594.md; PDF reference_papers/top10/batchllm-2412.03594.pdf (shelf).",
+      "pdf": "reference_papers/top10/batchllm-2412.03594.pdf",
+      "title_key": "BatchLLM"
     }
   ]
 }
