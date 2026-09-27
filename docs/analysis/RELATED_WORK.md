@@ -167,8 +167,8 @@ professors' Q5 (where the decision sits), not as a competitor on the decision.
   its per-retrieve bookkeeping at 15.4 ms); Unified AI Gateway (2609.06940, min of transfer vs re-prefill with a BUDGETED lookup constant,
   analytical only); VAMP (2609.13537, re-prefill priced with a static 15 us/token coefficient inside vLLM); "An Internet for the KV Cache"
   (2608.01526, the LMCache group's position paper: store-vs-recompute from OFFLINE parameters); "When Fancy Eviction Fails" (2609.28870);
-  "Where Should the KV Cache Live?" (2609.16215, simulation; SSD fetch only matches recompute); Tutti (2605.03375, displaced 09-02, 
-  scheduling into slack, never declines a hit).
+  "Where Should the KV Cache Live?" (2609.16215, simulation; SSD fetch only matches recompute); Tutti (2605.03375, displaced 09-02, places its
+  reads into slack windows, never declines a hit).
 
 **Shipped systems (every quote read from release notes, PRs or source; details in the sweep report):**
 * LMCache 0.5.5 (09-12) and 0.5.6rc1 (09-26): `min_retrieve_tokens` unchanged -- a static integer, default 0, at the hit-comparison line
