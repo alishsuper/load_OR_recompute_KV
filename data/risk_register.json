@@ -101,7 +101,7 @@
    "id": "17",
    "priority": "P2",
    "risk": "The zero-constant rule is only as good as its two measured inputs (prefill s/token, per-load service rate): four estimator defects in three days (empty-window fallback 09-03; demand-as-capacity 09-04; per-request wall time 09-04; missing GPU-queue term 09-04), each found by a stopped pair",
-   "state": "each fixed with a test; the effect gate (T48) now aborts a wait arm whose deferral share leaves 5-95% on Llama-2 within 1,500 requests; the Qwen half still needs the final rule (T47)."
+   "state": "each fixed with a test; the effect gate (T48) now aborts a wait arm whose deferral share leaves 5-95% on Llama-2 within 1,500 requests; the Qwen half still needs the final rule (T47). 09-28 (T131): a FIFTH form in the scheduler-side estimator -- one small-denominator per-request sample across a stall moved the p EMA 270 -> 2,346 us/token and decayed over 235 decisions (Qwen z4, both rule arms, the same request; decisions unchanged there). Fix + gate check = T132; the outline's A2 carries the caveat."
   },
   {
    "id": "18",
