@@ -22,7 +22,8 @@ class BothLaunchers(unittest.TestCase):
     CASES = (("scripts/gated_t127_launch.sh", "T127", "t127", "scripts/t118_sched_rule.sh", '"z2 llama" "z2 qwen"'),
              ("scripts/gated_t128_launch.sh", "T128", "t128", "scripts/t114_gpu_load_sweep.sh", '"g2l llama" "g2q qwen"'),
              ("scripts/gated_t129_launch.sh", "T129", "t129", "scripts/t118_sched_rule.sh", '"z3 llama" "z3 qwen"'),
-             ("scripts/gated_t130_launch.sh", "T130", "t130", "scripts/t114_gpu_load_sweep.sh", '"g3l llama" "g3q qwen"'))
+             ("scripts/gated_t130_launch.sh", "T130", "t130", "scripts/t114_gpu_load_sweep.sh", '"g3l llama" "g3q qwen"'),
+             ("scripts/gated_t131_launch.sh", "T131", "t131", "scripts/t118_sched_rule.sh", '"z4 llama" "z4 qwen"'))   # 09-28: idle box, no marker
     # 09-25 14:40: the chain. T129 (T118 session 3) waits on T127's marker; T128 (T114 session 2, no longer the probe's FAIL branch)
     # waits on T129's. The watchdog STARTS any listed launcher whose marker is unwritten, and the quiet wait does not see a chain
     # gate as a runner -- at 14:15 it started T128 beside T127 and both ran the full suite at once (T128 killed by pid, 14:22).
@@ -51,6 +52,7 @@ class BothLaunchers(unittest.TestCase):
             ours = ours.replace(f"{tlow} T114 session 2 (suffixes g2l / g2q), llama then qwen", "t126 ssd-term sessions 2 and 3")
             ours = ours.replace(f"{tlow} T118 session 3 (suffix z3), llama then qwen", "t126 ssd-term sessions 2 and 3")
             ours = ours.replace(f"{tlow} T114 session 3 (suffixes g3l / g3q), llama then qwen", "t126 ssd-term sessions 2 and 3")
+            ours = ours.replace(f"{tlow} T118 session 4 (suffix z4), llama then qwen", "t126 ssd-term sessions 2 and 3")
             self.assertEqual(ours, theirs, rel)
 
     def test_the_sessions_runner_hold_and_marker(self):
