@@ -355,8 +355,8 @@
     {
       "work": "BatchLLM -- Optimizing Large Batched LLM Inference with Global Prefix Sharing and Throughput-oriented Token Batching (2412.03594v3, Microsoft)",
       "date": "2026-09-27",
-      "source": "shared by the professors on 09-27 ('related to my work but taking different aspects'); abstract, intro, design overview and related work read the same day, quotes grepped",
-      "verdict": "NOT ADMITTED (1.0 of 4): GPU-only, offline batches, throughput; decides WHICH REQUESTS RUN TOGETHER so a shared prefix's KV is computed once and reused while resident ('BatchLLM explicitly identifies the common prefixes globally'; 'The requests sharing the same prefix will be scheduled together'); 'it does not have KV swaps/recomputations'. Upstream of our decision: it raises hits, we decide what to do with a hit that is off the GPU. Orthogonal and composable. Note: reference_notes/batchllm-2412.03594.md; PDF reference_papers/top10/batchllm-2412.03594.pdf (shelf).",
+      "source": "shared by the professors on 09-27 ('related to my work but taking different aspects'); abstract, intro, design overview and related work read 09-27, FULL TEXT read 09-28, quotes grepped",
+      "verdict": "NOT ADMITTED (1.0 of 4): GPU-only, offline batches, throughput; decides WHICH REQUESTS RUN TOGETHER so a shared prefix's KV is computed once and reused while resident ('BatchLLM explicitly identifies the common prefixes globally'; 'The requests sharing the same prefix will be scheduled together'); 'it does not have KV swaps/recomputations'. Upstream of our decision: it raises hits, we decide what to do with a hit that is off the GPU. Orthogonal and composable. Note: reference_notes/batchllm-2412.03594.md; PDF reference_papers/top10/batchllm-2412.03594.pdf (shelf). Full read 09-28 adds: its own section 4.4 names the boundary with us -- 'may adversely affect individual request latency', and a future MODE SWITCH 'when the system encounters a backlog of tasks' -- a binary, batch-level reaction to load where ours is a per-hit, priced one.",
       "pdf": "reference_papers/top10/batchllm-2412.03594.pdf",
       "title_key": "BatchLLM"
     }
