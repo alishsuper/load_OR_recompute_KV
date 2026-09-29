@@ -346,8 +346,21 @@ class FigTest(unittest.TestCase):
         text = self.flat["05_deciding_has_a_price.svg"]
         self.assertIn("E | T_load \u2212 T_rec | > t_dec", text)
         self.assertIn("the gap, a faster GPU (prediction)", text)
-        for piece in ("the cheapest rule is right", "deciding pays", "Where to decide", "once per engine, on the scheduler side,"):
+        for piece in ("the cheapest rule is right", "deciding pays"):
             self.assertIn(piece, text)
+
+    def test_proposition_two_answers_whether_to_check_at_all(self):
+        """The professor to the group, 09-29: "The major decision is whether a checking be done or not. How to make such a
+        decision." -- the first level: skip the check when even the best case loses (proposition 1's N* at the best case)."""
+        text = self.flat["05_deciding_has_a_price.svg"]
+        self.assertIn("Proposition 2: whether to check and decide at all", text)
+        self.assertIn("FIRST: WHETHER TO CHECK AT ALL", text)
+        self.assertIn(" ".join(f.CHECK_OR_NOT), text)
+
+    def test_the_ask_places_the_proposal_in_the_groups_direction(self):
+        text = self.flat["09_open_problem_and_ask.svg"]
+        self.assertIn("WHERE THIS FITS", text)
+        self.assertIn(" ".join(f.WHERE_IT_FITS), text)
 
     # ------------------------------------------------------------------ 06: where it sits
     def test_every_system_is_stated_by_what_its_decision_is_a_function_of(self):

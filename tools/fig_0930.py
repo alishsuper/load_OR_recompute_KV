@@ -96,6 +96,15 @@ LOAD_CASES = (("T_CPU(cut)  =", (("zero,", "if cut = zero"), ("W_C + bytes_C(cut
                "wait in line + transfer time", AMBER),
               ("T_SSD(cut)  =", (("zero,", "if cut \u2264 n_C"), ("W_S + bytes_S(cut) / R_S,", "otherwise")),
                "wait in line + transfer time", RED))
+# Proposition 2's first level (user 09-29, after the professor's message to the group: "whether a checking be done or not").
+CHECK_OR_NOT = ["Before the lookup, take the best case: the whole prefix cached and",
+                "loaded as fast as the tier allows. If even that loses to recomputing,",
+                "the check cannot pay: skip it and recompute. In proposition 1's terms,",
+                "skip when N is below the best-case N*; otherwise check, then pick the cut."]
+# The ask slide's placement in the group's direction (the same message: checking, an index for search, migrating KV).
+WHERE_IT_FITS = ["The group's direction: whether to check, an index", "to search, and moving KV between places. This",
+                 "proposal takes the first -- the checking decision,", "with the index's cost counted -- and builds on the",
+                 "other two."]
 # The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
 CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
             ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
@@ -620,8 +629,10 @@ def fig_05(out):
     PREDICTION (the decision runs on the host and does not get cheaper with the GPU) -- argued here, tested in slide 7's plan."""
     s = Svg("Slide 5: proposition 2 -- a decision pays only where the gap it can close exceeds its own cost; a schematic "
             "regime map over engine load, with the faster GPU as a prediction; no measured number")
-    shead(s, 5, "Proposition 2: deciding pays only when the gap it can close is larger than its cost",
-          "Choosing the faster path is itself a cost, paid on every hit the rule looks at, whichever path wins.")
+    # the professor's question to the group, 09-29: "The major decision is whether a checking be done or not. How to make such
+    # a decision." (user: "go ahead, apply both")
+    shead(s, 5, "Proposition 2: whether to check and decide at all",
+          "Checking the cache and choosing a cut cost time on every hit; they pay only where the gap they can close is larger.")
 
     label(s, 40, 112, "THE ARGUMENT", MUTED, size=11, right=610)
     y = para(s, 40, 140, ["On one hit, a decision can save at most the gap", "between the two paths:"], size=14, lh=20, right=610)
@@ -634,12 +645,16 @@ def fig_05(out):
     label(s, 40, 348, "WHAT IT PREDICTS", MUTED, size=11, right=610)
     preds = [("At light load", ["both paths are fast and the gap is small:", "the cheapest rule is right."]),
              ("Under heavy load", ["the tier's waiting reads and the GPU's batch", "pull the paths apart: deciding is worth its cost."]),
-             ("Where to decide", ["once per engine, on the scheduler side,", "not once in every worker."]),
              ("On a faster GPU", ["recompute gets cheaper; the decision runs on the", "host and does not, so it pays at a heavier load."])]
     yy = 374
     for head_, body in preds:
         fit(s, 40, yy, head_, 13, right=170, fill=INK, weight="bold")
         yy = para(s, 176, yy, body, size=13, lh=19, right=620) + 10
+
+    # the first level: before the lookup, whether to check at all -- proposition 1's break-even at the best case
+    card(s, 40, yy + 4, 580, 118, GREEN, tint=0.08)
+    label(s, 58, yy + 26, "FIRST: WHETHER TO CHECK AT ALL", MUTED, size=11, right=610)
+    para(s, 58, yy + 50, CHECK_OR_NOT, size=13, lh=19, right=612)
 
     # ---- right: the regime map
     gap, gap_fast, cost = (lambda u: 20 + 0.0013 * u * u), (lambda u: 12 + 0.0008 * u * u), 120
@@ -662,7 +677,7 @@ def fig_05(out):
         P.swatch(lx, ly + i * 22 - 4, c, dashed=d)
         fit(s, lx + 36, ly + i * 22, name, 12, right=P.ox + ub - 6, fill=c)
 
-    takeaway(s, "A rule that decides must price its own decision: at light load the cheapest rule wins.")
+    takeaway(s, "Check and decide only where it can pay: skip the check when even the best case loses; at light load the cheapest rule wins.")
     write(s, out)
 
 
@@ -809,6 +824,8 @@ def fig_09(out):
     for lines in asks:
         s.circle(768, y - 5, 4, GREEN)
         y = para(s, 784, y, lines, size=16, lh=24, right=1230) + 40
+    label(s, 760, y - 6, "WHERE THIS FITS", MUTED, size=11, right=1230)
+    para(s, 760, y + 20, WHERE_IT_FITS, size=14, lh=21, right=1230)
     takeaway(s, "The model answers for one request; the engine's optimum is the open problem we propose next.")
     write(s, out)
 
