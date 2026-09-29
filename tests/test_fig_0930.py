@@ -130,7 +130,7 @@ class FigTest(unittest.TestCase):
         text = self.flat["02_where_and_when.svg"]
         self.assertIn("SCHEDULER", text)
         self.assertIn("TP WORKER", text)
-        order = ["arrival", "waiting", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
+        order = ["arrival", "waits for a batch", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
         cursor = 0                       # each stage must appear AFTER the previous one, wherever the word also occurs earlier
         for w in order:
             p = text.find(w, cursor)
@@ -147,6 +147,10 @@ class FigTest(unittest.TestCase):
         self.assertNotIn("WHERE IN THE CODE", text)
         self.assertNotIn("min_retrieve_tokens", text)
         self.assertIn("THE COMPONENTS", text)
+        # user 09-29: "answer it" read as the answer to the user's request; the workers "check the cache"
+        self.assertNotIn("answer it", text)
+        self.assertIsNone(re.search(r"\banswers?\b", text))
+        self.assertIn("check the cache", text)
         for piece in (f.ARCH_SCHED + f.ARCH_WORKER + (f.ARCH_TIERS,)):
             self.assertIn(piece, text)
 
@@ -170,7 +174,7 @@ class FigTest(unittest.TestCase):
     def test_every_block_is_defined(self):
         """User 09-29: "i think for slide 2 i need a definition for each block. just shortly"."""
         text = self.flat["02_where_and_when.svg"]
-        drawn = [name for _, _, name, _ in f.SCHED] + ["decides", "answer it", "load: CPU or drive", "prefill the rest"]
+        drawn = [name for _, _, name, _ in f.SCHED] + ["decides", "check the cache", "load: CPU or drive", "prefill the rest"]
         defined = [n for n, _ in f.BLOCK_DEFS_SCHED + f.BLOCK_DEFS_WORK if n]
         self.assertEqual(sorted(drawn), sorted(defined))
         for name, what in f.BLOCK_DEFS_SCHED + f.BLOCK_DEFS_WORK:

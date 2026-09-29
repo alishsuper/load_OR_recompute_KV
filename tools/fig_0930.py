@@ -52,7 +52,7 @@ SLIDES = {1: ("01_the_question", "the question"), 2: ("02_where_and_when", "wher
 
 # The scheduler's stages, left to right: WHEN is the column, WHERE is the lane.
 SCHED = [(164, 236, "arrival", MUTED),
-         (250, 400, "waiting", MUTED),
+         (250, 400, "waits for a batch", MUTED),
          (414, 512, "taken", MUTED),
          (526, 656, "GPU prefix match", BLUE),
          (670, 786, "lookup", AMBER),
@@ -64,14 +64,14 @@ DEC_X = 830                        # the decision, right after the lookup
 # Checked against lmcache_hook/rlkv_sched_rule.py: the tier's wait and rates are measured by the workers on the loads that just
 # finished and published with their answer (publish / read_split); the price per token comes from the scheduler's own steps.
 BLOCK_DEFS_SCHED = (("arrival", "the request reaches the engine"),
-                    ("waiting", "it waits until a batch has room for it"),
+                    ("waits for a batch", "the request waits until a batch has room for it"),
                     ("taken", "it joins this step's batch"),
                     ("GPU prefix match", "vLLM finds the part already on the GPU"),
                     ("lookup", "the scheduler asks LMCache what else is cached"),
                     ("decides", "how many cached tokens to load: none, the CPU part or all"),
                     ("blocks allocated", "GPU memory is reserved for the request's KV"),
                     ("first token", "the first output token is sent back"))
-BLOCK_DEFS_WORK = (("answer it", "which chunks sit in CPU memory or on the drive, and the"),
+BLOCK_DEFS_WORK = (("check the cache", "which chunks sit in CPU memory or on the drive, and the"),
                    ("", "tier's waiting reads, from the loads that just finished"),
                    ("load: CPU or drive", "the chosen tokens' KV is copied to the GPU"),
                    ("prefill the rest", "the GPU computes KV for every token not loaded"))
@@ -213,7 +213,7 @@ def fig_02(out):
     fit(s, DEC_X + 10, sb1 + 22, "decides", 13, right=930, fill=GREEN, weight="bold")
 
     # the workers: answer the lookup, then load what the decision chose, then prefill the rest
-    stage(s, LOOK0, LOOK1, ab0, ab1, "answer it", AMBER, size=13)
+    stage(s, LOOK0, LOOK1, ab0, ab1, "check the cache", AMBER, size=13)
     stage(s, 850, 980, ab0, ab1, "load: CPU or drive", RED, size=13)
     stage(s, 994, 1120, ab0, ab1, "prefill the rest", BLUE, size=13)
     arrow_h(s, 982, 992, amid, MUTED, width=2, size=6)
@@ -272,7 +272,7 @@ def fig_02(out):
         fit(s, x0 + 12, wy0 + 40, ARCH_WORKER[1], 12, right=x0 + half - 8, fill=INK)
         arrow_v(s, x0 + half / 2 - 14, sy0 + sh + 2, wy0 - 2, MUTED, width=1.5, size=5)   # the plan goes down
         arrow_v(s, x0 + half / 2 + 14, wy0 - 2, sy0 + sh + 2, AMBER, width=1.5, size=5)   # lookup answers come up
-    fit(s, bx0 + half / 2 + 26, sy0 + sh + 26, "lookup answers", 11, right=bx0 + half, fill=AMBER)
+    fit(s, bx0 + half / 2 + 26, sy0 + sh + 26, "what is cached", 11, right=bx0 + half, fill=AMBER)
     fit(s, bx0 + half / 2 - 22, sy0 + sh + 26, "the plan", 11, left=bx0, anchor="end", fill=MUTED)
     # one shared box for LMCache's two tiers: every worker loads its own share of the KV from both
     ty0 = wy0 + wh + 40
