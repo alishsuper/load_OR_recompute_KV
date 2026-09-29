@@ -56,7 +56,7 @@ SLIDES = {1: ("01_the_question", "the question"), 2: ("02_the_model", "the model
 
 # The scheduler's stages, left to right: WHEN is the column, WHERE is the lane.
 SCHED = [(164, 236, "arrival", MUTED),
-         (250, 400, "waits for a batch", MUTED),
+         (250, 400, "waiting queue", MUTED),
          (414, 512, "taken", MUTED),
          (526, 656, "GPU prefix match", BLUE),
          (670, 786, "lookup", AMBER),
@@ -68,7 +68,8 @@ DEC_X = 830                        # the decision, right after the lookup
 # Checked against lmcache_hook/rlkv_sched_rule.py: the tier's wait and rates are measured by the workers on the loads that just
 # finished and published with their answer (publish / read_split); the price per token comes from the scheduler's own steps.
 BLOCK_DEFS_SCHED = (("arrival", "the request reaches the engine"),
-                    ("waits for a batch", "the request waits until a batch has room for it"),
+                    # vLLM's own name, as on the professors' board (user 09-29: "go ahead, rename it and add the B line")
+                    ("waiting queue", "the request waits in vLLM's waiting queue until the batch has room"),
                     ("taken", "it joins this step's batch"),
                     ("GPU prefix match", "vLLM finds the part already on the GPU"),
                     ("lookup", "the scheduler asks LMCache what else is cached"),
@@ -85,10 +86,12 @@ MODEL_DEFS = (
               # the board's letters (09-14), in the board's meaning (user 09-29: "go ahead, apply all the fixes")
               # the board's words (user 09-29: "they used B batch size, S number of tokens per step and G total gpu size
               # allocated for inference")
-              "N: prompt tokens;  n_GPU: those already on the GPU;  B: batch size",
+              "N: prompt tokens;  n_GPU: those already on the GPU",
+              "B: batch size, the running queue's length (as on your board)",
               "S: number of tokens per step, all requests together",
               "L: one request's prefill tokens per step (zero: no cap)",
-              "G: total GPU memory allocated for inference")
+              "G: total GPU memory allocated for inference",
+              "")
 CUT_DEF = ["cut: how many cached tokens", "to load, counted after the GPU", "part (the black line). n_C, n_S:",
            "cached tokens in CPU memory,", "on the drive. The tokens after", "the cut are recomputed."]
 CUT_VALUES = ("zero", "n_C", "n_C + n_S")          # the cut of each row (user 09-29: "which case is cut = 0? can you show it?")
@@ -393,7 +396,7 @@ def fig_02(out):
     # ---- C. the equations: the five terms named in one sum (user 09-29: "here we only have four terms and what does first token
     # means?" -- T_load is split into T_CPU and T_SSD, "first token" is TTFT and says where it is counted from)
     EY = 356
-    rrect(s, 40, EY, 1200, 182, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    rrect(s, 40, EY, 1200, 200, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     # the load terms in the two-case form: a tier the cut loads nothing from costs zero, its wait included (user 09-29: "if cut is
     # zero T_CPU(0) = W_C + bytes_C / R_C = 0, right?" -- not as written; "go ahead, apply the two-case form")
     # one line each (user 09-29: "can you make one line version for t_cpu and t_ssd"): the formula, then its case in words
@@ -420,7 +423,7 @@ def fig_02(out):
         fit(s, 650, dy, b, 12, right=1228, fill=MUTED)
 
     # ---- D. the assumptions, in plain words
-    AY = 562
+    AY = 572
     label(s, 40, AY, "WHAT THE MODEL ASSUMES", MUTED, size=11, right=400)
     assumptions = [
         "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",
@@ -429,7 +432,7 @@ def fig_02(out):
         "the decision is taken once per engine, on the scheduler side, where the batch and the waiting reads are known",
     ]
     for i, a in enumerate(assumptions):
-        ay = AY + 20 + i * 19
+        ay = AY + 19 + i * 18
         s.circle(52, ay - 5, 3, INK) if hasattr(s, "circle") else fit(s, 44, ay, "\u00b7", 16, right=56, fill=INK)
         fit(s, 64, ay, a, 13, right=1240, fill=INK)
 

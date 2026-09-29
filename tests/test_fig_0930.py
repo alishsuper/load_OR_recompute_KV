@@ -127,7 +127,9 @@ class FigTest(unittest.TestCase):
             text = flat.lower()
             self.assertNotIn("scheduling", text, name)
             self.assertNotIn("backlog", text, name)
-            self.assertIsNone(re.search(r"\bqueues?\b", text), f"{name}: say 'waiting reads', never 'queue'")
+            # "queue" only in vLLM's own two names, as the professors' board uses them (user 09-29); the tier has waiting reads
+            bare = text.replace("waiting queue", "").replace("running queue", "")
+            self.assertIsNone(re.search(r"\bqueues?\b", bare), f"{name}: say 'waiting reads', never 'queue'")
             self.assertIn("waiting reads", text, name)
 
     def test_the_required_sentence_is_printed(self):
@@ -139,7 +141,7 @@ class FigTest(unittest.TestCase):
         text = self.flat["03_where_and_when.svg"]
         self.assertIn("SCHEDULER", text)
         self.assertIn("TP WORKER", text)
-        order = ["arrival", "waits for a batch", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
+        order = ["arrival", "waiting queue", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
         cursor = 0                       # each stage must appear AFTER the previous one, wherever the word also occurs earlier
         for w in order:
             p = text.find(w, cursor)
@@ -260,6 +262,7 @@ class FigTest(unittest.TestCase):
                       "wait in line + transfer time", "n_C, n_S:"):
             self.assertIn(piece, text)
         self.assertNotIn("TTFT(cut) =", text)
+        self.assertIn("B: batch size, the running queue's length (as on your board)", text)
         self.assertNotIn("c_g", text)                    # renamed t_block (user 09-29)
 
     # ------------------------------------------------------------------ 03: the decision
