@@ -400,7 +400,8 @@ def fig_02(out):
             # the five terms only; their sum and the choice are the decision slide's (user 09-29: "in this slide we should just
             # five term definitions, ttft can be shown later")
             # formulas for the last two as well (user 09-29: "please add t_gpu and t_dec formula or definition in slide 2")
-            ("T_GPU  =  c_g \u00b7 blocks checked", "c_g per block of vLLM's GPU index, to the first miss; same for every cut", SLATE),
+            ("T_GPU  =  t_block \u00b7 blocks checked", "t_block: time to check one block, up to the first miss; same for every cut",
+             SLATE),   # renamed from c_g (user 09-29: "rename c_g to t_block")
             ("t_dec  =  t_lookup + t_price", "round trip to LMCache's index, plus pricing the three cuts; never zero", GREEN)]
     for i, (eq, why, c) in enumerate(rows):
         ry = EY + 72 + i * 24

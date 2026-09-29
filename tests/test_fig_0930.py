@@ -252,13 +252,14 @@ class FigTest(unittest.TestCase):
                       "T_SSD(cut) = W_S + bytes_S(cut) / R_S if cut > n_C; zero otherwise",
                       "T_rec(cut) = p(B, G) \u00b7 (N \u2212 n_GPU \u2212 cut)", "n_GPU: those already on the GPU",
                       " ".join(f.CUT_DEF),
-                      "T_GPU = c_g \u00b7 blocks checked", "t_dec = t_lookup + t_price",   # user 09-29: formulas for both
-                      "c_g per block of vLLM's GPU index, to the first miss; same for every cut",
+                      "T_GPU = t_block \u00b7 blocks checked", "t_dec = t_lookup + t_price",   # user 09-29: formulas for both
+                      "t_block: time to check one block, up to the first miss; same for every cut",
                       "round trip to LMCache's index, plus pricing the three cuts; never zero",
                       "G: total GPU memory allocated for inference", "S: number of tokens per step", "B: batch size", "N: prompt tokens",
                       "wait in line + transfer time", "n_C, n_S:"):
             self.assertIn(piece, text)
         self.assertNotIn("TTFT(cut) =", text)
+        self.assertNotIn("c_g", text)                    # renamed t_block (user 09-29)
 
     # ------------------------------------------------------------------ 03: the decision
     def test_the_decision_adds_the_five_terms_and_states_the_choice(self):
