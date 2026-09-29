@@ -30,7 +30,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fig_1on1 import INK, MUTED, GRID, RED, BLUE, GREEN, Svg, _blend                    # noqa: E402
-from fig_0831 import rrect, head, write, poly, AMBER, PURPLE, SLATE                       # noqa: E402
+from fig_0831 import rrect, head, write, poly, polyline, AMBER, PURPLE, SLATE                       # noqa: E402
 from fig_0903 import fit, label, box, arrow_v, arrow_h, footer, centered, para, card            # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,7 +49,10 @@ STRIP = (("who decides", "each TP worker, inside the storage backend", "the sche
 # The deck is the eight slides of the 09-29 plan (docs/proposal/outline_2026-09-27.md); a figure is numbered by its place in
 # that plan, so a slide still to be drawn leaves its number free (01 is the question slide).
 DECK_SLIDES = 8
-SLIDES = {1: ("01_the_question", "the question"), 2: ("02_where_and_when", "where and when"), 3: ("03_the_model", "the model")}
+SLIDES = {1: ("01_the_question", "the question"), 2: ("02_where_and_when", "where and when"), 3: ("03_the_model", "the model"),
+          4: ("04_break_even_moves", "proposition 1"), 5: ("05_deciding_has_a_price", "proposition 2"),
+          6: ("06_where_it_sits", "where it sits"), 7: ("07_how_we_test_it", "how we will test it"),
+          8: ("08_open_problem_and_ask", "the open problem and the ask")}
 
 # One x-grid for both panels: WHEN is the column, and it is the same column in both.
 SCHED = [(150, 236, "arrival", MUTED),
@@ -358,6 +361,308 @@ def fig_03(out):
         fit(s, 64, ay, a, 13, right=1240, fill=INK)
 
     takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state sits on the load path; deciding costs on both.")
+    write(s, out)
+
+
+# ---------------------------------------------------------------------- schematic plots (no values on either axis)
+class Plot:
+    """Axes with an origin at (ox, oy); u grows right, v grows up, both in pixels. Nothing on the axes but their names."""
+
+    def __init__(self, s, ox, oy, uw, vh, xname, yname):
+        self.s, self.ox, self.oy, self.uw, self.vh = s, ox, oy, uw, vh
+        arrow_h(s, ox, ox + uw + 16, oy, INK, width=1.5, size=6)
+        arrow_v(s, ox, oy, oy - vh - 16, INK, width=1.5, size=6)
+        fit(s, ox + uw + 16, oy - 10, xname, 12, left=ox, anchor="end", fill=MUTED)
+        fit(s, ox + 10, oy - vh - 6, yname, 12, right=ox + uw, fill=MUTED)
+
+    def xy(self, u, v):
+        return self.ox + u, self.oy - v
+
+    def curve(self, f, col, width=2.5, dashed=False, u0=0, u1=None, n=40):
+        u1 = self.uw if u1 is None else u1
+        pts = [self.xy(u0 + (u1 - u0) * i / n, f(u0 + (u1 - u0) * i / n)) for i in range(n + 1)]
+        if dashed:
+            for i in range(0, n, 2):
+                self.s.line(*pts[i], *pts[i + 1], col, width)
+        else:
+            polyline(self.s, pts, col, width)
+
+    def mark(self, u, v, col, r=5):
+        x, y = self.xy(u, v)
+        self.s.dashed(x, y + r, x, self.oy, col, 1.2, dash=5, gap=4)
+        self.s.circle(x, y, r, col)
+
+    def swatch(self, x, y, col, dashed=False, width=2.5):
+        if dashed:
+            for k in range(3):
+                self.s.line(x + k * 10, y, x + k * 10 + 6, y, col, width)
+        else:
+            self.s.line(x, y, x + 26, y, col, width)
+
+
+# ====================================================================== 4
+def fig_04(out):
+    """PROPOSITION 1 (09-29, "let's work on the remaining slides"). The break-even length, derived on the slide from the model of
+    slide 3 for the all-or-nothing cut on one tier: L* = W_S / (p(B, G) - b / R_S). What moves it, in words and as a schematic
+    plot with no value on either axis. Their fixed token length is this rule with the state frozen (outline P1)."""
+    s = Svg("Slide 4: proposition 1 -- set the two paths equal and the break-even length contains the tier's waiting reads and "
+            "rate and the GPU's price per token; a schematic plot shows it move; no measured number")
+    shead(s, 4, "Proposition 1: the break-even length moves with the engine's state",
+          "Set the two paths equal and solve for the length: the answer contains the tier's state and the GPU's price per token.")
+
+    # ---- left: the derivation
+    label(s, 40, 112, "SET THE TWO PATHS EQUAL (LOAD ALL OR NOTHING)", MUTED, size=11, right=610)
+    rrect(s, 40, 124, 570, 176, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    fit(s, 60, 156, "load it all:", 14, right=230, fill=RED, weight="bold")
+    fit(s, 236, 156, "W_S  +  b · L / R_S", 15, right=600, fill=RED, weight="bold")
+    fit(s, 60, 188, "recompute it all:", 14, right=230, fill=BLUE, weight="bold")
+    fit(s, 236, 188, "p(B, G) · L", 15, right=600, fill=BLUE, weight="bold")
+    s.line(60, 204, 590, 204, GRID, 1)
+    fit(s, 60, 234, "equal at", 14, right=230, fill=GREEN, weight="bold")
+    fit(s, 236, 234, "L*  =  W_S / ( p(B, G)  −  b / R_S )", 17, right=600, fill=GREEN, weight="bold")
+    para(s, 60, 262, ["b: bytes per token.  Longer than L*: load it.  Shorter: recompute it.",
+                      "If the tier moves a token slower than the GPU recomputes it, recompute."],
+         size=12, lh=18, right=600, fill=MUTED)
+
+    label(s, 40, 336, "WHAT MOVES IT", MUTED, size=11, right=610)
+    moves = [(RED, "the tier gets busy: more waiting reads, a lower rate", "L* rises: load fewer hits"),
+             (BLUE, "the GPU gets busy: a larger batch, a higher price per token", "L* falls: load more hits"),
+             (GREEN, "a faster GPU: a lower price per token", "L* rises: recompute more hits")]
+    for i, (c, cause, effect) in enumerate(moves):
+        y = 362 + i * 50
+        rrect(s, 40, y - 16, 6, 38, c, rx=3)
+        fit(s, 58, y, cause, 13, right=610, fill=INK)
+        fit(s, 58, y + 18, effect, 13, right=610, fill=c, weight="bold")
+
+    card(s, 40, 516, 570, 132, SLATE, tint=0.06)
+    para(s, 60, 548, ["A fixed token length is this rule with the state frozen. It",
+                      "equals L* at one state. Away from it, every hit between the",
+                      "fixed length and L* takes the slower path: it loads while the",
+                      "tier is busy and recomputes while the GPU is."], size=13, lh=21, right=600)
+
+    # ---- right: the schematic plot
+    P = Plot(s, 690, 600, 520, 430, "prompt length L", "time to the first token")
+    rec, rec_busy = (lambda u: 0.40 * u), (lambda u: 0.70 * u)
+    load, load_busy = (lambda u: 60 + 0.16 * u), (lambda u: 100 + 0.17 * u)
+    P.curve(rec, BLUE)
+    P.curve(rec_busy, BLUE, dashed=True, u1=520 * 0.8)
+    P.curve(load, RED)
+    P.curve(load_busy, RED, dashed=True)
+    marks = [(60 / 0.24, INK, "this state"), (100 / 0.23, RED, "tier busy"), (60 / 0.54, BLUE, "GPU busy")]
+    for u, c, name in marks:
+        f = load_busy if c is RED else load
+        P.mark(u, f(u), c)
+        x = P.ox + u
+        centered(s, x, P.oy + 20, "L*", 13, x - 40, x + 40, fill=c, weight="bold")
+        centered(s, x, P.oy + 36, name, 11, x - 44, x + 44, fill=c)
+    lx, ly = 716, 204
+    legend = [(BLUE, False, "recompute, this batch"), (BLUE, True, "recompute, a busy GPU"),
+              (RED, False, "load, this tier"), (RED, True, "load, a busy tier")]
+    for i, (c, d, name) in enumerate(legend):
+        P.swatch(lx, ly + i * 22 - 4, c, dashed=d)
+        fit(s, lx + 36, ly + i * 22, name, 12, right=960, fill=c)
+
+    takeaway(s, "The break-even length is a function of the state: a fixed token length is right at one state only.")
+    write(s, out)
+
+
+# ====================================================================== 5
+def fig_05(out):
+    """PROPOSITION 2. A decision can save at most the gap between the two paths and costs t_dec on every hit it looks at, so it
+    pays only where the expected gap exceeds its cost. The regime map is a schematic; the faster-GPU curve is labelled a
+    PREDICTION (the decision runs on the host and does not get cheaper with the GPU) -- argued here, tested in slide 7's plan."""
+    s = Svg("Slide 5: proposition 2 -- a decision pays only where the gap it can close exceeds its own cost; a schematic "
+            "regime map over engine load, with the faster GPU as a prediction; no measured number")
+    shead(s, 5, "Proposition 2: deciding pays only when the gap it can close is larger than its cost",
+          "Choosing the faster path is itself a cost, paid on every hit the rule looks at, whichever path wins.")
+
+    label(s, 40, 112, "THE ARGUMENT", MUTED, size=11, right=610)
+    y = para(s, 40, 140, ["On one hit, a decision can save at most the gap", "between the two paths:"], size=14, lh=20, right=610)
+    fit(s, 60, y + 8, "| T_load  −  T_rec |", 16, right=600, fill=INK, weight="bold")
+    y = para(s, 40, y + 44, ["It costs t_dec on every hit it looks at. So it pays only", "where the expected gap is larger than that:"],
+             size=14, lh=20, right=610)
+    rrect(s, 40, y - 6, 570, 44, _blend(GREEN, 0.10), stroke=GREEN, sw=1.5, rx=6)
+    centered(s, 325, y + 22, "E | T_load  −  T_rec |   >   t_dec", 17, 50, 600, fill=GREEN, weight="bold")
+
+    label(s, 40, 348, "WHAT IT PREDICTS", MUTED, size=11, right=610)
+    preds = [("At light load", ["both paths are fast and the gap is small:", "the cheapest rule is right."]),
+             ("Under heavy load", ["the tier's waiting reads and the GPU's batch", "pull the paths apart: deciding is worth its cost."]),
+             ("Where to decide", ["once per engine, on the scheduler side,", "not once in every worker."]),
+             ("On a faster GPU", ["recompute gets cheaper; the decision runs on the", "host and does not, so it pays at a heavier load."])]
+    yy = 374
+    for head_, body in preds:
+        fit(s, 40, yy, head_, 13, right=170, fill=INK, weight="bold")
+        yy = para(s, 176, yy, body, size=13, lh=19, right=620) + 10
+
+    # ---- right: the regime map
+    gap, gap_fast, cost = (lambda u: 20 + 0.0013 * u * u), (lambda u: 12 + 0.0008 * u * u), 120
+    ub, ubf = ((cost - 20) / 0.0013) ** 0.5, ((cost - 12) / 0.0008) ** 0.5
+    s.rect(690 + 1, 600 - 430, ub - 1, 429, _blend(SLATE, 0.07))          # the regions first, so the axes draw over them
+    s.rect(690 + ub, 600 - 430, 520 - ub, 429, _blend(GREEN, 0.08))
+    P = Plot(s, 690, 600, 520, 430, "engine load, light to heavy", "time")
+    centered(s, P.ox + ub / 2, 190, "the cheapest rule is right", 13, P.ox + 4, P.ox + ub - 4, fill=SLATE, weight="bold")
+    centered(s, P.ox + (ub + 520) / 2, 190, "deciding pays", 13, P.ox + ub + 4, P.ox + 520, fill=GREEN, weight="bold")
+    P.curve(lambda u: cost, GREEN, width=2.5)
+    P.curve(gap, INK)
+    P.curve(gap_fast, INK, dashed=True)
+    P.mark(ub, cost, INK)
+    P.mark(ubf, cost, MUTED)
+    centered(s, P.ox + ub, P.oy + 20, "this GPU", 11, P.ox + ub - 44, P.ox + ub + 44, fill=INK, weight="bold")
+    centered(s, P.ox + ubf, P.oy + 20, "faster GPU", 11, P.ox + ubf - 44, P.ox + ubf + 44, fill=MUTED, weight="bold")
+    lx, ly = 716, 238
+    for i, (c, d, name) in enumerate([(INK, False, "the gap, this GPU"), (INK, True, "the gap, a faster GPU (prediction)"),
+                                      (GREEN, False, "the cost of deciding, t_dec")]):
+        P.swatch(lx, ly + i * 22 - 4, c, dashed=d)
+        fit(s, lx + 36, ly + i * 22, name, 12, right=P.ox + ub - 6, fill=c)
+
+    takeaway(s, "A rule that decides must price its own decision: at light load the cheapest rule wins.")
+    write(s, out)
+
+
+# ====================================================================== 6
+# Every cell is a claim about someone else's system, read in full and quoted at source (docs/analysis/reference_notes/,
+# RELATED_WORK.md, outline section 5). The minimum over path times is Mooncake's structure and the slide says so.
+RELATED_ROWS = (
+    ("LMCache", "a fixed token count, off by default", "no", "no", "no"),
+    ("MTDS", "the reused length, matched to a policy; load times recorded", "recorded, not at the hit", "no: batch held fixed", "no"),
+    ("py-kvcache", "a break-even length calibrated before serving", "modelled in code", "modelled in code", "no"),
+    ("Mooncake", "estimators fitted offline; the fastest of the paths", "no", "predicted offline", "asserted negligible"),
+    ("SGLang HiCache", "a fixed length, a timeout, a GPU-ready bit", "no", "one bit, not the default", "no"),
+    ("llm-d", "a crossover calibrated per deployment, at the router", "no", "picks the peer only", "no"),
+    ("ours", "the state of both paths at the hit", "the waiting reads and rate", "the batch's price per token", "counted on every hit"),
+)
+RELATED_COLS = ((40, 196, "system"), (196, 612, "its decision is a function of"), (612, 822, "the tier at the hit"),
+                (822, 1032, "the GPU at the hit"), (1032, 1240, "cost of deciding"))
+
+
+def fig_06(out):
+    """WHERE IT SITS. One table, by what each decision is a FUNCTION OF (outline section 5); never "first to consider GPU load"
+    (HiCache reads it as a bit, py-kvcache's code models it, Mooncake predicts it). FairCache and BatchLLM -- the two papers the
+    professors matched to this work -- in one box: both order requests, upstream of this decision, composable with it."""
+    s = Svg("Slide 6: where it sits -- six shipped or published decisions and ours, by what each is a function of and whether it "
+            "reads the tier, the GPU and its own cost at the hit; FairCache and BatchLLM placed upstream")
+    shead(s, 6, "Where it sits: what each system's decision is a function of",
+          "Six systems already choose between loading and recomputing. They differ in what the choice reads, and when.")
+    TY, HH, RH = 104, 34, 44
+    rrect(s, 40, TY, 1200, HH, _blend(SLATE, 0.14), rx=6)
+    for x0, x1, name in RELATED_COLS:
+        fit(s, x0 + 12, TY + 22, name, 13, right=x1 - 6, fill=INK, weight="bold")
+    for i, row in enumerate(RELATED_ROWS):
+        y0 = TY + HH + i * RH
+        ours = row[0] == "ours"
+        if ours:
+            rrect(s, 40, y0 + 2, 1200, RH - 2, _blend(GREEN, 0.12), stroke=GREEN, sw=1.5, rx=6)
+        else:
+            s.line(40, y0 + RH, 1240, y0 + RH, GRID, 1)
+        for (x0, x1, _), cell in zip(RELATED_COLS, row):
+            col = GREEN if ours else (MUTED if cell == "no" else INK)
+            fit(s, x0 + 12, y0 + 28, cell, 13, right=x1 - 6, fill=col, weight="bold" if ours or x0 == 40 else "normal")
+    y = TY + HH + len(RELATED_ROWS) * RH + 34
+    para(s, 40, y, ["The structure, the fastest of the path times, is Mooncake's. What is new is that both paths are read at the hit,",
+                    "in the run, and that the decision's own cost is counted rather than assumed away."], size=14, lh=20, right=1240)
+    card(s, 40, y + 44, 1200, 92, PURPLE, tint=0.06)
+    label(s, 60, y + 70, "UPSTREAM OF THIS DECISION", MUTED, size=11, right=700)
+    para(s, 60, y + 96, ["FairCache chooses which tenant runs next and which block to evict. BatchLLM chooses which requests run together",
+                         "so a shared prefix stays on the GPU. Both order requests; neither chooses between loading and recomputing a hit."],
+         size=13, lh=19, right=1230)
+    takeaway(s, "Each of the six decides by length, by a model calibrated before serving, or by one bit; ours reads the state.")
+    write(s, out)
+
+
+# ====================================================================== 7
+PLAN_ROWS = (
+    ("Proposition 1", "the break-even length moves",
+     ["a sweep over prefix length and", "batch size, at a quiet tier and at one", "with waiting reads, on two GPUs"],
+     ["the crossing length moves with", "the batch and with the tier's wait"],
+     ["one length separates the two", "paths at every state"]),
+    ("Proposition 2", "deciding has a price",
+     ["the rule against a fixed length,", "at light and at heavy load, on two", "GPUs, every decision's cost recorded"],
+     ["it ties at light load, wins under", "heavy load, and starts to pay at a", "heavier load on the faster GPU"],
+     ["it loses at light load by more than", "its decision's cost, or never wins"]),
+    ("The price per token", "the model's second assumption",
+     ["the price read in the run against", "a profile taken offline, at every", "batch size"],
+     ["the two agree within a band at", "every batch size"],
+     ["they part beyond the band at", "some batch size"]),
+    ("Proposition 3", "the engine's optimum, open",
+     ["a rule that prices the delay it", "adds to others, against the rule", "that serves one request"],
+     ["it lowers the time to the first", "token over all requests"],
+     ["pricing the others' delay", "changes no decision"]),
+)
+PLAN_COLS = ((40, 250, "what is tested"), (250, 600, "the experiment"), (600, 920, "confirmed if"), (920, 1240, "refuted if"))
+
+
+def fig_07(out):
+    """HOW WE WILL TEST IT (outline section 4, corrected 09-29: a plan, no results, no numbers). Per proposition the experiment
+    and what would confirm or refute it; the first experiment is the sweep over the professors' two variables."""
+    s = Svg("Slide 7: how we will test it -- per proposition, the experiment and what would confirm or refute it; a plan, "
+            "no results")
+    shead(s, 7, "How we will test each proposition",
+          "A plan, not results: for each proposition, the experiment and what would confirm it or refute it.")
+    TY, HH, RH = 104, 34, 110
+    rrect(s, 40, TY, 1200, HH, _blend(SLATE, 0.14), rx=6)
+    for x0, x1, name in PLAN_COLS:
+        fit(s, x0 + 12, TY + 22, name, 13, right=x1 - 6, fill=INK, weight="bold")
+    for i, (name, sub, exp, yes, no) in enumerate(PLAN_ROWS):
+        y0 = TY + HH + i * RH
+        s.line(40, y0 + RH, 1240, y0 + RH, GRID, 1)
+        fit(s, 52, y0 + 30, name, 15, right=244, fill=INK, weight="bold")
+        fit(s, 52, y0 + 50, sub, 12, right=244, fill=MUTED)
+        para(s, 262, y0 + 30, exp, size=13, lh=19, right=594)
+        para(s, 612, y0 + 30, yes, size=13, lh=19, right=914, fill=GREEN)
+        para(s, 932, y0 + 30, no, size=13, lh=19, right=1234, fill=RED)
+    fit(s, 40, TY + HH + len(PLAN_ROWS) * RH + 30,
+        "Each proposition can fail, and the plan says how it would.", 14, right=1240, fill=MUTED)
+    takeaway(s, "The first experiment sweeps the two variables you raised: token length and GPU load.")
+    write(s, out)
+
+
+# ====================================================================== 8
+def fig_08(out):
+    """THE OPEN PROBLEM AND THE ASK. Proposition 3 drawn as the GPU's timeline with and without this request's recompute: the
+    others' prefills move later. Either path spends a shared resource (a recompute the GPU's time, a load the tier's). The
+    engine-optimal condition in one line. The ask from outline section 6, as three bullets."""
+    s = Svg("Slide 8: the open problem and the ask -- a recompute delays the requests behind it on the GPU, so the request's "
+            "fastest path is not the engine's; what we ask for")
+    shead(s, 8, "Proposition 3, open: the request's fastest path is not the engine's",
+          "A recompute spends GPU time that the requests behind it wait for; a load adds to the tier's waiting reads.")
+
+    label(s, 40, 112, "THE GPU'S TIMELINE, TWO WAYS", MUTED, size=11, right=700)
+    X0, W = 170, 118
+    rows = [("if it loads", 150, [("A", SLATE), ("B", SLATE), ("C", SLATE)], 0),
+            ("if it recomputes", 236, [("this request", BLUE), ("A", SLATE), ("B", SLATE), ("C", SLATE)], 0)]
+    for name, y, blocks, _ in rows:
+        fit(s, 40, y + 26, name, 13, right=164, fill=INK, weight="bold")
+        x = X0
+        for txt, c in blocks:
+            w = 150 if txt == "this request" else W
+            stage(s, x, x + w - 6, y, y + 40, txt if txt == "this request" else f"prefill {txt}", c, size=13, tint=0.14, sw=1.5)
+            x += w
+    s.dashed(X0, 140, X0, 300, MUTED, 1.2)
+    s.dashed(X0 + 150, 226, X0 + 150, 300, BLUE, 1.2)
+    arrow_h(s, X0 + 4, X0 + 146, 296, BLUE, width=2, size=6)
+    fit(s, X0 + 160, 300, "every request behind it starts this much later", 12, right=700, fill=BLUE)
+    arrow_h(s, X0, 700, 330, MUTED, width=1.5, size=6)
+    fit(s, 700, 350, "time on the GPU", 11, left=X0, anchor="end", fill=MUTED)
+
+    rrect(s, 40, 380, 660, 150, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    label(s, 60, 406, "THE ENGINE'S RULE", MUTED, size=11, right=680)
+    para(s, 60, 432, ["Take the path with the least time for this request plus the", "delay it adds to the requests behind it:"],
+         size=14, lh=20, right=690)
+    centered(s, 370, 490, "recompute if   T_rec + D_GPU   <   T_load + D_tier", 16, 50, 690, fill=BLUE, weight="bold")
+    fit(s, 60, 516, "D: the delay a path adds to the others, on the GPU or on the tier.", 12, right=690, fill=MUTED)
+    para(s, 40, 562, ["The model answers the first two propositions for one request. Pricing", "the others' delay is the part we propose, not the part we have."],
+         size=13, lh=19, right=700, fill=MUTED)
+
+    card(s, 740, 104, 500, 486, GREEN, tint=0.05)
+    label(s, 760, 134, "WHAT WE ASK FOR", MUTED, size=11, right=1230)
+    asks = [["Approval of the test plan, starting with", "the sweep over token length and GPU load."],
+            ["Agreement on the engine's rule as the", "next step: price the delay each path", "adds to the others."],
+            ["A drive beside the A100, so the load", "path can be tested on a second machine."]]
+    y = 182
+    for lines in asks:
+        s.circle(768, y - 5, 4, GREEN)
+        y = para(s, 784, y, lines, size=16, lh=24, right=1230) + 40
+    takeaway(s, "The model answers for one request; the engine's optimum is the open problem we propose next.")
     write(s, out)
 
 

@@ -1,7 +1,8 @@
 """tools/fig_0930.py -- the figures for the Wed 2026-09-30 meeting (moved from 10-02 on 09-24): the proposal deck, T119.
 
-A figure is numbered by its place in the eight-slide plan of 09-29 (the question = 01, where and when = 02, the model = 03), so a
-file name, its header counter and the plan agree (user 09-29: "wait how about slide 2?" and "wait how about slide 1?").
+A figure is numbered by its place in the eight-slide plan of 09-29 (the question, where and when, the model, proposition 1,
+proposition 2, where it sits, how we will test it, the open problem and the ask), so a file name, its header counter and the plan
+agree (user 09-29: "wait how about slide 2?", "wait how about slide 1?", "let's work on the remaining slides").
 
 WHAT IS PINNED, and why each rule exists:
   * NO MEASURED NUMBER on the figure (registration T116). The professors asked WHERE and WHEN; a number would turn a schematic
@@ -23,6 +24,12 @@ WHAT IS PINNED, and why each rule exists:
   * the model (03) draws both paths as the stages they spend time in, prints the three equations, and states the four
     assumptions in words, including that the price per token is read only from requests large enough to price (the
     estimator defect found in T131); token length and GPU load are named on the recompute path, the tier's state on the load.
+  * propositions 1 and 2 (04, 05) are derived ON the slide from the model of 03 and drawn as schematic plots with no value on
+    either axis; the faster-GPU curve of 05 is labelled a prediction, and 07 tests it.
+  * where it sits (06) states each system by what its decision is a function of -- cells taken from the reference notes -- credits
+    Mooncake with the structure, and never says "first"; FairCache and BatchLLM sit upstream, in one box.
+  * how we will test it (07) gives every proposition a confirm AND a refute cell: a plan, no results.
+  * the open problem (08) states the engine's rule with a delay on BOTH paths (GPU and tier) and the ask as three items.
   * the meeting folder is self-contained: svg + png + editable pptx per figure, README naming each, render.sh, deck.pptx.
 """
 import os
@@ -41,8 +48,10 @@ DECK = f.DECK
 
 
 def _scrub(text):
-    """Remove the only digits a schematic may carry: the meeting date and the slide counter."""
-    return re.sub(r"slide \d+ of \d+", "", text.replace("09-30", ""))
+    """Remove the only digits a schematic may carry: the meeting date, the slide counter, a proposition's name and the A100's."""
+    text = re.sub(r"slide \d+ of \d+", "", text.replace("09-30", ""))
+    text = re.sub(r"(?i)proposition \d", "", text)
+    return text.replace("A100", "")
 
 
 def _flat(path):
@@ -83,6 +92,7 @@ class FigTest(unittest.TestCase):
     def test_a_figure_is_numbered_by_its_place_in_the_plan(self):
         """File prefix, header counter and plan agree: where and when is slide 2, the model slide 3, of eight."""
         self.assertEqual(f.DECK_SLIDES, 8)
+        self.assertEqual(sorted(f.SLIDES), list(range(1, f.DECK_SLIDES + 1)), "every slide of the plan is drawn")
         self.assertEqual(f.SLIDES[1][0], "01_the_question")
         self.assertEqual(f.SLIDES[2][0], "02_where_and_when")
         self.assertEqual(f.SLIDES[3][0], "03_the_model")
@@ -231,6 +241,78 @@ class FigTest(unittest.TestCase):
         for piece in ("from the loads that just finished", "a recent average, not the worst case",
                       "read only from requests large enough to price", "so the two paths add rather than overlap",
                       "once per engine, on the scheduler side"):
+            self.assertIn(piece, text)
+
+    # ------------------------------------------------------------------ 04, 05: the two propositions
+    def test_proposition_one_derives_the_break_even_length_on_the_slide(self):
+        text = self.flat["04_break_even_moves.svg"]
+        self.assertIn("W_S + b \u00b7 L / R_S", text)
+        self.assertIn("p(B, G) \u00b7 L", text)
+        self.assertIn("L* = W_S / ( p(B, G) \u2212 b / R_S )", text)
+        for piece in ("L* rises: load fewer hits", "L* falls: load more hits", "L* rises: recompute more hits",
+                      "A fixed token length is this rule with the state frozen."):
+            self.assertIn(piece, text)
+
+    def test_proposition_one_marks_three_break_even_points_and_no_value(self):
+        text = self.flat["04_break_even_moves.svg"]
+        for name in ("GPU busy", "this state", "tier busy"):
+            self.assertIn(name, text)
+        self.assertIn("prompt length L", text)
+
+    def test_proposition_two_states_its_condition_and_labels_the_prediction(self):
+        text = self.flat["05_deciding_has_a_price.svg"]
+        self.assertIn("E | T_load \u2212 T_rec | > t_dec", text)
+        self.assertIn("the gap, a faster GPU (prediction)", text)
+        for piece in ("the cheapest rule is right", "deciding pays", "Where to decide", "once per engine, on the scheduler side,"):
+            self.assertIn(piece, text)
+
+    # ------------------------------------------------------------------ 06: where it sits
+    def test_every_system_is_stated_by_what_its_decision_is_a_function_of(self):
+        text = self.flat["06_where_it_sits.svg"]
+        for row in f.RELATED_ROWS:
+            self.assertEqual(len(row), len(f.RELATED_COLS), row[0])
+            for cell in row:
+                self.assertIn(cell, text, row[0])
+        self.assertEqual([r[0] for r in f.RELATED_ROWS][-1], "ours", "ours is the last row, set apart")
+
+    def test_mooncake_is_credited_and_nobody_is_called_first(self):
+        text = self.flat["06_where_it_sits.svg"]
+        self.assertIn("The structure, the fastest of the path times, is Mooncake's.", text)
+        self.assertIsNone(re.search(r"\bfirst\b", text.lower()), "never 'first' on the related-work slide")
+
+    def test_faircache_and_batchllm_sit_upstream(self):
+        text = self.flat["06_where_it_sits.svg"]
+        self.assertIn("UPSTREAM OF THIS DECISION", text)
+        self.assertIn("FairCache chooses which tenant runs next", text)
+        self.assertIn("BatchLLM chooses which requests run together", text)
+        self.assertIn("neither chooses between loading and recomputing a hit", text)
+
+    # ------------------------------------------------------------------ 07: the plan
+    def test_every_proposition_has_an_experiment_a_confirm_and_a_refute(self):
+        text = self.flat["07_how_we_test_it.svg"]
+        names = [r[0] for r in f.PLAN_ROWS]
+        self.assertEqual(names, ["Proposition 1", "Proposition 2", "The price per token", "Proposition 3"])
+        for name, sub, exp, yes, no in f.PLAN_ROWS:
+            self.assertTrue(exp and yes and no, name)
+            for ln in exp + yes + no:
+                self.assertIn(ln, text, name)
+        self.assertIn("A plan, not results", text)
+        self.assertIn("token length and GPU load", text)
+
+    def test_the_faster_gpu_prediction_of_slide_five_is_tested(self):
+        self.assertIn("heavier load on the faster GPU", self.flat["07_how_we_test_it.svg"])
+
+    # ------------------------------------------------------------------ 08: the open problem and the ask
+    def test_the_engine_rule_prices_a_delay_on_both_paths(self):
+        text = self.flat["08_open_problem_and_ask.svg"]
+        self.assertIn("recompute if T_rec + D_GPU < T_load + D_tier", text)
+        self.assertIn("the part we propose, not the part we have", text)
+        self.assertIn("every request behind it starts this much later", text)
+
+    def test_the_ask_has_three_items(self):
+        text = self.flat["08_open_problem_and_ask.svg"]
+        self.assertIn("WHAT WE ASK FOR", text)
+        for piece in ("Approval of the test plan", "Agreement on the engine's rule", "A drive beside the A100"):
             self.assertIn(piece, text)
 
     # ------------------------------------------------------------------ the folder is self-contained
