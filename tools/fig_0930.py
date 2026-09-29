@@ -79,6 +79,10 @@ BLOCK_DEFS_WORK = (("check the cache", "which chunks sit in CPU memory or on the
                    ("load: CPU or drive", "the chosen tokens' KV is copied to the GPU"),
                    ("prefill the rest", "the GPU computes KV for every token not loaded"))
 # The components inset of slide 2 (user 09-29: "ok, let's try" -- an architecture view as the other papers draw one, beside the lanes).
+# The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
+CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
+            ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
+            ("load all cached", ("used as it is", "load", "load", "recompute")))
 ARCH_SCHED = ("vLLM scheduler: CPU, one per engine",
               "each step it picks the batch and gives it GPU memory; the decision runs here",
               # the engine, defined where the word is used (user 09-29: "add the engine definition to the scheduler box")
@@ -312,29 +316,27 @@ def fig_02(out):
     shead(s, 2, "The model: two paths to the first token, one choice, and the price of choosing",
           "A cached prefix can be loaded or recomputed; which is faster depends on its length and on the engine's state at that moment.")
 
-    # ---- A. the prompt, split by where each part already sits; the cut
-    label(s, 40, 104, "ONE REQUEST'S PROMPT, L TOKENS", MUTED, size=11, right=400)
-    BY, BH = 112, 34
-    segs = [(40, 250, "already on the GPU", BLUE), (250, 470, "cached in CPU memory", AMBER),
-            (470, 780, "cached on the drive", RED), (780, 1000, "not cached", SLATE)]
-    for x0, x1, txt, c in segs:
-        stage(s, x0, x1, BY, BY + BH, txt, c, size=13, tint=0.14, sw=1.5)
-    CUT = 470
-    for x in (250, 780):                     # the other two places the cut may sit
-        s.line(x, BY - 6, x, BY + BH + 6, INK, 1)
-    s.line(CUT, BY - 10, CUT, BY + BH + 30, INK, 3)
-    fit(s, CUT + 6, BY - 12, "the cut", 12, right=560, fill=INK, weight="bold")
-    centered(s, 145, BY + BH + 32, "used as it is", 12, 40, 248, fill=MUTED)
-    # what the cut splits: load to its left (the cached part), recompute to its right
-    s.line(250, BY + BH + 16, CUT - 4, BY + BH + 16, RED, 3)
-    centered(s, (250 + CUT) / 2, BY + BH + 32, "LOAD this part", 12, 250, CUT - 4, fill=RED, weight="bold")
-    s.line(CUT + 4, BY + BH + 16, 1000, BY + BH + 16, BLUE, 3)
-    centered(s, (CUT + 1000) / 2, BY + BH + 32, "RECOMPUTE this part", 12, CUT + 4, 1000, fill=BLUE, weight="bold")
-    para(s, 1016, BY + 10, ["The cut has three places: load", "nothing, the CPU part, or every", "cached token."],
-         size=12, lh=16, right=1240, fill=MUTED)
+    # ---- A. the prompt, split by where each part already sits, drawn once per cut: the three choices side by side (user
+    # 09-29: the single example cut read as "cached in CPU memory is always loaded"; "let's try second")
+    label(s, 40, 104, "ONE REQUEST'S PROMPT, L TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
+    SEGX = [(200, 370, "already on the GPU"), (370, 580, "cached in CPU memory"), (580, 820, "cached on the drive"),
+            (820, 1000, "not cached")]
+    for x0, x1, name in SEGX:
+        centered(s, (x0 + x1) / 2, 126, name, 12, x0 + 2, x1 - 2, fill=MUTED, weight="bold")
+    RH, RG, RY0 = 24, 6, 134
+    for k, (name, cells) in enumerate(CUT_ROWS):
+        y0 = RY0 + k * (RH + RG)
+        fit(s, 40, y0 + 17, name, 13, right=194, fill=INK, weight="bold")
+        for (x0, x1, _), cell in zip(SEGX, cells):
+            col = {"used as it is": SLATE, "load": RED, "recompute": BLUE}[cell]
+            stage(s, x0, x1, y0, y0 + RH, cell, col, size=12, tint=0.16 if cell != "used as it is" else 0.08, sw=1.2)
+        cut_x = SEGX[k][1]                         # the cut: where loading stops and recomputing starts
+        s.line(cut_x, y0 - 3, cut_x, y0 + RH + 3, INK, 3.5)
+    para(s, 1016, RY0 + 12, ["The cut (black line): where", "loading stops and recomputing", "starts. The decision picks one",
+                             "of the three for each request."], size=12, lh=16, right=1240, fill=MUTED)
 
     # ---- B. the two paths, as the stages they spend time in
-    DY = 226
+    DY = 244
     diamond(s, 64, DY + 46, GREEN, r=14)
     centered(s, 64, DY + 84, "decide", 12, 30, 100, fill=GREEN, weight="bold")
     centered(s, 64, DY + 100, "costs t_dec", 11, 22, 108, fill=GREEN)

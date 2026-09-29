@@ -249,8 +249,16 @@ class FigTest(unittest.TestCase):
         text = self.flat["02_the_model.svg"]
         order = [text.index(x) for x in ("already on the GPU", "cached in CPU memory", "cached on the drive", "not cached")]
         self.assertEqual(order, sorted(order), "the prompt's parts are drawn in prefix order")
-        for piece in ("the cut", "LOAD this part", "RECOMPUTE this part", "used as it is"):
-            self.assertIn(piece, text)
+        self.assertIn("The cut (black line): where", text)
+
+    def test_all_three_cuts_are_drawn_so_the_cpu_part_can_be_recomputed(self):
+        """User 09-29: one example cut read as "cached in CPU memory is always loaded"; each choice is now its own row, and in
+        the first the CPU part is recomputed. The GPU part is used as it is in every row."""
+        text = self.flat["02_the_model.svg"]
+        self.assertIn("load nothing used as it is recompute recompute recompute", text)
+        self.assertIn("load the CPU part used as it is load recompute recompute", text)
+        self.assertIn("load all cached used as it is load load recompute", text)
+        self.assertEqual([r[1][0] for r in f.CUT_ROWS], ["used as it is"] * 3)
 
     def test_the_professors_two_variables_sit_on_the_recompute_path(self):
         text = self.flat["02_the_model.svg"]
