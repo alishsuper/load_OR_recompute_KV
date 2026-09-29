@@ -141,7 +141,7 @@ class FigTest(unittest.TestCase):
         text = self.flat["03_where_and_when.svg"]
         self.assertIn("SCHEDULER", text)
         self.assertIn("TP WORKER", text)
-        order = ["arrival", "waiting queue", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
+        order = ["arrival", "waiting queue", "next in line", "GPU prefix match", "lookup", "joins the running queue", "first token"]
         cursor = 0                       # each stage must appear AFTER the previous one, wherever the word also occurs earlier
         for w in order:
             p = text.find(w, cursor)

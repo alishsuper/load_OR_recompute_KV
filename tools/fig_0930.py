@@ -57,10 +57,10 @@ SLIDES = {1: ("01_the_question", "the question"), 2: ("02_the_model", "the model
 # The scheduler's stages, left to right: WHEN is the column, WHERE is the lane.
 SCHED = [(164, 236, "arrival", MUTED),
          (250, 400, "waiting queue", MUTED),
-         (414, 512, "taken", MUTED),
+         (414, 512, "next in line", MUTED),
          (526, 656, "GPU prefix match", BLUE),
          (670, 786, "lookup", AMBER),
-         (876, 1000, "blocks allocated", MUTED),
+         (858, 1050, "joins the running queue", MUTED),
          (1132, 1236, "first token", GREEN)]
 LOOK0, LOOK1 = 670, 786            # the lookup column: the scheduler asks, the workers answer
 DEC_X = 830                        # the decision, right after the lookup
@@ -70,11 +70,11 @@ DEC_X = 830                        # the decision, right after the lookup
 BLOCK_DEFS_SCHED = (("arrival", "the request reaches the engine"),
                     # vLLM's own name, as on the professors' board (user 09-29: "go ahead, rename it and add the B line")
                     ("waiting queue", "waits until there is GPU memory and step budget for it"),   # reworded 09-29 (user: "batch has a room?")
-                    ("taken", "it joins this step's batch"),
+                    ("next in line", "picked as the next request to admit this step"),
                     ("GPU prefix match", "vLLM finds the part already on the GPU"),
                     ("lookup", "the scheduler asks LMCache what else is cached"),
                     ("decides", "how many cached tokens to load: none, the CPU part or all"),
-                    ("blocks allocated", "GPU memory is reserved for the request's KV"),
+                    ("joins the running queue", "GPU memory is reserved; it now runs with the batch"),
                     ("first token", "the first output token is sent back"))
 BLOCK_DEFS_WORK = (("check the cache", "which chunks sit in CPU memory or on the drive, and the"),
                    ("", "tier's waiting reads, from the loads that just finished"),
@@ -254,7 +254,7 @@ def fig_03(out):
             arrow_h(s, a1 + 2, b0 - 2, smid, MUTED, width=2, size=6)
     # the decision between the lookup and the block allocation
     arrow_h(s, LOOK1 + 2, DEC_X - 16, smid, MUTED, width=2, size=6)
-    arrow_h(s, DEC_X + 16, 874, smid, MUTED, width=2, size=6)
+    arrow_h(s, DEC_X + 16, 856, smid, MUTED, width=2, size=6)
     diamond(s, DEC_X, smid, GREEN, r=15)
     fit(s, DEC_X + 10, sb1 + 22, "decides", 13, right=930, fill=GREEN, weight="bold")
 
@@ -287,15 +287,15 @@ def fig_03(out):
     label(s, 40, GY, "ON THE SCHEDULER'S LANE", MUTED, size=10, right=400)
     for k, (name, what) in enumerate(BLOCK_DEFS_SCHED):
         y = GY + 20 + k * LH
-        fit(s, 40, y, name, 13, right=186, fill=GREEN if name == "decides" else INK, weight="bold")
-        fit(s, 190, y, what, 13, right=628, fill=INK)
+        fit(s, 40, y, name, 13, right=214, fill=GREEN if name == "decides" else INK, weight="bold")
+        fit(s, 218, y, what, 13, right=640, fill=INK)
     WY = GY + 20 + len(BLOCK_DEFS_SCHED) * LH + 6
     label(s, 40, WY, "ON THE WORKERS' LANE", MUTED, size=10, right=400)
     for k, (name, what) in enumerate(BLOCK_DEFS_WORK):
         y = WY + 20 + k * LH
         if name:
-            fit(s, 40, y, name, 13, right=186, fill=INK, weight="bold")
-        fit(s, 190, y, what, 13, right=628, fill=INK)
+            fit(s, 40, y, name, 13, right=214, fill=INK, weight="bold")
+        fit(s, 218, y, what, 13, right=640, fill=INK)
 
     # the components, as other papers draw them (user 09-29: "ok, let's try"); the lanes above stay the main view.
     # The scheduler and the workers are defined inside their boxes (user 09-29: "clearly define scheduler").
