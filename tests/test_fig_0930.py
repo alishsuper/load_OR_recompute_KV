@@ -238,10 +238,14 @@ class FigTest(unittest.TestCase):
     # ------------------------------------------------------------------ 03: the model
     def test_the_model_prints_its_three_equations(self):
         text = self.flat["02_the_model.svg"]
-        for piece in ("T_load(cut) = W_C + bytes_C / R_C + W_S + bytes_S / R_S",
+        # the five terms named in one sum, TTFT defined (user 09-29: "here we only have four terms and what does first token means?")
+        for piece in ("T_CPU(cut) = W_C + bytes_C / R_C",
+                      "T_SSD(cut) = W_S + bytes_S / R_S",
                       "T_rec(cut) = p(B, G) \u00b7 (L \u2212 tokens loaded)",
-                      "first token = t_dec + T_GPU + T_load(cut) + T_rec(cut)",
-                      "T_GPU: vLLM's match of the part already on the GPU", "the same on every path, never zero",
+                      "TTFT(cut) = t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)",
+                      "TTFT: time to the first output token, from when the scheduler takes the request",
+                      "t_dec: the cost of deciding", "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
+                      "T_load = T_CPU + T_SSD",
                       "a tie loads less"):
             self.assertIn(piece, text)
 

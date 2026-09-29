@@ -79,6 +79,11 @@ BLOCK_DEFS_WORK = (("check the cache", "which chunks sit in CPU memory or on the
                    ("load: CPU or drive", "the chosen tokens' KV is copied to the GPU"),
                    ("prefill the rest", "the GPU computes KV for every token not loaded"))
 # The components inset of slide 2 (user 09-29: "ok, let's try" -- an architecture view as the other papers draw one, beside the lanes).
+# The model slide's definitions under the equations, read left to right in pairs (user 09-29: "go ahead, apply it").
+MODEL_DEFS = ("TTFT: time to the first output token, from when the scheduler takes the request",
+              "t_dec: the cost of deciding -- the lookup's round trip and the pricing",
+              "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
+              "T_load = T_CPU + T_SSD, the load path's total, as the next slides use it")
 # The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
 CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
             ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
@@ -359,22 +364,27 @@ def fig_02(out):
     arrow_h(s, 902, 958, RY + H / 2, MUTED, width=2, size=6)
     para(s, 1134, LY + 34, ["B: the batch", "G: this GPU", "L: prompt tokens"], size=12, lh=17, right=1240, fill=MUTED)
 
-    # ---- C. the equations
-    EY = 382
-    rrect(s, 40, EY, 1200, 134, "#ffffff", stroke=GRID, sw=1.2, rx=8)
-    rows = [("T_load(cut)  =  W_C + bytes_C / R_C  +  W_S + bytes_S / R_S", "each tier's current wait and current rate", RED),
+    # ---- C. the equations: the five terms named in one sum (user 09-29: "here we only have four terms and what does first token
+    # means?" -- T_load is split into T_CPU and T_SSD, "first token" is TTFT and says where it is counted from)
+    EY = 380
+    rrect(s, 40, EY, 1200, 168, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    rows = [("T_CPU(cut)  =  W_C + bytes_C / R_C", "CPU memory's current wait, then its bytes at its current rate", AMBER),
+            ("T_SSD(cut)  =  W_S + bytes_S / R_S", "the drive's current wait, then its bytes at its current rate", RED),
             ("T_rec(cut)  =  p(B, G)  \u00b7  (L  \u2212  tokens loaded)", "the price per token under this batch, on this GPU", BLUE),
-            ("first token  =  t_dec  +  T_GPU  +  T_load(cut)  +  T_rec(cut)", "take the cut with the least; a tie loads less", GREEN),
-            # the fifth term, named (user 09-29: "add T_GPU to the slide 3 equation"): paid on every path, so it never moves
-            # the choice, and never zero
-            ("T_GPU:  vLLM's match of the part already on the GPU", "the same on every path, never zero", MUTED)]
+            ("TTFT(cut)  =  t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", "take the cut with the least; a tie loads less",
+             GREEN)]
     for i, (eq, why, c) in enumerate(rows):
-        ry = EY + 28 + i * 30
+        ry = EY + 26 + i * 26
         fit(s, 60, ry, eq, 15, right=700, fill=c, weight="bold")
         fit(s, 720, ry, why, 13, right=1228, fill=MUTED)
+    s.line(60, EY + 118, 1220, EY + 118, GRID, 1)
+    for k, (a, b) in enumerate(zip(MODEL_DEFS[0::2], MODEL_DEFS[1::2])):
+        dy = EY + 138 + k * 20
+        fit(s, 60, dy, a, 12, right=636, fill=MUTED)
+        fit(s, 650, dy, b, 12, right=1228, fill=MUTED)
 
     # ---- D. the assumptions, in plain words
-    AY = 540
+    AY = 568
     label(s, 40, AY, "WHAT THE MODEL ASSUMES", MUTED, size=11, right=400)
     assumptions = [
         "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",
@@ -383,7 +393,7 @@ def fig_02(out):
         "the decision is taken once per engine, on the scheduler side, where the batch and the waiting reads are known",
     ]
     for i, a in enumerate(assumptions):
-        ay = AY + 24 + i * 24
+        ay = AY + 22 + i * 21
         s.circle(52, ay - 5, 3, INK) if hasattr(s, "circle") else fit(s, 44, ay, "\u00b7", 16, right=56, fill=INK)
         fit(s, 64, ay, a, 13, right=1240, fill=INK)
 
