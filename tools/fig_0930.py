@@ -37,14 +37,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "09302026")
 
 # Where the two decision points live, as the code says on 09-21 (LMCache 0.5.4). These are LOCATIONS, not measurements.
-TODAY_WHERE = "LocalDiskBackend.batched_contains"
 PROPOSED_WHERE = "vllm_v1_adapter.py, the min_retrieve_tokens line"
 REQUIRED_SENTENCE = "reads the scheduler's state, reorders nothing"
-
-# The three rows of the strip under the two panels: the difference in words, one cell per side.
-STRIP = (("who decides", "each TP worker, inside the storage backend", "the scheduler, once per engine"),
-         ("what it can see", "its own drive -- nothing of the GPU's state", "the drive's answer, B, the free blocks, the waiting reads"),
-         ("so the recompute side is priced", "with a constant", "from the GPU's real state; the rule " + REQUIRED_SENTENCE))
 
 # The deck is the eight slides of the 09-29 plan (docs/proposal/outline_2026-09-27.md); a figure is numbered by its place in
 # that plan, so a slide still to be drawn leaves its number free (01 is the question slide).
@@ -56,15 +50,21 @@ SLIDES = {1: ("01_the_question", "the question"), 2: ("02_where_and_when", "wher
           6: ("06_where_it_sits", "where it sits"), 7: ("07_how_we_test_it", "how we will test it"),
           8: ("08_open_problem_and_ask", "the open problem and the ask")}
 
-# One x-grid for both panels: WHEN is the column, and it is the same column in both.
-SCHED = [(150, 236, "arrival", MUTED),
+# The scheduler's stages, left to right: WHEN is the column, WHERE is the lane.
+SCHED = [(164, 236, "arrival", MUTED),
          (250, 400, "waiting reads", PURPLE),
          (414, 512, "taken", MUTED),
          (526, 656, "GPU prefix match", BLUE),
          (670, 786, "lookup", AMBER),
-         (800, 930, "blocks allocated", MUTED),
+         (876, 1000, "blocks allocated", MUTED),
          (1132, 1236, "first token", GREEN)]
-LOOK0, LOOK1 = 670, 786            # the lookup column: the scheduler asks, the worker answers
+LOOK0, LOOK1 = 670, 786            # the lookup column: the scheduler asks, the workers answer
+DEC_X = 830                        # the decision, right after the lookup
+# The two lanes in plain words, on slide 2 (user 09-29). vLLM v1: one scheduler per engine, in the engine-core process; it picks each
+# step's batch and allocates the KV blocks; the TP workers run the model on the GPUs and hold LMCache's connector.
+SCHEDULER_DEFS = (("Scheduler", "vLLM's one controller per engine. Each step it picks which waiting requests join the GPU's batch "
+                                "and gives them GPU memory."),
+                  ("TP workers", "The GPU processes that run the model. They answer LMCache's lookup and do the loads."))
 LANE_X0, LANE_X1 = 46, 1234
 
 
@@ -98,68 +98,6 @@ def diamond(s, cx, cy, col, r=10):
 def lane(s, y0, h, name, size=10):
     rrect(s, LANE_X0, y0, LANE_X1 - LANE_X0, h, "#f4f5f7", stroke=None, rx=8)
     label(s, LANE_X0 + 6, y0 + h / 2 + size * 0.36, name, MUTED, size=size, right=LANE_X0 + 6 + len(name) * (size * 0.72 + 3.75) + 2)
-
-
-def panel(s, y0, col, title, sees, decides_in_worker):
-    """One request's life on the scheduler's lane and two workers'; the decision drawn where this side takes it.
-
-    Returns the y after the panel. Geometry: title line, a routing channel above the scheduler's lane (used only by the
-    proposed side, kept on both so the lanes align), the scheduler's lane, a worker's lane, another worker's thin lane."""
-    rrect(s, 40, y0, 1200, 180, _blend(col, 0.035), stroke=col, sw=1.2, rx=10)
-    fit(s, 48, y0 + 14, title, 12, right=720, fill=col, weight="bold")
-    fit(s, 1232, y0 + 14, sees, 12, left=724, anchor="end", fill=col)
-    SY, AY, BY = y0 + 34, y0 + 98, y0 + 148      # lane tops: scheduler / a worker / another worker
-    SH, AH, BH = 44, 44, 26
-    lane(s, SY, SH, "SCHEDULER")
-    lane(s, AY, AH, "TP WORKER")
-    lane(s, BY, BH, "ANOTHER WORKER", size=8)
-    sb0, sb1 = SY + 5, SY + SH - 5                # stage boxes inset in their lane
-    ab0, ab1 = AY + 5, AY + AH - 5
-    bb0, bb1 = BY + 4, BY + BH - 4
-    smid, amid, bmid = (sb0 + sb1) / 2, (ab0 + ab1) / 2, (bb0 + bb1) / 2
-
-    # the scheduler's stages, in order
-    for x0, x1, txt, c in SCHED:
-        stage(s, x0, x1, sb0, sb1, txt, c, size=13, weight="bold" if txt == "lookup" else "normal")
-    for (a0, a1, _, _), (b0, b1, _, _) in zip(SCHED[:-1], SCHED[1:]):
-        if b0 - a1 < 40:
-            arrow_h(s, a1 + 2, b0 - 2, smid, MUTED, width=2, size=6)
-
-    # the worker's stages
-    stage(s, LOOK0, LOOK1, ab0, ab1, "answers it", AMBER, size=13)
-    stage(s, 800, 960, ab0, ab1, "load: CPU or SSD", RED, size=13)
-    stage(s, 974, 1118, ab0, ab1, "prefill the rest", BLUE, size=13)
-    arrow_h(s, 962, 972, amid, MUTED, width=2, size=6)
-    stage(s, LOOK0, LOOK1, bb0, bb1, "answers it, again", AMBER, size=11, sw=1.5)
-
-    # what crosses the lanes: the lookup goes down, the answer comes back, blocks -> load, prefill -> first token
-    arrow_v(s, 704, sb1, ab0, AMBER, width=2.5, size=7)
-    if decides_in_worker:
-        arrow_v(s, 752, ab0, sb1, AMBER, width=2.5, size=7)                 # the answer comes back, already decided
-    else:
-        arrow_v(s, LOOK1, ab0, smid + 11, GREEN, width=2.5, size=7)         # the answer lands AT the decision
-    arrow_v(s, 865, sb1, ab0, MUTED, width=2, size=6)
-    s.line(1046, ab0, 1046, smid, GREEN, 2)
-    arrow_h(s, 1046, 1130, smid, GREEN, width=2, size=6)
-
-    if decides_in_worker:
-        # TODAY: the diamond sits in the worker, at the storage backend; its one input is the worker's own drive.
-        # And it is repeated in the other worker, which decides again on the same lookup.
-        box(s, 540, ab0, 112, ab1 - ab0, SLATE, tint=0.08, sw=1.5)
-        centered(s, 596, amid + 4.7, "its own drive", 13, 544, 648, fill=SLATE)
-        arrow_h(s, 654, LOOK0 - 12, amid, RED, width=2.5, size=7)
-        diamond(s, LOOK0, amid, RED)
-        diamond(s, LOOK0, bmid, RED, r=7)
-    else:
-        # PROPOSED: one diamond, on the scheduler's lane where the lookup's answer lands and LMCache compares
-        # min_retrieve_tokens. Three inputs: the waiting reads and the GPU prefix match (B, the free blocks) routed
-        # through the channel above the lane, and the drive's answer coming up from the worker.
-        ch1, ch2 = y0 + 22, y0 + 28
-        s.line(325, sb0, 325, ch1, PURPLE, 2); s.line(325, ch1, LOOK1, ch1, PURPLE, 2)
-        s.line(591, sb0, 591, ch2, BLUE, 2); s.line(591, ch2, LOOK1, ch2, BLUE, 2)
-        arrow_v(s, LOOK1, ch1, smid - 12, GREEN, width=2.5, size=7)
-        diamond(s, LOOK1, smid, GREEN)
-    return y0 + 180
 
 
 # ====================================================================== 1
@@ -231,52 +169,78 @@ def fig_01(out):
 
 # ====================================================================== 2
 def fig_02(out):
-    s = Svg("Slide 2: one request's life on the scheduler's lane and the workers', drawn twice -- today and proposed -- on "
-            "one x-grid; the decision is a diamond and the arrows into it are what it can see; the five terms as spans")
-    shead(s, 2, "Where and when the fetch-or-recompute decision happens",
-          "One request, left to right, drawn twice. Its column is WHEN (the same in both); its lane is WHERE. "
-          "No number here is a measurement.")
-    diamond(s, 50, 98, INK, r=7)
-    fit(s, 64, 102, "= the decision.  The arrows into it are what it can see; the lane it sits on is where it is taken.",
+    """WHERE AND WHEN, the proposed design only (user 09-29: "slide 2 contains too much information. maybe we don't need to make
+    a comparison? just focus on the proposed architecture"). One request's stages on the scheduler's lane and the workers'; ONE
+    decision, a diamond on the scheduler's lane right after the lookup; its three inputs drawn as the arrows into it and named
+    in three cards; where it sits in the code. The today-vs-proposed panels and the five-term strip were removed on that ask."""
+    s = Svg("Slide 2: one request's stages on the scheduler's lane and the workers'; the decision is taken once, on the "
+            "scheduler side, right after the lookup; the arrows into it are what it sees")
+    shead(s, 2, "Where and when the decision is taken",
+          "Once per engine, on the scheduler side, at the lookup: before any GPU block is allocated for the hit.")
+    diamond(s, 50, 116, GREEN, r=8)
+    fit(s, 66, 120, "= the decision.  The arrows into it are what it can see; the lane it sits on is where it is taken.",
         12, right=1000, fill=MUTED)
 
-    y = panel(s, 112, RED, "TODAY -- decided inside every TP worker, at " + TODAY_WHERE,
-              "sees: its own drive. Not the waiting reads, not B, not the free blocks", True)
-    y = panel(s, y + 8, GREEN, "PROPOSED -- decided once, on the scheduler side, at " + PROPOSED_WHERE,
-              "sees: the drive's answer, B, the free blocks, the waiting reads", False)
+    SY, SH, AY, AH = 180, 56, 306, 56
+    lane(s, SY, SH, "SCHEDULER")
+    lane(s, AY, AH, "TP WORKERS")
+    sb0, sb1, ab0, ab1 = SY + 6, SY + SH - 6, AY + 6, AY + AH - 6
+    smid, amid = (sb0 + sb1) / 2, (ab0 + ab1) / 2
+    for x0, x1, txt, c in SCHED:
+        stage(s, x0, x1, sb0, sb1, txt, c, size=13, weight="bold" if txt == "lookup" else "normal")
+    for (a0, a1, _, _), (b0, b1, _, _) in zip(SCHED[:-1], SCHED[1:]):
+        if b0 - a1 < 40:
+            arrow_h(s, a1 + 2, b0 - 2, smid, MUTED, width=2, size=6)
+    # the decision between the lookup and the block allocation
+    arrow_h(s, LOOK1 + 2, DEC_X - 16, smid, MUTED, width=2, size=6)
+    arrow_h(s, DEC_X + 16, 874, smid, MUTED, width=2, size=6)
+    diamond(s, DEC_X, smid, GREEN, r=15)
+    fit(s, DEC_X + 10, sb1 + 22, "decides", 13, right=930, fill=GREEN, weight="bold")
 
-    # ---- the difference in words: three rows, one cell per side
-    y += 10
-    rrect(s, 40, y, 1200, 88, "#ffffff", stroke=GRID, sw=1.2, rx=8)
-    label(s, 250, y + 14, "TODAY", RED, size=10, right=400)
-    label(s, 724, y + 14, "PROPOSED", GREEN, size=10, right=900)
-    for i, (what, today, proposed) in enumerate(STRIP):
-        ry = y + 34 + i * 24
-        if i:
-            s.line(48, ry - 16, 1232, ry - 16, GRID, 1)
-        fit(s, 48, ry, what, 12, right=246, fill=INK, weight="bold")
-        fit(s, 250, ry, today, 12, right=716, fill=RED)
-        fit(s, 724, ry, proposed, 12, right=1236, fill=GREEN)
-    y += 88
+    # the workers: answer the lookup, then load what the decision chose, then prefill the rest
+    stage(s, LOOK0, LOOK1, ab0, ab1, "answer it", AMBER, size=13)
+    stage(s, 850, 980, ab0, ab1, "load: CPU or drive", RED, size=13)
+    stage(s, 994, 1120, ab0, ab1, "prefill the rest", BLUE, size=13)
+    arrow_h(s, 982, 992, amid, MUTED, width=2, size=6)
+    arrow_v(s, 704, sb1, ab0, AMBER, width=2.5, size=7)                      # the lookup goes down to the workers
+    s.line(LOOK1, amid, DEC_X, amid, AMBER, 2.5)                             # their answer comes back up, to the decision
+    arrow_v(s, DEC_X, amid, smid + 15, AMBER, width=2.5, size=7)
+    arrow_v(s, 938, sb1, ab0, MUTED, width=2, size=6)                        # blocks allocated -> the chosen load
+    s.line(1066, ab0, 1066, smid, GREEN, 2)                                  # prefill -> first token
+    arrow_h(s, 1066, 1130, smid, GREEN, width=2, size=6)
 
-    # ---- the five terms, as spans under the columns they are spent in (the same columns in both panels)
-    TY = y + 30
-    label(s, 40, TY - 12, "THE FIVE TERMS OF THE MODEL, WHERE EACH IS SPENT", MUTED, size=11, right=600)
-    span(s, 250, 400, TY, "W  waiting", PURPLE)
-    span(s, 526, 656, TY, "T_GPU", BLUE)
-    span(s, 670, 786, TY, "t_dec", AMBER)
-    span(s, 800, 960, TY, "T_CPU  or  T_SSD", RED)
-    span(s, 974, 1118, TY, "T_rec", BLUE)
-    fit(s, 250, TY + 40, "the largest term at load", 11, right=400, fill=PURPLE)
-    fit(s, 526, TY + 40, "vLLM's own hit", 11, right=656, fill=BLUE)
-    fit(s, 670, TY + 40, "the round trip", 11, right=786, fill=AMBER)
-    fit(s, 800, TY + 40, "what the decision buys", 11, right=960, fill=RED)
-    fit(s, 974, TY + 40, "what it saves", 11, right=1118, fill=BLUE)
-    fit(s, 1240, TY - 12, "first token = W + t_dec + T_GPU + (T_CPU or T_SSD) + T_rec", 13, left=560, anchor="end", fill=INK,
-        weight="bold")
+    # the two inputs the scheduler already holds, routed above its lane into the decision
+    ch1, ch2 = SY - 26, SY - 14
+    s.line(325, sb0, 325, ch1, PURPLE, 2.5); s.line(325, ch1, DEC_X, ch1, PURPLE, 2.5)
+    s.line(591, sb0, 591, ch2, BLUE, 2.5); s.line(591, ch2, DEC_X, ch2, BLUE, 2.5)
+    arrow_v(s, DEC_X, ch1, smid - 15, GREEN, width=2.5, size=7)
 
-    takeaway(s, "Same WHEN on both sides: at the lookup, before any block is allocated.  "
-                "Different WHERE: every worker today; the scheduler, once, proposed.")
+    # the two lanes, defined in plain words (user 09-29: "can you also clearly define scheduler in the slide 2?")
+    DY = 374
+    rrect(s, 40, DY, 1200, 62, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    for k, (name, what) in enumerate(SCHEDULER_DEFS):
+        fit(s, 60, DY + 24 + k * 24, name, 13, right=200, fill=INK, weight="bold")
+        fit(s, 200, DY + 24 + k * 24, what, 13, right=1230, fill=INK)
+
+    # what it sees, one card per arrow, in the arrow's colour
+    CY = 474
+    label(s, 40, CY - 12, "WHAT THE DECISION SEES AT THE LOOKUP", MUTED, size=11, right=700)
+    cards = [(PURPLE, "the waiting reads", ["how busy the tier is: its current wait", "and rate, from the loads that just finished"]),
+             (BLUE, "the GPU's batch", ["B and the free blocks, which set the", "price per token of a recompute"]),
+             (AMBER, "the tier's answer", ["which chunks of the prefix are cached,", "in CPU memory or on the drive"])]
+    for k, (c, title, body) in enumerate(cards):
+        x = 40 + k * 404
+        card(s, x, CY, 392, 86, c, tint=0.07)
+        fit(s, x + 20, CY + 26, title, 15, right=x + 384, fill=c, weight="bold")
+        para(s, x + 20, CY + 50, body, size=13, lh=19, right=x + 384)
+
+    rrect(s, 40, CY + 98, 1200, 74, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    label(s, 60, CY + 118, "WHERE IN THE CODE", MUTED, size=11, right=400)
+    fit(s, 60, CY + 140, PROPOSED_WHERE + ": where LMCache already compares a hit against its fixed length.", 14,
+        right=1230, fill=INK)
+    fit(s, 60, CY + 162, "Taken once per engine, it " + REQUIRED_SENTENCE + ".", 14, right=1230, fill=GREEN, weight="bold")
+
+    takeaway(s, "One decision per engine, on the scheduler side, right after the lookup and before any block is allocated.")
     write(s, out)
 
 

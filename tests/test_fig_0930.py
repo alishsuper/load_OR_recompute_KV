@@ -11,12 +11,11 @@ WHAT IS PINNED, and why each rule exists:
     was matched to FairCache -- a fairness scheduler, the wrong decision -- the moment it was called scheduling).
   * the sentence "reads the scheduler's state, reorders nothing" is ON the figure, because that sentence is what separates our
     decision from a scheduler's.
-  * both decision points are named where the code puts them: LocalDiskBackend.batched_contains today, the min_retrieve_tokens
-    line in vllm_v1_adapter.py proposed.
-  * the DIFFERENCE is drawn, not only said (user 09-23, second look at the first drawing: "not very easy to understand what
-    is the difference between what is today and what is proposed"): two panels on one x-grid, each with the same lanes; the
-    decision is a diamond, repeated in every worker today and drawn once on the scheduler's lane proposed; what each side
-    can SEE is named on the figure; the who / sees / priced strip carries the same three facts in words.
+  * where and when (02) shows the PROPOSED design only (user 09-29: "slide 2 contains too much information ... just focus on
+    the proposed architecture"; the today-vs-proposed panels of 09-23 were removed): one decision, a diamond on the scheduler's
+    lane right after the lookup, its three inputs drawn as arrows and named in three cards, the code location (the
+    min_retrieve_tokens line in vllm_v1_adapter.py), and the scheduler and the TP workers defined in plain words (user 09-29:
+    "can you also clearly define scheduler in the slide 2?").
   * the renderer's dialect (no <tspan>, no marker-end, no stroke-dasharray, no opacity), learned 08-27.
   * the question (01) puts THEIR starting point on screen first -- LMCache's fixed token length, drawn as one mark on a length
     axis with no value -- then the two paths, each named by what its time depends on, and asks whether one fixed length is right
@@ -107,7 +106,7 @@ class FigTest(unittest.TestCase):
         for name, flat in self.flat.items():
             text = _scrub(flat)
             # the two code LOCATIONS are names, not measurements, and another test requires them ("v1" has a digit)
-            for loc in (f.TODAY_WHERE, f.PROPOSED_WHERE, "vllm_v1_adapter.py"):
+            for loc in (f.PROPOSED_WHERE, "vllm_v1_adapter.py"):
                 text = text.replace(loc, "")
             self.assertIsNone(re.search(r"\d", text), f"{name}: a digit survived on a schematic: " + text[:200])
             for unit in (" ms", "GB/s", "MB/s", "%", "×"):
@@ -125,19 +124,6 @@ class FigTest(unittest.TestCase):
         self.assertIn(f.REQUIRED_SENTENCE, self.flat["02_where_and_when.svg"])
         self.assertEqual(f.REQUIRED_SENTENCE, "reads the scheduler's state, reorders nothing")
 
-    def test_both_decision_points_are_named_where_the_code_puts_them(self):
-        text = self.flat["02_where_and_when.svg"]
-        self.assertIn("LocalDiskBackend.batched_contains", text)
-        self.assertIn("min_retrieve_tokens", text)
-        self.assertIn("vllm_v1_adapter.py", text)
-        self.assertIn("TODAY", text)
-        self.assertIn("PROPOSED", text)
-
-    def test_all_five_terms_are_on_the_figure(self):
-        text = self.flat["02_where_and_when.svg"]
-        for term in ("W", "t_dec", "T_GPU", "T_CPU", "T_SSD", "T_rec"):
-            self.assertRegex(text, r"\b%s\b" % re.escape(term), term)
-
     def test_the_two_lanes_and_the_stage_order_are_drawn(self):
         """WHEN is the horizontal position and WHERE is the lane; the stages must appear in the order a request meets them."""
         text = self.flat["02_where_and_when.svg"]
@@ -151,35 +137,33 @@ class FigTest(unittest.TestCase):
             cursor = p + len(w)
 
 
-    # ------------------------------------------------------------------ the difference is DRAWN (user 09-23, second look)
-    def test_both_sides_are_drawn_on_their_own_lanes_today_first(self):
-        """The first drawing put the two markers in ONE column, one lane apart, and the user could not tell the sides
-        apart. Each side now has its own panel with the same three lanes and the same columns, TODAY above PROPOSED."""
+    # ------------------------------------------------------------------ 02: the proposed design only
+    def test_only_the_proposed_design_is_drawn(self):
         text = self.flat["02_where_and_when.svg"]
-        self.assertEqual(text.count("SCHEDULER"), 2)
-        self.assertEqual(text.count("TP WORKER"), 2)
-        self.assertEqual(text.count("ANOTHER WORKER"), 2)
-        self.assertLess(text.find("TODAY"), text.find("PROPOSED"))
+        for gone in ("TODAY", "PROPOSED", "LocalDiskBackend", "ANOTHER WORKER"):
+            self.assertNotIn(gone, text, "slide 2 no longer compares with today (user 09-29)")
+        self.assertIn("min_retrieve_tokens", text)
+        self.assertIn("vllm_v1_adapter.py", text)
 
-    def test_what_each_decision_can_see_is_on_the_figure(self):
-        text = self.flat["02_where_and_when.svg"]
-        self.assertIn("its own drive", text)
-        for src in ("the drive's answer", "the free blocks", "the waiting reads"):
-            self.assertIn(src, text)
-        self.assertIn("with a constant", text)
-        self.assertIn("from the GPU's real state", text)
-        for row in f.STRIP:
-            for cell in row:
-                self.assertIn(cell, text)
-
-    def test_the_decision_is_a_diamond_repeated_today_and_drawn_once_proposed(self):
-        """Arrowheads are three-point polygons; the decision is the only four-point one. Legend + two today (a worker and
-        another worker) + one proposed = four, with the colours that say which side each belongs to."""
+    def test_the_decision_is_one_diamond_on_the_scheduler_lane(self):
+        """Arrowheads are three-point polygons; a diamond has four. The legend's and the decision's: two, both green."""
         polys = re.findall(r'<polygon points="([^"]+)" fill="([^"]+)"/>', self.body)
         diamonds = [fill for pts, fill in polys if len(pts.split()) == 4]
-        self.assertEqual(len(diamonds), 4, diamonds)
-        self.assertEqual(diamonds.count(f.RED), 2, "today's decision is repeated in every worker")
-        self.assertEqual(diamonds.count(f.GREEN), 1, "the proposed decision is taken once")
+        self.assertEqual(diamonds, [f.GREEN, f.GREEN], diamonds)
+
+    def test_its_three_inputs_are_named(self):
+        text = self.flat["02_where_and_when.svg"]
+        self.assertIn("WHAT THE DECISION SEES AT THE LOOKUP", text)
+        for name in ("the waiting reads", "the GPU's batch", "the tier's answer"):
+            self.assertIn(name, text)
+
+    def test_the_scheduler_and_the_workers_are_defined(self):
+        text = self.flat["02_where_and_when.svg"]
+        names = [n for n, _ in f.SCHEDULER_DEFS]
+        self.assertEqual(names, ["Scheduler", "TP workers"])
+        for name, what in f.SCHEDULER_DEFS:
+            self.assertIn(what, text, name)
+        self.assertIn("picks which waiting requests join the GPU's batch", text)
 
     # ------------------------------------------------------------------ the guards are armed
     def test_fit_refuses_a_line_that_does_not_fit_its_column(self):
