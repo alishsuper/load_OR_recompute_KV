@@ -1,7 +1,7 @@
 """tools/fig_0930.py -- the figures for the Wed 2026-09-30 meeting (moved from 10-02 on 09-24): the proposal deck, T119.
 
-A figure is numbered by its place in the eight-slide plan of 09-29 (where and when = 02, the model = 03; 01, the question
-slide, is still to be drawn), so a file name, its header counter and the plan agree (user 09-29: "wait how about slide 2?").
+A figure is numbered by its place in the eight-slide plan of 09-29 (the question = 01, where and when = 02, the model = 03), so a
+file name, its header counter and the plan agree (user 09-29: "wait how about slide 2?" and "wait how about slide 1?").
 
 WHAT IS PINNED, and why each rule exists:
   * NO MEASURED NUMBER on the figure (registration T116). The professors asked WHERE and WHEN; a number would turn a schematic
@@ -17,6 +17,9 @@ WHAT IS PINNED, and why each rule exists:
     decision is a diamond, repeated in every worker today and drawn once on the scheduler's lane proposed; what each side
     can SEE is named on the figure; the who / sees / priced strip carries the same three facts in words.
   * the renderer's dialect (no <tspan>, no marker-end, no stroke-dasharray, no opacity), learned 08-27.
+  * the question (01) puts THEIR starting point on screen first -- LMCache's fixed token length, drawn as one mark on a length
+    axis with no value -- then the two paths, each named by what its time depends on, and asks whether one fixed length is right
+    at every state; the takeaway is the outline's section 0 as corrected 09-27 (length is an input, the state the other).
   * the model (03) draws both paths as the stages they spend time in, prints the three equations, and states the four
     assumptions in words, including that the price per token is read only from requests large enough to price (the
     estimator defect found in T131); token length and GPU load are named on the recompute path, the tier's state on the load.
@@ -80,6 +83,7 @@ class FigTest(unittest.TestCase):
     def test_a_figure_is_numbered_by_its_place_in_the_plan(self):
         """File prefix, header counter and plan agree: where and when is slide 2, the model slide 3, of eight."""
         self.assertEqual(f.DECK_SLIDES, 8)
+        self.assertEqual(f.SLIDES[1][0], "01_the_question")
         self.assertEqual(f.SLIDES[2][0], "02_where_and_when")
         self.assertEqual(f.SLIDES[3][0], "03_the_model")
         for n, (stem, _) in f.SLIDES.items():
@@ -174,6 +178,28 @@ class FigTest(unittest.TestCase):
         s = Svg("x")
         with self.assertRaises(ValueError):
             fit(s, 100, 100, "a line that is far too long for the column it was given", 14, right=180)
+
+    # ------------------------------------------------------------------ 01: the question
+    def test_the_question_is_the_title_and_their_starting_point_is_on_screen(self):
+        text = self.flat["01_the_question.svg"]
+        self.assertIn("When is it faster to recompute a cached prefix than to load it?", text)
+        self.assertIn("THE STARTING POINT: TOKEN LENGTH", text)
+        self.assertIn("LMCache's setting: below a fixed number of tokens", text)
+        self.assertIn("one fixed length", text)
+        self.assertIn("A function of the prompt's length alone, set before serving.", text)
+        self.assertIn("Is one fixed length right at every state of the engine?", text)
+
+    def test_each_path_is_named_by_what_its_time_depends_on(self):
+        text = self.flat["01_the_question.svg"]
+        self.assertLess(text.index("Load it"), text.index("Recompute it"))
+        self.assertIn("its time: the tier's waiting reads, then the bytes at the tier's rate", text)
+        self.assertIn("its time: the prefix's length, priced under the GPU's current batch", text)
+        self.assertIn("first token", text)
+
+    def test_the_takeaway_keeps_length_as_an_input_not_the_decision(self):
+        """Outline section 0 as corrected 09-27 on the user's reading: the length is an input of the decision, beside the state."""
+        self.assertIn("The answer depends on the prefix's length and on the state of the GPU and the tier at the moment of the hit.",
+                      self.flat["01_the_question.svg"])
 
     # ------------------------------------------------------------------ 03: the model
     def test_the_model_prints_its_three_equations(self):

@@ -31,7 +31,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fig_1on1 import INK, MUTED, GRID, RED, BLUE, GREEN, Svg, _blend                    # noqa: E402
 from fig_0831 import rrect, head, write, poly, AMBER, PURPLE, SLATE                       # noqa: E402
-from fig_0903 import fit, label, box, arrow_v, arrow_h, footer, centered, para             # noqa: E402
+from fig_0903 import fit, label, box, arrow_v, arrow_h, footer, centered, para, card            # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "09302026")
@@ -49,7 +49,7 @@ STRIP = (("who decides", "each TP worker, inside the storage backend", "the sche
 # The deck is the eight slides of the 09-29 plan (docs/proposal/outline_2026-09-27.md); a figure is numbered by its place in
 # that plan, so a slide still to be drawn leaves its number free (01 is the question slide).
 DECK_SLIDES = 8
-SLIDES = {2: ("02_where_and_when", "where and when"), 3: ("03_the_model", "the model")}
+SLIDES = {1: ("01_the_question", "the question"), 2: ("02_where_and_when", "where and when"), 3: ("03_the_model", "the model")}
 
 # One x-grid for both panels: WHEN is the column, and it is the same column in both.
 SCHED = [(150, 236, "arrival", MUTED),
@@ -155,6 +155,73 @@ def panel(s, y0, col, title, sees, decides_in_worker):
         arrow_v(s, LOOK1, ch1, smid - 12, GREEN, width=2.5, size=7)
         diamond(s, LOOK1, smid, GREEN)
     return y0 + 180
+
+
+# ====================================================================== 1
+def fig_01(out):
+    """THE QUESTION (09-29, the user: "wait how about slide 1?"). Their starting point first -- LMCache's token-length idea, a
+    fixed number of tokens below which a hit is recomputed -- then the two paths a hit can take, each named by what its time
+    depends on, and the question: is one fixed length right while the engine's state moves? The answer-shaped sentence is the
+    outline's section 0 as corrected 09-27 (length is an input of the decision, not the decision). No number, no result."""
+    s = Svg("Slide 1: the question -- a cached prefix can be loaded or recomputed; the two paths and what each one's time "
+            "depends on; LMCache's fixed token length as the starting point; schematic, no measured number")
+    shead(s, 1, "When is it faster to recompute a cached prefix than to load it?",
+          "A cache hit gives two ways to get the same KV. The question is which one reaches the first token sooner.")
+
+    # ---- A. the two paths a hit can take, each named by what its time depends on
+    HX0, HX1 = 40, 250                                     # the hit
+    stage(s, HX0, HX1, 196, 262, "a cached prefix", SLATE, size=15, weight="bold")
+    centered(s, (HX0 + HX1) / 2, 284, "L tokens, already stored", 12, HX0, HX1, fill=MUTED)
+    diamond(s, 300, 229, GREEN, r=16)
+    centered(s, 300, 272, "which way?", 12, 256, 350, fill=GREEN, weight="bold")
+    arrow_h(s, HX1 + 2, 282, 229, MUTED, width=2, size=6)
+    UY, DY, H = 150, 264, 48                               # the load path above, the recompute path below
+    s.line(316, 229, 340, 229, GREEN, 2)
+    s.line(340, UY + H / 2, 340, DY + H / 2, GREEN, 2)
+    arrow_h(s, 340, 366, UY + H / 2, GREEN, width=2, size=6)
+    arrow_h(s, 340, 366, DY + H / 2, GREEN, width=2, size=6)
+    fit(s, 370, UY - 10, "Load it", 14, right=860, fill=RED, weight="bold")
+    stage(s, 370, 860, UY, UY + H, "read it from CPU memory or the drive, into the GPU", RED, size=14)
+    fit(s, 370, UY + H + 20, "its time: the tier's waiting reads, then the bytes at the tier's rate", 12, right=860, fill=MUTED)
+    fit(s, 370, DY - 10, "Recompute it", 14, right=860, fill=BLUE, weight="bold")
+    stage(s, 370, 860, DY, DY + H, "prefill it on the GPU, as if it were not cached", BLUE, size=14)
+    fit(s, 370, DY + H + 20, "its time: the prefix's length, priced under the GPU's current batch", 12, right=860, fill=MUTED)
+    stage(s, 940, 1100, UY + 30, DY + H - 30, "first token", GREEN, size=15, weight="bold")
+    arrow_h(s, 862, 938, UY + H / 2, MUTED, width=2, size=6)
+    arrow_h(s, 862, 938, DY + H / 2, MUTED, width=2, size=6)
+    para(s, 1116, 206, ["The same KV", "either way;", "only the time", "differs."], size=13, lh=18, right=1240, fill=MUTED)
+
+    # ---- B. the starting point (their token-length idea) and the question we ask of it
+    CY, CH = 380, 250
+    card(s, 40, CY, 590, CH, SLATE, tint=0.05)
+    label(s, 60, CY + 28, "THE STARTING POINT: TOKEN LENGTH", MUTED, size=11, right=610)
+    para(s, 60, CY + 56, ["LMCache's setting: below a fixed number of tokens,", "a hit is recomputed; above it, loaded."],
+         size=14, lh=20, right=610)
+    # a length axis with the fixed mark; recompute to its left, load to its right -- no values
+    AX0, AX1, AY = 70, 590, CY + 160
+    KX = 300
+    rrect(s, AX0, AY - 34, KX - AX0, 28, _blend(BLUE, 0.14), stroke=BLUE, sw=1.2, rx=4)
+    centered(s, (AX0 + KX) / 2, AY - 15, "recompute", 13, AX0 + 4, KX - 4, fill=BLUE, weight="bold")
+    rrect(s, KX, AY - 34, AX1 - KX, 28, _blend(RED, 0.14), stroke=RED, sw=1.2, rx=4)
+    centered(s, (KX + AX1) / 2, AY - 15, "load", 13, KX + 4, AX1 - 4, fill=RED, weight="bold")
+    arrow_h(s, AX0, AX1 + 14, AY + 6, INK, width=1.5, size=6)
+    s.line(KX, AY - 44, KX, AY + 14, INK, 3)
+    centered(s, KX, AY + 34, "one fixed length", 12, KX - 90, KX + 90, fill=INK, weight="bold")
+    fit(s, AX1 + 14, AY + 34, "prompt length", 12, left=420, anchor="end", fill=MUTED)
+    fit(s, 60, CY + CH - 16, "A function of the prompt's length alone, set before serving.", 13, right=610, fill=MUTED)
+
+    card(s, 650, CY, 590, CH, GREEN, tint=0.05)
+    label(s, 670, CY + 28, "THE QUESTION WE ASK OF IT", MUTED, size=11, right=1220)
+    para(s, 670, CY + 56, ["Both paths change while the engine serves:"], size=14, lh=20, right=1220)
+    para(s, 690, CY + 90, ["the recompute path, with the GPU's batch;", "the load path, with the tier's waiting reads."],
+         size=14, lh=22, right=1220)
+    for i in range(2):
+        s.circle(680, CY + 85 + i * 22, 3, INK)
+    para(s, 670, CY + 150, ["So the same prefix can have a different fastest", "path a moment later."], size=14, lh=20, right=1220)
+    fit(s, 670, CY + CH - 16, "Is one fixed length right at every state of the engine?", 15, right=1220, fill=GREEN, weight="bold")
+
+    takeaway(s, "The answer depends on the prefix's length and on the state of the GPU and the tier at the moment of the hit.")
+    write(s, out)
 
 
 # ====================================================================== 2
