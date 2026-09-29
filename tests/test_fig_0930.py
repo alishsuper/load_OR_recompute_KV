@@ -186,7 +186,10 @@ class FigTest(unittest.TestCase):
         text = self.flat["02_where_and_when.svg"]
         self.assertIn("vLLM scheduler: CPU, one per engine", text)
         self.assertIn("each step it picks the batch and gives it GPU memory; the decision runs here", text)
-        self.assertIn("TP worker: drives one GPU", text)
+        self.assertIn("TP worker: one per GPU", text)              # general, not our two-GPU setup (user 09-29)
+        self.assertIn("\u2026", text)
+        for setup in ("Llama", "Qwen", "A100", "3090", "TP=2", "two GPUs"):
+            self.assertNotIn(setup, text, "slide 2 is general, not our experiment")
         self.assertIn("shared by every worker", text)
         polys = re.findall(r'<polygon points="([^"]+)" fill="([^"]+)"/>', self.body)
         self.assertEqual(sum(1 for pts, _ in polys if len(pts.split()) == 4), 3, "legend, the lane's decision, the inset's")

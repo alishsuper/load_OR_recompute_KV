@@ -78,7 +78,8 @@ BLOCK_DEFS_WORK = (("check the cache", "which chunks sit in CPU memory or on the
 # The components inset of slide 2 (user 09-29: "ok, let's try" -- an architecture view as the other papers draw one, beside the lanes).
 ARCH_SCHED = ("vLLM scheduler: CPU, one per engine",
               "each step it picks the batch and gives it GPU memory; the decision runs here")
-ARCH_WORKER = ("TP worker: drives one GPU", "runs the model, with LMCache's connector")
+# General, not our setup (user 09-29: "label them one per GPU ... make it general"): two drawn, then an ellipsis box.
+ARCH_WORKER = ("TP worker: one per GPU", "runs the model and loads KV")
 ARCH_TIERS = "LMCache's two tiers, shared by every worker: CPU memory and the drive"
 LANE_X0, LANE_X1 = 46, 1234
 
@@ -263,8 +264,11 @@ def fig_02(out):
     fit(s, bx0 + 12, sy0 + 22, ARCH_SCHED[0], 14, right=bx1 - 30, fill=INK, weight="bold")
     fit(s, bx0 + 12, sy0 + 42, ARCH_SCHED[1], 12, right=bx1 - 30, fill=INK)
     diamond(s, bx1 - 18, sy0 + sh / 2, GREEN, r=9)
-    half = (bx1 - bx0 - 16) / 2
+    ELL = 50                                         # the "..." box: as many workers as GPUs
+    half = (bx1 - bx0 - ELL - 32) / 2
     wy0, wh = sy0 + sh + 44, 50
+    box(s, bx1 - ELL, wy0, ELL, wh, BLUE, tint=0.04, sw=1.2)
+    centered(s, bx1 - ELL / 2, wy0 + wh / 2 + 6, "\u2026", 18, bx1 - ELL + 2, bx1 - 2, fill=BLUE, weight="bold")
     for k in range(2):
         x0 = bx0 + k * (half + 16)
         box(s, x0, wy0, half, wh, BLUE, tint=0.08, sw=1.5)
