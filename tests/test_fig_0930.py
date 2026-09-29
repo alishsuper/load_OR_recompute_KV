@@ -217,6 +217,12 @@ class FigTest(unittest.TestCase):
         self.assertIn("A function of the prompt's length alone, set before serving.", text)
         self.assertIn("Is one fixed length right at every state of the engine?", text)
 
+    def test_l_means_the_whole_prompt_on_every_slide(self):
+        """User 09-29: "fix the L definition on slide 1" -- L is the prompt's length, as the model slide defines it."""
+        self.assertIn("start of an L-token prompt", self.flat["01_the_question.svg"])
+        self.assertNotIn("L tokens, already stored", self.flat["01_the_question.svg"])
+        self.assertIn("L: prompt tokens", self.flat["02_the_model.svg"])
+
     def test_each_path_is_named_by_what_its_time_depends_on(self):
         text = self.flat["01_the_question.svg"]
         self.assertLess(text.index("Load it"), text.index("Recompute it"))

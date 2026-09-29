@@ -135,7 +135,10 @@ def fig_01(out):
     # ---- A. the two paths a hit can take, each named by what its time depends on
     HX0, HX1 = 40, 250                                     # the hit
     stage(s, HX0, HX1, 196, 262, "a cached prefix", SLATE, size=15, weight="bold")
-    centered(s, (HX0 + HX1) / 2, 284, "L tokens, already stored", 12, HX0, HX1, fill=MUTED)
+    # L is the whole prompt's length, as on the model slide ("L: prompt tokens"); the cached prefix is its start (user 09-29:
+    # "fix the L definition on slide 1" -- it read as the prefix's length before)
+    centered(s, (HX0 + HX1) / 2, 284, "start of an L-token prompt", 12, HX0, HX1, fill=MUTED)
+    centered(s, (HX0 + HX1) / 2, 300, "its KV already stored", 12, HX0, HX1, fill=MUTED)
     diamond(s, 300, 229, GREEN, r=16)
     centered(s, 300, 272, "which way?", 12, 256, 350, fill=GREEN, weight="bold")
     arrow_h(s, HX1 + 2, 282, 229, MUTED, width=2, size=6)
