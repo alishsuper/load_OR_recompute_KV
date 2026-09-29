@@ -15,7 +15,7 @@ WHAT IS PINNED, and why each rule exists:
     gets them (the batch; the tier's state, with the workers' answer); it shows the PROPOSED design only (user 09-29: "slide 2 contains too much information ... just focus on
     the proposed architecture"; the today-vs-proposed panels of 09-23 were removed): one decision, a diamond on the scheduler's
     lane right after the lookup, its three inputs drawn as arrows and named in three cards, a components inset (the
-    architecture view other papers use; the code location was removed 09-29), and the scheduler and the TP workers defined (user 09-29:
+    architecture view other papers use; the code location was removed 09-29), and the scheduler and the GPU workers defined (user 09-29:
     "can you also clearly define scheduler in the slide 2?").
   * the renderer's dialect (no <tspan>, no marker-end, no stroke-dasharray, no opacity), learned 08-27.
   * the question (01) puts THEIR starting point on screen first -- LMCache's fixed token length, drawn as one mark on a length
@@ -122,6 +122,11 @@ class FigTest(unittest.TestCase):
             for unit in (" ms", "GB/s", "MB/s", "%", "×"):
                 self.assertNotIn(unit, flat, f"{name}: {unit}")
 
+    def test_workers_are_called_gpu_workers_on_every_slide(self):
+        """User 09-29: "rename TP workers to GPU workers" -- "TP" needs explaining; the slides never say it."""
+        for name, flat in self.flat.items():
+            self.assertIsNone(re.search(r"\bTP\b", flat), name)
+
     def test_the_forbidden_words_are_absent(self):
         for name, flat in self.flat.items():
             text = flat.lower()
@@ -140,7 +145,7 @@ class FigTest(unittest.TestCase):
         """WHEN is the horizontal position and WHERE is the lane; the stages must appear in the order a request meets them."""
         text = self.flat["03_where_and_when.svg"]
         self.assertIn("SCHEDULER", text)
-        self.assertIn("TP WORKER", text)
+        self.assertIn("GPU WORKERS", text)
         order = ["arrival", "waiting queue", "next in line", "GPU prefix match", "lookup", "joins the running queue", "first token"]
         cursor = 0                       # each stage must appear AFTER the previous one, wherever the word also occurs earlier
         for w in order:
@@ -197,8 +202,8 @@ class FigTest(unittest.TestCase):
         text = self.flat["03_where_and_when.svg"]
         self.assertIn("vLLM scheduler: CPU, one per engine", text)
         self.assertIn("each step it picks the batch and gives it GPU memory; the decision runs here", text)
-        self.assertIn("engine: one running copy of vLLM, this scheduler plus its TP workers", text)   # user 09-29
-        self.assertIn("TP worker: one per GPU", text)              # general, not our two-GPU setup (user 09-29)
+        self.assertIn("engine: one running copy of vLLM, this scheduler plus its GPU workers", text)   # user 09-29
+        self.assertIn("GPU worker: one per GPU", text)              # general, not our two-GPU setup (user 09-29)
         self.assertIn("\u2026", text)
         for setup in ("Llama", "Qwen", "A100", "3090", "TP=2", "two GPUs"):
             self.assertNotIn(setup, text, "slide 2 is general, not our experiment")

@@ -119,9 +119,9 @@ CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recomp
 ARCH_SCHED = ("vLLM scheduler: CPU, one per engine",
               "each step it picks the batch and gives it GPU memory; the decision runs here",
               # the engine, defined where the word is used (user 09-29: "add the engine definition to the scheduler box")
-              "engine: one running copy of vLLM, this scheduler plus its TP workers")
+              "engine: one running copy of vLLM, this scheduler plus its GPU workers")
 # General, not our setup (user 09-29: "label them one per GPU ... make it general"): two drawn, then an ellipsis box.
-ARCH_WORKER = ("TP worker: one per GPU", "runs the model and loads KV")
+ARCH_WORKER = ("GPU worker: one per GPU", "runs the model and loads KV")   # was "TP worker" (user 09-29)
 ARCH_TIERS = "LMCache's two tiers, shared by every worker: CPU memory and the drive"
 LANE_X0, LANE_X1 = 46, 1234
 
@@ -244,7 +244,7 @@ def fig_03(out):
 
     SY, SH, AY, AH = 180, 56, 306, 56
     lane(s, SY, SH, "SCHEDULER")
-    lane(s, AY, AH, "TP WORKERS")
+    lane(s, AY, AH, "GPU WORKERS")
     sb0, sb1, ab0, ab1 = SY + 6, SY + SH - 6, AY + 6, AY + AH - 6
     smid, amid = (sb0 + sb1) / 2, (ab0 + ab1) / 2
     for x0, x1, txt, c in SCHED:
