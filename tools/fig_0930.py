@@ -85,8 +85,8 @@ MODEL_DEFS = ("TTFT: time to the first output token, from when the scheduler tak
               "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
               "T_load = T_CPU + T_SSD, the load path's total, as the next slides use it",
               # the board's letters (09-14), in the board's meaning (user 09-29: "go ahead, apply all the fixes")
-              "B: batch size;  L: prompt length (the prefill length);  S: prefill tokens per step",
-              "G: GPU memory given to inference; a faster GPU also lowers p")
+              "N: prompt tokens;  B: batch size;  S: prefill tokens per step, all requests",
+              "L: one request's prefill tokens per step (zero: no cap);  G: GPU memory")
 # The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
 CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
             ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
@@ -147,9 +147,9 @@ def fig_01(out):
     # ---- A. the two paths a hit can take, each named by what its time depends on
     HX0, HX1 = 40, 250                                     # the hit
     stage(s, HX0, HX1, 196, 262, "a cached prefix", SLATE, size=15, weight="bold")
-    # L is the whole prompt's length, as on the model slide ("L: prompt tokens"); the cached prefix is its start (user 09-29:
-    # "fix the L definition on slide 1" -- it read as the prefix's length before)
-    centered(s, (HX0 + HX1) / 2, 284, "start of an L-token prompt", 12, HX0, HX1, fill=MUTED)
+    # N is the whole prompt's length, as on the model slide ("N: prompt tokens"); the cached prefix is its start. L is the
+    # professors' letter for one request's prefill tokens per step (user 09-29: "rename it to N and keep their L").
+    centered(s, (HX0 + HX1) / 2, 284, "start of an N-token prompt", 12, HX0, HX1, fill=MUTED)
     centered(s, (HX0 + HX1) / 2, 300, "its KV already stored", 12, HX0, HX1, fill=MUTED)
     diamond(s, 300, 229, GREEN, r=16)
     centered(s, 300, 272, "which way?", 12, 256, 350, fill=GREEN, weight="bold")
@@ -317,7 +317,7 @@ def fig_02(out):
     """THE MODEL, drawn (09-29, the user's go: "let's create next slide"). One request's prompt as a bar split by where each part
     already sits; the cut says how much is loaded and how much recomputed; the two paths are drawn as the stages they spend time in;
     the equations under them; the four assumptions in plain words. No measured number (proposal rule, user 09-29): the professors'
-    two variables -- token length L and GPU load, through the price per token p(B, G) -- sit on the recompute path; the tier's
+    two variables -- token length N and GPU load, through the price per token p(B, G) -- sit on the recompute path; the tier's
     state sits on the load path; the decision is a cost on both."""
     s = Svg("Slide 2: the model -- a prompt split by where its parts sit, the cut, the load path and the recompute path, the "
             "equations and the four assumptions; schematic, no measured number")
@@ -326,7 +326,7 @@ def fig_02(out):
 
     # ---- A. the prompt, split by where each part already sits, drawn once per cut: the three choices side by side (user
     # 09-29: the single example cut read as "cached in CPU memory is always loaded"; "let's try second")
-    label(s, 40, 104, "ONE REQUEST'S PROMPT, L TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
+    label(s, 40, 104, "ONE REQUEST'S PROMPT, N TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
     SEGX = [(200, 370, "already on the GPU"), (370, 580, "cached in CPU memory"), (580, 820, "cached on the drive"),
             (820, 1000, "not cached")]
     for x0, x1, name in SEGX:
@@ -373,7 +373,7 @@ def fig_02(out):
     # a tier that the cut loads nothing from costs nothing -- not even its wait (user 09-29: "go ahead, apply the fix")
     rows = [("T_CPU(cut)  =  W_C + bytes_C / R_C", "wait in line, then size \u00f7 speed; zero if nothing is loaded from CPU memory", AMBER),
             ("T_SSD(cut)  =  W_S + bytes_S / R_S", "wait in line, then size \u00f7 speed; zero if nothing is loaded from the drive", RED),
-            ("T_rec(cut)  =  p(B, G)  \u00b7  (L  \u2212  tokens loaded)", "prefill time per token, under the current batch B and GPU memory G", BLUE),
+            ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  tokens loaded)", "prefill time per token, under the current batch B and GPU memory G", BLUE),
             ("TTFT(cut)  =  t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", "the smallest TTFT wins; if two are about equal, load fewer tokens",
              GREEN)]
     for i, (eq, why, c) in enumerate(rows):
@@ -443,7 +443,7 @@ class Plot:
 # ====================================================================== 4
 def fig_03(out):
     """PROPOSITION 1 (09-29, "let's work on the remaining slides"). The break-even length, derived on the slide from the model of
-    slide 3 for the all-or-nothing cut on one tier: L* = W_S / (p(B, G) - b / R_S). What moves it, in words and as a schematic
+    slide 2 for the all-or-nothing cut on one tier: N* = W_S / (p(B, G) - b / R_S). What moves it, in words and as a schematic
     plot with no value on either axis. Their fixed token length is this rule with the state frozen (outline P1)."""
     s = Svg("Slide 3: proposition 1 -- set the two paths equal and the break-even length contains the tier's waiting reads and "
             "rate and the GPU's price per token; a schematic plot shows it move; no measured number")
@@ -454,20 +454,20 @@ def fig_03(out):
     label(s, 40, 112, "SET THE TWO PATHS EQUAL (LOAD ALL OR NOTHING)", MUTED, size=11, right=610)
     rrect(s, 40, 124, 570, 176, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     fit(s, 60, 156, "load it all:", 14, right=230, fill=RED, weight="bold")
-    fit(s, 236, 156, "W_S  +  b · L / R_S", 15, right=600, fill=RED, weight="bold")
+    fit(s, 236, 156, "W_S  +  b · N / R_S", 15, right=600, fill=RED, weight="bold")
     fit(s, 60, 188, "recompute it all:", 14, right=230, fill=BLUE, weight="bold")
-    fit(s, 236, 188, "p(B, G) · L", 15, right=600, fill=BLUE, weight="bold")
+    fit(s, 236, 188, "p(B, G) · N", 15, right=600, fill=BLUE, weight="bold")
     s.line(60, 204, 590, 204, GRID, 1)
     fit(s, 60, 234, "equal at", 14, right=230, fill=GREEN, weight="bold")
-    fit(s, 236, 234, "L*  =  W_S / ( p(B, G)  −  b / R_S )", 17, right=600, fill=GREEN, weight="bold")
-    para(s, 60, 262, ["b: bytes per token.  Longer than L*: load it.  Shorter: recompute it.",
+    fit(s, 236, 234, "N*  =  W_S / ( p(B, G)  −  b / R_S )", 17, right=600, fill=GREEN, weight="bold")
+    para(s, 60, 262, ["b: bytes per token.  Longer than N*: load it.  Shorter: recompute it.",
                       "If the tier moves a token slower than the GPU recomputes it, recompute."],
          size=12, lh=18, right=600, fill=MUTED)
 
     label(s, 40, 336, "WHAT MOVES IT", MUTED, size=11, right=610)
-    moves = [(RED, "the tier gets busy: more waiting reads, a lower rate", "L* rises: load fewer hits"),
-             (BLUE, "the GPU gets busy: a larger batch, a higher price per token", "L* falls: load more hits"),
-             (GREEN, "a faster GPU: a lower price per token", "L* rises: recompute more hits")]
+    moves = [(RED, "the tier gets busy: more waiting reads, a lower rate", "N* rises: load fewer hits"),
+             (BLUE, "the GPU gets busy: a larger batch, a higher price per token", "N* falls: load more hits"),
+             (GREEN, "a faster GPU: a lower price per token", "N* rises: recompute more hits")]
     for i, (c, cause, effect) in enumerate(moves):
         y = 362 + i * 50
         rrect(s, 40, y - 16, 6, 38, c, rx=3)
@@ -476,12 +476,12 @@ def fig_03(out):
 
     card(s, 40, 516, 570, 132, SLATE, tint=0.06)
     para(s, 60, 548, ["A fixed token length is this rule with the state frozen. It",
-                      "equals L* at one state. Away from it, every hit between the",
-                      "fixed length and L* takes the slower path: it loads while the",
+                      "equals N* at one state. Away from it, every hit between the",
+                      "fixed length and N* takes the slower path: it loads while the",
                       "tier is busy and recomputes while the GPU is."], size=13, lh=21, right=600)
 
     # ---- right: the schematic plot
-    P = Plot(s, 690, 600, 520, 430, "prompt length L", "time to the first token")
+    P = Plot(s, 690, 600, 520, 430, "prompt length N", "time to the first token")
     rec, rec_busy = (lambda u: 0.40 * u), (lambda u: 0.70 * u)
     load, load_busy = (lambda u: 60 + 0.16 * u), (lambda u: 100 + 0.17 * u)
     P.curve(rec, BLUE)
@@ -493,7 +493,7 @@ def fig_03(out):
         f = load_busy if c is RED else load
         P.mark(u, f(u), c)
         x = P.ox + u
-        centered(s, x, P.oy + 20, "L*", 13, x - 40, x + 40, fill=c, weight="bold")
+        centered(s, x, P.oy + 20, "N*", 13, x - 40, x + 40, fill=c, weight="bold")
         centered(s, x, P.oy + 36, name, 11, x - 44, x + 44, fill=c)
     lx, ly = 716, 204
     legend = [(BLUE, False, "recompute, this batch"), (BLUE, True, "recompute, a busy GPU"),

@@ -217,11 +217,13 @@ class FigTest(unittest.TestCase):
         self.assertIn("A function of the prompt's length alone, set before serving.", text)
         self.assertIn("Is one fixed length right at every state of the engine?", text)
 
-    def test_l_means_the_whole_prompt_on_every_slide(self):
+    def test_n_means_the_whole_prompt_and_l_keeps_the_boards_meaning(self):
         """User 09-29: "fix the L definition on slide 1" -- L is the prompt's length, as the model slide defines it."""
-        self.assertIn("start of an L-token prompt", self.flat["01_the_question.svg"])
+        self.assertIn("start of an N-token prompt", self.flat["01_the_question.svg"])
         self.assertNotIn("L tokens, already stored", self.flat["01_the_question.svg"])
-        self.assertIn("L: prompt length (the prefill length)", self.flat["02_the_model.svg"])
+        self.assertIn("N: prompt tokens", self.flat["02_the_model.svg"])
+        # L keeps the professors' meaning (user 09-29: "rename it to N and keep their L")
+        self.assertIn("L: one request's prefill tokens per step (zero: no cap)", self.flat["02_the_model.svg"])
 
     def test_each_path_is_named_by_what_its_time_depends_on(self):
         text = self.flat["01_the_question.svg"]
@@ -241,12 +243,12 @@ class FigTest(unittest.TestCase):
         # the five terms named in one sum, TTFT defined (user 09-29: "here we only have four terms and what does first token means?")
         for piece in ("T_CPU(cut) = W_C + bytes_C / R_C",
                       "T_SSD(cut) = W_S + bytes_S / R_S",
-                      "T_rec(cut) = p(B, G) \u00b7 (L \u2212 tokens loaded)",
+                      "T_rec(cut) = p(B, G) \u00b7 (N \u2212 tokens loaded)",
                       "TTFT(cut) = t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)",
                       "TTFT: time to the first output token, from when the scheduler takes the request",
                       "t_dec: the cost of deciding", "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
                       "T_load = T_CPU + T_SSD",
-                      "G: GPU memory given to inference", "S: prefill tokens per step", "B: batch size",
+                      "G: GPU memory", "S: prefill tokens per step", "B: batch size", "N: prompt tokens",
                       "the smallest TTFT wins; if two are about equal, load fewer tokens", "wait in line, then size \u00f7 speed",
                       "zero if nothing is loaded from CPU memory", "zero if nothing is loaded from the drive",
                       ):
@@ -286,10 +288,10 @@ class FigTest(unittest.TestCase):
     # ------------------------------------------------------------------ 04, 05: the two propositions
     def test_proposition_one_derives_the_break_even_length_on_the_slide(self):
         text = self.flat["03_break_even_moves.svg"]
-        self.assertIn("W_S + b \u00b7 L / R_S", text)
-        self.assertIn("p(B, G) \u00b7 L", text)
-        self.assertIn("L* = W_S / ( p(B, G) \u2212 b / R_S )", text)
-        for piece in ("L* rises: load fewer hits", "L* falls: load more hits", "L* rises: recompute more hits",
+        self.assertIn("W_S + b \u00b7 N / R_S", text)
+        self.assertIn("p(B, G) \u00b7 N", text)
+        self.assertIn("N* = W_S / ( p(B, G) \u2212 b / R_S )", text)
+        for piece in ("N* rises: load fewer hits", "N* falls: load more hits", "N* rises: recompute more hits",
                       "A fixed token length is this rule with the state frozen."):
             self.assertIn(piece, text)
 
@@ -297,7 +299,7 @@ class FigTest(unittest.TestCase):
         text = self.flat["03_break_even_moves.svg"]
         for name in ("GPU busy", "this state", "tier busy"):
             self.assertIn(name, text)
-        self.assertIn("prompt length L", text)
+        self.assertIn("prompt length N", text)
 
     def test_proposition_two_states_its_condition_and_labels_the_prediction(self):
         text = self.flat["04_deciding_has_a_price.svg"]
