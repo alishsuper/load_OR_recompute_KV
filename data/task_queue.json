@@ -382,7 +382,7 @@
   },
   {
    "id": "T15",
-   "order": 6,
+   "order": 5,
    "status": "queued -- pod in hand 09-22; T125 runs first (calibration)",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1769,7 +1769,7 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 12,
+   "order": 11,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
    "status": "held -- rules first (user 09-14)",
    "claims": [
@@ -2294,7 +2294,7 @@
    "start": "Mon 10-05 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake).",
-   "order": 8
+   "order": 7
   },
   {
    "id": "T93",
@@ -2317,7 +2317,7 @@
    "start": "Tue 10-06 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-   "order": 9
+   "order": 8
   },
   {
    "id": "T96",
@@ -2365,7 +2365,7 @@
    "start": "Thu 10-08 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T81's stock-anchor runner (three arms) three times with suffixes n3/n4/n5 -- gives the native anchor three more replicates for free. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
-   "order": 13
+   "order": 12
   },
   {
    "id": "T94",
@@ -2387,7 +2387,7 @@
    "start": "Tue 10-06 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-   "order": 10
+   "order": 9
   },
   {
    "id": "T101",
@@ -2411,7 +2411,7 @@
    "start": "Mon 10-05 14:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive | 09-23: the pod exposes no local disk (NFS home, ephemeral /), so this replicate cannot run there as registered; it waits for a drive the lab does not yet have (never assume one is coming).",
-   "order": 7
+   "order": 6
   },
   {
    "id": "T97",
@@ -2434,7 +2434,7 @@
    "start": "Thu 10-08 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
-   "order": 14
+   "order": 13
   },
   {
    "id": "T99",
@@ -2456,7 +2456,7 @@
    "start": "Wed 10-07 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-   "order": 11
+   "order": 10
   },
   {
    "id": "T98",
@@ -2950,7 +2950,7 @@
   },
   {
    "id": "T125",
-   "status": "pod run 09-24 FAILED preflight (disk floor); rerun tonight",
+   "status": "done 09-29 -- VALID; (a)(c) MET; (b) not: t_dec host-bound",
    "title": "THE A100 TWIN OF T114, QWEN ONLY: T114's four (schedule x B) cells on the dedicated A100-PCIE-40GB pod, CPU tier only, timers on, TP=1, the GPU-tier geometry byte-identical to the lab's (3,758,096,384 bytes) -- the GPU term and the decision time calibrated on a second GPU. Not a replication: TP=1 on both, no local disk, so no SSD term.",
    "why": "The professors want the GPU term measured against load and the decision time counted, not asserted (09-21); the A100 was approved 09-21 and is in hand as a dedicated pod since 09-22. T114 gives the 3090's p and t_dec; the same cells on the A100 show which of the two scales with the GPU (p) and which does not (t_dec), and their ratio prices the decision's share of the recompute it chooses against on a datacentre GPU. Qwen only: Llama's KV at TP=1 is 32 GiB under the geometry rule (tools/tier_geometry.py) and does not fit 40 GB.",
    "passes_if": "(a) S = p_3090 / p_A100 lies in 2.0-3.5 for every cell; (b) the decision's share of the recompute, t_dec / (p x 3,328), rises by S within +/-30 % in every cell, with t_dec itself within +/-30 % of the lab's 0.52-0.58 ms; (c) p rises with B at fixed offered load and does not rise with offered load at fixed B. VALID iff every cell banks with hits > 0, timers active, the feed joined 1:1, and the copy clean against the manifest (RLKV_LAB_SHA / RLKV_LAB_DIRTY / RLKV_COPY_DIRTY stamped).",
@@ -2965,10 +2965,10 @@
    "machine_hours": 0.0,
    "work_hours": 8.0,
    "start": "Mon 09-28 22:30",
-   "eta_end": "Tue 09-29 00:45",
-   "notes": "REGISTERED 09-23 at T115's cool-down (user 09-23 13:55: 'go, build it thursday'). Plan: docs/notes/a100_twin_plan_2026-09-23.md. Constraints (user): side branch a100, never main; commit nothing while a lab arm runs; T117/T118 keep priority for 10-02; large transfers only in lab cool-downs; results land in ~/rlkv_a100/results/ OUTSIDE the repo and are registered here at a cool-down. Pod prep done 09-23 by the A100 session: HF_HOME=/home/quanta/rlkv/hf (Qwen rev a09a35458c702b33eeacc393d103063234e8bc28, fingerprint-identical to the lab's cache), VLLM_CACHE_ROOT=/home/quanta/rlkv/cache/vllm, numactl installed per boot (/ is ephemeral), engine on NUMA node 0 (the A100's node), client on node 1; no storage of ours on the pod. T114's Qwen facts to sharpen against: p 307/375/303/402 us per token over the four cells, t_dec 0.57/0.58/0.57/0.52 ms and flat in load; the one-document hit is 3,328 tokens, so T_rec = 1.02 s at the anchor and the decision's share of it is 0.056 %. Machine hours are the pod's, not the lab engine's (0.0 here). | 09-24 08:12 BUILT on branch a100 (666ebeb; main untouched): scripts/t125_a100_twin.sh (T114's four Qwen cells ported; the copy verified before every arm and stamped RLKV_LAB_SHA/LAB_DIRTY/COPY_DIRTY; GPU-temperature cool-down through cool_down.sh unchanged; cgroup-aware memory budget; engine on NUMA node 0, client on node 1; no systemd scope; every missing precondition an ABORT), tools/pod_manifest.py, scripts/bundle_a100.sh, scripts/a100_pod_launch.sh (pulls only in a lab cool-down; `collect` copies results to ~/rlkv_a100/results/), tools/t125_analysis.py, 24 tests, docs/notes/a100_runbook_2026-09-24.md. Bundle: ~/rlkv_a100/bundle/rlkv_a100_666ebeb_20260924_0812.tar.gz (51 MB, 27 files; the extracted copy verifies and passes the pod's gate). Next: the pod side pastes a100_pod_launch.sh (the A100 session or the user); ~1 h 50 on the pod; then `collect`, then the lab reads it. | 09-24 12:57 RAN ON THE POD: the launcher pulled the bundle (fe78467) inside a lab cool-down, the copy verified clean, the pod's gate passed (after tests/__init__.py -- a dependency's site-packages `tests` shadowed ours), the four cells started detached (engine on NUMA node 0, client on node 1). Results stay on the pod's NFS until `bash a100_pod_launch.sh collect` is run there (the user's device; they left for a trip at 19:05) -- then tools/t125_analysis.py on the lab. 09-25 14:30: the user has no pod access until Mon 09-28 evening -- `bash a100_pod_launch.sh collect` then; the analysis (tools/t125_analysis.py) follows the same evening. 09-28 22:15: `collect` brought an EMPTY results/ -- the 09-24 pod run had aborted every cell's preflight three times on the lab's 200 GiB root-disk floor (the pod has no tier; its / had 185 GB free) and the runner printed COMPLETE over 0 banks. Fixed on a100 (bb4a485: RLKV_POD=1 -> 20 GB floor, RLKV_DISK_FLOOR_GB override, FAILED marker when nothing banks; 5 tests); bundle rlkv_a100_bb4a485_20260928_2218 built; the pod pulls it with `bash a100_pod_launch.sh`, ~1 h 50, then `collect`.",
+   "eta_end": "Tue 09-29 14:13",
+   "notes": "REGISTERED 09-23 at T115's cool-down (user 09-23 13:55: 'go, build it thursday'). Plan: docs/notes/a100_twin_plan_2026-09-23.md. Constraints (user): side branch a100, never main; commit nothing while a lab arm runs; T117/T118 keep priority for 10-02; large transfers only in lab cool-downs; results land in ~/rlkv_a100/results/ OUTSIDE the repo and are registered here at a cool-down. Pod prep done 09-23 by the A100 session: HF_HOME=/home/quanta/rlkv/hf (Qwen rev a09a35458c702b33eeacc393d103063234e8bc28, fingerprint-identical to the lab's cache), VLLM_CACHE_ROOT=/home/quanta/rlkv/cache/vllm, numactl installed per boot (/ is ephemeral), engine on NUMA node 0 (the A100's node), client on node 1; no storage of ours on the pod. T114's Qwen facts to sharpen against: p 307/375/303/402 us per token over the four cells, t_dec 0.57/0.58/0.57/0.52 ms and flat in load; the one-document hit is 3,328 tokens, so T_rec = 1.02 s at the anchor and the decision's share of it is 0.056 %. Machine hours are the pod's, not the lab engine's (0.0 here). | 09-24 08:12 BUILT on branch a100 (666ebeb; main untouched): scripts/t125_a100_twin.sh (T114's four Qwen cells ported; the copy verified before every arm and stamped RLKV_LAB_SHA/LAB_DIRTY/COPY_DIRTY; GPU-temperature cool-down through cool_down.sh unchanged; cgroup-aware memory budget; engine on NUMA node 0, client on node 1; no systemd scope; every missing precondition an ABORT), tools/pod_manifest.py, scripts/bundle_a100.sh, scripts/a100_pod_launch.sh (pulls only in a lab cool-down; `collect` copies results to ~/rlkv_a100/results/), tools/t125_analysis.py, 24 tests, docs/notes/a100_runbook_2026-09-24.md. Bundle: ~/rlkv_a100/bundle/rlkv_a100_666ebeb_20260924_0812.tar.gz (51 MB, 27 files; the extracted copy verifies and passes the pod's gate). Next: the pod side pastes a100_pod_launch.sh (the A100 session or the user); ~1 h 50 on the pod; then `collect`, then the lab reads it. | 09-24 12:57 RAN ON THE POD: the launcher pulled the bundle (fe78467) inside a lab cool-down, the copy verified clean, the pod's gate passed (after tests/__init__.py -- a dependency's site-packages `tests` shadowed ours), the four cells started detached (engine on NUMA node 0, client on node 1). Results stay on the pod's NFS until `bash a100_pod_launch.sh collect` is run there (the user's device; they left for a trip at 19:05) -- then tools/t125_analysis.py on the lab. 09-25 14:30: the user has no pod access until Mon 09-28 evening -- `bash a100_pod_launch.sh collect` then; the analysis (tools/t125_analysis.py) follows the same evening. 09-28 22:15: `collect` brought an EMPTY results/ -- the 09-24 pod run had aborted every cell's preflight three times on the lab's 200 GiB root-disk floor (the pod has no tier; its / had 185 GB free) and the runner printed COMPLETE over 0 banks. Fixed on a100 (bb4a485: RLKV_POD=1 -> 20 GB floor, RLKV_DISK_FLOOR_GB override, FAILED marker when nothing banks; 5 tests); bundle rlkv_a100_bb4a485_20260928_2218 built; the pod pulls it with `bash a100_pod_launch.sh`, ~1 h 50, then `collect`. DONE 09-29 (collect 14:13; analysis from the a100 worktree with main's results linked in).",
    "priority": "P1",
-   "order": 4
+   "result": "VALID (4 of 4 pod cells, copy clean, bb4a485). (a) MET: S = p_3090/p_A100 = 2.64-2.68 in every cell (A100 p 113-151 us/token vs 303-402). (c) MET: A100 p rises with B (115 -> 142) and not with offered load (115 -> 113). (b) NOT MET: the decision's share of the recompute rose 3.6-4.3x instead of by S, because t_dec was 1.38-1.62x SLOWER on the pod (0.81-0.88 vs 0.52-0.58 ms) -- the lookup is host-bound. Consequences: P2 tightens on faster GPUs (the decision cost does not scale with the GPU); the break-even length rises with a faster GPU at the same tier state. Note results/notes/t125_a100_twin_2026-09-29.md."
   },
   {
    "id": "T126",
@@ -3090,7 +3090,7 @@
    "machine_hours": 0,
    "work_hours": 3,
    "notes": "REGISTERED 09-28 20:35 from T131's Qwen half. Serving-path code: side branch, full suite, never mid-pair; its first live check is any later T118-family session.",
-   "order": 5
+   "order": 4
   },
   {
    "id": "T128",
