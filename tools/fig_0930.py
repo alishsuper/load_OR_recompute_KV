@@ -92,10 +92,8 @@ MODEL_DEFS = (
 CUT_DEF = ["cut: how many cached tokens", "to load, counted after the GPU", "part (the black line). n_C, n_S:",
            "cached tokens in CPU memory,", "on the drive. The tokens after", "the cut are recomputed."]
 CUT_VALUES = ("zero", "n_C", "n_C + n_S")          # the cut of each row (user 09-29: "which case is cut = 0? can you show it?")
-LOAD_CASES = (("T_CPU(cut)  =", (("zero,", "if cut = zero"), ("W_C + bytes_C(cut) / R_C,", "otherwise")),
-               "wait in line + transfer time", AMBER),
-              ("T_SSD(cut)  =", (("zero,", "if cut \u2264 n_C"), ("W_S + bytes_S(cut) / R_S,", "otherwise")),
-               "wait in line + transfer time", RED))
+LOAD_CASES = (("T_CPU(cut)  =  W_C + bytes_C(cut) / R_C", "if cut > zero;  zero otherwise", "wait in line + transfer time", AMBER),
+              ("T_SSD(cut)  =  W_S + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + transfer time", RED))
 # Proposition 2's first level (user 09-29, after the professor's message to the group: "whether a checking be done or not").
 CHECK_OR_NOT = ["Before the lookup, take the best case: the whole prefix cached and",
                 "loaded as fast as the tier allows. If even that loses to recomputing,",
@@ -389,17 +387,15 @@ def fig_02(out):
     # ---- C. the equations: the five terms named in one sum (user 09-29: "here we only have four terms and what does first token
     # means?" -- T_load is split into T_CPU and T_SSD, "first token" is TTFT and says where it is counted from)
     EY = 356
-    rrect(s, 40, EY, 1200, 210, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    rrect(s, 40, EY, 1200, 182, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     # the load terms in the two-case form: a tier the cut loads nothing from costs zero, its wait included (user 09-29: "if cut is
     # zero T_CPU(0) = W_C + bytes_C / R_C = 0, right?" -- not as written; "go ahead, apply the two-case form")
-    for k, (name, cases, why, c) in enumerate(LOAD_CASES):
-        y = EY + 22 + k * 44
-        fit(s, 60, y + 10, name, 15, right=200, fill=c, weight="bold")
-        fit(s, 202, y + 14, "{", 30, right=222, fill=c)
-        for m, (val, cond) in enumerate(cases):
-            fit(s, 226, y + m * 20, val, 15, right=470, fill=c, weight="bold")
-            fit(s, 432, y + m * 20, cond, 13, right=700, fill=c)
-        fit(s, 712, y + 10, why, 12, right=1228, fill=MUTED)
+    # one line each (user 09-29: "can you make one line version for t_cpu and t_ssd"): the formula, then its case in words
+    for k, (eq, cond, why, c) in enumerate(LOAD_CASES):
+        y = EY + 24 + k * 24
+        fit(s, 60, y, eq, 15, right=424, fill=c, weight="bold")
+        fit(s, 432, y, cond, 13, right=700, fill=c)
+        fit(s, 712, y, why, 12, right=1228, fill=MUTED)
     rows = [("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "prefill time per token, under the current batch B and GPU memory G", BLUE),
             # the five terms only; their sum and the choice are the decision slide's (user 09-29: "in this slide we should just
             # five term definitions, ttft can be shown later")
@@ -407,17 +403,17 @@ def fig_02(out):
             ("T_GPU  =  c_g \u00b7 blocks checked", "c_g per block of vLLM's GPU index, to the first miss; same for every cut", SLATE),
             ("t_dec  =  t_lookup + t_price", "round trip to LMCache's index, plus pricing the three cuts; never zero", GREEN)]
     for i, (eq, why, c) in enumerate(rows):
-        ry = EY + 110 + i * 21
+        ry = EY + 72 + i * 24
         fit(s, 60, ry, eq, 15, right=700, fill=c, weight="bold")
         fit(s, 712, ry, why, 12, right=1228, fill=MUTED)
-    s.line(60, EY + 164, 1220, EY + 164, GRID, 1)
+    s.line(60, EY + 132, 1220, EY + 132, GRID, 1)
     for k, (a, b) in enumerate(zip(MODEL_DEFS[0::2], MODEL_DEFS[1::2])):
-        dy = EY + 182 + k * 19
+        dy = EY + 152 + k * 19
         fit(s, 60, dy, a, 12, right=636, fill=MUTED)
         fit(s, 650, dy, b, 12, right=1228, fill=MUTED)
 
     # ---- D. the assumptions, in plain words
-    AY = 582
+    AY = 562
     label(s, 40, AY, "WHAT THE MODEL ASSUMES", MUTED, size=11, right=400)
     assumptions = [
         "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",
@@ -426,7 +422,7 @@ def fig_02(out):
         "the decision is taken once per engine, on the scheduler side, where the batch and the waiting reads are known",
     ]
     for i, a in enumerate(assumptions):
-        ay = AY + 19 + i * 18
+        ay = AY + 20 + i * 19
         s.circle(52, ay - 5, 3, INK) if hasattr(s, "circle") else fit(s, 44, ay, "\u00b7", 16, right=56, fill=INK)
         fit(s, 64, ay, a, 13, right=1240, fill=INK)
 

@@ -248,8 +248,8 @@ class FigTest(unittest.TestCase):
         """User 09-29: "in this slide we should just five term definitions, ttft can be shown later" -- the sum and the choice
         live on the decision slide."""
         text = self.flat["02_the_model.svg"]
-        for piece in ("T_CPU(cut) = { zero, if cut = zero W_C + bytes_C(cut) / R_C, otherwise",
-                      "T_SSD(cut) = { zero, if cut \u2264 n_C W_S + bytes_S(cut) / R_S, otherwise",
+        for piece in ("T_CPU(cut) = W_C + bytes_C(cut) / R_C if cut > zero; zero otherwise",
+                      "T_SSD(cut) = W_S + bytes_S(cut) / R_S if cut > n_C; zero otherwise",
                       "T_rec(cut) = p(B, G) \u00b7 (N \u2212 n_GPU \u2212 cut)", "n_GPU: those already on the GPU",
                       " ".join(f.CUT_DEF),
                       "T_GPU = c_g \u00b7 blocks checked", "t_dec = t_lookup + t_price",   # user 09-29: formulas for both
