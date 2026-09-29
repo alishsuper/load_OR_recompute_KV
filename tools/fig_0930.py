@@ -42,16 +42,17 @@ REQUIRED_SENTENCE = "reads the scheduler's state, reorders nothing"
 
 # The deck is the eight slides of the 09-29 plan (docs/proposal/outline_2026-09-27.md); a figure is numbered by its place in
 # that plan, so a slide still to be drawn leaves its number free (01 is the question slide).
-DECK_SLIDES = 8
+DECK_SLIDES = 9
 # The work's title (user 09-29), on slide 1's title line; the question it asks moves to the subtitle.
 WORK_TITLE = "Load or Recompute? A State-Aware Decision for the KV Cache"
 # Order set 09-29 (user: "go ahead, reorder the slides"): the question, the model, the two propositions, then where and
 # when -- the argument runs unbroken, and proposition 2 ends at "decide once per engine, on the scheduler side".
 SLIDES = {1: ("01_the_question", "the question"), 2: ("02_the_model", "the model"),
-          3: ("03_break_even_moves", "proposition 1"), 4: ("04_deciding_has_a_price", "proposition 2"),
-          5: ("05_where_and_when", "where and when"),
-          6: ("06_where_it_sits", "where it sits"), 7: ("07_how_we_test_it", "how we will test it"),
-          8: ("08_open_problem_and_ask", "the open problem and the ask")}
+          3: ("03_the_decision", "the decision"),
+          4: ("04_break_even_moves", "proposition 1"), 5: ("05_deciding_has_a_price", "proposition 2"),
+          6: ("06_where_and_when", "where and when"),
+          7: ("07_where_it_sits", "where it sits"), 8: ("08_how_we_test_it", "how we will test it"),
+          9: ("09_open_problem_and_ask", "the open problem and the ask")}
 
 # The scheduler's stages, left to right: WHEN is the column, WHERE is the lane.
 SCHED = [(164, 236, "arrival", MUTED),
@@ -80,10 +81,7 @@ BLOCK_DEFS_WORK = (("check the cache", "which chunks sit in CPU memory or on the
                    ("prefill the rest", "the GPU computes KV for every token not loaded"))
 # The components inset of slide 2 (user 09-29: "ok, let's try" -- an architecture view as the other papers draw one, beside the lanes).
 # The model slide's definitions under the equations, read left to right in pairs (user 09-29: "go ahead, apply it").
-MODEL_DEFS = ("TTFT: time to the first output token, from when the scheduler takes the request",
-              "t_dec: the cost of deciding -- the lookup's round trip and the pricing",
-              "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
-              "T_load = T_CPU + T_SSD, the load path's total, as the next slides use it",
+MODEL_DEFS = (
               # the board's letters (09-14), in the board's meaning (user 09-29: "go ahead, apply all the fixes")
               # the board's words (user 09-29: "they used B batch size, S number of tokens per step and G total gpu size
               # allocated for inference")
@@ -208,14 +206,14 @@ def fig_01(out):
 
 
 # ====================================================================== 2
-def fig_05(out):
+def fig_06(out):
     """WHERE AND WHEN, the proposed design only (user 09-29: "slide 2 contains too much information. maybe we don't need to make
     a comparison? just focus on the proposed architecture"). One request's stages on the scheduler's lane and the workers'; ONE
     decision, a diamond on the scheduler's lane right after the lookup; its three inputs drawn as the arrows into it and named
     in three cards; where it sits in the code. The today-vs-proposed panels and the five-term strip were removed on that ask."""
-    s = Svg("Slide 5: one request's stages on the scheduler's lane and the workers'; the decision is taken once, on the "
+    s = Svg("Slide 6: one request's stages on the scheduler's lane and the workers'; the decision is taken once, on the "
             "scheduler side, right after the lookup; the arrows into it are what it sees")
-    shead(s, 5, "Where and when the decision is taken",
+    shead(s, 6, "Where and when the decision is taken",
           "Once per engine, on the scheduler side, at the lookup: before any GPU block is allocated for the hit.")
     diamond(s, 50, 104, GREEN, r=8)
     fit(s, 66, 108, "= the decision.  The arrows into it are what it can see; the lane it sits on is where it is taken.",
@@ -378,15 +376,18 @@ def fig_02(out):
     rows = [("T_CPU(cut)  =  W_C + bytes_C / R_C", "wait in line, then size \u00f7 speed; zero if nothing is loaded from CPU memory", AMBER),
             ("T_SSD(cut)  =  W_S + bytes_S / R_S", "wait in line, then size \u00f7 speed; zero if nothing is loaded from the drive", RED),
             ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  tokens loaded)", "prefill time per token, under the current batch B and GPU memory G", BLUE),
-            ("TTFT(cut)  =  t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", "the smallest TTFT wins; if two are about equal, load fewer tokens",
-             GREEN)]
+            # the five terms only; their sum and the choice are the decision slide's (user 09-29: "in this slide we should just
+            # five term definitions, ttft can be shown later")
+            # formulas for the last two as well (user 09-29: "please add t_gpu and t_dec formula or definition in slide 2")
+            ("T_GPU  =  c_g \u00b7 blocks checked", "c_g per block of vLLM's GPU index, to the first miss; same for every cut", SLATE),
+            ("t_dec  =  t_lookup + t_price", "round trip to LMCache's index, plus pricing the three cuts; never zero", GREEN)]
     for i, (eq, why, c) in enumerate(rows):
         ry = EY + 24 + i * 24
         fit(s, 60, ry, eq, 15, right=700, fill=c, weight="bold")
         fit(s, 712, ry, why, 12, right=1228, fill=MUTED)
-    s.line(60, EY + 108, 1220, EY + 108, GRID, 1)
+    s.line(60, EY + 132, 1220, EY + 132, GRID, 1)
     for k, (a, b) in enumerate(zip(MODEL_DEFS[0::2], MODEL_DEFS[1::2])):
-        dy = EY + 126 + k * 19
+        dy = EY + 152 + k * 19
         fit(s, 60, dy, a, 12, right=636, fill=MUTED)
         fit(s, 650, dy, b, 12, right=1228, fill=MUTED)
 
@@ -444,14 +445,100 @@ class Plot:
             self.s.line(x, y, x + 26, y, col, width)
 
 
-# ====================================================================== 4
+# ====================================================================== 3
+# The decision slide's pieces (user 09-29: "go ahead, add the decision slide").
+TTFT_TERMS = (("t_dec", "decide", GREEN), ("T_GPU", "match the GPU part", SLATE), ("T_CPU(cut)", "load from CPU memory", AMBER),
+              ("T_SSD(cut)", "load from the drive", RED), ("T_rec(cut)", "recompute the rest", BLUE))
+# Schematic widths of each term in the three sums (pixels, not measurements): one moment at which the CPU part wins.
+DECISION_BARS = (("load nothing", (("t_dec", 14), ("T_GPU", 20), ("T_rec(cut)", 330))),
+                 ("load the CPU part", (("t_dec", 14), ("T_GPU", 20), ("T_CPU(cut)", 70), ("T_rec(cut)", 196))),
+                 ("load all cached", (("t_dec", 14), ("T_GPU", 20), ("T_CPU(cut)", 70), ("T_SSD(cut)", 226), ("T_rec(cut)", 60))))
+WHY_THREE = ["Within one tier, every extra token loaded adds its transfer",
+             "time and removes its recompute time; the tier's wait is paid",
+             "once, when loading from it starts.",
+             "So the time is a straight line in the tokens taken from that",
+             "tier: taking part of a tier is never better than taking all",
+             "of it or none of it.",
+             "The best cut therefore sits at a tier boundary, and the",
+             "boundaries are the three candidates: under the model, the",
+             "smallest of the three sums is the true best cut."]
+
+
 def fig_03(out):
+    """THE DECISION (09-29). The five terms of slide 2 added up for one cut; the choice as its own line; the three sums drawn as
+    stacked bars at one moment (schematic widths, no value); why three candidates are enough (within a tier the time is linear
+    in the tokens loaded after a one-off wait, so the minimum sits at a tier boundary); how it is computed (three sums at the
+    hit, nothing tried for real, the arithmetic is part of t_dec; a near-tie loads less)."""
+    s = Svg("Slide 3: the decision -- the time to the first token as the sum of the five terms for one cut, the three sums as "
+            "stacked bars, and why checking three cuts finds the best one; schematic, no measured number")
+    shead(s, 3, "The decision: price the three cuts, take the smallest",
+          "Add up the five terms for each cut, at the moment of the hit; the cut with the earliest first token wins.")
+
+    # ---- the sum, one term per column, a plain label under each
+    label(s, 40, 108, "THE TIME TO THE FIRST TOKEN, FOR ONE CUT", MUTED, size=11, right=700)
+    FY = 146
+    fit(s, 40, FY, "TTFT(cut)  =", 20, right=220, fill=INK, weight="bold")
+    xs = [236, 380, 560, 784, 1010]
+    for k, ((term, what, c), x) in enumerate(zip(TTFT_TERMS, xs)):
+        if k:
+            fit(s, x - 30, FY, "+", 20, right=x - 8, fill=INK, weight="bold")
+        fit(s, x, FY, term, 20, right=x + 200, fill=c, weight="bold")
+        fit(s, x, FY + 22, what, 12, right=x + 200, fill=MUTED)
+    rrect(s, 40, 186, 1200, 40, _blend(GREEN, 0.10), stroke=GREEN, sw=1.5, rx=6)
+    centered(s, 640, 212, "chosen cut  =  the one of  { load nothing,  load the CPU part,  load all cached }  with the smallest TTFT(cut)",
+             15, 50, 1230, fill=INK, weight="bold")
+    fit(s, 40, 250, "TTFT: time to the first output token, from when the scheduler takes the request.   "
+                    "T_load = T_CPU + T_SSD, as the next slides use it.", 12, right=1240, fill=MUTED)
+
+    # ---- left: the three sums at one moment, as stacked bars
+    label(s, 40, 290, "THE THREE SUMS, AT ONE MOMENT", MUTED, size=11, right=620)
+    col = {term: c for term, _, c in TTFT_TERMS}
+    widths = [sum(w for _, w in segs) for _, segs in DECISION_BARS]
+    best = widths.index(min(widths))
+    for k, (name, segs) in enumerate(DECISION_BARS):
+        y = 306 + k * 52
+        fit(s, 40, y + 22, name, 13, right=186, fill=INK, weight="bold")
+        x = 196
+        for term, w in segs:
+            rrect(s, x, y, w, 30, _blend(col[term], 0.30), stroke=col[term], sw=1.2, rx=3)
+            x += w
+        if k == best:
+            # the outline as four lines: svg2pptx reads every rect as filled
+            x0, x1, y0, y1 = 192, 200 + widths[k], y - 4, y + 34
+            for (a0, b0, a1, b1) in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
+                s.line(a0, b0, a1, b1, GREEN, 2.5)
+            fit(s, x + 16, y + 21, "smallest: chosen", 13, right=660, fill=GREEN, weight="bold")
+    ly = 306 + 3 * 52 + 8
+    lx = 40
+    for term, _, c in TTFT_TERMS:
+        rrect(s, lx, ly - 10, 14, 12, _blend(c, 0.30), stroke=c, sw=1.2, rx=2)
+        fit(s, lx + 20, ly, term, 12, right=lx + 118, fill=c)
+        lx += 120
+    para(s, 40, ly + 30, ["Nothing is loaded or recomputed until the choice is made. At another moment the tier's",
+                          "waiting reads and the GPU's batch change, and a different bar is the shortest."],
+         size=13, lh=19, right=640, fill=INK)
+
+    # ---- right: why three candidates are enough, and how it is computed
+    card(s, 680, 274, 560, 250, GREEN, tint=0.06)
+    label(s, 700, 302, "WHY THREE CANDIDATES ARE ENOUGH", MUTED, size=11, right=1230)
+    para(s, 700, 330, WHY_THREE, size=14, lh=21, right=1230)
+    rrect(s, 680, 536, 560, 104, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    label(s, 700, 560, "HOW IT IS COMPUTED", MUTED, size=11, right=1230)
+    para(s, 700, 586, ["At the hit, with the current estimates: three sums of five", "terms. The arithmetic is part of t_dec.",
+                       "On a near-tie, the cut that loads fewer tokens wins."], size=13, lh=19, right=1230)
+
+    takeaway(s, "The decision is exact under the model: price the three cuts at the hit and take the smallest.")
+    write(s, out)
+
+
+# ====================================================================== 4
+def fig_04(out):
     """PROPOSITION 1 (09-29, "let's work on the remaining slides"). The break-even length, derived on the slide from the model of
     slide 2 for the all-or-nothing cut on one tier: N* = W_S / (p(B, G) - b / R_S). What moves it, in words and as a schematic
     plot with no value on either axis. Their fixed token length is this rule with the state frozen (outline P1)."""
-    s = Svg("Slide 3: proposition 1 -- set the two paths equal and the break-even length contains the tier's waiting reads and "
+    s = Svg("Slide 4: proposition 1 -- set the two paths equal and the break-even length contains the tier's waiting reads and "
             "rate and the GPU's price per token; a schematic plot shows it move; no measured number")
-    shead(s, 3, "Proposition 1: the break-even length moves with the engine's state",
+    shead(s, 4, "Proposition 1: the break-even length moves with the engine's state",
           "Set the two paths equal and solve for the length: the answer contains the tier's state and the GPU's price per token.")
 
     # ---- left: the derivation
@@ -511,13 +598,13 @@ def fig_03(out):
 
 
 # ====================================================================== 5
-def fig_04(out):
+def fig_05(out):
     """PROPOSITION 2. A decision can save at most the gap between the two paths and costs t_dec on every hit it looks at, so it
     pays only where the expected gap exceeds its cost. The regime map is a schematic; the faster-GPU curve is labelled a
     PREDICTION (the decision runs on the host and does not get cheaper with the GPU) -- argued here, tested in slide 7's plan."""
-    s = Svg("Slide 4: proposition 2 -- a decision pays only where the gap it can close exceeds its own cost; a schematic "
+    s = Svg("Slide 5: proposition 2 -- a decision pays only where the gap it can close exceeds its own cost; a schematic "
             "regime map over engine load, with the faster GPU as a prediction; no measured number")
-    shead(s, 4, "Proposition 2: deciding pays only when the gap it can close is larger than its cost",
+    shead(s, 5, "Proposition 2: deciding pays only when the gap it can close is larger than its cost",
           "Choosing the faster path is itself a cost, paid on every hit the rule looks at, whichever path wins.")
 
     label(s, 40, 112, "THE ARGUMENT", MUTED, size=11, right=610)
@@ -579,13 +666,13 @@ RELATED_COLS = ((40, 196, "system"), (196, 612, "its decision is a function of")
                 (822, 1032, "the GPU at the hit"), (1032, 1240, "cost of deciding"))
 
 
-def fig_06(out):
+def fig_07(out):
     """WHERE IT SITS. One table, by what each decision is a FUNCTION OF (outline section 5); never "first to consider GPU load"
     (HiCache reads it as a bit, py-kvcache's code models it, Mooncake predicts it). FairCache and BatchLLM -- the two papers the
     professors matched to this work -- in one box: both order requests, upstream of this decision, composable with it."""
-    s = Svg("Slide 6: where it sits -- six shipped or published decisions and ours, by what each is a function of and whether it "
+    s = Svg("Slide 7: where it sits -- six shipped or published decisions and ours, by what each is a function of and whether it "
             "reads the tier, the GPU and its own cost at the hit; FairCache and BatchLLM placed upstream")
-    shead(s, 6, "Where it sits: what each system's decision is a function of",
+    shead(s, 7, "Where it sits: what each system's decision is a function of",
           "Six systems already choose between loading and recomputing. They differ in what the choice reads, and when.")
     TY, HH, RH = 104, 34, 44
     rrect(s, 40, TY, 1200, HH, _blend(SLATE, 0.14), rx=6)
@@ -635,12 +722,12 @@ PLAN_ROWS = (
 PLAN_COLS = ((40, 250, "what is tested"), (250, 600, "the experiment"), (600, 920, "confirmed if"), (920, 1240, "refuted if"))
 
 
-def fig_07(out):
+def fig_08(out):
     """HOW WE WILL TEST IT (outline section 4, corrected 09-29: a plan, no results, no numbers). Per proposition the experiment
     and what would confirm or refute it; the first experiment is the sweep over the professors' two variables."""
-    s = Svg("Slide 7: how we will test it -- per proposition, the experiment and what would confirm or refute it; a plan, "
+    s = Svg("Slide 8: how we will test it -- per proposition, the experiment and what would confirm or refute it; a plan, "
             "no results")
-    shead(s, 7, "How we will test each proposition",
+    shead(s, 8, "How we will test each proposition",
           "A plan, not results: for each proposition, the experiment and what would confirm it or refute it.")
     TY, HH, RH = 104, 34, 110
     rrect(s, 40, TY, 1200, HH, _blend(SLATE, 0.14), rx=6)
@@ -661,13 +748,13 @@ def fig_07(out):
 
 
 # ====================================================================== 8
-def fig_08(out):
+def fig_09(out):
     """THE OPEN PROBLEM AND THE ASK. Proposition 3 drawn as the GPU's timeline with and without this request's recompute: the
     others' prefills move later. Either path spends a shared resource (a recompute the GPU's time, a load the tier's). The
     engine-optimal condition in one line. The ask from outline section 6, as three bullets."""
-    s = Svg("Slide 8: the open problem and the ask -- a recompute delays the requests behind it on the GPU, so the request's "
+    s = Svg("Slide 9: the open problem and the ask -- a recompute delays the requests behind it on the GPU, so the request's "
             "fastest path is not the engine's; what we ask for")
-    shead(s, 8, "Proposition 3, open: the request's fastest path is not the engine's",
+    shead(s, 9, "Proposition 3, open: the request's fastest path is not the engine's",
           "A recompute spends GPU time that the requests behind it wait for; a load adds to the tier's waiting reads.")
 
     label(s, 40, 112, "THE GPU'S TIMELINE, TWO WAYS", MUTED, size=11, right=700)
