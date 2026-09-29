@@ -248,7 +248,7 @@ class FigTest(unittest.TestCase):
                       "TTFT: time to the first output token, from when the scheduler takes the request",
                       "t_dec: the cost of deciding", "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
                       "T_load = T_CPU + T_SSD",
-                      "G: GPU memory", "S: prefill tokens per step", "B: batch size", "N: prompt tokens",
+                      "G: total GPU memory allocated for inference", "S: number of tokens per step", "B: batch size", "N: prompt tokens",
                       "the smallest TTFT wins; if two are about equal, load fewer tokens", "wait in line, then size \u00f7 speed",
                       "zero if nothing is loaded from CPU memory", "zero if nothing is loaded from the drive",
                       ):

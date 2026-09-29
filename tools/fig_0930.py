@@ -85,8 +85,12 @@ MODEL_DEFS = ("TTFT: time to the first output token, from when the scheduler tak
               "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
               "T_load = T_CPU + T_SSD, the load path's total, as the next slides use it",
               # the board's letters (09-14), in the board's meaning (user 09-29: "go ahead, apply all the fixes")
-              "N: prompt tokens;  B: batch size;  S: prefill tokens per step, all requests",
-              "L: one request's prefill tokens per step (zero: no cap);  G: GPU memory")
+              # the board's words (user 09-29: "they used B batch size, S number of tokens per step and G total gpu size
+              # allocated for inference")
+              "N: prompt tokens;  B: batch size",
+              "S: number of tokens per step, all requests together",
+              "L: one request's prefill tokens per step (zero: no cap)",
+              "G: total GPU memory allocated for inference")
 # The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
 CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
             ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
@@ -369,7 +373,7 @@ def fig_02(out):
     # ---- C. the equations: the five terms named in one sum (user 09-29: "here we only have four terms and what does first token
     # means?" -- T_load is split into T_CPU and T_SSD, "first token" is TTFT and says where it is counted from)
     EY = 368
-    rrect(s, 40, EY, 1200, 188, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    rrect(s, 40, EY, 1200, 194, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     # a tier that the cut loads nothing from costs nothing -- not even its wait (user 09-29: "go ahead, apply the fix")
     rows = [("T_CPU(cut)  =  W_C + bytes_C / R_C", "wait in line, then size \u00f7 speed; zero if nothing is loaded from CPU memory", AMBER),
             ("T_SSD(cut)  =  W_S + bytes_S / R_S", "wait in line, then size \u00f7 speed; zero if nothing is loaded from the drive", RED),
@@ -377,12 +381,12 @@ def fig_02(out):
             ("TTFT(cut)  =  t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", "the smallest TTFT wins; if two are about equal, load fewer tokens",
              GREEN)]
     for i, (eq, why, c) in enumerate(rows):
-        ry = EY + 26 + i * 26
+        ry = EY + 24 + i * 24
         fit(s, 60, ry, eq, 15, right=700, fill=c, weight="bold")
         fit(s, 712, ry, why, 12, right=1228, fill=MUTED)
-    s.line(60, EY + 118, 1220, EY + 118, GRID, 1)
+    s.line(60, EY + 108, 1220, EY + 108, GRID, 1)
     for k, (a, b) in enumerate(zip(MODEL_DEFS[0::2], MODEL_DEFS[1::2])):
-        dy = EY + 138 + k * 20
+        dy = EY + 126 + k * 19
         fit(s, 60, dy, a, 12, right=636, fill=MUTED)
         fit(s, 650, dy, b, 12, right=1228, fill=MUTED)
 
