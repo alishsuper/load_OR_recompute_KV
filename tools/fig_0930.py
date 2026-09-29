@@ -89,8 +89,13 @@ MODEL_DEFS = (
               "S: number of tokens per step, all requests together",
               "L: one request's prefill tokens per step (zero: no cap)",
               "G: total GPU memory allocated for inference")
-CUT_DEF = ["cut: how many cached tokens", "to load, counted after the GPU", "part: zero, the CPU part, or all",
-           "cached (the black line). The", "tokens after it are recomputed."]
+CUT_DEF = ["cut: how many cached tokens", "to load, counted after the GPU", "part (the black line). n_C, n_S:",
+           "cached tokens in CPU memory,", "on the drive. The tokens after", "the cut are recomputed."]
+CUT_VALUES = ("zero", "n_C", "n_C + n_S")          # the cut of each row (user 09-29: "which case is cut = 0? can you show it?")
+LOAD_CASES = (("T_CPU(cut)  =", (("zero,", "if cut = zero"), ("W_C + bytes_C(cut) / R_C,", "otherwise")),
+               "wait in line + transfer time", AMBER),
+              ("T_SSD(cut)  =", (("zero,", "if cut \u2264 n_C"), ("W_S + bytes_S(cut) / R_S,", "otherwise")),
+               "wait in line + transfer time", RED))
 # The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
 CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
             ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
@@ -331,14 +336,16 @@ def fig_02(out):
     # ---- A. the prompt, split by where each part already sits, drawn once per cut: the three choices side by side (user
     # 09-29: the single example cut read as "cached in CPU memory is always loaded"; "let's try second")
     label(s, 40, 104, "ONE REQUEST'S PROMPT, N TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
-    SEGX = [(200, 370, "already on the GPU"), (370, 580, "cached in CPU memory"), (580, 820, "cached on the drive"),
-            (820, 1000, "not cached")]
+    SEGX = [(300, 450, "already on the GPU"), (450, 630, "cached in CPU memory"), (630, 830, "cached on the drive"),
+            (830, 1000, "not cached")]
+    centered(s, 245, 126, "cut =", 12, 196, 294, fill=INK, weight="bold")
     for x0, x1, name in SEGX:
         centered(s, (x0 + x1) / 2, 126, name, 12, x0 + 2, x1 - 2, fill=MUTED, weight="bold")
     RH, RG, RY0 = 24, 6, 134
     for k, (name, cells) in enumerate(CUT_ROWS):
         y0 = RY0 + k * (RH + RG)
         fit(s, 40, y0 + 17, name, 13, right=194, fill=INK, weight="bold")
+        centered(s, 245, y0 + 17, CUT_VALUES[k], 13, 196, 294, fill=INK, weight="bold")
         for (x0, x1, _), cell in zip(SEGX, cells):
             col = {"used as it is": SLATE, "load": RED, "recompute": BLUE}[cell]
             stage(s, x0, x1, y0, y0 + RH, cell, col, size=12, tint=0.16 if cell != "used as it is" else 0.08, sw=1.2)
@@ -348,11 +355,11 @@ def fig_02(out):
     para(s, 1016, RY0 + 12, CUT_DEF, size=12, lh=16, right=1240, fill=INK)
 
     # ---- B. the two paths, as the stages they spend time in
-    DY = 244
+    DY = 240
     diamond(s, 64, DY + 46, GREEN, r=14)
     centered(s, 64, DY + 84, "decide", 12, 30, 100, fill=GREEN, weight="bold")
     centered(s, 64, DY + 100, "costs t_dec", 11, 22, 108, fill=GREEN)
-    LY, RY, H = DY + 4, DY + 76, 42
+    LY, RY, H = DY + 4, DY + 68, 38
     s.line(78, DY + 46, 118, DY + 46, GREEN, 2)
     s.line(118, LY + H / 2, 118, RY + H / 2, GREEN, 2)
     arrow_h(s, 118, 136, LY + H / 2, GREEN, width=2, size=6)
@@ -372,29 +379,36 @@ def fig_02(out):
 
     # ---- C. the equations: the five terms named in one sum (user 09-29: "here we only have four terms and what does first token
     # means?" -- T_load is split into T_CPU and T_SSD, "first token" is TTFT and says where it is counted from)
-    EY = 368
-    rrect(s, 40, EY, 1200, 194, "#ffffff", stroke=GRID, sw=1.2, rx=8)
-    # a tier that the cut loads nothing from costs nothing -- not even its wait (user 09-29: "go ahead, apply the fix")
-    rows = [("T_CPU(cut)  =  W_C + bytes_C / R_C", "wait in line, then size \u00f7 speed; zero if nothing is loaded from CPU memory", AMBER),
-            ("T_SSD(cut)  =  W_S + bytes_S / R_S", "wait in line, then size \u00f7 speed; zero if nothing is loaded from the drive", RED),
-            ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "prefill time per token, under the current batch B and GPU memory G", BLUE),
+    EY = 356
+    rrect(s, 40, EY, 1200, 210, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    # the load terms in the two-case form: a tier the cut loads nothing from costs zero, its wait included (user 09-29: "if cut is
+    # zero T_CPU(0) = W_C + bytes_C / R_C = 0, right?" -- not as written; "go ahead, apply the two-case form")
+    for k, (name, cases, why, c) in enumerate(LOAD_CASES):
+        y = EY + 22 + k * 44
+        fit(s, 60, y + 10, name, 15, right=200, fill=c, weight="bold")
+        fit(s, 202, y + 14, "{", 30, right=222, fill=c)
+        for m, (val, cond) in enumerate(cases):
+            fit(s, 226, y + m * 20, val, 15, right=470, fill=c, weight="bold")
+            fit(s, 432, y + m * 20, cond, 13, right=700, fill=c)
+        fit(s, 712, y + 10, why, 12, right=1228, fill=MUTED)
+    rows = [("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "prefill time per token, under the current batch B and GPU memory G", BLUE),
             # the five terms only; their sum and the choice are the decision slide's (user 09-29: "in this slide we should just
             # five term definitions, ttft can be shown later")
             # formulas for the last two as well (user 09-29: "please add t_gpu and t_dec formula or definition in slide 2")
             ("T_GPU  =  c_g \u00b7 blocks checked", "c_g per block of vLLM's GPU index, to the first miss; same for every cut", SLATE),
             ("t_dec  =  t_lookup + t_price", "round trip to LMCache's index, plus pricing the three cuts; never zero", GREEN)]
     for i, (eq, why, c) in enumerate(rows):
-        ry = EY + 24 + i * 24
+        ry = EY + 110 + i * 21
         fit(s, 60, ry, eq, 15, right=700, fill=c, weight="bold")
         fit(s, 712, ry, why, 12, right=1228, fill=MUTED)
-    s.line(60, EY + 132, 1220, EY + 132, GRID, 1)
+    s.line(60, EY + 164, 1220, EY + 164, GRID, 1)
     for k, (a, b) in enumerate(zip(MODEL_DEFS[0::2], MODEL_DEFS[1::2])):
-        dy = EY + 152 + k * 19
+        dy = EY + 182 + k * 19
         fit(s, 60, dy, a, 12, right=636, fill=MUTED)
         fit(s, 650, dy, b, 12, right=1228, fill=MUTED)
 
     # ---- D. the assumptions, in plain words
-    AY = 578
+    AY = 582
     label(s, 40, AY, "WHAT THE MODEL ASSUMES", MUTED, size=11, right=400)
     assumptions = [
         "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",
@@ -403,7 +417,7 @@ def fig_02(out):
         "the decision is taken once per engine, on the scheduler side, where the batch and the waiting reads are known",
     ]
     for i, a in enumerate(assumptions):
-        ay = AY + 20 + i * 19
+        ay = AY + 19 + i * 18
         s.circle(52, ay - 5, 3, INK) if hasattr(s, "circle") else fit(s, 44, ay, "\u00b7", 16, right=56, fill=INK)
         fit(s, 64, ay, a, 13, right=1240, fill=INK)
 

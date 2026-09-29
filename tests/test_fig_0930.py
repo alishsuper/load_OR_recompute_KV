@@ -248,16 +248,15 @@ class FigTest(unittest.TestCase):
         """User 09-29: "in this slide we should just five term definitions, ttft can be shown later" -- the sum and the choice
         live on the decision slide."""
         text = self.flat["02_the_model.svg"]
-        for piece in ("T_CPU(cut) = W_C + bytes_C / R_C",
-                      "T_SSD(cut) = W_S + bytes_S / R_S",
+        for piece in ("T_CPU(cut) = { zero, if cut = zero W_C + bytes_C(cut) / R_C, otherwise",
+                      "T_SSD(cut) = { zero, if cut \u2264 n_C W_S + bytes_S(cut) / R_S, otherwise",
                       "T_rec(cut) = p(B, G) \u00b7 (N \u2212 n_GPU \u2212 cut)", "n_GPU: those already on the GPU",
                       " ".join(f.CUT_DEF),
                       "T_GPU = c_g \u00b7 blocks checked", "t_dec = t_lookup + t_price",   # user 09-29: formulas for both
                       "c_g per block of vLLM's GPU index, to the first miss; same for every cut",
                       "round trip to LMCache's index, plus pricing the three cuts; never zero",
                       "G: total GPU memory allocated for inference", "S: number of tokens per step", "B: batch size", "N: prompt tokens",
-                      "wait in line, then size \u00f7 speed",
-                      "zero if nothing is loaded from CPU memory", "zero if nothing is loaded from the drive"):
+                      "wait in line + transfer time", "n_C, n_S:"):
             self.assertIn(piece, text)
         self.assertNotIn("TTFT(cut) =", text)
 
@@ -295,13 +294,20 @@ class FigTest(unittest.TestCase):
         self.assertEqual(order, sorted(order), "the prompt's parts are drawn in prefix order")
         self.assertIn("cut: how many cached tokens to load, counted after the GPU part", text)
 
+    def test_each_row_shows_its_cut_value(self):
+        """User 09-29: "which case is cut = 0? can you show it?" -- a cut column beside the row names."""
+        text = self.flat["02_the_model.svg"]
+        self.assertEqual(f.CUT_VALUES, ("zero", "n_C", "n_C + n_S"))
+        for (name, _), v in zip(f.CUT_ROWS, f.CUT_VALUES):
+            self.assertIn(f"{name} {v}", text)
+
     def test_all_three_cuts_are_drawn_so_the_cpu_part_can_be_recomputed(self):
         """User 09-29: one example cut read as "cached in CPU memory is always loaded"; each choice is now its own row, and in
         the first the CPU part is recomputed. The GPU part is used as it is in every row."""
         text = self.flat["02_the_model.svg"]
-        self.assertIn("load nothing used as it is recompute recompute recompute", text)
-        self.assertIn("load the CPU part used as it is load recompute recompute", text)
-        self.assertIn("load all cached used as it is load load recompute", text)
+        self.assertIn("load nothing zero used as it is recompute recompute recompute", text)
+        self.assertIn("load the CPU part n_C used as it is load recompute recompute", text)
+        self.assertIn("load all cached n_C + n_S used as it is load load recompute", text)
         self.assertEqual([r[1][0] for r in f.CUT_ROWS], ["used as it is"] * 3)
 
     def test_the_professors_two_variables_sit_on_the_recompute_path(self):
