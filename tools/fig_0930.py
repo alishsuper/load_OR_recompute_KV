@@ -76,10 +76,10 @@ BLOCK_DEFS_SCHED = (("arrival", "the request reaches the engine"),
                     ("decides", "how many cached tokens to load: none, the CPU part or all"),
                     ("joins the running queue", "GPU memory is reserved; it now runs with the batch"),
                     ("first token", "the first output token is sent back"))
-BLOCK_DEFS_WORK = (("check the cache", "which chunks sit in CPU memory or on the drive, and the"),
+BLOCK_DEFS_WORK = (("check the cache", "which chunks sit in CPU memory or on the SSD, and the"),
                    ("", "tier's waiting reads, from the loads that just finished"),
-                   ("load: CPU or drive", "the chosen tokens' KV is copied to the GPU"),
-                   ("prefill the rest", "the GPU computes KV for every token not loaded"))
+                   ("load the chosen part", "copies the cut's tokens from CPU memory or the SSD"),
+                   ("recompute + prefill", "computes KV for every token after the cut"))
 # The components inset of slide 2 (user 09-29: "ok, let's try" -- an architecture view as the other papers draw one, beside the lanes).
 # The model slide's definitions under the equations, read left to right in pairs (user 09-29: "go ahead, apply it").
 MODEL_DEFS = (
@@ -93,7 +93,7 @@ MODEL_DEFS = (
               "G: total GPU memory allocated for inference",
               "")
 CUT_DEF = ["cut: how many cached tokens", "to load, counted after the GPU", "part (the black line). n_C, n_S:",
-           "cached tokens in CPU memory,", "on the drive. The tokens after", "the cut are recomputed."]
+           "cached tokens in CPU memory,", "on the SSD. The tokens after", "the cut are recomputed."]
 CUT_VALUES = ("zero", "n_C", "n_C + n_S")          # the cut of each row (user 09-29: "which case is cut = 0? can you show it?")
 LOAD_CASES = (("T_CPU(cut)  =  W_C + bytes_C(cut) / R_C", "if cut > zero;  zero otherwise", "wait in line + transfer time", AMBER),
               ("T_SSD(cut)  =  W_S + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + transfer time", RED))
@@ -122,7 +122,7 @@ ARCH_SCHED = ("vLLM scheduler: CPU, one per engine",
               "engine: one running copy of vLLM, this scheduler plus its GPU workers")
 # General, not our setup (user 09-29: "label them one per GPU ... make it general"): two drawn, then an ellipsis box.
 ARCH_WORKER = ("GPU worker: one per GPU", "runs the model and loads KV")   # was "TP worker" (user 09-29)
-ARCH_TIERS = "LMCache's two tiers, shared by every worker: CPU memory and the drive"
+ARCH_TIERS = "LMCache's two tiers, shared by every worker: CPU memory and the SSD"
 LANE_X0, LANE_X1 = 46, 1234
 
 
@@ -185,7 +185,7 @@ def fig_01(out):
     arrow_h(s, 340, 366, UY + H / 2, GREEN, width=2, size=6)
     arrow_h(s, 340, 366, DY + H / 2, GREEN, width=2, size=6)
     fit(s, 370, UY - 10, "Load it", 14, right=860, fill=RED, weight="bold")
-    stage(s, 370, 860, UY, UY + H, "read it from CPU memory or the drive, into the GPU", RED, size=14)
+    stage(s, 370, 860, UY, UY + H, "read it from CPU memory or the SSD, into the GPU", RED, size=14)
     fit(s, 370, UY + H + 20, "its time: the tier's waiting reads, then the bytes at the tier's rate", 12, right=860, fill=MUTED)
     fit(s, 370, DY - 10, "Recompute it", 14, right=860, fill=BLUE, weight="bold")
     stage(s, 370, 860, DY, DY + H, "prefill it on the GPU, as if it were not cached", BLUE, size=14)
@@ -260,15 +260,18 @@ def fig_03(out):
 
     # the workers: answer the lookup, then load what the decision chose, then prefill the rest
     stage(s, LOOK0, LOOK1, ab0, ab1, "check the cache", AMBER, size=13)
-    stage(s, 850, 980, ab0, ab1, "load: CPU or drive", RED, size=13)
-    stage(s, 994, 1120, ab0, ab1, "prefill the rest", BLUE, size=13)
-    arrow_h(s, 982, 992, amid, MUTED, width=2, size=6)
+    # the load takes the part before the cut; the prefill recomputes everything after it (user 09-29: "we don't show any
+    # recompute in slide 3"; "go ahead, rename drive to SSD and fix recompute")
+    stage(s, 850, 1000, ab0, ab1, "load the chosen part", RED, size=12)
+    stage(s, 1012, 1190, ab0, ab1, "recompute + prefill", BLUE, size=13)
+    arrow_h(s, 1002, 1010, amid, MUTED, width=2, size=6)
     arrow_v(s, 704, sb1, ab0, AMBER, width=2.5, size=7)                      # the lookup goes down to the workers
     s.line(LOOK1, amid, DEC_X, amid, AMBER, 2.5)                             # their answer comes back up, to the decision
     arrow_v(s, DEC_X, amid, smid + 15, AMBER, width=2.5, size=7)
-    arrow_v(s, 938, sb1, ab0, MUTED, width=2, size=6)                        # blocks allocated -> the chosen load
-    s.line(1066, ab0, 1066, smid, GREEN, 2)                                  # prefill -> first token
-    arrow_h(s, 1066, 1130, smid, GREEN, width=2, size=6)
+    arrow_v(s, 938, sb1, ab0, MUTED, width=2, size=6)                        # running -> the chosen load
+    fit(s, 946, (sb1 + ab0) / 2 + 14, "the cut", 12, right=1040, fill=GREEN, weight="bold")
+    s.line(1100, ab0, 1100, smid, GREEN, 2)                                  # prefill -> first token
+    arrow_h(s, 1100, 1130, smid, GREEN, width=2, size=6)
 
     # two inputs the scheduler holds, routed above its lane into the decision (user 09-29: "go ahead, add the arrow back"):
     # the batch, once the request is taken (it sets the price per token), and the GPU prefix match (the tokens already on the
@@ -352,7 +355,7 @@ def fig_02(out):
     # ---- A. the prompt, split by where each part already sits, drawn once per cut: the three choices side by side (user
     # 09-29: the single example cut read as "cached in CPU memory is always loaded"; "let's try second")
     label(s, 40, 104, "ONE REQUEST'S PROMPT, N TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
-    SEGX = [(300, 450, "already on the GPU"), (450, 630, "cached in CPU memory"), (630, 830, "cached on the drive"),
+    SEGX = [(300, 450, "already on the GPU"), (450, 630, "cached in CPU memory"), (630, 830, "cached on the SSD"),
             (830, 1000, "not cached")]
     centered(s, 245, 126, "cut =", 12, 196, 294, fill=INK, weight="bold")
     for x0, x1, name in SEGX:
@@ -479,7 +482,7 @@ class Plot:
 # ====================================================================== 3
 # The decision slide's pieces (user 09-29: "go ahead, add the decision slide").
 TTFT_TERMS = (("t_dec", "decide", GREEN), ("T_GPU", "match the GPU part", SLATE), ("T_CPU(cut)", "load from CPU memory", AMBER),
-              ("T_SSD(cut)", "load from the drive", RED), ("T_rec(cut)", "recompute the rest", BLUE))
+              ("T_SSD(cut)", "load from the SSD", RED), ("T_rec(cut)", "recompute the rest", BLUE))
 # Schematic widths of each term in the three sums (pixels, not measurements): one moment at which the CPU part wins.
 DECISION_BARS = (("load nothing", (("t_dec", 14), ("T_GPU", 20), ("T_rec(cut)", 330))),
                  ("load the CPU part", (("t_dec", 14), ("T_GPU", 20), ("T_CPU(cut)", 70), ("T_rec(cut)", 196))),
@@ -492,7 +495,7 @@ DEC_COST_GROUPS = (("light load: the gap is small", (("fixed rule", (("T_GPU", 1
                                                    ("decide", (("t_dec", 34), ("T_GPU", 14), ("path", 96)))),
                     "the same decision pays", GREEN))
 DECISION_CAPTION = ["Nothing is loaded or recomputed until the choice is made. This is one moment:",
-                    "when the drive's waiting reads rise or fall, or the GPU's batch grows or shrinks,",
+                    "when the SSD's waiting reads rise or fall, or the GPU's batch grows or shrinks,",
                     "the bars change length and a different cut can win."]
 WHY_THREE = ["Within one tier, every extra token loaded adds its transfer",
              "time and removes its recompute time; the tier's wait is paid",

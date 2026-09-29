@@ -122,6 +122,19 @@ class FigTest(unittest.TestCase):
             for unit in (" ms", "GB/s", "MB/s", "%", "×"):
                 self.assertNotIn(unit, flat, f"{name}: {unit}")
 
+    def test_the_tier_is_called_the_ssd_on_every_slide(self):
+        """User 09-29: "why drive not ssd?" -- the formulas say T_SSD and the professors say SSD; "drive" never appears."""
+        for name, flat in self.flat.items():
+            self.assertIsNone(re.search(r"\bdrive\b", flat), name)
+
+    def test_slide_three_shows_the_recompute(self):
+        """User 09-29: "we don't show any recompute in slide 3 only load" -- the cut splits the work: load before it,
+        recompute after it."""
+        text = self.flat["03_where_and_when.svg"]
+        for piece in ("load the chosen part", "recompute + prefill", "the cut",
+                      "copies the cut's tokens from CPU memory or the SSD", "computes KV for every token after the cut"):
+            self.assertIn(piece, text)
+
     def test_workers_are_called_gpu_workers_on_every_slide(self):
         """User 09-29: "rename TP workers to GPU workers" -- "TP" needs explaining; the slides never say it."""
         for name, flat in self.flat.items():
@@ -190,7 +203,7 @@ class FigTest(unittest.TestCase):
     def test_every_block_is_defined(self):
         """User 09-29: "i think for slide 2 i need a definition for each block. just shortly"."""
         text = self.flat["03_where_and_when.svg"]
-        drawn = [name for _, _, name, _ in f.SCHED] + ["decides", "check the cache", "load: CPU or drive", "prefill the rest"]
+        drawn = [name for _, _, name, _ in f.SCHED] + ["decides", "check the cache", "load the chosen part", "recompute + prefill"]
         defined = [n for n, _ in f.BLOCK_DEFS_SCHED + f.BLOCK_DEFS_WORK if n]
         self.assertEqual(sorted(drawn), sorted(defined))
         for name, what in f.BLOCK_DEFS_SCHED + f.BLOCK_DEFS_WORK:
@@ -274,7 +287,7 @@ class FigTest(unittest.TestCase):
     def test_the_decision_adds_the_five_terms_and_states_the_choice(self):
         text = self.flat["04_the_decision.svg"]
         self.assertIn("TTFT(cut) = t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", text.replace(" decide", "")
-                      .replace(" match the GPU part", "").replace(" load from CPU memory", "").replace(" load from the drive", "")
+                      .replace(" match the GPU part", "").replace(" load from CPU memory", "").replace(" load from the SSD", "")
                       .replace(" recompute the rest", ""))
         for term, what, _ in f.TTFT_TERMS:
             self.assertIn(f"{term} {what}", text)
@@ -313,7 +326,7 @@ class FigTest(unittest.TestCase):
 
     def test_the_prompt_is_split_by_where_its_parts_sit_and_the_cut_is_drawn(self):
         text = self.flat["02_the_model.svg"]
-        order = [text.index(x) for x in ("already on the GPU", "cached in CPU memory", "cached on the drive", "not cached")]
+        order = [text.index(x) for x in ("already on the GPU", "cached in CPU memory", "cached on the SSD", "not cached")]
         self.assertEqual(order, sorted(order), "the prompt's parts are drawn in prefix order")
         self.assertIn("cut: how many cached tokens to load, counted after the GPU part", text)
 
