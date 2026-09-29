@@ -31,7 +31,8 @@ WHAT IS PINNED, and why each rule exists:
   * where it sits (06) states each system by what its decision is a function of -- cells taken from the reference notes -- credits
     Mooncake with the structure, and never says "first"; FairCache and BatchLLM sit upstream, in one box.
   * how we will test it (07) gives every proposition a confirm AND a refute cell: a plan, no results.
-  * the open problem (08) states the engine's rule with a delay on BOTH paths (GPU and tier) and the ask as three items.
+  * proposition 3 (09), revised 09-29 with the ask removed: a worked timeline (A gains a little, B, C, D each lose a lot), today's
+    rule beside the engine's (a delay on BOTH paths), and why the engine's rule is open.
   * the meeting folder is self-contained: svg + png + editable pptx per figure, README naming each, render.sh, deck.pptx.
 """
 import os
@@ -103,7 +104,7 @@ class FigTest(unittest.TestCase):
         self.assertEqual([f.SLIDES[n][0] for n in sorted(f.SLIDES)],
                          ["01_the_question", "02_the_model", "03_where_and_when", "04_the_decision",
                           "05_break_even_moves", "06_deciding_has_a_price", "07_where_it_sits", "08_how_we_test_it",
-                          "09_open_problem_and_ask"])
+                          "09_the_engines_optimum"])
         for n, (stem, _) in f.SLIDES.items():
             self.assertTrue(stem.startswith(f"{n:02d}_"), stem)
             self.assertIn(f"slide {n} of {f.DECK_SLIDES}", self.flat[stem + ".svg"], stem)
@@ -371,11 +372,6 @@ class FigTest(unittest.TestCase):
         self.assertIn("FIRST: WHETHER TO CHECK AT ALL", text)
         self.assertIn(" ".join(f.CHECK_OR_NOT), text)
 
-    def test_the_ask_places_the_proposal_in_the_groups_direction(self):
-        text = self.flat["09_open_problem_and_ask.svg"]
-        self.assertIn("WHERE THIS FITS", text)
-        self.assertIn(" ".join(f.WHERE_IT_FITS), text)
-
     # ------------------------------------------------------------------ 06: where it sits
     def test_every_system_is_stated_by_what_its_decision_is_a_function_of(self):
         text = self.flat["07_where_it_sits.svg"]
@@ -412,18 +408,30 @@ class FigTest(unittest.TestCase):
     def test_the_faster_gpu_prediction_of_slide_five_is_tested(self):
         self.assertIn("heavier load on the faster GPU", self.flat["08_how_we_test_it.svg"])
 
-    # ------------------------------------------------------------------ 08: the open problem and the ask
-    def test_the_engine_rule_prices_a_delay_on_both_paths(self):
-        text = self.flat["09_open_problem_and_ask.svg"]
-        self.assertIn("recompute if T_rec + D_GPU < T_load + D_tier", text)
-        self.assertIn("the part we propose, not the part we have", text)
-        self.assertIn("every request behind it starts this much later", text)
-
-    def test_the_ask_has_three_items(self):
-        text = self.flat["09_open_problem_and_ask.svg"]
-        self.assertIn("WHAT WE ASK FOR", text)
-        for piece in ("Approval of the test plan", "Agreement on the engine's rule", "A drive beside the A100"):
+    # ------------------------------------------------------------------ 09: proposition 3 (revised 09-29, no ask)
+    def test_proposition_three_shows_one_request_gaining_and_three_losing(self):
+        """User 09-29: "remove what we ask for and just make this proposition slide clear as possible"."""
+        text = self.flat["09_the_engines_optimum.svg"]
+        self.assertIn("Proposition 3, open: the fastest path for one request can slow down the others", text)
+        for piece in ("if A loads", "if A recomputes", "A's first token", "A gains this", "B, C and D each start this much later",
+                      "A's best choice is to recompute. For the engine, loading was better"):
             self.assertIn(piece, text)
+
+    def test_proposition_three_sets_the_two_rules_side_by_side(self):
+        text = self.flat["09_the_engines_optimum.svg"]
+        for title, lines, formula, _ in f.P3_RULES:
+            self.assertIn(title, text)
+            self.assertIn(formula.replace("  ", " "), text)
+        self.assertIn("D_GPU(cut): the delay a recompute adds", text)
+        self.assertIn("D_tier(cut): the delay a load adds", text)
+
+    def test_proposition_three_says_why_it_is_open_and_asks_nothing(self):
+        text = self.flat["09_the_engines_optimum.svg"]
+        self.assertIn("WHY IT IS OPEN", text)
+        for line in f.P3_OPEN:
+            self.assertIn(line, text)
+        for gone in ("WHAT WE ASK FOR", "A drive beside", "WHERE THIS FITS"):
+            self.assertNotIn(gone, text)
 
     # ------------------------------------------------------------------ the folder is self-contained
     @unittest.skipUnless(os.path.isdir(DECK), "slides/ is gitignored; the folder exists only where it was rendered")

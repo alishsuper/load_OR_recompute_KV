@@ -52,7 +52,7 @@ SLIDES = {1: ("01_the_question", "the question"), 2: ("02_the_model", "the model
           3: ("03_where_and_when", "where and when"), 4: ("04_the_decision", "the decision"),
           5: ("05_break_even_moves", "proposition 1"), 6: ("06_deciding_has_a_price", "proposition 2"),
           7: ("07_where_it_sits", "where it sits"), 8: ("08_how_we_test_it", "how we will test it"),
-          9: ("09_open_problem_and_ask", "the open problem and the ask")}
+          9: ("09_the_engines_optimum", "proposition 3")}
 
 # The scheduler's stages, left to right: WHEN is the column, WHERE is the lane.
 SCHED = [(164, 236, "arrival", MUTED),
@@ -94,15 +94,21 @@ CUT_DEF = ["cut: how many cached tokens", "to load, counted after the GPU", "par
 CUT_VALUES = ("zero", "n_C", "n_C + n_S")          # the cut of each row (user 09-29: "which case is cut = 0? can you show it?")
 LOAD_CASES = (("T_CPU(cut)  =  W_C + bytes_C(cut) / R_C", "if cut > zero;  zero otherwise", "wait in line + transfer time", AMBER),
               ("T_SSD(cut)  =  W_S + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + transfer time", RED))
+# Proposition 3's two rules and why the second is open (slide 9, revised 09-29).
+P3_RULES = (("TODAY'S RULE: THE BEST CUT FOR ONE REQUEST", ["pick the cut with the earliest first token for this request;",
+                                                          "the others do not enter the choice"],
+             "the cut with the smallest  TTFT(cut)", BLUE),
+            ("THE ENGINE'S RULE: THE BEST CUT FOR EVERYONE", ["pick the cut with the least total: this request's time plus",
+                                                            "the delay the cut adds to every request behind it"],
+             "the cut with the smallest  TTFT(cut) + D_GPU(cut) + D_tier(cut)", GREEN))
+P3_OPEN = ["the delay is not visible at the hit: it depends on how many requests wait behind, and how long each one is",
+           "the choice moves the state it is judged in: recomputing now makes the GPU busier for the next decision",
+           "so it is proposed as the next step, not claimed: the rule for one request is modelled; the engine's rule is not built"]
 # Proposition 2's first level (user 09-29, after the professor's message to the group: "whether a checking be done or not").
 CHECK_OR_NOT = ["Before the lookup, take the best case: the whole prefix cached and",
                 "loaded as fast as the tier allows. If even that loses to recomputing,",
                 "the check cannot pay: skip it and recompute. In proposition 1's terms,",
                 "skip when N is below the best-case N*; otherwise check, then pick the cut."]
-# The ask slide's placement in the group's direction (the same message: checking, an index for search, migrating KV).
-WHERE_IT_FITS = ["The group's direction: whether to check, an index", "to search, and moving KV between places. This",
-                 "proposal takes the first -- the checking decision,", "with the index's cost counted -- and builds on the",
-                 "other two."]
 # The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
 CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
             ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
@@ -802,53 +808,70 @@ def fig_08(out):
 
 # ====================================================================== 8
 def fig_09(out):
-    """THE OPEN PROBLEM AND THE ASK. Proposition 3 drawn as the GPU's timeline with and without this request's recompute: the
-    others' prefills move later. Either path spends a shared resource (a recompute the GPU's time, a load the tier's). The
-    engine-optimal condition in one line. The ask from outline section 6, as three bullets."""
-    s = Svg("Slide 9: the open problem and the ask -- a recompute delays the requests behind it on the GPU, so the request's "
-            "fastest path is not the engine's; what we ask for")
-    shead(s, 9, "Proposition 3, open: the request's fastest path is not the engine's",
-          "A recompute spends GPU time that the requests behind it wait for; a load adds to the tier's waiting reads.")
+    """PROPOSITION 3, OPEN -- revised in full 09-29 (user: "remove what we ask for and just make this proposition slide clear as
+    possible. it's okay to fully revise it"). One worked picture: request A and three requests behind it (B, C, D) on the GPU's
+    prefill time, once when A loads and once when A recomputes -- A's first token comes a little sooner if it recomputes, and
+    B, C and D each start much later. Then the two rules side by side (today's, for one request; the engine's, which adds the
+    delay a cut imposes on the others), and why the second is open. Schematic widths; no number; no ask."""
+    s = Svg("Slide 9: proposition 3, open -- a recompute that is fastest for one request delays the requests behind it; "
+            "today's rule and the engine's rule side by side; why the engine's rule is open")
+    shead(s, 9, "Proposition 3, open: the fastest path for one request can slow down the others",
+          "Recomputing takes the GPU's time from the requests behind it; loading adds to the tier's waiting reads.")
 
-    label(s, 40, 112, "THE GPU'S TIMELINE, TWO WAYS", MUTED, size=11, right=700)
-    X0, W = 170, 118
-    rows = [("if it loads", 150, [("A", SLATE), ("B", SLATE), ("C", SLATE)], 0),
-            ("if it recomputes", 236, [("this request", BLUE), ("A", SLATE), ("B", SLATE), ("C", SLATE)], 0)]
-    for name, y, blocks, _ in rows:
-        fit(s, 40, y + 26, name, 13, right=164, fill=INK, weight="bold")
-        x = X0
-        for txt, c in blocks:
-            w = 150 if txt == "this request" else W
-            stage(s, x, x + w - 6, y, y + 40, txt if txt == "this request" else f"prefill {txt}", c, size=13, tint=0.14, sw=1.5)
-            x += w
-    s.dashed(X0, 140, X0, 300, MUTED, 1.2)
-    s.dashed(X0 + 150, 226, X0 + 150, 300, BLUE, 1.2)
-    arrow_h(s, X0 + 4, X0 + 146, 296, BLUE, width=2, size=6)
-    fit(s, X0 + 160, 300, "every request behind it starts this much later", 12, right=700, fill=BLUE)
-    arrow_h(s, X0, 700, 330, MUTED, width=1.5, size=6)
-    fit(s, 700, 350, "time on the GPU", 11, left=X0, anchor="end", fill=MUTED)
+    label(s, 40, 108, "ONE REQUEST, A, WITH THREE REQUESTS BEHIND IT: B, C, D", MUTED, size=11, right=800)
+    X0 = 250
+    def blk(x0, x1, y, txt, col, tint=0.16):
+        stage(s, x0, x1, y, y + 28, txt, col, size=13, tint=tint, sw=1.5)
 
-    rrect(s, 40, 380, 660, 150, "#ffffff", stroke=GRID, sw=1.2, rx=8)
-    label(s, 60, 406, "THE ENGINE'S RULE", MUTED, size=11, right=680)
-    para(s, 60, 432, ["Take the path with the least time for this request plus the", "delay it adds to the requests behind it:"],
-         size=14, lh=20, right=690)
-    centered(s, 370, 490, "recompute if   T_rec + D_GPU   <   T_load + D_tier", 16, 50, 690, fill=BLUE, weight="bold")
-    fit(s, 60, 516, "D: the delay a path adds to the others, on the GPU or on the tier.", 12, right=690, fill=MUTED)
-    para(s, 40, 562, ["The model answers the first two propositions for one request. Pricing", "the others' delay is the part we propose, not the part we have."],
-         size=13, lh=19, right=700, fill=MUTED)
+    # A loads: its read runs on the tier while B, C, D prefill; A's short prefill of the rest comes after
+    fit(s, 40, 146, "if A loads", 14, right=180, fill=INK, weight="bold")
+    fit(s, 236, 146, "tier", 11, left=180, anchor="end", fill=MUTED)
+    blk(X0, X0 + 330, 128, "A's load", RED)
+    fit(s, 236, 180, "GPU", 11, left=180, anchor="end", fill=MUTED)
+    blk(X0, X0 + 130, 162, "B", SLATE, 0.10); blk(X0 + 130, X0 + 260, 162, "C", SLATE, 0.10)
+    blk(X0 + 260, X0 + 390, 162, "D", SLATE, 0.10); blk(X0 + 390, X0 + 450, 162, "A", BLUE)
+    A1 = X0 + 450                                   # A's first token when it loads
+    # A recomputes: its whole prefill goes first on the GPU; B, C, D wait for it
+    fit(s, 40, 244, "if A recomputes", 14, right=180, fill=INK, weight="bold")
+    fit(s, 236, 244, "GPU", 11, left=180, anchor="end", fill=MUTED)
+    blk(X0, X0 + 400, 226, "A recomputes its prefix and the rest", BLUE)
+    blk(X0 + 400, X0 + 530, 226, "B", SLATE, 0.10); blk(X0 + 530, X0 + 660, 226, "C", SLATE, 0.10)
+    blk(X0 + 660, X0 + 790, 226, "D", SLATE, 0.10)
+    A2 = X0 + 400                                   # A's first token when it recomputes
+    for x, y in ((A1, 160), (A2, 224)):
+        diamond(s, x, y - 6, GREEN, r=6)
+    fit(s, A1 + 10, 156, "A's first token", 12, right=A1 + 140, fill=GREEN, weight="bold")
+    # what A gains and what each of the others loses
+    s.dashed(A1, 192, A1, 298, GREEN, 1.2)          # A's two first-token moments, carried down to the gain arrow
+    s.dashed(A2, 256, A2, 298, GREEN, 1.2)
+    arrow_h(s, A1, A2, 292, GREEN, width=2.5, size=6)
+    fit(s, A1 + 10, 297, "A gains this", 13, right=A1 + 140, fill=GREEN, weight="bold")
+    s.dashed(X0, 258, X0, 334, MUTED, 1.2)
+    arrow_h(s, X0 + 4, X0 + 396, 326, RED, width=2.5, size=7)
+    fit(s, X0 + 410, 331, "B, C and D each start this much later", 13, right=1240, fill=RED, weight="bold")
+    arrow_h(s, X0, 1170, 356, MUTED, width=1.5, size=6)
+    fit(s, 1170, 376, "time", 11, left=X0, anchor="end", fill=MUTED)
+    fit(s, 40, 400, "A's best choice is to recompute. For the engine, loading was better: A would lose a little, "
+                    "and three requests would each gain a lot.", 14, right=1240, fill=INK, weight="bold")
 
-    card(s, 740, 104, 500, 486, GREEN, tint=0.05)
-    label(s, 760, 134, "WHAT WE ASK FOR", MUTED, size=11, right=1230)
-    asks = [["Approval of the test plan, starting with", "the sweep over token length and GPU load."],
-            ["Agreement on the engine's rule as the", "next step: price the delay each path", "adds to the others."],
-            ["A drive beside the A100, so the load", "path can be tested on a second machine."]]
-    y = 182
-    for lines in asks:
-        s.circle(768, y - 5, 4, GREEN)
-        y = para(s, 784, y, lines, size=16, lh=24, right=1230) + 40
-    label(s, 760, y - 6, "WHERE THIS FITS", MUTED, size=11, right=1230)
-    para(s, 760, y + 20, WHERE_IT_FITS, size=14, lh=21, right=1230)
-    takeaway(s, "The model answers for one request; the engine's optimum is the open problem we propose next.")
+    # the two rules side by side
+    for k, (title, lines, formula, col) in enumerate(P3_RULES):
+        x0 = 40 + k * 610
+        card(s, x0, 424, 590, 118, col, tint=0.07)
+        label(s, x0 + 20, 450, title, MUTED, size=11, right=x0 + 580)
+        para(s, x0 + 20, 474, lines, size=13, lh=19, right=x0 + 580)
+        fit(s, x0 + 20, 528, formula, 14, right=x0 + 580, fill=col, weight="bold")
+    fit(s, 40, 562, "D_GPU(cut): the delay a recompute adds to the requests behind it.   "
+                    "D_tier(cut): the delay a load adds to the tier's other reads.", 12, right=1240, fill=MUTED)
+
+    # why it is open
+    label(s, 40, 592, "WHY IT IS OPEN", MUTED, size=11, right=400)
+    for k, line in enumerate(P3_OPEN):
+        y = 614 + k * 19
+        s.circle(48, y - 5, 3, INK)
+        fit(s, 60, y, line, 13, right=1240, fill=INK)
+
+    takeaway(s, "The best cut for one request is not always the best for the engine; pricing the others' delay is what we propose next.")
     write(s, out)
 
 
