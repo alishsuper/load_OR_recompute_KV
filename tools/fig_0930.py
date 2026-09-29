@@ -49,6 +49,8 @@ STRIP = (("who decides", "each TP worker, inside the storage backend", "the sche
 # The deck is the eight slides of the 09-29 plan (docs/proposal/outline_2026-09-27.md); a figure is numbered by its place in
 # that plan, so a slide still to be drawn leaves its number free (01 is the question slide).
 DECK_SLIDES = 8
+# The work's title (user 09-29), on slide 1's title line; the question it asks moves to the subtitle.
+WORK_TITLE = "Load or Recompute? A State-Aware Decision for the KV Cache"
 SLIDES = {1: ("01_the_question", "the question"), 2: ("02_where_and_when", "where and when"), 3: ("03_the_model", "the model"),
           4: ("04_break_even_moves", "proposition 1"), 5: ("05_deciding_has_a_price", "proposition 2"),
           6: ("06_where_it_sits", "where it sits"), 7: ("07_how_we_test_it", "how we will test it"),
@@ -168,8 +170,8 @@ def fig_01(out):
     outline's section 0 as corrected 09-27 (length is an input of the decision, not the decision). No number, no result."""
     s = Svg("Slide 1: the question -- a cached prefix can be loaded or recomputed; the two paths and what each one's time "
             "depends on; LMCache's fixed token length as the starting point; schematic, no measured number")
-    shead(s, 1, "When is it faster to recompute a cached prefix than to load it?",
-          "A cache hit gives two ways to get the same KV. The question is which one reaches the first token sooner.")
+    shead(s, 1, WORK_TITLE,
+          "When is it faster to recompute a cached prefix than to load it? Both paths give the same KV; only the time differs.")
 
     # ---- A. the two paths a hit can take, each named by what its time depends on
     HX0, HX1 = 40, 250                                     # the hit
