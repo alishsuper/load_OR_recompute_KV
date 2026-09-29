@@ -85,10 +85,12 @@ MODEL_DEFS = (
               # the board's letters (09-14), in the board's meaning (user 09-29: "go ahead, apply all the fixes")
               # the board's words (user 09-29: "they used B batch size, S number of tokens per step and G total gpu size
               # allocated for inference")
-              "N: prompt tokens;  B: batch size",
+              "N: prompt tokens;  n_GPU: those already on the GPU;  B: batch size",
               "S: number of tokens per step, all requests together",
               "L: one request's prefill tokens per step (zero: no cap)",
               "G: total GPU memory allocated for inference")
+CUT_DEF = ["cut: how many cached tokens", "to load, counted after the GPU", "part: zero, the CPU part, or all",
+           "cached (the black line). The", "tokens after it are recomputed."]
 # The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
 CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
             ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
@@ -342,8 +344,8 @@ def fig_02(out):
             stage(s, x0, x1, y0, y0 + RH, cell, col, size=12, tint=0.16 if cell != "used as it is" else 0.08, sw=1.2)
         cut_x = SEGX[k][1]                         # the cut: where loading stops and recomputing starts
         s.line(cut_x, y0 - 3, cut_x, y0 + RH + 3, INK, 3.5)
-    para(s, 1016, RY0 + 12, ["The cut (black line): where", "loading stops and recomputing", "starts. The decision picks one",
-                             "of the three for each request."], size=12, lh=16, right=1240, fill=MUTED)
+    # the cut is a NUMBER (user 09-29: "is it number? we should define it on slide 2"; "go")
+    para(s, 1016, RY0 + 12, CUT_DEF, size=12, lh=16, right=1240, fill=INK)
 
     # ---- B. the two paths, as the stages they spend time in
     DY = 244
@@ -375,7 +377,7 @@ def fig_02(out):
     # a tier that the cut loads nothing from costs nothing -- not even its wait (user 09-29: "go ahead, apply the fix")
     rows = [("T_CPU(cut)  =  W_C + bytes_C / R_C", "wait in line, then size \u00f7 speed; zero if nothing is loaded from CPU memory", AMBER),
             ("T_SSD(cut)  =  W_S + bytes_S / R_S", "wait in line, then size \u00f7 speed; zero if nothing is loaded from the drive", RED),
-            ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  tokens loaded)", "prefill time per token, under the current batch B and GPU memory G", BLUE),
+            ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "prefill time per token, under the current batch B and GPU memory G", BLUE),
             # the five terms only; their sum and the choice are the decision slide's (user 09-29: "in this slide we should just
             # five term definitions, ttft can be shown later")
             # formulas for the last two as well (user 09-29: "please add t_gpu and t_dec formula or definition in slide 2")

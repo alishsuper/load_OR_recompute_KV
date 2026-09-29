@@ -250,7 +250,8 @@ class FigTest(unittest.TestCase):
         text = self.flat["02_the_model.svg"]
         for piece in ("T_CPU(cut) = W_C + bytes_C / R_C",
                       "T_SSD(cut) = W_S + bytes_S / R_S",
-                      "T_rec(cut) = p(B, G) \u00b7 (N \u2212 tokens loaded)",
+                      "T_rec(cut) = p(B, G) \u00b7 (N \u2212 n_GPU \u2212 cut)", "n_GPU: those already on the GPU",
+                      " ".join(f.CUT_DEF),
                       "T_GPU = c_g \u00b7 blocks checked", "t_dec = t_lookup + t_price",   # user 09-29: formulas for both
                       "c_g per block of vLLM's GPU index, to the first miss; same for every cut",
                       "round trip to LMCache's index, plus pricing the three cuts; never zero",
@@ -292,7 +293,7 @@ class FigTest(unittest.TestCase):
         text = self.flat["02_the_model.svg"]
         order = [text.index(x) for x in ("already on the GPU", "cached in CPU memory", "cached on the drive", "not cached")]
         self.assertEqual(order, sorted(order), "the prompt's parts are drawn in prefix order")
-        self.assertIn("The cut (black line): where", text)
+        self.assertIn("cut: how many cached tokens to load, counted after the GPU part", text)
 
     def test_all_three_cuts_are_drawn_so_the_cpu_part_can_be_recomputed(self):
         """User 09-29: one example cut read as "cached in CPU memory is always loaded"; each choice is now its own row, and in
