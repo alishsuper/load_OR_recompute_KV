@@ -60,8 +60,6 @@ SCHED = [(164, 236, "arrival", MUTED),
          (1132, 1236, "first token", GREEN)]
 LOOK0, LOOK1 = 670, 786            # the lookup column: the scheduler asks, the workers answer
 DEC_X = 830                        # the decision, right after the lookup
-# The two lanes in plain words, on slide 2 (user 09-29). vLLM v1: one scheduler per engine, in the engine-core process; it picks each
-# step's batch and allocates the KV blocks; the TP workers run the model on the GPUs and hold LMCache's connector.
 # One short definition per block of slide 2 (user 09-29: "i think for slide 2 i need a definition for each block. just shortly").
 # Checked against lmcache_hook/rlkv_sched_rule.py: the tier's wait and rates are measured by the workers on the loads that just
 # finished and published with their answer (publish / read_split); the price per token comes from the scheduler's own steps.
@@ -77,9 +75,11 @@ BLOCK_DEFS_WORK = (("answer it", "which chunks sit in CPU memory or on the drive
                    ("", "tier's waiting reads, from the loads that just finished"),
                    ("load: CPU or drive", "the chosen tokens' KV is copied to the GPU"),
                    ("prefill the rest", "the GPU computes KV for every token not loaded"))
-SCHEDULER_DEFS = (("Scheduler", "vLLM's one controller per engine. Each step it picks which waiting requests join the GPU's batch "
-                                "and gives them GPU memory."),
-                  ("TP workers", "The GPU processes that run the model. They answer LMCache's lookup and do the loads."))
+# The components inset of slide 2 (user 09-29: "ok, let's try" -- an architecture view as the other papers draw one, beside the lanes).
+ARCH_SCHED = ("vLLM scheduler: CPU, one per engine",
+              "each step it picks the batch and gives it GPU memory; the decision runs here")
+ARCH_WORKER = ("TP worker: drives one GPU", "runs the model, with LMCache's connector")
+ARCH_TIERS = "LMCache's two tiers, shared by every worker: CPU memory and the drive"
 LANE_X0, LANE_X1 = 46, 1234
 
 
@@ -236,33 +236,54 @@ def fig_02(out):
     fit(s, 602, ch2 - 6, "tokens already on the GPU", 12, right=820, fill=BLUE)
     fit(s, DEC_X - 8, (sb1 + ab0) / 2 + 22, "the tier's state", 12, left=720, anchor="end", fill=AMBER)
 
-    # the two lanes, defined in plain words (user 09-29: "can you also clearly define scheduler in the slide 2?")
-    DY = 374
-    rrect(s, 40, DY, 1200, 62, "#ffffff", stroke=GRID, sw=1.2, rx=8)
-    for k, (name, what) in enumerate(SCHEDULER_DEFS):
-        fit(s, 60, DY + 24 + k * 24, name, 13, right=200, fill=INK, weight="bold")
-        fit(s, 200, DY + 24 + k * 24, what, 13, right=1230, fill=INK)
-
-    # every block, in one short line (user 09-29)
-    GY, LH = 470, 22
-    label(s, 40, GY - 8, "ON THE SCHEDULER'S LANE", MUTED, size=10, right=400)
+    # every block, in one short line (user 09-29: "i think for slide 2 i need a definition for each block. just shortly")
+    GY, LH = 392, 19
+    label(s, 40, GY, "ON THE SCHEDULER'S LANE", MUTED, size=10, right=400)
     for k, (name, what) in enumerate(BLOCK_DEFS_SCHED):
-        y = GY + 16 + k * LH
-        fit(s, 40, y, name, 13, right=196, fill=GREEN if name == "decides" else INK, weight="bold")
-        fit(s, 196, y, what, 13, right=640, fill=INK)
-    label(s, 680, GY - 8, "ON THE WORKERS' LANE", MUTED, size=10, right=1000)
+        y = GY + 20 + k * LH
+        fit(s, 40, y, name, 13, right=186, fill=GREEN if name == "decides" else INK, weight="bold")
+        fit(s, 190, y, what, 13, right=628, fill=INK)
+    WY = GY + 20 + len(BLOCK_DEFS_SCHED) * LH + 6
+    label(s, 40, WY, "ON THE WORKERS' LANE", MUTED, size=10, right=400)
     for k, (name, what) in enumerate(BLOCK_DEFS_WORK):
-        y = GY + 16 + k * LH
+        y = WY + 20 + k * LH
         if name:
-            fit(s, 680, y, name, 13, right=836, fill=INK, weight="bold")
-        fit(s, 836, y, what, 13, right=1240, fill=INK)
-    rrect(s, 680, GY + 16 + 4 * LH - 6, 560, 88, "#ffffff", stroke=GRID, sw=1.2, rx=8)
-    label(s, 696, GY + 16 + 4 * LH + 14, "WHERE IN THE CODE", MUTED, size=10, right=1000)
-    fit(s, 696, GY + 16 + 4 * LH + 36, PROPOSED_WHERE, 13, right=1230, fill=INK)
-    fit(s, 696, GY + 16 + 4 * LH + 58, "Taken once per engine, it " + REQUIRED_SENTENCE + ".", 13, right=1230,
-        fill=GREEN, weight="bold")
+            fit(s, 40, y, name, 13, right=186, fill=INK, weight="bold")
+        fit(s, 190, y, what, 13, right=628, fill=INK)
 
-    takeaway(s, "One decision per engine, on the scheduler side, right after the lookup and before any block is allocated.")
+    # the components, as other papers draw them (user 09-29: "ok, let's try"); the lanes above stay the main view.
+    # The scheduler and the workers are defined inside their boxes (user 09-29: "clearly define scheduler").
+    # (the "where in the code" box was removed on the user's word, 09-29: "where in the code not needed on the slide 2")
+    IX0, IX1, IY, IH = 650, 1240, 378, 270
+    rrect(s, IX0, IY, IX1 - IX0, IH, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    label(s, IX0 + 16, IY + 22, "THE COMPONENTS", MUTED, size=10, right=IX0 + 300)
+    bx0, bx1 = IX0 + 16, IX1 - 16
+    sy0, sh = IY + 36, 54
+    box(s, bx0, sy0, bx1 - bx0, sh, SLATE, tint=0.08, sw=1.5)
+    fit(s, bx0 + 12, sy0 + 22, ARCH_SCHED[0], 14, right=bx1 - 30, fill=INK, weight="bold")
+    fit(s, bx0 + 12, sy0 + 42, ARCH_SCHED[1], 12, right=bx1 - 30, fill=INK)
+    diamond(s, bx1 - 18, sy0 + sh / 2, GREEN, r=9)
+    half = (bx1 - bx0 - 16) / 2
+    wy0, wh = sy0 + sh + 44, 50
+    for k in range(2):
+        x0 = bx0 + k * (half + 16)
+        box(s, x0, wy0, half, wh, BLUE, tint=0.08, sw=1.5)
+        fit(s, x0 + 12, wy0 + 21, ARCH_WORKER[0], 14, right=x0 + half - 8, fill=INK, weight="bold")
+        fit(s, x0 + 12, wy0 + 40, ARCH_WORKER[1], 12, right=x0 + half - 8, fill=INK)
+        arrow_v(s, x0 + half / 2 - 14, sy0 + sh + 2, wy0 - 2, MUTED, width=1.5, size=5)   # the plan goes down
+        arrow_v(s, x0 + half / 2 + 14, wy0 - 2, sy0 + sh + 2, AMBER, width=1.5, size=5)   # lookup answers come up
+    fit(s, bx0 + half / 2 + 26, sy0 + sh + 26, "lookup answers", 11, right=bx0 + half, fill=AMBER)
+    fit(s, bx0 + half / 2 - 22, sy0 + sh + 26, "the plan", 11, left=bx0, anchor="end", fill=MUTED)
+    # one shared box for LMCache's two tiers: every worker loads its own share of the KV from both
+    ty0 = wy0 + wh + 40
+    box(s, bx0, ty0, bx1 - bx0, 34, RED, tint=0.08, sw=1.5)
+    centered(s, (bx0 + bx1) / 2, ty0 + 22, ARCH_TIERS, 13, bx0 + 4, bx1 - 4)
+    for k in range(2):
+        xm = bx0 + k * (half + 16) + half / 2
+        arrow_v(s, xm, ty0 - 1, wy0 + wh + 1, RED, width=1.5, size=5)
+    fit(s, bx0 + half / 2 + 10, wy0 + wh + 24, "KV loads", 11, right=bx0 + half, fill=RED)
+
+    takeaway(s, "One decision per engine, on the scheduler side, before any block is allocated; it " + REQUIRED_SENTENCE + ".")
     write(s, out)
 
 

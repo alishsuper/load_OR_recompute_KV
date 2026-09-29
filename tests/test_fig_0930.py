@@ -14,8 +14,8 @@ WHAT IS PINNED, and why each rule exists:
   * where and when (02) defines every block in one short line (user 09-29) and draws the decision's two inputs where the code
     gets them (the batch; the tier's state, with the workers' answer); it shows the PROPOSED design only (user 09-29: "slide 2 contains too much information ... just focus on
     the proposed architecture"; the today-vs-proposed panels of 09-23 were removed): one decision, a diamond on the scheduler's
-    lane right after the lookup, its three inputs drawn as arrows and named in three cards, the code location (the
-    min_retrieve_tokens line in vllm_v1_adapter.py), and the scheduler and the TP workers defined in plain words (user 09-29:
+    lane right after the lookup, its three inputs drawn as arrows and named in three cards, a components inset (the
+    architecture view other papers use; the code location was removed 09-29), and the scheduler and the TP workers defined (user 09-29:
     "can you also clearly define scheduler in the slide 2?").
   * the renderer's dialect (no <tspan>, no marker-end, no stroke-dasharray, no opacity), learned 08-27.
   * the question (01) puts THEIR starting point on screen first -- LMCache's fixed token length, drawn as one mark on a length
@@ -143,14 +143,18 @@ class FigTest(unittest.TestCase):
         text = self.flat["02_where_and_when.svg"]
         for gone in ("TODAY", "PROPOSED", "LocalDiskBackend", "ANOTHER WORKER"):
             self.assertNotIn(gone, text, "slide 2 no longer compares with today (user 09-29)")
-        self.assertIn("min_retrieve_tokens", text)
-        self.assertIn("vllm_v1_adapter.py", text)
+        # the code location was taken off the slide (user 09-29: "where in the code not needed on the slide 2")
+        self.assertNotIn("WHERE IN THE CODE", text)
+        self.assertNotIn("min_retrieve_tokens", text)
+        self.assertIn("THE COMPONENTS", text)
+        for piece in (f.ARCH_SCHED + f.ARCH_WORKER + (f.ARCH_TIERS,)):
+            self.assertIn(piece, text)
 
     def test_the_decision_is_one_diamond_on_the_scheduler_lane(self):
         """Arrowheads are three-point polygons; a diamond has four. The legend's and the decision's: two, both green."""
         polys = re.findall(r'<polygon points="([^"]+)" fill="([^"]+)"/>', self.body)
         diamonds = [fill for pts, fill in polys if len(pts.split()) == 4]
-        self.assertEqual(diamonds, [f.GREEN, f.GREEN], diamonds)
+        self.assertEqual(diamonds, [f.GREEN] * 3, diamonds)        # the legend's, the lane's, the components inset's
 
     def test_its_three_inputs_come_from_where_the_code_gets_them(self):
         """rlkv_sched_rule.py: the price per token from the scheduler's own steps (the batch); the tier's wait and rates measured
@@ -173,12 +177,15 @@ class FigTest(unittest.TestCase):
             self.assertIn(what, text, name)
 
     def test_the_scheduler_and_the_workers_are_defined(self):
+        """User 09-29: "can you also clearly define scheduler in the slide 2?" -- now inside the components inset: the scheduler
+        is on the CPU, one per engine, and the decision runs there; a worker drives one GPU; the tiers are shared."""
         text = self.flat["02_where_and_when.svg"]
-        names = [n for n, _ in f.SCHEDULER_DEFS]
-        self.assertEqual(names, ["Scheduler", "TP workers"])
-        for name, what in f.SCHEDULER_DEFS:
-            self.assertIn(what, text, name)
-        self.assertIn("picks which waiting requests join the GPU's batch", text)
+        self.assertIn("vLLM scheduler: CPU, one per engine", text)
+        self.assertIn("each step it picks the batch and gives it GPU memory; the decision runs here", text)
+        self.assertIn("TP worker: drives one GPU", text)
+        self.assertIn("shared by every worker", text)
+        polys = re.findall(r'<polygon points="([^"]+)" fill="([^"]+)"/>', self.body)
+        self.assertEqual(sum(1 for pts, _ in polys if len(pts.split()) == 4), 3, "legend, the lane's decision, the inset's")
 
     # ------------------------------------------------------------------ the guards are armed
     def test_fit_refuses_a_line_that_does_not_fit_its_column(self):
