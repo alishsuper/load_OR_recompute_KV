@@ -152,12 +152,13 @@ class FigTest(unittest.TestCase):
         diamonds = [fill for pts, fill in polys if len(pts.split()) == 4]
         self.assertEqual(diamonds, [f.GREEN, f.GREEN], diamonds)
 
-    def test_its_two_inputs_come_from_where_the_code_gets_them(self):
+    def test_its_three_inputs_come_from_where_the_code_gets_them(self):
         """rlkv_sched_rule.py: the price per token from the scheduler's own steps (the batch); the tier's wait and rates measured
         by the workers on finished loads and published with their answer. The scheduler's waiting box is the REQUEST waiting
         for a batch -- it was mislabelled "waiting reads" and drawn as an input until 09-29."""
         text = self.flat["02_where_and_when.svg"]
         self.assertIn("the batch, which sets the price per token", text)
+        self.assertIn("tokens already on the GPU", text)      # the GPU prefix match's arrow (user 09-29: "add the arrow back")
         self.assertIn("the tier's state", text)
         self.assertNotIn("waiting reads", [name for _, _, name, _ in f.SCHED])
         self.assertIn("tier's waiting reads, from the loads that just finished", text)

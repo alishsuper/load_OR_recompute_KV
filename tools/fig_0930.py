@@ -192,8 +192,8 @@ def fig_02(out):
             "scheduler side, right after the lookup; the arrows into it are what it sees")
     shead(s, 2, "Where and when the decision is taken",
           "Once per engine, on the scheduler side, at the lookup: before any GPU block is allocated for the hit.")
-    diamond(s, 50, 116, GREEN, r=8)
-    fit(s, 66, 120, "= the decision.  The arrows into it are what it can see; the lane it sits on is where it is taken.",
+    diamond(s, 50, 104, GREEN, r=8)
+    fit(s, 66, 108, "= the decision.  The arrows into it are what it can see; the lane it sits on is where it is taken.",
         12, right=1000, fill=MUTED)
 
     SY, SH, AY, AH = 180, 56, 306, 56
@@ -224,11 +224,16 @@ def fig_02(out):
     s.line(1066, ab0, 1066, smid, GREEN, 2)                                  # prefill -> first token
     arrow_h(s, 1066, 1130, smid, GREEN, width=2, size=6)
 
-    # the batch, which the scheduler holds once the request is taken, routed above its lane into the decision
-    ch = SY - 20
-    s.line(463, sb0, 463, ch, BLUE, 2.5); s.line(463, ch, DEC_X, ch, BLUE, 2.5)
-    arrow_v(s, DEC_X, ch, smid - 15, BLUE, width=2.5, size=7)
-    fit(s, 474, ch - 6, "the batch, which sets the price per token", 12, right=820, fill=BLUE)
+    # two inputs the scheduler holds, routed above its lane into the decision (user 09-29: "go ahead, add the arrow back"):
+    # the batch, once the request is taken (it sets the price per token), and the GPU prefix match (the tokens already on the
+    # GPU; the rule decides only for the hit beyond them -- hits_beyond = hits - num_computed in rlkv_sched_rule.py)
+    ch1, ch2 = SY - 40, SY - 16
+    s.line(463, sb0, 463, ch1, SLATE, 2.5); s.line(463, ch1, DEC_X - 6, ch1, SLATE, 2.5)
+    arrow_v(s, DEC_X - 6, ch1, smid - 9, SLATE, width=2.5, size=7)
+    fit(s, 474, ch1 - 6, "the batch, which sets the price per token", 12, right=820, fill=SLATE)
+    s.line(591, sb0, 591, ch2, BLUE, 2.5); s.line(591, ch2, DEC_X + 6, ch2, BLUE, 2.5)
+    arrow_v(s, DEC_X + 6, ch2, smid - 9, BLUE, width=2.5, size=7)
+    fit(s, 602, ch2 - 6, "tokens already on the GPU", 12, right=820, fill=BLUE)
     fit(s, DEC_X - 8, (sb1 + ab0) / 2 + 22, "the tier's state", 12, left=720, anchor="end", fill=AMBER)
 
     # the two lanes, defined in plain words (user 09-29: "can you also clearly define scheduler in the slide 2?")
