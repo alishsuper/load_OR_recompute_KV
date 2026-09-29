@@ -69,7 +69,7 @@ DEC_X = 830                        # the decision, right after the lookup
 # finished and published with their answer (publish / read_split); the price per token comes from the scheduler's own steps.
 BLOCK_DEFS_SCHED = (("arrival", "the request reaches the engine"),
                     # vLLM's own name, as on the professors' board (user 09-29: "go ahead, rename it and add the B line")
-                    ("waiting queue", "the request waits in vLLM's waiting queue until the batch has room"),
+                    ("waiting queue", "waits until there is GPU memory and step budget for it"),   # reworded 09-29 (user: "batch has a room?")
                     ("taken", "it joins this step's batch"),
                     ("GPU prefix match", "vLLM finds the part already on the GPU"),
                     ("lookup", "the scheduler asks LMCache what else is cached"),
