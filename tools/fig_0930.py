@@ -368,8 +368,9 @@ def fig_02(out):
     # means?" -- T_load is split into T_CPU and T_SSD, "first token" is TTFT and says where it is counted from)
     EY = 380
     rrect(s, 40, EY, 1200, 168, "#ffffff", stroke=GRID, sw=1.2, rx=8)
-    rows = [("T_CPU(cut)  =  W_C + bytes_C / R_C", "CPU memory's current wait, then its bytes at its current rate", AMBER),
-            ("T_SSD(cut)  =  W_S + bytes_S / R_S", "the drive's current wait, then its bytes at its current rate", RED),
+    # a tier that the cut loads nothing from costs nothing -- not even its wait (user 09-29: "go ahead, apply the fix")
+    rows = [("T_CPU(cut)  =  W_C + bytes_C / R_C", "wait, then bytes at the rate; zero if none is loaded from CPU memory", AMBER),
+            ("T_SSD(cut)  =  W_S + bytes_S / R_S", "wait, then bytes at the rate; zero if none is loaded from the drive", RED),
             ("T_rec(cut)  =  p(B, G)  \u00b7  (L  \u2212  tokens loaded)", "the price per token under this batch, on this GPU", BLUE),
             ("TTFT(cut)  =  t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", "take the cut with the least; a tie loads less",
              GREEN)]

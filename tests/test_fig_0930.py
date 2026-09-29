@@ -246,6 +246,7 @@ class FigTest(unittest.TestCase):
                       "TTFT: time to the first output token, from when the scheduler takes the request",
                       "t_dec: the cost of deciding", "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
                       "T_load = T_CPU + T_SSD",
+                      "zero if none is loaded from CPU memory", "zero if none is loaded from the drive",
                       "a tie loads less"):
             self.assertIn(piece, text)
 
