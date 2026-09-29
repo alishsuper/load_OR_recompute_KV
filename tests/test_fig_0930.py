@@ -221,7 +221,7 @@ class FigTest(unittest.TestCase):
         """User 09-29: "fix the L definition on slide 1" -- L is the prompt's length, as the model slide defines it."""
         self.assertIn("start of an L-token prompt", self.flat["01_the_question.svg"])
         self.assertNotIn("L tokens, already stored", self.flat["01_the_question.svg"])
-        self.assertIn("L: prompt tokens", self.flat["02_the_model.svg"])
+        self.assertIn("L: prompt length (the prefill length)", self.flat["02_the_model.svg"])
 
     def test_each_path_is_named_by_what_its_time_depends_on(self):
         text = self.flat["01_the_question.svg"]
@@ -246,8 +246,10 @@ class FigTest(unittest.TestCase):
                       "TTFT: time to the first output token, from when the scheduler takes the request",
                       "t_dec: the cost of deciding", "T_GPU: vLLM's match of the part on the GPU; the same for every cut, never zero",
                       "T_load = T_CPU + T_SSD",
-                      "zero if none is loaded from CPU memory", "zero if none is loaded from the drive",
-                      "a tie loads less"):
+                      "G: GPU memory given to inference", "S: prefill tokens per step", "B: batch size",
+                      "the smallest TTFT wins; if two are about equal, load fewer tokens", "wait in line, then size \u00f7 speed",
+                      "zero if nothing is loaded from CPU memory", "zero if nothing is loaded from the drive",
+                      ):
             self.assertIn(piece, text)
 
     def test_the_prompt_is_split_by_where_its_parts_sit_and_the_cut_is_drawn(self):
