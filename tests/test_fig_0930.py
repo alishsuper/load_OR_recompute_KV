@@ -280,6 +280,7 @@ class FigTest(unittest.TestCase):
         self.assertEqual(len(set(widths)), 3, "one bar is plainly the smallest")
         self.assertIn("smallest: chosen", text)
         self.assertIn("Nothing is loaded or recomputed until the choice is made.", text)
+        self.assertIn(" ".join(f.DECISION_CAPTION), text)          # reworded 09-29
 
     def test_the_decision_shows_when_deciding_costs_too_much(self):
         """User 09-29: "maybe add some graphical explanation of it without mentioning any proposition?" -- the same t_dec

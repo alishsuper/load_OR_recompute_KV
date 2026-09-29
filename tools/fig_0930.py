@@ -482,6 +482,9 @@ DEC_COST_GROUPS = (("light load: the gap is small", (("fixed rule", (("T_GPU", 1
                    ("heavy load: the gap is big", (("fixed rule", (("T_GPU", 14), ("path", 222))),
                                                    ("decide", (("t_dec", 34), ("T_GPU", 14), ("path", 96)))),
                     "the same decision pays", GREEN))
+DECISION_CAPTION = ["Nothing is loaded or recomputed until the choice is made. This is one moment:",
+                    "when the drive's waiting reads rise or fall, or the GPU's batch grows or shrinks,",
+                    "the bars change length and a different cut can win."]
 WHY_THREE = ["Within one tier, every extra token loaded adds its transfer",
              "time and removes its recompute time; the tier's wait is paid",
              "once, when loading from it starts.",
@@ -525,7 +528,7 @@ def fig_04(out):
     widths = [sum(w for _, w in segs) for _, segs in DECISION_BARS]
     best = widths.index(min(widths))
     for k, (name, segs) in enumerate(DECISION_BARS):
-        y = 306 + k * 52
+        y = 306 + k * 46
         fit(s, 40, y + 22, name, 13, right=186, fill=INK, weight="bold")
         x = 196
         for term, w in segs:
@@ -537,15 +540,14 @@ def fig_04(out):
             for (a0, b0, a1, b1) in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
                 s.line(a0, b0, a1, b1, GREEN, 2.5)
             fit(s, x + 16, y + 21, "smallest: chosen", 13, right=660, fill=GREEN, weight="bold")
-    ly = 306 + 3 * 52 + 8
+    ly = 306 + 3 * 46 + 8
     lx = 40
     for term, _, c in TTFT_TERMS:
         rrect(s, lx, ly - 10, 14, 12, _blend(c, 0.30), stroke=c, sw=1.2, rx=2)
         fit(s, lx + 20, ly, term, 12, right=lx + 118, fill=c)
         lx += 120
-    para(s, 40, ly + 30, ["Nothing is loaded or recomputed until the choice is made. At another moment the tier's",
-                          "waiting reads and the GPU's batch change, and a different bar is the shortest."],
-         size=13, lh=19, right=640, fill=INK)
+    # reworded 09-29 (user: "go ahead, reword the slide 4 caption"): the bars are one moment, and why a different cut can win
+    para(s, 40, ly + 26, DECISION_CAPTION, size=13, lh=18, right=660, fill=INK)
 
     # ---- bottom left: when the decision itself is too slow (user 09-29: "maybe add some graphical explanation of it without
     # mentioning any proposition?"): the same t_dec beside a small gap (light load) and a big one (heavy load); schematic widths
