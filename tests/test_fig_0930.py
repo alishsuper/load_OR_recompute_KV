@@ -1,4 +1,7 @@
-"""tools/fig_0930.py -- the figures for the Wed 2026-09-30 meeting (moved from 10-02 on 09-24); T116 (where and when) first.
+"""tools/fig_0930.py -- the figures for the Wed 2026-09-30 meeting (moved from 10-02 on 09-24): the proposal deck, T119.
+
+A figure is numbered by its place in the eight-slide plan of 09-29 (where and when = 02, the model = 03; 01, the question
+slide, is still to be drawn), so a file name, its header counter and the plan agree (user 09-29: "wait how about slide 2?").
 
 WHAT IS PINNED, and why each rule exists:
   * NO MEASURED NUMBER on the figure (registration T116). The professors asked WHERE and WHEN; a number would turn a schematic
@@ -14,6 +17,9 @@ WHAT IS PINNED, and why each rule exists:
     decision is a diamond, repeated in every worker today and drawn once on the scheduler's lane proposed; what each side
     can SEE is named on the figure; the who / sees / priced strip carries the same three facts in words.
   * the renderer's dialect (no <tspan>, no marker-end, no stroke-dasharray, no opacity), learned 08-27.
+  * the model (03) draws both paths as the stages they spend time in, prints the three equations, and states the four
+    assumptions in words, including that the price per token is read only from requests large enough to price (the
+    estimator defect found in T131); token length and GPU load are named on the recompute path, the tier's state on the load.
   * the meeting folder is self-contained: svg + png + editable pptx per figure, README naming each, render.sh, deck.pptx.
 """
 import os
@@ -31,6 +37,11 @@ NS = "{http://www.w3.org/2000/svg}"
 DECK = f.DECK
 
 
+def _scrub(text):
+    """Remove the only digits a schematic may carry: the meeting date and the slide counter."""
+    return re.sub(r"slide \d+ of \d+", "", text.replace("09-30", ""))
+
+
 def _flat(path):
     root = ET.parse(path).getroot()
     return re.sub(r"\s+", " ", " ".join((t.text or "") for t in root.iter(NS + "text"))).strip()
@@ -44,7 +55,7 @@ class FigTest(unittest.TestCase):
         f.main(["fig_0930.py", cls.tmp.name])
         cls.path = {n: os.path.join(cls.tmp.name, "svg", n) for n, _ in f.FIGURES}
         cls.flat = {n: _flat(p) for n, p in cls.path.items()}
-        with open(cls.path["01_where_and_when.svg"]) as fh:
+        with open(cls.path["02_where_and_when.svg"]) as fh:
             cls.body = fh.read()
 
     # ------------------------------------------------------------------ the dialect
@@ -54,8 +65,11 @@ class FigTest(unittest.TestCase):
             ET.parse(p)
 
     def test_renderer_constraints(self):
-        for banned in ("opacity=", "stroke-dasharray", "<tspan", "marker-end"):
-            self.assertNotIn(banned, self.body, banned)
+        for name, p in self.path.items():
+            with open(p) as fh:
+                body = fh.read()
+            for banned in ("opacity=", "stroke-dasharray", "<tspan", "marker-end"):
+                self.assertNotIn(banned, body, f"{name}: {banned}")
 
     def test_figures_are_numbered_in_slide_order(self):
         names = [n for n, _ in f.FIGURES]
@@ -63,32 +77,42 @@ class FigTest(unittest.TestCase):
         for n in names:
             self.assertRegex(n, r"^\d{2}_[a-z_]+\.svg$")
 
+    def test_a_figure_is_numbered_by_its_place_in_the_plan(self):
+        """File prefix, header counter and plan agree: where and when is slide 2, the model slide 3, of eight."""
+        self.assertEqual(f.DECK_SLIDES, 8)
+        self.assertEqual(f.SLIDES[2][0], "02_where_and_when")
+        self.assertEqual(f.SLIDES[3][0], "03_the_model")
+        for n, (stem, _) in f.SLIDES.items():
+            self.assertTrue(stem.startswith(f"{n:02d}_"), stem)
+            self.assertIn(f"slide {n} of {f.DECK_SLIDES}", self.flat[stem + ".svg"], stem)
+
     # ------------------------------------------------------------------ what the figure must and must not say
     def test_no_measured_number_is_on_the_figure(self):
         """The header's date and slide counter are the only digits allowed. A millisecond, a byte or a percent would make
         this a result slide, and every result slide needs a banked source."""
-        text = self.flat["01_where_and_when.svg"]
-        text = text.replace("09-30", "").replace(f"slide 1 of {len(f.SLIDES)}", "")
-        # the two code LOCATIONS are names, not measurements, and another test requires them to be present ("v1" has a digit)
-        for loc in (f.TODAY_WHERE, f.PROPOSED_WHERE, "vllm_v1_adapter.py"):
-            text = text.replace(loc, "")
-        self.assertIsNone(re.search(r"\d", text), "a digit survived on a figure registered as schematic: " + text[:200])
-        for unit in (" ms", "GB/s", "MB/s", "%", "×"):
-            self.assertNotIn(unit, self.flat["01_where_and_when.svg"], unit)
+        for name, flat in self.flat.items():
+            text = _scrub(flat)
+            # the two code LOCATIONS are names, not measurements, and another test requires them ("v1" has a digit)
+            for loc in (f.TODAY_WHERE, f.PROPOSED_WHERE, "vllm_v1_adapter.py"):
+                text = text.replace(loc, "")
+            self.assertIsNone(re.search(r"\d", text), f"{name}: a digit survived on a schematic: " + text[:200])
+            for unit in (" ms", "GB/s", "MB/s", "%", "×"):
+                self.assertNotIn(unit, flat, f"{name}: {unit}")
 
     def test_the_forbidden_words_are_absent(self):
-        text = self.flat["01_where_and_when.svg"].lower()
-        self.assertNotIn("scheduling", text)
-        self.assertNotIn("backlog", text)
-        self.assertIsNone(re.search(r"\bqueues?\b", text), "say 'waiting reads', never 'queue'")
-        self.assertIn("waiting reads", text)
+        for name, flat in self.flat.items():
+            text = flat.lower()
+            self.assertNotIn("scheduling", text, name)
+            self.assertNotIn("backlog", text, name)
+            self.assertIsNone(re.search(r"\bqueues?\b", text), f"{name}: say 'waiting reads', never 'queue'")
+            self.assertIn("waiting reads", text, name)
 
     def test_the_required_sentence_is_printed(self):
-        self.assertIn(f.REQUIRED_SENTENCE, self.flat["01_where_and_when.svg"])
+        self.assertIn(f.REQUIRED_SENTENCE, self.flat["02_where_and_when.svg"])
         self.assertEqual(f.REQUIRED_SENTENCE, "reads the scheduler's state, reorders nothing")
 
     def test_both_decision_points_are_named_where_the_code_puts_them(self):
-        text = self.flat["01_where_and_when.svg"]
+        text = self.flat["02_where_and_when.svg"]
         self.assertIn("LocalDiskBackend.batched_contains", text)
         self.assertIn("min_retrieve_tokens", text)
         self.assertIn("vllm_v1_adapter.py", text)
@@ -96,13 +120,13 @@ class FigTest(unittest.TestCase):
         self.assertIn("PROPOSED", text)
 
     def test_all_five_terms_are_on_the_figure(self):
-        text = self.flat["01_where_and_when.svg"]
+        text = self.flat["02_where_and_when.svg"]
         for term in ("W", "t_dec", "T_GPU", "T_CPU", "T_SSD", "T_rec"):
             self.assertRegex(text, r"\b%s\b" % re.escape(term), term)
 
     def test_the_two_lanes_and_the_stage_order_are_drawn(self):
         """WHEN is the horizontal position and WHERE is the lane; the stages must appear in the order a request meets them."""
-        text = self.flat["01_where_and_when.svg"]
+        text = self.flat["02_where_and_when.svg"]
         self.assertIn("SCHEDULER", text)
         self.assertIn("TP WORKER", text)
         order = ["arrival", "waiting reads", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
@@ -117,14 +141,14 @@ class FigTest(unittest.TestCase):
     def test_both_sides_are_drawn_on_their_own_lanes_today_first(self):
         """The first drawing put the two markers in ONE column, one lane apart, and the user could not tell the sides
         apart. Each side now has its own panel with the same three lanes and the same columns, TODAY above PROPOSED."""
-        text = self.flat["01_where_and_when.svg"]
+        text = self.flat["02_where_and_when.svg"]
         self.assertEqual(text.count("SCHEDULER"), 2)
         self.assertEqual(text.count("TP WORKER"), 2)
         self.assertEqual(text.count("ANOTHER WORKER"), 2)
         self.assertLess(text.find("TODAY"), text.find("PROPOSED"))
 
     def test_what_each_decision_can_see_is_on_the_figure(self):
-        text = self.flat["01_where_and_when.svg"]
+        text = self.flat["02_where_and_when.svg"]
         self.assertIn("its own drive", text)
         for src in ("the drive's answer", "the free blocks", "the waiting reads"):
             self.assertIn(src, text)
@@ -150,6 +174,38 @@ class FigTest(unittest.TestCase):
         s = Svg("x")
         with self.assertRaises(ValueError):
             fit(s, 100, 100, "a line that is far too long for the column it was given", 14, right=180)
+
+    # ------------------------------------------------------------------ 03: the model
+    def test_the_model_prints_its_three_equations(self):
+        text = self.flat["03_the_model.svg"]
+        for piece in ("T_load(cut) = W_C + bytes_C / R_C + W_S + bytes_S / R_S",
+                      "T_rec(cut) = p(B, G) \u00b7 (L \u2212 tokens loaded)",
+                      "first token = t_dec + T_load(cut) + T_rec(cut)",
+                      "a tie loads less"):
+            self.assertIn(piece, text)
+
+    def test_the_prompt_is_split_by_where_its_parts_sit_and_the_cut_is_drawn(self):
+        text = self.flat["03_the_model.svg"]
+        order = [text.index(x) for x in ("already on the GPU", "cached in CPU memory", "cached on the drive", "not cached")]
+        self.assertEqual(order, sorted(order), "the prompt's parts are drawn in prefix order")
+        for piece in ("the cut", "LOAD this part", "RECOMPUTE this part", "used as it is"):
+            self.assertIn(piece, text)
+
+    def test_the_professors_two_variables_sit_on_the_recompute_path(self):
+        text = self.flat["03_the_model.svg"]
+        self.assertIn("The recompute path: token length and GPU load", text)
+        self.assertIn("The load path: the tier's state", text)
+        self.assertIn("costs t_dec", text)
+        load = [text.index(x) for x in ("waiting reads on the tier", "move the bytes at the tier's rate", "into GPU memory")]
+        self.assertEqual(load, sorted(load), "the load path's stages are drawn in the order they happen")
+
+    def test_the_four_assumptions_are_stated_in_words(self):
+        text = self.flat["03_the_model.svg"]
+        self.assertIn("WHAT THE MODEL ASSUMES", text)
+        for piece in ("from the loads that just finished", "a recent average, not the worst case",
+                      "read only from requests large enough to price", "so the two paths add rather than overlap",
+                      "once per engine, on the scheduler side"):
+            self.assertIn(piece, text)
 
     # ------------------------------------------------------------------ the folder is self-contained
     @unittest.skipUnless(os.path.isdir(DECK), "slides/ is gitignored; the folder exists only where it was rendered")

@@ -31,7 +31,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fig_1on1 import INK, MUTED, GRID, RED, BLUE, GREEN, Svg, _blend                    # noqa: E402
 from fig_0831 import rrect, head, write, poly, AMBER, PURPLE, SLATE                       # noqa: E402
-from fig_0903 import fit, label, box, arrow_v, arrow_h, footer, centered                   # noqa: E402
+from fig_0903 import fit, label, box, arrow_v, arrow_h, footer, centered, para             # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "09302026")
@@ -46,7 +46,10 @@ STRIP = (("who decides", "each TP worker, inside the storage backend", "the sche
          ("what it can see", "its own drive -- nothing of the GPU's state", "the drive's answer, B, the free blocks, the waiting reads"),
          ("so the recompute side is priced", "with a constant", "from the GPU's real state; the rule " + REQUIRED_SENTENCE))
 
-SLIDES = {1: ("01_where_and_when", "where and when")}
+# The deck is the eight slides of the 09-29 plan (docs/proposal/outline_2026-09-27.md); a figure is numbered by its place in
+# that plan, so a slide still to be drawn leaves its number free (01 is the question slide).
+DECK_SLIDES = 8
+SLIDES = {2: ("02_where_and_when", "where and when"), 3: ("03_the_model", "the model")}
 
 # One x-grid for both panels: WHEN is the column, and it is the same column in both.
 SCHED = [(150, 236, "arrival", MUTED),
@@ -62,7 +65,7 @@ LANE_X0, LANE_X1 = 46, 1234
 
 def shead(s, n, title, sub):
     head(s, title, sub)
-    fit(s, 40, 28, f"Wednesday 09-30 meeting  ·  slide {n} of {len(SLIDES)}", 12, right=860, fill=MUTED)
+    fit(s, 40, 28, f"Wednesday 09-30 meeting  ·  slide {n} of {DECK_SLIDES}", 12, right=860, fill=MUTED)
     fit(s, 1240, 28, SLIDES[n][1].upper(), 12, left=870, anchor="end", fill=MUTED, weight="bold")
 
 
@@ -154,11 +157,11 @@ def panel(s, y0, col, title, sees, decides_in_worker):
     return y0 + 180
 
 
-# ====================================================================== 1
-def fig_01(out):
-    s = Svg("Slide 1: one request's life on the scheduler's lane and the workers', drawn twice -- today and proposed -- on "
+# ====================================================================== 2
+def fig_02(out):
+    s = Svg("Slide 2: one request's life on the scheduler's lane and the workers', drawn twice -- today and proposed -- on "
             "one x-grid; the decision is a diamond and the arrows into it are what it can see; the five terms as spans")
-    shead(s, 1, "Where and when the fetch-or-recompute decision happens",
+    shead(s, 2, "Where and when the fetch-or-recompute decision happens",
           "One request, left to right, drawn twice. Its column is WHEN (the same in both); its lane is WHERE. "
           "No number here is a measurement.")
     diamond(s, 50, 98, INK, r=7)
@@ -202,6 +205,92 @@ def fig_01(out):
 
     takeaway(s, "Same WHEN on both sides: at the lookup, before any block is allocated.  "
                 "Different WHERE: every worker today; the scheduler, once, proposed.")
+    write(s, out)
+
+
+# ====================================================================== 3
+def fig_03(out):
+    """THE MODEL, drawn (09-29, the user's go: "let's create next slide"). One request's prompt as a bar split by where each part
+    already sits; the cut says how much is loaded and how much recomputed; the two paths are drawn as the stages they spend time in;
+    the equations under them; the four assumptions in plain words. No measured number (proposal rule, user 09-29): the professors'
+    two variables -- token length L and GPU load, through the price per token p(B, G) -- sit on the recompute path; the tier's
+    state sits on the load path; the decision is a cost on both."""
+    s = Svg("Slide 3: the model -- a prompt split by where its parts sit, the cut, the load path and the recompute path, the "
+            "equations and the four assumptions; schematic, no measured number")
+    shead(s, 3, "The model: two paths to the first token, one choice, and the price of choosing",
+          "A cached prefix can be loaded or recomputed; which is faster depends on its length and on the engine's state at that moment.")
+
+    # ---- A. the prompt, split by where each part already sits; the cut
+    label(s, 40, 104, "ONE REQUEST'S PROMPT, L TOKENS", MUTED, size=11, right=400)
+    BY, BH = 112, 34
+    segs = [(40, 250, "already on the GPU", BLUE), (250, 470, "cached in CPU memory", AMBER),
+            (470, 780, "cached on the drive", RED), (780, 1000, "not cached", SLATE)]
+    for x0, x1, txt, c in segs:
+        stage(s, x0, x1, BY, BY + BH, txt, c, size=13, tint=0.14, sw=1.5)
+    CUT = 470
+    for x in (250, 780):                     # the other two places the cut may sit
+        s.line(x, BY - 6, x, BY + BH + 6, INK, 1)
+    s.line(CUT, BY - 10, CUT, BY + BH + 30, INK, 3)
+    fit(s, CUT + 6, BY - 12, "the cut", 12, right=560, fill=INK, weight="bold")
+    centered(s, 145, BY + BH + 32, "used as it is", 12, 40, 248, fill=MUTED)
+    # what the cut splits: load to its left (the cached part), recompute to its right
+    s.line(250, BY + BH + 16, CUT - 4, BY + BH + 16, RED, 3)
+    centered(s, (250 + CUT) / 2, BY + BH + 32, "LOAD this part", 12, 250, CUT - 4, fill=RED, weight="bold")
+    s.line(CUT + 4, BY + BH + 16, 1000, BY + BH + 16, BLUE, 3)
+    centered(s, (CUT + 1000) / 2, BY + BH + 32, "RECOMPUTE this part", 12, CUT + 4, 1000, fill=BLUE, weight="bold")
+    para(s, 1016, BY + 10, ["The cut has three places: load", "nothing, the CPU part, or every", "cached token."],
+         size=12, lh=16, right=1240, fill=MUTED)
+
+    # ---- B. the two paths, as the stages they spend time in
+    DY = 226
+    diamond(s, 64, DY + 46, GREEN, r=14)
+    centered(s, 64, DY + 84, "decide", 12, 30, 100, fill=GREEN, weight="bold")
+    centered(s, 64, DY + 100, "costs t_dec", 11, 22, 108, fill=GREEN)
+    LY, RY, H = DY + 4, DY + 84, 42
+    s.line(78, DY + 46, 118, DY + 46, GREEN, 2)
+    s.line(118, LY + H / 2, 118, RY + H / 2, GREEN, 2)
+    arrow_h(s, 118, 136, LY + H / 2, GREEN, width=2, size=6)
+    arrow_h(s, 118, 136, RY + H / 2, GREEN, width=2, size=6)
+    fit(s, 140, LY - 8, "The load path: the tier's state", 13, right=760, fill=RED, weight="bold")
+    stage(s, 140, 420, LY, LY + H, "waiting reads on the tier:  W", PURPLE, size=13)
+    arrow_h(s, 422, 438, LY + H / 2, MUTED, width=2, size=6)
+    stage(s, 440, 760, LY, LY + H, "move the bytes at the tier's rate:  bytes / R", RED, size=13)
+    arrow_h(s, 762, 778, LY + H / 2, MUTED, width=2, size=6)
+    stage(s, 780, 900, LY, LY + H, "into GPU memory", SLATE, size=12)
+    fit(s, 140, RY - 8, "The recompute path: token length and GPU load", 13, right=900, fill=BLUE, weight="bold")
+    stage(s, 140, 900, RY, RY + H, "prefill on the GPU:  price per token p(B, G)  times the tokens not loaded", BLUE, size=13)
+    # both paths end at the first token
+    stage(s, 960, 1120, LY + 24, RY + 18, "first token", GREEN, size=14, weight="bold")
+    arrow_h(s, 902, 958, LY + H / 2, MUTED, width=2, size=6)
+    arrow_h(s, 902, 958, RY + H / 2, MUTED, width=2, size=6)
+    para(s, 1134, LY + 34, ["B: the batch", "G: this GPU", "L: prompt tokens"], size=12, lh=17, right=1240, fill=MUTED)
+
+    # ---- C. the equations
+    EY = 382
+    rrect(s, 40, EY, 1200, 104, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    rows = [("T_load(cut)  =  W_C + bytes_C / R_C  +  W_S + bytes_S / R_S", "each tier's current wait and current rate", RED),
+            ("T_rec(cut)  =  p(B, G)  \u00b7  (L  \u2212  tokens loaded)", "the price per token under this batch, on this GPU", BLUE),
+            ("first token  =  t_dec  +  T_load(cut)  +  T_rec(cut)", "take the cut with the least; a tie loads less", GREEN)]
+    for i, (eq, why, c) in enumerate(rows):
+        ry = EY + 28 + i * 30
+        fit(s, 60, ry, eq, 15, right=700, fill=c, weight="bold")
+        fit(s, 720, ry, why, 13, right=1228, fill=MUTED)
+
+    # ---- D. the assumptions, in plain words
+    AY = 520
+    label(s, 40, AY, "WHAT THE MODEL ASSUMES", MUTED, size=11, right=400)
+    assumptions = [
+        "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",
+        "the price per token is known from the engine's own steps, read only from requests large enough to price",
+        "for one request the load finishes before its prefill starts, so the two paths add rather than overlap",
+        "the decision is taken once per engine, on the scheduler side, where the batch and the waiting reads are known",
+    ]
+    for i, a in enumerate(assumptions):
+        ay = AY + 24 + i * 24
+        s.circle(52, ay - 5, 3, INK) if hasattr(s, "circle") else fit(s, 44, ay, "\u00b7", 16, right=56, fill=INK)
+        fit(s, 64, ay, a, 13, right=1240, fill=INK)
+
+    takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state sits on the load path; deciding costs on both.")
     write(s, out)
 
 
