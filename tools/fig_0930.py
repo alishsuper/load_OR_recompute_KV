@@ -325,17 +325,20 @@ def fig_03(out):
 
     # ---- C. the equations
     EY = 382
-    rrect(s, 40, EY, 1200, 104, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    rrect(s, 40, EY, 1200, 134, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     rows = [("T_load(cut)  =  W_C + bytes_C / R_C  +  W_S + bytes_S / R_S", "each tier's current wait and current rate", RED),
             ("T_rec(cut)  =  p(B, G)  \u00b7  (L  \u2212  tokens loaded)", "the price per token under this batch, on this GPU", BLUE),
-            ("first token  =  t_dec  +  T_load(cut)  +  T_rec(cut)", "take the cut with the least; a tie loads less", GREEN)]
+            ("first token  =  t_dec  +  T_GPU  +  T_load(cut)  +  T_rec(cut)", "take the cut with the least; a tie loads less", GREEN),
+            # the fifth term, named (user 09-29: "add T_GPU to the slide 3 equation"): paid on every path, so it never moves
+            # the choice, and never zero
+            ("T_GPU:  vLLM's match of the part already on the GPU", "the same on every path, never zero", MUTED)]
     for i, (eq, why, c) in enumerate(rows):
         ry = EY + 28 + i * 30
         fit(s, 60, ry, eq, 15, right=700, fill=c, weight="bold")
         fit(s, 720, ry, why, 13, right=1228, fill=MUTED)
 
     # ---- D. the assumptions, in plain words
-    AY = 520
+    AY = 540
     label(s, 40, AY, "WHAT THE MODEL ASSUMES", MUTED, size=11, right=400)
     assumptions = [
         "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",

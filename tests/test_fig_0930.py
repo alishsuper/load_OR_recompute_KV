@@ -217,7 +217,8 @@ class FigTest(unittest.TestCase):
         text = self.flat["03_the_model.svg"]
         for piece in ("T_load(cut) = W_C + bytes_C / R_C + W_S + bytes_S / R_S",
                       "T_rec(cut) = p(B, G) \u00b7 (L \u2212 tokens loaded)",
-                      "first token = t_dec + T_load(cut) + T_rec(cut)",
+                      "first token = t_dec + T_GPU + T_load(cut) + T_rec(cut)",
+                      "T_GPU: vLLM's match of the part already on the GPU", "the same on every path, never zero",
                       "a tie loads less"):
             self.assertIn(piece, text)
 
