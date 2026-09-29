@@ -69,7 +69,7 @@ class FigTest(unittest.TestCase):
         f.main(["fig_0930.py", cls.tmp.name])
         cls.path = {n: os.path.join(cls.tmp.name, "svg", n) for n, _ in f.FIGURES}
         cls.flat = {n: _flat(p) for n, p in cls.path.items()}
-        with open(cls.path["06_where_and_when.svg"]) as fh:
+        with open(cls.path["03_where_and_when.svg"]) as fh:
             cls.body = fh.read()
 
     # ------------------------------------------------------------------ the dialect
@@ -101,8 +101,8 @@ class FigTest(unittest.TestCase):
         self.assertEqual(f.SLIDES[1][0], "01_the_question")
         # the order of 09-29 (user: "go ahead, reorder the slides"): the model and the propositions before where and when
         self.assertEqual([f.SLIDES[n][0] for n in sorted(f.SLIDES)],
-                         ["01_the_question", "02_the_model", "03_the_decision", "04_break_even_moves",
-                          "05_deciding_has_a_price", "06_where_and_when", "07_where_it_sits", "08_how_we_test_it",
+                         ["01_the_question", "02_the_model", "03_where_and_when", "04_the_decision",
+                          "05_break_even_moves", "06_deciding_has_a_price", "07_where_it_sits", "08_how_we_test_it",
                           "09_open_problem_and_ask"])
         for n, (stem, _) in f.SLIDES.items():
             self.assertTrue(stem.startswith(f"{n:02d}_"), stem)
@@ -130,12 +130,12 @@ class FigTest(unittest.TestCase):
             self.assertIn("waiting reads", text, name)
 
     def test_the_required_sentence_is_printed(self):
-        self.assertIn(f.REQUIRED_SENTENCE, self.flat["06_where_and_when.svg"])
+        self.assertIn(f.REQUIRED_SENTENCE, self.flat["03_where_and_when.svg"])
         self.assertEqual(f.REQUIRED_SENTENCE, "reads the scheduler's state, reorders nothing")
 
     def test_the_two_lanes_and_the_stage_order_are_drawn(self):
         """WHEN is the horizontal position and WHERE is the lane; the stages must appear in the order a request meets them."""
-        text = self.flat["06_where_and_when.svg"]
+        text = self.flat["03_where_and_when.svg"]
         self.assertIn("SCHEDULER", text)
         self.assertIn("TP WORKER", text)
         order = ["arrival", "waits for a batch", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
@@ -148,7 +148,7 @@ class FigTest(unittest.TestCase):
 
     # ------------------------------------------------------------------ 02: the proposed design only
     def test_only_the_proposed_design_is_drawn(self):
-        text = self.flat["06_where_and_when.svg"]
+        text = self.flat["03_where_and_when.svg"]
         for gone in ("TODAY", "PROPOSED", "LocalDiskBackend", "ANOTHER WORKER"):
             self.assertNotIn(gone, text, "slide 2 no longer compares with today (user 09-29)")
         # the code location was taken off the slide (user 09-29: "where in the code not needed on the slide 2")
@@ -172,7 +172,7 @@ class FigTest(unittest.TestCase):
         """rlkv_sched_rule.py: the price per token from the scheduler's own steps (the batch); the tier's wait and rates measured
         by the workers on finished loads and published with their answer. The scheduler's waiting box is the REQUEST waiting
         for a batch -- it was mislabelled "waiting reads" and drawn as an input until 09-29."""
-        text = self.flat["06_where_and_when.svg"]
+        text = self.flat["03_where_and_when.svg"]
         self.assertIn("the batch, which sets the price per token", text)
         self.assertIn("tokens already on the GPU", text)      # the GPU prefix match's arrow (user 09-29: "add the arrow back")
         self.assertIn("the tier's state", text)
@@ -181,7 +181,7 @@ class FigTest(unittest.TestCase):
 
     def test_every_block_is_defined(self):
         """User 09-29: "i think for slide 2 i need a definition for each block. just shortly"."""
-        text = self.flat["06_where_and_when.svg"]
+        text = self.flat["03_where_and_when.svg"]
         drawn = [name for _, _, name, _ in f.SCHED] + ["decides", "check the cache", "load: CPU or drive", "prefill the rest"]
         defined = [n for n, _ in f.BLOCK_DEFS_SCHED + f.BLOCK_DEFS_WORK if n]
         self.assertEqual(sorted(drawn), sorted(defined))
@@ -191,7 +191,7 @@ class FigTest(unittest.TestCase):
     def test_the_scheduler_and_the_workers_are_defined(self):
         """User 09-29: "can you also clearly define scheduler in the slide 2?" -- now inside the components inset: the scheduler
         is on the CPU, one per engine, and the decision runs there; a worker drives one GPU; the tiers are shared."""
-        text = self.flat["06_where_and_when.svg"]
+        text = self.flat["03_where_and_when.svg"]
         self.assertIn("vLLM scheduler: CPU, one per engine", text)
         self.assertIn("each step it picks the batch and gives it GPU memory; the decision runs here", text)
         self.assertIn("engine: one running copy of vLLM, this scheduler plus its TP workers", text)   # user 09-29
@@ -263,7 +263,7 @@ class FigTest(unittest.TestCase):
 
     # ------------------------------------------------------------------ 03: the decision
     def test_the_decision_adds_the_five_terms_and_states_the_choice(self):
-        text = self.flat["03_the_decision.svg"]
+        text = self.flat["04_the_decision.svg"]
         self.assertIn("TTFT(cut) = t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", text.replace(" decide", "")
                       .replace(" match the GPU part", "").replace(" load from CPU memory", "").replace(" load from the drive", "")
                       .replace(" recompute the rest", ""))
@@ -274,7 +274,7 @@ class FigTest(unittest.TestCase):
         self.assertIn("T_load = T_CPU + T_SSD", text)
 
     def test_the_decision_draws_three_sums_and_marks_the_smallest(self):
-        text = self.flat["03_the_decision.svg"]
+        text = self.flat["04_the_decision.svg"]
         self.assertEqual([n for n, _ in f.DECISION_BARS], ["load nothing", "load the CPU part", "load all cached"])
         widths = [sum(w for _, w in segs) for _, segs in f.DECISION_BARS]
         self.assertEqual(len(set(widths)), 3, "one bar is plainly the smallest")
@@ -284,7 +284,7 @@ class FigTest(unittest.TestCase):
     def test_the_decision_shows_when_deciding_costs_too_much(self):
         """User 09-29: "maybe add some graphical explanation of it without mentioning any proposition?" -- the same t_dec
         loses beside a small gap and pays beside a big one; the picture names no proposition."""
-        text = self.flat["03_the_decision.svg"]
+        text = self.flat["04_the_decision.svg"]
         self.assertIn("WHEN THE DECISION ITSELF COSTS TOO MUCH", text)
         for title, rows, verdict, _ in f.DEC_COST_GROUPS:
             self.assertIn(title, text)
@@ -294,7 +294,7 @@ class FigTest(unittest.TestCase):
         self.assertNotIn("roposition", text)
 
     def test_the_decision_argues_why_three_candidates_are_enough(self):
-        text = self.flat["03_the_decision.svg"]
+        text = self.flat["04_the_decision.svg"]
         self.assertIn("WHY THREE CANDIDATES ARE ENOUGH", text)
         for piece in ("the tier's wait is paid", "a straight line in the tokens taken from that",
                       "taking part of a tier is never better than taking all", "the true best cut.",
@@ -341,7 +341,7 @@ class FigTest(unittest.TestCase):
 
     # ------------------------------------------------------------------ 04, 05: the two propositions
     def test_proposition_one_derives_the_break_even_length_on_the_slide(self):
-        text = self.flat["04_break_even_moves.svg"]
+        text = self.flat["05_break_even_moves.svg"]
         self.assertIn("W_S + b \u00b7 N / R_S", text)
         self.assertIn("p(B, G) \u00b7 N", text)
         self.assertIn("N* = W_S / ( p(B, G) \u2212 b / R_S )", text)
@@ -350,13 +350,13 @@ class FigTest(unittest.TestCase):
             self.assertIn(piece, text)
 
     def test_proposition_one_marks_three_break_even_points_and_no_value(self):
-        text = self.flat["04_break_even_moves.svg"]
+        text = self.flat["05_break_even_moves.svg"]
         for name in ("GPU busy", "this state", "tier busy"):
             self.assertIn(name, text)
         self.assertIn("prompt length N", text)
 
     def test_proposition_two_states_its_condition_and_labels_the_prediction(self):
-        text = self.flat["05_deciding_has_a_price.svg"]
+        text = self.flat["06_deciding_has_a_price.svg"]
         self.assertIn("E | T_load \u2212 T_rec | > t_dec", text)
         self.assertIn("the gap, a faster GPU (prediction)", text)
         for piece in ("the cheapest rule is right", "deciding pays"):
@@ -365,7 +365,7 @@ class FigTest(unittest.TestCase):
     def test_proposition_two_answers_whether_to_check_at_all(self):
         """The professor to the group, 09-29: "The major decision is whether a checking be done or not. How to make such a
         decision." -- the first level: skip the check when even the best case loses (proposition 1's N* at the best case)."""
-        text = self.flat["05_deciding_has_a_price.svg"]
+        text = self.flat["06_deciding_has_a_price.svg"]
         self.assertIn("Proposition 2: whether to check and decide at all", text)
         self.assertIn("FIRST: WHETHER TO CHECK AT ALL", text)
         self.assertIn(" ".join(f.CHECK_OR_NOT), text)

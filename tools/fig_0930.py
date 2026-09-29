@@ -45,12 +45,12 @@ REQUIRED_SENTENCE = "reads the scheduler's state, reorders nothing"
 DECK_SLIDES = 9
 # The work's title (user 09-29), on slide 1's title line; the question it asks moves to the subtitle.
 WORK_TITLE = "Load or Recompute? A State-Aware Decision for the KV Cache"
-# Order set 09-29 (user: "go ahead, reorder the slides"): the question, the model, the two propositions, then where and
+# Where and when moved to slide 3, right after the model, so the values the model names are shown where they are read
+# (user 09-29: "go ahead, move where and when to slide 3"). Order first set 09-29 (user: "go ahead, reorder the slides"): the question, the model, the two propositions, then where and
 # when -- the argument runs unbroken, and proposition 2 ends at "decide once per engine, on the scheduler side".
 SLIDES = {1: ("01_the_question", "the question"), 2: ("02_the_model", "the model"),
-          3: ("03_the_decision", "the decision"),
-          4: ("04_break_even_moves", "proposition 1"), 5: ("05_deciding_has_a_price", "proposition 2"),
-          6: ("06_where_and_when", "where and when"),
+          3: ("03_where_and_when", "where and when"), 4: ("04_the_decision", "the decision"),
+          5: ("05_break_even_moves", "proposition 1"), 6: ("06_deciding_has_a_price", "proposition 2"),
           7: ("07_where_it_sits", "where it sits"), 8: ("08_how_we_test_it", "how we will test it"),
           9: ("09_open_problem_and_ask", "the open problem and the ask")}
 
@@ -220,14 +220,14 @@ def fig_01(out):
 
 
 # ====================================================================== 2
-def fig_06(out):
+def fig_03(out):
     """WHERE AND WHEN, the proposed design only (user 09-29: "slide 2 contains too much information. maybe we don't need to make
     a comparison? just focus on the proposed architecture"). One request's stages on the scheduler's lane and the workers'; ONE
     decision, a diamond on the scheduler's lane right after the lookup; its three inputs drawn as the arrows into it and named
     in three cards; where it sits in the code. The today-vs-proposed panels and the five-term strip were removed on that ask."""
-    s = Svg("Slide 6: one request's stages on the scheduler's lane and the workers'; the decision is taken once, on the "
+    s = Svg("Slide 3: one request's stages on the scheduler's lane and the workers'; the decision is taken once, on the "
             "scheduler side, right after the lookup; the arrows into it are what it sees")
-    shead(s, 6, "Where and when the decision is taken",
+    shead(s, 3, "Where and when the decision is taken",
           "Once per engine, on the scheduler side, at the lookup: before any GPU block is allocated for the hit.")
     diamond(s, 50, 104, GREEN, r=8)
     fit(s, 66, 108, "= the decision.  The arrows into it are what it can see; the lane it sits on is where it is taken.",
@@ -493,14 +493,14 @@ WHY_THREE = ["Within one tier, every extra token loaded adds its transfer",
              "smallest of the three sums is the true best cut."]
 
 
-def fig_03(out):
+def fig_04(out):
     """THE DECISION (09-29). The five terms of slide 2 added up for one cut; the choice as its own line; the three sums drawn as
     stacked bars at one moment (schematic widths, no value); why three candidates are enough (within a tier the time is linear
     in the tokens loaded after a one-off wait, so the minimum sits at a tier boundary); how it is computed (three sums at the
     hit, nothing tried for real, the arithmetic is part of t_dec; a near-tie loads less)."""
-    s = Svg("Slide 3: the decision -- the time to the first token as the sum of the five terms for one cut, the three sums as "
+    s = Svg("Slide 4: the decision -- the time to the first token as the sum of the five terms for one cut, the three sums as "
             "stacked bars, and why checking three cuts finds the best one; schematic, no measured number")
-    shead(s, 3, "The decision: price the three cuts, take the smallest",
+    shead(s, 4, "The decision: price the three cuts, take the smallest",
           "Add up the five terms for each cut, at the moment of the hit; the cut with the earliest first token wins.")
 
     # ---- the sum, one term per column, a plain label under each
@@ -577,13 +577,13 @@ def fig_03(out):
 
 
 # ====================================================================== 4
-def fig_04(out):
+def fig_05(out):
     """PROPOSITION 1 (09-29, "let's work on the remaining slides"). The break-even length, derived on the slide from the model of
     slide 2 for the all-or-nothing cut on one tier: N* = W_S / (p(B, G) - b / R_S). What moves it, in words and as a schematic
     plot with no value on either axis. Their fixed token length is this rule with the state frozen (outline P1)."""
-    s = Svg("Slide 4: proposition 1 -- set the two paths equal and the break-even length contains the tier's waiting reads and "
+    s = Svg("Slide 5: proposition 1 -- set the two paths equal and the break-even length contains the tier's waiting reads and "
             "rate and the GPU's price per token; a schematic plot shows it move; no measured number")
-    shead(s, 4, "Proposition 1: the break-even length moves with the engine's state",
+    shead(s, 5, "Proposition 1: the break-even length moves with the engine's state",
           "Set the two paths equal and solve for the length: the answer contains the tier's state and the GPU's price per token.")
 
     # ---- left: the derivation
@@ -643,15 +643,15 @@ def fig_04(out):
 
 
 # ====================================================================== 5
-def fig_05(out):
+def fig_06(out):
     """PROPOSITION 2. A decision can save at most the gap between the two paths and costs t_dec on every hit it looks at, so it
     pays only where the expected gap exceeds its cost. The regime map is a schematic; the faster-GPU curve is labelled a
     PREDICTION (the decision runs on the host and does not get cheaper with the GPU) -- argued here, tested in slide 7's plan."""
-    s = Svg("Slide 5: proposition 2 -- a decision pays only where the gap it can close exceeds its own cost; a schematic "
+    s = Svg("Slide 6: proposition 2 -- a decision pays only where the gap it can close exceeds its own cost; a schematic "
             "regime map over engine load, with the faster GPU as a prediction; no measured number")
     # the professor's question to the group, 09-29: "The major decision is whether a checking be done or not. How to make such
     # a decision." (user: "go ahead, apply both")
-    shead(s, 5, "Proposition 2: whether to check and decide at all",
+    shead(s, 6, "Proposition 2: whether to check and decide at all",
           "Checking the cache and choosing a cut cost time on every hit; they pay only where the gap they can close is larger.")
 
     label(s, 40, 112, "THE ARGUMENT", MUTED, size=11, right=610)
