@@ -11,7 +11,8 @@ WHAT IS PINNED, and why each rule exists:
     was matched to FairCache -- a fairness scheduler, the wrong decision -- the moment it was called scheduling).
   * the sentence "reads the scheduler's state, reorders nothing" is ON the figure, because that sentence is what separates our
     decision from a scheduler's.
-  * where and when (02) shows the PROPOSED design only (user 09-29: "slide 2 contains too much information ... just focus on
+  * where and when (02) defines every block in one short line (user 09-29) and draws the decision's two inputs where the code
+    gets them (the batch; the tier's state, with the workers' answer); it shows the PROPOSED design only (user 09-29: "slide 2 contains too much information ... just focus on
     the proposed architecture"; the today-vs-proposed panels of 09-23 were removed): one decision, a diamond on the scheduler's
     lane right after the lookup, its three inputs drawn as arrows and named in three cards, the code location (the
     min_retrieve_tokens line in vllm_v1_adapter.py), and the scheduler and the TP workers defined in plain words (user 09-29:
@@ -129,7 +130,7 @@ class FigTest(unittest.TestCase):
         text = self.flat["02_where_and_when.svg"]
         self.assertIn("SCHEDULER", text)
         self.assertIn("TP WORKER", text)
-        order = ["arrival", "waiting reads", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
+        order = ["arrival", "waiting", "taken", "GPU prefix match", "lookup", "blocks allocated", "first token"]
         cursor = 0                       # each stage must appear AFTER the previous one, wherever the word also occurs earlier
         for w in order:
             p = text.find(w, cursor)
@@ -151,11 +152,24 @@ class FigTest(unittest.TestCase):
         diamonds = [fill for pts, fill in polys if len(pts.split()) == 4]
         self.assertEqual(diamonds, [f.GREEN, f.GREEN], diamonds)
 
-    def test_its_three_inputs_are_named(self):
+    def test_its_two_inputs_come_from_where_the_code_gets_them(self):
+        """rlkv_sched_rule.py: the price per token from the scheduler's own steps (the batch); the tier's wait and rates measured
+        by the workers on finished loads and published with their answer. The scheduler's waiting box is the REQUEST waiting
+        for a batch -- it was mislabelled "waiting reads" and drawn as an input until 09-29."""
         text = self.flat["02_where_and_when.svg"]
-        self.assertIn("WHAT THE DECISION SEES AT THE LOOKUP", text)
-        for name in ("the waiting reads", "the GPU's batch", "the tier's answer"):
-            self.assertIn(name, text)
+        self.assertIn("the batch, which sets the price per token", text)
+        self.assertIn("the tier's state", text)
+        self.assertNotIn("waiting reads", [name for _, _, name, _ in f.SCHED])
+        self.assertIn("tier's waiting reads, from the loads that just finished", text)
+
+    def test_every_block_is_defined(self):
+        """User 09-29: "i think for slide 2 i need a definition for each block. just shortly"."""
+        text = self.flat["02_where_and_when.svg"]
+        drawn = [name for _, _, name, _ in f.SCHED] + ["decides", "answer it", "load: CPU or drive", "prefill the rest"]
+        defined = [n for n, _ in f.BLOCK_DEFS_SCHED + f.BLOCK_DEFS_WORK if n]
+        self.assertEqual(sorted(drawn), sorted(defined))
+        for name, what in f.BLOCK_DEFS_SCHED + f.BLOCK_DEFS_WORK:
+            self.assertIn(what, text, name)
 
     def test_the_scheduler_and_the_workers_are_defined(self):
         text = self.flat["02_where_and_when.svg"]

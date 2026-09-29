@@ -52,7 +52,7 @@ SLIDES = {1: ("01_the_question", "the question"), 2: ("02_where_and_when", "wher
 
 # The scheduler's stages, left to right: WHEN is the column, WHERE is the lane.
 SCHED = [(164, 236, "arrival", MUTED),
-         (250, 400, "waiting reads", PURPLE),
+         (250, 400, "waiting", MUTED),
          (414, 512, "taken", MUTED),
          (526, 656, "GPU prefix match", BLUE),
          (670, 786, "lookup", AMBER),
@@ -62,6 +62,21 @@ LOOK0, LOOK1 = 670, 786            # the lookup column: the scheduler asks, the 
 DEC_X = 830                        # the decision, right after the lookup
 # The two lanes in plain words, on slide 2 (user 09-29). vLLM v1: one scheduler per engine, in the engine-core process; it picks each
 # step's batch and allocates the KV blocks; the TP workers run the model on the GPUs and hold LMCache's connector.
+# One short definition per block of slide 2 (user 09-29: "i think for slide 2 i need a definition for each block. just shortly").
+# Checked against lmcache_hook/rlkv_sched_rule.py: the tier's wait and rates are measured by the workers on the loads that just
+# finished and published with their answer (publish / read_split); the price per token comes from the scheduler's own steps.
+BLOCK_DEFS_SCHED = (("arrival", "the request reaches the engine"),
+                    ("waiting", "it waits until a batch has room for it"),
+                    ("taken", "it joins this step's batch"),
+                    ("GPU prefix match", "vLLM finds the part already on the GPU"),
+                    ("lookup", "the scheduler asks LMCache what else is cached"),
+                    ("decides", "how many cached tokens to load: none, the CPU part or all"),
+                    ("blocks allocated", "GPU memory is reserved for the request's KV"),
+                    ("first token", "the first output token is sent back"))
+BLOCK_DEFS_WORK = (("answer it", "which chunks sit in CPU memory or on the drive, and the"),
+                   ("", "tier's waiting reads, from the loads that just finished"),
+                   ("load: CPU or drive", "the chosen tokens' KV is copied to the GPU"),
+                   ("prefill the rest", "the GPU computes KV for every token not loaded"))
 SCHEDULER_DEFS = (("Scheduler", "vLLM's one controller per engine. Each step it picks which waiting requests join the GPU's batch "
                                 "and gives them GPU memory."),
                   ("TP workers", "The GPU processes that run the model. They answer LMCache's lookup and do the loads."))
@@ -209,11 +224,12 @@ def fig_02(out):
     s.line(1066, ab0, 1066, smid, GREEN, 2)                                  # prefill -> first token
     arrow_h(s, 1066, 1130, smid, GREEN, width=2, size=6)
 
-    # the two inputs the scheduler already holds, routed above its lane into the decision
-    ch1, ch2 = SY - 26, SY - 14
-    s.line(325, sb0, 325, ch1, PURPLE, 2.5); s.line(325, ch1, DEC_X, ch1, PURPLE, 2.5)
-    s.line(591, sb0, 591, ch2, BLUE, 2.5); s.line(591, ch2, DEC_X, ch2, BLUE, 2.5)
-    arrow_v(s, DEC_X, ch1, smid - 15, GREEN, width=2.5, size=7)
+    # the batch, which the scheduler holds once the request is taken, routed above its lane into the decision
+    ch = SY - 20
+    s.line(463, sb0, 463, ch, BLUE, 2.5); s.line(463, ch, DEC_X, ch, BLUE, 2.5)
+    arrow_v(s, DEC_X, ch, smid - 15, BLUE, width=2.5, size=7)
+    fit(s, 474, ch - 6, "the batch, which sets the price per token", 12, right=820, fill=BLUE)
+    fit(s, DEC_X - 8, (sb1 + ab0) / 2 + 22, "the tier's state", 12, left=720, anchor="end", fill=AMBER)
 
     # the two lanes, defined in plain words (user 09-29: "can you also clearly define scheduler in the slide 2?")
     DY = 374
@@ -222,23 +238,24 @@ def fig_02(out):
         fit(s, 60, DY + 24 + k * 24, name, 13, right=200, fill=INK, weight="bold")
         fit(s, 200, DY + 24 + k * 24, what, 13, right=1230, fill=INK)
 
-    # what it sees, one card per arrow, in the arrow's colour
-    CY = 474
-    label(s, 40, CY - 12, "WHAT THE DECISION SEES AT THE LOOKUP", MUTED, size=11, right=700)
-    cards = [(PURPLE, "the waiting reads", ["how busy the tier is: its current wait", "and rate, from the loads that just finished"]),
-             (BLUE, "the GPU's batch", ["B and the free blocks, which set the", "price per token of a recompute"]),
-             (AMBER, "the tier's answer", ["which chunks of the prefix are cached,", "in CPU memory or on the drive"])]
-    for k, (c, title, body) in enumerate(cards):
-        x = 40 + k * 404
-        card(s, x, CY, 392, 86, c, tint=0.07)
-        fit(s, x + 20, CY + 26, title, 15, right=x + 384, fill=c, weight="bold")
-        para(s, x + 20, CY + 50, body, size=13, lh=19, right=x + 384)
-
-    rrect(s, 40, CY + 98, 1200, 74, "#ffffff", stroke=GRID, sw=1.2, rx=8)
-    label(s, 60, CY + 118, "WHERE IN THE CODE", MUTED, size=11, right=400)
-    fit(s, 60, CY + 140, PROPOSED_WHERE + ": where LMCache already compares a hit against its fixed length.", 14,
-        right=1230, fill=INK)
-    fit(s, 60, CY + 162, "Taken once per engine, it " + REQUIRED_SENTENCE + ".", 14, right=1230, fill=GREEN, weight="bold")
+    # every block, in one short line (user 09-29)
+    GY, LH = 470, 22
+    label(s, 40, GY - 8, "ON THE SCHEDULER'S LANE", MUTED, size=10, right=400)
+    for k, (name, what) in enumerate(BLOCK_DEFS_SCHED):
+        y = GY + 16 + k * LH
+        fit(s, 40, y, name, 13, right=196, fill=GREEN if name == "decides" else INK, weight="bold")
+        fit(s, 196, y, what, 13, right=640, fill=INK)
+    label(s, 680, GY - 8, "ON THE WORKERS' LANE", MUTED, size=10, right=1000)
+    for k, (name, what) in enumerate(BLOCK_DEFS_WORK):
+        y = GY + 16 + k * LH
+        if name:
+            fit(s, 680, y, name, 13, right=836, fill=INK, weight="bold")
+        fit(s, 836, y, what, 13, right=1240, fill=INK)
+    rrect(s, 680, GY + 16 + 4 * LH - 6, 560, 88, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    label(s, 696, GY + 16 + 4 * LH + 14, "WHERE IN THE CODE", MUTED, size=10, right=1000)
+    fit(s, 696, GY + 16 + 4 * LH + 36, PROPOSED_WHERE, 13, right=1230, fill=INK)
+    fit(s, 696, GY + 16 + 4 * LH + 58, "Taken once per engine, it " + REQUIRED_SENTENCE + ".", 13, right=1230,
+        fill=GREEN, weight="bold")
 
     takeaway(s, "One decision per engine, on the scheduler side, right after the lookup and before any block is allocated.")
     write(s, out)
