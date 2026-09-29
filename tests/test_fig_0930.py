@@ -281,6 +281,18 @@ class FigTest(unittest.TestCase):
         self.assertIn("smallest: chosen", text)
         self.assertIn("Nothing is loaded or recomputed until the choice is made.", text)
 
+    def test_the_decision_shows_when_deciding_costs_too_much(self):
+        """User 09-29: "maybe add some graphical explanation of it without mentioning any proposition?" -- the same t_dec
+        loses beside a small gap and pays beside a big one; the picture names no proposition."""
+        text = self.flat["03_the_decision.svg"]
+        self.assertIn("WHEN THE DECISION ITSELF COSTS TOO MUCH", text)
+        for title, rows, verdict, _ in f.DEC_COST_GROUPS:
+            self.assertIn(title, text)
+            self.assertIn(verdict, text)
+            fixed, decide = [sum(w for _, w in segs) for _, segs in rows]
+            self.assertNotEqual(fixed < decide, verdict == "the same decision pays")
+        self.assertNotIn("roposition", text)
+
     def test_the_decision_argues_why_three_candidates_are_enough(self):
         text = self.flat["03_the_decision.svg"]
         self.assertIn("WHY THREE CANDIDATES ARE ENOUGH", text)

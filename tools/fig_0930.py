@@ -475,6 +475,13 @@ TTFT_TERMS = (("t_dec", "decide", GREEN), ("T_GPU", "match the GPU part", SLATE)
 DECISION_BARS = (("load nothing", (("t_dec", 14), ("T_GPU", 20), ("T_rec(cut)", 330))),
                  ("load the CPU part", (("t_dec", 14), ("T_GPU", 20), ("T_CPU(cut)", 70), ("T_rec(cut)", 196))),
                  ("load all cached", (("t_dec", 14), ("T_GPU", 20), ("T_CPU(cut)", 70), ("T_SSD(cut)", 226), ("T_rec(cut)", 60))))
+# The decision slide's "too slow" picture: (group title, rows of (name, segments), verdict, colour); widths are schematic pixels.
+DEC_COST_GROUPS = (("light load: the gap is small", (("fixed rule", (("T_GPU", 14), ("path", 96))),
+                                                     ("decide", (("t_dec", 34), ("T_GPU", 14), ("path", 84)))),
+                    "deciding costs more than it saves", RED),
+                   ("heavy load: the gap is big", (("fixed rule", (("T_GPU", 14), ("path", 222))),
+                                                   ("decide", (("t_dec", 34), ("T_GPU", 14), ("path", 96)))),
+                    "the same decision pays", GREEN))
 WHY_THREE = ["Within one tier, every extra token loaded adds its transfer",
              "time and removes its recompute time; the tier's wait is paid",
              "once, when loading from it starts.",
@@ -539,6 +546,22 @@ def fig_03(out):
     para(s, 40, ly + 30, ["Nothing is loaded or recomputed until the choice is made. At another moment the tier's",
                           "waiting reads and the GPU's batch change, and a different bar is the shortest."],
          size=13, lh=19, right=640, fill=INK)
+
+    # ---- bottom left: when the decision itself is too slow (user 09-29: "maybe add some graphical explanation of it without
+    # mentioning any proposition?"): the same t_dec beside a small gap (light load) and a big one (heavy load); schematic widths
+    label(s, 40, 548, "WHEN THE DECISION ITSELF COSTS TOO MUCH", MUTED, size=11, right=660)
+    for g, (title, rows, verdict, vcol) in enumerate(DEC_COST_GROUPS):
+        gx = 40 + g * 316
+        fit(s, gx, 572, title, 13, right=gx + 300, fill=INK, weight="bold")
+        for r, (name, segs) in enumerate(rows):
+            y = 582 + r * 26
+            fit(s, gx, y + 14, name, 12, right=gx + 70, fill=MUTED)
+            x = gx + 72
+            for term, w in segs:
+                c = {"t_dec": GREEN, "T_GPU": SLATE, "path": BLUE}[term]
+                rrect(s, x, y, w, 18, _blend(c, 0.30), stroke=c, sw=1.2, rx=3)
+                x += w
+        fit(s, gx, 650, verdict, 13, right=gx + 300, fill=vcol, weight="bold")
 
     # ---- right: why three candidates are enough, and how it is computed
     card(s, 680, 274, 560, 250, GREEN, tint=0.06)
