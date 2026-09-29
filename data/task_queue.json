@@ -2880,7 +2880,7 @@
   },
   {
    "id": "T119",
-   "status": "running -- 8 slides drawn 09-29; awaiting the user's check",
+   "status": "running -- 9 slides drawn 09-29; the user is revising them",
    "title": "THE PRESENTATION for the professors (WED 2026-09-30; deck folder slides/09302026): the five-term model, the table of which terms move under load, the decision time, the where/when figure, and what is next",
    "why": "Target Fri 10-02 (user 09-21); 'even some tasks are not complete, it's fine, we present what we have that moment'.",
    "passes_if": "self-contained folder slides/10022026 (svg + png + editable pptx, render.sh, deck.pptx, index); every mean has its P50 / P95 / P99 beside it; every number traces to a banked arm with its control; one slide at a time with the user's check; numbers frozen Wed 09-30 12:00.",
