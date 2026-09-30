@@ -33,10 +33,24 @@ class TheRunner(unittest.TestCase):
         def mach(text):
             a = text.index('Q=0\nsay "waiting for 5 quiet minutes (no engine)"\n'); return text[a:text.index("\nphase_$PHASE\n#", a)]
         ours, theirs = mach(read(R)), mach(read(T115))
+        # T132 (09-30), a named change: the finished arm gets a last effect check, and a failed check is never banked
+        ours = "\n".join(l for l in ours.split("\n") if "# T132" not in l)
+        ours = ours.replace('lm_arm "$@" && [ ! -f "logs/.effect_fail_$1" ] && {', 'lm_arm "$@" && {')
         ours = (ours.replace("rlkv-t118-", "rlkv-t115-")
                     .replace('PYTHONPATH="$PWD/lmcache_hook" RLKV_SCHED_KEY=$ARM $EXTRA', 'PYTHONPATH="$PWD/lmcache_hook" $EXTRA')
                     .replace("CONCURRENCY=$CONC_CAP RLKV_SCHED_KEY=$ARM $EXTRA", "CONCURRENCY=$CONC_CAP $EXTRA"))
         self.assertEqual(ours.rstrip("\n"), theirs.rstrip("\n"))
+
+    def test_a_finished_arm_is_checked_once_more_and_a_failed_check_is_never_banked(self):
+        """T132, from T131's Qwen rule arm: the in-run check passed at 300, the estimate left its band at request 752, the client
+        ended before the check at 900, and the check that then FAILED was ignored -- 'BANKED', 'ARM VERDICT PASS'."""
+        t = read(R)
+        arm = t[t.index("lm_arm() {"):t.index("lm_run() {")]
+        self.assertIn('tools/effect_gate.py "$ARM" --at "$N"', arm[arm.index("hard_teardown\n"):])
+        self.assertIn('touch "logs/.effect_fail_${ARM}"', arm[arm.index("at the end"):])
+        run = t[t.index("lm_run() {"):]
+        self.assertIn('lm_arm "$@" && [ ! -f "logs/.effect_fail_$1" ] && { say "  BANKED $1";', run)
+        self.assertLess(run.index("BANKED"), run.index('[ -f "logs/.effect_fail_$1" ] && { say "$1 EFFECT GATE FAILED'))
 
     def test_the_side_channel_key_names_the_arm_on_the_engine_and_the_client(self):
         t = read(R)
