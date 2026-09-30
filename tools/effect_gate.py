@@ -158,8 +158,19 @@ def _judge(arm, text, n, lmcache=False):
     # 09-10: a NOTE records something worth seeing that is not a verdict -- a degenerate price on this
     # substrate is a real answer, not a broken arm, and must not abort it.
     def note(msg): lines.append(f"  NOTE  {msg}")
-    fatal = len([l for l in text.splitlines() if "import_utils.py" not in l and re.search(r"Errno 28|No space left|EngineCore encountered a fatal|EngineDeadError|CUDA error|OutOfMemory", l)])
+    # 10-01 (T133): the count stops at the RUNNER's own shutdown. T132 added a check on the FINISHED arm, which reads the log after
+    # the teardown; vLLM raises EngineDeadError in the API server while SIGTERM tears the engine down, and that line refused
+    # lm_z5lk_s8b4 (1,000 requests OK, every in-run check PASS). The 08-28 smoke hit the same thing (tests/test_llama3_pair.py).
+    # A real death logs its fatal line BEFORE any shutdown, so it is still counted.
+    cut = text.find("[shutdown] API server: shutdown triggered")
+    live = text if cut < 0 else text[:cut]
+    pat = r"Errno 28|No space left|EngineCore encountered a fatal|EngineDeadError|CUDA error|OutOfMemory"
+    fatal = len([l for l in live.splitlines() if "import_utils.py" not in l and re.search(pat, l)])
     (fail if fatal else ok)(f"fatal/ENOSPC lines: {fatal}")
+    if cut >= 0:
+        after = len([l for l in text[cut:].splitlines() if "import_utils.py" not in l and re.search(pat, l)])
+        if after:
+            note(f"{after} fatal-pattern line(s) after the runner's shutdown began -- the teardown's own, not counted")
     model = "qwen" if re.search(r"model'?\s*[:=]\s*'[^']*qwen", text, re.I) else ("llama" if re.search(r"model'?\s*[:=]\s*'[^']*llama", text, re.I) else "unknown")
     if "STOCK VLLM ARM" in text:
         # T81 (09-11): native vLLM, GPU prefix cache only. Its treatment is the ABSENCE of every tier -- no kv-transfer

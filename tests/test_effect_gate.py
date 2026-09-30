@@ -72,6 +72,24 @@ class LMCacheArms(unittest.TestCase):
         hits = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n" + "".join(self.REQ % (i, 6000, 6000) for i in range(300)) + "(EngineCore pid=1) ERROR [core.py:1351] EngineCore encountered a fatal error.\n"
         self.assertEqual(effect_gate.judge("lm_x", hits, 300, lmcache=True)[0], "FAIL")
 
+    SHUTDOWN = ("(APIServer pid=3) INFO [launcher.py:112] [shutdown] API server: shutdown triggered\n"
+                "(APIServer pid=3) ERROR [async_llm.py:724] vllm.v1.engine.exceptions.EngineDeadError: EngineCore encountered an issue.\n")
+
+    def test_the_teardowns_own_engine_dead_line_is_not_counted(self):
+        """10-01, lm_z5lk_s8b4: T132's check on the FINISHED arm reads the log after the runner's SIGTERM; vLLM raises
+        EngineDeadError in the API server while the engine is torn down. 1,000 requests OK, every in-run check PASS, refused."""
+        hits = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n" + "".join(self.REQ % (i, 6000, 6000) for i in range(300))
+        v, lines = effect_gate.judge("lm_x", hits + self.SHUTDOWN, 300, lmcache=True)
+        self.assertEqual(v, "PASS", lines)
+        self.assertIn("after the runner's shutdown began", "\n".join(lines))
+
+    def test_a_real_death_before_the_shutdown_still_fails(self):
+        hits = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n" + "".join(self.REQ % (i, 6000, 6000) for i in range(300))
+        dead = hits + "(EngineCore pid=1) ERROR [core.py:1351] EngineCore encountered a fatal error.\n" + self.SHUTDOWN
+        self.assertEqual(effect_gate.judge("lm_x", dead, 300, lmcache=True)[0], "FAIL")
+        enospc = hits + "(Worker_TP0 pid=2) OSError: [Errno 28] No space left on device\n" + self.SHUTDOWN
+        self.assertEqual(effect_gate.judge("lm_x", enospc, 300, lmcache=True)[0], "FAIL")
+
 
 if __name__ == "__main__":
     unittest.main()
