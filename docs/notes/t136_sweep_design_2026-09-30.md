@@ -56,3 +56,33 @@ to one more code change before Friday; otherwise the two-arm design above runs w
 1. Two-arm design (no code, ready Friday) or the coin mode (cleaner, one more code change first).
 2. The four lengths (add ~1,700 by deriving it; anything shorter needs a new cut) and the two batch caps.
 3. 500 requests per arm (the size above) or 1,000 (twice the time, tighter per-cell intervals).
+
+## The user's decisions (09-30 22:00, "go") and one forced change
+
+1. **Coin mode.** One arm per cell. Each hit is loaded whole or recomputed whole by a coin, P(load) = 0.5, keyed on the client's
+   request id (rlkvNNNNNN) and a per-session seed: a request re-examined while it waits for blocks gets the same side every time,
+   and a new seed re-randomises the next session. The rule still prices every hit, and the per-lookup line logs what it WOULD
+   have chosen plus the priced totals of both sides -- so the same arm also scores the rule and every length-only threshold
+   offline (inverse-propensity, p known) and checks the model's prices against the measured difference. No re-store: a tails
+   hit is declined through LMCache's own below-min branch, which records the hit for save-skip (T117's design).
+2. **Lengths and batch caps.** B = 4 / 8 (max_num_seqs), loads stoch_a / stoch_a_w32, as registered. Lengths ~1,700 / 3,400 /
+   6,800 and **~8,000 in place of 10,200** -- forced, not chosen: Llama-2's window is 8,192 tokens (4,096 x linear RoPE 2.0);
+   10,200-token prompts need VLLM_ALLOW_LONG_MAX_MODEL_LEN and positions beyond vLLM's rotary cache (vLLM's own warning: nan or
+   an out-of-bounds read), the 08-28 context sweep's XL arms never banked, and 8 x 10.2k tokens exceed the 65,536-token GPU KV,
+   so B = 8 could not happen at that length. ~8,000 keeps max-model-len 8,192 (every banked arm's) and 8 x 8k inside the KV.
+   Each workload carries two hit lengths (one cached document or two), so the four workloads give eight hit-length points.
+3. **1,000 requests per arm; two sessions.** 16 Llama cells + the Qwen control (6,800, B = 4, deep waiting) = 17 arms per
+   session, ~16 h; session 2 with a new seed and the cell order reversed (drift then cannot line up with a cell variable).
+   Chained directly behind T133 (Thu ~11:00), not Fri 10:00, so the GPUs do not idle for a day.
+
+## Readout of the coin arms (registered before the run; supersedes the two-arm readout above)
+
+Per cell (length x B x load) and per hit-length group: d = TTFT(heads) - TTFT(tails), the median difference with a bootstrap
+95 % interval over requests; the coin makes it the path's direct effect at the 50/50 state. n* per (B, load) = the hit length
+where d changes sign, interpolated between the bracketing points; "below the range" / "above the range" otherwise.
+* **Confirms proposition 1** if, in BOTH sessions, n* moves with B at a fixed load AND with the load at a fixed B, in the
+  predicted directions (larger batch -> lower n*; deeper waiting -> higher n*), each move larger than one hit-length step.
+* **Refutes it** if one hit length separates the two paths in every cell of both sessions.
+* **Inconclusive** if no cell changes sign inside the hit-length range, or the two sessions disagree on a direction.
+* Also reported, not judged: the best fixed threshold K per state and the rule's would-choice, scored offline from the same
+  arms (the policy's own footprint is not in an offline score -- stated with it); the model's predicted difference against d.
