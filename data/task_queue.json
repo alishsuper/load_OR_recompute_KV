@@ -3141,7 +3141,7 @@
   {
    "id": "T133",
    "priority": "P1",
-   "status": "running -- z5 llama from 00:52, then qwen",
+   "status": "running -- llama VALID (sign 5/5); qwen from 06:17",
    "title": "T118 SESSION 5 WITH T132's FIXES: the scheduler-side rule (shipped / K=4096 / the rule x 2 loads) on both models, suffix z5 -- the first session with the estimator floor and the CPU tier priced",
    "why": "The 10-09 deck needs the rule's results on the corrected code: Qwen's session 4 was INVALID by the estimator, and every session so far priced the CPU cut free. A fifth session on the fixed code gives both models a valid reading to put beside the four banked Llama sessions.",
    "passes_if": "per session, T118's bars: VALID iff every arm banks with hits, timers on, joins intact, the rule deciding, p inside 150-700 (now enforced by the runner's final check), sched_r_c_fallback reported; Llama rule - K <= +300 ms at both loads; Qwen within +/-100 ms of shipped.",
@@ -3159,7 +3159,7 @@
    "start": "Thu 10-01 02:30",
    "eta_end": "Thu 10-01 11:00",
    "runner": "scripts/gated_t133_launch.sh -> scripts/t118_sched_rule.sh z5",
-   "notes": "BUILT 09-30 on the user's plan ('final results by the next meeting'): waits for '=== T132 MERGED' in logs/t132_merge.log, checks the runner carries '# T132', then T126's launcher verbatim (quiet wait, hold, ARM_ALERT, one chain gate).",
+   "notes": "BUILT 09-30 on the user's plan ('final results by the next meeting'): waits for '=== T132 MERGED' in logs/t132_merge.log, checks the runner carries '# T132', then T126's launcher verbatim (quiet wait, hold, ARM_ALERT, one chain gate). | 10-01 06:12 LLAMA HALF VALID: (a) MET, rule - K = -629 ms at the anchor (P95 -4,261), -4,110 at deep waiting (P95 -10,453) -- the sign 5/5 (anchor -498/-799/-589/-587/-629, mean -620; deep -3,787/-3,634/-4,190/-3,809/-4,110, mean -3,906); (b) MET; (c) NOT MET (worst decision 31.35 ms vs 10; p read 310-311, below T114's 341-427 but inside 150-700); (d) NOT MET (the controls read no CPU). lm_z5lk_s8b4 was refused by the new final check on the teardown's own EngineDeadError and banked after the fix (905b6e8).",
    "order": 3
   },
   {
