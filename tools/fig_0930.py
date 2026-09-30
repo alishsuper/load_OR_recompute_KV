@@ -64,6 +64,8 @@ SCHED = [(164, 236, "arrival", MUTED),
          (1132, 1236, "first token", GREEN)]
 LOOK0, LOOK1 = 670, 786            # the lookup column: the scheduler asks, the workers answer
 DEC_X = 830                        # the decision, right after the lookup
+# Slide 3's scheduler-state box: the running queue feeds the decision (user 09-29: "redraw").
+RUNNING_QUEUE_BOX = ("the running queue: the batch", "how busy the GPU is; it sets the price per token")
 # One short definition per block of slide 2 (user 09-29: "i think for slide 2 i need a definition for each block. just shortly").
 # Checked against lmcache_hook/rlkv_sched_rule.py: the tier's wait and rates are measured by the workers on the loads that just
 # finished and published with their answer (publish / read_split); the price per token comes from the scheduler's own steps.
@@ -276,13 +278,18 @@ def fig_03(out):
     # two inputs the scheduler holds, routed above its lane into the decision (user 09-29: "go ahead, add the arrow back"):
     # the batch, once the request is taken (it sets the price per token), and the GPU prefix match (the tokens already on the
     # GPU; the rule decides only for the hit beyond them -- hits_beyond = hits - num_computed in rlkv_sched_rule.py)
-    ch1, ch2 = SY - 40, SY - 16
-    s.line(463, sb0, 463, ch1, SLATE, 2.5); s.line(463, ch1, DEC_X - 6, ch1, SLATE, 2.5)
-    arrow_v(s, DEC_X - 6, ch1, smid - 9, SLATE, width=2.5, size=7)
-    fit(s, 474, ch1 - 6, "the batch, which sets the price per token", 12, right=820, fill=SLATE)
-    s.line(591, sb0, 591, ch2, BLUE, 2.5); s.line(591, ch2, DEC_X + 6, ch2, BLUE, 2.5)
-    arrow_v(s, DEC_X + 6, ch2, smid - 9, BLUE, width=2.5, size=7)
-    fit(s, 602, ch2 - 6, "tokens already on the GPU", 12, right=820, fill=BLUE)
+    # the batch is scheduler STATE, not a step of this request: the running queue of the requests already on the GPU, drawn as
+    # its own box above the lane (user 09-29: "why is it in next in line?" -- the arrow used to leave "taken"; "redraw")
+    RQX0, RQX1, RQY0, RQY1 = 870, 1180, 112, 152
+    box(s, RQX0, RQY0, RQX1 - RQX0, RQY1 - RQY0, SLATE, tint=0.10, sw=1.5)
+    fit(s, RQX0 + 12, RQY0 + 17, RUNNING_QUEUE_BOX[0], 13, right=RQX1 - 8, fill=INK, weight="bold")
+    fit(s, RQX0 + 12, RQY0 + 34, RUNNING_QUEUE_BOX[1], 12, right=RQX1 - 8, fill=SLATE)
+    s.line(RQX0, (RQY0 + RQY1) / 2, DEC_X + 6, (RQY0 + RQY1) / 2, SLATE, 2.5)
+    arrow_v(s, DEC_X + 6, (RQY0 + RQY1) / 2, smid - 9, SLATE, width=2.5, size=7)
+    ch2 = SY - 16
+    s.line(591, sb0, 591, ch2, BLUE, 2.5); s.line(591, ch2, DEC_X - 6, ch2, BLUE, 2.5)
+    arrow_v(s, DEC_X - 6, ch2, smid - 9, BLUE, width=2.5, size=7)
+    fit(s, 602, ch2 - 6, "tokens already on the GPU", 12, right=812, fill=BLUE)
     fit(s, DEC_X - 8, (sb1 + ab0) / 2 + 22, "the tier's state", 12, left=720, anchor="end", fill=AMBER)
 
     # every block, in one short line (user 09-29: "i think for slide 2 i need a definition for each block. just shortly")

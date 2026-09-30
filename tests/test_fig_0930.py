@@ -194,7 +194,10 @@ class FigTest(unittest.TestCase):
         by the workers on finished loads and published with their answer. The scheduler's waiting box is the REQUEST waiting
         for a batch -- it was mislabelled "waiting reads" and drawn as an input until 09-29."""
         text = self.flat["03_where_and_when.svg"]
-        self.assertIn("the batch, which sets the price per token", text)
+        # the batch is the running queue, scheduler state feeding the decision -- not an arrow out of "next in line" (09-29)
+        for piece in f.RUNNING_QUEUE_BOX:
+            self.assertIn(piece, text)
+        self.assertNotIn("the batch, which sets the price per token", text)
         self.assertIn("tokens already on the GPU", text)      # the GPU prefix match's arrow (user 09-29: "add the arrow back")
         self.assertIn("the tier's state", text)
         self.assertNotIn("waiting reads", [name for _, _, name, _ in f.SCHED])
