@@ -114,7 +114,7 @@ P3_OPEN = ["the delay is not visible at the hit: it depends on how many requests
 CHECK_OR_NOT = ["Before the lookup, take the best case: the whole prefix cached and",
                 "loaded as fast as the tier allows. If even that loses to recomputing,",
                 "the check cannot pay: skip it and recompute. In proposition 1's terms,",
-                "skip when N is below the best-case N*; otherwise check, then pick the cut."]
+                "skip when even all N tokens would fall below n_S*; else check."]
 # The model slide's three choices (user 09-29): one row per cut; the GPU-resident part is always used as it is.
 CUT_ROWS = (("load nothing", ("used as it is", "recompute", "recompute", "recompute")),
             ("load the CPU part", ("used as it is", "load", "recompute", "recompute")),
@@ -214,8 +214,8 @@ def fig_01(out):
     arrow_h(s, AX0, AX1 + 14, AY + 6, INK, width=1.5, size=6)
     s.line(KX, AY - 44, KX, AY + 14, INK, 3)
     centered(s, KX, AY + 34, "one fixed length", 12, KX - 90, KX + 90, fill=INK, weight="bold")
-    fit(s, AX1 + 14, AY + 34, "prompt length", 12, left=420, anchor="end", fill=MUTED)
-    fit(s, 60, CY + CH - 16, "A function of the prompt's length alone, set before serving.", 13, right=610, fill=MUTED)
+    fit(s, AX1 + 14, AY + 34, "cached length", 12, left=420, anchor="end", fill=MUTED)
+    fit(s, 60, CY + CH - 16, "A function of the cached length alone, set before serving.", 13, right=610, fill=MUTED)
 
     card(s, 650, CY, 590, CH, GREEN, tint=0.05)
     label(s, 670, CY + 28, "THE QUESTION WE ASK OF IT", MUTED, size=11, right=1220)
@@ -607,7 +607,7 @@ def fig_04(out):
 # ====================================================================== 4
 def fig_05(out):
     """PROPOSITION 1 (09-29, "let's work on the remaining slides"). The break-even length, derived on the slide from the model of
-    slide 2 for the all-or-nothing cut on one tier: N* = W_S / (p(B, G) - b / R_S). What moves it, in words and as a schematic
+    slide 2 for the all-or-nothing cut on one tier: n_S* = W_S / (p(B, G) - b / R_S), a threshold on the CACHED length. What moves it, in words and as a schematic
     plot with no value on either axis. Their fixed token length is this rule with the state frozen (outline P1)."""
     s = Svg("Slide 5: proposition 1 -- set the two paths equal and the break-even length contains the tier's waiting reads and "
             "rate and the GPU's price per token; a schematic plot shows it move; no measured number")
@@ -615,23 +615,24 @@ def fig_05(out):
           "Set the two paths equal and solve for the length: the answer contains the tier's state and the GPU's price per token.")
 
     # ---- left: the derivation
-    label(s, 40, 112, "SET THE TWO PATHS EQUAL (LOAD ALL OR NOTHING)", MUTED, size=11, right=610)
-    rrect(s, 40, 124, 570, 176, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    label(s, 40, 112, "SET THE TWO PATHS EQUAL FOR THE CACHED PART", MUTED, size=11, right=610)
+    rrect(s, 40, 124, 570, 188, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     fit(s, 60, 156, "load it all:", 14, right=230, fill=RED, weight="bold")
-    fit(s, 236, 156, "W_S  +  b · N / R_S", 15, right=600, fill=RED, weight="bold")
+    fit(s, 236, 156, "W_S  +  b · n_S / R_S", 15, right=600, fill=RED, weight="bold")
     fit(s, 60, 188, "recompute it all:", 14, right=230, fill=BLUE, weight="bold")
-    fit(s, 236, 188, "p(B, G) · N", 15, right=600, fill=BLUE, weight="bold")
+    fit(s, 236, 188, "p(B, G) · n_S", 15, right=600, fill=BLUE, weight="bold")
     s.line(60, 204, 590, 204, GRID, 1)
     fit(s, 60, 234, "equal at", 14, right=230, fill=GREEN, weight="bold")
-    fit(s, 236, 234, "N*  =  W_S / ( p(B, G)  −  b / R_S )", 17, right=600, fill=GREEN, weight="bold")
-    para(s, 60, 262, ["b: bytes per token.  Longer than N*: load it.  Shorter: recompute it.",
-                      "If the tier moves a token slower than the GPU recomputes it, recompute."],
+    fit(s, 236, 234, "n_S*  =  W_S / ( p(B, G)  −  b / R_S )", 17, right=600, fill=GREEN, weight="bold")
+    para(s, 60, 262, ["n_S: the tokens cached on the SSD; the uncached rest is recomputed",
+                      "either way, so it cancels. b: bytes per token. Longer than n_S*: load.",
+                      "If the SSD moves a token slower than the GPU recomputes it, recompute."],
          size=12, lh=18, right=600, fill=MUTED)
 
     label(s, 40, 336, "WHAT MOVES IT", MUTED, size=11, right=610)
-    moves = [(RED, "the tier gets busy: more waiting reads, a lower rate", "N* rises: load fewer hits"),
-             (BLUE, "the GPU gets busy: a larger batch, a higher price per token", "N* falls: load more hits"),
-             (GREEN, "a faster GPU: a lower price per token", "N* rises: recompute more hits")]
+    moves = [(RED, "the tier gets busy: more waiting reads, a lower rate", "n_S* rises: load fewer hits"),
+             (BLUE, "the GPU gets busy: a larger batch, a higher price per token", "n_S* falls: load more hits"),
+             (GREEN, "a faster GPU: a lower price per token", "n_S* rises: recompute more hits")]
     for i, (c, cause, effect) in enumerate(moves):
         y = 362 + i * 50
         rrect(s, 40, y - 16, 6, 38, c, rx=3)
@@ -640,12 +641,14 @@ def fig_05(out):
 
     card(s, 40, 516, 570, 132, SLATE, tint=0.06)
     para(s, 60, 548, ["A fixed token length is this rule with the state frozen. It",
-                      "equals N* at one state. Away from it, every hit between the",
-                      "fixed length and N* takes the slower path: it loads while the",
+                      "equals n_S* at one state. Away from it, every hit between the",
+                      "fixed length and n_S* takes the slower path: it loads while the",
                       "tier is busy and recomputes while the GPU is."], size=13, lh=21, right=600)
 
     # ---- right: the schematic plot
-    P = Plot(s, 690, 600, 520, 430, "prompt length N", "time to the first token")
+    P = Plot(s, 690, 600, 520, 430, "", "time to the first token")
+    # the axis name sits under the axis, clear of the busy-tier drop line (09-30)
+    fit(s, 690 + 520 + 16, 600 + 56, "cached length n_S", 12, left=690, anchor="end", fill=MUTED)
     rec, rec_busy = (lambda u: 0.40 * u), (lambda u: 0.70 * u)
     load, load_busy = (lambda u: 60 + 0.16 * u), (lambda u: 100 + 0.17 * u)
     P.curve(rec, BLUE)
@@ -657,7 +660,7 @@ def fig_05(out):
         f = load_busy if c is RED else load
         P.mark(u, f(u), c)
         x = P.ox + u
-        centered(s, x, P.oy + 20, "N*", 13, x - 40, x + 40, fill=c, weight="bold")
+        centered(s, x, P.oy + 20, "n_S*", 13, x - 40, x + 40, fill=c, weight="bold")
         centered(s, x, P.oy + 36, name, 11, x - 44, x + 44, fill=c)
     lx, ly = 716, 204
     legend = [(BLUE, False, "recompute, this batch"), (BLUE, True, "recompute, a busy GPU"),

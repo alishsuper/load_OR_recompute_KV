@@ -244,7 +244,7 @@ class FigTest(unittest.TestCase):
         self.assertIn("THE STARTING POINT: TOKEN LENGTH", text)
         self.assertIn("LMCache's setting: below a fixed number of tokens", text)
         self.assertIn("one fixed length", text)
-        self.assertIn("A function of the prompt's length alone, set before serving.", text)
+        self.assertIn("A function of the cached length alone, set before serving.", text)
         self.assertIn("Is one fixed length right at every state of the engine?", text)
 
     def test_n_means_the_whole_prompt_and_l_keeps_the_boards_meaning(self):
@@ -368,18 +368,28 @@ class FigTest(unittest.TestCase):
     # ------------------------------------------------------------------ 04, 05: the two propositions
     def test_proposition_one_derives_the_break_even_length_on_the_slide(self):
         text = self.flat["05_break_even_moves.svg"]
-        self.assertIn("W_S + b \u00b7 N / R_S", text)
-        self.assertIn("p(B, G) \u00b7 N", text)
-        self.assertIn("N* = W_S / ( p(B, G) \u2212 b / R_S )", text)
-        for piece in ("N* rises: load fewer hits", "N* falls: load more hits", "N* rises: recompute more hits",
+        self.assertIn("W_S + b \u00b7 n_S / R_S", text)
+        self.assertIn("p(B, G) \u00b7 n_S", text)
+        self.assertIn("n_S* = W_S / ( p(B, G) \u2212 b / R_S )", text)
+        for piece in ("n_S* rises: load fewer hits", "n_S* falls: load more hits", "n_S* rises: recompute more hits",
                       "A fixed token length is this rule with the state frozen."):
             self.assertIn(piece, text)
+
+    def test_the_break_even_is_on_the_cached_length(self):
+        """User 09-30: "so N is not cached length?" -- the uncached rest is recomputed either way and cancels, so the threshold is
+        on the cached length (n_S), never the prompt's; slide 1's axis says the same of LMCache's setting."""
+        p1 = self.flat["05_break_even_moves.svg"]
+        self.assertIn("the uncached rest is recomputed", p1)
+        self.assertIn("cached length n_S", p1)
+        self.assertNotIn("N*", p1.replace("n_S*", ""))
+        self.assertIn("cached length", self.flat["01_the_question.svg"])
+        self.assertNotIn("prompt length", self.flat["01_the_question.svg"])
 
     def test_proposition_one_marks_three_break_even_points_and_no_value(self):
         text = self.flat["05_break_even_moves.svg"]
         for name in ("GPU busy", "this state", "tier busy"):
             self.assertIn(name, text)
-        self.assertIn("prompt length N", text)
+        self.assertIn("cached length n_S", text)
 
     def test_proposition_two_states_its_condition_and_labels_the_prediction(self):
         text = self.flat["06_deciding_has_a_price.svg"]
@@ -395,6 +405,8 @@ class FigTest(unittest.TestCase):
         self.assertIn("Proposition 2: whether to check and decide at all", text)
         self.assertIn("FIRST: WHETHER TO CHECK AT ALL", text)
         self.assertIn(" ".join(f.CHECK_OR_NOT), text)
+        # before the lookup the cached length is unknown: the test bounds it by the prompt's N tokens (09-30)
+        self.assertIn("even all N tokens", text)
 
     # ------------------------------------------------------------------ 06: where it sits
     def test_every_system_is_stated_by_what_its_decision_is_a_function_of(self):
