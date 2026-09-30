@@ -82,5 +82,38 @@ class BothLaunchers(unittest.TestCase):
         self.assertIn("SUFFIX=${2:-z1}", r118, "T118's arms carry the phase letter themselves: one suffix z2")
 
 
+class TheT95Launcher(unittest.TestCase):
+    """09-30: T95 (session-to-session variance) on T81's runner, which takes only a suffix. Launched into an idle box while the T132
+    work sits on the t132 branch; up to the session loop it is T126's launcher, as every launcher here is."""
+    REL = "scripts/gated_t95_launch.sh"
+
+    def test_it_parses_is_not_named_like_a_runner_and_names_no_engine(self):
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, self.REL)]).returncode, 0)
+        self.assertIsNone(re.match(r"t[0-9]", os.path.basename(self.REL)))
+        for word in ("vllm" + " serve", "bench_" + "client"):
+            self.assertNotIn(word, read(self.REL))
+
+    def test_after_the_quiet_wait_it_is_t126s_launcher_up_to_the_session_loop(self):
+        def part(text):
+            a = text.index("Q=0; while [ $Q -lt 12 ]; do"); return text[a:text.index("RC_ALL=0\n", a)]
+        ours = part(read(self.REL))
+        for a, b in (("T95 is NOT started", "T126 is NOT started"), ("=== T95 NOT RUN", "=== T126 NOT RUN"), ("[t95]", "[t126]")):
+            ours = ours.replace(a, b)
+        ours = re.sub(r'say "gate passed; .*"', 'say "gate passed; sessions s2 then s3, llama then qwen in each"', ours)
+        ours = ours.replace("t95 T81 runner x3 (suffixes n3 n4 n5), llama", "t126 ssd-term sessions 2 and 3")
+        self.assertEqual(ours, part(read(L126)))
+
+    def test_the_sessions_runner_hold_and_marker(self):
+        t = read(self.REL)
+        self.assertIn("RUNNER=scripts/t81_stock_anchor.sh", t)
+        self.assertIn("for SFX in n3 n4 n5; do", t)
+        self.assertIn('bash "$RUNNER" "$SFX"; RC=$?', t)
+        loop = t.index("for SFX in")
+        self.assertLess(t.index("[ -f logs/T95_HOLD ] && { say", loop), t.index('bash "$RUNNER"'))
+        self.assertIn('echo "=== T95 FINISHED (worst runner exit $RC_ALL) ==="', t)
+        self.assertIn("while [ -f logs/T95_HOLD ]; do", t)
+        self.assertIn('SUFFIX=${1:-n1}', read("scripts/t81_stock_anchor.sh"), "T81's runner takes the suffix as its only argument")
+
+
 if __name__ == "__main__":
     unittest.main()

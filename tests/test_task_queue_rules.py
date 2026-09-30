@@ -130,10 +130,17 @@ class OneGpuMeansOneTaskAtATime(unittest.TestCase):
     DATED = re.compile(r"\w{3} (\d{2})-(\d{2}) (\d{2}):(\d{2})")
 
     def _mins(self, v):
+        """Minutes since the year's start on the REAL calendar. 09-30: the old month*31 arithmetic read Sep 30 -> Oct 1 as two
+        days (T95's 8.9 h window reported as 32.9 h)."""
         m = self.DATED.match(str(v) or "")
         if not m:
             return None
-        return (int(m.group(1)) * 31 + int(m.group(2))) * 1440 + int(m.group(3)) * 60 + int(m.group(4))
+        import datetime
+        day = datetime.date(2026, int(m.group(1)), int(m.group(2))).timetuple().tm_yday
+        return day * 1440 + int(m.group(3)) * 60 + int(m.group(4))
+
+    def test_the_window_arithmetic_crosses_a_month_boundary(self):
+        self.assertEqual(self._mins("Thu 10-01 01:00") - self._mins("Wed 09-30 16:05"), 8 * 60 + 55)
 
     def _windows(self):
         out = []
