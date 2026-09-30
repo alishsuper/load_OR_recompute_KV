@@ -65,7 +65,8 @@ SCHED = [(164, 236, "arrival", MUTED),
 LOOK0, LOOK1 = 670, 786            # the lookup column: the scheduler asks, the workers answer
 DEC_X = 830                        # the decision, right after the lookup
 # Slide 3's scheduler-state box: the running queue feeds the decision (user 09-29: "redraw").
-RUNNING_QUEUE_BOX = ("the running queue: the batch", "how busy the GPU is; it sets the price per token")
+RUNNING_QUEUE_BOX = ("the running queue: the batch", "how busy the GPU is; it sets the price per token",
+                     "requests join below, and leave when they finish")
 # One short definition per block of slide 2 (user 09-29: "i think for slide 2 i need a definition for each block. just shortly").
 # Checked against lmcache_hook/rlkv_sched_rule.py: the tier's wait and rates are measured by the workers on the loads that just
 # finished and published with their answer (publish / read_split); the price per token comes from the scheduler's own steps.
@@ -280,10 +281,16 @@ def fig_03(out):
     # GPU; the rule decides only for the hit beyond them -- hits_beyond = hits - num_computed in rlkv_sched_rule.py)
     # the batch is scheduler STATE, not a step of this request: the running queue of the requests already on the GPU, drawn as
     # its own box above the lane (user 09-29: "why is it in next in line?" -- the arrow used to leave "taken"; "redraw")
-    RQX0, RQX1, RQY0, RQY1 = 870, 1180, 112, 152
+    RQX0, RQX1, RQY0, RQY1 = 870, 1200, 100, 156
     box(s, RQX0, RQY0, RQX1 - RQX0, RQY1 - RQY0, SLATE, tint=0.10, sw=1.5)
     fit(s, RQX0 + 12, RQY0 + 17, RUNNING_QUEUE_BOX[0], 13, right=RQX1 - 8, fill=INK, weight="bold")
-    fit(s, RQX0 + 12, RQY0 + 34, RUNNING_QUEUE_BOX[1], 12, right=RQX1 - 8, fill=SLATE)
+    fit(s, RQX0 + 12, RQY0 + 33, RUNNING_QUEUE_BOX[1], 12, right=RQX1 - 8, fill=SLATE)
+    fit(s, RQX0 + 12, RQY0 + 49, RUNNING_QUEUE_BOX[2], 12, right=RQX1 - 8, fill=SLATE)
+    # where the box comes from (user 09-30: "but running queue box is coming from where?"): requests enter it at "joins the
+    # running queue", this path, one step earlier in time -- a dashed arrow up from that block
+    JX = 1000
+    s.dashed(JX, sb0 - 2, JX, RQY1 + 8, MUTED, 1.5, dash=5, gap=4)
+    poly(s, [(JX - 5, RQY1 + 9), (JX + 5, RQY1 + 9), (JX, RQY1 + 1)], MUTED)
     s.line(RQX0, (RQY0 + RQY1) / 2, DEC_X + 6, (RQY0 + RQY1) / 2, SLATE, 2.5)
     arrow_v(s, DEC_X + 6, (RQY0 + RQY1) / 2, smid - 9, SLATE, width=2.5, size=7)
     ch2 = SY - 16
