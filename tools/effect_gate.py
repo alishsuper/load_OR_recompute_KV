@@ -294,6 +294,11 @@ def _judge(arm, text, n, lmcache=False):
                         + ("" if ("LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text)
                            else " -- no measure-mode banner: the load would be priced as bytes/rate only, T108's form that lost by 2,248 ms"))
             note(f"decisions: {sr} recompute, {sc} cpu-prefix, {sa} load-all, {st} tie(s); rule arithmetic max {ru / 1000.0:.2f} ms, round trip max {rt / 1000.0:.2f} ms")
+            # T132: the estimator's floor and its per-request samples, so a jump is attributable
+            note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "
+                 f"too small to price, largest single sample {_max_counter(text, 'sched_p_sample_max_us') or 0} us/token")
+            note(f"CPU part priced at the host-to-GPU link rate (no measured CPU rate) on "
+                 f"{_max_counter(text, 'sched_r_c_fallback') or 0} decision(s)")
         elif sd > 0:
             fail(f"a CONTROL arm shows sched_decisions={sd}: the scheduler-side rule is acting under a control's name")
         if "LMCACHE SKIP-EXISTING PUT ACTIVE" in text:

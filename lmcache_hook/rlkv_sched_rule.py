@@ -55,11 +55,22 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_tie": 0, "sched_split_missing": 0, "sched_wait_missing": 0, "sched_rule_us_max": 0, "sched_rule_us": 0,
          "sched_rtt_us": 0, "sched_rtt_us_max": 0, "sched_p_us": 0, "sched_p_step_us": 0, "sched_p_reqs": 0, "sched_p_skipped_loads": 0, "sched_b_used": 0, "sched_steps": 0,
          "sched_published": 0, "term_cpu_reads": 0, "term_cpu_bytes": 0, "term_cpu_us": 0,
-         "sched_r_c_mbps": 0, "sched_r_s_mbps": 0, "sched_wait_s_ms": 0}
+         "sched_r_c_mbps": 0, "sched_r_s_mbps": 0, "sched_wait_s_ms": 0,
+         "sched_p_small_skipped": 0, "sched_p_sample_last_us": 0, "sched_p_sample_max_us": 0,
+         "sched_r_c_fallback": 0}
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None}
-_p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0}
+_p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
+      "small": 0, "sample_last_us": None, "sample_max_us": None}
 P_LOADED_KEEP = 4096        # request ids the rule chose to load, awaiting their admission; bounded
 P_IDLE_GAP_S = 1.0          # a call this long after the previous one is an idle engine, not a long step
+# T132 (09-30): a request with fewer tokens to prefill than this is NOT a p sample. T131's Qwen arms: one request with a small
+# denominator whose wall spanned a scheduler stall read ~21,000 us/token and moved the EMA 270 -> 2,346 in one step. One chunk.
+P_MIN_TOKENS = int(os.environ.get("RLKV_SCHED_P_MIN_TOKENS", "256"))
+# T132 (09-30): the CPU tier was priced FREE. In every rule session (T118/T127/T129/T131) the rate wrap never saw a CPU read, so
+# r_c_bps stayed 0 and decide() priced the CPU cut at zero load time (Qwen: 202 cpu cuts per arm). The CPU part now moves at no more
+# than the host-to-GPU link: the measured rate when there is one, capped at the link, and the link itself when there is none.
+# Default = this box's measured pinned H2D ceiling (13.47 GB/s per GPU, PCIe gen4 x8; results/notes/roofline_2026-09-30.md).
+H2D_BPS = float(os.environ.get("RLKV_SCHED_H2D_BPS", "13.47e9"))
 
 
 def _p_observe(scheduler_output, now):
@@ -90,6 +101,9 @@ def _p_observe(scheduler_output, now):
                 end = r["t_last"] + _p["step_wall_ema"]
             us = (end - r["t0"]) * 1e6 / max(r["need"], 1)
             _p["ema_us"] = us if _p["ema_us"] is None else 0.9 * _p["ema_us"] + 0.1 * us
+            # T132: the per-request sample is kept, so a jump in the estimate is attributable to the request that caused it
+            _p["sample_last_us"] = us
+            _p["sample_max_us"] = us if _p["sample_max_us"] is None else max(_p["sample_max_us"], us)
             _p["n"] += 1
             del reqs[rid]
     # 2. new requests: what the GPU must prefill for them -- EXCEPT the ones this rule chose to LOAD. 09-24, the smoke's
@@ -106,6 +120,9 @@ def _p_observe(scheduler_output, now):
         if toks is None:
             toks = getattr(nr, "prefill_token_ids", None)
         need = (len(toks) if toks is not None else 0) - int(getattr(nr, "num_computed_tokens", 0) or 0)
+        if rid is not None and 0 < need < P_MIN_TOKENS:
+            _p["small"] += 1                              # T132: too few tokens to price -- one stall would dominate the sample
+            continue
         if rid is not None and need > 0:
             reqs[rid] = {"t0": now, "t_last": now, "need": need, "done": 0}
     # 3. this step's chunks
@@ -127,7 +144,14 @@ def _emit(msg):
 
 
 # ------------------------------------------------------------------------------------------------ the arithmetic (pure)
-def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, tie_frac=TIE_FRAC):
+def cpu_rate(r_c_bps, h2d_bps=None):
+    """The rate the CPU part is priced at: the measured one capped at the host-to-GPU link, or the link when none was measured.
+    Never 0 -- a CPU load is never free (the professors' rule, 09-21)."""
+    link = H2D_BPS if h2d_bps is None else h2d_bps
+    return min(r_c_bps, link) if r_c_bps else link
+
+
+def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, tie_frac=TIE_FRAC, h2d_bps=None):
     """Price the three cuts for the hit beyond the GPU's own match and choose. Returns (cut_tokens, cls, tie, T_load_s, T_rec_s).
 
     hits_beyond: hit tokens not already computed by vLLM; h_c / h_s: chunks of the hit resident in CPU memory / on disk;
@@ -140,7 +164,7 @@ def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps
     hs_tok = max(0, min(hits_beyond - hc_tok, h_s * chunk))
     bpt = float(bytes_per_chunk) / chunk if bytes_per_chunk else 0.0
     p = p_us / 1e6
-    load_c = (hc_tok * bpt / r_c_bps) if (hc_tok and r_c_bps) else 0.0
+    load_c = (hc_tok * bpt / cpu_rate(r_c_bps, h2d_bps)) if hc_tok else 0.0      # T132: never free
     load_s = ((wait_s_s or 0.0) + hs_tok * bpt / r_s_bps) if (hs_tok and r_s_bps) else 0.0
     cands = [  # (loaded tokens, class, T_load, T_rec)
         (0, "recompute", 0.0, p * hits_beyond),
@@ -285,6 +309,9 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             with _lock:
                 stats["sched_wait_missing"] += 1
             wait_s = 0.0
+        if h_c and not rates.get("r_c_bps"):
+            with _lock:
+                stats["sched_r_c_fallback"] += 1                   # T132: the CPU part priced at the link rate, not measured
         cut, cls, tie, t_load, t_rec = decide(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0,
                                               p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s)
         decision = cls
@@ -490,6 +517,10 @@ def install_sched_rule() -> bool:
                         if _p["ema_step_us"] is not None:
                             stats["sched_p_step_us"] = int(_p["ema_step_us"])
                         stats["sched_p_reqs"] = _p["n"]; stats["sched_p_skipped_loads"] = _p["skipped"]
+                        stats["sched_p_small_skipped"] = _p["small"]                                 # T132
+                        if _p["sample_last_us"] is not None:
+                            stats["sched_p_sample_last_us"] = int(_p["sample_last_us"])
+                            stats["sched_p_sample_max_us"] = int(_p["sample_max_us"])
                         stats["sched_b_used"] = b_used; stats["sched_steps"] += 1
                 except Exception:  # noqa: BLE001 -- estimating must never break a step
                     pass

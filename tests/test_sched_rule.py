@@ -73,6 +73,23 @@ class TheArithmetic(unittest.TestCase):
     def test_nothing_beyond_the_gpu_decides_nothing(self):
         self.assertEqual(S.decide(0, 5, 5, 256, 2.5e6, 341, 20e9, 1.2e9, 0.0)[1], "none")
 
+    def test_a_cpu_load_is_never_free(self):
+        """T132 (09-30): r_c was never measured in any rule session (sched_r_c_mbps=0), and the CPU cut was priced at zero.
+        Without a measured rate the CPU part moves at the host-to-GPU link; with one, never faster than the link."""
+        tok, bpt = 3328, 2.5e6 / 256
+        _, _, _, tl, _ = S.decide(tok, 13, 0, 256, 2.5e6, 341, 0, 1.2e9, 0.0)
+        self.assertAlmostEqual(tl, tok * bpt / S.H2D_BPS)
+        self.assertGreater(tl, 0.0)
+        _, _, _, tl_fast, _ = S.decide(tok, 13, 0, 256, 2.5e6, 341, 100e9, 1.2e9, 0.0)
+        self.assertAlmostEqual(tl_fast, tok * bpt / S.H2D_BPS, msg="a measured rate above the link is capped at the link")
+        _, _, _, tl_slow, _ = S.decide(tok, 13, 0, 256, 2.5e6, 341, 5e9, 1.2e9, 0.0)
+        self.assertAlmostEqual(tl_slow, tok * bpt / 5e9, msg="a measured rate below the link is used as measured")
+
+    def test_the_link_default_is_this_boxs_measured_ceiling(self):
+        self.assertEqual(S.cpu_rate(0, None), S.H2D_BPS)
+        self.assertEqual(float(os.environ.get("RLKV_SCHED_H2D_BPS", "13.47e9")), 13.47e9)
+        self.assertIn("sched_r_c_fallback", S.stats)
+
     def test_missing_rates_never_divide_by_zero(self):
         cut, cls, *_ = S.decide(3328, 0, 13, 256, 0, 341, 0, 0, 0.0)
         self.assertIn(cls, ("recompute", "all", "cpu"))
@@ -84,7 +101,8 @@ class ThePrefillEstimator(unittest.TestCase):
     over the tokens the GPU prefills. Decode steps are not a request's prefill and cannot move it."""
 
     def setUp(self):
-        S._p.update({"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0})
+        S._p.update({"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
+                     "small": 0, "sample_last_us": None, "sample_max_us": None})
 
     @staticmethod
     def step(now, new=(), sched=None, finished=(), preempted=()):
@@ -139,8 +157,27 @@ class ThePrefillEstimator(unittest.TestCase):
         self.assertEqual(S._p["n"], 1); self.assertEqual(S._p["skipped"], 1); self.assertEqual(S._p["loaded"], {})
 
     def test_the_stats_line_carries_p_and_the_request_count(self):
-        for k in ("sched_p_us", "sched_p_step_us", "sched_p_reqs", "sched_p_skipped_loads"):
+        for k in ("sched_p_us", "sched_p_step_us", "sched_p_reqs", "sched_p_skipped_loads",
+                  "sched_p_small_skipped", "sched_p_sample_last_us", "sched_p_sample_max_us"):   # T132
             self.assertIn(k, S.stats)
+
+    def test_a_request_too_small_to_price_is_not_a_p_sample(self):
+        """T132, from T131's Qwen arms: a request with 40 tokens to prefill whose wall spanned a 0.85 s stall read ~21,000 us per
+        token and moved the EMA 270 -> 2,346 in one step. Below one chunk (P_MIN_TOKENS) a request is skipped and counted."""
+        self.step(0.0, new=[("A", 1000, 0)], sched={"A": 1000}); self.step(0.3, sched={"A": 1})
+        self.assertAlmostEqual(S._p["ema_us"], 300.0, places=6)
+        self.step(0.4, new=[("tiny", 1040, 1000)], sched={"tiny": 40})     # 40 tokens to prefill, then a stall
+        self.step(1.25, sched={"tiny": 1})
+        self.assertAlmostEqual(S._p["ema_us"], 300.0, places=6, msg="the tiny request must not move p")
+        self.assertEqual(S._p["small"], 1); self.assertEqual(S._p["n"], 1)
+        self.assertGreaterEqual(S.P_MIN_TOKENS, 256)
+
+    def test_each_priced_request_leaves_its_sample(self):
+        """T132: the per-request sample is kept so a jump is attributable to the request that caused it."""
+        self.step(0.0, new=[("A", 1000, 0)], sched={"A": 1000}); self.step(0.3, sched={"A": 1})
+        self.step(0.4, new=[("B", 1000, 0)], sched={"B": 1000}); self.step(0.9, sched={"B": 1})
+        self.assertAlmostEqual(S._p["sample_last_us"], 500.0, places=6)
+        self.assertAlmostEqual(S._p["sample_max_us"], 500.0, places=6)
 
 
 class TheReadPathTheRuleMeasures(unittest.TestCase):
