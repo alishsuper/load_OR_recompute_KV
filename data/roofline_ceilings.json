@@ -1,0 +1,21 @@
+{
+ "when": "2026-09-30T14:14:43",
+ "host": "viplab-TRX40-AORUS-XTREME",
+ "gpus": [
+  {
+   "index": 0,
+   "name": "NVIDIA GeForce RTX 3090",
+   "gemm_fp16_flops": 70007379893775.67,
+   "gemm_bf16_flops": 70516634297507.75,
+   "h2d_bytes_s": 13469535858.731169
+  },
+  {
+   "index": 1,
+   "name": "NVIDIA GeForce RTX 3090",
+   "gemm_fp16_flops": 71212035813843.86,
+   "gemm_bf16_flops": 70928483474148.39,
+   "h2d_bytes_s": 13469701262.180166
+  }
+ ],
+ "ssd_read_bytes_s": 6105141856
+}
