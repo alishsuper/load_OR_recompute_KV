@@ -115,5 +115,61 @@ class TheT95Launcher(unittest.TestCase):
         self.assertIn('SUFFIX=${1:-n1}', read("scripts/t81_stock_anchor.sh"), "T81's runner takes the suffix as its only argument")
 
 
+class TheT132MergeAndT133(unittest.TestCase):
+    """09-30: T132 (estimator floor, the CPU tier never priced free, the runner's final check) was built on the t132 worktree branch
+    while T95 ran. The merge launcher waits for T95's FINISHED marker and a quiet box, commits the branch (its full suite is the
+    commit's gate), merges T117's way and verifies on the merged tree. T133 (T118 session 5) waits for the merge marker."""
+    M = "scripts/gated_t132_merge.sh"
+    L = "scripts/gated_t133_launch.sh"
+
+    def test_they_parse_are_not_named_like_runners_and_name_no_engine(self):
+        for rel in (self.M, self.L):
+            self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, rel)]).returncode, 0, rel)
+            self.assertIsNone(re.match(r"t[0-9]", os.path.basename(rel)))
+            for word in ("vllm" + " serve", "bench_" + "client"):
+                self.assertNotIn(word, read(rel), rel)
+
+    def test_the_merge_waits_for_t95_then_a_quiet_box_then_commits_then_merges_and_verifies(self):
+        t = read(self.M)
+        order = [t.index('until grep -q "=== T95 FINISHED" logs/t95_launch.log'), t.index("Q=0; while [ $Q -lt 12 ]; do"),
+                 t.index('git commit -q -F "$MSG"'), t.index('git merge --no-ff --no-edit "$BRANCH"'),
+                 t.index("tests.test_sched_rule"), t.index("=== T132 MERGED")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('if grep -qE "=== T95 NOT RUN" logs/t95_launch.log', t)
+        self.assertIn('git reset --hard "$BEFORE"', t)
+        self.assertIn("BRANCH=t132", t); self.assertIn("WT=/tmp/rlkv_t132", t)
+        self.assertIn("tests.test_t118_sched_rule", t); self.assertIn("tests.test_effect_gate", t)
+
+    def test_the_merge_is_t117s_after_the_quiet_wait_except_the_branch_commit(self):
+        cut = lambda x: x[x.index("# the dangerous window is a live SESSION"):]
+        ours = cut(read(self.M))
+        a, b = ours.index("# (3) the branch commit"), ours.index("BEFORE=$(git rev-parse HEAD)")
+        ours = ours[:a] + ours[b:]
+        theirs = cut(read("scripts/gated_t117_merge.sh"))
+        for x, y in (("T132", "T117"), ("t132", "t117")):
+            ours = ours.replace(x, y)
+        strip = lambda x: "\n".join(l for l in x.splitlines() if not l.strip().startswith(("say \"", "Co-Authored")))
+        self.assertEqual(strip(ours).strip(), strip(theirs).strip())
+
+    def test_t133_waits_for_the_merge_and_checks_the_runner_carries_t132(self):
+        t = read(self.L)
+        self.assertLess(t.index('until grep -q "=== T132 MERGED" logs/t132_merge.log'), t.index("Q=0; while [ $Q -lt 12 ]; do"))
+        self.assertIn('if grep -qE "=== T132 NOT MERGED" logs/t132_merge.log', t)
+        self.assertIn('grep -q "# T132" "$RUNNER"', t)
+        self.assertIn("RUNNER=scripts/t118_sched_rule.sh", t)
+        self.assertIn('for SESSION in "z5 llama" "z5 qwen"; do', t)
+        self.assertIn('echo "=== T133 FINISHED (worst runner exit $RC_ALL) ==="', t)
+
+    def test_t133_after_the_quiet_wait_is_t126s_launcher(self):
+        def part(text):
+            a = text.index("Q=0; while [ $Q -lt 12 ]; do"); return text[a:text.index("RC_ALL=0\n", a)]
+        ours = part(read(self.L))
+        for a, b in (("T133 is NOT started", "T126 is NOT started"), ("=== T133 NOT RUN", "=== T126 NOT RUN"), ("[t133]", "[t126]")):
+            ours = ours.replace(a, b)
+        ours = re.sub(r'say "gate passed; .*"', 'say "gate passed; sessions s2 then s3, llama then qwen in each"', ours)
+        ours = ours.replace("t133 T118 session 5 (suffix z5), llama then qwen", "t126 ssd-term sessions 2 and 3")
+        self.assertEqual(ours, part(read(L126)))
+
+
 if __name__ == "__main__":
     unittest.main()
