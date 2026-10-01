@@ -318,7 +318,7 @@ def fig_09(out):
 # ====================================================================== 11: limits and next
 LIMITS = ["Qwen2.5 session 4 is INVALID by the letter: one tiny request moved the price-per-token estimate almost tenfold;",
           "  the decisions did not change. The fix (a floor on the requests priced) is built, not yet run.",
-          "The rule does not yet price the CPU tier's wait (W_C); the model has it.",
+          "Until this week the rule priced the CPU tier as free; it now uses the link rate. The CPU wait (W_C) is unmeasured.",
           "The decision's worst case is 25-39 ms per session, above our own 10 ms bar.",
           "Proposition 1's direct test -- a sweep over cached length and batch -- has not been run.",
           "One machine, one SSD; LMCache's own timer undercounts CPU-memory loads, so the CPU term is from earlier runs."]
