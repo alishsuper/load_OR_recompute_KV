@@ -41,6 +41,7 @@ LOADS = (("s8", "anchor load (stoch_a, up to 8 offered)"), ("s32", "deep waiting
 BATCHES = (4, 8)
 QWEN = ("q", "hiloc4800", "s32", 4)
 P_LOAD = 0.5
+P_BAND = (100, 700)      # us/token, the effect gate's band (tools/effect_gate.py P_BAND; tested equal)
 MIN_PER_SIDE = 20
 BOOT = 2000
 K_GRID = (0, 256, 512, 768, 1024, 1536, 2048, 2560, 3072, 3584, 4096, 5120, 6144, 7168, 8192, 10 ** 9)
@@ -57,7 +58,7 @@ REGISTRATION = f"""(T136) THE LENGTH x BATCH SWEEP IN COIN MODE -- proposition 1
   directions (larger batch -> lower n*; deeper waiting -> higher n*), each move crossing at least one hit-length point, and no
   move goes the other way; REFUTES it if n* sits between the same two hit-length points in every (B, load) of both sessions;
   INCONCLUSIVE otherwise (no sign change anywhere, or the sessions disagree). VALID per arm as T118's rule arm (decisions, a fresh
-  split on >= 95 % of lookups, p in 150-700, measure mode on, the worker deciding nothing) AND both coin sides present in every
+  split on >= 95 % of lookups, p in 100-700 (floor 150 until 10-01, lowered on the user's go), measure mode on, the worker deciding nothing) AND both coin sides present in every
   group used (>= {MIN_PER_SIDE} each)."""
 
 
@@ -236,8 +237,8 @@ def validity(arms):
             bad.append(f"{r['arm']} sched_decisions=0")
         elif s["split_missing"] > 0.05 * s["decisions"]:
             bad.append(f"{r['arm']} split missing on {s['split_missing']} of {s['decisions']} lookups")
-        if not 150 <= s["p_us"] <= 700:
-            bad.append(f"{r['arm']} sched_p_us={s['p_us']} outside 150-700")
+        if not P_BAND[0] <= s["p_us"] <= P_BAND[1]:
+            bad.append(f"{r['arm']} sched_p_us={s['p_us']} outside {P_BAND[0]}-{P_BAND[1]}")
         if not (s["coin_load"] and s["coin_rec"]):
             bad.append(f"{r['arm']} the coin did not flip both ways ({s['coin_load']} / {s['coin_rec']})")
         if r["feed"] and abs(len(r["feed"]) - n_ok) > 0.05 * max(n_ok, 1):

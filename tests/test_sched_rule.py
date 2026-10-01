@@ -508,6 +508,13 @@ class TheEffectGate(unittest.TestCase):
             v, lines = self.judge(self.line(sched_p_us=p))
             self.assertEqual(v, "FAIL", p); self.assertTrue(self._has(lines, "step-loop estimate"), lines)
 
+    def test_the_band_admits_an_idle_engines_true_price_and_nothing_below_the_roofline(self):
+        """10-01 (user's go): floor 150 -> 100. T136's short-prompt arm read 148 at 300 requests; the roofline's idle floor is 105."""
+        for p, want_fail in ((148, False), (100, False), (99, True), (700, False), (701, True)):
+            v, lines = self.judge(self.line(sched_p_us=p))
+            self.assertEqual(self._has(lines, "FAIL  the engine's prefill cost"), want_fail, (p, lines))
+        self.assertEqual(self.eg.P_BAND, (100, 700))
+
     def test_the_rule_without_the_workers_measure_mode_fails(self):
         v, lines = self.judge(self.line(), measure=False)
         self.assertEqual(v, "FAIL"); self.assertTrue(self._has(lines, "T108's form"), lines)

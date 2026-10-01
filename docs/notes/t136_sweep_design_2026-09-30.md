@@ -86,3 +86,15 @@ where d changes sign, interpolated between the bracketing points; "below the ran
 * **Inconclusive** if no cell changes sign inside the hit-length range, or the two sessions disagree on a direction.
 * Also reported, not judged: the best fixed threshold K per state and the rule's would-choice, scored offline from the same
   arms (the policy's own footprint is not in an offline score -- stated with it); the model's predicted difference against d.
+
+## A registered bar changed during the run (10-01 12:0x, the user's go) -- recorded here, not hidden
+
+The validity bar "p in 150-700 us/token" is now **100-700** (tools/effect_gate.py `P_BAND`, read by tools/t136_analysis.py).
+Why: lm_c1xs_s8b4 (the ~1,700-token workload, anchor load) read 148 at 300 requests and the effect keeper raised an alert; the
+estimate was 223 by 600 requests and the arm passed its own checks at 600 and at the end. The roofline (results/notes/
+roofline_2026-09-30.md) puts an idle Llama-2 prefill at 105-144 us/token, so 148 is a possible true price on a lightly loaded
+engine with short prompts, not a broken estimate; every broken estimate seen so far read 0, 40, 2,346 or 8,642 -- all still
+outside 100-700. An open alert stops the launcher at the next session boundary, which is why it could not be left to recur.
+No banked arm's verdict changes: every arm's final p (223 / 266 / ...) is inside both bands. The running runner's header still
+says 150-700 (a running script is never edited); it is corrected after the sweep. T118's analysis keeps 150-700 for its five
+banked sessions (all read 280-311 on the rule arms).

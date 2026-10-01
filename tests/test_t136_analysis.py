@@ -144,6 +144,12 @@ class TheValidity(unittest.TestCase):
         self.assertTrue(any("rule/coin banner absent" in b for b in bad), bad)
         self.assertTrue(any("did not flip both ways" in b for b in bad), bad)
 
+    def test_the_price_band_is_the_effect_gates(self):
+        sys.path.insert(0, os.path.join(REPO, "tools"))
+        import effect_gate
+        self.assertEqual(A.P_BAND, effect_gate.P_BAND)
+        self.assertEqual(A.P_BAND, (100, 700))
+
     def test_one_session_is_pending_not_judged(self):
         import contextlib
         import io
