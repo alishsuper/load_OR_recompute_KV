@@ -519,3 +519,128 @@ class TheEffectGate(unittest.TestCase):
     def test_a_control_that_does_not_decide_is_untouched_by_this_block(self):
         v, lines = self.judge(self.line(sched_decisions=0), active=False, measure=False)
         self.assertFalse(self._has(lines, "CONTROL arm shows") or self._has(lines, "scheduler-side rule"), lines)
+
+
+class TheCoin(unittest.TestCase):
+    """T136 (09-30): coin mode is a MEASUREMENT of both paths under one state. What must hold: the side is fixed per request (a
+    request re-examined while it waits for blocks never changes side), the load share is the set probability, a new seed
+    re-randomises, the rule's own prices are what gets logged, and without the variable nothing changes."""
+
+    def test_a_request_keeps_its_side_across_retries_and_across_the_id_forms_it_arrives_in(self):
+        for i in range(200):
+            rid = "rlkv%06d" % i
+            first = S.coin_loads(rid, 0.5, "136")
+            self.assertEqual(first, S.coin_loads(rid, 0.5, "136"))
+            self.assertEqual(first, S.coin_loads("cmpl-%s-0" % rid, 0.5, "136"), "the lookup id carries a prefix/suffix")
+        self.assertEqual(S.coin_loads("no-client-id", 0.5, "136"), S.coin_loads("no-client-id", 0.5, "136"))
+
+    def test_the_load_share_is_the_set_probability(self):
+        for p in (0.5, 0.2):
+            share = sum(S.coin_loads("rlkv%06d" % i, p, "136") for i in range(20000)) / 20000.0
+            self.assertAlmostEqual(share, p, delta=0.015)
+        self.assertFalse(any(S.coin_loads("rlkv%06d" % i, 0.0, "136") for i in range(500)))
+
+    def test_a_new_seed_re_randomises(self):
+        agree = sum(S.coin_loads("rlkv%06d" % i, 0.5, "136") == S.coin_loads("rlkv%06d" % i, 0.5, "137") for i in range(20000))
+        self.assertAlmostEqual(agree / 20000.0, 0.5, delta=0.02)
+
+    def test_the_logged_side_prices_are_the_rules_own(self):
+        args = (3328, 0, 13, 256, 2.5 * MB, 340, 0, 1.2e9, 0.2)
+        pr_all, pr_none = S.side_totals(*args)
+        cands = S._cands(*args)
+        self.assertAlmostEqual(pr_all, cands[2][2] + cands[2][3]); self.assertAlmostEqual(pr_none, cands[0][2] + cands[0][3])
+        cut, cls, tie, t_load, t_rec = S.decide(*args)
+        self.assertAlmostEqual(t_load + t_rec, pr_all if cls == "all" else pr_none)
+        self.assertEqual(S.side_totals(0, 0, 13, 256, 2.5 * MB, 340, 0, 1.2e9, 0.2), (0.0, 0.0))
+
+    def test_off_unless_set(self):
+        code = "import sys; sys.path.insert(0, %r); import rlkv_sched_rule as S; print(S.COIN, S.stats['sched_coin_on'])" % HOOK
+        e = {k: v for k, v in os.environ.items() if not k.startswith("RLKV_")}
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, env=e)
+        self.assertEqual(r.stdout.split(), ["0.0", "0"], r.stderr[-500:])
+
+
+COIN_E2E_CODE = E2E_CODE.split("out = {}")[0] + """
+out = {}
+ids = ["cmpl-rlkv%06d-0" % i for i in range(64)]
+tails = [i for i in ids if not S.coin_loads(i)][0]; heads = [i for i in ids if S.coin_loads(i)][0]
+# tails on a FAST disk (the rule would load): declined through LMCache's own below-min branch, the full hit recorded for save-skip
+a = adapter(3328); publish(tails, 3328, 0, 13, 0.05)
+out["tails_ret"] = I.get_num_new_matched_tokens(a, request(tails, 4800), 0)
+out["tails_loadspec"] = a.load_specs[tails].lmcache_cached_tokens; out["tails_min_restored"] = a.config.min_retrieve_tokens
+# the same request re-examined (it waited for blocks): the same side
+a = adapter(3328); publish(tails, 3328, 0, 13, 0.05)
+out["tails_again"] = I.get_num_new_matched_tokens(a, request(tails, 4800), 0)
+# heads on a SLOW disk (the rule would recompute): loaded in full
+a = adapter(3328); publish(heads, 3328, 0, 13, 5.0)
+out["heads_ret"] = I.get_num_new_matched_tokens(a, request(heads, 4800), 0)
+out["stats"] = {k: S.stats[k] for k in ("sched_decisions", "sched_coin_on", "sched_coin_load", "sched_coin_rec")}
+print(json.dumps(out))
+"""
+
+
+@unittest.skipUnless(HAVE_LM, "no lmcache venv")
+class TheCoinOnTheRealAdapter(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r = _run_lm(COIN_E2E_CODE, {"RLKV_SCHED_RULE": "1", "RLKV_SCHED_COIN": "0.5", "RLKV_SCHED_COIN_SEED": "136",
+                                        "RLKV_SCHED_DIR": tempfile.mkdtemp(), "RLKV_SCHED_KEY": "coin"})
+        assert cls.r.returncode == 0, cls.r.stderr[-2500:]
+        cls.d = json.loads([l for l in cls.r.stdout.splitlines() if l.startswith("{")][-1])
+
+    def test_tails_recomputes_even_where_the_rule_would_load_and_nothing_is_re_stored(self):
+        self.assertEqual(self.d["tails_ret"], 0)
+        self.assertEqual(self.d["tails_loadspec"], 3328, "the full hit must be recorded for save-skip (no re-store)")
+        self.assertEqual(self.d["tails_min_restored"], 0)
+        self.assertEqual(self.d["tails_again"], 0, "a retry must keep the request's side")
+
+    def test_heads_loads_even_where_the_rule_would_recompute(self):
+        self.assertEqual(self.d["heads_ret"], 3328)
+
+    def test_counted_and_logged_with_the_rules_would_choice_and_both_prices(self):
+        self.assertEqual(self.d["stats"], {"sched_decisions": 3, "sched_coin_on": 1, "sched_coin_load": 1, "sched_coin_rec": 2})
+        lines = [l for l in self.r.stdout.splitlines() if l.startswith("RLKV-DEC ")]
+        self.assertEqual(len(lines), 3)
+        self.assertRegex(lines[0], r"class=coin_rec tie=[01] .* rule_us=\d+ would=all pr_load_ms=\d+ pr_rec_ms=\d+$")
+        self.assertRegex(lines[2], r"class=coin_load tie=[01] .* would=recompute pr_load_ms=\d+ pr_rec_ms=\d+$")
+
+    def test_the_sweeps_reader_parses_every_line_the_rule_writes(self):
+        """The contract between the writer and tools/t136_analysis.py: a format drift here would silently empty the join."""
+        sys.path.insert(0, os.path.join(REPO, "tools"))
+        import t136_analysis as A
+        lines = [l for l in self.r.stdout.splitlines() if "RLKV-DEC " in l]
+        dec = A.decisions("\n".join("(EngineCore pid=7) " + l for l in lines))
+        self.assertEqual(len(dec), 2, "two requests (one asked twice): the reader keeps the last line per request")
+        self.assertEqual(sorted(d["heads"] for d in dec.values()), [False, True])
+        self.assertTrue(all(d["beyond"] == 3328 for d in dec.values()), dec)
+
+    def test_the_banner_names_the_coin_once_and_the_rule_banner_is_unchanged(self):
+        self.assertEqual(self.r.stdout.count("SCHED COIN MODE ACTIVE p_load=0.50 seed=136"), 1)
+        self.assertEqual(self.r.stdout.count("SCHED RULE ACTIVE"), 1)
+
+
+class TheCoinGate(unittest.TestCase):
+    """The effect gate judges a coin arm on BOTH sides flipping at the set share, on top of every rule check (the rule-gate
+    helpers are borrowed, not inherited, so the rule gate's own tests run once)."""
+    setUp = TheEffectGate.setUp; line = TheEffectGate.line; judge = TheEffectGate.judge; _has = TheEffectGate._has
+
+    def coin(self, load, rec, p="0.50"):
+        return (f"RLKV: SCHED COIN MODE ACTIVE p_load={p} seed=136 -- x\n"
+                + self.line(sched_coin_load=load, sched_coin_rec=rec, sched_load_all=load, sched_recompute=rec, sched_cut_cpu=0))
+
+    def test_a_flipping_coin_passes(self):
+        v, lines = self.judge(self.coin(140, 136))
+        self.assertTrue(self._has(lines, "PASS  the coin is flipping"), lines)
+
+    def test_a_coin_with_one_side_missing_fails(self):
+        for load, rec in ((276, 0), (0, 276)):
+            v, lines = self.judge(self.coin(load, rec))
+            self.assertEqual(v, "FAIL"); self.assertTrue(self._has(lines, "FAIL  the coin is flipping"), lines)
+
+    def test_a_share_off_the_set_probability_fails(self):
+        v, lines = self.judge(self.coin(220, 56))
+        self.assertEqual(v, "FAIL"); self.assertTrue(self._has(lines, "share is off"), lines)
+
+    def test_a_rule_arm_without_the_coin_is_not_judged_on_it(self):
+        v, lines = self.judge(self.line())
+        self.assertFalse(self._has(lines, "coin"), lines)
