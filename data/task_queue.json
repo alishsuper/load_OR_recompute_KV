@@ -2291,8 +2291,8 @@
    ],
    "machine_hours": 9.0,
    "work_hours": 8.0,
-   "start": "Sat 10-03 08:30",
-   "eta_end": "Sat 10-03 18:00",
+   "start": "Sat 10-03 09:30",
+   "eta_end": "Sat 10-03 19:00",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge.",
    "order": 6
   },
@@ -2432,8 +2432,8 @@
    ],
    "machine_hours": 6.0,
    "work_hours": 4.0,
-   "start": "Sat 10-03 18:30",
-   "eta_end": "Sun 10-04 01:00",
+   "start": "Sat 10-03 19:30",
+   "eta_end": "Sun 10-04 02:00",
    "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all. | 10-01 (user: 'T92 first then T97'): UNHELD -- off-engine part (find a public trace's reuse statistics, fit the generator) Fri-Sat; the run follows T92. The arms are to be re-registered in the current frame (LMCache as shipped / K=4096 / the scheduler-side rule on the production-shaped workload) before the run.",
    "order": 7
   },
@@ -2454,8 +2454,8 @@
    ],
    "machine_hours": 6.0,
    "work_hours": 5.0,
-   "start": "Sun 10-04 01:30",
-   "eta_end": "Sun 10-04 08:00",
+   "start": "Sun 10-04 02:30",
+   "eta_end": "Sun 10-04 09:00",
    "runner": "to be built Sat 10-03 (T118's runner on the new workload)",
    "notes": "REGISTERED 10-01 16:00 on the user's 'sounds good'. Off-engine Sat: obtain the dataset (or build the synthetic form), cut to the model's window, check the hit-length distribution; the arms' full registration is completed before the run. One session for the 10-09 deck; sessions 2-3 after the meeting.",
    "order": 8
@@ -3236,7 +3236,7 @@
   {
    "id": "T136",
    "priority": "P1",
-   "status": "running -- c1 llama 10/16 banked; c2 after; ~Fri 12:45",
+   "status": "running -- c1 llama 15/16 banked; c2 after; ~Fri 13:30",
    "title": "THE LENGTH x BATCH SWEEP: proposition 1's direct test -- where recompute and load cross as the cached length and the batch vary, at a quiet and a busy SSD",
    "why": "Slide 7 shows the paths cross between two loads, but from two kinds of run; the sweep measures both paths in the SAME runs over the professors' two variables (token length, GPU load) and reads the break-even directly.",
    "passes_if": "the measured crossing length moves with the batch and with the SSD's waiting reads (proposition 1 confirmed).",
@@ -3250,7 +3250,7 @@
    "machine_hours": 32.0,
    "work_hours": 6.0,
    "start": "Thu 10-01 09:51",
-   "eta_end": "Fri 10-02 12:45",
+   "eta_end": "Fri 10-02 13:30",
    "runner": "scripts/gated_t136_launch.sh (armed 09-30 22:24, waits for T133 FINISHED) -> scripts/t136_coin_sweep.sh c1/c2",
    "notes": "09-30 22:00 the user's go on: coin mode (P(load)=0.5 per hit, keyed on the request id + a per-session seed), lengths ~1,700/3,400/6,800/~8,000 (10,200 replaced: Llama-2's 8,192-token window and the 65,536-token KV at B=8), B 4/8, loads stoch_a/stoch_a_w32, 1,000 requests per arm, 16 Llama cells + 1 Qwen control, TWO sessions. Readout registered in docs/notes/t136_sweep_design_2026-09-30.md before any run.",
    "order": 3
@@ -3271,8 +3271,8 @@
    ],
    "machine_hours": 19.0,
    "work_hours": 3.0,
-   "start": "Fri 10-02 13:15",
-   "eta_end": "Sat 10-03 08:00",
+   "start": "Fri 10-02 14:00",
+   "eta_end": "Sat 10-03 09:00",
    "runner": "scripts/gated_t137_launch.sh (waits for T136 FINISHED) -> scripts/t137_qwen_coin_sweep.sh d1/d2",
    "notes": "REGISTERED 10-01 15:00 before any Qwen coin arm ran (docs/notes/t137_qwen_coin_sweep_2026-10-01.md). No serving-path change. Workloads hiloc4800QXS/QS/Q8 cut with Qwen's tokenizer from the same sequence; reader tools/t136_analysis.py --phase qwengrid.",
    "order": 5
