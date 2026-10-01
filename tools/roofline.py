@@ -85,6 +85,30 @@ def floors(shape, hw, tp, n, ssd):
             "ssd_beats_recompute_idle": disk < rec, "cpu_beats_recompute_idle": cpu < rec}
 
 
+A100_POD_MEASURED_FLOPS = 196e12     # the pod's warmed FP16 GEMM (docs/notes/a100_twin_plan_2026-09-23.md): a 250 W PCIe part
+
+
+def ridge_point(hw):
+    """The roofline's ridge point I* = peak compute / peak memory bandwidth, in FLOP per byte: a kernel whose arithmetic
+    intensity is below it is bound by memory bandwidth, above it by compute (the model the professors named on 09-30; the
+    survey they shared on 10-01, "I/O for LLM Inference", Eq. 2)."""
+    return hw["tensor_flops"] / hw["mem_bw"]
+
+
+def attention_share(shape, n):
+    """Share of an n-token prefill's FLOPs spent in the attention kernel (QK^T and AV), the rest being the weight GEMMs."""
+    return 2 * shape["layers"] * shape["q_dim"] * n / flops_per_token(shape, n)
+
+
+def prefill_speedup_bound(shape, n, hw_a, hw_b):
+    """The roofline's bound on how much faster hw_b prefills than hw_a. Each kernel class runs at min(peak, bandwidth x I): the
+    weight GEMMs at I ~ n (a matrix is loaded once and reused across the n tokens), the attention kernel at I ~ head_dim."""
+    def per_flop(hw):
+        a = attention_share(shape, n)
+        return (1 - a) / min(hw["tensor_flops"], hw["mem_bw"] * n) + a / min(hw["tensor_flops"], hw["mem_bw"] * shape["head_dim"])
+    return per_flop(hw_a) / per_flop(hw_b)
+
+
 def measured_hw(name, ceilings):
     """The same hardware with its MEASURED ceilings (data/roofline_ceilings.json) in place of the vendor peaks."""
     hw = dict(HW[name])

@@ -55,6 +55,46 @@ class TheModelArithmetic(unittest.TestCase):
         self.assertLess(f["ssd_us"], f["rec_us"])
 
 
+
+class TheRidgePoint(unittest.TestCase):
+    """10-01: the professors' roofline in its own terms. I* = peak compute / peak memory bandwidth; prefill sits above it on
+    both machines, so the recompute floor is a COMPUTE floor; and the A100's measured 2.6-2.7x is its measured compute ceiling."""
+
+    @classmethod
+    def setUpClass(cls):
+        cfg = R.find_config("models/qwen2.5-7b", "Qwen/Qwen2.5-7B-Instruct")
+        if cfg is None:
+            raise unittest.SkipTest("no Qwen config on this machine")
+        cls.shape = R.model_shape(cfg)
+
+    def test_the_two_ridge_points(self):
+        self.assertAlmostEqual(R.ridge_point(R.HW["rtx3090"]), 75.9, delta=0.1)
+        self.assertAlmostEqual(R.ridge_point(R.HW["a100_pcie_40gb"]), 200.6, delta=0.1)       # the survey's footnote: ~201
+        pod = dict(R.HW["a100_pcie_40gb"], tensor_flops=R.A100_POD_MEASURED_FLOPS)
+        self.assertAlmostEqual(R.ridge_point(pod), 126.0, delta=0.1)
+
+    def test_prefill_is_above_the_ridge_where_we_measure(self):
+        """The weight GEMMs run at I ~ n >> I*; the attention kernel at I ~ head_dim = 128, above the 3090's ridge and the
+        pod's measured one, below the A100's vendor ridge."""
+        hd = self.shape["head_dim"]
+        self.assertEqual(hd, 128)
+        self.assertGreater(hd, R.ridge_point(R.HW["rtx3090"]))
+        self.assertLess(hd, R.ridge_point(R.HW["a100_pcie_40gb"]))
+        self.assertGreater(hd, R.ridge_point(dict(R.HW["a100_pcie_40gb"], tensor_flops=R.A100_POD_MEASURED_FLOPS)))
+
+    def test_attention_is_a_small_share_of_a_prefill(self):
+        self.assertAlmostEqual(R.attention_share(self.shape, 3328), 0.049, delta=0.002)
+        self.assertAlmostEqual(R.attention_share(self.shape, 6800), 0.095, delta=0.002)
+
+    def test_the_speedup_bound_at_vendor_peaks_and_at_the_pods_measured_compute(self):
+        a, b = R.HW["rtx3090"], R.HW["a100_pcie_40gb"]
+        self.assertAlmostEqual(R.prefill_speedup_bound(self.shape, 3328, a, b), 4.28, delta=0.03)   # below 312 / 71 = 4.39
+        pod = dict(b, tensor_flops=R.A100_POD_MEASURED_FLOPS)
+        bound = R.prefill_speedup_bound(self.shape, 3328, a, pod)
+        self.assertAlmostEqual(bound, 2.76, delta=0.01)
+        for measured in (2.64, 2.66, 2.67, 2.68):                # T125's four cells
+            self.assertLess(measured, bound); self.assertGreater(measured, 0.95 * bound)
+
 class TheMeasuredLoads(unittest.TestCase):
     LINES = [
         "(Worker_TP1 pid=1) LMCache INFO: [req_id=cmpl-A-0-x] Retrieved 6656 out of 6656 required tokens (from 6656 total tokens). "
