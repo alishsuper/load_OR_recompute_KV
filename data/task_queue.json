@@ -3280,7 +3280,7 @@
   {
    "id": "T138",
    "priority": "P1",
-   "status": "running -- estimator tested; reading session c1 now",
+   "status": "session c1 read: load costs others more; c2 Fri ~13:30",
    "title": "WHAT ONE LOAD COSTS THE OTHERS (off-engine, from the coin arms): the delay a neighbour's load adds to a request compared with that neighbour's recompute -- proposition 3's two terms, measured",
    "why": "Proposition 3 (the engine's rule: recompute if T_rec + D_GPU < T_load + D_tier) has no evidence. In a coin arm each request's neighbours load or recompute by a coin, so the number of loading neighbours is randomised: the dependence of a request's TTFT on it is the externality D_tier - D_GPU per neighbour, read from arms already banked, with no GPU time.",
    "passes_if": "a per-neighbour estimate with a bootstrap interval for each (B, load) state from T136's banked coin arms, the same sign in both sessions; reported per state and per hit length. A measurable externality (interval clear of zero in at least one state in both sessions) is the input T92 needs.",
@@ -3296,9 +3296,9 @@
    "machine_hours": 0.0,
    "work_hours": 4.0,
    "start": "Thu 10-01 22:30",
-   "eta_end": "Fri 10-02 12:00",
+   "eta_end": "Fri 10-02 14:00",
    "runner": "off-engine: tools/t138_externality.py lm_c1 [lm_c2] --phase llama (and lm_d1 lm_d2 --phase qwengrid for T137's arms)",
-   "notes": "REGISTERED 10-01 15:00 on the user's 'yes' (candidate 4). Analysis only; the estimator and its null (a permutation of the neighbours' sides) are written and tested on a synthetic engine before any banked arm is read. | 10-01 22:35, BEFORE any banked arm was read: tools/t138_externality.py + tests/test_t138_externality.py. Neighbours = the schedule's index window (i +/- (c-1), c = the in-flight level per index), never measured times (the client is closed-loop, so arrival times depend on the coin). THE INTERVAL IS CHANGED from the bootstrap named above to beta +/- 1.96 x the re-randomisation null's SD: on the synthetic engine (50 runs each) the moving-block bootstrap covered the truth in 86 % and called 14 % of no-spillover runs significant; the null-width interval covered 94 % / 100 %. The bootstrap is printed as secondary only.",
+   "notes": "REGISTERED 10-01 15:00 on the user's 'yes' (candidate 4). Analysis only; the estimator and its null (a permutation of the neighbours' sides) are written and tested on a synthetic engine before any banked arm is read. | 10-01 22:35, BEFORE any banked arm was read: tools/t138_externality.py + tests/test_t138_externality.py. Neighbours = the schedule's index window (i +/- (c-1), c = the in-flight level per index), never measured times (the client is closed-loop, so arrival times depend on the coin). THE INTERVAL IS CHANGED from the bootstrap named above to beta +/- 1.96 x the re-randomisation null's SD: on the synthetic engine (50 runs each) the moving-block bootstrap covered the truth in 86 % and called 14 % of no-spillover runs significant; the null-width interval covered 94 % / 100 %. The bootstrap is printed as secondary only. | 10-01 22:36 SESSION c1 (Llama, 16 arms, all valid: load share 0.49-0.53, 912-980 exposed requests per arm): ms of TTFT per neighbour that loads instead of recomputing, pooled per state -- B=4 anchor +388 [+252, +525] p<0.001; B=8 anchor +58 [-38, +154] p 0.24; B=4 deep +959 [+323, +1,595] p 0.003; B=8 deep +686 [+138, +1,233] p 0.015. A neighbour's load costs the others MORE than its recompute in 3 of 4 states; smaller at B=8. ONE session: the registered reading is PENDING on c2.",
    "order": 4
   }
  ],
