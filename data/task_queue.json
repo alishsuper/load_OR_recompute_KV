@@ -3236,7 +3236,7 @@
   {
    "id": "T136",
    "priority": "P1",
-   "status": "running -- c1 llama 15/16 banked; c2 after; ~Fri 13:30",
+   "status": "running -- c1 llama 16/16 VALID; qwen control, then c2",
    "title": "THE LENGTH x BATCH SWEEP: proposition 1's direct test -- where recompute and load cross as the cached length and the batch vary, at a quiet and a busy SSD",
    "why": "Slide 7 shows the paths cross between two loads, but from two kinds of run; the sweep measures both paths in the SAME runs over the professors' two variables (token length, GPU load) and reads the break-even directly.",
    "passes_if": "the measured crossing length moves with the batch and with the SSD's waiting reads (proposition 1 confirmed).",
@@ -3280,7 +3280,7 @@
   {
    "id": "T138",
    "priority": "P1",
-   "status": "planned -- off-engine, after session c1 banks tonight",
+   "status": "running -- estimator tested; reading session c1 now",
    "title": "WHAT ONE LOAD COSTS THE OTHERS (off-engine, from the coin arms): the delay a neighbour's load adds to a request compared with that neighbour's recompute -- proposition 3's two terms, measured",
    "why": "Proposition 3 (the engine's rule: recompute if T_rec + D_GPU < T_load + D_tier) has no evidence. In a coin arm each request's neighbours load or recompute by a coin, so the number of loading neighbours is randomised: the dependence of a request's TTFT on it is the externality D_tier - D_GPU per neighbour, read from arms already banked, with no GPU time.",
    "passes_if": "a per-neighbour estimate with a bootstrap interval for each (B, load) state from T136's banked coin arms, the same sign in both sessions; reported per state and per hit length. A measurable externality (interval clear of zero in at least one state in both sessions) is the input T92 needs.",
@@ -3297,8 +3297,8 @@
    "work_hours": 4.0,
    "start": "Thu 10-01 22:30",
    "eta_end": "Fri 10-02 12:00",
-   "runner": "off-engine: tools/t138_externality.py (to be written) on T136's lm_c1* / lm_c2* arms",
-   "notes": "REGISTERED 10-01 15:00 on the user's 'yes' (candidate 4). Analysis only; the estimator and its null (a permutation of the neighbours' sides) are written and tested on a synthetic engine before any banked arm is read.",
+   "runner": "off-engine: tools/t138_externality.py lm_c1 [lm_c2] --phase llama (and lm_d1 lm_d2 --phase qwengrid for T137's arms)",
+   "notes": "REGISTERED 10-01 15:00 on the user's 'yes' (candidate 4). Analysis only; the estimator and its null (a permutation of the neighbours' sides) are written and tested on a synthetic engine before any banked arm is read. | 10-01 22:35, BEFORE any banked arm was read: tools/t138_externality.py + tests/test_t138_externality.py. Neighbours = the schedule's index window (i +/- (c-1), c = the in-flight level per index), never measured times (the client is closed-loop, so arrival times depend on the coin). THE INTERVAL IS CHANGED from the bootstrap named above to beta +/- 1.96 x the re-randomisation null's SD: on the synthetic engine (50 runs each) the moving-block bootstrap covered the truth in 86 % and called 14 % of no-spillover runs significant; the null-width interval covered 94 % / 100 %. The bootstrap is printed as secondary only.",
    "order": 4
   }
  ],
