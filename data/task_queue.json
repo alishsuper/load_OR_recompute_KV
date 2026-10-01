@@ -382,7 +382,7 @@
   },
   {
    "id": "T15",
-   "order": 4,
+   "order": 6,
    "status": "queued -- pod in hand 09-22; T125 runs first (calibration)",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
@@ -1769,7 +1769,7 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 10,
+   "order": 12,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
    "status": "held -- rules first (user 09-14)",
    "claims": [
@@ -2294,7 +2294,7 @@
    "start": "Mon 10-05 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake).",
-   "order": 6
+   "order": 8
   },
   {
    "id": "T93",
@@ -2317,7 +2317,7 @@
    "start": "Tue 10-06 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-   "order": 7
+   "order": 9
   },
   {
    "id": "T96",
@@ -2388,7 +2388,7 @@
    "start": "Tue 10-06 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-   "order": 8
+   "order": 10
   },
   {
    "id": "T101",
@@ -2412,7 +2412,7 @@
    "start": "Mon 10-05 14:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive | 09-23: the pod exposes no local disk (NFS home, ephemeral /), so this replicate cannot run there as registered; it waits for a drive the lab does not yet have (never assume one is coming).",
-   "order": 5
+   "order": 7
   },
   {
    "id": "T97",
@@ -2435,7 +2435,7 @@
    "start": "Thu 10-08 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all.",
-   "order": 11
+   "order": 13
   },
   {
    "id": "T99",
@@ -2457,7 +2457,7 @@
    "start": "Wed 10-07 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions).",
-   "order": 9
+   "order": 11
   },
   {
    "id": "T98",
@@ -3213,7 +3213,7 @@
   {
    "id": "T136",
    "priority": "P1",
-   "status": "running -- c1 llama 2/16 banked; c2 after; ~Fri 17:00",
+   "status": "running -- c1 llama 9/16 banked; c2 after; ~Fri 12:00",
    "title": "THE LENGTH x BATCH SWEEP: proposition 1's direct test -- where recompute and load cross as the cached length and the batch vary, at a quiet and a busy SSD",
    "why": "Slide 7 shows the paths cross between two loads, but from two kinds of run; the sweep measures both paths in the SAME runs over the professors' two variables (token length, GPU load) and reads the break-even directly.",
    "passes_if": "the measured crossing length moves with the batch and with the SSD's waiting reads (proposition 1 confirmed).",
@@ -3227,10 +3227,56 @@
    "machine_hours": 32.0,
    "work_hours": 6.0,
    "start": "Thu 10-01 09:51",
-   "eta_end": "Fri 10-02 17:00",
+   "eta_end": "Fri 10-02 12:00",
    "runner": "scripts/gated_t136_launch.sh (armed 09-30 22:24, waits for T133 FINISHED) -> scripts/t136_coin_sweep.sh c1/c2",
    "notes": "09-30 22:00 the user's go on: coin mode (P(load)=0.5 per hit, keyed on the request id + a per-session seed), lengths ~1,700/3,400/6,800/~8,000 (10,200 replaced: Llama-2's 8,192-token window and the 65,536-token KV at B=8), B 4/8, loads stoch_a/stoch_a_w32, 1,000 requests per arm, 16 Llama cells + 1 Qwen control, TWO sessions. Readout registered in docs/notes/t136_sweep_design_2026-09-30.md before any run.",
    "order": 3
+  },
+  {
+   "id": "T137",
+   "priority": "P1",
+   "status": "armed -- waits for T136 FINISHED; d1 then d2",
+   "title": "THE COIN SWEEP ON QWEN2.5: proposition 1 where loading wins -- the same length x batch x load grid in coin mode on the model whose break-even should sit inside the range",
+   "why": "T136's first eight Llama cells show recompute ahead at 3,328 tokens in every state: on Llama the break-even may lie above the 8,192-token window, so it cannot be shown moving. On Qwen the rule loads every hit (five sessions, 0 recompute decisions), so the break-even should be at the short end, inside the range. The user's decision 10-01: run it directly behind T136.",
+   "passes_if": "in BOTH sessions the crossing length moves with B at a fixed load AND with the load at a fixed B in the predicted directions (larger batch -> lower n*; deeper waiting -> higher n*): proposition 1 confirmed on Qwen. Predictions: (a) load faster at the long hits in every cell; (b) n* at the short end.",
+   "fails_if": "n* sits between the same two hit lengths in every (B, load) of both sessions (proposition 1 refuted on Qwen); INCONCLUSIVE if no cell changes sign inside the range (reported as 'the break-even lies below 768 tokens') or the sessions disagree.",
+   "claims": [
+    "C10"
+   ],
+   "risks": [
+    21
+   ],
+   "machine_hours": 19.0,
+   "work_hours": 3.0,
+   "start": "Fri 10-02 12:00",
+   "eta_end": "Sat 10-03 07:00",
+   "runner": "scripts/gated_t137_launch.sh (waits for T136 FINISHED) -> scripts/t137_qwen_coin_sweep.sh d1/d2",
+   "notes": "REGISTERED 10-01 15:00 before any Qwen coin arm ran (docs/notes/t137_qwen_coin_sweep_2026-10-01.md). No serving-path change. Workloads hiloc4800QXS/QS/Q8 cut with Qwen's tokenizer from the same sequence; reader tools/t136_analysis.py --phase qwengrid.",
+   "order": 5
+  },
+  {
+   "id": "T138",
+   "priority": "P1",
+   "status": "planned -- off-engine, after session c1 banks tonight",
+   "title": "WHAT ONE LOAD COSTS THE OTHERS (off-engine, from the coin arms): the delay a neighbour's load adds to a request compared with that neighbour's recompute -- proposition 3's two terms, measured",
+   "why": "Proposition 3 (the engine's rule: recompute if T_rec + D_GPU < T_load + D_tier) has no evidence. In a coin arm each request's neighbours load or recompute by a coin, so the number of loading neighbours is randomised: the dependence of a request's TTFT on it is the externality D_tier - D_GPU per neighbour, read from arms already banked, with no GPU time.",
+   "passes_if": "a per-neighbour estimate with a bootstrap interval for each (B, load) state from T136's banked coin arms, the same sign in both sessions; reported per state and per hit length. A measurable externality (interval clear of zero in at least one state in both sessions) is the input T92 needs.",
+   "fails_if": "INVALID if the set of requests in flight at a request's decision cannot be rebuilt from the banked logs (no per-request start/first-token timestamps), or if the neighbours' sides are not balanced (share of heads outside 0.4-0.6): then the measurement needs an in-run counter and is re-registered.",
+   "claims": [
+    "C10",
+    "C6"
+   ],
+   "risks": [
+    21,
+    17
+   ],
+   "machine_hours": 0.0,
+   "work_hours": 4.0,
+   "start": "Thu 10-01 22:30",
+   "eta_end": "Fri 10-02 12:00",
+   "runner": "off-engine: tools/t138_externality.py (to be written) on T136's lm_c1* / lm_c2* arms",
+   "notes": "REGISTERED 10-01 15:00 on the user's 'yes' (candidate 4). Analysis only; the estimator and its null (a permutation of the neighbours' sides) are written and tested on a synthetic engine before any banked arm is read.",
+   "order": 4
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

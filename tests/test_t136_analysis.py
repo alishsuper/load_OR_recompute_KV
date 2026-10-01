@@ -21,7 +21,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import t136_analysis as A  # noqa: E402
 
-TARGET = {"hiloc4800XS": 1700, "hiloc4800S": 3400, "hiloc4800L": 6800, "hiloc4800L8": 8000, "hiloc4800": 6800}
+TARGET = {"hiloc4800XS": 1700, "hiloc4800S": 3400, "hiloc4800L": 6800, "hiloc4800L8": 8000, "hiloc4800": 6800,
+          "hiloc4800QXS": 1700, "hiloc4800QS": 3400, "hiloc4800Q8": 8000}
 
 
 def engine(p_ms, w_ms, c_ms=0.25):
@@ -120,6 +121,16 @@ class TheReader(unittest.TestCase):
         v, why = A.verdict([self.tables["lm_f1"][1], self.tables["lm_f2"][1]])
         self.assertEqual(v, "REFUTES proposition 1", why)
 
+    def test_no_sign_change_anywhere_is_inconclusive_not_a_refutation(self):
+        """10-01, from session c1's first eight cells: recompute faster in every cell is 'the break-even lies outside the range'
+        (the registration's INCONCLUSIVE), never 'one hit length separates the paths' (REFUTES)."""
+        above = {(b, ld): ("above", None, 8, 0) for b in (4, 8) for ld in ("s8", "s32")}
+        below = {(b, ld): ("below", None, 0, 0) for b in (4, 8) for ld in ("s8", "s32")}
+        for table in (above, below):
+            v, why = A.verdict([table, dict(table)])
+            self.assertEqual(v, "INCONCLUSIVE", why)
+            self.assertTrue(any("outside it" in w for w in why), why)
+
     def test_sessions_that_disagree_are_inconclusive(self):
         v, why = A.verdict([self.tables["lm_c1"][1], self.tables["lm_f1"][1]])
         self.assertEqual(v, "INCONCLUSIVE", why)
@@ -131,6 +142,23 @@ class TheReader(unittest.TestCase):
         for loads in (lambda x: True, lambda x: False, lambda x: x[2] >= 5000):
             truth = sum(e(x[2], loads(x)) for x in rows) / len(rows)
             self.assertLess(abs(A.ipw(rows, loads) - truth) / truth, 0.12)
+
+
+class TheQwenGrid(unittest.TestCase):
+    def test_sixteen_cells_named_as_the_runner_names_them_and_read_end_to_end(self):
+        cells = A.cells("lm_d1", "qwengrid")
+        self.assertEqual(len(cells), 16)
+        self.assertEqual(cells[0], ("lm_d1qxs_s8b4", "xs", "hiloc4800QXS", "s8", 4))
+        self.assertEqual(cells[-1], ("lm_d1ql8_s32b8", "l8", "hiloc4800Q8", "s32", 8))
+        root = make_root()
+        for arm, lab, wl, ld, b in cells:           # loading wins beyond a short break-even that moves with the state
+            write_arm(root, arm, wl, engine({4: 0.30, 8: 0.40}[b], {"s8": 500.0, "s32": 1500.0}[ld], c_ms=0.02), seed=sum(map(ord, arm)))
+        out = []
+        word, table = A.session_table("lm_d1", "qwengrid", root, out=out.append)
+        self.assertEqual(word, "VALID", "\n".join(out))
+        self.assertEqual(table[(4, "s8")][0], "at"); self.assertLess(table[(8, "s8")][1], table[(4, "s8")][1])
+        self.assertGreater(table[(4, "s32")][1], table[(4, "s8")][1])
+        self.assertIn("T137", A.REGISTRATION_QWEN)
 
 
 class TheValidity(unittest.TestCase):

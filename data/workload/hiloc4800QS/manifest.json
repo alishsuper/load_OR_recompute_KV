@@ -1,0 +1,20 @@
+{
+ "name": "hiloc4800QS",
+ "n_requests": 4800,
+ "corpus_size": 200,
+ "top_k": 2,
+ "target_input_tokens": 3400,
+ "measured_mean_input_tokens": 3362.0829166666667,
+ "measured_kv_reuse_ratio": 0.7833333333333333,
+ "measured_repetition_ratio": 0.60625,
+ "target_repetition_ratio": 0.4,
+ "output_tokens": 16,
+ "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+ "serving_model_tokenizer": "Qwen/Qwen2.5-7B-Instruct",
+ "oversampled": true,
+ "seed": 0,
+ "measured_max_input_tokens": 3387,
+ "derived_from": "hiloc4800L",
+ "docs_shorter_than_budget": 0,
+ "note": "same request sequence as hiloc4800L; only the per-document token cut differs"
+}

@@ -13,7 +13,7 @@ minchars20000.jsonl, doc_id = line index), tokenized with the serving tokenizer 
 hiloc4800L's manifest. Prompt template is copied from rag_workload.make_prompt.
 
 Usage:
-  ctx_workloads.py <name> <target_tokens> [--limit N] [--out-root DIR]
+  ctx_workloads.py <name> <target_tokens> [--limit N] [--out-root DIR] [--tokenizer PATH_OR_HUB_ID]
   ctx_workloads.py --verify <name>          # sequence identical to hiloc4800L + token stats
 """
 import argparse
@@ -71,6 +71,8 @@ def derive(name, target, limit=None, out_root=WL, tokenizer_path=None):
         for r in out:
             f.write(json.dumps(r) + "\n")
     m = dict(man)
+    if tokenizer_path:          # 10-01 (T137): a variant cut with ANOTHER model's tokenizer says so -- the lengths are in ITS tokens
+        m["serving_model_tokenizer"] = tokenizer_path
     m.update({"name": name, "n_requests": len(out), "target_input_tokens": target,
               "measured_mean_input_tokens": st.mean(lens), "measured_max_input_tokens": max(lens),
               "derived_from": BASE, "docs_shorter_than_budget": short_docs,
@@ -96,6 +98,7 @@ def main(argv):
     ap.add_argument("target", nargs="?", type=int)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--out-root", default=WL)
+    ap.add_argument("--tokenizer", help="cut with this tokenizer (a path or a cached hub id) instead of hiloc4800L's; recorded in the manifest")
     ap.add_argument("--verify")
     a = ap.parse_args(argv)
     if a.verify:
@@ -103,7 +106,7 @@ def main(argv):
         return 0
     if not a.name or not a.target:
         ap.error("name and target required")
-    m = derive(a.name, a.target, a.limit, a.out_root)
+    m = derive(a.name, a.target, a.limit, a.out_root, a.tokenizer)
     print(f"{m['name']}: n={m['n_requests']} target={m['target_input_tokens']} mean={m['measured_mean_input_tokens']:.0f} "
           f"max={m['measured_max_input_tokens']} short_docs={m['docs_shorter_than_budget']}")
     return 0

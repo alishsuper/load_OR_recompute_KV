@@ -48,6 +48,20 @@ class CtxWorkloadsTest(unittest.TestCase):
         self.assertEqual(m["target_input_tokens"], 10200)
         self.assertEqual(m["docs_shorter_than_budget"], 0)
 
+    def test_another_models_tokenizer_is_recorded_and_its_tokens_land_near_the_target(self):
+        """T137 (10-01): the Qwen sweep's lengths are cut in QWEN tokens; the manifest must say whose tokens they are."""
+        qwen = "Qwen/Qwen2.5-7B-Instruct"
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        try:
+            m = cw.derive("t_qwen", 3400, out_root=self.tmp, tokenizer_path=qwen)
+        except Exception as exc:  # noqa: BLE001 -- the tokenizer is not in this machine's cache
+            self.skipTest(f"Qwen tokenizer not available offline: {exc!r}")
+        self.assertEqual(m["serving_model_tokenizer"], qwen)
+        self.assertLess(abs(m["measured_mean_input_tokens"] - 3400), 150)
+        self.assertTrue(cw.verify("t_qwen", self.tmp)["sequence_identical"])
+        base = json.load(open(os.path.join(self.tmp, "t_short", "manifest.json")))
+        self.assertNotEqual(base["serving_model_tokenizer"], qwen, "the default keeps hiloc4800L's tokenizer")
+
     def test_prompt_template_matches_generator(self):
         p = cw.make_prompt(["AAA", "BBB"], "why?")
         self.assertTrue(p.startswith("Document 1:\nAAA\n\nDocument 2:\nBBB\n\n"))

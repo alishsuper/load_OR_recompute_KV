@@ -40,6 +40,8 @@ LENGTHS = (("xs", "hiloc4800XS"), ("s", "hiloc4800S"), ("l", "hiloc4800L"), ("l8
 LOADS = (("s8", "anchor load (stoch_a, up to 8 offered)"), ("s32", "deep waiting (stoch_a_w32, up to 32 offered)"))
 BATCHES = (4, 8)
 QWEN = ("q", "hiloc4800", "s32", 4)
+# T137 (10-01): the same grid on Qwen2.5, cut in QWEN tokens (hiloc4800 is the banked 6,800-token Qwen workload, same sequence)
+QWEN_LENGTHS = (("xs", "hiloc4800QXS"), ("s", "hiloc4800QS"), ("l", "hiloc4800"), ("l8", "hiloc4800Q8"))
 P_LOAD = 0.5
 P_BAND = (100, 700)      # us/token, the effect gate's band (tools/effect_gate.py P_BAND; tested equal)
 MIN_PER_SIDE = 20
@@ -62,12 +64,23 @@ REGISTRATION = f"""(T136) THE LENGTH x BATCH SWEEP IN COIN MODE -- proposition 1
   group used (>= {MIN_PER_SIDE} each)."""
 
 
+REGISTRATION_QWEN = f"""(T137) THE COIN SWEEP ON QWEN2.5 -- proposition 1 where loading wins (docs/notes/t137_qwen_coin_sweep_2026-10-01.md,
+  registered 10-01 15:00, before T136's Qwen control cell had run). The same grid as T136 -- four lengths in Qwen tokens x two loads
+  x B 4/8, a coin per hit -- and the same readout: d = TTFT(heads: load) - TTFT(tails: recompute) per cell and hit-length group,
+  n* per (B, load) where d changes sign. PREDICTIONS: (a) at the long hits load is faster (d < 0) in every cell -- the rule's own
+  all-load decisions on Qwen in five sessions; (b) n* sits at the short end and moves: lower at B = 8 than at B = 4, higher under
+  deep waiting than at the anchor load. CONFIRMS / REFUTES / INCONCLUSIVE exactly as T136's registration, on Qwen's own two
+  sessions. VALID per arm as T136 (p in {P_BAND[0]}-{P_BAND[1]}, both coin sides >= {MIN_PER_SIDE} in every group used)."""
+
+
 # ------------------------------------------------------------------------------------------------------- reading
 def cells(prefix, phase):
     """[(arm, length label, workload, load, B)] in the runner's naming (<prefix><len>_s<8|32>b<4|8>; qwen <prefix>q_s32b4)."""
     if phase == "qwen":
         lab, wl, ld, b = QWEN
         return [(f"{prefix}{lab}_{ld}b{b}", lab, wl, ld, b)]
+    if phase == "qwengrid":
+        return [(f"{prefix}q{lab}_{ld}b{b}", lab, wl, ld, b) for lab, wl in QWEN_LENGTHS for ld, _ in LOADS for b in BATCHES]
     return [(f"{prefix}{lab}_{ld}b{b}", lab, wl, ld, b) for lab, wl in LENGTHS for ld, _ in LOADS for b in BATCHES]
 
 
@@ -249,17 +262,20 @@ def validity(arms):
 
 
 def verdict(sessions):
-    """sessions: [{(B, load): crossing tuple}]. Per the registration; returns (word, reasons)."""
+    """sessions: [{(B, load): crossing tuple}]. Per the registration; returns (word, reasons).
+
+    10-01: REFUTES needs a break-even INSIDE the range in every (B, load) -- "one hit length separates the two paths in every
+    cell". When no cell changes sign (recompute faster everywhere, or load faster everywhere) the registration says INCONCLUSIVE:
+    the break-even lies outside the range we can cut. The first version of this function called that case REFUTES; found on
+    session c1's first eight cells, before any verdict was read."""
     if not sessions or any(not s for s in sessions):
         return "INCONCLUSIVE", ["a session has no crossing table"]
-    reasons, all_ok, identical = [], True, True
+    reasons, all_ok = [], True
     for k, s in enumerate(sessions, 1):
         idx = {key: c[2] for key, c in s.items()}
         if any(v is None for v in idx.values()):
             all_ok = False; reasons.append(f"session {k}: a (B, load) has no usable crossing ({[key for key, v in idx.items() if v is None]})")
             continue
-        if len(set(idx.values())) > 1:
-            identical = False
         moves_b = [(idx[(8, ld)] - idx[(4, ld)]) for ld in ("s8", "s32") if (4, ld) in idx and (8, ld) in idx]
         moves_l = [(idx[(b, "s32")] - idx[(b, "s8")]) for b in BATCHES if (b, "s8") in idx and (b, "s32") in idx]
         b_ok = any(m < 0 for m in moves_b) and not any(m > 0 for m in moves_b)       # larger batch -> lower n*
@@ -268,9 +284,11 @@ def verdict(sessions):
         all_ok = all_ok and b_ok and l_ok
     if all_ok:
         return "CONFIRMS proposition 1", reasons
-    if identical and all(all(c[0] in ("at", "below", "above") for c in s.values()) for s in sessions) \
-            and len({c[2] for s in sessions for c in s.values()}) == 1:
+    kinds = {c[0] for s in sessions for c in s.values()}
+    if kinds == {"at"} and len({c[2] for s in sessions for c in s.values()}) == 1:
         return "REFUTES proposition 1", reasons
+    if "at" not in kinds:
+        reasons.append("no (B, load) changes sign inside the hit-length range: the break-even lies outside it")
     return "INCONCLUSIVE", reasons
 
 
@@ -319,10 +337,10 @@ def session_table(prefix, phase, root=None, out=print):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefixes", nargs="+")
-    ap.add_argument("--phase", choices=("llama", "qwen"), default="llama")
+    ap.add_argument("--phase", choices=("llama", "qwen", "qwengrid"), default="llama")
     ap.add_argument("--root", default=None, help="repository root to read (default: this repository)")
     a = ap.parse_args(argv)
-    print(REGISTRATION)
+    print(REGISTRATION if a.phase != "qwengrid" else REGISTRATION_QWEN)
     tables, valid = [], True
     for p in a.prefixes:
         word, table = session_table(p, a.phase, a.root)
