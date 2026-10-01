@@ -293,6 +293,16 @@ def _judge(arm, text, n, lmcache=False):
                         "the worker measures the finished-load wait under the rule (measure mode)"
                         + ("" if ("LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text)
                            else " -- no measure-mode banner: the load would be priced as bytes/rate only, T108's form that lost by 2,248 ms"))
+                    if "SCHED COIN MODE ACTIVE" in text:
+                        # T136: a coin arm is a measurement of BOTH paths; one that stopped flipping measures one path only
+                        cl = _max_counter(text, "sched_coin_load") or 0; cn = _max_counter(text, "sched_coin_rec") or 0
+                        m = re.search(r"SCHED COIN MODE ACTIVE p_load=([0-9.]+)", text)
+                        pl = float(m.group(1)) if m else 0.5
+                        share = cl / float(cl + cn) if cl + cn else 0.0
+                        good = cl > 0 and cn > 0 and (cl + cn < 40 or abs(share - pl) <= 0.15)
+                        (ok if good else fail)(f"the coin is flipping: {cl} loaded / {cn} recomputed (load share {share:.2f}, "
+                                               f"set {pl:.2f}, band +/- 0.15 from 40 flips)"
+                                               + ("" if good else " -- one side is missing or the share is off: the arm cannot compare the two paths"))
             note(f"decisions: {sr} recompute, {sc} cpu-prefix, {sa} load-all, {st} tie(s); rule arithmetic max {ru / 1000.0:.2f} ms, round trip max {rt / 1000.0:.2f} ms")
             # T132: the estimator's floor and its per-request samples, so a jump is attributable
             note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "

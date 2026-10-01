@@ -34,8 +34,10 @@ it. Default off: RLKV_SCHED_RULE unset installs nothing, so every banked arm rep
 from __future__ import annotations
 
 import atexit
+import hashlib
 import json
 import os
+import re
 import threading
 import time
 
@@ -47,6 +49,8 @@ TIE_FRAC = float(os.environ.get("RLKV_SCHED_TIE_FRAC", "0.10"))
 STATS_PERIOD_S = float(os.environ.get("RLKV_SCHED_STATS_PERIOD_S", "30"))
 CHUNK = int(os.environ.get("RLKV_LMCACHE_CHUNK_TOKENS", "256"))
 P_FALLBACK_US = float(os.environ.get("RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "300"))
+COIN = float(os.environ.get("RLKV_SCHED_COIN", "0"))          # T136: P(load) per hit; 0 = off (see coin_loads)
+COIN_SEED = os.environ.get("RLKV_SCHED_COIN_SEED", "136")
 KEEP_LOOKUPS = 512
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 
@@ -57,7 +61,8 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_published": 0, "term_cpu_reads": 0, "term_cpu_bytes": 0, "term_cpu_us": 0,
          "sched_r_c_mbps": 0, "sched_r_s_mbps": 0, "sched_wait_s_ms": 0,
          "sched_p_small_skipped": 0, "sched_p_sample_last_us": 0, "sched_p_sample_max_us": 0,
-         "sched_r_c_fallback": 0}
+         "sched_r_c_fallback": 0,
+         "sched_coin_on": int(ON and COIN > 0), "sched_coin_load": 0, "sched_coin_rec": 0}
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
       "small": 0, "sample_last_us": None, "sample_max_us": None}
@@ -71,6 +76,25 @@ P_MIN_TOKENS = int(os.environ.get("RLKV_SCHED_P_MIN_TOKENS", "256"))
 # than the host-to-GPU link: the measured rate when there is one, capped at the link, and the link itself when there is none.
 # Default = this box's measured pinned H2D ceiling (13.47 GB/s per GPU, PCIe gen4 x8; results/notes/roofline_2026-09-30.md).
 H2D_BPS = float(os.environ.get("RLKV_SCHED_H2D_BPS", "13.47e9"))
+# T136 (09-30): COIN MODE -- a MEASUREMENT, not a policy. Each hit is loaded whole or recomputed whole by a coin keyed on the
+# request, so both paths are observed under the SAME engine state in one arm (no always-load arm flooding its own SSD, T68's
+# footprint) and proposition 1's break-even is read from the difference. The rule still prices every hit, and the per-lookup line
+# logs what it WOULD have chosen and the priced totals of both sides: the same arm scores the rule and any length-only threshold
+# offline (the propensity is known) and checks the model's prices against the measured difference. 0 = off: the rule decides.
+_RID = re.compile(r"rlkv\d+")
+
+
+def coin_loads(lookup_id, p_load=None, seed=None):
+    """True = heads = load the whole hit. Keyed on the client's request id (rlkvNNNNNN) when the lookup id carries one, else on the
+    lookup id itself: a request re-examined while it waits for blocks gets the SAME side every time (a fresh draw per call would
+    let its last retry, not the coin, pick the side), and a request gets the same side in every arm of a session. A new seed
+    re-randomises (session 2)."""
+    p_load = COIN if p_load is None else p_load
+    seed = COIN_SEED if seed is None else seed
+    m = _RID.search(str(lookup_id))
+    key = m.group(0) if m else str(lookup_id)
+    h = hashlib.sha256(("%s:%s" % (seed, key)).encode()).digest()
+    return int.from_bytes(h[:8], "big") / 2.0 ** 64 < p_load
 
 
 def _p_observe(scheduler_output, now):
@@ -151,6 +175,30 @@ def cpu_rate(r_c_bps, h2d_bps=None):
     return min(r_c_bps, link) if r_c_bps else link
 
 
+def _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps=None):
+    """The three cuts, priced: [(loaded tokens, class, T_load_s, T_rec_s)] for recompute / the CPU prefix / everything cached."""
+    hc_tok = min(hits_beyond, h_c * chunk)
+    hs_tok = max(0, min(hits_beyond - hc_tok, h_s * chunk))
+    bpt = float(bytes_per_chunk) / chunk if bytes_per_chunk else 0.0
+    p = p_us / 1e6
+    load_c = (hc_tok * bpt / cpu_rate(r_c_bps, h2d_bps)) if hc_tok else 0.0      # T132: never free
+    load_s = ((wait_s_s or 0.0) + hs_tok * bpt / r_s_bps) if (hs_tok and r_s_bps) else 0.0
+    return [
+        (0, "recompute", 0.0, p * hits_beyond),
+        (hc_tok, "cpu", load_c, p * (hits_beyond - hc_tok)),
+        (hc_tok + hs_tok, "all", load_c + load_s, p * (hits_beyond - hc_tok - hs_tok)),
+    ]
+
+
+def side_totals(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps=None):
+    """T136: the model's priced TTFT share of the coin's two sides, (load everything cached, recompute everything), in seconds --
+    what the coin arm's measured difference is checked against."""
+    if hits_beyond <= 0:
+        return 0.0, 0.0
+    c = _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps)
+    return c[2][2] + c[2][3], c[0][2] + c[0][3]
+
+
 def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, tie_frac=TIE_FRAC, h2d_bps=None):
     """Price the three cuts for the hit beyond the GPU's own match and choose. Returns (cut_tokens, cls, tie, T_load_s, T_rec_s).
 
@@ -160,17 +208,7 @@ def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps
     FEWER tokens (user, 09-23): a load holds GPU blocks and the fatter tail is the load's."""
     if hits_beyond <= 0:
         return 0, "none", False, 0.0, 0.0
-    hc_tok = min(hits_beyond, h_c * chunk)
-    hs_tok = max(0, min(hits_beyond - hc_tok, h_s * chunk))
-    bpt = float(bytes_per_chunk) / chunk if bytes_per_chunk else 0.0
-    p = p_us / 1e6
-    load_c = (hc_tok * bpt / cpu_rate(r_c_bps, h2d_bps)) if hc_tok else 0.0      # T132: never free
-    load_s = ((wait_s_s or 0.0) + hs_tok * bpt / r_s_bps) if (hs_tok and r_s_bps) else 0.0
-    cands = [  # (loaded tokens, class, T_load, T_rec)
-        (0, "recompute", 0.0, p * hits_beyond),
-        (hc_tok, "cpu", load_c, p * (hits_beyond - hc_tok)),
-        (hc_tok + hs_tok, "all", load_c + load_s, p * (hits_beyond - hc_tok - hs_tok)),
-    ]
+    cands = _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps)
     # a cut that loads nothing new is not a distinct option
     seen, opts = set(), []
     for c in cands:
@@ -315,6 +353,18 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
         cut, cls, tie, t_load, t_rec = decide(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0,
                                               p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s)
         decision = cls
+        coin = ""
+        if COIN > 0:
+            # T136: the coin replaces the CHOICE, never the pricing -- the rule's choice and both sides' prices are logged
+            would = cls
+            pr_all, pr_none = side_totals(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0, p_us,
+                                          rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s)
+            heads = coin_loads(lookup_id)
+            cls = "all" if heads else "recompute"
+            decision = "coin_load" if heads else "coin_rec"
+            coin = " would=%s pr_load_ms=%d pr_rec_ms=%d" % (would, pr_all * 1e3, pr_none * 1e3)
+            with _lock:
+                stats["sched_coin_load" if heads else "sched_coin_rec"] += 1
         with _lock:
             stats["sched_decisions"] += 1
             if tie:
@@ -343,10 +393,10 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             with _lock:
                 stats["sched_load_all"] += 1
         _emit("RLKV-DEC req=%s L=%d gpu=%d hits=%d hC=%d hS=%d p_us=%d rC_mbps=%d rS_mbps=%d waitS_ms=%d "
-              "cut=%d class=%s tie=%d t_load_ms=%d t_rec_ms=%d rtt_us=%d rule_us=%d"
+              "cut=%d class=%s tie=%d t_load_ms=%d t_rec_ms=%d rtt_us=%d rule_us=%d%s"
               % (lookup_id, L, num_computed, hits, h_c, h_s, p_us, (rates.get("r_c_bps") or 0) / 1e6,
-                 (rates.get("r_s_bps") or 0) / 1e6, wait_s * 1e3, ret - num_computed, cls, int(tie),
-                 t_load * 1e3, t_rec * 1e3, rtt_us, int((time.monotonic() - t1) * 1e6)))
+                 (rates.get("r_s_bps") or 0) / 1e6, wait_s * 1e3, ret - num_computed, decision, int(tie),
+                 t_load * 1e3, t_rec * 1e3, rtt_us, int((time.monotonic() - t1) * 1e6), coin))
     try:
         if hasattr(self, "reqs_status"):
             self.reqs_status[lookup_id] = ret
@@ -534,6 +584,9 @@ def install_sched_rule() -> bool:
     except Exception as exc:  # noqa: BLE001
         _emit("RLKV: SCHED RULE could not wrap the scheduler side (%r) -- the decision stays LMCache's own" % (exc,))
 
+    if wrapped and COIN > 0:
+        _emit("RLKV: SCHED COIN MODE ACTIVE p_load=%.2f seed=%s -- each hit is loaded whole or recomputed whole by a coin keyed "
+              "on the request; the rule prices every hit and logs what it would have chosen, it does not choose" % (COIN, COIN_SEED))
     if wrapped:
         _emit("RLKV: SCHED RULE ACTIVE -- " + ", ".join(wrapped)
               + " (one decision per engine at the lookup; prices the tier split, the measured rates, the finished-load wait and "
