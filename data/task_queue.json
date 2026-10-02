@@ -2274,7 +2274,7 @@
   },
   {
    "id": "T92",
-   "status": "next after T137 (user 10-01); design waits on T138",
+   "status": "user to decide: no trade-off on either model so far",
    "priority": "P1",
    "title": "THE EXTERNALITY-AWARE RULE: shift the zero-constant rule's threshold by the MEASURED marginal price of a deferral (T89's curve) -- does a rule with one more measured input take the room the learners chased, without a learner?",
    "why": "T37b showed the rule under-defers in its three lowest margin quintiles (flipping fetch -> defer gains 1.4-6.7 s there); every learner that tried to take that room lost to the footprint (T68/T80/T90). T89 measured the footprint as a curve (~1 s per excess deferral within 10 points, ~4.4 s beyond 20). A rule can use that: defer iff wait - backlog - recompute + price(excess) > 0 with price read from T89's curve and excess tracked live -- no learner, no exploration cost, the same estimand. If it wins, novelty 1 absorbs novelty 3's room; if it ties, the room is not reachable by any per-request decision and the learner chapter closes cleanly.",
@@ -2291,8 +2291,8 @@
    ],
    "machine_hours": 9.0,
    "work_hours": 8.0,
-   "start": "Sat 10-03 09:30",
-   "eta_end": "Sat 10-03 19:00",
+   "start": "Sat 10-03 10:45",
+   "eta_end": "Sat 10-03 20:15",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge.",
    "order": 5
   },
@@ -2432,8 +2432,8 @@
    ],
    "machine_hours": 6.0,
    "work_hours": 4.0,
-   "start": "Sat 10-03 19:30",
-   "eta_end": "Sun 10-04 02:00",
+   "start": "Sat 10-03 20:45",
+   "eta_end": "Sun 10-04 03:15",
    "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all. | 10-01 (user: 'T92 first then T97'): UNHELD -- off-engine part (find a public trace's reuse statistics, fit the generator) Fri-Sat; the run follows T92. The arms are to be re-registered in the current frame (LMCache as shipped / K=4096 / the scheduler-side rule on the production-shaped workload) before the run.",
    "order": 6
   },
@@ -2454,8 +2454,8 @@
    ],
    "machine_hours": 6.0,
    "work_hours": 5.0,
-   "start": "Sun 10-04 02:30",
-   "eta_end": "Sun 10-04 09:00",
+   "start": "Sun 10-04 03:45",
+   "eta_end": "Sun 10-04 10:15",
    "runner": "to be built Sat 10-03 (T118's runner on the new workload)",
    "notes": "REGISTERED 10-01 16:00 on the user's 'sounds good'. Off-engine Sat: obtain the dataset (or build the synthetic form), cut to the model's window, check the hit-length distribution; the arms' full registration is completed before the run. One session for the 10-09 deck; sessions 2-3 after the meeting.",
    "order": 7
@@ -3259,7 +3259,7 @@
   {
    "id": "T137",
    "priority": "P1",
-   "status": "running -- d1 from 13:22 (gate passed); d2 after",
+   "status": "running -- d1 11/16 banked; d2 after; ends ~Sat 10:15",
    "title": "THE COIN SWEEP ON QWEN2.5: proposition 1 where loading wins -- the same length x batch x load grid in coin mode on the model whose break-even should sit inside the range",
    "why": "T136's first eight Llama cells show recompute ahead at 3,328 tokens in every state: on Llama the break-even may lie above the 8,192-token window, so it cannot be shown moving. On Qwen the rule loads every hit (five sessions, 0 recompute decisions), so the break-even should be at the short end, inside the range. The user's decision 10-01: run it directly behind T136.",
    "passes_if": "in BOTH sessions the crossing length moves with B at a fixed load AND with the load at a fixed B in the predicted directions (larger batch -> lower n*; deeper waiting -> higher n*): proposition 1 confirmed on Qwen. Predictions: (a) load faster at the long hits in every cell; (b) n* at the short end.",
@@ -3273,7 +3273,7 @@
    "machine_hours": 19.0,
    "work_hours": 3.0,
    "start": "Fri 10-02 13:22",
-   "eta_end": "Sat 10-03 08:30",
+   "eta_end": "Sat 10-03 10:15",
    "runner": "scripts/gated_t137_launch.sh (waits for T136 FINISHED) -> scripts/t137_qwen_coin_sweep.sh d1/d2",
    "notes": "REGISTERED 10-01 15:00 before any Qwen coin arm ran (docs/notes/t137_qwen_coin_sweep_2026-10-01.md). No serving-path change. Workloads hiloc4800QXS/QS/Q8 cut with Qwen's tokenizer from the same sequence; reader tools/t136_analysis.py --phase qwengrid.",
    "order": 4
@@ -3281,7 +3281,7 @@
   {
    "id": "T138",
    "priority": "P1",
-   "status": "llama: measurable at anchor B=4 (2/2); qwen after T137",
+   "status": "qwen d1 partial: a load HELPS neighbours at anchor load",
    "title": "WHAT ONE LOAD COSTS THE OTHERS (off-engine, from the coin arms): the delay a neighbour's load adds to a request compared with that neighbour's recompute -- proposition 3's two terms, measured",
    "why": "Proposition 3 (the engine's rule: recompute if T_rec + D_GPU < T_load + D_tier) has no evidence. In a coin arm each request's neighbours load or recompute by a coin, so the number of loading neighbours is randomised: the dependence of a request's TTFT on it is the externality D_tier - D_GPU per neighbour, read from arms already banked, with no GPU time.",
    "passes_if": "a per-neighbour estimate with a bootstrap interval for each (B, load) state from T136's banked coin arms, the same sign in both sessions; reported per state and per hit length. A measurable externality (interval clear of zero in at least one state in both sessions) is the input T92 needs.",
@@ -3297,9 +3297,9 @@
    "machine_hours": 0.0,
    "work_hours": 4.0,
    "start": "Thu 10-01 22:30",
-   "eta_end": "Sat 10-03 09:00",
+   "eta_end": "Sat 10-03 11:00",
    "runner": "off-engine: tools/t138_externality.py lm_c1 [lm_c2] --phase llama (and lm_d1 lm_d2 --phase qwengrid for T137's arms)",
-   "notes": "REGISTERED 10-01 15:00 on the user's 'yes' (candidate 4). Analysis only; the estimator and its null (a permutation of the neighbours' sides) are written and tested on a synthetic engine before any banked arm is read. | 10-01 22:35, BEFORE any banked arm was read: tools/t138_externality.py + tests/test_t138_externality.py. Neighbours = the schedule's index window (i +/- (c-1), c = the in-flight level per index), never measured times (the client is closed-loop, so arrival times depend on the coin). THE INTERVAL IS CHANGED from the bootstrap named above to beta +/- 1.96 x the re-randomisation null's SD: on the synthetic engine (50 runs each) the moving-block bootstrap covered the truth in 86 % and called 14 % of no-spillover runs significant; the null-width interval covered 94 % / 100 %. The bootstrap is printed as secondary only. | 10-01 22:36 SESSION c1 (Llama, 16 arms, all valid: load share 0.49-0.53, 912-980 exposed requests per arm): ms of TTFT per neighbour that loads instead of recomputing, pooled per state -- B=4 anchor +388 [+252, +525] p<0.001; B=8 anchor +58 [-38, +154] p 0.24; B=4 deep +959 [+323, +1,595] p 0.003; B=8 deep +686 [+138, +1,233] p 0.015. A neighbour's load costs the others MORE than its recompute in 3 of 4 states; smaller at B=8. ONE session: the registered reading is PENDING on c2. | 10-02 12:24 TWO SESSIONS (Llama, 32 arms, all valid). REGISTERED READING: A MEASURABLE EXTERNALITY at the anchor load, B=4: +388 [+252, +525] (c1) and +221 [+94, +349] (c2) ms of TTFT per neighbour that loads instead of recomputing. Not measurable elsewhere: B=8 anchor +58 / +14 (both unresolved); deep waiting B=4 +959 (resolved) / -148; B=8 +686 (resolved) / +37 -- c1's deep-waiting effects did not repeat. Qwen (T137's arms) is the case that matters for T92: there loading is faster for the request itself.",
+   "notes": "REGISTERED 10-01 15:00 on the user's 'yes' (candidate 4). Analysis only; the estimator and its null (a permutation of the neighbours' sides) are written and tested on a synthetic engine before any banked arm is read. | 10-01 22:35, BEFORE any banked arm was read: tools/t138_externality.py + tests/test_t138_externality.py. Neighbours = the schedule's index window (i +/- (c-1), c = the in-flight level per index), never measured times (the client is closed-loop, so arrival times depend on the coin). THE INTERVAL IS CHANGED from the bootstrap named above to beta +/- 1.96 x the re-randomisation null's SD: on the synthetic engine (50 runs each) the moving-block bootstrap covered the truth in 86 % and called 14 % of no-spillover runs significant; the null-width interval covered 94 % / 100 %. The bootstrap is printed as secondary only. | 10-01 22:36 SESSION c1 (Llama, 16 arms, all valid: load share 0.49-0.53, 912-980 exposed requests per arm): ms of TTFT per neighbour that loads instead of recomputing, pooled per state -- B=4 anchor +388 [+252, +525] p<0.001; B=8 anchor +58 [-38, +154] p 0.24; B=4 deep +959 [+323, +1,595] p 0.003; B=8 deep +686 [+138, +1,233] p 0.015. A neighbour's load costs the others MORE than its recompute in 3 of 4 states; smaller at B=8. ONE session: the registered reading is PENDING on c2. | 10-02 12:24 TWO SESSIONS (Llama, 32 arms, all valid). REGISTERED READING: A MEASURABLE EXTERNALITY at the anchor load, B=4: +388 [+252, +525] (c1) and +221 [+94, +349] (c2) ms of TTFT per neighbour that loads instead of recomputing. Not measurable elsewhere: B=8 anchor +58 / +14 (both unresolved); deep waiting B=4 +959 (resolved) / -148; B=8 +686 (resolved) / +37 -- c1's deep-waiting effects did not repeat. Qwen (T137's arms) is the case that matters for T92: there loading is faster for the request itself. | 10-02 19:38 QWEN, session d1 PARTIAL (11 of 16 arms, all valid): at the anchor load the sign is the OPPOSITE of Llama's -- a neighbour that loads instead of recomputing makes each other request FASTER: B=4 -92 ms [-145, -38] p 0.001, B=8 -86 [-122, -49] p < 0.001; deep waiting unresolved (-42 [-358, +274], -14 [-218, +190]). So on BOTH models the externality has the sign of the request's own interest (Llama: loading slower for the request and for its neighbours; Qwen: faster for both): no trade-off for an engine-wide rule to arbitrate in these states. One session, partial: pending d1's last five arms and d2.",
    "order": 3
   }
  ],
