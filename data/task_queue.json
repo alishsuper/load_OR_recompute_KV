@@ -3236,7 +3236,7 @@
   {
    "id": "T136",
    "priority": "P1",
-   "status": "running -- c1 done; c2 llama 9/16 banked; ends ~Fri 13:00",
+   "status": "running -- 33/34 banked; llama INCONCLUSIVE (2 sessions)",
    "title": "THE LENGTH x BATCH SWEEP: proposition 1's direct test -- where recompute and load cross as the cached length and the batch vary, at a quiet and a busy SSD",
    "why": "Slide 7 shows the paths cross between two loads, but from two kinds of run; the sweep measures both paths in the SAME runs over the professors' two variables (token length, GPU load) and reads the break-even directly.",
    "passes_if": "the measured crossing length moves with the batch and with the SSD's waiting reads (proposition 1 confirmed).",
@@ -3280,7 +3280,7 @@
   {
    "id": "T138",
    "priority": "P1",
-   "status": "session c1 read: load costs others more; c2 Fri ~13:30",
+   "status": "llama: a load costs neighbours more at anchor B=4, 2/2",
    "title": "WHAT ONE LOAD COSTS THE OTHERS (off-engine, from the coin arms): the delay a neighbour's load adds to a request compared with that neighbour's recompute -- proposition 3's two terms, measured",
    "why": "Proposition 3 (the engine's rule: recompute if T_rec + D_GPU < T_load + D_tier) has no evidence. In a coin arm each request's neighbours load or recompute by a coin, so the number of loading neighbours is randomised: the dependence of a request's TTFT on it is the externality D_tier - D_GPU per neighbour, read from arms already banked, with no GPU time.",
    "passes_if": "a per-neighbour estimate with a bootstrap interval for each (B, load) state from T136's banked coin arms, the same sign in both sessions; reported per state and per hit length. A measurable externality (interval clear of zero in at least one state in both sessions) is the input T92 needs.",
