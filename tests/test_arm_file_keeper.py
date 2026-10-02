@@ -94,6 +94,51 @@ class TheKeeper(unittest.TestCase):
             self.assertNotIn("results/prefetch_ceiling/lm_x1.json", tracked)
 
 
+class ItNeverSweepsUpSomeoneElsesStagedFile(unittest.TestCase):
+    """10-02 23:27: a session staged data/task_queue.json in the same second as the keeper's commit -- after the keeper's
+    status read had found the tree clean -- and the keeper's whole-index commit carried it under "arm file(s) banked"
+    (19030e4). The race is reproduced with a `git` on PATH that stages another file at the keeper's own `git add`."""
+
+    def test_a_file_staged_during_its_commit_stays_staged_and_out_of_its_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            real = subprocess.run(["which", "git"], capture_output=True, text=True).stdout.strip()
+            sh = lambda *a: subprocess.run(a, cwd=tmp, env=env, capture_output=True, text=True)
+            sh("git", "init", "-q", "-b", "main")
+            sh("git", "config", "user.email", "t@t"); sh("git", "config", "user.name", "t")
+            for d in ("results/prefetch_ceiling", "logs", "tools", "bin"):
+                os.makedirs(os.path.join(tmp, d), exist_ok=True)
+            open(os.path.join(tmp, "queue.json"), "w").write("old")
+            open(os.path.join(tmp, ".gitignore"), "w").write("logs/\nbin/\n.raced\n")
+            import shutil
+            shutil.copy(KEEPER, os.path.join(tmp, "tools", "arm_file_keeper.sh"))
+            sh("git", "add", "-A"); sh("git", "commit", "-qm", "seed")
+            # the racing session: at the keeper's first `git add`, another file is edited and staged
+            wrapper = os.path.join(tmp, "bin", "git")
+            open(wrapper, "w").write('#!/bin/bash\nif [ "$1" = add ] && [ ! -f .raced ]; then touch .raced; echo new > queue.json; '
+                                     + real + ' add queue.json; fi\nexec ' + real + ' "$@"\n')
+            os.chmod(wrapper, 0o755)
+            open(os.path.join(tmp, "results", "prefetch_ceiling", "lm_x1.json"), "w").write("{}")
+            open(os.path.join(tmp, "logs", "t999_chain.log"), "w").write("12:00:00   BANKED lm_x1\n")
+            p = subprocess.Popen(["bash", "tools/arm_file_keeper.sh", "1"], cwd=tmp, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, env=dict(env, PATH=os.path.join(tmp, "bin") + ":" + env["PATH"]))
+            try:
+                subprocess.run(["sleep", "3"])
+            finally:
+                p.terminate(); p.wait(timeout=10)
+            self.assertTrue(os.path.exists(os.path.join(tmp, ".raced")), "the race was not exercised")
+            in_commit = sh("git", "show", "--name-only", "--format=", "HEAD").stdout.split()
+            self.assertEqual(in_commit, ["results/prefetch_ceiling/lm_x1.json"], "the keeper's commit holds only its own file")
+            self.assertEqual(sh("git", "diff", "--cached", "--name-only").stdout.split(), ["queue.json"],
+                             "the other session's file is still staged, for its own commit")
+
+    def test_the_commit_and_the_reset_are_limited_to_its_own_paths(self):
+        t = read()
+        self.assertIn('<noreply@anthropic.com>" -- $TO_ADD >>"$LOG" 2>&1; then', t)
+        self.assertIn("git reset -q -- $TO_ADD", t)
+        self.assertNotRegex(t, r"git reset -q 2>")
+
+
 class ItsShape(unittest.TestCase):
     def test_it_only_ever_adds_paths_under_results_prefetch_ceiling(self):
         t = read()

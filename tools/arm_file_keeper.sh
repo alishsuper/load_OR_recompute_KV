@@ -50,13 +50,18 @@ while true; do
   done
   [ -z "$TO_ADD" ] && continue
 
+  # THE COMMIT IS LIMITED TO ITS OWN PATHS (`-- $TO_ADD`). 10-02 23:27: a queue update was staged by a session in the same
+  # second as this commit -- after the status read above had found the tree clean -- and a commit of the whole index swept it
+  # into "arm file(s) banked" (19030e4). The content was right and the message was not. With a pathspec, whatever anyone else
+  # has staged stays staged for its own commit.
   # shellcheck disable=SC2086
   if git add $TO_ADD 2>>"$LOG" && git commit -q -m "arm file(s) banked:$NAMES -- committed by tools/arm_file_keeper.sh inside the cool-down so the next arm stamps a clean tree
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>" >>"$LOG" 2>&1; then
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>" -- $TO_ADD >>"$LOG" 2>&1; then
     say "committed:$NAMES ($(git rev-parse --short HEAD))"
   else
     say "COMMIT FAILED for$NAMES -- left in the tree for a human"
-    git reset -q 2>/dev/null
+    # shellcheck disable=SC2086
+    git reset -q -- $TO_ADD 2>/dev/null                 # unstage only what this keeper staged
   fi
 done
