@@ -3236,7 +3236,7 @@
   {
    "id": "T136",
    "priority": "P1",
-   "status": "running -- c1 llama 16/16 VALID; qwen control, then c2",
+   "status": "running -- c1 done; c2 llama 9/16 banked; ends ~Fri 13:00",
    "title": "THE LENGTH x BATCH SWEEP: proposition 1's direct test -- where recompute and load cross as the cached length and the batch vary, at a quiet and a busy SSD",
    "why": "Slide 7 shows the paths cross between two loads, but from two kinds of run; the sweep measures both paths in the SAME runs over the professors' two variables (token length, GPU load) and reads the break-even directly.",
    "passes_if": "the measured crossing length moves with the batch and with the SSD's waiting reads (proposition 1 confirmed).",
@@ -3250,7 +3250,7 @@
    "machine_hours": 32.0,
    "work_hours": 6.0,
    "start": "Thu 10-01 09:51",
-   "eta_end": "Fri 10-02 13:30",
+   "eta_end": "Fri 10-02 13:00",
    "runner": "scripts/gated_t136_launch.sh (armed 09-30 22:24, waits for T133 FINISHED) -> scripts/t136_coin_sweep.sh c1/c2",
    "notes": "09-30 22:00 the user's go on: coin mode (P(load)=0.5 per hit, keyed on the request id + a per-session seed), lengths ~1,700/3,400/6,800/~8,000 (10,200 replaced: Llama-2's 8,192-token window and the 65,536-token KV at B=8), B 4/8, loads stoch_a/stoch_a_w32, 1,000 requests per arm, 16 Llama cells + 1 Qwen control, TWO sessions. Readout registered in docs/notes/t136_sweep_design_2026-09-30.md before any run.",
    "order": 3
@@ -3271,8 +3271,8 @@
    ],
    "machine_hours": 19.0,
    "work_hours": 3.0,
-   "start": "Fri 10-02 14:00",
-   "eta_end": "Sat 10-03 09:00",
+   "start": "Fri 10-02 13:30",
+   "eta_end": "Sat 10-03 08:30",
    "runner": "scripts/gated_t137_launch.sh (waits for T136 FINISHED) -> scripts/t137_qwen_coin_sweep.sh d1/d2",
    "notes": "REGISTERED 10-01 15:00 before any Qwen coin arm ran (docs/notes/t137_qwen_coin_sweep_2026-10-01.md). No serving-path change. Workloads hiloc4800QXS/QS/Q8 cut with Qwen's tokenizer from the same sequence; reader tools/t136_analysis.py --phase qwengrid.",
    "order": 5
