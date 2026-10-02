@@ -2291,10 +2291,10 @@
    ],
    "machine_hours": 9.0,
    "work_hours": 8.0,
-   "start": "Sat 10-03 10:45",
-   "eta_end": "Sat 10-03 20:15",
+   "start": "Sat 10-03 16:30",
+   "eta_end": "Sun 10-04 02:00",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge.",
-   "order": 5
+   "order": 6
   },
   {
    "id": "T93",
@@ -2432,15 +2432,15 @@
    ],
    "machine_hours": 6.0,
    "work_hours": 4.0,
-   "start": "Sat 10-03 20:45",
-   "eta_end": "Sun 10-04 03:15",
+   "start": "Sun 10-04 02:30",
+   "eta_end": "Sun 10-04 09:00",
    "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all. | 10-01 (user: 'T92 first then T97'): UNHELD -- off-engine part (find a public trace's reuse statistics, fit the generator) Fri-Sat; the run follows T92. The arms are to be re-registered in the current frame (LMCache as shipped / K=4096 / the scheduler-side rule on the production-shaped workload) before the run.",
-   "order": 6
+   "order": 7
   },
   {
    "id": "T139",
    "priority": "P2",
-   "status": "planned -- build Sat, one session Sun (user 10-01)",
+   "status": "armed -- waits for T137 FINISHED; one session (v1)",
    "title": "A MULTI-TURN CONVERSATION WORKLOAD (ShareGPT-shaped): LMCache as shipped / K=4096 / the rule where the cached prefix GROWS turn by turn -- a second reuse structure, and the one two of the ten closest works evaluate on",
    "why": "Every arm so far comes from one generator (Wikipedia documents, SQuAD questions, two documents per request): a cached prefix is exactly one or two documents long. A labmate raised 'different datasets' (user, 10-01). The text does not change our timings; the STRUCTURE does: in a conversation the prefix grows each turn, so one run carries many hit lengths. MTDS and CachedAttention evaluate on ShareGPT.",
    "passes_if": "VALID as T118 (every arm banks with hits, timers on, joins intact, the rule deciding, p in 100-700) AND the rule ties or beats K=4096 on the mean at both loads (rule - K <= +300 ms): the rule's result is not specific to the two-document structure.",
@@ -2452,13 +2452,13 @@
    "risks": [
     13
    ],
-   "machine_hours": 6.0,
+   "machine_hours": 5.5,
    "work_hours": 5.0,
-   "start": "Sun 10-04 03:45",
-   "eta_end": "Sun 10-04 10:15",
-   "runner": "to be built Sat 10-03 (T118's runner on the new workload)",
-   "notes": "REGISTERED 10-01 16:00 on the user's 'sounds good'. Off-engine Sat: obtain the dataset (or build the synthetic form), cut to the model's window, check the hit-length distribution; the arms' full registration is completed before the run. One session for the 10-09 deck; sessions 2-3 after the meeting.",
-   "order": 7
+   "start": "Sat 10-03 10:30",
+   "eta_end": "Sat 10-03 16:00",
+   "runner": "scripts/gated_t139_launch.sh (waits for T137 FINISHED) -> scripts/t139_conv_rule.sh v1",
+   "notes": "REGISTERED 10-01 16:00 on the user's 'sounds good'. Off-engine Sat: obtain the dataset (or build the synthetic form), cut to the model's window, check the hit-length distribution; the arms' full registration is completed before the run. One session for the 10-09 deck; sessions 2-3 after the meeting. | 10-03 00:40 BUILT AND REGISTERED before any arm (docs/notes/t139_conversation_workload_2026-10-03.md): workload data/workload/sgchat1200 from RyokoAI/ShareGPT52K (CC0, the raw file) by tools/conv_workload.py -- 150 conversations interleaved, first 1,000 requests: mean 2,821 tokens, 690 hits (514 below 4,096 / 176 at or above), >= 360,106 tokens and >= 70,392 new tokens between a conversation's turns (GPU KV 65,536; CPU tier ~65,500 per rank). Moved into the slot after T137 (Sat ~10:30) because it is the next task that is built and approved; T92 waits for the user's decision (no trade-off found on either model).",
+   "order": 5
   },
   {
    "id": "T99",

@@ -149,6 +149,31 @@ class Validity(unittest.TestCase):
                 self.assertEqual(v, "INVALID", reason); self.assertIn(reason, why)
 
 
+class TheValidityBand(unittest.TestCase):
+    """10-03 (T139): the effect gate's floor is 100 us/token since 10-01; T118's sessions were judged at 150. The band is an
+    option so a later task's reader agrees with the gate that judged its arms, and T118's default does not move."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory(); self.addCleanup(self.tmpdir.cleanup)
+        self.tree = Tree(self.tmpdir.name); self.addCleanup(setattr, A, "ROOT", REPO)
+
+    def test_a_price_between_the_two_floors_is_invalid_at_150_and_valid_at_100(self):
+        rows = session(self.tree)
+        rows["lz_s8b4"]["sched"].update(p_us=130)
+        v, why = A.validity(rows)
+        self.assertEqual(v, "INVALID"); self.assertIn("outside 150-700", why)
+        self.assertEqual(A.validity(rows, (100, 700))[0], "VALID")
+        rows["lz_s8b4"]["sched"].update(p_us=90)
+        v, why = A.validity(rows, (100, 700))
+        self.assertEqual(v, "INVALID"); self.assertIn("outside 100-700", why)
+
+    def test_the_default_on_the_command_line_is_t118s(self):
+        with open(os.path.join(REPO, "tools", "t118_analysis.py")) as fh:
+            src = fh.read()
+        self.assertIn('ap.add_argument("--p-floor", type=int, default=150', src)
+        self.assertIn("validity(rows, (a.p_floor, 700))", src)
+
+
 class TheOutput(unittest.TestCase):
     def test_the_registration_prints_first_and_names_the_criterion(self):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
