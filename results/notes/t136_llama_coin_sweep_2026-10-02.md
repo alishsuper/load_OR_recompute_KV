@@ -25,8 +25,9 @@ hit ("above the range"); under deep waiting the point estimates change sign seve
 | 6,656 (L) | +735 | +1,020 | +420 | +1,470 |
 | 7,936 (L8) | +2,965 | +2,712 | +1,657 | +1,871 * |
 
-* From ~3,300 tokens up recompute is faster in all 24 anchor-load groups of both sessions, 14 of them with the interval clear
-  of zero; the two longest hit lengths have ~40 requests a side (two-document hits are rare) and wide intervals.
+* From ~3,300 tokens up recompute is faster in all 20 anchor-load groups of both sessions, 10 of them with the interval clear
+  of zero (with the 1,536-token hits of the 3,400-token workload: 24 groups, 14 clear); the two longest hit lengths have ~40
+  requests a side (two-document hits are rare) and wide intervals.
 * The rule's priced difference (logged per lookup, pr_load - pr_rec) has the measured SIGN at every one of those points, and
   the size within about a factor of two (e.g. 3,328 tokens, B=4: predicted +1,387 / +1,224, measured +1,411 / +694).
 * The same hit length gives different differences in different workloads (1,536 tokens: tie in XS, +170-420 in S), so the hit
@@ -43,7 +44,7 @@ and is not reported as a finding.
 ## Offline scores from the same arms (IPW, each policy's own footprint omitted; reported, not judged)
 
 At the anchor load never-load is the best fixed threshold in every S / L / L8 cell of both sessions, and the rule's
-would-choice is within ~0-6 % of it (c1: 4,422 vs 4,235; 1,957 vs 1,858; 9,050 vs 8,776; 5,027 vs 4,785; 10,307 vs 10,163;
+would-choice lands between 4 % better and 5 % worse than it (c1: 4,422 vs 4,235; 1,957 vs 1,858; 9,050 vs 8,776; 5,027 vs 4,785; 10,307 vs 10,163;
 7,268 vs 7,129 -- c2: 4,370 vs 4,457; 1,822 vs 1,897; 9,257 vs 9,226; 5,255 vs 5,207; 10,639 vs 10,542; 7,450 vs 7,268).
 
 ## The Qwen control cell (6,800 tokens, deep waiting, B=4): the other regime
