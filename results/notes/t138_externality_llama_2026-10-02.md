@@ -42,3 +42,27 @@ session c1's two resolved effects did not repeat in c2 and do not count.
 ## For the register
 First evidence for proposition 3 (C10 / C6): "at the anchor load with B=4 a load delays each neighbouring request by 0.2-0.4 s
 more than a recompute would (two sessions)". Never "loads delay the others" without the state; never the deep-waiting numbers.
+
+---
+
+# ADDENDUM 2026-10-03 09:32 -- Qwen (T137's 32 coin arms, two sessions): the OPPOSITE sign
+
+`tools/t138_externality.py lm_d1 lm_d2 --phase qwengrid`, all 32 arms valid (neighbours' load share 0.49-0.51).
+
+| state | d1 | d2 | registered reading |
+|---|---|---|---|
+| anchor, B=4 | -118 [-174, -63], p < 0.001 | -188 [-242, -134], p < 0.001 | MEASURABLE: a load costs the others LESS |
+| anchor, B=8 | -140 [-183, -97], p < 0.001 | -124 [-163, -85], p < 0.001 | MEASURABLE: a load costs the others LESS |
+| deep waiting, B=4 | -29 [-355, +298] | -662 [-1,041, -282] | not measurable (d1 unresolved) |
+| deep waiting, B=8 | -65 [-367, +237] | -652 [-1,007, -297] | not measurable (d1 unresolved) |
+
+On Qwen a neighbour that LOADS instead of recomputing makes each other request ~120-190 ms faster at the anchor load: a load
+keeps the GPU free, a recompute occupies it. So across the two models the externality has the sign of the request's own
+interest in every measured state: on Llama (anchor, B=4) loading is slower for the request and slower for its neighbours; on
+Qwen loading is faster for both. The per-request rule and an engine-wide rule agree in these states.
+
+**Where they would NOT agree -- found the same day, in T139 (results/notes/t139_conversation_workload_s1_2026-10-03.md):** on
+Llama under deep waiting, with long hits, recomputing is right for the request (T136) and wrong for the engine -- the rule arm
+ran 377 ms slower even on requests both arms served identically, because its recomputes saturated the GPU. That is D_GPU under
+saturation, the term this estimator could not resolve on the document workload (c1 +959, c2 -148). Proposition 3's trade-off
+exists; it lives where the GPU is the saturated resource.
