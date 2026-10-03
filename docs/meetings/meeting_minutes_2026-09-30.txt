@@ -1,0 +1,55 @@
+260 930 -Meeting Minutes
+Prof. Du
+   Research scope and innovation
+   ⬧   Restricting the hardware assumptions for topology awareness to a
+        single node (GPU –CPU –storage) may be too limiting. It would be
+        better to begin with blue -sky thinking when planning the research,
+        then review relevant papers and identify useful techniques or
+        algorithms to develop a research contribution with clear novelty and
+        significant results.
+   C ost benefit analysis
+   ⬧    GPU memory
+   ⬧    CPU memory => shared by multiple GPU
+   ⬧    Storage => shared by multiple CPU
+    Consider the capacity, size, and the store/access operation
+    Consider the hit rate% for the cost analysis (e.g. the cache in storage
+       also part o f cost )
+   A model trained on specific datasets may be applicable to particular
+   domains.
+   A KV cache has value whenever it produces a cache hit, regardless of its
+   length.
+   The interactions among GPUs, CPUs, and SSDs are complex. Each stage
+   offers opportunities for distinct research topics.
+   Key research questions
+   ⬧    Do we need to cache? What should we cache?
+   ⬧    Where should we cache? Proactive caching requires deciding where
+        to place cached data, and this decision must align with the cost      –
+        benefit analysis.
+   ⬧    Which cached items should we migrate? Should they be promoted to
+        a higher tier, demoted to a lower tier, or deleted/evicted? Which tier
+        should they move to? )
+   About prefix -cache basel ine:
+   ⬧   Trie struc ture (prefix tree structure )
+   ⬧    C ache all different prefix
+   ⬧    All in GP U memory
+   ⬧    LRU being used for demotion
+   ⬧    Once a hit move to GPU memory
+The model for research highlight s:
+⬧   Index (to identi fy the potential cache hit ) => use d for search the
+    prefix from CPU/GPU/ storage : single index or mu ltiple ind ices? Where
+    to sto re the index data ?
+⬧   Access cache or recompute?       => To identify how long it worth to
+    access the cache.
+⬧   What is the cost to access it?
+⬧   Benefit in re al time:
+    ⬧   GPU memory limitation
+    ⬧    GPU computing power
+Key research questions
+⬧    Do we need to cache? What should we cache?
+⬧   Where should we cache? Proactive caching requires deciding where
+    to place cached data, and this decision must align with the cost       –
+    benefit analysis.
+⬧   Which cached items should we migrate? Should they be promoted to
+    a higher tier, demoted to a lower tier, or deleted/evicted? Which tier
+    should they move to?
+
