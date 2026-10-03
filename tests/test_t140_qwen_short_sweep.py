@@ -153,5 +153,43 @@ class TheLauncher(unittest.TestCase):
             self.assertNotIn(word, read(L))
 
 
+class TheSecondSessionsLauncher(unittest.TestCase):
+    """10-04 03:30: e1 showed the six q6 cells can never be valid on this stack (every load CPU-only, the SSD term never
+    engages, each refused by the end gate), and a keeper alert on a q11 cell (a 300-request timing artefact; the arm banked)
+    stopped e2 before it began. T140B runs e2 on the six q11 cells only, behind T140's marker; T97 waits on T140B's marker."""
+    LB = "scripts/gated_t140b_launch.sh"
+
+    def test_it_waits_on_t140s_marker_and_runs_e2_on_the_q11_cells_only(self):
+        t = read(self.LB)
+        self.assertIn('until grep -q "=== T140 FINISHED" logs/t140_launch.log', t)
+        self.assertIn('grep -qE "=== T140 NOT RUN" logs/t140_launch.log', t)
+        self.assertIn('export RLKV_T140_CELLS="q11_s8b4 q11_s8b8 q11_s16b4 q11_s16b8 q11_s32b4 q11_s32b8"', t)
+        self.assertLess(t.index("export RLKV_T140_CELLS"), t.index('for SESSION in "e2 137 reverse"; do'))
+        self.assertNotIn('"e1 136 forward"', t)
+        self.assertIn("RUNNER=scripts/t140_qwen_short_sweep.sh", t)
+        self.assertLess(t.index('bash "$RUNNER"'), t.index("=== T140B FINISHED"))
+        self.assertIn("tools/t136_analysis.py lm_e1 lm_e2 --phase qwenshort", t)
+
+    def test_the_runner_reads_the_cell_filter(self):
+        t = read(R)
+        self.assertIn('if [ -n "${RLKV_T140_CELLS:-}" ]; then case " $RLKV_T140_CELLS " in *" ${1#$LMP} "*) ;;', t)
+
+    def test_from_the_hold_to_the_gate_it_is_t140s_launcher(self):
+        cut = lambda x: x[x.index("HELD=0"):x.index('say "gate passed')]
+        ours = cut(read(self.LB))
+        for a, b in (("T140B_HOLD", "T140_HOLD"), ("before T140B starts", "before T140 starts"), ("T140B is NOT started", "T140 is NOT started"),
+                     ("t140b qwen short-hit coin sweep (e2 seed 137, q11 cells only)", "t140 qwen short-hit coin sweep (e1 seed 136, e2 seed 137)"),
+                     ("=== T140B NOT RUN", "=== T140 NOT RUN"), ("ARM_ALERT.handled_t140b_", "ARM_ALERT.handled_t140_"), ("[t140b]", "[t140]")):
+            ours = ours.replace(a, b)
+        self.assertEqual(ours.replace('export RLKV_T140_CELLS="q11_s8b4 q11_s8b8 q11_s16b4 q11_s16b8 q11_s32b4 q11_s32b8"\n', ""), cut(read(L)))
+
+    def test_no_merge_parses_not_named_like_a_runner_and_names_no_engine(self):
+        t = read(self.LB)
+        for word in ("git merge", "git reset", "BRANCH=", "commit -q -F", "vllm" + " serve", "bench_" + "client"):
+            self.assertNotIn(word, t, word)
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, self.LB)]).returncode, 0)
+        self.assertIsNone(re.match(r"t[0-9]", os.path.basename(self.LB)))
+
+
 if __name__ == "__main__":
     unittest.main()

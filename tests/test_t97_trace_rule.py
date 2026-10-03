@@ -8,7 +8,8 @@ Pinned, and why:
     reused, the hot system prompt is exempt, nothing was forced; its hits split around K=4096 and the first 300 requests carry
     both sides (where the effect gate first judges the K arm); nothing is truncated and the half of the trace that does not fit
     the 8k window is counted, not hidden;
-  * the launcher waits on T140's FINISHED marker, merges nothing, runs two sessions, and from the hold on is T139's launcher.
+  * the launcher waits on T140B's FINISHED marker (the sweep's second session, q11 cells only), merges nothing, runs two
+    sessions, and from the hold on is T139's launcher.
 """
 import json
 import os
@@ -85,10 +86,10 @@ class TheRunner(unittest.TestCase):
 
 
 class TheLauncher(unittest.TestCase):
-    def test_it_waits_on_t140s_finished_marker_and_merges_nothing(self):
+    def test_it_waits_on_t140bs_finished_marker_and_merges_nothing(self):
         t = read(L)
-        self.assertIn('until grep -q "=== T140 FINISHED" logs/t140_launch.log', t)
-        self.assertIn('grep -qE "=== T140 NOT RUN" logs/t140_launch.log', t)
+        self.assertIn('until grep -q "=== T140B FINISHED" logs/t140b_launch.log', t)
+        self.assertIn('grep -qE "=== T140B NOT RUN" logs/t140b_launch.log', t)
         self.assertIn("RUNNER=scripts/t97_trace_rule.sh", t)
         for word in ("git merge", "git reset", "BRANCH=", "commit -q -F"):
             self.assertNotIn(word, t, word)

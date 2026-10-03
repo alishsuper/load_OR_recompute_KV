@@ -2416,7 +2416,7 @@
   },
   {
    "id": "T97",
-   "status": "built 10-03; armed behind T140; p1+p2 Sun ~10:00 -> 17:30",
+   "status": "armed behind T140B; p1+p2 Sun ~08:00 -> 15:30",
    "priority": "P2",
    "title": "A PRODUCTION-DERIVED TRACE through the generator: match the reuse statistics of a public serving trace (the ATC'25 Aliyun figures, or a Mooncake trace) and run the Llama ladder on it",
    "why": "Risk 13: on production traces a DRAM cache of 2-4x HBM reaches the ideal hit rate, so the SSD tier may be unnecessary for the common workload; T85 covered three structures from our own generator only. One production-shaped trace is the minimum the paper needs to say 'synthetic and production-shaped'.",
@@ -2432,8 +2432,8 @@
    ],
    "machine_hours": 6.0,
    "work_hours": 4.0,
-   "start": "Sun 10-04 10:00",
-   "eta_end": "Sun 10-04 17:30",
+   "start": "Sun 10-04 08:00",
+   "eta_end": "Sun 10-04 15:30",
    "notes": "PLANNED 09-13. Off-engine first (obtain the trace statistics, fit the generator); then cpu-only / disk / both on Llama. | 09-14: held for the minimal-write week; runs on the new drive after T101, or on the Crucial only if the ask is refused and the guard is green. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | status in full (09-21): held -- not before the 10-02 meeting (the drive hold of 09-14 was lifted 09-20) | 09-22: re-dated -- the 10-02 meeting became a PRESENTATION in the week of 09-28 on a day the user will confirm, so 'after 10-02' no longer names the right boundary. | 09-23: re-dated again -- the meeting is FRI 10-02, so the original boundary was right after all. | 10-01 (user: 'T92 first then T97'): UNHELD -- off-engine part (find a public trace's reuse statistics, fit the generator) Fri-Sat; the run follows T92. The arms are to be re-registered in the current frame (LMCache as shipped / K=4096 / the scheduler-side rule on the production-shaped workload) before the run. | 10-03 22:10: BUILT -- Mooncake FAST'25 conversation trace, workload mcconv1000s (spread order, 197 session hits per 1,000; 8 hits in 10 are the GPU-resident system prompt -- the risk-13 half-answer needs no GPU); runner scripts/t97_trace_rule.sh (T118's Llama half), launcher gated_t97_launch.sh waits on '=== T140 FINISHED', two sessions p1 p2; registration docs/notes/t97_trace_workload_2026-10-03.md.",
    "order": 5
   },
@@ -2464,7 +2464,7 @@
   {
    "id": "T140",
    "priority": "P1",
-   "status": "armed -- waits for T139 session 3; e1 then e2",
+   "status": "e1 done: 6 q11 VALID, 6 q6 INVALID (CPU-only); e2 q11 ~04:00",
    "title": "THE SHORT-HIT COIN SWEEP ON QWEN2.5: hits of 256 / 512 / 1,024 tokens at three loads -- the break-even T137 put below 768 tokens, resolved and watched moving with the waiting",
    "why": "T137 found loading faster at every hit from 768 tokens up at the anchor load, and the 768-token point moving to a tie under deep waiting in both sessions -- proposition 1's moving break-even, on points whose intervals include zero. This grid sits on the break-even with a middle load added. The user's go, 10-03.",
    "passes_if": "in BOTH sessions the crossing index is non-decreasing from the anchor to the middle to the deep load with at least one rise, at each B (proposition 1 confirmed on resolved points); prediction (a): load faster at every hit at the anchor load.",
@@ -2478,9 +2478,9 @@
    "machine_hours": 11.5,
    "work_hours": 3.0,
    "start": "Sat 10-03 21:45",
-   "eta_end": "Sun 10-04 09:15",
+   "eta_end": "Sun 10-04 07:45",
    "runner": "scripts/gated_t140_launch.sh (waits for T139 SESSION 3 FINISHED) -> scripts/t140_qwen_short_sweep.sh e1/e2",
-   "notes": "REGISTERED 10-03 17:00 before any arm (docs/notes/t140_qwen_short_sweep_2026-10-03.md). Workloads hiloc4800Q600 / Q1100 (Qwen tokens); reader tools/t136_analysis.py --phase qwenshort (verdict_short).",
+   "notes": "REGISTERED 10-03 17:00 before any arm (docs/notes/t140_qwen_short_sweep_2026-10-03.md). Workloads hiloc4800Q600 / Q1100 (Qwen tokens); reader tools/t136_analysis.py --phase qwenshort (verdict_short). | 10-04 03:35: e1 COMPLETE -- the six q6 cells (600-token prompts) are INVALID by design on this stack: every load CPU-only, SSD never read, each refused by the end gate (results/invalid/); the six q11 cells banked (levels ~7 disk / 204 cpu-only / 8 mixed: a CPU-tier-vs-recompute result in substance). The keeper's 300-request alert on q11 cells is a timing artefact (end gate passes). e2 skipped by that alert; T140B (gated_t140b_launch.sh) runs e2 on the q11 cells only.",
    "order": 4
   },
   {

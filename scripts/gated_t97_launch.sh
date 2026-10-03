@@ -1,7 +1,8 @@
 #!/bin/bash
 # T97 LAUNCHER (2026-10-03) -- the rule on the production-shaped trace, TWO sessions (suffixes p1, p2) back to back, chained
-# behind T140 so the GPUs do not idle when the short-hit Qwen sweep ends Sunday morning. Built for LATER, so it waits on the
-# previous marker (the 09-25 lesson): T140's launcher writes "=== T140 FINISHED".
+# behind T140B (the sweep's second session on the q11 cells) so the GPUs do not idle when it ends. Built for LATER, so it waits
+# on the previous marker (the 09-25 lesson): T140B's launcher writes "=== T140B FINISHED". (10-03 it waited on T140's own
+# marker; T140 e2 was skipped by a keeper alert and T97's first arming was refused by the same alert at 02:49.)
 #
 # No merge: no serving-path change. Everything from the hold on is T139's launcher (the test diffs it): the quiet wait,
 # ARM_ALERT / DRIVE_HOLD / dirty-tree checks, ONE chain gate with the one-time responder for a RED suite, then the sessions.
@@ -15,16 +16,16 @@ stop() { say "ABORT: $1"; echo "=== T97 NOT RUN: $1 ===" >> "$LOG"; echo "T97_LA
 cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 
-say "armed; waiting for T140's FINISHED marker in logs/t140_launch.log"
+say "armed; waiting for T140B's FINISHED marker in logs/t140b_launch.log (e2 on the q11 cells)"
 TRIES=0
-until grep -q "=== T140 FINISHED" logs/t140_launch.log 2>/dev/null; do
-  if grep -qE "=== T140 NOT RUN" logs/t140_launch.log 2>/dev/null; then
-    say "T140 did not run -- T97 is NOT started (launch by hand)"; echo "=== T97 NOT RUN: T140 did not run ===" >> "$LOG"; exit 1
+until grep -q "=== T140B FINISHED" logs/t140b_launch.log 2>/dev/null; do
+  if grep -qE "=== T140B NOT RUN" logs/t140b_launch.log 2>/dev/null; then
+    say "T140B did not run -- T97 is NOT started (launch by hand)"; echo "=== T97 NOT RUN: T140B did not run ===" >> "$LOG"; exit 1
   fi
   sleep 60; TRIES=$((TRIES+1))
-  [ "$TRIES" -gt 4320 ] && stop "three days and T140 never finished"
+  [ "$TRIES" -gt 4320 ] && stop "three days and T140B never finished"
 done
-say "T140 finished: $(grep '=== T140 FINISHED' logs/t140_launch.log | tail -1)"
+say "T140B finished: $(grep '=== T140B FINISHED' logs/t140b_launch.log | tail -1)"
 HELD=0
 while [ -f logs/T97_HOLD ]; do
   [ "$HELD" = 0 ] && say "logs/T97_HOLD present -- waiting; remove the hold to proceed"
