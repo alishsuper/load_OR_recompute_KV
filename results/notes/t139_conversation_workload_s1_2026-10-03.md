@@ -1,5 +1,7 @@
 # T139, session 1: the rule on the conversation workload -- a tie with K=4096 at the anchor load, a FAIL under deep waiting, and the reason is engine-wide (2026-10-03 13:32)
 
+> **WITHDRAWN 10-03 (sessions 2 and 3):** the deep-waiting reading below (+361 ms, 'an engine-wide effect') did not replicate -- s2 -460, s3 -99; three sessions read as a TIE at both loads, see `t139_conversation_workload_s3_2026-10-03.md`.
+
 Six arms (T118's Llama half on data/workload/sgchat1200: LMCache as shipped / K=4096 / the scheduler-side rule at the anchor
 load and under deep waiting, B=4, 1,000 requests each), Crucial, LMCache 0.5.4, one session (suffix v1, 10:22 -> 13:32). Every
 arm verdict and effect gate PASS; VALID (`tools/t118_analysis.py lm_v1 --phase llama --p-floor 100`). Registration:
