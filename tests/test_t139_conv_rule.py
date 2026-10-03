@@ -141,6 +141,31 @@ class TheSecondSessionsLauncher(unittest.TestCase):
             self.assertNotIn(word, read(self.L2))
 
 
+class TheThirdSessionsLauncher(unittest.TestCase):
+    """10-03 16:55 (the user's go): session 3 (v3) behind session 2, the same way."""
+    L3 = "scripts/gated_t139c_launch.sh"
+
+    def test_it_waits_on_session_twos_marker_and_runs_v3(self):
+        t = read(self.L3)
+        self.assertIn('until grep -q "=== T139 SESSION 2 FINISHED" logs/t139b_launch.log', t)
+        self.assertIn("for SFX in v3; do", t); self.assertIn("=== T139 SESSION 3 FINISHED", t)
+        self.assertIn("RUNNER=scripts/t139_conv_rule.sh", t)
+
+    def test_from_the_hold_to_the_gate_it_is_session_twos_launcher(self):
+        cut = lambda x: x[x.index("HELD=0"):x.index('say "gate passed')]
+        ours = cut(read(self.L3))
+        for a, b in (("T139C_HOLD", "T139B_HOLD"), ("session 3", "session 2"), ("SESSION 3", "SESSION 2"),
+                     ("handled_t139c_", "handled_t139b_"), ("[t139c]", "[t139b]"), ("(v3)", "(v2)")):
+            ours = ours.replace(a, b)
+        self.assertEqual(ours, cut(read("scripts/gated_t139b_launch.sh")))
+
+    def test_it_parses_is_not_named_like_a_runner_and_names_no_engine(self):
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, self.L3)]).returncode, 0)
+        self.assertIsNone(re.match(r"t[0-9]", os.path.basename(self.L3)))
+        for word in ("vllm" + " serve", "bench_" + "client"):
+            self.assertNotIn(word, read(self.L3))
+
+
 class TheWorkload(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
