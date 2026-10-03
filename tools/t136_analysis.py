@@ -38,6 +38,10 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = REPO
 LENGTHS = (("xs", "hiloc4800XS"), ("s", "hiloc4800S"), ("l", "hiloc4800L"), ("l8", "hiloc4800L8"))
 LOADS = (("s8", "anchor load (stoch_a, up to 8 offered)"), ("s32", "deep waiting (stoch_a_w32, up to 32 offered)"))
+LOAD_NAMES = dict(LOADS); LOAD_NAMES["s16"] = "middle load (stoch_a_w16, up to 16 offered)"
+# T140 (10-03): the SHORT-HIT sweep on Qwen -- hits of 256 / 512 / 1,024 tokens at three loads, where T137 put the break-even
+LOADS_SHORT = ("s8", "s16", "s32")
+QSHORT_LENGTHS = (("q6", "hiloc4800Q600"), ("q11", "hiloc4800Q1100"))
 BATCHES = (4, 8)
 QWEN = ("q", "hiloc4800", "s32", 4)
 # T137 (10-01): the same grid on Qwen2.5, cut in QWEN tokens (hiloc4800 is the banked 6,800-token Qwen workload, same sequence)
@@ -81,6 +85,8 @@ def cells(prefix, phase):
         return [(f"{prefix}{lab}_{ld}b{b}", lab, wl, ld, b)]
     if phase == "qwengrid":
         return [(f"{prefix}q{lab}_{ld}b{b}", lab, wl, ld, b) for lab, wl in QWEN_LENGTHS for ld, _ in LOADS for b in BATCHES]
+    if phase == "qwenshort":
+        return [(f"{prefix}{lab}_{ld}b{b}", lab, wl, ld, b) for lab, wl in QSHORT_LENGTHS for ld in LOADS_SHORT for b in BATCHES]
     return [(f"{prefix}{lab}_{ld}b{b}", lab, wl, ld, b) for lab, wl in LENGTHS for ld, _ in LOADS for b in BATCHES]
 
 
@@ -292,6 +298,44 @@ def verdict(sessions):
     return "INCONCLUSIVE", reasons
 
 
+def verdict_short(sessions):
+    """T140's registered reading. sessions: [{(B, load): crossing tuple}] with loads s8 / s16 / s32. For each B the crossing
+    index must be NON-DECREASING from s8 to s16 to s32 with at least one strict rise, in BOTH sessions -> CONFIRMS (the
+    break-even rises with the waiting). REFUTES if the index is the same at all three loads for every B in both sessions.
+    INCONCLUSIVE otherwise (a fall, a missing crossing, or the sessions disagree)."""
+    if not sessions or any(not s for s in sessions):
+        return "INCONCLUSIVE", ["a session has no crossing table"]
+    reasons, all_ok, all_flat = [], True, True
+    for k, s in enumerate(sessions, 1):
+        for b in BATCHES:
+            seq = [s.get((b, ld)) for ld in LOADS_SHORT]
+            if any(c is None or c[2] is None for c in seq):
+                all_ok = False; all_flat = False; reasons.append(f"session {k}, B={b}: a load has no usable crossing"); continue
+            idx = [c[2] for c in seq]
+            rises = [j - i for i, j in zip(idx, idx[1:])]
+            reasons.append(f"session {k}, B={b}: crossing index s8 -> s16 -> s32 = {idx} (want non-decreasing with a rise)")
+            if any(r < 0 for r in rises) or not any(r > 0 for r in rises):
+                all_ok = False
+            if any(r != 0 for r in rises):
+                all_flat = False
+    if all_ok:
+        return "CONFIRMS proposition 1 (the break-even rises with the waiting)", reasons
+    if all_flat:
+        return "REFUTES proposition 1 (one break-even at every load)", reasons
+    return "INCONCLUSIVE", reasons
+
+
+REGISTRATION_SHORT = f"""(T140) THE SHORT-HIT SWEEP ON QWEN2.5 -- where T137 put the break-even (docs/notes/t140_qwen_short_sweep_2026-10-03.md,
+  registered 10-03 before any arm ran). Hits of 256 / 512 (~600-token prompts) and 512 / 1,024 (~1,100-token prompts), in Qwen
+  tokens, at THREE loads (anchor stoch_a, middle stoch_a_w16, deep stoch_a_w32) x B 4 / 8, a coin per hit; the same readout as
+  T136 / T137: d = TTFT(heads: load) - TTFT(tails: recompute) per cell and hit-length group, n* per (B, load). PREDICTIONS:
+  (a) at the anchor load the break-even is at or below 256 tokens (load faster at every hit, as T137 found from 768 up);
+  (b) the break-even RISES with the waiting: non-decreasing from the anchor to the middle to the deep load, with a rise, at
+  each B, in both sessions. CONFIRMS / REFUTES / INCONCLUSIVE per verdict_short. VALID per arm as T136 (p in {P_BAND[0]}-{P_BAND[1]},
+  both coin sides >= {MIN_PER_SIDE} in every group used). The 768- and 1,536-token points of T137's ~1,700-token cells are the
+  continuation of this grid at the anchor and deep loads and are read beside it, never pooled into the verdict."""
+
+
 # ------------------------------------------------------------------------------------------------------- report
 def session_table(prefix, phase, root=None, out=print):
     arms = [read_arm(c, root) for c in cells(prefix, phase)]
@@ -329,7 +373,7 @@ def session_table(prefix, phase, root=None, out=print):
         where = {"at": f"n* = {c[1]:,.0f} tokens" if c[1] is not None else "", "below": "below the range (load faster everywhere)",
                  "above": "above the range (recompute faster everywhere)", "inverted": "inverted (recompute faster at the long end)",
                  "none": "no points"}[c[0]]
-        out(f"  n* at B={key[0]} {dict(LOADS)[key[1]]}: {where}" + (f"  [NON-MONOTONE: {c[3]} sign changes]" if c[3] > 1 else "")
+        out(f"  n* at B={key[0]} {LOAD_NAMES[key[1]]}: {where}" + (f"  [NON-MONOTONE: {c[3]} sign changes]" if c[3] > 1 else "")
             + "  points " + ", ".join(f"{x:,.0f}:{d:+,.0f}" for x, d in sorted(pts)))
     return word, table
 
@@ -337,10 +381,10 @@ def session_table(prefix, phase, root=None, out=print):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefixes", nargs="+")
-    ap.add_argument("--phase", choices=("llama", "qwen", "qwengrid"), default="llama")
+    ap.add_argument("--phase", choices=("llama", "qwen", "qwengrid", "qwenshort"), default="llama")
     ap.add_argument("--root", default=None, help="repository root to read (default: this repository)")
     a = ap.parse_args(argv)
-    print(REGISTRATION if a.phase != "qwengrid" else REGISTRATION_QWEN)
+    print({"qwengrid": REGISTRATION_QWEN, "qwenshort": REGISTRATION_SHORT}.get(a.phase, REGISTRATION))
     tables, valid = [], True
     for p in a.prefixes:
         word, table = session_table(p, a.phase, a.root)
@@ -349,7 +393,7 @@ def main(argv=None):
     if a.phase == "qwen":
         print("\n(qwen is the negative control: no crossing expected -- load faster at every hit length)")
         return 0
-    v, reasons = verdict(tables)
+    v, reasons = (verdict_short if a.phase == "qwenshort" else verdict)(tables)
     if len(a.prefixes) < 2:
         v = "PENDING (one session; the verdict needs both)"
     print(f"\nVERDICT: {v if valid else 'NOT JUDGED -- a session is INVALID'}")

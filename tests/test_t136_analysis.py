@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import t136_analysis as A  # noqa: E402
 
 TARGET = {"hiloc4800XS": 1700, "hiloc4800S": 3400, "hiloc4800L": 6800, "hiloc4800L8": 8000, "hiloc4800": 6800,
-          "hiloc4800QXS": 1700, "hiloc4800QS": 3400, "hiloc4800Q8": 8000}
+          "hiloc4800QXS": 1700, "hiloc4800QS": 3400, "hiloc4800Q8": 8000, "hiloc4800Q600": 600, "hiloc4800Q1100": 1100}
 
 
 def engine(p_ms, w_ms, c_ms=0.25):
@@ -159,6 +159,42 @@ class TheQwenGrid(unittest.TestCase):
         self.assertEqual(table[(4, "s8")][0], "at"); self.assertLess(table[(8, "s8")][1], table[(4, "s8")][1])
         self.assertGreater(table[(4, "s32")][1], table[(4, "s8")][1])
         self.assertIn("T137", A.REGISTRATION_QWEN)
+
+
+class TheShortGrid(unittest.TestCase):
+    """T140: twelve cells at three loads; the verdict asks the break-even to RISE with the waiting in both sessions."""
+
+    def test_the_cells_and_the_load_names(self):
+        cells = A.cells("lm_e1", "qwenshort")
+        self.assertEqual(len(cells), 12)
+        self.assertEqual(cells[0], ("lm_e1q6_s8b4", "q6", "hiloc4800Q600", "s8", 4))
+        self.assertEqual(cells[-1], ("lm_e1q11_s32b8", "q11", "hiloc4800Q1100", "s32", 8))
+        self.assertIn("s16", A.LOAD_NAMES); self.assertEqual(A.LOADS_SHORT, ("s8", "s16", "s32"))
+
+    def test_a_break_even_that_rises_with_the_load_confirms(self):
+        at = lambda i: ("at", 400.0 * i, i, 1)
+        rising = {(b, ld): c for b in (4, 8) for ld, c in (("s8", ("below", None, 0, 0)), ("s16", at(1)), ("s32", at(2)))}
+        v, why = A.verdict_short([rising, dict(rising)])
+        self.assertTrue(v.startswith("CONFIRMS"), why)
+
+    def test_one_break_even_everywhere_refutes_and_a_fall_is_inconclusive(self):
+        at = lambda i: ("at", 400.0 * i, i, 1)
+        flat = {(b, ld): at(1) for b in (4, 8) for ld in ("s8", "s16", "s32")}
+        self.assertTrue(A.verdict_short([flat, dict(flat)])[0].startswith("REFUTES"))
+        falling = {(b, ld): c for b in (4, 8) for ld, c in (("s8", at(2)), ("s16", at(1)), ("s32", at(2)))}
+        self.assertEqual(A.verdict_short([falling, dict(falling)])[0], "INCONCLUSIVE")
+        rising = {(b, ld): c for b in (4, 8) for ld, c in (("s8", at(0)), ("s16", at(1)), ("s32", at(2)))}
+        self.assertEqual(A.verdict_short([rising, flat])[0], "INCONCLUSIVE", "the sessions disagree")
+
+    def test_the_grid_reads_end_to_end_on_a_synthetic_engine(self):
+        root = make_root()
+        for arm, lab, wl, ld, b in A.cells("lm_e1", "qwenshort"):           # loading wins beyond a break-even that rises with the load
+            write_arm(root, arm, wl, engine(0.30, {"s8": 60.0, "s16": 120.0, "s32": 200.0}[ld], c_ms=0.02), seed=sum(map(ord, arm)))
+        out = []
+        word, table = A.session_table("lm_e1", "qwenshort", root, out=out.append)
+        self.assertEqual(word, "VALID", "\n".join(out)[:1500])
+        self.assertEqual(set(table), {(b, ld) for b in (4, 8) for ld in ("s8", "s16", "s32")})
+        self.assertIn("T140", A.REGISTRATION_SHORT)
 
 
 class TheValidity(unittest.TestCase):

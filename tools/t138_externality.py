@@ -49,7 +49,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import t136_analysis as A  # noqa: E402
 
-SCHED = {"s8": "stoch_a", "s32": "stoch_a_w32"}
+SCHED = {"s8": "stoch_a", "s16": "stoch_a_w16", "s32": "stoch_a_w32"}
 N_NULL = 2000
 N_BOOT = 1000
 BLOCK = 64
@@ -258,7 +258,7 @@ def report(prefix, phase, root=None, out=print):
         sd = float(nb.std()) if len(nb) else float("nan")
         lo, hi = b - 1.96 * sd, b + 1.96 * sd
         table[key] = {"beta": b, "lo": lo, "hi": hi, "blo": blo, "bhi": bhi, "p": p, "null_sd": sd, "arms": len(es)}
-        out(f"  STATE B={key[0]} {dict(A.LOADS)[key[1]]}: beta {b:+.1f} ms per loading neighbour [{lo:+.0f}, {hi:+.0f}], p {p:.3f}  "
+        out(f"  STATE B={key[0]} {A.LOAD_NAMES[key[1]]}: beta {b:+.1f} ms per loading neighbour [{lo:+.0f}, {hi:+.0f}], p {p:.3f}  "
             f"(block bootstrap [{blo:+.0f}, {bhi:+.0f}]; {len(es)} arm(s), {len(y)} requests)")
     return table
 
@@ -283,7 +283,7 @@ def measurable(tables):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefixes", nargs="+")
-    ap.add_argument("--phase", choices=("llama", "qwengrid"), default="llama")
+    ap.add_argument("--phase", choices=("llama", "qwengrid", "qwenshort"), default="llama")
     ap.add_argument("--root", default=None)
     a = ap.parse_args(argv)
     print(REGISTRATION)
