@@ -111,6 +111,36 @@ class TheLauncher(unittest.TestCase):
             self.assertNotIn(word, read(L))
 
 
+class TheSecondSessionsLauncher(unittest.TestCase):
+    """10-03 13:30: session 2 (suffix v2) chained behind session 1 -- the standing order against an idle GPU while the next
+    task waits on a decision. The same launcher with the marker, the suffix and the names swapped; nothing else."""
+    L2 = "scripts/gated_t139b_launch.sh"
+
+    def test_it_waits_on_session_ones_marker_and_runs_v2(self):
+        t = read(self.L2)
+        self.assertIn('until grep -q "=== T139 FINISHED" logs/t139_launch.log', t)
+        self.assertIn("for SFX in v2; do", t); self.assertIn('bash "$RUNNER" "$SFX"', t)
+        self.assertIn("=== T139 SESSION 2 FINISHED", t); self.assertIn("RUNNER=scripts/t139_conv_rule.sh", t)
+        for word in ("git merge", "git reset", "BRANCH="):
+            self.assertNotIn(word, t, word)
+
+    def test_from_the_hold_to_the_gate_it_is_session_ones_launcher(self):
+        cut = lambda x: x[x.index("HELD=0"):x.index('say "gate passed')]
+        ours = cut(read(self.L2))
+        for a, b in (("T139B_HOLD", "T139_HOLD"), ("before T139 session 2 starts", "before T139 starts"),
+                     ("T139 session 2 is NOT started", "T139 is NOT started"),
+                     ("t139 the rule on the conversation workload, session 2 (v2)", "t139 the rule on the conversation workload (v1)"),
+                     ("=== T139 SESSION 2 NOT RUN", "=== T139 NOT RUN"), ("ARM_ALERT.handled_t139b_", "ARM_ALERT.handled_t139_"), ("[t139b]", "[t139]")):
+            ours = ours.replace(a, b)
+        self.assertEqual(ours, cut(read(L)))
+
+    def test_it_parses_is_not_named_like_a_runner_and_names_no_engine(self):
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, self.L2)]).returncode, 0)
+        self.assertIsNone(re.match(r"t[0-9]", os.path.basename(self.L2)))
+        for word in ("vllm" + " serve", "bench_" + "client"):
+            self.assertNotIn(word, read(self.L2))
+
+
 class TheWorkload(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
