@@ -116,6 +116,38 @@ class TheLauncher(unittest.TestCase):
             self.assertNotIn(word, read(L))
 
 
+class TheLaterSessionsLauncher(unittest.TestCase):
+    """10-04: sessions 3 and 4 (p3, p4) chained behind p1 + p2 -- the standing order against an idle GPU while T141 waits on
+    the user's word. The same launcher with the marker, the suffixes and the names swapped; nothing else."""
+    L2 = "scripts/gated_t97b_launch.sh"
+
+    def test_it_waits_on_the_first_launchers_marker_and_runs_p3_p4(self):
+        t = read(self.L2)
+        self.assertIn('until grep -q "=== T97 FINISHED" logs/t97_launch.log', t)
+        self.assertIn('grep -qE "=== T97 NOT RUN" logs/t97_launch.log', t)
+        self.assertIn("for SFX in p3 p4; do", t); self.assertIn('bash "$RUNNER" "$SFX"', t)
+        self.assertIn("=== T97 SESSIONS 3-4 FINISHED", t); self.assertIn("RUNNER=scripts/t97_trace_rule.sh", t)
+        self.assertNotIn('=== T97 FINISHED (worst', t, "its own marker must not read as the first launcher's")
+        for word in ("git merge", "git reset", "BRANCH=", "commit -q -F"):
+            self.assertNotIn(word, t, word)
+
+    def test_from_the_hold_to_the_gate_it_is_the_first_launcher(self):
+        cut = lambda x: x[x.index("HELD=0"):x.index('say "gate passed')]
+        ours = cut(read(self.L2))
+        for a, b in (("T97B_HOLD", "T97_HOLD"), ("before T97 sessions 3-4 start", "before T97 starts"),
+                     ("T97 sessions 3-4 are NOT started", "T97 is NOT started"),
+                     ("t97 the rule on the production-shaped trace, sessions 3-4 (p3, p4)", "t97 the rule on the production-shaped trace (p1, p2)"),
+                     ("=== T97 SESSIONS 3-4 NOT RUN", "=== T97 NOT RUN"), ("ARM_ALERT.handled_t97b_", "ARM_ALERT.handled_t97_"), ("[t97b]", "[t97]")):
+            ours = ours.replace(a, b)
+        self.assertEqual(ours, cut(read(L)))
+
+    def test_it_parses_is_not_named_like_a_runner_and_names_no_engine(self):
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, self.L2)]).returncode, 0)
+        self.assertIsNone(re.match(r"t[0-9]", os.path.basename(self.L2)))
+        for word in ("vllm" + " serve", "bench_" + "client"):
+            self.assertNotIn(word, read(self.L2))
+
+
 class TheWorkload(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
