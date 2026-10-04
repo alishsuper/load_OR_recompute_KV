@@ -91,6 +91,69 @@ class LMCacheArms(unittest.TestCase):
         self.assertEqual(effect_gate.judge("lm_x", enospc, 300, lmcache=True)[0], "FAIL")
 
 
+class NoDiskLoadYetIsNotABrokenReadPath(unittest.TestCase):
+    """10-04 (user's go). T140's 1,062-token Qwen arms keep their first ~300 requests' KV inside the 16 GB CPU tier, so at the
+    300-request check no load had read the SSD: wait_fin_samples=0, r_s=0 -- and the keeper alerted on six arms that PASSED at
+    the end and banked. One such alert skipped T140's second session and refused T97 twice. Pinned:
+      * a RUNNING arm whose level stamps say every load so far came from the CPU tier gets a NOTE, not a FAIL (nothing to sample);
+      * the SAME reading after the runner's shutdown line is a FAIL (T140's 600-token arms never read the SSD: refused, as before);
+      * a disk load WITH no sample or no rate fails at once (the 09-24 defect), running or ended;
+      * without the term timers' level stamps the gate cannot tell, and fails as before."""
+    G = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (x)\n"
+    BANNERS = ("RLKV: TERM TIMERS ACTIVE\nRLKV: SCHED RULE ACTIVE -- x\nRLKV: LMCACHE MEASURE MODE ACTIVE (x)\n"
+               "RLKV: LMCACHE WAIT RULE FINISHED-LOAD WAIT ACTIVE (T110 ...)\n")
+    HITS = "".join("(EngineCore pid=1) LMCache INFO: Reqid: cmpl-%d, Total tokens 1062, LMCache hit tokens: 768, need to load: 768\n" % i
+                   for i in range(120))
+    SHUT = "(APIServer pid=1) INFO 10-04 02:46:50 [launcher.py:112] [shutdown] API server: shutdown triggered\n"
+
+    def log(self, disk=0, mixed=0, cpu=143, fin=0, rs=0, timers=True, ended=False):
+        banners = self.BANNERS if timers else self.BANNERS.replace("RLKV: TERM TIMERS ACTIVE\n", "")
+        terms = (f"RLKV-TERMS term_lookup_calls=305 term_lookup_us=600000 term_lookup_us_max=5870 term_cpu_reads=183 "
+                 f"term_load_disk={disk} term_load_cpu_only={cpu} term_load_mixed={mixed}\n") if timers else ""
+        gate = f"(Worker_TP0 pid=1) RLKV-LMCACHE gate stats: gate_calls=500 wait_fin_on=1 wait_fin_samples={fin} wait_fin_wait_ms=0 wait_fin_priced=0\n"
+        sched = (f"RLKV-SCHED sched_decisions=305 sched_recompute=162 sched_cut_cpu=0 sched_load_all=143 sched_tie=0 sched_split_missing=0 "
+                 f"sched_p_us=431 sched_rule_us_max=2460 sched_rtt_us_max=5870 sched_r_s_mbps={rs} sched_r_c_mbps=0\n")
+        return self.G + banners + self.HITS + terms + gate + sched + (self.SHUT if ended else "")
+
+    def has(self, lines, kind, needle):
+        return any(l.startswith(f"  {kind}  ") and needle in l for l in lines)
+
+    def test_a_running_arm_with_cpu_only_loads_so_far_gets_notes_not_fails(self):
+        v, lines = effect_gate.judge("lm_e1q11_s8b4", self.log(), 300, lmcache=True)
+        self.assertEqual(v, "PASS", "\n".join(lines))
+        self.assertTrue(self.has(lines, "NOTE", "whole loads are timed: wait_fin_samples=0"), lines)
+        self.assertTrue(self.has(lines, "NOTE", "the workers measured a service rate for the rule: r_s=0"), lines)
+        self.assertTrue(any("143 load(s), all from the CPU tier" in l and "judged at the end of the arm" in l for l in lines), lines)
+
+    def test_the_same_reading_at_the_end_of_the_arm_is_still_a_fail(self):
+        v, lines = effect_gate.judge("lm_e1q6_s8b4", self.log(ended=True), 1011, lmcache=True)
+        self.assertEqual(v, "FAIL")
+        self.assertTrue(self.has(lines, "FAIL", "prices bytes in flight under this name"), lines)
+        self.assertTrue(self.has(lines, "FAIL", "cold-fetch escape"), lines)
+
+    def test_a_disk_load_with_no_sample_or_no_rate_fails_at_once_while_running(self):
+        for kw in (dict(disk=3), dict(mixed=2)):
+            v, lines = effect_gate.judge("lm_x", self.log(**kw), 300, lmcache=True)
+            self.assertEqual(v, "FAIL", kw)
+            self.assertTrue(self.has(lines, "FAIL", "prices bytes in flight under this name"), lines)
+            self.assertTrue(self.has(lines, "FAIL", "cold-fetch escape"), lines)
+
+    def test_without_the_level_stamps_it_cannot_tell_and_fails_as_before(self):
+        v, lines = effect_gate.judge("lm_x", self.log(timers=False), 300, lmcache=True)
+        self.assertEqual(v, "FAIL"); self.assertTrue(self.has(lines, "FAIL", "prices bytes in flight under this name"), lines)
+
+    def test_a_healthy_arm_is_unchanged_running_and_ended(self):
+        for ended in (False, True):
+            v, lines = effect_gate.judge("lm_x", self.log(disk=7, mixed=8, cpu=204, fin=15, rs=2700, ended=ended), 900, lmcache=True)
+            self.assertEqual(v, "PASS", "\n".join(lines))
+            self.assertTrue(self.has(lines, "PASS", "whole loads are timed: wait_fin_samples=15"), lines)
+            self.assertTrue(self.has(lines, "PASS", "r_s=2700"), lines)
+
+    def test_it_is_still_judged_only_from_300_requests(self):
+        v, lines = effect_gate.judge("lm_x", self.log(), 100, lmcache=True)
+        self.assertFalse(any("whole loads are timed" in l for l in lines), lines)
+
+
 if __name__ == "__main__":
     unittest.main()
 

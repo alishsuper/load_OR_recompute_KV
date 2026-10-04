@@ -175,6 +175,18 @@ def _judge(arm, text, n, lmcache=False):
         if after:
             note(f"{after} fatal-pattern line(s) after the runner's shutdown began -- the teardown's own, not counted")
     model = "qwen" if re.search(r"model'?\s*[:=]\s*'[^']*qwen", text, re.I) else ("llama" if re.search(r"model'?\s*[:=]\s*'[^']*llama", text, re.I) else "unknown")
+    # 10-04 (user's go): "no disk load YET" is not "the read path is not wrapped". T140's 1,062-token Qwen arms keep their first
+    # ~300 requests' KV inside the 16 GB CPU tier, so at the 300-request check no load had touched the SSD: wait_fin_samples=0 and
+    # r_s=0 -- and the keeper alerted on six arms that then PASSED at the end and banked. One such alert, on disk at a launcher's
+    # quiet point, skipped T140's second session and refused T97 twice (GPU idle 06:35-09:27 on 10-04). While the arm is still
+    # RUNNING and the level stamps say every load so far came from the CPU tier, there is nothing to sample: a NOTE, judged at the
+    # end. At the END (the runner's shutdown line is in the log) the same reading is still a FAIL -- T140's 600-token arms never
+    # read the SSD at all and stay refused. A disk load WITH no sample is the 09-24 defect and fails at once, as before.
+    ended = cut >= 0
+    disk_loads = (_max_counter(text, "term_load_disk") or 0) + (_max_counter(text, "term_load_mixed") or 0)
+    cpu_loads = _max_counter(text, "term_load_cpu_only") or 0
+    no_disk_load_yet = ("TERM TIMERS ACTIVE" in text) and not ended and disk_loads == 0
+    pending = f" -- no load has read the SSD yet ({cpu_loads} load(s), all from the CPU tier): nothing to sample; judged at the end of the arm"
     if "STOCK VLLM ARM" in text:
         # T81 (09-11): native vLLM, GPU prefix cache only. Its treatment is the ABSENCE of every tier -- no kv-transfer
         # connector, no LMCache, no RLKV hook -- so the gate checks that nothing is there, and that it is serving. The
@@ -260,8 +272,11 @@ def _judge(arm, text, n, lmcache=False):
             fs = _max_counter(text, "wait_fin_samples") or 0; fp = _max_counter(text, "wait_fin_priced") or 0
             fw = _max_counter(text, "wait_fin_wait_ms") or 0; nd = _max_counter(text, "wait_fin_no_disk") or 0; ov = _max_counter(text, "wait_fin_overlap") or 0
             if n >= 300:
-                (ok if fs > 0 else fail)(f"whole loads are timed: wait_fin_samples={fs}"
-                                         + ("" if fs > 0 else " -- no finished load was ever sampled: the arm prices bytes in flight under this name"))
+                if fs == 0 and no_disk_load_yet:
+                    note(f"whole loads are timed: wait_fin_samples=0{pending}")
+                else:
+                    (ok if fs > 0 else fail)(f"whole loads are timed: wait_fin_samples={fs}"
+                                             + ("" if fs > 0 else " -- no finished load was ever sampled: the arm prices bytes in flight under this name"))
             note(f"finished-load wait: {fs} sample(s), highest EMA {fw} ms, priced {fp} hit(s) with it; {nd} load(s) without disk bytes, {ov} overlapping")
         if "TERM TIMERS INERT" in text:
             fail("term timers are INERT: RLKV_TERM_TIMERS=1 was set but nothing was wrapped -- the arm measures no level and no "
@@ -299,8 +314,11 @@ def _judge(arm, text, n, lmcache=False):
                     (ok if sm <= 0.05 * sd else fail)(f"the tier split reached the scheduler: {sm} of {sd} lookups had no fresh record"
                                                        + ("" if sm <= 0.05 * sd else " -- the side channel is stale or missing; the rule is falling back on most requests"))
                     rs = _max_counter(text, "sched_r_s_mbps") or 0; rc = _max_counter(text, "sched_r_c_mbps") or 0
-                    (ok if (rs > 0 or rc > 0) else fail)(f"the workers measured a service rate for the rule: r_s={rs} MB/s r_c={rc} MB/s"
-                                                          + ("" if (rs > 0 or rc > 0) else " -- 0 = the read path was not wrapped and every decision took the cold-fetch escape (09-24 smoke)"))
+                    if rs == 0 and rc == 0 and no_disk_load_yet:
+                        note(f"the workers measured a service rate for the rule: r_s=0 MB/s r_c=0 MB/s{pending}")
+                    else:
+                        (ok if (rs > 0 or rc > 0) else fail)(f"the workers measured a service rate for the rule: r_s={rs} MB/s r_c={rc} MB/s"
+                                                              + ("" if (rs > 0 or rc > 0) else " -- 0 = the read path was not wrapped and every decision took the cold-fetch escape (09-24 smoke)"))
                     # 10-01 (user's go): the floor is 100, not 150. The roofline puts an idle Llama-2 prefill at 105-144 us/token, and
                     # T136's short-prompt arm read 148 at 300 requests (223 by 600) -- a true price, alerted as a broken estimator.
                     # Every broken estimate seen so far read 0, 40, 2,346 or 8,642: all still outside 100-700.
