@@ -212,7 +212,7 @@ class TheValidity(unittest.TestCase):
         sys.path.insert(0, os.path.join(REPO, "tools"))
         import effect_gate
         self.assertEqual(A.P_BAND, effect_gate.P_BAND)
-        self.assertEqual(A.P_BAND, (100, 700))
+        self.assertEqual(A.P_BAND, (100, 1000))       # ceiling 700 until 10-04 (the user's go)
 
     def test_one_session_is_pending_not_judged(self):
         import contextlib

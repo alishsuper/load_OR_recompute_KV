@@ -19,7 +19,9 @@
 # 512-token system prompt every request opens with is HOT (GPU-resident) and is not spread. The manifest records both orders.
 #
 # PRE-REGISTERED (docs/notes/t97_trace_workload_2026-10-03.md, data/task_queue.json T97). VALID as T118 (every arm banks with
-# hits, timers on, joins intact, the rule deciding, p in 100-700, the controls not deciding). PASSES if the rule ties or beats
+# hits, timers on, joins intact, the rule deciding, p in 100-1,000, the controls not deciding).
+# THE BAND'S CEILING WAS 700 for sessions p1 and p2 (10-04): the estimate reads 620-760 on this trace and the gate ended one
+# rule arm in each; raised to 1,000 on the user's go the same evening, before sessions p3 and p4. A changed registered bar. PASSES if the rule ties or beats
 # K=4096 on the mean at both loads (rule - K <= +300 ms); FAILS if it loses by > +300 ms at t >= 3 at either. The number of
 # decisions per arm (~200 session hits, not ~700) and the tier split of the hits are REPORTED, not assumed.
 #
@@ -230,5 +232,5 @@ for ARM in $ARMS; do
   esac
 done
 say "analysis (the registration is printed before any number)"
-.venv/bin/python3 tools/t118_analysis.py "$LMP" --phase "$PHASE" --p-floor 100 >> $LOG 2>&1 || say "analysis PENDING -- tools/t118_analysis.py is written before the launch; until then read the RLKV-DEC lines and the arm summaries, and NEVER the mean alone (V split by decision class is the criterion)"
+.venv/bin/python3 tools/t118_analysis.py "$LMP" --phase "$PHASE" --p-floor 100 --p-ceil 1000 >> $LOG 2>&1 || say "analysis PENDING -- tools/t118_analysis.py is written before the launch; until then read the RLKV-DEC lines and the arm summaries, and NEVER the mean alone (V split by decision class is the criterion)"
 echo "=== T97 COMPLETE $SUFFIX ($ARMS) ===" >> $LOG

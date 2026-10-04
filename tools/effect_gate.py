@@ -43,7 +43,7 @@ import time
 _RLKV_ID = re.compile(r"rlkv\d{6}")
 
 
-P_BAND = (100, 700)      # us/token: the band a rule arm's prefill-cost estimate must sit in (floor 150 until 10-01)
+P_BAND = (100, 1000)     # us/token: the band a rule arm's prefill-cost estimate must sit in (floor 150 until 10-01; ceiling 700 until 10-04)
 
 
 def rank_latch_split(text, grace_s=60.0):
@@ -322,8 +322,12 @@ def _judge(arm, text, n, lmcache=False):
                     # 10-01 (user's go): the floor is 100, not 150. The roofline puts an idle Llama-2 prefill at 105-144 us/token, and
                     # T136's short-prompt arm read 148 at 300 requests (223 by 600) -- a true price, alerted as a broken estimator.
                     # Every broken estimate seen so far read 0, 40, 2,346 or 8,642: all still outside 100-700.
+                    # 10-04 (user's go): the ceiling is 1,000, not 700. On T97's production-shaped trace (short, mixed-length prompts: the
+                    # per-step overhead weighs more per token) the estimate sits at 620-760 -- 637 and 659 in the two rule arms that banked,
+                    # 745 and 759 in the two the gate ended -- and T139's conversation arms had already read 435-569. A true price of a
+                    # workload class, not a broken estimator: every broken value above is still outside 100-1,000.
                     (ok if P_BAND[0] <= sp <= P_BAND[1] else fail)(f"the engine's prefill cost is being read: sched_p_us={sp}"
-                                                        + ("" if P_BAND[0] <= sp <= P_BAND[1] else " -- outside 100-700 us/token; the step-loop estimate is not the cost T114 measured (341-427 on Llama)"))
+                                                        + ("" if P_BAND[0] <= sp <= P_BAND[1] else f" -- outside {P_BAND[0]}-{P_BAND[1]:,} us/token; the step-loop estimate is not the cost T114 measured (341-427 on Llama)"))
                     (ok if "LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text else fail)(
                         "the worker measures the finished-load wait under the rule (measure mode)"
                         + ("" if ("LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text)

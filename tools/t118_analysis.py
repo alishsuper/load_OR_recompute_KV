@@ -129,7 +129,8 @@ def read_arm(arm):
 # ------------------------------------------------------------------------------------------------------- judging
 def validity(rows, p_band=(150, 700)):
     """p_band: the band the rule arm's prefill-cost estimate must sit in. T118's five sessions were judged at 150-700; the
-    effect gate's floor is 100 since 10-01 (the user's go), and a later task passes --p-floor 100 so the two agree."""
+    effect gate's floor is 100 since 10-01 and its ceiling 1,000 since 10-04 (the user's go, both), and a later task passes
+    --p-floor 100 / --p-ceil 1000 so the two agree."""
     bad = []
     for r in rows.values():
         if not r["banked"]:
@@ -266,12 +267,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefix"); ap.add_argument("--phase", required=True, choices=("llama", "qwen"))
     ap.add_argument("--p-floor", type=int, default=150, help="lower end of the validity band on sched_p_us (T118: 150; T139 on: 100, the effect gate's)")
+    ap.add_argument("--p-ceil", type=int, default=700, help="upper end of the validity band on sched_p_us (T118, T139: 700; T97 sessions 3-4 on: 1000, the effect gate's since 10-04)")
     a = ap.parse_args(argv)
     out = sys.stdout
     print(REGISTRATION, file=out)
     rows = {f"{fam}_{load}": read_arm(f"{a.prefix}{fam}_{load}") for fam, _ in FAMILY[a.phase] for load in LOADS}
     table(rows, a.phase, out)
-    v, why = validity(rows, (a.p_floor, 700))
+    v, why = validity(rows, (a.p_floor, a.p_ceil))
     print(f"\nvalidity: {v} -- {why}", file=out)
     for letter, verdict, detail in predictions(rows, a.phase):
         print(f"  prediction ({letter}): {verdict} -- {detail}", file=out)

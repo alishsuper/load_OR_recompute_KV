@@ -47,7 +47,7 @@ QWEN = ("q", "hiloc4800", "s32", 4)
 # T137 (10-01): the same grid on Qwen2.5, cut in QWEN tokens (hiloc4800 is the banked 6,800-token Qwen workload, same sequence)
 QWEN_LENGTHS = (("xs", "hiloc4800QXS"), ("s", "hiloc4800QS"), ("l", "hiloc4800"), ("l8", "hiloc4800Q8"))
 P_LOAD = 0.5
-P_BAND = (100, 700)      # us/token, the effect gate's band (tools/effect_gate.py P_BAND; tested equal)
+P_BAND = (100, 1000)     # us/token, the effect gate's band (tools/effect_gate.py P_BAND; tested equal; ceiling 700 until 10-04)
 MIN_PER_SIDE = 20
 BOOT = 2000
 K_GRID = (0, 256, 512, 768, 1024, 1536, 2048, 2560, 3072, 3584, 4096, 5120, 6144, 7168, 8192, 10 ** 9)

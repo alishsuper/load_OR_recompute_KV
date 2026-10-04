@@ -171,7 +171,18 @@ class TheValidityBand(unittest.TestCase):
         with open(os.path.join(REPO, "tools", "t118_analysis.py")) as fh:
             src = fh.read()
         self.assertIn('ap.add_argument("--p-floor", type=int, default=150', src)
-        self.assertIn("validity(rows, (a.p_floor, 700))", src)
+        self.assertIn('ap.add_argument("--p-ceil", type=int, default=700', src)
+        self.assertIn("validity(rows, (a.p_floor, a.p_ceil))", src)
+
+    def test_a_price_above_700_is_invalid_at_t118s_ceiling_and_valid_at_the_gates_since_10_04(self):
+        """10-04 (user's go): T97's production-shaped trace reads 620-760; the gate's ceiling is 1,000 and T97 passes --p-ceil 1000."""
+        rows = session(self.tree)
+        rows["lz_s8b4"]["sched"].update(p_us=759)
+        v, why = A.validity(rows, (100, 700))
+        self.assertEqual(v, "INVALID"); self.assertIn("outside 100-700", why)
+        self.assertEqual(A.validity(rows, (100, 1000))[0], "VALID")
+        rows["lz_s8b4"]["sched"].update(p_us=2346)
+        self.assertEqual(A.validity(rows, (100, 1000))[0], "INVALID")
 
 
 class TheOutput(unittest.TestCase):

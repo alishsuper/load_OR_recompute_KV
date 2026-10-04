@@ -62,11 +62,11 @@ class TheRunner(unittest.TestCase):
         self.assertNotIn("t139", t.lower().replace("t139's launcher", ""))
 
     def test_the_reader_uses_the_gates_band(self):
-        self.assertIn('tools/t118_analysis.py "$LMP" --phase "$PHASE" --p-floor 100', read(R))
+        self.assertIn('tools/t118_analysis.py "$LMP" --phase "$PHASE" --p-floor 100 --p-ceil 1000', read(R))
 
     def test_the_registration_is_in_the_header(self):
-        h = read(R)[:4000].lower()
-        for w in ("pre-registered", "passes if", "fails if", "reported, not assumed", "100-700", "system prompt", "no 8k-window model serves", "past the"):
+        h = read(R)[:4400].lower()
+        for w in ("pre-registered", "passes if", "fails if", "reported, not assumed", "100-1,000", "a changed registered bar", "system prompt", "no 8k-window model serves", "past the"):
             self.assertIn(w, h, w)
 
     def test_the_client_line_actually_runs(self):
