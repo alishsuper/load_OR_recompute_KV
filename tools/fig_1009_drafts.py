@@ -32,13 +32,20 @@ LLAMA = [(768, (26, 60, -13, 39)), (1536, (66, 136, -126, 28)), (1536, (361, 169
 QWEN = [(768, (-109, -155, -151, -157)), (1536, (-278, -285, -466, -318)), (1536, (-313, -456, -360, -465)),
         (3328, (-657, -994, -979, -732)), (3328, (-550, -888, -681, -908)), (3840, (-523, -765, -446, -754)),
         (6656, (-1373, -1685, -2088, -1603)), (7936, (-1645, -1991, -2540, -2026))]             # T137
-SOURCES = {"d1_a_coin_per_hit": [T136, T137, T140]}
+T133 = "results/notes/t133_sched_rule_session5_2026-10-01.md"
+T139 = "results/notes/t139_conversation_workload_s3_2026-10-03.md"
+T97 = "results/notes/t97_production_trace_p1p2_2026-10-04.md"
+# the rule minus LMCache's own threshold K=4096, ms of mean TTFT, per session: (anchor load, deep waiting)
+RULE_K = [("two documents per request", "long hits, one or two documents; 5 sessions", (-498, -799, -589, -587, -629), (-3787, -3634, -4190, -3809, -4110), -620, -3906),
+          ("conversations (ShareGPT-shaped)", "mixed hit lengths; 3 sessions", (31, -122, -29), (361, -460, -99), -40, -66),
+          ("production trace (Mooncake)", "197 session hits per 1,000; one pair per load", (165,), (-822,), 165, -822)]
+SOURCES = {"d1_a_coin_per_hit": [T136, T137, T140], "d2_the_rule_on_three_workloads": [T133, T139, T97]}
 
 
-def dhead(s, title, sub):
+def dhead(s, title, sub, tag="PROPOSITION 1: THE DIRECT TEST"):
     head(s, title, sub)
     fit(s, 40, 28, f"{MEETING}  ·  DRAFT for review (not in the deck yet)", 12, right=860, fill=MUTED)
-    fit(s, 1240, 28, "PROPOSITION 1: THE DIRECT TEST", 12, left=870, anchor="end", fill=MUTED, weight="bold")
+    fit(s, 1240, 28, tag, 12, left=870, anchor="end", fill=MUTED, weight="bold")
 
 
 def fig_d1(out):
@@ -97,7 +104,51 @@ def fig_d1(out):
     write(s, out)
 
 
-FIGURES = [("d1_a_coin_per_hit.svg", fig_d1)]
+def fig_d2(out):
+    """The rule minus K=4096 on three workloads (Llama-2, B=4): one dot per session, a tick at the mean, per load."""
+    s = Svg("Draft: the rule against LMCache's fixed threshold K=4096 on three workloads, Llama-2 -- one dot per session at the "
+            "anchor load and under deep waiting; ahead on two-document prompts in five of five sessions, a tie at the anchor on "
+            "conversations and the production trace, ahead under deep waiting")
+    dhead(s, "Proposition 2, evidence: the rule against a fixed threshold, three workloads",
+          "Llama-2-7B, B=4. Mean TTFT of the rule minus LMCache's own threshold K=4096, ms; one dot per session, the tick is the mean.",
+          tag="PROPOSITION 2: EVIDENCE")
+    rows_y = [250, 360, 470]
+    panels = [("anchor load (8 offered)", 330, 720, -1000, 500, (-1000, -500, 0, 500), 2),
+              ("deep waiting (32 offered)", 800, 1230, -5000, 1000, (-5000, -4000, -3000, -2000, -1000, 0, 1000), 3)]
+    for i, (name, sub, _a, _d, _ma, _md) in enumerate(RULE_K):
+        fit(s, 40, rows_y[i] - 4, name, 14, right=310, fill=INK, weight="bold")
+        fit(s, 40, rows_y[i] + 16, sub, 11, right=310, fill=MUTED)
+    for title, x0, x1, vmin, vmax, ticks, col in panels:
+        xs = lambda v, x0=x0, x1=x1, vmin=vmin, vmax=vmax: x0 + (x1 - x0) * (v - vmin) / (vmax - vmin)
+        centered(s, (x0 + x1) / 2, 176, title, 13, x0, x1, fill=INK, weight="bold")
+        for t in ticks:
+            s.line(xs(t), 200, xs(t), 520, INK if t == 0 else GRID, 1.2 if t == 0 else 1)
+            centered(s, xs(t), 540, f"{t:+,}" if t else "0", 11, xs(t) - 34, xs(t) + 34, fill=MUTED)
+        centered(s, xs(0), 196, "tie", 11, xs(0) - 30, xs(0) + 30, fill=MUTED)
+        for i, row in enumerate(RULE_K):
+            vals, mean = row[col], row[col + 2]
+            y = rows_y[i]
+            s.line(x0, y, x1, y, GRID, 1)
+            if len(vals) > 1:
+                s.line(xs(mean), y - 14, xs(mean), y + 14, INK, 2)
+            for v in vals:
+                s.circle(xs(v), y, 7, "#ffffff"); s.circle(xs(v), y, 5, LLAMA_C)
+            txt = f"{mean:+,}" + ("" if len(vals) > 1 else " (one session)")
+            if mean < (vmin + vmax) / 2 or mean > 0:
+                fit(s, xs(max(vals)) + 14, y - 12, txt, 12, right=x1 + 70, fill=INK, weight="bold")
+            else:
+                fit(s, xs(min(vals)) - 14, y - 12, txt, 12, left=x0 - 10, anchor="end", fill=INK, weight="bold")
+    centered(s, (330 + 720) / 2, 562, "rule faster  <-  ->  rule slower", 11, 330, 720, fill=MUTED)
+    centered(s, (800 + 1230) / 2, 562, "rule faster  <-  ->  rule slower", 11, 800, 1230, fill=MUTED)
+    para(s, 40, 606, ["Long hits from two-document prompts: the rule is ahead of the fixed threshold in 5 of 5 sessions at both loads (-620 and -3,906 on the mean).",
+                      "Mixed, mostly shorter hits (conversations, a production trace): a tie at the anchor load, and the rule ahead under deep waiting only in the",
+                      "tail -- P95 -5,629 on the production trace. The two panels have different scales."],
+         size=13, lh=19, right=1240, fill=INK)
+    footer(s, 700, "The rule wins where hits are long and the drive is busy, and ties LMCache's fixed threshold elsewhere: it adapts, the threshold cannot.", 15, fill=INK)
+    write(s, out)
+
+
+FIGURES = [("d1_a_coin_per_hit.svg", fig_d1), ("d2_the_rule_on_three_workloads.svg", fig_d2)]
 
 
 def main(argv):

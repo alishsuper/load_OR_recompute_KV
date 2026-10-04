@@ -20,7 +20,8 @@ import fig_1009 as deck  # noqa: E402
 import fig_1009_drafts as d  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"
-AXIS_TICKS = {"0", "+1,000", "+2,000", "+3,000", "-1,000", "-2,000", "-3,000", "768", "1,536", "3,328", "6,656", "7,936"}
+AXIS_TICKS = {"0", "+1,000", "+2,000", "+3,000", "-1,000", "-2,000", "-3,000", "768", "1,536", "3,328", "6,656", "7,936",
+              "-500", "+500", "-4,000", "-5,000"}
 
 
 def _texts(path):
@@ -56,7 +57,8 @@ class Drafts(unittest.TestCase):
             sources = " ".join(_source_text(r) for r in d.SOURCES[stem])
             for text in _texts(p):
                 for name in ("Friday 10-09 meeting", "T136", "T137", "B = 4, 8", "Llama-2-7B", "Qwen2.5-7B", "RTX 3090s", "RTX 3090",
-                             "Llama-2", "Qwen2.5", "Proposition 1"):          # names and labels, not measurements
+                             "Llama-2", "Qwen2.5", "Proposition 1", "Proposition 2", "K=4096", "B=4", "8 offered", "32 offered",
+                             "P95"):                                           # names and labels, not measurements
                     text = text.replace(name, "")
                 for tok in re.findall(r"[-+]?\d[\d,]*(?:\.\d+)?", text):
                     if tok in AXIS_TICKS:
@@ -70,6 +72,15 @@ class Drafts(unittest.TestCase):
             for n, vals in rows:
                 for v in vals:
                     self.assertIn(str(abs(v)), src, (n, v))
+
+    def test_the_three_workloads_values_are_the_notes_values_and_their_means(self):
+        t133, t139, t97 = _source_text(d.T133), _source_text(d.T139), _source_text(d.T97)
+        for (name, _sub, anchor, deep, m_a, m_d), src in zip(d.RULE_K, (t133, t139, t97)):
+            for v in anchor + deep + (m_a, m_d):
+                self.assertIn(str(abs(v)), src, (name, v))
+            if len(anchor) > 1:
+                self.assertAlmostEqual(sum(anchor) / len(anchor), m_a, delta=1.0, msg=name)
+                self.assertAlmostEqual(sum(deep) / len(deep), m_d, delta=1.0, msg=name)
 
     def test_the_model_colours_are_the_decks_validated_slots(self):
         self.assertEqual((d.LLAMA_C, d.QWEN_C), (deck.LLAMA_C, deck.QWEN_C))
