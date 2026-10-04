@@ -43,8 +43,12 @@ RUNG2 = "results/notes/rung2_externality_by_queue_2026-10-04.md"
 # what one neighbour's LOAD (instead of a recompute) adds to a request's TTFT, ms: (estimate, low, high) per state (RUNG2's tables)
 EXT = [("anchor load, B=4", (307, 183, 432), (-154, -230, -78)), ("anchor load, B=8", (36, -53, 125), (-133, -180, -86)),
        ("deep waiting, B=4", (369, -251, 988), (-331, -617, -44)), ("deep waiting, B=8", (380, -87, 848), (-330, -565, -96))]
+T97REG = "docs/notes/t97_trace_workload_2026-10-03.md"
+# the two Mooncake FAST'25 traces (T97REG's table): share of hits that are a HOT prefix only, share of requests with session reuse,
+# share of requests longer than an 8k window (all in %), requests in the trace
+TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-agent trace", "23,608 requests", 94, 6, 23, "5-6 %")]
 SOURCES = {"d1_a_coin_per_hit": [T136, T137, T140], "d2_the_rule_on_three_workloads": [T133, T139, T97],
-           "d3_what_one_load_costs_the_others": [RUNG2]}
+           "d3_what_one_load_costs_the_others": [RUNG2], "d4_where_production_reuse_lives": [T97REG]}
 
 
 def dhead(s, title, sub, tag="PROPOSITION 1: THE DIRECT TEST"):
@@ -194,8 +198,44 @@ def fig_d3(out):
     write(s, out)
 
 
+HOT_C, SESSION_C = "#c3c9d1", "#256abf"      # emphasis: the part the tiers decide about in the deck's dark ordinal blue, the rest gray
+
+
+def fig_d4(out):
+    """Where the reuse lives in two production traces (Mooncake FAST'25): hits that are only a hot prefix (the GPU keeps it)
+    against requests that reuse their own session's earlier turns (what the tiers decide about)."""
+    s = Svg("Draft: where prefix reuse lives in two production traces -- 81 and 94 percent of hits are a hot system prompt the GPU "
+            "keeps; 18 and 6 percent of requests reuse their own session's earlier turns, which is what the tiers decide about")
+    dhead(s, "What to cache, and where: two production traces",
+          "Mooncake's published serving traces (prefix-block ids per request, no text). Share of each trace, percent.",
+          tag="THE WORKLOAD QUESTION")
+    X0, X1 = 330, 1010
+    xs = lambda v: X0 + (X1 - X0) * v / 100.0
+    for t in (0, 25, 50, 75, 100):
+        s.line(xs(t), 190, xs(t), 500, GRID, 1)
+        centered(s, xs(t), 520, f"{t}", 11, xs(t) - 30, xs(t) + 30, fill=MUTED)
+    centered(s, (X0 + X1) / 2, 542, "percent", 11, X0, X1, fill=MUTED)
+    for (name, sub, hot, sess, over, sess_txt), y0 in zip(TRACES, (210, 360)):
+        fit(s, 40, y0 + 26, name, 14, right=310, fill=INK, weight="bold")
+        fit(s, 40, y0 + 46, sub, 11, right=310, fill=MUTED)
+        for k, (val, c, lab) in enumerate(((hot, HOT_C, "hits that are a hot prefix only"),
+                                           (sess, SESSION_C, "requests reusing their own session"),
+                                           (over, HOT_C, "requests longer than an 8k window"))):
+            y = y0 + 34 * k
+            rrect(s, xs(0), y, max(4.0, xs(val) - xs(0)), 20, c, rx=4)
+            fit(s, xs(val) + 10, y + 15, f"{sess_txt if k == 1 else str(val) + ' %'}  {lab}", 12, right=1240, fill=INK,
+                weight="bold" if k == 1 else "normal")
+    rrect(s, X0, 568, 14, 14, SESSION_C, rx=3); fit(s, X0 + 22, 580, "what the tiers decide about", 12, right=X0 + 260, fill=INK)
+    rrect(s, X0 + 280, 568, 14, 14, HOT_C, rx=3); fit(s, X0 + 302, 580, "context: what the GPU keeps, and what an 8k window cannot serve", 12, right=1240, fill=INK)
+    para(s, 40, 626, ["Most reuse in production is a handful of hot prefixes (a system prompt, a tool description), re-requested every few milliseconds:",
+                      "they live in GPU memory in any engine. The load-or-recompute decision concerns the requests that return to their own session, with long hits."],
+         size=13, lh=19, right=1240, fill=INK)
+    footer(s, 700, "Hot prefixes belong to the GPU; the tier question is the long-session tail -- which is where the decision is worth the most.", 15, fill=INK)
+    write(s, out)
+
+
 FIGURES = [("d1_a_coin_per_hit.svg", fig_d1), ("d2_the_rule_on_three_workloads.svg", fig_d2),
-           ("d3_what_one_load_costs_the_others.svg", fig_d3)]
+           ("d3_what_one_load_costs_the_others.svg", fig_d3), ("d4_where_production_reuse_lives.svg", fig_d4)]
 
 
 def main(argv):

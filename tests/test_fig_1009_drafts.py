@@ -21,7 +21,7 @@ import fig_1009_drafts as d  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"
 AXIS_TICKS = {"0", "+1,000", "+2,000", "+3,000", "-1,000", "-2,000", "-3,000", "768", "1,536", "3,328", "6,656", "7,936",
-              "-500", "+500", "-4,000", "-5,000"}
+              "-500", "+500", "-4,000", "-5,000", "25", "50", "75", "100"}
 
 
 def _texts(path):
@@ -58,7 +58,7 @@ class Drafts(unittest.TestCase):
             for text in _texts(p):
                 for name in ("Friday 10-09 meeting", "T136", "T137", "B = 4, 8", "Llama-2-7B", "Qwen2.5-7B", "RTX 3090s", "RTX 3090",
                              "Llama-2", "Qwen2.5", "Proposition 1", "Proposition 2", "Proposition 3", "K=4096", "B=4", "B=8",
-                             "8 offered", "32 offered", "P95", "95 %"):        # names and labels, not measurements
+                             "8 offered", "32 offered", "P95", "95 %", "8k window"):   # names and labels, not measurements
                     text = text.replace(name, "")
                 for tok in re.findall(r"[-+]?\d[\d,]*(?:\.\d+)?", text):
                     if tok in AXIS_TICKS:
@@ -92,6 +92,16 @@ class Drafts(unittest.TestCase):
         self.assertIn("not yet resolved under deep waiting", flat, "Llama's deep-waiting intervals include zero: the slide says so")
         llama_deep = [l for n, l, _ in d.EXT if n.startswith("deep")]
         self.assertTrue(all(lo < 0 < hi for _, lo, hi in llama_deep))
+
+    def test_the_trace_shares_are_the_registration_notes(self):
+        src = _source_text(d.T97REG)
+        for name, sub, hot, sess, over, sess_txt in d.TRACES:
+            self.assertIn(f"{hot} % of hits", src, name)
+            self.assertIn(f"| {over} % |", src, name)
+            self.assertIn(sub.split()[0].replace(",", ""), src, name)
+        self.assertIn("18 % of requests", src); self.assertIn("5–6 % of requests", src)
+        flat = " ".join(_texts(self.path["d4_where_production_reuse_lives"]))
+        self.assertIn("5-6 %", flat, "the tool-agent trace's session share is a range in the note, and on the slide")
 
     def test_the_model_colours_are_the_decks_validated_slots(self):
         self.assertEqual((d.LLAMA_C, d.QWEN_C), (deck.LLAMA_C, deck.QWEN_C))
