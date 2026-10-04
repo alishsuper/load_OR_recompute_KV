@@ -1,0 +1,87 @@
+"""tools/fig_1009_drafts.py -- DRAFT slides for the 10-09 results deck (10-05), for the user's check.
+
+Pinned, and why:
+  * a draft never writes into the deck's own svg/ and never shares a file name with a deck slide -- the deck's figures change
+    only on the user's go (09-27);
+  * every number a draft shows is in one of the notes it cites, as for the deck's new slides;
+  * the two model colours are the deck's validated categorical slots; the header says DRAFT;
+  * the renderer's dialect (no tspan, no marker-end, no stroke-dasharray).
+"""
+import os
+import re
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "tools"))
+import fig_1009 as deck  # noqa: E402
+import fig_1009_drafts as d  # noqa: E402
+
+NS = "{http://www.w3.org/2000/svg}"
+AXIS_TICKS = {"0", "+1,000", "+2,000", "+3,000", "-1,000", "-2,000", "-3,000", "768", "1,536", "3,328", "6,656", "7,936"}
+
+
+def _texts(path):
+    return [(t.text or "") for t in ET.parse(path).getroot().iter(NS + "text")]
+
+
+def _source_text(rel):
+    with open(os.path.join(REPO, rel)) as fh:
+        return fh.read().replace(",", "")
+
+
+class Drafts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        d.main(["fig_1009_drafts.py", cls.tmp.name])
+        cls.path = {n[:-4]: os.path.join(cls.tmp.name, n) for n, _ in d.FIGURES}
+
+    def test_a_draft_is_kept_apart_from_the_deck(self):
+        self.assertIn(os.path.join("slides", "10092026", "drafts", "svg"), d.OUT)
+        deck_names = {n for n, _ in deck.FIGURES}
+        for n, _ in d.FIGURES:
+            self.assertNotIn(n, deck_names)
+            self.assertTrue(n.startswith("d"), n)
+        for stem, p in self.path.items():
+            flat = " ".join(_texts(p))
+            self.assertIn("DRAFT for review", flat, stem)
+            self.assertNotIn(" slide ", flat.split("DRAFT")[0], stem)
+
+    def test_every_number_on_a_draft_is_in_its_sources(self):
+        for stem, p in self.path.items():
+            sources = " ".join(_source_text(r) for r in d.SOURCES[stem])
+            for text in _texts(p):
+                for name in ("Friday 10-09 meeting", "T136", "T137", "B = 4, 8", "Llama-2-7B", "Qwen2.5-7B", "RTX 3090s", "RTX 3090",
+                             "Llama-2", "Qwen2.5", "Proposition 1"):          # names and labels, not measurements
+                    text = text.replace(name, "")
+                for tok in re.findall(r"[-+]?\d[\d,]*(?:\.\d+)?", text):
+                    if tok in AXIS_TICKS:
+                        continue
+                    bare = tok.replace(",", "").lstrip("+-")
+                    self.assertTrue(bare in sources, f"{stem}: {tok!r} in {text!r} is in none of {d.SOURCES[stem]}")
+
+    def test_the_plotted_values_are_the_notes_values(self):
+        t136, t137 = _source_text(d.T136), _source_text(d.T137)
+        for rows, src in ((d.LLAMA, t136), (d.QWEN, t137)):
+            for n, vals in rows:
+                for v in vals:
+                    self.assertIn(str(abs(v)), src, (n, v))
+
+    def test_the_model_colours_are_the_decks_validated_slots(self):
+        self.assertEqual((d.LLAMA_C, d.QWEN_C), (deck.LLAMA_C, deck.QWEN_C))
+        svg = open(self.path["d1_a_coin_per_hit"]).read()
+        self.assertIn(deck.LLAMA_C, svg); self.assertIn(deck.QWEN_C, svg)
+
+    def test_the_renderers_dialect(self):
+        for p in self.path.values():
+            svg = open(p).read()
+            for bad in ("<tspan", "marker-end", "stroke-dasharray"):
+                self.assertNotIn(bad, svg, bad)
+
+
+if __name__ == "__main__":
+    unittest.main()
