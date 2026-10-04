@@ -57,8 +57,8 @@ class Drafts(unittest.TestCase):
             sources = " ".join(_source_text(r) for r in d.SOURCES[stem])
             for text in _texts(p):
                 for name in ("Friday 10-09 meeting", "T136", "T137", "B = 4, 8", "Llama-2-7B", "Qwen2.5-7B", "RTX 3090s", "RTX 3090",
-                             "Llama-2", "Qwen2.5", "Proposition 1", "Proposition 2", "K=4096", "B=4", "8 offered", "32 offered",
-                             "P95"):                                           # names and labels, not measurements
+                             "Llama-2", "Qwen2.5", "Proposition 1", "Proposition 2", "Proposition 3", "K=4096", "B=4", "B=8",
+                             "8 offered", "32 offered", "P95", "95 %"):        # names and labels, not measurements
                     text = text.replace(name, "")
                 for tok in re.findall(r"[-+]?\d[\d,]*(?:\.\d+)?", text):
                     if tok in AXIS_TICKS:
@@ -81,6 +81,17 @@ class Drafts(unittest.TestCase):
             if len(anchor) > 1:
                 self.assertAlmostEqual(sum(anchor) / len(anchor), m_a, delta=1.0, msg=name)
                 self.assertAlmostEqual(sum(deep) / len(deep), m_d, delta=1.0, msg=name)
+
+    def test_the_externality_values_are_the_notes_values_and_the_caption_does_not_overclaim(self):
+        src = _source_text(d.RUNG2)
+        for name, llama, qwen in d.EXT:
+            for v in llama + qwen:
+                self.assertIn(str(abs(v)), src, (name, v))
+        flat = " ".join(_texts(self.path["d3_what_one_load_costs_the_others"]))
+        self.assertIn("exploratory", flat)
+        self.assertIn("not yet resolved under deep waiting", flat, "Llama's deep-waiting intervals include zero: the slide says so")
+        llama_deep = [l for n, l, _ in d.EXT if n.startswith("deep")]
+        self.assertTrue(all(lo < 0 < hi for _, lo, hi in llama_deep))
 
     def test_the_model_colours_are_the_decks_validated_slots(self):
         self.assertEqual((d.LLAMA_C, d.QWEN_C), (deck.LLAMA_C, deck.QWEN_C))

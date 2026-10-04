@@ -39,7 +39,12 @@ T97 = "results/notes/t97_production_trace_p1p2_2026-10-04.md"
 RULE_K = [("two documents per request", "long hits, one or two documents; 5 sessions", (-498, -799, -589, -587, -629), (-3787, -3634, -4190, -3809, -4110), -620, -3906),
           ("conversations (ShareGPT-shaped)", "mixed hit lengths; 3 sessions", (31, -122, -29), (361, -460, -99), -40, -66),
           ("production trace (Mooncake)", "197 session hits per 1,000; one pair per load", (165,), (-822,), 165, -822)]
-SOURCES = {"d1_a_coin_per_hit": [T136, T137, T140], "d2_the_rule_on_three_workloads": [T133, T139, T97]}
+RUNG2 = "results/notes/rung2_externality_by_queue_2026-10-04.md"
+# what one neighbour's LOAD (instead of a recompute) adds to a request's TTFT, ms: (estimate, low, high) per state (RUNG2's tables)
+EXT = [("anchor load, B=4", (307, 183, 432), (-154, -230, -78)), ("anchor load, B=8", (36, -53, 125), (-133, -180, -86)),
+       ("deep waiting, B=4", (369, -251, 988), (-331, -617, -44)), ("deep waiting, B=8", (380, -87, 848), (-330, -565, -96))]
+SOURCES = {"d1_a_coin_per_hit": [T136, T137, T140], "d2_the_rule_on_three_workloads": [T133, T139, T97],
+           "d3_what_one_load_costs_the_others": [RUNG2]}
 
 
 def dhead(s, title, sub, tag="PROPOSITION 1: THE DIRECT TEST"):
@@ -148,7 +153,49 @@ def fig_d2(out):
     write(s, out)
 
 
-FIGURES = [("d1_a_coin_per_hit.svg", fig_d1), ("d2_the_rule_on_three_workloads.svg", fig_d2)]
+def fig_d3(out):
+    """What one neighbour's load costs a request (T138's estimator, the waiting queue in the strata): estimate and interval per
+    state, the two models on one axis."""
+    s = Svg("Draft: what one neighbour's load adds to a request's TTFT, per state -- positive on Llama-2 (a load costs the others), "
+            "negative on Qwen2.5 (a load helps the others), at the anchor load and under deep waiting")
+    dhead(s, "Proposition 3, first evidence: what one load costs the others",
+          "The coin makes each request's loading neighbours random. ms of TTFT per neighbour that loads instead of recomputing; bar = 95 % interval.",
+          tag="PROPOSITION 3: FIRST EVIDENCE")
+    X0, X1, VMIN, VMAX = 330, 900, -1000, 1000
+    xs = lambda v: X0 + (X1 - X0) * (v - VMIN) / (VMAX - VMIN)
+    rows_y = [230, 310, 410, 490]
+    for t in (-1000, -500, 0, 500, 1000):
+        s.line(xs(t), 190, xs(t), 530, INK if t == 0 else GRID, 1.2 if t == 0 else 1)
+        centered(s, xs(t), 550, f"{t:+,}" if t else "0", 11, xs(t) - 34, xs(t) + 34, fill=MUTED)
+    centered(s, xs(-500), 180, "a load HELPS the others", 12, xs(-1000), xs(0) - 10, fill=MUTED)
+    centered(s, xs(500), 180, "a load COSTS the others", 12, xs(0) + 10, xs(1000), fill=MUTED)
+    for (name, llama, qwen), y in zip(EXT, rows_y):
+        fit(s, 40, y + 4, name, 14, right=310, fill=INK, weight="bold")
+        s.line(X0, y, X1, y, GRID, 1)
+        for (est, lo, hi), c, dy in ((llama, LLAMA_C, -11), (qwen, QWEN_C, 11)):
+            a, b = max(lo, VMIN), min(hi, VMAX)
+            rrect(s, xs(a), y + dy - 2.5, xs(b) - xs(a), 5, _blend(c, 0.35), stroke=c, sw=1.0, rx=2.5)
+            s.circle(xs(est), y + dy, 6.5, "#ffffff"); s.circle(xs(est), y + dy, 4.5, c)
+    # selective direct labels: the two states where both models are clear of zero or nearly, at the right edge
+    fit(s, X1 + 16, rows_y[0] - 7, "Llama-2 +307", 12, right=X1 + 150, fill=INK, weight="bold")
+    fit(s, X1 + 16, rows_y[0] + 15, "Qwen2.5 -154", 12, right=X1 + 150, fill=INK, weight="bold")
+    fit(s, X1 + 16, rows_y[3] - 7, "Llama-2 +380", 12, right=X1 + 150, fill=INK, weight="bold")
+    fit(s, X1 + 16, rows_y[3] + 15, "Qwen2.5 -330", 12, right=X1 + 150, fill=INK, weight="bold")
+    s.circle(X0 + 10, 584, 4.5, LLAMA_C); fit(s, X0 + 22, 588, "Llama-2-7B", 12, right=X0 + 160, fill=INK)
+    s.circle(X0 + 180, 584, 4.5, QWEN_C); fit(s, X0 + 192, 588, "Qwen2.5-7B", 12, right=X0 + 330, fill=INK)
+    card(s, 1060, 200, 180, 190, SLATE, tint=0.05)
+    label(s, 1076, 226, "HOW IT IS READ", MUTED, size=10, right=1232)
+    para(s, 1076, 252, ["banked coin arms,", "exploratory;", "under deep waiting", "the waiting queue is", "in the strata -- it is", "what drifts"],
+         size=13, lh=20, right=1232)
+    para(s, 40, 632, ["The sign is the model's. On Qwen2.5 a neighbour's load frees the GPU for the others: clear of zero in all four states. On Llama-2 it holds",
+                      "the engine up: clear at the anchor load, the same sign but not yet resolved under deep waiting -- where each load has several times more neighbours."],
+         size=13, lh=19, right=1240, fill=INK)
+    footer(s, 700, "The engine's best choice is not the request's: the next step is a rule that weighs each load by the queue waiting behind it.", 15, fill=INK)
+    write(s, out)
+
+
+FIGURES = [("d1_a_coin_per_hit.svg", fig_d1), ("d2_the_rule_on_three_workloads.svg", fig_d2),
+           ("d3_what_one_load_costs_the_others.svg", fig_d3)]
 
 
 def main(argv):
