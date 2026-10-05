@@ -277,7 +277,10 @@ class Wiring(unittest.TestCase):
     def test_the_probe_always_clears_the_scratch_residue_before_it_measures(self):
         """10-04 22:08: 494 GB free was enough for the 400 GB footprint, so 361 GB of LMCache residue stayed under it; the
         drive was 85 % full during the probe, failed, and the stop rule printed REPLACE. The clearing is unconditional now."""
-        clear = self.PROBE.index("rm -rf /mnt/tier/ssd_tier/* /mnt/tier/lmcache_disk/*")
+        clear = self.PROBE.index("bash tools/clear_dir.sh /mnt/tier/ssd_tier /mnt/tier/lmcache_disk")
+        # 10-06: the glob form failed silently on 23,868 files and the probe started on 373 GB of residue it had "cleared"
+        self.assertNotIn("rm -rf /mnt/tier/ssd_tier/*", self.PROBE)
+        self.assertIn('[ "${PIPESTATUS[0]}" = 0 ] || { say "the scratch directories could NOT be emptied -- refusing to probe on top of residue"; exit 1; }', self.PROBE)
         start = self.PROBE.index("probe start:")
         self.assertLess(clear, start)
         guard = self.PROBE[self.PROBE.rindex("\n", 0, self.PROBE.rindex("if [", 0, clear)):clear]

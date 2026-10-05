@@ -24,7 +24,10 @@ mkdir -p logs/drive_probe
 RES=$(du -sBG /mnt/tier/ssd_tier /mnt/tier/lmcache_disk 2>/dev/null | awk '{s += $1} END {print s + 0}')
 if [ "${RES:-0}" -gt 1 ]; then
   say "clearing ${RES}G of scratch residue first (no engine is alive): the probe's footprint is its own, never the residue plus it"
-  rm -rf /mnt/tier/ssd_tier/* /mnt/tier/lmcache_disk/* 2>/dev/null || true
+  # 10-06: `rm -rf dir/*` failed silently on 23,868 files (argument list too long) and this probe started on top of 373 GB
+  # under a line that said "(scratch cleared)". tools/clear_dir.sh deletes without an argument list and looks afterwards.
+  bash tools/clear_dir.sh /mnt/tier/ssd_tier /mnt/tier/lmcache_disk 2>&1 | tee -a "$LOG"
+  [ "${PIPESTATUS[0]}" = 0 ] || { say "the scratch directories could NOT be emptied -- refusing to probe on top of residue"; exit 1; }
 fi
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9); USED=$(df -BG --output=used /mnt/tier | tail -1 | tr -dc 0-9)
 [ "${FREE:-0}" -ge $((FOOT + 30)) ] || { say "only ${FREE}G free after clearing the scratch directories -- cannot probe at the working footprint"; exit 1; }
