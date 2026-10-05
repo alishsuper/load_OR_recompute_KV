@@ -36,7 +36,7 @@ ROOF, T130, T125, T131, T115 = (RN + "roofline_2026-09-30.md", RN + "t130_t114_s
                                 RN + "t115_llama_2026-09-23.md")
 T136, T137, T140 = RN + "t136_llama_coin_sweep_2026-10-02.md", RN + "t137_qwen_coin_sweep_2026-10-03.md", RN + "t140_qwen_short_sweep_2026-10-04.md"
 T133, T139, T97 = (RN + "t133_sched_rule_session5_2026-10-01.md", RN + "t139_conversation_workload_s3_2026-10-03.md",
-                   RN + "t97_production_trace_p1p2_2026-10-04.md")
+                   RN + "t97_production_trace_four_sessions_2026-10-05.md")
 RUNG2, T97REG = RN + "rung2_externality_by_queue_2026-10-04.md", "docs/notes/t97_trace_workload_2026-10-03.md"
 T96, ANATOMY = RN + "t96_qwen_pagecache_2026-09-20.md", RN + "load_anatomy_2026-10-05.md"
 
@@ -69,7 +69,7 @@ QWEN = [(768, (-109, -155, -151, -157)), (1536, (-278, -285, -466, -318)), (1536
 # the rule minus LMCache's own threshold K=4096, ms of mean TTFT, per session: (anchor load, deep waiting)
 RULE_K = [("two documents per request", "long hits, one or two documents; 5 sessions", (-498, -799, -589, -587, -629), (-3787, -3634, -4190, -3809, -4110), -620, -3906),
           ("conversations (ShareGPT-shaped)", "mixed hit lengths; 3 sessions", (31, -122, -29), (361, -460, -99), -40, -66),
-          ("production trace (Mooncake)", "197 session hits per 1,000; one pair per load", (165,), (-822,), 165, -822)]
+          ("production trace (Mooncake)", "197 session hits per 1,000; 3 pairs per load", (165, 107, 104), (-822, -1505, 510), 125, -606)]   # 10-05: all four sessions
 # what one neighbour's LOAD (instead of a recompute) adds to a request's TTFT, ms: (estimate, low, high) per state (RUNG2's tables)
 EXT = [("anchor load, B=4", (307, 183, 432), (-154, -230, -78)), ("anchor load, B=8", (36, -53, 125), (-133, -180, -86)),
        ("deep waiting, B=4", (369, -251, 988), (-331, -617, -44)), ("deep waiting, B=8", (380, -87, 848), (-330, -565, -96))]
@@ -411,7 +411,7 @@ def fig_11(out):
     """The rule minus K=4096 on three workloads (Llama-2, B=4): one dot per session, a tick at the mean, per load."""
     s = Svg("Slide 11: the rule against LMCache's fixed threshold K=4096 on three workloads, Llama-2 -- one dot per session at the "
             "anchor load and under deep waiting; ahead on two-document prompts in five of five sessions, a tie at the anchor on "
-            "conversations and the production trace, ahead under deep waiting")
+            "conversations and the production trace, and no stable sign on the trace under deep waiting")
     shead(s, 11, "Proposition 2, evidence: the rule against a fixed threshold, three workloads",
           "Llama-2-7B, B=4. Mean TTFT of the rule minus LMCache's own threshold K=4096, ms; one dot per session, the tick is the mean.")
     rows_y = [250, 360, 470]
@@ -443,10 +443,11 @@ def fig_11(out):
     centered(s, (330 + 720) / 2, 562, "rule faster  <-  ->  rule slower", 11, 330, 720, fill=MUTED)
     centered(s, (800 + 1230) / 2, 562, "rule faster  <-  ->  rule slower", 11, 800, 1230, fill=MUTED)
     para(s, 40, 606, ["Long hits from two-document prompts: the rule is ahead of the fixed threshold in 5 of 5 sessions at both loads (-620 and -3,906 on the mean).",
-                      "Mixed, mostly shorter hits (conversations, a production trace): a tie at the anchor load, and the rule ahead under deep waiting only in the",
-                      "tail -- P95 -5,629 on the production trace. The two panels have different scales."],
+                      "Mixed, mostly shorter hits (conversations, a production trace): a tie at the anchor load. Under deep waiting the trace has no stable sign on the",
+                      "mean (-822, -1,505, +510); its P95 is lower in all three sessions (-5,629, -3,984, -743). The two panels have different scales."],
          size=13, lh=19, right=1240, fill=INK)
-    footer(s, 700, "The rule wins where hits are long and the drive is busy, and ties LMCache's fixed threshold elsewhere: it adapts, the threshold cannot.", 15, fill=INK)
+    # 10-05 (the user's go): T97's fourth session went the other way under deep waiting (+510); "wins where the drive is busy" on the trace left the slide
+    footer(s, 700, "The rule wins on long hits, most under deep waiting, and ties LMCache's fixed threshold on mixed, shorter hits.", 15, fill=INK)
     write(s, out)
 
 
@@ -534,7 +535,7 @@ def fig_14(out):
 LIMITS = ["No hit length flips the faster path on either model: on this hardware the sign is the model's and the state's.",
           "  Its flip with the STATE -- idle to loaded -- is in the per-token costs (slide 7), not yet in a coin test.",
           "What one load costs the others is an exploratory reading: clear on Qwen2.5, unresolved on Llama-2 under deep waiting.",
-          "On conversations and the production trace the rule ties the fixed threshold at the anchor load; the trace has one pair per load.",
+          "On conversations and the production trace the rule only ties the fixed threshold; under deep waiting the trace has no stable sign.",
           "The rule prices CPU-memory loads at the link rate; the CPU wait is unmeasured, and Qwen's short hits never leave CPU memory.",
           "The decision's worst case is 25-39 ms per session, above our own 10 ms bar. One machine, one SSD near the end of its rated life."]
 NEXT = [("The coin at a light load", "where the idle costs say loading wins on Llama-2: the flip in the state"),

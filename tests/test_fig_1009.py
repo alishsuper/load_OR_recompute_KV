@@ -122,6 +122,19 @@ class Deck(unittest.TestCase):
                 self.assertAlmostEqual(sum(anchor) / len(anchor), m_a, delta=1.0, msg=name)
                 self.assertAlmostEqual(sum(deep) / len(deep), m_d, delta=1.0, msg=name)
 
+    def test_the_trace_row_shows_every_session_and_claims_no_win_under_deep_waiting(self):
+        """10-05 (the user's go): T97's sessions p3 and p4 banked 6 of 6. Rule - K=4096 under deep waiting: -822, -1,505, +510 --
+        no stable sign; the registration's bar is not passed. The slide shows all three pairs per load and says so."""
+        name, sub, anchor, deep, m_a, m_d = f.RULE_K[2]
+        self.assertEqual((anchor, deep, m_a, m_d), ((165, 107, 104), (-822, -1505, 510), 125, -606))
+        self.assertIn("3 pairs per load", sub)
+        flat = self.flat["11_the_rule_on_three_workloads"]
+        self.assertIn("no stable sign on the", flat); self.assertIn("(-822 -1505 +510)".replace(" ", ", ").replace("1505", "1,505"), flat)
+        self.assertNotIn("ahead under deep waiting only in the", flat); self.assertNotIn("the drive is busy", flat)
+        self.assertIn("ties LMCache's fixed threshold on mixed, shorter hits", flat)
+        self.assertIn("The registration's bar is not passed", _source_text(f.T97).replace("**", "")[:4000])
+        self.assertIn("under deep waiting the trace has no stable sign", self.flat["15_limits_and_next"])
+
     def test_the_externality_slide_shows_the_notes_values_and_does_not_overclaim(self):
         src = _source_text(f.RUNG2)
         for name, llama, qwen in f.EXT:
