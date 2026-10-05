@@ -2416,7 +2416,7 @@
   },
   {
    "id": "T97",
-   "status": "p1+p2 10/12 banked; p3 5/6 banked; p4 next -> ~19:45",
+   "status": "p3 6/6 VALID (rule-K +107 / -1,505); p4 1/6 -> ~19:55",
    "priority": "P2",
    "title": "A PRODUCTION-DERIVED TRACE through the generator: match the reuse statistics of a public serving trace (the ATC'25 Aliyun figures, or a Mooncake trace) and run the Llama ladder on it",
    "why": "Risk 13: on production traces a DRAM cache of 2-4x HBM reaches the ideal hit rate, so the SSD tier may be unnecessary for the common workload; T85 covered three structures from our own generator only. One production-shaped trace is the minimum the paper needs to say 'synthetic and production-shaped'.",
@@ -3344,7 +3344,7 @@
    ],
    "machine_hours": 11.0,
    "work_hours": 4.0,
-   "start": "Mon 10-05 19:45",
+   "start": "Mon 10-05 19:55",
    "eta_end": "Tue 10-06 06:45",
    "runner": "scripts/gated_t142_launch.sh (waits for T97 SESSIONS 3-4 FINISHED) -> scripts/t142_llama3_coin.sh j1 143 forward, j2 144 reverse; reader tools/t142_analysis.py",
    "notes": "REGISTERED 10-05 (the user's 'ok'): docs/notes/t142_llama3_coin_2026-10-05.md. Tier footprint computed first: about half the hits come from CPU memory on this model (the 16 GB CPU tier holds 262,144 of its tokens); the registered reading uses hits with SSD chunks. Not smoked (the GPUs are busy until the launch): the first arm's effect gate is the smoke."
