@@ -3236,7 +3236,7 @@
   {
    "id": "T135",
    "priority": "P1",
-   "status": "15 slides built 10-05 (was 11); the user's read-through owed",
+   "status": "15 slides; 8 + 11 revised 10-05; user reads Thu 10-08",
    "title": "THE RESULTS DECK for Fri 10-09 (tools/fig_1009.py, slides/10092026): the question and the model, what we ran, roofline and measured, propositions 1-3 each with its evidence, limits and next",
    "why": "The professors asked on 09-30 for 'some experiments with some real analysis'; the user: 'we should have the final results by the next meeting'.",
    "passes_if": "every number on a new slide greps in a banked note the slide cites (tests/test_fig_1009.py); final results from T133 and T136 in place by Tue 10-06.",
@@ -3354,7 +3354,7 @@
    "priority": "P1",
    "order": 5,
    "title": "THE COIN ON THE A100, WITH THE POD'S LOCAL DISK AS THE TIER: Qwen2.5 on the second machine, where the two paths are close -- recompute 115-142 us/token, a load 51 / 102 / 154 us/token with one / two / three loads sharing a disk that reads 1.12 GB/s in total -- does the faster path flip with the load?",
-   "status": "g1 VALID 8/8: no flip (deep CIs span 0); g2 running",
+   "status": "g1+g2 VALID: INCONCLUSIVE (8/8 deep cells +); T141b reg'd",
    "why": "Neither model has a break-even on the lab box (the paths are never close), so proposition 1's direct test could not be seen. Quanta will not mount the node's NVMe soon; the pod's local disk (the node's system disk, 239 GB free, shared) is enough for a capped, scaled-down test, and its measured rates put the crossing inside our load range.",
    "passes_if": "CONFIRMS proposition 1 on this machine: in both sessions at least 2 of 4 (length, B) pairs FLIP (loading not slower at the anchor load, recompute faster under deep waiting) and none is reversed.",
    "fails_if": "REFUTES the load direction: in both sessions every pair has one sign at both loads with both intervals clear of zero. INCONCLUSIVE otherwise.",
