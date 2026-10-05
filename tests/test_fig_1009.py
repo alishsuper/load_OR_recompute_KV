@@ -5,7 +5,9 @@ WHAT IS PINNED, and why:
     slide without a source (the 09-30 proposal deck carried none; this one carries many, so the guard is the other way round);
   * the reused slides (the question, the model, propositions 1-3) are the 09-30 figures under THIS deck's header;
   * the chart colours are the ones the dataviz validator passed (ordinal load ramp; categorical slots 1-3, all pairs);
-  * slide 11 never claims evidence for proposition 3 -- this deck has none;
+  * the last slide claims direct evidence for propositions 1 and 2 only; proposition 3 has a first, exploratory measurement
+    and the slide that shows it says which states are unresolved (10-05: the deck grew from 11 to 15 slides on the user's go --
+    the coin result, three workloads, the production traces, what one load costs the others);
   * the renderer's dialect and the self-contained meeting folder, as for every deck.
 """
 import os
@@ -21,7 +23,7 @@ import fig_1009 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"
 AXIS_TICKS = {"0", "100", "200", "300", "400", "500", "1x", "2x", "5x", "10x", "20x",
-              "-1,000", "-2,000", "-3,000", "-4,000"}
+              "-1,000", "-2,000", "-3,000", "-4,000", "-5,000", "-500", "1,000", "2,000", "3,000", "25", "50", "75"}
 
 
 def _texts(path):
@@ -57,15 +59,15 @@ class Deck(unittest.TestCase):
     def test_the_propositions_return(self):
         """User 09-30: "yes, we must present them"."""
         self.assertIn("Proposition 1:", self.flat["05_proposition_1"])
-        self.assertIn("Proposition 2:", self.flat["08_proposition_2"])
-        self.assertIn("Proposition 3, open", self.flat["10_proposition_3"])
+        self.assertIn("Proposition 2:", self.flat["09_proposition_2"])
+        self.assertIn("Proposition 3, open", self.flat["13_proposition_3"])
 
     def test_every_number_on_a_new_slide_is_in_its_sources(self):
         for stem in f.NEW:
             sources = " ".join(_source_text(r) for r in f.SOURCES[stem])
             header = f"Friday 10-09 meeting · slide {int(stem[:2])} of {f.DECK_SLIDES}"
             for text in _texts(self.path[stem]):
-                text = text.replace(header, "")
+                text = re.sub(r"\s+", " ", text).replace(header, "")          # the header is drawn with double spaces
                 for tok in re.findall(r"-?\d[\d,]*(?:\.\d+)?x?", text):
                     if tok in AXIS_TICKS:
                         continue
@@ -88,17 +90,57 @@ class Deck(unittest.TestCase):
         t131 = _source_text(f.T131)
         self.assertIn("-498 / -799 / -589 / -587 (mean -618)", t131)
         self.assertIn("-3787 / -3634 / -4190 /", t131); self.assertIn("-3809 (mean -3855)", t131)
-        self.assertEqual(round(sum(f.RULE_MINUS_K["anchor"]) / 4), f.RULE_MEAN["anchor"])
-        self.assertEqual(round(sum(f.RULE_MINUS_K["deep"]) / 4), f.RULE_MEAN["deep"])
+        self.assertEqual(f.RULE_MINUS_K["anchor"][:4], (-498, -799, -589, -587))
+        t133 = _source_text(f.T133)
+        self.assertIn("| anchor | −498 | −799 | −589 | −587 | −629 | **−620** |", t133)          # five sessions (10-05)
+        self.assertIn("| deep waiting | −3787 | −3634 | −4190 | −3809 | −4110 | **−3906** |", t133)
+        self.assertEqual(round(sum(f.RULE_MINUS_K["anchor"]) / 5), f.RULE_MEAN["anchor"])
+        self.assertEqual(round(sum(f.RULE_MINUS_K["deep"]) / 5), f.RULE_MEAN["deep"])
+
+    def test_the_coin_slides_values_are_the_notes_values(self):
+        t136, t137 = _source_text(f.T136), _source_text(f.T137)
+        for rows, src in ((f.LLAMA, t136), (f.QWEN, t137)):
+            for n, vals in rows:
+                for v in vals:
+                    self.assertIn(str(abs(v)), src, (n, v))
+
+    def test_the_three_workloads_values_are_the_notes_values_and_their_means(self):
+        for (name, _sub, anchor, deep, m_a, m_d), rel in zip(f.RULE_K, (f.T133, f.T139, f.T97)):
+            src = _source_text(rel)
+            for v in anchor + deep + (m_a, m_d):
+                self.assertIn(str(abs(v)), src, (name, v))
+            if len(anchor) > 1:
+                self.assertAlmostEqual(sum(anchor) / len(anchor), m_a, delta=1.0, msg=name)
+                self.assertAlmostEqual(sum(deep) / len(deep), m_d, delta=1.0, msg=name)
+
+    def test_the_externality_slide_shows_the_notes_values_and_does_not_overclaim(self):
+        src = _source_text(f.RUNG2)
+        for name, llama, qwen in f.EXT:
+            for v in llama + qwen:
+                self.assertIn(str(abs(v)), src, (name, v))
+        flat = self.flat["14_what_one_load_costs_the_others"]
+        self.assertIn("exploratory", flat)
+        self.assertIn("not yet resolved under deep waiting", flat, "Llama's deep-waiting intervals include zero: the slide says so")
+        self.assertTrue(all(lo < 0 < hi for n, (_, lo, hi), _q in f.EXT if n.startswith("deep")))
+
+    def test_the_trace_shares_are_the_registration_notes(self):
+        src = _source_text(f.T97REG)
+        for name, sub, hot, sess, over, sess_txt in f.TRACES:
+            self.assertIn(f"{hot} % of hits", src, name)
+            self.assertIn(f"| {over} % |", src, name)
+        self.assertIn("18 % of requests", src); self.assertIn("5–6 % of requests", src)
+        self.assertIn("5-6 %", self.flat["12_where_production_reuse_lives"])
 
     def test_the_colours_are_the_validated_ones(self):
         self.assertEqual((f.ANCHOR_C, f.DEEP_C), ("#86b6ef", "#256abf"))
         self.assertEqual((f.LLAMA_C, f.QWEN_C, f.A100_C), ("#2a78d6", "#eb6834", "#1baf7a"))
 
-    def test_no_evidence_is_claimed_for_proposition_three(self):
-        text = self.flat["11_limits_and_next"]
-        self.assertIn("Propositions 1 and 2 have evidence", text)
+    def test_proposition_three_is_claimed_as_a_first_measurement_only(self):
+        text = self.flat["15_limits_and_next"]
+        self.assertIn("Propositions 1 and 2 have direct evidence", text)
+        self.assertIn("proposition 3 has its first measurement", text)
         self.assertNotIn("three propositions each have evidence", text)
+        self.assertIn("exploratory", text)
 
     def test_the_forbidden_words_are_absent_from_the_new_slides(self):
         for stem in f.NEW:
