@@ -3354,7 +3354,7 @@
    "priority": "P1",
    "order": 8,
    "title": "THE QWEN COIN WITH THE PAGE CACHE EVICTED: T137's s and l cells x two loads x B 4/8 with every tier file kept out of the page cache, so a 'disk' load reads the device (two sessions, k1 seed 149, k2 seed 150)",
-   "status": "gate since 01:13 (drive probe, suite); k1 ~01:55, k2",
+   "status": "k1 since 01:38 (gate+probe PASS); arm 1 ~02:04; k2 -> ~12:45",
    "why": "T137 says loading beats recompute on Qwen2.5 at every hit length, but the block layer's counters show the device served 0.00 of the SSD bytes its short-hit loads retrieved and 0.20-0.27 on its long-hit arms: mostly a result about loads from memory. The reviewer's objection (a page-cache artefact) is answered at the coin level only if the loads come from the device.",
    "passes_if": "CONFIRMS: in both sessions loading is faster (d wholly below zero on hits with SSD chunks) in at least 3 of the 4 anchor-load cells and in none is recompute faster; every arm VALID incl. device share >= 0.8 and the evictor evicted",
    "fails_if": "REFUTES (T137's sign was the page cache's): in both sessions recompute is faster (d wholly above zero) in at least 2 of the 4 anchor-load cells. INCONCLUSIVE otherwise; deep-waiting cells are tabulated, not judged (power check in the note)",
@@ -3367,7 +3367,7 @@
    ],
    "machine_hours": 10.5,
    "work_hours": 3.0,
-   "start": "Tue 10-06 01:13",
+   "start": "Tue 10-06 01:38",
    "eta_end": "Tue 10-06 12:45",
    "runner": "scripts/gated_t143_launch.sh (waits for T142 FINISHED) -> scripts/t143_qwen_evicted_coin.sh k1 149 forward, k2 150 reverse",
    "notes": "REGISTERED 10-05 (the user's 'ok'; narrowed to Qwen the same evening: Llama-2's loads were already 81-83 % device-served and a long-hit arm writes 2.2 TB): docs/notes/t143_qwen_evicted_coin_2026-10-05.md; reader tools/t143_analysis.py lm_k1 lm_k2; tools/pagecache_evictor.py runs per arm."
