@@ -1769,7 +1769,7 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 11,
+   "order": 12,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
    "status": "held -- off-GPU repro in a gap; GPU arm only if needed",
    "claims": [
@@ -2294,7 +2294,7 @@
    "start": "Mon 10-12 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge. | 10-03 17:25: the term is BUILT AND TESTED on branch t92 (staged, not merged; message logs/t92_commit_message.txt; registration docs/notes/t92_engine_wide_term_2026-10-03.md on the branch) but NOT run: T139 session 2 reversed session 1's deep-waiting result (rule - K -460 after +361), and within-arm drift of 3-8 s under deep waiting means a between-arm pairing cannot measure a 200 ms engine-wide gain. The right design is within-arm (the term switched on and off in blocks inside one arm), to be registered after the meeting. The Sunday slot goes to T97 (approved) and a third short-hit session.",
-   "order": 12
+   "order": 13
   },
   {
    "id": "T93",
@@ -2317,7 +2317,7 @@
    "start": "Tue 10-06 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked.",
-   "order": 8
+   "order": 9
   },
   {
    "id": "T96",
@@ -2388,7 +2388,7 @@
    "start": "Tue 10-06 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked.",
-   "order": 9
+   "order": 10
   },
   {
    "id": "T101",
@@ -2503,7 +2503,7 @@
    "start": "Wed 10-07 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user agreed): NOT run ahead of the queue. First an off-engine check on arms already banked -- does the drive's start temperature predict the result of IDENTICAL arms across sessions (T95's six sessions, the rule's five)? No relation -> the WARN is documented as immaterial and this task closes without a run; a relation of >= 100 ms -> it runs after T97 (Sun). | 10-05 02:40: the free check ran (results/notes/t99_free_check_2026-10-05.md): 134 banked arms; start temperatures vary by sd 0.4-1.1 C within a cell and rule-vs-K pairs start within -2..+2 C of each other, so the slope is not determined (family slopes +132 +/- 59 to -406 +/- 225 ms per C, mixed signs; pair-level rule - K -91 +/- 65). INCONCLUSIVE: cannot close the task; the forced pair is still owed and needs the drive (on hold). Side finding: shipped - K carries an ORDER confound (shipped is always the session's first arm).",
-   "order": 10
+   "order": 11
   },
   {
    "id": "T98",
@@ -3348,6 +3348,29 @@
    "eta_end": "Tue 10-06 07:10",
    "runner": "scripts/gated_t142_launch.sh (waits for T97 SESSIONS 3-4 FINISHED) -> scripts/t142_llama3_coin.sh j1 143 forward, j2 144 reverse; reader tools/t142_analysis.py",
    "notes": "REGISTERED 10-05 (the user's 'ok'): docs/notes/t142_llama3_coin_2026-10-05.md. Tier footprint computed first: about half the hits come from CPU memory on this model (the 16 GB CPU tier holds 262,144 of its tokens); the registered reading uses hits with SSD chunks. Not smoked (the GPUs are busy until the launch): the first arm's effect gate is the smoke."
+  },
+  {
+   "id": "T143",
+   "priority": "P1",
+   "order": 8,
+   "title": "THE QWEN COIN WITH THE PAGE CACHE EVICTED: T137's s and l cells x two loads x B 4/8 with every tier file kept out of the page cache, so a 'disk' load reads the device (two sessions, k1 seed 149, k2 seed 150)",
+   "status": "armed behind T142; k1 then k2 -> Tue ~18:00",
+   "why": "T137 says loading beats recompute on Qwen2.5 at every hit length, but the block layer's counters show the device served 0.00 of the SSD bytes its short-hit loads retrieved and 0.20-0.27 on its long-hit arms: mostly a result about loads from memory. The reviewer's objection (a page-cache artefact) is answered at the coin level only if the loads come from the device.",
+   "passes_if": "CONFIRMS: in both sessions loading is faster (d wholly below zero on hits with SSD chunks) in at least 3 of the 4 anchor-load cells and in none is recompute faster; every arm VALID incl. device share >= 0.8 and the evictor evicted",
+   "fails_if": "REFUTES (T137's sign was the page cache's): in both sessions recompute is faster (d wholly above zero) in at least 2 of the 4 anchor-load cells. INCONCLUSIVE otherwise; deep-waiting cells are tabulated, not judged (power check in the note)",
+   "claims": [
+    "C10",
+    "C5"
+   ],
+   "risks": [
+    21
+   ],
+   "machine_hours": 10.5,
+   "work_hours": 3.0,
+   "start": "Tue 10-06 07:10",
+   "eta_end": "Tue 10-06 18:00",
+   "runner": "scripts/gated_t143_launch.sh (waits for T142 FINISHED) -> scripts/t143_qwen_evicted_coin.sh k1 149 forward, k2 150 reverse",
+   "notes": "REGISTERED 10-05 (the user's 'ok'; narrowed to Qwen the same evening: Llama-2's loads were already 81-83 % device-served and a long-hit arm writes 2.2 TB): docs/notes/t143_qwen_evicted_coin_2026-10-05.md; reader tools/t143_analysis.py lm_k1 lm_k2; tools/pagecache_evictor.py runs per arm."
   },
   {
    "id": "T141",
