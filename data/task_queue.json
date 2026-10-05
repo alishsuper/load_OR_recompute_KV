@@ -3236,7 +3236,7 @@
   {
    "id": "T135",
    "priority": "P1",
-   "status": "draft done 09-30; final numbers after T133 and the sweep",
+   "status": "15 slides built 10-05 (was 11); the user's read-through owed",
    "title": "THE RESULTS DECK for Fri 10-09 (tools/fig_1009.py, slides/10092026): the question and the model, what we ran, roofline and measured, propositions 1-3 each with its evidence, limits and next",
    "why": "The professors asked on 09-30 for 'some experiments with some real analysis'; the user: 'we should have the final results by the next meeting'.",
    "passes_if": "every number on a new slide greps in a banked note the slide cites (tests/test_fig_1009.py); final results from T133 and T136 in place by Tue 10-06.",
@@ -3253,7 +3253,7 @@
    "start": "Wed 09-30 15:00",
    "eta_end": "Tue 10-06 18:00",
    "runner": "tools/fig_1009.py",
-   "notes": "09-30: eleven-slide draft committed (e644f65); slide 11's CPU line must be updated after T132 (the CPU tier was priced free, not only without its wait).",
+   "notes": "09-30: eleven-slide draft committed (e644f65); slide 11's CPU line must be updated after T132 (the CPU tier was priced free, not only without its wait). | 10-05 11:15 (the user's go): 11 -> 15 slides -- added 08 a coin per hit, 11 the rule on three workloads, 12 where production reuse lives, 14 what one load costs the others; slide 10 now five sessions; slide 15 rewritten. Owed: the user's read-through; slide 10's footer could say 'on long hits' now that slide 11 shows ties elsewhere (proposed, not changed).",
    "order": 2
   },
   {
