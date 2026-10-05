@@ -349,9 +349,10 @@ def fig_08(out):
     fit(s, X0 + 690, Y1 + 70, "bar: the range over two sessions and B = 4, 8", 11, right=1240, fill=MUTED)
     card(s, 990, 150, 250, 150, QWEN_C, tint=0.06)
     label(s, 1006, 176, "QWEN2.5: LOAD WINS", MUTED, size=10, right=1232)
-    # 10-05 (the user's go): these loads never touched the drive -- the page cache held the whole arm (the anatomy note); the
-    # device result is T96's, with the page cache bounded
-    para(s, 1006, 202, ["768 tokens: -109 to -157", "no break-even at any length", "these loads came from memory:", "the drive read 0.0 GB"],
+    # 10-05 (the user's go), corrected the same evening: the page cache served MOST of these loads -- the device's share of the
+    # SSD bytes loaded was 0.00 on the short-hit arms and 0.20-0.27 on the long ones (the anatomy note's correction); the device
+    # result is T96's, with the page cache bounded
+    para(s, 1006, 202, ["768 tokens: -109 to -157", "no break-even at any length", "mostly loads from memory:", "the device served 0-27 %"],
          size=13, lh=20, right=1232)
     card(s, 990, 320, 250, 150, LLAMA_C, tint=0.06)
     label(s, 1006, 346, "LLAMA-2: IT NEVER DOES", MUTED, size=9, right=1232)
@@ -361,8 +362,8 @@ def fig_08(out):
     label(s, 1006, 516, "WHY THEY DIFFER", MUTED, size=10, right=1232)
     para(s, 1006, 542, ["KV per token per layer:", "Qwen 2,048 B", "Llama-2 16,384 B"], size=13, lh=19, right=1232)
     # two lines at 648 and 666: the footer's rule sits at 674 and must not underline the second
-    para(s, 40, 648, ["Is a hit worth loading whatever its length? On Qwen2.5 yes, at every length -- here every load came from memory (the page cache held the arm);",
-                      "with the cache bounded the SSD tier still wins there, by 2,340 ms. On Llama-2 at this load no: a longer hit is a larger loss."],
+    para(s, 40, 648, ["Is a hit worth loading whatever its length? On Qwen2.5 yes, at every length -- but the page cache served most of these loads (all of the",
+                      "short hits, three quarters of the long); with the cache bounded the SSD tier still wins, by 2,340 ms. On Llama-2 at this load no: longer hits lose more."],
          size=13, lh=18, right=1240, fill=INK)
     footer(s, 700, "The sign of a hit's value is the model's and the engine's state, not the hit's length: no single length threshold is right.", 15, fill=INK)
     write(s, out)

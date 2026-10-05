@@ -105,12 +105,19 @@ class Deck(unittest.TestCase):
                     self.assertIn(str(abs(v)), src, (n, v))
 
     def test_the_coin_slide_says_where_qwens_loads_came_from(self):
-        """10-05 (the user's go): in T137 the drive read 0.0 GB on every arm -- the page cache held the whole arm -- so the coin's
-        Qwen result is about loads from memory; that the SSD tier wins on the device is T96's result (the cache bounded)."""
+        """10-05 (the user's go), corrected the same evening: in T137 the device served 0.00 of the SSD bytes the coin loaded on the
+        short-hit arms and 0.20-0.27 on the long ones -- the page cache served MOST of Qwen's loads, not all (the first wording said
+        "the drive read 0.0 GB" for every arm); that the SSD tier wins on the device is T96's result (the cache bounded)."""
         flat = self.flat["08_a_coin_per_hit"]
-        self.assertIn("these loads came from memory:", flat); self.assertIn("the drive read 0.0 GB", flat)
-        self.assertIn("with the cache bounded the SSD tier still wins there, by 2,340 ms", flat)
-        self.assertIn("-2340 +/- 56", _source_text(f.T96)); self.assertIn("device: read 0.0 GB", _source_text(f.ANATOMY))
+        self.assertIn("mostly loads from memory:", flat); self.assertIn("the device served 0-27 %", flat)
+        self.assertNotIn("the drive read 0.0 GB", flat); self.assertNotIn("every load came from memory", flat)
+        self.assertIn("the page cache served most of these loads", flat)
+        self.assertIn("with the cache bounded the SSD tier still wins by 2,340 ms".replace("wins by", "wins, by"), flat)
+        anatomy = _source_text(f.ANATOMY)
+        self.assertIn("-2340 +/- 56", _source_text(f.T96)); self.assertIn("CORRECTED 2026-10-05", anatomy)
+        for share in ("0.00 (0.0 of 4.5 GB)", "0.20 (14.9 of 75.2 GB)", "0.27 (25.6 of 94.9 GB)", "0.81 (484.2 of 595.9 GB)"):
+            self.assertIn(share, anatomy)
+        self.assertNotIn("no load touched the drive", anatomy); self.assertNotIn("three fifths", anatomy.split("## The table")[1])
         self.assertIn(f.T96, f.SOURCES["08_a_coin_per_hit"]); self.assertIn(f.ANATOMY, f.SOURCES["08_a_coin_per_hit"])
 
     def test_the_three_workloads_values_are_the_notes_values_and_their_means(self):
