@@ -104,6 +104,15 @@ class Deck(unittest.TestCase):
                 for v in vals:
                     self.assertIn(str(abs(v)), src, (n, v))
 
+    def test_the_coin_slide_says_where_qwens_loads_came_from(self):
+        """10-05 (the user's go): in T137 the drive read 0.0 GB on every arm -- the page cache held the whole arm -- so the coin's
+        Qwen result is about loads from memory; that the SSD tier wins on the device is T96's result (the cache bounded)."""
+        flat = self.flat["08_a_coin_per_hit"]
+        self.assertIn("these loads came from memory:", flat); self.assertIn("the drive read 0.0 GB", flat)
+        self.assertIn("with the cache bounded the SSD tier still wins there, by 2,340 ms", flat)
+        self.assertIn("-2340 +/- 56", _source_text(f.T96)); self.assertIn("device: read 0.0 GB", _source_text(f.ANATOMY))
+        self.assertIn(f.T96, f.SOURCES["08_a_coin_per_hit"]); self.assertIn(f.ANATOMY, f.SOURCES["08_a_coin_per_hit"])
+
     def test_the_three_workloads_values_are_the_notes_values_and_their_means(self):
         for (name, _sub, anchor, deep, m_a, m_d), rel in zip(f.RULE_K, (f.T133, f.T139, f.T97)):
             src = _source_text(rel)

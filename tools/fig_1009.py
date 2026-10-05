@@ -38,6 +38,7 @@ T136, T137, T140 = RN + "t136_llama_coin_sweep_2026-10-02.md", RN + "t137_qwen_c
 T133, T139, T97 = (RN + "t133_sched_rule_session5_2026-10-01.md", RN + "t139_conversation_workload_s3_2026-10-03.md",
                    RN + "t97_production_trace_p1p2_2026-10-04.md")
 RUNG2, T97REG = RN + "rung2_externality_by_queue_2026-10-04.md", "docs/notes/t97_trace_workload_2026-10-03.md"
+T96, ANATOMY = RN + "t96_qwen_pagecache_2026-09-20.md", RN + "load_anatomy_2026-10-05.md"
 
 # ------------------------------------------------------------------------------------------------ the numbers, with sources
 FLOOR = {"rec": 105.0, "comm": 38.9, "ssd": 85.9, "cpu": 19.5}           # us/token, measured ceilings (ROOF)
@@ -78,7 +79,7 @@ TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-
 
 SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_roofline": [ROOF],
            "06_the_price_follows_the_batch": [T130, T125], "07_the_paths_cross": [ROOF, T130, T131],
-           "08_a_coin_per_hit": [T136, T137, T140],
+           "08_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY],
            "10_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
            "11_the_rule_on_three_workloads": [T133, T139, T97], "12_where_production_reuse_lives": [T97REG],
            "14_what_one_load_costs_the_others": [RUNG2], "15_limits_and_next": [T131, ROOF, T125]}
@@ -348,7 +349,9 @@ def fig_08(out):
     fit(s, X0 + 690, Y1 + 70, "bar: the range over two sessions and B = 4, 8", 11, right=1240, fill=MUTED)
     card(s, 990, 150, 250, 150, QWEN_C, tint=0.06)
     label(s, 1006, 176, "QWEN2.5: LOAD WINS", MUTED, size=10, right=1232)
-    para(s, 1006, 202, ["768 tokens: -109 to -157", "~730 tokens, 12 more arms,", "three loads: -125 to -202", "no break-even at any length"],
+    # 10-05 (the user's go): these loads never touched the drive -- the page cache held the whole arm (the anatomy note); the
+    # device result is T96's, with the page cache bounded
+    para(s, 1006, 202, ["768 tokens: -109 to -157", "no break-even at any length", "these loads came from memory:", "the drive read 0.0 GB"],
          size=13, lh=20, right=1232)
     card(s, 990, 320, 250, 150, LLAMA_C, tint=0.06)
     label(s, 1006, 346, "LLAMA-2: IT NEVER DOES", MUTED, size=9, right=1232)
@@ -357,9 +360,10 @@ def fig_08(out):
     card(s, 990, 490, 250, 110, SLATE, tint=0.05)
     label(s, 1006, 516, "WHY THEY DIFFER", MUTED, size=10, right=1232)
     para(s, 1006, 542, ["KV per token per layer:", "Qwen 2,048 B", "Llama-2 16,384 B"], size=13, lh=19, right=1232)
-    para(s, 40, 654, ["Does a KV cache have value whenever it produces a hit, regardless of its length? On Qwen2.5 yes, at every length we could",
-                      "produce. On Llama-2 at this load no -- a longer hit is a larger loss. Hit length scales the gap; it does not set its sign."],
-         size=13, lh=19, right=1240, fill=INK)
+    # two lines at 648 and 666: the footer's rule sits at 674 and must not underline the second
+    para(s, 40, 648, ["Is a hit worth loading whatever its length? On Qwen2.5 yes, at every length -- here every load came from memory (the page cache held the arm);",
+                      "with the cache bounded the SSD tier still wins there, by 2,340 ms. On Llama-2 at this load no: a longer hit is a larger loss."],
+         size=13, lh=18, right=1240, fill=INK)
     footer(s, 700, "The sign of a hit's value is the model's and the engine's state, not the hit's length: no single length threshold is right.", 15, fill=INK)
     write(s, out)
 
