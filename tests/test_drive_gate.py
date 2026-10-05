@@ -274,6 +274,18 @@ class Wiring(unittest.TestCase):
         self.assertIn("tools/drive_probe.sh", self.GATE)
         self.assertIn("pgrep -f '^bash tools/drive_keeper\\.sh'", self.GATE, "a keeper that is not running must refuse the launch")
 
+    def test_the_probe_always_clears_the_scratch_residue_before_it_measures(self):
+        """10-04 22:08: 494 GB free was enough for the 400 GB footprint, so 361 GB of LMCache residue stayed under it; the
+        drive was 85 % full during the probe, failed, and the stop rule printed REPLACE. The clearing is unconditional now."""
+        clear = self.PROBE.index("rm -rf /mnt/tier/ssd_tier/* /mnt/tier/lmcache_disk/*")
+        start = self.PROBE.index("probe start:")
+        self.assertLess(clear, start)
+        guard = self.PROBE[self.PROBE.rindex("\n", 0, self.PROBE.rindex("if [", 0, clear)):clear]
+        self.assertIn('"${RES:-0}" -gt 1', guard, "cleared whenever there is residue -- not only when the footprint would not fit")
+        self.assertNotIn("FOOT + 30", guard)
+        self.assertIn("tier before the probe:", self.PROBE)
+        self.assertNotIn("/mnt/tier/models", self.PROBE.replace("never touches /mnt/tier/models", ""))
+
     def test_the_keeper_is_armed_at_boot_and_listed_in_the_snapshot(self):
         self.assertIn("start '^bash tools/drive_keeper\\.sh'       bash tools/drive_keeper.sh 30 logs/tier_await.csv", self.UP)
         self.assertIn("logs/tier_await.csv:120", self.UP)

@@ -81,9 +81,23 @@ def smart_series(serial):
     return sorted(rows, key=lambda r: r["t"])
 
 
+VOIDED = os.path.join(REPO, "data", "drive_probe_voided.json")
+
+
+def voided_probes(path=None):
+    """{csv basename: reason} -- probes kept on record but not counted by the rule (10-05, the user's word): a probe is
+    voided only when it did not measure the registered condition, never because it failed. A missing file voids nothing."""
+    try:
+        with open(path or VOIDED) as fh:
+            return {k: (v.get("why") or "no reason given") for k, v in json.load(fh).get("probes", {}).items()}
+    except (OSError, ValueError):
+        return {}
+
+
 def probe_series(serial):
     """Every probe ever run on this drive, oldest first, analysed against its own baseline."""
     import tier_replay as tr
+    voided = voided_probes()
     base_path = os.path.join(PROBE_DIR, "baseline_%s.csv" % serial)
     base = tr.analyze(base_path) if os.path.exists(base_path) else None
     out = []
@@ -101,7 +115,8 @@ def probe_series(serial):
             out.append({"t": t, "path": p, "error": "no steady windows"})
             continue
         rec = {"t": t, "path": p, "p25": r["p25_gbps"], "mean": r["mean_gbps"], "p75": r["p75_gbps"],
-               "slow": r["slow_share"], "n": r["n"], "passed": None, "is_baseline": False}
+               "slow": r["slow_share"], "n": r["n"], "passed": None, "is_baseline": False,
+               "void": voided.get(os.path.basename(p))}
         if base:
             import drive_gate as dg
             rec["passed"] = (r["p25_gbps"] >= dg.PROBE_P25_FLOOR * base["p25_gbps"]
@@ -151,7 +166,8 @@ def verdict(smart, probes, voids, rating_tb):
             else:
                 f["hard"].append((field, v, text, bool(trips(v))))
 
-    fails = [p for p in probes if p.get("passed") is False]
+    # a VOIDED probe did not measure the registered condition (data/drive_probe_voided.json): on record, never counted
+    fails = [p for p in probes if p.get("passed") is False and not p.get("void")]
     if len(fails) >= PERF_FAILS_NEEDED and (fails[-1]["t"] - fails[-2]["t"]) >= PERF_GAP_S:
         f["performance"] = (True, "%d probe failures, the last two %.1f h apart"
                             % (len(fails), (fails[-1]["t"] - fails[-2]["t"]) / 3600.0))
@@ -276,8 +292,14 @@ def render(name, rec, smart, probes, base, voids, fracs, state, headline, f):
                 L.append("| %s | — | — | — | — | — | unreadable: %s |" % (when, p["error"]))
                 continue
             v = "BASELINE" if p["is_baseline"] else ("PASS" if p["passed"] else "**FAIL**" if p["passed"] is False else "—")
+            if p.get("void"):
+                v = "VOID (%s)" % v.strip("*").lower()
             L.append("| %s | %.2f | %.2f | %.2f | %.0f %% | %d | %s |"
                      % (when, p["p25"], p["mean"], p["p75"], 100 * p["slow"], p["n"], v))
+        for p in probes:
+            if p.get("void"):
+                L += ["", "*VOID, %s — kept on record, not counted by the rule: %s*"
+                      % (dt.datetime.fromtimestamp(p["t"]).strftime("%Y-%m-%d %H:%M"), p["void"])]
         if base:
             L += ["", "Baseline p25 **%.2f GB/s**; a probe passes at ≥ 60 %% of it (%.2f GB/s) with ≤ max(10 %%, 2×%.0f %%)"
                   " slow windows." % (base["p25_gbps"], 0.6 * base["p25_gbps"], 100 * base["slow_share"])]
