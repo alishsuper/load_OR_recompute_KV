@@ -31,7 +31,7 @@ class Substrate(unittest.TestCase):
         self.assertNotIn("data/lmcache_disk", B, "the Kingston-era disk path must not survive")
 
     def test_residue_cleared_before_the_free_space_check_with_guards(self):
-        clear = B.index('rm -rf "${TIER_DIR:?}"/*'); check = B.index('[ "${FREE:-0}" -ge 500 ]')
+        clear = B.index('find "${TIER_DIR:?}" -mindepth 1 -delete'); check = B.index('[ "${FREE:-0}" -ge 500 ]')
         self.assertLess(clear, check)
         self.assertLess(B.index('case "$TIER_DIR" in /mnt/tier/*) ;; *)'), clear)
         self.assertLess(B.index('if ! pgrep -f "${V}serve"'), clear)
@@ -120,7 +120,7 @@ class EnospcGuard(unittest.TestCase):
 
     def test_every_vllm_arm_clears_lmcache_residue_and_rechecks_free_space(self):
         body = self._run_arm_body()
-        self.assertIn('rm -rf "${LM_DISK_DIR:?}"/*', body, "the LMCache residue must be cleared inside run_arm")
+        self.assertIn('find "${LM_DISK_DIR:?}" -mindepth 1 -delete', body, "the LMCache residue must be cleared inside run_arm")
         self.assertIn("-ge 500", body, "free space must be re-checked before each vLLM engine")
         self.assertIn('say "free space before $ARM', body)
         k = body.index("-ge 500")
@@ -128,12 +128,12 @@ class EnospcGuard(unittest.TestCase):
 
     def test_the_clear_is_guarded_to_the_crucial_mount(self):
         self.assertIn('case "$LM_DISK_DIR" in /mnt/tier/*)', self._run_arm_body())
-        self.assertIn('case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/*', self._run_arm_body(),
+        self.assertIn('case "$TIER_DIR" in /mnt/tier/*) find "${TIER_DIR:?}" -mindepth 1 -delete', self._run_arm_body(),
                       "10:45: the previous arm's ~400 GB tier residue is cleared by run_baseline only AFTER the check -- clear it here")
 
     def test_tier_residue_is_cleared_before_the_free_space_check(self):
         body = self._run_arm_body()
-        self.assertLess(body.index('rm -rf "${TIER_DIR:?}"/*'), body.index("-ge 500"))
+        self.assertLess(body.index('find "${TIER_DIR:?}" -mindepth 1 -delete'), body.index("-ge 500"))
 
 
 class FourthArmTheRule(unittest.TestCase):

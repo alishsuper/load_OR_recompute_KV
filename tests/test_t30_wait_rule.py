@@ -62,7 +62,7 @@ class Machinery(unittest.TestCase):
 
     def test_enospc_guard_and_arm_verdict(self):
         i = B.index("run_arm() {"); body = B[i:B.index('say "=== $ARM START', i)]
-        self.assertIn('rm -rf "${LM_DISK_DIR:?}"/*', body); self.assertIn('rm -rf "${TIER_DIR:?}"/*', body); self.assertIn("-ge 500", body)
+        self.assertIn('find "${LM_DISK_DIR:?}" -mindepth 1 -delete', body); self.assertIn('find "${TIER_DIR:?}" -mindepth 1 -delete', body); self.assertIn("-ge 500", body)
         self.assertIn('tools/arm_verdict.py "$ARM"', B); self.assertIn('[ "$VERD" = 1 ]', B)
 
     def test_no_self_matching_literals(self):

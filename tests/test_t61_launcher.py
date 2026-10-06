@@ -41,7 +41,7 @@ class T61Launcher(unittest.TestCase):
         """Why the test above is safe to run: nothing has happened by the time it exits."""
         body = src(RUNNER)
         guard = body.index('[ "$MODEL" = llama ] || [ "${RLKV_T61:-0}" = 1 ]')
-        for later in ('LOCK=', 'mkdir "$LOCK"', 'LOG=logs/t37b', ': > $LOG', 'rm -rf'):
+        for later in ('LOCK=', 'mkdir "$LOCK"', 'LOG=logs/t37b', ': > $LOG', 'find "${LM_DISK_DIR:?}" -mindepth 1 -delete'):
             self.assertGreater(body.index(later), guard,
                                f"{later!r} happens before the model guard; refusing qwen would already have "
                                f"taken the lock or cleared the tier")
@@ -72,7 +72,7 @@ class T61Launcher(unittest.TestCase):
         self.assertIn("exec bash", src(GATE), "the gate no longer follows an exec")
         target = re.search(r"exec bash (scripts/[A-Za-z0-9_.-]+\.sh)", src(LAUNCHER)).group(1)
         self.assertTrue(os.path.exists(os.path.join(REPO, target)), target)
-        self.assertIn('rm -rf "${LM_DISK_DIR:?}"', src(os.path.join(REPO, target)),
+        self.assertIn('find "${LM_DISK_DIR:?}" -mindepth 1 -delete', src(os.path.join(REPO, target)),
                       "the launcher's exec target does not clear residue, so the gate will hold it to df")
 
 

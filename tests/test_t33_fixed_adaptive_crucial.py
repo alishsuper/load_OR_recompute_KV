@@ -43,7 +43,7 @@ class FreeSpaceCheckSeesTheSpaceTheRunWillHave(unittest.TestCase):
     """17:27 abort: 453G free with 402G of the previous arm's tier residue, which the engine clears anyway."""
 
     def test_residue_is_cleared_before_the_check_only_under_the_mount_and_only_with_no_engine(self):
-        clear = B.index('rm -rf "${TIER_DIR:?}"/*'); check = B.index('[ "${FREE:-0}" -ge 500 ]')
+        clear = B.index('find "${TIER_DIR:?}" -mindepth 1 -delete'); check = B.index('[ "${FREE:-0}" -ge 500 ]')
         self.assertLess(clear, check, "the clear must precede the free-space check")
         self.assertLess(B.index('case "$TIER_DIR" in /mnt/tier/*) ;; *)'), clear, "guard the path before rm -rf")
         self.assertLess(B.index('if ! pgrep -f "${V}serve"'), clear, "never clear under a running engine")

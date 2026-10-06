@@ -53,7 +53,10 @@ for e in $(grep -oE 'exec bash (scripts/[A-Za-z0-9_.-]+\.sh)' "$NEXT" 2>/dev/nul
 done
 RECLAIM=0
 for f in $CLEARERS; do
-  if grep -qF 'rm -rf "${LM_DISK_DIR:?}"' "$f" && grep -qF 'rm -rf "${TIER_DIR:?}"' "$f"; then
+  # a runner that empties both scratch directories before its engine -- by either spelling (10-07: `rm -rf dir/*` was replaced by
+  # `find dir -mindepth 1 -delete`, which is never silently skipped above the kernel's argument limit)
+  if { grep -qF 'rm -rf "${LM_DISK_DIR:?}"' "$f" || grep -qF 'find "${LM_DISK_DIR:?}" -mindepth 1 -delete' "$f"; } \
+     && { grep -qF 'rm -rf "${TIER_DIR:?}"' "$f" || grep -qF 'find "${TIER_DIR:?}" -mindepth 1 -delete' "$f"; }; then
     for d in /mnt/tier/lmcache_disk /mnt/tier/ssd_tier; do
       R=$(timeout 120 du -sBG "$d" 2>/dev/null | cut -f1 | tr -dc 0-9)
       RECLAIM=$(( RECLAIM + ${R:-0} ))

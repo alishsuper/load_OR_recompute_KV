@@ -45,7 +45,7 @@ mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
 case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR' (not under /mnt/tier)"; exit 1;; esac
 V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name (a launcher, a pkill, this file's tests) must not read as an engine
 if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
-  RES=$(du -sBG "$TIER_DIR" 2>/dev/null | cut -f1); rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true
+  RES=$(du -sBG "$TIER_DIR" 2>/dev/null | cut -f1); find "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true
   say "cleared stale tier residue in $TIER_DIR (${RES:-?} before; run_baseline clears it again at each engine start)"
 fi
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)

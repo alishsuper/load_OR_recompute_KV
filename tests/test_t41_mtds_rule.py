@@ -43,7 +43,7 @@ class Machinery(unittest.TestCase):
 
     def test_guards_verdict_and_no_self_matching_literals(self):
         i = B.index("run_arm() {"); body = B[i:B.index('say "=== $ARM START', i)]
-        for k in ('rm -rf "${LM_DISK_DIR:?}"/*', 'rm -rf "${TIER_DIR:?}"/*', "-ge 500", "RLKV_TEMP_STAMP_EPOCH"):
+        for k in ('find "${LM_DISK_DIR:?}" -mindepth 1 -delete', 'find "${TIER_DIR:?}" -mindepth 1 -delete', "-ge 500", "RLKV_TEMP_STAMP_EPOCH"):
             self.assertIn(k, body, k)
         self.assertIn('tools/arm_verdict.py "$ARM"', B); self.assertIn('[ "$VERD" = 1 ]', B)
         self.assertNotRegex(B, r"vllm serve"); self.assertNotRegex(B, r"bench_client")

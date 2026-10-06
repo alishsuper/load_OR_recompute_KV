@@ -48,10 +48,10 @@ class Guards(unittest.TestCase):
 
     def test_space_guard_before_every_lmcache_engine(self):
         body = self._lm_arm()
-        self.assertIn('case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/*', body)
+        self.assertIn('case "$TIER_DIR" in /mnt/tier/*) find "${TIER_DIR:?}" -mindepth 1 -delete', body)
         self.assertIn('NEED=$((2 * LM_DISK_GB + 50))', body, "09-06: the cap is PER RANK -- 2 x 400 GB needs 850 GB free")
         self.assertIn('-ge "$NEED"', body)
-        self.assertLess(body.index('rm -rf "${TIER_DIR:?}"/*'), body.index("NEED="))
+        self.assertLess(body.index('find "${TIER_DIR:?}" -mindepth 1 -delete'), body.index("NEED="))
         self.assertLess(body.index('-ge "$NEED"'), body.index("=== $ARM START"))
 
     def test_arm_verdict_runs_at_bank_time(self):

@@ -50,8 +50,8 @@ mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
 V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name must not read as an engine
 case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR'"; exit 1;; esac
 if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
-  RES=$(du -sBG "$TIER_DIR" 2>/dev/null | cut -f1); rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true
-  mkdir -p "$LM_DISK_DIR"; RES2=$(du -sBG "$LM_DISK_DIR" 2>/dev/null | cut -f1); rm -rf "${LM_DISK_DIR:?}"/* 2>/dev/null || true
+  RES=$(du -sBG "$TIER_DIR" 2>/dev/null | cut -f1); find "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true
+  mkdir -p "$LM_DISK_DIR"; RES2=$(du -sBG "$LM_DISK_DIR" 2>/dev/null | cut -f1); find "${LM_DISK_DIR:?}" -mindepth 1 -delete 2>/dev/null || true
   say "cleared stale residue: tier ${RES:-?}, lmcache disk ${RES2:-?} (both are re-cleared at each engine start)"
 fi
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
@@ -140,10 +140,10 @@ run_arm() {
   # touched it -- belady_rec_c4 hit "No space left on device" 2 min in and every tier store failed (stores=3509,
   # store_failed=1.77M) while the run looked healthy. Clear the residue and re-check free space before EVERY
   # vLLM engine, not once at launch. run_baseline.sh clears the tier itself; only the LMCache dir is ours.
-  case "$LM_DISK_DIR" in /mnt/tier/*) rm -rf "${LM_DISK_DIR:?}"/* 2>/dev/null || true;; esac
+  case "$LM_DISK_DIR" in /mnt/tier/*) find "${LM_DISK_DIR:?}" -mindepth 1 -delete 2>/dev/null || true;; esac
   # 10:45 lesson: the previous vLLM arm's tier files (~400 GB) are only cleared by run_baseline.sh AFTER this check, so the
   # check must clear them itself (no engine is running here -- run_arm waited for that above).
-  case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true;; esac
+  case "$TIER_DIR" in /mnt/tier/*) find "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true;; esac
   local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
   [ "${FREE_NOW:-0}" -ge 500 ] || { say "ABORT $ARM: /mnt/tier has only ${FREE_NOW}G free before the engine (need >= 500G)"; return 1; }
   say "free space before $ARM: ${FREE_NOW}G (LMCache residue cleared)"

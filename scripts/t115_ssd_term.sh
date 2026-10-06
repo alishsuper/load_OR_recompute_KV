@@ -55,8 +55,8 @@ mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
 V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name must not read as an engine
 case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR'"; exit 1;; esac
 if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
-  RES=$(du -sBG "$TIER_DIR" 2>/dev/null | cut -f1); rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true
-  mkdir -p "$LM_DISK_DIR"; RES2=$(du -sBG "$LM_DISK_DIR" 2>/dev/null | cut -f1); rm -rf "${LM_DISK_DIR:?}"/* 2>/dev/null || true
+  RES=$(du -sBG "$TIER_DIR" 2>/dev/null | cut -f1); find "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true
+  mkdir -p "$LM_DISK_DIR"; RES2=$(du -sBG "$LM_DISK_DIR" 2>/dev/null | cut -f1); find "${LM_DISK_DIR:?}" -mindepth 1 -delete 2>/dev/null || true
   say "cleared stale residue: tier ${RES:-?}, lmcache disk ${RES2:-?} (both are re-cleared at each engine start)"
 fi
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
@@ -132,8 +132,8 @@ lm_arm() { # tag disk_on extra_env
   tools/cool_down.sh auto 1200 "$LOG"
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   .venv/bin/python3 tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp "$TP" >> $LOG 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
-  rm -f "logs/.effect_fail_${ARM}"; rm -rf "${LM_DISK_DIR:?}"/*; mkdir -p "$LM_DISK_DIR"
-  case "$TIER_DIR" in /mnt/tier/*) rm -rf "${TIER_DIR:?}"/* 2>/dev/null || true;; esac
+  rm -f "logs/.effect_fail_${ARM}"; find "${LM_DISK_DIR:?}" -mindepth 1 -delete; mkdir -p "$LM_DISK_DIR"
+  case "$TIER_DIR" in /mnt/tier/*) find "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true;; esac
   local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
   # LMCACHE_MAX_LOCAL_DISK_SIZE IS PER RANK (09-06: l6 filled the drive with 2 x 800 at TP=2). Qwen runs ONE rank,
   # so the requirement is TP x cap + margin, not the 2x T46 hard-coded -- copying that constant here would demand

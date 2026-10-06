@@ -70,7 +70,7 @@ class TheRunner(unittest.TestCase):
         t = self.t
         arm = t[t.index("lm_arm() {"):t.index("lm_run() {")]
         start = arm.index('nice -n 10 .venv/bin/python3 tools/pagecache_evictor.py "$LM_DISK_DIR" --period 1 --settle 1.5 --log "logs/pagecache_evictor_${ARM}.log" > /dev/null 2>&1 &\n  EV_PID=$!')
-        self.assertLess(arm.index('rm -rf "${LM_DISK_DIR:?}"/*'), start, "after the tier is cleared")
+        self.assertLess(arm.index('find "${LM_DISK_DIR:?}" -mindepth 1 -delete'), start, "after the tier is cleared")
         self.assertLess(start, arm.index('say "=== $ARM START'), "before the engine")
         self.assertIn('"logs/pagecache_evictor_${ARM}.log"\n  # T143', arm, "a retry starts with a clean evictor log")
         self.assertIn('return 7; }', arm); self.assertIn('kill "$EV_PID" 2>/dev/null; EV_PID=""; return 7; }', arm)

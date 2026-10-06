@@ -29,7 +29,7 @@ GATE = os.path.join(REPO, "tools", "chain_gate.sh")
 REAL_RUNNER = os.path.join(REPO, "scripts", "t66_write_rl.sh")
 REAL_LAUNCHER = os.path.join(REPO, "scripts", "t66_launch.sh")
 
-CLEARS = 'rm -rf "${LM_DISK_DIR:?}"/* 2>/dev/null || true\nrm -rf "${TIER_DIR:?}"/* 2>/dev/null || true\n'
+CLEARS = 'find "${LM_DISK_DIR:?}" -mindepth 1 -delete 2>/dev/null || true\nfind "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true\n'
 
 
 def run_gate(free_g, residue_g, runner_body=CLEARS, runner_path=None):
@@ -119,8 +119,9 @@ class ChainGateCountsReclaimable(unittest.TestCase):
         """
         self.assertTrue(os.path.exists(REAL_LAUNCHER), REAL_LAUNCHER)
         with open(REAL_LAUNCHER, encoding="utf-8") as fh:
-            self.assertNotIn('rm -rf "${LM_DISK_DIR:?}"', fh.read(),
-                             "the launcher now clears residue itself; this test's premise needs revisiting")
+            launcher = fh.read()
+            self.assertNotIn('rm -rf "${LM_DISK_DIR:?}"', launcher, "the launcher now clears residue itself; this test's premise needs revisiting")
+            self.assertNotIn('find "${LM_DISK_DIR:?}" -mindepth 1 -delete', launcher, "the launcher now clears residue itself; this test's premise needs revisiting")
         rc, out = run_gate(free_g=55, residue_g=802, runner_path=REAL_LAUNCHER)
         self.assertEqual(rc, 0, "the gate refused the real launcher on a tier with 857G of capacity:\n" + out)
         self.assertIn("802G reclaimable", out)
