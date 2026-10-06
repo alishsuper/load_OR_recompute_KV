@@ -3332,7 +3332,7 @@
    "priority": "P1",
    "order": 7,
    "title": "THE COIN ON LLAMA-3-8B, THE MODEL BETWEEN THE TWO: the same coin cells on a third model whose KV per token (131,072 B) lies between Qwen2.5's (57,344) and Llama-2's (524,288) -- does the sign of a hit's value follow KV bytes per token, and does the gap close under load?",
-   "status": "j2 3/8; cell 4 start wedged 15:04, retry ~15:25; -> ~18:40",
+   "status": "j2 4/8 banked 15:49 (cell 4 on its 2nd start); -> ~18:40",
    "why": "Two models, two corners, no break-even in hit length on either; both 7B, one old (the paper's weakest points, discussed with the user 10-05). One effective load rate (~0.8 GB/s) reproduces both measured gaps and puts Llama-3 at ~164 us/token to load against ~300-430 to recompute: near enough to the crossing that the gap should close under deep waiting. Three models spanning 9x in KV size give one unifying figure.",
    "passes_if": "CONFIRMS: in both sessions loading is faster at the anchor load in every cell, the mean per-token gap lies between Qwen's (-258 us/token) and Llama-2's (+260), and the gap moves toward zero under deep waiting in >= 3 of 4 pairs. A FLIP under deep waiting is reported if it occurs.",
    "fails_if": "REFUTES the ordering by KV size: in both sessions the mean anchor gap is outside (-258, +260) us/token. INCONCLUSIVE otherwise.",
