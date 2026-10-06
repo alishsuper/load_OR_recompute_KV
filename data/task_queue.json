@@ -1769,7 +1769,7 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 12,
+   "order": 11,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
    "status": "held -- off-GPU repro in a gap; GPU arm only if needed",
    "claims": [
@@ -2294,7 +2294,7 @@
    "start": "Mon 10-12 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge. | 10-03 17:25: the term is BUILT AND TESTED on branch t92 (staged, not merged; message logs/t92_commit_message.txt; registration docs/notes/t92_engine_wide_term_2026-10-03.md on the branch) but NOT run: T139 session 2 reversed session 1's deep-waiting result (rule - K -460 after +361), and within-arm drift of 3-8 s under deep waiting means a between-arm pairing cannot measure a 200 ms engine-wide gain. The right design is within-arm (the term switched on and off in blocks inside one arm), to be registered after the meeting. The Sunday slot goes to T97 (approved) and a third short-hit session.",
-   "order": 13
+   "order": 12
   },
   {
    "id": "T93",
@@ -2317,7 +2317,7 @@
    "start": "Tue 10-06 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked.",
-   "order": 8
+   "order": 7
   },
   {
    "id": "T96",
@@ -2388,7 +2388,7 @@
    "start": "Tue 10-06 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked.",
-   "order": 9
+   "order": 8
   },
   {
    "id": "T101",
@@ -2503,7 +2503,7 @@
    "start": "Wed 10-07 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user agreed): NOT run ahead of the queue. First an off-engine check on arms already banked -- does the drive's start temperature predict the result of IDENTICAL arms across sessions (T95's six sessions, the rule's five)? No relation -> the WARN is documented as immaterial and this task closes without a run; a relation of >= 100 ms -> it runs after T97 (Sun). | 10-05 02:40: the free check ran (results/notes/t99_free_check_2026-10-05.md): 134 banked arms; start temperatures vary by sd 0.4-1.1 C within a cell and rule-vs-K pairs start within -2..+2 C of each other, so the slope is not determined (family slopes +132 +/- 59 to -406 +/- 225 ms per C, mixed signs; pair-level rule - K -91 +/- 65). INCONCLUSIVE: cannot close the task; the forced pair is still owed and needs the drive (on hold). Side finding: shipped - K carries an ORDER confound (shipped is always the session's first arm).",
-   "order": 11
+   "order": 10
   },
   {
    "id": "T98",
@@ -3332,7 +3332,7 @@
    "priority": "P1",
    "order": 7,
    "title": "THE COIN ON LLAMA-3-8B, THE MODEL BETWEEN THE TWO: the same coin cells on a third model whose KV per token (131,072 B) lies between Qwen2.5's (57,344) and Llama-2's (524,288) -- does the sign of a hit's value follow KV bytes per token, and does the gap close under load?",
-   "status": "j2 6/8 banked 17:06, no alert; -> ~18:25",
+   "status": "done 10-06 18:23; INCONCLUSIVE: load wins like Qwen, 8/8",
    "why": "Two models, two corners, no break-even in hit length on either; both 7B, one old (the paper's weakest points, discussed with the user 10-05). One effective load rate (~0.8 GB/s) reproduces both measured gaps and puts Llama-3 at ~164 us/token to load against ~300-430 to recompute: near enough to the crossing that the gap should close under deep waiting. Three models spanning 9x in KV size give one unifying figure.",
    "passes_if": "CONFIRMS: in both sessions loading is faster at the anchor load in every cell, the mean per-token gap lies between Qwen's (-258 us/token) and Llama-2's (+260), and the gap moves toward zero under deep waiting in >= 3 of 4 pairs. A FLIP under deep waiting is reported if it occurs.",
    "fails_if": "REFUTES the ordering by KV size: in both sessions the mean anchor gap is outside (-258, +260) us/token. INCONCLUSIVE otherwise.",
@@ -3345,16 +3345,16 @@
    "machine_hours": 11.0,
    "work_hours": 4.0,
    "start": "Mon 10-05 19:55",
-   "eta_end": "Tue 10-06 18:25",
+   "eta_end": "Tue 10-06 18:23",
    "runner": "scripts/gated_t142_launch.sh (waits for T97 SESSIONS 3-4 FINISHED) -> scripts/t142_llama3_coin.sh j1 143 forward, j2 144 reverse; reader tools/t142_analysis.py",
    "notes": "REGISTERED 10-05 (the user's 'ok'): docs/notes/t142_llama3_coin_2026-10-05.md. Tier footprint computed first: about half the hits come from CPU memory on this model (the 16 GB CPU tier holds 262,144 of its tokens); the registered reading uses hits with SSD chunks. Not smoked (the GPUs are busy until the launch): the first arm's effect gate is the smoke."
   },
   {
    "id": "T144",
    "priority": "P1",
-   "order": 10,
+   "order": 9,
    "title": "THE COIN ON LLAMA-2 AT A LIGHT LOAD: two light cells (one request in flight, issued >= 8 s apart) and T136's anchor cell as the control beside them, page cache evicted, B=4 (two sessions, m1 seed 151, m2 seed 152)",
-   "status": "armed behind T142 j2 (merges at its marker); -> Wed ~02:30",
+   "status": "m1 1/3 banked 20:12 (s light: g -15, closed); -> Wed ~02:00",
    "why": "Llama-2 is the one model on which recompute beats loading at the anchor load (188-465 us per hit token, T136); Qwen2.5 and Llama-3 go the other way. Its long-hit arms write about 1 GB/s to the tier's drive. With the drive idle the per-token costs put a load near the drive's floor (86) against 105-144 to recompute: proposition 1's state direction, on the lab's main model.",
    "passes_if": "CONFIRMS: in both sessions both light cells have g (loaded - recomputed per hit token, SSD hits) wholly below +130 us and the anchor control is not wholly below zero; a FLIP (a light cell wholly below zero) is reported, not required",
    "fails_if": "REFUTES: in both sessions both light cells have g wholly above +130 us per token (the gap at a light load is the anchor's). INCONCLUSIVE otherwise, including a control wholly below zero",
@@ -3368,8 +3368,8 @@
    ],
    "machine_hours": 7.5,
    "work_hours": 3.0,
-   "start": "Tue 10-06 18:45",
-   "eta_end": "Wed 10-07 02:30",
+   "start": "Tue 10-06 18:50",
+   "eta_end": "Wed 10-07 02:00",
    "runner": "scripts/gated_t144_launch.sh (waits for T142B FINISHED, merges branch t144, gate) -> scripts/t144_llama2_light_coin.sh m1 151 forward, m2 152 reverse",
    "notes": "REGISTERED 10-06 (the user's 'ok') on branch t144 (addb112): docs/notes/t144_llama2_light_coin_2026-10-06.md there; data/sched/ is a serving-path input, so the launcher merges the branch at T142's marker. Reader tools/t144_analysis.py lm_m1 lm_m2. Risk named: the price band's floor is 100 and an idle Llama-2 prefill is 105-144."
   },
@@ -3401,7 +3401,7 @@
    "priority": "P1",
    "order": 5,
    "title": "THE COIN ON THE A100, WITH THE POD'S LOCAL DISK AS THE TIER: Qwen2.5 on the second machine, where the two paths are close -- recompute 115-142 us/token, a load 51 / 102 / 154 us/token with one / two / three loads sharing a disk that reads 1.12 GB/s in total -- does the faster path flip with the load?",
-   "status": "T141b: g3 started 16:04 on the pod; g4-g6 -> ~21:15",
+   "status": "T141b: g3, g4 on the lab (valid so far); g5-g6 -> ~21:15",
    "why": "Neither model has a break-even on the lab box (the paths are never close), so proposition 1's direct test could not be seen. Quanta will not mount the node's NVMe soon; the pod's local disk (the node's system disk, 239 GB free, shared) is enough for a capped, scaled-down test, and its measured rates put the crossing inside our load range.",
    "passes_if": "CONFIRMS proposition 1 on this machine: in both sessions at least 2 of 4 (length, B) pairs FLIP (loading not slower at the anchor load, recompute faster under deep waiting) and none is reversed.",
    "fails_if": "REFUTES the load direction: in both sessions every pair has one sign at both loads with both intervals clear of zero. INCONCLUSIVE otherwise.",
