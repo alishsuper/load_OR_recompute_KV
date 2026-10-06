@@ -39,6 +39,7 @@ T133, T139, T97 = (RN + "t133_sched_rule_session5_2026-10-01.md", RN + "t139_con
                    RN + "t97_production_trace_four_sessions_2026-10-05.md")
 RUNG2, T97REG = RN + "rung2_externality_by_queue_2026-10-04.md", "docs/notes/t97_trace_workload_2026-10-03.md"
 T96, ANATOMY = RN + "t96_qwen_pagecache_2026-09-20.md", RN + "load_anatomy_2026-10-05.md"
+T143 = RN + "t143_qwen_evicted_coin_2026-10-06.md"
 
 # ------------------------------------------------------------------------------------------------ the numbers, with sources
 FLOOR = {"rec": 105.0, "comm": 38.9, "ssd": 85.9, "cpu": 19.5}           # us/token, measured ceilings (ROOF)
@@ -79,7 +80,7 @@ TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-
 
 SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_roofline": [ROOF],
            "06_the_price_follows_the_batch": [T130, T125], "07_the_paths_cross": [ROOF, T130, T131],
-           "08_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY],
+           "08_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143],
            "10_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
            "11_the_rule_on_three_workloads": [T133, T139, T97], "12_where_production_reuse_lives": [T97REG],
            "14_what_one_load_costs_the_others": [RUNG2], "15_limits_and_next": [T131, ROOF, T125]}
@@ -352,7 +353,9 @@ def fig_08(out):
     # 10-05 (the user's go), corrected the same evening: the page cache served MOST of these loads -- the device's share of the
     # SSD bytes loaded was 0.00 on the short-hit arms and 0.20-0.27 on the long ones (the anatomy note's correction); the device
     # result is T96's, with the page cache bounded
-    para(s, 1006, 202, ["768 tokens: -109 to -157", "no break-even at any length", "mostly loads from memory:", "the device served 0-27 %"],
+    # 10-06 (the user's go): T143 repeated the coin with the tier's files evicted from the page cache -- the device served every
+    # loaded byte and loading is still faster in all eight anchor cells of its two sessions (CONFIRMS)
+    para(s, 1006, 202, ["768 tokens: -109 to -157", "no break-even at any length", "loads read from the device:", "still faster, 8 of 8 cells"],
          size=13, lh=20, right=1232)
     card(s, 990, 320, 250, 150, LLAMA_C, tint=0.06)
     label(s, 1006, 346, "LLAMA-2: IT NEVER DOES", MUTED, size=9, right=1232)
@@ -362,8 +365,8 @@ def fig_08(out):
     label(s, 1006, 516, "WHY THEY DIFFER", MUTED, size=10, right=1232)
     para(s, 1006, 542, ["KV per token per layer:", "Qwen 2,048 B", "Llama-2 16,384 B"], size=13, lh=19, right=1232)
     # two lines at 648 and 666: the footer's rule sits at 674 and must not underline the second
-    para(s, 40, 648, ["Is a hit worth loading whatever its length? On Qwen2.5 yes, at every length -- but the page cache served most of these loads (all of the",
-                      "short hits, three quarters of the long); with the cache bounded the SSD tier still wins, by 2,340 ms. On Llama-2 at this load no: longer hits lose more."],
+    para(s, 40, 648, ["Is a hit worth loading whatever its length? On Qwen2.5 yes, at every length. The page cache served most of these loads; with every load read",
+                      "from the device instead (T143, two sessions) loading still wins in 8 of 8 cells, by 240 us per token. On Llama-2 at this load no: longer hits lose more."],
          size=13, lh=18, right=1240, fill=INK)
     footer(s, 700, "The sign of a hit's value is the model's and the engine's state, not the hit's length: no single length threshold is right.", 15, fill=INK)
     write(s, out)

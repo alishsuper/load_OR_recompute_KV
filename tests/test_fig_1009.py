@@ -105,20 +105,21 @@ class Deck(unittest.TestCase):
                     self.assertIn(str(abs(v)), src, (n, v))
 
     def test_the_coin_slide_says_where_qwens_loads_came_from(self):
-        """10-05 (the user's go), corrected the same evening: in T137 the device served 0.00 of the SSD bytes the coin loaded on the
-        short-hit arms and 0.20-0.27 on the long ones -- the page cache served MOST of Qwen's loads, not all (the first wording said
-        "the drive read 0.0 GB" for every arm); that the SSD tier wins on the device is T96's result (the cache bounded)."""
+        """10-05: T137's coin loads came mostly from the page cache (device share 0.00 on the short-hit arms, 0.20-0.27 on the
+        long ones). 10-06 (the user's go): T143 repeated the coin with the tier's files evicted -- the device served every loaded
+        byte in all 16 arms and loading is still faster in all eight anchor cells, by 240 us per token (T137: 260). The slide says
+        that, and no longer the two wordings it replaced."""
         flat = self.flat["08_a_coin_per_hit"]
-        self.assertIn("mostly loads from memory:", flat); self.assertIn("the device served 0-27 %", flat)
-        self.assertNotIn("the drive read 0.0 GB", flat); self.assertNotIn("every load came from memory", flat)
-        self.assertIn("the page cache served most of these loads", flat)
-        self.assertIn("with the cache bounded the SSD tier still wins by 2,340 ms".replace("wins by", "wins, by"), flat)
-        anatomy = _source_text(f.ANATOMY)
-        self.assertIn("-2340 +/- 56", _source_text(f.T96)); self.assertIn("CORRECTED 2026-10-05", anatomy)
-        for share in ("0.00 (0.0 of 4.5 GB)", "0.20 (14.9 of 75.2 GB)", "0.27 (25.6 of 94.9 GB)", "0.81 (484.2 of 595.9 GB)"):
-            self.assertIn(share, anatomy)
-        self.assertNotIn("no load touched the drive", anatomy); self.assertNotIn("three fifths", anatomy.split("## The table")[1])
-        self.assertIn(f.T96, f.SOURCES["08_a_coin_per_hit"]); self.assertIn(f.ANATOMY, f.SOURCES["08_a_coin_per_hit"])
+        self.assertIn("loads read from the device:", flat); self.assertIn("still faster, 8 of 8 cells", flat)
+        self.assertIn("The page cache served most of these loads; with every load read", flat)
+        self.assertIn("(T143, two sessions) loading still wins in 8 of 8 cells, by 240 us per token", flat)
+        for old in ("the drive read 0.0 GB", "every load came from memory", "the device served 0-27 %", "mostly loads from memory:"):
+            self.assertNotIn(old, flat)
+        t143, anatomy = _source_text(f.T143), _source_text(f.ANATOMY)
+        self.assertIn("VERDICT: CONFIRMS", t143); self.assertIn("1.00–1.02 in all 16 arms", t143); self.assertIn("−240 µs per token", t143)
+        self.assertIn("CORRECTED 2026-10-05", anatomy); self.assertIn("0.27 (25.6 of 94.9 GB)", anatomy)
+        for rel in (f.T96, f.ANATOMY, f.T143):
+            self.assertIn(rel, f.SOURCES["08_a_coin_per_hit"])
 
     def test_the_three_workloads_values_are_the_notes_values_and_their_means(self):
         for (name, _sub, anchor, deep, m_a, m_d), rel in zip(f.RULE_K, (f.T133, f.T139, f.T97)):
