@@ -2317,7 +2317,7 @@
    "start": "Tue 10-06 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked.",
-   "order": 7
+   "order": 6
   },
   {
    "id": "T96",
@@ -2388,7 +2388,7 @@
    "start": "Tue 10-06 16:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked.",
-   "order": 8
+   "order": 7
   },
   {
    "id": "T101",
@@ -2412,7 +2412,7 @@
    "start": "Mon 10-05 14:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive | 09-23: the pod exposes no local disk (NFS home, ephemeral /), so this replicate cannot run there as registered; it waits for a drive the lab does not yet have (never assume one is coming).",
-   "order": 6
+   "order": 5
   },
   {
    "id": "T97",
@@ -3352,9 +3352,9 @@
   {
    "id": "T144",
    "priority": "P1",
-   "order": 9,
+   "order": 8,
    "title": "THE COIN ON LLAMA-2 AT A LIGHT LOAD: two light cells (one request in flight, issued >= 8 s apart) and T136's anchor cell as the control beside them, page cache evicted, B=4 (two sessions, m1 seed 151, m2 seed 152)",
-   "status": "m1 1/3 banked 20:12 (s light: g -15, closed); -> Wed ~02:00",
+   "status": "m1 VALID (s tie, l +91, control +280); m2 -> Wed ~02:00",
    "why": "Llama-2 is the one model on which recompute beats loading at the anchor load (188-465 us per hit token, T136); Qwen2.5 and Llama-3 go the other way. Its long-hit arms write about 1 GB/s to the tier's drive. With the drive idle the per-token costs put a load near the drive's floor (86) against 105-144 to recompute: proposition 1's state direction, on the lab's main model.",
    "passes_if": "CONFIRMS: in both sessions both light cells have g (loaded - recomputed per hit token, SSD hits) wholly below +130 us and the anchor control is not wholly below zero; a FLIP (a light cell wholly below zero) is reported, not required",
    "fails_if": "REFUTES: in both sessions both light cells have g wholly above +130 us per token (the gap at a light load is the anchor's). INCONCLUSIVE otherwise, including a control wholly below zero",
@@ -3372,6 +3372,30 @@
    "eta_end": "Wed 10-07 02:00",
    "runner": "scripts/gated_t144_launch.sh (waits for T142B FINISHED, merges branch t144, gate) -> scripts/t144_llama2_light_coin.sh m1 151 forward, m2 152 reverse",
    "notes": "REGISTERED 10-06 (the user's 'ok') on branch t144 (addb112): docs/notes/t144_llama2_light_coin_2026-10-06.md there; data/sched/ is a serving-path input, so the launcher merges the branch at T142's marker. Reader tools/t144_analysis.py lm_m1 lm_m2. Risk named: the price band's floor is 100 and an idle Llama-2 prefill is 105-144."
+  },
+  {
+   "id": "T145",
+   "priority": "P1",
+   "order": 9,
+   "title": "THE LLAMA-2 COIN WITH THE DRIVE IDLE BETWEEN REQUESTS: T144's long-hit light cell at 15 s between requests instead of 8, once with each of T144's coin seeds (n1 seed 151, n2 seed 152) so each arm is paired request by request with its 8-second twin",
+   "status": "armed behind T144 (merges at its marker); -> Wed ~06:45",
+   "why": "T144's session m1: the short-hit light cell tied (g -15 us per hit token; retrieve 145 against a recompute price of 146) but the long-hit cell kept +91 [+71, +111] with a retrieve cost of 327 -- a long-hit request stores up to 3.5 GB and the drive is still writing it 8 s later. With the drive really idle the arithmetic says the long-hit cell ties or flips.",
+   "passes_if": "CONFIRMS 'the gap left at 8 s was the drive still storing': in both seed pairs the paired contrast (15 s minus 8 s, loaded minus recomputed, request by request) is wholly below zero; the 15 s cell's own state (flip / tie / above) is reported",
+   "fails_if": "REFUTES: in both pairs the paired contrast is not below zero (the long-hit gap at a light load is not the drive's unfinished store). INCONCLUSIVE otherwise",
+   "claims": [
+    "C10",
+    "C2"
+   ],
+   "risks": [
+    21,
+    16
+   ],
+   "machine_hours": 4.3,
+   "work_hours": 2.0,
+   "start": "Wed 10-07 02:15",
+   "eta_end": "Wed 10-07 06:45",
+   "runner": "scripts/gated_t145_launch.sh (waits for T144 FINISHED, merges branch t145, gate) -> scripts/t145_llama2_idle_coin.sh n1 151, n2 152",
+   "notes": "REGISTERED 10-06 22:45 (the user's 'sounds good') on branch t145: docs/notes/t145_llama2_idle_coin_2026-10-06.md there. Paired by seed because a coin session is one draw (T141b). Reader tools/t145_analysis.py."
   },
   {
    "id": "T143",
@@ -3401,7 +3425,7 @@
    "priority": "P1",
    "order": 5,
    "title": "THE COIN ON THE A100, WITH THE POD'S LOCAL DISK AS THE TIER: Qwen2.5 on the second machine, where the two paths are close -- recompute 115-142 us/token, a load 51 / 102 / 154 us/token with one / two / three loads sharing a disk that reads 1.12 GB/s in total -- does the faster path flip with the load?",
-   "status": "T141b: g3, g4 on the lab (valid so far); g5-g6 -> ~21:15",
+   "status": "done 10-06 21:15; T141b INCONCLUSIVE: no flip on the A100",
    "why": "Neither model has a break-even on the lab box (the paths are never close), so proposition 1's direct test could not be seen. Quanta will not mount the node's NVMe soon; the pod's local disk (the node's system disk, 239 GB free, shared) is enough for a capped, scaled-down test, and its measured rates put the crossing inside our load range.",
    "passes_if": "CONFIRMS proposition 1 on this machine: in both sessions at least 2 of 4 (length, B) pairs FLIP (loading not slower at the anchor load, recompute faster under deep waiting) and none is reversed.",
    "fails_if": "REFUTES the load direction: in both sessions every pair has one sign at both loads with both intervals clear of zero. INCONCLUSIVE otherwise.",
@@ -3416,7 +3440,7 @@
    "machine_hours": 0.0,
    "work_hours": 6.0,
    "start": "Mon 10-05 12:10",
-   "eta_end": "Wed 10-07 18:00",
+   "eta_end": "Tue 10-06 21:15",
    "runner": "branch a100b: scripts/bundle_a100_t141.sh -> ~/rlkv_a100/bundle; on the pod scripts/a100_pod_launch_t141.sh smoke | run g1 141 | run g2 142 reverse | collect; reader tools/t141_analysis.py --root <copied run>",
    "notes": "REGISTERED 10-05 (the user: 'we still must keep moving'): docs/notes/t141_a100_coin_2026-10-05.md on branch a100b. The tier is capped at 80 GB, refused on NFS, guarded by the node's free space (start >= 35 % with the cap filled, stop < 30 %), cleared after every arm. Runs on the pod, not on the lab's GPUs (machine_hours 0). The user pastes the smoke; results come back with `collect` to ~/rlkv_a100/results/."
   }
