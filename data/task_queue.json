@@ -1769,7 +1769,7 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 11,
+   "order": 10,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
    "status": "held -- off-GPU repro in a gap; GPU arm only if needed",
    "claims": [
@@ -2294,7 +2294,7 @@
    "start": "Mon 10-12 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge. | 10-03 17:25: the term is BUILT AND TESTED on branch t92 (staged, not merged; message logs/t92_commit_message.txt; registration docs/notes/t92_engine_wide_term_2026-10-03.md on the branch) but NOT run: T139 session 2 reversed session 1's deep-waiting result (rule - K -460 after +361), and within-arm drift of 3-8 s under deep waiting means a between-arm pairing cannot measure a 200 ms engine-wide gain. The right design is within-arm (the term switched on and off in blocks inside one arm), to be registered after the meeting. The Sunday slot goes to T97 (approved) and a third short-hit session.",
-   "order": 12
+   "order": 11
   },
   {
    "id": "T93",
@@ -2503,7 +2503,7 @@
    "start": "Wed 10-07 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user agreed): NOT run ahead of the queue. First an off-engine check on arms already banked -- does the drive's start temperature predict the result of IDENTICAL arms across sessions (T95's six sessions, the rule's five)? No relation -> the WARN is documented as immaterial and this task closes without a run; a relation of >= 100 ms -> it runs after T97 (Sun). | 10-05 02:40: the free check ran (results/notes/t99_free_check_2026-10-05.md): 134 banked arms; start temperatures vary by sd 0.4-1.1 C within a cell and rule-vs-K pairs start within -2..+2 C of each other, so the slope is not determined (family slopes +132 +/- 59 to -406 +/- 225 ms per C, mixed signs; pair-level rule - K -91 +/- 65). INCONCLUSIVE: cannot close the task; the forced pair is still owed and needs the drive (on hold). Side finding: shipped - K carries an ORDER confound (shipped is always the session's first arm).",
-   "order": 10
+   "order": 9
   },
   {
    "id": "T98",
@@ -3354,7 +3354,7 @@
    "priority": "P1",
    "order": 8,
    "title": "THE COIN ON LLAMA-2 AT A LIGHT LOAD: two light cells (one request in flight, issued >= 8 s apart) and T136's anchor cell as the control beside them, page cache evicted, B=4 (two sessions, m1 seed 151, m2 seed 152)",
-   "status": "m1 VALID (s tie, l +91, control +280); m2 -> Wed ~02:00",
+   "status": "done 10-07 02:09; CONFIRMS: the gap closes at a light load",
    "why": "Llama-2 is the one model on which recompute beats loading at the anchor load (188-465 us per hit token, T136); Qwen2.5 and Llama-3 go the other way. Its long-hit arms write about 1 GB/s to the tier's drive. With the drive idle the per-token costs put a load near the drive's floor (86) against 105-144 to recompute: proposition 1's state direction, on the lab's main model.",
    "passes_if": "CONFIRMS: in both sessions both light cells have g (loaded - recomputed per hit token, SSD hits) wholly below +130 us and the anchor control is not wholly below zero; a FLIP (a light cell wholly below zero) is reported, not required",
    "fails_if": "REFUTES: in both sessions both light cells have g wholly above +130 us per token (the gap at a light load is the anchor's). INCONCLUSIVE otherwise, including a control wholly below zero",
@@ -3369,16 +3369,16 @@
    "machine_hours": 7.5,
    "work_hours": 3.0,
    "start": "Tue 10-06 18:50",
-   "eta_end": "Wed 10-07 02:00",
+   "eta_end": "Wed 10-07 02:09",
    "runner": "scripts/gated_t144_launch.sh (waits for T142B FINISHED, merges branch t144, gate) -> scripts/t144_llama2_light_coin.sh m1 151 forward, m2 152 reverse",
    "notes": "REGISTERED 10-06 (the user's 'ok') on branch t144 (addb112): docs/notes/t144_llama2_light_coin_2026-10-06.md there; data/sched/ is a serving-path input, so the launcher merges the branch at T142's marker. Reader tools/t144_analysis.py lm_m1 lm_m2. Risk named: the price band's floor is 100 and an idle Llama-2 prefill is 105-144."
   },
   {
    "id": "T145",
    "priority": "P1",
-   "order": 9,
+   "order": 8,
    "title": "THE LLAMA-2 COIN WITH THE DRIVE IDLE BETWEEN REQUESTS: T144's long-hit light cell at 15 s between requests instead of 8, once with each of T144's coin seeds (n1 seed 151, n2 seed 152) so each arm is paired request by request with its 8-second twin",
-   "status": "armed behind T144 (merges at its marker); -> Wed ~06:45",
+   "status": "n1 since 02:24 (merged, gate PASS); n2 after -> ~07:00",
    "why": "T144's session m1: the short-hit light cell tied (g -15 us per hit token; retrieve 145 against a recompute price of 146) but the long-hit cell kept +91 [+71, +111] with a retrieve cost of 327 -- a long-hit request stores up to 3.5 GB and the drive is still writing it 8 s later. With the drive really idle the arithmetic says the long-hit cell ties or flips.",
    "passes_if": "CONFIRMS 'the gap left at 8 s was the drive still storing': in both seed pairs the paired contrast (15 s minus 8 s, loaded minus recomputed, request by request) is wholly below zero; the 15 s cell's own state (flip / tie / above) is reported",
    "fails_if": "REFUTES: in both pairs the paired contrast is not below zero (the long-hit gap at a light load is not the drive's unfinished store). INCONCLUSIVE otherwise",
@@ -3392,8 +3392,8 @@
    ],
    "machine_hours": 4.3,
    "work_hours": 2.0,
-   "start": "Wed 10-07 02:15",
-   "eta_end": "Wed 10-07 06:45",
+   "start": "Wed 10-07 02:24",
+   "eta_end": "Wed 10-07 07:00",
    "runner": "scripts/gated_t145_launch.sh (waits for T144 FINISHED, merges branch t145, gate) -> scripts/t145_llama2_idle_coin.sh n1 151, n2 152",
    "notes": "REGISTERED 10-06 22:45 (the user's 'sounds good') on branch t145: docs/notes/t145_llama2_idle_coin_2026-10-06.md there. Paired by seed because a coin session is one draw (T141b). Reader tools/t145_analysis.py."
   },
