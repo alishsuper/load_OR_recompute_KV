@@ -3449,7 +3449,7 @@
    "priority": "P1",
    "order": 9,
    "title": "NEVER-LOAD BESIDE THE RULE: is the scheduler-side rule as good as the best fixed policy on Llama-2 (never load, by the coin's T136/T144/T145), and is that policy wrong on Qwen2.5? Per session and model: never-load (LMCACHE_MIN_RETRIEVE_TOKENS=8192, the context) and T118's rule arm at the anchor load and under deep waiting, B=4, 1,000 requests, T118's workloads",
-   "status": "both CONFIRM (w1, w2); w3, w4 running for replication",
+   "status": "Llama INCONCLUSIVE after w3 (+445 deep); Qwen CONFIRMS",
    "why": "Slide 15's NEXT item 'a never-load arm beside the rule'. T118's five sessions measured the rule only against shipped and K=4096; in session 5 it recomputed 539 of 557 priced hits on Llama-2 -- close to never-load, never measured beside it. On Qwen2.5 the rule loaded every hit and loading wins (T137, T143).",
    "passes_if": "Llama-2 CONFIRMS: rule - never-load mean TTFT <= +300 ms (T118's tie margin) at both loads in every valid session. Qwen2.5 CONFIRMS: rule - never-load < -300 ms at the anchor load in every valid session. At least two valid sessions (tools/t146_analysis.py).",
    "fails_if": "Llama-2 REFUTES: at one load rule - never-load > +300 ms in every valid session. Qwen2.5 REFUTES: rule - never-load >= -300 ms at the anchor load in every valid session. INCONCLUSIVE otherwise.",
@@ -3466,7 +3466,7 @@
    "eta_end": "Thu 10-08 03:30",
    "runner": "scripts/gated_t146_launch.sh (no predecessor, gate) -> scripts/t146_never_load.sh llama/qwen w1 forward, w2 reverse, w3 forward, w4 reverse; stop: logs/T146_HOLD",
    "notes": "REGISTERED 10-07 13:50 (the user: 'let's go for it ... just keep going ... I will tell you when to stop'): docs/notes/t146_never_load_beside_rule_2026-10-07.md. Machinery is T118's verbatim except the unit name (tests/test_t146_never_load.py). ETA is two sessions of both models (~6.5 h each); later sessions run until the user's stop.",
-   "result": "CONFIRMS on both models (sessions w1, w2; 16 arms VALID): Llama-2 rule - never-load +6 / +28 ms at the anchor load, -51 / -253 ms under deep waiting (all within +300); Qwen2.5 -3,055 / -3,054 ms at the anchor load, -17,489 / -17,377 deep. No fixed policy is right on both models; the rule matches the best one on each. results/notes/t146_never_load_beside_rule_2026-10-08.md"
+   "result": "Qwen2.5 CONFIRMS (w1, w2: -3,055 / -3,054 ms at the anchor load). Llama-2: CONFIRMS on w1-w2, INCONCLUSIVE with w3 (rule - never-load +6 / +28 / +13 ms at the anchor load; -51 / -253 / +445 ms under deep waiting); the median request ties in all three; the +445 is the 20 hits the rule loaded (+3,009 ms each). results/notes/t146_never_load_beside_rule_2026-10-08.md"
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

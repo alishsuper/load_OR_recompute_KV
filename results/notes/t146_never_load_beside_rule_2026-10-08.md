@@ -48,3 +48,33 @@ at the anchor load.
 * **The sessions replicate closely.** Qwen2.5's anchor difference is −3,055 and −3,054 ms in two sessions run in opposite cell orders.
 * **The decision costs time and it did not show:** with the rule installed the lookup takes about 5 ms per request on Llama-2
   (results/notes/five_terms_estimates_2026-10-07.md), and the rule still ties never-load within +6 and +28 ms at the anchor load.
+
+## Addendum 2026-10-08 07:15 -- session w3: the Llama-2 verdict over all valid sessions is INCONCLUSIVE
+
+The CONFIRMS above was the reading of the first two sessions, the registration's minimum. The registration judges "every valid
+session", and the launcher runs four; session w3 (VALID, all four Llama-2 arms PASS) reads:
+
+| Llama-2, rule − never-load, mean TTFT | w1 | w2 | w3 |
+|---|---|---|---|
+| anchor load | +6 ms | +28 ms | **+13 ms** (P50 −16, P95 +136; per request +13 [−29, +54]) |
+| deep waiting | −51 ms | −253 ms | **+445 ms** (P50 −328, P95 +539; per request +445 [+239, +650]) |
+
+`tools/t146_analysis.py lm_w1 lm_w2 lm_w3 --phase llama` -> **INCONCLUSIVE**: +445 ms is past the +300 ms margin at deep waiting
+in one session, and no load is past it in every session. Session w4 cannot restore CONFIRMS (w3 stays in the set); a REFUTES would
+need every valid session past +300 at one load. The Qwen2.5 verdict is unaffected (w3's Qwen half is running).
+
+**Where the +445 ms comes from: the few hits the rule loaded.** Per request, joined by id, deep waiting:
+
+| session | median per-request difference | requests the rule loaded (load-all or the CPU part) | those requests: rule − never-load, mean |
+|---|---|---|---|
+| w1 | −85 ms | 26 | +1,215 ms |
+| w2 | −167 ms | 9 | −3,075 ms |
+| w3 | +15 ms | 20 | +3,009 ms |
+
+On the typical request the rule ties never-load in all three sessions (medians −85, −167, +15 ms). The means differ because the
+rule loads 9–26 of ~560 hits under deep waiting, and those loads are a gamble: about 3 s faster each in w2, 1.2–3.0 s slower in w1
+and w3. In w3 the twenty largest per-request differences carry +325 ms of the +445 ms mean. The rule prices a load by its own
+transfer and the drive's measured rate; under deep waiting the loaded request also waits behind the queue and the drive's write
+stream (the wait term W and the externality, T138), which the rule does not price -- the same deep-waiting instability T97 showed
+on the production trace. What stands for Llama-2: the rule ties never-load at the anchor load in three sessions of three, and on
+the median request at both loads; under deep waiting its occasional loads can cost several seconds each.
