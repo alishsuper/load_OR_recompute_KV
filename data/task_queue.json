@@ -3251,7 +3251,7 @@
    "machine_hours": 0,
    "work_hours": 6.0,
    "start": "Wed 09-30 15:00",
-   "eta_end": "Tue 10-06 18:00",
+   "eta_end": "Thu 10-08 18:00",
    "runner": "tools/fig_1009.py",
    "notes": "09-30: eleven-slide draft committed (e644f65); slide 11's CPU line must be updated after T132 (the CPU tier was priced free, not only without its wait). | 10-05 11:15 (the user's go): 11 -> 15 slides -- added 08 a coin per hit, 11 the rule on three workloads, 12 where production reuse lives, 14 what one load costs the others; slide 10 now five sessions; slide 15 rewritten. Owed: the user's read-through; slide 10's footer could say 'on long hits' now that slide 11 shows ties elsewhere (proposed, not changed).",
    "order": 2
@@ -3449,7 +3449,7 @@
    "priority": "P1",
    "order": 9,
    "title": "NEVER-LOAD BESIDE THE RULE: is the scheduler-side rule as good as the best fixed policy on Llama-2 (never load, by the coin's T136/T144/T145), and is that policy wrong on Qwen2.5? Per session and model: never-load (LMCACHE_MIN_RETRIEVE_TOKENS=8192, the context) and T118's rule arm at the anchor load and under deep waiting, B=4, 1,000 requests, T118's workloads",
-   "status": "running 10-07: w1 llama first; sessions until user stops",
+   "status": "running: w1 llama VALID ties (+6/-51 ms); w1 qwen 1/4",
    "why": "Slide 15's NEXT item 'a never-load arm beside the rule'. T118's five sessions measured the rule only against shipped and K=4096; in session 5 it recomputed 539 of 557 priced hits on Llama-2 -- close to never-load, never measured beside it. On Qwen2.5 the rule loaded every hit and loading wins (T137, T143).",
    "passes_if": "Llama-2 CONFIRMS: rule - never-load mean TTFT <= +300 ms (T118's tie margin) at both loads in every valid session. Qwen2.5 CONFIRMS: rule - never-load < -300 ms at the anchor load in every valid session. At least two valid sessions (tools/t146_analysis.py).",
    "fails_if": "Llama-2 REFUTES: at one load rule - never-load > +300 ms in every valid session. Qwen2.5 REFUTES: rule - never-load >= -300 ms at the anchor load in every valid session. INCONCLUSIVE otherwise.",
