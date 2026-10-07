@@ -1,0 +1,50 @@
+# T146 — never-load beside the rule: CONFIRMS on both models (2026-10-08, sessions w1 and w2, 16 arms VALID)
+
+Registration: `docs/notes/t146_never_load_beside_rule_2026-10-07.md` (fdbc0a8, before any arm ran). Runner
+`scripts/t146_never_load.sh` (T118's machinery verbatim except the unit name), launcher `scripts/gated_t146_launch.sh`; reader
+`tools/t146_analysis.py lm_w1 lm_w2 --phase llama|qwen`. Session w1 10-07 14:11–20:15 (cells forward), w2 20:41–02:45 (reverse).
+Every arm banked with its effect gate PASS at every check and its arm verdict PASS; the never-load arms skipped every hit and loaded
+none (the device read 0.0 GB in each). Sessions w3 and w4 keep running after this note (the user's 10-07 decision).
+
+## The registered verdicts
+
+| model | load | session w1: rule − never-load, mean TTFT | session w2 | verdict |
+|---|---|---|---|---|
+| Llama-2-7B | anchor | **+6 ms** (P50 −5, P95 +16) | **+28 ms** (P50 −43, P95 +77) | |
+| Llama-2-7B | deep waiting | **−51 ms** (P50 −463, P95 +252) | **−253 ms** (P50 −371, P95 −25) | **CONFIRMS**: within +300 ms at both loads, every session |
+| Qwen2.5-7B | anchor | **−3,055 ms** (P50 −4,329, P95 −1,451) | **−3,054 ms** (P50 −4,306, P95 −1,447) | **CONFIRMS**: the rule faster by more than 300 ms, every session |
+| Qwen2.5-7B | deep waiting (reported) | −17,489 ms (P50 −24,503, P95 −10,167) | −17,377 ms (P50 −24,443, P95 −10,172) | |
+
+Per request, joined by id (naive intervals; requests in an arm share their waiting): Llama-2 +6 [−21, +33] and +28 [−22, +79] at the
+anchor load, −51 [−225, +123] and −253 [−459, −47] under deep waiting; Qwen2.5 −3,053 [−3,173, −2,934] and −3,052 [−3,172, −2,933]
+at the anchor load.
+
+## The arms (mean / P50 / P95 TTFT, ms; the rule's decisions)
+
+| arm | never-load | the rule | the rule's decisions: recompute / CPU part / load all; p (us/token) |
+|---|---|---|---|
+| Llama-2 w1 anchor | 7,627 / 9,087 / 10,088 | 7,633 / 9,082 / 10,104 | 549 / 8 / 1 of 558; 313 |
+| Llama-2 w1 deep | 42,604 / 50,584 / 53,211 | 42,553 / 50,121 / 53,464 | 540 / 8 / 18 of 566; 308 |
+| Llama-2 w2 anchor | 7,705 / 9,166 / 10,207 | 7,733 / 9,123 / 10,284 | 541 / 8 / 12 of 561; 304 |
+| Llama-2 w2 deep | 42,677 / 50,601 / 53,187 | 42,424 / 50,229 / 53,162 | 545 / 8 / 1 of 554; 311 |
+| Qwen2.5 w1 anchor | 6,712 / 8,073 / 8,904 | 3,657 / 3,744 / 7,454 | 0 / 202 / 565 of 767; 285 |
+| Qwen2.5 w1 deep | 38,051 / 45,163 / 47,235 | 20,562 / 20,660 / 37,068 | 0 / 201 / 573 of 774; 280 |
+| Qwen2.5 w2 anchor | 6,714 / 8,070 / 8,903 | 3,660 / 3,764 / 7,456 | 0 / 202 / 565 of 767; 281 |
+| Qwen2.5 w2 deep | 38,008 / 45,173 / 47,262 | 20,631 / 20,730 / 37,090 | 0 / 200 / 573 of 773; 280 |
+
+## What it says
+
+* **No single fixed policy is right on both models, and the rule matches the right one on each.** On Llama-2 the rule recomputed
+  95–98 % of the hits it priced and its mean TTFT is within 300 ms of never-load at both loads in both sessions (the coin had said
+  recompute is faster or ties in every state of this drive: T136, T144, T145). On Qwen2.5 it loaded every hit and never-load is
+  3.1 s slower at the anchor load and 17.4–17.5 s slower under deep waiting (the coin had said loading wins at every length, from the
+  device too: T137, T143). Beside T118's five sessions -- the rule against LMCache's threshold K=4096 on Llama-2 (−620 ms at the
+  anchor load, −3,906 under deep waiting) and against LMCache as shipped on Qwen2.5 (a tie) -- the rule now sits at the best
+  fixed policy measured on each model: never-load on Llama-2, always-load on Qwen2.5.
+* **What the rule adds is not a gain over that best policy but not needing to know it.** The best fixed setting is opposite on the
+  two models (and on two GPUs that share one drive); the rule found it on each from the measured state, without being configured.
+  No run here shows the rule beating both fixed policies within one model; on this hardware no state makes loading win on Llama-2
+  (T145: idle, the two paths tie), so a within-run switch has nothing to gain there. That remains the open test (slide 15).
+* **The sessions replicate closely.** Qwen2.5's anchor difference is −3,055 and −3,054 ms in two sessions run in opposite cell orders.
+* **The decision costs time and it did not show:** with the rule installed the lookup takes about 5 ms per request on Llama-2
+  (results/notes/five_terms_estimates_2026-10-07.md), and the rule still ties never-load within +6 and +28 ms at the anchor load.
