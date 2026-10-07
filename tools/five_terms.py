@@ -71,16 +71,34 @@ def read(arm, root=None):
         share = dev / ssd if ssd else None
     except (OSError, KeyError, ValueError):
         pass
-    return dict(arm=arm, decs=decs, ssd=per_token_costs(decs, ret, "ssd"), cpu=per_token_costs(decs, ret, "cpu"),
+    n_ok = None
+    try:
+        with open(os.path.join(root, "results", "prefetch_ceiling", f"{arm}.json")) as fh:
+            n_ok = json.load(fh)["summary"]["n_ok"]
+    except (OSError, KeyError, ValueError):
+        pass
+    return dict(arm=arm, decs=decs, n_ok=n_ok, ssd=per_token_costs(decs, ret, "ssd"), cpu=per_token_costs(decs, ret, "cpu"),
                 p=[d["p"] for d in decs.values()], tdec=[(d["rtt"] + d["rule"]) / 1000.0 for d in decs.values()],
                 gpu=[d["gpu"] for d in decs.values()], lookup=(lc, lu / lc / 1000.0 if lc else None, lx / 1000.0), share=share)
 
 
 def fmt(v, nd=0):
+    """mean / median / P90 / P99 / max: the 09-21 meeting asked "worst or average" -- both are printed."""
     if not v:
         return "-"
     f = "{:,.%df}" % nd
-    return f"{f.format(st.median(v))} / {f.format(quantile(v, 0.9))} / {f.format(max(v))} (n={len(v)})"
+    return (f"mean {f.format(st.mean(v))}  median {f.format(st.median(v))}  P90 {f.format(quantile(v, 0.9))}  "
+            f"P99 {f.format(quantile(v, 0.99))}  max {f.format(max(v))} (n={len(v)})")
+
+
+def hit_rate(decs, n_requests):
+    """(share of requests with a cached prefix beyond the GPU, and of those the shares with an SSD / CPU / GPU part) -- the hit
+    rate the 09-30 minutes put in the cost analysis. None without requests or decisions."""
+    if not n_requests or not decs:
+        return None
+    d = list(decs.values())
+    k = len(d)
+    return k / n_requests, sum(1 for x in d if x["hS"] > 0) / k, sum(1 for x in d if x["hC"] > 0) / k, sum(1 for x in d if x["gpu"] > 0) / k
 
 
 GROUPS = [
@@ -119,6 +137,9 @@ def main(root=None, out=print):
         out("  t_dec  LMCache's lookup timer, ms:                 " + ("; ".join(f"mean {m:.2f} max {x:.2f} over {c:,}" for c, m, x in lk) if lk else "-"))
         g = cat("gpu")
         out("  T_GPU  lookups with GPU-resident tokens:           " + (f"{sum(1 for x in g if x > 0) / len(g):.0%}" if g else "-"))
+        hr = hit_rate({f"{r['arm']}:{k}": v for r in rs for k, v in r["decs"].items()}, sum(r["n_ok"] or 0 for r in rs))
+        out("  hit    requests with a cached prefix beyond the GPU: " + ("-" if hr is None else
+            f"{hr[0]:.0%}; of those with an SSD part {hr[1]:.0%}, a CPU part {hr[2]:.0%}, a GPU part {hr[3]:.0%}"))
     return 0
 
 

@@ -41,6 +41,11 @@ class Reading(unittest.TestCase):
             self.assertEqual(r["tdec"], [1.5, 1.5, 1.5, 1.5])
             self.assertEqual(r["p"], [233] * 4)
 
+    def test_the_hit_rate_counts_requests_and_splits_by_tier(self):
+        decs = {"a": dict(hS=13, hC=0, gpu=0), "b": dict(hS=0, hC=13, gpu=16), "c": dict(hS=7, hC=6, gpu=0)}
+        self.assertEqual(F.hit_rate(decs, 6), (0.5, 2 / 3, 2 / 3, 1 / 3))
+        self.assertIsNone(F.hit_rate({}, 6)); self.assertIsNone(F.hit_rate(decs, 0))
+
     def test_quantile(self):
         self.assertEqual(F.quantile(list(range(10)), 0.9), 9)
         self.assertIsNone(F.quantile([], 0.5))

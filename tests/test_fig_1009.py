@@ -167,6 +167,29 @@ class Deck(unittest.TestCase):
         self.assertIn("VERDICT: INCONCLUSIVE", t141b); self.assertIn("−26 ms [−40 −12]", t141b); self.assertIn("−77 ms [−178 +24]", t141b)
         self.assertIn(f.T141B, f.SOURCES["15_limits_and_next"])
 
+    def test_slide_four_shows_the_five_terms_average_tail_and_worst_from_the_note(self):
+        """10-07 (the user's go): the five terms the professors asked for on 09-21 (GPU, CPU, SSD, recompute, decision), each from
+        idle to deep waiting, the mean AND the P90 AND the worst request (their Q2: "worst or average"), beside its roofline floor,
+        with the hit rate the 09-30 minutes ask for; a term without a valid measurement says so instead of showing a number."""
+        flat = self.flat["04_roofline"]
+        for term in ("recompute", "SSD load", "CPU load", "GPU hit", "decision", "hit rate", "floor, idle"):
+            self.assertIn(term, flat)
+        for state, _ in f.FIVE_STATES:
+            self.assertIn(state, flat)
+        self.assertIn("mean / P90", flat); self.assertIn("max 1,964", flat)
+        self.assertIn("no valid timer yet", flat); self.assertIn("not timed", flat)
+        note = _source_text(f.FIVE)
+        for vals in f.FIVE_REC + f.FIVE_SSD:
+            for v in vals:
+                self.assertIn(str(v), note, v)
+        for vals in f.FIVE_DEC:
+            for v in vals:
+                self.assertIn(f"{v:.2f}", note, v)
+        self.assertIn("| requests with a cached prefix beyond the GPU | 50 % | 50 % | 57 % | 57 % |", _source_text(f.FIVE))
+        for k, (mean, _p90, _mx) in enumerate(f.FIVE_SSD):
+            self.assertIn(f"{mean / f.FIVE_FLOOR['ssd']:.1f}×", note.split("| SSD load us/token |")[1].split("\n")[0], k)   # the commas are stripped
+        self.assertEqual(f.SOURCES["04_roofline"], [f.ROOF, f.FIVE])
+
     def test_the_three_workloads_values_are_the_notes_values_and_their_means(self):
         for (name, _sub, anchor, deep, m_a, m_d), rel in zip(f.RULE_K, (f.T133, f.T139, f.T97)):
             src = _source_text(rel)

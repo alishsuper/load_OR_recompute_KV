@@ -15,7 +15,7 @@ device share 1.00); T136, T142 and T146 ran with the page cache on.
 
 | term | floor | idle | light | anchor | deep waiting |
 |---|---|---|---|---|---|
-| T_rec, µs/token (the price the engine read per request) | 143 (104 compute + 39 all-reduce) | 222 / 230 | 222 / 230 | 266 / 302 (T144) · 278 / 298 (T146) | 270 / 314 (T136) · 277 / 297 (T146) |
+| T_rec, µs/token (the price the engine read per request) | 144 (105.0 compute + 38.9 all-reduce) | 222 / 230 | 222 / 230 | 266 / 302 (T144) · 278 / 298 (T146) | 270 / 314 (T136) · 277 / 297 (T146) |
 | T_SSD, µs/token (pure-SSD loads, LMCache's retrieve) | 86 | 192 / 396 | 316 / 494 | 429 / 1,450, max 1,964 | 335 / 1,643, max 2,025 (device share 0.79–0.82) |
 | T_CPU, µs/token | 19.5 | not valid: LMCache's timer reads 10.0–11.0 on 2–16 pure-CPU loads per state, **half the link's floor** | | | |
 | T_GPU, µs per cached token | 0.28 HBM read; the suffix's attention over it 6.4 | not timed; 5–10 % of lookups had GPU-resident tokens | | | |
@@ -46,7 +46,7 @@ T_rec 248 / 311 (anchor), 252 / 322 (deep), floor 150. T_SSD 30 / 125 (both load
    light load, 5× at the anchor load; P90 4.6× → 17×. Qwen2.5: 1.8× its floor and the same at both loads -- at 57 kB per token the
    drive is never the bottleneck. Idle, Llama-2's load already costs 2.2× its floor: the per-chunk path (open, read, copy), not the
    drive's bandwidth.
-2. **The recompute price moves with the batch, not the queue:** Llama-2 1.55× its floor at batch 1 (idle, light), 1.9× at B=4; anchor
+2. **The recompute price moves with the batch, not the queue:** Llama-2 1.5× its floor (144) at batch 1 (idle, light), 1.9× at B=4; anchor
    and deep waiting read the same (T130's finding, again). Qwen2.5 1.3–1.4×.
 3. **Two independent estimates of T_rec agree at idle and light load.** The coin's TTFT gap per hit token is T_SSD − T_rec when nothing
    waits: idle 191 − (−14.5) → T_rec ≈ 205 µs/token; light 316 − 88 → ≈ 228; the engine's own price read 222–234. At the anchor load
@@ -81,3 +81,36 @@ T_rec 248 / 311 (anchor), 252 / 322 (deep), floor 150. T_SSD 30 / 125 (both load
   an idle microbenchmark of LMCache's CPU retrieve with `torch.cuda.synchronize()`.
 * **T_GPU:** an arm whose requests repeat a document back to back, so vLLM's prefix cache serves it, against the same requests with
   the prefix cache off: the TTFT difference per cached token.
+
+## Average, tail and worst, and the hit rate (added 2026-10-07 after re-reading the meeting records; the slide-4 table)
+
+The 09-21 record asks whether a load time is "the worst one or the average one" (Q2) and the 09-30 minutes ask for the hit rate in
+the cost. Per request, pooled over each state's two sessions: **mean / P90**, the mean as a multiple of the floor, and the worst
+request (max). Llama-2 states: idle = T145, light = T144 long hits (one request in flight, every load from the device), anchor = T144's
+control (every load from the device), deep waiting = T136 (page cache on: the device served 0.79–0.82 of the loaded bytes). Floors:
+recompute 144 = 105.0 + 38.9 (compute + all-reduce, measured ceilings), SSD 85.9, CPU 19.5; the GPU hit 0.28 (HBM read) + 6.4 (the
+suffix's attention over it) per cached token.
+
+| Llama-2 | idle | light | anchor | deep waiting |
+|---|---|---|---|---|
+| recompute, us/token | 222 / 230, 1.5×, max 234 | 223 / 230, 1.5×, max 234 | 272 / 302, 1.9×, max 461 | 277 / 314, 1.9×, max 469 |
+| SSD load, us/token | 220 / 396, 2.6×, max 524 | 322 / 494, 3.7×, max 675 | 655 / 1,450, 7.6×, max 1,964 | 667 / 1,643, 7.8×, max 2,025 |
+| SSD load P90 as a multiple of the floor | 4.6× | 5.8× | 16.9× | 19.1× |
+| decision, ms per request (the rule's lookup + arithmetic) | 2.82 / 3.71, max 6.97 | 2.77 / 3.59, max 4.92 | 6.44 / 10.27, max 25.34 | 5.97 / 9.23, max 26.39 |
+| LMCache's lookup alone (never-load arms, T146), mean ms | — | — | 1.09 | 1.18–1.21 |
+| requests with a cached prefix beyond the GPU | 50 % | 50 % | 57 % | 57 % |
+| of those: SSD part / CPU part / GPU part | 99 / 1 / 5 % | 99 / 1 / 5 % | 99 / 2 / 6 % | 99 / 2 / 6 % |
+
+P99 of the SSD load: 486, 591, 1,813, 1,950 us/token; of the decision: 4.74, 4.25, 16.18, 16.44 ms.
+
+| Qwen2.5 (T143, every load from the device) | anchor | deep waiting |
+|---|---|---|
+| recompute, us/token (floor 196.0) | 260 / 306, 1.3× | 260 / 309, 1.3× |
+| SSD load, us/token (floor 9.4) | 18 / 21, 1.9×, max 40 | 18 / 21, 1.9×, max 48 |
+| decision, ms per request | 4.11 / 5.98, max 18.95 | 4.31 / 6.38, max 26.51 |
+| requests with a cached prefix beyond the GPU; of those SSD / CPU / GPU part | 75 %; 67 / 41 / 3 % | 75 %; 67 / 41 / 3 % |
+
+**What the averages add.** The mean SSD load sits well above its median under load (Llama-2 anchor: 655 against 429): a minority
+of loads takes several times longer, and the average pays for them. The hit rates are the workload's, not a general property: on
+this Llama-2 workload nearly every cached prefix beyond the GPU lives on the SSD (99 %), so the SSD term carries the decision; on
+Qwen2.5 four in ten carry a CPU part, the term that still has no valid timer.

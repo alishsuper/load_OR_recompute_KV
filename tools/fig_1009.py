@@ -40,6 +40,7 @@ T133, T139, T97 = (RN + "t133_sched_rule_session5_2026-10-01.md", RN + "t139_con
 RUNG2, T97REG = RN + "rung2_externality_by_queue_2026-10-04.md", "docs/notes/t97_trace_workload_2026-10-03.md"
 T96, ANATOMY = RN + "t96_qwen_pagecache_2026-09-20.md", RN + "load_anatomy_2026-10-05.md"
 T143 = RN + "t143_qwen_evicted_coin_2026-10-06.md"
+FIVE = RN + "five_terms_estimates_2026-10-07.md"
 T142, T144, T145 = (RN + "t142_llama3_coin_2026-10-06.md", RN + "t144_llama2_light_coin_2026-10-07.md",
                     RN + "t145_llama2_idle_coin_2026-10-07.md")
 T141B = RN + "t141b_a100_result_2026-10-06.md"
@@ -93,7 +94,7 @@ EXT = [("anchor load, B=4", (307, 183, 432), (-154, -230, -78)), ("anchor load, 
 # share of requests longer than an 8k window (all in %), requests in the trace
 TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-agent trace", "23,608 requests", 94, 6, 23, "5-6 %")]
 
-SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_roofline": [ROOF],
+SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_roofline": [ROOF, FIVE],
            "06_the_price_follows_the_batch": [T130, T125], "07_the_paths_cross": [ROOF, T130, T131, T136, T144, T145],
            "08_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143, T142, T144, T145],
            "10_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
@@ -186,55 +187,92 @@ def ratio(pair, floor):
     return pair[0] / floor, pair[1] / floor
 
 
+# 10-07 (the user's go): slide 4 shows the FIVE terms the professors asked for on 09-21, each from idle to deep waiting, average AND
+# tail AND the worst request, beside its roofline floor, with the hit rate the 09-30 minutes ask for (FIVE: the note's slide table).
+# Per request, pooled over each state's two sessions: (mean, P90, max). Llama-2 states: idle T145, light T144, anchor T144's control,
+# deep waiting T136 (page cache on).
+FIVE_STATES = (("idle", "one in flight, 15 s apart"), ("light", "one in flight, 8 s apart"), ("anchor load", "up to 8 offered"),
+               ("deep waiting", "up to 32 offered"))
+FIVE_REC = ((222, 230, 234), (223, 230, 234), (272, 302, 461), (277, 314, 469))                  # us/token
+FIVE_SSD = ((220, 396, 524), (322, 494, 675), (655, 1450, 1964), (667, 1643, 2025))             # us/token
+FIVE_DEC = ((2.82, 3.71, 6.97), (2.77, 3.59, 4.92), (6.44, 10.27, 25.34), (5.97, 9.23, 26.39))  # ms per request
+FIVE_LOOKUP = (None, None, "1.09", "1.18-1.21")             # LMCache's lookup alone, mean ms (T146's never-load arms)
+FIVE_HIT = ((50, 1, 5), (50, 1, 5), (57, 2, 6), (57, 2, 6))  # % of requests with a cached prefix beyond the GPU; CPU part, GPU part
+FIVE_FLOOR = {"rec": 144, "ssd": 85.9, "cpu": 19.5, "gpu": (0.28, 6.4)}
+
+
 def fig_04(out):
-    """Each term under load as a MULTIPLE of its roofline floor, on one log axis indexed to the floor (1x). Ranges span the banked
-    sessions; light blue = the anchor load / B=4, dark blue = deep waiting / B=8. Llama-2 on the two 3090s."""
-    s = Svg("Slide 4: roofline and measured -- each term under load as a multiple of its idle floor, Llama-2 on two RTX 3090s; "
-            "the ceilings measured on the box; the terms with no roofline")
-    shead(s, 4, "Roofline and measured: the hardware reaches its peaks, the load moves the terms",
-          "Each term's cost under load as a multiple of its roofline floor on idle hardware (Llama-2-7B, two RTX 3090s).")
-    rows = [("recompute, per token", REC_P["b4"], REC_P["b8"], FLOOR["rec"], "B=4", "B=8"),
-            ("SSD load, median", SSD_LOAD["p50_anchor"], SSD_LOAD["p50_deep"], FLOOR["ssd"], "anchor", "deep waiting"),
-            ("SSD load, P90", SSD_LOAD["p90_anchor"], SSD_LOAD["p90_deep"], FLOOR["ssd"], "anchor", "deep waiting")]
-    X0, X1, Y0, RH = 250, 800, 150, 58
-    xs = lambda v: X0 + (X1 - X0) * math.log(v) / math.log(20.0)
-    for t in (1, 2, 5, 10, 20):
-        x = xs(t)
-        s.line(x, Y0 - 10, x, Y0 + 5 * RH + 6, INK if t == 1 else GRID, 2 if t == 1 else 1)
-        centered(s, x, Y0 + 5 * RH + 26, f"{t}x", 12, x - 30, x + 30, fill=MUTED)
-    fit(s, xs(1) + 6, Y0 - 16, "roofline floor, idle", 12, right=X1, fill=INK, weight="bold")
+    """The five terms of the model, Llama-2-7B on the two 3090s, per state: mean / P90 per request, the mean as a multiple of the
+    roofline floor and the worst request; the hit rate per tier; Qwen2.5 in the right column."""
+    s = Svg("Slide 4: the five terms, roofline and measured -- recompute, SSD load, CPU load, GPU hit and decision time per request, "
+            "from idle to deep waiting, mean, P90 and the worst request, beside each term's idle roofline floor; Llama-2, and Qwen2.5 aside")
+    shead(s, 4, "The five terms, roofline and measured: from idle to deep waiting",
+          "Llama-2-7B on two RTX 3090s, hits of 3,328 / 6,656 tokens. Cell: mean / P90 per request; below, mean over floor and the worst.")
+    XT, XF, XS, CW = 40, 236, 332, 164                     # term column, floor column, first state column, state column width
+    xs = [XS + k * CW for k in range(4)]
+    y = 140
+    fit(s, XF, y + 4, "floor, idle", 12, right=XS - 6, fill=INK, weight="bold")
+    for x, (name, sub_) in zip(xs, FIVE_STATES):
+        fit(s, x, y + 4, name, 13, right=x + CW - 8, fill=INK, weight="bold")
+        fit(s, x, y + 22, sub_, 11, right=x + CW - 8, fill=MUTED)
+    s.line(XT, y + 34, xs[-1] + CW - 10, y + 34, GRID, 1)
 
-    def bar(y, a, b, col, lab):
-        rrect(s, xs(1) + 2, y, xs(b) - xs(1) - 2, 14, _blend(col, 0.35), rx=3)
-        rrect(s, xs(a), y, max(xs(b) - xs(a), 3), 14, col, rx=3)
-        fit(s, xs(b) + 8, y + 12, f"{lab}: {a:.1f}-{b:.1f}x", 12, right=X1 + 200, fill=INK)
+    def row_label(y0, name, unit):
+        fit(s, XT, y0, name, 14, right=XF - 8, fill=INK, weight="bold")
+        fit(s, XT, y0 + 18, unit, 11, right=XF - 8, fill=MUTED)
 
-    y = Y0
-    for name, pa, pd, fl, la, ld in rows:
-        fit(s, 40, y + 22, name, 13, right=X0 - 10, fill=INK, weight="bold")
-        bar(y + 4, *ratio(pa, fl), ANCHOR_C, la)
-        bar(y + 26, *ratio(pd, fl), DEEP_C, ld)
-        y += RH
-    a, b = CEIL["h2d"] / CPU_MEAS[1], CEIL["h2d"] / CPU_MEAS[0]
-    fit(s, 40, y + 22, "CPU load", 13, right=X0 - 10, fill=INK, weight="bold")
-    bar(y + 8, a, b, ANCHOR_C, "earlier runs")
-    y += RH
-    fit(s, 40, y + 22, "T_GPU, t_dec", 13, right=X0 - 10, fill=INK, weight="bold")
-    fit(s, X0 + 12, y + 22, "no roofline: CPU-side lookups, bound by neither FLOPs nor bytes", 13, right=X1 + 200, fill=MUTED)
-    # the right column: floors and measured ceilings
-    card(s, 1010, 110, 230, 330, SLATE, tint=0.05)
-    label(s, 1026, 136, "FLOORS, US/TOKEN", MUTED, size=10, right=1230)
-    para(s, 1026, 160, [f"recompute {FLOOR['rec']:.1f}", f"  + all-reduce {FLOOR['comm']:.1f}", f"SSD load {FLOOR['ssd']:.1f}",
-                        f"CPU load {FLOOR['cpu']:.1f}"], size=13, lh=20, right=1232)
-    label(s, 1026, 262, "MEASURED CEILINGS", MUTED, size=10, right=1230)
-    para(s, 1026, 286, [f"GEMM {CEIL['gemm']} TFLOPS", "per GPU, the spec's peak", f"SSD read {CEIL['ssd']:.2f} GB/s",
-                        f"host-to-GPU {CEIL['h2d']:.2f} GB/s"], size=13, lh=20, right=1232)
-    fit(s, 1026, 390, "decision: 0.82-1.00 ms", 12, right=1232, fill=INK)
-    fit(s, 1026, 408, "rule, scheduler side: 2.6-3.8 ms", 12, right=1232, fill=INK)
-    para(s, 40, 560, ["On idle hardware loading a token from the SSD is cheaper than recomputing it. Under load the SSD path moves",
-                      "further from its floor than the recompute path does, most of all in its tail: the waiting reads, not the drive."],
-         size=13, lh=19, right=1240, fill=INK)
-    takeaway(s, "The hardware reaches its peaks; what moves the terms is the load, and the SSD's tail moves most.")
+    def cells(y0, vals, floor, fmt, unit_tail=""):
+        for x, (mean, p90, worst) in zip(xs, vals):
+            fit(s, x, y0, fmt(mean) + " / " + fmt(p90) + unit_tail, 14, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y0 + 18, (f"{mean / floor:.1f}x" if floor else "") + (" · " if floor else "") + "max " + fmt(worst), 12,
+                right=x + CW - 8, fill=MUTED)
+
+    r = y + 62
+    row_label(r, "recompute", "us per token")
+    fit(s, XF, r, f"{FIVE_FLOOR['rec']}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "105.0 + 38.9", 11, right=XS - 6, fill=MUTED)
+    cells(r, FIVE_REC, FIVE_FLOOR["rec"], lambda v: f"{v:,}")
+    r += 58
+    row_label(r, "SSD load", "us per token")
+    fit(s, XF, r, f"{FIVE_FLOOR['ssd']}", 14, right=XS - 6, fill=INK)
+    cells(r, FIVE_SSD, FIVE_FLOOR["ssd"], lambda v: f"{v:,}")
+    r += 58
+    row_label(r, "CPU load", "us per token")
+    fit(s, XF, r, f"{FIVE_FLOOR['cpu']}", 14, right=XS - 6, fill=INK)
+    fit(s, xs[0], r, "no valid timer yet: LMCache's own clock reads 10-11, half the link's floor,", 13, right=xs[-1] + CW - 8, fill=INK)
+    fit(s, xs[0], r + 18, "so it stops before the copy to the GPU ends. The floor is the estimate.", 13, right=xs[-1] + CW - 8, fill=MUTED)
+    r += 58
+    row_label(r, "GPU hit", "us per cached token")
+    g = FIVE_FLOOR["gpu"]
+    fit(s, XF, r, f"{g[0]} + {g[1]}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "HBM + attention", 11, right=XS - 6, fill=MUTED)
+    fit(s, xs[0], r, "not timed: 5-6 % of requests with a hit have a GPU part. Every path pays", 13, right=xs[-1] + CW - 8, fill=INK)
+    fit(s, xs[0], r + 18, "this term, so it changes the time to first token, never the decision.", 13, right=xs[-1] + CW - 8, fill=MUTED)
+    r += 58
+    row_label(r, "decision", "ms per request")
+    fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
+    cells(r, FIVE_DEC, None, lambda v: f"{v:.2f}")
+    for x, lk in zip(xs, FIVE_LOOKUP):
+        if lk:
+            fit(s, x, r + 36, f"LMCache alone {lk}", 11, right=x + CW - 8, fill=MUTED)
+    r += 72
+    s.line(XT, r - 22, xs[-1] + CW - 10, r - 22, GRID, 1)
+    row_label(r, "hit rate", "% of requests")
+    for x, (h, c, gp) in zip(xs, FIVE_HIT):
+        fit(s, x, r, f"{h} % hit", 14, right=x + CW - 8, fill=INK, weight="bold")
+        fit(s, x, r + 18, f"on SSD 99, CPU {c}, GPU {gp} %", 12, right=x + CW - 8, fill=MUTED)
+    fit(s, XT, r + 44, "Idle, light and anchor: every load read the device. Deep waiting: page cache on, the device served 0.79-0.82 of the bytes.",
+        11, right=1000, fill=MUTED)
+    # Qwen2.5, the other model, in the right column
+    card(s, 1010, 120, 230, 400, QWEN_C, tint=0.06)
+    label(s, 1026, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1232)
+    para(s, 1026, 172, ["anchor load / deep waiting,", "mean / P90 per request", "",
+                        "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
+                        "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
+                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms", "",
+                        "75 % hit; of those, SSD 67,", "  CPU 41, GPU 3 %"], size=13, lh=19, right=1232)
+    para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the anchor load, its P90 to 16.9x.",
+                      "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
+         size=13, lh=18, right=1240, fill=INK)
+    footer(s, 700, "Five terms, idle to deep waiting, average and tail: the SSD load moves most; two terms still owe a timer.", 15, fill=INK)
     write(s, out)
 
 
