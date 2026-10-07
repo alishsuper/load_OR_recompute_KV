@@ -3449,7 +3449,7 @@
    "priority": "P1",
    "order": 9,
    "title": "NEVER-LOAD BESIDE THE RULE: is the scheduler-side rule as good as the best fixed policy on Llama-2 (never load, by the coin's T136/T144/T145), and is that policy wrong on Qwen2.5? Per session and model: never-load (LMCACHE_MIN_RETRIEVE_TOKENS=8192, the context) and T118's rule arm at the anchor load and under deep waiting, B=4, 1,000 requests, T118's workloads",
-   "status": "running: w1 llama VALID ties (+6/-51 ms); w1 qwen 1/4",
+   "status": "running: Llama-2 CONFIRMS (2 sessions); w2 qwen next",
    "why": "Slide 15's NEXT item 'a never-load arm beside the rule'. T118's five sessions measured the rule only against shipped and K=4096; in session 5 it recomputed 539 of 557 priced hits on Llama-2 -- close to never-load, never measured beside it. On Qwen2.5 the rule loaded every hit and loading wins (T137, T143).",
    "passes_if": "Llama-2 CONFIRMS: rule - never-load mean TTFT <= +300 ms (T118's tie margin) at both loads in every valid session. Qwen2.5 CONFIRMS: rule - never-load < -300 ms at the anchor load in every valid session. At least two valid sessions (tools/t146_analysis.py).",
    "fails_if": "Llama-2 REFUTES: at one load rule - never-load > +300 ms in every valid session. Qwen2.5 REFUTES: rule - never-load >= -300 ms at the anchor load in every valid session. INCONCLUSIVE otherwise.",
