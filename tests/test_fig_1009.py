@@ -9,6 +9,10 @@ WHAT IS PINNED, and why:
     and the slide that shows it says which states are unresolved (10-05: the deck grew from 11 to 15 slides on the user's go --
     the coin result, three workloads, the production traces, what one load costs the others);
   * the renderer's dialect and the self-contained meeting folder, as for every deck.
+  * 10-07 (the user's go, all planned runs read): slide 7 is the coin's own measurement across the state of one drive (T144,
+    T145) and no longer the computed crossing; slide 8 carries Llama-3 as a third series (T142's addendum table, made by T136's
+    own function) and the WHY card's KV bytes per token; slide 15 says the flip with the state is a coin result, carries the A100
+    line (T141b) and a NEXT without the done items.
 """
 import os
 import re
@@ -99,10 +103,14 @@ class Deck(unittest.TestCase):
 
     def test_the_coin_slides_values_are_the_notes_values(self):
         t136, t137 = _source_text(f.T136), _source_text(f.T137)
-        for rows, src in ((f.LLAMA, t136), (f.QWEN, t137)):
+        t142 = _source_text(f.T142)
+        for rows, src in ((f.LLAMA, t136), (f.QWEN, t137), (f.LLAMA3, t142)):
             for n, vals in rows:
                 for v in vals:
                     self.assertIn(str(abs(v)), src, (n, v))
+        self.assertIn("Addendum 2026-10-07", t142)
+        self.assertIn("| 6656 (L) | −1631 * | −1456 * | −1140 * | −1471 * |", t142, "the deck's Llama-3 row is the note's (commas stripped)")
+        self.assertTrue(all(v < 0 for _n, vals in f.LLAMA3 for v in vals), "Llama-3 loads faster at every length (T142 (a) HOLDS)")
 
     def test_the_coin_slide_says_where_qwens_loads_came_from(self):
         """10-05: T137's coin loads came mostly from the page cache (device share 0.00 on the short-hit arms, 0.20-0.27 on the
@@ -120,6 +128,44 @@ class Deck(unittest.TestCase):
         self.assertIn("CORRECTED 2026-10-05", anatomy); self.assertIn("0.27 (25.6 of 94.9 GB)", anatomy)
         for rel in (f.T96, f.ANATOMY, f.T143):
             self.assertIn(rel, f.SOURCES["08_a_coin_per_hit"])
+
+    def test_the_state_slide_is_the_coins_measurement_and_not_the_computed_crossing(self):
+        """10-07 (the user's go): slide 7 shows load cost against recompute price per token in three states of one drive, the
+        page cache evicted (T145 idle; T144 light and its anchor control), and the TTFT gap per hit token under each state."""
+        flat = self.flat["07_the_paths_cross"]
+        for (_n, _s, load, rec, g, word) in f.STATE:
+            self.assertIn(f"{g[0]:+d} / {g[1]:+d}: {word}", flat)
+        self.assertIn("drive idle", flat); self.assertIn("SSD load, median: 408-439", flat); self.assertIn("TTFT gap, loaded minus recomputed", flat)
+        self.assertNotIn("deep waiting", flat); self.assertNotIn("Idle, loading a token is cheaper", flat); self.assertNotIn("THE TAIL", flat)
+        t144, t145 = _source_text(f.T144), _source_text(f.T145)
+        self.assertIn("VERDICT: CONFIRMS", t144); self.assertIn("VERDICT: CONFIRMS", t145)
+        for v in f.STATE[0][2] + f.STATE[0][3]:
+            self.assertIn(str(v), t145, v)
+        for v in f.STATE[2][2] + f.STATE[2][3] + f.SHORT_LIGHT["load"] + f.SHORT_LIGHT["rec"]:
+            self.assertIn(str(v), t144, v)
+        self.assertEqual((f.STATE[0][5], f.STATE[1][5]), ("a tie", "recompute ahead"))
+        self.assertTrue(all(lo < 0 for lo in (-34, -34)) and all(f.STATE[0][4][k] > -34 for k in (0, 1)), "the idle intervals [-34, +8] / [-34, +3] include zero")
+        for rel in (f.T144, f.T145):
+            self.assertIn(rel, f.SOURCES["07_the_paths_cross"])
+
+    def test_the_coin_slide_has_three_models(self):
+        flat = self.flat["08_a_coin_per_hit"]
+        self.assertIn("Llama-3-8B, two GPUs (T142)", flat); self.assertIn("Llama-3: -1,140 to -1,631", flat)
+        self.assertIn("57,344", flat); self.assertIn("131,072", flat); self.assertIn("524,288", flat)
+        self.assertIn("drive idle: a tie, never a win (T145)", flat)
+        self.assertEqual(f.LLAMA3_C, f.A100_C, "categorical slot 3 (validated); the A100 is not on this slide")
+        for rel in (f.T142, f.T144, f.T145):
+            self.assertIn(rel, f.SOURCES["08_a_coin_per_hit"])
+
+    def test_the_limits_slide_carries_the_state_flip_and_the_a100(self):
+        flat = self.flat["15_limits_and_next"]
+        self.assertIn("now a coin result on Llama-2", flat); self.assertIn("loading never won on this drive", flat)
+        self.assertIn("-26 ms [-40, -12]", flat); self.assertIn("did not replicate", flat)
+        self.assertNotIn("not yet in a coin test", flat); self.assertNotIn("The coin at a light load", flat); self.assertNotIn("A second machine", flat)
+        self.assertIn("Llama-3 on the A100", flat); self.assertIn("A state where loading wins on Llama-2", flat)
+        t141b = _source_text(f.T141B)
+        self.assertIn("VERDICT: INCONCLUSIVE", t141b); self.assertIn("−26 ms [−40 −12]", t141b); self.assertIn("−77 ms [−178 +24]", t141b)
+        self.assertIn(f.T141B, f.SOURCES["15_limits_and_next"])
 
     def test_the_three_workloads_values_are_the_notes_values_and_their_means(self):
         for (name, _sub, anchor, deep, m_a, m_d), rel in zip(f.RULE_K, (f.T133, f.T139, f.T97)):
