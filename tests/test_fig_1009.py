@@ -162,8 +162,8 @@ class Deck(unittest.TestCase):
         shows no experiment data); their notes stay its sources and the NEXT cards carry what runs and what follows."""
         flat = self.flat["09_limits_and_next"]
         self.assertNotIn("now a coin result on Llama-2", flat); self.assertNotIn("-26 ms", flat)
-        self.assertIn("Llama-3 on the A100", flat); self.assertIn("A state where loading wins on Llama-2", flat)
-        self.assertIn("The CPU-load term, measured", flat); self.assertIn("What one load costs the others", flat)
+        self.assertIn("Llama-3 on the A100", flat); self.assertIn("A state where loading wins on Llama-2", flat); self.assertIn("A production trace end to end", flat)
+        self.assertIn("The five terms on the next model", flat); self.assertIn("What one load costs the others", flat)
         self.assertNotIn("A never-load arm beside the rule", flat, "T146 ran (10-08): no longer a NEXT card")
         for rel in (f.T144, f.T145, f.T141B):
             self.assertIn(rel, f.SOURCES["09_limits_and_next"])
@@ -178,7 +178,9 @@ class Deck(unittest.TestCase):
         for state, _ in f.FIVE_STATES:
             self.assertIn(state, flat)
         self.assertIn("mean / P90", flat); self.assertIn("max 1,964", flat)
-        self.assertIn("no valid timer yet", flat); self.assertNotIn("not timed", flat)
+        self.assertNotIn("no valid timer yet", flat); self.assertNotIn("not timed", flat)
+        self.assertIn("measured (T148, two sessions, 106 + 102 hits)", flat, "10-09: the CPU load is measured")
+        self.assertIn("VERDICT: CONFIRMS", _source_text(f.T148R)); self.assertIn("+222 [+216 +228]", _source_text(f.T148R))
         self.assertIn("measured (T147, two sessions, 200 twins each)", flat, "10-09: the GPU hit is measured")
         self.assertIn("Recompute follows the batch, not the drive", flat); self.assertIn("The SSD load follows the drive, not the GPU", flat)
         self.assertIn("VERDICT: CONFIRMS", _source_text(f.T147R)); self.assertIn("+232 [+231 +232]", _source_text(f.T147R))
@@ -192,7 +194,7 @@ class Deck(unittest.TestCase):
         self.assertIn("| requests with a cached prefix beyond the GPU | 50 % | 50 % | 57 % | 57 % |", _source_text(f.FIVE))
         for k, (mean, _p90, _mx) in enumerate(f.FIVE_SSD):
             self.assertIn(f"{mean / f.FIVE_FLOOR['ssd']:.1f}×", note.split("| SSD load us/token |")[1].split("\n")[0], k)   # the commas are stripped
-        self.assertEqual(f.SOURCES["05_roofline"], [f.ROOF, f.FIVE, f.T147R])
+        self.assertEqual(f.SOURCES["05_roofline"], [f.ROOF, f.FIVE, f.T147R, f.T148R])
 
     def test_the_three_workloads_values_are_the_notes_values_and_their_means(self):
         for (name, _sub, anchor, deep, m_a, m_d), rel in zip(f.RULE_K, (f.T133, f.T139, f.T97)):
@@ -260,9 +262,9 @@ class Deck(unittest.TestCase):
         self.assertIn("## The formulas behind the floors", _source_text(f.PERREQ))
         self.assertEqual(f.SOURCES["04_the_floors"], [f.ROOF, f.FIVE, f.PERREQ])
         per = self.flat["06_per_request"]
-        for kept in ("1.48 s", "4.36 s", "1.81 s", "0.044 s", "6.44 ms", "WHERE THE PATHS CROSS", "256-token hit"):
+        for kept in ("1.48 s", "4.36 s", "1.81 s", "0.044 s", "0.047 s", "6.44 ms", "WHERE THE PATHS CROSS", "256-token hit"):
             self.assertIn(kept, per, kept)
-        self.assertEqual(f.SOURCES["06_per_request"], [f.PERREQ, f.FIVE])
+        self.assertEqual(f.SOURCES["06_per_request"], [f.PERREQ, f.FIVE, f.T148R])
         note = _source_text(f.PERREQ)
         self.assertIn("| 1.48 s | 1.48 s | 1.81 s | 1.84 s |", note); self.assertIn("| 1.46 s | 2.14 s | 4.36 s | 4.44 s |", note)
         self.assertIn("222 × 6656 = 1477632 us = 1.48 s", note, "the arithmetic is on the record (commas stripped by the reader)")
@@ -302,7 +304,7 @@ class Deck(unittest.TestCase):
         body = re.sub(r"Friday 10-09 meeting · slide \d+ of \d+", "", self.flat["09_limits_and_next"])
         self.assertIsNone(re.search(r"-?\d[\d,]*(?:\.\d+)?\s*(ms|us|%|x\b|\[)", body), "no measurement on the closing slide")
         self.assertIn("Proposition 1, tested", body); self.assertIn("Proposition 2, tested", body)
-        self.assertIn("the GPU hit is measured", body); self.assertIn("the CPU load's arm is running", body)
+        self.assertIn("the GPU hit and the CPU load are measured", body)
         self.assertEqual([name[:-4] for name, _ in f.FIGURES], [f.SLIDES[n][0] for n in range(1, 16)], "deck order = slide order")
 
     def test_the_forbidden_words_are_absent_from_the_new_slides(self):
