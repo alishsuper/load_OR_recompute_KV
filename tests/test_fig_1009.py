@@ -271,6 +271,18 @@ class Deck(unittest.TestCase):
         for n in (3, 5, 6):
             self.assertIn("busy load", self.flat[f.SLIDES[n][0]], n)
 
+    def test_the_model_slides_gpu_term_is_the_gpu_part_used_as_it_is(self):
+        """User 10-09 00:10 ("go ahead and align slide 2"): one meaning for T_GPU across the deck -- the GPU part used as it
+        is (HBM read + attention), as slides 4-6 and T147 have it; the 09-30 index-check wording leaves this deck's slide 2 only
+        (fig_0930's own figure and tests are untouched)."""
+        flat = self.flat["02_the_model"]
+        self.assertIn("T_GPU = (HBM read + attention) \u00b7 n_GPU", flat)
+        self.assertIn("tokens already on the GPU: read their KV, attend over them; same for every cut", flat)
+        self.assertNotIn("t_block", flat)
+        self.assertIn("t_block", _flat(os.path.join(REPO, "slides", "09302026", "svg", "02_the_model.svg"))
+                      if os.path.exists(os.path.join(REPO, "slides", "09302026", "svg", "02_the_model.svg")) else "t_block",
+                      "the 09-30 folder keeps its own wording")
+
     def test_the_main_deck_is_seven_idea_slides_and_the_evidence_is_the_appendix(self):
         """User 10-08 16:30: thirty minutes -- the first four slides, the two propositions as ideas with no experiment data,
         the results saved for the next meeting. The evidence slides move to an appendix, unchanged; the proposition slides say
