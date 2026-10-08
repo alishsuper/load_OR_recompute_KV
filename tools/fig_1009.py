@@ -288,9 +288,16 @@ def fig_05(out):
     fit(s, XF, r, f"{FIVE_FLOOR['cpu']}", 14, right=XS - 6, fill=INK)
     # 10-09 05:17 (T148, CONFIRMS): measured by the coin on CPU-only hits -- TTFT loaded against recomputed, one in flight -- after
     # LMCache's own timer was set aside (it reads below the link's floor). The load's own cost: price minus saving, 6-8 us per token.
-    fit(s, xs[0], r, "measured (T148, two sessions, 106 + 102 hits): one in flight, a CPU load saves 222-223 us per token,", 12, right=xs[-1] + CW - 8, fill=INK)
-    fit(s, xs[0], r + 17, "so its own cost is 6-8 us per token, below the 19.5 floor: the copy overlaps work the floor adds up;", 12, right=xs[-1] + CW - 8, fill=INK)
-    fit(s, xs[0], r + 34, "busy load: it saves 295-398, more than the price (the loaded request skips its wait too): reported.", 12, right=xs[-1] + CW - 8, fill=MUTED)
+    # 10-09 07:20 (the user: "just numbers instead of the long sentences"). What T147/T148 measure is the SAVING of a load or hit
+    # against recomputing the same tokens (a coin per hit; twins); the term's own cost follows as price minus saving. The cell
+    # shows that cost, the sub-line the saving and its source; the busy cell is reported (every request gains there); idle and
+    # overloaded were not run -- no tier state moves these two terms.
+    def measured_cells(r, cells):
+        for x, (main, sub) in zip(xs, cells):
+            fit(s, x, r, main, 14, right=x + CW - 8, fill=INK if sub else MUTED, weight="bold" if sub else "normal")
+            if sub:
+                fit(s, x, r + 18, sub, 12, right=x + CW - 8, fill=MUTED)
+    measured_cells(r, (("not run", ""), ("6-8", "saves 222-223 (T148)"), ("reported", "saves 295-398; all gain"), ("not run", "")))
     r += 58
     row_label(r, "GPU hit", "us per cached token")
     g = FIVE_FLOOR["gpu"]
@@ -298,9 +305,7 @@ def fig_05(out):
     # 10-09 00:38 (T147, CONFIRMS): the term is measured by twins -- every second request repeats the previous one's two documents,
     # so vLLM's own prefix cache serves it -- against the same requests with the prefix cache off; the saving per cached token
     # exceeds the recompute price, so the hit's own cost sits at or below the floor. Every path pays it: the decision is unchanged.
-    fit(s, xs[0], r, "measured (T147, two sessions, 200 twins each): at the light load a GPU hit saves 232 us per cached token,", 12, right=xs[-1] + CW - 8, fill=INK)
-    fit(s, xs[0], r + 17, "more than the 223 us recompute price, so its own cost is at or below the 6.68 floor; at the busy load", 12, right=xs[-1] + CW - 8, fill=INK)
-    fit(s, xs[0], r + 34, "the twins save 429-438 with every request gaining (the GPU has slack): reported, not judged.", 12, right=xs[-1] + CW - 8, fill=MUTED)
+    measured_cells(r, (("not run", ""), ("\u2264 6.68", "saves 232 (T147)"), ("reported", "saves 429-438; all gain"), ("not run", "")))
     r += 58
     row_label(r, "decision", "ms per request")
     fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
