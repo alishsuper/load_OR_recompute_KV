@@ -2274,12 +2274,12 @@
   },
   {
    "id": "T92",
-   "status": "HELD 10-03: premise not replicated; within-arm design",
+   "status": "built on t92ext; starts at T148 FINISHED (~05:00 Fri)",
    "priority": "P1",
-   "title": "THE EXTERNALITY-AWARE RULE: shift the zero-constant rule's threshold by the MEASURED marginal price of a deferral (T89's curve) -- does a rule with one more measured input take the room the learners chased, without a learner?",
-   "why": "T37b showed the rule under-defers in its three lowest margin quintiles (flipping fetch -> defer gains 1.4-6.7 s there); every learner that tried to take that room lost to the footprint (T68/T80/T90). T89 measured the footprint as a curve (~1 s per excess deferral within 10 points, ~4.4 s beyond 20). A rule can use that: defer iff wait - backlog - recompute + price(excess) > 0 with price read from T89's curve and excess tracked live -- no learner, no exploration cost, the same estimand. If it wins, novelty 1 absorbs novelty 3's room; if it ties, the room is not reachable by any per-request decision and the learner chapter closes cleanly.",
-   "passes_if": "V = shipped rule - externality-aware rule > +200 ms at t > 3, same session, Llama; the realised excess stays <= 10 points.",
-   "fails_if": "V < -100 ms at t < -3, or the realised excess exceeds 15 points (then the price term does not bound the footprint either).",
+   "title": "WHAT ONE LOAD COSTS THE OTHERS, WITHIN ONE ARM (proposition 3's test): the coin's share of loads alternates by request index in blocks of 50 (P(load) 0.9 / 0.1); the recomputed requests' TTFT in high-share minus low-share blocks is the externality, with a permutation null over whole blocks. Llama-2 and Qwen2.5 x anchor and deep waiting, every load read from the device, B=4, 1,000 requests",
+   "why": "Proposition 3 has only exploratory evidence (T138, rung 2) and its symptom (T146's deep-waiting loads). The user 10-08: 'register T92 ... run it over the weekend'; 'just queue after the last task'. The 10-03 price-term rule (branch t92, this row's former title) follows if this confirms.",
+   "passes_if": "CONFIRMS on Llama-2: at the anchor load E = mean TTFT(recomputed | high-share blocks) - mean TTFT(recomputed | low-share blocks) > 0 and above the null's 97.5th percentile in every valid session, two at least (tools/t92_analysis.py).",
+   "fails_if": "REFUTES: E <= 0 or inside the null at the anchor load in every valid session. INCONCLUSIVE otherwise. Deep waiting and Qwen2.5 (predicted E <= 0) are reported.",
    "claims": [
     "C10",
     "C6",
@@ -2289,12 +2289,13 @@
     17,
     3
    ],
-   "machine_hours": 7.5,
-   "work_hours": 8.0,
-   "start": "Mon 10-12 10:00",
-   "eta_end": "TBD",
-   "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge. | 10-03 17:25: the term is BUILT AND TESTED on branch t92 (staged, not merged; message logs/t92_commit_message.txt; registration docs/notes/t92_engine_wide_term_2026-10-03.md on the branch) but NOT run: T139 session 2 reversed session 1's deep-waiting result (rule - K -460 after +361), and within-arm drift of 3-8 s under deep waiting means a between-arm pairing cannot measure a 200 ms engine-wide gain. The right design is within-arm (the term switched on and off in blocks inside one arm), to be registered after the meeting. The Sunday slot goes to T97 (approved) and a third short-hit session.",
-   "order": 13
+   "machine_hours": 7.0,
+   "work_hours": 3.0,
+   "start": "Fri 10-09 05:15",
+   "eta_end": "Fri 10-09 12:30",
+   "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge. | 10-03 17:25: the term is BUILT AND TESTED on branch t92 (staged, not merged; message logs/t92_commit_message.txt; registration docs/notes/t92_engine_wide_term_2026-10-03.md on the branch) but NOT run: T139 session 2 reversed session 1's deep-waiting result (rule - K -460 after +361), and within-arm drift of 3-8 s under deep waiting means a between-arm pairing cannot measure a 200 ms engine-wide gain. The right design is within-arm (the term switched on and off in blocks inside one arm), to be registered after the meeting. The Sunday slot goes to T97 (approved) and a third short-hit session. || RE-REGISTERED 10-08 12:30 as the within-arm externality TEST (docs/notes/t92_externality_within_arm_2026-10-08.md on branch t92ext): the former title ('THE EXTERNALITY-AWARE RULE: shift the zero-constant rule's t...') is the follow-up rule, kept on the old t92 branch. Runner = T145's machinery verbatim except the name; the hook change (RLKV_SCHED_COIN_BLOCKS) is one function with counters, a banner and the gate's per-block check.",
+   "order": 13,
+   "runner": "scripts/gated_t92_launch.sh (waits for T148 FINISHED, merges branch t92ext, gate) -> scripts/t92_externality_blocks.sh llama|qwen y1 171 forward, y2 172 reverse; stop: logs/T92_HOLD"
   },
   {
    "id": "T93",
