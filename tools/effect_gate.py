@@ -351,10 +351,20 @@ def _judge(arm, text, n, lmcache=False):
                         m = re.search(r"SCHED COIN MODE ACTIVE p_load=([0-9.]+)", text)
                         pl = float(m.group(1)) if m else 0.5
                         share = cl / float(cl + cn) if cl + cn else 0.0
-                        good = cl > 0 and cn > 0 and (cl + cn < 40 or abs(share - pl) <= 0.15)
+                        blocks = "SCHED COIN BLOCKS ACTIVE" in text
+                        # T92 (10-08): with the share alternating by block the arm-wide share is not the set one; the check is per block
+                        good = cl > 0 and cn > 0 and (blocks or cl + cn < 40 or abs(share - pl) <= 0.15)
                         (ok if good else fail)(f"the coin is flipping: {cl} loaded / {cn} recomputed (load share {share:.2f}, "
-                                               f"set {pl:.2f}, band +/- 0.15 from 40 flips)"
+                                               + (f"blocks: judged per block below)" if blocks else f"set {pl:.2f}, band +/- 0.15 from 40 flips)")
                                                + ("" if good else " -- one side is missing or the share is off: the arm cannot compare the two paths"))
+                        if blocks:
+                            hl, hr = _max_counter(text, "sched_coin_h_load") or 0, _max_counter(text, "sched_coin_h_rec") or 0
+                            ll, lr = _max_counter(text, "sched_coin_l_load") or 0, _max_counter(text, "sched_coin_l_rec") or 0
+                            hs = hl / float(hl + hr) if hl + hr else 0.0; ls = ll / float(ll + lr) if ll + lr else 0.0
+                            both = n < 300 or (hl > 0 and hr > 0 and ll > 0 and lr > 0 and hs > ls)
+                            (ok if both else fail)(f"the coin's share alternates by block: high blocks {hl} loaded / {hr} recomputed (share {hs:.2f}), "
+                                                   f"low blocks {ll} / {lr} (share {ls:.2f})"
+                                                   + ("" if both else " -- a block has a side missing or the shares do not alternate: no within-arm contrast"))
             note(f"decisions: {sr} recompute, {sc} cpu-prefix, {sa} load-all, {st} tie(s); rule arithmetic max {ru / 1000.0:.2f} ms, round trip max {rt / 1000.0:.2f} ms")
             # T132: the estimator's floor and its per-request samples, so a jump is attributable
             note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "
