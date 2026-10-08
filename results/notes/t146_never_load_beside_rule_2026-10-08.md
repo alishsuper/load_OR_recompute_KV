@@ -102,3 +102,22 @@ there and they paid). Over four sessions:
 What stands: at the anchor load the rule ties never-load in four sessions of four (within ±30 ms; T118's margin was 300); under
 deep waiting three of four sessions are inside the margin and the fourth is +445 — the rule's few loads there (9–26 of ~560) are
 a gamble it does not price, the symptom T92 is registered to measure.
+
+## Addendum 2026-10-08 16:30 -- session w4's Qwen2.5 half: CONFIRMS holds four sessions of four; T146 is complete
+
+Session w4 (VALID, four arms PASS, cells reversed) reads rule − never-load **−3,062 ms** at the anchor load (P50 −4,353, P95 −1,460;
+per request −3,062 [−3,183, −2,942]) and **−17,363 ms** under deep waiting (P50 −24,494, P95 −9,965; per request −17,363
+[−17,933, −16,793]). Over four sessions, two cell orders:
+
+| Qwen2.5, rule − never-load, mean TTFT | w1 | w2 | w3 | w4 |
+|---|---|---|---|---|
+| anchor load | −3,055 | −3,054 | −3,085 | −3,062 |
+| deep waiting | −17,489 | −17,377 | −17,340 | −17,363 |
+
+`tools/t146_analysis.py lm_w1 lm_w2 lm_w3 lm_w4 --phase qwen` -> **CONFIRMS**: never-load is the wrong fixed policy on Qwen2.5 in
+every session, by ten times the registered 300 ms margin at the anchor load. T146 is complete (32 arms, four sessions, both cell
+orders; FINISHED 15:50). What stands over the whole task: the same rule, with no change between models, ties the best fixed policy
+on Llama-2 (never load) at the anchor load in four sessions of four, and beats that policy on Qwen2.5 by 3 s at the anchor load and
+17 s under deep waiting, where loading every hit is right. A rule that reads the state in-run matches the best fixed policy on each
+model without being told which -- proposition 2's reading; under deep waiting on Llama-2 its few loads remain a gamble it does not
+price (INCONCLUSIVE as registered; T92 measures that cost).
