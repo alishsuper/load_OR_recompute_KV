@@ -311,6 +311,11 @@ def fig_05(out):
     # had a hit, almost all on the SSD.)
     fit(s, XT, r, "Idle, light and busy: every load read the device. Overloaded: page cache on, the device served 0.79-0.82 of the bytes.",
         11, right=1000, fill=MUTED)
+    # 10-09 01:10 (the user's go): the table's columns are offered loads, which busy the GPU and the drive together; these two lines say
+    # which row answers to which resource -- the never-load arms (drive idle at the busy load) and the idle->light pair (GPU equally idle).
+    para(s, XT, r + 30, ["Recompute follows the batch, not the drive: with the drive idle at the busy load (never-load arms, T146) it reads 278 / 298, as with loads.",
+                         "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token."],
+         size=12, lh=18, right=1240, fill=INK)
     # Qwen2.5, the other model, in the right column
     card(s, 1010, 120, 230, 400, QWEN_C, tint=0.06)
     label(s, 1026, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1232)

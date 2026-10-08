@@ -180,6 +180,7 @@ class Deck(unittest.TestCase):
         self.assertIn("mean / P90", flat); self.assertIn("max 1,964", flat)
         self.assertIn("no valid timer yet", flat); self.assertNotIn("not timed", flat)
         self.assertIn("measured (T147, two sessions, 200 twins each)", flat, "10-09: the GPU hit is measured")
+        self.assertIn("Recompute follows the batch, not the drive", flat); self.assertIn("The SSD load follows the drive, not the GPU", flat)
         self.assertIn("VERDICT: CONFIRMS", _source_text(f.T147R)); self.assertIn("+232 [+231 +232]", _source_text(f.T147R))
         note = _source_text(f.FIVE)
         for vals in f.FIVE_REC + f.FIVE_SSD:
