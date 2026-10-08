@@ -249,8 +249,12 @@ class Deck(unittest.TestCase):
         arithmetic on the five-terms note and live in PERREQ, which both new slides cite. "Anchor load" is "busy load" everywhere."""
         floors = self.flat["04_the_floors"]
         for kept in ("70.6 of 71 TFLOPS", "13.47 of 15.75 GB/s", "6.11 of 6.6 GB/s", "144 us per token", "85.9 us per token",
-                     "19.5 us per token", "0.28 + 6.4 us", "WHAT THE FLOOR CANNOT SEE"):
+                     "19.5 us per token", "0.28 + 6.4 us", "WHAT IT CANNOT SEE",
+                     # 10-08 21:30 (the user): the arithmetic is on the slide, each line ending in its floor
+                     "= 14.70 GFLOP", "= 105.0 us", "= 38.9 us", "= 524,288 B", "= 85.9 us", "= 262,144 B per token", "= 19.5 us",
+                     "= 0.28 us", "= 6.4 us", "Inputs: Llama-2-7B, 32 layers, hidden 4096, MLP 11,008"):
             self.assertIn(kept, floors, kept)
+        self.assertIn("## The formulas behind the floors", _source_text(f.PERREQ))
         self.assertEqual(f.SOURCES["04_the_floors"], [f.ROOF, f.FIVE, f.PERREQ])
         per = self.flat["06_per_request"]
         for kept in ("1.48 s", "4.36 s", "1.81 s", "0.044 s", "6.44 ms", "WHERE THE PATHS CROSS", "256-token hit"):

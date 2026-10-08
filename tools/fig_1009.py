@@ -630,49 +630,52 @@ def fig_09(out):
 # A roofline floor is the best time a term can take on idle hardware: work over the peak rate. The peaks are MEASURED on this box
 # (roofline note), so a floor is a fact about the machine and the gap above it is load. Every number: ROOF, FIVE, PERREQ.
 FLOORS = (("recompute", ["144 us per token"],
-           ["14.70 GFLOP per token over two GPUs at 70.6 TFLOPS: 105.0;", "plus 38.9 for the all-reduce between the two GPUs"],
+           ["FLOPs per token = 2 x 6.48 B linear weights + attention 2 x 32 x 4096 x 6,656 = 14.70 GFLOP",
+            "compute: 14.70 GFLOP / (2 GPUs x 70 TFLOPS) = 105.0 us",
+            "all-reduce (TP=2, twice a layer, 8 KiB each): 2 x 32 x 8 KiB / 13.47 GB/s = 38.9 us"],
            ["batch sharing, kernel efficiency"]),
           ("SSD load", ["85.9 us per token"],
-           ["524,288 bytes of KV per token over 6.11 GB/s, the", "drive's measured sequential read"],
+           ["KV bytes per token = 2 (K, V) x 32 layers x 4096 x 2 B = 524,288 B",
+            "524,288 B / 6.11 GB/s (the measured sequential read) = 85.9 us"],
            ["the waiting reads W_S; the store stream", "competing for the drive"]),
           ("CPU load", ["19.5 us per token"],
-           ["the same bytes, each GPU taking its half over its own", "13.47 GB/s host-to-GPU link"],
+           ["each GPU holds its half of the KV: 524,288 / 2 = 262,144 B per token",
+            "262,144 B / 13.47 GB/s (its own host-to-GPU link) = 19.5 us"],
            ["the wait W_C behind other transfers"]),
           ("GPU hit", ["0.28 + 6.4 us", "per cached token"],
-           ["one HBM read of the cached KV at 936 GB/s, plus the", "attention the new tokens still compute over it"],
+           ["HBM: the half on each GPU, 262,144 B / 936 GB/s = 0.28 us",
+            "attention of the uncached tail: 4 x 4096 x 32 layers = 524,288 FLOPs per (new, cached) pair",
+            "x about 1,700 tail tokens / (2 x 70 TFLOPS) = 6.4 us"],
            ["nothing: every path pays it"]),
           ("decision", ["none"],
-           ["host software: a round trip to LMCache's index and the", "pricing of three cuts; no hardware rate to divide by"],
+           ["no formula: a round trip to LMCache's index plus the pricing of three cuts, on the host;",
+            "no peak rate to divide by, so it is given in ms per request and only measured"],
            ["given in ms per request, paid once"]))
-PEAKS = (("GPU matrix multiply", "70.6 of 71 TFLOPS per 3090", GREEN),
-         ("host-to-GPU copy", "13.47 of 15.75 GB/s per link (86 %)", AMBER),
-         ("SSD sequential read", "6.11 of 6.6 GB/s (93 %)", SLATE))
+INPUTS = ["Inputs: Llama-2-7B, 32 layers, hidden 4096, MLP 11,008, all 32 heads carry K and V, fp16 (2 bytes per number); the workload's hit: 6,656 tokens.",
+          "Peaks measured on this box: GPU matrix multiply 70.6 of 71 TFLOPS per 3090 (the floors use 70); host-to-GPU copy 13.47 of 15.75 GB/s per link (86 %);",
+          "SSD sequential read 6.11 of 6.6 GB/s (93 %); HBM 936 GB/s (vendor). The hardware reaches its peaks; what sits above a floor is load, not the hardware."]
 
 
 def fig_04(out):
-    s = Svg("Slide 4: the five terms, their roofline floors on this box -- what each floor is, how it is computed, what it cannot see; "
-            "the peaks measured on the machine")
+    s = Svg("Slide 4: the five terms, their roofline floors on this box -- the inputs, the formula and the arithmetic behind each floor, "
+            "what the floor cannot see; the peaks measured on the machine")
     shead(s, 4, "The five terms: their floors on this box",
           "A floor is the best time a term can take with nothing in the way: the work over the hardware's peak rate, measured on this machine.")
-    cols = ((40, "TERM"), (200, "FLOOR"), (410, "HOW IT IS COMPUTED"), (900, "WHAT THE FLOOR CANNOT SEE"))
+    card(s, 40, 108, 1200, 74, SLATE, tint=0.05)
+    para(s, 56, 132, INPUTS, size=12, lh=19, right=1230)
+    cols = ((40, "TERM"), (176, "FLOOR"), (336, "HOW IT IS COMPUTED"), (970, "WHAT IT CANNOT SEE"))
     for x, name in cols:
-        label(s, x, 138, name, MUTED, size=11, right=1240)
-    s.line(40, 148, 1240, 148, GRID, 1)
-    for i, (term, floor, how, blind) in enumerate(FLOORS):
-        y = 178 + i * 60
-        fit(s, 40, y, term, 15, right=196, fill=INK, weight="bold")
-        para(s, 200, y, floor, size=14, lh=19, right=404, fill=INK, weight="bold")
-        para(s, 410, y, how, size=13, lh=19, right=894)
-        para(s, 900, y, blind, size=13, lh=19, right=1240, fill=MUTED)
-        s.line(40, y + 28, 1240, y + 28, GRID, 0.8)
-    label(s, 40, 500, "THE PEAKS, MEASURED ON THIS BOX", MUTED, size=11, right=700)
-    for k, (name, what, c) in enumerate(PEAKS):
-        x0 = 40 + k * 404
-        rrect(s, x0, 512, 392, 70, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
-        fit(s, x0 + 18, 540, name, 15, right=x0 + 384, fill=INK, weight="bold")
-        fit(s, x0 + 18, 566, what, 13, right=x0 + 384, fill=INK)
-    para(s, 40, 618, ["The hardware reaches its peaks. What the next slide measures above these floors is load -- waiting and sharing -- not the hardware."],
-         size=14, lh=22, right=1240)
+        label(s, x, 210, name, MUTED, size=11, right=1240)
+    s.line(40, 220, 1240, 220, GRID, 1)
+    y = 246
+    for term, floor, how, blind in FLOORS:
+        fit(s, 40, y, term, 15, right=172, fill=INK, weight="bold")
+        para(s, 176, y, floor, size=14, lh=19, right=330, fill=INK, weight="bold")
+        para(s, 336, y, how, size=12, lh=18, right=962)
+        para(s, 970, y, blind, size=12, lh=18, right=1240, fill=MUTED)
+        h = 18 * max(len(how), len(blind), len(floor)) + 20
+        s.line(40, y + h - 10, 1240, y + h - 10, GRID, 0.8)
+        y += h + 8
     takeaway(s, "A floor is the best the hardware can do; what sits above it on the next slide is waiting and sharing, not the hardware.")
     write(s, out)
 
