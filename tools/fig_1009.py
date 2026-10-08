@@ -74,8 +74,8 @@ QWEN = [(768, (-109, -155, -151, -157)), (1536, (-278, -285, -466, -318)), (1536
 # 10-07 (the user's go): Llama-3-8B on Llama-2's two GPUs, the same table made by the same function (the T142 note's addendum)
 LLAMA3 = [(1536, (-352, -383, -400, -352)), (3328, (-494, -771, -788, -732)), (3328, (-808, -677, -745, -836)),
           (6656, (-1631, -1456, -1140, -1471))]                                                # T142
-LLAMA3_C = A100_C                  # categorical slot 3: the A100 is not on slide 8, Llama-3 is that slide's third model
-# 10-07 (the user's go): slide 7 shows the coin's own measurement across the state of one drive instead of the computed
+LLAMA3_C = A100_C                  # categorical slot 3: the A100 is not on slide 10, Llama-3 is that slide's third model
+# 10-07 (the user's go): slide 9 shows the coin's own measurement across the state of one drive instead of the computed
 # crossing. Llama-2, long hits (3,328 / 6,656 tokens), B=4, the page cache evicted so every load read the device; per state,
 # two sessions: LMCache's retrieve cost per token on the loaded SSD hits (median), the recompute price the engine read, and
 # the TTFT gap loaded - recomputed per hit token (T145: the idle drive; T144: the light load and its anchor control).
@@ -92,22 +92,28 @@ RULE_K = [("two documents per request", "long hits, one or two documents; 5 sess
 TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-agent trace", "23,608 requests", 94, 6, 23, "5-6 %")]
 
 SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_roofline": [ROOF, FIVE],
-           "06_the_price_follows_the_batch": [T130, T125], "07_the_paths_cross": [ROOF, T130, T131, T136, T144, T145],
-           "08_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143, T142, T144, T145],
-           "10_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
-           "11_the_rule_on_three_workloads": [T133, T139, T97], "12_where_production_reuse_lives": [T97REG],
-           "13_limits_and_next": [T131, ROOF, T125, T144, T145, T141B]}
+           "08_the_price_follows_the_batch": [T130, T125], "09_the_paths_cross": [ROOF, T130, T131, T136, T144, T145],
+           "10_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143, T142, T144, T145],
+           "11_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
+           "12_the_rule_on_three_workloads": [T133, T139, T97], "13_where_production_reuse_lives": [T97REG],
+           "07_limits_and_next": [T131, ROOF, T125, T144, T145, T141B]}
 
 
 # ------------------------------------------------------------------------------------------------------ slides and header
 SLIDES = {1: ("01_the_question", "the question"), 2: ("02_the_model", "the model"), 3: ("03_the_setup", "what we ran"),
           4: ("04_roofline", "roofline and measured"), 5: ("05_proposition_1", "proposition 1"),
-          6: ("06_the_price_follows_the_batch", "proposition 1: evidence"), 7: ("07_the_paths_cross", "proposition 1: evidence"),
-          8: ("08_a_coin_per_hit", "proposition 1: the direct test"),
-          9: ("09_proposition_2", "proposition 2"), 10: ("10_deciding_pays_where_the_gap_is", "proposition 2: evidence"),
-          11: ("11_the_rule_on_three_workloads", "proposition 2: evidence"),
-          12: ("12_where_production_reuse_lives", "the workload question"),
-          13: ("13_limits_and_next", "limits and next")}
+          6: ("06_proposition_2", "proposition 2"), 7: ("07_limits_and_next", "where we are, and next"),
+          8: ("08_the_price_follows_the_batch", "appendix · proposition 1: evidence"),
+          9: ("09_the_paths_cross", "appendix · proposition 1: evidence"),
+          10: ("10_a_coin_per_hit", "appendix · proposition 1: the direct test"),
+          11: ("11_deciding_pays_where_the_gap_is", "appendix · proposition 2: evidence"),
+          12: ("12_the_rule_on_three_workloads", "appendix · proposition 2: evidence"),
+          13: ("13_where_production_reuse_lives", "appendix · the workload question")}
+# 10-08 16:30 (the user's go): thirty minutes and two professors -- the MAIN deck is the question, the model, the setup, the five
+# terms and the two propositions AS IDEAS (slides 1-7, no experiment data); every evidence slide moves to an APPENDIX (8-13),
+# unchanged, for the question "have you tested it?" and for the next meeting. The proposition slides say in words that the test
+# exists (TESTED_P1/2). The evidence stays banked and tested here, so the next deck is a reorder, not a rebuild.
+MAIN = 7
 # 10-08 (the user's go): proposition 3's two slides (the proposition and its first, exploratory measurement) are dropped -- the
 # deck shows the two propositions with replicated evidence; what one load costs the others stays on the last slide as the open
 # question. 15 slides -> 13.
@@ -124,15 +130,29 @@ def takeaway(s, txt):
     footer(s, 694, txt, 15, fill=INK)
 
 
-def reuse(fn, n):
-    """Draw a 09-30 figure under THIS deck's header: fig_0930's functions call its module-level shead, swapped for the call."""
+# 10-08 16:30 (the user's go): the proposition slides stay the IDEA and say, in words and without a number, that the test exists.
+TESTED_P1 = ("Tested since the last meeting: a coin decides each hit on two models, across the drive's state. "
+             "Figures in the appendix; the detail at the next meeting.")
+TESTED_P2 = ("Tested since the last meeting: the rule against a fixed threshold and the best fixed policy, two models. "
+             "Figures in the appendix; the detail at the next meeting.")
+
+
+def reuse(fn, n, tested=None):
+    """Draw a 09-30 figure under THIS deck's header: fig_0930's functions call its module-level shead, swapped for the call.
+    `tested` (10-08): one muted line above the takeaway, drawn at write time, so the 09-30 figure itself is untouched."""
     def draw(out):
-        saved = P.shead
+        saved, saved_write = P.shead, P.write
         P.shead = lambda s, _n, title, sub: shead(s, n, title, sub)
+
+        def write_with_line(s, path):
+            if tested:
+                fit(s, 40, 672, tested, 12, right=1240, fill=MUTED)
+            saved_write(s, path)
+        P.write = write_with_line
         try:
             fn(out)
         finally:
-            P.shead = saved
+            P.shead, P.write = saved, saved_write
     return draw
 
 
@@ -296,10 +316,10 @@ def slope_panel(s, x0, x1, y0, y1, data, xlabels, title, vmax=450):
         fit(s, xb + 12, ys(sum(ends) / len(ends)) + 4, f"{name}: {rng(min(ends), max(ends))}", 12, right=x1 + 40, fill=INK)
 
 
-def fig_06(out):
-    s = Svg("Slide 6: the recompute price follows the batch, not the offered load -- per-token prefill time per session, "
+def fig_08(out):
+    s = Svg("Slide 8: the recompute price follows the batch, not the offered load -- per-token prefill time per session, "
             "Llama-2 and Qwen2.5 on the 3090s and Qwen2.5 on the A100")
-    shead(s, 6, "Proposition 1, evidence: the price per token follows the batch",
+    shead(s, 8, "Proposition 1, evidence: the price per token follows the batch",
           "Prefill time per token that one request experiences, us/token; each line is one session. Not the offered load.")
     slope_panel(s, 110, 600, 150, 540, BATCH, ("B=4", "B=8"), "BATCH 4 -> 8, AT THE SAME OFFERED LOAD")
     slope_panel(s, 720, 1210, 150, 540, OFFERED, ("bursts up to 8", "up to 32"), "OFFERED LOAD 8 -> 32, AT B=4")
@@ -311,13 +331,13 @@ def fig_06(out):
 
 
 # ====================================================================== 7: the paths cross
-def fig_07(out):
+def fig_09(out):
     """Llama-2 across the state of ONE drive, the coin deciding each hit (T145 idle, T144 light and its anchor control): per
     state, LMCache's own retrieve cost per token on the loaded SSD hits against the recompute price the engine read, and under
     the axis the TTFT gap per hit token. 10-07 (the user's go): replaces the computed crossing (ROOF floors, K=4096 arms, T130)."""
-    s = Svg("Slide 7: the gap opens with the drive's state -- Llama-2 long hits, B=4, every load read from the device: with the "
+    s = Svg("Slide 9: the gap opens with the drive's state -- Llama-2 long hits, B=4, every load read from the device: with the "
             "drive idle a load ties a recompute, with one request every 8 s it loses, at the anchor load it loses more")
-    shead(s, 7, "Proposition 1, evidence: the gap opens with the drive's state",
+    shead(s, 9, "Proposition 1, evidence: the gap opens with the drive's state",
           "Llama-2-7B on two RTX 3090s, B=4, hits of 3,328 / 6,656 tokens, every load read from the device: us per token.")
     X0, X1, Y0, Y1, VMAX = 130, 800, 140, 480, 500
     xs3 = [X0 + 80, (X0 + X1) / 2, X1 - 80]
@@ -368,12 +388,12 @@ def fig_07(out):
 
 
 # ====================================================================== 8: a coin per hit
-def fig_08(out):
+def fig_10(out):
     """A coin per hit (T136 Llama-2, T137 / T140 Qwen2.5): load minus recompute by hit length at the anchor load. Per length:
     the range over two sessions x two batches (a thin bar) and their mean (a dot), a line through the means."""
-    s = Svg("Slide 8: a coin per hit -- load minus recompute by hit length at the anchor load; Qwen2.5 and Llama-3 below zero at "
+    s = Svg("Slide 10: a coin per hit -- load minus recompute by hit length at the anchor load; Qwen2.5 and Llama-3 below zero at "
             "every length, Llama-2 at or above zero at every length, every gap growing with the hit")
-    shead(s, 8, "Proposition 1, the direct test: a coin decides each hit",
+    shead(s, 10, "Proposition 1, the direct test: a coin decides each hit",
           "Every cache hit is loaded or recomputed by a coin on the request. Anchor load, mean TTFT of loaded minus recomputed hits, ms.")
     X0, X1, Y0, Y1 = 150, 900, 150, 530
     VMIN, VMAX, XMAX = -3000, 3000, 8400
@@ -438,10 +458,10 @@ def fig_08(out):
 
 
 # ====================================================================== 10: deciding pays where the gap is
-def fig_10(out):
-    s = Svg("Slide 10: the rule against LMCache's fixed threshold, five Llama-2 sessions at two loads, Qwen ties; and the cost of "
+def fig_11(out):
+    s = Svg("Slide 11: the rule against LMCache's fixed threshold, five Llama-2 sessions at two loads, Qwen ties; and the cost of "
             "deciding on the 3090 and the A100")
-    shead(s, 10, "Proposition 2, evidence: deciding pays where the gap is large",
+    shead(s, 11, "Proposition 2, evidence: deciding pays where the gap is large",
           "Our rule minus LMCache's fixed threshold (K = 4,096 tokens), mean TTFT per session, ms; below zero, the rule is faster.")
     X0, X1, Y0, Y1, VMIN = 150, 760, 140, 500, -4500
     ys = lambda v: Y0 + (Y1 - Y0) * v / VMIN
@@ -475,12 +495,12 @@ def fig_10(out):
 
 
 # ====================================================================== 11: the rule on three workloads
-def fig_11(out):
+def fig_12(out):
     """The rule minus K=4096 on three workloads (Llama-2, B=4): one dot per session, a tick at the mean, per load."""
-    s = Svg("Slide 11: the rule against LMCache's fixed threshold K=4096 on three workloads, Llama-2 -- one dot per session at the "
+    s = Svg("Slide 12: the rule against LMCache's fixed threshold K=4096 on three workloads, Llama-2 -- one dot per session at the "
             "anchor load and under deep waiting; ahead on two-document prompts in five of five sessions, a tie at the anchor on "
             "conversations and the production trace, and no stable sign on the trace under deep waiting")
-    shead(s, 11, "Proposition 2, evidence: the rule against a fixed threshold, three workloads",
+    shead(s, 12, "Proposition 2, evidence: the rule against a fixed threshold, three workloads",
           "Llama-2-7B, B=4. Mean TTFT of the rule minus LMCache's own threshold K=4096, ms; one dot per session, the tick is the mean.")
     rows_y = [250, 360, 470]
     panels = [("anchor load (8 offered)", 330, 720, -1000, 500, (-1000, -500, 0, 500), 2),
@@ -524,12 +544,12 @@ def fig_11(out):
 HOT_C, SESSION_C = "#c3c9d1", "#256abf"      # emphasis: the part the tiers decide about in the deck's dark ordinal blue, the rest gray
 
 
-def fig_12(out):
+def fig_13(out):
     """Where the reuse lives in two production traces (Mooncake FAST'25): hits that are only a hot prefix (the GPU keeps it)
     against requests that reuse their own session's earlier turns (what the tiers decide about)."""
-    s = Svg("Slide 12: where prefix reuse lives in two production traces -- 81 and 94 percent of hits are a hot system prompt the GPU "
+    s = Svg("Slide 13: where prefix reuse lives in two production traces -- 81 and 94 percent of hits are a hot system prompt the GPU "
             "keeps; 18 and 6 percent of requests reuse their own session's earlier turns, which is what the tiers decide about")
-    shead(s, 12, "What to cache, and where: two production traces",
+    shead(s, 13, "What to cache, and where: two production traces",
           "Mooncake's published serving traces (prefix-block ids per request, no text). Share of each trace, percent.")
     X0, X1 = 330, 1010
     xs = lambda v: X0 + (X1 - X0) * v / 100.0
@@ -558,34 +578,43 @@ def fig_12(out):
 
 
 # ====================================================================== 13: limits and next
-LIMITS = ["No hit length flips the faster path on any of the three models: on this hardware the sign is the model's and the state's.",
-          "  Its flip with the STATE is now a coin result on Llama-2: a tie idle (-13 / -16 us per hit token), +280 / +339 loaded; loading never won on this drive.",
-          "  On the A100 the two paths are close: -26 ms [-40, -12] at the anchor load, -77 [-178, +24] under deep waiting; the pilot's flip did not replicate.",
-          "What one load costs the others is an exploratory reading: clear on Qwen2.5, unresolved on Llama-2 under deep waiting.",
-          "On conversations and the production trace the rule only ties the fixed threshold; under deep waiting the trace has no stable sign.",
-          "The rule prices CPU-memory loads at the link rate; the CPU wait is unmeasured, and Qwen's short hits never leave CPU memory.",
-          "The decision's worst case is 25-39 ms per session, above our own 10 ms bar. One SSD near the end of its rated life."]
-# 10-07 (the user's go): the light-load coin and the second machine are done (T144, T145, T141b); what follows them
-NEXT = [("Llama-3 on the A100", "the Qwen-like model on the faster GPU: do its two paths still close?"),
-        ("A never-load arm beside the rule", "the engine's best policy on Llama-2, measured as a policy"),
-        ("What one load costs the others", "the open question: price each load by the requests waiting behind it"),
+# 10-08 16:30 (the user's go): the closing slide of a main deck that shows no experiment data says, in words, what is measured
+# (slide 4; the two propositions' tests, appendix), what is not yet, and what runs next. No measurement on it: the professors
+# read the five terms and the two ideas, the numbers wait for the next meeting. Its sources stay the notes it summarises.
+MEASURED = ["The five terms from idle to deep waiting on this box (slide 4): recompute, the SSD load and the decision are measured;",
+            "  the CPU load and the GPU hit stand at their floors tonight -- the arms that measure them are running.",
+            "Proposition 1, tested: a coin decides each hit on two models across the drive's state; the faster path is the model's",
+            "  and the state's, never the hit's length (appendix).",
+            "Proposition 2, tested: the rule against LMCache's fixed threshold and against the best fixed policy, two models,",
+            "  replicated sessions; one rule, no change between models (appendix)."]
+NOT_YET = ["What one load costs the others has only an exploratory reading: clear on Qwen2.5, unresolved on Llama-2 under deep waiting.",
+           "On conversations and the production trace the rule only ties the fixed threshold; under deep waiting the trace has no stable sign.",
+           "The rule prices CPU-memory loads at the link rate; the CPU wait is unmeasured, and Qwen's short hits never leave CPU memory.",
+           "The decision's worst case is above our own bar. One SSD near the end of its rated life."]
+NEXT = [("The CPU-load and GPU-hit terms, measured", "running tonight: twins for the GPU hit, a coin for the CPU load"),
+        ("What one load costs the others", "price each load by the requests behind it; its first arm runs this weekend"),
+        ("Llama-3 on the A100", "the Qwen-like model on the faster GPU: do its two paths still close?"),
         ("A state where loading wins on Llama-2", "a faster drive or a smaller write stream; idle, a load already costs less")]
 
 
-def fig_13(out):
-    s = Svg("Slide 13: limits of the evidence and the next experiments")
-    shead(s, 13, "What the evidence does not show yet, and what comes next",
-          "The limits are stated with the results; each one has a next step.")
-    card(s, 40, 110, 1200, 250, AMBER, tint=0.05)
-    label(s, 60, 138, "LIMITS", MUTED, size=11, right=400)
-    para(s, 60, 166, LIMITS, size=14, lh=27, right=1230)
-    label(s, 40, 400, "NEXT", MUTED, size=11, right=400)
+def fig_07(out):
+    s = Svg("Slide 7: where we are and what comes next -- what is measured (in words), what is not yet, the next experiments; "
+            "the evidence itself is the appendix")
+    shead(s, 7, "Where we are, and what comes next",
+          "What is measured, what is not yet, and what runs next; the figures behind every line are in the appendix, for the next meeting.")
+    card(s, 40, 110, 1200, 182, GREEN, tint=0.06)
+    label(s, 60, 136, "MEASURED", MUTED, size=11, right=400)
+    para(s, 60, 162, MEASURED, size=14, lh=24, right=1230)
+    card(s, 40, 302, 1200, 138, AMBER, tint=0.05)
+    label(s, 60, 328, "NOT YET", MUTED, size=11, right=400)
+    para(s, 60, 354, NOT_YET, size=14, lh=24, right=1230)
+    label(s, 40, 468, "NEXT", MUTED, size=11, right=400)
     for k, (name, what) in enumerate(NEXT):
-        x0, y0 = 40 + (k % 2) * 610, 414 + (k // 2) * 118
-        card(s, x0, y0, 590, 104, GREEN, tint=0.06)
-        fit(s, x0 + 20, y0 + 36, name, 16, right=x0 + 580, fill=INK, weight="bold")
-        fit(s, x0 + 20, y0 + 66, what, 14, right=x0 + 580, fill=INK)
-    takeaway(s, "Propositions 1 and 2 have direct evidence on two models and three workloads; what one load costs the others is the open question.")
+        x0, y0 = 40 + (k % 2) * 610, 482 + (k // 2) * 96
+        card(s, x0, y0, 590, 84, GREEN, tint=0.06)
+        fit(s, x0 + 20, y0 + 32, name, 15, right=x0 + 580, fill=INK, weight="bold")
+        fit(s, x0 + 20, y0 + 60, what, 13, right=x0 + 580, fill=INK)
+    takeaway(s, "Propositions 1 and 2 stated here, tested in the appendix for the next meeting; what one load costs the others is the open question.")
     write(s, out)
 
 
@@ -594,17 +623,17 @@ FIGURES = sorted([
     (SLIDES[2][0] + ".svg", reuse(P.fig_02, 2)),
     (SLIDES[3][0] + ".svg", fig_03),
     (SLIDES[4][0] + ".svg", fig_04),
-    (SLIDES[5][0] + ".svg", reuse(P.fig_05, 5)),
-    (SLIDES[6][0] + ".svg", fig_06),
+    (SLIDES[5][0] + ".svg", reuse(P.fig_05, 5, TESTED_P1)),
+    (SLIDES[6][0] + ".svg", reuse(P.fig_06, 6, TESTED_P2)),
     (SLIDES[7][0] + ".svg", fig_07),
     (SLIDES[8][0] + ".svg", fig_08),
-    (SLIDES[9][0] + ".svg", reuse(P.fig_06, 9)),
+    (SLIDES[9][0] + ".svg", fig_09),
     (SLIDES[10][0] + ".svg", fig_10),
     (SLIDES[11][0] + ".svg", fig_11),
     (SLIDES[12][0] + ".svg", fig_12),
     (SLIDES[13][0] + ".svg", fig_13),
 ])
-NEW = [SLIDES[n][0] for n in (3, 4, 6, 7, 8, 10, 11, 12, 13)]
+NEW = [SLIDES[n][0] for n in (3, 4, 7, 8, 9, 10, 11, 12, 13)]
 
 
 def main(argv):
