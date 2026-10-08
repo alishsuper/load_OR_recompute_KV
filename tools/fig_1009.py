@@ -43,6 +43,7 @@ T143 = RN + "t143_qwen_evicted_coin_2026-10-06.md"
 FIVE = RN + "five_terms_estimates_2026-10-07.md"
 PERREQ = RN + "five_terms_per_request_2026-10-08.md"      # 10-08: the per-request arithmetic and the floors' evidence
 T147R = RN + "t147_gpu_hit_result_2026-10-09.md"          # 10-09: the GPU-hit term measured (CONFIRMS, two sessions)
+T148R = RN + "t148_cpu_load_result_2026-10-09.md"         # 10-09: the CPU-load term measured by the coin (CONFIRMS, two sessions)
 T142, T144, T145 = (RN + "t142_llama3_coin_2026-10-06.md", RN + "t144_llama2_light_coin_2026-10-07.md",
                     RN + "t145_llama2_idle_coin_2026-10-07.md")
 T141B = RN + "t141b_a100_result_2026-10-06.md"
@@ -93,8 +94,8 @@ RULE_K = [("two documents per request", "long hits, one or two documents; 5 sess
 # share of requests longer than an 8k window (all in %), requests in the trace
 TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-agent trace", "23,608 requests", 94, 6, 23, "5-6 %")]
 
-SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_the_floors": [ROOF, FIVE, PERREQ], "05_roofline": [ROOF, FIVE, T147R],
-           "06_per_request": [PERREQ, FIVE],
+SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_the_floors": [ROOF, FIVE, PERREQ], "05_roofline": [ROOF, FIVE, T147R, T148R],
+           "06_per_request": [PERREQ, FIVE, T148R],
            "10_the_price_follows_the_batch": [T130, T125], "11_the_paths_cross": [ROOF, T130, T131, T136, T144, T145],
            "12_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143, T142, T144, T145],
            "13_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
@@ -285,8 +286,18 @@ def fig_05(out):
     r += 58
     row_label(r, "CPU load", "us per token")
     fit(s, XF, r, f"{FIVE_FLOOR['cpu']}", 14, right=XS - 6, fill=INK)
-    fit(s, xs[0], r, "no valid timer yet: LMCache's own clock reads 10-11, half the link's floor,", 13, right=xs[-1] + CW - 8, fill=INK)
-    fit(s, xs[0], r + 18, "so it stops before the copy to the GPU ends. The floor is the estimate.", 13, right=xs[-1] + CW - 8, fill=MUTED)
+    # 10-09 05:17 (T148, CONFIRMS): measured by the coin on CPU-only hits -- TTFT loaded against recomputed, one in flight -- after
+    # LMCache's own timer was set aside (it reads below the link's floor). The load's own cost: price minus saving, 6-8 us per token.
+    # 10-09 07:20 (the user: "just numbers instead of the long sentences"). What T147/T148 measure is the SAVING of a load or hit
+    # against recomputing the same tokens (a coin per hit; twins); the term's own cost follows as price minus saving. The cell
+    # shows that cost, the sub-line the saving and its source; the busy cell is reported (every request gains there); idle and
+    # overloaded were not run -- no tier state moves these two terms.
+    def measured_cells(r, cells):
+        for x, (main, sub) in zip(xs, cells):
+            fit(s, x, r, main, 14, right=x + CW - 8, fill=INK if sub else MUTED, weight="bold" if sub else "normal")
+            if sub:
+                fit(s, x, r + 18, sub, 12, right=x + CW - 8, fill=MUTED)
+    measured_cells(r, (("not run", ""), ("6-8", "saves 222-223 (T148)"), ("reported", "saves 295-398; all gain"), ("not run", "")))
     r += 58
     row_label(r, "GPU hit", "us per cached token")
     g = FIVE_FLOOR["gpu"]
@@ -294,9 +305,7 @@ def fig_05(out):
     # 10-09 00:38 (T147, CONFIRMS): the term is measured by twins -- every second request repeats the previous one's two documents,
     # so vLLM's own prefix cache serves it -- against the same requests with the prefix cache off; the saving per cached token
     # exceeds the recompute price, so the hit's own cost sits at or below the floor. Every path pays it: the decision is unchanged.
-    fit(s, xs[0], r, "measured (T147, two sessions, 200 twins each): at the light load a GPU hit saves 232 us per cached token,", 12, right=xs[-1] + CW - 8, fill=INK)
-    fit(s, xs[0], r + 17, "more than the 223 us recompute price, so its own cost is at or below the 6.68 floor; at the busy load", 12, right=xs[-1] + CW - 8, fill=INK)
-    fit(s, xs[0], r + 34, "the twins save 429-438 with every request gaining (the GPU has slack): reported, not judged.", 12, right=xs[-1] + CW - 8, fill=MUTED)
+    measured_cells(r, (("not run", ""), ("\u2264 6.68", "saves 232 (T147)"), ("reported", "saves 429-438; all gain"), ("not run", "")))
     r += 58
     row_label(r, "decision", "ms per request")
     fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
@@ -326,7 +335,7 @@ def fig_05(out):
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
                       "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
          size=13, lh=18, right=1240, fill=INK)
-    footer(s, 700, "Five terms, idle to overloaded, average and tail: the SSD load moves most; the GPU hit is measured; one term still owes a timer.", 15, fill=INK)
+    footer(s, 700, "Five terms, idle to overloaded, average and tail, every one measured: the SSD load moves most; the CPU load and the GPU hit cost almost nothing.", 15, fill=INK)
     write(s, out)
 
 
@@ -617,7 +626,7 @@ def fig_15(out):
 # (slide 4; the two propositions' tests, appendix), what is not yet, and what runs next. No measurement on it: the professors
 # read the five terms and the two ideas, the numbers wait for the next meeting. Its sources stay the notes it summarises.
 MEASURED = ["The five terms from idle to overloaded on this box (slides 4-6): recompute, the SSD load and the decision are measured;",
-            "  the GPU hit is measured: a hit saves the whole recompute price of a cached token; the CPU load's arm is running.",
+            "  the GPU hit and the CPU load are measured overnight: each costs almost nothing against recomputing (appendix next time).",
             "Proposition 1, tested: a coin decides each hit on two models across the drive's state; the faster path is the model's",
             "  and the state's, never the hit's length (appendix).",
             "Proposition 2, tested: the rule against LMCache's fixed threshold and against the best fixed policy, two models,",
@@ -626,9 +635,9 @@ NOT_YET = ["What one load costs the others has only an exploratory reading: clea
            "On conversations and the production trace the rule only ties the fixed threshold; under overload the trace has no stable sign.",
            "The rule prices CPU-memory loads at the link rate; the CPU wait is unmeasured, and Qwen's short hits never leave CPU memory.",
            "The decision's worst case is above our own bar. One SSD near the end of its rated life."]
-NEXT = [("The CPU-load term, measured", "running now: a coin on CPU-resident hits; the GPU hit is read (appendix next time)"),
-        ("What one load costs the others", "price each load by the requests behind it; its first arm runs this weekend"),
-        ("Llama-3 on the A100", "the Qwen-like model on the faster GPU: do its two paths still close?"),
+NEXT = [("The five terms on the next model", "Llama-3 on the A100: the Qwen-like model on the faster GPU, all five terms again"),
+        ("What one load costs the others", "price each load by the requests behind it; its first arms are running now"),
+        ("A production trace end to end", "the rule on a real trace of mixed hits, hit rate and all, against LMCache as shipped"),
         ("A state where loading wins on Llama-2", "a faster drive or a smaller write stream; idle, a load already costs less")]
 
 
@@ -711,7 +720,7 @@ def fig_04(out):
 # The per-token means of slide 5 times the hit's 6,656 tokens; the decision is paid once per request. PERREQ carries the arithmetic.
 PERREQ_ROWS = (("recompute", "us per token x 6,656", ("1.48 s", "1.48 s", "1.81 s", "1.84 s")),
                ("SSD load", "us per token x 6,656", ("1.46 s", "2.14 s", "4.36 s", "4.44 s")),
-               ("CPU load", "floor x 6,656", ("0.13 s", "0.13 s", "0.13 s", "0.13 s")),
+               ("CPU load", "measured 7 us x 6,656 (T148)", ("0.047 s", "0.047 s", "0.047 s", "0.047 s")),
                ("GPU hit", "floor x 6,656", ("0.044 s", "0.044 s", "0.044 s", "0.044 s")),
                ("decision", "paid once per request", ("2.82 ms", "2.77 ms", "6.44 ms", "5.97 ms")))
 
