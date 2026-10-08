@@ -97,7 +97,7 @@ class Deck(unittest.TestCase):
         self.assertEqual(f.RULE_MINUS_K["anchor"][:4], (-498, -799, -589, -587))
         t133 = _source_text(f.T133)
         self.assertIn("| anchor | −498 | −799 | −589 | −587 | −629 | **−620** |", t133)          # five sessions (10-05)
-        self.assertIn("| deep waiting | −3787 | −3634 | −4190 | −3809 | −4110 | **−3906** |", t133)
+        self.assertIn("| deep waiting | −3787 | −3634 | −4190 | −3809 | −4110 | **−3906** |", t133)   # the note keeps its own name for the state
         self.assertEqual(round(sum(f.RULE_MINUS_K["anchor"]) / 5), f.RULE_MEAN["anchor"])
         self.assertEqual(round(sum(f.RULE_MINUS_K["deep"]) / 5), f.RULE_MEAN["deep"])
 
@@ -136,7 +136,7 @@ class Deck(unittest.TestCase):
         for (_n, _s, load, rec, g, word) in f.STATE:
             self.assertIn(f"{g[0]:+d} / {g[1]:+d}: {word}", flat)
         self.assertIn("drive idle", flat); self.assertIn("SSD load, median: 408-439", flat); self.assertIn("TTFT gap, loaded minus recomputed", flat)
-        self.assertNotIn("deep waiting", flat); self.assertNotIn("Idle, loading a token is cheaper", flat); self.assertNotIn("THE TAIL", flat)
+        self.assertNotIn("overloaded", flat); self.assertNotIn("Idle, loading a token is cheaper", flat); self.assertNotIn("THE TAIL", flat)
         t144, t145 = _source_text(f.T144), _source_text(f.T145)
         self.assertIn("VERDICT: CONFIRMS", t144); self.assertIn("VERDICT: CONFIRMS", t145)
         for v in f.STATE[0][2] + f.STATE[0][3]:
@@ -170,7 +170,7 @@ class Deck(unittest.TestCase):
 
     def test_slide_four_shows_the_five_terms_average_tail_and_worst_from_the_note(self):
         """10-07 (the user's go): the five terms the professors asked for on 09-21 (GPU, CPU, SSD, recompute, decision), each from
-        idle to deep waiting, the mean AND the P90 AND the worst request (their Q2: "worst or average"), beside its roofline floor,
+        idle to overloaded, the mean AND the P90 AND the worst request (their Q2: "worst or average"), beside its roofline floor,
         the hit-rate row dropped on 10-08 (the user: the decision at a hit does not need it); a term without a valid measurement says so instead of showing a number."""
         flat = self.flat["05_roofline"]
         for term in ("recompute", "SSD load", "CPU load", "GPU hit", "decision", "floor, idle"):
@@ -203,17 +203,17 @@ class Deck(unittest.TestCase):
                 self.assertAlmostEqual(sum(deep) / len(deep), m_d, delta=1.0, msg=name)
 
     def test_the_trace_row_shows_every_session_and_claims_no_win_under_deep_waiting(self):
-        """10-05 (the user's go): T97's sessions p3 and p4 banked 6 of 6. Rule - K=4096 under deep waiting: -822, -1,505, +510 --
+        """10-05 (the user's go): T97's sessions p3 and p4 banked 6 of 6. Rule - K=4096 under overload: -822, -1,505, +510 --
         no stable sign; the registration's bar is not passed. The slide shows all three pairs per load and says so."""
         name, sub, anchor, deep, m_a, m_d = f.RULE_K[2]
         self.assertEqual((anchor, deep, m_a, m_d), ((165, 107, 104), (-822, -1505, 510), 125, -606))
         self.assertIn("3 pairs per load", sub)
         flat = self.flat["14_the_rule_on_three_workloads"]
         self.assertIn("no stable sign on the", flat); self.assertIn("(-822 -1505 +510)".replace(" ", ", ").replace("1505", "1,505"), flat)
-        self.assertNotIn("ahead under deep waiting only in the", flat); self.assertNotIn("the drive is busy", flat)
+        self.assertNotIn("ahead under overload only in the", flat); self.assertNotIn("the drive is busy", flat)
         self.assertIn("ties LMCache's fixed threshold on mixed, shorter hits", flat)
         self.assertIn("The registration's bar is not passed", _source_text(f.T97).replace("**", "")[:4000])
-        self.assertIn("under deep waiting the trace has no stable sign", self.flat["09_limits_and_next"])
+        self.assertIn("under overload the trace has no stable sign", self.flat["09_limits_and_next"])
 
     def test_the_trace_shares_are_the_registration_notes(self):
         src = _source_text(f.T97REG)
@@ -242,7 +242,7 @@ class Deck(unittest.TestCase):
         for gone in ("THE THREE ARMS", "LMCache, fixed threshold", "our rule prices", "Every result on the next slides", "are the baselines"):
             self.assertNotIn(gone, flat, gone)
         for kept in ("HOW A TERM IS MEASURED", "Four states of the machine", "HOW A RESULT IS BANKED", "timed per request inside the engine",
-                     "four states: idle, light, the busy load (bursts up to 8)", "deep waiting (bursts up to 32)"):
+                     "four states: idle, light, the busy load (bursts up to 8)", "overloaded (bursts up to 32)"):
             self.assertIn(kept, flat, kept)
 
     def test_the_five_terms_are_three_slides_floors_measured_and_per_request(self):
