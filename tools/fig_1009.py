@@ -170,34 +170,39 @@ SETUP = (("Hardware", ["two RTX 3090 GPUs, PCIe gen4 x8, no NVLink",
          ("Models", ["Llama-2-7B on both GPUs: large KV per token",
                      "Qwen2.5-7B on one GPU: KV nine times smaller",
                      "(grouped-query attention)"]),
-         ("Workload", ["1,000 requests per arm, cached hits of",
-                       "6,656 tokens (Llama) and 3,328 (Qwen)",
-                       "two loads: bursts of up to 8 or up to 32 requests"]))
-ARMS = (("LMCache as shipped", "loads every hit", SLATE),
-        ("LMCache, fixed threshold", "loads hits of 4,096 tokens or more", AMBER),
-        ("our rule", "prices the three cuts at every hit", GREEN))
+         ("Workload", ["cached hits of 6,656 tokens (Llama) and 3,328 (Qwen)",
+                       "four states: idle, light, the anchor load (bursts up to 8),",
+                       "deep waiting (bursts up to 32); 1,000 requests per arm under load"]))
+# 10-08 18:40 (the user's go): the main deck shows no comparison, so the three-arm band (shipped / fixed threshold / our rule)
+# leaves this slide for the appendix slides that use it; in its place, how slide 4's five terms are measured.
+MEASURE = (("Inside the engine, per request", ["each term timed where it happens: prefill on the",
+                                                "GPU, load from the tier, decision in the scheduler"], SLATE),
+           ("Four states of the machine", ["idle and light (one in flight), the anchor load",
+                                           "(bursts up to 8), deep waiting (bursts up to 32)"], AMBER),
+           ("Against its floor", ["each term beside the roofline of the link or the",
+                                  "GPU it runs on; the hit rate reported beside it"], GREEN))
 
 
 def fig_03(out):
-    s = Svg("Slide 3: what we ran -- hardware, software, models, workload, the three arms and how a session is run")
-    shead(s, 3, "What we ran: real hardware, the shipped system as the baseline",
-          "Every result on the next slides comes from these arms, run side by side in the same session.")
+    s = Svg("Slide 3: what we ran -- hardware, software, models, workload, how a term is measured and how a result is banked")
+    shead(s, 3, "What we ran: real hardware, the shipped system, timed inside the engine",
+          "The five terms on the next slide are measured on this machine, inside the serving engine, one request at a time.")
     for k, (title, lines) in enumerate(SETUP):
         x0, y0 = 40 + (k % 2) * 610, 110 + (k // 2) * 142
         card(s, x0, y0, 590, 128, SLATE, tint=0.05)
         label(s, x0 + 20, y0 + 28, title.upper(), MUTED, size=11, right=x0 + 580)
         para(s, x0 + 20, y0 + 56, lines, size=14, lh=22, right=x0 + 580)
-    label(s, 40, 420, "THE THREE ARMS OF EVERY SESSION", MUTED, size=11, right=700)
-    for k, (name, what, c) in enumerate(ARMS):
+    label(s, 40, 420, "HOW A TERM IS MEASURED", MUTED, size=11, right=700)
+    for k, (name, lines, c) in enumerate(MEASURE):
         x0 = 40 + k * 404
-        rrect(s, x0, 432, 392, 70, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        rrect(s, x0, 432, 392, 96, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
         fit(s, x0 + 18, 460, name, 15, right=x0 + 384, fill=INK, weight="bold")
-        fit(s, x0 + 18, 486, what, 13, right=x0 + 384, fill=INK)
-    label(s, 40, 536, "HOW A RESULT IS BANKED", MUTED, size=11, right=700)
-    para(s, 40, 562, ["The control runs beside the treatment in the same session, so a drift in the machine hits both.",
+        para(s, x0 + 18, 486, lines, size=13, lh=20, right=x0 + 384)
+    label(s, 40, 560, "HOW A RESULT IS BANKED", MUTED, size=11, right=700)
+    para(s, 40, 586, ["The control runs beside the treatment in the same session, so a drift in the machine hits both.",
                       "An arm that is not doing what its name says is stopped early by an automatic check.",
                       "A claim needs at least three sessions of the same sign."], size=14, lh=22, right=1240)
-    takeaway(s, "LMCache as shipped and its own fixed threshold are the baselines; the machine is the one the numbers come from.")
+    takeaway(s, "The numbers come from the shipped system on real hardware, timed per request inside the engine.")
     write(s, out)
 
 
