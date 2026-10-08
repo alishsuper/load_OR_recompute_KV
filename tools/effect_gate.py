@@ -252,6 +252,19 @@ def _judge(arm, text, n, lmcache=False):
                                              + ("" if loaded > 0 else " -- it skipped EVERY hit: this arm is never-fetch under a new name"))
             else:
                 note(f"min_retrieve_tokens={k}: skipped {skipped}, loaded {loaded} so far (judged from 300 requests)")
+        # T147 (10-08): vLLM's own GPU prefix cache is the treatment. Keyed on vLLM's config line (enable_prefix_caching=True /
+        # False), never on the arm's name: an ON arm must have served some prefix tokens from the cache by 300 requests and an OFF
+        # arm must report none -- vLLM prints its own "Prefix cache hit rate" with every stats line.
+        pcm = re.findall(r"enable_prefix_caching=(True|False)", text)
+        if pcm and n >= 300:
+            rates = re.findall(r"Prefix cache hit rate: ([0-9.]+)%", text)
+            last = float(rates[-1]) if rates else None
+            if pcm[0] == "True":
+                (ok if last is not None and last > 0 else fail)(f"GPU prefix cache ON (vLLM's config): hit rate {last}% by {n} requests"
+                                                                + ("" if last is not None and last > 0 else " -- the cache served nothing, or vLLM reported no rate"))
+            else:
+                (ok if last is not None and last == 0 else fail)(f"GPU prefix cache OFF (vLLM's config): hit rate {last}% by {n} requests"
+                                                                 + ("" if last is not None and last == 0 else " -- an OFF arm must report 0.0%, or it is not off"))
         # T109 (09-20): the bounded probe and the skip-existing put, keyed on their banners. The probe's failure mode is T107's:
         # a rule that declines and never re-measures. It can only be judged once the rule HAS been declining for a while.
         if "LMCACHE WAIT RULE PROBE INERT" in text:

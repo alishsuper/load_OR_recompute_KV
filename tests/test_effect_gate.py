@@ -285,3 +285,35 @@ class RunnersCarryTheGate(unittest.TestCase):
         v, lines = judge_with_declog("flip_w7l", skew, 1500, JOINABLE); self.assertEqual(v, "FAIL"); self.assertIn("flip share", "\n".join(lines))
         self.assertEqual(judge_with_declog("flip_w7l", skew, 300, JOINABLE)[0], "PASS", "the share is judged at 1500")
 
+
+
+class GpuPrefixCacheArms(unittest.TestCase):
+    """T147 (10-08): vLLM's own GPU prefix cache is the treatment, keyed on vLLM's config line (enable_prefix_caching=True /
+    False), never on the arm's name. By 300 requests an ON arm must have served some prefix tokens (vLLM's own hit rate above 0)
+    and an OFF arm must report 0.0 %. Both arms run LMCache at its never-load bound (T146's arm), so the never-load checks apply."""
+    G = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n"
+    NEVER = "'min_retrieve_tokens': 8192\nmax_model_len=8192\n"
+    SKIP = "(EngineCore pid=1) LMCache hit tokens: 6656, but need to load: 6656 < min_retrieve 8192\n"
+
+    def body(self, on, rate):
+        hits = "".join(LMCacheArms.REQ % (i, 6656 if i % 2 else 0, 0) for i in range(300))
+        cfg = f"enable_prefix_caching={'True' if on else 'False'}\n"
+        rates = "".join(f"Prefix cache hit rate: {r}%\n" for r in (0.0, rate))
+        return self.G + self.NEVER + cfg + hits + self.SKIP * 150 + rates
+
+    def test_an_on_arm_must_hit_and_an_off_arm_must_not(self):
+        self.assertEqual(effect_gate.judge("lm_v1lg1_s1b4", self.body(True, 48.7), 300, lmcache=True)[0], "PASS")
+        self.assertEqual(effect_gate.judge("lm_v1lg0_s1b4", self.body(False, 0.0), 300, lmcache=True)[0], "PASS")
+        v, lines = effect_gate.judge("lm_v1lg1_s1b4", self.body(True, 0.0), 300, lmcache=True)
+        self.assertEqual(v, "FAIL"); self.assertIn("the cache served nothing", "\n".join(lines))
+        v, lines = effect_gate.judge("lm_v1lg0_s1b4", self.body(False, 3.3), 300, lmcache=True)
+        self.assertEqual(v, "FAIL"); self.assertIn("must report 0.0%", "\n".join(lines))
+
+    def test_the_check_keys_on_vllms_config_line_not_the_name(self):
+        text = self.body(True, 48.7).replace("enable_prefix_caching=True\n", "")
+        lines = "\n".join(effect_gate.judge("lm_v1lg1_s1b4", text, 300, lmcache=True)[1])
+        self.assertNotIn("GPU prefix cache", lines, "no config line, no check -- an arm is what vLLM says it is, not what it is named")
+
+    def test_not_judged_before_300(self):
+        lines = "\n".join(effect_gate.judge("lm_v1lg0_s1b4", self.body(False, 3.3), 200, lmcache=True)[1])
+        self.assertNotIn("GPU prefix cache", lines)
