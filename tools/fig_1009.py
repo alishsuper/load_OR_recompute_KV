@@ -42,6 +42,7 @@ T96, ANATOMY = RN + "t96_qwen_pagecache_2026-09-20.md", RN + "load_anatomy_2026-
 T143 = RN + "t143_qwen_evicted_coin_2026-10-06.md"
 FIVE = RN + "five_terms_estimates_2026-10-07.md"
 PERREQ = RN + "five_terms_per_request_2026-10-08.md"      # 10-08: the per-request arithmetic and the floors' evidence
+T147R = RN + "t147_gpu_hit_result_2026-10-09.md"          # 10-09: the GPU-hit term measured (CONFIRMS, two sessions)
 T142, T144, T145 = (RN + "t142_llama3_coin_2026-10-06.md", RN + "t144_llama2_light_coin_2026-10-07.md",
                     RN + "t145_llama2_idle_coin_2026-10-07.md")
 T141B = RN + "t141b_a100_result_2026-10-06.md"
@@ -92,7 +93,7 @@ RULE_K = [("two documents per request", "long hits, one or two documents; 5 sess
 # share of requests longer than an 8k window (all in %), requests in the trace
 TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-agent trace", "23,608 requests", 94, 6, 23, "5-6 %")]
 
-SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_the_floors": [ROOF, FIVE, PERREQ], "05_roofline": [ROOF, FIVE],
+SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_the_floors": [ROOF, FIVE, PERREQ], "05_roofline": [ROOF, FIVE, T147R],
            "06_per_request": [PERREQ, FIVE],
            "10_the_price_follows_the_batch": [T130, T125], "11_the_paths_cross": [ROOF, T130, T131, T136, T144, T145],
            "12_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143, T142, T144, T145],
@@ -290,8 +291,12 @@ def fig_05(out):
     row_label(r, "GPU hit", "us per cached token")
     g = FIVE_FLOOR["gpu"]
     fit(s, XF, r, f"{g[0]} + {g[1]}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "HBM + attention", 11, right=XS - 6, fill=MUTED)
-    fit(s, xs[0], r, "not timed: 5-6 % of requests with a hit have a GPU part. Every path pays", 13, right=xs[-1] + CW - 8, fill=INK)
-    fit(s, xs[0], r + 18, "this term, so it changes the time to first token, never the decision.", 13, right=xs[-1] + CW - 8, fill=MUTED)
+    # 10-09 00:38 (T147, CONFIRMS): the term is measured by twins -- every second request repeats the previous one's two documents,
+    # so vLLM's own prefix cache serves it -- against the same requests with the prefix cache off; the saving per cached token
+    # exceeds the recompute price, so the hit's own cost sits at or below the floor. Every path pays it: the decision is unchanged.
+    fit(s, xs[0], r, "measured (T147, two sessions, 200 twins each): at the light load a GPU hit saves 232 us per cached token,", 12, right=xs[-1] + CW - 8, fill=INK)
+    fit(s, xs[0], r + 17, "more than the 223 us recompute price, so its own cost is at or below the 6.68 floor; at the busy load", 12, right=xs[-1] + CW - 8, fill=INK)
+    fit(s, xs[0], r + 34, "the twins save 429-438 with every request gaining (the GPU has slack): reported, not judged.", 12, right=xs[-1] + CW - 8, fill=MUTED)
     r += 58
     row_label(r, "decision", "ms per request")
     fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
@@ -316,7 +321,7 @@ def fig_05(out):
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
                       "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
          size=13, lh=18, right=1240, fill=INK)
-    footer(s, 700, "Five terms, idle to deep waiting, average and tail: the SSD load moves most; two terms still owe a timer.", 15, fill=INK)
+    footer(s, 700, "Five terms, idle to deep waiting, average and tail: the SSD load moves most; the GPU hit is measured; one term still owes a timer.", 15, fill=INK)
     write(s, out)
 
 
@@ -607,7 +612,7 @@ def fig_15(out):
 # (slide 4; the two propositions' tests, appendix), what is not yet, and what runs next. No measurement on it: the professors
 # read the five terms and the two ideas, the numbers wait for the next meeting. Its sources stay the notes it summarises.
 MEASURED = ["The five terms from idle to deep waiting on this box (slides 4-6): recompute, the SSD load and the decision are measured;",
-            "  the CPU load and the GPU hit stand at their floors tonight -- the arms that measure them are running.",
+            "  the GPU hit is measured: a hit saves the whole recompute price of a cached token; the CPU load's arm is running.",
             "Proposition 1, tested: a coin decides each hit on two models across the drive's state; the faster path is the model's",
             "  and the state's, never the hit's length (appendix).",
             "Proposition 2, tested: the rule against LMCache's fixed threshold and against the best fixed policy, two models,",
@@ -616,7 +621,7 @@ NOT_YET = ["What one load costs the others has only an exploratory reading: clea
            "On conversations and the production trace the rule only ties the fixed threshold; under deep waiting the trace has no stable sign.",
            "The rule prices CPU-memory loads at the link rate; the CPU wait is unmeasured, and Qwen's short hits never leave CPU memory.",
            "The decision's worst case is above our own bar. One SSD near the end of its rated life."]
-NEXT = [("The CPU-load and GPU-hit terms, measured", "running tonight: twins for the GPU hit, a coin for the CPU load"),
+NEXT = [("The CPU-load term, measured", "running now: a coin on CPU-resident hits; the GPU hit is read (appendix next time)"),
         ("What one load costs the others", "price each load by the requests behind it; its first arm runs this weekend"),
         ("Llama-3 on the A100", "the Qwen-like model on the faster GPU: do its two paths still close?"),
         ("A state where loading wins on Llama-2", "a faster drive or a smaller write stream; idle, a load already costs less")]
