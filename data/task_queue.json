@@ -2294,7 +2294,7 @@
    "start": "Mon 10-12 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge. | 10-03 17:25: the term is BUILT AND TESTED on branch t92 (staged, not merged; message logs/t92_commit_message.txt; registration docs/notes/t92_engine_wide_term_2026-10-03.md on the branch) but NOT run: T139 session 2 reversed session 1's deep-waiting result (rule - K -460 after +361), and within-arm drift of 3-8 s under deep waiting means a between-arm pairing cannot measure a 200 ms engine-wide gain. The right design is within-arm (the term switched on and off in blocks inside one arm), to be registered after the meeting. The Sunday slot goes to T97 (approved) and a third short-hit session.",
-   "order": 11
+   "order": 12
   },
   {
    "id": "T93",
@@ -3460,13 +3460,35 @@
     21,
     17
    ],
-   "machine_hours": 13.0,
+   "machine_hours": 26.0,
    "work_hours": 1.5,
    "start": "Wed 10-07 14:30",
-   "eta_end": "Thu 10-08 03:30",
+   "eta_end": "Thu 10-08 15:30",
    "runner": "scripts/gated_t146_launch.sh (no predecessor, gate) -> scripts/t146_never_load.sh llama/qwen w1 forward, w2 reverse, w3 forward, w4 reverse; stop: logs/T146_HOLD",
-   "notes": "REGISTERED 10-07 13:50 (the user: 'let's go for it ... just keep going ... I will tell you when to stop'): docs/notes/t146_never_load_beside_rule_2026-10-07.md. Machinery is T118's verbatim except the unit name (tests/test_t146_never_load.py). ETA is two sessions of both models (~6.5 h each); later sessions run until the user's stop.",
+   "notes": "REGISTERED 10-07 13:50 (the user: 'let's go for it ... just keep going ... I will tell you when to stop'): docs/notes/t146_never_load_beside_rule_2026-10-07.md. Machinery is T118's verbatim except the unit name (tests/test_t146_never_load.py). ETA is two sessions of both models (~6.5 h each); later sessions run until the user's stop. | 10-07 22:10: the user keeps w4 ('I can start preparing from 15:30 too'): four sessions, FINISHED ~15:30 Thu.",
    "result": "Qwen2.5 CONFIRMS (w1, w2: -3,055 / -3,054 ms at the anchor load). Llama-2: CONFIRMS on w1-w2, INCONCLUSIVE with w3 (rule - never-load +6 / +28 / +13 ms at the anchor load; -51 / -253 / +445 ms under deep waiting); the median request ties in all three; the +445 is the 20 hits the rule loaded (+3,009 ms each). results/notes/t146_never_load_beside_rule_2026-10-08.md"
+  },
+  {
+   "id": "T147",
+   "priority": "P1",
+   "order": 11,
+   "title": "THE GPU-HIT TERM, MEASURED: what a hit in vLLM's own GPU prefix cache saves per cached token, Llama-2, at a light load and the anchor load. Workload hiloc4800LG (every second request a twin of the previous one on the same two documents); per load two arms differing only in --enable-prefix-caching / --no-enable-prefix-caching, both LMCache never-load (K=8192), no disk tier",
+   "status": "built on t147; starts at T146 FINISHED (~15:30); 2 sessions",
+   "why": "The five-term estimate (slide 4) leaves T_GPU 'not timed'; the professors: no term is small by assumption. The user 10-08: 'don't need to drop w4, just queue it after that'.",
+   "passes_if": "CONFIRMS 'a GPU hit costs far less than recomputing it': at the light load the twins' saving g = (TTFT off - TTFT on) / shared prefix tokens has its interval wholly above 150 us per cached token in every valid session, two at least (tools/t147_analysis.py).",
+   "fails_if": "REFUTES: the interval is wholly below 100 us per cached token in every valid session. INCONCLUSIVE otherwise. The anchor load, the originals (control) and the implied T_GPU = 222 - g are reported.",
+   "claims": [
+    "C10"
+   ],
+   "risks": [
+    21
+   ],
+   "machine_hours": 8.5,
+   "work_hours": 2.5,
+   "start": "Thu 10-08 15:45",
+   "eta_end": "Fri 10-09 00:15",
+   "runner": "scripts/gated_t147_launch.sh (waits for T146 FINISHED, merges branch t147, gate) -> scripts/t147_gpu_hit.sh v1 forward, v2 reverse; stop: logs/T147_HOLD",
+   "notes": "REGISTERED 10-08 09:40 on branch t147: docs/notes/t147_gpu_hit_2026-10-08.md there. Runner = T146's machinery verbatim except the unit name and $VLLM_EXTRA on the engine line (tests/test_t147_gpu_hit.py). The effect gate checks the prefix-cache property at 300 requests, keyed on vLLM's config line. requests.jsonl is gitignored and already on this tree (tools/ctx_workloads.py hiloc4800LG --gpu-twins 500: 1,000 requests, shared prefix 6,749-6,755 tokens)."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
