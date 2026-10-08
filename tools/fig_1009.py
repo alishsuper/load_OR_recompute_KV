@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fig_0930 as P                                                                          # noqa: E402
 from fig_1on1 import INK, MUTED, GRID, GREEN, Svg, _blend                                      # noqa: E402
 from fig_0831 import rrect, head, write, polyline, AMBER, SLATE                                # noqa: E402
-from fig_0903 import fit, label, footer, centered, para, card                                  # noqa: E402
+from fig_0903 import fit, label, footer, centered, para, card, _adv                            # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "10092026")
@@ -143,14 +143,31 @@ TESTED_P2 = ("Tested since the last meeting: the rule against a fixed threshold 
              "Figures in the appendix; the detail at the next meeting.")
 
 
-def reuse(fn, n, tested=None):
+# 10-09 00:10 (the user's go): the model slide's T_GPU is the GPU part USED AS IT IS (one HBM read of its KV plus the new tokens'
+# attention over it), the meaning slides 4-6 and T147 use -- not vLLM's block-by-block index check, which is bookkeeping inside
+# the decision's cost. The 09-30 figure keeps its text (its own tests pin it); this deck swaps the two strings at write time,
+# checked against the same column widths fig_0930 drew them in (eq: x 60..700 at 15 bold; note: x 712..1228 at 12).
+GPU_TERM = (("T_GPU  =  t_block \u00b7 blocks checked", "T_GPU  =  (HBM read + attention)  \u00b7  n_GPU", 15, True, 640),
+            ("t_block: time to check one block, up to the first miss; same for every cut",
+             "tokens already on the GPU: read their KV, attend over them; same for every cut", 12, False, 516))
+
+
+def reuse(fn, n, tested=None, swap=()):
     """Draw a 09-30 figure under THIS deck's header: fig_0930's functions call its module-level shead, swapped for the call.
-    `tested` (10-08): one muted line above the takeaway, drawn at write time, so the 09-30 figure itself is untouched."""
+    `tested` (10-08): one muted line above the takeaway, drawn at write time, so the 09-30 figure itself is untouched.
+    `swap` (10-09): (old, new, size, bold, width) text replacements applied at write time, each checked to fit its column."""
     def draw(out):
         saved, saved_write = P.shead, P.write
         P.shead = lambda s, _n, title, sub: shead(s, n, title, sub)
 
         def write_with_line(s, path):
+            for old, new, size, bold, width in swap:
+                if not any(old in part for part in s.parts):
+                    raise ValueError(f"swap text not on the figure: {old!r}")
+                if _adv(new, size, bold) > width + 0.5:
+                    raise ValueError(f"swap text does not fit its column ({width}): {new!r}")
+                s.parts = [part.replace(old, new) for part in s.parts]
+                s.texts = [(x, anc, t.replace(old, new), sz) for x, anc, t, sz in s.texts]
             if tested:
                 fit(s, 40, 672, tested, 12, right=1240, fill=MUTED)
             saved_write(s, path)
@@ -717,7 +734,7 @@ def fig_06(out):
 
 FIGURES = sorted([
     (SLIDES[1][0] + ".svg", reuse(P.fig_01, 1)),
-    (SLIDES[2][0] + ".svg", reuse(P.fig_02, 2)),
+    (SLIDES[2][0] + ".svg", reuse(P.fig_02, 2, swap=GPU_TERM)),
     (SLIDES[3][0] + ".svg", fig_03),
     (SLIDES[4][0] + ".svg", fig_04),
     (SLIDES[5][0] + ".svg", fig_05),
