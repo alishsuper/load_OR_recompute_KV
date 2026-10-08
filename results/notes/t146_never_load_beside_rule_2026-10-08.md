@@ -86,3 +86,19 @@ per request −3,082 [−3,202, −2,962]) and −17,340 ms under deep waiting (
 −3,055 / −3,054 / −3,085 ms at the anchor load, −17,489 / −17,377 / −17,340 under deep waiting.
 `tools/t146_analysis.py lm_w1 lm_w2 lm_w3 --phase qwen` -> **CONFIRMS**. Session w4 runs after this (replication; the user's 10-07
 decision), the Llama-2 half first.
+
+## Addendum 2026-10-08 12:55 -- session w4's Llama-2 half: the anchor-load tie holds 4 of 4; the verdict stays INCONCLUSIVE
+
+Session w4 (VALID, four arms PASS, cells reversed): rule − never-load **−16 ms** at the anchor load (P50 −54, P95 +38; per request
+−16 [−63, +32]) and **−342 ms** under deep waiting (P50 −739, P95 −23; per request −342 [−550, −134]; the rule loaded 26 hits
+there and they paid). Over four sessions:
+
+| Llama-2, rule − never-load, mean TTFT | w1 | w2 | w3 | w4 |
+|---|---|---|---|---|
+| anchor load | +6 | +28 | +13 | −16 |
+| deep waiting | −51 | −253 | **+445** | −342 |
+
+`tools/t146_analysis.py lm_w1 lm_w2 lm_w3 lm_w4 --phase llama` -> **INCONCLUSIVE**, as the registration requires with w3 in the set.
+What stands: at the anchor load the rule ties never-load in four sessions of four (within ±30 ms; T118's margin was 300); under
+deep waiting three of four sessions are inside the margin and the fourth is +445 — the rule's few loads there (9–26 of ~560) are
+a gamble it does not price, the symptom T92 is registered to measure.
