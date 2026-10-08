@@ -26,3 +26,25 @@ this hit; on a 256-token hit (57 ms to recompute idle) the same 6 ms is a tenth.
 15.75 GB/s (86 %); SSD sequential read 6.11 of 6.6 GB/s (93 %). Floors, Llama-2: recompute 144 = 105.0 (14.70 GFLOP per token over
 two GPUs at 70.6 TFLOPS) + 38.9 (the all-reduce); SSD 85.9 (524,288 B per token over 6.11 GB/s); CPU 19.5 (each GPU's half over its
 13.47 GB/s link); GPU hit 0.28 (one HBM read at 936 GB/s) + 6.4 (the suffix's attention over the cached tokens).
+
+## The formulas behind the floors (10-08 21:30, for slide 4)
+
+Inputs. Llama-2-7B's config: 32 layers, hidden 4096, MLP width 11,008, 32 heads that all carry K and V (no grouped-query
+attention), fp16 = 2 bytes per number. The workload's hit: 6,656 tokens. The peaks measured on this box (roofline note): GPU
+matrix multiply 70.6 of 71 TFLOPS per 3090 (the floor uses 70, the low end of the 70.0-71.2 measured); host-to-GPU copy 13.47 of
+15.75 GB/s per link (86 %); SSD sequential read 6.11 of 6.6 GB/s (93 %); HBM 936 GB/s (vendor). `tools/roofline.py` is the code.
+
+* KV bytes per token = 2 (K and V) × 32 layers × 4096 × 2 B = 524,288 B (512 KiB); each GPU holds half, 262,144 B.
+* Recompute, compute part: linear weights per layer = 4 × 4096² = 67.1 M (attention projections) + 3 × 4096 × 11,008 = 135.3 M
+  (MLP) = 202.4 M; × 32 layers = 6.48 B; 2 FLOPs per weight = 12.95 GFLOP per token. Attention: QK^T and AV each 2 × 4096 per
+  earlier token, averaged over positions = 2 × 32 × 4096 × 6,656 = 1.74 GFLOP. Total 14.70 GFLOP ÷ (2 GPUs × 70 TFLOPS = 140
+  TFLOPS) = 105.0 us per token.
+* Recompute, all-reduce part (TP=2 over PCIe, no NVLink): twice per layer the two GPUs sum their activations, hidden × 2 B =
+  8 KiB (8,192 B) per token each time; 2 × 32 × 8,192 = 524,288 B per token ÷ 13.47 GB/s = 38.9 us. Floor 105.0 + 38.9 = 144.
+* SSD load: 524,288 B ÷ 6.11 GB/s = 85.9 us per token (85.8 at exactly 6.11; the note's rate carries more digits).
+* CPU load: 262,144 B (each GPU's half) ÷ 13.47 GB/s (its own link) = 19.5 us per token.
+* GPU hit: HBM read of the half on each GPU, 262,144 B ÷ 936 GB/s = 0.28 us per cached token. Attention of the uncached tail over
+  a cached token: 4 × 4096 FLOPs per layer per (new, cached) pair = 524,288 FLOPs over 32 layers; × the tail's tokens ÷ 140 TFLOPS.
+  The 6.4 us of the five-terms note corresponds to a tail of about 1,700 tokens (back-solved here; the tail is the prompt's
+  uncached part in this workload).
+* Decision: no formula -- a round trip to LMCache's index plus the pricing of three cuts, on the host; measured only.
