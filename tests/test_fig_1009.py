@@ -5,9 +5,9 @@ WHAT IS PINNED, and why:
     slide without a source (the 09-30 proposal deck carried none; this one carries many, so the guard is the other way round);
   * the reused slides (the question, the model, propositions 1-3) are the 09-30 figures under THIS deck's header;
   * the chart colours are the ones the dataviz validator passed (ordinal load ramp; categorical slots 1-3, all pairs);
-  * the last slide claims direct evidence for propositions 1 and 2 only; proposition 3 has a first, exploratory measurement
-    and the slide that shows it says which states are unresolved (10-05: the deck grew from 11 to 15 slides on the user's go --
-    the coin result, three workloads, the production traces, what one load costs the others);
+  * the last slide claims direct evidence for propositions 1 and 2 only; what one load costs the others is named as the open
+    question (10-05: the deck grew from 11 to 15 slides on the user's go; 10-08, the user's go: proposition 3's two slides are
+    dropped, 13 slides);
   * the renderer's dialect and the self-contained meeting folder, as for every deck.
   * 10-07 (the user's go, all planned runs read): slide 7 is the coin's own measurement across the state of one drive (T144,
     T145) and no longer the computed crossing; slide 8 carries Llama-3 as a third series (T142's addendum table, made by T136's
@@ -64,7 +64,7 @@ class Deck(unittest.TestCase):
         """User 09-30: "yes, we must present them"."""
         self.assertIn("Proposition 1:", self.flat["05_proposition_1"])
         self.assertIn("Proposition 2:", self.flat["09_proposition_2"])
-        self.assertIn("Proposition 3, open", self.flat["13_proposition_3"])
+        self.assertFalse(any(stem.startswith("13_proposition_3") or stem.startswith("14_") for stem in self.flat), "proposition 3's slides are dropped (10-08)")
 
     def test_every_number_on_a_new_slide_is_in_its_sources(self):
         for stem in f.NEW:
@@ -158,14 +158,14 @@ class Deck(unittest.TestCase):
             self.assertIn(rel, f.SOURCES["08_a_coin_per_hit"])
 
     def test_the_limits_slide_carries_the_state_flip_and_the_a100(self):
-        flat = self.flat["15_limits_and_next"]
+        flat = self.flat["13_limits_and_next"]
         self.assertIn("now a coin result on Llama-2", flat); self.assertIn("loading never won on this drive", flat)
         self.assertIn("-26 ms [-40, -12]", flat); self.assertIn("did not replicate", flat)
         self.assertNotIn("not yet in a coin test", flat); self.assertNotIn("The coin at a light load", flat); self.assertNotIn("A second machine", flat)
         self.assertIn("Llama-3 on the A100", flat); self.assertIn("A state where loading wins on Llama-2", flat)
         t141b = _source_text(f.T141B)
         self.assertIn("VERDICT: INCONCLUSIVE", t141b); self.assertIn("−26 ms [−40 −12]", t141b); self.assertIn("−77 ms [−178 +24]", t141b)
-        self.assertIn(f.T141B, f.SOURCES["15_limits_and_next"])
+        self.assertIn(f.T141B, f.SOURCES["13_limits_and_next"])
 
     def test_slide_four_shows_the_five_terms_average_tail_and_worst_from_the_note(self):
         """10-07 (the user's go): the five terms the professors asked for on 09-21 (GPU, CPU, SSD, recompute, decision), each from
@@ -210,17 +210,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("ahead under deep waiting only in the", flat); self.assertNotIn("the drive is busy", flat)
         self.assertIn("ties LMCache's fixed threshold on mixed, shorter hits", flat)
         self.assertIn("The registration's bar is not passed", _source_text(f.T97).replace("**", "")[:4000])
-        self.assertIn("under deep waiting the trace has no stable sign", self.flat["15_limits_and_next"])
-
-    def test_the_externality_slide_shows_the_notes_values_and_does_not_overclaim(self):
-        src = _source_text(f.RUNG2)
-        for name, llama, qwen in f.EXT:
-            for v in llama + qwen:
-                self.assertIn(str(abs(v)), src, (name, v))
-        flat = self.flat["14_what_one_load_costs_the_others"]
-        self.assertIn("exploratory", flat)
-        self.assertIn("not yet resolved under deep waiting", flat, "Llama's deep-waiting intervals include zero: the slide says so")
-        self.assertTrue(all(lo < 0 < hi for n, (_, lo, hi), _q in f.EXT if n.startswith("deep")))
+        self.assertIn("under deep waiting the trace has no stable sign", self.flat["13_limits_and_next"])
 
     def test_the_trace_shares_are_the_registration_notes(self):
         src = _source_text(f.T97REG)
@@ -234,12 +224,13 @@ class Deck(unittest.TestCase):
         self.assertEqual((f.ANCHOR_C, f.DEEP_C), ("#86b6ef", "#256abf"))
         self.assertEqual((f.LLAMA_C, f.QWEN_C, f.A100_C), ("#2a78d6", "#eb6834", "#1baf7a"))
 
-    def test_proposition_three_is_claimed_as_a_first_measurement_only(self):
-        text = self.flat["15_limits_and_next"]
+    def test_the_last_slide_claims_propositions_one_and_two_only(self):
+        text = self.flat["13_limits_and_next"]
         self.assertIn("Propositions 1 and 2 have direct evidence", text)
-        self.assertIn("proposition 3 has its first measurement", text)
-        self.assertNotIn("three propositions each have evidence", text)
-        self.assertIn("exploratory", text)
+        self.assertIn("what one load costs the others is the open question", text)
+        self.assertNotIn("proposition 3", text.lower())
+        self.assertIn("exploratory", text, "the limits still say the externality reading is exploratory")
+        self.assertEqual(f.DECK_SLIDES, 13); self.assertEqual(len(f.FIGURES), 13)
 
     def test_the_forbidden_words_are_absent_from_the_new_slides(self):
         for stem in f.NEW:

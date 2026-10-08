@@ -87,9 +87,6 @@ SHORT_LIGHT = {"load": (145, 146), "rec": (146, 147), "g": (-15, -21)}          
 RULE_K = [("two documents per request", "long hits, one or two documents; 5 sessions", (-498, -799, -589, -587, -629), (-3787, -3634, -4190, -3809, -4110), -620, -3906),
           ("conversations (ShareGPT-shaped)", "mixed hit lengths; 3 sessions", (31, -122, -29), (361, -460, -99), -40, -66),
           ("production trace (Mooncake)", "197 session hits per 1,000; 3 pairs per load", (165, 107, 104), (-822, -1505, 510), 125, -606)]   # 10-05: all four sessions
-# what one neighbour's LOAD (instead of a recompute) adds to a request's TTFT, ms: (estimate, low, high) per state (RUNG2's tables)
-EXT = [("anchor load, B=4", (307, 183, 432), (-154, -230, -78)), ("anchor load, B=8", (36, -53, 125), (-133, -180, -86)),
-       ("deep waiting, B=4", (369, -251, 988), (-331, -617, -44)), ("deep waiting, B=8", (380, -87, 848), (-330, -565, -96))]
 # the two Mooncake FAST'25 traces (T97REG's table): share of hits that are a HOT prefix only, share of requests with session reuse,
 # share of requests longer than an 8k window (all in %), requests in the trace
 TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-agent trace", "23,608 requests", 94, 6, 23, "5-6 %")]
@@ -99,7 +96,7 @@ SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_roofline": [ROOF, FIVE],
            "08_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143, T142, T144, T145],
            "10_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
            "11_the_rule_on_three_workloads": [T133, T139, T97], "12_where_production_reuse_lives": [T97REG],
-           "14_what_one_load_costs_the_others": [RUNG2], "15_limits_and_next": [T131, ROOF, T125, T144, T145, T141B]}
+           "13_limits_and_next": [T131, ROOF, T125, T144, T145, T141B]}
 
 
 # ------------------------------------------------------------------------------------------------------ slides and header
@@ -110,9 +107,11 @@ SLIDES = {1: ("01_the_question", "the question"), 2: ("02_the_model", "the model
           9: ("09_proposition_2", "proposition 2"), 10: ("10_deciding_pays_where_the_gap_is", "proposition 2: evidence"),
           11: ("11_the_rule_on_three_workloads", "proposition 2: evidence"),
           12: ("12_where_production_reuse_lives", "the workload question"),
-          13: ("13_proposition_3", "proposition 3"), 14: ("14_what_one_load_costs_the_others", "proposition 3: first evidence"),
-          15: ("15_limits_and_next", "limits and next")}
-DECK_SLIDES = 15
+          13: ("13_limits_and_next", "limits and next")}
+# 10-08 (the user's go): proposition 3's two slides (the proposition and its first, exploratory measurement) are dropped -- the
+# deck shows the two propositions with replicated evidence; what one load costs the others stays on the last slide as the open
+# question. 15 slides -> 13.
+DECK_SLIDES = 13
 
 
 def shead(s, n, title, sub):
@@ -558,49 +557,7 @@ def fig_12(out):
 
 
 
-# ====================================================================== 14: what one load costs the others
-def fig_14(out):
-    """What one neighbour's load costs a request (T138's estimator, the waiting queue in the strata): estimate and interval per
-    state, the two models on one axis."""
-    s = Svg("Slide 14: what one neighbour's load adds to a request's TTFT, per state -- positive on Llama-2 (a load costs the others), "
-            "negative on Qwen2.5 (a load helps the others), at the anchor load and under deep waiting")
-    shead(s, 14, "Proposition 3, first evidence: what one load costs the others",
-          "The coin makes each request's loading neighbours random. ms of TTFT per neighbour that loads instead of recomputing; The bar is the interval.")
-    X0, X1, VMIN, VMAX = 330, 900, -1000, 1000
-    xs = lambda v: X0 + (X1 - X0) * (v - VMIN) / (VMAX - VMIN)
-    rows_y = [230, 310, 410, 490]
-    for t in (-1000, -500, 0, 500, 1000):
-        s.line(xs(t), 190, xs(t), 530, INK if t == 0 else GRID, 1.2 if t == 0 else 1)
-        centered(s, xs(t), 550, f"{t:+,}" if t else "0", 11, xs(t) - 34, xs(t) + 34, fill=MUTED)
-    centered(s, xs(-500), 180, "a load HELPS the others", 12, xs(-1000), xs(0) - 10, fill=MUTED)
-    centered(s, xs(500), 180, "a load COSTS the others", 12, xs(0) + 10, xs(1000), fill=MUTED)
-    for (name, llama, qwen), y in zip(EXT, rows_y):
-        fit(s, 40, y + 4, name, 14, right=310, fill=INK, weight="bold")
-        s.line(X0, y, X1, y, GRID, 1)
-        for (est, lo, hi), c, dy in ((llama, LLAMA_C, -11), (qwen, QWEN_C, 11)):
-            a, b = max(lo, VMIN), min(hi, VMAX)
-            rrect(s, xs(a), y + dy - 2.5, xs(b) - xs(a), 5, _blend(c, 0.35), stroke=c, sw=1.0, rx=2.5)
-            s.circle(xs(est), y + dy, 6.5, "#ffffff"); s.circle(xs(est), y + dy, 4.5, c)
-    # selective direct labels: the two states where both models are clear of zero or nearly, at the right edge
-    fit(s, X1 + 16, rows_y[0] - 7, "Llama-2 +307", 12, right=X1 + 150, fill=INK, weight="bold")
-    fit(s, X1 + 16, rows_y[0] + 15, "Qwen2.5 -154", 12, right=X1 + 150, fill=INK, weight="bold")
-    fit(s, X1 + 16, rows_y[3] - 7, "Llama-2 +380", 12, right=X1 + 150, fill=INK, weight="bold")
-    fit(s, X1 + 16, rows_y[3] + 15, "Qwen2.5 -330", 12, right=X1 + 150, fill=INK, weight="bold")
-    s.circle(X0 + 10, 584, 4.5, LLAMA_C); fit(s, X0 + 22, 588, "Llama-2-7B", 12, right=X0 + 160, fill=INK)
-    s.circle(X0 + 180, 584, 4.5, QWEN_C); fit(s, X0 + 192, 588, "Qwen2.5-7B", 12, right=X0 + 330, fill=INK)
-    card(s, 1060, 200, 180, 190, SLATE, tint=0.05)
-    label(s, 1076, 226, "HOW IT IS READ", MUTED, size=10, right=1232)
-    para(s, 1076, 252, ["banked coin arms,", "exploratory;", "under deep waiting", "the waiting queue is", "in the strata -- it is", "what drifts"],
-         size=13, lh=20, right=1232)
-    para(s, 40, 632, ["The sign is the model's. On Qwen2.5 a neighbour's load frees the GPU for the others: clear of zero in all four states. On Llama-2 it holds",
-                      "the engine up: clear at the anchor load, the same sign but not yet resolved under deep waiting -- where each load has several times more neighbours."],
-         size=13, lh=19, right=1240, fill=INK)
-    footer(s, 700, "The engine's best choice is not the request's: the next step is a rule that weighs each load by the requests waiting behind it.", 15, fill=INK)
-    write(s, out)
-
-
-
-# ====================================================================== 15: limits and next
+# ====================================================================== 13: limits and next
 LIMITS = ["No hit length flips the faster path on any of the three models: on this hardware the sign is the model's and the state's.",
           "  Its flip with the STATE is now a coin result on Llama-2: a tie idle (-13 / -16 us per hit token), +280 / +339 loaded; loading never won on this drive.",
           "  On the A100 the two paths are close: -26 ms [-40, -12] at the anchor load, -77 [-178, +24] under deep waiting; the pilot's flip did not replicate.",
@@ -611,13 +568,13 @@ LIMITS = ["No hit length flips the faster path on any of the three models: on th
 # 10-07 (the user's go): the light-load coin and the second machine are done (T144, T145, T141b); what follows them
 NEXT = [("Llama-3 on the A100", "the Qwen-like model on the faster GPU: do its two paths still close?"),
         ("A never-load arm beside the rule", "the engine's best policy on Llama-2, measured as a policy"),
-        ("The engine's rule", "proposition 3: weigh each load by the requests waiting behind it"),
+        ("What one load costs the others", "the open question: price each load by the requests waiting behind it"),
         ("A state where loading wins on Llama-2", "a faster drive or a smaller write stream; idle, a load already costs less")]
 
 
-def fig_15(out):
-    s = Svg("Slide 15: limits of the evidence and the next experiments")
-    shead(s, 15, "What the evidence does not show yet, and what comes next",
+def fig_13(out):
+    s = Svg("Slide 13: limits of the evidence and the next experiments")
+    shead(s, 13, "What the evidence does not show yet, and what comes next",
           "The limits are stated with the results; each one has a next step.")
     card(s, 40, 110, 1200, 250, AMBER, tint=0.05)
     label(s, 60, 138, "LIMITS", MUTED, size=11, right=400)
@@ -628,7 +585,7 @@ def fig_15(out):
         card(s, x0, y0, 590, 104, GREEN, tint=0.06)
         fit(s, x0 + 20, y0 + 36, name, 16, right=x0 + 580, fill=INK, weight="bold")
         fit(s, x0 + 20, y0 + 66, what, 14, right=x0 + 580, fill=INK)
-    takeaway(s, "Propositions 1 and 2 have direct evidence on two models and three workloads, the coin on a third model; proposition 3 has its first measurement.")
+    takeaway(s, "Propositions 1 and 2 have direct evidence on two models and three workloads; what one load costs the others is the open question.")
     write(s, out)
 
 
@@ -645,11 +602,9 @@ FIGURES = sorted([
     (SLIDES[10][0] + ".svg", fig_10),
     (SLIDES[11][0] + ".svg", fig_11),
     (SLIDES[12][0] + ".svg", fig_12),
-    (SLIDES[13][0] + ".svg", reuse(P.fig_09, 13)),
-    (SLIDES[14][0] + ".svg", fig_14),
-    (SLIDES[15][0] + ".svg", fig_15),
+    (SLIDES[13][0] + ".svg", fig_13),
 ])
-NEW = [SLIDES[n][0] for n in (3, 4, 6, 7, 8, 10, 11, 12, 14, 15)]
+NEW = [SLIDES[n][0] for n in (3, 4, 6, 7, 8, 10, 11, 12, 13)]
 
 
 def main(argv):
