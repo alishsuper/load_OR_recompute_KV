@@ -51,6 +51,10 @@ CHUNK = int(os.environ.get("RLKV_LMCACHE_CHUNK_TOKENS", "256"))
 P_FALLBACK_US = float(os.environ.get("RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "300"))
 COIN = float(os.environ.get("RLKV_SCHED_COIN", "0"))          # T136: P(load) per hit; 0 = off (see coin_loads)
 COIN_SEED = os.environ.get("RLKV_SCHED_COIN_SEED", "136")
+# T92 (10-08): the coin's share of loads ALTERNATES by request index in blocks -- "<block>:<p_high>:<p_low>", e.g. "50:0.9:0.1":
+# requests 0-49 load with P 0.9, 50-99 with 0.1, 100-149 with 0.9 ... The requests the coin RECOMPUTES then sit among many loads in
+# one block and few in the next: their TTFT difference between blocks is what the others' loads cost them, inside one arm.
+COIN_BLOCKS = os.environ.get("RLKV_SCHED_COIN_BLOCKS", "")
 KEEP_LOOKUPS = 512
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 
@@ -62,7 +66,8 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_r_c_mbps": 0, "sched_r_s_mbps": 0, "sched_wait_s_ms": 0,
          "sched_p_small_skipped": 0, "sched_p_sample_last_us": 0, "sched_p_sample_max_us": 0,
          "sched_r_c_fallback": 0,
-         "sched_coin_on": int(ON and COIN > 0), "sched_coin_load": 0, "sched_coin_rec": 0}
+         "sched_coin_on": int(ON and COIN > 0), "sched_coin_load": 0, "sched_coin_rec": 0,
+         "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
       "small": 0, "sample_last_us": None, "sample_max_us": None}
@@ -84,11 +89,32 @@ H2D_BPS = float(os.environ.get("RLKV_SCHED_H2D_BPS", "13.47e9"))
 _RID = re.compile(r"rlkv\d+")
 
 
+def coin_blocks(spec=None):
+    """(block size in requests, P(load) in even blocks, P(load) in odd blocks) or None when the share does not alternate."""
+    spec = COIN_BLOCKS if spec is None else spec
+    if not spec:
+        return None
+    b, hi, lo = spec.split(":")
+    return int(b), float(hi), float(lo)
+
+
+def block_of(lookup_id, block):
+    """'H' for an even block, 'L' for an odd one, by the client's request index; None when the id carries no index."""
+    m = _RID.search(str(lookup_id))
+    if not m:
+        return None
+    return "H" if (int(m.group(0)[4:]) // block) % 2 == 0 else "L"
+
+
 def coin_loads(lookup_id, p_load=None, seed=None):
     """True = heads = load the whole hit. Keyed on the client's request id (rlkvNNNNNN) when the lookup id carries one, else on the
     lookup id itself: a request re-examined while it waits for blocks gets the SAME side every time (a fresh draw per call would
     let its last retry, not the coin, pick the side), and a request gets the same side in every arm of a session. A new seed
     re-randomises (session 2)."""
+    blocks = coin_blocks() if p_load is None else None
+    if blocks is not None:
+        blk = block_of(lookup_id, blocks[0])
+        p_load = blocks[1] if blk == "H" else blocks[2] if blk == "L" else COIN
     p_load = COIN if p_load is None else p_load
     seed = COIN_SEED if seed is None else seed
     m = _RID.search(str(lookup_id))
@@ -363,8 +389,14 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             cls = "all" if heads else "recompute"
             decision = "coin_load" if heads else "coin_rec"
             coin = " would=%s pr_load_ms=%d pr_rec_ms=%d" % (would, pr_all * 1e3, pr_none * 1e3)
+            blocks = coin_blocks()
+            blk = block_of(lookup_id, blocks[0]) if blocks else None
+            if blk:
+                coin += " blk=%s" % blk
             with _lock:
                 stats["sched_coin_load" if heads else "sched_coin_rec"] += 1
+                if blk:
+                    stats["sched_coin_%s_%s" % (blk.lower(), "load" if heads else "rec")] += 1
         with _lock:
             stats["sched_decisions"] += 1
             if tie:
@@ -587,6 +619,10 @@ def install_sched_rule() -> bool:
     if wrapped and COIN > 0:
         _emit("RLKV: SCHED COIN MODE ACTIVE p_load=%.2f seed=%s -- each hit is loaded whole or recomputed whole by a coin keyed "
               "on the request; the rule prices every hit and logs what it would have chosen, it does not choose" % (COIN, COIN_SEED))
+        if coin_blocks():
+            b, hi, lo = coin_blocks()
+            _emit("RLKV: SCHED COIN BLOCKS ACTIVE block=%d p_high=%.2f p_low=%.2f -- the coin's share of loads alternates by request "
+                  "index; the recomputed requests' TTFT between blocks is what the others' loads cost them (T92)" % (b, hi, lo))
     if wrapped:
         _emit("RLKV: SCHED RULE ACTIVE -- " + ", ".join(wrapped)
               + " (one decision per engine at the lookup; prices the tier split, the measured rates, the finished-load wait and "

@@ -656,3 +656,66 @@ class TheCoinGate(unittest.TestCase):
     def test_a_rule_arm_without_the_coin_is_not_judged_on_it(self):
         v, lines = self.judge(self.line())
         self.assertFalse(self._has(lines, "coin"), lines)
+
+
+class TheCoinBlocks(unittest.TestCase):
+    """T92 (10-08): RLKV_SCHED_COIN_BLOCKS="<block>:<p_high>:<p_low>" makes the coin's share of loads alternate by request index.
+    Pinned: the block is read from the client's request index, so a request keeps its block (and its side) however often the
+    scheduler re-examines it and in every arm of a session; the shares land near p_high / p_low inside each block; without the
+    spec the coin is T136's; an id without an index falls back to the set share."""
+
+    def setUp(self):
+        import rlkv_sched_rule as R
+        self.R = R; self.saved = R.COIN_BLOCKS
+
+    def tearDown(self):
+        self.R.COIN_BLOCKS = self.saved
+
+    def test_blocks_are_read_off_the_request_index(self):
+        R = self.R
+        self.assertEqual(R.coin_blocks("50:0.9:0.1"), (50, 0.9, 0.1)); self.assertIsNone(R.coin_blocks(""))
+        self.assertEqual(R.block_of("cmpl-rlkv000049-0-ab", 50), "H"); self.assertEqual(R.block_of("cmpl-rlkv000050-0-ab", 50), "L")
+        self.assertEqual(R.block_of("rlkv000100", 50), "H"); self.assertIsNone(R.block_of("no-index-here", 50))
+
+    def test_the_share_alternates_by_block_and_is_stable_per_request(self):
+        R = self.R; R.COIN_BLOCKS = "50:0.9:0.1"
+        high = [R.coin_loads(f"cmpl-rlkv{i:06d}-0-x", seed="171") for i in range(0, 50)] + [R.coin_loads(f"cmpl-rlkv{i:06d}-0-x", seed="171") for i in range(100, 150)]
+        low = [R.coin_loads(f"cmpl-rlkv{i:06d}-0-x", seed="171") for i in range(50, 100)] + [R.coin_loads(f"cmpl-rlkv{i:06d}-0-x", seed="171") for i in range(150, 200)]
+        self.assertGreater(sum(high) / len(high), 0.75); self.assertLess(sum(low) / len(low), 0.25)
+        self.assertEqual(R.coin_loads("cmpl-rlkv000007-0-x", seed="171"), R.coin_loads("cmpl-rlkv000007-1-y", seed="171"), "a re-examined request keeps its side")
+        self.assertEqual(R.coin_loads("no-index", seed="171"), R.coin_loads("no-index", p_load=R.COIN, seed="171"), "an id without an index gets the set share")
+
+    def test_without_the_spec_the_coin_is_t136s(self):
+        R = self.R; R.COIN_BLOCKS = ""
+        draws = [R.coin_loads(f"cmpl-rlkv{i:06d}-0-x", p_load=0.5, seed="136") for i in range(400)]
+        self.assertTrue(0.4 < sum(draws) / 400 < 0.6)
+        self.assertIsNone(R.coin_blocks())
+
+
+class TheCoinBlocksGate(unittest.TestCase):
+    """T92 (10-08): a blocks arm is judged per block -- both sides present in the high-share and the low-share blocks and the
+    high share above the low one -- and not on the arm-wide share, which alternates by design."""
+    setUp = TheEffectGate.setUp; line = TheEffectGate.line; judge = TheEffectGate.judge; _has = TheEffectGate._has
+
+    def blocks(self, hl, hr, ll, lr):
+        return ("RLKV: SCHED COIN MODE ACTIVE p_load=0.50 seed=171 -- x\nRLKV: SCHED COIN BLOCKS ACTIVE block=50 p_high=0.90 p_low=0.10 -- y\n"
+                + self.line(sched_coin_load=hl + ll, sched_coin_rec=hr + lr, sched_load_all=hl + ll, sched_recompute=hr + lr, sched_cut_cpu=0,
+                            sched_coin_h_load=hl, sched_coin_h_rec=hr, sched_coin_l_load=ll, sched_coin_l_rec=lr))
+
+    def test_alternating_blocks_pass_although_the_arm_wide_share_is_not_the_set_one(self):
+        v, lines = self.judge(self.blocks(120, 14, 13, 125))
+        self.assertTrue(self._has(lines, "PASS  the coin's share alternates by block"), lines)
+        self.assertTrue(self._has(lines, "PASS  the coin is flipping"), lines)
+        v, lines = self.judge(self.blocks(200, 20, 10, 40))       # arm-wide share 0.78, far from 0.50: fine under blocks
+        self.assertTrue(self._has(lines, "PASS  the coin is flipping"), lines)
+
+    def test_a_block_with_a_side_missing_or_shares_that_do_not_alternate_fails(self):
+        for hl, hr, ll, lr in ((120, 0, 13, 125), (120, 14, 0, 125), (60, 60, 60, 60), (20, 100, 100, 20)):
+            v, lines = self.judge(self.blocks(hl, hr, ll, lr))
+            self.assertEqual(v, "FAIL", (hl, hr, ll, lr)); self.assertTrue(self._has(lines, "FAIL  the coin's share alternates by block"), lines)
+
+    def test_not_judged_per_block_before_300_and_a_plain_coin_arm_is_untouched(self):
+        v, lines = self.judge(self.blocks(10, 1, 0, 0), n=200)
+        self.assertFalse(self._has(lines, "FAIL  the coin's share alternates"), lines)
+        v, lines = self.judge("RLKV: SCHED COIN MODE ACTIVE p_load=0.50 seed=136 -- x\n" + self.line(sched_coin_load=140, sched_coin_rec=136, sched_load_all=140, sched_recompute=136, sched_cut_cpu=0))
+        self.assertFalse(self._has(lines, "alternates by block"), lines); self.assertTrue(self._has(lines, "PASS  the coin is flipping"), lines)
