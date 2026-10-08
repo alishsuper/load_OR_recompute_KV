@@ -2294,7 +2294,7 @@
    "start": "Mon 10-12 10:00",
    "eta_end": "TBD",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge. | 10-03 17:25: the term is BUILT AND TESTED on branch t92 (staged, not merged; message logs/t92_commit_message.txt; registration docs/notes/t92_engine_wide_term_2026-10-03.md on the branch) but NOT run: T139 session 2 reversed session 1's deep-waiting result (rule - K -460 after +361), and within-arm drift of 3-8 s under deep waiting means a between-arm pairing cannot measure a 200 ms engine-wide gain. The right design is within-arm (the term switched on and off in blocks inside one arm), to be registered after the meeting. The Sunday slot goes to T97 (approved) and a third short-hit session.",
-   "order": 12
+   "order": 13
   },
   {
    "id": "T93",
@@ -3489,6 +3489,28 @@
    "eta_end": "Fri 10-09 00:15",
    "runner": "scripts/gated_t147_launch.sh (waits for T146 FINISHED, merges branch t147, gate) -> scripts/t147_gpu_hit.sh v1 forward, v2 reverse; stop: logs/T147_HOLD",
    "notes": "REGISTERED 10-08 09:40 on branch t147: docs/notes/t147_gpu_hit_2026-10-08.md there. Runner = T146's machinery verbatim except the unit name and $VLLM_EXTRA on the engine line (tests/test_t147_gpu_hit.py). The effect gate checks the prefix-cache property at 300 requests, keyed on vLLM's config line. requests.jsonl is gitignored and already on this tree (tools/ctx_workloads.py hiloc4800LG --gpu-twins 500: 1,000 requests, shared prefix 6,749-6,755 tokens)."
+  },
+  {
+   "id": "T148",
+   "priority": "P1",
+   "order": 12,
+   "title": "THE CPU-LOAD TERM, MEASURED BY THE COIN: what loading a hit from LMCache's CPU tier costs per token against recomputing it, Llama-2, at one in flight and the anchor load. Workload hiloc4800LG (twins: CPU hits at reuse distance one), vLLM's GPU prefix cache OFF, no disk tier; the rule prices, the coin chooses (P(load)=0.5, seeds 161 / 162)",
+   "status": "built on t148; starts at T147 FINISHED (~00:15); 2 sessions",
+   "why": "The five-term estimate (slide 4) leaves T_CPU with no valid timer: LMCache's retrieve clock reads below the link's floor (it stops before the async copy ends). The coin needs no timer (T136's method, T147's for the GPU hit). The user 10-08: 'go'.",
+   "passes_if": "CONFIRMS 'a CPU load costs far less than recomputing it': at one in flight the saving g = -(mean TTFT loaded - mean TTFT recomputed) / hit tokens on CPU-only hits has its interval wholly above 150 us per token in every valid session, two at least (tools/t148_analysis.py).",
+   "fails_if": "REFUTES: the interval is wholly below 100 us per token in every valid session. INCONCLUSIVE otherwise. The anchor load (the TTFT gap holds the queue there), the implied T_CPU = p - g and LMCache's own timer are reported.",
+   "claims": [
+    "C10"
+   ],
+   "risks": [
+    21
+   ],
+   "machine_hours": 4.6,
+   "work_hours": 2.0,
+   "start": "Fri 10-09 00:30",
+   "eta_end": "Fri 10-09 05:00",
+   "runner": "scripts/gated_t148_launch.sh (waits for T147 FINISHED, merges branch t148, gate) -> scripts/t148_cpu_load.sh x1 161 forward, x2 162 reverse; stop: logs/T148_HOLD",
+   "notes": "REGISTERED 10-08 10:10 on branch t148 (on top of t147): docs/notes/t148_cpu_load_2026-10-08.md there. Runner = T147's machinery verbatim except the unit name (tests/test_t148_cpu_load.py). Why one in flight is judged: T143's Qwen2.5 CPU-only hits at the anchor load read a saving of 404 us per token against a price of 258 -- under load the TTFT gap holds the queue, so T_CPU is read where nothing waits."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
