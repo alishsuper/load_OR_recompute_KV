@@ -284,6 +284,19 @@ class MeasureModeArms(unittest.TestCase):
         v, lines = arm_verdict.judge("x", HITLINES + self.MEASURE + self.sched(sched_decisions=0), None, None, lmcache=True)
         self.assertEqual(v, "VOID"); self.assertTrue(any("sched_decisions=0" in l for l in lines), lines)
 
+    def test_a_cpu_only_measure_arm_with_no_disk_tier_passes_without_disk_timers(self):
+        """10-09 03:12 (T148 x1): both arms read VOID at their bank step on r_s=0 r_c=0 and wait_fin_samples=0 -- the disk timer and
+        the finished-load samples read DISK loads, and the box had no disk tier ('local_disk': None): every hit came from the CPU
+        tier by design (106 of 106 at one in flight). Keyed on the property; a disk tier present keeps the checks."""
+        no_disk = "(EngineCore pid=1) LMCacheEngineConfig(..., 'local_disk': None, 'max_local_disk_size': 0, ...)\n"
+        measure0 = self.MEASURE.replace("wait_fin_samples=180", "wait_fin_samples=0")
+        v, lines = arm_verdict.judge("lm_x1lc_s1b4", HITLINES + no_disk + measure0 + self.sched(sched_r_s_mbps=0, sched_r_c_mbps=0, term_load_cpu_only=106),
+                                     None, None, lmcache=True)
+        self.assertEqual(v, "PASS", "\n".join(lines)); self.assertTrue(any("no disk tier ('local_disk': None)" in l for l in lines), lines)
+        with_disk = no_disk.replace("'local_disk': None", "'local_disk': '/mnt/tier/lmcache_disk/'")
+        v, lines = arm_verdict.judge("x", HITLINES + with_disk + measure0 + self.sched(sched_r_s_mbps=0, sched_r_c_mbps=0), None, None, lmcache=True)
+        self.assertEqual(v, "VOID"); self.assertTrue(any("cold-fetch escape" in l for l in lines), lines)
+
     def test_a_measure_arm_without_a_measured_rate_is_void(self):
         v, lines = arm_verdict.judge("x", HITLINES + self.MEASURE + self.sched(sched_r_s_mbps=0, sched_r_c_mbps=0), None, None, lmcache=True)
         self.assertEqual(v, "VOID"); self.assertTrue(any("cold-fetch escape" in l for l in lines), lines)

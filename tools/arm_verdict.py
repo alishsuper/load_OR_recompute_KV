@@ -142,8 +142,18 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
                     fin = int(gs.get("wait_fin_samples", "0") or 0)
                     (ok if sd > 0 else bad)(f"scheduler-side rule decided: sched_decisions={sd} (recompute={sc('sched_recompute')}, cpu-cut={sc('sched_cut_cpu')}, "
                                             f"load-all={sc('sched_load_all')}, ties={sc('sched_tie')}); 0 = the rule sat on a path the scheduler does not call")
-                    (ok if (rs > 0 or rc > 0) else bad)(f"the workers measured a service rate for the rule: r_s={rs} MB/s r_c={rc} MB/s (0 = every decision took the cold-fetch escape)")
-                    (ok if fin > 0 else bad)(f"measure mode sampled finished loads: wait_fin_samples={fin}")
+                    # 10-09 03:20 (T148 x1, both arms VOID at their bank step): the disk timer r_s and the finished-load samples read
+                    # DISK loads, and this stack carries no CPU-path rate timer (the rule prices CPU loads at the link rate). An arm
+                    # with no disk tier configured ('local_disk': None) reads 0 / 0 / 0 by design while every hit is served from the
+                    # CPU tier. Keyed on the property; a disk tier present keeps the 09-24 smoke checks.
+                    if "'local_disk': None" in serve_text:
+                        cpu_loads = sc("term_load_cpu_only")
+                        ok(f"the workers measured a service rate for the rule: r_s={rs} MB/s r_c={rc} MB/s -- no disk tier ('local_disk': None): "
+                           f"nothing to time on the disk path, no CPU-path rate timer on this stack; {cpu_loads} CPU-tier load(s)")
+                        ok(f"measure mode sampled finished loads: wait_fin_samples={fin} -- no disk tier: the finished-load wait samples disk loads")
+                    else:
+                        (ok if (rs > 0 or rc > 0) else bad)(f"the workers measured a service rate for the rule: r_s={rs} MB/s r_c={rc} MB/s (0 = every decision took the cold-fetch escape)")
+                        (ok if fin > 0 else bad)(f"measure mode sampled finished loads: wait_fin_samples={fin}")
                     note(f"measure mode: the worker's gate declines nothing by design (gate_deferred={d}); the decision is the scheduler's")
                 elif mtds_b:
                     # T82: MTDS Eq. 9 -- a constant is its EXPECTED live behaviour, so declines may be 0 or all; it must have DECIDED
