@@ -78,3 +78,11 @@ transfer and the drive's measured rate; under deep waiting the loaded request al
 stream (the wait term W and the externality, T138), which the rule does not price -- the same deep-waiting instability T97 showed
 on the production trace. What stands for Llama-2: the rule ties never-load at the anchor load in three sessions of three, and on
 the median request at both loads; under deep waiting its occasional loads can cost several seconds each.
+
+## Addendum 2026-10-08 09:17 -- session w3: the Qwen2.5 verdict stands over three sessions
+
+Session w3's Qwen2.5 half (VALID, four arms PASS) reads rule − never-load **−3,085 ms** at the anchor load (P50 −4,427, P95 −1,472;
+per request −3,082 [−3,202, −2,962]) and −17,340 ms under deep waiting (P50 −24,399, P95 −9,980). Three sessions, two cell orders:
+−3,055 / −3,054 / −3,085 ms at the anchor load, −17,489 / −17,377 / −17,340 under deep waiting.
+`tools/t146_analysis.py lm_w1 lm_w2 lm_w3 --phase qwen` -> **CONFIRMS**. Session w4 runs after this (replication; the user's 10-07
+decision), the Llama-2 half first.
