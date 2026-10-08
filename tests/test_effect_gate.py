@@ -68,6 +68,22 @@ class LMCacheArms(unittest.TestCase):
         live = hits + "RLKV: LMCACHE WAIT RULE ACTIVE\n(Worker_TP0 pid=2) RLKV-LMCACHE gate stats: gate_calls=10000 wait_decisions=900 wait_svc_mbps=700\n(EngineCore pid=1) RLKV-LMCACHE gate stats: gate_calls=0 wait_decisions=0 wait_svc_mbps=0 final=1\n"
         self.assertEqual(effect_gate.judge("lm_x_wait", live, 300, lmcache=True)[0], "PASS", "max across processes, not the scheduler's zero line")
 
+    def test_a_cpu_only_arm_is_not_asked_for_disk_gate_calls(self):
+        """10-09 01:52 (T148 x1, the CPU-load term by the coin): the congestion gate sits on LMCache's DISK path. With no disk
+        tier configured ('local_disk': None) it has nothing to gate, so gate_calls stays 0 while the CPU reads run -- the keeper
+        read that as "hook not acting" and raised an alert on an arm doing exactly what its name says (hit tokens 848,640,
+        term_cpu_reads 1,664 by request 300). The expectation keys on the property: a disk tier present -> the hook must act."""
+        G = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n"
+        hits = G + "".join(self.REQ % (i, 6000, 6000) for i in range(300))
+        banner = "RLKV: LMCACHE CONGESTION GATE ACTIVE (measure mode)\n"
+        stats = "(Worker_TP0 pid=2) RLKV-LMCACHE gate stats: gate_calls=0 term_cpu_reads=1664\n"
+        no_disk = "(EngineCore pid=1) LMCacheEngineConfig(..., 'local_disk': None, 'max_local_disk_size': 0, ...)\n"
+        with_disk = "(EngineCore pid=1) LMCacheEngineConfig(..., 'local_disk': '/mnt/tier/lmcache_disk/', 'max_local_disk_size': 450, ...)\n"
+        v, lines = effect_gate.judge("lm_x1lc_s1b4", hits + no_disk + banner + stats, 300, lmcache=True)
+        self.assertEqual(v, "PASS", lines); self.assertIn("no disk tier ('local_disk': None)", "\n".join(lines))
+        v, lines = effect_gate.judge("lm_x1lc_s1b4", hits + with_disk + banner + stats, 300, lmcache=True)
+        self.assertEqual(v, "FAIL"); self.assertIn("gate_calls=0", "\n".join(lines))
+
     def test_fatal_engine_line_fails(self):
         hits = "RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file)\n" + "".join(self.REQ % (i, 6000, 6000) for i in range(300)) + "(EngineCore pid=1) ERROR [core.py:1351] EngineCore encountered a fatal error.\n"
         self.assertEqual(effect_gate.judge("lm_x", hits, 300, lmcache=True)[0], "FAIL")

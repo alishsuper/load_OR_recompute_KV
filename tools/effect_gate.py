@@ -216,7 +216,14 @@ def _judge(arm, text, n, lmcache=False):
         # reads the wrong thing), caught by the tests below before it ever ran.
         if "LMCACHE CONGESTION GATE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text:
             calls = _max_counter(text, "gate_calls") or 0
-            (ok if calls > 0 else fail)(f"lmcache hook acting: gate_calls={calls} (max across processes)")
+            # 10-09 01:55 (T148 x1, CPU-only arm): the congestion gate sits on LMCache's DISK path; with no disk tier configured
+            # ('local_disk': None) it has nothing to gate and gate_calls stays 0 while the CPU reads run (term_cpu_reads > 0).
+            # Key the expectation on the property, not on the arm: a disk tier present -> the hook must act.
+            if "'local_disk': None" in text:
+                ok(f"lmcache hook: no disk tier ('local_disk': None) -- the congestion gate sits on the disk path and has nothing to "
+                   f"gate; gate_calls={calls} expected 0; CPU reads {_max_counter(text, 'term_cpu_reads') or 0}")
+            else:
+                (ok if calls > 0 else fail)(f"lmcache hook acting: gate_calls={calls} (max across processes)")
             if "LMCACHE WAIT RULE ACTIVE" in text:
                 wd = _max_counter(text, "wait_decisions") or 0; svc = _max_counter(text, "wait_svc_mbps") or 0
                 (ok if wd > 0 else fail)(f"lmcache wait rule deciding: wait_decisions={wd} (0 = the rule sits on a path LMCache does not call)")
