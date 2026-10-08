@@ -62,6 +62,24 @@ class CtxWorkloadsTest(unittest.TestCase):
         base = json.load(open(os.path.join(self.tmp, "t_short", "manifest.json")))
         self.assertNotEqual(base["serving_model_tokenizer"], qwen, "the default keeps hiloc4800L's tokenizer")
 
+    def test_gpu_twins_interleave_originals_with_same_document_twins(self):
+        """T147 (10-08): index 2i is hiloc4800L's request i unchanged; 2i+1 repeats its two documents with request (i + pairs)'s
+        question, so the twin's prompt shares the original's whole document prefix and differs only after 'Question:'."""
+        m = cw.gpu_twins("twins", pairs=10, out_root=self.tmp)
+        rows = [json.loads(l) for l in open(os.path.join(self.tmp, "twins", "requests.jsonl"))]
+        base = [json.loads(l) for l in open(os.path.join(self.tmp, cw.BASE, "requests.jsonl"))]
+        self.assertEqual(len(rows), 20); self.assertEqual(m["pairs"], 10)
+        for i in range(10):
+            o, tw = rows[2 * i], rows[2 * i + 1]
+            self.assertEqual(o, base[i]); self.assertNotIn(cw.TWIN_FIELD, o)
+            self.assertEqual(tw[cw.TWIN_FIELD], i); self.assertEqual(tw["doc_ids"], o["doc_ids"]); self.assertEqual(tw["prefix_key"], o["prefix_key"])
+            cut = o["prompt"].rfind("Question:")
+            self.assertTrue(tw["prompt"].startswith(o["prompt"][:cut])); self.assertNotEqual(tw["query"], o["query"])
+            self.assertEqual(tw["query"], base[i + 10]["query"]); self.assertTrue(tw["prompt"].endswith(f"Question: {tw['query']}\nAnswer:"))
+            self.assertGreater(tw["shared_prefix_tokens"], 0.9 * cut / 5, "the shared prefix is thousands of tokens, not a header")
+        self.assertEqual(m["derived_from"], cw.BASE); self.assertEqual(m["serving_model_tokenizer"], "models/llama-2-7b-hf")
+        self.assertEqual(m["min_shared_prefix_tokens"], min(r["shared_prefix_tokens"] for r in rows if cw.TWIN_FIELD in r))
+
     def test_prompt_template_matches_generator(self):
         p = cw.make_prompt(["AAA", "BBB"], "why?")
         self.assertTrue(p.startswith("Document 1:\nAAA\n\nDocument 2:\nBBB\n\n"))

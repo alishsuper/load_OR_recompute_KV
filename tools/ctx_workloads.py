@@ -81,6 +81,52 @@ def derive(name, target, limit=None, out_root=WL, tokenizer_path=None):
     return m
 
 
+TWIN_FIELD = "gpu_twin_of"
+
+
+def gpu_twins(name, pairs=500, out_root=WL, base_root=None, tokenizer_path=None):
+    """T147 (10-08): a workload whose every second request repeats the previous request's two documents with ANOTHER request's
+    question, so its document prefix is in vLLM's own GPU prefix cache at reuse distance one. Rows interleave original, twin,
+    original, twin: index 2i is hiloc4800L's request i unchanged, index 2i+1 its twin, carrying TWIN_FIELD = i and
+    shared_prefix_tokens = the tokens of the common prefix as served (BOS included). The twin's query is request (i + pairs)'s,
+    so it differs from the original's; its prompt is make_prompt's template on the same documents."""
+    from transformers import AutoTokenizer
+    rows, man = load_base(base_root or (out_root if os.path.exists(os.path.join(out_root, BASE)) else WL))
+    if 2 * pairs > len(rows):
+        raise ValueError(f"{pairs} pairs need {2 * pairs} base requests; hiloc4800L has {len(rows)}")
+    tok = AutoTokenizer.from_pretrained(tokenizer_path or os.path.join(REPO, man["serving_model_tokenizer"]))
+    out, shared, lens = [], [], []
+    for i in range(pairs):
+        r = rows[i]
+        cut = r["prompt"].rfind("Question:")
+        prefix = r["prompt"][:cut]
+        q2 = rows[i + pairs]["query"]
+        if q2 == r["query"]:
+            raise ValueError(f"request {i + pairs} asks request {i}'s question; pick another pairing")
+        twin_prompt = prefix + f"Question: {q2}\nAnswer:"
+        n_shared = len(tok(prefix, add_special_tokens=True)["input_ids"])
+        out.append(dict(r))
+        out.append({"prompt": twin_prompt, "prefix_key": r["prefix_key"], "doc_ids": r["doc_ids"], "query": q2,
+                    TWIN_FIELD: i, "shared_prefix_tokens": n_shared})
+        shared.append(n_shared)
+        lens.append(len(tok(twin_prompt, add_special_tokens=True)["input_ids"]))
+    od = os.path.join(out_root, name)
+    os.makedirs(od, exist_ok=True)
+    with open(os.path.join(od, "requests.jsonl"), "w") as f:
+        for r in out:
+            f.write(json.dumps(r) + "\n")
+    m = dict(man)
+    if tokenizer_path and not tokenizer_path.rstrip("/").endswith(man["serving_model_tokenizer"].rstrip("/")):
+        m["serving_model_tokenizer"] = tokenizer_path          # the same model given by another path is not another tokenizer
+    m.update({"name": name, "n_requests": len(out), "pairs": pairs, "derived_from": BASE,
+              "measured_mean_input_tokens": st.mean(lens), "measured_max_input_tokens": max(lens),
+              "mean_shared_prefix_tokens": st.mean(shared), "min_shared_prefix_tokens": min(shared), "max_shared_prefix_tokens": max(shared),
+              "note": "T147: hiloc4800L's requests 0..pairs-1, each followed by a twin on the same documents with request (i + pairs)'s "
+                      "question; the twin's document prefix is in the GPU prefix cache at reuse distance one"})
+    json.dump(m, open(os.path.join(od, "manifest.json"), "w"), indent=1)
+    return m
+
+
 def verify(name, root=WL):
     base, _ = load_base(root)
     rows = [json.loads(l) for l in open(os.path.join(root, name, "requests.jsonl")) if l.strip()]
@@ -100,9 +146,18 @@ def main(argv):
     ap.add_argument("--out-root", default=WL)
     ap.add_argument("--tokenizer", help="cut with this tokenizer (a path or a cached hub id) instead of hiloc4800L's; recorded in the manifest")
     ap.add_argument("--verify")
+    ap.add_argument("--gpu-twins", type=int, metavar="PAIRS", help="T147: derive <name> as PAIRS (original, twin) pairs of hiloc4800L's first PAIRS requests")
+    ap.add_argument("--base-root", help="where hiloc4800L lives when deriving into another root (a worktree without the big files)")
     a = ap.parse_args(argv)
     if a.verify:
         print(json.dumps(verify(a.verify, a.out_root)))
+        return 0
+    if a.gpu_twins:
+        if not a.name:
+            ap.error("name required")
+        m = gpu_twins(a.name, a.gpu_twins, a.out_root, a.base_root, a.tokenizer)
+        print(json.dumps({k: m[k] for k in ("name", "n_requests", "pairs", "mean_shared_prefix_tokens", "min_shared_prefix_tokens",
+                                             "max_shared_prefix_tokens", "measured_mean_input_tokens", "measured_max_input_tokens")}))
         return 0
     if not a.name or not a.target:
         ap.error("name and target required")
