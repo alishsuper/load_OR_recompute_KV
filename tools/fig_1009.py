@@ -41,6 +41,7 @@ RUNG2, T97REG = RN + "rung2_externality_by_queue_2026-10-04.md", "docs/notes/t97
 T96, ANATOMY = RN + "t96_qwen_pagecache_2026-09-20.md", RN + "load_anatomy_2026-10-05.md"
 T143 = RN + "t143_qwen_evicted_coin_2026-10-06.md"
 FIVE = RN + "five_terms_estimates_2026-10-07.md"
+PERREQ = RN + "five_terms_per_request_2026-10-08.md"      # 10-08: the per-request arithmetic and the floors' evidence
 T142, T144, T145 = (RN + "t142_llama3_coin_2026-10-06.md", RN + "t144_llama2_light_coin_2026-10-07.md",
                     RN + "t145_llama2_idle_coin_2026-10-07.md")
 T141B = RN + "t141b_a100_result_2026-10-06.md"
@@ -63,7 +64,7 @@ SERIES_C = {"Llama-2, 3090 x2": LLAMA_C, "Qwen2.5, 3090": QWEN_C, "Qwen2.5, A100
 # the rule against LMCache's own fixed threshold K=4096, Llama-2, five sessions (T131's four, T133's fifth), ms of mean TTFT
 RULE_MINUS_K = {"anchor": (-498, -799, -589, -587, -629), "deep": (-3787, -3634, -4190, -3809, -4110)}
 RULE_MEAN = {"anchor": -620, "deep": -3906}
-# load - recompute, ms of TTFT, anchor load: (session 1 B=4, session 1 B=8, session 2 B=4, session 2 B=8), by hit length.
+# load - recompute, ms of TTFT, busy load: (session 1 B=4, session 1 B=8, session 2 B=4, session 2 B=8), by hit length.
 # Rows as printed in the two notes' anchor tables; 1,536 and 3,328 appear in two workloads each and are kept apart.
 LLAMA = [(768, (26, 60, -13, 39)), (1536, (66, 136, -126, 28)), (1536, (361, 169, 422, 261)), (3328, (2400, 212, 818, 623)),
          (3328, (1411, 1592, 694, 1082)), (3840, (2765, 1106, 1442, 1170)), (6656, (735, 1020, 420, 1470)),
@@ -74,16 +75,16 @@ QWEN = [(768, (-109, -155, -151, -157)), (1536, (-278, -285, -466, -318)), (1536
 # 10-07 (the user's go): Llama-3-8B on Llama-2's two GPUs, the same table made by the same function (the T142 note's addendum)
 LLAMA3 = [(1536, (-352, -383, -400, -352)), (3328, (-494, -771, -788, -732)), (3328, (-808, -677, -745, -836)),
           (6656, (-1631, -1456, -1140, -1471))]                                                # T142
-LLAMA3_C = A100_C                  # categorical slot 3: the A100 is not on slide 10, Llama-3 is that slide's third model
-# 10-07 (the user's go): slide 9 shows the coin's own measurement across the state of one drive instead of the computed
+LLAMA3_C = A100_C                  # categorical slot 3: the A100 is not on slide 12, Llama-3 is that slide's third model
+# 10-07 (the user's go): slide 11 shows the coin's own measurement across the state of one drive instead of the computed
 # crossing. Llama-2, long hits (3,328 / 6,656 tokens), B=4, the page cache evicted so every load read the device; per state,
 # two sessions: LMCache's retrieve cost per token on the loaded SSD hits (median), the recompute price the engine read, and
 # the TTFT gap loaded - recomputed per hit token (T145: the idle drive; T144: the light load and its anchor control).
 STATE = [("drive idle", "one in flight, 15 s apart", (189, 193), (233, 234), (-13, -16), "a tie"),
          ("light load", "one in flight, 8 s apart", (327, 309), (233, 234), (91, 85), "recompute ahead"),
-         ("anchor load", "up to 8 in flight", (408, 439), (438, 359), (280, 339), "recompute ahead")]
+         ("busy load", "up to 8 in flight", (408, 439), (438, 359), (280, 339), "recompute ahead")]
 SHORT_LIGHT = {"load": (145, 146), "rec": (146, 147), "g": (-15, -21)}                         # T144: hits 1,536 / 3,328
-# the rule minus LMCache's own threshold K=4096, ms of mean TTFT, per session: (anchor load, deep waiting)
+# the rule minus LMCache's own threshold K=4096, ms of mean TTFT, per session: (busy load, deep waiting)
 RULE_K = [("two documents per request", "long hits, one or two documents; 5 sessions", (-498, -799, -589, -587, -629), (-3787, -3634, -4190, -3809, -4110), -620, -3906),
           ("conversations (ShareGPT-shaped)", "mixed hit lengths; 3 sessions", (31, -122, -29), (361, -460, -99), -40, -66),
           ("production trace (Mooncake)", "197 session hits per 1,000; 3 pairs per load", (165, 107, 104), (-822, -1505, 510), 125, -606)]   # 10-05: all four sessions
@@ -91,33 +92,38 @@ RULE_K = [("two documents per request", "long hits, one or two documents; 5 sess
 # share of requests longer than an 8k window (all in %), requests in the trace
 TRACES = [("conversation trace", "12,031 requests", 81, 18, 46, "18 %"), ("tool-agent trace", "23,608 requests", 94, 6, 23, "5-6 %")]
 
-SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_roofline": [ROOF, FIVE],
-           "08_the_price_follows_the_batch": [T130, T125], "09_the_paths_cross": [ROOF, T130, T131, T136, T144, T145],
-           "10_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143, T142, T144, T145],
-           "11_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
-           "12_the_rule_on_three_workloads": [T133, T139, T97], "13_where_production_reuse_lives": [T97REG],
-           "07_limits_and_next": [T131, ROOF, T125, T144, T145, T141B]}
+SOURCES = {"03_the_setup": [ROOF, T131, T115], "04_the_floors": [ROOF, FIVE, PERREQ], "05_roofline": [ROOF, FIVE],
+           "06_per_request": [PERREQ, FIVE],
+           "10_the_price_follows_the_batch": [T130, T125], "11_the_paths_cross": [ROOF, T130, T131, T136, T144, T145],
+           "12_a_coin_per_hit": [T136, T137, T140, T96, ANATOMY, T143, T142, T144, T145],
+           "13_deciding_pays_where_the_gap_is": [T131, T125, ROOF, T133],
+           "14_the_rule_on_three_workloads": [T133, T139, T97], "15_where_production_reuse_lives": [T97REG],
+           "09_limits_and_next": [T131, ROOF, T125, T144, T145, T141B]}
 
 
 # ------------------------------------------------------------------------------------------------------ slides and header
 SLIDES = {1: ("01_the_question", "the question"), 2: ("02_the_model", "the model"), 3: ("03_the_setup", "what we ran"),
-          4: ("04_roofline", "roofline and measured"), 5: ("05_proposition_1", "proposition 1"),
-          6: ("06_proposition_2", "proposition 2"), 7: ("07_limits_and_next", "where we are, and next"),
-          8: ("08_the_price_follows_the_batch", "appendix · proposition 1: evidence"),
-          9: ("09_the_paths_cross", "appendix · proposition 1: evidence"),
-          10: ("10_a_coin_per_hit", "appendix · proposition 1: the direct test"),
-          11: ("11_deciding_pays_where_the_gap_is", "appendix · proposition 2: evidence"),
-          12: ("12_the_rule_on_three_workloads", "appendix · proposition 2: evidence"),
-          13: ("13_where_production_reuse_lives", "appendix · the workload question")}
+          4: ("04_the_floors", "the five terms: floors"), 5: ("05_roofline", "the five terms: measured"),
+          6: ("06_per_request", "the five terms: per request"),
+          7: ("07_proposition_1", "proposition 1"), 8: ("08_proposition_2", "proposition 2"),
+          9: ("09_limits_and_next", "where we are, and next"),
+          10: ("10_the_price_follows_the_batch", "appendix · proposition 1: evidence"),
+          11: ("11_the_paths_cross", "appendix · proposition 1: evidence"),
+          12: ("12_a_coin_per_hit", "appendix · proposition 1: the direct test"),
+          13: ("13_deciding_pays_where_the_gap_is", "appendix · proposition 2: evidence"),
+          14: ("14_the_rule_on_three_workloads", "appendix · proposition 2: evidence"),
+          15: ("15_where_production_reuse_lives", "appendix · the workload question")}
 # 10-08 16:30 (the user's go): thirty minutes and two professors -- the MAIN deck is the question, the model, the setup, the five
-# terms and the two propositions AS IDEAS (slides 1-7, no experiment data); every evidence slide moves to an APPENDIX (8-13),
-# unchanged, for the question "have you tested it?" and for the next meeting. The proposition slides say in words that the test
-# exists (TESTED_P1/2). The evidence stays banked and tested here, so the next deck is a reorder, not a rebuild.
-MAIN = 7
+# terms and the two propositions AS IDEAS (no experiment data); every evidence slide moves to an APPENDIX, unchanged, for the
+# question "have you tested it?" and for the next meeting. The proposition slides say in words that the test exists (TESTED_P1/2).
+# 10-08 20:45 (the user's go): the five-terms slide becomes three -- the floors and how each is computed (4), the terms measured
+# per token (5, the former slide 4), the terms per request for one 6,656-token hit (6): per token and per request answer
+# different questions, and the floors deserve their own explanation. Main deck 1-9, appendix 10-15. "Anchor load" is "busy load".
+MAIN = 9
 # 10-08 (the user's go): proposition 3's two slides (the proposition and its first, exploratory measurement) are dropped -- the
 # deck shows the two propositions with replicated evidence; what one load costs the others stays on the last slide as the open
 # question. 15 slides -> 13.
-DECK_SLIDES = 13
+DECK_SLIDES = 15
 
 
 def shead(s, n, title, sub):
@@ -171,16 +177,16 @@ SETUP = (("Hardware", ["two RTX 3090 GPUs, PCIe gen4 x8, no NVLink",
                      "Qwen2.5-7B on one GPU: KV nine times smaller",
                      "(grouped-query attention)"]),
          ("Workload", ["cached hits of 6,656 tokens (Llama) and 3,328 (Qwen)",
-                       "four states: idle, light, the anchor load (bursts up to 8),",
+                       "four states: idle, light, the busy load (bursts up to 8),",
                        "deep waiting (bursts up to 32); 1,000 requests per arm under load"]))
 # 10-08 18:40 (the user's go): the main deck shows no comparison, so the three-arm band (shipped / fixed threshold / our rule)
 # leaves this slide for the appendix slides that use it; in its place, how slide 4's five terms are measured.
 MEASURE = (("Inside the engine, per request", ["each term timed where it happens: prefill on the",
                                                 "GPU, load from the tier, decision in the scheduler"], SLATE),
-           ("Four states of the machine", ["idle and light (one in flight), the anchor load",
+           ("Four states of the machine", ["idle and light (one in flight), the busy load",
                                            "(bursts up to 8), deep waiting (bursts up to 32)"], AMBER),
            ("Against its floor", ["each term beside the roofline of the link or the",
-                                  "GPU it runs on; the hit rate reported beside it"], GREEN))
+                                  "GPU it runs on, from idle to deep waiting"], GREEN))
 
 
 def fig_03(out):
@@ -212,25 +218,24 @@ def ratio(pair, floor):
 
 
 # 10-07 (the user's go): slide 4 shows the FIVE terms the professors asked for on 09-21, each from idle to deep waiting, average AND
-# tail AND the worst request, beside its roofline floor, with the hit rate the 09-30 minutes ask for (FIVE: the note's slide table).
+# tail AND the worst request, beside its roofline floor (FIVE: the note's slide table). The hit-rate row left on 10-08 (the user).
 # Per request, pooled over each state's two sessions: (mean, P90, max). Llama-2 states: idle T145, light T144, anchor T144's control,
 # deep waiting T136 (page cache on).
-FIVE_STATES = (("idle", "one in flight, 15 s apart"), ("light", "one in flight, 8 s apart"), ("anchor load", "up to 8 offered"),
+FIVE_STATES = (("idle", "one in flight, 15 s apart"), ("light", "one in flight, 8 s apart"), ("busy load", "up to 8 offered"),
                ("deep waiting", "up to 32 offered"))
 FIVE_REC = ((222, 230, 234), (223, 230, 234), (272, 302, 461), (277, 314, 469))                  # us/token
 FIVE_SSD = ((220, 396, 524), (322, 494, 675), (655, 1450, 1964), (667, 1643, 2025))             # us/token
 FIVE_DEC = ((2.82, 3.71, 6.97), (2.77, 3.59, 4.92), (6.44, 10.27, 25.34), (5.97, 9.23, 26.39))  # ms per request
 FIVE_LOOKUP = (None, None, "1.09", "1.18-1.21")             # LMCache's lookup alone, mean ms (T146's never-load arms)
-FIVE_HIT = ((50, 1, 5), (50, 1, 5), (57, 2, 6), (57, 2, 6))  # % of requests with a cached prefix beyond the GPU; CPU part, GPU part
 FIVE_FLOOR = {"rec": 144, "ssd": 85.9, "cpu": 19.5, "gpu": (0.28, 6.4)}
 
 
-def fig_04(out):
+def fig_05(out):
     """The five terms of the model, Llama-2-7B on the two 3090s, per state: mean / P90 per request, the mean as a multiple of the
-    roofline floor and the worst request; the hit rate per tier; Qwen2.5 in the right column."""
-    s = Svg("Slide 4: the five terms, roofline and measured -- recompute, SSD load, CPU load, GPU hit and decision time per request, "
+    roofline floor and the worst request; Qwen2.5 in the right column."""
+    s = Svg("Slide 5: the five terms, roofline and measured -- recompute, SSD load, CPU load, GPU hit and decision time per request, "
             "from idle to deep waiting, mean, P90 and the worst request, beside each term's idle roofline floor; Llama-2, and Qwen2.5 aside")
-    shead(s, 4, "The five terms, roofline and measured: from idle to deep waiting",
+    shead(s, 5, "The five terms, roofline and measured: from idle to deep waiting",
           "Llama-2-7B on two RTX 3090s, hits of 3,328 / 6,656 tokens. Cell: mean / P90 per request; below, mean over floor and the worst.")
     XT, XF, XS, CW = 40, 236, 332, 164                     # term column, floor column, first state column, state column width
     xs = [XS + k * CW for k in range(4)]
@@ -279,21 +284,19 @@ def fig_04(out):
             fit(s, x, r + 36, f"LMCache alone {lk}", 11, right=x + CW - 8, fill=MUTED)
     r += 72
     s.line(XT, r - 22, xs[-1] + CW - 10, r - 22, GRID, 1)
-    row_label(r, "hit rate", "% of requests")
-    for x, (h, c, gp) in zip(xs, FIVE_HIT):
-        fit(s, x, r, f"{h} % hit", 14, right=x + CW - 8, fill=INK, weight="bold")
-        fit(s, x, r + 18, f"on SSD 99, CPU {c}, GPU {gp} %", 12, right=x + CW - 8, fill=MUTED)
-    fit(s, XT, r + 44, "Idle, light and anchor: every load read the device. Deep waiting: page cache on, the device served 0.79-0.82 of the bytes.",
+    # 10-08 21:00 (the user): the hit-rate row is dropped -- at a hit, load or recompute depends on the two paths' times alone;
+    # the hit rate only weights an aggregate claim this deck does not make. (The spoken answer if asked: about half the requests
+    # had a hit, almost all on the SSD.)
+    fit(s, XT, r, "Idle, light and busy: every load read the device. Deep waiting: page cache on, the device served 0.79-0.82 of the bytes.",
         11, right=1000, fill=MUTED)
     # Qwen2.5, the other model, in the right column
     card(s, 1010, 120, 230, 400, QWEN_C, tint=0.06)
     label(s, 1026, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1232)
-    para(s, 1026, 172, ["anchor load / deep waiting,", "mean / P90 per request", "",
+    para(s, 1026, 172, ["busy load / deep waiting,", "mean / P90 per request", "",
                         "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
                         "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
-                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms", "",
-                        "75 % hit; of those, SSD 67,", "  CPU 41, GPU 3 %"], size=13, lh=19, right=1232)
-    para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the anchor load, its P90 to 16.9x.",
+                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms"], size=13, lh=19, right=1232)
+    para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
                       "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
          size=13, lh=18, right=1240, fill=INK)
     footer(s, 700, "Five terms, idle to deep waiting, average and tail: the SSD load moves most; two terms still owe a timer.", 15, fill=INK)
@@ -321,10 +324,10 @@ def slope_panel(s, x0, x1, y0, y1, data, xlabels, title, vmax=450):
         fit(s, xb + 12, ys(sum(ends) / len(ends)) + 4, f"{name}: {rng(min(ends), max(ends))}", 12, right=x1 + 40, fill=INK)
 
 
-def fig_08(out):
-    s = Svg("Slide 8: the recompute price follows the batch, not the offered load -- per-token prefill time per session, "
+def fig_10(out):
+    s = Svg("Slide 10: the recompute price follows the batch, not the offered load -- per-token prefill time per session, "
             "Llama-2 and Qwen2.5 on the 3090s and Qwen2.5 on the A100")
-    shead(s, 8, "Proposition 1, evidence: the price per token follows the batch",
+    shead(s, 10, "Proposition 1, evidence: the price per token follows the batch",
           "Prefill time per token that one request experiences, us/token; each line is one session. Not the offered load.")
     slope_panel(s, 110, 600, 150, 540, BATCH, ("B=4", "B=8"), "BATCH 4 -> 8, AT THE SAME OFFERED LOAD")
     slope_panel(s, 720, 1210, 150, 540, OFFERED, ("bursts up to 8", "up to 32"), "OFFERED LOAD 8 -> 32, AT B=4")
@@ -336,13 +339,13 @@ def fig_08(out):
 
 
 # ====================================================================== 7: the paths cross
-def fig_09(out):
+def fig_11(out):
     """Llama-2 across the state of ONE drive, the coin deciding each hit (T145 idle, T144 light and its anchor control): per
     state, LMCache's own retrieve cost per token on the loaded SSD hits against the recompute price the engine read, and under
     the axis the TTFT gap per hit token. 10-07 (the user's go): replaces the computed crossing (ROOF floors, K=4096 arms, T130)."""
-    s = Svg("Slide 9: the gap opens with the drive's state -- Llama-2 long hits, B=4, every load read from the device: with the "
-            "drive idle a load ties a recompute, with one request every 8 s it loses, at the anchor load it loses more")
-    shead(s, 9, "Proposition 1, evidence: the gap opens with the drive's state",
+    s = Svg("Slide 11: the gap opens with the drive's state -- Llama-2 long hits, B=4, every load read from the device: with the "
+            "drive idle a load ties a recompute, with one request every 8 s it loses, at the busy load it loses more")
+    shead(s, 11, "Proposition 1, evidence: the gap opens with the drive's state",
           "Llama-2-7B on two RTX 3090s, B=4, hits of 3,328 / 6,656 tokens, every load read from the device: us per token.")
     X0, X1, Y0, Y1, VMAX = 130, 800, 140, 480, 500
     xs3 = [X0 + 80, (X0 + X1) / 2, X1 - 80]
@@ -386,20 +389,20 @@ def fig_09(out):
     para(s, 1026, 352, ["floors: load 9.4, recompute", "196.0 us/token; the rule", "loaded every hit: 0 recompute",
                         "decisions (sessions 3, 4)"], size=13, lh=20, right=1232)
     para(s, 40, 618, ["Idle, a load costs less per token than a recompute (189-193 against 233-234) and the request's TTFT only ties. With one request every",
-                      "8 s the drive is still storing the last hit when the next load arrives: a load costs 309-327 and loses by 85-91 us per hit token. At the anchor load it loses by 280-339."],
+                      "8 s the drive is still storing the last hit when the next load arrives: a load costs 309-327 and loses by 85-91 us per hit token. At the busy load it loses by 280-339."],
          size=13, lh=19, right=1240, fill=INK)
     takeaway(s, "The same hit, three states of one drive: a tie idle, a loss under load. The faster path is the drive's state, not the hit's length.")
     write(s, out)
 
 
 # ====================================================================== 8: a coin per hit
-def fig_10(out):
-    """A coin per hit (T136 Llama-2, T137 / T140 Qwen2.5): load minus recompute by hit length at the anchor load. Per length:
+def fig_12(out):
+    """A coin per hit (T136 Llama-2, T137 / T140 Qwen2.5): load minus recompute by hit length at the busy load. Per length:
     the range over two sessions x two batches (a thin bar) and their mean (a dot), a line through the means."""
-    s = Svg("Slide 10: a coin per hit -- load minus recompute by hit length at the anchor load; Qwen2.5 and Llama-3 below zero at "
+    s = Svg("Slide 12: a coin per hit -- load minus recompute by hit length at the busy load; Qwen2.5 and Llama-3 below zero at "
             "every length, Llama-2 at or above zero at every length, every gap growing with the hit")
-    shead(s, 10, "Proposition 1, the direct test: a coin decides each hit",
-          "Every cache hit is loaded or recomputed by a coin on the request. Anchor load, mean TTFT of loaded minus recomputed hits, ms.")
+    shead(s, 12, "Proposition 1, the direct test: a coin decides each hit",
+          "Every cache hit is loaded or recomputed by a coin on the request. Busy load, mean TTFT of loaded minus recomputed hits, ms.")
     X0, X1, Y0, Y1 = 150, 900, 150, 530
     VMIN, VMAX, XMAX = -3000, 3000, 8400
     xs = lambda n: X0 + (X1 - X0) * n / XMAX
@@ -463,17 +466,17 @@ def fig_10(out):
 
 
 # ====================================================================== 10: deciding pays where the gap is
-def fig_11(out):
-    s = Svg("Slide 11: the rule against LMCache's fixed threshold, five Llama-2 sessions at two loads, Qwen ties; and the cost of "
+def fig_13(out):
+    s = Svg("Slide 13: the rule against LMCache's fixed threshold, five Llama-2 sessions at two loads, Qwen ties; and the cost of "
             "deciding on the 3090 and the A100")
-    shead(s, 11, "Proposition 2, evidence: deciding pays where the gap is large",
+    shead(s, 13, "Proposition 2, evidence: deciding pays where the gap is large",
           "Our rule minus LMCache's fixed threshold (K = 4,096 tokens), mean TTFT per session, ms; below zero, the rule is faster.")
     X0, X1, Y0, Y1, VMIN = 150, 760, 140, 500, -4500
     ys = lambda v: Y0 + (Y1 - Y0) * v / VMIN
     for t in (0, -1000, -2000, -3000, -4000):
         s.line(X0, ys(t), X1, ys(t), INK if t == 0 else GRID, 2 if t == 0 else 1)
         fit(s, X0 - 8, ys(t) + 4, f"{t:,}", 11, left=X0 - 80, anchor="end", fill=MUTED)
-    cols = {"anchor": (X0 + 150, ANCHOR_C, "anchor load"), "deep": (X1 - 150, DEEP_C, "deep waiting")}
+    cols = {"anchor": (X0 + 150, ANCHOR_C, "busy load"), "deep": (X1 - 150, DEEP_C, "deep waiting")}
     for key, (x, c, lab) in cols.items():
         centered(s, x, Y1 + 24, lab, 13, x - 110, x + 110, fill=INK, weight="bold")
         for k, v in enumerate(RULE_MINUS_K[key]):
@@ -484,7 +487,7 @@ def fig_11(out):
     fit(s, X0, Y1 + 50, "each dot is one session (five sessions, one sign); the line is their mean", 12, right=X1, fill=MUTED)
     card(s, 830, 130, 410, 170, SLATE, tint=0.05)
     label(s, 850, 156, "SMALL GAP: A TIE", MUTED, size=10, right=1230)
-    para(s, 850, 182, ["Qwen2.5, whose paths never come close: rule minus", "LMCache as shipped +37 ms at the anchor load and",
+    para(s, 850, 182, ["Qwen2.5, whose paths never come close: rule minus", "LMCache as shipped +37 ms at the busy load and",
                        "+26 ms under deep waiting in session 5; a tie in", "every session. Deciding buys nothing there."],
          size=13, lh=20, right=1232)
     card(s, 830, 316, 410, 184, GREEN, tint=0.05)
@@ -492,7 +495,7 @@ def fig_11(out):
     para(s, 850, 368, ["the lookup, worker side: 0.82-1.00 ms", "the rule, scheduler side: 2.6-3.8 ms mean,",
                        "worst 25-39 ms per session", "A100: 0.81-0.88 ms vs 0.52-0.58 on the 3090",
                        "box -- slower, the lookup is host-bound"], size=13, lh=20, right=1232)
-    para(s, 40, 590, ["Under deep waiting the gap between the paths is seconds, and the rule gains 3.9 s on the mean; at the anchor load the",
+    para(s, 40, 590, ["Under deep waiting the gap between the paths is seconds, and the rule gains 3.9 s on the mean; at the busy load the",
                       "gap is smaller and so is the gain. Deciding costs milliseconds, and on a faster GPU its share of what it saves grows."],
          size=13, lh=19, right=1240, fill=INK)
     takeaway(s, "The rule wins in every Llama session and ties on Qwen: the gain tracks the gap, as proposition 2 predicts.")
@@ -500,15 +503,15 @@ def fig_11(out):
 
 
 # ====================================================================== 11: the rule on three workloads
-def fig_12(out):
+def fig_14(out):
     """The rule minus K=4096 on three workloads (Llama-2, B=4): one dot per session, a tick at the mean, per load."""
-    s = Svg("Slide 12: the rule against LMCache's fixed threshold K=4096 on three workloads, Llama-2 -- one dot per session at the "
-            "anchor load and under deep waiting; ahead on two-document prompts in five of five sessions, a tie at the anchor on "
+    s = Svg("Slide 14: the rule against LMCache's fixed threshold K=4096 on three workloads, Llama-2 -- one dot per session at the "
+            "busy load and under deep waiting; ahead on two-document prompts in five of five sessions, a tie at the busy load on "
             "conversations and the production trace, and no stable sign on the trace under deep waiting")
-    shead(s, 12, "Proposition 2, evidence: the rule against a fixed threshold, three workloads",
+    shead(s, 14, "Proposition 2, evidence: the rule against a fixed threshold, three workloads",
           "Llama-2-7B, B=4. Mean TTFT of the rule minus LMCache's own threshold K=4096, ms; one dot per session, the tick is the mean.")
     rows_y = [250, 360, 470]
-    panels = [("anchor load (8 offered)", 330, 720, -1000, 500, (-1000, -500, 0, 500), 2),
+    panels = [("busy load (8 offered)", 330, 720, -1000, 500, (-1000, -500, 0, 500), 2),
               ("deep waiting (32 offered)", 800, 1230, -5000, 1000, (-5000, -4000, -3000, -2000, -1000, 0, 1000), 3)]
     for i, (name, sub, _a, _d, _ma, _md) in enumerate(RULE_K):
         fit(s, 40, rows_y[i] - 4, name, 14, right=310, fill=INK, weight="bold")
@@ -536,7 +539,7 @@ def fig_12(out):
     centered(s, (330 + 720) / 2, 562, "rule faster  <-  ->  rule slower", 11, 330, 720, fill=MUTED)
     centered(s, (800 + 1230) / 2, 562, "rule faster  <-  ->  rule slower", 11, 800, 1230, fill=MUTED)
     para(s, 40, 606, ["Long hits from two-document prompts: the rule is ahead of the fixed threshold in 5 of 5 sessions at both loads (-620 and -3,906 on the mean).",
-                      "Mixed, mostly shorter hits (conversations, a production trace): a tie at the anchor load. Under deep waiting the trace has no stable sign on the",
+                      "Mixed, mostly shorter hits (conversations, a production trace): a tie at the busy load. Under deep waiting the trace has no stable sign on the",
                       "mean (-822, -1,505, +510); its P95 is lower in all three sessions (-5,629, -3,984, -743). The two panels have different scales."],
          size=13, lh=19, right=1240, fill=INK)
     # 10-05 (the user's go): T97's fourth session went the other way under deep waiting (+510); "wins where the drive is busy" on the trace left the slide
@@ -549,12 +552,12 @@ def fig_12(out):
 HOT_C, SESSION_C = "#c3c9d1", "#256abf"      # emphasis: the part the tiers decide about in the deck's dark ordinal blue, the rest gray
 
 
-def fig_13(out):
+def fig_15(out):
     """Where the reuse lives in two production traces (Mooncake FAST'25): hits that are only a hot prefix (the GPU keeps it)
     against requests that reuse their own session's earlier turns (what the tiers decide about)."""
-    s = Svg("Slide 13: where prefix reuse lives in two production traces -- 81 and 94 percent of hits are a hot system prompt the GPU "
+    s = Svg("Slide 15: where prefix reuse lives in two production traces -- 81 and 94 percent of hits are a hot system prompt the GPU "
             "keeps; 18 and 6 percent of requests reuse their own session's earlier turns, which is what the tiers decide about")
-    shead(s, 13, "What to cache, and where: two production traces",
+    shead(s, 15, "What to cache, and where: two production traces",
           "Mooncake's published serving traces (prefix-block ids per request, no text). Share of each trace, percent.")
     X0, X1 = 330, 1010
     xs = lambda v: X0 + (X1 - X0) * v / 100.0
@@ -586,7 +589,7 @@ def fig_13(out):
 # 10-08 16:30 (the user's go): the closing slide of a main deck that shows no experiment data says, in words, what is measured
 # (slide 4; the two propositions' tests, appendix), what is not yet, and what runs next. No measurement on it: the professors
 # read the five terms and the two ideas, the numbers wait for the next meeting. Its sources stay the notes it summarises.
-MEASURED = ["The five terms from idle to deep waiting on this box (slide 4): recompute, the SSD load and the decision are measured;",
+MEASURED = ["The five terms from idle to deep waiting on this box (slides 4-6): recompute, the SSD load and the decision are measured;",
             "  the CPU load and the GPU hit stand at their floors tonight -- the arms that measure them are running.",
             "Proposition 1, tested: a coin decides each hit on two models across the drive's state; the faster path is the model's",
             "  and the state's, never the hit's length (appendix).",
@@ -602,10 +605,10 @@ NEXT = [("The CPU-load and GPU-hit terms, measured", "running tonight: twins for
         ("A state where loading wins on Llama-2", "a faster drive or a smaller write stream; idle, a load already costs less")]
 
 
-def fig_07(out):
-    s = Svg("Slide 7: where we are and what comes next -- what is measured (in words), what is not yet, the next experiments; "
+def fig_09(out):
+    s = Svg("Slide 9: where we are and what comes next -- what is measured (in words), what is not yet, the next experiments; "
             "the evidence itself is the appendix")
-    shead(s, 7, "Where we are, and what comes next",
+    shead(s, 9, "Where we are, and what comes next",
           "What is measured, what is not yet, and what runs next; the figures behind every line are in the appendix, for the next meeting.")
     card(s, 40, 110, 1200, 182, GREEN, tint=0.06)
     label(s, 60, 136, "MEASURED", MUTED, size=11, right=400)
@@ -623,22 +626,110 @@ def fig_07(out):
     write(s, out)
 
 
+# ====================================================================== 4: the floors (10-08, the user's go)
+# A roofline floor is the best time a term can take on idle hardware: work over the peak rate. The peaks are MEASURED on this box
+# (roofline note), so a floor is a fact about the machine and the gap above it is load. Every number: ROOF, FIVE, PERREQ.
+FLOORS = (("recompute", ["144 us per token"],
+           ["14.70 GFLOP per token over two GPUs at 70.6 TFLOPS: 105.0;", "plus 38.9 for the all-reduce between the two GPUs"],
+           ["batch sharing, kernel efficiency"]),
+          ("SSD load", ["85.9 us per token"],
+           ["524,288 bytes of KV per token over 6.11 GB/s, the", "drive's measured sequential read"],
+           ["the waiting reads W_S; the store stream", "competing for the drive"]),
+          ("CPU load", ["19.5 us per token"],
+           ["the same bytes, each GPU taking its half over its own", "13.47 GB/s host-to-GPU link"],
+           ["the wait W_C behind other transfers"]),
+          ("GPU hit", ["0.28 + 6.4 us", "per cached token"],
+           ["one HBM read of the cached KV at 936 GB/s, plus the", "attention the new tokens still compute over it"],
+           ["nothing: every path pays it"]),
+          ("decision", ["none"],
+           ["host software: a round trip to LMCache's index and the", "pricing of three cuts; no hardware rate to divide by"],
+           ["given in ms per request, paid once"]))
+PEAKS = (("GPU matrix multiply", "70.6 of 71 TFLOPS per 3090", GREEN),
+         ("host-to-GPU copy", "13.47 of 15.75 GB/s per link (86 %)", AMBER),
+         ("SSD sequential read", "6.11 of 6.6 GB/s (93 %)", SLATE))
+
+
+def fig_04(out):
+    s = Svg("Slide 4: the five terms, their roofline floors on this box -- what each floor is, how it is computed, what it cannot see; "
+            "the peaks measured on the machine")
+    shead(s, 4, "The five terms: their floors on this box",
+          "A floor is the best time a term can take with nothing in the way: the work over the hardware's peak rate, measured on this machine.")
+    cols = ((40, "TERM"), (200, "FLOOR"), (410, "HOW IT IS COMPUTED"), (900, "WHAT THE FLOOR CANNOT SEE"))
+    for x, name in cols:
+        label(s, x, 138, name, MUTED, size=11, right=1240)
+    s.line(40, 148, 1240, 148, GRID, 1)
+    for i, (term, floor, how, blind) in enumerate(FLOORS):
+        y = 178 + i * 60
+        fit(s, 40, y, term, 15, right=196, fill=INK, weight="bold")
+        para(s, 200, y, floor, size=14, lh=19, right=404, fill=INK, weight="bold")
+        para(s, 410, y, how, size=13, lh=19, right=894)
+        para(s, 900, y, blind, size=13, lh=19, right=1240, fill=MUTED)
+        s.line(40, y + 28, 1240, y + 28, GRID, 0.8)
+    label(s, 40, 500, "THE PEAKS, MEASURED ON THIS BOX", MUTED, size=11, right=700)
+    for k, (name, what, c) in enumerate(PEAKS):
+        x0 = 40 + k * 404
+        rrect(s, x0, 512, 392, 70, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        fit(s, x0 + 18, 540, name, 15, right=x0 + 384, fill=INK, weight="bold")
+        fit(s, x0 + 18, 566, what, 13, right=x0 + 384, fill=INK)
+    para(s, 40, 618, ["The hardware reaches its peaks. What the next slide measures above these floors is load -- waiting and sharing -- not the hardware."],
+         size=14, lh=22, right=1240)
+    takeaway(s, "A floor is the best the hardware can do; what sits above it on the next slide is waiting and sharing, not the hardware.")
+    write(s, out)
+
+
+# ====================================================================== 6: per request (10-08, the user's go)
+# The per-token means of slide 5 times the hit's 6,656 tokens; the decision is paid once per request. PERREQ carries the arithmetic.
+PERREQ_ROWS = (("recompute", "us per token x 6,656", ("1.48 s", "1.48 s", "1.81 s", "1.84 s")),
+               ("SSD load", "us per token x 6,656", ("1.46 s", "2.14 s", "4.36 s", "4.44 s")),
+               ("CPU load", "floor x 6,656", ("0.13 s", "0.13 s", "0.13 s", "0.13 s")),
+               ("GPU hit", "floor x 6,656", ("0.044 s", "0.044 s", "0.044 s", "0.044 s")),
+               ("decision", "paid once per request", ("2.82 ms", "2.77 ms", "6.44 ms", "5.97 ms")))
+
+
+def fig_06(out):
+    s = Svg("Slide 6: the five terms per request for one 6,656-token Llama-2 hit -- the per-token means of slide 5 times the hit length, "
+            "the decision paid once; where the two paths cross")
+    shead(s, 6, "The five terms per request: one 6,656-token hit",
+          "The previous slide's per-token means times the hit's 6,656 tokens; the decision is paid once per request, whatever the length.")
+    xs = (480, 670, 860, 1050)
+    for x, (name, sub) in zip(xs, FIVE_STATES):
+        centered(s, x + 85, 140, name, 14, x, x + 170, fill=INK, weight="bold")
+        centered(s, x + 85, 158, sub, 11, x, x + 170, fill=MUTED)
+    s.line(40, 170, 1240, 170, GRID, 1)
+    for i, (term, sub, vals) in enumerate(PERREQ_ROWS):
+        y = 206 + i * 58
+        fit(s, 40, y, term, 15, right=300, fill=INK, weight="bold")
+        fit(s, 40, y + 19, sub, 11, right=460, fill=MUTED)
+        for x, v in zip(xs, vals):
+            centered(s, x + 85, y + 6, v, 17, x, x + 170, fill=INK)
+        s.line(40, y + 32, 1240, y + 32, GRID, 0.8)
+    card(s, 40, 508, 1200, 118, GREEN, tint=0.06)
+    label(s, 60, 534, "WHERE THE PATHS CROSS", MUTED, size=11, right=700)
+    para(s, 60, 560, ["Idle, loading this hit from the SSD (1.46 s) and recomputing it (1.48 s) cost the same. At the busy load loading costs 4.36 s against 1.81 s: 2.4 times more.",
+                      "The decision is 0.2 to 0.4 % of either path on this hit; on a 256-token hit (57 ms to recompute) the same 6 ms is a tenth."],
+         size=14, lh=24, right=1230)
+    takeaway(s, "Per request the decision is milliseconds against seconds; it matters only on short hits, where the two paths are close.")
+    write(s, out)
+
+
 FIGURES = sorted([
     (SLIDES[1][0] + ".svg", reuse(P.fig_01, 1)),
     (SLIDES[2][0] + ".svg", reuse(P.fig_02, 2)),
     (SLIDES[3][0] + ".svg", fig_03),
     (SLIDES[4][0] + ".svg", fig_04),
-    (SLIDES[5][0] + ".svg", reuse(P.fig_05, 5, TESTED_P1)),
-    (SLIDES[6][0] + ".svg", reuse(P.fig_06, 6, TESTED_P2)),
-    (SLIDES[7][0] + ".svg", fig_07),
-    (SLIDES[8][0] + ".svg", fig_08),
+    (SLIDES[5][0] + ".svg", fig_05),
+    (SLIDES[6][0] + ".svg", fig_06),
+    (SLIDES[7][0] + ".svg", reuse(P.fig_05, 7, TESTED_P1)),
+    (SLIDES[8][0] + ".svg", reuse(P.fig_06, 8, TESTED_P2)),
     (SLIDES[9][0] + ".svg", fig_09),
     (SLIDES[10][0] + ".svg", fig_10),
     (SLIDES[11][0] + ".svg", fig_11),
     (SLIDES[12][0] + ".svg", fig_12),
     (SLIDES[13][0] + ".svg", fig_13),
+    (SLIDES[14][0] + ".svg", fig_14),
+    (SLIDES[15][0] + ".svg", fig_15),
 ])
-NEW = [SLIDES[n][0] for n in (3, 4, 7, 8, 9, 10, 11, 12, 13)]
+NEW = [SLIDES[n][0] for n in (3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15)]
 
 
 def main(argv):
