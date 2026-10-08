@@ -233,6 +233,16 @@ class Deck(unittest.TestCase):
         self.assertIn("exploratory", text, "the closing slide still says the externality reading is exploratory")
         self.assertEqual(f.DECK_SLIDES, 13); self.assertEqual(len(f.FIGURES), 13); self.assertEqual(f.MAIN, 7)
 
+    def test_the_setup_slide_describes_the_measurement_not_the_comparison(self):
+        """User 10-08 18:40: "we don't need the three arms of every session ... we won't show this kind of experiments". The
+        main deck shows the five terms, so slide 3 says how a term is measured and names slide 4's four states."""
+        flat = self.flat["03_the_setup"]
+        for gone in ("THE THREE ARMS", "LMCache, fixed threshold", "our rule prices", "Every result on the next slides", "are the baselines"):
+            self.assertNotIn(gone, flat, gone)
+        for kept in ("HOW A TERM IS MEASURED", "Four states of the machine", "HOW A RESULT IS BANKED", "timed per request inside the engine",
+                     "four states: idle, light, the anchor load (bursts up to 8)", "deep waiting (bursts up to 32)"):
+            self.assertIn(kept, flat, kept)
+
     def test_the_main_deck_is_seven_idea_slides_and_the_evidence_is_the_appendix(self):
         """User 10-08 16:30: thirty minutes -- the first four slides, the two propositions as ideas with no experiment data,
         the results saved for the next meeting. The evidence slides move to an appendix, unchanged; the proposition slides say
