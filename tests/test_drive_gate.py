@@ -33,6 +33,50 @@ KINGSTON = [("08-25", 100, 0, 1500), ("08-26", 100, 15, 1500), ("08-27", 100, 23
             ("08-29", 100, 30, 1500), ("08-30", 100, 21, 1500), ("08-31", 100, 43, 1500)]
 
 
+class BusyDayOrder(unittest.TestCase):
+    """10-08, T147's gate: sar keeps one file per day-of-month and tier_days() ordered the days as STRINGS, so on 10-07 and
+    10-08 the stale 'sa30' (09-30: 10 busy samples, 90 % slow) sorted after '07' and '08' and was read as the latest busy
+    day -- two needless 0.7 TB probes (T146's and T147's gates) on a drive at 86 % of its endurance. The latest busy day
+    is the latest DATE; these pin day_date() and the order tier_days() hands launch_verdict()."""
+    TODAY = __import__("datetime").date(2026, 10, 8)
+
+    def test_a_day_of_month_label_is_the_most_recent_such_date_not_ahead_of_today(self):
+        import datetime as dt
+        self.assertEqual(dg.day_date("08", self.TODAY), dt.date(2026, 10, 8))
+        self.assertEqual(dg.day_date("07", self.TODAY), dt.date(2026, 10, 7))
+        self.assertEqual(dg.day_date("30", self.TODAY), dt.date(2026, 9, 30), "sa30 on 10-08 is September's 30th")
+        self.assertEqual(dg.day_date("09", self.TODAY), dt.date(2026, 9, 9), "a day ahead of today belongs to last month")
+        self.assertEqual(dg.day_date("31", self.TODAY), dt.date(2026, 8, 31), "September has no 31st")
+        self.assertEqual(dg.day_date("01", dt.date(2026, 1, 1)), dt.date(2026, 1, 1))
+        self.assertEqual(dg.day_date("31", dt.date(2026, 1, 1)), dt.date(2025, 12, 31), "the year rolls back too")
+        self.assertEqual(dg.day_date("08-25", self.TODAY), dt.date(2026, 8, 25))
+        self.assertEqual(dg.day_date("12-25", self.TODAY), dt.date(2025, 12, 25), "a month-day ahead of today is last year's")
+        self.assertIsNone(dg.day_date("xx", self.TODAY)); self.assertIsNone(dg.day_date("00", self.TODAY))
+
+    def test_the_gates_of_10_07_and_10_08_launch_once_the_days_are_in_date_order(self):
+        import types
+        fake = types.ModuleType("drive_health")
+        fake.slow_fraction = lambda dev, days: ({"07": (36, 28.0, 857.0), "08": (31, 23.0, 928.0), "30": (10, 90.0, 726.0)}
+                                                if dev == "nvme1n1" else {})
+        saved = sys.modules.get("drive_health")
+        sys.modules["drive_health"] = fake
+        try:
+            rows = dg.tier_days(days=3, today=self.TODAY)
+            two = dg.tier_days(days=2, today=self.TODAY)
+        finally:
+            if saved is not None:
+                sys.modules["drive_health"] = saved
+            else:
+                del sys.modules["drive_health"]
+        self.assertEqual([r[0] for r in rows], ["30", "07", "08"], rows)
+        self.assertEqual([r[0] for r in two], ["07", "08"], two)
+        v, reasons = dg.launch_verdict(rows, SMART_OK, DRAIN_OK)
+        self.assertEqual(v, "LAUNCH", reasons)
+        # the string order that ran on 10-07 and 10-08 read the stale day as the latest one and asked for a probe
+        v, reasons = dg.launch_verdict(sorted(rows), SMART_OK, DRAIN_OK)
+        self.assertEqual(v, "PROBE"); self.assertIn("latest busy day 30 at 90%", "\n".join(reasons))
+
+
 class LaunchVerdict(unittest.TestCase):
     def test_the_crucial_history_launches_every_day_but_the_12th(self):
         for i in range(2, len(CRUCIAL) + 1):

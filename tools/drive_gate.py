@@ -89,12 +89,45 @@ CSV_HEADER = "t,dev,rd_ios,wr_ios,rd_sec,wr_sec,rd_ticks,wr_ticks,io_ticks"
 
 
 # ----------------------------------------------------------------------------------------------- the launch verdict
-def tier_days(days=3, names=("nvme0n1", "nvme1n1")):
-    """[(day, busy_n, slow_pct, mean_mbps)] for the last `days` busy days of THE TIER, whichever kernel name it wore."""
+def day_date(day, today=None):
+    """The calendar date a sar day label names. sar keeps ONE file per day-of-month (sa01..sa31), so a 'DD' label is the
+    most recent such day not after `today`: on 10-08, '30' is 09-30 and '09' is 09-09. A 'MM-DD' label (drive_health's
+    Kingston record) is that day of the current year, or of last year when it lies ahead. None for a label that is no day.
+    Added 10-08: the string order put 'sa30' (09-30: 10 busy samples, 90 % slow) AFTER '07' and '08', so T146's and T147's
+    gates each read the stale day as the latest busy day and ran a needless 0.7 TB probe on a drive at 86 % of its endurance."""
+    import datetime as dt
+    today = today or dt.date.today()
+    p = str(day).split("-")
+    try:
+        if len(p) == 2:
+            m, d = int(p[0]), int(p[1])
+            cand = dt.date(today.year, m, d)
+            return cand if cand <= today else dt.date(today.year - 1, m, d)
+        d = int(p[0])
+        y, m = today.year, today.month
+        for _ in range(13):
+            try:
+                cand = dt.date(y, m, d)
+                if cand <= today:
+                    return cand
+            except ValueError:
+                pass                       # no such day in this month (a 31st in September): look one month back
+            m -= 1
+            if m == 0:
+                m, y = 12, y - 1
+    except (ValueError, TypeError):
+        pass
+    return None
+
+
+def tier_days(days=3, names=("nvme0n1", "nvme1n1"), today=None):
+    """[(day, busy_n, slow_pct, mean_mbps)] for the last `days` busy days of THE TIER, whichever kernel name it wore,
+    in DATE order (day_date), so the last row is the latest busy day and not the largest day number."""
     try:
         import drive_health as dh
     except Exception:
         return []
+    import datetime as dt
     per = {}
     for name in names:
         try:
@@ -103,7 +136,8 @@ def tier_days(days=3, names=("nvme0n1", "nvme1n1")):
                     per[day] = (n, pct, mb)
         except Exception:
             continue
-    rows = [(d, n, pct, mb) for d, (n, pct, mb) in sorted(per.items())]
+    rows = [(d, n, pct, mb) for d, (n, pct, mb) in
+            sorted(per.items(), key=lambda kv: (day_date(kv[0], today) or dt.date.min, str(kv[0])))]
     return rows[-days:]
 
 
