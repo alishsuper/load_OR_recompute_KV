@@ -186,6 +186,10 @@ def _judge(arm, text, n, lmcache=False):
     disk_loads = (_max_counter(text, "term_load_disk") or 0) + (_max_counter(text, "term_load_mixed") or 0)
     cpu_loads = _max_counter(text, "term_load_cpu_only") or 0
     no_disk_load_yet = ("TERM TIMERS ACTIVE" in text) and not ended and disk_loads == 0
+    # 10-09 03:10 (T148 x1, both arms refused at their END for wait_fin_samples=0): an arm with NO disk tier configured
+    # ('local_disk': None) can never sample a finished disk load -- every hit is CPU-resident by design, not by accident (T140's
+    # q6 cells had a disk tier and never reached it; these have none). Keyed on the property, at any point of the arm.
+    no_disk_tier = "'local_disk': None" in text
     pending = f" -- no load has read the SSD yet ({cpu_loads} load(s), all from the CPU tier): nothing to sample; judged at the end of the arm"
     if "STOCK VLLM ARM" in text:
         # T81 (09-11): native vLLM, GPU prefix cache only. Its treatment is the ABSENCE of every tier -- no kv-transfer
@@ -292,7 +296,10 @@ def _judge(arm, text, n, lmcache=False):
             fs = _max_counter(text, "wait_fin_samples") or 0; fp = _max_counter(text, "wait_fin_priced") or 0
             fw = _max_counter(text, "wait_fin_wait_ms") or 0; nd = _max_counter(text, "wait_fin_no_disk") or 0; ov = _max_counter(text, "wait_fin_overlap") or 0
             if n >= 300:
-                if fs == 0 and no_disk_load_yet:
+                if fs == 0 and no_disk_tier:
+                    ok(f"whole loads are timed: wait_fin_samples=0 -- no disk tier ('local_disk': None): the finished-load wait samples "
+                       f"disk loads and has nothing to sample; {cpu_loads} load(s) from the CPU tier")
+                elif fs == 0 and no_disk_load_yet:
                     note(f"whole loads are timed: wait_fin_samples=0{pending}")
                 else:
                     (ok if fs > 0 else fail)(f"whole loads are timed: wait_fin_samples={fs}"
@@ -334,7 +341,13 @@ def _judge(arm, text, n, lmcache=False):
                     (ok if sm <= 0.05 * sd else fail)(f"the tier split reached the scheduler: {sm} of {sd} lookups had no fresh record"
                                                        + ("" if sm <= 0.05 * sd else " -- the side channel is stale or missing; the rule is falling back on most requests"))
                     rs = _max_counter(text, "sched_r_s_mbps") or 0; rc = _max_counter(text, "sched_r_c_mbps") or 0
-                    if rs == 0 and rc == 0 and no_disk_load_yet:
+                    if rs == 0 and rc == 0 and no_disk_tier:
+                        # 10-09 03:12 (T148 x1): no disk tier -> no disk read to time (r_s) and the CPU read path carries no service-rate
+                        # timer on this stack (the rule prices CPU loads at the link rate; the CPU wait is unmeasured, slide 9's NOT YET);
+                        # a coin arm on CPU-resident hits reads 0 / 0 by design. A disk tier present keeps the 09-24 smoke check.
+                        ok(f"the workers measured a service rate for the rule: r_s=0 MB/s r_c=0 MB/s -- no disk tier ('local_disk': None), "
+                           f"nothing to time on the disk path and no CPU-path rate timer on this stack; {cpu_loads} CPU-tier load(s)")
+                    elif rs == 0 and rc == 0 and no_disk_load_yet:
                         note(f"the workers measured a service rate for the rule: r_s=0 MB/s r_c=0 MB/s{pending}")
                     else:
                         (ok if (rs > 0 or rc > 0) else fail)(f"the workers measured a service rate for the rule: r_s={rs} MB/s r_c={rc} MB/s"
