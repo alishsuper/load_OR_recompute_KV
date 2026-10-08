@@ -186,7 +186,7 @@ MEASURE = (("Inside the engine, per request", ["each term timed where it happens
            ("Four states of the machine", ["idle and light (one in flight), the busy load",
                                            "(bursts up to 8), deep waiting (bursts up to 32)"], AMBER),
            ("Against its floor", ["each term beside the roofline of the link or the",
-                                  "GPU it runs on; the hit rate reported beside it"], GREEN))
+                                  "GPU it runs on, from idle to deep waiting"], GREEN))
 
 
 def fig_03(out):
@@ -218,7 +218,7 @@ def ratio(pair, floor):
 
 
 # 10-07 (the user's go): slide 4 shows the FIVE terms the professors asked for on 09-21, each from idle to deep waiting, average AND
-# tail AND the worst request, beside its roofline floor, with the hit rate the 09-30 minutes ask for (FIVE: the note's slide table).
+# tail AND the worst request, beside its roofline floor (FIVE: the note's slide table). The hit-rate row left on 10-08 (the user).
 # Per request, pooled over each state's two sessions: (mean, P90, max). Llama-2 states: idle T145, light T144, anchor T144's control,
 # deep waiting T136 (page cache on).
 FIVE_STATES = (("idle", "one in flight, 15 s apart"), ("light", "one in flight, 8 s apart"), ("busy load", "up to 8 offered"),
@@ -227,13 +227,12 @@ FIVE_REC = ((222, 230, 234), (223, 230, 234), (272, 302, 461), (277, 314, 469)) 
 FIVE_SSD = ((220, 396, 524), (322, 494, 675), (655, 1450, 1964), (667, 1643, 2025))             # us/token
 FIVE_DEC = ((2.82, 3.71, 6.97), (2.77, 3.59, 4.92), (6.44, 10.27, 25.34), (5.97, 9.23, 26.39))  # ms per request
 FIVE_LOOKUP = (None, None, "1.09", "1.18-1.21")             # LMCache's lookup alone, mean ms (T146's never-load arms)
-FIVE_HIT = ((50, 1, 5), (50, 1, 5), (57, 2, 6), (57, 2, 6))  # % of requests with a cached prefix beyond the GPU; CPU part, GPU part
 FIVE_FLOOR = {"rec": 144, "ssd": 85.9, "cpu": 19.5, "gpu": (0.28, 6.4)}
 
 
 def fig_05(out):
     """The five terms of the model, Llama-2-7B on the two 3090s, per state: mean / P90 per request, the mean as a multiple of the
-    roofline floor and the worst request; the hit rate per tier; Qwen2.5 in the right column."""
+    roofline floor and the worst request; Qwen2.5 in the right column."""
     s = Svg("Slide 5: the five terms, roofline and measured -- recompute, SSD load, CPU load, GPU hit and decision time per request, "
             "from idle to deep waiting, mean, P90 and the worst request, beside each term's idle roofline floor; Llama-2, and Qwen2.5 aside")
     shead(s, 5, "The five terms, roofline and measured: from idle to deep waiting",
@@ -285,11 +284,10 @@ def fig_05(out):
             fit(s, x, r + 36, f"LMCache alone {lk}", 11, right=x + CW - 8, fill=MUTED)
     r += 72
     s.line(XT, r - 22, xs[-1] + CW - 10, r - 22, GRID, 1)
-    row_label(r, "hit rate", "% of requests")
-    for x, (h, c, gp) in zip(xs, FIVE_HIT):
-        fit(s, x, r, f"{h} % hit", 14, right=x + CW - 8, fill=INK, weight="bold")
-        fit(s, x, r + 18, f"on SSD 99, CPU {c}, GPU {gp} %", 12, right=x + CW - 8, fill=MUTED)
-    fit(s, XT, r + 44, "Idle, light and busy: every load read the device. Deep waiting: page cache on, the device served 0.79-0.82 of the bytes.",
+    # 10-08 21:00 (the user): the hit-rate row is dropped -- at a hit, load or recompute depends on the two paths' times alone;
+    # the hit rate only weights an aggregate claim this deck does not make. (The spoken answer if asked: about half the requests
+    # had a hit, almost all on the SSD.)
+    fit(s, XT, r, "Idle, light and busy: every load read the device. Deep waiting: page cache on, the device served 0.79-0.82 of the bytes.",
         11, right=1000, fill=MUTED)
     # Qwen2.5, the other model, in the right column
     card(s, 1010, 120, 230, 400, QWEN_C, tint=0.06)
@@ -297,8 +295,7 @@ def fig_05(out):
     para(s, 1026, 172, ["busy load / deep waiting,", "mean / P90 per request", "",
                         "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
                         "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
-                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms", "",
-                        "75 % hit; of those, SSD 67,", "  CPU 41, GPU 3 %"], size=13, lh=19, right=1232)
+                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms"], size=13, lh=19, right=1232)
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
                       "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
          size=13, lh=18, right=1240, fill=INK)

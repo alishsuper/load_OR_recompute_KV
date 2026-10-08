@@ -171,9 +171,9 @@ class Deck(unittest.TestCase):
     def test_slide_four_shows_the_five_terms_average_tail_and_worst_from_the_note(self):
         """10-07 (the user's go): the five terms the professors asked for on 09-21 (GPU, CPU, SSD, recompute, decision), each from
         idle to deep waiting, the mean AND the P90 AND the worst request (their Q2: "worst or average"), beside its roofline floor,
-        with the hit rate the 09-30 minutes ask for; a term without a valid measurement says so instead of showing a number."""
+        the hit-rate row dropped on 10-08 (the user: the decision at a hit does not need it); a term without a valid measurement says so instead of showing a number."""
         flat = self.flat["05_roofline"]
-        for term in ("recompute", "SSD load", "CPU load", "GPU hit", "decision", "hit rate", "floor, idle"):
+        for term in ("recompute", "SSD load", "CPU load", "GPU hit", "decision", "floor, idle"):
             self.assertIn(term, flat)
         for state, _ in f.FIVE_STATES:
             self.assertIn(state, flat)
@@ -260,6 +260,8 @@ class Deck(unittest.TestCase):
         self.assertIn("| 1.48 s | 1.48 s | 1.81 s | 1.84 s |", note); self.assertIn("| 1.46 s | 2.14 s | 4.36 s | 4.44 s |", note)
         self.assertIn("222 × 6656 = 1477632 us = 1.48 s", note, "the arithmetic is on the record (commas stripped by the reader)")
         self.assertEqual(f.SLIDES[5][0], "05_roofline", "the measured slide is the former slide 4, in the middle")
+        self.assertNotIn("% hit", self.flat["05_roofline"], "the hit-rate row is dropped (the user, 10-08 21:00)")
+        self.assertNotIn("hit rate", self.flat["03_the_setup"])
         for stem, flat in self.flat.items():
             self.assertNotIn("anchor load", flat, stem)
         for n in (3, 5, 6):
