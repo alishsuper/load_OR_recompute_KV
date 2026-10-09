@@ -152,7 +152,9 @@ def gpu_cell(prefix, phase, state, root=None):
 
 def cpu_cell(prefix, phase, state, root=None):
     arm = arm_name(prefix, phase, "cpu", state)
-    r = A.read_arm(arm, root)
+    # 10-09 23:35: t136_analysis.read_arm takes the runner's CELL (arm, length label, workload, load, B), as t148_analysis.cells()
+    # builds it -- the first session's reader crashed on a bare arm name ("too many values to unpack").
+    r = A.read_arm((arm, "c", workload_for(phase, "cpu", state), state, 4), root)
     bad = []
     if not r["banked"]:
         return arm, None, ["not banked"], None

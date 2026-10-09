@@ -127,6 +127,18 @@ class TheReader(unittest.TestCase):
         self.assertEqual(X.state_word(g), "open")
         self.assertEqual(X.state_word((232, 231, 233, 0, 0, 0, 1, 1)), "confirms"); self.assertEqual(X.state_word((50, 40, 60, 0, 0, 0, 1, 1)), "refutes")
 
+    def test_a_cpu_cell_hands_the_coin_reader_the_runners_cell_tuple(self):
+        """10-09 23:35: session z1's CPU-term reading crashed -- cpu_cell passed a bare arm name to t136_analysis.read_arm, which
+        takes the cell (arm, length label, workload, load, B). On an empty root the cell reads 'not banked' instead of raising."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            for state, _name in X.STATES:
+                arm, r, bad, x = X.cpu_cell("lm_z1", "llama", state, root)
+                self.assertEqual((arm, r, bad, x), (f"lm_z1lc_{state}", None, ["not banked"], None))
+        src = open(os.path.join(REPO, "tools", "t149_analysis.py")).read()
+        body = src[src.index("def cpu_cell("):src.index("def session_report(")]
+        self.assertIn('A.read_arm((arm, "c", workload_for(phase, "cpu", state), state, 4), root)', body)
+
     def test_the_verdict_needs_two_valid_sessions_per_state(self):
         self.assertTrue(X.verdict(["confirms"], "gpu", "busy").startswith("PENDING"))
         self.assertTrue(X.verdict(["confirms", None], "gpu", "busy").startswith("PENDING"))
