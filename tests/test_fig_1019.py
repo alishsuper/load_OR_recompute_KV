@@ -1,0 +1,124 @@
+"""tools/fig_1019.py -- the slides to ADD to the user's deck for the next meeting (target Mon 2026-10-19; user 10-09: "just create
+those ones that needs to be added (or updated) to existing one").
+
+WHAT IS PINNED, and why:
+  * every number on a slide appears in one of the banked notes that slide cites (SOURCES) -- a measurement cannot reach a slide
+    without a source (the rule since the 10-09 deck);
+  * the slides are numbered as additions ("slide n of 3 to add"), not as a deck of their own: the user keeps adding to the
+    existing deck;
+  * the state names are the deck's (idle, light, busy load, overloaded; 10-08: never "deep waiting" on a slide);
+  * slide 1 says what Prof. Du asked for (10-09): the wait before admission, read per request, against the hit's own load;
+  * slide 2 answers "how to count the searching time": per request, milliseconds, where it is paid;
+  * slide 3 is the design of the prefetch during the wait and carries the four cards (when, what moves, the budget, the feedback)
+    and the pilot; it claims no result (the pilot is not run at the time of writing).
+"""
+import os
+import re
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "tools"))
+import fig_1019 as f  # noqa: E402
+
+NS = "{http://www.w3.org/2000/svg}"
+NUMBER = re.compile(r"(?<![A-Za-z_])-?\d[\d,]*(?:\.\d+)?")     # not the digits of a task id (T146) or a percentile (P90)
+
+
+def _texts(path):
+    return [(t.text or "") for t in ET.parse(path).getroot().iter(NS + "text")]
+
+
+def _flat(path):
+    return re.sub(r"\s+", " ", " ".join(_texts(path))).strip()
+
+
+def _source_text(rel):
+    with open(os.path.join(REPO, rel)) as fh:
+        return fh.read().replace(",", "")
+
+
+class Deck(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        f.main(["fig_1019.py", cls.tmp.name])
+        cls.path = {n[:-4]: os.path.join(cls.tmp.name, "svg", n) for n, _ in f.FIGURES}
+        cls.flat = {k: _flat(p) for k, p in cls.path.items()}
+
+    def test_every_slide_is_drawn_in_order_as_an_addition_to_the_users_deck(self):
+        self.assertEqual(sorted(f.SLIDES), list(range(1, f.DECK_SLIDES + 1)))
+        self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
+        for n, (stem, _) in f.SLIDES.items():
+            self.assertTrue(stem.startswith(f"{n:02d}_"), stem)
+            self.assertIn(f"10-19 meeting · slide {n} of {f.DECK_SLIDES} to add", self.flat[stem], stem)
+            self.assertNotIn("deep waiting", self.flat[stem], stem)
+            self.assertNotIn("backlog", self.flat[stem], stem)
+            self.assertNotIn("scheduling", self.flat[stem], stem)
+
+    def test_every_source_exists_and_every_number_on_a_slide_is_in_its_sources(self):
+        for stem in f.NEW:
+            self.assertTrue(f.SOURCES[stem], stem)
+            for rel in f.SOURCES[stem]:
+                self.assertTrue(os.path.exists(os.path.join(REPO, rel)), rel)
+            sources = " ".join(_source_text(r) for r in f.SOURCES[stem])
+            header = f"10-19 meeting · slide {int(stem[:2])} of {f.DECK_SLIDES} to add"
+            for text in _texts(self.path[stem]):
+                text = re.sub(r"\s+", " ", text).replace(header, "")          # the header is drawn with double spaces
+                for tok in NUMBER.findall(text):
+                    bare = tok.replace(",", "").lstrip("-")
+                    self.assertTrue(bare in sources, f"{stem}: {tok!r} in {text!r} is in none of {f.SOURCES[stem]}")
+
+    def test_the_waiting_queue_slide_is_the_notes_reading(self):
+        """results/notes/waiting_time_reading_2026-10-09.md: vLLM's request_queue_time_seconds histogram per banked arm."""
+        flat, note = self.flat["01_the_waiting_queue"], _source_text(f.WAIT)
+        self.assertIn("request_queue_time_seconds", note)
+        for st_, _sub, mean, _p50, _p90, _ttft, share, longer in f.WAIT_ROWS:
+            self.assertIn(st_, flat); self.assertIn(mean, flat); self.assertIn(share, flat); self.assertIn(longer, flat)
+        self.assertIn("busy load", flat); self.assertIn("overloaded", flat)
+        self.assertIn("A load started at ARRIVAL", flat)
+        self.assertIn("the equilibrium wait, not today's", flat)                 # a preload shortens the waits it relies on
+        self.assertIn("vLLM's own per-request histogram", flat)
+
+    def test_the_searching_time_slide_answers_how_it_is_counted(self):
+        """Prof. Du, 10-09: "how to count the searching time". The answer: per request, at admission, the lookup round trip
+        plus our pricing; milliseconds against seconds; paid inside the wait under load."""
+        flat = self.flat["02_searching_time"]
+        for st_, _sub, lm, _lp, _lx, pm, _pp, _px, both, _alone in f.SEARCH_ROWS:
+            self.assertIn(st_, flat); self.assertIn(lm, flat); self.assertIn(pm, flat); self.assertIn(both, flat)
+        self.assertIn("LMCACHE ALONE", flat)
+        self.assertIn("What it is", flat); self.assertIn("How big", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
+        self.assertIn("milliseconds per request against seconds per hit", flat)
+        self.assertIn("proposition 2", flat)
+
+    def test_the_prefetch_slide_is_a_design_and_claims_no_result(self):
+        flat = self.flat["03_prefetch_during_the_wait"]
+        for card in ("When", "What moves, where", "The budget", "The feedback"):
+            self.assertIn(card, flat)
+        for step in ("arrival", "waiting queue", "admission", "prefill"):
+            self.assertIn(step, flat)
+        self.assertIn("into CPU memory", flat); self.assertIn("the GPU holds nothing early", flat)
+        self.assertIn("THE PILOT", flat)
+        for claim in ("CONFIRMS", "REFUTES", "confirmed", "the pilot shows", "the pilot found"):
+            self.assertNotIn(claim, flat)
+        self.assertIn("what one load costs the others", flat)                   # T92's question is the budget
+
+    def test_the_states_hit_and_hops_are_the_per_request_notes(self):
+        """The hit's SSD load per state and the CPU-to-GPU hop are the per-request note's numbers (10-08/10-09)."""
+        perreq, t148 = _source_text(f.PERREQ), _source_text(f.T148R)
+        for v in ("2.14", "4.36", "4.44"):
+            self.assertIn(v, perreq, v)
+        self.assertIn("6656", perreq)
+        self.assertIn("= 0.047 s for the whole hit's CPU load", t148)
+        search = _source_text(f.SEARCH)
+        for row in f.SEARCH_ROWS:                                             # the table carries the note's own two-decimal values
+            for v in row[2:]:
+                for end in v.split("-"):
+                    self.assertTrue(end == "--" or end in search, (row[0], v))
+
+
+if __name__ == "__main__":
+    unittest.main()
