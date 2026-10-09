@@ -27,3 +27,8 @@ cell is reported, not judged, as registered.
 **For slide 5 (the five terms, measured), GPU-hit row:** light load, "the hit saves 232 us per cached token (two sessions, 200
 twins each): its cost is at or below the 6.68 floor"; busy load, "saves 429-438; every request gained (the control moved)". The
 row stays per cached token. The decision is unchanged: every cut pays this term.
+
+**Addendum 2026-10-09 11:40 (the 10-19 deck's roofline slide; the user: every cell a value, never the word "reported").** The
+implied T_GPU at the busy load against the five-terms note's busy recompute price (272 us per token, the rule arms' mean):
+272 - 438 = -166 (v1) and 272 - 429 = -157 (v2) us per cached token. Negative because every request gained there (the control
+moved: the originals' TTFT fell too), so it bounds no cost; the slide shows the value with that note in place of the word.
