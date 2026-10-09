@@ -106,6 +106,20 @@ class Deck(unittest.TestCase):
             self.assertNotIn(claim, flat)
         self.assertIn("what one load costs the others", flat)                   # T92's question is the budget
 
+    def test_the_roofline_slide_carries_a_value_in_every_measured_cell_and_never_the_word_reported(self):
+        """10-09 11:35 (the user): the 10-09 deck's slide 5 joins the additions with every cell a value; 'reported' is out."""
+        flat = self.flat["04_roofline"]
+        for sv in ("6-8", "saves 222-223 (T148)", "-105 / -7", "saves 398 / 295 (T148)", "\u2264 6.68", "saves 232 (T147)", "-166 / -157",
+                   "saves 438 / 429 (T147)", "222 / 230", "655 / 1,450", "6.44 / 10.27", "QWEN2.5, ONE GPU"):
+            self.assertIn(sv, flat, sv)
+        self.assertNotIn("reported", flat); self.assertNotIn("not run", flat)
+        self.assertEqual(flat.count("T149 (Sun)"), 4, "idle and overloaded of the two measured rows name T149 until it banks")
+        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R])
+        t147, t148 = _source_text(f.T147R), _source_text(f.T148R)
+        self.assertIn("272 - 438 = -166", t147); self.assertIn("272 - 429 = -157", t147)
+        self.assertIn("| -105 (reported) |", t148); self.assertIn("| -7 (reported) |", t148)
+        self.assertEqual(f.CPU_CELLS[1][0], "6-8"); self.assertEqual(f.GPU_CELLS[1][0], "\u2264 6.68")
+
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
         """The hit's SSD load per state and the CPU-to-GPU hop are the per-request note's numbers (10-08/10-09)."""
         perreq, t148 = _source_text(f.PERREQ), _source_text(f.T148R)

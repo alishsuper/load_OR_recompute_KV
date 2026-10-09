@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fig_1on1 import INK, MUTED, GRID, GREEN, Svg, _blend                                      # noqa: E402
 from fig_0831 import rrect, head, write, AMBER, SLATE                                          # noqa: E402
 from fig_0903 import fit, label, footer, centered, para, card                                  # noqa: E402
+import fig_1009 as F9                                                                        # noqa: E402  the 10-09 deck: slide 5's data
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "10192026")
@@ -29,10 +30,13 @@ RED, BLUE = "#c0392b", "#2a78d6"
 
 SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           2: ("02_searching_time", "the searching time"),
-          3: ("03_prefetch_during_the_wait", "prefetch during the wait: the design")}
+          3: ("03_prefetch_during_the_wait", "prefetch during the wait: the design"),
+          4: ("04_roofline", "the five terms, measured")}
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
-           "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH]}
+           "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R]}
+T147R = F9.T147R
 
 
 def shead(s, n, title, sub):
@@ -167,7 +171,94 @@ def fig_03(out):
     write(s, out)
 
 
-FIGURES = [(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03)]
+# ====================================================================== 4: the five terms, roofline and measured -- every cell a value
+# 10-09 11:35 (the user): "include 05_roofline ... with all the values filled ... I don't like the word reported instead of the
+# value". The 10-09 deck's slide 5 under this deck's header, its data unchanged (F9), and the two measured rows carry values in
+# every cell that has a measurement: the term's own cost (the price minus the measured saving) with the saving and its source
+# below. At the busy load the cost reads NEGATIVE -- a loaded or cached request there also skips its wait, every request gained
+# (the control moved; T147, T148) -- and the cell says so instead of "reported". Idle and overloaded: T149 measures them
+# (Fri-Sun); the cells name it until it banks, then carry its values.
+CPU_CELLS = (("T149 (Sun)", ""), ("6-8", "saves 222-223 (T148)"), ("-105 / -7", "saves 398 / 295 (T148)"), ("T149 (Sun)", ""))
+GPU_CELLS = (("T149 (Sun)", ""), ("\u2264 6.68", "saves 232 (T147)"), ("-166 / -157", "saves 438 / 429 (T147)"), ("T149 (Sun)", ""))
+
+
+def fig_04(out):
+    s = Svg("Slide 4: the five terms, roofline and measured -- recompute, SSD load, CPU load, GPU hit and decision time per request, "
+            "from idle to overloaded, mean, P90 and the worst request, beside each term's idle roofline floor; every measured cell a value")
+    shead(s, 4, "The five terms, roofline and measured: from idle to overloaded",
+          "Llama-2-7B on two RTX 3090s, hits of 3,328 / 6,656 tokens. Cell: mean / P90 per request; below, mean over floor and the worst.")
+    XT, XF, XS, CW = 40, 236, 332, 164
+    xs = [XS + k * CW for k in range(4)]
+    y = 140
+    fit(s, XF, y + 4, "floor, idle", 12, right=XS - 6, fill=INK, weight="bold")
+    for x, (name, sub_) in zip(xs, F9.FIVE_STATES):
+        fit(s, x, y + 4, name, 13, right=x + CW - 8, fill=INK, weight="bold")
+        fit(s, x, y + 22, sub_, 11, right=x + CW - 8, fill=MUTED)
+    s.line(XT, y + 34, xs[-1] + CW - 10, y + 34, GRID, 1)
+
+    def row_label(y0, name, unit):
+        fit(s, XT, y0, name, 14, right=XF - 8, fill=INK, weight="bold")
+        fit(s, XT, y0 + 18, unit, 11, right=XF - 8, fill=MUTED)
+
+    def cells(y0, vals, floor, fmt):
+        for x, (mean, p90, worst) in zip(xs, vals):
+            fit(s, x, y0, fmt(mean) + " / " + fmt(p90), 14, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y0 + 18, (f"{mean / floor:.1f}x" if floor else "") + (" · " if floor else "") + "max " + fmt(worst), 12,
+                right=x + CW - 8, fill=MUTED)
+
+    def measured_cells(y0, cs):
+        for x, (main, sub) in zip(xs, cs):
+            fit(s, x, y0, main, 14, right=x + CW - 8, fill=INK if sub else MUTED, weight="bold" if sub else "normal")
+            if sub:
+                fit(s, x, y0 + 18, sub, 12, right=x + CW - 8, fill=MUTED)
+
+    r = y + 62
+    row_label(r, "recompute", "us per token")
+    fit(s, XF, r, f"{F9.FIVE_FLOOR['rec']}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "105.0 + 38.9", 11, right=XS - 6, fill=MUTED)
+    cells(r, F9.FIVE_REC, F9.FIVE_FLOOR["rec"], lambda v: f"{v:,}")
+    r += 58
+    row_label(r, "SSD load", "us per token")
+    fit(s, XF, r, f"{F9.FIVE_FLOOR['ssd']}", 14, right=XS - 6, fill=INK)
+    cells(r, F9.FIVE_SSD, F9.FIVE_FLOOR["ssd"], lambda v: f"{v:,}")
+    r += 58
+    row_label(r, "CPU load", "us per token")
+    fit(s, XF, r, f"{F9.FIVE_FLOOR['cpu']}", 14, right=XS - 6, fill=INK)
+    measured_cells(r, CPU_CELLS)
+    r += 58
+    row_label(r, "GPU hit", "us per cached token")
+    g = F9.FIVE_FLOOR["gpu"]
+    fit(s, XF, r, f"{g[0]} + {g[1]}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "HBM + attention", 11, right=XS - 6, fill=MUTED)
+    measured_cells(r, GPU_CELLS)
+    r += 58
+    row_label(r, "decision", "ms per request")
+    fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
+    cells(r, F9.FIVE_DEC, None, lambda v: f"{v:.2f}")
+    for x, lk in zip(xs, F9.FIVE_LOOKUP):
+        if lk:
+            fit(s, x, r + 36, f"LMCache alone {lk}", 11, right=x + CW - 8, fill=MUTED)
+    r += 72
+    s.line(XT, r - 22, xs[-1] + CW - 10, r - 22, GRID, 1)
+    fit(s, XT, r, "Idle, light and busy: every load read the device. Overloaded: page cache on, the device served 0.79-0.82 of the bytes.",
+        11, right=1000, fill=MUTED)
+    para(s, XT, r + 24, ["Recompute follows the batch, not the drive: with the drive idle at the busy load (never-load arms, T146) it reads 278 / 298, as with loads.",
+                         "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token.",
+                         "CPU load and GPU hit: the cell is the term's own cost, the price minus the measured saving (below it). Negative at the busy load:",
+                         "the loaded or cached request skips its wait too, every request gained. Idle and overloaded: T149 fills them (runs Fri-Sun)."],
+         size=12, lh=18, right=1240, fill=INK)
+    card(s, 1010, 120, 230, 400, F9.QWEN_C, tint=0.06)
+    label(s, 1026, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1232)
+    para(s, 1026, 172, ["busy load / overloaded,", "mean / P90 per request", "",
+                        "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
+                        "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
+                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms"], size=13, lh=19, right=1232)
+    para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
+                      "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
+         size=13, lh=18, right=1240, fill=INK)
+    footer(s, 700, "Five terms, idle to overloaded, average and tail, every one measured: the SSD load moves most; the CPU load and the GPU hit cost almost nothing.", 15, fill=INK)
+    write(s, out)
+
+
+FIGURES = [(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04)]
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
