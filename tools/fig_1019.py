@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""The 10-19 meeting -- the slides to ADD or UPDATE in the user's own deck (the user, 10-09: "just create those ones that
+need to be added or updated to the existing one ... I will keep adding to the existing slides"). Each figure cites the banked
+note it draws from (SOURCES; tests/test_fig_1019.py greps every number on a slide in those notes). The folder slides/10192026
+is gitignored; `.venv/bin/python tools/fig_1019.py && slides/10192026/render.sh` writes svg/, png/, pptx/ and deck.pptx.
+
+Slides today (10-09): the waiting queue measured (Prof. Du's point, read offline), the searching time (his question), the
+prefetch-during-the-wait design. To come as results land: the five terms with every cell measured (T149), the prefetch pilot,
+the proposition 1 / 2 experiments reframed as what we ran.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fig_1on1 import INK, MUTED, GRID, GREEN, Svg, _blend                                      # noqa: E402
+from fig_0831 import rrect, head, write, AMBER, SLATE                                          # noqa: E402
+from fig_0903 import fit, label, footer, centered, para, card                                  # noqa: E402
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DECK = os.path.join(REPO, "slides", "10192026")
+MEETING = "10-19 meeting"
+RN = "results/notes/"
+WAIT = RN + "waiting_time_reading_2026-10-09.md"
+SEARCH = RN + "searching_time_reading_2026-10-09.md"
+FIVE = RN + "five_terms_estimates_2026-10-07.md"
+PERREQ = RN + "five_terms_per_request_2026-10-08.md"
+T148R = RN + "t148_cpu_load_result_2026-10-09.md"
+RED, BLUE = "#c0392b", "#2a78d6"
+
+SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
+          2: ("02_searching_time", "the searching time"),
+          3: ("03_prefetch_during_the_wait", "prefetch during the wait: the design")}
+DECK_SLIDES = len(SLIDES)
+SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
+           "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH]}
+
+
+def shead(s, n, title, sub):
+    head(s, title, sub)
+    fit(s, 40, 28, f"{MEETING}  ·  slide {n} of {DECK_SLIDES} to add", 12, right=860, fill=MUTED)
+    fit(s, 1240, 28, SLIDES[n][1].upper(), 12, left=870, anchor="end", fill=MUTED, weight="bold")
+
+
+def takeaway(s, txt):
+    footer(s, 694, txt, 15, fill=INK)
+
+
+# ====================================================================== 1: the waiting queue
+# results/notes/waiting_time_reading_2026-10-09.md: vLLM's request_queue_time_seconds histogram per banked arm.
+WAIT_ROWS = (("idle", "one in flight, 15 s apart", "0.00", "< 0.3", "< 0.3", "1.78", "0 %", "0 %"),
+             ("light", "one in flight, 8 s apart", "0.00", "< 0.3", "< 0.3", "0.87-1.68", "0 %", "0 %"),
+             ("busy load", "up to 8 offered", "4.66-5.14", "6.14-6.64", "9.23-9.38", "6.99-7.81", "65-67 %", "67-75 %"),
+             ("overloaded", "up to 32 offered", "39.8-40.4", "43.3-43.8", "49.9-53.6", "42.3-43.0", "94 %", "95.5-95.9 %"))
+QWEN_WAIT = (("busy, the rule (loads every hit)", "2.31-2.32", "3.65-3.68"), ("busy, never-load", "4.46-4.47", "6.71-6.74"),
+             ("overloaded, the rule", "19.1-19.2", "20.6"), ("overloaded, never-load", "35.7", "38.0"))
+
+
+def fig_01(out):
+    s = Svg("Slide 1: the waiting queue measured -- the time a request spends in vLLM's waiting queue before admission, per state, "
+            "against the time its hit's SSD load takes; read offline from every banked arm's vLLM histogram")
+    shead(s, 1, "The waiting queue, measured: under load the wait is the time to first token",
+          "Llama-2-7B, hits of 6,656 tokens; vLLM's own per-request histogram in every banked arm (14 arms at the busy load, 8 overloaded). Seconds.")
+    cols = ((40, "STATE"), (300, "WAIT: MEAN"), (430, "P50"), (540, "P90"), (650, "TTFT MEAN"), (780, "WAIT'S SHARE OF TTFT"), (990, "WAIT > THE SSD LOAD"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (st_, sub, mean, p50, p90, ttft, share, above) in enumerate(WAIT_ROWS):
+        y = 164 + i * 46
+        fit(s, 40, y, st_, 15, right=296, fill=INK, weight="bold"); fit(s, 40, y + 17, sub, 11, right=296, fill=MUTED)
+        for x, v, w in ((300, mean, "bold"), (430, p50, "normal"), (540, p90, "normal"), (650, ttft, "normal"), (780, share, "bold"), (990, above, "bold")):
+            fit(s, x, y, v, 14, right=x + 200, fill=INK, weight=w)
+        s.line(40, y + 26, 1240, y + 26, GRID, 0.8)
+    fit(s, 40, 364, "the SSD load of the hit at that state: light 2.14 s, busy 4.36 s, overloaded 4.44 s; the CPU-to-GPU hop 0.047 s (both measured)", 11, right=1240, fill=MUTED)
+    card(s, 40, 384, 600, 128, "#eb6834", tint=0.06)
+    label(s, 56, 408, "QWEN2.5: LOADING FEEDS BACK INTO THE WAIT", MUTED, size=10, right=636)
+    for i, (name, wait, ttft) in enumerate(QWEN_WAIT):
+        y = 432 + i * 20
+        fit(s, 56, y, name, 12, right=370, fill=INK); fit(s, 380, y, f"wait {wait} s", 12, right=500, fill=INK, weight="bold"); fit(s, 510, y, f"TTFT {ttft} s", 11, right=636, fill=MUTED)
+    card(s, 660, 384, 580, 128, GREEN, tint=0.06)
+    label(s, 676, 408, "WHAT IT SAYS", MUTED, size=10, right=1236)
+    para(s, 676, 432, ["one in flight: no wait, every request admitted within 0.3 s",
+                       "busy: the wait is two thirds of TTFT; three requests in four wait",
+                       "   longer than their hit's whole SSD load; overloaded: 94 %, 96 %",
+                       "the rule's loads halve Qwen's wait: loaded requests leave sooner"], size=12, lh=20, right=1236)
+    para(s, 40, 548, ["A load started at ARRIVAL would be finished before admission for three busy-load requests in four, all but 4 % of overloaded ones;",
+                      "the quarter admitted at once -- the first of each burst -- gain nothing and keep today's decision. A preload shortens the waits it",
+                      "relies on (Qwen above), so the equilibrium wait, not today's, is what a preload decision must predict."], size=13, lh=20, right=1240)
+    takeaway(s, "Under load the request waits seconds before it is admitted; the hit's load fits inside that wait for most requests, and today nothing uses it.")
+    write(s, out)
+
+
+# ====================================================================== 2: the searching time
+SEARCH_ROWS = (("one in flight", "idle and light, T145 / T148", "1.73-1.97", "2.28-2.51", "3.63-4.09", "0.72-0.84", "0.98-1.11", "1.24-1.48", "2.45-2.82", "--"),
+               ("busy load", "the rule, T146 (4 sessions)", "3.96-4.25", "6.11-7.18", "15.26-16.55", "1.75-1.83", "2.95-3.20", "6.77-11.73", "5.71-6.08", "1.09-1.24"),
+               ("overloaded", "the rule, T146 (4 sessions)", "3.93-4.21", "6.00-6.67", "11.50-24.80", "1.74-1.79", "2.80-2.90", "9.49-13.25", "5.67-5.99", "1.17-1.18"),
+               ("Qwen2.5, busy / overloaded", "the rule, T146", "2.96-3.06", "3.74-4.03", "6.71-8.09", "1.23-1.37", "2.39-2.48", "16.58-25.19", "4.19-4.43", "--"))
+
+
+def fig_02(out):
+    s = Svg("Slide 2: the searching time per request -- what it is (the lookup round trip to LMCache's index and our pricing), how big "
+            "per state, against the terms, and where it is paid; read offline from the scheduler's decision lines")
+    shead(s, 2, "The searching time: what it is, how big, where it is paid",
+          "Per request at admission: the lookup's round trip to LMCache's index on the worker, then our pricing of the three cuts. Milliseconds.")
+    cols = ((40, "STATE"), (330, "LOOKUP"), (470, "P90"), (545, "MAX"), (630, "PRICING"), (770, "P90"), (845, "MAX"), (925, "BOTH"), (1060, "LMCACHE ALONE"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (st_, sub, lm, lp, lx, pm, pp, px, both, alone) in enumerate(SEARCH_ROWS):
+        y = 164 + i * 46
+        fit(s, 40, y, st_, 15, right=326, fill=INK, weight="bold"); fit(s, 40, y + 17, sub, 11, right=326, fill=MUTED)
+        for x, v, w in ((330, lm, "bold"), (470, lp, "normal"), (545, lx, "normal"), (630, pm, "bold"), (770, pp, "normal"), (845, px, "normal"), (925, both, "bold"), (1060, alone, "normal")):
+            fit(s, x, y, v, 14, right=x + 110, fill=INK, weight=w)
+        s.line(40, y + 26, 1240, y + 26, GRID, 0.8)
+    fit(s, 40, 364, "bold: the mean per request; P90 and max beside it. vLLM's own GPU prefix match (one hash lookup per 16-token block) is not timed by us: microseconds.", 11, right=1240, fill=MUTED)
+    boxes = (("What it is", ["the lookup: a socket round trip to LMCache's index -- which", "chunks exist and in which tier; the pricing: our arithmetic", "over the three cuts. Paid once per request, at admission."], SLATE),
+             ("How big", ["about 2.5 ms at one in flight, about 6 ms under load (worst 17", "to 25). LMCache's own index lookup is 1.1-1.2 ms of it; the", "rest of the round trip is our side channel, cost we can shrink."], AMBER),
+             ("Against the terms", ["milliseconds against seconds: 0.3 % of a 6,656-token hit's", "recompute (1.81 s), 0.1 % of its SSD load (4.36 s); a tenth of a", "256-token hit's recompute (57 ms). It does not scale with the hit."], BLUE),
+             ("Where it is paid", ["under load, inside the wait: a lookup at arrival costs nothing", "visible; at light load, on the critical path -- the case where", "proposition 2 says to skip the check on short hits."], GREEN))
+    for k, (name, lines, c) in enumerate(boxes):
+        x0, y0 = 40 + (k % 2) * 610, 384 + (k // 2) * 112
+        rrect(s, x0, y0, 590, 102, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        fit(s, x0 + 16, y0 + 24, name, 14, right=x0 + 580, fill=INK, weight="bold")
+        para(s, x0 + 16, y0 + 46, lines, size=12, lh=18, right=x0 + 582)
+    para(s, 40, 626, ["The decision row of the five-terms slide (2.8 ms idle, 6.4 busy, worst 26) is these two pieces added. The one term that is paid per request",
+                      "and not per token is cheapest where the wait already exists and dearest where nothing waits -- which is where proposition 2 already skips it."],
+         size=12, lh=18, right=1240)
+    takeaway(s, "Searching costs milliseconds per request against seconds per hit; under load it hides in the wait, at light load proposition 2 skips it.")
+    write(s, out)
+
+
+# ====================================================================== 3: prefetch during the wait
+def fig_03(out):
+    s = Svg("Slide 3: prefetch during the wait, the design -- at arrival, check the cache and move the hit's SSD chunks into CPU memory "
+            "while the request waits in line; at admission the rule prices a CPU load; the budget is what one load costs the others")
+    shead(s, 3, "Prefetch during the wait: the design",
+          "Prof. Du's point with this week's numbers: the wait is seconds, the SSD load fits inside it, the CPU hop after it costs almost nothing.")
+    # the lane: arrival -> waiting queue -> admission -> prefill, with the prefetch under the waiting queue
+    steps = (("arrival", "the request reaches the engine", SLATE), ("waiting queue", "seconds under load; nothing today", AMBER),
+             ("admission", "the lookup, the rule, the decision", BLUE), ("prefill", "the first token", GREEN))
+    for k, (name, sub, c) in enumerate(steps):
+        x0 = 40 + k * 304
+        rrect(s, x0, 112, 280, 62, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        fit(s, x0 + 16, 138, name, 15, right=x0 + 270, fill=INK, weight="bold"); fit(s, x0 + 16, 160, sub, 12, right=x0 + 270, fill=MUTED)
+        if k < 3:
+            s.line(x0 + 282, 143, x0 + 302, 143, INK, 1.5)
+    rrect(s, 40, 192, 1200, 74, _blend(RED, 0.08), stroke=RED, sw=1.5, rx=8)
+    fit(s, 56, 218, "NEW, under the waiting queue: at arrival, under load, the lookup runs and the hit's SSD chunks move into CPU memory while the request waits", 13, right=1224, fill=INK, weight="bold")
+    fit(s, 56, 244, "the GPU holds nothing early; at admission the rule sees a CPU-resident hit and prices the CPU hop (0.047 s) instead of the SSD hop (4.36 s busy)", 12, right=1224, fill=MUTED)
+    rules = (("When", ["the waiting queue is not empty and the predicted wait", "exceeds the transfer time (bytes over the drive's", "measured rate); at one in flight nothing changes"], AMBER),
+             ("What moves, where", ["the SSD part of the hit into the CPU tier, not the GPU:", "the visible cost of the hit falls from the SSD hop", "(4.36 s busy) to the CPU hop (0.047 s, measured)"], BLUE),
+             ("The budget", ["every preload adds reads to a drive already at 7.6 times", "its floor under load: what one load costs the others", "(T92) bounds the preloads; the CPU tier's size too"], RED),
+             ("The feedback", ["a preload shortens the waits it relies on (Qwen: the", "rule halves the wait); the decision must predict the", "equilibrium wait, which the scheduler can read per request"], GREEN))
+    for k, (name, lines, c) in enumerate(rules):
+        x0, y0 = 40 + (k % 2) * 610, 284 + (k // 2) * 104
+        card(s, x0, y0, 590, 94, c, tint=0.06)
+        fit(s, x0 + 18, y0 + 24, name, 14, right=x0 + 580, fill=INK, weight="bold")
+        para(s, x0 + 18, y0 + 46, lines, size=12, lh=18, right=x0 + 582)
+    label(s, 40, 514, "WHAT THE MODEL GAINS", MUTED, size=11, right=700)
+    para(s, 40, 538, ["The third assumption (the load finishes before the prefill starts, so the paths add) becomes a term: the wait in line, W_q, read per request. Loading pays",
+                      "when its cost beyond the wait is below recompute: on Llama-2 the busy-load decision flips to load for three hits in four, with no GPU memory held early."],
+         size=12, lh=18, right=1240)
+    label(s, 40, 596, "THE PILOT", MUTED, size=11, right=700)
+    para(s, 40, 620, ["Llama-2 at the busy and overloaded loads, hiloc4800L, disk on, the page cache evicted: never-load, the rule, the rule with prefetch at arrival; two",
+                      "sessions. Judged on mean TTFT against never-load, the best fixed policy there today; the drive's queue and the share of hits admitted CPU-resident reported."],
+         size=12, lh=18, right=1240)
+    takeaway(s, "Prefetch the SSD part into CPU memory while the request waits; decide at admission with the CPU hop as the cost, and the drive's queue as the budget.")
+    write(s, out)
+
+
+FIGURES = [(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03)]
+NEW = [SLIDES[n][0] for n in SLIDES]
+
+
+def main(argv):
+    deck = argv[1] if len(argv) > 1 else DECK
+    os.makedirs(os.path.join(deck, "svg"), exist_ok=True)
+    for name, fn in FIGURES:
+        fn(os.path.join(deck, "svg", name))
+        print("wrote", os.path.join(deck, "svg", name))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
