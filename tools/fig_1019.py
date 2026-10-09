@@ -101,7 +101,7 @@ def fig_02(out):
             "per state, against the terms, and where it is paid; read offline from the scheduler's decision lines")
     shead(s, 2, "The searching time: what it is, how big, where it is paid",
           "Per request at admission: the lookup's round trip to LMCache's index on the worker, then our pricing of the three cuts. Milliseconds.")
-    cols = ((40, "STATE"), (330, "LOOKUP: MEAN"), (470, "P90"), (545, "MAX"), (630, "PRICING: MEAN"), (770, "P90"), (845, "MAX"), (925, "BOTH, MEAN"), (1060, "LMCACHE ALONE"))
+    cols = ((40, "STATE"), (330, "LOOKUP"), (470, "P90"), (545, "MAX"), (630, "PRICING"), (770, "P90"), (845, "MAX"), (925, "BOTH"), (1060, "LMCACHE ALONE"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
@@ -111,7 +111,7 @@ def fig_02(out):
         for x, v, w in ((330, lm, "bold"), (470, lp, "normal"), (545, lx, "normal"), (630, pm, "bold"), (770, pp, "normal"), (845, px, "normal"), (925, both, "bold"), (1060, alone, "normal")):
             fit(s, x, y, v, 14, right=x + 110, fill=INK, weight=w)
         s.line(40, y + 26, 1240, y + 26, GRID, 0.8)
-    fit(s, 40, 364, "vLLM's own GPU prefix match, one hash lookup per 16-token block, is not timed by us: microseconds per request.", 11, right=1240, fill=MUTED)
+    fit(s, 40, 364, "bold: the mean per request; P90 and max beside it. vLLM's own GPU prefix match (one hash lookup per 16-token block) is not timed by us: microseconds.", 11, right=1240, fill=MUTED)
     boxes = (("What it is", ["the lookup: a socket round trip to LMCache's index -- which", "chunks exist and in which tier; the pricing: our arithmetic", "over the three cuts. Paid once per request, at admission."], SLATE),
              ("How big", ["about 2.5 ms at one in flight, about 6 ms under load (worst 17", "to 25). LMCache's own index lookup is 1.1-1.2 ms of it; the", "rest of the round trip is our side channel, cost we can shrink."], AMBER),
              ("Against the terms", ["milliseconds against seconds: 0.3 % of a 6,656-token hit's", "recompute (1.81 s), 0.1 % of its SSD load (4.36 s); a tenth of a", "256-token hit's recompute (57 ms). It does not scale with the hit."], BLUE),
