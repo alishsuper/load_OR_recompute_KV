@@ -94,6 +94,21 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
         mtds_b = len(re.findall(r"RLKV: LMCACHE MTDS RULE ACTIVE", serve_text))
         measure_b = len(re.findall(r"RLKV: LMCACHE MEASURE MODE ACTIVE", serve_text))   # T117: the workers measure, the scheduler decides
         note(f"lmcache arm: fixed-gate banner lines={fixed_b}, adaptive banner lines={adapt_b}")
+        # T150 (10-09): a prefetch arm (its banner) must have promoted chunks and admitted a prefetched request CPU-resident, or it
+        # is the rule under the prefetch's name; an arm without the banner that carries prefetch counters is the treatment under a
+        # control's name. Keyed on the banner, never on the arm's name.
+        def _pf(key):
+            v = [int(x) for x in re.findall(r"\b%s=(\d+)" % key, serve_text)]
+            return max(v) if v else 0
+        pf_b = "PREFETCH AT ARRIVAL ACTIVE" in serve_text
+        pf_sent, pf_prom, pf_cpu = _pf("pf_sent"), _pf("pf_promoted_keys"), _pf("pf_admit_cpu_only")
+        if pf_b:
+            (ok if pf_sent > 0 and pf_prom > 0 and pf_cpu > 0 else bad)(
+                f"prefetch during the wait: lookups at arrival {pf_sent}, promoted chunks {pf_prom}, prefetched requests admitted CPU-resident {pf_cpu} "
+                "(all three must be > 0: the prefetch must have moved bytes and reached an admission)")
+            (ok if "SCHED RULE ACTIVE" in serve_text else bad)("prefetch under the rule's banner (the rule prices the promoted hit)")
+        elif "PREFETCH AT ARRIVAL INERT" in serve_text or pf_sent or pf_prom:
+            bad(f"prefetch: INERT banner or counters (pf_sent={pf_sent}, pf_promoted_keys={pf_prom}) in an arm without the ACTIVE banner")
         last = None
         # 09-05: every process (workers AND the scheduler) prints its own 'gate stats' line and the scheduler's final line is
         # all zeros (lookups run in the workers), so the LAST line under-reported l6 as 'gate_deferred=0'. Aggregate the

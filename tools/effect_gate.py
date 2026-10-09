@@ -393,6 +393,30 @@ def _judge(arm, text, n, lmcache=False):
                  f"{_max_counter(text, 'sched_r_c_fallback') or 0} decision(s)")
         elif sd > 0:
             fail(f"a CONTROL arm shows sched_decisions={sd}: the scheduler-side rule is acting under a control's name")
+        # T150 (10-09): prefetch during the wait, keyed on its banner. The failure mode is every treatment's: present but not
+        # acting. Under load the scheduler must have looked up at arrival, the workers must have promoted disk chunks into the
+        # CPU tier, and a prefetched request must have been admitted with its hit CPU-resident. A control that carries prefetch
+        # counters is the treatment under a control's name; the prefetch without the rule is LMCache's always-load (INERT).
+        pf_sent = _max_counter(text, "pf_sent") or 0; pf_prom = _max_counter(text, "pf_promoted_keys") or 0
+        pf_cpu = _max_counter(text, "pf_admit_cpu_only") or 0
+        if "PREFETCH AT ARRIVAL ACTIVE" in text:
+            (ok if "SCHED RULE ACTIVE" in text else fail)("the prefetch rides on the rule's banner (the rule prices the promoted hit at admission)")
+            if n >= 300:
+                (ok if pf_sent > 0 else fail)(f"the scheduler looked up at arrival: pf_sent={pf_sent} (skipped, no wait: {_max_counter(text, 'pf_skipped_idle') or 0})"
+                                              + ("" if pf_sent > 0 else " -- no request waited or the arrival hook is inert"))
+                (ok if pf_prom > 0 else fail)(f"the workers promoted disk chunks into the CPU tier: pf_promoted_keys={pf_prom} "
+                                              f"(no room {_max_counter(text, 'pf_no_room') or 0}, stale {_max_counter(text, 'pf_stale') or 0})"
+                                              + ("" if pf_prom > 0 else " -- nothing moved; the arm is the rule under the prefetch's name"))
+                (ok if pf_cpu > 0 else fail)(f"prefetched requests admitted with a CPU-resident hit: pf_admit_cpu_only={pf_cpu} "
+                                             f"(mixed {_max_counter(text, 'pf_admit_mixed') or 0}, still on disk {_max_counter(text, 'pf_admit_disk_only') or 0})"
+                                             + ("" if pf_cpu > 0 else " -- no promotion reached an admission"))
+            note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
+                 f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
+                 f"errors {_max_counter(text, 'pf_errors') or 0}")
+        elif "PREFETCH AT ARRIVAL INERT" in text:
+            fail("the prefetch is INERT: RLKV_PREFETCH_AT_ARRIVAL=1 without the rule, or nothing wrapped -- the arm is not the treatment it is named for")
+        elif pf_sent > 0 or pf_prom > 0:
+            fail(f"a CONTROL arm shows prefetch counters (pf_sent={pf_sent}, pf_promoted_keys={pf_prom}): the prefetch is acting under a control's name")
         if "LMCACHE SKIP-EXISTING PUT ACTIVE" in text:
             note(f"skip-existing put: {_max_counter(text, 'put_skip_existing') or 0} re-offered chunk(s) NOT written again")
         if "LMCACHE GATED ADMISSION INERT" in text:

@@ -1,0 +1,439 @@
+"""T150 -- PREFETCH DURING THE WAIT (2026-10-09; Prof. Du's point at the 10-09 meeting, the user's "build the prefetch pilot").
+
+Under load a request sits in vLLM's WAITING queue before it is admitted (the busy load on Llama-2: 5 s on average, two thirds of
+its TTFT; results/notes/waiting_time_reading_2026-10-09.md). Today nothing uses that time: the cache is looked up at ADMISSION
+and the hit's SSD load (4.36 s busy) then sits on the critical path, which is why the rule recomputes most hits there. This
+module uses the wait: at ARRIVAL, when the request will not be admitted at the next step, it looks the hit up and moves the
+hit's SSD chunks into the CPU tier while the request waits in line. At admission the rule (rlkv_sched_rule) sees a CPU-resident
+hit and prices the CPU hop (7 us per token, T148) instead of the SSD hop. The GPU holds nothing early.
+
+WHERE (verified at source on vLLM 0.27.1 / LMCache 0.5.4; tests/test_rlkv_prefetch.py pins the contracts):
+  * SCHEDULER process: a wrap of vllm.v1.core.sched.scheduler.Scheduler.add_request. The request is already in the waiting
+    queue when the wrap runs (add_request enqueues, then calls connector.on_new_request, a no-op in LMCache's connector). The
+    wrap reads the scheduler's own state -- len(running) against max_num_running_reqs and the requests ahead in the waiting
+    queue -- and, when the request will wait, sends ONE lookup through the adapter's lookup client
+    (scheduler.connector._lmcache_engine.lookup_client, the same blocking ZMQ round trip admission uses, on the same
+    EngineCore thread) under the id "rlkvpf:<request id>", then clears that id's status. A DIFFERENT id than the request's,
+    on purpose: the client caches reqs_status[lookup_id] and admission's lookup_cache(req_id) would be served from it, so the
+    rule would never see the post-promotion split. The searching time this adds is counted (pf_lookup_us).
+  * WORKER process: an outer wrap of LMCacheEngine.lookup (outside rlkv_sched_rule's wrap, which publishes the split). For a
+    "rlkvpf:" id, after the real lookup has pinned the hit's chunks (lookup_pins[lookup_id] = {backend: keys}), the DISK keys go
+    to one promotion thread: per key, allocate a CPU buffer (local_cpu_backend.allocate with busy_loop=False -- never spin on
+    the promotion thread; None = no room, stop), read the chunk from the tier file (the disk backend's own
+    _load_chunk_into_memory on its read pool, the device read the evictor guarantees), insert it into the hot cache
+    (submit_put_task: ref_count_up + hot_cache[key]; the storage manager's own disk-to-CPU promotion on a retrieve does the
+    same), PIN it so the store traffic cannot evict it before admission, and drop the allocation's reference. Then the prefetch
+    lookup's pins are released (lookup_unpin). At the request's ADMISSION lookup (the plain request id) the wrap unpins the
+    promoted chunks BEFORE LMCache's own lookup pins them again (a memory object's pin is a boolean, so the order matters);
+    a request that never arrives (aborted) is unpinned by a sweep after RLKV_PREFETCH_TTL_S. The pinned bytes are capped at
+    RLKV_PREFETCH_PIN_FRAC of the CPU tier (pf_no_room counts the chunks that did not fit), so stores always find room.
+  * The rule's decision line carries pf=1 for a prefetched request (rlkv_sched_rule._pf_note), and the scheduler counts, at
+    admission, whether the prefetched hit was CPU-only (pf_admit_cpu_only), mixed, or still on disk.
+
+NOTHING HERE REORDERS, DELAYS OR DROPS A REQUEST. It reads the queue, moves bytes between two tiers of OUR cache while the
+request waits, and leaves the decision to the rule. Default off: RLKV_PREFETCH_AT_ARRIVAL unset installs nothing, and the
+install refuses without the rule (RLKV_SCHED_RULE=1): a prefetch nobody prices is LMCache's own always-load.
+"""
+from __future__ import annotations
+
+import atexit
+import collections
+import os
+import queue
+import threading
+import time
+
+ON = os.environ.get("RLKV_PREFETCH_AT_ARRIVAL", "0") == "1"
+PIN_FRAC = float(os.environ.get("RLKV_PREFETCH_PIN_FRAC", "0.5"))        # of the CPU tier, pinned at most
+TTL_S = float(os.environ.get("RLKV_PREFETCH_TTL_S", "120"))              # a promoted hit nobody admitted is released after this
+MIN_AHEAD = int(os.environ.get("RLKV_PREFETCH_MIN_AHEAD", "1"))          # prefetch when >= this many wait ahead, or running is full
+STATS_PERIOD_S = float(os.environ.get("RLKV_SCHED_STATS_PERIOD_S", "30"))
+TIER_GB = float(os.environ.get("LMCACHE_MAX_LOCAL_CPU_SIZE", "5") or 5)
+PREFIX = "rlkvpf:"
+CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
+SENT_KEEP = 4096
+
+_lock = threading.Lock()
+stats = {"pf_on": int(ON),
+         # scheduler
+         "pf_arrivals": 0, "pf_sent": 0, "pf_skipped_idle": 0, "pf_hits": 0, "pf_lookup_us": 0, "pf_lookup_us_max": 0,
+         "pf_admit_cpu_only": 0, "pf_admit_mixed": 0, "pf_admit_disk_only": 0, "pf_admit_no_hit": 0,
+         # worker
+         "pf_lookups": 0, "pf_disk_keys": 0, "pf_promoted_keys": 0, "pf_promote_bytes": 0, "pf_promote_ms": 0, "pf_no_room": 0,
+         "pf_stale": 0, "pf_read_fail": 0, "pf_unpinned_at_admission": 0, "pf_expired": 0, "pf_pinned_bytes": 0,
+         "pf_errors": 0}
+_sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
+_pending = {}                              # worker: request id -> {"state", "keys", "bytes", "t"}
+_q = queue.Queue()
+_promoter_started = False
+_reporter_started = False
+_installed = False
+
+
+def _emit(msg):
+    print(msg, flush=True)
+
+
+def budget_bytes(tier_gb=None, frac=None):
+    return int((TIER_GB if tier_gb is None else tier_gb) * 1024 ** 3 * (PIN_FRAC if frac is None else frac))
+
+
+# ------------------------------------------------------------------------------------------------------ the scheduler
+def will_wait(n_running, max_running, n_waiting_ahead, min_ahead=MIN_AHEAD):
+    """True when the request is not admitted at the next step: the running set is full, or others wait ahead of it."""
+    return n_running >= max_running or n_waiting_ahead >= min_ahead
+
+
+def _request_configs(impl, request):
+    try:
+        from lmcache.integration.vllm.vllm_v1_adapter import extract_request_configs
+        return extract_request_configs(request.sampling_params)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def at_arrival(sched, request):
+    """After the request is enqueued. Never raises into the scheduler (the caller wraps it)."""
+    with _lock:
+        stats["pf_arrivals"] += 1
+    rid = str(getattr(request, "request_id", ""))
+    if rid.startswith("mock_req"):
+        return None
+    connector = getattr(sched, "connector", None)
+    impl = getattr(connector, "_lmcache_engine", None)
+    client = getattr(impl, "lookup_client", None) if impl is not None else None
+    if client is None:
+        return None
+    n_running = len(getattr(sched, "running", ()) or ())
+    max_running = int(getattr(sched, "max_num_running_reqs", 0) or 0)
+    ahead = len(getattr(sched, "waiting", ()) or ()) + len(getattr(sched, "skipped_waiting", ()) or ()) - 1
+    if not will_wait(n_running, max_running, max(ahead, 0)):
+        with _lock:
+            stats["pf_skipped_idle"] += 1
+        return None
+    token_ids = request.all_token_ids
+    n_skip = int(getattr(impl, "skip_last_n_tokens", 0) or 0)
+    if n_skip > 0:
+        token_ids = token_ids[:-n_skip]
+    lid = PREFIX + rid
+    t0 = time.monotonic()
+    hits = client.lookup(token_ids, lookup_id=lid, request_configs=_request_configs(impl, request))
+    us = int((time.monotonic() - t0) * 1e6)
+    try:
+        client.clear_lookup_status(lid)
+    except Exception:  # noqa: BLE001
+        pass
+    with _lock:
+        stats["pf_sent"] += 1; stats["pf_lookup_us"] += us; stats["pf_lookup_us_max"] = max(stats["pf_lookup_us_max"], us)
+        if hits:
+            stats["pf_hits"] += 1
+        _sent[rid] = time.time()
+        while len(_sent) > SENT_KEEP:
+            _sent.popitem(last=False)
+    _emit("RLKV-PF req=%s L=%d hits=%d ahead=%d running=%d/%d rtt_us=%d"
+          % (rid, len(token_ids) if hasattr(token_ids, "__len__") else 0, int(hits or 0), max(ahead, 0), n_running, max_running, us))
+    return hits
+
+
+def pf_note(lookup_id, h_c, h_s):
+    """Called by the rule at the admission decision: ' pf=1' for a prefetched request, '' otherwise; counts where its hit sits."""
+    with _lock:
+        if _sent.pop(str(lookup_id), None) is None:
+            return ""
+        if h_c and not h_s:
+            stats["pf_admit_cpu_only"] += 1
+        elif h_c and h_s:
+            stats["pf_admit_mixed"] += 1
+        elif h_s:
+            stats["pf_admit_disk_only"] += 1
+        else:
+            stats["pf_admit_no_hit"] += 1
+    return " pf=1"
+
+
+# --------------------------------------------------------------------------------------------------------- the worker
+def _backends(engine):
+    sm = getattr(engine, "storage_manager", None)
+    b = getattr(sm, "storage_backends", None) or {}
+    return b.get(CPU_NAME), b.get(DISK_NAME)
+
+
+def before_admission(engine, rid):
+    """The request's own lookup is about to run: release our pins first (LMCache pins the same objects right after)."""
+    cpu, _disk = _backends(engine)
+    with _lock:
+        ent = _pending.get(rid)
+        if ent is None:
+            return 0
+        if ent["state"] in ("queued", "loading"):
+            ent["state"] = "admitted"                 # the promotion thread sees it and stops; it deletes the entry
+            return 0
+        _pending.pop(rid, None)
+        keys, nbytes = ent["keys"], ent["bytes"]
+        stats["pf_pinned_bytes"] -= nbytes
+        stats["pf_unpinned_at_admission"] += 1
+    for key in keys:
+        try:
+            cpu.unpin(key)
+        except Exception:  # noqa: BLE001
+            pass
+    return len(keys)
+
+
+def after_prefetch_lookup(engine, lid, hits):
+    """The prefetch lookup has pinned the hit's chunks: hand the disk keys to the promotion thread."""
+    rid = lid[len(PREFIX):]
+    mapping = (getattr(engine, "lookup_pins", {}) or {}).get(lid) or {}
+    disk_keys = list(mapping.get(DISK_NAME, []) or [])
+    with _lock:
+        stats["pf_lookups"] += 1; stats["pf_disk_keys"] += len(disk_keys)
+    if not disk_keys:
+        try:
+            engine.lookup_unpin(lid)
+        except Exception:  # noqa: BLE001
+            pass
+        return 0
+    with _lock:
+        _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": time.time()}
+    _start_promoter()
+    _q.put((engine, lid, rid, disk_keys))
+    return len(disk_keys)
+
+
+def promote(engine, lid, rid, keys, budget=None):
+    """Move `keys` from the disk tier into the CPU tier and pin them until the request's admission. Returns the keys promoted."""
+    budget = budget_bytes() if budget is None else budget
+    cpu, disk = _backends(engine)
+    stored, stored_bytes = [], 0
+    t0 = time.monotonic()
+    try:
+        if cpu is None or disk is None:
+            return stored
+        with _lock:
+            ent = _pending.get(rid)
+            if ent is None or ent["state"] == "admitted":
+                stats["pf_stale"] += 1
+                _pending.pop(rid, None)
+                return stored
+            ent["state"] = "loading"
+        ok_keys, paths, objs, sizes = [], [], [], []
+        for key in keys:
+            with _lock:
+                admitted = _pending.get(rid, {}).get("state") == "admitted"
+                room = stats["pf_pinned_bytes"] + sum(sizes)
+            if admitted:
+                break
+            with disk.disk_lock:
+                meta = disk.dict.get(key)
+            if meta is None:
+                continue
+            size = int(getattr(meta, "size", 0) or 0)
+            if room + size > budget:
+                with _lock:
+                    stats["pf_no_room"] += 1
+                break
+            obj = cpu.allocate(meta.shape, meta.dtype, meta.fmt, eviction=True, busy_loop=False)
+            if obj is None:
+                with _lock:
+                    stats["pf_no_room"] += 1
+                break
+            ok_keys.append(key); paths.append(meta.path); objs.append(obj); sizes.append(size)
+        results = list(disk._read_thread_pool.map(disk._load_chunk_into_memory, ok_keys, paths, objs)) if ok_keys else []
+        for key, obj, size in zip(ok_keys, results, sizes):
+            if obj is None:
+                with _lock:
+                    stats["pf_read_fail"] += 1
+                continue
+            cpu.submit_put_task(key, obj)                 # hot_cache[key] = obj, ref_count_up (None when already there)
+            with _lock:
+                admitted = _pending.get(rid, {}).get("state") == "admitted"
+            if not admitted and cpu.pin(key):
+                stored.append(key); stored_bytes += size
+            obj.ref_count_down()                          # the allocation's own reference; the hot cache keeps its own
+        to_unpin = []
+        with _lock:
+            ent = _pending.get(rid)
+            if ent is not None and ent["state"] != "admitted":
+                ent.update(state="done", keys=stored, bytes=stored_bytes, t=time.time())
+                stats["pf_pinned_bytes"] += stored_bytes
+            else:                                         # admitted while we loaded: nothing stays pinned
+                _pending.pop(rid, None)
+                stats["pf_stale"] += 1
+                to_unpin, stored, stored_bytes = stored, [], 0
+            stats["pf_promoted_keys"] += len(ok_keys) - sum(1 for r in results if r is None)
+            stats["pf_promote_bytes"] += sum(s for s, r in zip(sizes, results) if r is not None)
+            stats["pf_promote_ms"] += int((time.monotonic() - t0) * 1e3)
+        for key in to_unpin:
+            try:
+                cpu.unpin(key)
+            except Exception:  # noqa: BLE001
+                pass
+        _emit("RLKV-PF-W req=%s disk_keys=%d promoted=%d pinned=%d bytes=%d ms=%d pinned_total_gb=%.2f"
+              % (rid, len(keys), len(ok_keys), len(stored), stored_bytes, int((time.monotonic() - t0) * 1e3),
+                 stats["pf_pinned_bytes"] / 1024 ** 3))
+        return stored
+    finally:
+        try:
+            engine.lookup_unpin(lid)                      # the prefetch lookup's own pins (disk keys counted, CPU objects flagged)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def sweep(engine_cpu, now=None, ttl=TTL_S):
+    """Release promoted hits nobody admitted within ttl seconds. engine_cpu: the CPU backend (unpin(key))."""
+    now = time.time() if now is None else now
+    gone = []
+    with _lock:
+        for rid, ent in list(_pending.items()):
+            if now - ent["t"] > ttl:
+                _pending.pop(rid, None)
+                if ent["state"] == "done":
+                    gone.append(ent)
+                    stats["pf_pinned_bytes"] -= ent["bytes"]
+                    stats["pf_expired"] += 1
+    for ent in gone:
+        for key in ent["keys"]:
+            try:
+                engine_cpu.unpin(key)
+            except Exception:  # noqa: BLE001
+                pass
+    return len(gone)
+
+
+_engine_ref = {"engine": None}
+
+
+def _promote_loop():
+    while True:
+        engine, lid, rid, keys = _q.get()
+        _engine_ref["engine"] = engine
+        try:
+            promote(engine, lid, rid, keys)
+        except Exception as exc:  # noqa: BLE001 -- a failed promotion must never break the worker
+            with _lock:
+                stats["pf_errors"] += 1
+            _emit("RLKV-PF-W promote failed for %s: %r" % (rid, exc))
+            try:
+                engine.lookup_unpin(lid)
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _start_promoter():
+    global _promoter_started
+    if _promoter_started:
+        return
+    _promoter_started = True
+    threading.Thread(target=_promote_loop, name="rlkv-prefetch-promote", daemon=True).start()
+
+
+# ------------------------------------------------------------------------------------------------------ the reporter
+def stats_line():
+    return "RLKV-PF-STATS " + " ".join("%s=%s" % (k, v) for k, v in stats.items())
+
+
+def _start_reporter():
+    global _reporter_started
+    if _reporter_started or STATS_PERIOD_S <= 0:
+        return
+    _reporter_started = True
+
+    def loop():
+        while True:
+            time.sleep(STATS_PERIOD_S)
+            try:
+                eng = _engine_ref["engine"]
+                if eng is not None:
+                    cpu, _d = _backends(eng)
+                    if cpu is not None:
+                        sweep(cpu)
+            except Exception:  # noqa: BLE001
+                pass
+            with _lock:
+                line = stats_line()
+            _emit(line)
+    threading.Thread(target=loop, name="rlkv-prefetch-stats", daemon=True).start()
+    atexit.register(lambda: _emit(stats_line() + " final=1"))
+
+
+# -------------------------------------------------------------------------------------------------------- the install
+def install_prefetch() -> bool:
+    """Wrap what this process has. Returns True if anything was wrapped. Never raises into the host."""
+    if not ON:
+        return False
+    global _installed
+    if _installed:
+        return True                                        # sitecustomize installed it at interpreter start; a second call is a no-op
+    if os.environ.get("RLKV_SCHED_RULE", "0") != "1":
+        _emit("RLKV: PREFETCH AT ARRIVAL INERT -- RLKV_SCHED_RULE is not 1; a prefetch nobody prices is not installed")
+        return False
+    wrapped = []
+    # ---- scheduler: the lookup at arrival, when the request will wait
+    try:
+        from vllm.v1.core.sched.scheduler import Scheduler
+        if not Scheduler.__dict__.get("_rlkv_pf", False):
+            real_add = Scheduler.add_request
+
+            def add_request(self, request, *a, **kw):
+                r = real_add(self, request, *a, **kw)
+                try:
+                    at_arrival(self, request)
+                except Exception as exc:  # noqa: BLE001 -- a failed prefetch must never break an arrival
+                    with _lock:
+                        stats["pf_errors"] += 1
+                    if stats["pf_errors"] <= 3:
+                        _emit("RLKV-PF arrival hook failed: %r" % (exc,))
+                return r
+            Scheduler.add_request = add_request
+            Scheduler._rlkv_pf = True
+            wrapped.append("Scheduler.add_request")
+    except Exception as exc:  # noqa: BLE001
+        _emit("RLKV: PREFETCH could not wrap the scheduler's arrival (%r)" % (exc,))
+    # ---- the rule's decision line says pf=1 and the admission split is counted
+    try:
+        import rlkv_sched_rule as S
+        if getattr(S, "_pf_note", None) is not pf_note:
+            S._pf_note = pf_note
+            wrapped.append("rlkv_sched_rule._pf_note")
+    except Exception as exc:  # noqa: BLE001
+        _emit("RLKV: PREFETCH could not attach to the rule's decision (%r)" % (exc,))
+    # ---- worker: the prefetch lookup's pins go to the promotion thread; the admission lookup releases ours first
+    try:
+        from lmcache.v1.cache_engine import LMCacheEngine
+        if not LMCacheEngine.__dict__.get("_rlkv_pf", False):
+            inner = LMCacheEngine.lookup
+
+            def lookup(self, *a, **kw):
+                lid = kw.get("lookup_id")
+                if lid is None and len(a) >= 5:
+                    lid = a[4]
+                lid = None if lid is None else str(lid)
+                if lid is not None and not lid.startswith(PREFIX):
+                    try:
+                        before_admission(self, lid)
+                    except Exception:  # noqa: BLE001
+                        pass
+                hits = inner(self, *a, **kw)
+                if lid is not None and lid.startswith(PREFIX):
+                    try:
+                        after_prefetch_lookup(self, lid, hits)
+                    except Exception as exc:  # noqa: BLE001
+                        with _lock:
+                            stats["pf_errors"] += 1
+                        _emit("RLKV-PF-W prefetch lookup hook failed: %r" % (exc,))
+                return hits
+            LMCacheEngine.lookup = lookup
+            LMCacheEngine._rlkv_pf = True
+            wrapped.append("LMCacheEngine.lookup")
+    except Exception as exc:  # noqa: BLE001
+        _emit("RLKV: PREFETCH could not wrap the worker lookup (%r)" % (exc,))
+    if wrapped:
+        _emit("RLKV: PREFETCH AT ARRIVAL ACTIVE -- " + ", ".join(wrapped)
+              + " (at arrival, when the running set is full or >= %d wait ahead, the hit is looked up and its disk chunks move into "
+                "the CPU tier, pinned until admission; pinned at most %.1f GB of the %.0f GB tier, released after %.0f s; the rule "
+                "prices the hit at admission; nothing reordered)" % (MIN_AHEAD, budget_bytes() / 1024 ** 3, TIER_GB, TTL_S))
+        _start_reporter()
+        _installed = True
+    else:
+        _emit("RLKV: PREFETCH AT ARRIVAL INERT -- nothing was wrapped")
+    return bool(wrapped)

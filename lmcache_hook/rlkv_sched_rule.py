@@ -87,6 +87,9 @@ H2D_BPS = float(os.environ.get("RLKV_SCHED_H2D_BPS", "13.47e9"))
 # logs what it WOULD have chosen and the priced totals of both sides: the same arm scores the rule and any length-only threshold
 # offline (the propensity is known) and checks the model's prices against the measured difference. 0 = off: the rule decides.
 _RID = re.compile(r"rlkv\d+")
+# T150 (10-09): set by rlkv_prefetch.install_prefetch -- (lookup_id, h_c, h_s) -> a suffix for the decision line (" pf=1" for a
+# request whose hit was prefetched into the CPU tier during its wait), counting where the hit sat at admission. None = off.
+_pf_note = None
 
 
 def coin_blocks(spec=None):
@@ -424,6 +427,11 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             ret = hits
             with _lock:
                 stats["sched_load_all"] += 1
+        if _pf_note is not None:
+            try:
+                coin += _pf_note(lookup_id, h_c, h_s)
+            except Exception:  # noqa: BLE001 -- a note must never break a decision
+                pass
         _emit("RLKV-DEC req=%s L=%d gpu=%d hits=%d hC=%d hS=%d p_us=%d rC_mbps=%d rS_mbps=%d waitS_ms=%d "
               "cut=%d class=%s tie=%d t_load_ms=%d t_rec_ms=%d rtt_us=%d rule_us=%d%s"
               % (lookup_id, L, num_computed, hits, h_c, h_s, p_us, (rates.get("r_c_bps") or 0) / 1e6,
