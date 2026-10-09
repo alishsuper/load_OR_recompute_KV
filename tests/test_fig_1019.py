@@ -25,6 +25,8 @@ import fig_1019 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"
 NUMBER = re.compile(r"(?<![A-Za-z_])-?\d[\d,]*(?:\.\d+)?")     # not the digits of a task id (T146) or a percentile (P90)
+AXIS_TICKS = {"0", "100", "200", "300", "400", "500", "1x", "2x", "5x", "10x", "20x",                 # the reused 10-09 charts' axes
+              "-1,000", "-2,000", "-3,000", "-4,000", "-5,000", "-500", "1,000", "2,000", "3,000", "25", "50", "75"}
 
 
 def _texts(path):
@@ -48,6 +50,10 @@ class Deck(unittest.TestCase):
         f.main(["fig_1019.py", cls.tmp.name])
         cls.path = {n[:-4]: os.path.join(cls.tmp.name, "svg", n) for n, _ in f.FIGURES}
         cls.flat = {k: _flat(p) for k, p in cls.path.items()}
+        cls.tmp9 = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp9.cleanup)
+        f.F9.main(["fig_1009.py", cls.tmp9.name])                      # the 10-09 deck, for the reused figures' text
+        cls.flat9 = {n[:-4]: _flat(os.path.join(cls.tmp9.name, "svg", n)) for n, _ in f.F9.FIGURES}
 
     def test_every_slide_is_drawn_in_order_as_an_addition_to_the_users_deck(self):
         self.assertEqual(sorted(f.SLIDES), list(range(1, f.DECK_SLIDES + 1)))
@@ -69,6 +75,8 @@ class Deck(unittest.TestCase):
             for text in _texts(self.path[stem]):
                 text = re.sub(r"\s+", " ", text).replace(header, "")          # the header is drawn with double spaces
                 for tok in NUMBER.findall(text):
+                    if tok in AXIS_TICKS or tok + "x" in AXIS_TICKS and text.strip().endswith("x"):
+                        continue
                     bare = tok.replace(",", "").lstrip("-")
                     self.assertTrue(bare in sources, f"{stem}: {tok!r} in {text!r} is in none of {f.SOURCES[stem]}")
 
@@ -119,6 +127,35 @@ class Deck(unittest.TestCase):
         self.assertIn("272 - 438 = -166", t147); self.assertIn("272 - 429 = -157", t147)
         self.assertIn("| -105 (reported) |", t148); self.assertIn("| -7 (reported) |", t148)
         self.assertEqual(f.CPU_CELLS[1][0], "6-8"); self.assertEqual(f.GPU_CELLS[1][0], "\u2264 6.68")
+
+    def test_the_experiment_slides_index_both_propositions_and_reuse_the_10_09_figures_under_this_header(self):
+        """10-09 12:30 (the user): the important experiments of propositions 1 and 2 join the additions. Slide 5 indexes them;
+        6-10 are the 10-09 appendix figures (data, text and sources unchanged) under this deck's header; 11 is T146."""
+        flat = self.flat["05_p1_p2_the_experiments"]
+        for sv in ("PROPOSITION 1", "PROPOSITION 2", "T130, T125", "T144, T145, T136", "T136, T137, T142, T143", "T118, T131, T133", "T133, T139, T97", "T146",
+                   "slide 6", "slide 7", "slide 8", "slide 9", "slide 10", "slide 11", "Found:"):
+            self.assertIn(sv, flat, sv)
+        self.assertEqual(f.REUSED, {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
+                                    9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"})
+        for n, stem9 in f.REUSED.items():
+            stem = f.SLIDES[n][0]
+            self.assertEqual(f.SOURCES[stem], f.F9.SOURCES[stem9], stem)
+            self.assertNotIn("Friday 10-09", self.flat[stem]); self.assertNotIn("APPENDIX", self.flat[stem])
+            self.assertIn(f"10-19 meeting · slide {n} of {f.DECK_SLIDES} to add", self.flat[stem])
+            ours = re.sub(r"10-19 meeting · slide \d+ of \d+ to add|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
+            theirs = re.sub(r"Friday 10-09 meeting · slide \d+ of \d+|APPENDIX · PROPOSITION \d: [A-Z ]+", "", self.flat9[stem9])
+            self.assertEqual(ours.split(), theirs.split(), f"{stem}: the figure is the 10-09 one, header aside")
+        self.assertEqual(f.F9.shead.__name__, "shead", "the 10-09 module's header function is restored after each reuse")
+
+    def test_the_never_load_slide_is_the_t146_notes_four_sessions(self):
+        flat, note = self.flat["11_p2_never_load_beside_the_rule"], _source_text(f.T146R)
+        for model, load, vals, verdict in f.T146_ROWS:
+            self.assertIn(model, flat); self.assertIn(load, flat); self.assertIn(verdict, flat)
+            for v in vals:
+                self.assertIn(v, flat); self.assertIn(v.replace(",", "").replace("-", "−") if v.startswith("-") else v, note, v)
+        self.assertIn("INCONCLUSIVE", flat); self.assertIn("CONFIRMS", flat); self.assertNotIn("anchor", flat)
+        self.assertIn("| anchor load | +6 | +28 | +13 | −16 |", note); self.assertIn("| deep waiting | −51 | −253 | **+445** | −342 |", note)
+        self.assertIn("| anchor load | −3055 | −3054 | −3085 | −3062 |", note)
 
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
         """The hit's SSD load per state and the CPU-to-GPU hop are the per-request note's numbers (10-08/10-09)."""

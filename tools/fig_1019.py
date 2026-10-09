@@ -31,11 +31,29 @@ RED, BLUE = "#c0392b", "#2a78d6"
 SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           2: ("02_searching_time", "the searching time"),
           3: ("03_prefetch_during_the_wait", "prefetch during the wait: the design"),
-          4: ("04_roofline", "the five terms, measured")}
+          4: ("04_roofline", "the five terms, measured"),
+          # 10-09 12:30 (the user): "bring all the important experiments from the proposition 1 and proposition 2 to the upcoming
+          # meeting slides" -- and, 10-09 09:35, P1/P2 are shown as experiments we ran, not as the novelty. Slide 5 indexes them;
+          # 6-10 are the 10-09 deck's appendix figures drawn under this header (their data and sources unchanged); 11 is T146.
+          5: ("05_p1_p2_the_experiments", "propositions 1 and 2: the experiments"),
+          6: ("06_p1_the_price_follows_the_batch", "proposition 1, experiment"),
+          7: ("07_p1_the_paths_cross", "proposition 1, experiment"),
+          8: ("08_p1_a_coin_per_hit", "proposition 1, the direct test"),
+          9: ("09_p2_deciding_pays_where_the_gap_is", "proposition 2, experiment"),
+          10: ("10_p2_the_rule_on_three_workloads", "proposition 2, experiment"),
+          11: ("11_p2_never_load_beside_the_rule", "proposition 2, experiment")}
+REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
+          9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
+T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
+T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
-           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R]}
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R],
+           "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
+           "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136]}
+for _n, _stem9 in REUSED.items():
+    SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
 
 
@@ -47,6 +65,24 @@ def shead(s, n, title, sub):
 
 def takeaway(s, txt):
     footer(s, 694, txt, 15, fill=INK)
+
+
+def wrap(text, size, width, bold=False):
+    """Greedy line wrap on the renderer's own advance-width estimate (fig_0903._adv): lines that fit `width` px at `size`."""
+    try:
+        from fig_0903 import _adv
+    except ImportError:  # pragma: no cover
+        from fig_1on1 import _adv
+    lines, cur = [], ""
+    for word in text.split():
+        cand = (cur + " " + word).strip()
+        if cur and max(_adv(cand, size, bold), 0.55 * size * len(cand)) > width:     # the canvas guard uses 0.55 em
+            lines.append(cur); cur = word
+        else:
+            cur = cand
+    if cur:
+        lines.append(cur)
+    return lines
 
 
 # ====================================================================== 1: the waiting queue
@@ -258,7 +294,102 @@ def fig_04(out):
     write(s, out)
 
 
-FIGURES = [(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04)]
+# ====================================================================== 5: propositions 1 and 2 -- the experiments, indexed
+def fig_05(out):
+    s = Svg("Slide 5: propositions 1 and 2 as experiments we ran -- for each, the tasks, what they tested, where, and the slide "
+            "that carries the figure; the verdicts in one line each")
+    shead(s, 5, "Propositions 1 and 2: the experiments we ran",
+          "Each proposition is a prediction of the model; each line is a registered experiment that tested it. The figures follow, one per slide.")
+    cols = ((40, BLUE, "PROPOSITION 1: THE BREAK-EVEN LENGTH MOVES",
+             [("T130, T125", "the recompute price per token follows the batch, not the offered load; on the A100 it is cheaper and still follows the batch", "slide 6"),
+              ("T144, T145, T136", "load against recompute per token across the state of one drive, a coin deciding each hit: idle, light, busy", "slide 7"),
+              ("T136, T137, T142, T143", "load minus recompute by hit length at the busy load, three models; on Qwen2.5 with every load read from the device", "slide 8")],
+             "Found: the crossing moves with the drive's state, and its sign differs between models: Llama-2 recomputes its hits, Qwen2.5 loads them. No fixed length is right across states."),
+            (650, GREEN, "PROPOSITION 2: WHETHER TO CHECK AND DECIDE",
+             [("T118, T131, T133", "the rule against LMCache's fixed threshold (K = 4096), five Llama-2 sessions; Qwen2.5 ties; the decision's own cost per request", "slide 9"),
+              ("T133, T139, T97", "the rule on three workloads: two-document prompts, conversations and the production trace, busy and overloaded", "slide 10"),
+              ("T146", "the rule beside the best fixed policy (never load), four sessions, both models, busy and overloaded", "slide 11")],
+             "Found: deciding beats the fixed threshold where the two paths are far apart (Llama-2 overloaded) and ties where they are close; it ties never-load on Llama-2 and beats it by seconds on Qwen2.5."))
+    for x0, c, title, rows, found in cols:
+        card(s, x0, 120, 590, 470, c, tint=0.05)
+        label(s, x0 + 18, 148, title, MUTED, size=10, right=x0 + 580)
+        y = 184
+        for tasks, what, where in rows:
+            fit(s, x0 + 18, y, tasks, 14, right=x0 + 440, fill=INK, weight="bold")
+            fit(s, x0 + 572, y, where, 12, left=x0 + 450, anchor="end", fill=c, weight="bold")
+            para(s, x0 + 18, y + 22, wrap(what, 12, 556), size=12, lh=18, right=x0 + 582)
+            y += 86
+        s.line(x0 + 18, y - 6, x0 + 572, y - 6, GRID, 0.8)
+        para(s, x0 + 18, y + 20, wrap(found, 12, 556), size=12, lh=18, right=x0 + 582, fill=INK)
+    para(s, 40, 626, wrap("Every experiment was registered before it ran, with its pass and fail conditions; every figure's numbers are in its banked note. "
+                          "What one load costs the others (T92) is running; the prefetch during the wait (T150) is next; neither is on these slides yet.", 12, 1196),
+         size=12, lh=18, right=1240)
+    takeaway(s, "Two propositions, eight registered experiments, two models: the crossing moves with the state, and deciding pays where the gap is.")
+    write(s, out)
+
+
+# ====================================================================== 6-10: the 10-09 deck's appendix figures under this header
+def _reused(n, stem9):
+    """The 10-09 figure drawn by its own function, with this deck's header: fig_1009's functions resolve `shead` in their module's
+    globals at call time, so it is swapped for the call and restored after. Data, text and sources are the 10-09 deck's."""
+    fn9 = dict(F9.FIGURES)[stem9 + ".svg"]
+
+    def fig(out):
+        real = F9.shead
+
+        def shead9(s, _k, title, sub):
+            shead(s, n, title, sub)
+        F9.shead = shead9
+        try:
+            fn9(out)
+        finally:
+            F9.shead = real
+    return fig
+
+
+# ====================================================================== 11: never-load beside the rule (T146)
+# results/notes/t146_never_load_beside_rule_2026-10-08.md: four sessions (w1, w2 forward; w3, w4 reverse), 32 arms VALID.
+T146_ROWS = (("Llama-2-7B", "busy load", ("+6", "+28", "+13", "-16"), "a tie, four of four (within 30 ms; margin 300)"),
+             ("Llama-2-7B", "overloaded", ("-51", "-253", "+445", "-342"), "INCONCLUSIVE: one session past the margin"),
+             ("Qwen2.5-7B", "busy load", ("-3,055", "-3,054", "-3,085", "-3,062"), "CONFIRMS: never-load is wrong, ten times the margin"),
+             ("Qwen2.5-7B", "overloaded", ("-17,489", "-17,377", "-17,340", "-17,363"), "reported, not judged"))
+
+
+def fig_11(out):
+    s = Svg("Slide 11: the rule beside the best fixed policy (never load), four sessions on two models -- rule minus never-load, mean "
+            "TTFT per request; a tie on Llama-2 at the busy load, three seconds faster on Qwen2.5; inconclusive on Llama-2 overloaded")
+    shead(s, 11, "The rule beside the best fixed policy: never load, four sessions, two models",
+          "T146. Rule minus never-load, mean TTFT per request, ms. Never-load: LMCache's own threshold at the context, so no hit reaches it.")
+    cols = ((40, "MODEL"), (240, "LOAD"), (400, "W1"), (520, "W2"), (640, "W3"), (760, "W4"), (880, "VERDICT (REGISTERED)"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (model, load, vals, verdict) in enumerate(T146_ROWS):
+        y = 166 + i * 50
+        fit(s, 40, y, model, 15, right=236, fill=INK, weight="bold"); fit(s, 240, y, load, 14, right=396, fill=INK)
+        for x, v in zip((400, 520, 640, 760), vals):
+            fit(s, x, y, v, 15, right=x + 112, fill=INK, weight="bold" if not v.startswith("+") else "normal")
+        fit(s, 880, y, verdict, 12, right=1240, fill=INK)
+        s.line(40, y + 22, 1240, y + 22, GRID, 0.8)
+    fit(s, 40, 384, "Busy load: bursts of up to 8 offered; overloaded: up to 32. B = 4, 1,000 requests per arm, hits of 3,328 / 6,656 tokens, disk tier on, timers on.",
+        11, right=1240, fill=MUTED)
+    boxes = (("What the rule did", "Llama-2: it recomputed almost every hit it priced; the few it loaded under overload paid or saved seconds each. Qwen2.5: it loaded every hit it priced. The same rule, no change between models: what differs is the measured state it reads.", BLUE),
+             ("What it says for proposition 2", "Where loading never pays (Llama-2, this drive) deciding costs nothing the rule does not recover: a tie within tens of ms. Where loading always pays (Qwen2.5) the rule finds it, and never-load loses three seconds per request. One rule, both answers.", GREEN),
+             ("The open edge", "Llama-2 overloaded: three sessions inside the margin, one at +445 ms from the rule's few loads there -- a gamble it does not price: what one load costs the others. T92 measures that within one arm; its reading joins these slides when it banks.", RED))
+    for k, (name, text, c) in enumerate(boxes):
+        x0 = 40 + k * 404
+        card(s, x0, 412, 392, 150, c, tint=0.06)
+        fit(s, x0 + 18, 440, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 464, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+    para(s, 40, 600, wrap("Never-load is the best FIXED policy on Llama-2 on this drive (the coin: recompute is faster or ties in every state); on Qwen2.5 it is "
+                          "the worst (loading wins at every length). A fixed policy is right on one model; the rule is within the margin on one and ten times past "
+                          "it on the other.", 12, 1196), size=12, lh=18, right=1240)
+    takeaway(s, "One rule, two models: it ties never-load where loading never pays and beats it by three seconds where loading always pays.")
+    write(s, out)
+
+
+FIGURES = [(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
+           (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()] + [(SLIDES[11][0] + ".svg", fig_11)]
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
