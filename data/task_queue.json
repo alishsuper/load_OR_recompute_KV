@@ -3515,7 +3515,7 @@
    "priority": "P1",
    "order": 9,
    "title": "THE CPU-LOAD AND GPU-HIT TERMS AT EVERY STATE, BOTH MODELS: idle, light, busy, overloaded on Llama-2 and Qwen2.5, with a control that holds under load -- a coin in the prompt for the GPU hit (hit twins against miss twins, same arm) and the scheduler's coin for the CPU load, treated share 0.5 at one in flight and 0.1 under load",
-   "status": "running since ~13:40 Fri; 8 sessions; ends ~Sun 07:00",
+   "status": "running since 13:09; 1 of 32 arms banked; ends ~Sun 07:00",
    "why": "The 10-09 meeting's priority one (the user: the CPU and GPU times were 'not very full'; next time we must be ready). The five-terms slide has one judged cell per term (T147 / T148 at one in flight) and one reported cell (busy: the control moved).",
    "passes_if": "Per (model, term, state): CONFIRMS 'the term costs far less than recomputing' if the treated side's saving g has its interval wholly above 150 (us per cached token for the GPU hit, us per token for the CPU load) in every valid session, two at least (tools/t149_analysis.py).",
    "fails_if": "REFUTES if the interval is wholly below 100 in every valid session. INCONCLUSIVE otherwise. The implied term (p - g), the realised share, the originals' TTFT and vLLM's hit rate are reported.",
@@ -3525,7 +3525,7 @@
    ],
    "machine_hours": 41.0,
    "work_hours": 3.0,
-   "start": "Fri 10-09 13:45",
+   "start": "Fri 10-09 13:09",
    "eta_end": "Sun 10-11 07:00",
    "runner": "scripts/gated_t149_launch.sh (waits for T92 FINISHED, merges branch t149, gate) -> scripts/t149_terms.sh <llama|qwen> <gpu|cpu> z1 181 forward / z2 182 reverse, 8 sessions; stop: logs/T149_HOLD",
    "notes": "REGISTERED 10-09 10:45 on branch t149: docs/notes/t149_terms_all_states_2026-10-09.md. Workloads hiloc4800LGh50/LGh10/QG/QGh50/QGh10 (--gpu-twins 500 --hit-share S --seed 149; manifests tracked, requests derived). Runner = T147's machinery verbatim except the unit name (tests/test_t149_terms.py)."
