@@ -18,6 +18,7 @@ Usage:
 """
 import argparse
 import json
+import random
 import os
 import statistics as st
 import sys
@@ -28,10 +29,25 @@ BASE = "hiloc4800L"
 TOP_K = 2
 
 
-def load_base(root=WL):
-    rows = [json.loads(l) for l in open(os.path.join(root, BASE, "requests.jsonl")) if l.strip()]
-    man = json.load(open(os.path.join(root, BASE, "manifest.json")))
+def load_base(root=WL, base=BASE):
+    rows = [json.loads(l) for l in open(os.path.join(root, base, "requests.jsonl")) if l.strip()]
+    man = json.load(open(os.path.join(root, base, "manifest.json")))
     return rows, man
+
+
+# T149 (10-09): a coin per twin, in the prompt. A HIT twin repeats its original's document prefix exactly, so vLLM's GPU prefix
+# cache serves it; a MISS twin carries this preface first, so no block of its prefix matches and it is prefilled whole -- the
+# control for the hit twins inside the SAME arm, under the same queue. With a small hit share the engine's slack hardly moves
+# (T147's ON/OFF pair at the busy load had every request gaining), so the busy and overloaded cells become judgeable.
+MISS_PREFACE = "Preface: this request is a fresh one.\n"
+
+
+def hit_flags(pairs, share, seed):
+    """[True = hit twin] for twins 0..pairs-1, a seeded coin at `share` (1.0 = every twin hits, T147's workload)."""
+    if share >= 1.0:
+        return [True] * pairs
+    rnd = random.Random(seed)
+    return [rnd.random() < share for _ in range(pairs)]
 
 
 def load_corpus(n, root=WL):
@@ -84,16 +100,17 @@ def derive(name, target, limit=None, out_root=WL, tokenizer_path=None):
 TWIN_FIELD = "gpu_twin_of"
 
 
-def gpu_twins(name, pairs=500, out_root=WL, base_root=None, tokenizer_path=None):
+def gpu_twins(name, pairs=500, out_root=WL, base_root=None, tokenizer_path=None, base=BASE, hit_share=1.0, seed=0):
     """T147 (10-08): a workload whose every second request repeats the previous request's two documents with ANOTHER request's
     question, so its document prefix is in vLLM's own GPU prefix cache at reuse distance one. Rows interleave original, twin,
     original, twin: index 2i is hiloc4800L's request i unchanged, index 2i+1 its twin, carrying TWIN_FIELD = i and
     shared_prefix_tokens = the tokens of the common prefix as served (BOS included). The twin's query is request (i + pairs)'s,
     so it differs from the original's; its prompt is make_prompt's template on the same documents."""
     from transformers import AutoTokenizer
-    rows, man = load_base(base_root or (out_root if os.path.exists(os.path.join(out_root, BASE)) else WL))
+    rows, man = load_base(base_root or (out_root if os.path.exists(os.path.join(out_root, base)) else WL), base)
     if 2 * pairs > len(rows):
-        raise ValueError(f"{pairs} pairs need {2 * pairs} base requests; hiloc4800L has {len(rows)}")
+        raise ValueError(f"{pairs} pairs need {2 * pairs} base requests; {base} has {len(rows)}")
+    flags = hit_flags(pairs, hit_share, seed)
     tok = AutoTokenizer.from_pretrained(tokenizer_path or os.path.join(REPO, man["serving_model_tokenizer"]))
     out, shared, lens = [], [], []
     for i in range(pairs):
@@ -104,10 +121,12 @@ def gpu_twins(name, pairs=500, out_root=WL, base_root=None, tokenizer_path=None)
         if q2 == r["query"]:
             raise ValueError(f"request {i + pairs} asks request {i}'s question; pick another pairing")
         twin_prompt = prefix + f"Question: {q2}\nAnswer:"
+        if not flags[i]:
+            twin_prompt = MISS_PREFACE + twin_prompt           # T149: a miss twin -- the same documents, no block matches
         n_shared = len(tok(prefix, add_special_tokens=True)["input_ids"])
         out.append(dict(r))
         out.append({"prompt": twin_prompt, "prefix_key": r["prefix_key"], "doc_ids": r["doc_ids"], "query": q2,
-                    TWIN_FIELD: i, "shared_prefix_tokens": n_shared})
+                    TWIN_FIELD: i, "shared_prefix_tokens": n_shared, "twin_hit": bool(flags[i])})
         shared.append(n_shared)
         lens.append(len(tok(twin_prompt, add_special_tokens=True)["input_ids"]))
     od = os.path.join(out_root, name)
@@ -118,7 +137,8 @@ def gpu_twins(name, pairs=500, out_root=WL, base_root=None, tokenizer_path=None)
     m = dict(man)
     if tokenizer_path and not tokenizer_path.rstrip("/").endswith(man["serving_model_tokenizer"].rstrip("/")):
         m["serving_model_tokenizer"] = tokenizer_path          # the same model given by another path is not another tokenizer
-    m.update({"name": name, "n_requests": len(out), "pairs": pairs, "derived_from": BASE,
+    m.update({"name": name, "n_requests": len(out), "pairs": pairs, "derived_from": base,
+              "twin_hit_share": hit_share, "twin_coin_seed": seed, "n_hit_twins": sum(flags), "n_miss_twins": pairs - sum(flags),
               "measured_mean_input_tokens": st.mean(lens), "measured_max_input_tokens": max(lens),
               "mean_shared_prefix_tokens": st.mean(shared), "min_shared_prefix_tokens": min(shared), "max_shared_prefix_tokens": max(shared),
               "note": "T147: hiloc4800L's requests 0..pairs-1, each followed by a twin on the same documents with request (i + pairs)'s "
@@ -148,6 +168,9 @@ def main(argv):
     ap.add_argument("--verify")
     ap.add_argument("--gpu-twins", type=int, metavar="PAIRS", help="T147: derive <name> as PAIRS (original, twin) pairs of hiloc4800L's first PAIRS requests")
     ap.add_argument("--base-root", help="where hiloc4800L lives when deriving into another root (a worktree without the big files)")
+    ap.add_argument("--base", default=BASE, help="T149: the base workload the twins derive from (hiloc4800L, or hiloc4800 for Qwen2.5)")
+    ap.add_argument("--hit-share", type=float, default=1.0, help="T149: the share of twins that HIT (exact prefix); the rest carry MISS_PREFACE")
+    ap.add_argument("--seed", type=int, default=0, help="T149: the twin coin's seed")
     a = ap.parse_args(argv)
     if a.verify:
         print(json.dumps(verify(a.verify, a.out_root)))
@@ -155,9 +178,10 @@ def main(argv):
     if a.gpu_twins:
         if not a.name:
             ap.error("name required")
-        m = gpu_twins(a.name, a.gpu_twins, a.out_root, a.base_root, a.tokenizer)
+        m = gpu_twins(a.name, a.gpu_twins, a.out_root, a.base_root, a.tokenizer, a.base, a.hit_share, a.seed)
         print(json.dumps({k: m[k] for k in ("name", "n_requests", "pairs", "mean_shared_prefix_tokens", "min_shared_prefix_tokens",
-                                             "max_shared_prefix_tokens", "measured_mean_input_tokens", "measured_max_input_tokens")}))
+                                             "max_shared_prefix_tokens", "measured_mean_input_tokens", "measured_max_input_tokens",
+                                             "twin_hit_share", "n_hit_twins", "n_miss_twins", "derived_from")}))
         return 0
     if not a.name or not a.target:
         ap.error("name and target required")
