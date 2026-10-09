@@ -16,6 +16,7 @@ from fig_1on1 import INK, MUTED, GRID, GREEN, Svg, _blend                       
 from fig_0831 import rrect, head, write, AMBER, SLATE                                          # noqa: E402
 from fig_0903 import fit, label, footer, centered, para, card                                  # noqa: E402
 import fig_1009 as F9                                                                        # noqa: E402  the 10-09 deck: slide 5's data
+import fig_0930 as P                                                                         # noqa: E402  the 09-30 model slide's pieces
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "10192026")
@@ -41,7 +42,10 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           8: ("08_p1_a_coin_per_hit", "proposition 1, the direct test"),
           9: ("09_p2_deciding_pays_where_the_gap_is", "proposition 2, experiment"),
           10: ("10_p2_the_rule_on_three_workloads", "proposition 2, experiment"),
-          11: ("11_p2_never_load_beside_the_rule", "proposition 2, experiment")}
+          11: ("11_p2_never_load_beside_the_rule", "proposition 2, experiment"),
+          # 10-09 16:30 (the user): "add the waiting line as a window to the model slide" -- the 09-30/10-09 model slide redrawn with
+          # the wait in line before admission as a window both paths pay and a load started at arrival can hide in.
+          12: ("12_the_model_with_the_window", "the model, with the window")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -51,7 +55,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R],
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
-           "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136]}
+           "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
+           "12_the_model_with_the_window": [WAIT]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -388,8 +393,111 @@ def fig_11(out):
     write(s, out)
 
 
-FIGURES = [(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
-           (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()] + [(SLIDES[11][0] + ".svg", fig_11)]
+# ====================================================================== 12: the model, with the line as a window
+# The 09-30 model slide (fig_0930.fig_02, shown 10-09 with T_GPU as (HBM read + attention) x n_GPU) redrawn with ONE addition
+# (the user, 10-09 16:30): the wait in line before admission, W_q, as a WINDOW. Both paths pay it, so it is not a sixth term;
+# a load started at arrival pays only what sticks out past it, so the visible SSD cost becomes max(0, T_SSD - W_q); at light
+# load W_q = 0 and the model is the 10-09 one. The third assumption (the paths add) becomes the window rule, and a fifth says
+# the wait is read live under the policy (loads shorten the waits they rely on). Still no measured number on this slide.
+MODEL_ASSUMPTIONS = [
+    "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",
+    "the price per token is known from the engine's own steps, read only from requests large enough to price",
+    "the load may start at arrival: what fits inside the wait in line, W_q, is off the path; at light load W_q = 0 and the paths add",
+    "the wait in line is read live, under the policy itself: loads shorten the waits they rely on, so a baseline wait would mislead",
+    "the decision is taken once per engine, on the scheduler side, where the batch, the waiting reads and the line are known",
+]
+
+
+def fig_12(out):
+    s = Svg("Slide 12: the model with the line as a window -- the prompt split by where its parts sit, the cut, the wait in line "
+            "before admission that both paths pay and a load started at arrival can hide in, the two paths, the equations with the "
+            "visible SSD cost, the five assumptions; schematic, no measured number")
+    shead(s, 12, "The model: two paths to the first token, one choice, and the line as a window",
+          "A cached prefix can be loaded or recomputed; under load the request first waits in line, and a load started at arrival pays only what sticks out.")
+    label(s, 40, 104, "ONE REQUEST'S PROMPT, N TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
+    SEGX = [(300, 450, "already on the GPU"), (450, 630, "cached in CPU memory"), (630, 830, "cached on the SSD"), (830, 1000, "not cached")]
+    centered(s, 245, 126, "cut =", 12, 196, 294, fill=INK, weight="bold")
+    for x0, x1, name in SEGX:
+        centered(s, (x0 + x1) / 2, 126, name, 12, x0 + 2, x1 - 2, fill=MUTED, weight="bold")
+    RH, RG, RY0 = 24, 6, 134
+    for k, (name, cells) in enumerate(P.CUT_ROWS):
+        y0 = RY0 + k * (RH + RG)
+        fit(s, 40, y0 + 17, name, 13, right=194, fill=INK, weight="bold")
+        centered(s, 245, y0 + 17, P.CUT_VALUES[k], 13, 196, 294, fill=INK, weight="bold")
+        for (x0, x1, _), cell in zip(SEGX, cells):
+            col = {"used as it is": P.SLATE, "load": RED, "recompute": BLUE}[cell]
+            P.stage(s, x0, x1, y0, y0 + RH, cell, col, size=12, tint=0.16 if cell != "used as it is" else 0.08, sw=1.2)
+        cut_x = SEGX[k][1]
+        s.line(cut_x, y0 - 3, cut_x, y0 + RH + 3, INK, 3.5)
+    para(s, 1016, RY0 + 12, P.CUT_DEF, size=12, lh=16, right=1240, fill=INK)
+
+    # ---- B. the line as a window, then the decision, then the two paths (time runs left to right)
+    DY = 240
+    LY, RY, H = DY + 4, DY + 68, 38
+    rrect(s, 40, LY - 4, 290, RY + H + 4 - (LY - 4), _blend(P.PURPLE, 0.08), stroke=P.PURPLE, sw=1.5, rx=8)
+    centered(s, 185, LY + 16, "in line before admission:  W_q", 13, 44, 326, fill=P.PURPLE, weight="bold")
+    centered(s, 185, LY + 34, "both paths pay it, so it cancels in the choice", 11, 44, 326, fill=MUTED)
+    # on the load lane, inside the window: a load started at arrival (dashed: the pilot, T150)
+    bx0, bx1, by0, by1 = 52, 318, RY - 2, RY + H + 2
+    for (x0, y0, x1, y1) in ((bx0, by0, bx1, by0), (bx0, by1, bx1, by1), (bx0, by0, bx0, by1), (bx1, by0, bx1, by1)):
+        s.dashed(x0, y0, x1, y1, RED, 1.5, dash=5, gap=4)
+    centered(s, 185, RY + 15, "a load started at arrival runs here:", 11, 54, 316, fill=RED, weight="bold")
+    centered(s, 185, RY + 31, "the lookup, then the SSD read into CPU memory", 11, 54, 316, fill=RED)
+    P.diamond(s, 356, DY + 46, GREEN, r=14)
+    centered(s, 356, DY + 84, "decide", 12, 322, 390, fill=GREEN, weight="bold")
+    centered(s, 356, DY + 100, "costs t_dec", 11, 314, 398, fill=GREEN)
+    s.line(370, DY + 46, 392, DY + 46, GREEN, 2)
+    s.line(392, LY + H / 2, 392, RY + H / 2, GREEN, 2)
+    P.arrow_h(s, 392, 408, LY + H / 2, GREEN, width=2, size=6)
+    P.arrow_h(s, 392, 408, RY + H / 2, GREEN, width=2, size=6)
+    fit(s, 412, LY - 8, "The load path: the tier's state -- only what sticks out past W_q is on the path", 12, right=980, fill=RED, weight="bold")
+    P.stage(s, 412, 612, LY, LY + H, "waiting reads on the tier:  W", P.PURPLE, size=12)
+    P.arrow_h(s, 614, 628, LY + H / 2, MUTED, width=2, size=6)
+    P.stage(s, 630, 850, LY, LY + H, "move the bytes:  bytes / R", RED, size=12)
+    P.arrow_h(s, 852, 866, LY + H / 2, MUTED, width=2, size=6)
+    P.stage(s, 868, 980, LY, LY + H, "into GPU memory", P.SLATE, size=11)
+    fit(s, 412, RY - 8, "The recompute path: token length and GPU load", 12, right=980, fill=BLUE, weight="bold")
+    P.stage(s, 412, 980, RY, RY + H, "prefill on the GPU:  price per token p(B, G)  times the tokens not loaded", BLUE, size=12)
+    P.stage(s, 1030, 1150, LY + 24, RY + 18, "first token", GREEN, size=14, weight="bold")
+    P.arrow_h(s, 982, 1028, LY + H / 2, MUTED, width=2, size=6)
+    P.arrow_h(s, 982, 1028, RY + H / 2, MUTED, width=2, size=6)
+
+    # ---- C. the equations: the five terms, and the visible SSD cost under the window
+    EY = 356
+    rrect(s, 40, EY, 1200, 206, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    rows = [("T_CPU(cut)  =  W_C + bytes_C(cut) / R_C", "if cut > zero;  zero otherwise", "wait in line + transfer time", P.AMBER),
+            ("T_SSD(cut)  =  W_S + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + transfer time", RED),
+            ("T_SSD seen(cut)  =  max(0, T_SSD(cut) \u2212 W_q)", "if the load starts at arrival", "the window: what fits inside the wait in line is off the path; W_q = 0 at light load", P.PURPLE),
+            ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "", "prefill time per token, under the current batch B and GPU memory G", BLUE),
+            ("T_GPU  =  (HBM read + attention)  \u00b7  n_GPU", "", "tokens already on the GPU: read their KV, attend over them; same for every cut", P.SLATE),
+            ("t_dec  =  t_lookup + t_price", "", "lookup round trip plus pricing the three cuts; under load the lookup runs inside W_q", GREEN)]
+    for k, (eq, cond, why, c) in enumerate(rows):
+        y = EY + 24 + k * 22
+        fit(s, 60, y, eq, 14, right=470, fill=c, weight="bold")
+        if cond:
+            fit(s, 478, y, cond, 12, right=690, fill=c)
+        fit(s, 700, y, why, 11, right=1228, fill=MUTED)
+    s.line(60, EY + 148, 1220, EY + 148, GRID, 1)
+    defs = list(P.MODEL_DEFS[:5]) + ["W_q: the wait in line before admission, read per request from the scheduler"]
+    for k, (a, b) in enumerate(zip(defs[0::2], defs[1::2])):
+        dy = EY + 164 + k * 16
+        fit(s, 60, dy, a, 11, right=636, fill=MUTED)
+        fit(s, 650, dy, b, 11, right=1228, fill=MUTED)
+
+    # ---- D. the assumptions, in plain words (five: the window replaces "the paths add"; the live wait is new)
+    AY = 576
+    label(s, 40, AY, "WHAT THE MODEL ASSUMES", MUTED, size=11, right=400)
+    for i, a in enumerate(MODEL_ASSUMPTIONS):
+        ay = AY + 19 + i * 16
+        s.circle(52, ay - 5, 3, INK)
+        fit(s, 64, ay, a, 12, right=1240, fill=INK)
+    takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state on the load path; the line is a window: what fits inside it is off the path.")
+    write(s, out)
+
+
+FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
+            (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
+           + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 

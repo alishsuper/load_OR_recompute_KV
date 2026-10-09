@@ -157,6 +157,23 @@ class Deck(unittest.TestCase):
         self.assertIn("| anchor load | +6 | +28 | +13 | −16 |", note); self.assertIn("| deep waiting | −51 | −253 | **+445** | −342 |", note)
         self.assertIn("| anchor load | −3055 | −3054 | −3085 | −3062 |", note)
 
+    def test_the_model_slide_carries_the_line_as_a_window_and_nothing_measured(self):
+        """10-09 16:30 (the user): "add the waiting line as a window to the model slide". The 09-30/10-09 model slide redrawn: both
+        paths pay the wait in line; a load started at arrival pays only what sticks out; the third assumption becomes the window
+        rule; a fifth says the wait is read live. Still schematic: no measured number."""
+        flat = self.flat["12_the_model_with_the_window"]
+        for sv in ("in line before admission: W_q", "both paths pay it, so it cancels in the choice", "a load started at arrival runs here:",
+                   "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
+                   "W_q: the wait in line before admission", "the line is a window: what fits inside it is off the path"):
+            self.assertIn(sv, flat, sv)
+        for a_ in f.MODEL_ASSUMPTIONS:
+            self.assertIn(a_, flat)
+        self.assertEqual(len(f.MODEL_ASSUMPTIONS), 5)
+        self.assertNotIn("so the two paths add rather than overlap", flat, "the third assumption is the window rule now")
+        self.assertNotIn("t_block", flat, "T_GPU is the 10-09 form")
+        body = flat.replace(f"10-19 meeting · slide 12 of {f.DECK_SLIDES} to add", "")
+        self.assertEqual([t for t in (x.rstrip(",") for x in NUMBER.findall(body)) if t not in AXIS_TICKS], [], "a schematic slide: no measured number")
+
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
         """The hit's SSD load per state and the CPU-to-GPU hop are the per-request note's numbers (10-08/10-09)."""
         perreq, t148 = _source_text(f.PERREQ), _source_text(f.T148R)
