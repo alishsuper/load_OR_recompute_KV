@@ -121,13 +121,15 @@ class Deck(unittest.TestCase):
         for sv in ("3-5", "saves 220-222 (T149)", "3-8", "saves 220-223 (T148, T149)", "109-145", "saves 134-164 (T149); wide", "472-582",
                    "slower 186-304 (T149); wide", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)", "-58 / -54",
                    "saves 326-330 (T149)", "-433 / -387", "saves 664-710 (T149); wide", "222 / 230", "655 / 1,450", "6.44 / 10.27", "QWEN2.5, ONE GPU",
-                   "INCONCLUSIVE by the registered bar"):
+                   "INCONCLUSIVE by the registered bar", "CPU load 2-4 idle, 78-99 busy", "saves 213-215, 165-186 (T149)",
+                   "GPU hit 34 idle, -58 / -51 busy", "saves 224, 311-318 (T149)"):
             self.assertIn(sv, flat, sv)
         for old in ("reported", "not run", "T149 (Sun)", "-105 / -7", "-166 / -157"):
             self.assertNotIn(old, flat, old)
         self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R])
         t149 = _source_text(f.T149R)
-        for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |"):
+        for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |",
+                    "| idle | +224 [+224 +224] | +224 [+224 +224] |", "| 99 / 78 |", "| 34 / 34 |", "What stands after both models"):
             self.assertIn(row, t149, row)
         self.assertEqual(f.CPU_CELLS[0][0], "3-5"); self.assertEqual(f.GPU_CELLS[0][0], "\u2264 6.68")
 
