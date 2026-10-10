@@ -27,6 +27,7 @@ SEARCH = RN + "searching_time_reading_2026-10-09.md"
 FIVE = RN + "five_terms_estimates_2026-10-07.md"
 PERREQ = RN + "five_terms_per_request_2026-10-08.md"
 T148R = RN + "t148_cpu_load_result_2026-10-09.md"
+T149R = RN + "t149_result_2026-10-10.md"                 # 10-10: both terms at every state on Llama-2, two sessions (the Qwen half follows)
 RED, BLUE = "#c0392b", "#2a78d6"
 
 SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
@@ -53,7 +54,7 @@ T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the re
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
-           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R],
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R],
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
            "12_the_model_with_the_window": [WAIT]}
@@ -219,8 +220,13 @@ def fig_03(out):
 # below. At the busy load the cost reads NEGATIVE -- a loaded or cached request there also skips its wait, every request gained
 # (the control moved; T147, T148) -- and the cell says so instead of "reported". Idle and overloaded: T149 measures them
 # (Fri-Sun); the cells name it until it banks, then carry its values.
-CPU_CELLS = (("T149 (Sun)", ""), ("6-8", "saves 222-223 (T148)"), ("-105 / -7", "saves 398 / 295 (T148)"), ("T149 (Sun)", ""))
-GPU_CELLS = (("T149 (Sun)", ""), ("\u2264 6.68", "saves 232 (T147)"), ("-166 / -157", "saves 438 / 429 (T147)"), ("T149 (Sun)", ""))
+# 10-10 20:00: T149's two Llama-2 sessions fill every cell (results/notes/t149_result_2026-10-10.md). The cell is the term's own
+# cost, the price minus the measured saving, over the two sessions; the sub-line the saving and its source. Negative = the treated
+# side saved more than the price; "wide" = the interval spans the price (INCONCLUSIVE by the registered bar, said in the footnote).
+CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149)"), ("109-145", "saves 134-164 (T149); wide"),
+             ("472-582", "slower 186-304 (T149); wide"))
+GPU_CELLS = (("\u2264 6.68", "saves 253-254 (T149)"), ("\u2264 6.68", "saves 232-254 (T147, T149)"), ("-58 / -54", "saves 326-330 (T149)"),
+             ("-433 / -387", "saves 664-710 (T149); wide"))
 
 
 def fig_04(out):
@@ -251,7 +257,7 @@ def fig_04(out):
         for x, (main, sub) in zip(xs, cs):
             fit(s, x, y0, main, 14, right=x + CW - 8, fill=INK if sub else MUTED, weight="bold" if sub else "normal")
             if sub:
-                fit(s, x, y0 + 18, sub, 12, right=x + CW - 8, fill=MUTED)
+                fit(s, x, y0 + 18, sub, 11, right=x + CW - 8, fill=MUTED)
 
     r = y + 62
     row_label(r, "recompute", "us per token")
@@ -282,9 +288,10 @@ def fig_04(out):
     fit(s, XT, r, "Idle, light and busy: every load read the device. Overloaded: page cache on, the device served 0.79-0.82 of the bytes.",
         11, right=1000, fill=MUTED)
     para(s, XT, r + 24, ["Recompute follows the batch, not the drive: with the drive idle at the busy load (never-load arms, T146) it reads 278 / 298, as with loads.",
-                         "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token.",
-                         "CPU load and GPU hit: the cell is the term's own cost, the price minus the measured saving (below it). Negative at the busy load:",
-                         "the loaded or cached request skips its wait too, every request gained. Idle and overloaded: T149 fills them (runs Fri-Sun)."],
+                         "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token."]
+         + wrap("CPU load and GPU hit: the cell is the term's own cost, the price minus the measured saving (below it), over T149's two sessions. "
+                "Negative: the treated side saved more than the price. Wide: the interval spans the price with 50-57 treated hits under a 7-41 s "
+                "wait, INCONCLUSIVE by the registered bar; the four one-in-flight cells and the GPU hit at the busy load are CONFIRMS.", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1010, 120, 230, 400, F9.QWEN_C, tint=0.06)
     label(s, 1026, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1232)
