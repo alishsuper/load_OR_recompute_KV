@@ -1768,7 +1768,7 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 5,
+   "order": 4,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
    "status": "queued after T99: off-GPU repro harness to build (Mon)",
    "claims": [
@@ -2500,7 +2500,7 @@
    "start": "Sun 10-11 18:45",
    "eta_end": "Mon 10-12 01:30",
    "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user agreed): NOT run ahead of the queue. First an off-engine check on arms already banked -- does the drive's start temperature predict the result of IDENTICAL arms across sessions (T95's six sessions, the rule's five)? No relation -> the WARN is documented as immaterial and this task closes without a run; a relation of >= 100 ms -> it runs after T97 (Sun). | 10-05 02:40: the free check ran (results/notes/t99_free_check_2026-10-05.md): 134 banked arms; start temperatures vary by sd 0.4-1.1 C within a cell and rule-vs-K pairs start within -2..+2 C of each other, so the slope is not determined (family slopes +132 +/- 59 to -406 +/- 225 ms per C, mixed signs; pair-level rule - K -91 +/- 65). INCONCLUSIVE: cannot close the task; the forced pair is still owed and needs the drive (on hold). Side finding: shipped - K carries an ORDER confound (shipped is always the session's first arm). | 10-09 16:00 (the user: 'go with T99 after T150'): REGISTERED on branch t99, docs/notes/t99_cooldown_floor_2026-10-09.md; runner = T150's machinery verbatim except the cool-down cap line (COOLCAP); chained behind T150's marker.",
-   "order": 4,
+   "order": 3,
    "runner": "scripts/gated_t99_launch.sh (waits for T150 FINISHED, merges branch t99, gate) -> scripts/t99_cooldown_floor.sh llama q1 forward / q2 reverse; stop: logs/T99_HOLD"
   },
   {
@@ -3510,9 +3510,8 @@
   {
    "id": "T149",
    "priority": "P1",
-   "order": 2,
    "title": "THE CPU-LOAD AND GPU-HIT TERMS AT EVERY STATE, BOTH MODELS: idle, light, busy, overloaded on Llama-2 and Qwen2.5, with a control that holds under load -- a coin in the prompt for the GPU hit (hit twins against miss twins, same arm) and the scheduler's coin for the CPU load, treated share 0.5 at one in flight and 0.1 under load",
-   "status": "running since 13:09; 30 of 32 arms banked; ends ~Sun 07:00",
+   "status": "done 10-11: 32 of 32 arms banked; both models read",
    "why": "The 10-09 meeting's priority one (the user: the CPU and GPU times were 'not very full'; next time we must be ready). The five-terms slide has one judged cell per term (T147 / T148 at one in flight) and one reported cell (busy: the control moved).",
    "passes_if": "Per (model, term, state): CONFIRMS 'the term costs far less than recomputing' if the treated side's saving g has its interval wholly above 150 (us per cached token for the GPU hit, us per token for the CPU load) in every valid session, two at least (tools/t149_analysis.py).",
    "fails_if": "REFUTES if the interval is wholly below 100 in every valid session. INCONCLUSIVE otherwise. The implied term (p - g), the realised share, the originals' TTFT and vLLM's hit rate are reported.",
@@ -3523,16 +3522,17 @@
    "machine_hours": 41.0,
    "work_hours": 3.0,
    "start": "Fri 10-09 13:09",
-   "eta_end": "Sun 10-11 07:00",
+   "eta_end": "Sun 10-11 06:45",
    "runner": "scripts/gated_t149_launch.sh (waits for T92 FINISHED, merges branch t149, gate) -> scripts/t149_terms.sh <llama|qwen> <gpu|cpu> z1 181 forward / z2 182 reverse, 8 sessions; stop: logs/T149_HOLD",
-   "notes": "REGISTERED 10-09 10:45 on branch t149: docs/notes/t149_terms_all_states_2026-10-09.md. Workloads hiloc4800LGh50/LGh10/QG/QGh50/QGh10 (--gpu-twins 500 --hit-share S --seed 149; manifests tracked, requests derived). Runner = T147's machinery verbatim except the unit name (tests/test_t149_terms.py)."
+   "notes": "REGISTERED 10-09 10:45 on branch t149: docs/notes/t149_terms_all_states_2026-10-09.md. Workloads hiloc4800LGh50/LGh10/QG/QGh50/QGh10 (--gpu-twins 500 --hit-share S --seed 149; manifests tracked, requests derived). Runner = T147's machinery verbatim except the unit name (tests/test_t149_terms.py).",
+   "result": "DONE 10-11 (results/notes/t149_result_2026-10-10.md). GPU hit: CONFIRMS at idle, light and busy on both models, INCONCLUSIVE overloaded (wide); Llama-2's hit at or below its floor, Qwen2.5's 34 us per cached token at one in flight. CPU load: CONFIRMS at idle and light (Llama-2 3-5 us per token), INCONCLUSIVE busy and overloaded (the loaded side thin under the wait); Qwen2.5 per its half."
   },
   {
    "id": "T150",
    "priority": "P1",
-   "order": 3,
+   "order": 2,
    "title": "PREFETCH DURING THE WAIT, THE PILOT: at arrival, when the request will wait in line, look the hit up and move its SSD chunks into the CPU tier while it waits; at admission the rule prices the CPU hop. Llama-2, busy and overloaded loads, never-load / the rule / the rule + prefetch, the CPU tier 24 GB in every arm",
-   "status": "armed, starts at T149 FINISHED (~Sun 07:00); 2 sessions",
+   "status": "running since ~07:40 Sun; 2 sessions; ends ~Sun 18:30",
    "why": "Prof. Du's point at the 10-09 meeting (use the waiting time for the check and the preload); the user's priority two (design + pilot). Under the busy load a Llama-2 request waits 5 s before admission, longer than its hit's whole SSD load for three in four; nothing uses that time today.",
    "passes_if": "CONFIRMS 'prefetch during the wait beats the best fixed policy on Llama-2 at the busy load' if mean TTFT(rule + prefetch) - mean TTFT(never-load) < -300 ms at the busy load in every valid session, two at least (tools/t150_analysis.py).",
    "fails_if": "REFUTES if that difference is >= -300 ms in every valid session. INCONCLUSIVE otherwise. Overloaded and the rule alone are reported; the share of prefetched requests admitted CPU-resident, the device's bytes and vLLM's mean wait are reported.",
@@ -3542,7 +3542,7 @@
    ],
    "machine_hours": 11.0,
    "work_hours": 4.0,
-   "start": "Sun 10-11 07:15",
+   "start": "Sun 10-11 07:40",
    "eta_end": "Sun 10-11 18:30",
    "runner": "scripts/gated_t150_launch.sh (waits for T149 FINISHED, merges branch t150, gate) -> scripts/t150_prefetch_pilot.sh llama p1 forward / p2 reverse; stop: logs/T150_HOLD",
    "notes": "REGISTERED 10-09 11:30 on branch t150: docs/notes/t150_prefetch_pilot_2026-10-09.md. Hook lmcache_hook/rlkv_prefetch.py (serving path; contract tests on the real classes, tests/test_rlkv_prefetch.py). Runner = T92's machinery verbatim except the unit name (tests/test_t150_prefetch_pilot.py)."

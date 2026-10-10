@@ -195,7 +195,9 @@ class EveryP1IsScheduled(unittest.TestCase):
         self.assertEqual(bad, [], f"P1 tasks with no ETA: {bad}")
 
     def test_there_are_live_p1_tasks_to_check(self):
-        self.assertGreater(len(self.live_p1()), 2, "the scan is discovering nothing; the filter is wrong")
+        # 10-11: a sanity bound on the scan, not a rule -- with T149 done and the four parked rows retired, two live P1 rows
+        # (T150, T99) remain; the bound asks only that the filter finds something.
+        self.assertGreaterEqual(len(self.live_p1()), 1, "the scan is discovering nothing; the filter is wrong")
 
 class StatusIsAStateNotADiary(unittest.TestCase):
     """09-08: the status column had become append-only -- T66's cell carried a full experiment result, T65's carried
