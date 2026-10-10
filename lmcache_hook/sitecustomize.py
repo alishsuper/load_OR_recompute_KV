@@ -38,6 +38,14 @@ if os.environ.get("RLKV_SCHED_RULE", "0") == "1":
         rlkv_sched_rule.install_sched_rule()
     except Exception as exc:  # noqa: BLE001
         print(f"RLKV: SCHED RULE install FAILED ({exc!r}); the decision stays LMCache's own", flush=True)
+if os.environ.get("RLKV_PREFETCH_AT_ARRIVAL", "0") == "1":
+    # T150 (10-09): prefetch during the wait -- installed AFTER the rule (its worker wrap must be the outer one, and the install
+    # refuses without the rule: a prefetch nobody prices is LMCache's own always-load under a treatment's name).
+    try:
+        import rlkv_prefetch
+        rlkv_prefetch.install_prefetch()
+    except Exception as exc:  # noqa: BLE001
+        print(f"RLKV: PREFETCH install FAILED ({exc!r}); the arm prefetches nothing", flush=True)
 if int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0") or 0) > 0:
     try:
         import rlkv_lmcache_gate
