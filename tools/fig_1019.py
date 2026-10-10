@@ -298,7 +298,10 @@ def fig_04(out):
     para(s, 1026, 172, ["busy load / overloaded,", "mean / P90 per request", "",
                         "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
                         "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
-                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms"], size=13, lh=19, right=1232)
+                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms", "",
+                        # 10-11: T149's two Qwen sessions (results/notes/t149_result_2026-10-10.md, the Qwen half)
+                        "CPU load 2-4 idle, 78-99 busy", "  saves 213-215, 165-186 (T149)",
+                        "GPU hit 34 idle, -58 / -51 busy", "  saves 224, 311-318 (T149)"], size=12, lh=18, right=1232)
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
                       "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
          size=13, lh=18, right=1240, fill=INK)
