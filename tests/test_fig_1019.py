@@ -115,18 +115,21 @@ class Deck(unittest.TestCase):
         self.assertIn("what one load costs the others", flat)                   # T92's question is the budget
 
     def test_the_roofline_slide_carries_a_value_in_every_measured_cell_and_never_the_word_reported(self):
-        """10-09 11:35 (the user): the 10-09 deck's slide 5 joins the additions with every cell a value; 'reported' is out."""
+        """10-09 11:35 (the user): every cell a value; 'reported' is out. 10-10 20:00: T149's two Llama-2 sessions fill every cell of
+        the two measured rows (results/notes/t149_result_2026-10-10.md)."""
         flat = self.flat["04_roofline"]
-        for sv in ("6-8", "saves 222-223 (T148)", "-105 / -7", "saves 398 / 295 (T148)", "\u2264 6.68", "saves 232 (T147)", "-166 / -157",
-                   "saves 438 / 429 (T147)", "222 / 230", "655 / 1,450", "6.44 / 10.27", "QWEN2.5, ONE GPU"):
+        for sv in ("3-5", "saves 220-222 (T149)", "3-8", "saves 220-223 (T148, T149)", "109-145", "saves 134-164 (T149); wide", "472-582",
+                   "slower 186-304 (T149); wide", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)", "-58 / -54",
+                   "saves 326-330 (T149)", "-433 / -387", "saves 664-710 (T149); wide", "222 / 230", "655 / 1,450", "6.44 / 10.27", "QWEN2.5, ONE GPU",
+                   "INCONCLUSIVE by the registered bar"):
             self.assertIn(sv, flat, sv)
-        self.assertNotIn("reported", flat); self.assertNotIn("not run", flat)
-        self.assertEqual(flat.count("T149 (Sun)"), 4, "idle and overloaded of the two measured rows name T149 until it banks")
-        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R])
-        t147, t148 = _source_text(f.T147R), _source_text(f.T148R)
-        self.assertIn("272 - 438 = -166", t147); self.assertIn("272 - 429 = -157", t147)
-        self.assertIn("| -105 (reported) |", t148); self.assertIn("| -7 (reported) |", t148)
-        self.assertEqual(f.CPU_CELLS[1][0], "6-8"); self.assertEqual(f.GPU_CELLS[1][0], "\u2264 6.68")
+        for old in ("reported", "not run", "T149 (Sun)", "-105 / -7", "-166 / -157"):
+            self.assertNotIn(old, flat, old)
+        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R])
+        t149 = _source_text(f.T149R)
+        for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |"):
+            self.assertIn(row, t149, row)
+        self.assertEqual(f.CPU_CELLS[0][0], "3-5"); self.assertEqual(f.GPU_CELLS[0][0], "\u2264 6.68")
 
     def test_the_experiment_slides_index_both_propositions_and_reuse_the_10_09_figures_under_this_header(self):
         """10-09 12:30 (the user): the important experiments of propositions 1 and 2 join the additions. Slide 5 indexes them;
