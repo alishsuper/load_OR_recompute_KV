@@ -3516,7 +3516,7 @@
    "priority": "P1",
    "order": 7,
    "title": "THE CPU-LOAD AND GPU-HIT TERMS AT EVERY STATE, BOTH MODELS: idle, light, busy, overloaded on Llama-2 and Qwen2.5, with a control that holds under load -- a coin in the prompt for the GPU hit (hit twins against miss twins, same arm) and the scheduler's coin for the CPU load, treated share 0.5 at one in flight and 0.1 under load",
-   "status": "running since 13:09; 14 of 32 arms banked; ends ~Sun 07:00",
+   "status": "running since 13:09; 16 of 32 arms banked; ends ~Sun 07:00",
    "why": "The 10-09 meeting's priority one (the user: the CPU and GPU times were 'not very full'; next time we must be ready). The five-terms slide has one judged cell per term (T147 / T148 at one in flight) and one reported cell (busy: the control moved).",
    "passes_if": "Per (model, term, state): CONFIRMS 'the term costs far less than recomputing' if the treated side's saving g has its interval wholly above 150 (us per cached token for the GPU hit, us per token for the CPU load) in every valid session, two at least (tools/t149_analysis.py).",
    "fails_if": "REFUTES if the interval is wholly below 100 in every valid session. INCONCLUSIVE otherwise. The implied term (p - g), the realised share, the originals' TTFT and vLLM's hit rate are reported.",
