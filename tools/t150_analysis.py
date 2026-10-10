@@ -2,8 +2,8 @@
 """T150 -- prefetch during the wait, the pilot: does moving the hit's SSD chunks into the CPU tier while the request waits in line
 beat the best fixed policy on Llama-2 at the busy load?
 
-    tools/t150_analysis.py lm_p1                 (one session: its table, PENDING)
-    tools/t150_analysis.py lm_p1 lm_p2           (two or more: the registered verdict)
+    tools/t150_analysis.py lm_h1                 (one session: its table, PENDING)
+    tools/t150_analysis.py lm_h1 lm_h2           (two or more: the registered verdict)
 
 REGISTERED 2026-10-09, before any arm ran (docs/notes/t150_prefetch_pilot_2026-10-09.md).
 

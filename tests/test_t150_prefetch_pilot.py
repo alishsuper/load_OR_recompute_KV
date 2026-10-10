@@ -76,16 +76,32 @@ class TheRunner(unittest.TestCase):
 
 
 class TheLauncher(unittest.TestCase):
+    def test_the_session_names_are_unused_by_any_banked_arm(self):
+        """The collision check, applied to the tree: no arm banked by another task carries the pilot's session names."""
+        import glob
+        if os.path.exists(os.path.join(REPO, "logs", "T150_RESUME")):
+            self.skipTest("a resume is meant")
+        for sfx in ("h1", "h2"):
+            for k in ("n", "z", "p"):
+                for ld in ("s8b4", "s32b4"):
+                    arm = f"lm_{sfx}l{k}_{ld}"
+                    stale = [f for f in glob.glob(os.path.join(REPO, "results", "prefetch_ceiling", arm + ".json"))
+                             if os.path.getmtime(f) < 1791670000]            # banked before 10-11 06:30: another task's arm
+                    self.assertEqual(stale, [], arm)
+
     def test_it_waits_on_t149_merges_t150_and_runs_two_sessions(self):
         t = read(L)
         self.assertIn('until grep -q "=== T149 FINISHED" logs/t149_launch.log 2>/dev/null; do', t)
         self.assertIn("BRANCH=t150\n", t); self.assertIn("RUNNER=scripts/t150_prefetch_pilot.sh", t)
-        self.assertIn('for SESSION in "p1 forward" "p2 reverse"; do', t)
+        self.assertIn('for SESSION in "h1 forward" "h2 reverse"; do', t)
+        self.assertNotIn('"p1 forward"', t, "p1/p2 collided with T97's arms of 10-04 (10-11 07:12: the rule cell was skipped as already banked)")
+        self.assertIn('for SFX in h1 h2; do for K in n z p; do for LD in s8b4 s32b4; do A="lm_${SFX}l${K}_${LD}"', t)
+        self.assertIn("already banked under this name -- a session-name collision", t)
         self.assertIn('bash "$RUNNER" llama "$SFX" "$ORDER"; RC=$?', t)
         self.assertIn('grep -q "PREFETCH AT ARRIVAL ACTIVE" lmcache_hook/rlkv_prefetch.py || stop', t)
         self.assertIn('grep -q "rlkv_prefetch" lmcache_hook/sitecustomize.py || stop', t)
         self.assertIn("tests.test_rlkv_prefetch tests.test_t150_prefetch_pilot tests.test_sched_rule", t)
-        self.assertIn("tools/t150_analysis.py lm_p1 lm_p2", t); self.assertIn("=== T150 FINISHED", t)
+        self.assertIn("tools/t150_analysis.py lm_h1 lm_h2", t); self.assertIn("=== T150 FINISHED", t)
         self.assertLess(t.index("# THE MERGE"), t.index("tools/chain_gate.sh"))
         self.assertEqual(t.count("logs/T150_HOLD"), 4); self.assertNotIn("T149_HOLD", t)
 

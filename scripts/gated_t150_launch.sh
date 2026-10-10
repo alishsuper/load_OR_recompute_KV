@@ -78,6 +78,13 @@ Claude-Session: https://claude.ai/code/session_01N9i2BZ7t1cFk7X94aHY28Q" "$BRANC
 fi
 [ -s data/workload/hiloc4800L/requests.jsonl ] || stop "data/workload/hiloc4800L/requests.jsonl is missing"
 [ -f "$RUNNER" ] || stop "$RUNNER is not on the tree"
+# 10-11 07:15: session names must be UNUSED. The first launch named its sessions p1/p2, which T97's production-trace sessions
+# had used on 10-04; tools/arm_banked.sh then skipped the rule cell as "already banked ON THIS DRIVE" and the session's control
+# would have been another task's arm on another workload. Every planned arm file must be absent before the gate (logs/T150_RESUME
+# says a resume is meant).
+for SFX in h1 h2; do for K in n z p; do for LD in s8b4 s32b4; do A="lm_${SFX}l${K}_${LD}"
+  [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T150_RESUME ] && stop "arm $A is already banked under this name -- a session-name collision; rename the sessions (logs/T150_RESUME resumes on purpose)"
+done; done; done
 refused() {
   say "REFUSED by chain_gate: T150 is NOT started"
   [ -f logs/ARM_ALERT ] || echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') t150 prefetch during the wait, the pilot (p1 forward, p2 reverse)" > logs/ARM_ALERT
@@ -99,9 +106,9 @@ if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   say "every red module passes alone (a flaky test) -- the alert is set aside and the gate runs once more"
   tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
 fi
-say "gate passed; the pilot: p1 (cells forward) then p2 (cells reverse), Llama-2"
+say "gate passed; the pilot: h1 (cells forward) then h2 (cells reverse), Llama-2"
 RC_ALL=0
-for SESSION in "p1 forward" "p2 reverse"; do
+for SESSION in "h1 forward" "h2 reverse"; do
   set -- $SESSION; SFX=$1; ORDER=$2
   [ -f logs/T150_HOLD ] && { say "logs/T150_HOLD appeared before $SFX -- stopping the chain here"; break; }
   if [ -f logs/ARM_ALERT ]; then say "ARM_ALERT appeared before $SFX -- stopping: $(head -c 160 logs/ARM_ALERT)"; RC_ALL=1; break; fi
@@ -110,7 +117,7 @@ for SESSION in "p1 forward" "p2 reverse"; do
   say "session $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "both sessions: tools/t150_analysis.py lm_p1 lm_p2"
-.venv/bin/python3 tools/t150_analysis.py lm_p1 lm_p2 >> "$LOG" 2>&1 || say "the two-session analysis did not complete"
+say "both sessions: tools/t150_analysis.py lm_h1 lm_h2"
+.venv/bin/python3 tools/t150_analysis.py lm_h1 lm_h2 >> "$LOG" 2>&1 || say "the two-session analysis did not complete"
 echo "=== T150 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

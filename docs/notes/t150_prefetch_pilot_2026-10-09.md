@@ -33,12 +33,12 @@ counted (`pf_lookup_us`). Default off; the install refuses without the rule (a p
 * The CPU tier is 24 GB per rank in ALL THREE arms (T146: 16 GB). A prefetched hit must survive the store traffic until admission,
   and the pinned chunks sit within half the tier; one setting across the three arms keeps each pair different in one thing. The
   rule and never-load arms are therefore NOT numerically T146's (reported beside T146, never pooled with it).
-* Sessions p1 (cells forward) and p2 (cells reverse): 12 arms, about 11 engine hours. Runner `scripts/t150_prefetch_pilot.sh
-  llama <p1|p2> [forward|reverse]` (T92's machinery verbatim except the task's name; tests/test_t150_prefetch_pilot.py).
+* Sessions h1 (cells forward) and h2 (cells reverse): 12 arms, about 11 engine hours. Runner `scripts/t150_prefetch_pilot.sh
+  llama <h1|h2> [forward|reverse]` (T92's machinery verbatim except the task's name; tests/test_t150_prefetch_pilot.py).
   Launcher `scripts/gated_t150_launch.sh` waits on "=== T149 FINISHED", merges branch t150 at the quiet point, runs the task's
   tests on the merged tree and the chain gate, then the two sessions.
 
-**Reader.** `tools/t150_analysis.py lm_p1 lm_p2`: per load and session, d = mean TTFT(rule + prefetch) - mean TTFT(never-load),
+**Reader.** `tools/t150_analysis.py lm_h1 lm_h2`: per load and session, d = mean TTFT(rule + prefetch) - mean TTFT(never-load),
 ms, from the arm summaries; beside it the same against the rule alone, P50 and P95, the per-request difference joined by id with
 a naive interval, the rule's decision mix per arm, the prefetch's counters (lookups at arrival, chunks and bytes promoted, no-room,
 the share of prefetched requests admitted with a CPU-resident hit, the prefetched decisions that loaded), the device's bytes and
@@ -73,3 +73,11 @@ should be CPU-resident at admission; the drive's queue may then dominate.
 **Reported beside the verdict.** The share of prefetched requests whose hit was CPU-resident at admission; the bytes promoted and
 the device's bytes read per arm; vLLM's mean wait in line per arm; the lookup time at arrival (max); the pinned-bytes cap's
 no-room count.
+
+**Addendum 2026-10-11 07:15 -- the sessions are h1 / h2, not p1 / p2.** The first launch (06:14, after T149's marker) named its
+sessions p1 and p2; T97's production-trace sessions had used those names on 10-04, so when the runner reached the rule cell
+`tools/arm_banked.sh` found `lm_p1lz_s8b4.json` already banked on this drive and SKIPPED the cell: the session's control would
+have been another task's arm on another workload, and the reader would not have known. The launcher and runner were stopped
+in the cool-down before the prefetch arm (nothing lost but the never-load arm of 06:40-07:12, which stays banked under its old
+name and is set aside), the sessions renamed, and a check added to the launcher: every planned arm file must be absent before
+the gate. Relaunched 07:20; the registered design is unchanged.
