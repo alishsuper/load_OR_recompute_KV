@@ -382,8 +382,7 @@
   },
   {
    "id": "T15",
-   "order": 3,
-   "status": "queued -- pod in hand 09-22; T125 runs first (calibration)",
+   "status": "retired 10-10 (the user): parked, kept for the record",
    "title": "A100 generalisation arm (advisor lends a server on advance notice)",
    "why": "Risk 5 is the worst risk on the register and nothing on this machine fixes it. A second machine is the only vehicle.",
    "claims": [
@@ -395,7 +394,7 @@
    ],
    "work_hours": 0.0,
    "machine_hours": 0.0,
-   "priority": "P2",
+   "priority": "retired",
    "priority_why": "risk 5 is the worst on the register and nothing local fixes it",
    "lands": "whenever the advisor is asked — no longer tied to Thursday",
    "claims_why": "a second machine is the only test of whether the prices generalise",
@@ -1769,7 +1768,7 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 10,
+   "order": 5,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
    "status": "queued after T99: off-GPU repro harness to build (Mon)",
    "claims": [
@@ -2299,8 +2298,8 @@
   },
   {
    "id": "T93",
-   "status": "held -- RL is out of the proposal; kept if asked for",
-   "priority": "P1",
+   "status": "retired 10-10 (the user): parked, kept for the record",
+   "priority": "retired",
    "title": "THE CORRECTED BUDGETED RESIDUAL (not a replicate): T91's learner with the excess measured against the REALISED deferral share over a trailing window, a bar that can release (anti-windup, capped at the largest stratum estimate), and stationary exploration",
    "why": "T91 bounded the footprint (+3.7 pts, undecided -233 ms) but lost -274 for two design reasons: its bar tracked excess against the rule's own answer in the learner's regime (which inflates to +25 pts because the learner's deferrals shorten the queue), wound up to 21 s and froze all greedy inversions after ~300 decisions, leaving the inversions in the fill phase (-740 ms each) and the strata estimates time-confounded. Each fix is a few lines; the mechanism is unchanged. This is the last learner design with a measured reason to run.",
    "passes_if": "V = rule - learner > +200 ms at t > 3 AND >= 60% of the gain in the buckets the learner acts in (T80's bars); the realised excess within 5-10 points throughout (reported).",
@@ -2317,8 +2316,7 @@
    "work_hours": 0.5,
    "start": "Tue 10-06 10:00",
    "eta_end": "TBD",
-   "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked.",
-   "order": 5
+   "notes": "PLANNED 09-13 18:40 (re-pointed from 'replicate T91' after T91's verdict). Serving-path change on a side branch: excess = (learner deferral share - the CONTROL-LIKE realised share) over the last N=300 sticky decisions (the share the rule produces in the learner's regime is NOT the driver of the footprint; the realised share is); bar += eta x (excess - budget) both ways, floored at 0 and capped at max stratum estimate; eps stays at eps_locked only once ALL strata estimate. Runner = T91's with the new knobs. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked."
   },
   {
    "id": "T96",
@@ -2371,8 +2369,8 @@
   },
   {
    "id": "T94",
-   "status": "held -- RL is out of the proposal; kept if asked for",
-   "priority": "P2",
+   "status": "retired 10-10 (the user): parked, kept for the record",
+   "priority": "retired",
    "title": "THE INTERFERENCE-CORRECTED CEILING (off-engine): re-state T37b's counterfactual bound with the measured externality subtracted -- H minus the price curve applied to the flips' excess deferral",
    "why": "C2's gap: lane 4's bound assumes no interference between requests (SUTVA), which a shared queue violates. T89 measured the interference. The corrected ceiling is the number a learner could actually reach, and it should land near what T91 measures live.",
    "passes_if": "H_corrected computed from T37b's log and T89's curve, with its interval; compared with T91's live V; the paper reports both ceilings.",
@@ -2388,13 +2386,12 @@
    "work_hours": 2.0,
    "start": "Tue 10-06 16:00",
    "eta_end": "TBD",
-   "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked.",
-   "order": 6
+   "notes": "PLANNED 09-13. Off-engine: tools/t37b_bound.py + results/sim/t89_price.json; no arm. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user): RL is out of the proposal for now; the task stays in the table in case the professors want it checked."
   },
   {
    "id": "T101",
-   "status": "planned -- needs a drive: the A100 pod has none (09-22)",
-   "priority": "P1",
+   "status": "retired 10-10 (the user): parked, kept for the record",
+   "priority": "retired",
    "title": "THE SECOND-SUBSTRATE REPLICATE of the LMCache ladder (cpu-only / disk / +rule / +admission / +both) -- on the replacement drive if T98 buys one, else on the A100 server's drive as part of T15. NOT the Kingston: it is the OS disk and its speed collapsed at the tier's working footprint (09-01), so it is not a measurement substrate",
    "why": "Risks 8 and 5: every LMCache number in the deck is Crucial-only. The Kingston cannot serve as the second substrate: it is the root filesystem (/dev/nvme1n1p2), 618 TB written, and on 09-01 the root cause of the August collapse was that it degrades at the 400 GB working footprint (the floor fell out on the same test three days apart) -- serviceable as an OS disk, not as a tier. The second substrate is therefore either the 2 TB replacement part (T98's decision; ~3 months of life at our 35 TB/day per docs/notes/ssd_purchase_case.md) or the A100 server's own drive (T15), which also answers the single-machine half of risk 5 in one run.",
    "passes_if": "the ladder's shape replicates on the Kingston (tier costs, rule recovers most of it, admission reaches parity) with the numbers reported per drive.",
@@ -2412,8 +2409,7 @@
    "work_hours": 1.5,
    "start": "Mon 10-05 14:00",
    "eta_end": "TBD",
-   "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive | 09-23: the pod exposes no local disk (NFS home, ephemeral /), so this replicate cannot run there as registered; it waits for a drive the lab does not yet have (never assume one is coming).",
-   "order": 4
+   "notes": "PLANNED 09-13. Runner: T76's ladder with TIER_DIR/LM_DISK_DIR on the Kingston mount; identity enforced by tools/tier_ident.sh. || 09-13 20:15 (user: 'how can we do T101 if the Kingston doesn't work?'): re-pointed from 'the Kingston replicate' to 'the second-substrate replicate', conditional on a drive that exists. The identity rule (tools/tier_ident.sh) stays: a new drive is a new world and gets its own ladder before any cross-drive comparison. | 09-14: first job on the new drive after the day-0 400 GB footprint probe; the Crucial stays in (four M.2 sockets on the TRX40 AORUS XTREME, two used) as the second substrate. | 09-21: the A100 is approved, so the second substrate exists in principle; dated after the 10-02 meeting. | status in full (09-21): planned -- on the A100 server's drive (approved 09-21) or on a replacement drive | 09-23: the pod exposes no local disk (NFS home, ephemeral /), so this replicate cannot run there as registered; it waits for a drive the lab does not yet have (never assume one is coming)."
   },
   {
    "id": "T97",
@@ -2504,7 +2500,7 @@
    "start": "Sun 10-11 18:45",
    "eta_end": "Mon 10-12 01:30",
    "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user agreed): NOT run ahead of the queue. First an off-engine check on arms already banked -- does the drive's start temperature predict the result of IDENTICAL arms across sessions (T95's six sessions, the rule's five)? No relation -> the WARN is documented as immaterial and this task closes without a run; a relation of >= 100 ms -> it runs after T97 (Sun). | 10-05 02:40: the free check ran (results/notes/t99_free_check_2026-10-05.md): 134 banked arms; start temperatures vary by sd 0.4-1.1 C within a cell and rule-vs-K pairs start within -2..+2 C of each other, so the slope is not determined (family slopes +132 +/- 59 to -406 +/- 225 ms per C, mixed signs; pair-level rule - K -91 +/- 65). INCONCLUSIVE: cannot close the task; the forced pair is still owed and needs the drive (on hold). Side finding: shipped - K carries an ORDER confound (shipped is always the session's first arm). | 10-09 16:00 (the user: 'go with T99 after T150'): REGISTERED on branch t99, docs/notes/t99_cooldown_floor_2026-10-09.md; runner = T150's machinery verbatim except the cool-down cap line (COOLCAP); chained behind T150's marker.",
-   "order": 9,
+   "order": 4,
    "runner": "scripts/gated_t99_launch.sh (waits for T150 FINISHED, merges branch t99, gate) -> scripts/t99_cooldown_floor.sh llama q1 forward / q2 reverse; stop: logs/T99_HOLD"
   },
   {
@@ -3307,7 +3303,7 @@
   {
    "id": "T138",
    "priority": "P1",
-   "status": "llama & qwen read; opposite signs; no trade-off",
+   "status": "done 10-03: llama & qwen read; opposite signs; no trade-off",
    "title": "WHAT ONE LOAD COSTS THE OTHERS (off-engine, from the coin arms): the delay a neighbour's load adds to a request compared with that neighbour's recompute -- proposition 3's two terms, measured",
    "why": "Proposition 3 (the engine's rule: recompute if T_rec + D_GPU < T_load + D_tier) has no evidence. In a coin arm each request's neighbours load or recompute by a coin, so the number of loading neighbours is randomised: the dependence of a request's TTFT on it is the externality D_tier - D_GPU per neighbour, read from arms already banked, with no GPU time.",
    "passes_if": "a per-neighbour estimate with a bootstrap interval for each (B, load) state from T136's banked coin arms, the same sign in both sessions; reported per state and per hit length. A measurable externality (interval clear of zero in at least one state in both sessions) is the input T92 needs.",
@@ -3514,9 +3510,9 @@
   {
    "id": "T149",
    "priority": "P1",
-   "order": 7,
+   "order": 2,
    "title": "THE CPU-LOAD AND GPU-HIT TERMS AT EVERY STATE, BOTH MODELS: idle, light, busy, overloaded on Llama-2 and Qwen2.5, with a control that holds under load -- a coin in the prompt for the GPU hit (hit twins against miss twins, same arm) and the scheduler's coin for the CPU load, treated share 0.5 at one in flight and 0.1 under load",
-   "status": "running since 13:09; 16 of 32 arms banked; ends ~Sun 07:00",
+   "status": "running since 13:09; 18 of 32 arms banked; ends ~Sun 07:00",
    "why": "The 10-09 meeting's priority one (the user: the CPU and GPU times were 'not very full'; next time we must be ready). The five-terms slide has one judged cell per term (T147 / T148 at one in flight) and one reported cell (busy: the control moved).",
    "passes_if": "Per (model, term, state): CONFIRMS 'the term costs far less than recomputing' if the treated side's saving g has its interval wholly above 150 (us per cached token for the GPU hit, us per token for the CPU load) in every valid session, two at least (tools/t149_analysis.py).",
    "fails_if": "REFUTES if the interval is wholly below 100 in every valid session. INCONCLUSIVE otherwise. The implied term (p - g), the realised share, the originals' TTFT and vLLM's hit rate are reported.",
@@ -3534,7 +3530,7 @@
   {
    "id": "T150",
    "priority": "P1",
-   "order": 8,
+   "order": 3,
    "title": "PREFETCH DURING THE WAIT, THE PILOT: at arrival, when the request will wait in line, look the hit up and move its SSD chunks into the CPU tier while it waits; at admission the rule prices the CPU hop. Llama-2, busy and overloaded loads, never-load / the rule / the rule + prefetch, the CPU tier 24 GB in every arm",
    "status": "armed, starts at T149 FINISHED (~Sun 07:00); 2 sessions",
    "why": "Prof. Du's point at the 10-09 meeting (use the waiting time for the check and the preload); the user's priority two (design + pilot). Under the busy load a Llama-2 request waits 5 s before admission, longer than its hit's whole SSD load for three in four; nothing uses that time today.",
