@@ -56,8 +56,14 @@ RID = re.compile(r"rlkv(\d{6})")
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 
 
-def cells(prefix, phase):
-    return [(f"{prefix}{FAM[phase]}_{ld}b4", "x", WORKLOAD[phase], ld, 4) for ld in LOADS]
+# T151 (10-11): the magnitude run reads the anchor cell only (--loads s8); its arms carry 3,000 requests. Nothing else moves.
+T151 = ("T151 (registered 2026-10-11, docs/notes/t151_t92_magnitude_2026-10-11.md): T92's statistic, null and bar on Llama-2's ANCHOR\n"
+        "  cell only, two new sessions (u1, u2), 3,000 requests per arm (60 blocks of 50) at the same 0.9 / 0.1 share. CONFIRMS if E > 0 and\n"
+        "  above the null's 97.5th percentile in both sessions; REFUTES if E <= 0 or inside the null in both; INCONCLUSIVE otherwise.")
+
+
+def cells(prefix, phase, loads=LOADS):
+    return [(f"{prefix}{FAM[phase]}_{ld}b4", "x", WORKLOAD[phase], ld, 4) for ld in loads]
 
 
 def index_of(rid):
@@ -138,8 +144,8 @@ def verdict(states):
     return "INCONCLUSIVE"
 
 
-def session(prefix, phase, root=None, out=print):
-    arms = [A.read_arm(c, root) for c in cells(prefix, phase)]
+def session(prefix, phase, root=None, out=print, loads=LOADS):
+    arms = [A.read_arm(c, root) for c in cells(prefix, phase, loads)]
     _, bad = A.validity(arms)
     anchor_state = None
     for r in arms:
@@ -186,11 +192,16 @@ def main(argv=None):
     ap.add_argument("prefixes", nargs="+")
     ap.add_argument("--phase", required=True, choices=("llama", "qwen"))
     ap.add_argument("--root", default=None)
+    ap.add_argument("--loads", default=",".join(LOADS), help="comma list of the loads to read (T151: s8, the anchor only)")
     a = ap.parse_args(argv)
+    loads = tuple(x for x in a.loads.replace(" ", ",").split(",") if x)
+    assert set(loads) <= set(LOADS) and ANCHOR in loads, f"--loads must name the anchor and only {LOADS}"
     print("(T92) REGISTERED " + REGISTRATION + "\n")
+    if loads != LOADS:
+        print(T151 + "\n")
     states = []
     for p in a.prefixes:
-        word, s = session(p, a.phase, a.root)
+        word, s = session(p, a.phase, a.root, loads=loads)
         if word == "VALID":
             states.append(s)
         else:
