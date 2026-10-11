@@ -2274,7 +2274,7 @@
   },
   {
    "id": "T92",
-   "status": "done 10-09: 8 arms banked; bar unreachable, re-register",
+   "status": "done 10-11 (floor 20): Llama INCONCLUSIVE; Qwen E<0",
    "priority": "P1",
    "title": "WHAT ONE LOAD COSTS THE OTHERS, WITHIN ONE ARM (proposition 3's test): the coin's share of loads alternates by request index in blocks of 50 (P(load) 0.9 / 0.1); the recomputed requests' TTFT in high-share minus low-share blocks is the externality, with a permutation null over whole blocks. Llama-2 and Qwen2.5 x anchor and deep waiting, every load read from the device, B=4, 1,000 requests",
    "why": "Proposition 3 has only exploratory evidence (T138, rung 2) and its symptom (T146's deep-waiting loads). The user 10-08: 'register T92 ... run it over the weekend'; 'just queue after the last task'. The 10-03 price-term rule (branch t92, this row's former title) follows if this confirms.",
@@ -2294,8 +2294,8 @@
    "start": "Fri 10-09 05:18",
    "eta_end": "Fri 10-09 13:30",
    "notes": "PLANNED 09-13. One pair on our tier (the instrument), Llama. Serving-path change (a price term in _wait_defers reading a small table from results/sim/t89_price.json + a live excess counter): side branch. Registered prediction to be written before the run. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: the professors care about GPU load; this task is that interest in rule form (what a declined hit costs the OTHER requests on a busy GPU) and the candidate for a second novelty LATER. Not before T114's table says the GPU terms move; Mooncake's Algorithm 1 is the prior art to position against (memory gpu-load-prior-art-mooncake). | 10-01 (user: 'go with T92 first then T97'): UNHELD -- runs directly behind T137. The registration above is for the OLD stack (our own tier's wait rule, T89's price curve). It is to be RE-REGISTERED before any run for the scheduler-side rule inside LMCache (T117), as proposition 3: choose by T_rec + D_GPU vs T_load + D_tier, the two D terms taken from T138's measurement on the coin arms; serving-path change on a side branch, merged by a launcher at T137's FINISHED marker; the design note goes to the user before the merge. | 10-03 17:25: the term is BUILT AND TESTED on branch t92 (staged, not merged; message logs/t92_commit_message.txt; registration docs/notes/t92_engine_wide_term_2026-10-03.md on the branch) but NOT run: T139 session 2 reversed session 1's deep-waiting result (rule - K -460 after +361), and within-arm drift of 3-8 s under deep waiting means a between-arm pairing cannot measure a 200 ms engine-wide gain. The right design is within-arm (the term switched on and off in blocks inside one arm), to be registered after the meeting. The Sunday slot goes to T97 (approved) and a third short-hit session. || RE-REGISTERED 10-08 12:30 as the within-arm externality TEST (docs/notes/t92_externality_within_arm_2026-10-08.md on branch t92ext): the former title ('THE EXTERNALITY-AWARE RULE: shift the zero-constant rule's t...') is the follow-up rule, kept on the old t92 branch. Runner = T145's machinery verbatim except the name; the hook change (RLKV_SCHED_COIN_BLOCKS) is one function with counters, a banner and the gate's per-block check.",
-   "order": 10,
-   "runner": "scripts/gated_t92_launch.sh (waits for T148 FINISHED, merges branch t92ext, gate) -> scripts/t92_externality_blocks.sh llama|qwen y1 171 forward, y2 172 reverse; stop: logs/T92_HOLD"
+   "runner": "scripts/gated_t92_launch.sh (waits for T148 FINISHED, merges branch t92ext, gate) -> scripts/t92_externality_blocks.sh llama|qwen y1 171 forward, y2 172 reverse; stop: logs/T92_HOLD",
+   "result": "DONE 10-11, read at a floor moved after the run (the user: 'lower is okay'; MIN_PER_SIDE 40 -> 20, dated in the reader; results/notes/t92_result_2026-10-11.md). Llama-2 anchor: E = +4,528 ms (session y1, above the null's 97.5th percentile) and +2,353 ms (y2, percentile 0.81, inside a +/-3.5 s null): INCONCLUSIVE by the registered rule; +149 to +260 ms per extra neighbour load; the loaded requests themselves pay +836 to +1,127 ms for company on the drive. Deep waiting: +5.1 and +14.1 s, reported. Qwen2.5: E < 0 in all four arms (-1.9 to -2.0 s anchor, -10.9 to -12.9 s deep, below the null's 2.5th percentile under deep waiting): a neighbour's load HELPS where loading always pays, as predicted. The sign stands for proposition 3 on both models; a magnitude on Llama-2 needs a thicker high-share side (0.8/0.2 split or 2,000 requests; ~8 engine hours, the user's call)."
   },
   {
    "id": "T93",
@@ -2764,10 +2764,10 @@
   },
   {
    "id": "T120",
-   "status": "WATCH; stop rule in drive_gate.py awaits user confirmation",
+   "status": "postponed 10-11 (user): act only on unusual data",
    "priority": "P2",
    "title": "THE DRIVE: the stop rule and the proof for the advisor -- a daily SMART archive by serial, the footprint probe on a rhythm (before every SSD session), and tools/drive_case.py: one generated page (SMART table, TB written against the rating, the probe series against the day-0 and 09-20 numbers, slow-sample trend, voided arms, the replacement part)",
-   "why": "User 09-21: replacing the Crucial needs PROOF for the advisor that it cannot be used any more. Two gaps: SMART is not archived (logs/nvme_smart holds one file from 08-27) and only ONE probe exists (the 09-20 baseline).",
+   "why": "User 09-21: replacing the Crucial needs PROOF for the advisor that it cannot be used any more. Two gaps: SMART is not archived (logs/nvme_smart holds one file from 08-27) and only ONE probe exists (the 09-20 baseline). | 10-11 the user: 'if we don't see some unusual results from the data, we can postpone this one. let's focus on the experiments first ... when problem comes, we will change it. advisor fully supports this.' The stop rule in tools/drive_gate.py stands as written.",
    "passes_if": "a test that builds the page from synthetic logs; the archive keeper honours a hold file; the stop rule (handout sec 7) confirmed or edited by the user and written into tools/drive_gate.py's docstring.",
    "fails_if": "a rule that fires on the banked healthy days, or a page with a number that is not in a log.",
    "claims": [
