@@ -1768,7 +1768,7 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 4,
+   "order": 3,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
    "status": "repro DONE 10-11 off-GPU: theirs; exit line lands Mon gap",
    "claims": [
@@ -2483,7 +2483,7 @@
   },
   {
    "id": "T99",
-   "status": "armed, starts at T150 FINISHED (~Sun 20:00); 2 sessions",
+   "status": "running since ~19:10 Sun; 2 sessions; ends ~Mon 02:00",
    "priority": "P1",
    "title": "THE COOL-DOWN FLOOR: does the 5-7 C tier_temp difference the pairs carry move the measured wait? One pair of the same arm at a forced 49 C vs 54 C start (or a longer cool-down cap), to size the tier_temp WARN",
    "why": "Risk 8's open caveat: the 20-minute cool-down times out at 49-54 C on later arms, so every pair since 09-05 carries a tier_temp WARN; the direction has been conservative but the size is unmeasured.",
@@ -2498,10 +2498,10 @@
    ],
    "machine_hours": 6.5,
    "work_hours": 2.0,
-   "start": "Sun 10-11 20:15",
-   "eta_end": "Mon 10-12 03:00",
+   "start": "Sun 10-11 19:10",
+   "eta_end": "Mon 10-12 02:00",
    "notes": "PLANNED 09-13. Runner: T89's control arm twice with the cool-down cap at 20 vs 60 minutes; report the wait slopes. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user agreed): NOT run ahead of the queue. First an off-engine check on arms already banked -- does the drive's start temperature predict the result of IDENTICAL arms across sessions (T95's six sessions, the rule's five)? No relation -> the WARN is documented as immaterial and this task closes without a run; a relation of >= 100 ms -> it runs after T97 (Sun). | 10-05 02:40: the free check ran (results/notes/t99_free_check_2026-10-05.md): 134 banked arms; start temperatures vary by sd 0.4-1.1 C within a cell and rule-vs-K pairs start within -2..+2 C of each other, so the slope is not determined (family slopes +132 +/- 59 to -406 +/- 225 ms per C, mixed signs; pair-level rule - K -91 +/- 65). INCONCLUSIVE: cannot close the task; the forced pair is still owed and needs the drive (on hold). Side finding: shipped - K carries an ORDER confound (shipped is always the session's first arm). | 10-09 16:00 (the user: 'go with T99 after T150'): REGISTERED on branch t99, docs/notes/t99_cooldown_floor_2026-10-09.md; runner = T150's machinery verbatim except the cool-down cap line (COOLCAP); chained behind T150's marker.",
-   "order": 3,
+   "order": 2,
    "runner": "scripts/gated_t99_launch.sh (waits for T150 FINISHED, merges branch t99, gate) -> scripts/t99_cooldown_floor.sh llama q1 forward / q2 reverse; stop: logs/T99_HOLD"
   },
   {
@@ -3531,9 +3531,8 @@
   {
    "id": "T150",
    "priority": "P1",
-   "order": 2,
    "title": "PREFETCH DURING THE WAIT, THE PILOT: at arrival, when the request will wait in line, look the hit up and move its SSD chunks into the CPU tier while it waits; at admission the rule prices the CPU hop. Llama-2, busy and overloaded loads, never-load / the rule / the rule + prefetch, the CPU tier 24 GB in every arm",
-   "status": "h2 running since 12:58 (reverse); ends ~Sun 18:45",
+   "status": "done 10-11: REFUTES (12 arms, 2 sessions); note owed",
    "why": "Prof. Du's point at the 10-09 meeting (use the waiting time for the check and the preload); the user's priority two (design + pilot). Under the busy load a Llama-2 request waits 5 s before admission, longer than its hit's whole SSD load for three in four; nothing uses that time today.",
    "passes_if": "CONFIRMS 'prefetch during the wait beats the best fixed policy on Llama-2 at the busy load' if mean TTFT(rule + prefetch) - mean TTFT(never-load) < -300 ms at the busy load in every valid session, two at least (tools/t150_analysis.py).",
    "fails_if": "REFUTES if that difference is >= -300 ms in every valid session. INCONCLUSIVE otherwise. Overloaded and the rule alone are reported; the share of prefetched requests admitted CPU-resident, the device's bytes and vLLM's mean wait are reported.",
@@ -3546,7 +3545,8 @@
    "start": "Sun 10-11 07:20",
    "eta_end": "Sun 10-11 18:45",
    "runner": "scripts/gated_t150_launch.sh (waited for T149 FINISHED, merged branch t150, gate) -> scripts/t150_prefetch_pilot.sh llama h1 forward / h2 reverse; stop: logs/T150_HOLD",
-   "notes": "REGISTERED 10-09 11:30 on branch t150: docs/notes/t150_prefetch_pilot_2026-10-09.md. Hook lmcache_hook/rlkv_prefetch.py (serving path; contract tests on the real classes, tests/test_rlkv_prefetch.py). Runner = T92's machinery verbatim except the unit name (tests/test_t150_prefetch_pilot.py). | 10-11 07:15: relaunched with sessions h1/h2 -- p1/p2 collided with T97's 10-04 arms and the rule cell was skipped as already banked; a collision check now guards the launcher."
+   "notes": "REGISTERED 10-09 11:30 on branch t150: docs/notes/t150_prefetch_pilot_2026-10-09.md. Hook lmcache_hook/rlkv_prefetch.py (serving path; contract tests on the real classes, tests/test_rlkv_prefetch.py). Runner = T92's machinery verbatim except the unit name (tests/test_t150_prefetch_pilot.py). | 10-11 07:15: relaunched with sessions h1/h2 -- p1/p2 collided with T97's 10-04 arms and the rule cell was skipped as already banked; a collision check now guards the launcher.",
+   "result": "DONE 10-11 (sessions h1/h2, 12 arms PASS). VERDICT: REFUTES -- at the busy load the rule + prefetch is within 300 ms of nev Session h1: busy lp - ln +620 ms [467, 772] (median -95, P95 +5,024); overloaded +7,370 [6,702, 8,056]. The blind prefetch's reads (230-272 GB per arm) load the drive's queue and the hits it enables load the GPU; only 26-45 % of prefetched requests were CPU-resident at admission. Levers for the next pilot: prefetch only when the predicted wait exceeds the transfer time, budget the reads by the drive's queue, promote in admission order in parallel."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
