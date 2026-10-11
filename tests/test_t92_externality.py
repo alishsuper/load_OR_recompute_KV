@@ -108,7 +108,8 @@ class TheReader(unittest.TestCase):
         self.assertTrue(A.verdict(["confirms"]).startswith("PENDING")); self.assertTrue(A.verdict(["confirms", None]).startswith("PENDING"))
         self.assertEqual(A.cells("lm_y1", "llama"), [("lm_y1lx_s8b4", "x", "hiloc4800L", "s8", 4), ("lm_y1lx_s32b4", "x", "hiloc4800L", "s32", 4)])
         self.assertEqual(A.cells("lm_y1", "qwen")[0][0], "lm_y1qx_s8b4")
-        self.assertEqual((A.BLOCK, A.WASH_IN, A.MIN_PER_SIDE, A.MIN_SESSIONS), (50, 10, 40, 2))
+        # 10-11: MIN_PER_SIDE 40 -> 20 after the run (the user: "lower is okay"); the other constants are the registered ones
+        self.assertEqual((A.BLOCK, A.WASH_IN, A.MIN_PER_SIDE, A.MIN_SESSIONS), (50, 10, 20, 2))
         note = re.sub(r"\s+", " ", read("docs/notes/t92_externality_within_arm_2026-10-08.md"))
         for s_ in ("above the null's 97.5th percentile", "relabellings of whole blocks", "two at least", "RLKV_SCHED_COIN_BLOCKS=50:0.9:0.1"):
             self.assertIn(s_, note)

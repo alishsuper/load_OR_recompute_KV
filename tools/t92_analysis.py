@@ -44,7 +44,10 @@ import t143_analysis as D  # noqa: E402  (evictor_evicted, device_share)
 BLOCK, WASH_IN, PERMS = 50, 10, 2000
 LOADS = ("s8", "s32")
 ANCHOR = "s8"
-MIN_PER_SIDE, MIN_SESSIONS = 40, 2
+# 10-11 (the user: "t92, lower is okay"): the floor was 40 at registration (10-08) and every session came out INVALID on it alone --
+# a block that loads 90 % of its hits leaves about 25 recomputed requests, so the floor and the share contradicted each other.
+# Lowered to 20 AFTER the eight arms were banked; the note says so, and the verdict is read under the moved floor.
+MIN_PER_SIDE, MIN_SESSIONS = 20, 2
 WORKLOAD = {"llama": "hiloc4800L", "qwen": "hiloc4800"}
 FAM = {"llama": "lx", "qwen": "qx"}
 BLK_RE = re.compile(r"RLKV-DEC req=\S*?(rlkv\d{6})\S* .*?class=(coin_load|coin_rec) .*? blk=([HL])")
