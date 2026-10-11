@@ -2483,7 +2483,7 @@
   },
   {
    "id": "T99",
-   "status": "running since 18:57 Sun; q1 arm 1 banked; ends ~Mon 00:30",
+   "status": "q1 done (-41 ms); q2 running from 21:26; ends ~Mon 00:30",
    "priority": "P1",
    "title": "THE COOL-DOWN FLOOR: does the 5-7 C tier_temp difference the pairs carry move the measured wait? One pair of the same arm at a forced 49 C vs 54 C start (or a longer cool-down cap), to size the tier_temp WARN",
    "why": "Risk 8's open caveat: the 20-minute cool-down times out at 49-54 C on later arms, so every pair since 09-05 carries a tier_temp WARN; the direction has been conservative but the size is unmeasured.",
