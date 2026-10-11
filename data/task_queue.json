@@ -3595,7 +3595,7 @@
   },
   {
    "id": "T153",
-   "status": "design + code on branch t153; queued after T152",
+   "status": "built + replayed: 0.7 % flips; GPU pair awaits the user",
    "priority": "P1",
    "title": "THE PRICE OF A LOAD FOR THE OTHERS, INSIDE THE RULE: each path pays for the time it takes from the requests behind it -- recompute the GPU time times the requests waiting on the batch, a load the drive time times the loads queued behind it",
    "why": "T92 measured the externality's sign on both models (positive on Llama-2, negative on Qwen2.5); the rule prices its own request only (user 09-23: until measured). The next rung of the novelty; the user, 10-11: build now, queue after the prefetch pilot.",
@@ -3613,7 +3613,7 @@
    "work_hours": 12.0,
    "start": "Mon 10-12 16:30",
    "eta_end": "Tue 10-13 03:30",
-   "notes": "Branch t153; the design note comes first (the sign flip is the design question); launcher waits for T152 FINISHED.",
+   "notes": "Branch t153 (committed). Replay over 194 banked arms (results/notes/t153_replay_2026-10-11.md): Llama-2 291 of 42,338 decisions flip (0.69 %), Qwen2.5 0 of 37,301 -- a GPU pair (rule vs rule + price) is expected to tie; the user decides whether to spend ~11 engine hours on it. Runner and launcher are built only on that word.",
    "runner": "scripts/gated_t153_launch.sh (to be armed on main in a T152 cool-down)",
    "order": 4
   }
