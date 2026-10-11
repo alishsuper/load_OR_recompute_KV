@@ -78,7 +78,9 @@ def prefetched_decisions(text):
     """{rid: class} for the decisions whose line carries pf=1 (the hit was prefetched during the wait)."""
     out = {}
     for line in text.splitlines():
-        if line.startswith("RLKV-DEC ") and " pf=1" in line:
+        # 10-11 10:20: the serve log prefixes every scheduler line with "(EngineCore pid=N) " -- never anchor at the line start
+        # (the T118 lesson); the first session read "prefetched decisions 0" with 400+ pf=1 lines on disk.
+        if "RLKV-DEC " in line and " pf=1" in line:
             m = re.search(r"req=(\S+) .*?class=(\w+)", line)
             if m:
                 out[m.group(1)] = m.group(2)
