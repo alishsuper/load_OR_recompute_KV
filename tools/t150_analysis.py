@@ -52,6 +52,7 @@ BAND_MS = 300.0
 MIN_SESSIONS = 2
 P_BAND = (100, 1000)
 FAMILY = ("ln", "lz", "lp")
+TREAT = "lp"           # the treatment arm's family; T152 (tools/t152_analysis.py) reads its "lv" arms through the same code
 PF_KEYS = ("pf_sent", "pf_skipped_idle", "pf_hits", "pf_promoted_keys", "pf_promote_bytes", "pf_no_room", "pf_stale",
            "pf_admit_cpu_only", "pf_admit_mixed", "pf_admit_disk_only", "pf_admit_no_hit", "pf_errors", "pf_lookup_us_max", "pf_expired")
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
@@ -101,7 +102,7 @@ def mean_wait_s(arm):
 
 def read_session(prefix):
     rows = {f"{fam}_{load}": T.read_arm(f"{prefix}{fam}_{load}") for fam in FAMILY for load in LOADS}
-    base = {k: v for k, v in rows.items() if not k.startswith("lp_")}
+    base = {k: v for k, v in rows.items() if not k.startswith(TREAT + "_")}
     word, why = T.validity(base, P_BAND)
     bad = [] if word == "VALID" else [why]
     for load in LOADS:
@@ -119,7 +120,7 @@ def read_session(prefix):
             r2 = rows[f"{fam}_{load}"]
             if r2["banked"] and "PREFETCH AT ARRIVAL" in _serve_text(r2["arm"]):
                 bad.append(f"{r2['arm']} carries a prefetch line: the treatment under a control's name")
-        p = rows[f"lp_{load}"]
+        p = rows[f"{TREAT}_{load}"]
         text = _serve_text(p["arm"]) if p["banked"] else ""
         p["pf"] = pf_counters(text); p["pf_dec"] = prefetched_decisions(text)
         if not p["banked"]:
@@ -157,7 +158,8 @@ def read_session(prefix):
     return rows, ("VALID" if not bad else "INVALID"), bad
 
 
-def diffs(rows, a="lp", b="ln"):
+def diffs(rows, a=None, b="ln"):
+    a = TREAT if a is None else a
     """{load: (d_mean, d_p50, d_p95) ms} for the loads whose two arms banked."""
     out = {}
     for load in LOADS:
@@ -167,7 +169,8 @@ def diffs(rows, a="lp", b="ln"):
     return out
 
 
-def paired(rows, load, a="lp", b="ln"):
+def paired(rows, load, a=None, b="ln"):
+    a = TREAT if a is None else a
     fa, fb = rows[f"{a}_{load}"]["feed"], rows[f"{b}_{load}"]["feed"]
     v = [(fa[k] - fb[k]) * 1e3 for k in fa.keys() & fb.keys()]
     if len(v) < 30:
@@ -201,7 +204,7 @@ def session_report(prefix, out=print):
                 extra = f"never-load: skipped {r.get('skipped', '?')}, loaded {r.get('loaded', '?')}, K {r['min_retrieve']}"
             else:
                 extra = f"rule: decisions {c['decisions']}, recompute {c['recompute']}, cpu {c['cut_cpu']}, all {c['load_all']}, p {c['p_us']} us/token"
-            if fam == "lp":
+            if fam == TREAT:
                 pf = r["pf"]; adm = pf["pf_admit_cpu_only"] + pf["pf_admit_mixed"] + pf["pf_admit_disk_only"] + pf["pf_admit_no_hit"]
                 dec = r["pf_dec"]; loaded = sum(1 for v in dec.values() if v in ("all", "cpu"))
                 extra += (f"; prefetch: sent {pf['pf_sent']} (idle {pf['pf_skipped_idle']}), promoted {pf['pf_promoted_keys']} chunks "
@@ -211,11 +214,11 @@ def session_report(prefix, out=print):
             out(f"  {r['arm']:<16} {load:<5} n_ok {s['n_ok']:>4}  TTFT mean {s['ttft_mean'] * 1e3:>8,.0f}  P50 {s['ttft_p50'] * 1e3:>8,.0f}  "
                 f"P95 {s['ttft_p95'] * 1e3:>8,.0f} ms   wait " + ("?" if w is None else f"{w:5.2f} s") + f"   {extra}   device read "
                 + ("?" if dev is None else f"{dev:.1f} GB"))
-    d_pn, d_zn, d_pz = diffs(rows, "lp", "ln"), diffs(rows, "lz", "ln"), diffs(rows, "lp", "lz")
+    d_pn, d_zn, d_pz = diffs(rows, TREAT, "ln"), diffs(rows, "lz", "ln"), diffs(rows, TREAT, "lz")
     for load in LOADS:
         tag = "busy" if load == BUSY else "overloaded (reported)"
-        for name, d, a, b in (("rule + prefetch - never-load", d_pn, "lp", "ln"), ("rule - never-load", d_zn, "lz", "ln"),
-                              ("rule + prefetch - rule", d_pz, "lp", "lz")):
+        for name, d, a, b in (("rule + prefetch - never-load", d_pn, TREAT, "ln"), ("rule - never-load", d_zn, "lz", "ln"),
+                              ("rule + prefetch - rule", d_pz, TREAT, "lz")):
             if load not in d:
                 out(f"  {name} at {load} ({tag}): a side did not bank"); continue
             pr = paired(rows, load, a, b)
