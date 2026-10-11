@@ -516,17 +516,17 @@ def fig_12(out):
 # as the per-request mean joined by request id with its naive interval. Session h2's row is filled when it banks.
 T150_ROWS = (("h1", "busy", "7,602", "7,543", "8,222", "+620 [+467, +772]", "-59 [-108, -10]"),
              ("h1", "overloaded", "42,088", "41,948", "49,459", "+7,379 [+6,702, +8,056]", "-141 [-394, +113]"),
-             ("h2", "busy", "\u2014", "\u2014", "\u2014", "\u2014", "\u2014"),
-             ("h2", "overloaded", "\u2014", "\u2014", "\u2014", "\u2014", "\u2014"))
-T150_VERDICT = "pending: session h2 runs 12:58-18:45"
-T150_CARDS = (("What the prefetch did", "Busy: 230 GB moved from the SSD into the CPU tier while requests waited; the device read 441 GB against 1.7 GB in the rule arm beside it; 104 of 402 prefetched requests reached admission with the hit CPU-resident (26 %), the rest still on disk or evicted. Overloaded: 272 GB moved, 549 GB read, 229 of 506 CPU-resident (45 %)."),
-              ("Where the cost lands", "The median barely moves (busy P50 -95 ms); the tail does (busy P95 +5,024 ms, overloaded +23,834). The wait in line grows, 5.03 to 5.57 s busy and 39.5 to 46.6 s overloaded: the prefetch's reads sit in the drive's queue beside everyone's stores, and the hits it makes resident are then loaded, a CPU hop per request that never-load does not pay."),
+             ("h2", "busy", "7,640", "7,537", "8,304", "+664 [+497, +831]", "-103 [-138, -68]"),
+             ("h2", "overloaded", "42,377", "42,265", "49,777", "+7,400 [+6,587, +8,214]", "-130 [-315, +54]"))
+T150_VERDICT = "REFUTES. Busy load: rule + prefetch is +620 and +664 ms slower than never-load (bar \u2212300); the rule alone ties never-load, four of four."
+T150_CARDS = (("What the prefetch did", "Busy: 230 and 225 GB moved from the SSD into the CPU tier while requests waited (sessions h1, h2); the device read 441 and 444 GB against 1.7 GB in the rule arm beside it; 104 of 402 and 100 of 413 prefetched requests reached admission with the hit CPU-resident (26 %, 24 %), the rest still on disk or evicted. Overloaded: 272 and 295.5 GB moved, 549 and 597 GB read, 229 of 506 and 240 of 528 CPU-resident (45 %)."),
+              ("Where the cost lands", "The median barely moves (busy P50 -95 and -278 ms); the tail does (busy P95 +5,024 and +5,605 ms, overloaded +23,834 and +32,865). The wait in line grows, 5.03 to 5.57 s and 5.07 to 5.65 s busy, 39.5 to 46.6 s and 39.8 to 46.8 s overloaded: the prefetch's reads sit in the drive's queue beside everyone's stores, and the hits it makes resident are then loaded, a CPU hop per request that never-load does not pay."),
               ("What it says for the window", "The lookup fits inside the wait (11 ms against 5 s): the window of the model slide exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order."))
 
 
 def fig_13(out):
     s = Svg("Slide 13: prefetch during the wait, the pilot (T150) -- the rule + prefetch against never-load and the rule alone, mean TTFT per "
-            "request on Llama-2 at the busy and overloaded loads, two sessions; the blind prefetch costs 620 ms busy and 7.4 s overloaded in h1")
+            "request on Llama-2 at the busy and overloaded loads, two sessions; REFUTES: the blind prefetch costs 620-664 ms busy and 7.4 s overloaded")
     shead(s, 13, "The prefetch pilot: rule + prefetch beside never-load and the rule alone",
           "T150. Llama-2-7B on two RTX 3090s. Mean TTFT per request, ms; the CPU tier 24 GB per rank in every arm; every SSD load read from the device.")
     cols = ((40, "SESSION"), (130, "LOAD"), (260, "NEVER-LOAD"), (400, "THE RULE"), (540, "RULE + PREFETCH"), (720, "PREFETCH \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
@@ -547,11 +547,12 @@ def fig_13(out):
     fit(s, 40, 370, "Verdict: " + T150_VERDICT, 13, right=1240, fill=INK, weight="bold")
     for k, (name, text) in enumerate(T150_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, 384, 392, 236, (RED, AMBER, BLUE)[k], tint=0.06)
+        card(s, x0, 384, 392, 196, (RED, AMBER, BLUE)[k], tint=0.06)
         fit(s, x0 + 18, 412, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, 436, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
-    para(s, 40, 646, wrap("The rule alone ties never-load, as in T146. Adding a blind prefetch inside the wait makes the arm slower, and more so the heavier the "
-                          "load: in h1 +620 ms at the busy load and +7.4 s overloaded, almost all of it in the tail.", 12, 1196), size=12, lh=18, right=1240)
+    para(s, 40, 606, wrap("The rule alone ties never-load, as in T146 (-59 and -103 ms busy). Adding a blind prefetch inside the wait makes the arm slower, and more so "
+                          "the heavier the load: +620 and +664 ms at the busy load, +7,379 and +7,400 ms overloaded, almost all of it in the tail. Everything "
+                          "replicates between the sessions; what the pilot measured is the cost of a load that nobody priced.", 12, 1196), size=12, lh=18, right=1240)
     takeaway(s, "The lookup fits inside the wait; a blind load inside it does not: its reads and the hits it enables slow everyone, so the tail pays.")
     write(s, out)
 
