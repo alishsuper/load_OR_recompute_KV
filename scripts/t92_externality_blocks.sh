@@ -92,7 +92,7 @@ say "  scheduler-side banner count $SCHED_BANNER (want >= 1), coin banner with s
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
 say "treatment preflight PASSED"
 say "T92 what one load costs the others, within one arm | phase=$PHASE seed=$SEED order=$ORDER | the coin's share alternates by blocks of 50 requests (0.9 / 0.1); anchor and deep waiting, B=4; disk ON, timers ON, every load read from the device (the evictor); the rule prices and the coin chooses"
-say "  disk=1 (LM_DISK_GB per phase); requests per arm: 400; --concurrency is a CAP of $CONC_CAP, the schedule is the load"
+say "  disk=1 (LM_DISK_GB per phase); requests per arm: ${T92_REQS:-1000}; --concurrency is a CAP of $CONC_CAP, the schedule is the load"
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
 while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else Q=$((Q+1)); fi; sleep 10; done
@@ -214,6 +214,16 @@ else
   LIST="${LMP}lx_s8b4|4|stoch_a|hiloc4800L|1000 ${LMP}lx_s32b4|4|stoch_a_w32|hiloc4800L|1000"; ENV_ARMS="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $COIN_ENV"
 fi
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
+# T151 (10-11): T92's magnitude run on this machinery -- T92_LOADS keeps only the named loads (s8 = the anchor), T92_REQS sets the
+# requests per arm (3,000 = 60 blocks of 50). Both unset: T92 exactly as registered.
+if [ -n "${T92_LOADS:-}${T92_REQS:-}" ]; then
+  KEEP=""
+  for C in $LIST; do
+    IFS='|' read -r ARM MB LD WL NREQ <<< "$C"; LK=${ARM##*_}; LK=${LK%b4}
+    case " ${T92_LOADS:-s8 s32} " in *" $LK "*) KEEP="$KEEP $ARM|$MB|$LD|$WL|${T92_REQS:-$NREQ}";; esac
+  done
+  LIST=$(echo $KEEP)
+fi
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""
 for C in $LIST; do
@@ -229,5 +239,5 @@ for ARM in $ARMS; do
   say "    COIN: sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) coin banner=$(grep -c "SCHED COIN MODE ACTIVE p_load=0.50 seed=$SEED " "$SL" 2>/dev/null) (MUST be 1) measure banner=$(grep -c 'MEASURE MODE ACTIVE' "$SL" 2>/dev/null) (MUST be > 0) decisions=$(wstat sched_decisions "$SL") heads=$(wstat sched_coin_load "$SL") tails=$(wstat sched_coin_rec "$SL") (both MUST be > 0) split_missing=$(wstat sched_split_missing "$SL") p_us=$(wstat sched_p_us "$SL") worker_decisions=$(wstat wait_decisions "$SL") (MUST be 0) per-lookup lines=$(grep -c 'RLKV-DEC ' "$SL" 2>/dev/null) preemptions=$(grep -oE '^vllm:num_preemptions_total\{[^}]*\} [0-9.]+' "logs/metrics_${ARM}.prom" 2>/dev/null | awk '{s+=$2} END{print s+0}')"
 done
 say "analysis (the registration is printed before any number)"
-.venv/bin/python3 tools/t92_analysis.py "$LMP" --phase "$PHASE" >> $LOG 2>&1 || say "analysis PENDING -- tools/t92_analysis.py reads the RLKV-DEC lines joined to the TTFT feed by request id, the device counters and the evictor's log"
+.venv/bin/python3 tools/t92_analysis.py "$LMP" --phase "$PHASE" --loads "$(echo ${T92_LOADS:-s8 s32} | tr ' ' ',')" >> $LOG 2>&1 || say "analysis PENDING -- tools/t92_analysis.py reads the RLKV-DEC lines joined to the TTFT feed by request id, the device counters and the evictor's log"
 echo "=== T92 COMPLETE $PHASE $SUFFIX seed=$SEED ($ARMS) ===" >> $LOG
