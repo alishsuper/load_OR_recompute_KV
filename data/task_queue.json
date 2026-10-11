@@ -1768,9 +1768,9 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 3,
+   "order": 2,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
-   "status": "exit line lands at T152's quiet point (~Mon 05:30)",
+   "status": "exit line did not land at T152's point; by hand",
    "claims": [
     "C5",
     "C9"
@@ -3550,7 +3550,7 @@
   },
   {
    "id": "T151",
-   "status": "running since ~00:30 Mon (u1, u2); ends ~Mon 05:30",
+   "status": "done 10-12 04:50: CONFIRMS on Llama-2 (2 sessions)",
    "priority": "P1",
    "title": "T92'S MAGNITUDE ON LLAMA-2: the same within-arm externality test (blocks of 50, P(load) 0.9 / 0.1, the relabelling null, floor 20), the anchor cell only, 3,000 requests per arm (60 blocks) -- the power check found more blocks, not thicker ones, close the gap",
    "why": "T92 (10-11, floor moved to 20): the sign is positive in four of four Llama-2 arms (+149..+260 ms per extra neighbour load) but one of two sessions sits inside a +/-3.5 s null: INCONCLUSIVE. Between-block SD (~3.0 s) dominates within-block (~1.9 s), so 3,000 requests at 0.9/0.1 gives power 0.87-1.00 for both sessions; 0.8/0.2 is the worst design (0.11-0.62). The user, 10-11 22:30: start now, queue after T99.",
@@ -3568,14 +3568,14 @@
    "machine_hours": 5.0,
    "work_hours": 2.0,
    "start": "Mon 10-12 00:30",
-   "eta_end": "Mon 10-12 05:30",
+   "eta_end": "Mon 10-12 04:50",
    "notes": "REGISTERED 10-11 23:00 (docs/notes/t151_t92_magnitude_2026-10-11.md, branch t151). Runner: scripts/t92_externality_blocks.sh with T92_LOADS=s8 T92_REQS=3000; sessions u1 (seed 181) and u2 (seed 182); read: tools/t92_analysis.py lm_u1 lm_u2 --phase llama --loads s8.",
    "runner": "scripts/gated_t151_launch.sh (waits for T99 FINISHED, lands T73's exit line, merges branch t151, gate) -> u1, u2",
-   "order": 2
+   "result": "DONE 10-12 04:50 (sessions u1 / u2, 3,000 requests each, both VALID; results/notes/t151_result_2026-10-12.md): CONFIRMS 'a load costs the requests behind it on Llama-2'. E (recomputed, high - low share blocks) +2,395 ms (u1, null [-2,151, +2,182], percentile 0.988) and +3,092 ms (u2, null [-2,332, +2,116], 0.998); +130 / +175 ms per extra neighbour load; the loaded requests' own E +1,501 / +214 ms. The null shrank from ~7 s (T92) to ~4.3 s as the power check predicted."
   },
   {
    "id": "T152",
-   "status": "armed: starts at T151 FINISHED (~Mon 05:30); r1, r2",
+   "status": "running since ~05:30 Mon (r1, r2); ends ~Mon 16:30",
    "priority": "P1",
    "title": "PREFETCH DURING THE WAIT, PILOT 2: T150's prefetch with three levers -- prefetch only when the predicted wait exceeds the transfer time, budget the prefetch's reads by the drive's queue, promote in admission order in parallel",
    "why": "T150 REFUTED the blind prefetch (+620 / +664 ms busy, +7.4 s overloaded vs never-load): its reads load the drive's queue and only 24-45 % of prefetched requests were CPU-resident at admission. Prof. Du's 10-09 point (use the wait); the user, 10-11: build now.",
@@ -3588,10 +3588,10 @@
    "machine_hours": 11.0,
    "work_hours": 8.0,
    "start": "Mon 10-12 05:30",
-   "eta_end": "Mon 10-12 17:00",
+   "eta_end": "Mon 10-12 16:30",
    "notes": "REGISTERED 10-11 23:15 (docs/notes/t152_prefetch_levers_2026-10-11.md, branch t152). Runner scripts/t152_prefetch_levers.sh (T150's machinery, treatment lv); read: tools/t152_analysis.py lm_r1 lm_r2.",
    "runner": "scripts/gated_t152_launch.sh (waits for T151 FINISHED, merges branch t152, gate) -> r1 forward, r2 reverse",
-   "order": 4
+   "order": 3
   },
   {
    "id": "T153",
@@ -3611,11 +3611,11 @@
    ],
    "machine_hours": 11.0,
    "work_hours": 12.0,
-   "start": "Mon 10-12 17:00",
-   "eta_end": "Tue 10-13 04:00",
+   "start": "Mon 10-12 16:30",
+   "eta_end": "Tue 10-13 03:30",
    "notes": "Branch t153; the design note comes first (the sign flip is the design question); launcher waits for T152 FINISHED.",
    "runner": "scripts/gated_t153_launch.sh (to be armed on main in a T152 cool-down)",
-   "order": 5
+   "order": 4
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
