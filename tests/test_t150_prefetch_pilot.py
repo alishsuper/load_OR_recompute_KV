@@ -132,7 +132,7 @@ class TheReader(unittest.TestCase):
         pr = A.paired(rows, "s8b4", "lp", "ln"); self.assertIsNotNone(pr); self.assertAlmostEqual(pr[0], -800.0, places=3); self.assertEqual(pr[3], 100)
 
     def test_prefetched_decisions_and_counters_are_read_from_the_log(self):
-        text = ("RLKV-DEC req=rlkv000001 L=8000 gpu=0 hits=6656 hC=26 hS=0 p_us=300 rC_mbps=0 rS_mbps=900 waitS_ms=0 cut=6656 class=cpu tie=0 t_load_ms=40 t_rec_ms=1996 rtt_us=3000 rule_us=800 pf=1\n"
+        text = ("(EngineCore pid=7) RLKV-DEC req=rlkv000001 L=8000 gpu=0 hits=6656 hC=26 hS=0 p_us=300 rC_mbps=0 rS_mbps=900 waitS_ms=0 cut=6656 class=cpu tie=0 t_load_ms=40 t_rec_ms=1996 rtt_us=3000 rule_us=800 pf=1\n"
                 "RLKV-DEC req=rlkv000002 L=8000 gpu=0 hits=6656 hC=0 hS=26 p_us=300 rC_mbps=0 rS_mbps=900 waitS_ms=0 cut=0 class=recompute tie=0 t_load_ms=4000 t_rec_ms=1996 rtt_us=3000 rule_us=800\n"
                 "RLKV-PF-STATS pf_sent=120 pf_promoted_keys=300 pf_admit_cpu_only=40 pf_errors=0\n(Worker) RLKV-PF-STATS pf_sent=0 pf_promoted_keys=310\n")
         self.assertEqual(A.prefetched_decisions(text), {"rlkv000001": "cpu"})
