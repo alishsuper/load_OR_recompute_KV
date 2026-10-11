@@ -410,6 +410,23 @@ def _judge(arm, text, n, lmcache=False):
                 (ok if pf_cpu > 0 else fail)(f"prefetched requests admitted with a CPU-resident hit: pf_admit_cpu_only={pf_cpu} "
                                              f"(mixed {_max_counter(text, 'pf_admit_mixed') or 0}, still on disk {_max_counter(text, 'pf_admit_disk_only') or 0})"
                                              + ("" if pf_cpu > 0 else " -- no promotion reached an admission"))
+            if "PREFETCH LEVERS ACTIVE" in text:
+                # T152: the three levers act through two counters the plain prefetch never moves -- the scheduler's admission rate
+                # (no rate, no lookup) and the worker's fit of each hit to its predicted wait. Present but not acting = T150 renamed.
+                seen = _max_counter(text, "pf_admits_seen") or 0; fit = _max_counter(text, "pf_fit_checked") or 0
+                if n >= 300:
+                    (ok if seen > 0 else fail)(f"the levers' admission rate is fed: pf_admits_seen={seen} (arrivals with no rate yet: "
+                                               f"{_max_counter(text, 'pf_no_rate') or 0})" + ("" if seen > 0 else " -- the schedule wrap is inert"))
+                    (ok if fit > 0 else fail)(f"the levers fit each hit to its predicted wait: pf_fit_checked={fit} (nothing fits "
+                                              f"{_max_counter(text, 'pf_skip_no_fit') or 0}, trimmed {_max_counter(text, 'pf_trimmed') or 0}, "
+                                              f"late {_max_counter(text, 'pf_skip_late') or 0}, no drive rate {_max_counter(text, 'pf_skip_no_rate') or 0})"
+                                              + ("" if fit > 0 else " -- the worker never weighed a hit; the arm is not the levers"))
+                pn = _max_counter(text, "pf_pred_n") or 0
+                if pn:
+                    note(f"the wait predictor at admission: predicted {(_max_counter(text, 'pf_pred_ms_sum') or 0) / pn / 1000.0:.2f} s, "
+                         f"actual {(_max_counter(text, 'pf_actual_ms_sum') or 0) / pn / 1000.0:.2f} s, mean absolute error "
+                         f"{(_max_counter(text, 'pf_abs_err_ms_sum') or 0) / pn / 1000.0:.2f} s over {pn}; promoters {_max_counter(text, 'pf_parallel') or 1}, "
+                         f"backlog max {(_max_counter(text, 'pf_backlog_max_bytes') or 0) / 1e9:.1f} GB")
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")

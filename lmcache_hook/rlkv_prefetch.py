@@ -30,6 +30,24 @@ WHERE (verified at source on vLLM 0.27.1 / LMCache 0.5.4; tests/test_rlkv_prefet
   * The rule's decision line carries pf=1 for a prefetched request (rlkv_sched_rule._pf_note), and the scheduler counts, at
     admission, whether the prefetched hit was CPU-only (pf_admit_cpu_only), mixed, or still on disk.
 
+T152 (2026-10-11, the user: "start it right away"): THE THREE LEVERS, on RLKV_PREFETCH_LEVERS=1 (unset: T150 exactly). T150
+REFUTED the blind prefetch (+620 / +664 ms busy, +7.4 s overloaded against never-load): its reads loaded the drive's queue and
+only 24-45 % of the prefetched requests reached admission CPU-resident; 117-274 promotions went stale.
+  (a) FIT TO THE WAIT. The scheduler predicts the request's wait in line by Little's law -- the requests ahead of it plus one,
+      over the scheduler's own admission rate in the last RLKV_PREFETCH_RATE_WINDOW_S seconds (a wrap of Scheduler.schedule
+      counts scheduled_new_reqs) -- and sends it to the worker inside the lookup id ("rlkvpf:<rid>|w=<ms>"). The worker promotes
+      only the PREFIX of the hit's disk chunks whose transfer fits in RLKV_PREFETCH_FIT_FRAC of that wait, priced the way the
+      rule prices a load: the drive's finished-load wait W_S plus bytes over the per-read rate R_S (rlkv_sched_rule's own
+      measurements in this process). Nothing fits: no promotion (pf_skip_no_fit). No rate yet: no lookup (pf_no_rate).
+  (b) BUDGET BY THE DRIVE'S QUEUE. The promotions already queued or in flight are part of the drive's queue: their bytes over
+      R_S are charged to the new request's fit before its own (pf_backlog_bytes), so the prefetch never plans more drive time
+      than the waits it rides on.
+  (c) ADMISSION ORDER, IN PARALLEL. A deadline queue (arrival + predicted wait: the predicted admission time) served by
+      RLKV_PREFETCH_PARALLEL promoter threads; at dequeue a request whose deadline can no longer be met is trimmed to what
+      still fits or skipped (pf_skip_late) instead of read for nothing. The pinned budget is reserved under one allocation lock,
+      so parallel promoters never overrun it.
+  The predictor is itself measured: at admission the rule's pf_note records the predicted and the actual wait.
+
 NOTHING HERE REORDERS, DELAYS OR DROPS A REQUEST. It reads the queue, moves bytes between two tiers of OUR cache while the
 request waits, and leaves the decision to the rule. Default off: RLKV_PREFETCH_AT_ARRIVAL unset installs nothing, and the
 install refuses without the rule (RLKV_SCHED_RULE=1): a prefetch nobody prices is LMCache's own always-load.
@@ -49,6 +67,12 @@ TTL_S = float(os.environ.get("RLKV_PREFETCH_TTL_S", "120"))              # a pro
 MIN_AHEAD = int(os.environ.get("RLKV_PREFETCH_MIN_AHEAD", "1"))          # prefetch when >= this many wait ahead, or running is full
 STATS_PERIOD_S = float(os.environ.get("RLKV_SCHED_STATS_PERIOD_S", "30"))
 TIER_GB = float(os.environ.get("LMCACHE_MAX_LOCAL_CPU_SIZE", "5") or 5)
+LEVERS = os.environ.get("RLKV_PREFETCH_LEVERS", "0") == "1"             # T152: the three levers (unset = T150)
+FIT_FRAC = float(os.environ.get("RLKV_PREFETCH_FIT_FRAC", "0.8"))        # (a) the share of the predicted wait a promotion may use
+PARALLEL = max(1, int(os.environ.get("RLKV_PREFETCH_PARALLEL", "2")))    # (c) promoter threads
+RATE_WINDOW_S = float(os.environ.get("RLKV_PREFETCH_RATE_WINDOW_S", "60"))
+MIN_RATE_ADMITS = 8                                                      # admissions in the window before the rate is trusted
+SEP = "|w="
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 SENT_KEEP = 4096
@@ -61,10 +85,20 @@ stats = {"pf_on": int(ON),
          # worker
          "pf_lookups": 0, "pf_disk_keys": 0, "pf_promoted_keys": 0, "pf_promote_bytes": 0, "pf_promote_ms": 0, "pf_no_room": 0,
          "pf_stale": 0, "pf_read_fail": 0, "pf_unpinned_at_admission": 0, "pf_expired": 0, "pf_pinned_bytes": 0,
-         "pf_errors": 0}
+         "pf_errors": 0,
+         # T152, the levers
+         "pf_levers": int(LEVERS), "pf_parallel": PARALLEL if LEVERS else 1, "pf_admits_seen": 0, "pf_no_rate": 0,
+         "pf_pred_n": 0, "pf_pred_ms_sum": 0, "pf_actual_ms_sum": 0, "pf_abs_err_ms_sum": 0,
+         "pf_fit_checked": 0, "pf_skip_no_fit": 0, "pf_skip_no_rate": 0, "pf_trimmed": 0, "pf_skip_late": 0,
+         "pf_backlog_bytes": 0, "pf_backlog_max_bytes": 0}
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
 _pending = {}                              # worker: request id -> {"state", "keys", "bytes", "t"}
 _q = queue.Queue()
+_pq = queue.PriorityQueue()                # T152 (c): (deadline, seq, engine, lid, rid, keys, nbytes)
+_seq = [0]
+_adm = collections.deque()                 # T152 (a): (monotonic time, admissions) per scheduler step
+_inflight_alloc = [0]                      # T152 (c): bytes allocated by promoters but not yet pinned
+_alloc_lock = threading.Lock()
 _promoter_started = False
 _reporter_started = False
 _installed = False
@@ -76,6 +110,83 @@ def _emit(msg):
 
 def budget_bytes(tier_gb=None, frac=None):
     return int((TIER_GB if tier_gb is None else tier_gb) * 1024 ** 3 * (PIN_FRAC if frac is None else frac))
+
+
+# ------------------------------------------------------------------------------------------------- T152: the levers
+def note_admissions(n, now=None, window=None):
+    """Scheduler: `n` requests were admitted this step (scheduled_new_reqs)."""
+    if n <= 0:
+        return
+    now = time.monotonic() if now is None else now
+    window = RATE_WINDOW_S if window is None else window
+    with _lock:
+        _adm.append((now, int(n)))
+        while _adm and now - _adm[0][0] > window:
+            _adm.popleft()
+        stats["pf_admits_seen"] += int(n)
+
+
+def admission_rate(now=None, window=None, min_admits=MIN_RATE_ADMITS):
+    """Admissions per second over the window (its covered span, at least one second); None before min_admits are seen."""
+    now = time.monotonic() if now is None else now
+    window = RATE_WINDOW_S if window is None else window
+    with _lock:
+        while _adm and now - _adm[0][0] > window:
+            _adm.popleft()
+        if not _adm:
+            return None
+        total = sum(n for _t, n in _adm)
+        span = max(1.0, now - _adm[0][0])
+    return None if total < min_admits else total / span
+
+
+def predicted_wait_s(ahead, rate):
+    """Little's law at arrival: the requests ahead of this one, plus itself, over the admission rate."""
+    if not rate or rate <= 0:
+        return None
+    return (max(int(ahead), 0) + 1) / rate
+
+
+def fit_prefix(sizes, pred_s, r_s_bps, wait_s=0.0, backlog_bytes=0, frac=None):
+    """(a)+(b): how many of the hit's disk chunks, in order, can be read inside `frac` of the predicted wait, after the drive's
+    own wait and the promotions already queued ahead (their bytes at the same rate). 0 = nothing fits."""
+    frac = FIT_FRAC if frac is None else frac
+    if not pred_s or not r_s_bps or r_s_bps <= 0:
+        return 0
+    budget_s = pred_s * frac - (wait_s or 0.0) - backlog_bytes / r_s_bps
+    n, cum = 0, 0
+    for size in sizes:
+        if (cum + size) / r_s_bps > budget_s:
+            break
+        cum += size; n += 1
+    return n
+
+
+def make_lid(rid, pred_s=None):
+    return PREFIX + str(rid) + ("" if pred_s is None else "%s%d" % (SEP, int(round(pred_s * 1000))))
+
+
+def parse_lid(lid):
+    """'rlkvpf:<rid>|w=<ms>' -> (rid, predicted wait in s or None)."""
+    body = str(lid)[len(PREFIX):] if str(lid).startswith(PREFIX) else str(lid)
+    if SEP in body:
+        rid, w = body.split(SEP, 1)
+        try:
+            return rid, int(w) / 1000.0
+        except ValueError:
+            return rid, None
+    return body, None
+
+
+def _drive_state():
+    """The worker's measured R_S (bytes/s per read) and W_S (s), as the rule prices a load; (None, 0.0) before the first read."""
+    try:
+        import rlkv_sched_rule as S
+        r_s = S._rates.get("S")
+        w_s = S._gate_wait_s()
+        return (r_s if r_s and r_s > 0 else None), float(w_s or 0.0)
+    except Exception:  # noqa: BLE001
+        return None, 0.0
 
 
 # ------------------------------------------------------------------------------------------------------ the scheduler
@@ -111,11 +222,18 @@ def at_arrival(sched, request):
         with _lock:
             stats["pf_skipped_idle"] += 1
         return None
+    pred = None
+    if LEVERS:
+        pred = predicted_wait_s(max(ahead, 0), admission_rate())
+        if pred is None:
+            with _lock:
+                stats["pf_no_rate"] += 1
+            return None
     token_ids = request.all_token_ids
     n_skip = int(getattr(impl, "skip_last_n_tokens", 0) or 0)
     if n_skip > 0:
         token_ids = token_ids[:-n_skip]
-    lid = PREFIX + rid
+    lid = make_lid(rid, pred)
     t0 = time.monotonic()
     hits = client.lookup(token_ids, lookup_id=lid, request_configs=_request_configs(impl, request))
     us = int((time.monotonic() - t0) * 1e6)
@@ -127,19 +245,26 @@ def at_arrival(sched, request):
         stats["pf_sent"] += 1; stats["pf_lookup_us"] += us; stats["pf_lookup_us_max"] = max(stats["pf_lookup_us_max"], us)
         if hits:
             stats["pf_hits"] += 1
-        _sent[rid] = time.time()
+        _sent[rid] = (time.time(), None if pred is None else int(pred * 1000))
         while len(_sent) > SENT_KEEP:
             _sent.popitem(last=False)
-    _emit("RLKV-PF req=%s L=%d hits=%d ahead=%d running=%d/%d rtt_us=%d"
-          % (rid, len(token_ids) if hasattr(token_ids, "__len__") else 0, int(hits or 0), max(ahead, 0), n_running, max_running, us))
+    _emit("RLKV-PF req=%s L=%d hits=%d ahead=%d running=%d/%d rtt_us=%d%s"
+          % (rid, len(token_ids) if hasattr(token_ids, "__len__") else 0, int(hits or 0), max(ahead, 0), n_running, max_running, us,
+             "" if pred is None else " pred_wait_ms=%d" % int(pred * 1000)))
     return hits
 
 
 def pf_note(lookup_id, h_c, h_s):
     """Called by the rule at the admission decision: ' pf=1' for a prefetched request, '' otherwise; counts where its hit sits."""
     with _lock:
-        if _sent.pop(str(lookup_id), None) is None:
+        ent = _sent.pop(str(lookup_id), None)
+        if ent is None:
             return ""
+        t_arr, pred_ms = ent if isinstance(ent, tuple) else (ent, None)
+        if pred_ms is not None:
+            actual_ms = int((time.time() - t_arr) * 1000)
+            stats["pf_pred_n"] += 1; stats["pf_pred_ms_sum"] += pred_ms; stats["pf_actual_ms_sum"] += actual_ms
+            stats["pf_abs_err_ms_sum"] += abs(actual_ms - pred_ms)
         if h_c and not h_s:
             stats["pf_admit_cpu_only"] += 1
         elif h_c and h_s:
@@ -180,24 +305,70 @@ def before_admission(engine, rid):
     return len(keys)
 
 
+def _unpin_lookup(engine, lid):
+    try:
+        engine.lookup_unpin(lid)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _sizes(engine, keys):
+    _cpu, disk = _backends(engine)
+    out = []
+    if disk is None:
+        return out
+    with disk.disk_lock:
+        for key in keys:
+            meta = disk.dict.get(key)
+            out.append(int(getattr(meta, "size", 0) or 0) if meta is not None else 0)
+    return out
+
+
 def after_prefetch_lookup(engine, lid, hits):
-    """The prefetch lookup has pinned the hit's chunks: hand the disk keys to the promotion thread."""
-    rid = lid[len(PREFIX):]
+    """The prefetch lookup has pinned the hit's chunks: hand the disk keys to the promotion thread (T152: the part that fits)."""
+    rid, pred_s = parse_lid(lid)
     mapping = (getattr(engine, "lookup_pins", {}) or {}).get(lid) or {}
     disk_keys = list(mapping.get(DISK_NAME, []) or [])
     with _lock:
         stats["pf_lookups"] += 1; stats["pf_disk_keys"] += len(disk_keys)
     if not disk_keys:
-        try:
-            engine.lookup_unpin(lid)
-        except Exception:  # noqa: BLE001
-            pass
+        _unpin_lookup(engine, lid)
         return 0
+    if not LEVERS:
+        with _lock:
+            _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": time.time()}
+        _start_promoter()
+        _q.put((engine, lid, rid, disk_keys))
+        return len(disk_keys)
+    r_s, w_s = _drive_state()
+    sizes = _sizes(engine, disk_keys)
     with _lock:
+        stats["pf_fit_checked"] += 1
+        backlog = stats["pf_backlog_bytes"]
+    if r_s is None or pred_s is None:
+        with _lock:
+            stats["pf_skip_no_rate"] += 1
+        _unpin_lookup(engine, lid)
+        return 0
+    n = fit_prefix(sizes, pred_s, r_s, w_s, backlog)
+    if n == 0:
+        with _lock:
+            stats["pf_skip_no_fit"] += 1
+        _unpin_lookup(engine, lid)
+        return 0
+    keys, nbytes = disk_keys[:n], sum(sizes[:n])
+    deadline = time.time() + pred_s
+    with _lock:
+        if n < len(disk_keys):
+            stats["pf_trimmed"] += 1
+        stats["pf_backlog_bytes"] += nbytes
+        stats["pf_backlog_max_bytes"] = max(stats["pf_backlog_max_bytes"], stats["pf_backlog_bytes"])
         _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": time.time()}
+        _seq[0] += 1
+        seq = _seq[0]
     _start_promoter()
-    _q.put((engine, lid, rid, disk_keys))
-    return len(disk_keys)
+    _pq.put((deadline, seq, engine, lid, rid, keys, nbytes))
+    return n
 
 
 def promote(engine, lid, rid, keys, budget=None):
@@ -217,28 +388,36 @@ def promote(engine, lid, rid, keys, budget=None):
                 return stored
             ent["state"] = "loading"
         ok_keys, paths, objs, sizes = [], [], [], []
-        for key in keys:
+        with _alloc_lock:                                 # T152 (c): parallel promoters reserve the pinned budget one at a time
+            for key in keys:
+                with _lock:
+                    admitted = _pending.get(rid, {}).get("state") == "admitted"
+                    room = stats["pf_pinned_bytes"] + _inflight_alloc[0] + sum(sizes)
+                if admitted:
+                    break
+                with disk.disk_lock:
+                    meta = disk.dict.get(key)
+                if meta is None:
+                    continue
+                size = int(getattr(meta, "size", 0) or 0)
+                if room + size > budget:
+                    with _lock:
+                        stats["pf_no_room"] += 1
+                    break
+                obj = cpu.allocate(meta.shape, meta.dtype, meta.fmt, eviction=True, busy_loop=False)
+                if obj is None:
+                    with _lock:
+                        stats["pf_no_room"] += 1
+                    break
+                ok_keys.append(key); paths.append(meta.path); objs.append(obj); sizes.append(size)
             with _lock:
-                admitted = _pending.get(rid, {}).get("state") == "admitted"
-                room = stats["pf_pinned_bytes"] + sum(sizes)
-            if admitted:
-                break
-            with disk.disk_lock:
-                meta = disk.dict.get(key)
-            if meta is None:
-                continue
-            size = int(getattr(meta, "size", 0) or 0)
-            if room + size > budget:
-                with _lock:
-                    stats["pf_no_room"] += 1
-                break
-            obj = cpu.allocate(meta.shape, meta.dtype, meta.fmt, eviction=True, busy_loop=False)
-            if obj is None:
-                with _lock:
-                    stats["pf_no_room"] += 1
-                break
-            ok_keys.append(key); paths.append(meta.path); objs.append(obj); sizes.append(size)
-        results = list(disk._read_thread_pool.map(disk._load_chunk_into_memory, ok_keys, paths, objs)) if ok_keys else []
+                _inflight_alloc[0] += sum(sizes)
+        try:
+            results = list(disk._read_thread_pool.map(disk._load_chunk_into_memory, ok_keys, paths, objs)) if ok_keys else []
+        except Exception:
+            with _lock:
+                _inflight_alloc[0] -= sum(sizes)
+            raise
         for key, obj, size in zip(ok_keys, results, sizes):
             if obj is None:
                 with _lock:
@@ -252,6 +431,7 @@ def promote(engine, lid, rid, keys, budget=None):
             obj.ref_count_down()                          # the allocation's own reference; the hot cache keeps its own
         to_unpin = []
         with _lock:
+            _inflight_alloc[0] -= sum(sizes)
             ent = _pending.get(rid)
             if ent is not None and ent["state"] != "admitted":
                 ent.update(state="done", keys=stored, bytes=stored_bytes, t=time.time())
@@ -319,12 +499,55 @@ def _promote_loop():
                 pass
 
 
+def serve_one(item, now=None):
+    """T152 (c): one deadline-queue item. A request whose deadline can no longer be met is trimmed to what still fits, or skipped."""
+    deadline, _seq_, engine, lid, rid, keys, nbytes = item
+    now = time.time() if now is None else now
+    try:
+        with _lock:
+            ent = _pending.get(rid)
+            if ent is None or ent["state"] == "admitted":
+                stats["pf_stale"] += 1
+                _pending.pop(rid, None)
+                _unpin_lookup(engine, lid)
+                return []
+        r_s, w_s = _drive_state()
+        n = fit_prefix(_sizes(engine, keys), max(0.0, deadline - now), r_s, w_s, 0, frac=1.0) if r_s else len(keys)
+        if n == 0:
+            with _lock:
+                stats["pf_skip_late"] += 1
+                _pending.pop(rid, None)
+            _unpin_lookup(engine, lid)
+            return []
+        return promote(engine, lid, rid, keys[:n])
+    finally:
+        with _lock:
+            stats["pf_backlog_bytes"] -= nbytes
+
+
+def _deadline_loop():
+    while True:
+        item = _pq.get()
+        _engine_ref["engine"] = item[2]
+        try:
+            serve_one(item)
+        except Exception as exc:  # noqa: BLE001 -- a failed promotion must never break the worker
+            with _lock:
+                stats["pf_errors"] += 1
+            _emit("RLKV-PF-W promote failed for %s: %r" % (item[4], exc))
+            _unpin_lookup(item[2], item[3])
+
+
 def _start_promoter():
     global _promoter_started
     if _promoter_started:
         return
     _promoter_started = True
-    threading.Thread(target=_promote_loop, name="rlkv-prefetch-promote", daemon=True).start()
+    if LEVERS:
+        for i in range(PARALLEL):
+            threading.Thread(target=_deadline_loop, name="rlkv-prefetch-promote-%d" % i, daemon=True).start()
+    else:
+        threading.Thread(target=_promote_loop, name="rlkv-prefetch-promote", daemon=True).start()
 
 
 # ------------------------------------------------------------------------------------------------------ the reporter
@@ -385,6 +608,18 @@ def install_prefetch() -> bool:
                         _emit("RLKV-PF arrival hook failed: %r" % (exc,))
                 return r
             Scheduler.add_request = add_request
+            if LEVERS:
+                real_schedule = Scheduler.schedule
+
+                def schedule(self, *a, **kw):
+                    out = real_schedule(self, *a, **kw)
+                    try:
+                        note_admissions(len(getattr(out, "scheduled_new_reqs", ()) or ()))
+                    except Exception:  # noqa: BLE001 -- a failed count must never break a step
+                        pass
+                    return out
+                Scheduler.schedule = schedule
+                wrapped.append("Scheduler.schedule")
             Scheduler._rlkv_pf = True
             wrapped.append("Scheduler.add_request")
     except Exception as exc:  # noqa: BLE001
@@ -432,6 +667,10 @@ def install_prefetch() -> bool:
               + " (at arrival, when the running set is full or >= %d wait ahead, the hit is looked up and its disk chunks move into "
                 "the CPU tier, pinned until admission; pinned at most %.1f GB of the %.0f GB tier, released after %.0f s; the rule "
                 "prices the hit at admission; nothing reordered)" % (MIN_AHEAD, budget_bytes() / 1024 ** 3, TIER_GB, TTL_S))
+        if LEVERS:
+            _emit("RLKV: PREFETCH LEVERS ACTIVE -- (a) the hit's disk prefix that fits %.2f of the predicted wait (ahead + 1 over the "
+                  "admission rate in the last %.0f s), priced as the rule prices a load (W_S + bytes / R_S); (b) the promotions queued "
+                  "ahead charged first; (c) %d promoters by deadline, a late request trimmed or skipped" % (FIT_FRAC, RATE_WINDOW_S, PARALLEL))
         _start_reporter()
         _installed = True
     else:
