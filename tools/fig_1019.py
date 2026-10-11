@@ -49,11 +49,22 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           12: ("12_the_model_with_the_window", "the model, with the window"),
           # 10-11: the prefetch pilot's result (T150), beside slide 3's design -- the user, 10-09: "based on the experiment results,
           # you may keep adding (updating) those slides later".
-          13: ("13_prefetch_pilot_result", "the prefetch pilot, measured")}
+          13: ("13_prefetch_pilot_result", "the prefetch pilot, measured"),
+          # 10-12 (the user, 10-11: "update the slides after you complete all the tasks"): proposition 3 measured (T92 + T151), the
+          # price term's model and its offline replay (T153), and the two caveats the queue closed (T99, T73).
+          14: ("14_p3_a_load_costs_the_others", "proposition 3, measured"),
+          15: ("15_p3_the_price_for_the_others", "proposition 3, the price term"),
+          16: ("16_two_caveats_closed", "two caveats closed")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
-T150R = RN + "t150_result_2026-10-11.md"                     # 10-11: the prefetch pilot, two sessions on Llama-2
+T150R = RN + "t150_result_2026-10-11.md"
+T92R = RN + "t92_result_2026-10-11.md"                       # 10-11: T92 read at the floor moved after the run
+T151R = RN + "t151_result_2026-10-12.md"                     # 10-12: T92's magnitude, CONFIRMS on Llama-2
+T153N = "docs/notes/t153_price_for_the_others_2026-10-11.md"  # the price term: the model and the replay's summary
+T153R = RN + "t153_replay_2026-10-11.md"                     # the replay, arm by arm
+T99R = RN + "t99_result_2026-10-11.md"                       # the cool-down floor
+T73N = "docs/notes/t73_eviction_crash_2026-10-11.md"         # LMCache 0.5.4's eviction crash                     # 10-11: the prefetch pilot, two sessions on Llama-2
 T150REG = "docs/notes/t150_prefetch_pilot_2026-10-09.md"     # its registration: the loads, B, requests per arm, the bar
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
@@ -63,7 +74,10 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
            "12_the_model_with_the_window": [WAIT],
-           "13_prefetch_pilot_result": [T150R, T150REG]}
+           "13_prefetch_pilot_result": [T150R, T150REG],
+           "14_p3_a_load_costs_the_others": [T151R, T92R],
+           "15_p3_the_price_for_the_others": [T153N, T153R, T151R],
+           "16_two_caveats_closed": [T99R, T73N]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -557,9 +571,142 @@ def fig_13(out):
     write(s, out)
 
 
+# ====================================================================== 14-16: proposition 3 and the closed caveats (10-12)
+P3_ROWS = (("Llama-2-7B", "T151, 3,000 req", "u1", "+2,395 ms", "[-2,151, +2,182]", "+130 ms", "above the null"),
+           ("Llama-2-7B", "T151, 3,000 req", "u2", "+3,092 ms", "[-2,332, +2,116]", "+175 ms", "above the null"),
+           ("Llama-2-7B", "T92, 1,000 req", "y1", "+4,528 ms", "[-3,635, +3,264]", "+260 ms", "above the null"),
+           ("Llama-2-7B", "T92, 1,000 req", "y2", "+2,353 ms", "[-3,790, +3,414]", "+149 ms", "inside the null"),
+           ("Qwen2.5-7B", "T92, 1,000 req", "y1", "-1,946 ms", "[-3,023, +2,806]", "-84 ms", "reported"),
+           ("Qwen2.5-7B", "T92, 1,000 req", "y2", "-2,005 ms", "[-2,840, +2,535]", "-92 ms", "reported"))
+
+
+def _table(s, cols, rows, y0, dy, colour_col=None):
+    for x, name in cols:
+        label(s, x, y0 - 30, name, MUTED, size=10, right=1240)
+    s.line(40, y0 - 20, 1240, y0 - 20, GRID, 1)
+    for i, row in enumerate(rows):
+        y = y0 + i * dy
+        for k, ((x, _n), v) in enumerate(zip(cols, row)):
+            right = cols[k + 1][0] - 6 if k + 1 < len(cols) else 1240
+            colour = INK
+            if k == colour_col:
+                colour = RED if v.startswith("+") else GREEN if v.startswith("-") else INK
+            fit(s, x, y, v, 14 if k else 13, right=right, fill=colour, weight="bold" if k in (0, colour_col) else "normal")
+        s.line(40, y + 14, 1240, y + 14, GRID, 0.8)
+
+
+def fig_14(out):
+    s = Svg("Slide 14: proposition 3 measured -- what one load costs the requests behind it, within one arm, on two models (T92, T151); "
+            "CONFIRMS on Llama-2, the opposite sign on Qwen2.5")
+    shead(s, 14, "A load costs the requests behind it: measured within one arm, two models",
+          "T92 and T151. The coin's share of loads alternates by blocks of 50 requests (P 0.9 / 0.1); E = recomputed requests' mean TTFT, high minus low blocks.")
+    cols = ((40, "MODEL"), (190, "TEST"), (360, "SESSION"), (450, "E"), (600, "NULL, 2.5-97.5 %"), (820, "PER EXTRA LOAD"), (980, "AGAINST THE NULL"))
+    _table(s, cols, P3_ROWS, 150, 34, colour_col=3)
+    fit(s, 40, 360, "Anchor load: bursts of up to 8 offered, B = 4, every load read from the device. Null: the same E under 2,000 relabellings of whole blocks.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 384, "Verdict, registered: T151 CONFIRMS on Llama-2 -- above the null's 97.5th percentile in both sessions. T92 alone was INCONCLUSIVE (one of two).",
+        13, right=1240, fill=INK, weight="bold")
+    cards = (("How it is measured", "Inside one arm the coin loads 90 % of the hits in one block of 50 requests and 10 % in the next. The requests the coin recomputes "
+              "sit among many loads, then among few; their TTFT difference is what the others' loads cost them. Drift and waiting shared by a block are in the null."),
+             ("Why the two models differ", "The sign follows the load's own value. On Llama-2 a long hit loads slower than it recomputes, so each extra load stalls "
+              "the steps the others wait on: +130 to +175 ms per load (T151). On Qwen2.5 a load is faster than the recompute it replaces: the others gain."),
+             ("The loaded requests pay too", "On Llama-2 a load among many loads is slower than among few: +1,501 and +214 ms (T151). That part is the drive's "
+              "queue -- the one shared resource only a load uses, and the one the price term (next slide) charges."))
+    for k, (name, text) in enumerate(cards):
+        x0 = 40 + k * 404
+        card(s, x0, 410, 392, 200, (RED, BLUE, AMBER)[k], tint=0.06)
+        fit(s, x0 + 18, 438, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 462, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+    para(s, 40, 638, wrap("3,000 requests per arm (60 blocks) instead of 1,000: the power check on T92's own data found the noise between blocks larger than "
+                          "within them, so more blocks close the gap and a thinner share does not; the null narrowed from about 7 s to 4.3 s as predicted.", 12, 1196),
+         size=12, lh=18, right=1240)
+    takeaway(s, "A load is not free for the others: on Llama-2 each extra load costs every request behind it +130 to +175 ms.")
+    write(s, out)
+
+
+REPLAY_ROWS = (("Llama-2-7B", "96", "42,338", "291", "0.69 %"), ("Qwen2.5-7B", "98", "37,301", "0", "0.00 %"))
+
+
+def fig_15(out):
+    s = Svg("Slide 15: the price of a load for the others inside the rule -- the model says the GPU-side externality is the request's own time "
+            "times the same exposure on both paths, so only the drive's queue can move a decision; the offline replay flips 0.69 % on Llama-2 and none on Qwen2.5")
+    shead(s, 15, "The price for the others: what the model says, and what it would change",
+          "T153. LMCache 0.5.4's load is blocking: a request admitted with a load holds its first step, and every request in that step waits with it.")
+    EY = 120
+    rrect(s, 40, EY, 1200, 168, "#ffffff", stroke=GRID, sw=1.2, rx=8)
+    rows = [("total(load)  =  T_load (1 + k)  +  the drive term", "k requests exposed: the batch and the line", RED),
+            ("total(recompute)  =  T_rec (1 + k)", "the same k: the GPU-side cost to others flips no decision", BLUE),
+            ("ext(load)  =  s x lambda_L x (W_S + s),   s = SSD bytes / R_S", "the loads that arrive while it is queued or served wait s longer", P.PURPLE),
+            ("lambda_L = the scheduler's own SSD loads per second, last 60 s", "measured in-run; zero when nobody else loads", MUTED)]
+    for k, (eq, why, c) in enumerate(rows):
+        y = EY + 34 + k * 36
+        fit(s, 60, y, eq, 15, right=640, fill=c, weight="bold")
+        fit(s, 660, y, why, 12, right=1228, fill=MUTED)
+    label(s, 40, 330, "THE OFFLINE REPLAY: EVERY BANKED DECISION RE-PRICED WITH THE TERM", MUTED, size=11, right=1240)
+    cols = ((40, "MODEL"), (260, "ARMS"), (400, "DECISIONS WITH AN SSD PART"), (720, "FLIPPED"), (880, "SHARE"))
+    _table(s, cols, REPLAY_ROWS, 386, 36)
+    fit(s, 40, 470, "194 banked arms, lambda_L from each arm's own SSD loads. The largest share in one arm is 9.6 % (66 of 690); every other arm is at or under 3 %.",
+        11, right=1240, fill=MUTED)
+    cards = (("What the model explains", "T92's sign on both models, from the own-cost difference alone: where a load is slower than the recompute it "
+              "replaces, the others wait longer (Llama-2); where it is faster, they wait less (Qwen2.5)."),
+             ("Why so little flips", "On Llama-2 the rule already recomputes almost every hit (9 SSD loads in 1,000 requests in T150's rule arms), so "
+              "the drive is quiet. On Qwen2.5 the KV is a ninth of Llama-2's per token and the term grows with s squared."),
+             ("What it costs to test it", "A GPU pair, the rule against the rule + the term, is expected to tie: about eleven engine hours to confirm "
+              "a predicted null. The code is built and tested behind its own flag; the pair is not queued."))
+    for k, (name, text) in enumerate(cards):
+        x0 = 40 + k * 404
+        card(s, x0, 496, 392, 150, (BLUE, AMBER, P.SLATE)[k], tint=0.06)
+        fit(s, x0 + 18, 524, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 548, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+    takeaway(s, "The others' cost is real, and on this drive the rule's own-cost choice already minimises it: the drive term moves under 1 % of decisions.")
+    write(s, out)
+
+
+def fig_16(out):
+    s = Svg("Slide 16: two caveats closed -- the cool-down floor (T99) moves the measured time by less than 100 ms, and LMCache 0.5.4's eviction "
+            "crash is theirs, reproduced with their classes alone (T73)")
+    shead(s, 16, "Two caveats closed: the cool-down floor and the eviction crash",
+          "T99 and T73. Each was a footnote on every result since September; both are now measured.")
+    # T99
+    card(s, 40, 120, 592, 470, BLUE, tint=0.05)
+    fit(s, 60, 150, "T99: does a longer cool-down move the result?", 16, right=620, fill=INK, weight="bold")
+    para(s, 60, 178, wrap("The same rule arm after the standard 1,200 s cool-down and after 3,600 s; Llama-2, the busy load, 1,000 requests; two sessions, "
+                          "the order reversed in the second.", 12, 540), size=12, lh=18, right=620)
+    cols = ((60, "SESSION"), (150, "START TEMP"), (290, "LONG - STANDARD"), (480, "PER REQUEST"))
+    for k, (x, name) in enumerate(cols):
+        label(s, x, 262, name, MUTED, size=10, right=(cols[k + 1][0] - 8) if k + 1 < len(cols) else 620)
+    for i, (sess, temp, d, pr) in enumerate((("q1", "44 vs 45 C", "-41 ms", "[-86, +3]"), ("q2", "44 vs 48 C", "+65 ms", "[+36, +94]"))):
+        y = 296 + i * 34
+        fit(s, 60, y, sess, 14, right=146, fill=INK, weight="bold"); fit(s, 150, y, temp, 13, right=286, fill=INK)
+        fit(s, 290, y, d, 15, right=476, fill=INK, weight="bold"); fit(s, 480, y, pr, 13, right=620, fill=INK)
+    fit(s, 60, 384, "CONFIRMS: under 100 ms both sessions, opposite signs.", 13, right=620, fill=INK, weight="bold")
+    para(s, 60, 412, wrap("The tier-temperature WARN carried by every pair since 09-05 is immaterial at the spreads measured here. Caveat: on a cool evening "
+                          "the two caps separated the start temperature by only 1 and 4 C, under the 5-7 C the WARN was raised for.", 12, 540),
+         size=12, lh=18, right=620)
+    # T73
+    card(s, 648, 120, 592, 470, AMBER, tint=0.05)
+    fit(s, 668, 150, "T73: whose defect is the eviction crash?", 16, right=1228, fill=INK, weight="bold")
+    para(s, 668, 178, wrap("LMCache 0.5.4's. Its disk backend re-stores a chunk it already holds, and that write is not serialised with its own eviction, "
+                           "so a key can stay in its dict with the file gone; the next eviction's os.remove kills the worker.", 12, 540),
+         size=12, lh=18, right=1228)
+    facts = ("Reproduced with LMCache's classes alone, none of our code loaded, no GPU: the forced interleaving raises FileNotFoundError from its own remove().",
+             "The natural race, 20 s and four threads: 24 and 23 missing files per 4,184 and 4,463 evictions; none when re-stores are refused.",
+             "Across 481 serve logs: 2 crashes before our guard (09-07), 0 counted events in 251 gated arms; the count was never printed in 197 plain arms.",
+             "Our guard turns the dead worker into a counted no-op in every arm since 09-08; a one-line change makes it print its count at exit in every arm.")
+    y = 270
+    for f in facts:
+        lines = wrap(f, 12, 520)
+        s.circle(674, y - 5, 3, INK)
+        para(s, 686, y, lines, size=12, lh=18, right=1228)
+        y += 18 * len(lines) + 12
+    takeaway(s, "Neither caveat moves a result: the cool-down floor is under 100 ms, and the crash is LMCache's, guarded in every arm since 09-08.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
-           + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13)])
+           + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
+              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
