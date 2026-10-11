@@ -46,10 +46,15 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           11: ("11_p2_never_load_beside_the_rule", "proposition 2, experiment"),
           # 10-09 16:30 (the user): "add the waiting line as a window to the model slide" -- the 09-30/10-09 model slide redrawn with
           # the wait in line before admission as a window both paths pay and a load started at arrival can hide in.
-          12: ("12_the_model_with_the_window", "the model, with the window")}
+          12: ("12_the_model_with_the_window", "the model, with the window"),
+          # 10-11: the prefetch pilot's result (T150), beside slide 3's design -- the user, 10-09: "based on the experiment results,
+          # you may keep adding (updating) those slides later".
+          13: ("13_prefetch_pilot_result", "the prefetch pilot, measured")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
+T150R = RN + "t150_result_2026-10-11.md"                     # 10-11: the prefetch pilot, two sessions on Llama-2
+T150REG = "docs/notes/t150_prefetch_pilot_2026-10-09.md"     # its registration: the loads, B, requests per arm, the bar
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -57,7 +62,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R],
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
-           "12_the_model_with_the_window": [WAIT]}
+           "12_the_model_with_the_window": [WAIT],
+           "13_prefetch_pilot_result": [T150R, T150REG]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -505,9 +511,55 @@ def fig_12(out):
     write(s, out)
 
 
+# ====================================================================== 13: the prefetch pilot, measured (T150)
+# One row per session and load. Values from results/notes/t150_result_2026-10-11.md: mean TTFT per arm, ms; the two differences
+# as the per-request mean joined by request id with its naive interval. Session h2's row is filled when it banks.
+T150_ROWS = (("h1", "busy", "7,602", "7,543", "8,222", "+620 [+467, +772]", "-59 [-108, -10]"),
+             ("h1", "overloaded", "42,088", "41,948", "49,459", "+7,379 [+6,702, +8,056]", "-141 [-394, +113]"),
+             ("h2", "busy", "7,640", "7,537", "8,304", "+664 [+497, +831]", "-103 [-138, -68]"),
+             ("h2", "overloaded", "42,377", "42,265", "49,777", "+7,400 [+6,587, +8,214]", "-130 [-315, +54]"))
+T150_VERDICT = "REFUTES. Busy load: rule + prefetch is +620 and +664 ms slower than never-load (bar \u2212300); the rule alone ties never-load, four of four."
+T150_CARDS = (("What the prefetch did", "Busy: 230 and 225 GB moved from the SSD into the CPU tier while requests waited (sessions h1, h2); the device read 441 and 444 GB against 1.7 GB in the rule arm beside it; 104 of 402 and 100 of 413 prefetched requests reached admission with the hit CPU-resident (26 %, 24 %), the rest still on disk or evicted. Overloaded: 272 and 295.5 GB moved, 549 and 597 GB read, 229 of 506 and 240 of 528 CPU-resident (45 %)."),
+              ("Where the cost lands", "The median barely moves (busy P50 -95 and -278 ms); the tail does (busy P95 +5,024 and +5,605 ms, overloaded +23,834 and +32,865). The wait in line grows, 5.03 to 5.57 s and 5.07 to 5.65 s busy, 39.5 to 46.6 s and 39.8 to 46.8 s overloaded: the prefetch's reads sit in the drive's queue beside everyone's stores, and the hits it makes resident are then loaded, a CPU hop per request that never-load does not pay."),
+              ("What it says for the window", "The lookup fits inside the wait (11 ms against 5 s): the window of the model slide exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order."))
+
+
+def fig_13(out):
+    s = Svg("Slide 13: prefetch during the wait, the pilot (T150) -- the rule + prefetch against never-load and the rule alone, mean TTFT per "
+            "request on Llama-2 at the busy and overloaded loads, two sessions; REFUTES: the blind prefetch costs 620-664 ms busy and 7.4 s overloaded")
+    shead(s, 13, "The prefetch pilot: rule + prefetch beside never-load and the rule alone",
+          "T150. Llama-2-7B on two RTX 3090s. Mean TTFT per request, ms; the CPU tier 24 GB per rank in every arm; every SSD load read from the device.")
+    cols = ((40, "SESSION"), (130, "LOAD"), (260, "NEVER-LOAD"), (400, "THE RULE"), (540, "RULE + PREFETCH"), (720, "PREFETCH \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (sess, load, ln, lz, lp, dpf, drule) in enumerate(T150_ROWS):
+        y = 164 + i * 40
+        fit(s, 40, y, sess, 15, right=126, fill=INK, weight="bold"); fit(s, 130, y, load, 14, right=256, fill=INK)
+        fit(s, 260, y, ln, 15, right=396, fill=INK); fit(s, 400, y, lz, 15, right=536, fill=INK); fit(s, 540, y, lp, 15, right=716, fill=INK)
+        fit(s, 720, y, dpf, 15, right=996, fill=RED if dpf.startswith("+") else GREEN if dpf.startswith("-") else MUTED, weight="bold")
+        fit(s, 1000, y, drule, 14, right=1240, fill=INK)
+        s.line(40, y + 18, 1240, y + 18, GRID, 0.8)
+    fit(s, 40, 334, "Busy load: bursts of up to 8 offered; overloaded: up to 32. B = 4, 1,000 requests per arm, hiloc4800L, disk tier on; the differences are per-request means joined by id, with a naive interval.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 350, "The bar, registered before the run: CONFIRMS if prefetch \u2212 never-load < \u2212300 ms at the busy load in every valid session; REFUTES if \u2265 \u2212300 ms in every one; else INCONCLUSIVE.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 370, "Verdict: " + T150_VERDICT, 13, right=1240, fill=INK, weight="bold")
+    for k, (name, text) in enumerate(T150_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 384, 392, 196, (RED, AMBER, BLUE)[k], tint=0.06)
+        fit(s, x0 + 18, 412, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 436, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+    para(s, 40, 606, wrap("The rule alone ties never-load, as in T146 (-59 and -103 ms busy). Adding a blind prefetch inside the wait makes the arm slower, and more so "
+                          "the heavier the load: +620 and +664 ms at the busy load, +7,379 and +7,400 ms overloaded, almost all of it in the tail. Everything "
+                          "replicates between the sessions; what the pilot measured is the cost of a load that nobody priced.", 12, 1196), size=12, lh=18, right=1240)
+    takeaway(s, "The lookup fits inside the wait; a blind load inside it does not: its reads and the hits it enables slow everyone, so the tail pays.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
-           + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12)])
+           + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
