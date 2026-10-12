@@ -54,7 +54,10 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # price term's model and its offline replay (T153), and the two caveats the queue closed (T99, T73).
           14: ("14_p3_a_load_costs_the_others", "proposition 3, measured"),
           15: ("15_p3_the_price_for_the_others", "proposition 3, the price term"),
-          16: ("16_two_caveats_closed", "two caveats closed")}
+          16: ("16_two_caveats_closed", "two caveats closed"),
+          # 10-12 (the user: "update the meeting slides as long as you get any results from the experiments"): one slide per result
+          # as it banks -- T152, the prefetch with the three levers.
+          17: ("17_prefetch_pilot_2_levers", "the prefetch pilot 2, measured")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -65,7 +68,9 @@ T153N = "docs/notes/t153_price_for_the_others_2026-10-11.md"  # the price term: 
 T153R = RN + "t153_replay_2026-10-11.md"                     # the replay, arm by arm
 T99R = RN + "t99_result_2026-10-11.md"                       # the cool-down floor
 T73N = "docs/notes/t73_eviction_crash_2026-10-11.md"         # LMCache 0.5.4's eviction crash                     # 10-11: the prefetch pilot, two sessions on Llama-2
-T150REG = "docs/notes/t150_prefetch_pilot_2026-10-09.md"     # its registration: the loads, B, requests per arm, the bar
+T150REG = "docs/notes/t150_prefetch_pilot_2026-10-09.md"
+T152R = RN + "t152_result_2026-10-12.md"                      # 10-12: prefetch pilot 2, the three levers (two sessions)
+T152REG = "docs/notes/t152_prefetch_levers_2026-10-11.md"     # its registration     # its registration: the loads, B, requests per arm, the bar
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -77,7 +82,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "13_prefetch_pilot_result": [T150R, T150REG],
            "14_p3_a_load_costs_the_others": [T151R, T92R],
            "15_p3_the_price_for_the_others": [T153N, T153R, T151R],
-           "16_two_caveats_closed": [T99R, T73N]}
+           "16_two_caveats_closed": [T99R, T73N],
+           "17_prefetch_pilot_2_levers": [T152R, T152REG, T150R]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -703,10 +709,55 @@ def fig_16(out):
     write(s, out)
 
 
+# ====================================================================== 17: the prefetch pilot 2, measured (T152)
+# Values from results/notes/t152_result_2026-10-12.md: mean TTFT per arm, ms; the differences as per-request means joined by id.
+T152_ROWS = (("r1", "busy", "7,695", "7,691", "8,227", "+533 [+358, +707]", "-4 [-40, +32]"),
+             ("r1", "overloaded", "42,875", "43,183", "50,509", "+7,634 [+6,884, +8,384]", "+308 [+85, +531]"),
+             ("r2", "busy", "7,755", "7,791", "8,457", "+702 [+561, +843]", "+35 [-0, +71]"),
+             ("r2", "overloaded", "43,233", "42,907", "53,708", "+10,475 [+9,564, +11,386]", "-326 [-537, -115]"))
+T152_VERDICT = "REFUTES. Busy load: rule + levers is +533 and +702 ms slower than never-load (bar \u2212300); T150's blind prefetch read +620 and +664."
+T152_CARDS = (("What the levers did", "The predictor works: busy wait predicted 7.52 s against 7.27 s actual (r1) and 7.92 against 7.55 s (r2), a mean absolute error of 1.88 and 1.78 s. The fit cut little: 65 and 171 hits trimmed, 33 and 62 with nothing that fit, and the arms still promoted 238.2 and 196.8 GB, against T150's 230 and 225 GB. A 5 to 8 s wait carries a whole hit at the drive's read rate."),
+              ("Where the cost lands", "The wait in line grows: busy 5.10 to 5.60 s and 5.14 to 5.79 s, overloaded 40.22 to 47.40 s and 40.56 to 50.49 s. The median improves (busy P50 -413 and -211 ms) and the tail pays (P95 +5,358 and +4,894 ms). The rule then loads what the prefetch made resident: 145 and 221 CPU-part decisions against 21 in the rule's own arm."),
+              ("What it says", "The wait can be predicted to within about 2 s at the busy load, and the window is real. Moving the hit inside it still costs more than it saves on this drive, with or without the levers: the cost is the drive's queue and the CPU hop, not late promotions. Pilot 3 (T154, running now) prices the fit at the rate the promotions realize and halves the pinned share."))
+
+
+def fig_17(out):
+    s = Svg("Slide 17: prefetch during the wait, pilot 2 with the three levers (T152) -- the rule + levers against never-load and the rule alone, "
+            "mean TTFT per request on Llama-2 at the busy and overloaded loads, two sessions; REFUTES: the levers do not move the cost")
+    shead(s, 17, "Prefetch pilot 2: three levers, and the cost does not move",
+          "T152. Llama-2-7B on two RTX 3090s. Mean TTFT per request, ms; the CPU tier 24 GB per rank in every arm; every SSD load read from the device.")
+    cols = ((40, "SESSION"), (130, "LOAD"), (260, "NEVER-LOAD"), (400, "THE RULE"), (540, "RULE + LEVERS"), (720, "LEVERS \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (sess, load, ln, lz, lv, dlv, drule) in enumerate(T152_ROWS):
+        y = 164 + i * 40
+        fit(s, 40, y, sess, 15, right=126, fill=INK, weight="bold"); fit(s, 130, y, load, 14, right=256, fill=INK)
+        fit(s, 260, y, ln, 15, right=396, fill=INK); fit(s, 400, y, lz, 15, right=536, fill=INK); fit(s, 540, y, lv, 15, right=716, fill=INK)
+        fit(s, 720, y, dlv, 15, right=996, fill=RED if dlv.startswith("+") else GREEN if dlv.startswith("-") else MUTED, weight="bold")
+        fit(s, 1000, y, drule, 14, right=1240, fill=INK)
+        s.line(40, y + 18, 1240, y + 18, GRID, 0.8)
+    fit(s, 40, 334, "Busy load: bursts of up to 8 offered; overloaded: up to 32. B = 4, 1,000 requests per arm, hiloc4800L, disk tier on; the differences are per-request means joined by id, with a naive interval.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 350, "The bar, registered before the run: CONFIRMS if rule + levers \u2212 never-load < \u2212300 ms at the busy load in every valid session; REFUTES if \u2265 \u2212300 ms in every one; else INCONCLUSIVE.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 370, "Verdict: " + T152_VERDICT, 13, right=1240, fill=INK, weight="bold")
+    for k, (name, text) in enumerate(T152_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 384, 392, 196, (BLUE, RED, AMBER)[k], tint=0.06)
+        fit(s, x0 + 18, 412, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 436, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+    para(s, 40, 606, wrap("The rule alone ties never-load at the busy load again (-4 and +35 ms). The three levers made the wait predictable and the prefetch "
+                          "no cheaper: +533 and +702 ms busy, +7,634 and +10,475 ms overloaded, almost all of it in the tail, as with T150's blind prefetch.",
+                          12, 1196), size=12, lh=18, right=1240)
+    takeaway(s, "Predicting the wait is not the problem: a load inside it pays the drive's queue and the CPU hop, and the tail pays for both.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
-              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16)])
+              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
