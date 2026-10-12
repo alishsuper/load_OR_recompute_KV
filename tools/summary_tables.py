@@ -66,23 +66,45 @@ def _run_order_key(t):
 _sort_key_for_test = _run_order_key   # named for tests: the run-order contract is worth asserting directly
 
 
+OUTCOME_TITLES = {"passed": "1a. Passed its registered bar", "partly": "1b. Partly met (some registered criteria met, others not)",
+                  "inconclusive": "1c. Inconclusive (neither condition met: ties, registered nulls, runs that died)",
+                  "failed": "1d. Failed its bar (the fail condition met: a negative result)",
+                  "measured": "1e. Measured (no pass/fail bar)", "built": "1f. Built (tools, guards, fixes)",
+                  "delivered": "1g. Delivered or decided (decks, proposals, prior-art reads, decisions)",
+                  "unclassified": "1h. Unclassified (add the task to data/task_outcomes.json)"}
+IN_PAPER_ORDER = {"core": 0, "support": 1, "out": 2, "withdrawn": 3}
+
+
 def main(width=150):
     q = json.load(open("data/task_queue.json")); c = json.load(open("data/claims_context.json"))["claims"]
     r = json.load(open("data/risk_register.json"))["risks"]; w = json.load(open("data/related_top10.json"))["works"]
     out = []
     out.append("### 1. Key experiments and proofs (banked)")
-    out.append("| task | passes if / fails if | result |"); out.append("|---|---|---|")
+    # 10-12 (the user): "make it more readable ... merge them together based on the result". One sub-table per OUTCOME, in a fixed
+    # order (data/task_outcomes.json: passed, partly, inconclusive, failed, measured, built, delivered); within a group, the queue's
+    # own order. A done task with no outcome lands in an "unclassified" group at the end, never silently dropped.
+    oc = json.load(open("data/task_outcomes.json"))
+    groups = {g: [] for g in oc["order"]}; groups["unclassified"] = []
     for t in q["tasks"]:
         # 09-10: this matched status == "done" EXACTLY while is_live() uses startswith("done"), so a task marked
         # "done -- registered FAIL: ..." dropped out of table 1 AND table 2 -- three of the day's results (T74,
         # T75, T77) were absent from the summary the user asked for. One notion of done, the same one is_live uses.
         if str(t.get("status", "")).strip().lower().startswith("done") and t.get("result") and not t.get("cancelled"):
+            groups.setdefault(oc["outcomes"].get(t["id"], "unclassified"), []).append(t)
+    for g in list(oc["order"]) + ["unclassified"]:
+        rows = groups.get(g) or []
+        if not rows:
+            continue
+        out.append(f"#### {OUTCOME_TITLES.get(g, g)} ({len(rows)})")
+        out.append("| task | passes if / fails if | result |"); out.append("|---|---|---|")
+        for t in rows:
             # 09-08: the two halves were joined and THEN truncated at 170, so any task with a long passes_if lost its
             # fails_if entirely -- T49's row showed no fail condition at all. Truncate each half separately: a
             # registration that shows only what would confirm it is exactly the shape this table exists to prevent.
             cond = (f"passes if {cut(t.get('passes_if') or '?', 95)}"
                     f" / fails if {cut(t.get('fails_if') or '?', 95)}")
             out.append(f"| {t['id']} {cut(t.get('title',''), 60)} | {cond} | {cut(t['result'], width)} |")
+        out.append("")
     out.append(""); out.append("### 2. Task queue (P1 → P2 → P3; confirmed parallel exceptions above)")
     out.append("| id | pri | status | task | START | ETA | claim | risk |"); out.append("|---|---|---|---|---|---|---|---|")
     # USER 09-07: a cancelled task (T51, the deck for the cancelled 09-11 meeting) shows in NEITHER table.
@@ -94,17 +116,20 @@ def main(width=150):
         # 09-08: status is a short STATE now and `notes` carries the history. The queue shows the state; the notes
         # are read from the register when a row needs explaining, and are not flattened into an unreadable cell.
         out.append(f"| {t['id']} | {t.get('priority','')} | {cut(t.get('status',''), 60)} | {cut(t.get('title',''), 70)} | {cut(t.get('start',''), 46)} | {cut(t.get('eta_end',''), 34)} | {cut(','.join(t.get('claims',[]) or []), 12)} | {cut(','.join(str(x) for x in (t.get('risks',[]) or [])), 10)} |")
-    out.append(""); out.append("### 3. Claims register (sorted by weight in the paper; withdrawn last)")
-    out.append("| rank | nov | id | role | claim | vs related work (what we improve / fix / do better) | status | gap |"); out.append("|---|---|---|---|---|---|---|---|")
-    # USER 09-07: order by paper_rank (how much the claim carries the paper), withdrawn claims at the bottom.
-    # novelty_rank stays as its own column: the two orders differ on purpose (C7 novelty 2 -> bottom; C5 novelty 10 -> paper 4).
-    for k, v in sorted(c.items(), key=lambda kv: (kv[1].get("status_code") == "WITHDRAWN", kv[1].get("paper_rank", 99))):
-        out.append(f"| {v.get('paper_rank','')} | {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {cut(v.get('status_code',''), 60)} | {cut(v.get('gap',''), 70)} |")
+    out.append(""); out.append("### 3. Claims register (sorted by contribution to the paper: in the paper first; withdrawn last)")
+    out.append("| rank | in paper | nov | id | role | claim | vs related work (what we improve / fix / do better) | status | gap |")
+    out.append("|---|---|---|---|---|---|---|---|---|")
+    # USER 09-07: order by paper_rank, withdrawn at the bottom. USER 10-12: "sorted in terms of their contribution ... flag those claims
+    # that we're currently including in our future paper": in_paper (core / support / out / withdrawn) leads the sort, then paper_rank.
+    for k, v in sorted(c.items(), key=lambda kv: (kv[1].get("status_code") == "WITHDRAWN", IN_PAPER_ORDER.get(kv[1].get("in_paper"), 9),
+                                                 kv[1].get("paper_rank", 99))):
+        flag = {"core": "YES (core)", "support": "yes (support)", "out": "no", "withdrawn": "no (withdrawn)"}.get(v.get("in_paper"), "?")
+        out.append(f"| {v.get('paper_rank','')} | {flag} | {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {cut(v.get('status_code',''), 60)} | {cut(v.get('gap',''), 70)} |")
     out.append(""); out.append("### 4. Risk register (P1 first, then P2, P3, closed; by id within a priority -- user, 09-11)")
-    out.append("| id | pri | risk | state |"); out.append("|---|---|---|---|")
+    out.append("| id | pri | risk | state | mitigation |"); out.append("|---|---|---|---|---|")
     _PRI = {"P1": 0, "P2": 1, "P3": 2}
     for x in sorted(r, key=lambda x: (_PRI.get(str(x.get("priority", "")).strip(), 9), int(str(x.get("id", "0")) or 0))):
-        out.append(f"| {x['id']} | {x.get('priority','')} | {cut(x.get('risk',''), 70)} | {cut(x.get('state',''), 110)} |")
+        out.append(f"| {x['id']} | {x.get('priority','')} | {cut(x.get('risk',''), 70)} | {cut(x.get('state',''), 110)} | {cut(x.get('mitigation') or '(none written)', 150)} |")
     out.append(""); out.append("### 5. The ten closest works (no public code except where marked)")
     out.append("| # | work | venue | tiers | our delta |"); out.append("|---|---|---|---|---|")
     for x in w:

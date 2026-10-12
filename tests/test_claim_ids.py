@@ -56,18 +56,29 @@ class PaperOrder(unittest.TestCase):
         bottom = {c for c, v in CTX.items() if v["paper_rank"] > len(CTX) - len(withdrawn)}
         self.assertEqual(withdrawn, bottom)
 
-    def test_the_two_contributions_lead(self):
-        lead = {c for c, v in CTX.items() if v["paper_rank"] <= 2}
-        self.assertEqual(lead, {"C10", "C11"})
+    def test_the_contribution_leads_and_the_paper_flags_order_the_ranks(self):
+        """USER 10-12: "the claims must be sorted in terms of their contribution, also we should flag those claims that we're currently
+        including in our future paper". C10 is the contribution; every claim in the paper outranks every claim out of it; withdrawn last.
+        (Until 10-12 the two contributions C10 and C11 led; C11 left the paper with the 09-21 one-novelty deck.)"""
+        self.assertEqual(min(CTX.items(), key=lambda kv: kv[1]["paper_rank"])[0], "C10")
+        order = {"core": 0, "support": 1, "out": 2, "withdrawn": 3}
+        for cid, v in CTX.items():
+            self.assertIn(v.get("in_paper"), order, cid)
+            self.assertEqual(v["in_paper"] == "withdrawn", v.get("status_code") == "WITHDRAWN", cid)
+        by_rank = sorted(CTX.values(), key=lambda v: v["paper_rank"])
+        flags = [order[v["in_paper"]] for v in by_rank]
+        self.assertEqual(flags, sorted(flags), "a claim outside the paper outranks one inside it")
 
     def test_the_renderer_sorts_by_paper_rank_with_withdrawn_last(self):
         sys.path.insert(0, str(REPO / "tools"))
         import summary_tables
         text = summary_tables.main()
         table3 = text.split("### 3.")[1].split("### 4.")[0]      # ids appear in table 2's claim column too
-        order = [m.group(1) for m in re.finditer(r"^\| [0-9]+ \| [0-9]+ \| (C[0-9]+) \|", table3, re.M)]
+        order = [m.group(1) for m in re.finditer(r"^\| [0-9]+ \| [^|]+ \| [0-9]+ \| (C[0-9]+) \|", table3, re.M)]
         self.assertEqual(len(order), len(CTX), order)
-        self.assertEqual(order[:2], ["C10", "C11"])
+        self.assertEqual(order[0], "C10")
+        self.assertEqual(order, [c for c, _ in sorted(CTX.items(), key=lambda kv: kv[1]["paper_rank"])])
+        self.assertIn("| 1 | YES (core) |", table3)
         self.assertEqual(order[-1], "C8")
         withdrawn = [c for c, v in CTX.items() if v.get("status_code") == "WITHDRAWN"]
         self.assertEqual(set(order[-len(withdrawn):]), set(withdrawn))

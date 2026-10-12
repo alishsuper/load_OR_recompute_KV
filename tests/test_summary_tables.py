@@ -162,6 +162,41 @@ class QueueIsInRunOrder(unittest.TestCase):
             self.assertGreater(min(undated), max(dated), "a blocked or conditional task is not part of the sequence yet")
 
 
+class TheReadableTables(unittest.TestCase):
+    """USER 10-12: table 1 grouped by result; table 3 flagged for the paper; table 4 with a mitigation column."""
+
+    def setUp(self):
+        self.text = summary_tables.main(150)
+
+    def test_every_done_task_has_an_outcome_from_the_vocabulary(self):
+        oc = json.load(open(os.path.join(REPO, "data", "task_outcomes.json")))
+        q = json.load(open(os.path.join(REPO, "data", "task_queue.json")))
+        done = [t["id"] for t in q["tasks"] if str(t.get("status", "")).strip().lower().startswith("done") and t.get("result") and not t.get("cancelled")]
+        self.assertEqual(sorted(i for i in done if i not in oc["outcomes"]), [], "a done task without an outcome: add it to data/task_outcomes.json")
+        self.assertTrue(set(oc["outcomes"].values()) <= set(oc["order"]))
+        self.assertNotIn("1h. Unclassified", self.text)
+
+    def test_table_one_groups_render_in_their_order_and_hold_every_done_task_once(self):
+        t1 = self.text[self.text.index("### 1."):self.text.index("### 2.")]
+        heads = [l for l in t1.splitlines() if l.startswith("#### ")]
+        self.assertEqual([h.split(".")[0][-2:] for h in heads], sorted(h.split(".")[0][-2:] for h in heads))
+        ids = [l.split()[1] for l in t1.splitlines() if l.startswith("| T")]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("#### 1a. Passed its registered bar", t1)
+
+    def test_every_risk_carries_a_mitigation_and_the_column_renders(self):
+        r = json.load(open(os.path.join(REPO, "data", "risk_register.json")))["risks"]
+        self.assertEqual([x["id"] for x in r if not str(x.get("mitigation", "")).strip()], [])
+        t4 = self.text[self.text.index("### 4."):self.text.index("### 5.")]
+        self.assertIn("| id | pri | risk | state | mitigation |", t4)
+        self.assertNotIn("(none written)", t4)
+
+    def test_table_three_flags_the_paper(self):
+        t3 = self.text[self.text.index("### 3."):self.text.index("### 4.")]
+        self.assertIn("| rank | in paper | nov | id |", t3)
+        self.assertIn("YES (core)", t3); self.assertIn("no (withdrawn)", t3)
+
+
 if __name__ == "__main__":
     unittest.main()
 
