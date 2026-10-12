@@ -10,7 +10,7 @@
 # rate's median < 220 MB/s; VOID otherwise (the log names the condition that failed).
 #
 # Guards, as tools/drive_probe.sh, plus its own: refuses while an engine runs, while the GPU has compute apps, while a
-# multi-arm runner or a gated launcher is alive (either could start an engine under the probe), while logs/DRIVE_HOLD
+# multi-arm runner is alive (it would start an engine under the probe), while logs/DRIVE_HOLD
 # stands, and unless the tier is the Crucial BY SERIAL (tools/tier_ident.sh against data/arm_substrate.json). Empties the
 # two scratch directories ONLY with tools/clear_dir.sh and refuses on residue; never touches the models directory. Holds
 # the trim keeper (logs/TRIM_HOLD) for its duration and releases the hold only if it set it. The probe re-checks for an
@@ -74,7 +74,8 @@ say "=== T155a co-tenant probe, run $RUN_ID: guards ==="
 pgrep -f "${V}serve" >/dev/null 2>&1 && refuse "an engine is running"
 [ "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c .)" = 0 ] || refuse "the GPU has compute apps"
 pgrep -f "${R}t[0-9][0-9a-z_]*\.sh" >/dev/null 2>&1 && refuse "a multi-arm runner is alive (it would start an engine under the probe)"
-pgrep -f "${R}gated_t[0-9][0-9a-z_]*_launch\.sh" >/dev/null 2>&1 && refuse "a gated launcher is waiting (it could start a runner under the probe)"
+# 10-12: NO refusal on a gated launcher. The probe is started BY one (scripts/gated_t155a_launch.sh) and T156's waits on the probe's
+# marker; a waiting launcher starts nothing. One that acts starts a runner, which the line above and the per-load re-check catch.
 [ -f logs/DRIVE_HOLD ] && refuse "logs/DRIVE_HOLD present: $(head -c 120 logs/DRIVE_HOLD)"
 
 # THE DRIVE: the Crucial, by serial (identity is by model and serial, never by the kernel's device name)

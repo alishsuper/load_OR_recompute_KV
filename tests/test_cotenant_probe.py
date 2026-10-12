@@ -429,10 +429,11 @@ class TheShellScript(unittest.TestCase):
         self.assertIn('[ "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | grep -c .)" = 0 ] '
                       '|| refuse "the GPU has compute apps"', self.body)
 
-    def test_it_refuses_a_runner_a_launcher_and_a_drive_hold(self):
+    def test_it_refuses_a_runner_and_a_drive_hold_but_not_a_waiting_launcher(self):
+        """10-12: its own launcher (gated_t155a) and T156's (waiting on its marker) are gated launchers; refusing them refused itself."""
         self.assertIn("R='bash scripts/'", self.body)
         self.assertIn('pgrep -f "${R}t[0-9][0-9a-z_]*\\.sh"', self.body)
-        self.assertIn('pgrep -f "${R}gated_t[0-9][0-9a-z_]*_launch\\.sh"', self.body)
+        self.assertNotIn('pgrep -f "${R}gated_t', self.body)
         self.assertIn('[ -f logs/DRIVE_HOLD ] && refuse', self.body)
         runner = "bash scripts/" + "t[0-9][0-9a-z_]*\\.sh"
         self.assertRegex("/bin/bash scripts/t154_prefetch_v3.sh i1", runner)
