@@ -3639,7 +3639,7 @@
   {
    "id": "T155",
    "priority": "P1",
-   "order": 3,
+   "order": 2,
    "risks": [
     21
    ],
@@ -3652,16 +3652,15 @@
    "passes_if": "CONFIRMS if mean TTFT(rule) - min(mean TTFT(never-load), mean TTFT(always-load)) < -300 ms in every valid session",
    "fails_if": "REFUTES if the rule is not below the better fixed policy in any valid session; VOID at step a if no writer rate brings the read rate under the flip rate (then C10 states the tie as its result)",
    "runner": "step a: scripts/gated_t155a_launch.sh (done, PASS); step b: scripts/gated_t155b_launch.sh (waits for T156, merges branch t155b, gate) -> scripts/t155_cotenant_phases.sh qwen o1 / o2; read: tools/t155_analysis.py lm_o1 lm_o2",
-   "start": "Tue 10-13 06:40",
-   "eta_end": "Tue 10-13 12:40",
+   "start": "Tue 10-13 06:45",
+   "eta_end": "Tue 10-13 12:45",
    "machine_hours": 6.0,
    "work_hours": 6.0,
-   "status": "step a PASS 23:05; step b armed after T156"
+   "status": "step b relaunched 06:3x after a gate fix; o1, o2"
   },
   {
    "id": "T156",
    "priority": "P1",
-   "order": 2,
    "risks": [
     21
    ],
@@ -3678,7 +3677,8 @@
    "eta_end": "Tue 10-13 06:25",
    "machine_hours": 7.0,
    "work_hours": 2.0,
-   "status": "running from 23:25 (llama k1); ends ~Tue 06:25"
+   "status": "done 10-13 05:52: CONFIRMS on both models",
+   "result": "DONE 10-13 05:52 (four sessions, 8 arms VALID; results/notes/t156_result_2026-10-13.md; slide 21): CONFIRMS on Llama-2 and Qwen2.5 at both loads. With each request's wait removed (admit_ms), a CPU-resident load saves 240 to 264 us per token against recomputing (intervals about +/- 10 to 17), busy and overloaded, in every session; the implied CPU load is 10 to 31 us per token against p 267 to 275. T149's open overloaded cells were the wait's noise; the rule's CPU price stands under load, and T154's slower loaded requests were selection, not the CPU hop."
   },
   {
    "id": "T157",
