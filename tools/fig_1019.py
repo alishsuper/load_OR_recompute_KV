@@ -58,9 +58,11 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # 10-12 (the user: "update the meeting slides as long as you get any results from the experiments"): one slide per result
           # as it banks -- T152, the prefetch with the three levers.
           17: ("17_prefetch_pilot_2_levers", "the prefetch pilot 2, measured"),
-          18: ("18_prefetch_pilot_3_realized_rate", "the prefetch pilot 3, one session"),
+          18: ("18_prefetch_pilot_3_realized_rate", "the prefetch pilot 3, measured"),
           # 10-12 21:40 (the user: "yes, add the t157 summary slide"): what each supporting claim now rests on.
-          19: ("19_supporting_claims_closed_in_text", "the supporting claims, gaps closed")}
+          19: ("19_supporting_claims_closed_in_text", "the supporting claims, gaps closed"),
+          # 10-12 23:05: T155 step a, the co-tenant probe (no engine) -- the drive's state flips the faster path for Qwen2.5.
+          20: ("20_a_cotenant_flips_the_drive", "a co-tenant writer, measured")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -77,7 +79,9 @@ T152REG = "docs/notes/t152_prefetch_levers_2026-10-11.md"     # its registration
 T154R = RN + "t154_result_2026-10-12.md"                      # 10-12: prefetch pilot 3, the realized rate (i1; i2 when it banks)
 T154REG = "docs/notes/t154_prefetch_v3_2026-10-12.md"         # its registration
 T157T = "docs/paper/supporting_claims_text_2026-10-12.md"      # 10-12: T157, the supporting claims' gaps closed in text
-DRIVE12 = RN + "drive_probe_2026-10-12.md"                    # the two drive probes it cites     # its registration: the loads, B, requests per arm, the bar
+DRIVE12 = RN + "drive_probe_2026-10-12.md"                    # the two drive probes it cites
+T155AR = RN + "t155a_probe_result_2026-10-12.md"              # 10-12: T155 step a, the co-tenant probe (PASS)
+T155AREG = "docs/notes/t155a_cotenant_probe_2026-10-12.md"    # its registration     # its registration: the loads, B, requests per arm, the bar
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -92,7 +96,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "16_two_caveats_closed": [T99R, T73N],
            "17_prefetch_pilot_2_levers": [T152R, T152REG, T150R],
            "18_prefetch_pilot_3_realized_rate": [T154R, T154REG, T152R],
-           "19_supporting_claims_closed_in_text": [T157T, DRIVE12]}
+           "19_supporting_claims_closed_in_text": [T157T, DRIVE12],
+           "20_a_cotenant_flips_the_drive": [T155AR, T155AREG]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -764,20 +769,19 @@ def fig_17(out):
 
 
 # ====================================================================== 18: the prefetch pilot 3, one session (T154)
-# Values from results/notes/t154_result_2026-10-12.md. Session i2's row is filled when it banks (the user, 10-12: a slide per
-# result as it banks; a partial result is marked as one session).
+# Values from results/notes/t154_result_2026-10-12.md (both sessions; the user, 10-12: a slide per result as it banks).
 T154_ROWS = (("i1", "7,715", "7,743", "8,604", "+888 [+707, +1,070]", "+27 [-8, +63]"),
-             ("i2", "running", "running", "running", "pending", "pending"))
-T154_VERDICT = "PENDING (one session of two). Session i1 lies far above the bar: +888 ms against never-load, more than T152's +533 and +702."
-T154_CARDS = (("What changed", "The fit prices each promotion at the rate the promotions realize, and half the CPU tier's pinned share (0.25, not 0.5). The realized rate was 2,734 MB/s over 279 promotions. Pricing at it did not cut the volume: 192.9 GB promoted, about T152's 196.8 to 238.2 GB; the device read 359.7 GB."),
-              ("After the wait", "Each prefetched request now carries its wait. Those the rule loaded took 3,141 ms from admission to first token (n 225); those it recomputed took 2,555 ms (n 171). With the wait removed, loading these mostly CPU-resident hits was slower than recomputing them."),
-              ("What it says so far", "The wait in line grows (5.11 to 5.87 s) and the tail pays (P95 +5,227 ms). The after-the-wait gap points at the CPU hop under load, the question T156 measures directly tonight. Session i2 ends about 23:00."))
+             ("i2", "7,734", "7,747", "8,009", "+276 [+131, +420]", "+14 [-33, +61]"))
+T154_VERDICT = "REFUTES. Busy load: rule + prefetch v3 is +888 and +276 ms slower than never-load (bar \u2212300); i2 is the closest any prefetch arm has come."
+T154_CARDS = (("What changed", "The fit prices each promotion at the rate the promotions realize (2,734 and 1,791 MB/s), and half the CPU tier's pinned share (0.25, not 0.5). Pricing at the realized rate did not cut the volume: 192.9 and 190.2 GB promoted, about T152's 196.8 to 238.2 GB; the device read 359.7 and 371.2 GB."),
+              ("After the wait", "Each prefetched request now carries its wait. From admission to first token, those the rule loaded took 3,141 and 2,613 ms; those it recomputed took 2,555 and 2,449 ms: loading was slower by 586 and 164 ms. A CPU-resident load should be nearly free, so this points at the CPU hop under load (not a clean comparison: the rule chose which to load)."),
+              ("What it says", "Three prefetch pilots, all slower than never-load at the busy load: T150 +620 / +664, T152 +533 / +702, T154 +888 / +276 ms. The wait is predictable (error 1.61 to 2.02 s) and the window is real; moving the hit inside it does not pay on this drive. T156 measures the CPU hop with a coin tonight."))
 
 
 def fig_18(out):
     s = Svg("Slide 18: prefetch during the wait, pilot 3 with the realized drive rate (T154) -- rule + prefetch v3 against never-load and "
-            "the rule alone, mean TTFT per request on Llama-2 at the busy load; one session of two (i1), the verdict pending")
-    shead(s, 18, "Prefetch pilot 3: priced at the realized rate, one session in",
+            "the rule alone, mean TTFT per request on Llama-2 at the busy load, two sessions; REFUTES")
+    shead(s, 18, "Prefetch pilot 3: priced at the realized rate, still slower",
           "T154. Llama-2-7B on two RTX 3090s, the busy load. Mean TTFT per request, ms; the CPU tier 24 GB per rank in every arm.")
     cols = ((40, "SESSION"), (170, "NEVER-LOAD"), (330, "THE RULE"), (490, "RULE + PREFETCH V3"), (720, "V3 \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
     for x, name in cols:
@@ -801,10 +805,10 @@ def fig_18(out):
         card(s, x0, 316, 392, 236, (BLUE, RED, AMBER)[k], tint=0.06)
         fit(s, x0 + 18, 344, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, 368, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
-    para(s, 40, 590, wrap("The rule alone ties never-load again (+27 ms). Pricing the fit at the realized rate did not shrink what the prefetch moves, "
-                          "and the arm lost more than either session of T152: +888 ms against +533 and +702.",
+    para(s, 40, 590, wrap("The rule alone ties never-load again (+27 and +14 ms). Pricing the fit at the realized rate did not shrink what the prefetch "
+                          "moves; the two sessions differ by 612 ms, both above the bar, and the loaded prefetched hits are slower than the recomputed ones in both.",
                           12, 1196), size=12, lh=18, right=1240)
-    takeaway(s, "Three pilots, one direction: moving the hit inside the wait costs the tail, and in pilot 3 the loaded hits are slower even after it.")
+    takeaway(s, "Three pilots, one direction: moving the hit inside the wait does not pay, and in pilot 3 the loaded hits are slower even after it.")
     write(s, out)
 
 
@@ -848,10 +852,50 @@ def fig_19(out):
     write(s, out)
 
 
+# ====================================================================== 20: a co-tenant writer flips the drive (T155 step a)
+# Values from results/notes/t155a_probe_result_2026-10-12.md: median load rate of a Qwen2.5 hit per writer phase, log scale.
+T155A_ROWS = (("no writer", 4501, "4,501"), ("writer 249 MB/s", 4047, "4,047"), ("writer 499 MB/s", 3504, "3,504"),
+              ("writer at full speed, 1,012 MB/s", 39, "39"), ("no writer, after", 4525, "4,525"))
+T155A_CARDS = (("The probe", "No engine. Qwen2.5 hits of 18 chunks (264 MB) read the way LMCache 0.5.4 reads them, 4 threads, each hit's files dropped from the page cache first, 40 loads per phase. A second process writes 8 MiB files to the same drive at 249, 499 MB/s or full speed."),
+               ("What it found", "A cliff, not a slope. Half the drive's write speed costs the reads about a fifth; full speed cuts them more than a hundredfold, to 39 MB/s, and they recover when the writer stops. At 4,501 MB/s a hit loads in about 60 ms against about 1.25 s to recompute; at 39 MB/s it takes about 6.8 s."),
+               ("What it means", "On a shared drive the faster path for the same Qwen2.5 hit flips with the drive's state, so no fixed policy is right throughout. Llama-2's own writes, about 1 GB/s, sit on the same cliff. Next: the GPU run (T155 step b), the writer switched on and off inside each arm."))
+
+
+def fig_20(out):
+    import math
+    s = Svg("Slide 20: a co-tenant writer on the tier's drive (T155 step a, no engine) -- the median rate of a Qwen2.5 hit's load per writer "
+            "phase against the 220 MB/s at which recomputing wins; PASS: at full write speed the loads fall to 39 MB/s")
+    shead(s, 20, "A second writer on the drive flips the faster path",
+          "T155 step a. The tier's own drive (94 % of rated wear), no engine; median load rate of a Qwen2.5 hit, MB/s, log scale.")
+    x0, x1 = 330, 1000
+    def xv(v):
+        return x0 + (x1 - x0) * (math.log10(v) - 1) / 3.0
+    for tick, txt in ((10, "10"), (100, "100"), (1000, "1,000"), (10000, "10,000")):
+        s.line(xv(tick), 140, xv(tick), 400, GRID, 0.8)
+        fit(s, xv(tick), 418, txt, 11, anchor="middle", fill=MUTED)
+    for i, (name, v, txt) in enumerate(T155A_ROWS):
+        y = 160 + i * 48
+        fit(s, 40, y + 22, name, 14, right=x0 - 12, fill=INK, weight="bold" if v < 220 else None)
+        s.rect(x0, y, xv(v) - x0, 32, RED if v < 220 else BLUE, 0.85)
+        fit(s, xv(v) + 10, y + 22, txt + " MB/s", 14, right=1180, fill=RED if v < 220 else INK, weight="bold")
+    fx = xv(220)
+    s.line(fx, 140, fx, 400, RED, 2)
+    fit(s, fx + 6, 150, "220 MB/s: below it, recomputing is faster", 11, right=1240, fill=RED)
+    fit(s, 40, 442, "Verdict: PASS. The no-writer median is above twice the flip rate, and at full write speed it falls below it; the drive recovers once the writer stops.",
+        13, right=1240, fill=INK, weight="bold")
+    for k, (name, text) in enumerate(T155A_CARDS):
+        xc = 40 + k * 404
+        card(s, xc, 462, 392, 180, (BLUE, RED, AMBER)[k], tint=0.06)
+        fit(s, xc + 18, 488, name, 14, right=xc + 380, fill=INK, weight="bold")
+        para(s, xc + 18, 512, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
+    takeaway(s, "On a shared drive the same hit is fast to load or slower than recomputing, depending on the drive's state at the hit.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
-              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19)])
+              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
