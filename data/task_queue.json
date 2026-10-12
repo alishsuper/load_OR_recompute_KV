@@ -3636,6 +3636,80 @@
    "notes": "REGISTERED 10-12 10:15 (docs/notes/t154_prefetch_v3_2026-10-12.md, branch t154). Runner scripts/t154_prefetch_v3.sh; read: tools/t154_analysis.py lm_i1 lm_i2. The launcher also lands T73's exit line first.",
    "runner": "scripts/gated_t154_launch.sh (waits for T152 FINISHED, lands T73's exit line, merges branch t154, gate) -> i1 forward, i2 reverse",
    "order": 4
+  },
+  {
+   "id": "T155",
+   "priority": "P1",
+   "order": 5,
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "THE RULE AGAINST BOTH FIXED POLICIES ON A DRIVE WHOSE STATE CHANGES: Qwen2.5, a co-tenant writer on the tier's SSD switched on and off in phases of one arm; never-load / LMCache's always-load / the rule",
+   "why": "C10's open gap (10-12): the rule ties the best fixed policy on each model. On Llama-2 a disk load never beats recompute (T144: a tie at a light load; T145: a tie with the drive idle 15 s), so no load schedule there separates the rule from never-load; on Qwen2.5 loading wins on a quiet drive by ~3 s (T146). A shared drive is where the faster path flips: a co-tenant's writes slow the load below recompute, and only a rule that reads the drive at the hit follows both phases -- the professors' frame (09-30), cost-benefit over shared tiers. The user, 10-12: create tasks for the mitigations.",
+   "notes": "Step a (no engine, ~40 min, in the gap after T154): tools/tier_replay.py as the co-tenant at three write rates, Qwen-sized loads (~275 MB) read beside it; the flip rate is KV bytes per token / p = 57,344 B / ~260 us = ~220 MB/s (T149's busy p). Step b only if a writer rate brings the loads under it: two sessions x three arms, phases of 100 requests writer on / off, page cache evicted. Not built; registered in its note before any arm. The writer adds ~0.5-1 TB of drive writes per arm.",
+   "passes_if": "CONFIRMS if mean TTFT(rule) - min(mean TTFT(never-load), mean TTFT(always-load)) < -300 ms in every valid session",
+   "fails_if": "REFUTES if the rule is not below the better fixed policy in any valid session; VOID at step a if no writer rate brings the read rate under the flip rate (then C10 states the tie as its result)",
+   "runner": "to build on the user's go: tools/cotenant_probe.sh (step a), scripts/t155_cotenant_phases.sh (step b)",
+   "start": "Mon 10-12 23:00",
+   "eta_end": "TBD",
+   "machine_hours": 6.0,
+   "work_hours": 6.0,
+   "status": "proposed 10-12: built on the user's go"
+  },
+  {
+   "id": "T156",
+   "priority": "P1",
+   "order": 6,
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "THE CPU-LOAD TERM UNDER LOAD, POWERED: T149's busy and overloaded CPU cells with the coin at 0.5 instead of 0.1 and twice the requests, Llama-2 and Qwen2.5, so the loaded side holds ~500 hits instead of 54-75",
+   "why": "C10's open gap (10-12): the rule prices a CPU load at the copy rate (2-5 us per token at one in flight, T148, T149), but under load T149 left the term INCONCLUSIVE on both models; overloaded, the loaded side was slower at its point (398-582 us per token against p 258-286) with intervals of +/- 500-800. If that is real, the rule loads CPU hits it should recompute.",
+   "notes": "Reuses scripts/t149_terms.sh (term cpu) with the share and the request count as overrides; one session per model, ~2 h each. The CPU part gets a realized-cost price only if the powered cell puts it above p.",
+   "passes_if": "CONFIRMS (the copy-rate price stands) if the per-token saving of a CPU load is > 0 with its interval clear of zero, overloaded, on both models",
+   "fails_if": "REFUTES (the rule needs the realized CPU cost) if the saving is < 0 with its interval clear of zero on either model; INCONCLUSIVE otherwise",
+   "runner": "to build on the user's go: scripts/t156_cpu_term_powered.sh (wraps scripts/t149_terms.sh)",
+   "start": "Tue 10-13 00:00",
+   "eta_end": "TBD",
+   "machine_hours": 4.0,
+   "work_hours": 2.0,
+   "status": "proposed 10-12: built on the user's go"
+  },
+  {
+   "id": "T157",
+   "priority": "P2",
+   "order": 7,
+   "risks": [
+    1,
+    5,
+    9,
+    19
+   ],
+   "claims": [
+    "C5",
+    "C4",
+    "C3",
+    "C9",
+    "C1",
+    "C10"
+   ],
+   "title": "THE SUPPORTING CLAIMS' GAPS CLOSED IN THE PAPER'S TEXT: C5, C4, C3, C9 and C1 (and C10's decision-time sentence) by citation and wording, no new run",
+   "why": "The user, 10-12: create tasks for each gap's mitigation. These need words and citations, not the engine.",
+   "notes": "C5: the 10-11 drive probe (PASS, p25 1.27 vs the day-0 baseline 1.24 GB/s), LMCache 0.5.4 named, one sentence on T73's guard. C4: the live instances (T44, T46: 43-47 % hits, 4.7 s slower than cpu-only; T150, T152). C3: LPC credited; T74's instance reworded or five gaps. C9: only the traps that banked a retracted wrong answer. C1: one box plus the A100 calibration (T125). C10: the decision-time sentence. Output in docs/paper/; every number traced to its banked note.",
+   "passes_if": "each claim's gap reads CLOSED with its citation, every number in the text found in the note it cites",
+   "fails_if": "a number in the text is not in the note it cites (the quotes-verified rule)",
+   "runner": "off-engine (writing); after the user's go",
+   "start": "Tue 10-13 09:00",
+   "eta_end": "Tue 10-13 12:00",
+   "machine_hours": 0.0,
+   "work_hours": 3.0,
+   "status": "proposed 10-12: off-engine, after the user's go"
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
