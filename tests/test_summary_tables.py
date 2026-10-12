@@ -197,6 +197,37 @@ class TheReadableTables(unittest.TestCase):
         self.assertIn("YES (core)", t3); self.assertIn("no (withdrawn)", t3)
 
 
+class CurrentGaps(unittest.TestCase):
+    """USER 10-12: an in-paper claim's gap is its CURRENT state -- open gaps, each mitigation naming the queue task that carries it
+    ("for each mitigation ... create some tasks for them now"), then what is closed; the dated history is kept, not deleted."""
+
+    C = json.load(open(os.path.join(REPO, "data", "claims_context.json")))["claims"]
+    Q = {t["id"]: t for t in json.load(open(os.path.join(REPO, "data", "task_queue.json")))["tasks"]}
+
+    def test_every_in_paper_claim_carries_a_current_gap(self):
+        for cid, v in self.C.items():
+            if v.get("in_paper") in ("core", "support"):
+                self.assertTrue(v.get("gap", "").startswith("OPEN ("), cid)
+                self.assertIn("mitigation (T", v["gap"], cid)
+
+    def test_every_mitigation_names_a_queued_task_for_that_claim(self):
+        for cid, v in self.C.items():
+            for tid in re.findall(r"mitigation \((T[0-9]+)", v.get("gap", "")):
+                self.assertIn(tid, self.Q, f"{cid}'s gap names {tid}, which is not in the queue")
+                self.assertIn(cid, self.Q[tid].get("claims", []), f"{tid} carries {cid}'s mitigation but does not list {cid}")
+                self.assertNotIn("cancel", str(self.Q[tid].get("status", "")).lower(), tid)
+
+    def test_the_old_entries_moved_to_history(self):
+        self.assertIn("p is still a constant", self.C["C10"].get("gap_history", ""))
+
+    def test_the_gap_column_shows_the_lead_of_each_gap(self):
+        """The cell was cut at 70 characters, which showed only "OPEN (10-12): (1) it TIES the best fixed policy on each m";
+        160 carries the gap's first finding."""
+        text = summary_tables.main(150)
+        self.assertIn("never-load on Llama-2", text)
+        self.assertIn("mitigation (T157", text)
+
+
 if __name__ == "__main__":
     unittest.main()
 

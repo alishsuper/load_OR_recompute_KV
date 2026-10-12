@@ -124,7 +124,7 @@ def main(width=150):
     for k, v in sorted(c.items(), key=lambda kv: (kv[1].get("status_code") == "WITHDRAWN", IN_PAPER_ORDER.get(kv[1].get("in_paper"), 9),
                                                  kv[1].get("paper_rank", 99))):
         flag = {"core": "YES (core)", "support": "yes (support)", "out": "no", "withdrawn": "no (withdrawn)"}.get(v.get("in_paper"), "?")
-        out.append(f"| {v.get('paper_rank','')} | {flag} | {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {cut(v.get('status_code',''), 60)} | {cut(v.get('gap',''), 70)} |")
+        out.append(f"| {v.get('paper_rank','')} | {flag} | {v.get('novelty_rank','')} | {k} | {cut(v.get('role',''), 22)} | {cut(v.get('claim',''), 60)} | {cut(v.get('improves',''), width)} | {cut(v.get('status_code',''), 60)} | {cut(v.get('gap',''), 160)} |")
     out.append(""); out.append("### 4. Risk register (P1 first, then P2, P3, closed; by id within a priority -- user, 09-11)")
     out.append("| id | pri | risk | state | mitigation |"); out.append("|---|---|---|---|---|")
     _PRI = {"P1": 0, "P2": 1, "P3": 2}
