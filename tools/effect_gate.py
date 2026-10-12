@@ -398,6 +398,9 @@ def _judge(arm, text, n, lmcache=False):
                                                    + ("" if good else " -- the arrival time is not reaching the rule, or the clock is wrong: "
                                                       "T156's after-the-wait reading has nothing to subtract"))
             note(f"decisions: {sr} recompute, {sc} cpu-prefix, {sa} load-all, {st} tie(s); rule arithmetic max {ru / 1000.0:.2f} ms, round trip max {rt / 1000.0:.2f} ms")
+            if "SCHED PROBE ACTIVE" in text:
+                # T155b: the one-chunk probe keeps a declining rule measuring the drive; reported, not judged (a quiet drive needs none)
+                note(f"probes: {_max_counter(text, 'sched_probe') or 0} one-chunk disk probe(s) (RLKV_SCHED_PROBE_S)")
             # T132: the estimator's floor and its per-request samples, so a jump is attributable
             note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "
                  f"too small to price, largest single sample {_max_counter(text, 'sched_p_sample_max_us') or 0} us/token")
