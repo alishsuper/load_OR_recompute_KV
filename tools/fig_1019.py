@@ -903,10 +903,12 @@ T156_ROWS = (("Llama-2, k1", "busy", "+240 [+223, +257]", "267 / 267", "31", "+1
              ("Llama-2, k1", "overloaded", "+253 [+237, +269]", "269 / 264", "22", "+5 [-537, +547]"),
              ("Llama-2, k2", "busy", "+249 [+232, +265]", "272 / 262", "23", "+300 [+180, +419]"),
              ("Llama-2, k2", "overloaded", "+264 [+248, +281]", "274 / 256", "10", "+302 [-246, +851]"),
-             ("Qwen2.5, k1 and k2", "busy, overloaded", "running", "", "", ""))
-T156_VERDICT = "Llama-2 CONFIRMS at both loads, two sessions: a CPU load saves 240 to 264 us per token against recomputing. Qwen2.5 running."
+             ("Qwen2.5, k1", "busy", "+249 [+239, +259]", "339 / 313", "21", "+213 [+147, +279]"),
+             ("Qwen2.5, k1", "overloaded", "+241 [+232, +250]", "342 / 312", "26", "+19 [-266, +305]"),
+             ("Qwen2.5, k2", "busy, overloaded", "running", "", "", ""))
+T156_VERDICT = "Llama-2 CONFIRMS at both loads, two sessions: a CPU load saves 240 to 264 us per token. Qwen2.5 k1 agrees (+249, +241); k2 running."
 T156_CARDS = (("What changed", "Each decision line now carries the request's wait in line up to its admission (admit_ms, on 534 of 534 lines). The saving of a CPU load is read on TTFT minus that wait. The coin loads half of the CPU-resident hits, so the two sides are alike."),
-              ("What it found", "With the wait removed the overloaded interval spans 32 us per token instead of 1,084. A CPU-resident hit loads for 10 to 31 us per token against 271 to 275 to recompute it, busy and overloaded. T149's slower loaded side at overload (472 to 582) was the wait's noise."),
+              ("What it found", "With the wait removed the overloaded interval spans 32 us per token instead of 1,084. A CPU-resident hit loads for 10 to 31 us per token against 267 to 275 to recompute it, busy and overloaded, on both models so far. T149's slower loaded side at overload (472 to 582) was the wait's noise."),
               ("What it says", "The rule's price for the CPU tier holds under load. The slower loaded requests of the prefetch pilot (T154) came from which requests were loaded, not from the CPU hop: the prefetch's losses sit on the drive's queue."))
 
 
@@ -925,7 +927,7 @@ def fig_21(out):
         fit(s, 400, y, g, 14, right=686, fill=GREEN if g.startswith("+") else MUTED, weight="bold")
         fit(s, 690, y, n, 13, right=876, fill=INK); fit(s, 880, y, (tc + " us") if tc else "", 13, right=1036, fill=INK); fit(s, 1040, y, raw, 12, right=1240, fill=MUTED)
         s.line(40, y + 11, 1240, y + 11, GRID, 0.8)
-    fit(s, 40, 384, "Saved per token: recompute minus load, us, after each request's wait, 95 % interval. CPU load: the arm's recompute price (271 to 275) minus the saving. Raw: the same on TTFT, wait included.",
+    fit(s, 40, 384, "Saved per token: recompute minus load, us, after each request's wait, 95 % interval. CPU load: the arm's recompute price (267 to 275) minus the saving. Raw: the same on TTFT, wait included.",
         11, right=1240, fill=MUTED)
     fit(s, 40, 400, "The bar, registered before the run: CONFIRMS if the saving's interval lies wholly above 0 in every valid session (two per model); REFUTES if wholly below.",
         11, right=1240, fill=MUTED)
