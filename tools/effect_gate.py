@@ -427,6 +427,12 @@ def _judge(arm, text, n, lmcache=False):
                          f"actual {(_max_counter(text, 'pf_actual_ms_sum') or 0) / pn / 1000.0:.2f} s, mean absolute error "
                          f"{(_max_counter(text, 'pf_abs_err_ms_sum') or 0) / pn / 1000.0:.2f} s over {pn}; promoters {_max_counter(text, 'pf_parallel') or 1}, "
                          f"backlog max {(_max_counter(text, 'pf_backlog_max_bytes') or 0) / 1e9:.1f} GB")
+            if "PREFETCH REALIZED RATE ACTIVE" in text:
+                # T154: the fit must be priced at the rate the promotions realize; before any promotion completes it cannot be.
+                rs = _max_counter(text, "pf_real_samples") or 0
+                if n >= 300:
+                    (ok if rs > 0 else fail)(f"the realized drive rate is measured: pf_real_samples={rs}, {_max_counter(text, 'pf_real_mbps') or 0} MB/s"
+                                             + ("" if rs > 0 else " -- no promotion completed; the fit ran on its bootstrap rate only"))
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")
