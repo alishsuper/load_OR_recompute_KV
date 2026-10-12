@@ -385,6 +385,18 @@ def _judge(arm, text, n, lmcache=False):
                             (ok if both else fail)(f"the coin's share alternates by block: high blocks {hl} loaded / {hr} recomputed (share {hs:.2f}), "
                                                    f"low blocks {ll} / {lr} (share {ls:.2f})"
                                                    + ("" if both else " -- a block has a side missing or the shares do not alternate: no within-arm contrast"))
+                        # T156 (10-12): the decision line carries the request's wait in line up to the decision (admit_ms, LAST on the
+                        # line); a coin arm's CPU term is read on TTFT minus it. Judged where the lines carry the field (code before T156
+                        # does not print it): a wait of -1 means vLLM's arrival time never reached the rule -- nothing to subtract.
+                        aw = [int(x) for x in re.findall(r"RLKV-DEC .* admit_ms=(-?\d+)$", text, re.M)]
+                        if aw:
+                            known = [x for x in aw if x >= 0]
+                            med = sorted(known)[len(known) // 2] if known else -1
+                            good = len(known) >= 0.95 * len(aw) and 0 <= med <= 600000
+                            (ok if good else fail)(f"the decision line carries the wait in line: {len(known)} of {len(aw)} lines read admit_ms >= 0, "
+                                                   f"median {med:,} ms"
+                                                   + ("" if good else " -- the arrival time is not reaching the rule, or the clock is wrong: "
+                                                      "T156's after-the-wait reading has nothing to subtract"))
             note(f"decisions: {sr} recompute, {sc} cpu-prefix, {sa} load-all, {st} tie(s); rule arithmetic max {ru / 1000.0:.2f} ms, round trip max {rt / 1000.0:.2f} ms")
             # T132: the estimator's floor and its per-request samples, so a jump is attributable
             note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "
