@@ -3618,7 +3618,7 @@
   },
   {
    "id": "T154",
-   "status": "i1 done (+888 ms, slide 18); i2 running, ends ~23:05",
+   "status": "done 10-12 22:55: REFUTES (6 arms, 2 sessions)",
    "priority": "P1",
    "title": "PREFETCH DURING THE WAIT, PILOT 3: the levers' fit priced at the rate the promotions REALIZE (not one read's R_S), half the pinned share, each prefetched request's wait on the decision note; Llama-2, the busy load, never-load / rule / rule + prefetch v3",
    "why": "T152 r1: the levers acted but priced the fit at R_S and promoted as much as T150 (238 GB, 191 stale; +533 ms vs never-load); the prefetch arm hit 19 % more CPU-tier allocation failures. The loaded-vs-recomputed gap of T150/T152 is confounded by the wait (the requests whose promotion finished waited longest): pilot 3 compares them after the wait. The user, 10-12 09:40: queue pilot 3.",
@@ -3634,7 +3634,7 @@
    "eta_end": "Mon 10-12 23:08",
    "notes": "REGISTERED 10-12 10:15 (docs/notes/t154_prefetch_v3_2026-10-12.md, branch t154). Runner scripts/t154_prefetch_v3.sh; read: tools/t154_analysis.py lm_i1 lm_i2. The launcher also lands T73's exit line first.",
    "runner": "scripts/gated_t154_launch.sh (waits for T152 FINISHED, lands T73's exit line, merges branch t154, gate) -> i1 forward, i2 reverse",
-   "order": 2
+   "result": "DONE 10-12 22:55 (sessions i1 / i2, 6 arms VALID; results/notes/t154_result_2026-10-12.md; slide 18): REFUTES. Busy load: rule + prefetch v3 - never-load +888 [+707, +1,070] and +276 [+131, +420] ms (bar -300); the rule alone +27 / +14. The realized rate (2,734 / 1,791 MB/s) did not cut the volume (192.9 / 190.2 GB). After the wait, the prefetched requests the rule loaded took 586 and 164 ms longer than those it recomputed: the CPU hop under load (T156 measures it)."
   },
   {
    "id": "T155",
@@ -3648,20 +3648,20 @@
    ],
    "title": "THE RULE AGAINST BOTH FIXED POLICIES ON A DRIVE WHOSE STATE CHANGES: Qwen2.5, a co-tenant writer on the tier's SSD switched on and off in phases of one arm; never-load / LMCache's always-load / the rule",
    "why": "C10's open gap (10-12): the rule ties the best fixed policy on each model. On Llama-2 a disk load never beats recompute (T144: a tie at a light load; T145: a tie with the drive idle 15 s), so no load schedule there separates the rule from never-load; on Qwen2.5 loading wins on a quiet drive by ~3 s (T146). A shared drive is where the faster path flips: a co-tenant's writes slow the load below recompute, and only a rule that reads the drive at the hit follows both phases -- the professors' frame (09-30), cost-benefit over shared tiers. The user, 10-12: create tasks for the mitigations.",
-   "notes": "Step a (no engine, ~40 min, in the gap after T154): tools/tier_replay.py as the co-tenant at three write rates, Qwen-sized loads (~275 MB) read beside it; the flip rate is KV bytes per token / p = 57,344 B / ~260 us = ~220 MB/s (T149's busy p). Step b only if a writer rate brings the loads under it: two sessions x three arms, phases of 100 requests writer on / off, page cache evicted. Not built; registered in its note before any arm. The writer adds ~0.5-1 TB of drive writes per arm. ARMED 10-12 (the user's 'I like you've created the tasks'): step a's launcher waits on T154's marker.",
+   "notes": "Step a (no engine, ~40 min, in the gap after T154): tools/tier_replay.py as the co-tenant at three write rates, Qwen-sized loads (~275 MB) read beside it; the flip rate is KV bytes per token / p = 57,344 B / ~260 us = ~220 MB/s (T149's busy p). Step b only if a writer rate brings the loads under it: two sessions x three arms, phases of 100 requests writer on / off, page cache evicted. Not built; registered in its note before any arm. The writer adds ~0.5-1 TB of drive writes per arm. ARMED 10-12 (the user's 'I like you've created the tasks'): step a's launcher waits on T154's marker. | 10-12 23:05 step a PASS (results/notes/t155a_probe_result_2026-10-12.md; slide 20): a Qwen2.5 hit loads at 4,501 MB/s on a quiet drive and 39 MB/s beside the writer at full speed. Step b REGISTERED (docs/notes/t155b_cotenant_phases_2026-10-12.md): never-load / as shipped / the rule + a one-chunk probe (RLKV_SCHED_PROBE_S=15, so a declining rule keeps measuring the drive).",
    "passes_if": "CONFIRMS if mean TTFT(rule) - min(mean TTFT(never-load), mean TTFT(always-load)) < -300 ms in every valid session",
    "fails_if": "REFUTES if the rule is not below the better fixed policy in any valid session; VOID at step a if no writer rate brings the read rate under the flip rate (then C10 states the tie as its result)",
-   "runner": "scripts/gated_t155a_launch.sh (waits for T154, merges branch t155, runs tools/cotenant_probe.sh, no engine); step b built only if the probe PASSES",
-   "start": "Mon 10-12 23:18",
-   "eta_end": "TBD",
+   "runner": "step a: scripts/gated_t155a_launch.sh (done, PASS); step b: scripts/gated_t155b_launch.sh (waits for T156, merges branch t155b, gate) -> scripts/t155_cotenant_phases.sh qwen o1 / o2; read: tools/t155_analysis.py lm_o1 lm_o2",
+   "start": "Tue 10-13 06:40",
+   "eta_end": "Tue 10-13 12:40",
    "machine_hours": 6.0,
    "work_hours": 6.0,
-   "status": "step a armed: the probe at ~Mon 23:18"
+   "status": "step a PASS 23:05; step b armed after T156"
   },
   {
    "id": "T156",
    "priority": "P1",
-   "order": 4,
+   "order": 2,
    "risks": [
     21
    ],
@@ -3674,11 +3674,11 @@
    "passes_if": "CONFIRMS if the per-token saving of a CPU load, read on TTFT minus each request's wait, has its interval wholly above 0 in both valid sessions, per model and state",
    "fails_if": "REFUTES if wholly below 0 in both valid sessions; INCONCLUSIVE otherwise",
    "runner": "scripts/gated_t156_launch.sh (waits for T155a, merges branch t156, gate) -> scripts/t156_cpu_term_powered.sh; read: tools/t156_analysis.py lm_k1 lm_k2 --phase llama|qwen",
-   "start": "Tue 10-13 00:08",
-   "eta_end": "Tue 10-13 07:08",
+   "start": "Mon 10-12 23:25",
+   "eta_end": "Tue 10-13 06:25",
    "machine_hours": 7.0,
    "work_hours": 2.0,
-   "status": "armed: after T155a (~00:08); llama, qwen x k1, k2"
+   "status": "running from 23:25 (llama k1); ends ~Tue 06:25"
   },
   {
    "id": "T157",
