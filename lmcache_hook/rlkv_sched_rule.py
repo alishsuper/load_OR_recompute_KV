@@ -68,7 +68,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_r_c_fallback": 0,
          "sched_coin_on": int(ON and COIN > 0), "sched_coin_load": 0, "sched_coin_rec": 0,
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
-_stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None}
+_stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
       "small": 0, "sample_last_us": None, "sample_max_us": None}
 P_LOADED_KEEP = 4096        # request ids the rule chose to load, awaiting their admission; bounded
@@ -190,6 +190,17 @@ def _p_observe(scheduler_output, now):
     _p["last_t"] = now
 _rates = {"C": None, "S": None, "bytes_per_chunk": None}
 _lookups = {}                              # worker: lookup_id -> [hits_tok, hC, hS, ts]
+
+
+def admit_ms(arrival, now=None):
+    """T156: ms from a request's arrival (vLLM's wall-clock arrival_time) to now; -1 when unknown or not a past time."""
+    try:
+        if arrival is None or isinstance(arrival, bool):
+            return -1
+        dt = (time.time() if now is None else now) - float(arrival)
+        return int(dt * 1000) if 0 <= dt < 86400 else -1
+    except Exception:  # noqa: BLE001 -- a note must never break a decision
+        return -1
 
 
 def _emit(msg):
@@ -432,11 +443,13 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                 coin += _pf_note(lookup_id, h_c, h_s)
             except Exception:  # noqa: BLE001 -- a note must never break a decision
                 pass
+        # T156 (10-12): admit_ms LAST on the line (parsers read rtt_us/rule_us adjacent and the coin's suffix after them): the
+        # request's wait from its arrival to this decision, -1 when the request carries no arrival time.
         _emit("RLKV-DEC req=%s L=%d gpu=%d hits=%d hC=%d hS=%d p_us=%d rC_mbps=%d rS_mbps=%d waitS_ms=%d "
-              "cut=%d class=%s tie=%d t_load_ms=%d t_rec_ms=%d rtt_us=%d rule_us=%d%s"
+              "cut=%d class=%s tie=%d t_load_ms=%d t_rec_ms=%d rtt_us=%d rule_us=%d%s admit_ms=%d"
               % (lookup_id, L, num_computed, hits, h_c, h_s, p_us, (rates.get("r_c_bps") or 0) / 1e6,
                  (rates.get("r_s_bps") or 0) / 1e6, wait_s * 1e3, ret - num_computed, decision, int(tie),
-                 t_load * 1e3, t_rec * 1e3, rtt_us, int((time.monotonic() - t1) * 1e6), coin))
+                 t_load * 1e3, t_rec * 1e3, rtt_us, int((time.monotonic() - t1) * 1e6), coin, admit_ms(_stash.get("arrival"))))
     try:
         if hasattr(self, "reqs_status"):
             self.reqs_status[lookup_id] = ret
@@ -558,6 +571,9 @@ def install_sched_rule() -> bool:
             def get_num_new_matched_tokens(self, request, num_computed_tokens):
                 _stash["adapter"] = self; _stash["num_computed"] = int(num_computed_tokens or 0)
                 _stash["min_retrieve_saved"] = None
+                # T156 (10-12): the request's arrival (vLLM sets it from time.time() at the API front end), so the decision line
+                # can carry the wait in line up to THIS decision -- TTFT minus it is the time the chosen path itself took.
+                _stash["arrival"] = getattr(request, "arrival_time", None)
                 # The deciding lookup is set on the client INSTANCE for this one call, whatever its class: LMCache's factory
                 # may hand the adapter a wrapper client (HitLimit, ChunkStatistics), and a class-level wrap on one client
                 # type would be bypassed by all the others. Restored in finally, so nothing leaks across requests.
@@ -587,6 +603,7 @@ def install_sched_rule() -> bool:
                             pass
                         _stash["min_retrieve_saved"] = None
                     _stash["adapter"] = None
+                    _stash["arrival"] = None
 
             def build_connector_meta(self, scheduler_output):
                 try:

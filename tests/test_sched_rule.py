@@ -613,8 +613,9 @@ class TheCoinOnTheRealAdapter(unittest.TestCase):
         self.assertEqual(self.d["stats"], {"sched_decisions": 3, "sched_coin_on": 1, "sched_coin_load": 1, "sched_coin_rec": 2})
         lines = [l for l in self.r.stdout.splitlines() if l.startswith("RLKV-DEC ")]
         self.assertEqual(len(lines), 3)
-        self.assertRegex(lines[0], r"class=coin_rec tie=[01] .* rule_us=\d+ would=all pr_load_ms=\d+ pr_rec_ms=\d+$")
-        self.assertRegex(lines[2], r"class=coin_load tie=[01] .* would=recompute pr_load_ms=\d+ pr_rec_ms=\d+$")
+        # T156 (10-12): admit_ms is the line's LAST field, after the coin's suffix
+        self.assertRegex(lines[0], r"class=coin_rec tie=[01] .* rule_us=\d+ would=all pr_load_ms=\d+ pr_rec_ms=\d+ admit_ms=-?\d+$")
+        self.assertRegex(lines[2], r"class=coin_load tie=[01] .* would=recompute pr_load_ms=\d+ pr_rec_ms=\d+ admit_ms=-?\d+$")
 
     def test_the_sweeps_reader_parses_every_line_the_rule_writes(self):
         """The contract between the writer and tools/t136_analysis.py: a format drift here would silently empty the join."""
