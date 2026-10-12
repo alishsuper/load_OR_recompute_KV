@@ -58,7 +58,7 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # 10-12 (the user: "update the meeting slides as long as you get any results from the experiments"): one slide per result
           # as it banks -- T152, the prefetch with the three levers.
           17: ("17_prefetch_pilot_2_levers", "the prefetch pilot 2, measured"),
-          18: ("18_prefetch_pilot_3_realized_rate", "the prefetch pilot 3, one session"),
+          18: ("18_prefetch_pilot_3_realized_rate", "the prefetch pilot 3, measured"),
           # 10-12 21:40 (the user: "yes, add the t157 summary slide"): what each supporting claim now rests on.
           19: ("19_supporting_claims_closed_in_text", "the supporting claims, gaps closed")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
@@ -764,20 +764,19 @@ def fig_17(out):
 
 
 # ====================================================================== 18: the prefetch pilot 3, one session (T154)
-# Values from results/notes/t154_result_2026-10-12.md. Session i2's row is filled when it banks (the user, 10-12: a slide per
-# result as it banks; a partial result is marked as one session).
+# Values from results/notes/t154_result_2026-10-12.md (both sessions; the user, 10-12: a slide per result as it banks).
 T154_ROWS = (("i1", "7,715", "7,743", "8,604", "+888 [+707, +1,070]", "+27 [-8, +63]"),
-             ("i2", "running", "running", "running", "pending", "pending"))
-T154_VERDICT = "PENDING (one session of two). Session i1 lies far above the bar: +888 ms against never-load, more than T152's +533 and +702."
-T154_CARDS = (("What changed", "The fit prices each promotion at the rate the promotions realize, and half the CPU tier's pinned share (0.25, not 0.5). The realized rate was 2,734 MB/s over 279 promotions. Pricing at it did not cut the volume: 192.9 GB promoted, about T152's 196.8 to 238.2 GB; the device read 359.7 GB."),
-              ("After the wait", "Each prefetched request now carries its wait. Those the rule loaded took 3,141 ms from admission to first token (n 225); those it recomputed took 2,555 ms (n 171). With the wait removed, loading these mostly CPU-resident hits was slower than recomputing them."),
-              ("What it says so far", "The wait in line grows (5.11 to 5.87 s) and the tail pays (P95 +5,227 ms). The after-the-wait gap points at the CPU hop under load, the question T156 measures directly tonight. Session i2 ends about 23:00."))
+             ("i2", "7,734", "7,747", "8,009", "+276 [+131, +420]", "+14 [-33, +61]"))
+T154_VERDICT = "REFUTES. Busy load: rule + prefetch v3 is +888 and +276 ms slower than never-load (bar \u2212300); i2 is the closest any prefetch arm has come."
+T154_CARDS = (("What changed", "The fit prices each promotion at the rate the promotions realize (2,734 and 1,791 MB/s), and half the CPU tier's pinned share (0.25, not 0.5). Pricing at the realized rate did not cut the volume: 192.9 and 190.2 GB promoted, about T152's 196.8 to 238.2 GB; the device read 359.7 and 371.2 GB."),
+              ("After the wait", "Each prefetched request now carries its wait. From admission to first token, those the rule loaded took 3,141 and 2,613 ms; those it recomputed took 2,555 and 2,449 ms: loading was slower by 586 and 164 ms. A CPU-resident load should be nearly free, so this points at the CPU hop under load (not a clean comparison: the rule chose which to load)."),
+              ("What it says", "Three prefetch pilots, all slower than never-load at the busy load: T150 +620 / +664, T152 +533 / +702, T154 +888 / +276 ms. The wait is predictable (error 1.61 to 2.02 s) and the window is real; moving the hit inside it does not pay on this drive. T156 measures the CPU hop with a coin tonight."))
 
 
 def fig_18(out):
     s = Svg("Slide 18: prefetch during the wait, pilot 3 with the realized drive rate (T154) -- rule + prefetch v3 against never-load and "
-            "the rule alone, mean TTFT per request on Llama-2 at the busy load; one session of two (i1), the verdict pending")
-    shead(s, 18, "Prefetch pilot 3: priced at the realized rate, one session in",
+            "the rule alone, mean TTFT per request on Llama-2 at the busy load, two sessions; REFUTES")
+    shead(s, 18, "Prefetch pilot 3: priced at the realized rate, still slower",
           "T154. Llama-2-7B on two RTX 3090s, the busy load. Mean TTFT per request, ms; the CPU tier 24 GB per rank in every arm.")
     cols = ((40, "SESSION"), (170, "NEVER-LOAD"), (330, "THE RULE"), (490, "RULE + PREFETCH V3"), (720, "V3 \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
     for x, name in cols:
@@ -801,10 +800,10 @@ def fig_18(out):
         card(s, x0, 316, 392, 236, (BLUE, RED, AMBER)[k], tint=0.06)
         fit(s, x0 + 18, 344, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, 368, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
-    para(s, 40, 590, wrap("The rule alone ties never-load again (+27 ms). Pricing the fit at the realized rate did not shrink what the prefetch moves, "
-                          "and the arm lost more than either session of T152: +888 ms against +533 and +702.",
+    para(s, 40, 590, wrap("The rule alone ties never-load again (+27 and +14 ms). Pricing the fit at the realized rate did not shrink what the prefetch "
+                          "moves; the two sessions differ by 612 ms, both above the bar, and the loaded prefetched hits are slower than the recomputed ones in both.",
                           12, 1196), size=12, lh=18, right=1240)
-    takeaway(s, "Three pilots, one direction: moving the hit inside the wait costs the tail, and in pilot 3 the loaded hits are slower even after it.")
+    takeaway(s, "Three pilots, one direction: moving the hit inside the wait does not pay, and in pilot 3 the loaded hits are slower even after it.")
     write(s, out)
 
 
