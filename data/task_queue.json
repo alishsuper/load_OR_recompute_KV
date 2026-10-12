@@ -3575,7 +3575,7 @@
   },
   {
    "id": "T152",
-   "status": "running since ~05:30 Mon (r1, r2); ends ~Mon 16:30",
+   "status": "r2 running (reverse) from 11:06; ends ~Mon 16:45",
    "priority": "P1",
    "title": "PREFETCH DURING THE WAIT, PILOT 2: T150's prefetch with three levers -- prefetch only when the predicted wait exceeds the transfer time, budget the prefetch's reads by the drive's queue, promote in admission order in parallel",
    "why": "T150 REFUTED the blind prefetch (+620 / +664 ms busy, +7.4 s overloaded vs never-load): its reads load the drive's queue and only 24-45 % of prefetched requests were CPU-resident at admission. Prof. Du's 10-09 point (use the wait); the user, 10-11: build now.",
@@ -3588,7 +3588,7 @@
    "machine_hours": 11.0,
    "work_hours": 8.0,
    "start": "Mon 10-12 05:30",
-   "eta_end": "Mon 10-12 16:30",
+   "eta_end": "Mon 10-12 16:45",
    "notes": "REGISTERED 10-11 23:15 (docs/notes/t152_prefetch_levers_2026-10-11.md, branch t152). Runner scripts/t152_prefetch_levers.sh (T150's machinery, treatment lv); read: tools/t152_analysis.py lm_r1 lm_r2.",
    "runner": "scripts/gated_t152_launch.sh (waits for T151 FINISHED, merges branch t152, gate) -> r1 forward, r2 reverse",
    "order": 2
