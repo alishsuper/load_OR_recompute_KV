@@ -1768,9 +1768,9 @@
   {
    "id": "T73",
    "priority": "P2",
-   "order": 2,
+   "order": 3,
    "title": "LMCache 0.5.4's eviction crash: is it THEIR defect or ours? Reproduce it without our stack, quantify evict_missing_file across every banked arm, and decide whether C5 can report it",
-   "status": "exit line did not land at T152's point; by hand",
+   "status": "exit line lands at T154's quiet point (~17:00)",
    "claims": [
     "C5",
     "C9"
@@ -1781,8 +1781,8 @@
    ],
    "passes_if": "a MINIMAL reproduction crashes stock LMCache 0.5.4 with no RLKV code in the process -- then it is an upstream defect, C5 can report 'the shipped disk backend cannot complete a capacity-bounded run', and the crash guard is a contribution rather than a workaround",
    "fails_if": "it cannot be reproduced without our modifications. Then it is OUR bug, every LMCache number that ran under the guard needs re-examination, and this is a correction to C5 rather than a finding about LMCache. That outcome is more likely than it feels and is the reason to do the repro FIRST",
-   "start": "Mon 10-12 05:30",
-   "eta_end": "Mon 10-12 05:50",
+   "start": "Mon 10-12 17:00",
+   "eta_end": "Mon 10-12 17:20",
    "notes": "PROPOSED 09-10 after the user asked what to do about T49, the only outright FAILED row. THE FACTS: T49's arm 2 died twice -- c9 at request ~892 and c10 at ~986 -- both at a 2 x 200 GB per-rank cap and never in the four arms at 2 x 400 GB. The guard added 09-07 monkeypatches LocalDiskBackend.remove to swallow FileNotFoundError and count it; with it, T49c11 finished 1,000/1,000 with 0 errors while the bug fired 5 times. THE UNCOMFORTABLE NUMBER: lm_a2_plain (T62) shows evict_missing_file=5,352, which is a thousand times the 5 seen in T49c11. A defect firing that often on one arm and 5 times on another needs explaining before it is written up as anyone's bug. WHY THE REPRO MUST COME FIRST: our stack patches the same class, so 'LMCache crashes' and 'LMCache crashes when we are in the process' are different claims and only one of them belongs in a paper about someone else's system. Off-engine repro first; the arm only if the repro is inconclusive. || 09-11 23:30: moved from Sun 04:00 to after Monday's meeting. It sat at Sun 04:00 from before the deadline moved (Sunday was slack then); with the report written Sunday from 17:00 the Saturday-night/Sunday slot goes to T89/T90, and this repro is a footnote to C9/C5, not report material. || 09-13 12:00 off-engine findings: two mechanisms ELIMINATED -- (a) the TP ranks do not share file names (worker_id is in CacheEngineKey.to_string(): the crashed paths were ...@2@0@... and ...@2@1@...), (b) no ENOSPC / Errno 28 in c9's or a2_plain's serve logs and 855 GB free at c9's start. insert_key runs AFTER the file is written (line 658), so a pending write is not it either. The in-situ half is already answered: c9 and c10 crashed with the hook imported but nothing patched (0 RLKV lines). evict_missing_file across banked arms: a2_plain 5,352, mtdsn 1, c11 5. The minimal repro needs the mechanism, which is still unknown; stays a C9 footnote, no engine time before the meeting. || 09-13 22:10 (user): keep for after the meeting. Off-engine lead from tonight: on lm_a2_plain (5,352 events) the evict_missing_file increments coincide with LMCache's CPU pinned-memory allocator running dry ('Failed to allocate memory block of size 67108864 because no memory is available'), so the minimal repro should target a tiny CPU allocator + a bounded disk with LMCache's own classes; the in-situ zero-RLKV arm (hook not on PYTHONPATH) costs ~2.5 TB on the Crucial (562/600 TBW) and waits for T98's drive decision. | 09-14: parked (user: stop RL first; fetch and admission rules first); revisit after the 09-21 meeting. | 09-21: re-dated behind the Fri 10-02 meeting; nothing else changed (the 09-21 chain serves the professors' five questions). | 10-01 (user: 'not sure it is really important; we still can run it'): the off-engine minimal reproduction (stock LMCache 0.5.4, none of our code in the process, never on the tier drive while an arm runs) is done in a gap after T92's design; the 1-hour GPU arm only if the reproduction is inconclusive. Not ahead of T92 / T97. | 10-09 16:00 (the user: 't73 can be queued too'): queued behind T99. First the off-GPU reproduction (stock LMCache 0.5.4's disk backend under a small cap, no RLKV code in the process) and the evict_missing_file tabulation over every banked arm; a GPU arm only if the off-GPU harness cannot reproduce it. | 10-12 00:00: the exit line did NOT land at T151's quiet point -- a waiter's own command line held the literal the landing script pgreps for ('unittest discover'), so it saw 'a suite running' and stopped; T152's launcher lands it.",
    "machine_hours": 0.0,
    "result": "10-11 (built while T150 ran, no engine time; docs/notes/t73_eviction_crash_2026-10-11.md): THEIR defect. LMCache 0.5.4's disk backend re-stores a chunk it already holds and does not serialise that write with its own eviction, so a key can sit in its dict with the file gone; the next eviction's os.remove kills the worker. Reproduced with LMCache's classes alone (no rlkv module, no GPU): the forced window raises FileNotFoundError from LocalDiskBackend.remove; under our guard it is a counted no-op; the natural race gives 5.7 and 5.2 missing files per 1,000 evictions in two 20-s storms and 0 in the controls that refuse re-stores. Across 481 serve logs: 2 crashes before the guard (c9, c10), 0 counted events in 251 gated arms (all with our store wrapper on the path), the count never printed in 197 plain arms. Left: the guard's exit line (serving path, on t73) lands at the first gap after T99; then every arm's count is known. No GPU arm needed."
@@ -3591,11 +3591,11 @@
    "eta_end": "Mon 10-12 16:30",
    "notes": "REGISTERED 10-11 23:15 (docs/notes/t152_prefetch_levers_2026-10-11.md, branch t152). Runner scripts/t152_prefetch_levers.sh (T150's machinery, treatment lv); read: tools/t152_analysis.py lm_r1 lm_r2.",
    "runner": "scripts/gated_t152_launch.sh (waits for T151 FINISHED, merges branch t152, gate) -> r1 forward, r2 reverse",
-   "order": 3
+   "order": 2
   },
   {
    "id": "T153",
-   "status": "built + replayed: 0.7 % flips; GPU pair awaits the user",
+   "status": "done 10-12: code kept on t153; GPU pair dropped",
    "priority": "P1",
    "title": "THE PRICE OF A LOAD FOR THE OTHERS, INSIDE THE RULE: each path pays for the time it takes from the requests behind it -- recompute the GPU time times the requests waiting on the batch, a load the drive time times the loads queued behind it",
    "why": "T92 measured the externality's sign on both models (positive on Llama-2, negative on Qwen2.5); the rule prices its own request only (user 09-23: until measured). The next rung of the novelty; the user, 10-11: build now, queue after the prefetch pilot.",
@@ -3609,12 +3609,32 @@
     21,
     17
    ],
-   "machine_hours": 11.0,
+   "machine_hours": 0.0,
    "work_hours": 12.0,
    "start": "Mon 10-12 16:30",
-   "eta_end": "Tue 10-13 03:30",
+   "eta_end": "Mon 10-12 09:30",
    "notes": "Branch t153 (committed). Replay over 194 banked arms (results/notes/t153_replay_2026-10-11.md): Llama-2 291 of 42,338 decisions flip (0.69 %), Qwen2.5 0 of 37,301 -- a GPU pair (rule vs rule + price) is expected to tie; the user decides whether to spend ~11 engine hours on it. Runner and launcher are built only on that word.",
    "runner": "scripts/gated_t153_launch.sh (to be armed on main in a T152 cool-down)",
+   "result": "DONE 10-12 (the user: 'drop the t153 gpu pair, keep the code'). The drive-queue price for the other loads, behind RLKV_SCHED_PRICE_OTHERS on branch t153, off by default, tested. The offline replay: 296 of 52,493 Llama-2 decisions change (0.6 %), none of 65,239 on Qwen2.5; ~1 ms per request, far below the noise between identical arms (T99 -41 / +65 ms), so a GPU pair would tie. Testable only where loads share a drive (two engines on one SSD)."
+  },
+  {
+   "id": "T154",
+   "status": "armed: starts at T152 FINISHED (~17:00); i1, i2",
+   "priority": "P1",
+   "title": "PREFETCH DURING THE WAIT, PILOT 3: the levers' fit priced at the rate the promotions REALIZE (not one read's R_S), half the pinned share, each prefetched request's wait on the decision note; Llama-2, the busy load, never-load / rule / rule + prefetch v3",
+   "why": "T152 r1: the levers acted but priced the fit at R_S and promoted as much as T150 (238 GB, 191 stale; +533 ms vs never-load); the prefetch arm hit 19 % more CPU-tier allocation failures. The loaded-vs-recomputed gap of T150/T152 is confounded by the wait (the requests whose promotion finished waited longest): pilot 3 compares them after the wait. The user, 10-12 09:40: queue pilot 3.",
+   "passes_if": "CONFIRMS if mean TTFT(rule + prefetch v3) - mean TTFT(never-load) < -300 ms at the busy load in every valid session (i1, i2)",
+   "fails_if": "REFUTES if that difference is >= -300 ms in every valid session; INCONCLUSIVE otherwise",
+   "claims": [],
+   "risks": [
+    21
+   ],
+   "machine_hours": 5.5,
+   "work_hours": 3.0,
+   "start": "Mon 10-12 17:00",
+   "eta_end": "Mon 10-12 23:00",
+   "notes": "REGISTERED 10-12 10:15 (docs/notes/t154_prefetch_v3_2026-10-12.md, branch t154). Runner scripts/t154_prefetch_v3.sh; read: tools/t154_analysis.py lm_i1 lm_i2. The launcher also lands T73's exit line first.",
+   "runner": "scripts/gated_t154_launch.sh (waits for T152 FINISHED, lands T73's exit line, merges branch t154, gate) -> i1 forward, i2 reverse",
    "order": 4
   }
  ],

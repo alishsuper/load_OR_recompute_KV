@@ -79,3 +79,13 @@ a predicted tie is the user's call; the code is built and tested either way.
 * `tools/effect_gate.py`: an arm with the banner must have weighed the term (sched_ext_checked > 0 by 300 requests).
 * `tools/t153_replay.py`: the offline flip count over banked arms.
 * Registration, runner and launcher after the replay, chained on "=== T152 FINISHED".
+
+## The GPU pair, dropped (the user, 2026-10-12 09:30)
+
+The effect a GPU pair (the rule against the rule + the term) could show, bounded from the replay over every banked decision:
+Llama-2 296 of 52,493 decisions change (0.6 %); each change costs that request about 144 ms and saves the others about 92 ms, about
+1 ms per request averaged over all of them; Qwen2.5 none of 65,239. Two identical rule arms differed by -41 and +65 ms in T99, so the
+pair would read a tie whatever the term is worth: it cannot confirm or refute it. The user, 10-12: "drop the t153 gpu pair, keep the
+code". The code stays on branch t153, off by default. Where the term would be worth a GPU test: many loads competing for one drive --
+Qwen2.5 overloaded with a small CPU tier, or two engines sharing one SSD (Prof. Du's shared-storage frame) -- after the replay shows
+it flipping a material share of decisions there.
