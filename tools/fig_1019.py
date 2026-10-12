@@ -58,7 +58,9 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # 10-12 (the user: "update the meeting slides as long as you get any results from the experiments"): one slide per result
           # as it banks -- T152, the prefetch with the three levers.
           17: ("17_prefetch_pilot_2_levers", "the prefetch pilot 2, measured"),
-          18: ("18_prefetch_pilot_3_realized_rate", "the prefetch pilot 3, one session")}
+          18: ("18_prefetch_pilot_3_realized_rate", "the prefetch pilot 3, one session"),
+          # 10-12 21:40 (the user: "yes, add the t157 summary slide"): what each supporting claim now rests on.
+          19: ("19_supporting_claims_closed_in_text", "the supporting claims, gaps closed")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -73,7 +75,9 @@ T150REG = "docs/notes/t150_prefetch_pilot_2026-10-09.md"
 T152R = RN + "t152_result_2026-10-12.md"                      # 10-12: prefetch pilot 2, the three levers (two sessions)
 T152REG = "docs/notes/t152_prefetch_levers_2026-10-11.md"     # its registration
 T154R = RN + "t154_result_2026-10-12.md"                      # 10-12: prefetch pilot 3, the realized rate (i1; i2 when it banks)
-T154REG = "docs/notes/t154_prefetch_v3_2026-10-12.md"         # its registration     # its registration: the loads, B, requests per arm, the bar
+T154REG = "docs/notes/t154_prefetch_v3_2026-10-12.md"         # its registration
+T157T = "docs/paper/supporting_claims_text_2026-10-12.md"      # 10-12: T157, the supporting claims' gaps closed in text
+DRIVE12 = RN + "drive_probe_2026-10-12.md"                    # the two drive probes it cites     # its registration: the loads, B, requests per arm, the bar
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -87,7 +91,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "15_p3_the_price_for_the_others": [T153N, T153R, T151R],
            "16_two_caveats_closed": [T99R, T73N],
            "17_prefetch_pilot_2_levers": [T152R, T152REG, T150R],
-           "18_prefetch_pilot_3_realized_rate": [T154R, T154REG, T152R]}
+           "18_prefetch_pilot_3_realized_rate": [T154R, T154REG, T152R],
+           "19_supporting_claims_closed_in_text": [T157T, DRIVE12]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -803,10 +808,50 @@ def fig_18(out):
     write(s, out)
 
 
+# ====================================================================== 19: the supporting claims, gaps closed in text (T157)
+# From docs/paper/supporting_claims_text_2026-10-12.md: per claim the gap a reviewer would raise and what the text now does.
+T157_ROWS = (("C5", "The LMCache baseline", "One LMCache version on one consumer drive past 90% wear: the drive, not LMCache, may have made the disk tier slow.",
+              "Two drive probes at the working footprint pass against the drive's first probe: 1.27 and 1.31 against 1.24 GB/s, at 93% wear. LMCache 0.5.4 named; the eviction-crash guard disclosed."),
+             ("C4", "Capture is not TTFT", "Shown offline, on captured traces only.",
+              "Live cases cited: LMCache's disk tier served 45 % of prompt tokens and ran 4,710 ms slower than cpu-only; the prefetch pilots loaded more and ran slower."),
+             ("C3", "Six train/serve gaps", "LPC names one of the six, uncredited; T74, the sharpest instance tried, failed its own test.",
+              "Six gaps kept. LPC credited for the timing gap, its limitation sentence quoted verbatim. T74 reported as a failed seventh instance; none of the six rests on it."),
+             ("C9", "Measurement traps", "The list kept growing, and some entries cost only time, not a result.",
+              "Eight traps kept, each with the answer it got wrong, the check that catches it, and its test. The min-of-two-runs oracle kept as a method."),
+             ("C1", "Methodology on real hardware", "One box, and a CPU power-state effect that may not carry to other machines.",
+              "One box plus one calibration: the power state named and pinned in every arm; the A100 prices a prefill token 2.64-2.68x cheaper and still follows the batch."),
+             ("C10", "The decision's own time", "The worst decision took 25.48-38.75 ms, past the bound registered for it.",
+              "Under load it is paid inside the wait: a request waits about 5 s before admission, and a lookup at arrival took 11 to 20.1 ms at worst."))
+
+
+def fig_19(out):
+    s = Svg("Slide 19: the supporting claims, gaps closed in text (T157) -- per claim, the gap a reviewer would raise and what the paper's "
+            "text now does about it; every number traced to a banked note by a test")
+    shead(s, 19, "The supporting claims: each gap closed in text, every number traced",
+          "T157, writing only. docs/paper/supporting_claims_text_2026-10-12.md; a test checks every number against the note it cites.")
+    cols = ((40, "CLAIM"), (270, "THE GAP A REVIEWER WOULD RAISE"), (640, "WHAT THE TEXT NOW DOES"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    y = 150
+    for cid, name, gap, does in T157_ROWS:
+        fit(s, 40, y + 18, cid, 16, right=96, fill=INK, weight="bold")
+        nl = wrap(name, 13, 166, bold=True)
+        para(s, 96, y + 18, nl, size=13, lh=18, right=264)
+        gl = wrap(gap, 13, 356); dl = wrap(does, 13, 590)
+        para(s, 270, y + 18, gl, size=13, lh=18, right=630)
+        para(s, 640, y + 18, dl, size=13, lh=18, right=1240)
+        h = max(len(gl), len(dl), len(nl), 2) * 18 + 18
+        s.line(40, y + h, 1240, y + h, GRID, 0.8)
+        y += h
+    takeaway(s, "Five supporting claims now rest on cited, banked numbers; C10's tie and its CPU-load term stay open, with T155 and T156.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
-              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18)])
+              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
