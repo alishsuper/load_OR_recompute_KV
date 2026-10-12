@@ -57,7 +57,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           16: ("16_two_caveats_closed", "two caveats closed"),
           # 10-12 (the user: "update the meeting slides as long as you get any results from the experiments"): one slide per result
           # as it banks -- T152, the prefetch with the three levers.
-          17: ("17_prefetch_pilot_2_levers", "the prefetch pilot 2, measured")}
+          17: ("17_prefetch_pilot_2_levers", "the prefetch pilot 2, measured"),
+          18: ("18_prefetch_pilot_3_realized_rate", "the prefetch pilot 3, one session")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -70,7 +71,9 @@ T99R = RN + "t99_result_2026-10-11.md"                       # the cool-down flo
 T73N = "docs/notes/t73_eviction_crash_2026-10-11.md"         # LMCache 0.5.4's eviction crash                     # 10-11: the prefetch pilot, two sessions on Llama-2
 T150REG = "docs/notes/t150_prefetch_pilot_2026-10-09.md"
 T152R = RN + "t152_result_2026-10-12.md"                      # 10-12: prefetch pilot 2, the three levers (two sessions)
-T152REG = "docs/notes/t152_prefetch_levers_2026-10-11.md"     # its registration     # its registration: the loads, B, requests per arm, the bar
+T152REG = "docs/notes/t152_prefetch_levers_2026-10-11.md"     # its registration
+T154R = RN + "t154_result_2026-10-12.md"                      # 10-12: prefetch pilot 3, the realized rate (i1; i2 when it banks)
+T154REG = "docs/notes/t154_prefetch_v3_2026-10-12.md"         # its registration     # its registration: the loads, B, requests per arm, the bar
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -83,7 +86,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "14_p3_a_load_costs_the_others": [T151R, T92R],
            "15_p3_the_price_for_the_others": [T153N, T153R, T151R],
            "16_two_caveats_closed": [T99R, T73N],
-           "17_prefetch_pilot_2_levers": [T152R, T152REG, T150R]}
+           "17_prefetch_pilot_2_levers": [T152R, T152REG, T150R],
+           "18_prefetch_pilot_3_realized_rate": [T154R, T154REG, T152R]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -754,10 +758,55 @@ def fig_17(out):
     write(s, out)
 
 
+# ====================================================================== 18: the prefetch pilot 3, one session (T154)
+# Values from results/notes/t154_result_2026-10-12.md. Session i2's row is filled when it banks (the user, 10-12: a slide per
+# result as it banks; a partial result is marked as one session).
+T154_ROWS = (("i1", "7,715", "7,743", "8,604", "+888 [+707, +1,070]", "+27 [-8, +63]"),
+             ("i2", "running", "running", "running", "pending", "pending"))
+T154_VERDICT = "PENDING (one session of two). Session i1 lies far above the bar: +888 ms against never-load, more than T152's +533 and +702."
+T154_CARDS = (("What changed", "The fit prices each promotion at the rate the promotions realize, and half the CPU tier's pinned share (0.25, not 0.5). The realized rate was 2,734 MB/s over 279 promotions. Pricing at it did not cut the volume: 192.9 GB promoted, about T152's 196.8 to 238.2 GB; the device read 359.7 GB."),
+              ("After the wait", "Each prefetched request now carries its wait. Those the rule loaded took 3,141 ms from admission to first token (n 225); those it recomputed took 2,555 ms (n 171). With the wait removed, loading these mostly CPU-resident hits was slower than recomputing them."),
+              ("What it says so far", "The wait in line grows (5.11 to 5.87 s) and the tail pays (P95 +5,227 ms). The after-the-wait gap points at the CPU hop under load, the question T156 measures directly tonight. Session i2 ends about 23:00."))
+
+
+def fig_18(out):
+    s = Svg("Slide 18: prefetch during the wait, pilot 3 with the realized drive rate (T154) -- rule + prefetch v3 against never-load and "
+            "the rule alone, mean TTFT per request on Llama-2 at the busy load; one session of two (i1), the verdict pending")
+    shead(s, 18, "Prefetch pilot 3: priced at the realized rate, one session in",
+          "T154. Llama-2-7B on two RTX 3090s, the busy load. Mean TTFT per request, ms; the CPU tier 24 GB per rank in every arm.")
+    cols = ((40, "SESSION"), (170, "NEVER-LOAD"), (330, "THE RULE"), (490, "RULE + PREFETCH V3"), (720, "V3 \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (sess, ln, lz, lw, dlw, drule) in enumerate(T154_ROWS):
+        y = 164 + i * 40
+        fit(s, 40, y, sess, 15, right=166, fill=INK, weight="bold")
+        fit(s, 170, y, ln, 15, right=326, fill=INK if ln[0].isdigit() else MUTED); fit(s, 330, y, lz, 15, right=486, fill=INK if lz[0].isdigit() else MUTED)
+        fit(s, 490, y, lw, 15, right=716, fill=INK if lw[0].isdigit() else MUTED)
+        fit(s, 720, y, dlw, 15, right=996, fill=RED if dlw.startswith("+") else MUTED, weight="bold")
+        fit(s, 1000, y, drule, 14, right=1240, fill=INK if drule[0] in "+-" else MUTED)
+        s.line(40, y + 18, 1240, y + 18, GRID, 0.8)
+    fit(s, 40, 254, "Busy load: bursts of up to 8 offered. B = 4, 1,000 requests per arm, hiloc4800L, disk tier on, every SSD load read from the device; differences are per-request means joined by id.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 270, "The bar, registered before the run: CONFIRMS if rule + prefetch v3 \u2212 never-load < \u2212300 ms in every valid session (two); REFUTES if \u2265 \u2212300 ms in every one.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 292, "Verdict: " + T154_VERDICT, 13, right=1240, fill=INK, weight="bold")
+    for k, (name, text) in enumerate(T154_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 316, 392, 236, (BLUE, RED, AMBER)[k], tint=0.06)
+        fit(s, x0 + 18, 344, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 368, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+    para(s, 40, 590, wrap("The rule alone ties never-load again (+27 ms). Pricing the fit at the realized rate did not shrink what the prefetch moves, "
+                          "and the arm lost more than either session of T152: +888 ms against +533 and +702.",
+                          12, 1196), size=12, lh=18, right=1240)
+    takeaway(s, "Three pilots, one direction: moving the hit inside the wait costs the tail, and in pilot 3 the loaded hits are slower even after it.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
-              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17)])
+              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
