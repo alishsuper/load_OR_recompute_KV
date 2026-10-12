@@ -741,6 +741,17 @@ def install_crash_guard() -> bool:
     print("RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (LocalDiskBackend.remove swallows a missing file and counts it in "
           "evict_missing_file; upstream 0.5.4 raises FileNotFoundError there and kills the worker). This is the ONLY "
           "change made to an ungated baseline arm.", flush=True)
+    # T73 (10-11): the count is a measurement and it was printed ONLY on the gate's stats line, which a plain-LMCache arm (no
+    # gate, no stats thread) never emits -- 197 guarded arms banked with the count unknown. One line at exit, from the guard
+    # itself, in every guarded process; tools/t73_tabulate.py reads it (summed over the ranks).
+    try:
+        import atexit
+        # through _emit, as the stats line goes: the gate's logger when installed (the probes in tests/test_lmcache_hook_real.py
+        # parse the process's LAST stdout line as JSON), plain print in an ungated arm (no logger there; the worker's stdout
+        # is the serve log). tools/t73_tabulate.py matches the sentence wherever it lands on the line.
+        atexit.register(lambda: _emit(f"RLKV: crash guard final evict_missing_file={stats.get('evict_missing_file', 0)}"))
+    except Exception:  # noqa: BLE001  a missing exit line costs a count, never the engine
+        pass
     return True
 
 

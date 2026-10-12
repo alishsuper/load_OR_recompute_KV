@@ -136,5 +136,62 @@ class SiteCustomize(unittest.TestCase):
         self.assertIn("GUARDED True True", r.stdout, r.stdout + r.stderr)
 
 
+class ExitLine(unittest.TestCase):
+    """T73 (10-11): the guard prints its count ONCE AT EXIT in every guarded process. Before this the count reached a serve log
+    only on the gate's stats line, so a plain-LMCache arm (the arm that crashes) banked with the count unknown: 197 of them."""
+
+    def setUp(self):
+        for k in list(os.environ):
+            if k.startswith("RLKV_LMCACHE"):
+                del os.environ[k]
+        for k in [m for m in sys.modules if m.startswith("lmcache") or m == "rlkv_lmcache_gate"]:
+            del sys.modules[k]
+
+    def _install_capturing_atexit(self, remove_impl):
+        import atexit
+        cls = fake_lmcache(remove_impl)
+        g = importlib.import_module("rlkv_lmcache_gate")
+        captured = []
+        real = atexit.register
+        atexit.register = lambda fn, *a, **k: captured.append(fn)
+        try:
+            self.assertTrue(g.install_crash_guard())
+        finally:
+            atexit.register = real
+        self.assertEqual(len(captured), 1, "exactly one exit hook from the guard")
+        return cls, g, captured[0]
+
+    def _run(self, fn):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            fn()
+        return buf.getvalue()
+
+    def test_the_exit_line_reports_zero_when_nothing_was_swallowed(self):
+        cls, g, hook = self._install_capturing_atexit(lambda self, key, force=True: True)
+        self.assertIn("RLKV: crash guard final evict_missing_file=0", self._run(hook))
+
+    def test_the_exit_line_carries_the_count_after_a_swallowed_missing_file(self):
+        def boom(self, key, force=True):
+            raise FileNotFoundError(2, "No such file or directory", "/mnt/tier/lmcache_disk/x.pt")
+        cls, g, hook = self._install_capturing_atexit(boom)
+        before = g.stats.get("evict_missing_file", 0)
+        cls.remove(object(), "k"); cls.remove(object(), "k2")
+        self.assertIn(f"RLKV: crash guard final evict_missing_file={before + 2}", self._run(hook))
+
+    def test_the_tabulation_reads_the_exit_line(self):
+        """The line's format is a contract with tools/t73_tabulate.py: one per worker process, summed over the ranks."""
+        sys.path.insert(0, os.path.join(REPO, "tools"))
+        import t73_tabulate as T
+        text = ("RLKV: LMCACHE EVICTION CRASH GUARD ACTIVE (... upstream 0.5.4 raises FileNotFoundError there and kills the worker).\n"
+                "(Worker_TP0 pid=1) RLKV: crash guard final evict_missing_file=2\n"
+                "(Worker_TP1 pid=2) RLKV: crash guard final evict_missing_file=1\n")
+        row = T.classify_text(text)
+        self.assertTrue(row["final_line"]); self.assertEqual(row["evict_missing_file"], 3)
+        self.assertFalse(row["crash"], "the banner's sentence is not a traceback"); self.assertTrue(row["tp2"])
+
+
 if __name__ == "__main__":
     unittest.main()
