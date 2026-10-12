@@ -3618,7 +3618,7 @@
   },
   {
    "id": "T154",
-   "status": "i1 running from 17:23; ends ~Mon 23:08",
+   "status": "i1 done (+888 ms, slide 18); i2 running, ends ~23:05",
    "priority": "P1",
    "title": "PREFETCH DURING THE WAIT, PILOT 3: the levers' fit priced at the rate the promotions REALIZE (not one read's R_S), half the pinned share, each prefetched request's wait on the decision note; Llama-2, the busy load, never-load / rule / rule + prefetch v3",
    "why": "T152 r1: the levers acted but priced the fit at R_S and promoted as much as T150 (238 GB, 191 stale; +533 ms vs never-load); the prefetch arm hit 19 % more CPU-tier allocation failures. The loaded-vs-recomputed gap of T150/T152 is confounded by the wait (the requests whose promotion finished waited longest): pilot 3 compares them after the wait. The user, 10-12 09:40: queue pilot 3.",
@@ -3634,12 +3634,12 @@
    "eta_end": "Mon 10-12 23:08",
    "notes": "REGISTERED 10-12 10:15 (docs/notes/t154_prefetch_v3_2026-10-12.md, branch t154). Runner scripts/t154_prefetch_v3.sh; read: tools/t154_analysis.py lm_i1 lm_i2. The launcher also lands T73's exit line first.",
    "runner": "scripts/gated_t154_launch.sh (waits for T152 FINISHED, lands T73's exit line, merges branch t154, gate) -> i1 forward, i2 reverse",
-   "order": 3
+   "order": 2
   },
   {
    "id": "T155",
    "priority": "P1",
-   "order": 4,
+   "order": 3,
    "risks": [
     21
    ],
@@ -3661,7 +3661,7 @@
   {
    "id": "T156",
    "priority": "P1",
-   "order": 5,
+   "order": 4,
    "risks": [
     21
    ],
@@ -3683,7 +3683,6 @@
   {
    "id": "T157",
    "priority": "P2",
-   "order": 2,
    "risks": [
     1,
     5,
@@ -3708,8 +3707,8 @@
    "eta_end": "Mon 10-12 21:00",
    "machine_hours": 0.0,
    "work_hours": 3.0,
-   "status": "running from 17:00 (off-engine, beside T154)",
-   "parallel_exception": "confirmed 2026-10-12: the user, 'yes, start t157 now' (writing only, no engine)"
+   "status": "done 10-12 21:30: five gaps closed in text",
+   "result": "DONE 10-12 (docs/paper/supporting_claims_text_2026-10-12.md; results/notes/drive_probe_2026-10-12.md; every number traced by tests/test_t157_supporting_text.py). C5: two drive probes pass against the drive's first probe (1.27 and 1.31 against 1.24 GB/s), LMCache 0.5.4 named, T73's guard disclosed. C4: the live inversions (T44 / T46, T150 / T152). C3: six gaps, LPC credited, T74 a failed seventh. C9: eight traps with a retracted answer, each with its check and test. C1: one box plus the A100 calibration. C10: the decision's worst case and where it is paid. The register reads CLOSED IN TEXT."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
