@@ -7,6 +7,8 @@ import subprocess
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.join(REPO, "tests"))   # registration_order
 A, B = "scripts/gated_t155a_launch.sh", "scripts/gated_t156_launch.sh"
 
 
@@ -39,8 +41,8 @@ class TheChain(unittest.TestCase):
             self.assertIn(s, t)
         names = re.search(r"for A in (lm_k1lc_s8b4[^;]+);", t).group(1).split()
         self.assertEqual(len(names), 8)
-        for n in names:
-            self.assertFalse(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", n + ".json")), f"{n} is taken")
+        import registration_order as RO      # 10-13: unused WHEN THE LAUNCHER WAS COMMITTED, not forever (T156 has run since)
+        self.assertEqual(RO.banked_before(B, [f"results/prefetch_ceiling/{n}.json" for n in names]), [], "a session name was taken")
         self.assertIn('tools/t156_analysis.py lm_k1 lm_k2 --phase "$PHASE"', t)
         self.assertIn('bash "$RUNNER" "$PHASE" cpu "$SFX" "$SEED" "$ORDER"', t)
 

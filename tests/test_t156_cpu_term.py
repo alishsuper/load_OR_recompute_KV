@@ -7,6 +7,8 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.join(REPO, "tests"))   # registration_order
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import t156_analysis as Z  # noqa: E402
 
@@ -102,8 +104,9 @@ class TheRegistration(unittest.TestCase):
         n = _read(NOTE)
         for s in ("wholly above 0", "wholly below 0", "150", "100", "admit_ms", "561", "562", "0.5"):
             self.assertIn(s, n, s)
-        self.assertFalse(any(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", f"lm_k{k}{m}c_{s}.json"))
-                             for k in (1, 2) for m in "lq" for s in ("s8b4", "s32b4")), "registered before any arm ran")
+        import registration_order as RO
+        arms = [f"results/prefetch_ceiling/lm_k{k}{m}c_{s}.json" for k in (1, 2) for m in "lq" for s in ("s8b4", "s32b4")]
+        self.assertEqual(RO.banked_before(NOTE, arms), [], "registered before any arm ran")
 
 
 

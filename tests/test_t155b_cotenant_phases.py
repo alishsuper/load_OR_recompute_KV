@@ -12,6 +12,8 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, os.path.join(REPO, "tests"))   # registration_order
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import gen_t155_runner as G  # noqa: E402
 import t155_analysis as Z  # noqa: E402
@@ -108,8 +110,9 @@ class TheRegistration(unittest.TestCase):
         n = _read(NOTE)
         for s in ("d < -300 ms", "d >= -300 ms", "RLKV_SCHED_PROBE_S=15", "250 to 499", "750 to 999", "o1", "o2"):
             self.assertIn(s, n, s)
-        self.assertFalse([f for f in os.listdir(os.path.join(REPO, "results", "prefetch_ceiling")) if re.match(r"lm_o[12]q[naz]_", f)],
-                         "registered before any arm ran")
+        import registration_order as RO
+        arms = [f"results/prefetch_ceiling/{f}" for f in os.listdir(os.path.join(REPO, "results", "prefetch_ceiling")) if re.match(r"lm_o[12]q[naz]_", f)]
+        self.assertEqual(RO.banked_before(NOTE, arms), [], "registered before any arm ran")
 
 
 if __name__ == "__main__":
