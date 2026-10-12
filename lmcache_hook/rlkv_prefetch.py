@@ -48,6 +48,13 @@ only 24-45 % of the prefetched requests reached admission CPU-resident; 117-274 
       so parallel promoters never overrun it.
   The predictor is itself measured: at admission the rule's pf_note records the predicted and the actual wait.
 
+T154 (2026-10-12, the user: "let's queue pilot 3 after T152"): THE REALIZED DRIVE RATE, on RLKV_PREFETCH_RATE=realized with the levers
+(unset or "read": T152 exactly). T152 priced each fit at R_S, the rate ONE read sees -- and promoted as much as T150 (238 GB per busy arm,
+191 stale): with many reads sharing the drive, a promotion runs far slower than one read. Here the fit, the backlog and the deadline
+re-check use the rate the promotions themselves REALIZE (their bytes over the wall time of their reads, an EMA over completed
+promotions; before RLKV_PREFETCH_REAL_MIN of them, R_S x RLKV_PREFETCH_REAL_BOOT). And the decision note carries the request's wait in
+line at admission (wait_ms=), so the requests the rule loaded can be compared with those it recomputed AFTER their waits.
+
 NOTHING HERE REORDERS, DELAYS OR DROPS A REQUEST. It reads the queue, moves bytes between two tiers of OUR cache while the
 request waits, and leaves the decision to the rule. Default off: RLKV_PREFETCH_AT_ARRIVAL unset installs nothing, and the
 install refuses without the rule (RLKV_SCHED_RULE=1): a prefetch nobody prices is LMCache's own always-load.
@@ -73,6 +80,9 @@ PARALLEL = max(1, int(os.environ.get("RLKV_PREFETCH_PARALLEL", "2")))    # (c) p
 RATE_WINDOW_S = float(os.environ.get("RLKV_PREFETCH_RATE_WINDOW_S", "60"))
 MIN_RATE_ADMITS = 8                                                      # admissions in the window before the rate is trusted
 SEP = "|w="
+RATE_MODE = os.environ.get("RLKV_PREFETCH_RATE", "read")                 # T154: "realized" = the promotions' own rate
+REAL_MIN = int(os.environ.get("RLKV_PREFETCH_REAL_MIN", "4"))            # completed promotions before the realized rate is trusted
+REAL_BOOT = float(os.environ.get("RLKV_PREFETCH_REAL_BOOT", "0.5"))      # before that: R_S times this
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 SENT_KEEP = 4096
@@ -90,7 +100,9 @@ stats = {"pf_on": int(ON),
          "pf_levers": int(LEVERS), "pf_parallel": PARALLEL if LEVERS else 1, "pf_admits_seen": 0, "pf_no_rate": 0,
          "pf_pred_n": 0, "pf_pred_ms_sum": 0, "pf_actual_ms_sum": 0, "pf_abs_err_ms_sum": 0,
          "pf_fit_checked": 0, "pf_skip_no_fit": 0, "pf_skip_no_rate": 0, "pf_trimmed": 0, "pf_skip_late": 0,
-         "pf_backlog_bytes": 0, "pf_backlog_max_bytes": 0}
+         "pf_backlog_bytes": 0, "pf_backlog_max_bytes": 0,
+         # T154, the realized drive rate
+         "pf_rate_realized": int(LEVERS and RATE_MODE == "realized"), "pf_real_samples": 0, "pf_real_mbps": 0}
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
 _pending = {}                              # worker: request id -> {"state", "keys", "bytes", "t"}
 _q = queue.Queue()
@@ -178,6 +190,31 @@ def parse_lid(lid):
     return body, None
 
 
+_real = {"bps": None}
+
+
+def note_realized(nbytes, seconds):
+    """T154: one completed promotion's realized rate (its bytes over the wall time of its reads), folded into an EMA."""
+    if nbytes <= 0 or seconds <= 0:
+        return
+    r = nbytes / seconds
+    with _lock:
+        _real["bps"] = r if _real["bps"] is None else 0.8 * _real["bps"] + 0.2 * r
+        stats["pf_real_samples"] += 1; stats["pf_real_mbps"] = int(_real["bps"] / 1e6)
+
+
+def fit_rate(r_s_bps, mode=None):
+    """The rate a fit is priced at: R_S (T152), or the promotions' realized rate (T154) -- R_S x REAL_BOOT until REAL_MIN samples."""
+    mode = RATE_MODE if mode is None else mode
+    if mode != "realized":
+        return r_s_bps
+    with _lock:
+        n, bps = stats["pf_real_samples"], _real["bps"]
+    if n >= REAL_MIN and bps:
+        return bps
+    return (r_s_bps * REAL_BOOT) if r_s_bps else None
+
+
 def _drive_state():
     """The worker's measured R_S (bytes/s per read) and W_S (s), as the rule prices a load; (None, 0.0) before the first read."""
     try:
@@ -261,8 +298,8 @@ def pf_note(lookup_id, h_c, h_s):
         if ent is None:
             return ""
         t_arr, pred_ms = ent if isinstance(ent, tuple) else (ent, None)
+        actual_ms = int((time.time() - t_arr) * 1000)
         if pred_ms is not None:
-            actual_ms = int((time.time() - t_arr) * 1000)
             stats["pf_pred_n"] += 1; stats["pf_pred_ms_sum"] += pred_ms; stats["pf_actual_ms_sum"] += actual_ms
             stats["pf_abs_err_ms_sum"] += abs(actual_ms - pred_ms)
         if h_c and not h_s:
@@ -273,6 +310,8 @@ def pf_note(lookup_id, h_c, h_s):
             stats["pf_admit_disk_only"] += 1
         else:
             stats["pf_admit_no_hit"] += 1
+    if LEVERS and RATE_MODE == "realized":
+        return " pf=1 wait_ms=%d" % actual_ms                # T154: the wait in line, so loaded and recomputed compare after it
     return " pf=1"
 
 
@@ -341,6 +380,7 @@ def after_prefetch_lookup(engine, lid, hits):
         _q.put((engine, lid, rid, disk_keys))
         return len(disk_keys)
     r_s, w_s = _drive_state()
+    r_s = fit_rate(r_s)                                   # T154: the realized rate when RLKV_PREFETCH_RATE=realized
     sizes = _sizes(engine, disk_keys)
     with _lock:
         stats["pf_fit_checked"] += 1
@@ -413,7 +453,10 @@ def promote(engine, lid, rid, keys, budget=None):
             with _lock:
                 _inflight_alloc[0] += sum(sizes)
         try:
+            t_read = time.monotonic()
             results = list(disk._read_thread_pool.map(disk._load_chunk_into_memory, ok_keys, paths, objs)) if ok_keys else []
+            if ok_keys:
+                note_realized(sum(sz for sz, r in zip(sizes, results) if r is not None), time.monotonic() - t_read)
         except Exception:
             with _lock:
                 _inflight_alloc[0] -= sum(sizes)
@@ -512,6 +555,7 @@ def serve_one(item, now=None):
                 _unpin_lookup(engine, lid)
                 return []
         r_s, w_s = _drive_state()
+        r_s = fit_rate(r_s)
         n = fit_prefix(_sizes(engine, keys), max(0.0, deadline - now), r_s, w_s, 0, frac=1.0) if r_s else len(keys)
         if n == 0:
             with _lock:
@@ -667,6 +711,10 @@ def install_prefetch() -> bool:
               + " (at arrival, when the running set is full or >= %d wait ahead, the hit is looked up and its disk chunks move into "
                 "the CPU tier, pinned until admission; pinned at most %.1f GB of the %.0f GB tier, released after %.0f s; the rule "
                 "prices the hit at admission; nothing reordered)" % (MIN_AHEAD, budget_bytes() / 1024 ** 3, TIER_GB, TTL_S))
+        if LEVERS and RATE_MODE == "realized":
+            _emit("RLKV: PREFETCH REALIZED RATE ACTIVE -- the fit, the backlog and the deadline re-check price a promotion at the rate the "
+                  "promotions realize (an EMA of their bytes over their reads' wall time; R_S x %.2f until %d have completed); the decision "
+                  "note carries the wait in line (T154)" % (REAL_BOOT, REAL_MIN))
         if LEVERS:
             _emit("RLKV: PREFETCH LEVERS ACTIVE -- (a) the hit's disk prefix that fits %.2f of the predicted wait (ahead + 1 over the "
                   "admission rate in the last %.0f s), priced as the rule prices a load (W_S + bytes / R_S); (b) the promotions queued "
