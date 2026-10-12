@@ -205,10 +205,16 @@ class CurrentGaps(unittest.TestCase):
     Q = {t["id"]: t for t in json.load(open(os.path.join(REPO, "data", "task_queue.json")))["tasks"]}
 
     def test_every_in_paper_claim_carries_a_current_gap(self):
+        """10-12 (T157): a gap closed by wording and citation reads "CLOSED IN TEXT (" and names the text that closes it; an
+        OPEN gap still names the queue task that carries its mitigation."""
         for cid, v in self.C.items():
             if v.get("in_paper") in ("core", "support"):
-                self.assertTrue(v.get("gap", "").startswith("OPEN ("), cid)
-                self.assertIn("mitigation (T", v["gap"], cid)
+                gap = v.get("gap", "")
+                self.assertTrue(gap.startswith(("OPEN (", "CLOSED IN TEXT (")), cid)
+                if gap.startswith("OPEN ("):
+                    self.assertIn("mitigation (T", gap, cid)
+                else:
+                    self.assertRegex(gap, r"docs/paper/\S+\.md", cid)
 
     def test_every_mitigation_names_a_queued_task_for_that_claim(self):
         for cid, v in self.C.items():
@@ -225,7 +231,7 @@ class CurrentGaps(unittest.TestCase):
         160 carries the gap's first finding."""
         text = summary_tables.main(150)
         self.assertIn("never-load on Llama-2", text)
-        self.assertIn("mitigation (T157", text)
+        self.assertIn("CLOSED IN TEXT (10-12, T157)", text)            # 10-12: the five supporting gaps T157 closed in text
 
 
 if __name__ == "__main__":
