@@ -905,16 +905,17 @@ T156_ROWS = (("Llama-2, k1", "busy", "+240 [+223, +257]", "267 / 267", "31", "+1
              ("Llama-2, k2", "overloaded", "+264 [+248, +281]", "274 / 256", "10", "+302 [-246, +851]"),
              ("Qwen2.5, k1", "busy", "+249 [+239, +259]", "339 / 313", "21", "+213 [+147, +279]"),
              ("Qwen2.5, k1", "overloaded", "+241 [+232, +250]", "342 / 312", "26", "+19 [-266, +305]"),
-             ("Qwen2.5, k2", "busy, overloaded", "running", "", "", ""))
-T156_VERDICT = "Llama-2 CONFIRMS at both loads, two sessions: a CPU load saves 240 to 264 us per token. Qwen2.5 k1 agrees (+249, +241); k2 running."
+             ("Qwen2.5, k2", "busy", "+248 [+238, +258]", "334 / 319", "21", "+257 [+191, +324]"),
+             ("Qwen2.5, k2", "overloaded", "+251 [+241, +260]", "334 / 319", "20", "+218 [-69, +505]"))
+T156_VERDICT = "CONFIRMS on Llama-2 and Qwen2.5, busy and overloaded, in all four sessions: a CPU load saves 240 to 264 us per token against recomputing."
 T156_CARDS = (("What changed", "Each decision line now carries the request's wait in line up to its admission (admit_ms, on 534 of 534 lines). The saving of a CPU load is read on TTFT minus that wait. The coin loads half of the CPU-resident hits, so the two sides are alike."),
-              ("What it found", "With the wait removed the overloaded interval spans 32 us per token instead of 1,084. A CPU-resident hit loads for 10 to 31 us per token against 267 to 275 to recompute it, busy and overloaded, on both models so far. T149's slower loaded side at overload (472 to 582) was the wait's noise."),
+              ("What it found", "With the wait removed the overloaded interval spans 32 us per token instead of 1,084. A CPU-resident hit loads for 10 to 31 us per token against 267 to 275 to recompute it, busy and overloaded, on both models. T149's slower loaded side at overload (472 to 582) was the wait's noise."),
               ("What it says", "The rule's price for the CPU tier holds under load. The slower loaded requests of the prefetch pilot (T154) came from which requests were loaded, not from the CPU hop: the prefetch's losses sit on the drive's queue."))
 
 
 def fig_21(out):
     s = Svg("Slide 21: the CPU-load term under load, read after the wait (T156) -- what loading a CPU-resident hit saves per token against "
-            "recomputing it, with each request's wait in line removed; one session of four so far (Llama-2 k1)")
+            "recomputing it, with each request's wait in line removed; four sessions on two models, CONFIRMS")
     shead(s, 21, "Loading from the CPU tier stays cheap under load",
           "T156. Every hit CPU-resident, a coin loads half of them; the saving per token read on TTFT minus each request's wait.")
     cols = ((40, "SESSION"), (230, "LOAD"), (400, "SAVED PER TOKEN"), (690, "LOADED / RECOMP."), (880, "CPU LOAD"), (1040, "RAW, T149'S WAY"))
@@ -937,7 +938,7 @@ def fig_21(out):
         card(s, xc, 438, 392, 196, (BLUE, GREEN, AMBER)[k], tint=0.06)
         fit(s, xc + 18, 464, name, 14, right=xc + 380, fill=INK, weight="bold")
         para(s, xc + 18, 488, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
-    takeaway(s, "The CPU hop is cheap even overloaded; removing the wait turned T149's open cell into a tight reading.")
+    takeaway(s, "The CPU hop is cheap even overloaded, on both models: the rule's CPU price holds, and T149's open cells are closed.")
     write(s, out)
 
 
