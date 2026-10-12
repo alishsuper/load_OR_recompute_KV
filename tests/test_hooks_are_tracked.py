@@ -41,5 +41,16 @@ class TheHookIsInTheRepo(unittest.TestCase):
         self.assertTrue(os.access(inst, os.X_OK))
 
 
+    def test_the_suite_timeout_outlasts_the_suite(self):
+        """10-12 00:36: the full suite (3,551 tests, ~880-900 s on a quiet box) was killed at the hook's 900 s and the kill read as
+        "tests red" -- a serving-path commit could no longer pass at all. The hook allows at least what the chain gate allows."""
+        import re
+        hook = open(TRACKED).read()
+        gate = open(os.path.join(REPO, "tools", "chain_gate.sh")).read()
+        h = int(re.search(r"out=\$\(timeout (\d+) \.venv/bin/python3 -m unittest \$SEL", hook).group(1))
+        g = int(re.search(r"timeout (\d+) \.venv/bin/python3 -m unittest discover -s tests", gate).group(1))
+        self.assertGreaterEqual(h, g)
+
+
 if __name__ == "__main__":
     unittest.main()
