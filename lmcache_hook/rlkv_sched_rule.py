@@ -50,6 +50,13 @@ STATS_PERIOD_S = float(os.environ.get("RLKV_SCHED_STATS_PERIOD_S", "30"))
 CHUNK = int(os.environ.get("RLKV_LMCACHE_CHUNK_TOKENS", "256"))
 P_FALLBACK_US = float(os.environ.get("RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "300"))
 COIN = float(os.environ.get("RLKV_SCHED_COIN", "0"))          # T136: P(load) per hit; 0 = off (see coin_loads)
+# T155 step b (10-12): the probe. A rule that declines every disk hit stops measuring the drive -- its rate and the finished-load wait
+# are averages of COMPLETED loads, and nothing completes -- so after a co-tenant's writes stop it stays a never-load arm (T108's trap).
+# With PROBE_S > 0, a hit with a disk part that the rule would decline loads its CPU part and ONE disk chunk instead, when the rule's
+# last disk sample is older than PROBE_S and no probe went out in the last PROBE_S: one chunk (14 MB on Qwen2.5) costs about 0.36 s
+# beside a writer at full speed (T155a: 39 MB/s) and a few ms without. 0 = off (every arm before T155b).
+PROBE_S = float(os.environ.get("RLKV_SCHED_PROBE_S", "0"))
+_probe = {"last": 0.0}
 COIN_SEED = os.environ.get("RLKV_SCHED_COIN_SEED", "136")
 # T92 (10-08): the coin's share of loads ALTERNATES by request index in blocks -- "<block>:<p_high>:<p_low>", e.g. "50:0.9:0.1":
 # requests 0-49 load with P 0.9, 50-99 with 0.1, 100-149 with 0.9 ... The requests the coin RECOMPUTES then sit among many loads in
@@ -67,6 +74,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_p_small_skipped": 0, "sched_p_sample_last_us": 0, "sched_p_sample_max_us": 0,
          "sched_r_c_fallback": 0,
          "sched_coin_on": int(ON and COIN > 0), "sched_coin_load": 0, "sched_coin_rec": 0,
+         "sched_probe": 0,                                       # T155b: one-chunk probes sent (0 unless RLKV_SCHED_PROBE_S > 0)
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
@@ -189,6 +197,7 @@ def _p_observe(scheduler_output, now):
             reqs.pop(rid, None)
     _p["last_t"] = now
 _rates = {"C": None, "S": None, "bytes_per_chunk": None}
+_rates_ts = {"C": None, "S": None}                             # T155b: when each tier's rate last took a sample (wall clock)
 _lookups = {}                              # worker: lookup_id -> [hits_tok, hC, hS, ts]
 
 
@@ -276,7 +285,7 @@ def _path(rank):
 def publish(rank):
     """Worker: write this rank's rates and its recent lookups, atomically."""
     rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": _rates["S"],
-           "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "lookups": _lookups}
+           "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "s_ts": _rates_ts["S"], "lookups": _lookups}
     p = _path(rank); tmp = "%s.%d.tmp" % (p, os.getpid())
     with open(tmp, "w") as fh:
         json.dump(rec, fh)
@@ -309,10 +318,19 @@ def read_split(lookup_id, now=None):
         if best is None or ent[0] < best[0]:
             best = ent
             rates = {"r_c_bps": rec.get("r_c_bps"), "r_s_bps": rec.get("r_s_bps"),
-                     "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s")}
+                     "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s"), "s_ts": rec.get("s_ts")}
     if best is None:
         return None
     return best[0], best[1], best[2], rates
+
+
+def probe_due(s_ts, now, last, probe_s):
+    """T155b: True when the rule's last disk sample (s_ts; None = never) is older than probe_s AND no probe went out in the last
+    probe_s seconds. probe_s <= 0 = never."""
+    if probe_s <= 0:
+        return False
+    stale = s_ts is None or (now - float(s_ts)) > probe_s
+    return stale and (now - last) > probe_s
 
 
 def _gate_wait_s():
@@ -329,6 +347,8 @@ def _note_rate(tier, nbytes, dt, nkeys):
         return
     r = nbytes / dt
     _rates[tier] = r if _rates[tier] is None else 0.9 * _rates[tier] + 0.1 * r
+    if tier in _rates_ts:
+        _rates_ts[tier] = time.time()
     if nkeys:
         bpc = nbytes / nkeys
         _rates["bytes_per_chunk"] = bpc if _rates["bytes_per_chunk"] is None else 0.9 * _rates["bytes_per_chunk"] + 0.1 * bpc
@@ -411,6 +431,14 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                 stats["sched_coin_load" if heads else "sched_coin_rec"] += 1
                 if blk:
                     stats["sched_coin_%s_%s" % (blk.lower(), "load" if heads else "rec")] += 1
+        if PROBE_S > 0 and COIN <= 0 and h_s and cls in ("recompute", "cpu"):
+            now_p = time.time()
+            if probe_due(rates.get("s_ts"), now_p, _probe["last"], PROBE_S):
+                # load the CPU prefix and ONE disk chunk: a fresh disk sample at the cost of one chunk, not a whole hit
+                cut = min(hits_beyond, ((h_c or 0) + 1) * CHUNK); cls = "cpu"; decision = "probe"
+                _probe["last"] = now_p
+                with _lock:
+                    stats["sched_probe"] += 1
         with _lock:
             stats["sched_decisions"] += 1
             if tie:
@@ -641,6 +669,9 @@ def install_sched_rule() -> bool:
     except Exception as exc:  # noqa: BLE001
         _emit("RLKV: SCHED RULE could not wrap the scheduler side (%r) -- the decision stays LMCache's own" % (exc,))
 
+    if wrapped and PROBE_S > 0 and COIN <= 0:
+        _emit("RLKV: SCHED PROBE ACTIVE probe_s=%g -- a disk hit the rule would decline loads one disk chunk when its last disk "
+              "sample is older than that (T155b)" % PROBE_S)
     if wrapped and COIN > 0:
         _emit("RLKV: SCHED COIN MODE ACTIVE p_load=%.2f seed=%s -- each hit is loaded whole or recomputed whole by a coin keyed "
               "on the request; the rule prices every hit and logs what it would have chosen, it does not choose" % (COIN, COIN_SEED))
