@@ -66,7 +66,9 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # 10-13 01:20: T156, the CPU-load term under load read after the wait -- one session so far (Llama-2 k1).
           21: ("21_cpu_load_term_after_the_wait", "the CPU-load term, after the wait"),
           # 10-13 12:25: T155 step b, the rule against both fixed policies on a drive whose state changes -- session o3 (o4 running).
-          22: ("22_the_rule_follows_the_drive", "the rule on a changing drive")}
+          22: ("22_the_rule_follows_the_drive", "the rule on a changing drive"),
+          # 10-13 16:25: T158, the GPU-hit term under overload read after the wait -- the last open cell of the five-term table.
+          23: ("23_gpu_hit_term_after_the_wait", "the GPU-hit term, after the wait")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -89,7 +91,9 @@ T155AREG = "docs/notes/t155a_cotenant_probe_2026-10-12.md"    # its registration
 T156R = RN + "t156_result_2026-10-13.md"                      # 10-13: T156, the CPU-load term after the wait (filled per session)
 T156REG = "docs/notes/t156_cpu_term_after_the_wait_2026-10-12.md"   # its registration
 T155BR = RN + "t155b_result_2026-10-13.md"                    # 10-13: T155 step b, the co-tenant phases (filled per session)
-T155BREG = "docs/notes/t155b_cotenant_phases_2026-10-12.md"   # its registration and its amendment     # its registration: the loads, B, requests per arm, the bar
+T155BREG = "docs/notes/t155b_cotenant_phases_2026-10-12.md"   # its registration and its amendment
+T158R = RN + "t158_result_2026-10-13.md"                      # 10-13: T158, the GPU-hit term after the wait (filled per session)
+T158REG = "docs/notes/t158_gpu_hit_after_the_wait_2026-10-13.md"    # its registration     # its registration: the loads, B, requests per arm, the bar
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -107,7 +111,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "19_supporting_claims_closed_in_text": [T157T, DRIVE12],
            "20_a_cotenant_flips_the_drive": [T155AR, T155AREG],
            "21_cpu_load_term_after_the_wait": [T156R, T156REG, T149R],
-           "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR]}
+           "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR],
+           "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T156R]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -991,10 +996,51 @@ def fig_22(out):
     write(s, out)
 
 
+# ====================================================================== 23: the GPU-hit term under overload, after the wait (T158)
+# Values from results/notes/t158_result_2026-10-13.md; the rows still running read "running" and fill as each session banks.
+T158_ROWS = (("Llama-2, a7", "+251 [+243, +259]", "270 / 230", "+164 [-130, +458]"),
+             ("Llama-2, a8", "running", "", ""),
+             ("Qwen2.5, a7", "running", "", ""),
+             ("Qwen2.5, a8", "running", "", ""))
+T158_VERDICT = "One session of four so far. Llama-2 a7: a GPU-cache hit saves 251 us per cached token at overload, after the wait."
+T158_CARDS = (("What changed", "The GPU-hit arms do not run the rule, so an accounting-only admit log prints each request's wait at its admission and changes nothing (61 of 61 lines carried a real wait, median 16,373 ms). Hit twins against miss twins are read on TTFT minus that wait."),
+              ("What it found", "With the wait removed the overloaded interval spans 16 us per cached token instead of 588: a GPU hit saves 251 us per cached token even with the engine overloaded. T149's raw reading of the same cell ran from a loss to a large saving."),
+              ("What it closes", "The last open cell of the five-term table. With T156 (a CPU load saves 240 to 264 us per token under load), every term is now measured at every state, none assumed free, once the other three sessions agree."))
+
+
+def fig_23(out):
+    s = Svg("Slide 23: the GPU-hit term under overload, read after the wait (T158) -- what a hit in vLLM's own prefix cache saves per cached "
+            "token against recomputing it, with each request's wait in line removed; one session of four so far (Llama-2 a7)")
+    shead(s, 23, "A GPU-cache hit stays cheap under overload",
+          "T158. Never-load, the prefix cache on, a coin in the prompt (half the twins hit); the saving read on TTFT minus each request's wait.")
+    cols = ((40, "SESSION"), (300, "SAVED PER CACHED TOKEN"), (640, "HIT / MISS TWINS"), (900, "RAW, T149'S WAY"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (sess, g, n, raw) in enumerate(T158_ROWS):
+        y = 164 + i * 36
+        fit(s, 40, y, sess, 14, right=296, fill=INK, weight="bold")
+        fit(s, 300, y, g, 15, right=636, fill=GREEN if g.startswith("+") else MUTED, weight="bold")
+        fit(s, 640, y, n, 14, right=896, fill=INK); fit(s, 900, y, raw, 13, right=1240, fill=MUTED)
+        s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
+    fit(s, 40, 330, "Saved per cached token: miss minus hit twins, us, after each request's wait, 95 % interval. Raw: the same on TTFT, wait included. Overloaded: up to 32 offered, B = 4, 1,000 requests.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 346, "The bar, registered before the run: CONFIRMS if the saving's interval lies wholly above 0 in every valid session (two per model); REFUTES if wholly below.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 368, T158_VERDICT, 13, right=1240, fill=INK, weight="bold")
+    for k, (name, text) in enumerate(T158_CARDS):
+        xc = 40 + k * 404
+        card(s, xc, 388, 392, 220, (BLUE, GREEN, AMBER)[k], tint=0.06)
+        fit(s, xc + 18, 416, name, 14, right=xc + 380, fill=INK, weight="bold")
+        para(s, xc + 18, 440, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
+    takeaway(s, "Removing the wait reads the last open cell: in the first session a GPU-cache hit saves about 250 us per cached token overloaded.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
-              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22)])
+              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
