@@ -380,8 +380,9 @@ def fig_05(out):
             (650, GREEN, "PROPOSITION 2: WHETHER TO CHECK AND DECIDE",
              [("T118, T131, T133", "the rule against LMCache's fixed threshold (K = 4096), five Llama-2 sessions; Qwen2.5 ties; the decision's own cost per request", "slide 9"),
               ("T133, T139, T97", "the rule on three workloads: two-document prompts, conversations and the production trace, busy and overloaded", "slide 10"),
-              ("T146", "the rule beside the best fixed policy (never load), four sessions, both models, busy and overloaded", "slide 11")],
-             "Found: deciding beats the fixed threshold where the two paths are far apart (Llama-2 overloaded) and ties where they are close; it ties never-load on Llama-2 and beats it by seconds on Qwen2.5."))
+              ("T146", "the rule beside the best fixed policy (never load), four sessions, both models, busy and overloaded", "slide 11"),
+              ("T155", "the rule on a drive whose state changes: a second writer half of each arm, Qwen2.5, against both fixed policies", "slide 22")],
+             "Found: deciding beats the fixed threshold where the paths are far apart and ties where they are close; on a dedicated drive it ties the best fixed policy, on a shared one it beats both."))
     for x0, c, title, rows, found in cols:
         card(s, x0, 120, 590, 470, c, tint=0.05)
         label(s, x0 + 18, 148, title, MUTED, size=10, right=x0 + 580)
@@ -396,7 +397,7 @@ def fig_05(out):
     para(s, 40, 626, wrap("Every experiment was registered before it ran, with its pass and fail conditions; every figure's numbers are in its banked note. "
                           "What one load costs the others (T92, T151) and the prefetch during the wait (T150, T152, T154) follow later in this deck.", 12, 1196),
          size=12, lh=18, right=1240)
-    takeaway(s, "Two propositions, eight registered experiments, two models: the crossing moves with the state, and deciding pays where the gap is.")
+    takeaway(s, "Two propositions, each tested by registered experiments on two models: the crossing moves with the state, and deciding pays where the gap is.")
     write(s, out)
 
 
