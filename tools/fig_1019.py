@@ -64,7 +64,9 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # 10-12 23:05: T155 step a, the co-tenant probe (no engine) -- the drive's state flips the faster path for Qwen2.5.
           20: ("20_a_cotenant_flips_the_drive", "a co-tenant writer, measured"),
           # 10-13 01:20: T156, the CPU-load term under load read after the wait -- one session so far (Llama-2 k1).
-          21: ("21_cpu_load_term_after_the_wait", "the CPU-load term, after the wait")}
+          21: ("21_cpu_load_term_after_the_wait", "the CPU-load term, after the wait"),
+          # 10-13 12:25: T155 step b, the rule against both fixed policies on a drive whose state changes -- session o3 (o4 running).
+          22: ("22_the_rule_follows_the_drive", "the rule on a changing drive")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -85,7 +87,9 @@ DRIVE12 = RN + "drive_probe_2026-10-12.md"                    # the two drive pr
 T155AR = RN + "t155a_probe_result_2026-10-12.md"              # 10-12: T155 step a, the co-tenant probe (PASS)
 T155AREG = "docs/notes/t155a_cotenant_probe_2026-10-12.md"    # its registration
 T156R = RN + "t156_result_2026-10-13.md"                      # 10-13: T156, the CPU-load term after the wait (filled per session)
-T156REG = "docs/notes/t156_cpu_term_after_the_wait_2026-10-12.md"   # its registration     # its registration: the loads, B, requests per arm, the bar
+T156REG = "docs/notes/t156_cpu_term_after_the_wait_2026-10-12.md"   # its registration
+T155BR = RN + "t155b_result_2026-10-13.md"                    # 10-13: T155 step b, the co-tenant phases (filled per session)
+T155BREG = "docs/notes/t155b_cotenant_phases_2026-10-12.md"   # its registration and its amendment     # its registration: the loads, B, requests per arm, the bar
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -102,7 +106,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "18_prefetch_pilot_3_realized_rate": [T154R, T154REG, T152R],
            "19_supporting_claims_closed_in_text": [T157T, DRIVE12],
            "20_a_cotenant_flips_the_drive": [T155AR, T155AREG],
-           "21_cpu_load_term_after_the_wait": [T156R, T156REG, T149R]}
+           "21_cpu_load_term_after_the_wait": [T156R, T156REG, T149R],
+           "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -942,10 +947,52 @@ def fig_21(out):
     write(s, out)
 
 
+# ====================================================================== 22: the rule on a drive whose state changes (T155 step b)
+# Values from results/notes/t155b_result_2026-10-13.md; session o4's rows read "running" until it banks.
+T155B_ROWS = (("o3", "never-load", "6,159", "7,322", "6,740"),
+              ("o3", "always-load (as shipped)", "19,497", "4,444", "11,970"),
+              ("o3", "the rule + probe", "6,273", "4,617", "5,444"),
+              ("o4", "all three arms", "running", "", ""))
+T155B_VERDICT = "One session of two: the rule is 1,297 ms ahead of the better fixed policy (bar \u2212300) and 6,544 ms ahead of LMCache as shipped."
+T155B_CARDS = (("The design", "Qwen2.5, the busy load, the page cache evicted. A second writer at full speed runs on the tier's drive for requests 250 to 499 and 750 to 999 of every arm, the quiet drive between. Three arms: never-load, always-load (LMCache as shipped), the rule with a one-chunk probe."),
+               ("No fixed policy is right", "On the quiet drive always-load is 2,878 ms faster than never-load; with the writer on it is 13,338 ms slower, because each slow load blocks the engine. Never-load is the better fixed policy over the arm (6,740 against 11,970 ms)."),
+               ("The rule follows the drive", "With the writer on it lands next to never-load (6,273 against 6,159 ms): 259 recompute, 130 CPU part, 38 probes. On the quiet drive it lands next to always-load (4,617 against 4,444): 170 load all, 140 CPU part. The probe brings it back after each writer phase."))
+
+
+def fig_22(out):
+    s = Svg("Slide 22: the rule against both fixed policies on a drive whose state changes (T155 step b) -- mean TTFT per arm in the "
+            "writer's phases and the quiet ones, Qwen2.5 at the busy load; one session of two (o3)")
+    shead(s, 22, "On a shared drive, the rule beats both fixed policies: one session in",
+          "T155 step b. Qwen2.5 on one RTX 3090, a second writer on the tier's drive half of each arm. Mean TTFT per request, ms.")
+    cols = ((40, "SESSION"), (150, "ARM"), (470, "WRITER ON"), (700, "QUIET DRIVE"), (930, "WHOLE ARM"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (sess, arm, on, off, whole) in enumerate(T155B_ROWS):
+        y = 164 + i * 38
+        rule = arm.startswith("the rule")
+        fit(s, 40, y, sess, 15, right=146, fill=INK, weight="bold"); fit(s, 150, y, arm, 15, right=466, fill=INK, weight="bold" if rule else None)
+        for x, v, r in ((470, on, 696), (700, off, 926), (930, whole, 1240)):
+            fit(s, x, y, v, 15, right=r, fill=(GREEN if rule else INK) if v and v[0].isdigit() else MUTED, weight="bold" if rule else None)
+        s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
+    fit(s, 40, 330, "The rule minus never-load, per request joined by id: -1,294 [-1,475, -1,114] ms; minus always-load: -6,544 [-7,159, -5,930] ms (998 requests each).",
+        12, right=1240, fill=INK)
+    fit(s, 40, 350, "The bar, registered before the run: CONFIRMS if the rule minus the better fixed policy < \u2212300 ms in every valid session (two); REFUTES if \u2265 \u2212300 in every one.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 372, T155B_VERDICT, 13, right=1240, fill=INK, weight="bold")
+    for k, (name, text) in enumerate(T155B_CARDS):
+        xc = 40 + k * 404
+        card(s, xc, 392, 392, 236, (BLUE, AMBER, GREEN)[k], tint=0.06)
+        fit(s, xc + 18, 420, name, 14, right=xc + 380, fill=INK, weight="bold")
+        para(s, xc + 18, 444, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
+    takeaway(s, "In session o3, reading the drive at the hit beat both fixed policies: the rule took the faster path in each phase.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
-              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21)])
+              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
