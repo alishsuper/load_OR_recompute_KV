@@ -408,6 +408,15 @@ def _judge(arm, text, n, lmcache=False):
                  f"{_max_counter(text, 'sched_r_c_fallback') or 0} decision(s)")
         elif sd > 0:
             fail(f"a CONTROL arm shows sched_decisions={sd}: the scheduler-side rule is acting under a control's name")
+        # T158 (10-13): the accounting-only admit log -- an arm that carries it is read after the wait; lines reading -1 (or none)
+        # mean vLLM's arrival time never reached the hook and there is nothing to subtract.
+        if "ADMIT LOG ACTIVE" in text:
+            aw = [int(x) for x in re.findall(r"RLKV-ADMIT req=\S+ admit_ms=(-?\d+)", text)]
+            known = [x for x in aw if x >= 0]
+            med = sorted(known)[len(known) // 2] if known else -1
+            good = bool(aw) and len(known) >= 0.95 * len(aw) and 0 <= med <= 600000
+            (ok if good else fail)(f"the admit log carries the wait in line: {len(known)} of {len(aw)} lines read admit_ms >= 0, median {med:,} ms"
+                                   + ("" if good else " -- nothing to subtract; T158's after-the-wait reading needs it"))
         # T150 (10-09): prefetch during the wait, keyed on its banner. The failure mode is every treatment's: present but not
         # acting. Under load the scheduler must have looked up at arrival, the workers must have promoted disk chunks into the
         # CPU tier, and a prefetched request must have been admitted with its hit CPU-resident. A control that carries prefetch

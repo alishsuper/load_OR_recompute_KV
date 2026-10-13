@@ -38,6 +38,14 @@ if os.environ.get("RLKV_SCHED_RULE", "0") == "1":
         rlkv_sched_rule.install_sched_rule()
     except Exception as exc:  # noqa: BLE001
         print(f"RLKV: SCHED RULE install FAILED ({exc!r}); the decision stays LMCache's own", flush=True)
+if os.environ.get("RLKV_ADMIT_LOG", "0") == "1":
+    # T158 (10-13): accounting only -- each admission attempt prints the request's wait in line; installed AFTER the rule, which
+    # makes it a no-op where the rule runs (the rule's decision line already carries admit_ms).
+    try:
+        import rlkv_sched_rule
+        rlkv_sched_rule.install_admit_log()
+    except Exception as exc:  # noqa: BLE001
+        print(f"RLKV: ADMIT LOG install FAILED ({exc!r}); the arm carries no admit_ms lines", flush=True)
 if os.environ.get("RLKV_PREFETCH_AT_ARRIVAL", "0") == "1":
     # T150 (10-09): prefetch during the wait -- installed AFTER the rule (its worker wrap must be the outer one, and the install
     # refuses without the rule: a prefetch nobody prices is LMCache's own always-load under a treatment's name).

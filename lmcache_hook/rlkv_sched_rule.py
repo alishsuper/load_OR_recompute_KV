@@ -491,6 +491,41 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
 
 
 # ------------------------------------------------------------------------------------------------------------ install
+def install_admit_log() -> bool:
+    """T158 (10-13): ACCOUNTING ONLY. Each admission attempt prints the request's wait in line up to that attempt:
+        RLKV-ADMIT req=<request id> admit_ms=<ms>      (-1 when the request carries no arrival time)
+    and returns LMCache's own answer unchanged -- nothing here decides, loads or declines. For arms that do not run the rule (the
+    GPU-hit cells: never-load, the coin in the prompt), so their TTFT can be read after the wait as T156 read the CPU term. Where
+    the rule is installed its decision line already ends in admit_ms, and this does not install (no double wrap)."""
+    try:
+        from lmcache.integration.vllm.vllm_v1_adapter import LMCacheConnectorV1Impl as Impl
+    except Exception as exc:  # noqa: BLE001
+        _emit("RLKV: ADMIT LOG install FAILED (%r) -- no admit_ms lines in this arm" % (exc,))
+        return False
+    if Impl.__dict__.get("_rlkv_sched", False):
+        _emit("RLKV: ADMIT LOG not installed: the rule is, and its decision line already carries admit_ms")
+        return False
+    if Impl.__dict__.get("_rlkv_admit", False):
+        return True
+    real = Impl.get_num_new_matched_tokens
+
+    def get_num_new_matched_tokens(self, request, num_computed_tokens):
+        try:
+            return real(self, request, num_computed_tokens)
+        finally:
+            try:
+                _emit("RLKV-ADMIT req=%s admit_ms=%d" % (getattr(request, "request_id", "?"),
+                                                           admit_ms(getattr(request, "arrival_time", None))))
+            except Exception:  # noqa: BLE001 -- a note must never break an admission
+                pass
+
+    Impl.get_num_new_matched_tokens = get_num_new_matched_tokens
+    Impl._rlkv_admit = True
+    _emit("RLKV: ADMIT LOG ACTIVE -- accounting only: each admission attempt prints the request's wait in line (admit_ms); "
+          "nothing decides (T158)")
+    return True
+
+
 def install_sched_rule() -> bool:
     """Wrap what this process has. Returns True if anything was wrapped. Never raises into the host."""
     if not ON:
