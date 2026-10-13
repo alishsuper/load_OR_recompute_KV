@@ -4,7 +4,9 @@
 # never-load, LMCache as shipped, the rule + the one-chunk probe. Chained behind T156: waits on "=== T156 FINISHED" or its NOT RUN
 # in logs/t156_launch.log. Then the quiet point, merges t155b (the probe in lmcache_hook/rlkv_sched_rule.py, the co-tenant driver,
 # the runner and its generator, the reader, the registration, the tests) with its tests on the merged tree, the gate with its
-# responder, and two sessions: o1 (cells forward) and o2 (reverse). Registered in docs/notes/t155b_cotenant_phases_2026-10-12.md.
+# responder, and two sessions: o3 (cells forward) and o4 (reverse). Registered in docs/notes/t155b_cotenant_phases_2026-10-12.md.
+# 10-13 08:30: o1 was VOIDED by a driver defect (one writer phase of two; see the note's amendment) -- the rerun is o3 / o4, new names
+# because tools/arm_banked.sh skips a cell whose file exists.
 #
 # NOT NAMED t155b_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
 MAIN=/home/alisher/RL_KV
@@ -70,12 +72,12 @@ fi
 [ -s data/workload/hiloc4800/requests.jsonl ] || stop "data/workload/hiloc4800/requests.jsonl is missing"
 [ -f "$RUNNER" ] || stop "$RUNNER is not on the tree"
 # session names must be unused ON THIS DRIVE: tools/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
-for A in lm_o1qn_s8b4 lm_o1qa_s8b4 lm_o1qz_s8b4 lm_o2qn_s8b4 lm_o2qa_s8b4 lm_o2qz_s8b4; do
+for A in lm_o3qn_s8b4 lm_o3qa_s8b4 lm_o3qz_s8b4 lm_o4qn_s8b4 lm_o4qa_s8b4 lm_o4qz_s8b4; do
   [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T155B_RESUME ] && stop "results/prefetch_ceiling/$A.json exists -- the session name is taken (logs/T155B_RESUME to resume)"
 done
 refused() {
   say "REFUSED by chain_gate: T155b is NOT started"
-  [ -f logs/ARM_ALERT ] || echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') t155b the co-tenant phases (o1 forward, o2 reverse)" > logs/ARM_ALERT
+  [ -f logs/ARM_ALERT ] || echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') t155b the co-tenant phases (o3 forward, o4 reverse)" > logs/ARM_ALERT
   echo "=== T155B NOT RUN: the chain gate refused ===" >> "$LOG"; exit 1
 }
 # THE RESPONDER (the 09-25 lesson): a RED suite is answered once -- each red module re-run ALONE; if every one passes alone, the
@@ -93,9 +95,9 @@ if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   say "every red module passes alone (a flaky test) -- the alert is set aside and the gate runs once more"
   tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
 fi
-say "gate passed; the co-tenant phases: o1 (cells forward) then o2 (cells reverse), Qwen2.5, the busy load"
+say "gate passed; the co-tenant phases: o3 (cells forward) then o4 (cells reverse), Qwen2.5, the busy load"
 RC_ALL=0
-for SESSION in "o1 forward" "o2 reverse"; do
+for SESSION in "o3 forward" "o4 reverse"; do
   set -- $SESSION; SFX=$1; ORDER=$2
   [ -f logs/T155B_HOLD ] && { say "logs/T155B_HOLD appeared before $SFX -- stopping the chain here"; break; }
   if [ -f logs/ARM_ALERT ]; then say "ARM_ALERT appeared before $SFX -- stopping: $(head -c 160 logs/ARM_ALERT)"; RC_ALL=1; break; fi
@@ -104,7 +106,7 @@ for SESSION in "o1 forward" "o2 reverse"; do
   say "session $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "both sessions: tools/t155_analysis.py lm_o1 lm_o2"
-.venv/bin/python3 tools/t155_analysis.py lm_o1 lm_o2 >> "$LOG" 2>&1 || say "the two-session analysis did not complete"
+say "both sessions: tools/t155_analysis.py lm_o3 lm_o4"
+.venv/bin/python3 tools/t155_analysis.py lm_o3 lm_o4 >> "$LOG" 2>&1 || say "the two-session analysis did not complete"
 echo "=== T155B FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

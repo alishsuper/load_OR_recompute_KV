@@ -86,7 +86,7 @@ def swap_line(prefix, new):
     idx = [i for i, l in enumerate(out) if l.startswith(prefix)]
     assert len(idx) == 1, (prefix, idx); out[idx[0]] = new
 swap_line('PREFETCH_ENV="', 'PROBE_ENV="RLKV_SCHED_PROBE_S=15"                                # T155b: the one-chunk probe, every 15 s at most\n'
-          'COTENANT_PH=250; COTENANT_MAX_GB=600; COTENANT_FOOT_GB=100     # T155b: phases of 250 completions; each writer start capped; its footprint')
+          'COTENANT_PH=250; COTENANT_MAX_GB=1500; COTENANT_FOOT_GB=100    # T155b: phases of 250 completions; each writer PHASE capped (10-13: 600 cut phase 1 short)')
 swap_line('ENV_N="', 'ENV_N="$TIMERS_ENV $MINRET_ENV"; ENV_A="$TIMERS_ENV"; ENV_Z="$TIMERS_ENV $MEASURE_ENV_Q $RULE_ENV $PROBE_ENV"')
 swap_line('LIST="', 'LIST="${LMP}qn_s8b4|4|stoch_a|hiloc4800|1000|N ${LMP}qa_s8b4|4|stoch_a|hiloc4800|1000|A ${LMP}qz_s8b4|4|stoch_a|hiloc4800|1000|Z"')
 swap_line('    *lw_*)', '''    *qa_*) say "    ALWAYS-LOAD (LMCache as shipped): rule banners=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 0) probe banners=$(grep -c 'SCHED PROBE ACTIVE' "$SL" 2>/dev/null) (MUST be 0) min_retrieve_tokens=$(kconf "$SL") (MUST NOT be $K_TOKENS)";;''')

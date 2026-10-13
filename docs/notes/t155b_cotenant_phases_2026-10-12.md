@@ -36,7 +36,7 @@ it would stay a never-load arm (T108's trap). With the probe, a disk hit the rul
 chunk when the rule's last disk sample is older than 15 s, at most once per 15 s: 14 MB, about 0.36 s beside the writer and a few
 ms without. The decision line reads class=probe.
 
-**Sessions.** o1 (cells forward: qn, qa, qz) and o2 (reverse). About 2.5 to 3 hours each; the always-load arm stalls while the
+**Sessions.** o1 (cells forward: qn, qa, qz) and o2 (reverse); after the amendment below, o3 and o4. About 2.5 to 3 hours each; the always-load arm stalls while the
 writer runs (LMCache 0.5.4's retrieve blocks the engine), so it may run longer.
 
 ## The verdict (fixed now)
@@ -68,3 +68,17 @@ rule and the probe banners.
 About 6 engine hours. The writer adds up to about 1.2 TB per arm (two starts, each capped at 600 GB), up to about 7 TB over
 two sessions on a drive at 94 % of its rated wear with about 61 TB to its rated limit; the user's rule: run until the drive's
 measurements say stop.
+
+## Amendment, 2026-10-13 08:30 (before any rerun arm; the bar and the arms unchanged)
+
+**Session o1 is VOID.** Its first two arms (never-load, as shipped) each ran ONE writer phase instead of two: the writer was capped
+at 600 GB per start, the first writer phase on Qwen2.5 lasted longer than ten minutes at about 1 GB/s, so the writer stopped by
+its cap inside that phase, and the driver then refused to restart it for the rest of the arm. Both arms failed their
+verification ("the co-tenant did not run as registered -- not banked"), as designed; the run was stopped in the cool-down before
+the rule's arm (logs/T155B_HOLD, the runner stopped with no engine alive), and session o2 never started. What o1 showed is
+reported as void, not as a result.
+
+**The fix** (tools/cotenant_phases.sh, tested): the cap is per writer PHASE, 1,500 GB, and a writer capped in one phase is not
+restarted within that phase but the next writer phase starts a fresh one. **The rerun** is sessions o3 (forward) and o4
+(reverse): new names, because tools/arm_banked.sh skips a cell whose file exists. Everything else stands as registered above.
+Drive cost: up to about 1.5 TB per writer phase, two per arm; the user's rule: run until the drive's measurements say stop.

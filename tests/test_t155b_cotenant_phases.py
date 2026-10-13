@@ -52,24 +52,25 @@ class TheRunner(unittest.TestCase):
 
 
 class TheDriver(unittest.TestCase):
-    def test_on_in_the_second_phase_capped_not_restarted_and_cleaned(self):
+    def test_on_in_each_writer_phase_capped_within_a_phase_and_cleaned(self):
+        """10-13: a writer capped in one phase is not restarted in THAT phase, and the next writer phase starts a fresh one
+        (the first version blocked it for the whole arm: T155b's session o1 ran one writer phase of two and was voided)."""
         d = tempfile.mkdtemp(dir=os.path.expanduser("~"))
         try:
             feed, log, w = os.path.join(d, "feed"), os.path.join(d, "log"), os.path.join(d, "w")
             open(feed, "w").close()
             p = subprocess.Popen(["bash", os.path.join(REPO, D), feed, log, w, "2", "0.02"], cwd=REPO)
             time.sleep(2)
-            with open(feed, "a") as fh:
-                fh.write("a\nb\n")
-            time.sleep(6)
-            with open(feed, "a") as fh:
-                fh.write("c\nd\n")
-            time.sleep(3)
+            for lines, wait in (("a\nb\n", 6), ("c\nd\n", 3), ("e\nf\n", 6)):       # -> on (capped), off, on again
+                with open(feed, "a") as fh:
+                    fh.write(lines)
+                time.sleep(wait)
             p.terminate(); p.wait(timeout=30)
             t = open(log).read()
             self.assertIn("COTENANT ON at feed 2", t)
-            self.assertIn("STOPPED BY ITSELF", t)
-            self.assertEqual(t.count("COTENANT ON"), 1, "a capped writer is not restarted in the same arm")
+            self.assertIn("COTENANT ON at feed 6", t, "the second writer phase starts a fresh writer")
+            self.assertEqual(t.count("STOPPED BY ITSELF"), 2)
+            self.assertEqual(t.count("COTENANT ON"), 2, "a capped writer is not restarted within its own phase")
             self.assertIn("DRIVER END", t)
             self.assertEqual(os.listdir(w) if os.path.isdir(w) else [], [])
         finally:

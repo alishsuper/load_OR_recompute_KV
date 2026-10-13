@@ -67,7 +67,7 @@ MEASURE_ENV_Q="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure 
 RULE_ENV="RLKV_SCHED_RULE=1 RLKV_SCHED_TIE_FRAC=0.10 RLKV_SCHED_STALE_S=60"     # T117: the decision, in the scheduler; ties load less
 MINRET_ENV="LMCACHE_MIN_RETRIEVE_TOKENS=$K_TOKENS"       # LMCache's OWN knob above every hit; nothing of ours decides in that arm
 PROBE_ENV="RLKV_SCHED_PROBE_S=15"                                # T155b: the one-chunk probe, every 15 s at most
-COTENANT_PH=250; COTENANT_MAX_GB=600; COTENANT_FOOT_GB=100     # T155b: phases of 250 completions; each writer start capped; its footprint
+COTENANT_PH=250; COTENANT_MAX_GB=1500; COTENANT_FOOT_GB=100    # T155b: phases of 250 completions; each writer PHASE capped (10-13: 600 cut phase 1 short)
 CONC_CAP=64                       # a CAP, never the load: the schedule sets the in-flight count per request index
 for S in stoch_a stoch_a_w32; do
   [ -f "data/sched/$S.json" ] || { say "ABORT: data/sched/$S.json is missing"; exit 1; }

@@ -32,11 +32,11 @@ class TheLauncher(unittest.TestCase):
 
     def test_two_sessions_on_unused_names_and_the_reading(self):
         t = _read()
-        self.assertIn('for SESSION in "o1 forward" "o2 reverse"; do', t)
+        self.assertIn('for SESSION in "o3 forward" "o4 reverse"; do', t)
         self.assertIn('bash "$RUNNER" qwen "$SFX" "$ORDER"', t)
-        self.assertIn("tools/t155_analysis.py lm_o1 lm_o2", t)
+        self.assertIn("tools/t155_analysis.py lm_o3 lm_o4", t)
         import registration_order as RO      # unused when the launcher was committed, not forever
-        names = re.search(r"for A in (lm_o1qn_s8b4[^;]+);", t).group(1).split()
+        names = re.search(r"for A in (lm_o3qn_s8b4[^;]+);", t).group(1).split()
         self.assertEqual(RO.banked_before(L, [f"results/prefetch_ceiling/{n}.json" for n in names]), [], "a session name was taken")
         self.assertIn("=== T155B FINISHED", t)
 
