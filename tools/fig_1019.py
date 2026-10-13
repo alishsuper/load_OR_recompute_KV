@@ -98,7 +98,7 @@ T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the re
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
-           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R],
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R],   # 10-13: T156 / T158 close T149's open cells
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
            "12_the_model_with_the_window": [WAIT],
@@ -278,10 +278,12 @@ def fig_03(out):
 # 10-10 20:00: T149's two Llama-2 sessions fill every cell (results/notes/t149_result_2026-10-10.md). The cell is the term's own
 # cost, the price minus the measured saving, over the two sessions; the sub-line the saving and its source. Negative = the treated
 # side saved more than the price; "wide" = the interval spans the price (INCONCLUSIVE by the registered bar, said in the footnote).
-CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149)"), ("109-145", "saves 134-164 (T149); wide"),
-             ("472-582", "slower 186-304 (T149); wide"))
+# 10-13 (the user: "make sure they are up to date"): T149's three INCONCLUSIVE cells re-read after each request's wait -- the CPU load
+# busy and overloaded by T156, the GPU hit overloaded by T158 (both CONFIRMS on both models, two sessions each).
+CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149)"), ("23-31", "saves 240-249 (T156)"),
+             ("10-22", "saves 253-264 (T156)"))
 GPU_CELLS = (("\u2264 6.68", "saves 253-254 (T149)"), ("\u2264 6.68", "saves 232-254 (T147, T149)"), ("-58 / -54", "saves 326-330 (T149)"),
-             ("-433 / -387", "saves 664-710 (T149); wide"))
+             ("21-26", "saves 251-256 (T158)"))
 
 
 def fig_04(out):
@@ -344,9 +346,9 @@ def fig_04(out):
         11, right=1000, fill=MUTED)
     para(s, XT, r + 24, ["Recompute follows the batch, not the drive: with the drive idle at the busy load (never-load arms, T146) it reads 278 / 298, as with loads.",
                          "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token."]
-         + wrap("CPU load and GPU hit: the cell is the term's own cost, the price minus the measured saving (below it), over T149's two sessions. "
-                "Negative: the treated side saved more than the price. Wide: the interval spans the price with 50-57 treated hits under a 7-41 s "
-                "wait, INCONCLUSIVE by the registered bar; the four one-in-flight cells and the GPU hit at the busy load are CONFIRMS.", 12, 1196),
+         + wrap("CPU load and GPU hit: the cell is the term's own cost, the price minus the measured saving (below it), two sessions each. "
+                "Negative: the treated side saved more than the price. The CPU load busy and overloaded (T156) and the GPU hit overloaded (T158) "
+                "are read after each request's wait in line; every cell CONFIRMS on both models.", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1010, 120, 230, 400, F9.QWEN_C, tint=0.06)
     label(s, 1026, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1232)
@@ -355,8 +357,8 @@ def fig_04(out):
                         "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
                         "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms", "",
                         # 10-11: T149's two Qwen sessions (results/notes/t149_result_2026-10-10.md, the Qwen half)
-                        "CPU load 2-4 idle, 78-99 busy", "  saves 213-215, 165-186 (T149)",
-                        "GPU hit 34 idle, -58 / -51 busy", "  saves 224, 311-318 (T149)"], size=12, lh=18, right=1232)
+                        "CPU load 2-4 idle, 21 busy,", "  20-26 overloaded (T149, T156)",
+                        "GPU hit 34 idle, -58 / -51 busy,", "  12-13 overloaded (T149, T158)"], size=12, lh=18, right=1232)
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
                       "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
          size=13, lh=18, right=1240, fill=INK)
@@ -392,7 +394,7 @@ def fig_05(out):
         s.line(x0 + 18, y - 6, x0 + 572, y - 6, GRID, 0.8)
         para(s, x0 + 18, y + 20, wrap(found, 12, 556), size=12, lh=18, right=x0 + 582, fill=INK)
     para(s, 40, 626, wrap("Every experiment was registered before it ran, with its pass and fail conditions; every figure's numbers are in its banked note. "
-                          "What one load costs the others (T92) is running; the prefetch during the wait (T150) is next; neither is on these slides yet.", 12, 1196),
+                          "What one load costs the others (T92, T151) and the prefetch during the wait (T150, T152, T154) follow later in this deck.", 12, 1196),
          size=12, lh=18, right=1240)
     takeaway(s, "Two propositions, eight registered experiments, two models: the crossing moves with the state, and deciding pays where the gap is.")
     write(s, out)
@@ -570,7 +572,7 @@ T150_ROWS = (("h1", "busy", "7,602", "7,543", "8,222", "+620 [+467, +772]", "-59
 T150_VERDICT = "REFUTES. Busy load: rule + prefetch is +620 and +664 ms slower than never-load (bar \u2212300); the rule alone ties never-load, four of four."
 T150_CARDS = (("What the prefetch did", "Busy: 230 and 225 GB moved from the SSD into the CPU tier while requests waited (sessions h1, h2); the device read 441 and 444 GB against 1.7 GB in the rule arm beside it; 104 of 402 and 100 of 413 prefetched requests reached admission with the hit CPU-resident (26 %, 24 %), the rest still on disk or evicted. Overloaded: 272 and 295.5 GB moved, 549 and 597 GB read, 229 of 506 and 240 of 528 CPU-resident (45 %)."),
               ("Where the cost lands", "The median barely moves (busy P50 -95 and -278 ms); the tail does (busy P95 +5,024 and +5,605 ms, overloaded +23,834 and +32,865). The wait in line grows, 5.03 to 5.57 s and 5.07 to 5.65 s busy, 39.5 to 46.6 s and 39.8 to 46.8 s overloaded: the prefetch's reads sit in the drive's queue beside everyone's stores, and the hits it makes resident are then loaded, a CPU hop per request that never-load does not pay."),
-              ("What it says for the window", "The lookup fits inside the wait (11 ms against 5 s): the window of the model slide exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order."))
+              ("What it says for the window", "The lookup fits inside the wait (11 ms against 5 s): the window of the model slide exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order. The next two pilots (T152, T154) did; both lost as well."))
 
 
 def fig_13(out):
@@ -747,7 +749,7 @@ T152_ROWS = (("r1", "busy", "7,695", "7,691", "8,227", "+533 [+358, +707]", "-4 
 T152_VERDICT = "REFUTES. Busy load: rule + levers is +533 and +702 ms slower than never-load (bar \u2212300); T150's blind prefetch read +620 and +664."
 T152_CARDS = (("What the levers did", "The predictor works: busy wait predicted 7.52 s against 7.27 s actual (r1) and 7.92 against 7.55 s (r2), a mean absolute error of 1.88 and 1.78 s. The fit cut little: 65 and 171 hits trimmed, 33 and 62 with nothing that fit, and the arms still promoted 238.2 and 196.8 GB, against T150's 230 and 225 GB. A 5 to 8 s wait carries a whole hit at the drive's read rate."),
               ("Where the cost lands", "The wait in line grows: busy 5.10 to 5.60 s and 5.14 to 5.79 s, overloaded 40.22 to 47.40 s and 40.56 to 50.49 s. The median improves (busy P50 -413 and -211 ms) and the tail pays (P95 +5,358 and +4,894 ms). The rule then loads what the prefetch made resident: 145 and 221 CPU-part decisions against 21 in the rule's own arm."),
-              ("What it says", "The wait can be predicted to within about 2 s at the busy load, and the window is real. Moving the hit inside it still costs more than it saves on this drive, with or without the levers: the cost is the drive's queue and the CPU hop, not late promotions. Pilot 3 (T154, running now) prices the fit at the rate the promotions realize and halves the pinned share."))
+              ("What it says", "The wait can be predicted to within about 2 s at the busy load, and the window is real. Moving the hit inside it still costs more than it saves on this drive, with or without the levers: the cost is the drive's queue and the CPU hop, not late promotions. Pilot 3 (T154) priced the fit at the rate the promotions realize and halved the pinned share; it lost as well."))
 
 
 def fig_17(out):
@@ -789,8 +791,8 @@ T154_ROWS = (("i1", "7,715", "7,743", "8,604", "+888 [+707, +1,070]", "+27 [-8, 
              ("i2", "7,734", "7,747", "8,009", "+276 [+131, +420]", "+14 [-33, +61]"))
 T154_VERDICT = "REFUTES. Busy load: rule + prefetch v3 is +888 and +276 ms slower than never-load (bar \u2212300); i2 is the closest any prefetch arm has come."
 T154_CARDS = (("What changed", "The fit prices each promotion at the rate the promotions realize (2,734 and 1,791 MB/s), and half the CPU tier's pinned share (0.25, not 0.5). Pricing at the realized rate did not cut the volume: 192.9 and 190.2 GB promoted, about T152's 196.8 to 238.2 GB; the device read 359.7 and 371.2 GB."),
-              ("After the wait", "Each prefetched request now carries its wait. From admission to first token, those the rule loaded took 3,141 and 2,613 ms; those it recomputed took 2,555 and 2,449 ms: loading was slower by 586 and 164 ms. A CPU-resident load should be nearly free, so this points at the CPU hop under load (not a clean comparison: the rule chose which to load)."),
-              ("What it says", "Three prefetch pilots, all slower than never-load at the busy load: T150 +620 / +664, T152 +533 / +702, T154 +888 / +276 ms. The wait is predictable (error 1.61 to 2.02 s) and the window is real; moving the hit inside it does not pay on this drive. T156 measures the CPU hop with a coin tonight."))
+              ("After the wait", "Each prefetched request now carries its wait. From admission to first token, those the rule loaded took 3,141 and 2,613 ms; those it recomputed took 2,555 and 2,449 ms: loading was slower by 586 and 164 ms. Not a clean comparison: the rule chose which to load. With a coin, T156 found the CPU hop cheap under load, so the gap came from which requests were loaded."),
+              ("What it says", "Three prefetch pilots, all slower than never-load at the busy load: T150 +620 / +664, T152 +533 / +702, T154 +888 / +276 ms. The wait is predictable (error 1.61 to 2.02 s) and the window is real; moving the hit inside it does not pay on this drive. With a coin, T156 found the CPU hop cheap: the loss is the drive's queue."))
 
 
 def fig_18(out):
@@ -863,7 +865,7 @@ def fig_19(out):
         h = max(len(gl), len(dl), len(nl), 2) * 18 + 18
         s.line(40, y + h, 1240, y + h, GRID, 0.8)
         y += h
-    takeaway(s, "Five supporting claims now rest on cited, banked numbers; C10's tie and its CPU-load term stay open, with T155 and T156.")
+    takeaway(s, "Five supporting claims now rest on cited, banked numbers; C10's tie and its CPU-load term were closed since, by T155 and T156.")
     write(s, out)
 
 
@@ -873,7 +875,7 @@ T155A_ROWS = (("no writer", 4501, "4,501"), ("writer 249 MB/s", 4047, "4,047"), 
               ("writer at full speed, 1,012 MB/s", 39, "39"), ("no writer, after", 4525, "4,525"))
 T155A_CARDS = (("The probe", "No engine. Qwen2.5 hits of 18 chunks (264 MB) read the way LMCache 0.5.4 reads them, 4 threads, each hit's files dropped from the page cache first, 40 loads per phase. A second process writes 8 MiB files to the same drive at 249, 499 MB/s or full speed."),
                ("What it found", "A cliff, not a slope. Half the drive's write speed costs the reads about a fifth; full speed cuts them more than a hundredfold, to 39 MB/s, and they recover when the writer stops. At 4,501 MB/s a hit loads in about 60 ms against about 1.25 s to recompute; at 39 MB/s it takes about 6.8 s."),
-               ("What it means", "On a shared drive the faster path for the same Qwen2.5 hit flips with the drive's state, so no fixed policy is right throughout. Llama-2's own writes, about 1 GB/s, sit on the same cliff. Next: the GPU run (T155 step b), the writer switched on and off inside each arm."))
+               ("What it means", "On a shared drive the faster path for the same Qwen2.5 hit flips with the drive's state, so no fixed policy is right throughout. Llama-2's own writes, about 1 GB/s, sit on the same cliff. The GPU run that followed (T155 step b) showed the rule beating both fixed policies."))
 
 
 def fig_20(out):
@@ -1000,17 +1002,17 @@ def fig_22(out):
 # Values from results/notes/t158_result_2026-10-13.md; the rows still running read "running" and fill as each session banks.
 T158_ROWS = (("Llama-2, a7", "+251 [+243, +259]", "270 / 230", "+164 [-130, +458]"),
              ("Llama-2, a8", "+256 [+248, +264]", "270 / 230", "+195 [-103, +494]"),
-             ("Qwen2.5, a7", "running", "", ""),
-             ("Qwen2.5, a8", "running", "", ""))
-T158_VERDICT = "Llama-2 CONFIRMS, two sessions: a GPU-cache hit saves 251 and 256 us per cached token at overload, after the wait. Qwen2.5 running."
+             ("Qwen2.5, a7", "+247 [+238, +255]", "270 / 230", "+191 [-72, +453]"),
+             ("Qwen2.5, a8", "+248 [+240, +256]", "270 / 230", "+194 [-70, +457]"))
+T158_VERDICT = "CONFIRMS on Llama-2 and Qwen2.5, four sessions: a GPU-cache hit saves 247 to 256 us per cached token at overload, after the wait."
 T158_CARDS = (("What changed", "The GPU-hit arms do not run the rule, so an accounting-only admit log prints each request's wait at its admission and changes nothing (61 of 61 lines carried a real wait, median 16,373 ms). Hit twins against miss twins are read on TTFT minus that wait."),
               ("What it found", "With the wait removed the overloaded interval spans 16 us per cached token instead of 588: a GPU hit saves 251 us per cached token even with the engine overloaded. T149's raw reading of the same cell ran from a loss to a large saving."),
-              ("What it closes", "The last open cell of the five-term table. With T156 (a CPU load saves 240 to 264 us per token under load), every term is now measured at every state, none assumed free, once the other three sessions agree."))
+              ("What it closes", "The last open cell of the five-term table. With T156 (a CPU load saves 240 to 264 us per token under load), every term is now measured at every state on both models, none assumed free."))
 
 
 def fig_23(out):
     s = Svg("Slide 23: the GPU-hit term under overload, read after the wait (T158) -- what a hit in vLLM's own prefix cache saves per cached "
-            "token against recomputing it, with each request's wait in line removed; one session of four so far (Llama-2 a7)")
+            "token against recomputing it, with each request's wait in line removed; four sessions on two models, CONFIRMS")
     shead(s, 23, "A GPU-cache hit stays cheap under overload",
           "T158. Never-load, the prefix cache on, a coin in the prompt (half the twins hit); the saving read on TTFT minus each request's wait.")
     cols = ((40, "SESSION"), (300, "SAVED PER CACHED TOKEN"), (640, "HIT / MISS TWINS"), (900, "RAW, T149'S WAY"))
@@ -1033,7 +1035,7 @@ def fig_23(out):
         card(s, xc, 388, 392, 220, (BLUE, GREEN, AMBER)[k], tint=0.06)
         fit(s, xc + 18, 416, name, 14, right=xc + 380, fill=INK, weight="bold")
         para(s, xc + 18, 440, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
-    takeaway(s, "Removing the wait reads the last open cell: on Llama-2 a GPU-cache hit saves about 250 us per cached token overloaded.")
+    takeaway(s, "The last open cell, closed: a GPU-cache hit saves about 250 us per cached token even overloaded, on both models.")
     write(s, out)
 
 
