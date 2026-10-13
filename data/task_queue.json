@@ -3709,6 +3709,28 @@
    "work_hours": 3.0,
    "status": "done 10-12 21:30: five gaps closed in text",
    "result": "DONE 10-12 (docs/paper/supporting_claims_text_2026-10-12.md; results/notes/drive_probe_2026-10-12.md; every number traced by tests/test_t157_supporting_text.py). C5: two drive probes pass against the drive's first probe (1.27 and 1.31 against 1.24 GB/s), LMCache 0.5.4 named, T73's guard disclosed. C4: the live inversions (T44 / T46, T150 / T152). C3: six gaps, LPC credited, T74 a failed seventh. C9: eight traps with a retracted answer, each with its check and test. C1: one box plus the A100 calibration. C10: the decision's worst case and where it is paid. The register reads CLOSED IN TEXT."
+  },
+  {
+   "id": "T158",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "THE GPU-HIT TERM UNDER OVERLOAD, READ AFTER THE WAIT: T149's overloaded GPU-hit cell on Llama-2 and Qwen2.5, the twins' hit share 0.5, every arm carrying the accounting-only admit log (each request's wait in line)",
+   "why": "The last open cell of the five-term table (the professors asked for every term measured, none free): T149 left the GPU hit INCONCLUSIVE overloaded on both models, the wait's noise; T156 closed the CPU cells the same way. The user, 10-13: 'yes i want it before the meeting'.",
+   "notes": "REGISTERED 10-13 (docs/notes/t158_gpu_hit_after_the_wait_2026-10-13.md, branch t158). No drive writes.",
+   "passes_if": "CONFIRMS if the GPU hit's saving per cached token, read on TTFT minus each request's wait, has its interval wholly above 0 in both valid sessions, per model",
+   "fails_if": "REFUTES if wholly below 0 in both valid sessions; INCONCLUSIVE otherwise",
+   "runner": "scripts/gated_t158_launch.sh (after T155b, merges t158, gate) -> scripts/t158_gpu_term_powered.sh llama|qwen gpu a7|a8; read: tools/t158_analysis.py lm_a7 lm_a8 --phase llama|qwen",
+   "start": "Tue 10-13 15:07",
+   "eta_end": "Tue 10-13 18:37",
+   "machine_hours": 3.5,
+   "work_hours": 2.0,
+   "status": "armed: after T155b; llama, qwen x a7, a8",
+   "order": 3
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
