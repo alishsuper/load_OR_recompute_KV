@@ -210,11 +210,13 @@ class CurrentGaps(unittest.TestCase):
         for cid, v in self.C.items():
             if v.get("in_paper") in ("core", "support"):
                 gap = v.get("gap", "")
-                self.assertTrue(gap.startswith(("OPEN (", "CLOSED IN TEXT (")), cid)
+                self.assertTrue(gap.startswith(("OPEN (", "CLOSED IN TEXT (", "CLOSED (")), cid)   # 10-13: CLOSED by experiments
                 if gap.startswith("OPEN ("):
                     self.assertIn("mitigation (T", gap, cid)
-                else:
+                elif gap.startswith("CLOSED IN TEXT ("):
                     self.assertRegex(gap, r"docs/paper/\S+\.md", cid)
+                else:                                                   # 10-13: CLOSED by experiments names the tasks
+                    self.assertRegex(gap, r"\bT1[0-9]{2}\b", cid)
 
     def test_every_mitigation_names_a_queued_task_for_that_claim(self):
         for cid, v in self.C.items():
@@ -230,7 +232,7 @@ class CurrentGaps(unittest.TestCase):
         """The cell was cut at 70 characters, which showed only "OPEN (10-12): (1) it TIES the best fixed policy on each m";
         160 carries the gap's first finding."""
         text = summary_tables.main(150)
-        self.assertIn("never-load on Llama-2", text)
+        self.assertIn("the tie is broken where the drive's state changes", text)   # 10-13: C10's gap leads with what closed it
         self.assertIn("CLOSED IN TEXT (10-12, T157)", text)            # 10-12: the five supporting gaps T157 closed in text
 
 
@@ -269,7 +271,12 @@ class EveryP1IsScheduled(unittest.TestCase):
     def test_there_are_live_p1_tasks_to_check(self):
         # 10-11: a sanity bound on the scan, not a rule -- with T149 done and the four parked rows retired, two live P1 rows
         # (T150, T99) remain; the bound asks only that the filter finds something.
-        self.assertGreaterEqual(len(self.live_p1()), 1, "the scan is discovering nothing; the filter is wrong")
+        # 10-13: every P1 task done (T158 the last) is a legitimate state -- then the scan must find nothing BECAUSE all are done.
+        p1 = [t for t in json.load(open(os.path.join(REPO, "data", "task_queue.json")))["tasks"] if t.get("priority") == "P1"]
+        if not self.live_p1():
+            self.assertTrue(p1 and all(summary_tables.is_retired_or_done(t) for t in p1), "no live P1 found, yet some P1 is not done")
+        else:
+            self.assertGreaterEqual(len(self.live_p1()), 1)
 
 class StatusIsAStateNotADiary(unittest.TestCase):
     """09-08: the status column had become append-only -- T66's cell carried a full experiment result, T65's carried

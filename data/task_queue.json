@@ -3729,8 +3729,8 @@
    "eta_end": "Tue 10-13 18:33",
    "machine_hours": 3.5,
    "work_hours": 2.0,
-   "status": "running from 15:15; ends ~18:33",
-   "order": 2
+   "status": "done 10-13 18:22: CONFIRMS on both models",
+   "result": "DONE 10-13 18:22 (four sessions, 4 arms VALID; results/notes/t158_result_2026-10-13.md; slides 4 and 23): CONFIRMS on Llama-2 and Qwen2.5. With each request's wait removed (the accounting-only admit log), a GPU-cache hit saves 251 / 256 (Llama-2) and 247 / 248 (Qwen2.5) us per cached token at overload, intervals about +/- 8; implied cost 21-26 and 12-13 us. The last open cell of the five-term table: every term measured at every state on both models."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
