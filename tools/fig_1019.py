@@ -392,7 +392,7 @@ def fig_05(out):
         s.line(x0 + 18, y - 6, x0 + 572, y - 6, GRID, 0.8)
         para(s, x0 + 18, y + 20, wrap(found, 12, 556), size=12, lh=18, right=x0 + 582, fill=INK)
     para(s, 40, 626, wrap("Every experiment was registered before it ran, with its pass and fail conditions; every figure's numbers are in its banked note. "
-                          "What one load costs the others (T92) is running; the prefetch during the wait (T150) is next; neither is on these slides yet.", 12, 1196),
+                          "What one load costs the others (T92, T151) and the prefetch during the wait (T150, T152, T154) follow later in this deck.", 12, 1196),
          size=12, lh=18, right=1240)
     takeaway(s, "Two propositions, eight registered experiments, two models: the crossing moves with the state, and deciding pays where the gap is.")
     write(s, out)
@@ -570,7 +570,7 @@ T150_ROWS = (("h1", "busy", "7,602", "7,543", "8,222", "+620 [+467, +772]", "-59
 T150_VERDICT = "REFUTES. Busy load: rule + prefetch is +620 and +664 ms slower than never-load (bar \u2212300); the rule alone ties never-load, four of four."
 T150_CARDS = (("What the prefetch did", "Busy: 230 and 225 GB moved from the SSD into the CPU tier while requests waited (sessions h1, h2); the device read 441 and 444 GB against 1.7 GB in the rule arm beside it; 104 of 402 and 100 of 413 prefetched requests reached admission with the hit CPU-resident (26 %, 24 %), the rest still on disk or evicted. Overloaded: 272 and 295.5 GB moved, 549 and 597 GB read, 229 of 506 and 240 of 528 CPU-resident (45 %)."),
               ("Where the cost lands", "The median barely moves (busy P50 -95 and -278 ms); the tail does (busy P95 +5,024 and +5,605 ms, overloaded +23,834 and +32,865). The wait in line grows, 5.03 to 5.57 s and 5.07 to 5.65 s busy, 39.5 to 46.6 s and 39.8 to 46.8 s overloaded: the prefetch's reads sit in the drive's queue beside everyone's stores, and the hits it makes resident are then loaded, a CPU hop per request that never-load does not pay."),
-              ("What it says for the window", "The lookup fits inside the wait (11 ms against 5 s): the window of the model slide exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order."))
+              ("What it says for the window", "The lookup fits inside the wait (11 ms against 5 s): the window of the model slide exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order. The next two pilots (T152, T154) did; both lost as well."))
 
 
 def fig_13(out):
@@ -747,7 +747,7 @@ T152_ROWS = (("r1", "busy", "7,695", "7,691", "8,227", "+533 [+358, +707]", "-4 
 T152_VERDICT = "REFUTES. Busy load: rule + levers is +533 and +702 ms slower than never-load (bar \u2212300); T150's blind prefetch read +620 and +664."
 T152_CARDS = (("What the levers did", "The predictor works: busy wait predicted 7.52 s against 7.27 s actual (r1) and 7.92 against 7.55 s (r2), a mean absolute error of 1.88 and 1.78 s. The fit cut little: 65 and 171 hits trimmed, 33 and 62 with nothing that fit, and the arms still promoted 238.2 and 196.8 GB, against T150's 230 and 225 GB. A 5 to 8 s wait carries a whole hit at the drive's read rate."),
               ("Where the cost lands", "The wait in line grows: busy 5.10 to 5.60 s and 5.14 to 5.79 s, overloaded 40.22 to 47.40 s and 40.56 to 50.49 s. The median improves (busy P50 -413 and -211 ms) and the tail pays (P95 +5,358 and +4,894 ms). The rule then loads what the prefetch made resident: 145 and 221 CPU-part decisions against 21 in the rule's own arm."),
-              ("What it says", "The wait can be predicted to within about 2 s at the busy load, and the window is real. Moving the hit inside it still costs more than it saves on this drive, with or without the levers: the cost is the drive's queue and the CPU hop, not late promotions. Pilot 3 (T154, running now) prices the fit at the rate the promotions realize and halves the pinned share."))
+              ("What it says", "The wait can be predicted to within about 2 s at the busy load, and the window is real. Moving the hit inside it still costs more than it saves on this drive, with or without the levers: the cost is the drive's queue and the CPU hop, not late promotions. Pilot 3 (T154) priced the fit at the rate the promotions realize and halved the pinned share; it lost as well."))
 
 
 def fig_17(out):
@@ -789,8 +789,8 @@ T154_ROWS = (("i1", "7,715", "7,743", "8,604", "+888 [+707, +1,070]", "+27 [-8, 
              ("i2", "7,734", "7,747", "8,009", "+276 [+131, +420]", "+14 [-33, +61]"))
 T154_VERDICT = "REFUTES. Busy load: rule + prefetch v3 is +888 and +276 ms slower than never-load (bar \u2212300); i2 is the closest any prefetch arm has come."
 T154_CARDS = (("What changed", "The fit prices each promotion at the rate the promotions realize (2,734 and 1,791 MB/s), and half the CPU tier's pinned share (0.25, not 0.5). Pricing at the realized rate did not cut the volume: 192.9 and 190.2 GB promoted, about T152's 196.8 to 238.2 GB; the device read 359.7 and 371.2 GB."),
-              ("After the wait", "Each prefetched request now carries its wait. From admission to first token, those the rule loaded took 3,141 and 2,613 ms; those it recomputed took 2,555 and 2,449 ms: loading was slower by 586 and 164 ms. A CPU-resident load should be nearly free, so this points at the CPU hop under load (not a clean comparison: the rule chose which to load)."),
-              ("What it says", "Three prefetch pilots, all slower than never-load at the busy load: T150 +620 / +664, T152 +533 / +702, T154 +888 / +276 ms. The wait is predictable (error 1.61 to 2.02 s) and the window is real; moving the hit inside it does not pay on this drive. T156 measures the CPU hop with a coin tonight."))
+              ("After the wait", "Each prefetched request now carries its wait. From admission to first token, those the rule loaded took 3,141 and 2,613 ms; those it recomputed took 2,555 and 2,449 ms: loading was slower by 586 and 164 ms. Not a clean comparison: the rule chose which to load. With a coin, T156 found the CPU hop cheap under load, so the gap came from which requests were loaded."),
+              ("What it says", "Three prefetch pilots, all slower than never-load at the busy load: T150 +620 / +664, T152 +533 / +702, T154 +888 / +276 ms. The wait is predictable (error 1.61 to 2.02 s) and the window is real; moving the hit inside it does not pay on this drive. With a coin, T156 found the CPU hop cheap: the loss is the drive's queue."))
 
 
 def fig_18(out):
@@ -863,7 +863,7 @@ def fig_19(out):
         h = max(len(gl), len(dl), len(nl), 2) * 18 + 18
         s.line(40, y + h, 1240, y + h, GRID, 0.8)
         y += h
-    takeaway(s, "Five supporting claims now rest on cited, banked numbers; C10's tie and its CPU-load term stay open, with T155 and T156.")
+    takeaway(s, "Five supporting claims now rest on cited, banked numbers; C10's tie and its CPU-load term were closed since, by T155 and T156.")
     write(s, out)
 
 
@@ -873,7 +873,7 @@ T155A_ROWS = (("no writer", 4501, "4,501"), ("writer 249 MB/s", 4047, "4,047"), 
               ("writer at full speed, 1,012 MB/s", 39, "39"), ("no writer, after", 4525, "4,525"))
 T155A_CARDS = (("The probe", "No engine. Qwen2.5 hits of 18 chunks (264 MB) read the way LMCache 0.5.4 reads them, 4 threads, each hit's files dropped from the page cache first, 40 loads per phase. A second process writes 8 MiB files to the same drive at 249, 499 MB/s or full speed."),
                ("What it found", "A cliff, not a slope. Half the drive's write speed costs the reads about a fifth; full speed cuts them more than a hundredfold, to 39 MB/s, and they recover when the writer stops. At 4,501 MB/s a hit loads in about 60 ms against about 1.25 s to recompute; at 39 MB/s it takes about 6.8 s."),
-               ("What it means", "On a shared drive the faster path for the same Qwen2.5 hit flips with the drive's state, so no fixed policy is right throughout. Llama-2's own writes, about 1 GB/s, sit on the same cliff. Next: the GPU run (T155 step b), the writer switched on and off inside each arm."))
+               ("What it means", "On a shared drive the faster path for the same Qwen2.5 hit flips with the drive's state, so no fixed policy is right throughout. Llama-2's own writes, about 1 GB/s, sit on the same cliff. The GPU run that followed (T155 step b) showed the rule beating both fixed policies."))
 
 
 def fig_20(out):
