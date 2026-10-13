@@ -3648,15 +3648,15 @@
    ],
    "title": "THE RULE AGAINST BOTH FIXED POLICIES ON A DRIVE WHOSE STATE CHANGES: Qwen2.5, a co-tenant writer on the tier's SSD switched on and off in phases of one arm; never-load / LMCache's always-load / the rule",
    "why": "C10's open gap (10-12): the rule ties the best fixed policy on each model. On Llama-2 a disk load never beats recompute (T144: a tie at a light load; T145: a tie with the drive idle 15 s), so no load schedule there separates the rule from never-load; on Qwen2.5 loading wins on a quiet drive by ~3 s (T146). A shared drive is where the faster path flips: a co-tenant's writes slow the load below recompute, and only a rule that reads the drive at the hit follows both phases -- the professors' frame (09-30), cost-benefit over shared tiers. The user, 10-12: create tasks for the mitigations.",
-   "notes": "Step a (no engine, ~40 min, in the gap after T154): tools/tier_replay.py as the co-tenant at three write rates, Qwen-sized loads (~275 MB) read beside it; the flip rate is KV bytes per token / p = 57,344 B / ~260 us = ~220 MB/s (T149's busy p). Step b only if a writer rate brings the loads under it: two sessions x three arms, phases of 100 requests writer on / off, page cache evicted. Not built; registered in its note before any arm. The writer adds ~0.5-1 TB of drive writes per arm. ARMED 10-12 (the user's 'I like you've created the tasks'): step a's launcher waits on T154's marker. | 10-12 23:05 step a PASS (results/notes/t155a_probe_result_2026-10-12.md; slide 20): a Qwen2.5 hit loads at 4,501 MB/s on a quiet drive and 39 MB/s beside the writer at full speed. Step b REGISTERED (docs/notes/t155b_cotenant_phases_2026-10-12.md): never-load / as shipped / the rule + a one-chunk probe (RLKV_SCHED_PROBE_S=15, so a declining rule keeps measuring the drive).",
+   "notes": "Step a (no engine, ~40 min, in the gap after T154): tools/tier_replay.py as the co-tenant at three write rates, Qwen-sized loads (~275 MB) read beside it; the flip rate is KV bytes per token / p = 57,344 B / ~260 us = ~220 MB/s (T149's busy p). Step b only if a writer rate brings the loads under it: two sessions x three arms, phases of 100 requests writer on / off, page cache evicted. Not built; registered in its note before any arm. The writer adds ~0.5-1 TB of drive writes per arm. ARMED 10-12 (the user's 'I like you've created the tasks'): step a's launcher waits on T154's marker. | 10-12 23:05 step a PASS (results/notes/t155a_probe_result_2026-10-12.md; slide 20): a Qwen2.5 hit loads at 4,501 MB/s on a quiet drive and 39 MB/s beside the writer at full speed. Step b REGISTERED (docs/notes/t155b_cotenant_phases_2026-10-12.md): never-load / as shipped / the rule + a one-chunk probe (RLKV_SCHED_PROBE_S=15, so a declining rule keeps measuring the drive). | 10-13 08:30: session o1 VOID (the writer's cap ended its first phase early and blocked its second; fixed per phase, e1058fd); rerun as o3 / o4, amendment in the registration.",
    "passes_if": "CONFIRMS if mean TTFT(rule) - min(mean TTFT(never-load), mean TTFT(always-load)) < -300 ms in every valid session",
    "fails_if": "REFUTES if the rule is not below the better fixed policy in any valid session; VOID at step a if no writer rate brings the read rate under the flip rate (then C10 states the tie as its result)",
-   "runner": "step a: scripts/gated_t155a_launch.sh (done, PASS); step b: scripts/gated_t155b_launch.sh (waits for T156, merges branch t155b, gate) -> scripts/t155_cotenant_phases.sh qwen o1 / o2; read: tools/t155_analysis.py lm_o1 lm_o2",
-   "start": "Tue 10-13 06:45",
-   "eta_end": "Tue 10-13 12:45",
+   "runner": "step a: scripts/gated_t155a_launch.sh (done, PASS); step b: scripts/gated_t155b_launch.sh (waits for T156, merges branch t155b, gate) -> scripts/t155_cotenant_phases.sh qwen o3 / o4; read: tools/t155_analysis.py lm_o3 lm_o4",
+   "start": "Tue 10-13 09:00",
+   "eta_end": "Tue 10-13 15:00",
    "machine_hours": 6.0,
    "work_hours": 6.0,
-   "status": "step b relaunched 06:3x after a gate fix; o1, o2"
+   "status": "step b rerun o3/o4 from ~09:00 (o1 void: driver fix)"
   },
   {
    "id": "T156",
