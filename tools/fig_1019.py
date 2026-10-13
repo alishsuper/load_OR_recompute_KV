@@ -952,8 +952,10 @@ def fig_21(out):
 T155B_ROWS = (("o3", "never-load", "6,159", "7,322", "6,740"),
               ("o3", "always-load (as shipped)", "19,497", "4,444", "11,970"),
               ("o3", "the rule + probe", "6,273", "4,617", "5,444"),
-              ("o4", "all three arms", "running", "", ""))
-T155B_VERDICT = "One session of two: the rule is 1,297 ms ahead of the better fixed policy (bar \u2212300) and 6,544 ms ahead of LMCache as shipped."
+              ("o4", "never-load", "6,184", "7,373", "6,779"),
+              ("o4", "always-load (as shipped)", "19,590", "4,450", "12,012"),
+              ("o4", "the rule + probe", "6,206", "4,625", "5,413"))
+T155B_VERDICT = "CONFIRMS: the rule is 1,297 and 1,366 ms ahead of the better fixed policy (bar \u2212300), 6,544 and 6,627 ms ahead of LMCache as shipped."
 T155B_CARDS = (("The design", "Qwen2.5, the busy load, the page cache evicted. A second writer at full speed runs on the tier's drive for requests 250 to 499 and 750 to 999 of every arm, the quiet drive between. Three arms: never-load, always-load (LMCache as shipped), the rule with a one-chunk probe."),
                ("No fixed policy is right", "On the quiet drive always-load is 2,878 ms faster than never-load; with the writer on it is 13,338 ms slower, because each slow load blocks the engine. Never-load is the better fixed policy over the arm (6,740 against 11,970 ms)."),
                ("The rule follows the drive", "With the writer on it lands next to never-load (6,273 against 6,159 ms): 259 recompute, 130 CPU part, 38 probes. On the quiet drive it lands next to always-load (4,617 against 4,444): 170 load all, 140 CPU part. The probe brings it back after each writer phase."))
@@ -961,31 +963,31 @@ T155B_CARDS = (("The design", "Qwen2.5, the busy load, the page cache evicted. A
 
 def fig_22(out):
     s = Svg("Slide 22: the rule against both fixed policies on a drive whose state changes (T155 step b) -- mean TTFT per arm in the "
-            "writer's phases and the quiet ones, Qwen2.5 at the busy load; one session of two (o3)")
-    shead(s, 22, "On a shared drive, the rule beats both fixed policies: one session in",
+            "writer's phases and the quiet ones, Qwen2.5 at the busy load; two sessions, CONFIRMS")
+    shead(s, 22, "On a shared drive, the rule beats both fixed policies",
           "T155 step b. Qwen2.5 on one RTX 3090, a second writer on the tier's drive half of each arm. Mean TTFT per request, ms.")
     cols = ((40, "SESSION"), (150, "ARM"), (470, "WRITER ON"), (700, "QUIET DRIVE"), (930, "WHOLE ARM"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
     for i, (sess, arm, on, off, whole) in enumerate(T155B_ROWS):
-        y = 164 + i * 38
+        y = 160 + i * 34
         rule = arm.startswith("the rule")
         fit(s, 40, y, sess, 15, right=146, fill=INK, weight="bold"); fit(s, 150, y, arm, 15, right=466, fill=INK, weight="bold" if rule else None)
         for x, v, r in ((470, on, 696), (700, off, 926), (930, whole, 1240)):
             fit(s, x, y, v, 15, right=r, fill=(GREEN if rule else INK) if v and v[0].isdigit() else MUTED, weight="bold" if rule else None)
-        s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
-    fit(s, 40, 330, "The rule minus never-load, per request joined by id: -1,294 [-1,475, -1,114] ms; minus always-load: -6,544 [-7,159, -5,930] ms (998 requests each).",
+        s.line(40, y + 13, 1240, y + 13, GRID, 0.8)
+    fit(s, 40, 380, "The rule minus never-load, per request joined by id: -1,294 [-1,475, -1,114] and -1,363 [-1,539, -1,186] ms; minus always-load: -6,544 and -6,627 ms.",
         12, right=1240, fill=INK)
-    fit(s, 40, 350, "The bar, registered before the run: CONFIRMS if the rule minus the better fixed policy < \u2212300 ms in every valid session (two); REFUTES if \u2265 \u2212300 in every one.",
+    fit(s, 40, 398, "The bar, registered before the run: CONFIRMS if the rule minus the better fixed policy < \u2212300 ms in every valid session (two); REFUTES if \u2265 \u2212300 in every one.",
         11, right=1240, fill=MUTED)
-    fit(s, 40, 372, T155B_VERDICT, 13, right=1240, fill=INK, weight="bold")
+    fit(s, 40, 420, T155B_VERDICT, 13, right=1240, fill=INK, weight="bold")
     for k, (name, text) in enumerate(T155B_CARDS):
         xc = 40 + k * 404
-        card(s, xc, 392, 392, 236, (BLUE, AMBER, GREEN)[k], tint=0.06)
-        fit(s, xc + 18, 420, name, 14, right=xc + 380, fill=INK, weight="bold")
-        para(s, xc + 18, 444, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
-    takeaway(s, "In session o3, reading the drive at the hit beat both fixed policies: the rule took the faster path in each phase.")
+        card(s, xc, 440, 392, 210, (BLUE, AMBER, GREEN)[k], tint=0.06)
+        fit(s, xc + 18, 466, name, 14, right=xc + 380, fill=INK, weight="bold")
+        para(s, xc + 18, 490, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
+    takeaway(s, "Where the drive's state changes, reading it at the hit beats both fixed policies: the faster path in each phase.")
     write(s, out)
 
 
