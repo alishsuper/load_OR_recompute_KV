@@ -3639,7 +3639,6 @@
   {
    "id": "T155",
    "priority": "P1",
-   "order": 2,
    "risks": [
     21
    ],
@@ -3656,7 +3655,8 @@
    "eta_end": "Tue 10-13 15:00",
    "machine_hours": 6.0,
    "work_hours": 6.0,
-   "status": "step b rerun o3/o4 from ~09:00 (o1 void: driver fix)"
+   "status": "done 10-13 14:28: CONFIRMS (step b, o3 / o4)",
+   "result": "DONE 10-13 14:28 (step a PASS 10-12; step b sessions o3 / o4, 6 arms VALID after o1 was voided by a writer-cap defect; results/notes/t155b_result_2026-10-13.md; slides 20 and 22): CONFIRMS. On a drive whose state changes (a second writer at full speed half of each arm, Qwen2.5) the rule + probe is 1,297 and 1,366 ms ahead of never-load, the better fixed policy, and 6,544 and 6,627 ms ahead of LMCache as shipped; it lands next to never-load with the writer on and next to always-load on the quiet drive. C10's tie with the best fixed policy is broken where the drive is shared. The writer cost the drive about 11.8 TB."
   },
   {
    "id": "T156",
@@ -3725,12 +3725,12 @@
    "passes_if": "CONFIRMS if the GPU hit's saving per cached token, read on TTFT minus each request's wait, has its interval wholly above 0 in both valid sessions, per model",
    "fails_if": "REFUTES if wholly below 0 in both valid sessions; INCONCLUSIVE otherwise",
    "runner": "scripts/gated_t158_launch.sh (after T155b, merges t158, gate) -> scripts/t158_gpu_term_powered.sh llama|qwen gpu a7|a8; read: tools/t158_analysis.py lm_a7 lm_a8 --phase llama|qwen",
-   "start": "Tue 10-13 15:07",
-   "eta_end": "Tue 10-13 18:37",
+   "start": "Tue 10-13 15:15",
+   "eta_end": "Tue 10-13 18:33",
    "machine_hours": 3.5,
    "work_hours": 2.0,
-   "status": "armed: after T155b; llama, qwen x a7, a8",
-   "order": 3
+   "status": "running from 15:15; ends ~18:33",
+   "order": 2
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
