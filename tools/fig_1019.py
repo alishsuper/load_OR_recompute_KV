@@ -999,10 +999,10 @@ def fig_22(out):
 # ====================================================================== 23: the GPU-hit term under overload, after the wait (T158)
 # Values from results/notes/t158_result_2026-10-13.md; the rows still running read "running" and fill as each session banks.
 T158_ROWS = (("Llama-2, a7", "+251 [+243, +259]", "270 / 230", "+164 [-130, +458]"),
-             ("Llama-2, a8", "running", "", ""),
+             ("Llama-2, a8", "+256 [+248, +264]", "270 / 230", "+195 [-103, +494]"),
              ("Qwen2.5, a7", "running", "", ""),
              ("Qwen2.5, a8", "running", "", ""))
-T158_VERDICT = "One session of four so far. Llama-2 a7: a GPU-cache hit saves 251 us per cached token at overload, after the wait."
+T158_VERDICT = "Llama-2 CONFIRMS, two sessions: a GPU-cache hit saves 251 and 256 us per cached token at overload, after the wait. Qwen2.5 running."
 T158_CARDS = (("What changed", "The GPU-hit arms do not run the rule, so an accounting-only admit log prints each request's wait at its admission and changes nothing (61 of 61 lines carried a real wait, median 16,373 ms). Hit twins against miss twins are read on TTFT minus that wait."),
               ("What it found", "With the wait removed the overloaded interval spans 16 us per cached token instead of 588: a GPU hit saves 251 us per cached token even with the engine overloaded. T149's raw reading of the same cell ran from a loss to a large saving."),
               ("What it closes", "The last open cell of the five-term table. With T156 (a CPU load saves 240 to 264 us per token under load), every term is now measured at every state, none assumed free, once the other three sessions agree."))
@@ -1033,7 +1033,7 @@ def fig_23(out):
         card(s, xc, 388, 392, 220, (BLUE, GREEN, AMBER)[k], tint=0.06)
         fit(s, xc + 18, 416, name, 14, right=xc + 380, fill=INK, weight="bold")
         para(s, xc + 18, 440, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
-    takeaway(s, "Removing the wait reads the last open cell: in the first session a GPU-cache hit saves about 250 us per cached token overloaded.")
+    takeaway(s, "Removing the wait reads the last open cell: on Llama-2 a GPU-cache hit saves about 250 us per cached token overloaded.")
     write(s, out)
 
 
