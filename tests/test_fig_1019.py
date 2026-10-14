@@ -125,17 +125,25 @@ class Deck(unittest.TestCase):
         flat = self.flat["04_roofline"]
         # 10-13: T149's three INCONCLUSIVE cells (the CPU load busy / overloaded, the GPU hit overloaded) carry T156 / T158's values
         # 10-14: the busy GPU hit, negative on raw TTFT (T149), carries T159's after-the-wait value (results/notes/t159_result_2026-10-14.md)
-        for sv in ("3-5", "saves 220-222 (T149)", "3-8", "saves 220-223 (T148, T149)", "23-31", "saves 240-249 (T156)", "10-22",
-                   "saves 253-264 (T156)", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)", "saves 251 (T159)",
-                   "21-26", "saves 251-256 (T158)", "222 / 230", "655 / 1,450", "5.84 / 9.38", "5.85 / 9.00", "QWEN2.5, ONE GPU",
-                   "every cell CONFIRMS on both models", "CPU load 2-4 idle, 21 busy,", "20-26 overloaded (T149, T156)",
-                   "GPU hit 34 idle, 17-18 busy,", "12-13 overloaded (T149, T159, T158)", "the GPU hit busy (T159) and overloaded (T158)"):
+        # 10-14 (the user): busy and overloaded run the same batch of 4, so the CPU-load and GPU-hit cells are ONE cell across the two
+        # loads, mean [95 % interval] over four sessions (no per-request timer, so no P90); a fifth column, B = 8, reads T160 until it banks
+        for sv in ("3-5", "saves 220-222 (T149)", "3-8", "saves 220-223 (T148, T149)", "21 [13, 30], both loads",
+                   "saves 240-264 (T156), four sessions", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)",
+                   "22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessions", "222 / 230", "655 / 1,450", "5.84 / 9.38",
+                   "5.85 / 9.00", "QWEN2.5, ONE GPU", "every cell CONFIRMS on both models", "22 [17, 27] busy and overloaded",
+                   "15 [12, 19] busy and overloaded", "(T149, T156, T158, T159)", "batch of 8", "up to 32 offered, B = 8",
+                   "up to 8 offered, B = 4", "up to 32 offered, B = 4", "neither term has a per-request timer, so no P90"):
             self.assertIn(sv, flat, sv)
+        self.assertEqual(flat.count("T160"), 7, "the B = 8 column: five Llama-2 cells, the footnote and the Qwen card, until T160 banks")
         for old in ("reported", "not run", "T149 (Sun)", "-105 / -7", "-166 / -157", "109-145", "472-582", "-433 / -387", "wide",
                     "INCONCLUSIVE by the registered bar", "-58 / -54", "-58 / -51", "saves 326-330", "Negative:",
-                    "6.44 / 10.27", "5.97 / 9.23", "4.11 / 5.98", "4.31 / 6.38", "worst 26.39"):
+                    "6.44 / 10.27", "5.97 / 9.23", "4.11 / 5.98", "4.31 / 6.38", "worst 26.39", "23-31", "10-22", "21-26",
+                    "17-18 busy", "12-13 overloaded", "saves 251 (T159)"):
             self.assertNotIn(old, flat, old)
-        self.assertEqual(f.GPU_CELLS[2], ("21", "saves 251 (T159)"))
+        self.assertEqual((len(f.CPU_CELLS), len(f.GPU_CELLS)), (2, 2), "idle and light; busy and overloaded are one merged cell")
+        pool = _source_text(f.POOL14)
+        for v in ("**21 [13 30]**", "**22 [18 26]**", "**22 [17 27]**", "**15 [12 19]**"):
+            self.assertIn(v, pool, v)
         # 10-14: the decision busy / overloaded from T146's rule arms, both loads in the same sessions (the five-terms tool's T146 groups)
         for sv in ("decision 4.22 / 6.30 ms", "overloaded 4.36 / 6.47 ms", "2.82 ms idle and 5.84 ms loaded, worst 26.76",
                    "T146's rule arms, both loads in the same four sessions"):
@@ -145,14 +153,14 @@ class Deck(unittest.TestCase):
         for row in ("**5.84 / 9.38 max 25.63** (n = 2258;", "**5.85 / 9.00 max 26.76** (n = 2260;", "**4.22 / 6.30 max 23.50**",
                     "**4.36 / 6.47 max 30.09**", "lm_m1l_s8b4", "lm_c1l_s32b4"):
             self.assertIn(row, dec, row)
-        self.assertFalse([m for m, _ in f.CPU_CELLS + f.GPU_CELLS if m.startswith("-")], "10-14: no cell reads negative")
+        self.assertFalse([m for m, _ in f.CPU_CELLS + f.GPU_CELLS + (f.CPU_MERGED, f.GPU_MERGED) if m.startswith("-")], "10-14: no cell reads negative")
         t159 = _source_text(f.T159R)
         for row in ("| a9 | +251 [+243 +259] us | 270 / 230 | +214 [+146 +283] |", "| b9 | +251 [+244 +259] us | 270 / 230 | +211 [+143 +280] |",
                     "| a9 | +243 [+236 +249] us | 270 / 230 | +207 [+145 +268] |", "| b9 | +242 [+235 +249] us | 270 / 230 | +203 [+141 +265] |",
                     "Llama-2 21 and 21 us per cached token (a9 b9); Qwen2.5 17 and 18."):
             self.assertIn(row, t159, row)
         # 10-13: T156 (the CPU load busy / overloaded) and T158 (the GPU hit overloaded) replace T149's three INCONCLUSIVE cells; 10-14: T159
-        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14])
+        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG])
         self.assertNotIn("wide", " ".join(m for _, m in f.CPU_CELLS + f.GPU_CELLS), "no cell is left INCONCLUSIVE")
         t149 = _source_text(f.T149R)
         for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |",
@@ -237,6 +245,21 @@ class Deck(unittest.TestCase):
                 self.assertIn(v, flat, v)
         self.assertIn("CONFIRMS on Llama-2 and Qwen2.5, busy and overloaded, eight sessions", flat)
         self.assertNotIn("A GPU-cache hit stays cheap under overload", flat, "the title names both loads since 10-14")
+
+    @unittest.skipUnless(os.path.exists(os.path.join(REPO, "logs", "serve_lmcache_lm_k1lc_s8b4.log")), "banked logs not on this tree")
+    def test_the_merged_cells_are_the_pooled_tools_reading(self):
+        """10-14: each merged cell is tools/slide4_pooled_cells.py on the banked arms (T156; T159 busy, T158 overloaded)."""
+        import slide4_pooled_cells as PC
+        self.assertEqual(PC.cell(PC.cpu_rows("llama"))[0] + ", both loads", f.CPU_MERGED[0])
+        self.assertEqual(PC.cell(PC.gpu_rows("llama"))[0] + ", both loads", f.GPU_MERGED[0])
+        self.assertEqual(PC.cell(PC.cpu_rows("qwen"))[0], "22 [17, 27]")
+        self.assertEqual(PC.cell(PC.gpu_rows("qwen"))[0], "15 [12, 19]")
+
+    def test_the_pooled_interval_is_the_mean_of_four_with_their_errors(self):
+        import slide4_pooled_cells as PC
+        m, lo, hi = PC.pooled([(10.0, 2.0), (20.0, 2.0), (30.0, 2.0), (40.0, 2.0)])
+        self.assertEqual(m, 25.0)
+        self.assertAlmostEqual(hi - m, 1.96 * (16.0 ** 0.5) / 4)
 
 if __name__ == "__main__":
     unittest.main()
