@@ -138,7 +138,8 @@ class Deck(unittest.TestCase):
         # load and the GPU hit read T160 until their parts bank (results/notes/t160_result_2026-10-14.md)
         for sv in ("339 / 351", "2.4x · max 362", "108 [97, 119]", "saves 230-231 (T160)", "4.77 / 6.14", "max 9.80",
                    "6.4-6.7 requests ran on average (3.5-3.8 at B = 4)", "2.4x at B = 8", "84 [77, 90]", "saves 254-255 (T160)",
-                   "both savings held while recompute rose 23 %"):
+                   "both savings held while recompute rose 23 %", "batch of 8 (T160): recompute", "309 / 323, 1.6x its floor,",
+                   "CPU load 49 [39, 58],", "decision 3.36 / 4.67 ms,"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([k for k, v in f.B8_CELLS.items() if v is None], ["ssd"])
         self.assertEqual(flat.count("B = 8, running"), 1)
@@ -146,7 +147,9 @@ class Deck(unittest.TestCase):
         for row in ("| n8 | +230 [+214 +246] us | 278 / 254 | 338 | 108 |", "| o8 | +231 [+215 +246] us | 271 / 261 | 339 | 109 |",
                     "recompute 339 / 351 us per token max 362", "the CPU load 108 [97 119] us per token", "decision 4.77 / 6.14 ms max 9.80",
                     "| n8 | +254 [+245 +263] us | 270 / 230 | 338 | 84 |", "| o8 | +255 [+246 +265] us | 270 / 230 | 339 | 84 |",
-                    "the GPU hit 84 [77 90] us per cached token"):
+                    "the GPU hit 84 [77 90] us per cached token",
+                    "| n8 | +261 [+248 +275] us | 339 / 314 | 308 | 47 |", "| o8 | +259 [+246 +273] us | 335 / 318 | 310 | 51 |",
+                    "recompute 309 / 323 us per token max 335", "49 [39 58] us per token"):
             self.assertIn(row, t160, row)
         for old in ("reported", "not run", "T149 (Sun)", "-105 / -7", "-166 / -157", "109-145", "472-582", "-433 / -387", "wide",
                     "INCONCLUSIVE by the registered bar", "-58 / -54", "-58 / -51", "saves 326-330", "Negative:",

@@ -404,7 +404,9 @@ def fig_04(out):
                         "CPU load 2-4 idle,", "  22 [17, 27] busy and overloaded",
                         "GPU hit 34 idle,", "  15 [12, 19] busy and overloaded",
                         "  (T149, T156, T158, T159)", "",
-                        "batch of 8: T160, running"], size=11, lh=16, right=1234)
+                        # 10-15 00:46: T160's Qwen2.5 CPU part, both sessions (results/notes/t160_result_2026-10-14.md)
+                        "batch of 8 (T160): recompute", "  309 / 323, 1.6x its floor,", "  CPU load 49 [39, 58],",
+                        "  decision 3.36 / 4.67 ms,", "  GPU hit running"], size=11, lh=15, right=1234)
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
                       "Recompute moves with the batch: 1.5x its floor at one in flight, 1.9x at B = 4, 2.4x at B = 8. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
          size=13, lh=18, right=1240, fill=INK)
