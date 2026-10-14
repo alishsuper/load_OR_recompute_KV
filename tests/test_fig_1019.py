@@ -134,7 +134,17 @@ class Deck(unittest.TestCase):
                    "15 [12, 19] busy and overloaded", "(T149, T156, T158, T159)", "batch of 8", "up to 32 offered, B = 8",
                    "up to 8 offered, B = 4", "up to 32 offered, B = 4", "neither term has a per-request timer, so no P90"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual(flat.count("T160"), 7, "the B = 8 column: five Llama-2 cells, the footnote and the Qwen card, until T160 banks")
+        # 10-14 21:30: T160's Llama-2 CPU part banked -- recompute, the CPU load and the decision fill the batch-of-8 column; the SSD
+        # load and the GPU hit read T160 until their parts bank (results/notes/t160_result_2026-10-14.md)
+        for sv in ("339 / 351", "2.4x · max 362", "108 [97, 119]", "saves 230-231 (T160)", "4.77 / 6.14", "max 9.80",
+                   "6.4 requests ran on average (3.5-3.8 at B = 4)", "2.4x at B = 8"):
+            self.assertIn(sv, flat, sv)
+        self.assertEqual([k for k, v in f.B8_CELLS.items() if v is None], ["ssd", "gpu"])
+        self.assertEqual(flat.count("B = 8, running"), 2)
+        t160 = _source_text(f.T160R)
+        for row in ("| n8 | +230 [+214 +246] us | 278 / 254 | 338 | 108 |", "| o8 | +231 [+215 +246] us | 271 / 261 | 339 | 109 |",
+                    "recompute 339 / 351 us per token max 362", "the CPU load 108 [97 119] us per token", "decision 4.77 / 6.14 ms max 9.80"):
+            self.assertIn(row, t160, row)
         for old in ("reported", "not run", "T149 (Sun)", "-105 / -7", "-166 / -157", "109-145", "472-582", "-433 / -387", "wide",
                     "INCONCLUSIVE by the registered bar", "-58 / -54", "-58 / -51", "saves 326-330", "Negative:",
                     "6.44 / 10.27", "5.97 / 9.23", "4.11 / 5.98", "4.31 / 6.38", "worst 26.39", "23-31", "10-22", "21-26",
@@ -160,7 +170,7 @@ class Deck(unittest.TestCase):
                     "Llama-2 21 and 21 us per cached token (a9 b9); Qwen2.5 17 and 18."):
             self.assertIn(row, t159, row)
         # 10-13: T156 (the CPU load busy / overloaded) and T158 (the GPU hit overloaded) replace T149's three INCONCLUSIVE cells; 10-14: T159
-        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG])
+        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG, f.T160R])
         self.assertNotIn("wide", " ".join(m for _, m in f.CPU_CELLS + f.GPU_CELLS), "no cell is left INCONCLUSIVE")
         t149 = _source_text(f.T149R)
         for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |",

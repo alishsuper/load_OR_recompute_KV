@@ -99,11 +99,12 @@ T159REG = "docs/notes/t159_gpu_hit_busy_after_the_wait_2026-10-14.md"    # its r
 DEC14 = RN + "decision_time_same_sessions_2026-10-14.md"       # 10-14: the decision busy / overloaded read in the same sessions (T146)
 POOL14 = RN + "slide4_pooled_cells_2026-10-14.md"               # 10-14: the CPU-load / GPU-hit cells, busy and overloaded as one
 T160REG = "docs/notes/t160_batch_of_eight_2026-10-14.md"        # 10-14: T160, the batch-of-8 column (registered; running)
+T160R = RN + "t160_result_2026-10-14.md"                       # 10-14 21:30: T160's results, part by part
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
-           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
            "12_the_model_with_the_window": [WAIT],
@@ -303,7 +304,11 @@ GPU_MERGED = ("22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessi
 DEC_CELLS = (F9.FIVE_DEC[0], F9.FIVE_DEC[1], (5.84, 9.38, 25.63), (5.85, 9.00, 26.76))   # ms per request: mean, P90, max
 STATES_04 = (("idle", "one in flight, 15 s apart"), ("light", "one in flight, 8 s apart"), ("busy load", "up to 8 offered, B = 4"),
              ("overloaded", "up to 32 offered, B = 4"), ("batch of 8", "up to 32 offered, B = 8"))
-B8 = ("T160", "B = 8, running")         # the fifth column until T160 banks
+B8 = ("T160", "B = 8, running")         # a fifth-column cell until its T160 part banks
+# 10-14 21:30: T160's Llama-2 CPU part banked, both sessions (results/notes/t160_result_2026-10-14.md): recompute and decision
+# (mean, P90, max per request over the two arms), the CPU load mean [95 %] (price minus saving). None = still running.
+B8_CELLS = {"rec": (339, 351, 362), "ssd": None, "cpu": ("108 [97, 119]", "saves 230-231 (T160)"), "gpu": None,
+            "dec": (4.77, 6.14, 9.80)}
 
 
 def fig_04(out):
@@ -339,31 +344,39 @@ def fig_04(out):
         fit(s, x0, y0, merged[0], 14, right=x1, fill=INK, weight="bold")
         fit(s, x0, y0 + 18, merged[1], 10, right=x1, fill=MUTED)
 
-    def pending(y0):
-        fit(s, xs[4], y0, B8[0], 14, right=xs[4] + CW - 8, fill=MUTED, weight="bold")
-        fit(s, xs[4], y0 + 18, B8[1], 10, right=xs[4] + CW - 6, fill=MUTED)
+    def pending(y0, key=None, floor=None, fmt=None):
+        v, x = B8_CELLS.get(key), xs[4]
+        if v is None:
+            fit(s, x, y0, B8[0], 14, right=x + CW - 8, fill=MUTED, weight="bold")
+            fit(s, x, y0 + 18, B8[1], 10, right=x + CW - 6, fill=MUTED)
+        elif isinstance(v[0], str):                       # a cost cell: mean [95 %] and the saving
+            fit(s, x, y0, v[0], 14, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y0 + 18, v[1], 10, right=x + CW - 6, fill=MUTED)
+        else:                                             # a timed cell: mean / P90, then over the floor and the worst
+            fit(s, x, y0, fmt(v[0]) + " / " + fmt(v[1]), 14, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y0 + 18, (f"{v[0] / floor:.1f}x · " if floor else "") + "max " + fmt(v[2]), 11, right=x + CW - 8, fill=MUTED)
 
     r = y + 62
     row_label(r, "recompute", "us per token")
     fit(s, XF, r, f"{F9.FIVE_FLOOR['rec']}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "105.0 + 38.9", 11, right=XS - 6, fill=MUTED)
-    cells(r, F9.FIVE_REC, F9.FIVE_FLOOR["rec"], lambda v: f"{v:,}"); pending(r)
+    cells(r, F9.FIVE_REC, F9.FIVE_FLOOR["rec"], lambda v: f"{v:,}"); pending(r, "rec", F9.FIVE_FLOOR["rec"], lambda v: f"{v:,}")
     r += 58
     row_label(r, "SSD load", "us per token")
     fit(s, XF, r, f"{F9.FIVE_FLOOR['ssd']}", 14, right=XS - 6, fill=INK)
-    cells(r, F9.FIVE_SSD, F9.FIVE_FLOOR["ssd"], lambda v: f"{v:,}"); pending(r)
+    cells(r, F9.FIVE_SSD, F9.FIVE_FLOOR["ssd"], lambda v: f"{v:,}"); pending(r, "ssd", F9.FIVE_FLOOR["ssd"], lambda v: f"{v:,}")
     r += 58
     row_label(r, "CPU load", "us per token")
     fit(s, XF, r, f"{F9.FIVE_FLOOR['cpu']}", 14, right=XS - 6, fill=INK)
-    measured_cells(r, CPU_CELLS, CPU_MERGED); pending(r)
+    measured_cells(r, CPU_CELLS, CPU_MERGED); pending(r, "cpu")
     r += 58
     row_label(r, "GPU hit", "us per cached token")
     g = F9.FIVE_FLOOR["gpu"]
     fit(s, XF, r, f"{g[0]} + {g[1]}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "HBM + attention", 11, right=XS - 6, fill=MUTED)
-    measured_cells(r, GPU_CELLS, GPU_MERGED); pending(r)
+    measured_cells(r, GPU_CELLS, GPU_MERGED); pending(r, "gpu")
     r += 58
     row_label(r, "decision", "ms per request")
     fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
-    cells(r, DEC_CELLS, None, lambda v: f"{v:.2f}"); pending(r)
+    cells(r, DEC_CELLS, None, lambda v: f"{v:.2f}"); pending(r, "dec", None, lambda v: f"{v:.2f}")
     for x, lk in zip(xs, F9.FIVE_LOOKUP):
         if lk:
             fit(s, x, r + 36, f"LMCache alone {lk}", 11, right=x + CW - 8, fill=MUTED)
@@ -376,7 +389,7 @@ def fig_04(out):
          + wrap("CPU load and GPU hit: the term's own cost (the price minus the saving below it), read after each request's wait (every cell CONFIRMS on both models); mean [95 % "
                 "interval] over four sessions. Busy and overloaded run the same batch of 4 and read alike, so one cell holds both; neither "
                 "term has a per-request timer, so no P90. Decision busy and overloaded: T146's rule arms, both loads in the same four sessions. "
-                "Batch of 8: up to 32 offered, the batch held full (T160).", 12, 1196),
+                "Batch of 8 (T160): up to 32 offered, B = 8; 6.4 requests ran on average (3.5-3.8 at B = 4).", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1024, 120, 216, 400, F9.QWEN_C, tint=0.06)
     label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)
@@ -391,7 +404,7 @@ def fig_04(out):
                         "  (T149, T156, T158, T159)", "",
                         "batch of 8: T160, running"], size=11, lh=16, right=1234)
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
-                      "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
+                      "Recompute moves with the batch: 1.5x its floor at one in flight, 1.9x at B = 4, 2.4x at B = 8. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
          size=13, lh=18, right=1240, fill=INK)
     footer(s, 700, "Five terms, idle to overloaded, average and tail, every one measured: the SSD load moves most; the CPU load and the GPU hit cost almost nothing.", 15, fill=INK)
     write(s, out)
