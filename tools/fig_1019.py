@@ -307,7 +307,8 @@ STATES_04 = (("idle", "one in flight, 15 s apart"), ("light", "one in flight, 8 
 B8 = ("T160", "B = 8, running")         # a fifth-column cell until its T160 part banks
 # 10-14 21:30: T160's Llama-2 CPU part banked, both sessions (results/notes/t160_result_2026-10-14.md): recompute and decision
 # (mean, P90, max per request over the two arms), the CPU load mean [95 %] (price minus saving). None = still running.
-B8_CELLS = {"rec": (339, 351, 362), "ssd": None, "cpu": ("108 [97, 119]", "saves 230-231 (T160)"), "gpu": None,
+B8_CELLS = {"rec": (339, 351, 362), "ssd": None, "cpu": ("108 [97, 119]", "saves 230-231 (T160)"),
+            "gpu": ("84 [77, 90]", "saves 254-255 (T160)"),         # 23:10: T160's Llama-2 GPU part, both sessions
             "dec": (4.77, 6.14, 9.80)}
 
 
@@ -389,7 +390,8 @@ def fig_04(out):
          + wrap("CPU load and GPU hit: the term's own cost (the price minus the saving below it), read after each request's wait (every cell CONFIRMS on both models); mean [95 % "
                 "interval] over four sessions. Busy and overloaded run the same batch of 4 and read alike, so one cell holds both; neither "
                 "term has a per-request timer, so no P90. Decision busy and overloaded: T146's rule arms, both loads in the same four sessions. "
-                "Batch of 8 (T160): up to 32 offered, B = 8; 6.4 requests ran on average (3.5-3.8 at B = 4).", 12, 1196),
+                "Batch of 8 (T160): up to 32 offered, B = 8; 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). There both savings held while "
+                "recompute rose 23 %, so the implied costs rose with the price; T161 times the CPU copy directly.", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1024, 120, 216, 400, F9.QWEN_C, tint=0.06)
     label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)
