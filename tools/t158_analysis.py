@@ -30,7 +30,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import t149_analysis as X   # noqa: E402  (twins_of, saving_g, the gpu-cell checks)
 
-STATE = "s32b4"
+STATE = "s32b4"                      # T158's cell; T159 (10-14) reads the busy cell with --state s8b4
+STATE_NAMES = {"s32b4": "overloaded", "s8b4": "busy"}
 MIN_SESSIONS = 2
 G_CONFIRM, G_REFUTE = 150.0, 100.0
 ADMIT_RE = re.compile(r"RLKV-ADMIT req=\S*?(rlkv\d{6})\S* admit_ms=(-?\d+)")
@@ -62,8 +63,8 @@ def sides_after(feed, twins, adm):
     return hit, miss, (st.mean(shared) if shared else 0.0), unknown
 
 
-def cell(prefix, phase, root=None):
-    arm = X.arm_name(prefix, phase, "gpu", STATE)
+def cell(prefix, phase, root=None, state=STATE):
+    arm = X.arm_name(prefix, phase, "gpu", state)
     r = X.T.read_arm(arm)
     bad = []
     if not r["banked"]:
@@ -108,12 +109,13 @@ def verdict(words, up, down):
     return "INCONCLUSIVE"
 
 
-def session(prefix, phase, root=None, out=print):
-    arm, bad, g, raw = cell(prefix, phase, root)
+def session(prefix, phase, root=None, out=print, state=STATE):
+    arm, bad, g, raw = cell(prefix, phase, root, state)
+    name = STATE_NAMES.get(state, state)
     if bad:
-        out(f"  overloaded {arm}: INVALID -- {'; '.join(bad)}")
+        out(f"  {name} {arm}: INVALID -- {'; '.join(bad)}")
         return None, None
-    out(f"  overloaded {arm}: g_after {g[0]:+.0f} [{g[1]:+.0f}, {g[2]:+.0f}] us/cached token on {g[6]} hit / {g[7]} miss twins; "
+    out(f"  {name} {arm}: g_after {g[0]:+.0f} [{g[1]:+.0f}, {g[2]:+.0f}] us/cached token on {g[6]} hit / {g[7]} miss twins; "
         f"T149's raw g " + (f"{raw[0]:+.0f} [{raw[1]:+.0f}, {raw[2]:+.0f}]" if raw else "n/a"))
     return sign_word(g), bar_word(g)
 
@@ -123,16 +125,17 @@ def main(argv=None):
     ap.add_argument("prefixes", nargs="+")
     ap.add_argument("--phase", choices=("llama", "qwen"), required=True)
     ap.add_argument("--root", default=None)
+    ap.add_argument("--state", choices=sorted(STATE_NAMES), default=STATE, help="s32b4 overloaded (T158), s8b4 busy (T159)")
     a = ap.parse_args(argv)
     print("T158 REGISTRATION: " + REGISTRATION.split("\n")[0])
     per = []
     for p in a.prefixes:
         print(f"\n== {p} ({a.phase}, the GPU-hit term after the wait)")
-        per.append(session(p, a.phase, a.root))
+        per.append(session(p, a.phase, a.root, state=a.state))
     if len(a.prefixes) < MIN_SESSIONS:
         print(f"\nPENDING: one session read; the verdict needs {MIN_SESSIONS}")
         return 0
-    print(f"\nVERDICT ({a.phase}): overloaded, the GPU hit saves time: {verdict([w[0] for w in per], 'above0', 'below0')}"
+    print(f"\nVERDICT ({a.phase}): {STATE_NAMES[a.state]}, the GPU hit saves time: {verdict([w[0] for w in per], 'above0', 'below0')}"
           f"   |   T149's bar (150 / 100): {verdict([w[1] for w in per], 'confirms', 'refutes')}")
     return 0
 

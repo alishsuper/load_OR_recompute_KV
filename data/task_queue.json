@@ -3731,6 +3731,28 @@
    "work_hours": 2.0,
    "status": "done 10-13 18:22: CONFIRMS on both models",
    "result": "DONE 10-13 18:22 (four sessions, 4 arms VALID; results/notes/t158_result_2026-10-13.md; slides 4 and 23): CONFIRMS on Llama-2 and Qwen2.5. With each request's wait removed (the accounting-only admit log), a GPU-cache hit saves 251 / 256 (Llama-2) and 247 / 248 (Qwen2.5) us per cached token at overload, intervals about +/- 8; implied cost 21-26 and 12-13 us. The last open cell of the five-term table: every term measured at every state on both models."
+  },
+  {
+   "id": "T159",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "THE GPU-HIT TERM AT THE BUSY LOAD, READ AFTER THE WAIT: T158's method (the admit log, hit against miss twins on TTFT minus each request's wait) at the busy load, Llama-2 and Qwen2.5",
+   "why": "Slide 4's busy GPU-hit cell reads a negative cost (-54 / -58): T149 read it on raw TTFT, its saving's interval [+188, +465] contains the price 272. Every other cell is now read after the wait (T156, T158). The user, 10-14: '2 go ahead'.",
+   "notes": "REGISTERED 10-14 (docs/notes/t159_gpu_hit_busy_after_the_wait_2026-10-14.md). No drive writes.",
+   "passes_if": "CONFIRMS if the GPU hit's saving per cached token, read on TTFT minus each request's wait, has its interval wholly above 0 in both valid sessions at the busy load, per model",
+   "fails_if": "REFUTES if wholly below 0 in both valid sessions; INCONCLUSIVE otherwise",
+   "runner": "scripts/gated_t159_launch.sh (gate) -> scripts/t159_gpu_term_busy.sh llama|qwen gpu a9|b9; read: tools/t158_analysis.py lm_a9 lm_b9 --phase llama|qwen --state s8b4",
+   "start": "Wed 10-14 12:57",
+   "eta_end": "Wed 10-14 16:09",
+   "machine_hours": 3.2,
+   "work_hours": 1.0,
+   "status": "gate, then a9, b9 x llama, qwen; ends ~16:09",
+   "order": 2
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
