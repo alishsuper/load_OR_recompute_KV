@@ -96,11 +96,12 @@ T158R = RN + "t158_result_2026-10-13.md"                      # 10-13: T158, the
 T158REG = "docs/notes/t158_gpu_hit_after_the_wait_2026-10-13.md"    # its registration     # its registration: the loads, B, requests per arm, the bar
 T159R = RN + "t159_result_2026-10-14.md"                      # 10-14: T159, the GPU-hit term at the busy load after the wait
 T159REG = "docs/notes/t159_gpu_hit_busy_after_the_wait_2026-10-14.md"    # its registration
+DEC14 = RN + "decision_time_same_sessions_2026-10-14.md"       # 10-14: the decision busy / overloaded read in the same sessions (T146)
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
-           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R],   # 10-13: T156 / T158 close T149's open cells; 10-14: T159 the busy GPU hit
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14],   # 10-13: T156 / T158 close T149's open cells; 10-14: T159, the decision
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
            "12_the_model_with_the_window": [WAIT],
@@ -290,6 +291,10 @@ CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149
              ("10-22", "saves 253-264 (T156)"))
 GPU_CELLS = (("\u2264 6.68", "saves 253-254 (T149)"), ("\u2264 6.68", "saves 232-254 (T147, T149)"), ("21", "saves 251 (T159)"),
              ("21-26", "saves 251-256 (T158)"))
+# 10-14 (the user: "let's update the decision time"): the busy cell came from T144's arms (the page-cache evictor running) and the
+# overloaded one from T136's, different sessions, so busy read slower; both now from T146's rule arms, both loads in the same four
+# sessions (results/notes/decision_time_same_sessions_2026-10-14.md). Idle and light stay the 10-09 deck's (T145, T144).
+DEC_CELLS = (F9.FIVE_DEC[0], F9.FIVE_DEC[1], (5.84, 9.38, 25.63), (5.85, 9.00, 26.76))   # ms per request: mean, P90, max
 
 
 def fig_04(out):
@@ -342,7 +347,7 @@ def fig_04(out):
     r += 58
     row_label(r, "decision", "ms per request")
     fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
-    cells(r, F9.FIVE_DEC, None, lambda v: f"{v:.2f}")
+    cells(r, DEC_CELLS, None, lambda v: f"{v:.2f}")
     for x, lk in zip(xs, F9.FIVE_LOOKUP):
         if lk:
             fit(s, x, r + 36, f"LMCache alone {lk}", 11, right=x + CW - 8, fill=MUTED)
@@ -354,20 +359,21 @@ def fig_04(out):
                          "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token."]
          + wrap("CPU load and GPU hit: the cell is the term's own cost, the price minus the measured saving (below it), two sessions each. "
                 "The CPU load busy and overloaded (T156) and the GPU hit busy (T159) and overloaded (T158) "
-                "are read after each request's wait in line; every cell CONFIRMS on both models.", 12, 1196),
+                "are read after each request's wait in line; every cell CONFIRMS on both models. "
+                "The decision busy and overloaded: T146's rule arms, both loads in the same four sessions.", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1010, 120, 230, 400, F9.QWEN_C, tint=0.06)
     label(s, 1026, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1232)
     para(s, 1026, 172, ["busy load / overloaded,", "mean / P90 per request", "",
                         "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
                         "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
-                        "decision 4.11 / 5.98 ms", "  deep 4.31 / 6.38 ms", "",
+                        "decision 4.22 / 6.30 ms", "  overloaded 4.36 / 6.47 ms", "",
                         # 10-11: T149's two Qwen sessions (results/notes/t149_result_2026-10-10.md, the Qwen half)
                         "CPU load 2-4 idle, 21 busy,", "  20-26 overloaded (T149, T156)",
                         # 10-14: the busy GPU hit after the wait (results/notes/t159_result_2026-10-14.md)
                         "GPU hit 34 idle, 17-18 busy,", "  12-13 overloaded", "  (T149, T159, T158)"], size=12, lh=18, right=1232)
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
-                      "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 6.44 ms loaded, worst 26.39."],
+                      "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
          size=13, lh=18, right=1240, fill=INK)
     footer(s, 700, "Five terms, idle to overloaded, average and tail, every one measured: the SSD load moves most; the CPU load and the GPU hit cost almost nothing.", 15, fill=INK)
     write(s, out)
