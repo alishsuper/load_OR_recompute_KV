@@ -3751,8 +3751,8 @@
    "eta_end": "Wed 10-14 16:09",
    "machine_hours": 3.2,
    "work_hours": 1.0,
-   "status": "gate, then a9, b9 x llama, qwen; ends ~16:09",
-   "order": 2
+   "status": "done 10-14 16:24: CONFIRMS on both models",
+   "result": "DONE 10-14 16:24 (four sessions, 4 arms VALID; results/notes/t159_result_2026-10-14.md; slides 4 and 23): CONFIRMS on Llama-2 and Qwen2.5. With each request's wait removed, a GPU-cache hit saves 251 / 251 (Llama-2) and 243 / 242 (Qwen2.5) us per cached token at the busy load, intervals about +/- 7; implied cost 21 / 21 and 17 / 18 us against prices 272 and 260. Slide 4's negative busy cells (-58 / -54, -58 / -51) were the wait's noise: the raw reading here sits BELOW the after-wait value (203-214). No cell of the five-term table reads negative."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

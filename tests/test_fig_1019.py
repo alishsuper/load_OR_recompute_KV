@@ -124,17 +124,25 @@ class Deck(unittest.TestCase):
         the two measured rows (results/notes/t149_result_2026-10-10.md)."""
         flat = self.flat["04_roofline"]
         # 10-13: T149's three INCONCLUSIVE cells (the CPU load busy / overloaded, the GPU hit overloaded) carry T156 / T158's values
+        # 10-14: the busy GPU hit, negative on raw TTFT (T149), carries T159's after-the-wait value (results/notes/t159_result_2026-10-14.md)
         for sv in ("3-5", "saves 220-222 (T149)", "3-8", "saves 220-223 (T148, T149)", "23-31", "saves 240-249 (T156)", "10-22",
-                   "saves 253-264 (T156)", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)", "-58 / -54",
-                   "saves 326-330 (T149)", "21-26", "saves 251-256 (T158)", "222 / 230", "655 / 1,450", "6.44 / 10.27", "QWEN2.5, ONE GPU",
+                   "saves 253-264 (T156)", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)", "saves 251 (T159)",
+                   "21-26", "saves 251-256 (T158)", "222 / 230", "655 / 1,450", "6.44 / 10.27", "QWEN2.5, ONE GPU",
                    "every cell CONFIRMS on both models", "CPU load 2-4 idle, 21 busy,", "20-26 overloaded (T149, T156)",
-                   "GPU hit 34 idle, -58 / -51 busy,", "12-13 overloaded (T149, T158)"):
+                   "GPU hit 34 idle, 17-18 busy,", "12-13 overloaded (T149, T159, T158)", "the GPU hit busy (T159) and overloaded (T158)"):
             self.assertIn(sv, flat, sv)
         for old in ("reported", "not run", "T149 (Sun)", "-105 / -7", "-166 / -157", "109-145", "472-582", "-433 / -387", "wide",
-                    "INCONCLUSIVE by the registered bar"):
+                    "INCONCLUSIVE by the registered bar", "-58 / -54", "-58 / -51", "saves 326-330", "Negative:"):
             self.assertNotIn(old, flat, old)
-        # 10-13: T156 (the CPU load busy / overloaded) and T158 (the GPU hit overloaded) replace T149's three INCONCLUSIVE cells
-        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R])
+        self.assertEqual(f.GPU_CELLS[2], ("21", "saves 251 (T159)"))
+        self.assertFalse([m for m, _ in f.CPU_CELLS + f.GPU_CELLS if m.startswith("-")], "10-14: no cell reads negative")
+        t159 = _source_text(f.T159R)
+        for row in ("| a9 | +251 [+243 +259] us | 270 / 230 | +214 [+146 +283] |", "| b9 | +251 [+244 +259] us | 270 / 230 | +211 [+143 +280] |",
+                    "| a9 | +243 [+236 +249] us | 270 / 230 | +207 [+145 +268] |", "| b9 | +242 [+235 +249] us | 270 / 230 | +203 [+141 +265] |",
+                    "Llama-2 21 and 21 us per cached token (a9 b9); Qwen2.5 17 and 18."):
+            self.assertIn(row, t159, row)
+        # 10-13: T156 (the CPU load busy / overloaded) and T158 (the GPU hit overloaded) replace T149's three INCONCLUSIVE cells; 10-14: T159
+        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R])
         self.assertNotIn("wide", " ".join(m for _, m in f.CPU_CELLS + f.GPU_CELLS), "no cell is left INCONCLUSIVE")
         t149 = _source_text(f.T149R)
         for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |",
@@ -201,6 +209,24 @@ class Deck(unittest.TestCase):
                 for end in v.split("-"):
                     self.assertTrue(end == "--" or end in search, (row[0], v))
 
+
+    def test_the_gpu_hit_slide_carries_both_loads_from_t158_and_t159(self):
+        """10-14: slide 23 carries T159's busy sessions beside T158's overloaded ones, every row the notes' values; the GPU-hit cost
+        column is the price minus the saving (Llama-2 272 busy / 277 overloaded, Qwen2.5 260)."""
+        flat = self.flat["23_gpu_hit_term_after_the_wait"]
+        notes = _source_text(f.T158R) + _source_text(f.T159R)
+        self.assertEqual(len(f.T158_ROWS), 8)
+        self.assertEqual(sorted({r[1] for r in f.T158_ROWS}), ["busy", "overloaded"])
+        price = {("Llama-2", "busy"): 272, ("Llama-2", "overloaded"): 277, ("Qwen2.5", "busy"): 260, ("Qwen2.5", "overloaded"): 260}
+        for sess, load, g, n, tc, raw in f.T158_ROWS:
+            model, tag = sess.split(", ")
+            self.assertEqual(load, "busy" if tag[1] == "9" else "overloaded", sess)
+            self.assertIn(f"| {tag} | {g.replace(',', '')} us | {n} | {raw.replace(',', '')} |", notes, sess)
+            self.assertEqual(int(tc), price[(model, load)] - int(g.split()[0]), sess)
+            for v in (sess, g, raw):
+                self.assertIn(v, flat, v)
+        self.assertIn("CONFIRMS on Llama-2 and Qwen2.5, busy and overloaded, eight sessions", flat)
+        self.assertNotIn("A GPU-cache hit stays cheap under overload", flat, "the title names both loads since 10-14")
 
 if __name__ == "__main__":
     unittest.main()

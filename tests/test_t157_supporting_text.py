@@ -194,11 +194,12 @@ class TheRegisterSaysClosedInText(unittest.TestCase):
 
     def test_c10_is_closed_by_experiments_since(self):
         """10-13: C10's three open points were closed by T155 (the tie), T156 and T158 (the terms under load) and T157 (the text);
-        its 10-12 OPEN text ends its history."""
+        its 10-12 OPEN text ends its history. 10-14: T159 re-read the busy GPU hit after the wait; no cell reads negative."""
         gap = self.C["C10"]["gap"]
         self.assertTrue(gap.startswith("CLOSED (10-13): (1)"))
-        for t in ("T155", "T156", "T158", "T157"):
+        for t in ("T155", "T156", "T158", "T157", "T159"):          # 10-14: T159 re-read the busy GPU hit (slide 4's negative cell)
             self.assertIn(t, gap)
+        self.assertIn("none negative", gap)
         self.assertTrue(self.C["C10"]["gap_history"].rsplit(" | ", 1)[-1].startswith("OPEN (10-12): (1)"))
 
 
