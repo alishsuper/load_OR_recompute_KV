@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import t149_analysis as X   # noqa: E402  (twins_of, saving_g, the gpu-cell checks)
 
 STATE = "s32b4"                      # T158's cell; T159 (10-14) reads the busy cell with --state s8b4
-STATE_NAMES = {"s32b4": "overloaded", "s8b4": "busy"}
+STATE_NAMES = {"s32b4": "overloaded", "s8b4": "busy", "s32b8": "batch of 8"}   # s32b8: T160 (10-14), B = 8, up to 32 offered
 MIN_SESSIONS = 2
 G_CONFIRM, G_REFUTE = 150.0, 100.0
 ADMIT_RE = re.compile(r"RLKV-ADMIT req=\S*?(rlkv\d{6})\S* admit_ms=(-?\d+)")
@@ -125,7 +125,7 @@ def main(argv=None):
     ap.add_argument("prefixes", nargs="+")
     ap.add_argument("--phase", choices=("llama", "qwen"), required=True)
     ap.add_argument("--root", default=None)
-    ap.add_argument("--state", choices=sorted(STATE_NAMES), default=STATE, help="s32b4 overloaded (T158), s8b4 busy (T159)")
+    ap.add_argument("--state", choices=sorted(STATE_NAMES), default=STATE, help="s32b4 overloaded (T158), s8b4 busy (T159), s32b8 a batch of 8 (T160)")
     a = ap.parse_args(argv)
     print("T158 REGISTRATION: " + REGISTRATION.split("\n")[0])
     per = []

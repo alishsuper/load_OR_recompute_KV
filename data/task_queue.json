@@ -3753,6 +3753,28 @@
    "work_hours": 1.0,
    "status": "done 10-14 16:24: CONFIRMS on both models",
    "result": "DONE 10-14 16:24 (four sessions, 4 arms VALID; results/notes/t159_result_2026-10-14.md; slides 4 and 23): CONFIRMS on Llama-2 and Qwen2.5. With each request's wait removed, a GPU-cache hit saves 251 / 251 (Llama-2) and 243 / 242 (Qwen2.5) us per cached token at the busy load, intervals about +/- 7; implied cost 21 / 21 and 17 / 18 us against prices 272 and 260. Slide 4's negative busy cells (-58 / -54, -58 / -51) were the wait's noise: the raw reading here sits BELOW the after-wait value (203-214). No cell of the five-term table reads negative."
+  },
+  {
+   "id": "T160",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "THE TERMS AT A BATCH OF EIGHT: slide 4's new column -- the CPU load, the GPU hit, recompute and the decision on Llama-2 and Qwen2.5, and the SSD load on Llama-2, at B = 8 with up to 32 offered",
+   "why": "Slide 4's busy and overloaded columns both run B = 4 (vLLM: 3.5-3.8 running, max 4); overloaded only lengthens the line outside the engine, so the terms read alike there. The batch is what moves them (Llama-3, T142: recompute +17-43 %, the decision +0.24-1.13 ms). The user, 10-14: 'let's add one more experiment with higher batch' (one column, the batch held full); 'add the ssd run, go ahead'.",
+   "notes": "REGISTERED 10-14 (docs/notes/t160_batch_of_eight_2026-10-14.md). Sessions n8 (601), o8 (602). CPU and GPU parts: no drive writes; the GPU arms carry the twin-hit check (vLLM's prefix-cache hit share >= 0.242). SSD part (Llama-2, last): about 4.5 TB of writes; its same-session B = 4 control runs only if logs/T160_SSD_CONTROL exists when the SSD part starts (about 9 TB then).",
+   "passes_if": "per model: CONFIRMS if the CPU-load and GPU-hit savings at B = 8 have their intervals wholly above 0 in both valid sessions; the recompute and SSD verdicts as registered",
+   "fails_if": "REFUTES if a saving's interval lies wholly below 0 in both valid sessions; INCONCLUSIVE otherwise",
+   "runner": "scripts/gated_t160_launch.sh (gate) -> scripts/t160_batch8_terms.sh llama|qwen cpu|gpu n8|o8, then scripts/t160_ssd_batch8.sh n8|o8; read: tools/t160_analysis.py lm_n8 lm_o8 --phase llama|qwen",
+   "start": "Wed 10-14 19:00",
+   "eta_end": "Thu 10-15 03:30",
+   "machine_hours": 8.0,
+   "work_hours": 2.0,
+   "status": "registered; gate, then 10 sessions; ends ~03:30",
+   "order": 2
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

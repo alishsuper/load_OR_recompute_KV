@@ -35,6 +35,7 @@ import t149_analysis as X   # noqa: E402  (cpu_cell: T149's reader and validity,
 import t148_analysis as C   # noqa: E402  (MIN_SIDE)
 
 STATES = (("s8b4", "busy"), ("s32b4", "overloaded"))
+KNOWN = dict(STATES, s32b8="batch of 8")   # T160 (10-14): the same cell at B = 8, up to 32 offered (--states s32b8)
 MIN_SESSIONS = 2
 G_CONFIRM, G_REFUTE = 150.0, 100.0
 ADMIT_RE = re.compile(r"RLKV-DEC req=\S*?(rlkv\d{6})\S* .* admit_ms=(-?\d+)$", re.M)
@@ -106,10 +107,10 @@ def cell(prefix, phase, state, root=None):
     return arm, bad, g, raw, (st.median(waits) if waits else None)
 
 
-def session_report(prefix, phase, root=None, out=print):
+def session_report(prefix, phase, root=None, out=print, states=STATES):
     words = {}
     out(f"\n== {prefix} ({phase}, the CPU-load term after the wait)")
-    for state, name in STATES:
+    for state, name in states:
         arm, bad, g, raw, wmed = cell(prefix, phase, state, root)
         if bad:
             out(f"  {name:10s} {arm}: INVALID -- {'; '.join(bad)}")
@@ -127,14 +128,17 @@ def main(argv=None):
     ap.add_argument("prefixes", nargs="+")
     ap.add_argument("--phase", choices=("llama", "qwen"), required=True)
     ap.add_argument("--root", default=None)
+    ap.add_argument("--states", nargs="+", choices=sorted(KNOWN), default=[s for s, _ in STATES],
+                    help="s8b4 busy, s32b4 overloaded (T156's two, the default); s32b8 a batch of 8 (T160)")
     a = ap.parse_args(argv)
+    states = tuple((st_, KNOWN[st_]) for st_ in a.states)
     print("T156 REGISTRATION: " + REGISTRATION.split("\n")[0])
-    per = [session_report(p, a.phase, a.root) for p in a.prefixes]
+    per = [session_report(p, a.phase, a.root, states=states) for p in a.prefixes]
     if len(a.prefixes) < MIN_SESSIONS:
         print(f"\nPENDING: one session read; the verdict needs {MIN_SESSIONS}")
         return 0
     print(f"\nVERDICT ({a.phase}):")
-    for _, name in STATES:
+    for _, name in states:
         s = verdict([w[name][0] for w in per], "above0", "below0")
         b = verdict([w[name][1] for w in per], "confirms", "refutes")
         print(f"  {name:10s} the rule's CPU decision under load: {s}   |   T149's bar (150 / 100): {b}")
