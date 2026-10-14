@@ -99,6 +99,10 @@ class Deck(unittest.TestCase):
         for st_, _sub, lm, _lp, _lx, pm, _pp, _px, both, _alone in f.SEARCH_ROWS:
             self.assertIn(st_, flat); self.assertIn(lm, flat); self.assertIn(pm, flat); self.assertIn(both, flat)
         self.assertIn("LMCACHE ALONE", flat)
+        # 10-14: no "--" left in the LMCache-alone column (T149 at one in flight, T146 on Qwen2.5)
+        self.assertEqual([r[-1] for r in f.SEARCH_ROWS], ["0.62-0.69", "1.09-1.24", "1.17-1.18", "0.76-0.82"])
+        for alone in ("0.62-0.69", "0.76-0.82"):
+            self.assertIn(alone, flat)
         self.assertIn("What it is", flat); self.assertIn("How big", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
         self.assertIn("milliseconds per request against seconds per hit", flat)
         self.assertIn("proposition 2", flat)

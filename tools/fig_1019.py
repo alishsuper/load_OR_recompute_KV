@@ -191,10 +191,12 @@ def fig_01(out):
 
 
 # ====================================================================== 2: the searching time
-SEARCH_ROWS = (("one in flight", "idle and light, T145 / T148", "1.73-1.97", "2.28-2.51", "3.63-4.09", "0.72-0.84", "0.98-1.11", "1.24-1.48", "2.45-2.82", "--"),
+# 10-14 (the user: "2 can we do it now?"): the two "--" cells of LMCache alone filled from never-load arms with the timers on --
+# T149's at one in flight (Llama-2), T146's on Qwen2.5 (the note's addendum).
+SEARCH_ROWS = (("one in flight", "idle and light, T145 / T148", "1.73-1.97", "2.28-2.51", "3.63-4.09", "0.72-0.84", "0.98-1.11", "1.24-1.48", "2.45-2.82", "0.62-0.69"),
                ("busy load", "the rule, T146 (4 sessions)", "3.96-4.25", "6.11-7.18", "15.26-16.55", "1.75-1.83", "2.95-3.20", "6.77-11.73", "5.71-6.08", "1.09-1.24"),
                ("overloaded", "the rule, T146 (4 sessions)", "3.93-4.21", "6.00-6.67", "11.50-24.80", "1.74-1.79", "2.80-2.90", "9.49-13.25", "5.67-5.99", "1.17-1.18"),
-               ("Qwen2.5, busy / overloaded", "the rule, T146", "2.96-3.06", "3.74-4.03", "6.71-8.09", "1.23-1.37", "2.39-2.48", "16.58-25.19", "4.19-4.43", "--"))
+               ("Qwen2.5, busy / overloaded", "the rule, T146", "2.96-3.06", "3.74-4.03", "6.71-8.09", "1.23-1.37", "2.39-2.48", "16.58-25.19", "4.19-4.43", "0.76-0.82"))
 
 
 def fig_02(out):
@@ -212,9 +214,9 @@ def fig_02(out):
         for x, v, w in ((330, lm, "bold"), (470, lp, "normal"), (545, lx, "normal"), (630, pm, "bold"), (770, pp, "normal"), (845, px, "normal"), (925, both, "bold"), (1060, alone, "normal")):
             fit(s, x, y, v, 14, right=x + 110, fill=INK, weight=w)
         s.line(40, y + 26, 1240, y + 26, GRID, 0.8)
-    fit(s, 40, 364, "bold: the mean per request; P90 and max beside it. vLLM's own GPU prefix match (one hash lookup per 16-token block) is not timed by us: microseconds.", 11, right=1240, fill=MUTED)
+    fit(s, 40, 364, "bold: the mean; P90 and max beside it. LMCache alone: its own index lookup in never-load arms (T149, T146). vLLM's GPU prefix match is not timed: microseconds.", 11, right=1240, fill=MUTED)
     boxes = (("What it is", ["the lookup: a socket round trip to LMCache's index -- which", "chunks exist and in which tier; the pricing: our arithmetic", "over the three cuts. Paid once per request, at admission."], SLATE),
-             ("How big", ["about 2.5 ms at one in flight, about 6 ms under load (worst 17", "to 25). LMCache's own index lookup is 1.1-1.2 ms of it; the", "rest of the round trip is our side channel, cost we can shrink."], AMBER),
+             ("How big", ["about 2.5 ms at one in flight, about 6 ms under load (worst 17", "to 25). LMCache's own index lookup is 0.6-1.2 ms of it; the", "rest of the round trip is our side channel, cost we can shrink."], AMBER),
              ("Against the terms", ["milliseconds against seconds: 0.3 % of a 6,656-token hit's", "recompute (1.81 s), 0.1 % of its SSD load (4.36 s); a tenth of a", "256-token hit's recompute (57 ms). It does not scale with the hit."], BLUE),
              ("Where it is paid", ["under load, inside the wait: a lookup at arrival costs nothing", "visible; at light load, on the critical path -- the case where", "proposition 2 says to skip the check on short hits."], GREEN))
     for k, (name, lines, c) in enumerate(boxes):

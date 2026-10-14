@@ -43,3 +43,20 @@ prefix match -- one hash lookup per 16-token block -- is not timed by us and is 
    nothing visible; at light load there is no wait and the lookup sits on the critical path, which is the case proposition 2
    already handles. The searching time therefore belongs where the decision belongs: in the waiting phase under load, skipped at
    light load on short hits, and in both cases bounded by the measurements above.
+
+## Addendum, 2026-10-14: LMCache's lookup alone where the table read "--"
+
+The 10-09 table had no never-load arm at one in flight, and no Qwen2.5 column at all, so the slide's "LMCache alone" cells read
+"--" for those two rows. Both exist in arms banked since or not read then, now read by the same tool
+(`tools/search_time_reading.py`, the term timers' term_lookup_calls / term_lookup_us / term_lookup_us_max, the highest value over
+the engine's processes):
+
+| state | never-load arms (timers on) | LMCache's lookup alone: mean | max |
+|---|---|---|---|
+| Llama-2, one in flight (idle and light) | T149 lm_z1lg / lm_z2lg_s0b4, _s1b4 | 0.62-0.69 ms | 1.26-1.45 ms |
+| Qwen2.5, busy load | T146 lm_w1-w4qn_s8b4 | 0.76-0.82 ms | 3.99-7.38 ms |
+| Qwen2.5, overloaded | T146 lm_w1-w4qn_s32b4 | 0.78-0.80 ms | 3.77-5.21 ms |
+
+The same tool reads the Llama-2 rows already in the table (lm_w1ln_s8b4 1.09, lm_w1ln_s32b4 1.18). LMCache's own index lookup is
+0.6-0.7 ms of the ~1.8 ms round trip at one in flight, and 0.8 ms of Qwen2.5's ~3 ms round trip under load: the rest is our side
+channel in every row.
