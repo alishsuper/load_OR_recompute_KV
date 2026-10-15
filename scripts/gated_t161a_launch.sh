@@ -1,7 +1,7 @@
 #!/bin/bash
 # T161 STEP A LAUNCHER (2026-10-14; the user: the CPU-load row as mean / P90 / max, "go ahead") -- the copy probe of LMCache's
 # CPU tier on ONE idle GPU, no engine, no drive writes. Waits for T160's FINISHED marker, then the quiet point (no engine, no
-# runner), GPU 0 with no compute process and hw_etiquette.py, then tools/t161_copy_probe.py without our hooks on PYTHONPATH.
+# runner), GPU 0 with no compute process, the cool-down and the hardware preflight, then tools/t161_copy_probe.py without our hooks.
 # Registered in docs/notes/t161a_copy_probe_2026-10-14.md. Runs from this worktree (side branch slides-1014); writes into main's
 # logs/ only.
 #
@@ -25,6 +25,7 @@ say "quiet: no engine and no runner for two minutes"
 [ -f "$MAIN/logs/ARM_ALERT" ] && stop "logs/ARM_ALERT present: $(head -c 160 "$MAIN/logs/ARM_ALERT")"
 BUSY=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader -i 0 2>/dev/null | wc -l)
 [ "$BUSY" = "0" ] || stop "GPU 0 has $BUSY compute process(es) -- never share a GPU with someone else's job"
+(cd "$MAIN" && tools/cool_down.sh auto 1200 "$LOG")   # the standard cool-down before every preflight (tests/test_cool_down.py)
 (cd "$MAIN" && .venv/bin/python hw_etiquette.py >> "$LOG" 2>&1) || stop "hw_etiquette.py refused"
 [ -f "$WT/tools/t161_copy_probe.py" ] || stop "the probe is not on the tree"
 say "running the probe on GPU 0: $WT/tools/t161_copy_probe.py --out $OUT"
