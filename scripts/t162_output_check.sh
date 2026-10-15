@@ -1,0 +1,67 @@
+#!/bin/bash
+# T162 -- THE OUTPUT CHECK (2026-10-15; the user: "yes, run the output check"). Does a hit loaded from LMCache's CPU tier give the
+# same answer as recomputing it? Per model, two engines one after the other, the same 16 prompts each sent twice, greedy:
+#   A  vLLM + LMCache as shipped (CPU tier only, disk off), vLLM's prefix cache OFF: the second send loads from the CPU tier
+#   B  vLLM alone, vLLM's prefix cache ON: the second send is a GPU-cache hit (the noise floor)
+# No hook of ours on PYTHONPATH, no drive writes. Registered in docs/notes/t162_output_check_2026-10-15.md; reader
+# tools/t162_output_check.py compare.
+#
+#   usage: scripts/t162_output_check.sh <qwen|llama>
+PHASE=${1:?qwen|llama}
+cd /home/alisher/RL_KV || exit 1
+LOG=logs/t162_${PHASE}.log
+say() { echo "$(date '+%m-%d %H:%M:%S') [t162 $PHASE] $*" >> "$LOG"; }
+V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
+case "$PHASE" in
+  qwen)  MODEL=Qwen/Qwen2.5-7B-Instruct; TP=1; KV_BYTES=3758096384; GPUS=0; WL=data/workload/hiloc4800/requests.jsonl;;
+  llama) MODEL=$PWD/models/llama-2-7b-hf; TP=2; KV_BYTES=17179869184; GPUS=0,1; WL=data/workload/hiloc4800L/requests.jsonl;;
+  *) echo "phase must be qwen or llama"; exit 2;;
+esac
+PORT=8056
+say "start: $MODEL TP=$TP on GPU(s) $GPUS"
+pgrep -f "${V}serve" >/dev/null 2>&1 && { say "ABORT: an engine is already running"; exit 1; }
+[ "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader | wc -l)" = "0" ] || { say "ABORT: a GPU has a compute process"; exit 1; }
+.venv/bin/python hw_etiquette.py >> "$LOG" 2>&1 || { say "ABORT: hw_etiquette refused"; exit 1; }
+
+teardown() {   # $1 = the scope unit
+  systemctl --user stop "$1.scope" 2>/dev/null; sleep 10
+  tools/reap_engine.sh >> "$LOG" 2>&1 || true
+  for i in $(seq 1 30); do [ "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader | wc -l)" = "0" ] && return 0; sleep 10; done
+  say "WARNING: GPUs still busy after teardown"; return 1
+}
+engine() {   # $1 = tag (lmcache|gpucache); starts, waits for readiness (Llama TP=2 wedges ~25 % of starts: retry), runs the sends
+  local TAG=$1 SL=logs/serve_t162_${PHASE}_$1.log UNIT=rlkv-t162-${PHASE}-$1 EXTRA ENVX
+  if [ "$TAG" = lmcache ]; then
+    EXTRA=(--no-enable-prefix-caching --kv-transfer-config '{"kv_connector":"LMCacheConnectorV1","kv_role":"kv_both"}')
+    ENVX="LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=16 LMCACHE_CHUNK_SIZE=256"
+  else
+    EXTRA=(--enable-prefix-caching); ENVX=""
+  fi
+  for ATTEMPT in 1 2 3; do
+    say "engine $TAG attempt $ATTEMPT"
+    env -u PYTHONPATH PYTHONHASHSEED=0 CUDA_VISIBLE_DEVICES=$GPUS VLLM_USE_FLASHINFER_SAMPLER=0 $ENVX \
+      nohup systemd-run --user --scope --quiet --unit="$UNIT" -p MemoryMax=120G -p MemorySwapMax=0 \
+        .venv_lmcache/bin/vllm serve "$MODEL" --port $PORT --max-model-len 8192 --gpu-memory-utilization 0.90 \
+        --max-num-seqs 4 --kv-cache-memory-bytes $KV_BYTES --tensor-parallel-size $TP "${EXTRA[@]}" > "$SL" 2>&1 &
+    local UP=0 LAST=0 ST=0
+    for i in $(seq 1 90); do
+      grep -q "Application startup complete" "$SL" 2>/dev/null && { UP=1; break; }
+      local SZ; SZ=$(stat -c%s "$SL" 2>/dev/null || echo 0); if [ "$SZ" = "$LAST" ]; then ST=$((ST+1)); else ST=0; fi; LAST=$SZ
+      [ "$ST" -ge 30 ] && break; sleep 10
+    done
+    if [ "$UP" = 1 ]; then
+      say "engine $TAG up; KV format: $(grep -oE 'Engine KV Format: [A-Za-z_.]+' "$SL" | head -1)"
+      .venv/bin/python tools/t162_output_check.py send --base http://localhost:$PORT --model "$MODEL" --workload "$WL" \
+        --out "logs/t162_${PHASE}_${TAG}.json" --label "${PHASE}-${TAG}" >> "$LOG" 2>&1; local RC=$?
+      say "sends ($TAG) exit $RC; LMCache Retrieved lines with tokens: $(grep -cE 'Retrieved [1-9][0-9]* out of' "$SL")"
+      teardown "$UNIT"; return $RC
+    fi
+    say "engine $TAG did not come up (attempt $ATTEMPT)"; teardown "$UNIT"
+  done
+  return 7
+}
+engine lmcache; RA=$?
+engine gpucache; RB=$?
+[ "$RA" = 0 ] && [ "$RB" = 0 ] && .venv/bin/python tools/t162_output_check.py compare --lmcache "logs/t162_${PHASE}_lmcache.json" \
+  --gpucache "logs/t162_${PHASE}_gpucache.json" --name "$PHASE" >> "$LOG" 2>&1
+echo "=== T162 $PHASE FINISHED (lmcache $RA, gpucache $RB) ===" >> "$LOG"
