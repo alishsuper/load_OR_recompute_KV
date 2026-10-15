@@ -3842,6 +3842,28 @@
    "work_hours": 3.0,
    "status": "done 10-15 12:10: CORRECT on both models",
    "result": "DONE 10-15 12:10 (results/notes/t163_result_2026-10-15.md): PASSES -- with our copy a hit loaded from LMCache's CPU tier gives the recomputed answer: median 32 of 32 on both models, exact 11 of 16 (Qwen2.5; the control 13) and 16 of 16 (Llama-2; the control 16), against T162's 0 of 16. The copy verifies every byte on both fused layouts at 74-87 % of the measured link. Every later LMCache run carries RLKV_FUSED_COPY_FIX=1."
+  },
+  {
+   "id": "T164",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "SLIDE 4's CPU-LOAD ROW ON THE FIXED COPY: mean / P90 / max per token at idle, light, busy, overloaded and a batch of 8, Llama-2 and Qwen2.5, two sessions, with the saving re-read",
+   "why": "The user, 10-14: every term as mean / P90 / max; T163 fixed LMCache's copy, so its per-request line is now a valid CPU-load time. The user, 10-15: 'A: CPU row, two sessions'.",
+   "notes": "REGISTERED 10-15 (docs/notes/t164_cpu_row_fixed_copy_2026-10-15.md). RLKV_FUSED_COPY_FIX=1 in every arm; no drive writes.",
+   "passes_if": "per (model, state): CONFIRMS if a CPU load's saving lies wholly above 0 in both sessions; every row cell valid (at or above the link's raw floor, the fix active)",
+   "fails_if": "REFUTES if wholly below 0 in both sessions; INCONCLUSIVE otherwise",
+   "runner": "scripts/gated_t164_launch.sh (gate) -> scripts/t164_cpu_row_fixed.sh llama|qwen cpu s7|t7; read: tools/t164_analysis.py lm_s7 lm_t7 --phase llama|qwen",
+   "start": "Thu 10-15 13:15",
+   "eta_end": "Thu 10-15 23:30",
+   "machine_hours": 9.5,
+   "work_hours": 2.0,
+   "status": "registered; gate, then 4 sessions; ends ~23:30",
+   "order": 3
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
