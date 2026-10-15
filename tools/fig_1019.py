@@ -97,11 +97,14 @@ T158REG = "docs/notes/t158_gpu_hit_after_the_wait_2026-10-13.md"    # its regist
 T159R = RN + "t159_result_2026-10-14.md"                      # 10-14: T159, the GPU-hit term at the busy load after the wait
 T159REG = "docs/notes/t159_gpu_hit_busy_after_the_wait_2026-10-14.md"    # its registration
 DEC14 = RN + "decision_time_same_sessions_2026-10-14.md"       # 10-14: the decision busy / overloaded read in the same sessions (T146)
+POOL14 = RN + "slide4_pooled_cells_2026-10-14.md"               # 10-14: the CPU-load / GPU-hit cells, busy and overloaded as one
+T160REG = "docs/notes/t160_batch_of_eight_2026-10-14.md"        # 10-14: T160, the batch-of-8 column (registered; running)
+T160R = RN + "t160_result_2026-10-14.md"                       # 10-14 21:30: T160's results, part by part
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
-           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14],   # 10-13: T156 / T158 close T149's open cells; 10-14: T159, the decision
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
            "12_the_model_with_the_window": [WAIT],
@@ -287,28 +290,41 @@ def fig_03(out):
 # busy and overloaded by T156, the GPU hit overloaded by T158 (both CONFIRMS on both models, two sessions each).
 # 10-14 (the user: "2 go ahead"): the GPU hit busy, T149's negative cell read on raw TTFT, re-read after the wait by T159 (CONFIRMS on
 # both models): no cell reads negative any more.
-CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149)"), ("23-31", "saves 240-249 (T156)"),
-             ("10-22", "saves 253-264 (T156)"))
-GPU_CELLS = (("\u2264 6.68", "saves 253-254 (T149)"), ("\u2264 6.68", "saves 232-254 (T147, T149)"), ("21", "saves 251 (T159)"),
-             ("21-26", "saves 251-256 (T158)"))
+# 10-14 (the user): busy and overloaded both run B = 4 (vLLM: 3.5-3.8 running), so the CPU-load and GPU-hit cells MERGE across the
+# two loads -- one cell, mean [95 % interval] over four sessions (neither term has a per-request timer, so no P90;
+# results/notes/slide4_pooled_cells_2026-10-14.md, tools/slide4_pooled_cells.py) -- and a fifth column, B = 8 with up to 32
+# offered, the batch held full: T160 fills it (the cells read "T160" until its arms bank).
+CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149)"))
+CPU_MERGED = ("21 [13, 30], both loads", "saves 240-264 (T156), four sessions")
+GPU_CELLS = (("≤ 6.68", "saves 253-254 (T149)"), ("≤ 6.68", "saves 232-254 (T147, T149)"))
+GPU_MERGED = ("22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessions")
 # 10-14 (the user: "let's update the decision time"): the busy cell came from T144's arms (the page-cache evictor running) and the
 # overloaded one from T136's, different sessions, so busy read slower; both now from T146's rule arms, both loads in the same four
 # sessions (results/notes/decision_time_same_sessions_2026-10-14.md). Idle and light stay the 10-09 deck's (T145, T144).
 DEC_CELLS = (F9.FIVE_DEC[0], F9.FIVE_DEC[1], (5.84, 9.38, 25.63), (5.85, 9.00, 26.76))   # ms per request: mean, P90, max
+STATES_04 = (("idle", "one in flight, 15 s apart"), ("light", "one in flight, 8 s apart"), ("busy load", "up to 8 offered, B = 4"),
+             ("overloaded", "up to 32 offered, B = 4"), ("batch of 8", "up to 32 offered, B = 8"))
+B8 = ("T160", "B = 8, running")         # a fifth-column cell until its T160 part banks
+# 10-14 21:30: T160's Llama-2 CPU part banked, both sessions (results/notes/t160_result_2026-10-14.md): recompute and decision
+# (mean, P90, max per request over the two arms), the CPU load mean [95 %] (price minus saving). None = still running.
+# 10-15: T160's SSD part (the two B = 8 arms) fills the last cell.
+B8_CELLS = {"rec": (339, 351, 362), "ssd": (691, 1473, 2117), "cpu": ("108 [97, 119]", "saves 230-231 (T160)"),
+            "gpu": ("84 [77, 90]", "saves 254-255 (T160)"),         # 23:10: T160's Llama-2 GPU part, both sessions
+            "dec": (4.77, 6.14, 9.80)}
 
 
 def fig_04(out):
     s = Svg("Slide 4: the five terms, roofline and measured -- recompute, SSD load, CPU load, GPU hit and decision time per request, "
-            "from idle to overloaded, mean, P90 and the worst request, beside each term's idle roofline floor; every measured cell a value")
+            "from idle to overloaded and at a batch of 8, mean, P90 and the worst request, beside each term's idle roofline floor; every measured cell a value")
     shead(s, 4, "The five terms, roofline and measured: from idle to overloaded",
           "Llama-2-7B on two RTX 3090s, hits of 3,328 / 6,656 tokens. Cell: mean / P90 per request; below, mean over floor and the worst.")
-    XT, XF, XS, CW = 40, 236, 332, 164
-    xs = [XS + k * CW for k in range(4)]
+    XT, XF, XS, CW = 40, 200, 292, 144
+    xs = [XS + k * CW for k in range(5)]
     y = 140
     fit(s, XF, y + 4, "floor, idle", 12, right=XS - 6, fill=INK, weight="bold")
-    for x, (name, sub_) in zip(xs, F9.FIVE_STATES):
+    for x, (name, sub_) in zip(xs, STATES_04):
         fit(s, x, y + 4, name, 13, right=x + CW - 8, fill=INK, weight="bold")
-        fit(s, x, y + 22, sub_, 11, right=x + CW - 8, fill=MUTED)
+        fit(s, x, y + 22, sub_, 10, right=x + CW - 6, fill=MUTED)
     s.line(XT, y + 34, xs[-1] + CW - 10, y + 34, GRID, 1)
 
     def row_label(y0, name, unit):
@@ -318,36 +334,51 @@ def fig_04(out):
     def cells(y0, vals, floor, fmt):
         for x, (mean, p90, worst) in zip(xs, vals):
             fit(s, x, y0, fmt(mean) + " / " + fmt(p90), 14, right=x + CW - 8, fill=INK, weight="bold")
-            fit(s, x, y0 + 18, (f"{mean / floor:.1f}x" if floor else "") + (" · " if floor else "") + "max " + fmt(worst), 12,
+            fit(s, x, y0 + 18, (f"{mean / floor:.1f}x" if floor else "") + (" · " if floor else "") + "max " + fmt(worst), 11,
                 right=x + CW - 8, fill=MUTED)
 
-    def measured_cells(y0, cs):
+    def measured_cells(y0, cs, merged):
         for x, (main, sub) in zip(xs, cs):
-            fit(s, x, y0, main, 14, right=x + CW - 8, fill=INK if sub else MUTED, weight="bold" if sub else "normal")
-            if sub:
-                fit(s, x, y0 + 18, sub, 11, right=x + CW - 8, fill=MUTED)
+            fit(s, x, y0, main, 14, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y0 + 18, sub, 10, right=x + CW - 6, fill=MUTED)
+        x0, x1 = xs[2], xs[3] + CW - 8                    # one cell across busy and overloaded
+        s.rect(x0 - 6, y0 - 17, x1 - x0 + 10, 42, _blend(BLUE, 0.07))
+        fit(s, x0, y0, merged[0], 14, right=x1, fill=INK, weight="bold")
+        fit(s, x0, y0 + 18, merged[1], 10, right=x1, fill=MUTED)
+
+    def pending(y0, key=None, floor=None, fmt=None):
+        v, x = B8_CELLS.get(key), xs[4]
+        if v is None:
+            fit(s, x, y0, B8[0], 14, right=x + CW - 8, fill=MUTED, weight="bold")
+            fit(s, x, y0 + 18, B8[1], 10, right=x + CW - 6, fill=MUTED)
+        elif isinstance(v[0], str):                       # a cost cell: mean [95 %] and the saving
+            fit(s, x, y0, v[0], 14, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y0 + 18, v[1], 10, right=x + CW - 6, fill=MUTED)
+        else:                                             # a timed cell: mean / P90, then over the floor and the worst
+            fit(s, x, y0, fmt(v[0]) + " / " + fmt(v[1]), 14, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y0 + 18, (f"{v[0] / floor:.1f}x · " if floor else "") + "max " + fmt(v[2]), 11, right=x + CW - 8, fill=MUTED)
 
     r = y + 62
     row_label(r, "recompute", "us per token")
     fit(s, XF, r, f"{F9.FIVE_FLOOR['rec']}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "105.0 + 38.9", 11, right=XS - 6, fill=MUTED)
-    cells(r, F9.FIVE_REC, F9.FIVE_FLOOR["rec"], lambda v: f"{v:,}")
+    cells(r, F9.FIVE_REC, F9.FIVE_FLOOR["rec"], lambda v: f"{v:,}"); pending(r, "rec", F9.FIVE_FLOOR["rec"], lambda v: f"{v:,}")
     r += 58
     row_label(r, "SSD load", "us per token")
     fit(s, XF, r, f"{F9.FIVE_FLOOR['ssd']}", 14, right=XS - 6, fill=INK)
-    cells(r, F9.FIVE_SSD, F9.FIVE_FLOOR["ssd"], lambda v: f"{v:,}")
+    cells(r, F9.FIVE_SSD, F9.FIVE_FLOOR["ssd"], lambda v: f"{v:,}"); pending(r, "ssd", F9.FIVE_FLOOR["ssd"], lambda v: f"{v:,}")
     r += 58
     row_label(r, "CPU load", "us per token")
     fit(s, XF, r, f"{F9.FIVE_FLOOR['cpu']}", 14, right=XS - 6, fill=INK)
-    measured_cells(r, CPU_CELLS)
+    measured_cells(r, CPU_CELLS, CPU_MERGED); pending(r, "cpu")
     r += 58
     row_label(r, "GPU hit", "us per cached token")
     g = F9.FIVE_FLOOR["gpu"]
     fit(s, XF, r, f"{g[0]} + {g[1]}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "HBM + attention", 11, right=XS - 6, fill=MUTED)
-    measured_cells(r, GPU_CELLS)
+    measured_cells(r, GPU_CELLS, GPU_MERGED); pending(r, "gpu")
     r += 58
     row_label(r, "decision", "ms per request")
     fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
-    cells(r, DEC_CELLS, None, lambda v: f"{v:.2f}")
+    cells(r, DEC_CELLS, None, lambda v: f"{v:.2f}"); pending(r, "dec", None, lambda v: f"{v:.2f}")
     for x, lk in zip(xs, F9.FIVE_LOOKUP):
         if lk:
             fit(s, x, r + 36, f"LMCache alone {lk}", 11, right=x + CW - 8, fill=MUTED)
@@ -357,23 +388,28 @@ def fig_04(out):
         11, right=1000, fill=MUTED)
     para(s, XT, r + 24, ["Recompute follows the batch, not the drive: with the drive idle at the busy load (never-load arms, T146) it reads 278 / 298, as with loads.",
                          "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token."]
-         + wrap("CPU load and GPU hit: the cell is the term's own cost, the price minus the measured saving (below it), two sessions each. "
-                "The CPU load busy and overloaded (T156) and the GPU hit busy (T159) and overloaded (T158) "
-                "are read after each request's wait in line; every cell CONFIRMS on both models. "
-                "The decision busy and overloaded: T146's rule arms, both loads in the same four sessions.", 12, 1196),
+         + wrap("CPU load and GPU hit: the term's own cost (the price minus the saving below it), read after each request's wait (every cell CONFIRMS on both models); mean [95 % "
+                "interval] over four sessions. Busy and overloaded run the same batch of 4 and read alike, so one cell holds both; neither "
+                "term has a per-request timer, so no P90. Decision busy and overloaded: T146's rule arms, both loads in the same four sessions. "
+                "Batch of 8 (T160): up to 32 offered, B = 8; 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). There both savings held while "
+                "recompute rose 23 %, so the implied costs rose with the price; T161 times the CPU copy directly.", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
-    card(s, 1010, 120, 230, 400, F9.QWEN_C, tint=0.06)
-    label(s, 1026, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1232)
-    para(s, 1026, 172, ["busy load / overloaded,", "mean / P90 per request", "",
+    card(s, 1024, 120, 216, 400, F9.QWEN_C, tint=0.06)
+    label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)
+    para(s, 1040, 170, ["busy load / overloaded,", "mean / P90 per request", "",
                         "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
                         "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
+                        # 10-14: T146's rule arms, both loads in the same sessions (results/notes/decision_time_same_sessions_2026-10-14.md)
                         "decision 4.22 / 6.30 ms", "  overloaded 4.36 / 6.47 ms", "",
-                        # 10-11: T149's two Qwen sessions (results/notes/t149_result_2026-10-10.md, the Qwen half)
-                        "CPU load 2-4 idle, 21 busy,", "  20-26 overloaded (T149, T156)",
-                        # 10-14: the busy GPU hit after the wait (results/notes/t159_result_2026-10-14.md)
-                        "GPU hit 34 idle, 17-18 busy,", "  12-13 overloaded", "  (T149, T159, T158)"], size=12, lh=18, right=1232)
+                        # 10-14: one cell for busy and overloaded (results/notes/slide4_pooled_cells_2026-10-14.md)
+                        "CPU load 2-4 idle,", "  22 [17, 27] busy and overloaded",
+                        "GPU hit 34 idle,", "  15 [12, 19] busy and overloaded",
+                        "  (T149, T156, T158, T159)", "",
+                        # 10-15 00:46: T160's Qwen2.5 CPU part, both sessions (results/notes/t160_result_2026-10-14.md)
+                        "batch of 8 (T160): recompute", "  309 / 323, 1.6x its floor,", "  CPU load 49 [39, 58],",
+                        "  decision 3.36 / 4.67 ms,", "  GPU hit 50 [43, 57]"], size=11, lh=15, right=1234)   # 02:21: the Qwen GPU part
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
-                      "Recompute moves 1.5x to 1.9x, with the batch. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
+                      "Recompute moves with the batch: 1.5x its floor at one in flight, 1.9x at B = 4, 2.4x at B = 8. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
          size=13, lh=18, right=1240, fill=INK)
     footer(s, 700, "Five terms, idle to overloaded, average and tail, every one measured: the SSD load moves most; the CPU load and the GPU hit cost almost nothing.", 15, fill=INK)
     write(s, out)
