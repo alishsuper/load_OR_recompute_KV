@@ -373,10 +373,20 @@ def _judge(arm, text, n, lmcache=False):
                         share = cl / float(cl + cn) if cl + cn else 0.0
                         blocks = "SCHED COIN BLOCKS ACTIVE" in text
                         # T92 (10-08): with the share alternating by block the arm-wide share is not the set one; the check is per block
-                        good = cl > 0 and cn > 0 and (blocks or cl + cn < 40 or abs(share - pl) <= 0.15)
-                        (ok if good else fail)(f"the coin is flipping: {cl} loaded / {cn} recomputed (load share {share:.2f}, "
-                                               + (f"blocks: judged per block below)" if blocks else f"set {pl:.2f}, band +/- 0.15 from 40 flips)")
-                                               + ("" if good else " -- one side is missing or the share is off: the arm cannot compare the two paths"))
+                        # T165 (10-16): a coin PINNED to one side (p_load 1.0: every hit loaded; 0.0: every hit recomputed) measures one
+                        # path by design -- its first arm ended here at 300 requests for "one side is missing". Keyed on the banner's set
+                        # value, never the arm name: a pinned coin must take its side on every decision and never the other.
+                        pinned = not blocks and pl in (0.0, 1.0)
+                        if pinned:
+                            side, other = (cl, cn) if pl == 1.0 else (cn, cl)
+                            good = side > 0 and other == 0
+                            (ok if good else fail)(f"the coin is pinned (set {pl:.2f}): {cl} loaded / {cn} recomputed"
+                                                   + ("" if good else " -- a pinned coin took the other side, or decided nothing"))
+                        else:
+                            good = cl > 0 and cn > 0 and (blocks or cl + cn < 40 or abs(share - pl) <= 0.15)
+                            (ok if good else fail)(f"the coin is flipping: {cl} loaded / {cn} recomputed (load share {share:.2f}, "
+                                                   + (f"blocks: judged per block below)" if blocks else f"set {pl:.2f}, band +/- 0.15 from 40 flips)")
+                                                   + ("" if good else " -- one side is missing or the share is off: the arm cannot compare the two paths"))
                         if blocks:
                             hl, hr = _max_counter(text, "sched_coin_h_load") or 0, _max_counter(text, "sched_coin_h_rec") or 0
                             ll, lr = _max_counter(text, "sched_coin_l_load") or 0, _max_counter(text, "sched_coin_l_rec") or 0
