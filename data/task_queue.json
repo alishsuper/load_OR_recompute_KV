@@ -3820,6 +3820,28 @@
    "work_hours": 1.0,
    "status": "done 10-15 10:21: BROKEN on both models",
    "result": "DONE 10-15 10:21 (results/notes/t162_result_2026-10-15.md): BROKEN on Qwen2.5 and Llama-2 -- the loaded answers' median leading match 0 of 32, exact 0 of 16 on both, against the GPU-cache control's 32 (13 and 16 of 16 exact). Loaded answers are garbage. LMCache 0.5.4 as shipped on vLLM 0.27.1 serves wrong answers for every hit it loads from its CPU tier (and the SSD path ends in the same copy)."
+  },
+  {
+   "id": "T163",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "A CORRECT COPY FOR vLLM 0.27.1's FUSED KV LAYOUT in LMCache 0.5.4 (our hook, RLKV_FUSED_COPY_FIX=1), checked end to end with T162's answer check on both models",
+   "why": "T161a / T162: LMCache 0.5.4's copy into the fused layout returns wrong KV (garbage answers on every loaded hit); HND fails the same way and LMCache's PyTorch fallback knows neither fused format. The user, 10-15: 'Yes, patch + verify'.",
+   "notes": "REGISTERED 10-15 (docs/notes/t163_fused_copy_fix_2026-10-15.md), committed 83f3452 with the fix (lmcache_hook/rlkv_fused_copy.py). No drive writes.",
+   "passes_if": "CORRECT on both models by T162's bar (median leading match >= 16 of 32, exact share >= the control's - 0.25)",
+   "fails_if": "BROKEN or UNCLEAR on either model",
+   "runner": "scripts/t162_output_check.sh qwen|llama fix",
+   "start": "Thu 10-15 11:21",
+   "eta_end": "Thu 10-15 12:10",
+   "machine_hours": 0.4,
+   "work_hours": 3.0,
+   "status": "done 10-15 12:10: CORRECT on both models",
+   "result": "DONE 10-15 12:10 (results/notes/t163_result_2026-10-15.md): PASSES -- with our copy a hit loaded from LMCache's CPU tier gives the recomputed answer: median 32 of 32 on both models, exact 11 of 16 (Qwen2.5; the control 13) and 16 of 16 (Llama-2; the control 16), against T162's 0 of 16. The copy verifies every byte on both fused layouts at 74-87 % of the measured link. Every later LMCache run carries RLKV_FUSED_COPY_FIX=1."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
