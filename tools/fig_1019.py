@@ -405,19 +405,20 @@ def fig_04(out):
                 "overloaded run the same batch of 4); no per-request clock, so no P90. Decision busy and overloaded: T146's rule arms, both loads in "
                 "the same four sessions. Batch of 8 (T160): 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). The SSD row: LMCache's copy (T166 re-times it).", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
-    card(s, 1024, 120, 216, 400, F9.QWEN_C, tint=0.06)
+    card(s, 1024, 120, 216, 415, F9.QWEN_C, tint=0.06)
     label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)
     para(s, 1040, 170, ["busy load / overloaded,", "mean / P90 per request", "",
                         "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
                         "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
                         # 10-14: T146's rule arms, both loads in the same sessions (results/notes/decision_time_same_sessions_2026-10-14.md)
                         "decision 4.22 / 6.30 ms", "  overloaded 4.36 / 6.47 ms", "",
-                        # 10-14: one cell for busy and overloaded (results/notes/slide4_pooled_cells_2026-10-14.md)
-                        "CPU load 2-4 idle,", "  22 [17, 27] busy and overloaded",
+                        # 10-16 02:47: the CPU load timed per request on the fixed copy (T164, both sessions; results/notes/t164_result_2026-10-15.md)
+                        "CPU load 5.93 / 6.07, max 9.01,", "  overloaded 5.95 / 6.07, max 9.08;", "  1.4x its floor of 4.26 (T164)",
+                        # 10-14: one GPU-hit cell for busy and overloaded (results/notes/slide4_pooled_cells_2026-10-14.md)
                         "GPU hit 34 idle,", "  15 [12, 19] busy and overloaded",
-                        "  (T149, T156, T158, T159)", "",
+                        "  (T149, T158, T159)", "",
                         # 10-15 00:46: T160's Qwen2.5 CPU part, both sessions (results/notes/t160_result_2026-10-14.md)
-                        "batch of 8 (T160): recompute", "  309 / 323, 1.6x its floor,", "  CPU load 49 [39, 58],",
+                        "batch of 8 (T160): recompute", "  309 / 323, 1.6x its floor,", "  CPU load 5.94 / 6.07,",
                         "  decision 3.36 / 4.67 ms,", "  GPU hit 50 [43, 57]"], size=11, lh=15, right=1234)   # 02:21: the Qwen GPU part
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 7.6x at the busy load, its P90 to 16.9x.",
                       "Recompute moves with the batch: 1.5x its floor at one in flight, 1.9x at B = 4, 2.4x at B = 8. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
