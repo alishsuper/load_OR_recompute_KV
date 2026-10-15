@@ -658,6 +658,20 @@ class TheCoinGate(unittest.TestCase):
         v, lines = self.judge(self.line())
         self.assertFalse(self._has(lines, "coin"), lines)
 
+    def test_a_coin_pinned_to_one_side_passes_on_that_side_only(self):
+        """T165 (10-16): p_load=1.00 loads every hit by design; lm_a5la_s8b4 ended at 300 requests on '185 loaded / 0 recomputed'."""
+        v, lines = self.judge(self.coin(185, 0, p="1.00"))
+        self.assertTrue(self._has(lines, "PASS  the coin is pinned (set 1.00): 185 loaded / 0 recomputed"), lines)
+        v, lines = self.judge(self.coin(0, 185, p="0.00"))
+        self.assertTrue(self._has(lines, "PASS  the coin is pinned (set 0.00)"), lines)
+        for load, rec, p in ((180, 5, "1.00"), (0, 0, "1.00"), (5, 180, "0.00"), (185, 0, "0.00")):
+            v, lines = self.judge(self.coin(load, rec, p=p))
+            self.assertEqual(v, "FAIL", (load, rec, p)); self.assertTrue(self._has(lines, "FAIL  the coin is pinned"), lines)
+
+    def test_a_coin_near_but_not_at_one_still_needs_both_sides(self):
+        v, lines = self.judge(self.coin(276, 0, p="0.99"))
+        self.assertEqual(v, "FAIL"); self.assertTrue(self._has(lines, "FAIL  the coin is flipping"), lines)
+
 
 class TheCoinBlocks(unittest.TestCase):
     """T92 (10-08): RLKV_SCHED_COIN_BLOCKS="<block>:<p_high>:<p_low>" makes the coin's share of loads alternate by request index.
