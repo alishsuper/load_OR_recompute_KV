@@ -3862,7 +3862,7 @@
    "eta_end": "Fri 10-16 03:15",
    "machine_hours": 9.5,
    "work_hours": 2.0,
-   "status": "running: qwen s7 1/5 (llama 10/10 done); ends ~03:15 Fri",
+   "status": "running: qwen t7 4/5 (s7 5/5, llama 10/10); ends ~02:45",
    "order": 3
   },
   {
