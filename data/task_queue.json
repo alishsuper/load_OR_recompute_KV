@@ -3773,8 +3773,53 @@
    "eta_end": "Thu 10-15 03:30",
    "machine_hours": 8.0,
    "work_hours": 2.0,
-   "status": "registered; gate, then 10 sessions; ends ~03:30",
-   "order": 2
+   "status": "done 10-15 05:55: CONFIRMS x4, SSD REFUTES",
+   "result": "DONE 10-15 05:55 (12 arms VALID; results/notes/t160_result_2026-10-14.md; slide 4's batch-of-8 column). At B = 8 (6.4-6.8 requests running on average): recompute follows the batch (Llama-2 339 vs 275, +23 %; Qwen2.5 309 vs 269, +15 %: CONFIRMS); a CPU load still saves 230-261 us per token and a GPU hit 254-261 (CONFIRMS on both models), their implied costs rising with the price (Llama-2 CPU 108, GPU 84; Qwen2.5 49, 50); the decision does not move; the SSD load (Llama-2) 691 / 1,473 against its same-session B = 4 control 648 / 1,438: +49 [-32, +129] and +36 [-50, +123] -- REFUTES 'rises with the batch'. Caveat: T161a / T162 found LMCache's CPU-to-GPU copy broken on this stack; the load-side numbers are timings of that path."
+  },
+  {
+   "id": "T161",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "THE CPU-LOAD TERM PER REQUEST (mean / P90 / max): step a, a copy probe of LMCache's CPU tier on an idle GPU; step b, a per-request copy timer and its runs",
+   "why": "The user, 10-14: slide 4 shows every term as mean / P90 / max and the CPU-load row should too. LMCache's own per-request clock reads 23-26 GB/s on a PCIe gen4 x8 link (max 15.75), so it cannot be the copy; step a finds what the copy moves before step b times it.",
+   "notes": "Step a REGISTERED 10-14 (docs/notes/t161a_copy_probe_2026-10-14.md); probe tools/t161_copy_probe.py. Step b ON HOLD: it would time a copy that does not do its job (T162).",
+   "passes_if": "step a: the copy verifies every byte and runs at or below the link (outcome A)",
+   "fails_if": "step a: verification fails (outcome C) or the copy beats the link with every byte verified (B)",
+   "runner": "scripts/gated_t161a_launch.sh -> tools/t161_copy_probe.py (one idle GPU, no engine)",
+   "start": "Thu 10-15 06:29",
+   "eta_end": "Thu 10-15 06:30",
+   "machine_hours": 0.1,
+   "work_hours": 3.0,
+   "status": "step a done: C (fused copy fails); step b on hold",
+   "order": 2,
+   "result": "STEP A DONE 10-15 (results/notes/t161a_copy_probe_2026-10-15.md): into vLLM's fused KV layout (NL_X_NB_BS_NH_CS, what our serving uses) LMCache's copy ran at 25.8-26.8 GB/s, 164-170 % of the raw link, verified 0 of 80; the destination stayed 78 % zero. Into the split layout it verified 10 of 10 at 13.2-13.3 GB/s, the link. Outcome C. Step b on hold."
+  },
+  {
+   "id": "T162",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "THE OUTPUT CHECK: does a hit loaded from LMCache's CPU tier give the recomputed answer? Qwen2.5 and Llama-2, 16 prompts each, greedy, against vLLM's own GPU cache as the noise floor",
+   "why": "T161 step a found LMCache's copy into the fused layout failing in a probe; TTFT never looks at the answer. The user, 10-15: 'yes, run the output check'.",
+   "notes": "REGISTERED 10-15 (docs/notes/t162_output_check_2026-10-15.md). No drive writes.",
+   "passes_if": "CORRECT: the loaded answers' median leading match >= 16 of 32 and exact share >= the control's - 0.25",
+   "fails_if": "BROKEN: median leading match <= 4 while the control's >= 16",
+   "runner": "scripts/t162_output_check.sh qwen|llama; read: tools/t162_output_check.py compare",
+   "start": "Thu 10-15 10:13",
+   "eta_end": "Thu 10-15 10:21",
+   "machine_hours": 0.15,
+   "work_hours": 1.0,
+   "status": "done 10-15 10:21: BROKEN on both models",
+   "result": "DONE 10-15 10:21 (results/notes/t162_result_2026-10-15.md): BROKEN on Qwen2.5 and Llama-2 -- the loaded answers' median leading match 0 of 32, exact 0 of 16 on both, against the GPU-cache control's 32 (13 and 16 of 16 exact). Loaded answers are garbage. LMCache 0.5.4 as shipped on vLLM 0.27.1 serves wrong answers for every hit it loads from its CPU tier (and the SSD path ends in the same copy)."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

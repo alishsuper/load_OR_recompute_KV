@@ -10,6 +10,8 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import t161_copy_probe as P  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "tests"))
+import registration_order as RO  # noqa: E402
 
 PROBE, LAUNCH = "tools/t161_copy_probe.py", "scripts/gated_t161a_launch.sh"
 NOTE = "docs/notes/t161a_copy_probe_2026-10-14.md"
@@ -64,9 +66,8 @@ class TheLauncherAndTheNote(unittest.TestCase):
         n = _read(NOTE)
         for s in ("15.75", "13.47", "23-26", "**A --", "**B --", "**C --", "VOID", "load_stream.synchronize()"):
             self.assertIn(s, n, s)
-        self.assertFalse(os.path.exists("/home/alisher/RL_KV/logs/t161a_probe.json")
-                         and os.path.getmtime("/home/alisher/RL_KV/logs/t161a_probe.json") < os.path.getmtime(os.path.join(REPO, NOTE)),
-                         "the probe's output must not predate its registration")
+        # order, not file times (tests/registration_order.py): a merge rewrites the note's mtime, never its first commit
+        self.assertEqual(RO.banked_before(NOTE, ["logs/t161a_probe.json"]), [], "the probe's output must not predate its registration")
 
 
 if __name__ == "__main__":

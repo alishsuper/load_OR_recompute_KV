@@ -10,6 +10,8 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import t162_output_check as O  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "tests"))
+import registration_order as RO  # noqa: E402
 
 
 def _doc(pairs):
@@ -58,11 +60,9 @@ class TheRunnerAndTheNote(unittest.TestCase):
         n = open(os.path.join(REPO, "docs", "notes", "t162_output_check_2026-10-15.md")).read()
         for s in ("**BROKEN**", "**CORRECT**", "**UNCLEAR**", "4 tokens or fewer", "16 or more", "minus 0.25"):
             self.assertIn(s, n, s)
-        for out in ("logs/t162_qwen_lmcache.json", "logs/t162_llama_lmcache.json"):
-            p = os.path.join(REPO, out)
-            if os.path.exists(p):
-                self.assertGreaterEqual(os.path.getmtime(p), os.path.getmtime(os.path.join(REPO, "docs", "notes",
-                                                                                           "t162_output_check_2026-10-15.md")))
+        # order, not file times (tests/registration_order.py)
+        self.assertEqual(RO.banked_before("docs/notes/t162_output_check_2026-10-15.md",
+                                          ["logs/t162_qwen_lmcache.json", "logs/t162_llama_lmcache.json"]), [])
 
 
 if __name__ == "__main__":
