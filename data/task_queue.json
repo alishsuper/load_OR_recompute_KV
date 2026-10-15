@@ -3880,12 +3880,12 @@
    "passes_if": "the wait hides the SSD load (SEEN <= 0.25 x T_SSD in both sessions); the model predicts the seen time (within +/- 0.10 x T_SSD)",
    "fails_if": "SEEN >= 0.75 x T_SSD in both sessions; the model optimistic (SEEN - PREDICTED wholly above + 0.10 x T_SSD)",
    "runner": "scripts/gated_t165_launch.sh (after T164; gate) -> scripts/t165_ssd_seen.sh llama a5|b5; read: tools/t165_analysis.py lm_a5 lm_b5",
-   "start": "Fri 10-16 03:15",
-   "eta_end": "Fri 10-16 08:00",
+   "start": "Fri 10-16 22:30",
+   "eta_end": "Sat 10-17 04:00",
    "machine_hours": 4.0,
    "work_hours": 2.0,
-   "status": "running: llama a5 0/2 (gate 03:16); ends ~08:30 Fri",
-   "order": 3
+   "status": "a5 failed: coin gate (fixed 33b5524); re-run after T166",
+   "order": 5
   },
   {
    "id": "T166",
@@ -3902,11 +3902,11 @@
    "passes_if": "a re-measurement: every arm valid (the fix active, the evictor, the device served >= 0.80); the cells as mean / P90 / max",
    "fails_if": "an arm invalid in both sessions",
    "runner": "scripts/gated_t166_launch.sh (after T165; gate) -> scripts/t166_ssd_fixed.sh c5|d5; read: tools/t166_analysis.py lm_c5 lm_d5",
-   "start": "Fri 10-16 08:00",
-   "eta_end": "Fri 10-16 14:00",
+   "start": "Fri 10-16 16:30",
+   "eta_end": "Fri 10-16 22:30",
    "machine_hours": 5.5,
    "work_hours": 1.5,
-   "status": "armed; after T165; ends ~14:30 Fri",
+   "status": "re-armed after T167 (NOT RUN 04:34 on T165's alert)",
    "order": 4
   },
   {
@@ -3924,12 +3924,12 @@
    "passes_if": "Llama-2: the rule within +300 ms of never-load in both sessions; Qwen2.5: never-load slower than the rule by more than 300 ms; the rule against LMCache as shipped: BEATS / TIES / LOSES",
    "fails_if": "the rule slower than never-load by more than 300 ms in both sessions (Llama-2)",
    "runner": "scripts/gated_t167_launch.sh (after T166; gate) -> scripts/t167_rule_fixed.sh llama|qwen e6|f6; read: tools/t167_analysis.py lm_e6 lm_f6 --phase llama|qwen",
-   "start": "Fri 10-16 14:00",
-   "eta_end": "Sat 10-17 01:00",
+   "start": "Fri 10-16 04:55",
+   "eta_end": "Fri 10-16 16:30",
    "machine_hours": 10.5,
    "work_hours": 2.0,
-   "status": "armed; after T166; ends ~01:30 Sat",
-   "order": 5
+   "status": "running: llama e6 0/3 (gate 04:55); ends ~16:30 Fri",
+   "order": 3
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
