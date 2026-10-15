@@ -141,8 +141,10 @@ class Deck(unittest.TestCase):
                    "both savings held while recompute rose 23 %", "batch of 8 (T160): recompute", "309 / 323, 1.6x its floor,",
                    "CPU load 49 [39, 58],", "decision 3.36 / 4.67 ms,", "GPU hit 50 [43, 57]"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual([k for k, v in f.B8_CELLS.items() if v is None], ["ssd"])
-        self.assertEqual(flat.count("B = 8, running"), 1)
+        self.assertEqual([k for k, v in f.B8_CELLS.items() if v is None], [], "10-15: T160 banked every part")
+        self.assertNotIn("B = 8, running", flat)
+        for sv in ("691 / 1,473", "8.0x · max 2,117"):
+            self.assertIn(sv, flat, sv)
         t160 = _source_text(f.T160R)
         for row in ("| n8 | +230 [+214 +246] us | 278 / 254 | 338 | 108 |", "| o8 | +231 [+215 +246] us | 271 / 261 | 339 | 109 |",
                     "recompute 339 / 351 us per token max 362", "the CPU load 108 [97 119] us per token", "decision 4.77 / 6.14 ms max 9.80",
@@ -151,7 +153,9 @@ class Deck(unittest.TestCase):
                     "| n8 | +261 [+248 +275] us | 339 / 314 | 308 | 47 |", "| o8 | +259 [+246 +273] us | 335 / 318 | 310 | 51 |",
                     "recompute 309 / 323 us per token max 335", "49 [39 58] us per token",
                     "| n8 | +261 [+251 +271] us | 270 / 230 | 308 | 47 |", "| o8 | +257 [+247 +267] us | 270 / 230 | 310 | 53 |",
-                    "the GPU hit 50 [43 57] us per cached token"):
+                    "the GPU hit 50 [43 57] us per cached token",
+                    "| n8 | 688 / 1471 max 2117 (n = 294) | 640 / 1346 max 2095 (n = 295) | +49 [-32 +129] |",
+                    "the SSD load 691 / 1473 us per token max 2117", "**VERDICT SSD load: REFUTES**"):
             self.assertIn(row, t160, row)
         for old in ("reported", "not run", "T149 (Sun)", "-105 / -7", "-166 / -157", "109-145", "472-582", "-433 / -387", "wide",
                     "INCONCLUSIVE by the registered bar", "-58 / -54", "-58 / -51", "saves 326-330", "Negative:",

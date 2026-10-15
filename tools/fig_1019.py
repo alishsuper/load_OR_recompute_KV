@@ -307,7 +307,8 @@ STATES_04 = (("idle", "one in flight, 15 s apart"), ("light", "one in flight, 8 
 B8 = ("T160", "B = 8, running")         # a fifth-column cell until its T160 part banks
 # 10-14 21:30: T160's Llama-2 CPU part banked, both sessions (results/notes/t160_result_2026-10-14.md): recompute and decision
 # (mean, P90, max per request over the two arms), the CPU load mean [95 %] (price minus saving). None = still running.
-B8_CELLS = {"rec": (339, 351, 362), "ssd": None, "cpu": ("108 [97, 119]", "saves 230-231 (T160)"),
+# 10-15: T160's SSD part (the two B = 8 arms) fills the last cell.
+B8_CELLS = {"rec": (339, 351, 362), "ssd": (691, 1473, 2117), "cpu": ("108 [97, 119]", "saves 230-231 (T160)"),
             "gpu": ("84 [77, 90]", "saves 254-255 (T160)"),         # 23:10: T160's Llama-2 GPU part, both sessions
             "dec": (4.77, 6.14, 9.80)}
 
