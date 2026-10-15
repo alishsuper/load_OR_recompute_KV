@@ -3862,7 +3862,7 @@
    "eta_end": "Fri 10-16 03:15",
    "machine_hours": 9.5,
    "work_hours": 2.0,
-   "status": "running: llama t7 3/5 (s7 5/5); ends ~03:15 Fri",
+   "status": "running: qwen s7 1/5 (llama 10/10 done); ends ~03:15 Fri",
    "order": 3
   },
   {
@@ -3884,7 +3884,7 @@
    "eta_end": "Fri 10-16 08:00",
    "machine_hours": 4.0,
    "work_hours": 2.0,
-   "status": "registered; after T164; ends ~08:00 Fri",
+   "status": "armed; after T164; ends ~08:00 Fri",
    "order": 4
   },
   {
@@ -3906,7 +3906,7 @@
    "eta_end": "Fri 10-16 14:00",
    "machine_hours": 5.5,
    "work_hours": 1.5,
-   "status": "registered; after T165; ends ~14:00 Fri",
+   "status": "armed; after T165; ends ~14:00 Fri",
    "order": 5
   },
   {
@@ -3928,7 +3928,7 @@
    "eta_end": "Sat 10-17 01:00",
    "machine_hours": 10.5,
    "work_hours": 2.0,
-   "status": "registered; after T166; ends ~01:00 Sat",
+   "status": "armed; after T166; ends ~01:00 Sat",
    "order": 6
   }
  ],
