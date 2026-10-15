@@ -23,6 +23,16 @@ except Exception as exc:  # noqa: BLE001
 # T113 (2026-09-22): the term timers are ACCOUNTING ONLY and install independently of the gate, so a CONTROL arm can carry
 # them. That is the whole point: with the counters behind the gate condition, the control arms of every pair print nothing
 # and the levels cannot be compared between an arm that decides and one that does not.
+# T163 (2026-10-15): LMCache 0.5.4's copy into vLLM 0.27.1's fused KV layout does not restore the KV (T161a, T162: loaded hits
+# give garbage answers). With RLKV_FUSED_COPY_FIX=1 the V2 connector's to_gpu / from_gpu are replaced for the two fused formats
+# by a plain torch copy. Off by default: every registered runner before T163 ran without it, and says so.
+if os.environ.get("RLKV_FUSED_COPY_FIX", "0") == "1":
+    try:
+        import rlkv_fused_copy
+        rlkv_fused_copy.install_fused_copy_fix()
+    except Exception as exc:  # noqa: BLE001
+        print(f"RLKV: FUSED COPY FIX install FAILED ({exc!r}); loads into the fused layout stay LMCache's own (broken)", flush=True)
+
 if os.environ.get("RLKV_TERM_TIMERS", "0") == "1":
     try:
         import rlkv_lmcache_gate

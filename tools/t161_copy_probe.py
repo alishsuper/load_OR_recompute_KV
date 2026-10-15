@@ -62,7 +62,8 @@ CASES = {
     "llama": {"label": "Llama-2-7B, one rank of TP=2", "model_name": "t161-probe/Llama-2-7b", "layers": 32, "kv_heads": 16,
               "head_size": 128, "dtype": "float16", "world_size": 2, "bytes_per_token": 262144},
 }
-EXPECTED_FORMAT = {"fused": "NL_X_NB_BS_NH_CS", "split": "NL_X_TWO_NB_BS_NH_HS"}
+EXPECTED_FORMAT = {"fused": "NL_X_NB_BS_NH_CS", "split": "NL_X_TWO_NB_BS_NH_HS",
+                   "hnd": "NL_X_NB_NH_BS_CS"}   # 10-15: vLLM's VLLM_KV_CACHE_LAYOUT=HND -- [NB, H, BS, 2D] stored as registered
 
 # LMCache's own lines (cache_engine.py:577-590 and :957-970); never anchored at line start -- the handler sees the bare message.
 RETRIEVED_RE = re.compile(
@@ -230,6 +231,11 @@ def _make_kv_caches(layout, layers, num_blocks, heads, head_size, dtype, device,
         if layout == "fused":
             p = torch.empty((num_blocks, BLOCK, heads, 2 * head_size), dtype=dtype, device=device)
             reg = p.permute(0, 2, 1, 3)   # logical [NB, H, BS, 2D] over NHD storage, as vLLM 0.27.1 FLASH_ATTN hands it over
+        elif layout == "hnd":
+            # VLLM_KV_CACHE_LAYOUT=HND: stride order (0, 1, 2, 3) (flash_attn.py get_kv_cache_stride_order), so the logical
+            # [NB, H, BS, 2D] IS the storage and is registered as is
+            p = torch.empty((num_blocks, heads, BLOCK, 2 * head_size), dtype=dtype, device=device)
+            reg = p
         else:
             p = torch.empty((2, num_blocks, BLOCK, heads, head_size), dtype=dtype, device=device)
             reg = p
@@ -244,13 +250,16 @@ def _kv_views(p, layout, num_blocks, heads, head_size):
     if layout == "fused":
         flat = p.view(num_blocks * BLOCK, heads, 2 * head_size)
         return flat[..., :head_size], flat[..., head_size:]
+    if layout == "hnd":                   # a copy in slot order, for reading only
+        flat = p.permute(0, 2, 1, 3).reshape(num_blocks * BLOCK, heads, 2 * head_size)
+        return flat[..., :head_size], flat[..., head_size:]
     flat = p.view(2, num_blocks * BLOCK, heads, head_size)
     return flat[0], flat[1]
 
 
 def _zero_blocks(phys, layout, blocks):
     for p in phys:
-        p.index_fill_(0 if layout == "fused" else 1, blocks, 0)
+        p.index_fill_(1 if layout == "split" else 0, blocks, 0)
 
 
 def _verify(phys, layout, num_blocks, heads, head_size, src_idx, dst_idx):
@@ -415,7 +424,7 @@ def _build_engine(args, case, spec, cpu_gib, part, teardown):
                      role="worker", served_model_name=None, chunk_size=CHUNK)
     # vLLM passes layout_hints=vllm_layout_hints() (integration/vllm/utils.py:39); NHD is what FLASH_ATTN runs with by default.
     connector = _call("lmcache.v1.gpu_connector.CreateGPUConnector", CreateGPUConnector, config, metadata, EngineType.VLLM,
-                      layout_hints={"kv_layout": "NHD"})
+                      layout_hints={"kv_layout": "HND" if args.layout == "hnd" else "NHD"})   # as vllm_layout_hints() reports it
     if not hasattr(connector, "load_stream") or not hasattr(connector, "batched_to_gpu"):
         raise ProbeError(f"CreateGPUConnector returned {type(connector).__name__} with no load_stream/batched_to_gpu")
     # vLLM's TP group broadcasts are only used with save_only_first_rank (MLA); identities stand in, as for the scheduler.

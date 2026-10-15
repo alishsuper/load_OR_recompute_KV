@@ -53,7 +53,7 @@ class TheRunnerAndTheNote(unittest.TestCase):
         self.assertIn("env -u PYTHONPATH", t)
         self.assertIn('EXTRA=(--no-enable-prefix-caching --kv-transfer-config', t)
         self.assertIn("EXTRA=(--enable-prefix-caching)", t)
-        self.assertIn("LMCACHE_LOCAL_CPU=True", t); self.assertNotIn("LMCACHE_LOCAL_DISK", t)
+        self.assertIn("PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True", t); self.assertNotIn("LMCACHE_LOCAL_DISK", t)
         self.assertIn("engine lmcache; RA=$?", t); self.assertIn("engine gpucache; RB=$?", t)
 
     def test_the_note_fixes_the_verdict_before_the_run(self):
