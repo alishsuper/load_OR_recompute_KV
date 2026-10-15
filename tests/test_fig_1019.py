@@ -132,19 +132,21 @@ class Deck(unittest.TestCase):
         for sv in ("22.77 / 22.79", "1.2x · max 26.22", "22.75 / 22.80", "22.58 / 22.62", "22.58 / 22.63", "22.63 / 22.72",
                    "1.2x · max 26.47", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)",
                    "22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessions", "222 / 230", "655 / 1,450", "5.84 / 9.38",
-                   "5.85 / 9.00", "QWEN2.5, ONE GPU", "15 [12, 19] busy and overloaded", "(T149, T156, T158, T159)", "batch of 8",
+                   "5.85 / 9.00", "QWEN2.5, ONE GPU", "15 [12, 19] busy and overloaded", "(T149, T158, T159)", "batch of 8",
+                   "CPU load 5.93 / 6.07, max 9.01,", "overloaded 5.95 / 6.07, max 9.08;", "1.4x its floor of 4.26 (T164)",
                    "up to 32 offered, B = 8", "up to 8 offered, B = 4", "up to 32 offered, B = 4", "no per-request clock, so no P90",
                    "it saves 208-246 us per token against recomputing at every column"):
             self.assertIn(sv, flat, sv)
         t164 = _source_text(f.T164R)
-        for row in ("| idle (one in flight 15 s apart) | **22.77 / 22.79 max 26.22** (79) |", "| a batch of 8 (up to 32 offered B = 8) | **22.63 / 22.72 max 26.47** (264) |"):
+        for row in ("| idle (one in flight 15 s apart) | **22.77 / 22.79 max 26.22** (79) |", "| a batch of 8 (up to 32 offered B = 8) | **22.63 / 22.72 max 26.47** (264) |",
+                    "| busy (up to 8 offered B = 4) | **5.93 / 6.07 max 9.01** (322) |", "| overloaded (up to 32 offered B = 4) | **5.95 / 6.07 max 9.08** (324) |"):
             self.assertIn(row, t164, row)
         # 10-14 21:30: T160's Llama-2 CPU part banked -- recompute, the CPU load and the decision fill the batch-of-8 column; the SSD
         # load and the GPU hit read T160 until their parts bank (results/notes/t160_result_2026-10-14.md)
         for sv in ("339 / 351", "2.4x · max 362", "4.77 / 6.14", "max 9.80",
                    "6.4-6.7 requests ran on average (3.5-3.8 at B = 4)", "2.4x at B = 8", "84 [77, 90]", "saves 254-255 (T160)",
                    "batch of 8 (T160): recompute", "309 / 323, 1.6x its floor,",
-                   "CPU load 49 [39, 58],", "decision 3.36 / 4.67 ms,", "GPU hit 50 [43, 57]"):
+                   "CPU load 5.94 / 6.07,", "decision 3.36 / 4.67 ms,", "GPU hit 50 [43, 57]"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([k for k, v in f.B8_CELLS.items() if v is None], [], "10-15: T160 banked every part")
         self.assertNotIn("B = 8, running", flat)
@@ -165,7 +167,7 @@ class Deck(unittest.TestCase):
         for old in ("reported", "not run", "T149 (Sun)", "-105 / -7", "-166 / -157", "109-145", "472-582", "-433 / -387", "wide",
                     "INCONCLUSIVE by the registered bar", "-58 / -54", "-58 / -51", "saves 326-330", "Negative:",
                     "6.44 / 10.27", "5.97 / 9.23", "4.11 / 5.98", "4.31 / 6.38", "worst 26.39", "23-31", "10-22", "21-26",
-                    "17-18 busy", "12-13 overloaded", "saves 251 (T159)", "21 [13, 30]", "108 [97, 119]"):
+                    "17-18 busy", "12-13 overloaded", "saves 251 (T159)", "21 [13, 30]", "108 [97, 119]", "CPU load 2-4 idle", "22 [17, 27] busy and overloaded", "49 [39, 58]"):
             self.assertNotIn(old, flat, old)
         self.assertEqual(len(f.GPU_CELLS), 2, "idle and light; busy and overloaded are one merged GPU-hit cell")
         self.assertEqual(len(f.CPU_TIMED), 4); self.assertEqual(f.B8_CELLS["cpu"], (22.63, 22.72, 26.47))
