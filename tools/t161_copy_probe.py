@@ -263,6 +263,37 @@ def _verify(phys, layout, num_blocks, heads, head_size, src_idx, dst_idx):
     return bad == 0, bad
 
 
+def _diagnose(phys, layout, num_blocks, heads, head_size, src_idx, dst_idx, out):
+    """10-15 (T161 step a failed verification on every layer): WHAT the destination holds after one retrieve -- per K and V the
+    share equal to the source, the share still zero, per head and per token; and WHERE the source's first rows landed in the
+    whole cache. Two layers (the first and a middle one)."""
+    import torch
+    rep = {}
+    for li in sorted({0, len(phys) // 2}):
+        k, v = _kv_views(phys[li], layout, num_blocks, heads, head_size)
+        d = {}
+        for name, t in (("K", k), ("V", v)):
+            src, dst = t[src_idx].float(), t[dst_idx].float()
+            eq = (dst == src)
+            d[name] = {"equal": round(eq.float().mean().item(), 4), "zero": round((dst == 0).float().mean().item(), 4),
+                       "equal_per_head": [round(x, 3) for x in eq.float().mean(dim=(0, 2)).tolist()],
+                       "equal_tokens_first_256": round(eq[:256].float().mean().item(), 4),
+                       "equal_tokens_last_256": round(eq[-256:].float().mean().item(), 4)}
+        d["dstK_eq_srcV"] = round((k[dst_idx] == v[src_idx]).float().mean().item(), 4)
+        d["dstV_eq_srcK"] = round((v[dst_idx] == k[src_idx]).float().mean().item(), 4)
+        # where did the source's token rows land? search the whole layer for exact copies of three source rows
+        flat = phys[li].reshape(num_blocks * BLOCK, -1)
+        where = {}
+        for j in (0, 1, 300):
+            row = flat[src_idx[j]]
+            hits = torch.nonzero((flat == row).all(dim=1)).flatten().tolist()
+            where[f"src_token_{j}"] = {"src_slot": int(src_idx[j]), "dst_slot": int(dst_idx[j]), "found_at": hits[:6]}
+        d["rows_found"] = where
+        rep[f"layer_{li}"] = d
+    print(json.dumps(rep, indent=1), flush=True)
+    out["diagnose"] = rep
+
+
 def _slots(blocks, n_tokens):
     import torch
     b = blocks[: n_tokens // BLOCK]
@@ -465,6 +496,8 @@ def _run_hit(args, case, spec, n, ctx):
         torch.cuda.synchronize()
         calls = list(timer.calls)
         ok, bad = _verify(phys, layout, nb, H, D, src_slots, dst_slots)
+        if getattr(args, "diagnose", False) and i == 0:
+            _diagnose(phys, layout, nb, H, D, src_slots, dst_slots, hit)
         log = cap.retrieved.pop(req, None)
         hit["rows"].append({
             "rep": i, "warmup": i < args.warmup, "ref_event_ms": ref_ev, "ref_wall_ms": ref_wall,
@@ -713,6 +746,8 @@ def run_parent(args):
             cmd += ["--cpu-gib", str(args.cpu_gib)]
         if args.verbose_lmcache:
             cmd.append("--verbose-lmcache")
+        if args.diagnose:
+            cmd.append("--diagnose")
         print(f"== {case}: child process", flush=True)
         try:
             child_rc = subprocess.run(cmd, timeout=args.child_timeout).returncode
@@ -758,6 +793,7 @@ def main():
     ap.add_argument("--cpu-gib", type=float, default=None, help="LMCache max_local_cpu_size (default: sized to the hits)")
     ap.add_argument("--child-timeout", type=int, default=1800, help="seconds per model child before it is killed")
     ap.add_argument("--verbose-lmcache", action="store_true", help="keep LMCache's INFO lines on the console")
+    ap.add_argument("--diagnose", action="store_true", help="after the first retrieve of each hit, print what the destination holds")
     ap.add_argument("--child", choices=sorted(CASES), help=argparse.SUPPRESS)
     ap.add_argument("--part-out", help=argparse.SUPPRESS)
     args = ap.parse_args()
