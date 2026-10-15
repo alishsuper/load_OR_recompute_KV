@@ -3858,11 +3858,11 @@
    "passes_if": "per (model, state): CONFIRMS if a CPU load's saving lies wholly above 0 in both sessions; every row cell valid (at or above the link's raw floor, the fix active)",
    "fails_if": "REFUTES if wholly below 0 in both sessions; INCONCLUSIVE otherwise",
    "runner": "scripts/gated_t164_launch.sh (gate) -> scripts/t164_cpu_row_fixed.sh llama|qwen cpu s7|t7; read: tools/t164_analysis.py lm_s7 lm_t7 --phase llama|qwen",
-   "start": "Thu 10-15 13:15",
-   "eta_end": "Thu 10-15 23:30",
+   "start": "Thu 10-15 12:47",
+   "eta_end": "Fri 10-16 03:15",
    "machine_hours": 9.5,
    "work_hours": 2.0,
-   "status": "running: 4 sessions; ends ~03:15 Fri",
+   "status": "running: llama s7 3/5 arms banked; ends ~03:15 Fri",
    "order": 3
   },
   {
