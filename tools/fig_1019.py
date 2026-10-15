@@ -103,6 +103,7 @@ DEC14 = RN + "decision_time_same_sessions_2026-10-14.md"       # 10-14: the deci
 POOL14 = RN + "slide4_pooled_cells_2026-10-14.md"               # 10-14: the CPU-load / GPU-hit cells, busy and overloaded as one
 T160REG = "docs/notes/t160_batch_of_eight_2026-10-14.md"        # 10-14: T160, the batch-of-8 column (registered; running)
 T160R = RN + "t160_result_2026-10-14.md"                       # 10-14 21:30: T160's results, part by part
+T164R = RN + "t164_result_2026-10-15.md"                        # 10-15 20:00: T164, the CPU-load row on the fixed copy
 T161AR = RN + "t161a_copy_probe_2026-10-15.md"                  # 10-15: T161 step a, the copy probe (and its HND addendum)
 T162R = RN + "t162_result_2026-10-15.md"                        # 10-15: T162, the answer check (BROKEN on both models)
 T163REG = "docs/notes/t163_fused_copy_fix_2026-10-15.md"         # 10-15: T163, our fused-layout copy and its end-to-end check
@@ -111,7 +112,7 @@ T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the re
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
-           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
            "12_the_model_with_the_window": [WAIT],
@@ -302,7 +303,10 @@ def fig_03(out):
 # two loads -- one cell, mean [95 % interval] over four sessions (neither term has a per-request timer, so no P90;
 # results/notes/slide4_pooled_cells_2026-10-14.md, tools/slide4_pooled_cells.py) -- and a fifth column, B = 8 with up to 32
 # offered, the batch held full: T160 fills it (the cells read "T160" until its arms bank).
-CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149)"))
+CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149)"))   # superseded on slide 4 by CPU_TIMED (10-15)
+# 10-15 20:00 (T164, Llama-2, both sessions): the CPU load per request on our corrected copy -- (mean, P90, max) us per token at idle,
+# light, busy, overloaded (results/notes/t164_result_2026-10-15.md); the batch of 8 in B8_CELLS["cpu"]. The row is timed like the others.
+CPU_TIMED = ((22.77, 22.79, 26.22), (22.75, 22.80, 25.95), (22.58, 22.62, 25.83), (22.58, 22.63, 25.72))
 CPU_MERGED = ("21 [13, 30], both loads", "saves 240-264 (T156), four sessions")
 GPU_CELLS = (("≤ 6.68", "saves 253-254 (T149)"), ("≤ 6.68", "saves 232-254 (T147, T149)"))
 GPU_MERGED = ("22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessions")
@@ -316,7 +320,7 @@ B8 = ("T160", "B = 8, running")         # a fifth-column cell until its T160 par
 # 10-14 21:30: T160's Llama-2 CPU part banked, both sessions (results/notes/t160_result_2026-10-14.md): recompute and decision
 # (mean, P90, max per request over the two arms), the CPU load mean [95 %] (price minus saving). None = still running.
 # 10-15: T160's SSD part (the two B = 8 arms) fills the last cell.
-B8_CELLS = {"rec": (339, 351, 362), "ssd": (691, 1473, 2117), "cpu": ("108 [97, 119]", "saves 230-231 (T160)"),
+B8_CELLS = {"rec": (339, 351, 362), "ssd": (691, 1473, 2117), "cpu": (22.63, 22.72, 26.47),      # cpu: T164, timed
             "gpu": ("84 [77, 90]", "saves 254-255 (T160)"),         # 23:10: T160's Llama-2 GPU part, both sessions
             "dec": (4.77, 6.14, 9.80)}
 
@@ -377,7 +381,7 @@ def fig_04(out):
     r += 58
     row_label(r, "CPU load", "us per token")
     fit(s, XF, r, f"{F9.FIVE_FLOOR['cpu']}", 14, right=XS - 6, fill=INK)
-    measured_cells(r, CPU_CELLS, CPU_MERGED); pending(r, "cpu")
+    cells(r, CPU_TIMED, F9.FIVE_FLOOR["cpu"], lambda v: f"{v:.2f}"); pending(r, "cpu", F9.FIVE_FLOOR["cpu"], lambda v: f"{v:.2f}")
     r += 58
     row_label(r, "GPU hit", "us per cached token")
     g = F9.FIVE_FLOOR["gpu"]
@@ -396,12 +400,10 @@ def fig_04(out):
         11, right=1000, fill=MUTED)
     para(s, XT, r + 24, ["Recompute follows the batch, not the drive: with the drive idle at the busy load (never-load arms, T146) it reads 278 / 298, as with loads.",
                          "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token."]
-         + wrap("CPU load and GPU hit: the term's own cost (the price minus the saving below it), read after each request's wait (every cell CONFIRMS on both models); mean [95 % "
-                "interval] over four sessions. Busy and overloaded run the same batch of 4 and read alike, so one cell holds both; neither "
-                "term has a per-request timer, so no P90. Decision busy and overloaded: T146's rule arms, both loads in the same four sessions. "
-                "Batch of 8 (T160): up to 32 offered, B = 8; 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). There both savings held while "
-                "recompute rose 23 %, so the implied costs rose with the price. CPU and SSD loads timed LMCache's own copy, which does not restore "
-                "the KV on this stack (slide 24).", 12, 1196),
+         + wrap("CPU load: per request on our corrected copy (T164; slide 24); it saves 208-246 us per token against recomputing at every "
+                "column. GPU hit: the price minus the saving below it, after each request's wait, mean [95 % interval] over four sessions (busy and "
+                "overloaded run the same batch of 4); no per-request clock, so no P90. Decision busy and overloaded: T146's rule arms, both loads in "
+                "the same four sessions. Batch of 8 (T160): 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). The SSD row: LMCache's copy (T166 re-times it).", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1024, 120, 216, 400, F9.QWEN_C, tint=0.06)
     label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)
