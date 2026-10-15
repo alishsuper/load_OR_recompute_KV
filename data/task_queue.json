@@ -3862,7 +3862,7 @@
    "eta_end": "Fri 10-16 03:15",
    "machine_hours": 9.5,
    "work_hours": 2.0,
-   "status": "running: llama t7 (s7 5/5 banked); ends ~03:15 Fri",
+   "status": "running: llama t7 3/5 (s7 5/5); ends ~03:15 Fri",
    "order": 3
   },
   {
