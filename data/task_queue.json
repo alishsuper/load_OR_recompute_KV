@@ -3862,7 +3862,7 @@
    "eta_end": "Fri 10-16 03:15",
    "machine_hours": 9.5,
    "work_hours": 2.0,
-   "status": "running: qwen t7 4/5 (s7 5/5, llama 10/10); ends ~02:45",
+   "status": "done 10-16 02:47; every cell CONFIRMS, both models",
    "order": 3
   },
   {
@@ -3884,8 +3884,8 @@
    "eta_end": "Fri 10-16 08:00",
    "machine_hours": 4.0,
    "work_hours": 2.0,
-   "status": "armed; after T164; ends ~08:00 Fri",
-   "order": 4
+   "status": "running: llama a5 0/2 (gate 03:16); ends ~08:30 Fri",
+   "order": 3
   },
   {
    "id": "T166",
@@ -3906,8 +3906,8 @@
    "eta_end": "Fri 10-16 14:00",
    "machine_hours": 5.5,
    "work_hours": 1.5,
-   "status": "armed; after T165; ends ~14:00 Fri",
-   "order": 5
+   "status": "armed; after T165; ends ~14:30 Fri",
+   "order": 4
   },
   {
    "id": "T167",
@@ -3928,8 +3928,8 @@
    "eta_end": "Sat 10-17 01:00",
    "machine_hours": 10.5,
    "work_hours": 2.0,
-   "status": "armed; after T166; ends ~01:00 Sat",
-   "order": 6
+   "status": "armed; after T166; ends ~01:30 Sat",
+   "order": 5
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
