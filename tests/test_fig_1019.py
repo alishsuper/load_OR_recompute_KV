@@ -283,5 +283,26 @@ class Deck(unittest.TestCase):
         self.assertEqual(m, 25.0)
         self.assertAlmostEqual(hi - m, 1.96 * (16.0 ** 0.5) / 4)
 
+    def test_slide_24_is_the_copy_probe_and_the_answer_check(self):
+        """10-15 (the user: "New slide + footnote"): T161 step a's copy table and T162's answer table, each row its note's values;
+        slide 4's footnote points to it; T163's end-to-end check reads its status until it banks."""
+        flat = self.flat["24_lmcache_load_returns_wrong_kv"]
+        probe, answer = _source_text(f.T161AR), _source_text(f.T162R)
+        for lay, gbps, ver in f.T161A_ROWS:
+            self.assertIn(lay, flat); self.assertIn(gbps, flat)
+            self.assertIn(gbps, probe, gbps)
+        for (lay, gbps, ver) in f.T161A_ROWS[:3]:
+            self.assertIn(ver, probe.replace(",", ""), ver)
+        for m, theirs, ours, ctrl in f.T162_ROWS:
+            self.assertIn(theirs, flat); self.assertIn(ours, flat); self.assertIn(ctrl, flat)
+        fixed = _source_text(f.T163R)
+        self.assertIn("| Qwen2.5 | median 32 of 32; exact 11 of 16 |", fixed); self.assertIn("| Llama-2 | median 32 of 32; exact 16 of 16 |", fixed)
+        self.assertEqual(f.T163_STATUS, "CORRECT on both models")
+        self.assertIn("| Qwen2.5 | **0**; exact 0 of 16", answer); self.assertIn("| Llama-2 | **0**; exact 0 of 16", answer)
+        self.assertIn("32; exact 13 of 16", answer); self.assertIn("32; exact 16 of 16", answer)
+        self.assertIn("BROKEN on both models", flat)
+        self.assertIn("The answer check with it: " + f.T163_STATUS, flat)
+        self.assertIn("which does not restore the KV on this stack (slide 24)", self.flat["04_roofline"])
+
 if __name__ == "__main__":
     unittest.main()

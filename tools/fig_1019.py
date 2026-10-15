@@ -68,7 +68,10 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # 10-13 12:25: T155 step b, the rule against both fixed policies on a drive whose state changes -- session o3 (o4 running).
           22: ("22_the_rule_follows_the_drive", "the rule on a changing drive"),
           # 10-13 16:25: T158, the GPU-hit term under overload read after the wait -- the last open cell of the five-term table.
-          23: ("23_gpu_hit_term_after_the_wait", "the GPU-hit term, after the wait")}
+          23: ("23_gpu_hit_term_after_the_wait", "the GPU-hit term, after the wait"),
+          # 10-15 (the user: "New slide + footnote"): T161 step a (the copy probe) and T162 (the answer check) -- LMCache's CPU-tier
+          # load returns wrong KV on vLLM 0.27.1's fused layout; T163 (our copy) is checked end to end.
+          24: ("24_lmcache_load_returns_wrong_kv", "LMCache's load returns wrong KV")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -100,6 +103,10 @@ DEC14 = RN + "decision_time_same_sessions_2026-10-14.md"       # 10-14: the deci
 POOL14 = RN + "slide4_pooled_cells_2026-10-14.md"               # 10-14: the CPU-load / GPU-hit cells, busy and overloaded as one
 T160REG = "docs/notes/t160_batch_of_eight_2026-10-14.md"        # 10-14: T160, the batch-of-8 column (registered; running)
 T160R = RN + "t160_result_2026-10-14.md"                       # 10-14 21:30: T160's results, part by part
+T161AR = RN + "t161a_copy_probe_2026-10-15.md"                  # 10-15: T161 step a, the copy probe (and its HND addendum)
+T162R = RN + "t162_result_2026-10-15.md"                        # 10-15: T162, the answer check (BROKEN on both models)
+T163REG = "docs/notes/t163_fused_copy_fix_2026-10-15.md"         # 10-15: T163, our fused-layout copy and its end-to-end check
+T163R = RN + "t163_result_2026-10-15.md"                         # 10-15 12:10: T163 PASSES (CORRECT on both models)
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -118,7 +125,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "20_a_cotenant_flips_the_drive": [T155AR, T155AREG],
            "21_cpu_load_term_after_the_wait": [T156R, T156REG, T149R],
            "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR],
-           "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R]}
+           "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R],
+           "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -392,7 +400,8 @@ def fig_04(out):
                 "interval] over four sessions. Busy and overloaded run the same batch of 4 and read alike, so one cell holds both; neither "
                 "term has a per-request timer, so no P90. Decision busy and overloaded: T146's rule arms, both loads in the same four sessions. "
                 "Batch of 8 (T160): up to 32 offered, B = 8; 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). There both savings held while "
-                "recompute rose 23 %, so the implied costs rose with the price; T161 times the CPU copy directly.", 12, 1196),
+                "recompute rose 23 %, so the implied costs rose with the price. CPU and SSD loads timed LMCache's own copy, which does not restore "
+                "the KV on this stack (slide 24).", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1024, 120, 216, 400, F9.QWEN_C, tint=0.06)
     label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)
@@ -1093,10 +1102,73 @@ def fig_23(out):
     write(s, out)
 
 
+# ====================================================================== 24: LMCache's CPU-tier load returns wrong KV (T161 step a, T162, T163)
+# Values from results/notes/t161a_copy_probe_2026-10-15.md (the copy), results/notes/t162_result_2026-10-15.md (the answer) and
+# docs/notes/t163_fused_copy_fix_2026-10-15.md (our copy); T163's end-to-end row reads "running" until it banks.
+T161A_ROWS = (("split (the old layout)", "13.15-13.28", "10 of 10"),
+              ("fused, as vLLM 0.27.1 serves", "25.79-26.76", "0 of 80"),
+              ("fused, the HND order", "25.67-26.72", "0 of 20"),
+              ("a plain pinned copy (the link)", "13.45-13.47", "--"))
+# model, LMCache's own copy (T162), our copy (T163), vLLM's GPU-cache hit (the control): median identical tokens; exact answers
+T162_ROWS = (("Qwen2.5", "0; 0 of 16", "32; 11 of 16", "32; 13 of 16"),
+             ("Llama-2", "0; 0 of 16", "32; 16 of 16", "32; 16 of 16"))
+T162_SAMPLE = ('recomputed: " A sword  Question: What is the name of the first animated film?"',
+               'loaded:      " the 300-g-F1e. This-g, the subject to, the subject to..."')
+T163_STATUS = "CORRECT on both models"          # 10-15 12:10: the answer check with our copy (results/notes/t163_result_2026-10-15.md)
+T24_CARDS = (("What it means for our numbers", "Time to first token does not depend on the KV's values, so our timings stand; only the copy was understated, about 2x. A correct copy costs about 4.3 us per token on Qwen2.5 and 19.5 per Llama-2 rank, against 260-340 to recompute: no load-or-recompute decision changes. On the SSD tier the disk read (about 650 us per token) dominates."),
+             ("LMCache as shipped", "On this stack LMCache 0.5.4 serves a wrong answer for every hit it loads from its CPU tier, and the SSD path ends in the same copy. vLLM 0.27.1 uses the fused layout in every main attention backend. vLLM's own GPU prefix cache is not affected: its hits return the recomputed answers."),
+             ("Our copy (T163)", "A plain torch copy for both fused layouts, installed by our hook behind a flag: every byte verified on both layouts in the probe, at 74-87 % of the link. The answer check with it: " + T163_STATUS + " -- the loaded answers are the recomputed ones (16 of 16 exact on Llama-2). Every later run carries it."))
+
+
+def fig_24(out):
+    s = Svg("Slide 24: LMCache 0.5.4's copy from its CPU tier into vLLM 0.27.1's fused KV layout does not restore the KV -- the copy "
+            "probe on one idle GPU and the answer check in serving on two models; our own copy, checked")
+    shead(s, 24, "LMCache's CPU-tier load returns wrong KV on vLLM 0.27.1",
+          "T161 step a: the copy on one idle GPU. T162, T163: the answer in serving with LMCache's copy and ours. LMCache 0.5.4, vLLM 0.27.1.")
+    label(s, 40, 132, "THE COPY, ONE IDLE GPU", MUTED, size=10, right=600)
+    for x, name in ((40, "LAYOUT"), (300, "GB/S"), (450, "VERIFIED")):
+        label(s, x, 156, name, MUTED, size=10, right=600)
+    s.line(40, 164, 600, 164, GRID, 1)
+    for i, (lay, gbps, ver) in enumerate(T161A_ROWS):
+        y = 186 + i * 28
+        bad = ver.startswith("0 ")
+        fit(s, 40, y, lay, 13, right=296, fill=INK, weight="bold" if bad else None)
+        fit(s, 300, y, gbps, 14, right=446, fill=RED if bad else INK, weight="bold")
+        fit(s, 450, y, ver, 14, right=600, fill=RED if bad else (GREEN if ver != "--" else MUTED), weight="bold")
+        s.line(40, y + 11, 600, y + 11, GRID, 0.8)
+    fit(s, 40, 312, "The link (PCIe gen4, 8 lanes) carries at most 15.75 GB/s:", 11, right=640, fill=MUTED)
+    fit(s, 40, 328, "the fused copy ends in half the time a full copy needs.", 11, right=640, fill=MUTED)
+    label(s, 680, 132, "THE ANSWER IN SERVING", MUTED, size=10, right=1240)
+    for x, name in ((680, "MODEL"), (800, "LMCACHE"), (950, "OUR COPY"), (1100, "GPU CACHE")):
+        label(s, x, 156, name, MUTED, size=10, right=1240)
+    s.line(680, 164, 1240, 164, GRID, 1)
+    for i, (m, theirs, ours, ctrl) in enumerate(T162_ROWS):
+        y = 186 + i * 28
+        fit(s, 680, y, m, 13, right=796, fill=INK, weight="bold")
+        fit(s, 800, y, theirs, 13, right=946, fill=RED, weight="bold")
+        fit(s, 950, y, ours, 13, right=1096, fill=GREEN, weight="bold")
+        fit(s, 1100, y, ctrl, 13, right=1240, fill=INK)
+        s.line(680, y + 11, 1240, y + 11, GRID, 0.8)
+    fit(s, 680, 258, "Loaded hit against recomputed: identical leading tokens (median, of 32); exact answers (of 16).", 11, right=1240, fill=MUTED)
+    fit(s, 680, 282, "Llama-2, prompt 2:", 11, right=1240, fill=MUTED)
+    fit(s, 680, 298, T162_SAMPLE[0], 11, right=1240, fill=INK)
+    fit(s, 680, 314, T162_SAMPLE[1], 11, right=1240, fill=RED)
+    fit(s, 40, 352, "Verdict (T162, registered): BROKEN on both models -- a hit loaded from LMCache's CPU tier does not give the recomputed answer.",
+        13, right=1240, fill=INK, weight="bold")
+    for k, (name, text) in enumerate(T24_CARDS):
+        xc = 40 + k * 404
+        card(s, xc, 372, 392, 196, (AMBER, RED, BLUE)[k], tint=0.06)
+        fit(s, xc + 18, 398, name, 14, right=xc + 380, fill=INK, weight="bold")
+        para(s, xc + 18, 422, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
+    takeaway(s, "LMCache's loads were wrong on this stack; our timings stand (the copy was understated about 2x), and with our copy loads are right.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
-              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23)])
+              (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
+              (SLIDES[24][0] + ".svg", fig_24)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
