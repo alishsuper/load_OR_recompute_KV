@@ -3842,6 +3842,94 @@
    "work_hours": 3.0,
    "status": "done 10-15 12:10: CORRECT on both models",
    "result": "DONE 10-15 12:10 (results/notes/t163_result_2026-10-15.md): PASSES -- with our copy a hit loaded from LMCache's CPU tier gives the recomputed answer: median 32 of 32 on both models, exact 11 of 16 (Qwen2.5; the control 13) and 16 of 16 (Llama-2; the control 16), against T162's 0 of 16. The copy verifies every byte on both fused layouts at 74-87 % of the measured link. Every later LMCache run carries RLKV_FUSED_COPY_FIX=1."
+  },
+  {
+   "id": "T164",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "SLIDE 4's CPU-LOAD ROW ON THE FIXED COPY: mean / P90 / max per token at idle, light, busy, overloaded and a batch of 8, Llama-2 and Qwen2.5, two sessions, with the saving re-read",
+   "why": "The user, 10-14: every term as mean / P90 / max; T163 fixed LMCache's copy, so its per-request line is now a valid CPU-load time. The user, 10-15: 'A: CPU row, two sessions'.",
+   "notes": "REGISTERED 10-15 (docs/notes/t164_cpu_row_fixed_copy_2026-10-15.md). RLKV_FUSED_COPY_FIX=1 in every arm; no drive writes.",
+   "passes_if": "per (model, state): CONFIRMS if a CPU load's saving lies wholly above 0 in both sessions; every row cell valid (at or above the link's raw floor, the fix active)",
+   "fails_if": "REFUTES if wholly below 0 in both sessions; INCONCLUSIVE otherwise",
+   "runner": "scripts/gated_t164_launch.sh (gate) -> scripts/t164_cpu_row_fixed.sh llama|qwen cpu s7|t7; read: tools/t164_analysis.py lm_s7 lm_t7 --phase llama|qwen",
+   "start": "Thu 10-15 12:47",
+   "eta_end": "Fri 10-16 03:15",
+   "machine_hours": 9.5,
+   "work_hours": 2.0,
+   "status": "running: llama t7 3/5 (s7 5/5); ends ~03:15 Fri",
+   "order": 3
+  },
+  {
+   "id": "T165",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "T_SSD SEEN, MEASURED: what a load started at arrival still costs at admission (Llama-2, busy, every hit loaded, without and with the prefetch at arrival, the fixed copy)",
+   "why": "Slide 12's model has T_SSD seen = max(0, T_SSD - W_q); never measured per request (the prefetch pilots measured the policy's TTFT). The user, 10-15: 'go for all of it'.",
+   "notes": "REGISTERED 10-15 (docs/notes/t165_ssd_seen_2026-10-15.md). About 9 TB of writes; the user: report any SSD issue or 100 % wear.",
+   "passes_if": "the wait hides the SSD load (SEEN <= 0.25 x T_SSD in both sessions); the model predicts the seen time (within +/- 0.10 x T_SSD)",
+   "fails_if": "SEEN >= 0.75 x T_SSD in both sessions; the model optimistic (SEEN - PREDICTED wholly above + 0.10 x T_SSD)",
+   "runner": "scripts/gated_t165_launch.sh (after T164; gate) -> scripts/t165_ssd_seen.sh llama a5|b5; read: tools/t165_analysis.py lm_a5 lm_b5",
+   "start": "Fri 10-16 03:15",
+   "eta_end": "Fri 10-16 08:00",
+   "machine_hours": 4.0,
+   "work_hours": 2.0,
+   "status": "registered; after T164; ends ~08:00 Fri",
+   "order": 4
+  },
+  {
+   "id": "T166",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "SLIDE 4's SSD CELLS ON THE FIXED COPY: Llama-2's SSD load at busy, overloaded and a batch of 8 (T144's coin cell, page cache evicted, RLKV_FUSED_COPY_FIX=1)",
+   "why": "Every SSD cell was timed on LMCache's own (broken) copy. The user, 10-15: 'go for all of it'.",
+   "notes": "REGISTERED 10-15 (docs/notes/t166_ssd_cells_fixed_copy_2026-10-15.md). About 13 TB of writes.",
+   "passes_if": "a re-measurement: every arm valid (the fix active, the evictor, the device served >= 0.80); the cells as mean / P90 / max",
+   "fails_if": "an arm invalid in both sessions",
+   "runner": "scripts/gated_t166_launch.sh (after T165; gate) -> scripts/t166_ssd_fixed.sh c5|d5; read: tools/t166_analysis.py lm_c5 lm_d5",
+   "start": "Fri 10-16 08:00",
+   "eta_end": "Fri 10-16 14:00",
+   "machine_hours": 5.5,
+   "work_hours": 1.5,
+   "status": "registered; after T165; ends ~14:00 Fri",
+   "order": 5
+  },
+  {
+   "id": "T167",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "THE RULE AGAINST NEVER-LOAD AND LMCACHE AS SHIPPED, ON THE FIXED COPY: T146's busy-load cell with the fix in every arm, plus LMCache as shipped, Llama-2 and Qwen2.5",
+   "why": "T146 and T155b ran on LMCache's own (broken) copy; the paper's main comparison re-run on a correct load path. The user, 10-15: 'go for all of it'.",
+   "notes": "REGISTERED 10-15 (docs/notes/t167_rule_fixed_copy_2026-10-15.md). About 14 TB of writes.",
+   "passes_if": "Llama-2: the rule within +300 ms of never-load in both sessions; Qwen2.5: never-load slower than the rule by more than 300 ms; the rule against LMCache as shipped: BEATS / TIES / LOSES",
+   "fails_if": "the rule slower than never-load by more than 300 ms in both sessions (Llama-2)",
+   "runner": "scripts/gated_t167_launch.sh (after T166; gate) -> scripts/t167_rule_fixed.sh llama|qwen e6|f6; read: tools/t167_analysis.py lm_e6 lm_f6 --phase llama|qwen",
+   "start": "Fri 10-16 14:00",
+   "eta_end": "Sat 10-17 01:00",
+   "machine_hours": 10.5,
+   "work_hours": 2.0,
+   "status": "registered; after T166; ends ~01:00 Sat",
+   "order": 6
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
