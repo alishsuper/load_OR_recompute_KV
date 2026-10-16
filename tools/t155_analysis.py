@@ -91,6 +91,7 @@ def read_arm(arm, root=None):
     r["feed"] = feed(arm, root)
     text = _text(_p(root, "logs", f"serve_lmcache_{arm}.log"))
     r["rule"] = "SCHED RULE ACTIVE" in text; r["probe_on"] = "SCHED PROBE ACTIVE" in text
+    r["fix"] = "RLKV FUSED COPY FIX ACTIVE" in text                  # T168 (10-16): T163's copy, required by tools/t168_analysis.py
     k = re.findall(r"'min_retrieve_tokens': (\d+)", text)
     r["k"] = max(int(x) for x in k) if k else None
     r["probes"] = _counter(text, "sched_probe")
@@ -109,7 +110,7 @@ def read_arm(arm, root=None):
     return r
 
 
-def problems(kind, r):
+def problems(kind, r, require_fix=False):
     bad = []
     if not r["banked"]:
         return ["not banked"]
@@ -123,6 +124,8 @@ def problems(kind, r):
         bad.append("the as-shipped arm carries the rule's banner")
     if kind == "qz" and not (r["rule"] and r["probe_on"]):
         bad.append("the rule arm lacks the rule or the probe banner")
+    if require_fix and not r.get("fix"):
+        bad.append("the fused-copy fix's banner is not in the serve log")
     return bad
 
 
@@ -152,9 +155,9 @@ def decisions_by_phase(r):
     return out
 
 
-def session(prefix, root=None, out=print):
+def session(prefix, root=None, out=print, require_fix=False):
     rs = {k: read_arm(f"{prefix}{k}_s8b4", root) for k, _ in ARMS}
-    bad = {k: problems(k, rs[k]) for k, _ in ARMS}
+    bad = {k: problems(k, rs[k], require_fix) for k, _ in ARMS}
     valid = not any(bad.values())
     out(f"\n== {prefix}: {'VALID' if valid else 'INVALID'}")
     for k, name in ARMS:
