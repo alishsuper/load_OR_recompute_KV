@@ -3885,7 +3885,7 @@
    "machine_hours": 4.0,
    "work_hours": 2.0,
    "status": "a5 failed: coin gate (fixed 33b5524); re-run after T166",
-   "order": 5
+   "order": 4
   },
   {
    "id": "T166",
@@ -3906,8 +3906,8 @@
    "eta_end": "Fri 10-16 21:40",
    "machine_hours": 5.5,
    "work_hours": 1.5,
-   "status": "re-armed after T167 (NOT RUN 04:34 on T165's alert)",
-   "order": 4
+   "status": "running: llama c5 0/3 (gate 15:32); ends ~21:40 Fri",
+   "order": 3
   },
   {
    "id": "T167",
@@ -3928,7 +3928,7 @@
    "eta_end": "Fri 10-16 15:05",
    "machine_hours": 10.5,
    "work_hours": 2.0,
-   "status": "running: qwen f6 2/3; llama CONFIRMS+BEATS; ends ~15:05",
+   "status": "done 10-16 15:02; llama CONFIRMS+BEATS, qwen CONFIRMS+TIES",
    "order": 3
   }
  ],
