@@ -3884,7 +3884,7 @@
    "eta_end": "Sat 10-17 02:30",
    "machine_hours": 4.0,
    "work_hours": 2.0,
-   "status": "running: re-run a5 2/2, b5 next (gate 21:56); ends ~02:30",
+   "status": "done 10-17 02:17; REFUTES both: seen 0.80/0.77 of T_SSD",
    "order": 3
   },
   {
@@ -3946,12 +3946,12 @@
    "passes_if": "d = rule - min(never-load, always-load) < -300 ms in both sessions (o5, o6): CONFIRMS",
    "fails_if": "d >= -300 ms in both sessions (REFUTES)",
    "runner": "scripts/gated_t168_launch.sh (after T165's re-run; gate) -> scripts/t168_cotenant_fixed.sh qwen o5|o6; read: tools/t168_analysis.py lm_o5 lm_o6",
-   "start": "Sat 10-17 02:30",
+   "start": "Sat 10-17 02:37",
    "eta_end": "Sat 10-17 09:30",
    "machine_hours": 7.0,
    "work_hours": 1.5,
-   "status": "armed; after T165's re-run; ends ~09:30 Sat",
-   "order": 4
+   "status": "running: qwen o5 0/3 (gate 02:37); ends ~09:30 Sat",
+   "order": 3
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
