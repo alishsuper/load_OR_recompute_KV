@@ -131,12 +131,19 @@ class Deck(unittest.TestCase):
         # GPU hit stays one mean [95 %] cell across busy and overloaded (the user: "keep gpu hit as mean [95%]")
         for sv in ("22.77 / 22.79", "1.2x · max 26.22", "22.75 / 22.80", "22.58 / 22.62", "22.58 / 22.63", "22.63 / 22.72",
                    "1.2x · max 26.47", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)",
-                   "22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessions", "222 / 230", "655 / 1,450", "5.84 / 9.38",
+                   "22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessions", "222 / 230", "688 / 1,510", "8.0x · max 2,186", "692 / 1,528", "702 / 1,521", "5.84 / 9.38",
                    "5.85 / 9.00", "QWEN2.5, ONE GPU", "15 [12, 19] busy and overloaded", "(T149, T158, T159)", "batch of 8",
                    "CPU load 5.93 / 6.07, max 9.01,", "overloaded 5.95 / 6.07, max 9.08;", "1.4x its floor of 4.26 (T164)",
                    "up to 32 offered, B = 8", "up to 8 offered, B = 4", "up to 32 offered, B = 4", "no per-request clock, so no P90",
                    "it saves 208-246 us per token against recomputing at every column"):
             self.assertIn(sv, flat, sv)
+        # 10-16 21:36 (T166): busy, overloaded and B = 8 SSD cells on the fixed copy, the page cache evicted; idle and light stay T149's
+        t166 = _source_text(f.T166R)
+        for row in ("**688 / 1510 max 2186** (534)", "**692 / 1528 max 2296** (534)", "**702 / 1521 max 2257** (532)"):
+            self.assertIn(row, t166, row)
+        self.assertEqual(f.SSD_TIMED[2:], ((688, 1510, 2186), (692, 1528, 2296))); self.assertEqual(f.B8_CELLS["ssd"], (702, 1521, 2257))
+        self.assertIn("busy, overloaded and B = 8 on ours (T166)", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
+        self.assertNotIn("0.79-0.82", flat); self.assertNotIn("T166 re-times it", flat)
         t164 = _source_text(f.T164R)
         for row in ("| idle (one in flight 15 s apart) | **22.77 / 22.79 max 26.22** (79) |", "| a batch of 8 (up to 32 offered B = 8) | **22.63 / 22.72 max 26.47** (264) |",
                     "| busy (up to 8 offered B = 4) | **5.93 / 6.07 max 9.01** (322) |", "| overloaded (up to 32 offered B = 4) | **5.95 / 6.07 max 9.08** (324) |"):
@@ -150,8 +157,9 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, flat, sv)
         self.assertEqual([k for k, v in f.B8_CELLS.items() if v is None], [], "10-15: T160 banked every part")
         self.assertNotIn("B = 8, running", flat)
-        for sv in ("691 / 1,473", "8.0x · max 2,117"):
+        for sv in ("702 / 1,521", "8.2x · max 2,257"):          # 10-16: T166 re-timed T160's B = 8 SSD cell (691 / 1,473) on the fixed copy
             self.assertIn(sv, flat, sv)
+        self.assertNotIn("691 / 1,473", flat)
         t160 = _source_text(f.T160R)
         for row in ("| n8 | +230 [+214 +246] us | 278 / 254 | 338 | 108 |", "| o8 | +231 [+215 +246] us | 271 / 261 | 339 | 109 |",
                     "recompute 339 / 351 us per token max 362", "the CPU load 108 [97 119] us per token", "decision 4.77 / 6.14 ms max 9.80",
@@ -190,7 +198,7 @@ class Deck(unittest.TestCase):
                     "Llama-2 21 and 21 us per cached token (a9 b9); Qwen2.5 17 and 18."):
             self.assertIn(row, t159, row)
         # 10-13: T156 (the CPU load busy / overloaded) and T158 (the GPU hit overloaded) replace T149's three INCONCLUSIVE cells; 10-14: T159
-        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG, f.T160R, f.T164R])
+        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG, f.T160R, f.T164R, f.T166R])
         self.assertNotIn("wide", " ".join(m for _, m in f.CPU_CELLS + f.GPU_CELLS), "no cell is left INCONCLUSIVE")
         t149 = _source_text(f.T149R)
         for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |",
