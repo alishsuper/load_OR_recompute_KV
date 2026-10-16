@@ -321,5 +321,22 @@ class Deck(unittest.TestCase):
         self.assertIn("The answer check with it: " + f.T163_STATUS, flat)
         self.assertIn("CPU load: per request on our corrected copy (T164; slide 24)", self.flat["04_roofline"])
 
+    def test_slide_25_is_t167_on_the_correct_copy(self):
+        """10-16 (slides per result): T167's comparisons on our copy, each banked cell its note's value; the earlier column read from
+        T146's and T118's notes; slide 11 points to it."""
+        flat, res = self.flat["25_the_rule_on_the_correct_copy"], _source_text(f.T167R)
+        for model, what, e6, f6, verdict, before in f.T167_ROWS:
+            for v in (model, what, e6, f6, verdict, before):
+                self.assertIn(v, flat, v)
+            if e6 != "--":
+                for v in (e6, f6):
+                    self.assertIn(f"**{v.replace(',', '')} ms**", res, v)
+        self.assertIn("**CONFIRMS**: the rule matches the best fixed policy", res); self.assertIn("**BEATS** (below -300 ms both sessions)", res)
+        self.assertIn("564 hits it priced 540 recompute 16 load-all 8 CPU-prefix", res.replace("\n", " "))
+        self.assertIn("**+6 ms** (P50 −5 P95 +16)", _source_text(f.T146R)); self.assertIn("**+28 ms**", _source_text(f.T146R))
+        self.assertIn("Against shipped: -3141", _source_text(f.T118LR)); self.assertIn("rule - shipped: +6 ms mean at the anchor", _source_text(f.T118QR))
+        self.assertIn("T167 re-runs busy on ours: slide 25", self.flat["11_p2_never_load_beside_the_rule"])
+
+
 if __name__ == "__main__":
     unittest.main()

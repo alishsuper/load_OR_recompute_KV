@@ -71,7 +71,10 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           23: ("23_gpu_hit_term_after_the_wait", "the GPU-hit term, after the wait"),
           # 10-15 (the user: "New slide + footnote"): T161 step a (the copy probe) and T162 (the answer check) -- LMCache's CPU-tier
           # load returns wrong KV on vLLM 0.27.1's fused layout; T163 (our copy) is checked end to end.
-          24: ("24_lmcache_load_returns_wrong_kv", "LMCache's load returns wrong KV")}
+          24: ("24_lmcache_load_returns_wrong_kv", "LMCache's load returns wrong KV"),
+          # 10-16 (slides per result; the 10-15 plan: "T167 comparison slide"): the rule against never-load and LMCache as shipped,
+          # re-run at the busy load on our corrected copy -- slide 11's comparison and T118's, on loads that are right.
+          25: ("25_the_rule_on_the_correct_copy", "the rule on the correct copy")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -108,6 +111,9 @@ T161AR = RN + "t161a_copy_probe_2026-10-15.md"                  # 10-15: T161 st
 T162R = RN + "t162_result_2026-10-15.md"                        # 10-15: T162, the answer check (BROKEN on both models)
 T163REG = "docs/notes/t163_fused_copy_fix_2026-10-15.md"         # 10-15: T163, our fused-layout copy and its end-to-end check
 T163R = RN + "t163_result_2026-10-15.md"                         # 10-15 12:10: T163 PASSES (CORRECT on both models)
+T167REG = "docs/notes/t167_rule_fixed_copy_2026-10-15.md"           # 10-15: T167, the rule against never-load and LMCache as shipped
+T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 10:43: T167's Llama-2 part (Qwen2.5 runs)
+T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
@@ -127,7 +133,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "21_cpu_load_term_after_the_wait": [T156R, T156REG, T149R],
            "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR],
            "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R],
-           "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R]}
+           "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R],
+           "25_the_rule_on_the_correct_copy": [T167REG, T167R, T146R, T118LR, T118QR]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -505,7 +512,7 @@ def fig_11(out):
             fit(s, x, y, v, 15, right=x + 112, fill=INK, weight="bold" if not v.startswith("+") else "normal")
         fit(s, 880, y, verdict, 12, right=1240, fill=INK)
         s.line(40, y + 22, 1240, y + 22, GRID, 0.8)
-    fit(s, 40, 384, "Busy load: bursts of up to 8 offered; overloaded: up to 32. B = 4, 1,000 requests per arm, hits of 3,328 / 6,656 tokens, disk tier on, timers on.",
+    fit(s, 40, 384, "Busy: up to 8 offered; overloaded: up to 32. B = 4, 1,000 requests per arm, hits of 3,328 / 6,656 tokens, disk on, timers on. LMCache's copy (slide 24); T167 re-runs busy on ours: slide 25.",
         11, right=1240, fill=MUTED)
     boxes = (("What the rule did", "Llama-2: it recomputed almost every hit it priced; the few it loaded under overload paid or saved seconds each. Qwen2.5: it loaded every hit it priced. The same rule, no change between models: what differs is the measured state it reads.", BLUE),
              ("What it says for proposition 2", "Where loading never pays (Llama-2, this drive) deciding costs nothing the rule does not recover: a tie within tens of ms. Where loading always pays (Qwen2.5) the rule finds it, and never-load loses three seconds per request. One rule, both answers.", GREEN),
@@ -1167,11 +1174,57 @@ def fig_24(out):
     write(s, out)
 
 
+# ====================================================================== 25: the rule on the correct copy (T167)
+# results/notes/t167_result_2026-10-16.md: Llama-2 sessions e6, f6 (6 arms VALID); Qwen2.5 runs. Rule minus the policy, mean TTFT, ms.
+T167_ROWS = (("Llama-2-7B", "rule - never-load", "+30", "+20", "CONFIRMS: matches the best fixed policy", "T146: +6, +28, +13, -16"),
+             ("Llama-2-7B", "rule - LMCache as shipped", "-3,042", "-3,293", "BEATS: ten times the margin", "T118: -3,141"),
+             ("Qwen2.5-7B", "rule - never-load", "--", "--", "running (ends ~16:30)", "T146: -3,055 to -3,085"),
+             ("Qwen2.5-7B", "rule - LMCache as shipped", "--", "--", "running (ends ~16:30)", "T118: +6 (a tie)"))
+T167_P95 = "P95, Llama-2: rule - never-load +91 / +129 ms; rule - LMCache as shipped -8,368 / -8,353 ms. Per request, joined by id: +30 [-8, +68] / +20 [-19, +59]; -3,042 [-3,250, -2,833] / -3,293 [-3,506, -3,081]."
+T167_CARDS = (("What the rule did", "Llama-2, in each session: of the 564 hits it priced it recomputed 540, loaded 16 whole and 8 CPU-resident parts. "
+               "Its decision round trip: 1.16 ms mean, worst 9.86 ms. The same rule and the same thresholds as T146.", BLUE),
+              ("LMCache as shipped", "It loads every hit from the SSD tier; at the busy load the loads queue on the drive (slide 4: the SSD load "
+               "7.6x its floor, P90 16.9x). 10.8 and 11.1 s mean against the rule's 7.8; T118 read 10.7 s and -3,141 on the broken copy.", RED),
+              ("What the fix changed", "On Llama-2, nothing these comparisons can see: the rule rarely loads there, and LMCache as shipped is "
+               "bound by the drive, not the copy. Qwen2.5 loads every hit it prices, so its sessions are the copy's real test: they run now.", AMBER))
+
+
+def fig_25(out):
+    s = Svg("Slide 25: the rule against never-load and against LMCache as shipped, re-run at the busy load on our corrected copy (T167) -- "
+            "Llama-2 ties never-load and beats LMCache as shipped by three seconds a request in both sessions; Qwen2.5 runs")
+    shead(s, 25, "The rule on the correct copy: against never-load and LMCache as shipped",
+          "T167. Busy load (up to 8 offered, B = 4), 1,000 requests per arm, disk on, our copy (slide 24) in every arm. Rule minus the policy, mean TTFT, ms.")
+    cols = ((40, "MODEL"), (200, "COMPARISON"), (430, "E6"), (530, "F6"), (640, "VERDICT (REGISTERED)"), (960, "EARLIER, LMCACHE'S COPY"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (model, what, e6, f6, verdict, before) in enumerate(T167_ROWS):
+        y = 166 + i * 46
+        run = e6 == "--"
+        fit(s, 40, y, model, 15, right=196, fill=INK, weight="bold"); fit(s, 200, y, what, 13, right=426, fill=INK)
+        for x, v in ((430, e6), (530, f6)):
+            fit(s, x, y, v, 15, right=x + 96, fill=MUTED if run else INK, weight="normal" if run or v.startswith("+") else "bold")
+        fit(s, 640, y, verdict, 13, right=956, fill=MUTED if run else INK, weight=None if run else "bold")
+        fit(s, 960, y, before, 12, right=1240, fill=MUTED)
+        s.line(40, y + 20, 1240, y + 20, GRID, 0.8)
+    fit(s, 40, 360, T167_P95, 11, right=1240, fill=MUTED)
+    for k, (name, text, c) in enumerate(T167_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 384, 392, 176, c, tint=0.06)
+        fit(s, x0 + 18, 410, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 434, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+    para(s, 40, 596, wrap("Never-load: LMCache's own threshold at the context, so no hit reaches it. LMCache as shipped: every hit loaded, no rule. "
+                          "The rule: T117's scheduler-side rule, unchanged since T146. Earlier column: the same comparisons at the same load before the "
+                          "copy was fixed (T146, four sessions; T118, one).", 12, 1196), size=12, lh=18, right=1240)
+    takeaway(s, "On the correct copy the rule still ties never-load on Llama-2 and beats LMCache as shipped by three seconds a request.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
-              (SLIDES[24][0] + ".svg", fig_24)])
+              (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 
