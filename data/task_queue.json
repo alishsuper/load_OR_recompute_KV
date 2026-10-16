@@ -3880,12 +3880,12 @@
    "passes_if": "the wait hides the SSD load (SEEN <= 0.25 x T_SSD in both sessions); the model predicts the seen time (within +/- 0.10 x T_SSD)",
    "fails_if": "SEEN >= 0.75 x T_SSD in both sessions; the model optimistic (SEEN - PREDICTED wholly above + 0.10 x T_SSD)",
    "runner": "scripts/gated_t165_launch.sh (after T164; gate) -> scripts/t165_ssd_seen.sh llama a5|b5; read: tools/t165_analysis.py lm_a5 lm_b5",
-   "start": "Fri 10-16 21:40",
+   "start": "Fri 10-16 21:56",
    "eta_end": "Sat 10-17 02:30",
    "machine_hours": 4.0,
    "work_hours": 2.0,
-   "status": "a5 failed: coin gate (fixed 33b5524); re-run after T166",
-   "order": 4
+   "status": "running: re-run a5 0/2 (gate 21:56); ends ~02:30 Sat",
+   "order": 3
   },
   {
    "id": "T166",
@@ -3906,7 +3906,7 @@
    "eta_end": "Fri 10-16 21:40",
    "machine_hours": 5.5,
    "work_hours": 1.5,
-   "status": "running: llama c5 2/3 (gate 15:32); ends ~21:40 Fri",
+   "status": "done 10-16 21:36; SSD 688/692/702, +11 to +33 on our copy",
    "order": 3
   },
   {
@@ -3951,7 +3951,7 @@
    "machine_hours": 7.0,
    "work_hours": 1.5,
    "status": "armed; after T165's re-run; ends ~09:30 Sat",
-   "order": 5
+   "order": 4
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
