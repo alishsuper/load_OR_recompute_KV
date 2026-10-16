@@ -3930,6 +3930,28 @@
    "work_hours": 2.0,
    "status": "done 10-16 15:02; llama CONFIRMS+BEATS, qwen CONFIRMS+TIES",
    "order": 3
+  },
+  {
+   "id": "T168",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "T155b ON THE FIXED COPY: the rule against never-load and LMCache as shipped on a drive whose state changes (Qwen2.5, a co-tenant writer on/off), every arm with RLKV_FUSED_COPY_FIX=1",
+   "why": "T155b is the one result where the rule beats BOTH fixed policies; it ran on LMCache's broken copy, which Qwen2.5 uses on nearly every request. The user, 10-16: 're-run t155b on the fixed copy after t165'; 'ok, keep both sessions'.",
+   "notes": "REGISTERED 10-16 (docs/notes/t168_cotenant_fixed_copy_2026-10-16.md). About 12 TB of writes (the co-tenant writer), told to the user before the build.",
+   "passes_if": "d = rule - min(never-load, always-load) < -300 ms in both sessions (o5, o6): CONFIRMS",
+   "fails_if": "d >= -300 ms in both sessions (REFUTES)",
+   "runner": "scripts/gated_t168_launch.sh (after T165's re-run; gate) -> scripts/t168_cotenant_fixed.sh qwen o5|o6; read: tools/t168_analysis.py lm_o5 lm_o6",
+   "start": "Sat 10-17 02:30",
+   "eta_end": "Sat 10-17 09:30",
+   "machine_hours": 7.0,
+   "work_hours": 1.5,
+   "status": "armed; after T165's re-run; ends ~09:30 Sat",
+   "order": 5
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
