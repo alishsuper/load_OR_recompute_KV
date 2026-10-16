@@ -3928,7 +3928,7 @@
    "eta_end": "Fri 10-16 16:30",
    "machine_hours": 10.5,
    "work_hours": 2.0,
-   "status": "running: llama e6 0/3 (gate 04:55); ends ~16:30 Fri",
+   "status": "running: llama f6 2/3 (e6 3/3); then qwen; ends ~16:30",
    "order": 3
   }
  ],
