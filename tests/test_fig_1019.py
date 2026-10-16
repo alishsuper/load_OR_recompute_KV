@@ -249,7 +249,9 @@ class Deck(unittest.TestCase):
         self.assertEqual(len(f.MODEL_ASSUMPTIONS), 5)
         self.assertNotIn("so the two paths add rather than overlap", flat, "the third assumption is the window rule now")
         self.assertNotIn("t_block", flat, "T_GPU is the 10-09 form")
-        body = flat.replace(f"10-19 meeting · slide 12 of {f.DECK_SLIDES} to add", "")
+        # 10-17 (T165's registration: "slide 12's footnote and a new slide"): ONE measured line, pointing to slide 26; the rest schematic
+        self.assertIn(f.T165_LINE12, flat); self.assertIn("0.80", _source_text(f.T165R)); self.assertIn("0.77", _source_text(f.T165R))
+        body = flat.replace(f"10-19 meeting · slide 12 of {f.DECK_SLIDES} to add", "").replace(f.T165_LINE12, "")
         self.assertEqual([t for t in (x.rstrip(",") for x in NUMBER.findall(body)) if t not in AXIS_TICKS], [], "a schematic slide: no measured number")
 
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
@@ -344,6 +346,19 @@ class Deck(unittest.TestCase):
         self.assertIn("**+6 ms** (P50 −5 P95 +16)", _source_text(f.T146R)); self.assertIn("**+28 ms**", _source_text(f.T146R))
         self.assertIn("Against shipped: -3141", _source_text(f.T118LR)); self.assertIn("rule - shipped: +6 ms mean at the anchor", _source_text(f.T118QR))
         self.assertIn("T167 re-runs busy on ours: slide 25", self.flat["11_p2_never_load_beside_the_rule"])
+
+
+    def test_slide_26_is_t165s_window_measured(self):
+        """10-17: T165's two sessions, each row its note's values; both registered verdicts REFUTE; slide 12 points here."""
+        flat, res = self.flat["26_the_window_measured"], _source_text(f.T165R)
+        for what, how, a5, b5 in f.T165_ROWS:
+            for v in (what, how, a5, b5):
+                self.assertIn(v, flat, v)
+            for v in (a5, b5):
+                self.assertIn(v.replace(",", ""), res, v)
+        self.assertIn("**REFUTES**", res); self.assertEqual(res.count("**REFUTES**"), 2)
+        self.assertIn("Verdict (1), the wait hides the SSD load: REFUTES", flat); self.assertIn("Verdict (2), the model predicts the seen time: REFUTES", flat)
+        self.assertIn("slide 26", self.flat["12_the_model_with_the_window"])
 
 
 if __name__ == "__main__":
