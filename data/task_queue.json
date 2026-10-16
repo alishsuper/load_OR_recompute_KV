@@ -3884,7 +3884,7 @@
    "eta_end": "Sat 10-17 02:30",
    "machine_hours": 4.0,
    "work_hours": 2.0,
-   "status": "running: re-run a5 0/2 (gate 21:56); ends ~02:30 Sat",
+   "status": "running: re-run a5 2/2, b5 next (gate 21:56); ends ~02:30",
    "order": 3
   },
   {
