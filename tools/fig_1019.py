@@ -83,7 +83,9 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # 10-17 (slides per result; the user, 10-16: "re-run t155b on the fixed copy"): slide 22's comparison on loads that are right
           27: ("27_the_shared_drive_on_the_correct_copy", "the shared drive, on the correct copy"),
           # 10-17 (slides per result; the user: "yeah go ahead", steps 1 and 2 of the waiting-queue plan): T171, T172 off-GPU.
-          28: ("28_the_window_bimodal", "the window's mechanism, read offline")}
+          28: ("28_the_window_bimodal", "the window's mechanism, read offline"),
+          # 10-17 (the user: "2. yes", a closing "next steps / questions" slide): where we stand, what we propose, what we ask.
+          29: ("29_next_steps_and_questions", "next steps, and our questions")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -125,6 +127,7 @@ T17XREG = "docs/notes/t171_t172_queue_analyses_2026-10-17.md"        # 10-17: T1
 T17XR = RN + "t171_t172_result_2026-10-17.md"                       # 10-17: T171 gate OPEN Llama-2 / CLOSED Qwen2.5; T172 REFUTES                         # 10-17 12:24: T169 FINISHED, (1) INCONCLUSIVE (2) REFUTES
 T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168, T155b on the fixed copy
 T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
+HICACHE = "docs/analysis/reference_notes/sglang-hicache.md"         # SGLang HiCache's prefetch stop policies, read at source (09-22)
 T155BR = RN + "t155b_result_2026-10-13.md"
 T161AR = RN + "t161a_copy_probe_2026-10-15.md"                  # 10-15: T161 step a, the copy probe (and its HND addendum)
 T162R = RN + "t162_result_2026-10-15.md"                        # 10-15: T162, the answer check (BROKEN on both models)
@@ -156,10 +159,11 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
            "25_the_rule_on_the_correct_copy": [T167REG, T167R, T146R, T118LR, T118QR, T166R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
            "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR],
-           "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R]}
+           "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
+           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE]}
 # 10-17 (the user: "Reorder and mark them"): each slide keeps its id (the number it was built under); ORDER sets where it appears.
 # Stems, headers and every "slide N" in the text (written as the id token §N, resolved by write()) follow the display number.
-ORDER = [1, 2, 3, 4, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 28, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23]
+ORDER = [1, 2, 3, 4, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 28, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23, 29]
 POS = {i: k + 1 for k, i in enumerate(ORDER)}
 assert sorted(ORDER) == sorted(SLIDES), "ORDER must place every slide exactly once"
 _ID_OF = {SLIDES[i][0]: i for i in SLIDES}
@@ -176,8 +180,8 @@ UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-17", "47329a6fe6"), 22: ("10-17", "719f6dfd44"), 23: ("10-17", "4a09cc71f5"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-17", "7130b028dc"), 26: ("10-17", "ef4f5f9561"),
-           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b")}
-THIS_WEEK = (24, 25, 26, 27, 28)        # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-17", "8712d301d4")}
+THIS_WEEK = (24, 25, 26, 27, 28, 29)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -1469,12 +1473,58 @@ def fig_28(out):
     write(s, out)
 
 
+# ====================================================================== 29: next steps, and our questions (the closing slide)
+# A draft for the user's review (10-17). Results from t167 / t168 / t171_t172's notes; SGLang's timeout from our 09-22 code read.
+# Attribution: only "use the waiting queue to preload" is Prof. Du's (10-09); the defer decision is our proposal.
+T170_STATUS = "being built; a one-run smoke test before this meeting, the two-session pilot after your feedback"
+CLOSE_CARDS = (("Where we stand, on correct loads", "One rule, reading the drive's state at the hit, ties the better fixed policy on "
+                "each model and beats the other by about three seconds a request (slide §25). On a shared drive it beats both, by about "
+                "1.3 s and 6.5 s a request (slide §27). Every cell of the five-term table is measured (slide §4). The waiting queue: a "
+                "preload that finishes in the wait hides 91 % of a Llama-2 load; one that does not costs 1.4x no preload (slide §28).", GREEN),
+               ("What we propose next: when to admit", "Your suggestion: use the waiting queue to preload. Our extension: at admission, a "
+                "third choice beside load and recompute -- defer the request while its preload finishes, decided from the same in-run "
+                "measurements (the preload's realized rate and the bytes left, against recomputing now). SGLang defers on a fixed "
+                "timeout, 2 s + 0.1 s per 1,024 tokens; ours reads the drive. The room on Llama-2: at most 484 / 518 ms (slide §28). "
+                "T170: " + T170_STATUS + ".", BLUE),
+               ("What we ask you", ("1. The waiting queue: is a measured defer the right next step, or would you change the preload itself?",
+                                    "2. The paper: is this evidence enough to start writing?",
+                                    "3. What would you want measured before we write?"), AMBER))
+T170_ARMS = ("never-load", "preload alone", "preload + stop at admission (SGLang best_effort)",
+             "preload + fixed timeout (SGLang's default)", "preload + measured defer (ours)")
+
+
+def fig_29(out):
+    s = Svg("Slide §29: next steps and our questions -- where the results stand on correct loads, the defer decision we propose "
+            "as the next step for the waiting queue (T170), and three questions for the professors")
+    shead(s, 29, "What we propose next, and what we ask you",
+          "Where the results stand, the next step for the waiting queue, and three questions.")
+    for k, (name, text, c) in enumerate(CLOSE_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 116, 392, 296, c, tint=0.06)
+        fit(s, x0 + 18, 142, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        y = 166
+        for t in ((text,) if isinstance(text, str) else text):           # the questions: one paragraph each
+            lines = wrap(_resolve(t), 12, 356)
+            para(s, x0 + 18, y, lines, size=12, lh=19, right=x0 + 384)
+            y += 19 * len(lines) + 14
+    label(s, 40, 448, "THE PILOT WE PROPOSE (T170): LLAMA-2, THE BUSY LOAD, TWO SESSIONS, FIVE ARMS", MUTED, size=10, right=1240)
+    s.line(40, 458, 1240, 458, GRID, 1)
+    for i, arm in enumerate(T170_ARMS):
+        y = 484 + i * 26
+        fit(s, 40, y, arm, 13, right=640, fill=INK, weight="bold" if arm.endswith("(ours)") else None)
+    para(s, 680, 484, wrap("The question it answers: does reading the drive decide when to admit better than a constant? The measured "
+                           "defer against SGLang's fixed timeout, and both against never-load, the best fixed policy on Llama-2.", 12, 556),
+         size=12, lh=19, right=1240)
+    takeaway(s, "On correct loads the rule holds; the waiting queue pays only when the preload finishes. When to admit is what we propose next.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
-              (SLIDES[28][0] + ".svg", fig_28)])
+              (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
