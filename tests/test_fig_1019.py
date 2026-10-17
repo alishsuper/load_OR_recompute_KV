@@ -242,16 +242,15 @@ class Deck(unittest.TestCase):
         flat = self.flat["12_the_model_with_the_window"]
         for sv in ("in line before admission: W_q", "both paths pay it, so it cancels in the choice", "a load started at arrival runs here:",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
-                   "W_q: the wait in line before admission", "the line is a window: what fits inside it is off the path"):
+                   "W_q: the wait in line before admission", "the tier's state on the load path; the model takes the line as a window"):
             self.assertIn(sv, flat, sv)
         for a_ in f.MODEL_ASSUMPTIONS:
             self.assertIn(a_, flat)
         self.assertEqual(len(f.MODEL_ASSUMPTIONS), 5)
         self.assertNotIn("so the two paths add rather than overlap", flat, "the third assumption is the window rule now")
+        self.assertNotIn("Measured since", flat, "10-17 (the user): slide 12 stays pure modelling")
         self.assertNotIn("t_block", flat, "T_GPU is the 10-09 form")
-        # 10-17 (T165's registration: "slide 12's footnote and a new slide"): ONE measured line, pointing to slide 26; the rest schematic
-        self.assertIn(f.T165_LINE12, flat); self.assertIn("0.80", _source_text(f.T165R)); self.assertIn("0.77", _source_text(f.T165R))
-        body = flat.replace(f"10-19 meeting · slide 12 of {f.DECK_SLIDES} to add", "").replace(f.T165_LINE12, "")
+        body = flat.replace(f"10-19 meeting · slide 12 of {f.DECK_SLIDES} to add", "")
         self.assertEqual([t for t in (x.rstrip(",") for x in NUMBER.findall(body)) if t not in AXIS_TICKS], [], "a schematic slide: no measured number")
 
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
@@ -358,7 +357,19 @@ class Deck(unittest.TestCase):
                 self.assertIn(v.replace(",", ""), res, v)
         self.assertIn("**REFUTES**", res); self.assertEqual(res.count("**REFUTES**"), 2)
         self.assertIn("Verdict (1), the wait hides the SSD load: REFUTES", flat); self.assertIn("Verdict (2), the model predicts the seen time: REFUTES", flat)
-        self.assertIn("slide 26", self.flat["12_the_model_with_the_window"])
+        self.assertIn("slide 12's window", flat)                                    # slide 26 points to the model, not the reverse
+
+
+    def test_slide_27_is_t168_on_the_correct_copy(self):
+        """10-17: T168's two sessions, each cell its note's value; CONFIRMS; slide 22 (T155b) points here."""
+        flat, res = self.flat["27_the_shared_drive_on_the_correct_copy"], _source_text(f.T168R)
+        for sess, arm, on, off, whole in f.T168_ROWS:
+            for v in (sess, arm, on, off, whole):
+                self.assertIn(v, flat, v)
+            self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res)
+        self.assertIn("**VERDICT: CONFIRMS**", res); self.assertIn("**-1364 ms**", res); self.assertIn("**-1276 ms**", res)
+        self.assertIn(f.T168_VERDICT, flat)
+        self.assertIn("T168 re-runs the design on ours: slide 27", self.flat["22_the_rule_follows_the_drive"])
 
 
 if __name__ == "__main__":
