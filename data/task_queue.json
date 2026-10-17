@@ -3972,7 +3972,7 @@
    "eta_end": "Sat 10-17 12:30",
    "machine_hours": 3.5,
    "work_hours": 1.0,
-   "status": "armed; gate next; ends ~12:30 Sat",
+   "status": "done 10-17 12:24; (1) INCONCLUSIVE 0.45/0.46, (2) REFUTES",
    "order": 2
   }
  ],
