@@ -130,7 +130,7 @@ T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
-           "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH],
+           "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH, T166R],
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
@@ -143,10 +143,10 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "18_prefetch_pilot_3_realized_rate": [T154R, T154REG, T152R],
            "19_supporting_claims_closed_in_text": [T157T, DRIVE12],
            "20_a_cotenant_flips_the_drive": [T155AR, T155AREG],
-           "21_cpu_load_term_after_the_wait": [T156R, T156REG, T149R],
+           "21_cpu_load_term_after_the_wait": [T156R, T156REG, T149R, T164R],
            "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR],
-           "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R],
-           "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R],
+           "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R, T164R],
+           "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_on_the_correct_copy": [T167REG, T167R, T146R, T118LR, T118QR, T166R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
            "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR]}
@@ -288,7 +288,7 @@ def fig_03(out):
     fit(s, 56, 244, "the GPU holds nothing early; at admission the rule sees a CPU-resident hit and prices the CPU hop (0.047 s) instead of the SSD hop (4.36 s busy)", 12, right=1224, fill=MUTED)
     rules = (("When", ["the waiting queue is not empty and the predicted wait", "exceeds the transfer time (bytes over the drive's", "measured rate); at one in flight nothing changes"], AMBER),
              ("What moves, where", ["the SSD part of the hit into the CPU tier, not the GPU:", "the visible cost of the hit falls from the SSD hop", "(4.36 s busy) to the CPU hop (0.047 s, measured)"], BLUE),
-             ("The budget", ["every preload adds reads to a drive already at 7.6 times", "its floor under load: what one load costs the others", "(T92) bounds the preloads; the CPU tier's size too"], RED),
+             ("The budget", ["every preload adds reads to a drive already at 8.0 times", "its floor under load: what one load costs the others", "(T92) bounds the preloads; the CPU tier's size too"], RED),
              ("The feedback", ["a preload shortens the waits it relies on (Qwen: the", "rule halves the wait); the decision must predict the", "equilibrium wait, which the scheduler can read per request"], GREEN))
     for k, (name, lines, c) in enumerate(rules):
         x0, y0 = 40 + (k % 2) * 610, 284 + (k // 2) * 104
@@ -534,7 +534,7 @@ def fig_11(out):
         11, right=1240, fill=MUTED)
     boxes = (("What the rule did", "Llama-2: it recomputed almost every hit it priced; the few it loaded under overload paid or saved seconds each. Qwen2.5: it loaded every hit it priced. The same rule, no change between models: what differs is the measured state it reads.", BLUE),
              ("What it says for proposition 2", "Where loading never pays (Llama-2, this drive) deciding costs nothing the rule does not recover: a tie within tens of ms. Where loading always pays (Qwen2.5) the rule finds it, and never-load loses three seconds per request. One rule, both answers.", GREEN),
-             ("The open edge", "Llama-2 overloaded: three sessions inside the margin, one at +445 ms from the rule's few loads there -- a gamble it does not price: what one load costs the others. T92 measures that within one arm; its reading joins these slides when it banks.", RED))
+             ("The open edge", "Llama-2 overloaded: three sessions inside the margin, one at +445 ms from the rule's few loads there -- a gamble it does not price: what one load costs the others. T92 and T151 measured it within one arm: slide 14.", RED))
     for k, (name, text, c) in enumerate(boxes):
         x0 = 40 + k * 404
         card(s, x0, 412, 392, 150, c, tint=0.06)
@@ -1039,6 +1039,8 @@ def fig_21(out):
         card(s, xc, 438, 392, 196, (BLUE, GREEN, AMBER)[k], tint=0.06)
         fit(s, xc + 18, 464, name, 14, right=xc + 380, fill=INK, weight="bold")
         para(s, xc + 18, 488, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
+    fit(s, 40, 652, "On LMCache's copy (slide 24). Timed per request on ours (T164, slide 4): 22.6 to 22.8 us per token on Llama-2, 5.9 on Qwen2.5.",
+        11, right=1240, fill=MUTED)   # 10-17, the deck pass
     takeaway(s, "The CPU hop is cheap even overloaded, on both models: the rule's CPU price holds, and T149's open cells are closed.")
     write(s, out)
 
@@ -1101,7 +1103,7 @@ T158_ROWS = (("Llama-2, a9", "busy", "+251 [+243, +259]", "270 / 230", "21", "+2
 T158_VERDICT = "CONFIRMS on Llama-2 and Qwen2.5, busy and overloaded, eight sessions: a GPU-cache hit saves 242 to 256 us per cached token, after the wait."
 T158_CARDS = (("What changed", "The GPU-hit arms do not run the rule, so an accounting-only admit log prints each request's wait at its admission and changes nothing (every line carried a real wait: median about 5 s busy, 16,373 ms overloaded). Hit twins against miss twins are read on TTFT minus that wait."),
               ("What it found", "With the wait removed each interval spans 13 to 17 us per cached token; on raw TTFT, 123 to 137 busy and over 500 overloaded. Busy and overloaded read alike: 251 to 256 on Llama-2, 242 to 248 on Qwen2.5. T149's negative busy cell (saves 326 to 330, above the price) was the wait's noise: here the raw reading sits below the after-wait value."),
-              ("What it closes", "Slide 4's last negative cell. With T156 (the CPU load busy and overloaded), every CPU-load and GPU-hit cell under load is read after the wait on both models: each costs 10 to 31 us per token against a price of 260 to 277."))
+              ("What it closes", "Slide 4's last negative cell. With T156 (the CPU load busy and overloaded), every CPU-load and GPU-hit cell under load is read after the wait on both models: the GPU hit costs 12 to 26 us per token, the CPU load 5.9 to 22.8 (T164, timed), against 260 to 277."))
 
 
 def fig_23(out):
@@ -1146,7 +1148,7 @@ T162_ROWS = (("Qwen2.5", "0; 0 of 16", "32; 11 of 16", "32; 13 of 16"),
 T162_SAMPLE = ('recomputed: " A sword  Question: What is the name of the first animated film?"',
                'loaded:      " the 300-g-F1e. This-g, the subject to, the subject to..."')
 T163_STATUS = "CORRECT on both models"          # 10-15 12:10: the answer check with our copy (results/notes/t163_result_2026-10-15.md)
-T24_CARDS = (("What it means for our numbers", "Time to first token does not depend on the KV's values, so our timings stand; only the copy was understated, about 2x. A correct copy costs about 4.3 us per token on Qwen2.5 and 19.5 per Llama-2 rank, against 260-340 to recompute: no load-or-recompute decision changes. On the SSD tier the disk read (about 650 us per token) dominates."),
+T24_CARDS = (("What it means for our numbers", "Time to first token does not depend on the KV's values, so our timings stand; only the copy was understated, about 2x. A correct copy costs 5.9 us per token on Qwen2.5 and 22.7 per Llama-2 rank, timed (T164), against 260-340 to recompute: no load-or-recompute decision changes. On the SSD tier the disk read (688 to 702 us per token, T166) dominates."),
              ("LMCache as shipped", "On this stack LMCache 0.5.4 serves a wrong answer for every hit it loads from its CPU tier, and the SSD path ends in the same copy. vLLM 0.27.1 uses the fused layout in every main attention backend. vLLM's own GPU prefix cache is not affected: its hits return the recomputed answers."),
              ("Our copy (T163)", "A plain torch copy for both fused layouts, installed by our hook behind a flag: every byte verified on both layouts in the probe, at 74-87 % of the link. The answer check with it: " + T163_STATUS + " -- the loaded answers are the recomputed ones (16 of 16 exact on Llama-2). Every later run carries it."))
 
