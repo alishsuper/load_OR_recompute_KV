@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The 10-19 meeting -- the slides to ADD or UPDATE in the user's own deck (the user, 10-09: "just create those ones that
+"""The 10-26 meeting (10-19 until 10-17) -- the slides to ADD or UPDATE in the user's own deck (the user, 10-09: "just create those ones that
 need to be added or updated to the existing one ... I will keep adding to the existing slides"). Each figure cites the banked
-note it draws from (SOURCES; tests/test_fig_1019.py greps every number on a slide in those notes). The folder slides/10192026
-is gitignored; `.venv/bin/python tools/fig_1019.py && slides/10192026/render.sh` writes svg/, png/, pptx/ and deck.pptx.
+note it draws from (SOURCES; tests/test_fig_1019.py greps every number on a slide in those notes). The folder slides/10262026
+is gitignored; `.venv/bin/python tools/fig_1019.py && slides/10262026/render.sh` writes svg/, png/, pptx/ and deck.pptx.
 
 Slides today (10-09): the waiting queue measured (Prof. Du's point, read offline), the searching time (his question), the
 prefetch-during-the-wait design. To come as results land: the five terms with every cell measured (T149), the prefetch pilot,
@@ -19,8 +19,8 @@ import fig_1009 as F9                                                           
 import fig_0930 as P                                                                         # noqa: E402  the 09-30 model slide's pieces
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECK = os.path.join(REPO, "slides", "10192026")
-MEETING = "10-19 meeting"
+DECK = os.path.join(REPO, "slides", "10262026")       # 10-17 (the user): renamed from 10192026, kept on disk
+MEETING = "10-26 meeting"
 RN = "results/notes/"
 WAIT = RN + "waiting_time_reading_2026-10-09.md"
 SEARCH = RN + "searching_time_reading_2026-10-09.md"
@@ -129,7 +129,7 @@ T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 15:02:
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 DECK_SLIDES = len(SLIDES)
-SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [SEARCH, FIVE, PERREQ],
+SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH, T166R],
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
@@ -223,6 +223,8 @@ def fig_01(out):
     para(s, 40, 548, ["A load started at ARRIVAL would be finished before admission for three busy-load requests in four, all but 4 % of overloaded ones;",
                       "the quarter admitted at once -- the first of each burst -- gain nothing and keep today's decision. A preload shortens the waits it",
                       "relies on (Qwen above), so the equilibrium wait, not today's, is what a preload decision must predict."], size=13, lh=20, right=1240)
+    fit(s, 40, 618, "Measured since: started at arrival, the loads queue on the drive and only 43-44 % finish before admission on Llama-2 (slides 13, 17, 18, 26).",
+        11, right=1240, fill=RED)   # 10-17 (the user: "Pointer line only")
     takeaway(s, "Under load the request waits seconds before it is admitted; the hit's load fits inside that wait for most requests, and today nothing uses it.")
     write(s, out)
 
@@ -303,6 +305,7 @@ def fig_03(out):
     para(s, 40, 620, ["Llama-2 at the busy and overloaded loads, hiloc4800L, disk on, the page cache evicted: never-load, the rule, the rule with prefetch at arrival; two",
                       "sessions. Judged on mean TTFT against never-load, the best fixed policy there today; the drive's queue and the share of hits admitted CPU-resident reported."],
          size=12, lh=18, right=1240)
+    fit(s, 40, 658, "Measured since: it did not pay on this drive -- slides 13, 17, 18, 26.", 11, right=1240, fill=RED)   # 10-17 (the user: "Pointer line only")
     takeaway(s, "Prefetch the SSD part into CPU memory while the request waits; decide at admission with the CPU hop as the cost, and the drive's queue as the budget.")
     write(s, out)
 
@@ -448,7 +451,7 @@ def fig_04(out):
     para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 8.0x at the busy load, its P90 to 17.6x.",
                       "Recompute moves with the batch: 1.5x its floor at one in flight, 1.9x at B = 4, 2.4x at B = 8. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
          size=13, lh=18, right=1240, fill=INK)
-    footer(s, 700, "Five terms, idle to overloaded, average and tail, every one measured: the SSD load moves most; the CPU load and the GPU hit cost almost nothing.", 15, fill=INK)
+    footer(s, 700, "Five terms, idle to overloaded, every one measured: the SSD load moves most; the CPU load stays near its floor, the GPU hit far below recompute.", 15, fill=INK)
     write(s, out)
 
 
@@ -466,8 +469,8 @@ def fig_05(out):
             (650, GREEN, "PROPOSITION 2: WHETHER TO CHECK AND DECIDE",
              [("T118, T131, T133", "the rule against LMCache's fixed threshold (K = 4096), five Llama-2 sessions; Qwen2.5 ties; the decision's own cost per request", "slide 9"),
               ("T133, T139, T97", "the rule on three workloads: two-document prompts, conversations and the production trace, busy and overloaded", "slide 10"),
-              ("T146", "the rule beside the best fixed policy (never load), four sessions, both models, busy and overloaded", "slide 11"),
-              ("T155", "the rule on a drive whose state changes: a second writer half of each arm, Qwen2.5, against both fixed policies", "slide 22")],
+              ("T146, T167", "the rule beside the best fixed policy (never load), both models; re-run on our copy with LMCache as shipped beside it (T167)", "slides 11, 25"),
+              ("T155, T168", "the rule on a drive whose state changes: a second writer half of each arm, Qwen2.5, against both fixed policies; re-run on our copy (T168)", "slides 22, 27")],
              "Found: deciding beats the fixed threshold where the paths are far apart and ties where they are close; on a dedicated drive it ties the best fixed policy, on a shared one it beats both."))
     for x0, c, title, rows, found in cols:
         card(s, x0, 120, 590, 470, c, tint=0.05)
@@ -481,7 +484,8 @@ def fig_05(out):
         s.line(x0 + 18, y - 6, x0 + 572, y - 6, GRID, 0.8)
         para(s, x0 + 18, y + 20, wrap(found, 12, 556), size=12, lh=18, right=x0 + 582, fill=INK)
     para(s, 40, 626, wrap("Every experiment was registered before it ran, with its pass and fail conditions; every figure's numbers are in its banked note. "
-                          "What one load costs the others (T92, T151) and the prefetch during the wait (T150, T152, T154) follow later in this deck.", 12, 1196),
+                          "What one load costs the others (T92, T151), the prefetch during the wait (T150, T152, T154) and the window measured on both models (T165, T169; slide 26) "
+                          "follow; LMCache's copy and ours (T161 to T163) is slide 24.", 12, 1196),
          size=12, lh=18, right=1240)
     takeaway(s, "Two propositions, each tested by registered experiments on two models: the crossing moves with the state, and deciding pays where the gap is.")
     write(s, out)
