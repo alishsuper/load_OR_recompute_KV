@@ -61,7 +61,7 @@ class Deck(unittest.TestCase):
         self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
         for n, (stem, _) in f.SLIDES.items():
             self.assertTrue(stem.startswith(f"{n:02d}_"), stem)
-            self.assertIn(f"10-19 meeting · slide {n} of {f.DECK_SLIDES} to add", self.flat[stem], stem)
+            self.assertIn(f"10-26 meeting · slide {n} of {f.DECK_SLIDES} to add", self.flat[stem], stem)
             self.assertNotIn("deep waiting", self.flat[stem], stem)
             self.assertNotIn("backlog", self.flat[stem], stem)
             self.assertNotIn("scheduling", self.flat[stem], stem)
@@ -72,7 +72,7 @@ class Deck(unittest.TestCase):
             for rel in f.SOURCES[stem]:
                 self.assertTrue(os.path.exists(os.path.join(REPO, rel)), rel)
             sources = " ".join(_source_text(r) for r in f.SOURCES[stem])
-            header = f"10-19 meeting · slide {int(stem[:2])} of {f.DECK_SLIDES} to add"
+            header = f"10-26 meeting · slide {int(stem[:2])} of {f.DECK_SLIDES} to add"
             for text in _texts(self.path[stem]):
                 text = re.sub(r"\s+", " ", text).replace(header, "")          # the header is drawn with double spaces
                 for tok in NUMBER.findall(text):
@@ -211,7 +211,8 @@ class Deck(unittest.TestCase):
         6-10 are the 10-09 appendix figures (data, text and sources unchanged) under this deck's header; 11 is T146."""
         flat = self.flat["05_p1_p2_the_experiments"]
         for sv in ("PROPOSITION 1", "PROPOSITION 2", "T130, T125", "T144, T145, T136", "T136, T137, T142, T143", "T118, T131, T133", "T133, T139, T97", "T146",
-                   "slide 6", "slide 7", "slide 8", "slide 9", "slide 10", "slide 11", "Found:"):
+                   "slide 6", "slide 7", "slide 8", "slide 9", "slide 10", "slides 11, 25", "slides 22, 27", "T146, T167", "T155, T168",
+                   "(T165, T169; slide 26)", "slide 24", "Found:"):        # 10-17 (the user, the deck pass): the correct-copy re-runs indexed
             self.assertIn(sv, flat, sv)
         self.assertEqual(f.REUSED, {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
                                     9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"})
@@ -219,8 +220,8 @@ class Deck(unittest.TestCase):
             stem = f.SLIDES[n][0]
             self.assertEqual(f.SOURCES[stem], f.F9.SOURCES[stem9], stem)
             self.assertNotIn("Friday 10-09", self.flat[stem]); self.assertNotIn("APPENDIX", self.flat[stem])
-            self.assertIn(f"10-19 meeting · slide {n} of {f.DECK_SLIDES} to add", self.flat[stem])
-            ours = re.sub(r"10-19 meeting · slide \d+ of \d+ to add|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
+            self.assertIn(f"10-26 meeting · slide {n} of {f.DECK_SLIDES} to add", self.flat[stem])
+            ours = re.sub(r"10-26 meeting · slide \d+ of \d+ to add|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
             theirs = re.sub(r"Friday 10-09 meeting · slide \d+ of \d+|APPENDIX · PROPOSITION \d: [A-Z ]+", "", self.flat9[stem9])
             self.assertEqual(ours.split(), theirs.split(), f"{stem}: the figure is the 10-09 one, header aside")
         self.assertEqual(f.F9.shead.__name__, "shead", "the 10-09 module's header function is restored after each reuse")
@@ -250,7 +251,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("so the two paths add rather than overlap", flat, "the third assumption is the window rule now")
         self.assertNotIn("Measured since", flat, "10-17 (the user): slide 12 stays pure modelling")
         self.assertNotIn("t_block", flat, "T_GPU is the 10-09 form")
-        body = flat.replace(f"10-19 meeting · slide 12 of {f.DECK_SLIDES} to add", "")
+        body = flat.replace(f"10-26 meeting · slide 12 of {f.DECK_SLIDES} to add", "")
         self.assertEqual([t for t in (x.rstrip(",") for x in NUMBER.findall(body)) if t not in AXIS_TICKS], [], "a schematic slide: no measured number")
 
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
