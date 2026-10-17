@@ -77,7 +77,9 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           25: ("25_the_rule_on_the_correct_copy", "the rule on the correct copy"),
           # 10-17 (T165's registration: "slide 12's footnote and a new slide"): the window on slide 12, measured -- a load started at
           # arrival still costs most of T_SSD at admission.
-          26: ("26_the_window_measured", "the window, measured")}
+          26: ("26_the_window_measured", "the window, measured"),
+          # 10-17 (slides per result; the user, 10-16: "re-run t155b on the fixed copy"): slide 22's comparison on loads that are right
+          27: ("27_the_shared_drive_on_the_correct_copy", "the shared drive, on the correct copy")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -113,6 +115,9 @@ T164R = RN + "t164_result_2026-10-15.md"                        # 10-15 20:00: T
 T166R = RN + "t166_result_2026-10-16.md"                        # 10-16 21:36: T166, the SSD row on the fixed copy
 T165REG = "docs/notes/t165_ssd_seen_2026-10-15.md"                 # 10-15: T165, T_SSD seen (with its 10-16 addendum)
 T165R = RN + "t165_result_2026-10-17.md"                         # 10-17 02:17: T165 FINISHED, REFUTES both
+T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168, T155b on the fixed copy
+T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
+T155BR = RN + "t155b_result_2026-10-13.md"
 T161AR = RN + "t161a_copy_probe_2026-10-15.md"                  # 10-15: T161 step a, the copy probe (and its HND addendum)
 T162R = RN + "t162_result_2026-10-15.md"                        # 10-15: T162, the answer check (BROKEN on both models)
 T163REG = "docs/notes/t163_fused_copy_fix_2026-10-15.md"         # 10-15: T163, our fused-layout copy and its end-to-end check
@@ -141,7 +146,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R],
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R],
            "25_the_rule_on_the_correct_copy": [T167REG, T167R, T146R, T118LR, T118QR, T166R],
-           "26_the_window_measured": [T165REG, T165R, T167R, T166R]}
+           "26_the_window_measured": [T165REG, T165R, T167R, T166R],
+           "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -1072,9 +1078,10 @@ def fig_22(out):
     fit(s, 40, 420, T155B_VERDICT, 13, right=1240, fill=INK, weight="bold")
     for k, (name, text) in enumerate(T155B_CARDS):
         xc = 40 + k * 404
-        card(s, xc, 440, 392, 210, (BLUE, AMBER, GREEN)[k], tint=0.06)
+        card(s, xc, 440, 392, 196, (BLUE, AMBER, GREEN)[k], tint=0.06)
         fit(s, xc + 18, 466, name, 14, right=xc + 380, fill=INK, weight="bold")
         para(s, xc + 18, 490, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
+    fit(s, 40, 656, "On LMCache's copy (slide 24). T168 re-runs the design on ours: slide 27.", 11, right=1240, fill=MUTED)   # 10-17
     takeaway(s, "Where the drive's state changes, reading it at the hit beats both fixed policies: the faster path in each phase.")
     write(s, out)
 
@@ -1289,11 +1296,60 @@ def fig_26(out):
     write(s, out)
 
 
+# ====================================================================== 27: the shared drive, on the correct copy (T168)
+# results/notes/t168_result_2026-10-17.md: sessions o5, o6 (6 arms VALID). Mean TTFT per request, ms.
+T168_ROWS = (("o5", "never-load", "6,132", "7,317", "6,724"),
+             ("o5", "always-load (as shipped)", "18,936", "4,551", "11,744"),
+             ("o5", "the rule + probe", "6,107", "4,613", "5,360"),
+             ("o6", "never-load", "6,137", "7,321", "6,729"),
+             ("o6", "always-load (as shipped)", "19,520", "4,539", "12,029"),
+             ("o6", "the rule + probe", "6,216", "4,689", "5,452"))
+T168_VERDICT = "CONFIRMS: the rule is 1,364 and 1,276 ms ahead of the better fixed policy (bar \u2212300), 6,384 and 6,577 ms ahead of LMCache as shipped."
+T168_CARDS = (("What changed: only the copy", "T155b's design, arms, phases and bar, with our copy in every arm. On LMCache's copy T155b read "
+               "-1,297 and -1,366 ms (slide 22); on ours -1,364 and -1,276. Where every hit is loaded from a quiet drive the correct copy costs "
+               "about 100 ms a request (always-load quiet 4,551 / 4,539 against 4,444 / 4,450).", BLUE),
+              ("No fixed policy is right", "On the quiet drive always-load is 2,766 and 2,782 ms faster than never-load; with the writer on it "
+               "is 12,804 and 13,383 ms slower, because each slow load blocks the engine.", AMBER),
+              ("The rule follows the drive", "With the writer on it lands next to never-load (6,107 against 6,132; 6,216 against 6,137): "
+               "it recomputes 270 and 266 of 440 hits. On the quiet drive it lands next to always-load (4,613 against 4,551; 4,689 against "
+               "4,539): it loads 321 and 312 of 333.", GREEN))
+
+
+def fig_27(out):
+    s = Svg("Slide 27: the rule against both fixed policies on a drive whose state changes, re-run on our corrected copy (T168) -- "
+            "mean TTFT per arm in the writer's phases and the quiet ones, Qwen2.5 at the busy load; two sessions, CONFIRMS")
+    shead(s, 27, "On a shared drive and the correct copy, the rule still beats both fixed policies",
+          "T168 (T155b on our copy). Qwen2.5 on one RTX 3090, a second writer on the tier's drive half of each arm. Mean TTFT per request, ms.")
+    cols = ((40, "SESSION"), (150, "ARM"), (470, "WRITER ON"), (700, "QUIET DRIVE"), (930, "WHOLE ARM"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (sess, arm, on, off, whole) in enumerate(T168_ROWS):
+        y = 160 + i * 34
+        rule = arm.startswith("the rule")
+        fit(s, 40, y, sess, 15, right=146, fill=INK, weight="bold"); fit(s, 150, y, arm, 15, right=466, fill=INK, weight="bold" if rule else None)
+        for x, v, r in ((470, on, 696), (700, off, 926), (930, whole, 1240)):
+            fit(s, x, y, v, 15, right=r, fill=GREEN if rule else INK, weight="bold" if rule else None)
+        s.line(40, y + 13, 1240, y + 13, GRID, 0.8)
+    fit(s, 40, 380, "The rule minus never-load, per request joined by id: -1,364 [-1,521, -1,207] and -1,276 [-1,442, -1,111] ms; minus always-load: -6,384 and -6,577 ms.",
+        12, right=1240, fill=INK)
+    fit(s, 40, 398, "The bar, T155b's, registered before the run: CONFIRMS if the rule minus the better fixed policy < \u2212300 ms in every valid session (two).",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 420, T168_VERDICT, 13, right=1240, fill=INK, weight="bold")
+    for k, (name, text, c) in enumerate(T168_CARDS):
+        xc = 40 + k * 404
+        card(s, xc, 440, 392, 210, c, tint=0.06)
+        fit(s, xc + 18, 466, name, 14, right=xc + 380, fill=INK, weight="bold")
+        para(s, xc + 18, 490, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
+    takeaway(s, "On correct loads too, reading the drive's state at the hit beats both fixed policies, by 1.3 s and 6.5 s a request.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
-              (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26)])
+              (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27)])
 NEW = [SLIDES[n][0] for n in SLIDES]
 
 

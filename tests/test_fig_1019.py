@@ -360,5 +360,17 @@ class Deck(unittest.TestCase):
         self.assertIn("slide 12's window", flat)                                    # slide 26 points to the model, not the reverse
 
 
+    def test_slide_27_is_t168_on_the_correct_copy(self):
+        """10-17: T168's two sessions, each cell its note's value; CONFIRMS; slide 22 (T155b) points here."""
+        flat, res = self.flat["27_the_shared_drive_on_the_correct_copy"], _source_text(f.T168R)
+        for sess, arm, on, off, whole in f.T168_ROWS:
+            for v in (sess, arm, on, off, whole):
+                self.assertIn(v, flat, v)
+            self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res)
+        self.assertIn("**VERDICT: CONFIRMS**", res); self.assertIn("**-1364 ms**", res); self.assertIn("**-1276 ms**", res)
+        self.assertIn(f.T168_VERDICT, flat)
+        self.assertIn("T168 re-runs the design on ours: slide 27", self.flat["22_the_rule_follows_the_drive"])
+
+
 if __name__ == "__main__":
     unittest.main()
