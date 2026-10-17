@@ -242,12 +242,13 @@ class Deck(unittest.TestCase):
         flat = self.flat["12_the_model_with_the_window"]
         for sv in ("in line before admission: W_q", "both paths pay it, so it cancels in the choice", "a load started at arrival runs here:",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
-                   "W_q: the wait in line before admission", "the line is a window: what fits inside it is off the path"):
+                   "W_q: the wait in line before admission", "a load started at arrival still pays most of its SSD cost: the loads queue on the drive"):
             self.assertIn(sv, flat, sv)
         for a_ in f.MODEL_ASSUMPTIONS:
             self.assertIn(a_, flat)
         self.assertEqual(len(f.MODEL_ASSUMPTIONS), 5)
         self.assertNotIn("so the two paths add rather than overlap", flat, "the third assumption is the window rule now")
+        self.assertNotIn("the line is a window: what fits inside it is off the path", flat, "10-17: the takeaway reworded after T165")
         self.assertNotIn("t_block", flat, "T_GPU is the 10-09 form")
         # 10-17 (T165's registration: "slide 12's footnote and a new slide"): ONE measured line, pointing to slide 26; the rest schematic
         self.assertIn(f.T165_LINE12, flat); self.assertIn("0.80", _source_text(f.T165R)); self.assertIn("0.77", _source_text(f.T165R))

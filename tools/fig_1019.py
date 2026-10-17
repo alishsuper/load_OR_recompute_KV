@@ -640,7 +640,8 @@ def fig_12(out):
         ay = AY + 19 + i * 16
         s.circle(52, ay - 5, 3, INK)
         fit(s, 64, ay, a, 12, right=1240, fill=INK)
-    takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state on the load path; the line is a window: what fits inside it is off the path.")
+    # 10-17 (the user: "yes, reword slide 12's takeaway like that"): T165 refuted the window on this drive (slide 26)
+    takeaway(s, "Recompute follows tokens and GPU load; a load started at arrival still pays most of its SSD cost: the loads queue on the drive.")
     write(s, out)
 
 
