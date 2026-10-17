@@ -81,7 +81,9 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # arrival still costs most of T_SSD at admission.
           26: ("26_the_window_measured", "the window, measured"),
           # 10-17 (slides per result; the user, 10-16: "re-run t155b on the fixed copy"): slide 22's comparison on loads that are right
-          27: ("27_the_shared_drive_on_the_correct_copy", "the shared drive, on the correct copy")}
+          27: ("27_the_shared_drive_on_the_correct_copy", "the shared drive, on the correct copy"),
+          # 10-17 (slides per result; the user: "yeah go ahead", steps 1 and 2 of the waiting-queue plan): T171, T172 off-GPU.
+          28: ("28_the_window_bimodal", "the window's mechanism, read offline")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -118,7 +120,9 @@ T166R = RN + "t166_result_2026-10-16.md"                        # 10-16 21:36: T
 T165REG = "docs/notes/t165_ssd_seen_2026-10-15.md"                 # 10-15: T165, T_SSD seen (with its 10-16 addendum)
 T165R = RN + "t165_result_2026-10-17.md"                         # 10-17 02:17: T165 FINISHED, REFUTES both
 T169REG = "docs/notes/t169_ssd_seen_qwen_2026-10-17.md"            # 10-17: T169, T_SSD seen on Qwen2.5
-T169R = RN + "t169_result_2026-10-17.md"                         # 10-17 12:24: T169 FINISHED, (1) INCONCLUSIVE (2) REFUTES
+T169R = RN + "t169_result_2026-10-17.md"
+T17XREG = "docs/notes/t171_t172_queue_analyses_2026-10-17.md"        # 10-17: T171, T172 registered (off-GPU)
+T17XR = RN + "t171_t172_result_2026-10-17.md"                       # 10-17: T171 gate OPEN Llama-2 / CLOSED Qwen2.5; T172 REFUTES                         # 10-17 12:24: T169 FINISHED, (1) INCONCLUSIVE (2) REFUTES
 T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168, T155b on the fixed copy
 T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
 T155BR = RN + "t155b_result_2026-10-13.md"
@@ -151,10 +155,11 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_on_the_correct_copy": [T167REG, T167R, T146R, T118LR, T118QR, T166R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
-           "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR]}
+           "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR],
+           "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R]}
 # 10-17 (the user: "Reorder and mark them"): each slide keeps its id (the number it was built under); ORDER sets where it appears.
 # Stems, headers and every "slide N" in the text (written as the id token §N, resolved by write()) follow the display number.
-ORDER = [1, 2, 3, 4, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23]
+ORDER = [1, 2, 3, 4, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 28, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23]
 POS = {i: k + 1 for k, i in enumerate(ORDER)}
 assert sorted(ORDER) == sorted(SLIDES), "ORDER must place every slide exactly once"
 _ID_OF = {SLIDES[i][0]: i for i in SLIDES}
@@ -163,16 +168,16 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-17", "16e550514d"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "9a045ce0e4"), 4: ("10-17", "b303ddd136"),
-           5: ("10-17", "1cca69285f"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "c377ee1ed0"),
+UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "321b3f4a40"), 4: ("10-17", "b303ddd136"),
+           5: ("10-17", "9cedc04157"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "0dbd637324"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-17", "47329a6fe6"), 22: ("10-17", "16d0e3839f"), 23: ("10-17", "4a09cc71f5"),
+           21: ("10-17", "47329a6fe6"), 22: ("10-17", "719f6dfd44"), 23: ("10-17", "4a09cc71f5"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-17", "7130b028dc"), 26: ("10-17", "ef4f5f9561"),
-           27: ("10-17", "874f2a46ab")}
-THIS_WEEK = (24, 25, 26, 27)        # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b")}
+THIS_WEEK = (24, 25, 26, 27, 28)        # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -1400,11 +1405,76 @@ def fig_27(out):
     write(s, out)
 
 
+# ====================================================================== 28: the window's mechanism, read offline (T171, T172)
+# results/notes/t171_t172_result_2026-10-17.md, on T165's (Llama-2 a5, b5) and T169's (Qwen2.5 g7) banked arms; us per hit token.
+T172_SPLIT = (("Llama-2 a5", "236", "59.3", "298", "843.6", "592.7"), ("Llama-2 b5", "244", "61.9", "291", "848.1", "598.4"),
+              ("Qwen2.5 g7", "378", "6.1", "109", "20.7", "20.5"))
+T171_ROWS = (("Llama-2 a5", "305 of 565", "25", "484"), ("Llama-2 b5", "298 of 566", "22", "518"),
+             ("Qwen2.5 g7", "110 of 773", "9", "4"), ("Qwen2.5 h7", "108 of 773", "8", "3"))
+T17X_CARDS = (("One preload at a time", "T150's preload runs one promotion per worker: a Llama-2 request found 6 to 7 preloads still "
+               "running ahead of it at arrival (up to 16), each reading 0.61-0.67 GB/s beside the engine's stores. Rebuilt from the logs, "
+               "this queue predicts the readiness the decision lines record for 97-100 % of requests.", BLUE),
+              ("Unfinished, it costs more", "A Llama-2 request admitted while its preload is unfinished pays 844-848 us per token, 1.4x "
+               "a load with no preload (593-598): its own load and its preload read the same hit at once. The queue alone explains 28 "
+               "to 39 % of the gap to slide §12's window (T172 REFUTES).", RED),
+              ("What it opens", "Not admitting a request while its preload is unfinished. On Llama-2 that case leaves room: T171's "
+               "upper bound is 484 / 518 ms against the 300 ms bar; on Qwen2.5, 3 / 4 ms. A defer decision is our proposal (T170), "
+               "for the 10-26 meeting, not yet built.", GREEN))
+
+
+def fig_28(out):
+    s = Svg("Slide §28: the window's mechanism, read offline from T165's and T169's arms (T171, T172) -- a preload that finishes before "
+            "admission hides 91 % of a Llama-2 load, an unfinished one costs 1.4x no preload; the room left for not admitting "
+            "unfinished requests is up to 484-518 ms on Llama-2, 3-4 ms on Qwen2.5")
+    shead(s, 28, "A finished preload hides the load; an unfinished one costs more",
+          "T171, T172: off-GPU, on T165's (Llama-2) and T169's (Qwen2.5) arms; busy load, every hit loaded, the page cache evicted, our copy.")
+    label(s, 40, 128, "A HIT'S COST AT ADMISSION (T172)", MUTED, size=10, right=640)
+    for x, name in ((40, "SESSION"), (180, "DONE"), (270, "COST"), (370, "NOT DONE"), (480, "COST"), (560, "NONE")):
+        label(s, x, 150, name, MUTED, size=9, right=x + 160)
+    s.line(40, 158, 640, 158, GRID, 1)
+    for i, (sess, nd, cd, nn, cn, ct) in enumerate(T172_SPLIT):
+        y = 180 + i * 28
+        fit(s, 40, y, sess, 13, right=176, fill=INK, weight="bold")
+        fit(s, 180, y, nd, 13, right=266, fill=INK); fit(s, 270, y, cd, 14, right=366, fill=GREEN, weight="bold")
+        fit(s, 370, y, nn, 13, right=476, fill=INK); fit(s, 480, y, cn, 14, right=556, fill=RED, weight="bold")
+        fit(s, 560, y, ct, 13, right=640, fill=INK)
+        s.line(40, y + 10, 640, y + 10, GRID, 0.6)
+    fit(s, 40, 280, "Done / not done: the preload had / had not finished at admission (n, cost).", 11, right=640, fill=MUTED)
+    fit(s, 40, 296, "None: the same hits loaded with no preload. Us per hit token.", 11, right=640, fill=MUTED)
+    label(s, 680, 128, "THE ROOM FOR REORDERING (T171)", MUTED, size=10, right=1240)
+    for x, name in ((680, "SESSION"), (820, "NOT READY"), (990, "READY WAITING"), (1150, "UB, MS")):
+        label(s, x, 150, name, MUTED, size=9, right=1240)
+    s.line(680, 158, 1240, 158, GRID, 1)
+    for i, (sess, nr, opp, ub) in enumerate(T171_ROWS):
+        y = 180 + i * 28
+        fit(s, 680, y, sess, 13, right=816, fill=INK, weight="bold")
+        fit(s, 820, y, nr, 13, right=986, fill=INK); fit(s, 990, y, opp, 13, right=1146, fill=INK)
+        fit(s, 1150, y, ub, 14, right=1240, fill=GREEN if int(ub) >= 300 else MUTED, weight="bold")
+        s.line(680, y + 10, 1240, y + 10, GRID, 0.6)
+    fit(s, 680, 300, "Not ready: the hit partly on the drive at admission.", 11, right=1240, fill=MUTED)
+    fit(s, 680, 316, "UB: what admitting a ready one instead could save, at most.", 11, right=1240, fill=MUTED)
+    fit(s, 40, 336, "T171 (registered: UB >= 300 ms in both sessions): OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3).",
+        12, right=1240, fill=INK, weight="bold")
+    fit(s, 40, 356, "T172 (registered: SEEN - PRED_Q within +/- 0.10 x T_SSD): REFUTES on both models -- the preload queue explains 28 to 39 % of the gap.",
+        12, right=1240, fill=INK, weight="bold")
+    for k, (name, text, c) in enumerate(T17X_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 380, 392, 214, c, tint=0.06)
+        fit(s, x0 + 18, 406, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 430, wrap(_resolve(text), 11, 360), size=11, lh=17, right=x0 + 384)
+    para(s, 40, 626, wrap("No GPU, no drive writes: every number is read from the banked logs of T165 and T169 (one promotion line per preload, one "
+                          "decision line per admission, LMCache's own load lines). Registered before any number was computed.", 12, 1196),
+         size=12, lh=18, right=1240)
+    takeaway(s, "A preload that finishes in the wait hides 91 % of a Llama-2 load; one that does not costs more than none. When to admit is what is left.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
-              (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27)])
+              (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
+              (SLIDES[28][0] + ".svg", fig_28)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
