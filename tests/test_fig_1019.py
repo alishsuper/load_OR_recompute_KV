@@ -382,7 +382,7 @@ class Deck(unittest.TestCase):
         and the stored fingerprint fails this test when a slide's text changes without its date being moved."""
         o = f.ORDER
         self.assertEqual(sorted(o), list(range(1, f.DECK_SLIDES + 1)))
-        for new, after in ((24, 4), (25, 11), (26, 13), (27, 22)):
+        for new, after in ((24, 4), (25, 11), (26, 13), (27, 22), (28, 26)):     # 10-17: T171/T172's slide right after the window
             self.assertEqual(o.index(new), o.index(after) + 1, (new, after))
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
@@ -391,7 +391,18 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
-        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27))
+        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28))
+
+    def test_slide_28_is_t171_t172_read_offline(self):
+        """10-17: T172's split (done / not done) and T171's bound, each value its note's; both verdicts as registered."""
+        flat, res = self.flat[f.SLIDES[28][0]], _source_text(f.T17XR)
+        for row in f.T172_SPLIT + f.T171_ROWS:
+            for v in row:
+                self.assertIn(v, flat, v)
+        for v in ("59.3", "843.6", "61.9", "848.1", "6.1", "20.7", "484 ms", "518 ms"):
+            self.assertIn(v.replace(",", ""), res, v)
+        self.assertIn("OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3)", flat)
+        self.assertIn("REFUTES on both models", flat); self.assertIn("**GATE (registered: UB >= 300 ms in both sessions): OPEN on Llama-2**", res)
 
 
 if __name__ == "__main__":
