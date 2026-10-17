@@ -347,18 +347,20 @@ class Deck(unittest.TestCase):
         self.assertIn("T167 re-runs busy on ours: slide 25", self.flat["11_p2_never_load_beside_the_rule"])
 
 
-    def test_slide_26_is_t165s_window_measured(self):
-        """10-17: T165's two sessions, each row its note's values; both registered verdicts REFUTE; slide 12 points here."""
-        flat, res = self.flat["26_the_window_measured"], _source_text(f.T165R)
-        for what, how, a5, b5 in f.T165_ROWS:
-            for v in (what, how, a5, b5):
+    def test_slide_26_is_the_window_measured_on_both_models(self):
+        """10-17: T165 (Llama-2, a5 / b5) and T169 (Qwen2.5, g7 / h7), each value its note's; the verdicts as registered."""
+        flat, l2, q25 = self.flat["26_the_window_measured"], _source_text(f.T165R), _source_text(f.T169R)
+        for row in f.T165_ROWS:
+            for v in row:
                 self.assertIn(v, flat, v)
-            for v in (a5, b5):
-                self.assertIn(v.replace(",", ""), res, v)
-        self.assertIn("**REFUTES**", res); self.assertEqual(res.count("**REFUTES**"), 2)
-        self.assertIn("Verdict (1), the wait hides the SSD load: REFUTES", flat); self.assertIn("Verdict (2), the model predicts the seen time: REFUTES", flat)
+            for v in row[2:4]:
+                self.assertIn(v.replace(",", ""), l2, v)
+            for v in row[4:6]:
+                self.assertIn(v.replace(",", ""), q25, v)
+        self.assertEqual(l2.count("**REFUTES**"), 2); self.assertIn("**INCONCLUSIVE**", q25); self.assertIn("**REFUTES**", q25)
+        self.assertIn("Llama-2 REFUTES (at least 0.75 in both), Qwen2.5 INCONCLUSIVE (0.45, 0.46", flat)
+        self.assertIn("(2) the model predicts the seen time -- REFUTES on both", flat)
         self.assertIn("slide 12's window", flat)                                    # slide 26 points to the model, not the reverse
-
 
     def test_slide_27_is_t168_on_the_correct_copy(self):
         """10-17: T168's two sessions, each cell its note's value; CONFIRMS; slide 22 (T155b) points here."""
