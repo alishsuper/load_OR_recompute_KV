@@ -3950,7 +3950,7 @@
    "eta_end": "Sat 10-17 09:30",
    "machine_hours": 7.0,
    "work_hours": 1.5,
-   "status": "running: o6 1/3; o5 d = -1,364 ms (VALID); ends ~08:30",
+   "status": "done 10-17 08:22; CONFIRMS: d = -1,364 / -1,276 ms",
    "order": 3
   }
  ],
