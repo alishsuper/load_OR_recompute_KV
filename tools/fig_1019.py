@@ -119,6 +119,7 @@ T160REG = "docs/notes/t160_batch_of_eight_2026-10-14.md"        # 10-14: T160, t
 T160R = RN + "t160_result_2026-10-14.md"                       # 10-14 21:30: T160's results, part by part
 T164R = RN + "t164_result_2026-10-15.md"                        # 10-15 20:00: T164, the CPU-load row on the fixed copy
 T166R = RN + "t166_result_2026-10-16.md"                        # 10-16 21:36: T166, the SSD row on the fixed copy
+T173R = RN + "t173_result_2026-10-18.md"                        # 10-18 03:51: T173, the idle / light SSD cells on the fixed copy
 T165REG = "docs/notes/t165_ssd_seen_2026-10-15.md"                 # 10-15: T165, T_SSD seen (with its 10-16 addendum)
 T165R = RN + "t165_result_2026-10-17.md"                         # 10-17 02:17: T165 FINISHED, REFUTES both
 T169REG = "docs/notes/t169_ssd_seen_qwen_2026-10-17.md"            # 10-17: T169, T_SSD seen on Qwen2.5
@@ -140,7 +141,7 @@ T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the re
 DECK_SLIDES = len(SLIDES)
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH, T166R],
-           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
+           "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R, T173R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
            "12_the_model_with_the_window": [WAIT],          # 10-17 (the user): pure modelling; T165's measurement is slide 26
@@ -172,7 +173,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "321b3f4a40"), 4: ("10-17", "b303ddd136"),
+UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "321b3f4a40"), 4: ("10-18", "8c536514f7"),
            5: ("10-17", "9cedc04157"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "0dbd637324"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
@@ -387,8 +388,9 @@ CPU_CELLS = (("3-5", "saves 220-222 (T149)"), ("3-8", "saves 220-223 (T148, T149
 CPU_TIMED = ((22.77, 22.79, 26.22), (22.75, 22.80, 25.95), (22.58, 22.62, 25.83), (22.58, 22.63, 25.72))
 CPU_MERGED = ("21 [13, 30], both loads", "saves 240-264 (T156), four sessions")
 # 10-16 21:36 (T166, Llama-2, both sessions): the SSD load per request on our corrected copy, the page cache evicted (the device
-# served every byte) -- busy and overloaded here, the batch of 8 in B8_CELLS["ssd"]; idle and light stay T149's (LMCache's copy).
-SSD_TIMED = (F9.FIVE_SSD[0], F9.FIVE_SSD[1], (688, 1510, 2186), (692, 1528, 2296))
+# served every byte) -- busy and overloaded here, the batch of 8 in B8_CELLS["ssd"]. 10-18 03:51 (T173, both sessions): idle and
+# light on our copy too (results/notes/t173_result_2026-10-18.md); they were T145's and T144's, on LMCache's copy (220, 322).
+SSD_TIMED = ((231, 404, 509), (332, 510, 663), (688, 1510, 2186), (692, 1528, 2296))
 GPU_CELLS = (("≤ 6.68", "saves 253-254 (T149)"), ("≤ 6.68", "saves 232-254 (T147, T149)"))
 GPU_MERGED = ("22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessions")
 # 10-14 (the user: "let's update the decision time"): the busy cell came from T144's arms (the page-cache evictor running) and the
@@ -477,10 +479,10 @@ def fig_04(out):
             fit(s, x, r + 36, f"LMCache alone {lk}", 11, right=x + CW - 8, fill=MUTED)
     r += 72
     s.line(XT, r - 22, xs[-1] + CW - 10, r - 22, GRID, 1)
-    fit(s, XT, r, "The SSD row read the device for every byte: idle and light on LMCache's copy (T149); busy, overloaded and B = 8 on ours (T166).",
+    fit(s, XT, r, "The SSD row read the device for every byte: idle and light on ours (T173); busy, overloaded and B = 8 on ours (T166).",
         11, right=1000, fill=MUTED)
     para(s, XT, r + 24, ["Recompute follows the batch, not the drive: with the drive idle at the busy load (never-load arms, T146) it reads 278 / 298, as with loads.",
-                         "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 220 to 322 us per token."]
+                         "The SSD load follows the drive, not the GPU: from idle to light, the GPU equally idle, it goes 231 to 332 us per token."]
          + wrap("CPU load: per request on our corrected copy (T164; slide §24); it saves 208-246 us per token against recomputing at every "
                 "column. GPU hit: the price minus the saving below it, after each request's wait, mean [95 % interval] over four sessions (busy and "
                 "overloaded run the same batch of 4); no per-request clock, so no P90. Decision busy and overloaded: T146's rule arms, both loads in "

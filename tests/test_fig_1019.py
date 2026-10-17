@@ -142,6 +142,14 @@ class Deck(unittest.TestCase):
         for row in ("**688 / 1510 max 2186** (534)", "**692 / 1528 max 2296** (534)", "**702 / 1521 max 2257** (532)"):
             self.assertIn(row, t166, row)
         self.assertEqual(f.SSD_TIMED[2:], ((688, 1510, 2186), (692, 1528, 2296))); self.assertEqual(f.B8_CELLS["ssd"], (702, 1521, 2257))
+        # 10-18 03:51 (T173): idle and light on our copy too -- the note's pooled values, rounded as the cells are
+        t173 = _source_text(f.T173R)
+        for row in ("**230.5 / 404.1 max 509.0** (190)", "**332.3 / 510.1 max 662.5** (190)", "idle 231 / 404 2.7x its floor of 85.9 max 509",
+                    "light 332 / 510 3.9x max 663"):
+            self.assertIn(row, t173, row)
+        self.assertEqual(f.SSD_TIMED[:2], ((231, 404, 509), (332, 510, 663)))
+        self.assertIn("idle and light on ours (T173)", flat); self.assertNotIn("on LMCache's copy (T149)", flat)
+        self.assertIn("it goes 231 to 332 us per token", flat)
         self.assertIn("busy, overloaded and B = 8 on ours (T166)", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
         self.assertNotIn("0.79-0.82", flat); self.assertNotIn("T166 re-times it", flat)
         t164 = _source_text(f.T164R)
@@ -198,7 +206,7 @@ class Deck(unittest.TestCase):
                     "Llama-2 21 and 21 us per cached token (a9 b9); Qwen2.5 17 and 18."):
             self.assertIn(row, t159, row)
         # 10-13: T156 (the CPU load busy / overloaded) and T158 (the GPU hit overloaded) replace T149's three INCONCLUSIVE cells; 10-14: T159
-        self.assertEqual(f.SOURCES[f.SLIDES[4][0]], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG, f.T160R, f.T164R, f.T166R])
+        self.assertEqual(f.SOURCES[f.SLIDES[4][0]], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG, f.T160R, f.T164R, f.T166R, f.T173R])
         self.assertNotIn("wide", " ".join(m for _, m in f.CPU_CELLS + f.GPU_CELLS), "no cell is left INCONCLUSIVE")
         t149 = _source_text(f.T149R)
         for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |",
