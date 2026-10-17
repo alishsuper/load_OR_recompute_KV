@@ -115,6 +115,8 @@ T164R = RN + "t164_result_2026-10-15.md"                        # 10-15 20:00: T
 T166R = RN + "t166_result_2026-10-16.md"                        # 10-16 21:36: T166, the SSD row on the fixed copy
 T165REG = "docs/notes/t165_ssd_seen_2026-10-15.md"                 # 10-15: T165, T_SSD seen (with its 10-16 addendum)
 T165R = RN + "t165_result_2026-10-17.md"                         # 10-17 02:17: T165 FINISHED, REFUTES both
+T169REG = "docs/notes/t169_ssd_seen_qwen_2026-10-17.md"            # 10-17: T169, T_SSD seen on Qwen2.5
+T169R = RN + "t169_result_2026-10-17.md"                         # 10-17 12:24: T169 FINISHED, (1) INCONCLUSIVE (2) REFUTES
 T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168, T155b on the fixed copy
 T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
 T155BR = RN + "t155b_result_2026-10-13.md"
@@ -146,7 +148,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R],
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R],
            "25_the_rule_on_the_correct_copy": [T167REG, T167R, T146R, T118LR, T118QR, T166R],
-           "26_the_window_measured": [T165REG, T165R, T167R, T166R],
+           "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
            "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR]}
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1242,57 +1244,60 @@ def fig_25(out):
     write(s, out)
 
 
-# ====================================================================== 26: the window, measured (T165)
-# results/notes/t165_result_2026-10-17.md: sessions a5, b5 (4 arms VALID); per request joined by id, us per hit token.
-T165_ROWS = (("T_SSD: the whole load at admission", "no prefetch (la)", "619 / 1,425", "634 / 1,432"),
-             ("SEEN: what is left at admission", "prefetch at arrival (lf)", "497 / 1,391", "490 / 1,402"),
-             ("SEEN / T_SSD", "the share the wait did not hide", "0.80", "0.77"),
-             ("PREDICTED: max(0, T_SSD - W_q)", "slide 12's window", "137 / 474", "135 / 437"),
-             ("SEEN - PREDICTED, per request", "the model's miss", "+360 [+307, +413]", "+354 [+300, +409]"),
-             ("wholly in CPU memory at admission", "of the prefetched hits", "43 %", "44 %"),
-             ("W_q, the wait in line", "ms, mean / P90", "7,306 / 15,774", "7,321 / 14,491"))
-T165_CARDS = (("Why the window closes", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: a load "
-               "does not run alone during its wait, it waits behind the others (slide 4: the SSD load 8.0x its floor at the busy load). Only "
-               "43-44 % of the prefetched hits were wholly in CPU memory when admitted.", RED),
-              ("What prefetch at arrival does to TTFT", "Against loading at admission, both loading every hit: mean -982 and -1,184 ms, the "
-               "median -2.7 and -3.3 s, but P95 +2.9 and +3.1 s. Both stay behind never-load at this load (T167: 7,739 / 7,737 ms).", AMBER),
-              ("What it means for the model", "max(0, T_SSD - W_q) treats each load as running alone during its own wait; on a shared "
-               "drive the seen time is T_SSD stretched by everyone else's loads. The rule does not use the window: it prices the load "
-               "at admission from measured rates.", BLUE))
+# ====================================================================== 26: the window, measured (T165 Llama-2, T169 Qwen2.5)
+# results/notes/t165_result_2026-10-17.md (a5, b5) and t169_result_2026-10-17.md (g7, h7); per request joined by id, us per hit token.
+T165_ROWS = (("T_SSD: the whole load at admission", "no prefetch", "619 / 1,425", "634 / 1,432", "21 / 24", "20 / 24"),
+             ("SEEN: what is left at admission", "prefetch at arrival", "497 / 1,391", "490 / 1,402", "9 / 21", "9 / 21"),
+             ("SEEN / T_SSD", "the share not hidden", "0.80", "0.77", "0.45", "0.46"),
+             ("PREDICTED: max(0, T_SSD - W_q)", "slide 12's window", "137 / 474", "135 / 437", "2 / 14", "2 / 14"),
+             ("SEEN - PREDICTED, per request", "the model's miss", "+360 [+307, +413]", "+354 [+300, +409]", "+7 [+7, +7]", "+7 [+7, +7]"),
+             ("wholly in CPU memory at admission", "of the prefetched hits", "43 %", "44 %", "77 %", "78 %"),
+             ("W_q, the wait in line", "ms, mean / P90", "7,306 / 15,774", "7,321 / 14,491", "2,358 / 4,453", "2,351 / 4,445"),
+             ("mean TTFT, prefetch - none", "ms, per arm", "-982", "-1,184", "-85", "-94"))
+T165_CARDS = (("Llama-2: the window closes", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: "
+               "a load does not run alone during its wait (slide 4: the SSD load 8.0x its floor at the busy load). Only 43-44 % of the "
+               "prefetched hits were wholly in CPU memory at admission; the requests still saw 77-80 % of the load.", RED),
+              ("Qwen2.5: half hidden, little to hide", "With a KV about 9x smaller per token, 77-78 % of the prefetched hits were in "
+               "CPU memory at admission and the wait hid about half the load. But the whole SSD load costs 20-21 us per hit token here: "
+               "prefetch at arrival cut the mean TTFT by 85 and 94 ms of 3,780 (P95 the same).", AMBER),
+              ("What it means for the rule and the model", "max(0, T_SSD - W_q) treats each load as running alone during its own wait; "
+               "on both models it is optimistic. The rule does not use the window: it prices the load at admission from measured rates. "
+               "The wait in line cannot buy much on either model.", BLUE))
 
 
 def fig_26(out):
-    s = Svg("Slide 26: the window on slide 12, measured (T165) -- a load started when the request arrives still costs 77-80 % of the "
-            "whole load at admission, and the model's max(0, T_SSD - W_q) predicts a quarter of what requests see; both registered "
-            "verdicts REFUTE")
-    shead(s, 26, "The window, measured: a load started at arrival is not hidden by the wait",
-          "T165. Llama-2, busy load (up to 8 offered, B = 4), every hit loaded, the page cache evicted, our copy. Per request joined by id, us per hit token.")
-    cols = ((40, ""), (380, ""), (640, "SESSION A5"), (880, "SESSION B5"))
-    for x, name in cols:
-        if name:
-            label(s, x, 126, name, MUTED, size=10, right=1240)
-    s.line(40, 136, 1240, 136, GRID, 1)
-    for i, (what, how, a5, b5) in enumerate(T165_ROWS):
-        y = 160 + i * 30
+    s = Svg("Slide 26: the window on slide 12, measured on both models (T165 Llama-2, T169 Qwen2.5) -- a load started when the request "
+            "arrives still costs 77-80 % of the whole load at admission on Llama-2 and about half on Qwen2.5, whose loads are small; "
+            "the model's max(0, T_SSD - W_q) is optimistic on both")
+    shead(s, 26, "The window, measured: little of a large load hidden, half of a small one",
+          "T165 (Llama-2), T169 (Qwen2.5). Busy load, B = 4, every hit loaded, the page cache evicted, our copy. Per request joined by id, us per hit token.")
+    XS = (520, 700, 880, 1060)
+    label(s, 520, 112, "LLAMA-2 (T165)", MUTED, size=10, right=876); label(s, 880, 112, "QWEN2.5 (T169)", MUTED, size=10, right=1240)
+    for x, name in zip(XS, ("A5", "B5", "G7", "H7")):
+        label(s, x, 130, name, MUTED, size=10, right=x + 170)
+    s.line(40, 138, 1240, 138, GRID, 1)
+    for i, row in enumerate(T165_ROWS):
+        what, how, vals = row[0], row[1], row[2:]
+        y = 160 + i * 27
         key = what.startswith("SEEN /") or what.startswith("SEEN -")
-        fit(s, 40, y, what, 13, right=376, fill=INK, weight="bold")
-        fit(s, 380, y, how, 12, right=636, fill=MUTED)
-        for x, v in ((640, a5), (880, b5)):
-            fit(s, x, y, v, 14 if key else 13, right=x + 236, fill=RED if key else INK, weight="bold" if key else None)
-        s.line(40, y + 11, 1240, y + 11, GRID, 0.6)
-    fit(s, 40, 372, "Verdict (1), the wait hides the SSD load: REFUTES -- SEEN / T_SSD at least 0.75 in both sessions (bar: at most 0.25 to confirm).",
-        12, right=1240, fill=INK, weight="bold")
-    fit(s, 40, 390, "Verdict (2), the model predicts the seen time: REFUTES -- +360 and +354, wholly above +62 / +63 (0.10 x T_SSD).",
-        12, right=1240, fill=INK, weight="bold")
+        fit(s, 40, y, what, 12, right=320, fill=INK, weight="bold")
+        fit(s, 326, y, how, 11, right=516, fill=MUTED)
+        for x, v in zip(XS, vals):
+            fit(s, x, y, v, 13 if key else 12, right=x + 172, fill=RED if key else INK, weight="bold" if key else None)
+        s.line(40, y + 10, 1240, y + 10, GRID, 0.6)
+    fit(s, 40, 392, "Verdicts (T165's bars): (1) the wait hides the SSD load -- Llama-2 REFUTES (at least 0.75 in both), Qwen2.5 INCONCLUSIVE (0.45, 0.46: between 0.25 and 0.75).",
+        11, right=1240, fill=INK, weight="bold")
+    fit(s, 40, 408, "(2) the model predicts the seen time -- REFUTES on both (Llama-2 +360 / +354 against +62 / +63; Qwen2.5 +7 against +2).",
+        11, right=1240, fill=INK, weight="bold")
     for k, (name, text, c) in enumerate(T165_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, 406, 392, 180, c, tint=0.06)
-        fit(s, x0 + 18, 432, name, 14, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, 456, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
-    para(s, 40, 616, wrap("Both arms load every hit (the coin pinned at P(load) = 1) and differ only in when the SSD read starts: at admission, or at "
-                          "arrival (T150's prefetch). Two sessions, 534 and 535 requests joined; 1,000 answers per arm; every arm valid.", 12, 1196),
+        card(s, x0, 424, 392, 186, c, tint=0.06)
+        fit(s, x0 + 18, 450, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 474, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+    para(s, 40, 640, wrap("Both arms of each model load every hit (the coin pinned at P(load) = 1) and differ only in when the SSD read starts: at "
+                          "admission, or at arrival (T150's prefetch). Two sessions per model, 487 to 535 requests joined; every arm valid.", 12, 1196),
          size=12, lh=18, right=1240)
-    takeaway(s, "Starting the load at arrival does not hide it: requests still see about 80 % of the SSD load, because the loads queue on the drive.")
+    takeaway(s, "The wait hides a fifth of a large Llama-2 load and half of a small Qwen2.5 one: on neither model can it buy much time.")
     write(s, out)
 
 
