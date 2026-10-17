@@ -4018,6 +4018,28 @@
    "work_hours": 1.0,
    "status": "done 10-17; REFUTES both models: queue explains 28-39 %",
    "order": 4
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T173",
+   "title": "SLIDE 4's LAST CELLS ON THE FIXED COPY: Llama-2's SSD load idle and light (T145, T144) and Qwen2.5's busy and overloaded at B = 4 (T143's long hits), T166's SSD cell with RLKV_FUSED_COPY_FIX=1",
+   "why": "Three slide-4 cells were still timed on LMCache's broken copy (T162). Step 1 of the next-steps list; the user, 10-17: 'start T173 now'.",
+   "notes": "REGISTERED 10-17 (docs/notes/t173_slide4_rest_fixed_copy_2026-10-17.md); corrected before the first commit (sources T145/T144, 400 requests). A re-measurement, no verdict. About 2-4 TB of writes.",
+   "passes_if": "a re-measurement: each cell's mean / P90 / max beside the same cell on LMCache's copy",
+   "fails_if": "no verdict; an arm is void if T160's SSD checks, Errno 28 or the fix's banner fail",
+   "runner": "scripts/gated_t173_launch.sh (after T169; gate) -> scripts/t173_ssd_rest.sh llama|qwen x8|y8; read: tools/t173_analysis.py lm_x8 lm_y8",
+   "start": "Sat 10-17 20:45",
+   "eta_end": "Sun 10-18 06:00",
+   "machine_hours": 9.0,
+   "work_hours": 1.5,
+   "status": "running 10-17 20:45; Llama-2 then Qwen2.5",
+   "order": 2
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
