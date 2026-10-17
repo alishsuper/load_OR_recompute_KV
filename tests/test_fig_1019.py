@@ -60,8 +60,8 @@ class Deck(unittest.TestCase):
         self.assertEqual(sorted(f.SLIDES), list(range(1, f.DECK_SLIDES + 1)))
         self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
         for n, (stem, _) in f.SLIDES.items():
-            self.assertTrue(stem.startswith(f"{n:02d}_"), stem)
-            self.assertIn(f"10-26 meeting · slide {n} of {f.DECK_SLIDES} to add", self.flat[stem], stem)
+            self.assertTrue(stem.startswith(f"{f.POS[n]:02d}_"), stem)                 # 10-17: files numbered in display order
+            self.assertIn(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem], stem)
             self.assertNotIn("deep waiting", self.flat[stem], stem)
             self.assertNotIn("backlog", self.flat[stem], stem)
             self.assertNotIn("scheduling", self.flat[stem], stem)
@@ -72,7 +72,7 @@ class Deck(unittest.TestCase):
             for rel in f.SOURCES[stem]:
                 self.assertTrue(os.path.exists(os.path.join(REPO, rel)), rel)
             sources = " ".join(_source_text(r) for r in f.SOURCES[stem])
-            header = f"10-26 meeting · slide {int(stem[:2])} of {f.DECK_SLIDES} to add"
+            header = re.sub(r"\s+", " ", f.header_line(f.ID_OF_STEM[stem]))         # the place and the updated date
             for text in _texts(self.path[stem]):
                 text = re.sub(r"\s+", " ", text).replace(header, "")          # the header is drawn with double spaces
                 for tok in NUMBER.findall(text):
@@ -83,7 +83,7 @@ class Deck(unittest.TestCase):
 
     def test_the_waiting_queue_slide_is_the_notes_reading(self):
         """results/notes/waiting_time_reading_2026-10-09.md: vLLM's request_queue_time_seconds histogram per banked arm."""
-        flat, note = self.flat["01_the_waiting_queue"], _source_text(f.WAIT)
+        flat, note = self.flat[f.SLIDES[1][0]], _source_text(f.WAIT)
         self.assertIn("request_queue_time_seconds", note)
         for st_, _sub, mean, _p50, _p90, _ttft, share, longer in f.WAIT_ROWS:
             self.assertIn(st_, flat); self.assertIn(mean, flat); self.assertIn(share, flat); self.assertIn(longer, flat)
@@ -95,7 +95,7 @@ class Deck(unittest.TestCase):
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
         """Prof. Du, 10-09: "how to count the searching time". The answer: per request, at admission, the lookup round trip
         plus our pricing; milliseconds against seconds; paid inside the wait under load."""
-        flat = self.flat["02_searching_time"]
+        flat = self.flat[f.SLIDES[2][0]]
         for st_, _sub, lm, _lp, _lx, pm, _pp, _px, both, _alone in f.SEARCH_ROWS:
             self.assertIn(st_, flat); self.assertIn(lm, flat); self.assertIn(pm, flat); self.assertIn(both, flat)
         self.assertIn("LMCACHE ALONE", flat)
@@ -108,7 +108,7 @@ class Deck(unittest.TestCase):
         self.assertIn("proposition 2", flat)
 
     def test_the_prefetch_slide_is_a_design_and_claims_no_result(self):
-        flat = self.flat["03_prefetch_during_the_wait"]
+        flat = self.flat[f.SLIDES[3][0]]
         for card in ("When", "What moves, where", "The budget", "The feedback"):
             self.assertIn(card, flat)
         for step in ("arrival", "waiting queue", "admission", "prefill"):
@@ -122,7 +122,7 @@ class Deck(unittest.TestCase):
     def test_the_roofline_slide_carries_a_value_in_every_measured_cell_and_never_the_word_reported(self):
         """10-09 11:35 (the user): every cell a value; 'reported' is out. 10-10 20:00: T149's two Llama-2 sessions fill every cell of
         the two measured rows (results/notes/t149_result_2026-10-10.md)."""
-        flat = self.flat["04_roofline"]
+        flat = self.flat[f.SLIDES[4][0]]
         # 10-13: T149's three INCONCLUSIVE cells (the CPU load busy / overloaded, the GPU hit overloaded) carry T156 / T158's values
         # 10-14: the busy GPU hit, negative on raw TTFT (T149), carries T159's after-the-wait value (results/notes/t159_result_2026-10-14.md)
         # 10-14 (the user): busy and overloaded run the same batch of 4, so the CPU-load and GPU-hit cells are ONE cell across the two
@@ -198,7 +198,7 @@ class Deck(unittest.TestCase):
                     "Llama-2 21 and 21 us per cached token (a9 b9); Qwen2.5 17 and 18."):
             self.assertIn(row, t159, row)
         # 10-13: T156 (the CPU load busy / overloaded) and T158 (the GPU hit overloaded) replace T149's three INCONCLUSIVE cells; 10-14: T159
-        self.assertEqual(f.SOURCES["04_roofline"], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG, f.T160R, f.T164R, f.T166R])
+        self.assertEqual(f.SOURCES[f.SLIDES[4][0]], [f.F9.ROOF, f.F9.FIVE, f.F9.T147R, f.F9.T148R, f.T149R, f.T156R, f.T158R, f.T159R, f.DEC14, f.POOL14, f.T160REG, f.T160R, f.T164R, f.T166R])
         self.assertNotIn("wide", " ".join(m for _, m in f.CPU_CELLS + f.GPU_CELLS), "no cell is left INCONCLUSIVE")
         t149 = _source_text(f.T149R)
         for row in ("| idle | +253 [+253 +253] | +254 [+254 +254] |", "| busy | +134 [-36 +305] | +164 [-2 +330] |", "| 472 / 582 |", "| -387 / -433 |",
@@ -209,10 +209,11 @@ class Deck(unittest.TestCase):
     def test_the_experiment_slides_index_both_propositions_and_reuse_the_10_09_figures_under_this_header(self):
         """10-09 12:30 (the user): the important experiments of propositions 1 and 2 join the additions. Slide 5 indexes them;
         6-10 are the 10-09 appendix figures (data, text and sources unchanged) under this deck's header; 11 is T146."""
-        flat = self.flat["05_p1_p2_the_experiments"]
+        flat = self.flat[f.SLIDES[5][0]]
         for sv in ("PROPOSITION 1", "PROPOSITION 2", "T130, T125", "T144, T145, T136", "T136, T137, T142, T143", "T118, T131, T133", "T133, T139, T97", "T146",
-                   "slide 6", "slide 7", "slide 8", "slide 9", "slide 10", "slides 11, 25", "slides 22, 27", "T146, T167", "T155, T168",
-                   "(T165, T169; slide 26)", "slide 24", "Found:"):        # 10-17 (the user, the deck pass): the correct-copy re-runs indexed
+                   f"slide {f.POS[6]}", f"slide {f.POS[7]}", f"slide {f.POS[8]}", f"slide {f.POS[9]}", f"slide {f.POS[10]}",
+                   f"slides {f.POS[11]}, {f.POS[25]}", f"slides {f.POS[22]}, {f.POS[27]}", "T146, T167", "T155, T168",
+                   f"(T165, T169; slide {f.POS[26]})", f"slide {f.POS[24]}", "Found:"):        # 10-17 (the user, the deck pass): the correct-copy re-runs indexed
             self.assertIn(sv, flat, sv)
         self.assertEqual(f.REUSED, {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
                                     9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"})
@@ -220,14 +221,14 @@ class Deck(unittest.TestCase):
             stem = f.SLIDES[n][0]
             self.assertEqual(f.SOURCES[stem], f.F9.SOURCES[stem9], stem)
             self.assertNotIn("Friday 10-09", self.flat[stem]); self.assertNotIn("APPENDIX", self.flat[stem])
-            self.assertIn(f"10-26 meeting · slide {n} of {f.DECK_SLIDES} to add", self.flat[stem])
-            ours = re.sub(r"10-26 meeting · slide \d+ of \d+ to add|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
+            self.assertIn(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem])
+            ours = re.sub(r"10-26 meeting · slide \d+ of \d+ to add · updated \d\d-\d\d|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
             theirs = re.sub(r"Friday 10-09 meeting · slide \d+ of \d+|APPENDIX · PROPOSITION \d: [A-Z ]+", "", self.flat9[stem9])
             self.assertEqual(ours.split(), theirs.split(), f"{stem}: the figure is the 10-09 one, header aside")
         self.assertEqual(f.F9.shead.__name__, "shead", "the 10-09 module's header function is restored after each reuse")
 
     def test_the_never_load_slide_is_the_t146_notes_four_sessions(self):
-        flat, note = self.flat["11_p2_never_load_beside_the_rule"], _source_text(f.T146R)
+        flat, note = self.flat[f.SLIDES[11][0]], _source_text(f.T146R)
         for model, load, vals, verdict in f.T146_ROWS:
             self.assertIn(model, flat); self.assertIn(load, flat); self.assertIn(verdict, flat)
             for v in vals:
@@ -240,7 +241,7 @@ class Deck(unittest.TestCase):
         """10-09 16:30 (the user): "add the waiting line as a window to the model slide". The 09-30/10-09 model slide redrawn: both
         paths pay the wait in line; a load started at arrival pays only what sticks out; the third assumption becomes the window
         rule; a fifth says the wait is read live. Still schematic: no measured number."""
-        flat = self.flat["12_the_model_with_the_window"]
+        flat = self.flat[f.SLIDES[12][0]]
         for sv in ("in line before admission: W_q", "both paths pay it, so it cancels in the choice", "a load started at arrival runs here:",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
                    "W_q: the wait in line before admission", "the tier's state on the load path; the model takes the line as a window"):
@@ -251,7 +252,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("so the two paths add rather than overlap", flat, "the third assumption is the window rule now")
         self.assertNotIn("Measured since", flat, "10-17 (the user): slide 12 stays pure modelling")
         self.assertNotIn("t_block", flat, "T_GPU is the 10-09 form")
-        body = flat.replace(f"10-26 meeting · slide 12 of {f.DECK_SLIDES} to add", "")
+        body = flat.replace(re.sub(r"\s+", " ", f.header_line(12)), "")
         self.assertEqual([t for t in (x.rstrip(",") for x in NUMBER.findall(body)) if t not in AXIS_TICKS], [], "a schematic slide: no measured number")
 
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
@@ -271,7 +272,7 @@ class Deck(unittest.TestCase):
     def test_the_gpu_hit_slide_carries_both_loads_from_t158_and_t159(self):
         """10-14: slide 23 carries T159's busy sessions beside T158's overloaded ones, every row the notes' values; the GPU-hit cost
         column is the price minus the saving (Llama-2 272 busy / 277 overloaded, Qwen2.5 260)."""
-        flat = self.flat["23_gpu_hit_term_after_the_wait"]
+        flat = self.flat[f.SLIDES[23][0]]
         notes = _source_text(f.T158R) + _source_text(f.T159R)
         self.assertEqual(len(f.T158_ROWS), 8)
         self.assertEqual(sorted({r[1] for r in f.T158_ROWS}), ["busy", "overloaded"])
@@ -313,7 +314,7 @@ class Deck(unittest.TestCase):
     def test_slide_24_is_the_copy_probe_and_the_answer_check(self):
         """10-15 (the user: "New slide + footnote"): T161 step a's copy table and T162's answer table, each row its note's values;
         slide 4's footnote points to it; T163's end-to-end check reads its status until it banks."""
-        flat = self.flat["24_lmcache_load_returns_wrong_kv"]
+        flat = self.flat[f.SLIDES[24][0]]
         probe, answer = _source_text(f.T161AR), _source_text(f.T162R)
         for lay, gbps, ver in f.T161A_ROWS:
             self.assertIn(lay, flat); self.assertIn(gbps, flat)
@@ -329,12 +330,12 @@ class Deck(unittest.TestCase):
         self.assertIn("32; exact 13 of 16", answer); self.assertIn("32; exact 16 of 16", answer)
         self.assertIn("BROKEN on both models", flat)
         self.assertIn("The answer check with it: " + f.T163_STATUS, flat)
-        self.assertIn("CPU load: per request on our corrected copy (T164; slide 24)", self.flat["04_roofline"])
+        self.assertIn(f"CPU load: per request on our corrected copy (T164; slide {f.POS[24]})", self.flat[f.SLIDES[4][0]])
 
     def test_slide_25_is_t167_on_the_correct_copy(self):
         """10-16 (slides per result): T167's comparisons on our copy, each banked cell its note's value; the earlier column read from
         T146's and T118's notes; slide 11 points to it."""
-        flat, res = self.flat["25_the_rule_on_the_correct_copy"], _source_text(f.T167R)
+        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T167R)
         for model, what, e6, f6, verdict, before in f.T167_ROWS:
             for v in (model, what, e6, f6, verdict, before):
                 self.assertIn(v, flat, v)
@@ -345,15 +346,15 @@ class Deck(unittest.TestCase):
         self.assertIn("564 hits it priced 540 recompute 16 load-all 8 CPU-prefix", res.replace("\n", " "))
         self.assertIn("**+6 ms** (P50 −5 P95 +16)", _source_text(f.T146R)); self.assertIn("**+28 ms**", _source_text(f.T146R))
         self.assertIn("Against shipped: -3141", _source_text(f.T118LR)); self.assertIn("rule - shipped: +6 ms mean at the anchor", _source_text(f.T118QR))
-        self.assertIn("T167 re-runs busy on ours: slide 25", self.flat["11_p2_never_load_beside_the_rule"])
+        self.assertIn(f"T167 re-runs busy on ours: slide {f.POS[25]}", self.flat[f.SLIDES[11][0]])
 
 
     def test_slide_26_is_the_window_measured_on_both_models(self):
         """10-17: T165 (Llama-2, a5 / b5) and T169 (Qwen2.5, g7 / h7), each value its note's; the verdicts as registered."""
-        flat, l2, q25 = self.flat["26_the_window_measured"], _source_text(f.T165R), _source_text(f.T169R)
+        flat, l2, q25 = self.flat[f.SLIDES[26][0]], _source_text(f.T165R), _source_text(f.T169R)
         for row in f.T165_ROWS:
             for v in row:
-                self.assertIn(v, flat, v)
+                self.assertIn(f._resolve(v), flat, v)                              # "slide §12's window" -> its display number
             for v in row[2:4]:
                 self.assertIn(v.replace(",", ""), l2, v)
             for v in row[4:6]:
@@ -361,18 +362,36 @@ class Deck(unittest.TestCase):
         self.assertEqual(l2.count("**REFUTES**"), 2); self.assertIn("**INCONCLUSIVE**", q25); self.assertIn("**REFUTES**", q25)
         self.assertIn("Llama-2 REFUTES (at least 0.75 in both), Qwen2.5 INCONCLUSIVE (0.45, 0.46", flat)
         self.assertIn("(2) the model predicts the seen time -- REFUTES on both", flat)
-        self.assertIn("slide 12's window", flat)                                    # slide 26 points to the model, not the reverse
+        self.assertIn(f"slide {f.POS[12]}'s window", flat)                                    # slide 26 points to the model, not the reverse
 
     def test_slide_27_is_t168_on_the_correct_copy(self):
         """10-17: T168's two sessions, each cell its note's value; CONFIRMS; slide 22 (T155b) points here."""
-        flat, res = self.flat["27_the_shared_drive_on_the_correct_copy"], _source_text(f.T168R)
+        flat, res = self.flat[f.SLIDES[27][0]], _source_text(f.T168R)
         for sess, arm, on, off, whole in f.T168_ROWS:
             for v in (sess, arm, on, off, whole):
                 self.assertIn(v, flat, v)
             self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res)
         self.assertIn("**VERDICT: CONFIRMS**", res); self.assertIn("**-1364 ms**", res); self.assertIn("**-1276 ms**", res)
         self.assertIn(f.T168_VERDICT, flat)
-        self.assertIn("T168 re-runs the design on ours: slide 27", self.flat["22_the_rule_follows_the_drive"])
+        self.assertIn(f"T168 re-runs the design on ours: slide {f.POS[27]}", self.flat[f.SLIDES[22][0]])
+
+
+    def test_the_order_the_dates_and_the_new_this_week_tag(self):
+        """10-17 (the user): "Reorder and mark them" -- 24 after 4, 25 after 11, 26 after 12 and 13, 27 after 22, each marked NEW THIS
+        WEEK; "every slide should contain information when it was updated" -- the header carries the date its text last changed,
+        and the stored fingerprint fails this test when a slide's text changes without its date being moved."""
+        o = f.ORDER
+        self.assertEqual(sorted(o), list(range(1, f.DECK_SLIDES + 1)))
+        for new, after in ((24, 4), (25, 11), (26, 13), (27, 22)):
+            self.assertEqual(o.index(new), o.index(after) + 1, (new, after))
+        for n, (stem, _) in f.SLIDES.items():
+            date, fp = f.UPDATED[n]
+            self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
+            self.assertIn(f"updated {date}", self.flat[stem], stem)
+            self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
+                             f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
+            self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
+        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27))
 
 
 if __name__ == "__main__":
