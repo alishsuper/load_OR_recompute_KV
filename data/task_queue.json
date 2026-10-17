@@ -3795,9 +3795,9 @@
    "eta_end": "Thu 10-15 06:30",
    "machine_hours": 0.1,
    "work_hours": 3.0,
-   "status": "step a done: C (fused copy fails); step b on hold",
+   "status": "done 10-17; step b superseded by T163 + T164 (the user)",
    "order": 2,
-   "result": "STEP A DONE 10-15 (results/notes/t161a_copy_probe_2026-10-15.md): into vLLM's fused KV layout (NL_X_NB_BS_NH_CS, what our serving uses) LMCache's copy ran at 25.8-26.8 GB/s, 164-170 % of the raw link, verified 0 of 80; the destination stayed 78 % zero. Into the split layout it verified 10 of 10 at 13.2-13.3 GB/s, the link. Outcome C. Step b on hold."
+   "result": "STEP A DONE 10-15 (results/notes/t161a_copy_probe_2026-10-15.md): into vLLM's fused KV layout (NL_X_NB_BS_NH_CS, what our serving uses) LMCache's copy ran at 25.8-26.8 GB/s, 164-170 % of the raw link, verified 0 of 80; the destination stayed 78 % zero. Into the split layout it verified 10 of 10 at 13.2-13.3 GB/s, the link. Outcome C. Step b on hold. | CLOSED 10-17 (the user: 'yes, close it'): step b's purpose -- slide 4's CPU-load row as mean / P90 / max -- was met by T164 on T163's corrected copy (LMCache's own per-request clock times a correct copy once the fix is in); step b was never run."
   },
   {
    "id": "T162",
