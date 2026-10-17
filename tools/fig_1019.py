@@ -173,7 +173,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "321b3f4a40"), 4: ("10-18", "8c536514f7"),
+UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "321b3f4a40"), 4: ("10-18", "d7b7daaef2"),
            5: ("10-17", "9cedc04157"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "0dbd637324"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
@@ -486,13 +486,14 @@ def fig_04(out):
          + wrap("CPU load: per request on our corrected copy (T164; slide §24); it saves 208-246 us per token against recomputing at every "
                 "column. GPU hit: the price minus the saving below it, after each request's wait, mean [95 % interval] over four sessions (busy and "
                 "overloaded run the same batch of 4); no per-request clock, so no P90. Decision busy and overloaded: T146's rule arms, both loads in "
-                "the same four sessions. Batch of 8 (T160): 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). Qwen2.5's SSD line: LMCache's copy.", 12, 1196),
+                "the same four sessions. Batch of 8 (T160): 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). Qwen2.5's SSD line: long hits, ours (T173).", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1024, 120, 216, 415, F9.QWEN_C, tint=0.06)
     label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)
     para(s, 1040, 170, ["busy load / overloaded,", "mean / P90 per request", "",
                         "recompute 260 / 306-309", "  1.3x its floor of 196.0", "",
-                        "SSD load 18 / 21, max 48", "  1.9x its floor of 9.4", "",
+                        # 10-18 06:55: the SSD load on our copy, long hits at B = 4, both sessions (results/notes/t173_result_2026-10-18.md)
+                        "SSD load 21.0 / 23.4, max 35.1,", "  overloaded 21.2 / 24.1, max 36.5;", "  2.2x its floor of 9.4 (T173)", "",
                         # 10-14: T146's rule arms, both loads in the same sessions (results/notes/decision_time_same_sessions_2026-10-14.md)
                         "decision 4.22 / 6.30 ms", "  overloaded 4.36 / 6.47 ms", "",
                         # 10-16 02:47: the CPU load timed per request on the fixed copy (T164, both sessions; results/notes/t164_result_2026-10-15.md)
@@ -503,7 +504,7 @@ def fig_04(out):
                         # 10-15 00:46: T160's Qwen2.5 CPU part, both sessions (results/notes/t160_result_2026-10-14.md)
                         "batch of 8 (T160): recompute", "  309 / 323, 1.6x its floor,", "  CPU load 5.94 / 6.07,",
                         "  decision 3.36 / 4.67 ms,", "  GPU hit 50 [43, 57]"], size=11, lh=15, right=1234)   # 02:21: the Qwen GPU part
-    para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.6x its floor with the drive idle to 8.0x at the busy load, its P90 to 17.6x.",
+    para(s, 40, 640, ["The SSD load moves most: its mean goes from 2.7x its floor with the drive idle to 8.0x at the busy load, its P90 to 17.6x.",
                       "Recompute moves with the batch: 1.5x its floor at one in flight, 1.9x at B = 4, 2.4x at B = 8. The decision averages 2.82 ms idle and 5.84 ms loaded, worst 26.76."],
          size=13, lh=18, right=1240, fill=INK)
     footer(s, 700, "Five terms, idle to overloaded, every one measured: the SSD load moves most; the CPU load stays near its floor, the GPU hit far below recompute.", 15, fill=INK)

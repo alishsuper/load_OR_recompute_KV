@@ -149,7 +149,15 @@ class Deck(unittest.TestCase):
             self.assertIn(row, t173, row)
         self.assertEqual(f.SSD_TIMED[:2], ((231, 404, 509), (332, 510, 663)))
         self.assertIn("idle and light on ours (T173)", flat); self.assertNotIn("on LMCache's copy (T149)", flat)
-        self.assertIn("it goes 231 to 332 us per token", flat)
+        self.assertIn("it goes 231 to 332 us per token", flat); self.assertIn("from 2.7x its floor with the drive idle", flat)
+        # 10-18 06:55 (T173): the Qwen2.5 card's SSD line on our copy, long hits at B = 4, both sessions
+        for row in ("| busy (up to 8 offered) | 20.9 / 23.2 max 35.1 (282) | 21.0 / 23.7 max 32.9 (279) | **21.0 / 23.4 max 35.1** (561) |",
+                    "| overloaded (up to 32 offered) | 21.3 / 25.2 max 36.5 (282) | 21.0 / 23.9 max 31.6 (279) | **21.2 / 24.1 max 36.5** (561) |",
+                    "SSD load 21.0 / 23.4 max 35.1 overloaded 21.2 / 24.1 max 36.5; 2.2x its floor of 9.4 (T173)"):
+            self.assertIn(row, t173, row)
+        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", "Qwen2.5's SSD line: long hits, ours (T173)."):
+            self.assertIn(sv, flat, sv)
+        self.assertNotIn("SSD load 18 / 21", flat); self.assertNotIn("Qwen2.5's SSD line: LMCache's copy", flat)
         self.assertIn("busy, overloaded and B = 8 on ours (T166)", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
         self.assertNotIn("0.79-0.82", flat); self.assertNotIn("T166 re-times it", flat)
         t164 = _source_text(f.T164R)
