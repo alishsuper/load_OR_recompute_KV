@@ -4040,6 +4040,28 @@
    "work_hours": 1.5,
    "status": "running 10-17 20:45; Llama-2 then Qwen2.5",
    "order": 2
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T170",
+   "title": "THE MEASURED DEFER: at admission, defer a request whose preload is unfinished while it finishes (our extension of Prof. Du's preload) -- built on branch t170-defer, ONE smoke arm before the 10-26 meeting",
+   "why": "T171/T172: an unfinished preload costs 1.4x no preload on Llama-2; T171's room 484 / 518 ms. The user, 10-17: '1. yes' -- build it and smoke-test it before the meeting; the two-session pilot waits for the professors.",
+   "notes": "REGISTERED 10-17 (docs/notes/t170_measured_defer_2026-10-17.md on t170-defer): lmcache_hook/rlkv_defer.py (measured | timeout), the preload read in batches with a stop at admission. Smoke: lm_s0ld_s8b4, 400 requests, NO VERDICT. The pilot (five arms, two sessions) is proposed on slide 29.",
+   "passes_if": "the smoke: tools/t170_smoke.py says WORKS (banners, 400 answers, deferrals that end, stopped preloads, no error lines)",
+   "fails_if": "the smoke: any of those missing; no verdict on the treatment",
+   "runner": "scripts/gated_t170_launch.sh (after T173; merges t170-defer at the quiet point; gate) -> scripts/t170_defer_smoke.sh llama s0; read: tools/t170_smoke.py lm_s0",
+   "start": "Sun 10-18 06:00",
+   "eta_end": "Sun 10-18 07:30",
+   "machine_hours": 1.5,
+   "work_hours": 4.0,
+   "status": "queued: launcher waits for T173; built, smoke only",
+   "order": 3
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
