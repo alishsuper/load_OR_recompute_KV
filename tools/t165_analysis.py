@@ -56,9 +56,11 @@ def decisions(arm, root=None):
     return out
 
 
-def rows(prefix, root=None):
-    """[(rid, hit_tokens, t_ssd_ms, seen_ms, wait_ms, lf_hS)] for requests loaded in both arms with an SSD part in la."""
-    la, lf = f"{prefix}la_s8b4", f"{prefix}lf_s8b4"
+def rows(prefix, root=None, phase="llama"):
+    """[(rid, hit_tokens, t_ssd_ms, seen_ms, wait_ms, lf_hS)] for requests loaded in both arms with an SSD part in la.
+    phase (T169, 10-17): the arm letter -- la / lf on Llama-2 (T165), qa / qf on Qwen2.5 (T169)."""
+    m = phase[0]
+    la, lf = f"{prefix}{m}a_s8b4", f"{prefix}{m}f_s8b4"
     da, df = decisions(la, root), decisions(lf, root)
     ra, rf = D.retrieved(la, root), D.retrieved(lf, root)
     out = []
@@ -88,8 +90,8 @@ def ci(v):
     return m, m - hw, m + hw
 
 
-def session(prefix, root=None):
-    r = rows(prefix, root)
+def session(prefix, root=None, phase="llama"):
+    r = rows(prefix, root, phase)
     if len(r) < 15:
         return None
     per_tok = lambda ms, tok: 1000.0 * ms / tok
@@ -123,11 +125,11 @@ def verdict(words, yes, no):
     return "INCONCLUSIVE"
 
 
-def report(prefixes, root=None, out=print):
-    out(f"T165 REGISTRATION: {REGISTRATION.splitlines()[0]}")
+def report(prefixes, root=None, out=print, phase="llama", registration=None):
+    out(f"{'T165 REGISTRATION: ' + REGISTRATION.splitlines()[0] if registration is None else registration}")
     v1, v2 = [], []
     for p in prefixes:
-        s = session(p, root)
+        s = session(p, root, phase)
         if s is None:
             out(f"\n== {p}: fewer than 15 requests loaded in both arms with an SSD part -- not read"); v1.append(None); v2.append(None)
             continue
@@ -148,8 +150,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefixes", nargs="+")
     ap.add_argument("--root", default=None)
+    ap.add_argument("--phase", choices=("llama", "qwen"), default="llama")       # T169: qwen reads qa / qf
     a = ap.parse_args(argv)
-    report(a.prefixes, a.root)
+    report(a.prefixes, a.root, phase=a.phase)
     return 0
 
 

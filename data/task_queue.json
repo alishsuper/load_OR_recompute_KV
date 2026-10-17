@@ -3952,6 +3952,28 @@
    "work_hours": 1.5,
    "status": "done 10-17 08:22; CONFIRMS: d = -1,364 / -1,276 ms",
    "order": 3
+  },
+  {
+   "id": "T169",
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "title": "T_SSD SEEN ON QWEN2.5: T165's design (every hit loaded, without and with prefetch at arrival) on the model whose KV is ~9x smaller and where the rule loads every hit",
+   "why": "T165 refuted slide 12's window on Llama-2 (seen 0.80 / 0.77 of T_SSD); every prefetch pilot ran on Llama-2. If the wait hides a Qwen2.5 load, the wait could improve the rule there. The user, 10-17: 'yes, register and run it on qwen'.",
+   "notes": "REGISTERED 10-17 (docs/notes/t169_ssd_seen_qwen_2026-10-17.md). About 1-2 TB of writes.",
+   "passes_if": "(1) SEEN <= 0.25 x T_SSD in both sessions (the wait hides the load); (2) SEEN - PREDICTED within +/- 0.10 x T_SSD",
+   "fails_if": "(1) SEEN >= 0.75 x T_SSD in both sessions; (2) SEEN - PREDICTED wholly above + 0.10 x T_SSD",
+   "runner": "scripts/gated_t169_launch.sh (after T168; gate) -> scripts/t169_ssd_seen_qwen.sh qwen g7|h7; read: tools/t169_analysis.py lm_g7 lm_h7",
+   "start": "Sat 10-17 08:50",
+   "eta_end": "Sat 10-17 12:30",
+   "machine_hours": 3.5,
+   "work_hours": 1.0,
+   "status": "armed; gate next; ends ~12:30 Sat",
+   "order": 2
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
