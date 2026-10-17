@@ -127,7 +127,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R], "02_searching_time": [
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
            "11_p2_never_load_beside_the_rule": [T146R, T146REG, F9.T136],
-           "12_the_model_with_the_window": [WAIT, T165R],   # 10-17: one measured line (T165)
+           "12_the_model_with_the_window": [WAIT],          # 10-17 (the user): pure modelling; T165's measurement is slide 26
            "13_prefetch_pilot_result": [T150R, T150REG],
            "14_p3_a_load_costs_the_others": [T151R, T92R],
            "15_p3_the_price_for_the_others": [T153N, T153R, T151R],
@@ -545,7 +545,6 @@ def fig_11(out):
 # a load started at arrival pays only what sticks out past it, so the visible SSD cost becomes max(0, T_SSD - W_q); at light
 # load W_q = 0 and the model is the 10-09 one. The third assumption (the paths add) becomes the window rule, and a fifth says
 # the wait is read live under the policy (loads shorten the waits they rely on). Still no measured number on this slide.
-T165_LINE12 = "Measured since (T165, slide 26): a load started at arrival still costs 0.77-0.80 of T_SSD at the busy load."   # 10-17
 MODEL_ASSUMPTIONS = [
     "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",
     "the price per token is known from the engine's own steps, read only from requests large enough to price",
@@ -558,7 +557,7 @@ MODEL_ASSUMPTIONS = [
 def fig_12(out):
     s = Svg("Slide 12: the model with the line as a window -- the prompt split by where its parts sit, the cut, the wait in line "
             "before admission that both paths pay and a load started at arrival can hide in, the two paths, the equations with the "
-            "visible SSD cost, the five assumptions; schematic, one measured line (T165: the window measured, slide 26)")
+            "visible SSD cost, the five assumptions; schematic, no measured number")
     shead(s, 12, "The model: two paths to the first token, one choice, and the line as a window",
           "A cached prefix can be loaded or recomputed; under load the request first waits in line, and a load started at arrival pays only what sticks out.")
     label(s, 40, 104, "ONE REQUEST'S PROMPT, N TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
@@ -634,14 +633,13 @@ def fig_12(out):
     # ---- D. the assumptions, in plain words (five: the window replaces "the paths add"; the live wait is new)
     AY = 576
     label(s, 40, AY, "WHAT THE MODEL ASSUMES", MUTED, size=11, right=400)
-    # 10-17 (T165's registration): the window, measured -- slide 26
-    fit(s, 420, AY, T165_LINE12, 11, right=1240, fill=RED)
     for i, a in enumerate(MODEL_ASSUMPTIONS):
         ay = AY + 19 + i * 16
         s.circle(52, ay - 5, 3, INK)
         fit(s, 64, ay, a, 12, right=1240, fill=INK)
-    # 10-17 (the user: "yes, reword slide 12's takeaway like that"): T165 refuted the window on this drive (slide 26)
-    takeaway(s, "Recompute follows tokens and GPU load; a load started at arrival still pays most of its SSD cost: the loads queue on the drive.")
+    # 10-17 (the user: "keep slide 12 pure modelling, remove the measured line"): the window stated as the model's assumption;
+    # T165 measures it on slide 26
+    takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state on the load path; the model takes the line as a window.")
     write(s, out)
 
 
