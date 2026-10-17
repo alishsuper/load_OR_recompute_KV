@@ -3974,6 +3974,50 @@
    "work_hours": 1.0,
    "status": "done 10-17 12:24; (1) INCONCLUSIVE 0.45/0.46, (2) REFUTES",
    "order": 2
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T171",
+   "title": "THE ROOM FOR REORDERING (off-GPU): how often a not-ready request was admitted while a ready one waited, and an upper bound on the saving",
+   "why": "Step 1 of the waiting-queue plan (the user, 10-17: 'yeah go ahead'); the gate for the defer pilot T170.",
+   "notes": "REGISTERED 10-17 (docs/notes/t171_t172_queue_analyses_2026-10-17.md); result results/notes/t171_t172_result_2026-10-17.md.",
+   "passes_if": "UB >= 300 ms in both sessions of a model (the defer pilot may be proposed there)",
+   "fails_if": "UB < 300 ms (reordering dropped there)",
+   "runner": "tools/t171_t172_analysis.py --t171 (banked arms of T165, T169; no GPU)",
+   "start": "Sat 10-17 13:50",
+   "eta_end": "Sat 10-17 14:10",
+   "machine_hours": 0.0,
+   "work_hours": 1.0,
+   "status": "done 10-17; gate OPEN Llama-2 (484/518), CLOSED Qwen2.5",
+   "order": 3
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T172",
+   "title": "THE WINDOW WITH A PRELOAD QUEUE (off-GPU): does a FIFO model of T150's single promote thread predict what requests saw at admission?",
+   "why": "Step 2 of the waiting-queue plan: slide 14's window predicted a quarter of the seen load (T165, T169).",
+   "notes": "REGISTERED 10-17 with T171; result results/notes/t171_t172_result_2026-10-17.md; the preload is bimodal on Llama-2.",
+   "passes_if": "SEEN - PRED_Q within +/- 0.10 x T_SSD in both sessions of a model",
+   "fails_if": "wholly outside the band in both sessions",
+   "runner": "tools/t171_t172_analysis.py --t172 (banked arms of T165, T169; no GPU)",
+   "start": "Sat 10-17 13:50",
+   "eta_end": "Sat 10-17 14:10",
+   "machine_hours": 0.0,
+   "work_hours": 1.0,
+   "status": "done 10-17; REFUTES both models: queue explains 28-39 %",
+   "order": 4
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
