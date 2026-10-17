@@ -83,6 +83,11 @@ SEP = "|w="
 RATE_MODE = os.environ.get("RLKV_PREFETCH_RATE", "read")                 # T154: "realized" = the promotions' own rate
 REAL_MIN = int(os.environ.get("RLKV_PREFETCH_REAL_MIN", "4"))            # completed promotions before the realized rate is trusted
 REAL_BOOT = float(os.environ.get("RLKV_PREFETCH_REAL_BOOT", "0.5"))      # before that: R_S times this
+# T170 (10-17): a preload read k chunks at a time (0 = all of it in one batch: T150 exactly), and, with STOP_AT_ADMISSION, stopped
+# between batches once its request is admitted -- SGLang's best_effort, so the admission's own load does not race a whole
+# unfinished preload (T172: 844-848 us per token against 593-598 with no preload).
+READ_BATCH = max(0, int(os.environ.get("RLKV_PREFETCH_READ_BATCH", "0") or 0))
+STOP_AT_ADMISSION = os.environ.get("RLKV_PREFETCH_STOP_AT_ADMISSION", "0") == "1"
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 SENT_KEEP = 4096
@@ -102,7 +107,9 @@ stats = {"pf_on": int(ON),
          "pf_fit_checked": 0, "pf_skip_no_fit": 0, "pf_skip_no_rate": 0, "pf_trimmed": 0, "pf_skip_late": 0,
          "pf_backlog_bytes": 0, "pf_backlog_max_bytes": 0,
          # T154, the realized drive rate
-         "pf_rate_realized": int(LEVERS and RATE_MODE == "realized"), "pf_real_samples": 0, "pf_real_mbps": 0}
+         "pf_rate_realized": int(LEVERS and RATE_MODE == "realized"), "pf_real_samples": 0, "pf_real_mbps": 0,
+         # T170, the read batches and the stop at admission
+         "pf_read_batch": READ_BATCH, "pf_stopped": 0, "pf_stopped_keys": 0}
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
 _pending = {}                              # worker: request id -> {"state", "keys", "bytes", "t"}
 _q = queue.Queue()
@@ -411,6 +418,34 @@ def after_prefetch_lookup(engine, lid, hits):
     return n
 
 
+def read_batches(disk, rid, keys, paths, objs, sizes, batch=None, stop=None):
+    """T170: read the preload `batch` chunks at a time on the disk backend's own read pool, adding each batch's bytes to the entry's
+    read_bytes; with `stop`, stop before the next batch once the request is admitted and release the buffers never read. Returns
+    the results of the chunks read (a prefix of `keys`)."""
+    batch = READ_BATCH if batch is None else batch
+    stop = STOP_AT_ADMISSION if stop is None else stop
+    results = []
+    for i in range(0, len(keys), batch):
+        if stop and i > 0:
+            with _lock:
+                admitted = _pending.get(rid, {}).get("state") == "admitted"
+                if admitted:
+                    stats["pf_stopped"] += 1; stats["pf_stopped_keys"] += len(keys) - i
+            if admitted:
+                for obj in objs[i:]:
+                    try:
+                        obj.ref_count_down()              # the allocation's own reference: the buffer goes back to the tier
+                    except Exception:  # noqa: BLE001
+                        pass
+                break
+        results += list(disk._read_thread_pool.map(disk._load_chunk_into_memory, keys[i:i + batch], paths[i:i + batch], objs[i:i + batch]))
+        with _lock:
+            ent = _pending.get(rid)
+            if ent is not None:
+                ent["read_bytes"] = ent.get("read_bytes", 0) + sum(sizes[i:i + batch])
+    return results
+
+
 def promote(engine, lid, rid, keys, budget=None):
     """Move `keys` from the disk tier into the CPU tier and pin them until the request's admission. Returns the keys promoted."""
     budget = budget_bytes() if budget is None else budget
@@ -454,8 +489,11 @@ def promote(engine, lid, rid, keys, budget=None):
                 _inflight_alloc[0] += sum(sizes)
         try:
             t_read = time.monotonic()
-            results = list(disk._read_thread_pool.map(disk._load_chunk_into_memory, ok_keys, paths, objs)) if ok_keys else []
-            if ok_keys:
+            if READ_BATCH > 0 and ok_keys:
+                results = read_batches(disk, rid, ok_keys, paths, objs, sizes)
+            else:
+                results = list(disk._read_thread_pool.map(disk._load_chunk_into_memory, ok_keys, paths, objs)) if ok_keys else []
+            if results:
                 note_realized(sum(sz for sz, r in zip(sizes, results) if r is not None), time.monotonic() - t_read)
         except Exception:
             with _lock:
@@ -483,7 +521,7 @@ def promote(engine, lid, rid, keys, budget=None):
                 _pending.pop(rid, None)
                 stats["pf_stale"] += 1
                 to_unpin, stored, stored_bytes = stored, [], 0
-            stats["pf_promoted_keys"] += len(ok_keys) - sum(1 for r in results if r is None)
+            stats["pf_promoted_keys"] += len(results) - sum(1 for r in results if r is None)
             stats["pf_promote_bytes"] += sum(s for s, r in zip(sizes, results) if r is not None)
             stats["pf_promote_ms"] += int((time.monotonic() - t0) * 1e3)
         for key in to_unpin:
@@ -719,6 +757,10 @@ def install_prefetch() -> bool:
             _emit("RLKV: PREFETCH LEVERS ACTIVE -- (a) the hit's disk prefix that fits %.2f of the predicted wait (ahead + 1 over the "
                   "admission rate in the last %.0f s), priced as the rule prices a load (W_S + bytes / R_S); (b) the promotions queued "
                   "ahead charged first; (c) %d promoters by deadline, a late request trimmed or skipped" % (FIT_FRAC, RATE_WINDOW_S, PARALLEL))
+        if READ_BATCH > 0:
+            _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
+                  % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,
+                     "; once its request is admitted it stops before the next batch" if STOP_AT_ADMISSION else ""))
         _start_reporter()
         _installed = True
     else:

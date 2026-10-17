@@ -98,6 +98,8 @@ _RID = re.compile(r"rlkv\d+")
 # T150 (10-09): set by rlkv_prefetch.install_prefetch -- (lookup_id, h_c, h_s) -> a suffix for the decision line (" pf=1" for a
 # request whose hit was prefetched into the CPU tier during its wait), counting where the hit sat at admission. None = off.
 _pf_note = None
+# T170 (10-17): set by rlkv_defer.install_defer -- () -> {field: value} merged into this rank's side-channel record. None = off.
+_publish_extra = None
 
 
 def coin_blocks(spec=None):
@@ -286,6 +288,11 @@ def publish(rank):
     """Worker: write this rank's rates and its recent lookups, atomically."""
     rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": _rates["S"],
            "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "s_ts": _rates_ts["S"], "lookups": _lookups}
+    if _publish_extra is not None:
+        try:
+            rec.update(_publish_extra())              # T170: the worker's unfinished preloads (rlkv_defer), beside the rates
+        except Exception:  # noqa: BLE001 -- an extra field must never break the side channel
+            pass
     p = _path(rank); tmp = "%s.%d.tmp" % (p, os.getpid())
     with open(tmp, "w") as fh:
         json.dump(rec, fh)
