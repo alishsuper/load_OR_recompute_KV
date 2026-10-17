@@ -382,8 +382,9 @@ class Deck(unittest.TestCase):
         and the stored fingerprint fails this test when a slide's text changes without its date being moved."""
         o = f.ORDER
         self.assertEqual(sorted(o), list(range(1, f.DECK_SLIDES + 1)))
-        for new, after in ((24, 4), (25, 11), (26, 13), (27, 22), (28, 26)):     # 10-17: T171/T172's slide right after the window
+        for new, after in ((24, 4), (25, 11), (26, 13), (27, 22), (28, 26), (29, 23)):     # 10-17: T171/T172's slide after the window
             self.assertEqual(o.index(new), o.index(after) + 1, (new, after))
+        self.assertEqual(o[-1], 29)                                              # 10-17: the closing slide closes the deck
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -391,7 +392,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
-        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28))
+        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28, 29))
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-17: T172's split (done / not done) and T171's bound, each value its note's; both verdicts as registered."""
@@ -403,6 +404,21 @@ class Deck(unittest.TestCase):
             self.assertIn(v.replace(",", ""), res, v)
         self.assertIn("OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3)", flat)
         self.assertIn("REFUTES on both models", flat); self.assertIn("**GATE (registered: UB >= 300 ms in both sessions): OPEN on Llama-2**", res)
+
+    def test_slide_29_closes_with_our_proposal_and_three_questions(self):
+        """10-17 (the user: "2. yes"): the closing slide. Only "use the waiting queue to preload" is attributed to Prof. Du; the defer
+        decision is ours; SGLang's timeout is its source's constants; the questions are questions; the pilot's five arms."""
+        flat = self.flat[f.SLIDES[29][0]]
+        self.assertIn("Your suggestion: use the waiting queue to preload. Our extension:", flat)
+        self.assertEqual(flat.count("Your suggestion"), 1)
+        self.assertIn("2 s + 0.1 s per 1,024 tokens", flat)
+        hc = _source_text(f.HICACHE)
+        for v in ("base: float = 2.0", "per_ki_token: float = 0.1", "num_tokens / 1024"):
+            self.assertIn(v, hc, v)
+        self.assertIn("T170: " + f.T170_STATUS, flat)
+        for arm in f.T170_ARMS:
+            self.assertIn(arm, flat)
+        self.assertEqual(sum(q.endswith("?") for q in f.CLOSE_CARDS[2][1]), 3)
 
 
 if __name__ == "__main__":
