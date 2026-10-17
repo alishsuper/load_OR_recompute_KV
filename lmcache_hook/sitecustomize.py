@@ -64,6 +64,14 @@ if os.environ.get("RLKV_PREFETCH_AT_ARRIVAL", "0") == "1":
         rlkv_prefetch.install_prefetch()
     except Exception as exc:  # noqa: BLE001
         print(f"RLKV: PREFETCH install FAILED ({exc!r}); the arm prefetches nothing", flush=True)
+if os.environ.get("RLKV_PREFETCH_DEFER", ""):
+    # T170 (10-17): the measured defer -- installed AFTER the preload (its admission wrap must be the outermost, and the install
+    # refuses without the rule and the preload: a defer with no preload to wait for is not the treatment).
+    try:
+        import rlkv_defer
+        rlkv_defer.install_defer()
+    except Exception as exc:  # noqa: BLE001
+        print(f"RLKV: PREFETCH DEFER install FAILED ({exc!r}); the arm defers nothing", flush=True)
 if int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0") or 0) > 0:
     try:
         import rlkv_lmcache_gate

@@ -109,6 +109,13 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
             (ok if "SCHED RULE ACTIVE" in serve_text else bad)("prefetch under the rule's banner (the rule prices the promoted hit)")
         elif "PREFETCH AT ARRIVAL INERT" in serve_text or pf_sent or pf_prom:
             bad(f"prefetch: INERT banner or counters (pf_sent={pf_sent}, pf_promoted_keys={pf_prom}) in an arm without the ACTIVE banner")
+        # T170 (10-17): the defer -- consulted and deferring under its banner; its counters without the banner are the treatment renamed
+        df_b, df_c, df_r = "PREFETCH DEFER ACTIVE" in serve_text, _pf("df_checked"), _pf("df_deferred_reqs")
+        if df_b:
+            (ok if df_c > 0 and df_r > 0 else bad)(f"the defer: consulted {df_c} times, deferred {df_r} request(s) (both must be > 0)")
+            (ok if pf_b else bad)("the defer under the preload's banner (there is a preload to wait for)")
+        elif "PREFETCH DEFER INERT" in serve_text or df_r:
+            bad(f"the defer: INERT banner or counters (df_deferred_reqs={df_r}) in an arm without the ACTIVE banner")
         last = None
         # 09-05: every process (workers AND the scheduler) prints its own 'gate stats' line and the scheduler's final line is
         # all zeros (lookups run in the workers), so the LAST line under-reported l6 as 'gate_deferred=0'. Aggregate the

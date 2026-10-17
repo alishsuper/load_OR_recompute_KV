@@ -470,10 +470,30 @@ def _judge(arm, text, n, lmcache=False):
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")
+            if "stop_at_admission=1" in text and n >= 300:
+                # T170: a preload read in batches must have been stopped at some admission, or the arm is T150's read renamed
+                stp = _max_counter(text, "pf_stopped") or 0
+                (ok if stp > 0 else fail)(f"preloads stopped at admission: pf_stopped={stp} ({_max_counter(text, 'pf_stopped_keys') or 0} chunks not read)"
+                                          + ("" if stp > 0 else " -- no admission stopped a preload; the arm is not the stop it is named for"))
+            if "PREFETCH DEFER ACTIVE" in text:
+                # T170: the defer must have been consulted at admission and must have deferred, or the arm is the preload renamed
+                dc, dr = _max_counter(text, "df_checked") or 0, _max_counter(text, "df_deferred_reqs") or 0
+                ends = ", ".join(f"{w} {_max_counter(text, 'df_end_' + w) or 0}" for w in ("none", "ready", "bar", "cap", "timeout", "no_estimate", "no_record"))
+                if n >= 300:
+                    (ok if dc > 0 else fail)(f"the defer is consulted at admission: df_checked={dc}"
+                                             + ("" if dc > 0 else " -- no prefetched request reached the admission wrap"))
+                    (ok if dr > 0 else fail)(f"the defer deferred: df_deferred_reqs={dr}, attempts {_max_counter(text, 'df_defer_steps') or 0}; ended: {ends}"
+                                             + ("" if dr > 0 else " -- nothing deferred; the arm is the preload under the defer's name"))
+                dm = _max_counter(text, "df_defer_ms_max") or 0
+                note(f"defer: longest {dm / 1000.0:.2f} s, total {(_max_counter(text, 'df_defer_ms_sum') or 0) / 1000.0:.1f} s, errors {_max_counter(text, 'df_errors') or 0}")
+            elif "PREFETCH DEFER INERT" in text:
+                fail("the defer is INERT: RLKV_PREFETCH_DEFER without the rule and the preload -- the arm is not the treatment it is named for")
         elif "PREFETCH AT ARRIVAL INERT" in text:
             fail("the prefetch is INERT: RLKV_PREFETCH_AT_ARRIVAL=1 without the rule, or nothing wrapped -- the arm is not the treatment it is named for")
         elif pf_sent > 0 or pf_prom > 0:
             fail(f"a CONTROL arm shows prefetch counters (pf_sent={pf_sent}, pf_promoted_keys={pf_prom}): the prefetch is acting under a control's name")
+        if "PREFETCH DEFER ACTIVE" not in text and (_max_counter(text, "df_deferred_reqs") or 0) > 0:
+            fail(f"an arm without the defer's banner shows df_deferred_reqs={_max_counter(text, 'df_deferred_reqs')}: the defer is acting under another name")
         if "LMCACHE SKIP-EXISTING PUT ACTIVE" in text:
             note(f"skip-existing put: {_max_counter(text, 'put_skip_existing') or 0} re-offered chunk(s) NOT written again")
         if "LMCACHE GATED ADMISSION INERT" in text:
