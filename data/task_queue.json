@@ -4038,7 +4038,7 @@
    "eta_end": "Sun 10-18 07:00",
    "machine_hours": 9.0,
    "work_hours": 1.5,
-   "status": "running; x8 idle banked 23:07, x8 light next",
+   "status": "running; 3 of 4 Llama-2 arms banked, y8 idle next",
    "order": 2
   },
   {
