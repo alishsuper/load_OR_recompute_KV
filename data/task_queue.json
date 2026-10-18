@@ -4108,6 +4108,28 @@
    "work_hours": 2.0,
    "status": "queued: launcher waits for T174",
    "order": 3
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T176",
+   "title": "LLAMA-3's FIVE TERMS AT EVERY COLUMN (slide 4.2): slide 4's methods on Llama-3-8B, two GPUs -- the SSD cells (coin, evicted, our copy), the CPU load (T164), the GPU hit (T158)",
+   "why": "The user, 10-18: 'i still want that' -- the full five-term table for Llama-3 beside Llama-2's (slide 4) and Qwen2.5's (slide 4.1).",
+   "notes": "REGISTERED 10-18 (docs/notes/t176_llama3_five_terms_2026-10-18.md): parts A (ssd), B (cpu), C (gpu), sessions e9, f9; busy SSD from T175; runs only if T175's answer check reads CORRECT. About 3.2 TB of writes (part A); B and C disk off.",
+   "passes_if": "a measurement: every cell's mean / P90 / max (the GPU hit mean [95 %]), every arm valid by its method",
+   "fails_if": "no verdict; not run if T175's answer check is not CORRECT",
+   "runner": "scripts/gated_t176_launch.sh (after T175; gate) -> scripts/t176_llama3_ssd.sh / t176_llama3_terms.sh; read: tools/t176_analysis.py lm_e9 lm_f9",
+   "start": "Sun 10-18 23:35",
+   "eta_end": "Tue 10-20 01:00",
+   "machine_hours": 25.0,
+   "work_hours": 3.0,
+   "status": "queued: launcher waits for T175",
+   "order": 4
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
