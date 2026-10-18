@@ -128,6 +128,7 @@ T17XREG = "docs/notes/t171_t172_queue_analyses_2026-10-17.md"        # 10-17: T1
 T17XR = RN + "t171_t172_result_2026-10-17.md"                       # 10-17: T171 gate OPEN Llama-2 / CLOSED Qwen2.5; T172 REFUTES                         # 10-17 12:24: T169 FINISHED, (1) INCONCLUSIVE (2) REFUTES
 T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168, T155b on the fixed copy
 T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
+T170SR = RN + "t170_smoke_result_2026-10-18.md"                   # 10-18 08:09: T170's smoke (the defer works; the reader flagged log noise)
 HICACHE = "docs/analysis/reference_notes/sglang-hicache.md"         # SGLang HiCache's prefetch stop policies, read at source (09-22)
 T155BR = RN + "t155b_result_2026-10-13.md"
 T161AR = RN + "t161a_copy_probe_2026-10-15.md"                  # 10-15: T161 step a, the copy probe (and its HND addendum)
@@ -161,7 +162,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
            "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
-           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE]}
+           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR]}
 # 10-17 (the user: "Reorder and mark them"): each slide keeps its id (the number it was built under); ORDER sets where it appears.
 # Stems, headers and every "slide N" in the text (written as the id token §N, resolved by write()) follow the display number.
 ORDER = [1, 2, 3, 4, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 28, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23, 29]
@@ -181,7 +182,7 @@ UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-17", "47329a6fe6"), 22: ("10-17", "719f6dfd44"), 23: ("10-17", "4a09cc71f5"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-17", "7130b028dc"), 26: ("10-17", "ef4f5f9561"),
-           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-17", "8712d301d4")}
+           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-18", "d1555b7ddc")}
 THIS_WEEK = (24, 25, 26, 27, 28, 29)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1479,7 +1480,7 @@ def fig_28(out):
 # ====================================================================== 29: next steps, and our questions (the closing slide)
 # A draft for the user's review (10-17). Results from t167 / t168 / t171_t172's notes; SGLang's timeout from our 09-22 code read.
 # Attribution: only "use the waiting queue to preload" is Prof. Du's (10-09); the defer decision is our proposal.
-T170_STATUS = "being built; a one-run smoke test before this meeting, the two-session pilot after your feedback"
+T170_STATUS = "built; one smoke arm ran (400 answers, 20 requests deferred, every deferral ended); the two-session pilot after your feedback"   # 10-18 08:09
 CLOSE_CARDS = (("Where we stand, on correct loads", "One rule, reading the drive's state at the hit, ties the better fixed policy on "
                 "each model and beats the other by about three seconds a request (slide §25). On a shared drive it beats both, by about "
                 "1.3 s and 6.5 s a request (slide §27). Every cell of the five-term table is measured (slide §4). The waiting queue: a "
