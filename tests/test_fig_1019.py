@@ -57,10 +57,12 @@ class Deck(unittest.TestCase):
         cls.flat9 = {n[:-4]: _flat(os.path.join(cls.tmp9.name, "svg", n)) for n, _ in f.F9.FIGURES}
 
     def test_every_slide_is_drawn_in_order_as_an_addition_to_the_users_deck(self):
-        self.assertEqual(sorted(f.SLIDES), list(range(1, f.DECK_SLIDES + 1)))
+        self.assertEqual(sorted(f.SLIDES), list(range(1, len(f.SLIDES) + 1)))
+        self.assertEqual(f.DECK_SLIDES, len(f.SLIDES) - len(f.SUB))                   # 10-18: a sub-slide (4.1) is not counted
         self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
+        self.assertEqual([f.ID_OF_STEM[n[:-4]] for n, _ in f.FIGURES], f.ORDER)       # name order is display order (render.sh globs)
         for n, (stem, _) in f.SLIDES.items():
-            self.assertTrue(stem.startswith(f"{f.POS[n]:02d}_"), stem)                 # 10-17: files numbered in display order
+            self.assertTrue(stem.startswith(f"{f.POS[f.SUB.get(n, n)]:02d}_"), stem)  # 10-17: files numbered in display order
             self.assertIn(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem], stem)
             self.assertNotIn("deep waiting", self.flat[stem], stem)
             self.assertNotIn("backlog", self.flat[stem], stem)
@@ -397,8 +399,9 @@ class Deck(unittest.TestCase):
         WEEK; "every slide should contain information when it was updated" -- the header carries the date its text last changed,
         and the stored fingerprint fails this test when a slide's text changes without its date being moved."""
         o = f.ORDER
-        self.assertEqual(sorted(o), list(range(1, f.DECK_SLIDES + 1)))
-        for new, after in ((24, 4), (25, 11), (26, 13), (27, 22), (28, 26), (29, 23)):     # 10-17: T171/T172's slide after the window
+        self.assertEqual(sorted(o), list(range(1, len(f.SLIDES) + 1)))
+        self.assertEqual((f.POS[30], f.POS[24], f.SLIDES[30][0]), ("4.1", 5, "04_roofline_qwen"))   # 10-18: 4.1, nothing renumbered
+        for new, after in ((30, 4), (24, 30), (25, 11), (26, 13), (27, 22), (28, 26), (29, 23)):     # 10-17: T171/T172's slide after the window
             self.assertEqual(o.index(new), o.index(after) + 1, (new, after))
         self.assertEqual(o[-1], 29)                                              # 10-17: the closing slide closes the deck
         for n, (stem, _) in f.SLIDES.items():
@@ -408,7 +411,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
-        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28, 29))
+        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28, 29, 30))
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-17: T172's split (done / not done) and T171's bound, each value its note's; both verdicts as registered."""
@@ -435,6 +438,23 @@ class Deck(unittest.TestCase):
         for arm in f.T170_ARMS:
             self.assertIn(arm, flat)
         self.assertEqual(sum(q.endswith("?") for q in f.CLOSE_CARDS[2][1]), 3)
+
+    def test_slide_4_1_is_qwens_five_terms_from_its_note(self):
+        """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is the note's;
+        the SSD load at one in flight and at B = 8 reads "not measured" -- never a value nobody measured."""
+        flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
+        self.assertIn("slide 4.1 of 29", flat)
+        for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
+                    "**260.4 / 309.0 max 350.0** (5989)", "**1.79 / 2.12 max 2.53** (182)", "**1.78 / 2.08 max 2.31** (182)",
+                    "**3.36 / 4.67 max 10.62** (1308)"):
+            self.assertIn(row, note, row)
+        for sv in ("219 / 222", "260 / 306", "260 / 309", "309 / 323", "21.0 / 23.4", "2.2x · max 35.1", "21.2 / 24.1", "2.3x · max 36.5",
+                   "5.95 / 5.97", "1.4x · max 9.25", "5.94 / 6.07", "34", "saves 224 (T149)", "15 [12, 19], both loads",
+                   "saves 242-248 (T159, T158), four sessions", "50 [43, 57]", "1.79 / 2.12", "4.22 / 6.30", "4.36 / 6.47", "3.36 / 4.67",
+                   "max 10.62", "0.06 + 9.8", "on a quiet drive the rule loads every hit"):
+            self.assertIn(sv, flat, sv)
+        self.assertEqual(flat.count("not measured"), 3)
+        self.assertEqual([i for i, v in enumerate(f.Q_SSD) if v is None], [0, 1, 4])
 
 
 if __name__ == "__main__":
