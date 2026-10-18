@@ -6,11 +6,11 @@
 # No hook of ours on PYTHONPATH, no drive writes. Registered in docs/notes/t162_output_check_2026-10-15.md; reader
 # tools/t162_output_check.py compare.
 #
-#   usage: scripts/t162_output_check.sh <qwen|llama> [fix]
+#   usage: scripts/t162_output_check.sh <qwen|llama|llama3> [fix]
 # T163 (10-15): with "fix", engine A also carries the fused-copy fix (PYTHONPATH=lmcache_hook RLKV_FUSED_COPY_FIX=1 -- sitecustomize
 # installs only the fix and the always-on eviction crash guard, which touches the disk tier this check does not use); both
 # engines run again, outputs suffixed _fix. Registered in docs/notes/t163_fused_copy_fix_2026-10-15.md.
-PHASE=${1:?qwen|llama}; FIX=${2:-}
+PHASE=${1:?qwen|llama|llama3}; FIX=${2:-}
 case "$FIX" in ""|fix) ;; *) echo "the second argument is fix or nothing"; exit 2;; esac
 SUF=$( [ "$FIX" = fix ] && echo _fix )
 cd /home/alisher/RL_KV || exit 1
@@ -20,7 +20,10 @@ V='vllm '   # split literal: this file must not read as an engine to any pgrep i
 case "$PHASE" in
   qwen)  MODEL=Qwen/Qwen2.5-7B-Instruct; TP=1; KV_BYTES=3758096384; GPUS=0; WL=data/workload/hiloc4800/requests.jsonl;;
   llama) MODEL=$PWD/models/llama-2-7b-hf; TP=2; KV_BYTES=17179869184; GPUS=0,1; WL=data/workload/hiloc4800L/requests.jsonl;;
-  *) echo "phase must be qwen or llama"; exit 2;;
+  # T175 (10-18): Llama-3-8B as T142 ran it (TP=2, 4 GiB of KV per GPU = 65,536 tokens; its own tokenized workload) -- the fix was
+  # checked on Llama-2 and Qwen2.5 only (T163); this checks it on Llama-3's GQA layout before T175 times its loads
+  llama3) MODEL=$PWD/models/llama-3-8b-hf; TP=2; KV_BYTES=4294967296; GPUS=0,1; WL=data/workload/hiloc4800T3L/requests.jsonl;;
+  *) echo "phase must be qwen, llama or llama3"; exit 2;;
 esac
 PORT=8056
 say "start: $MODEL TP=$TP on GPU(s) $GPUS"
