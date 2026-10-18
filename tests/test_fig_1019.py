@@ -62,7 +62,7 @@ class Deck(unittest.TestCase):
         self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
         self.assertEqual([f.ID_OF_STEM[n[:-4]] for n, _ in f.FIGURES], f.ORDER)       # name order is display order (render.sh globs)
         for n, (stem, _) in f.SLIDES.items():
-            self.assertTrue(stem.startswith(f"{f.POS[f.SUB.get(n, n)]:02d}_"), stem)  # 10-17: files numbered in display order
+            self.assertTrue(stem.startswith(f"{f.POS[f.SUB[n][0] if n in f.SUB else n]:02d}_"), stem)  # 10-17: files numbered in display order
             self.assertIn(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem], stem)
             self.assertNotIn("deep waiting", self.flat[stem], stem)
             self.assertNotIn("backlog", self.flat[stem], stem)
@@ -400,8 +400,9 @@ class Deck(unittest.TestCase):
         and the stored fingerprint fails this test when a slide's text changes without its date being moved."""
         o = f.ORDER
         self.assertEqual(sorted(o), list(range(1, len(f.SLIDES) + 1)))
-        self.assertEqual((f.POS[30], f.POS[24], f.SLIDES[30][0]), ("4.1", 5, "04_roofline_qwen"))   # 10-18: 4.1, nothing renumbered
-        for new, after in ((30, 4), (24, 30), (25, 11), (26, 13), (27, 22), (28, 26), (29, 23)):     # 10-17: T171/T172's slide after the window
+        self.assertEqual((f.POS[30], f.POS[31], f.POS[24]), ("4.1", "4.3", 5))              # 10-18: 4.1, 4.3 (4.2 = T176), nothing renumbered
+        self.assertEqual((f.SLIDES[30][0], f.SLIDES[31][0]), ("04_roofline_1_qwen", "04_roofline_3_three_models"))
+        for new, after in ((30, 4), (31, 30), (24, 31), (25, 11), (26, 13), (27, 22), (28, 26), (29, 23)):     # 10-17: T171/T172's slide after the window
             self.assertEqual(o.index(new), o.index(after) + 1, (new, after))
         self.assertEqual(o[-1], 29)                                              # 10-17: the closing slide closes the deck
         for n, (stem, _) in f.SLIDES.items():
@@ -411,7 +412,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
-        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28, 29, 30))
+        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28, 29, 30, 31))
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-17: T172's split (done / not done) and T171's bound, each value its note's; both verdicts as registered."""
@@ -459,6 +460,17 @@ class Deck(unittest.TestCase):
             self.assertIn(row, _source_text(f.T174R), row)
         self.assertIn("20.6 / 21.3", flat); self.assertIn("2.2x · max 24.8", flat); self.assertIn("20.5 / 21.1", flat)
         self.assertIn("**21.0 / 23.4 max 40.7 (544)**", _source_text(f.T174R)); self.assertIn("2.2x · max 40.7", flat)
+
+    def test_slide_4_3_is_the_three_models_from_t175s_note(self):
+        """10-18 23:14 (the user: "add the three-models slide after T175"): every cell of the three rows is T175's note's table; the
+        verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
+        flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R)
+        self.assertIn("slide 4.3 of 29", flat)
+        for row in f.M3_ROWS:
+            for v in (row[0], row[2], row[3][0], row[3][1], row[3][2], row[4], row[5][0], row[5][1], row[6]):
+                self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
+        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("CONFIRMS on Llama-3", flat)
+        self.assertIn("Llama-2 and Llama-3 share the two GPUs", flat); self.assertIn("not a GPU-count effect", flat)
 
 
 if __name__ == "__main__":

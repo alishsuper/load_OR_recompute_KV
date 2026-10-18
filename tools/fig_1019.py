@@ -88,7 +88,10 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           29: ("29_next_steps_and_questions", "next steps, and our questions"),
           # 10-18 (the user: "can we add one figure for qwen showing all these five terms. let's call it 4.1"): slide 4 for Qwen2.5,
           # numbered 4.1 -- a sub-slide keeps its parent's number (SUB), so no later slide is renumbered.
-          30: ("30_qwen", "the five terms, Qwen2.5")}
+          30: ("30_qwen", "the five terms, Qwen2.5"),
+          # 10-18 23:14 (the user: "add the three-models slide after T175"): slide 4.3 -- the SSD load against recompute on the three
+          # models, one method; 4.2 is Llama-3's five terms (T176, to come).
+          31: ("31_three_models", "three models, two paths")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -131,6 +134,7 @@ T17XREG = "docs/notes/t171_t172_queue_analyses_2026-10-17.md"        # 10-17: T1
 T17XR = RN + "t171_t172_result_2026-10-17.md"                       # 10-17: T171 gate OPEN Llama-2 / CLOSED Qwen2.5; T172 REFUTES                         # 10-17 12:24: T169 FINISHED, (1) INCONCLUSIVE (2) REFUTES
 T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168, T155b on the fixed copy
 T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
+T175R = RN + "t175_result_2026-10-18.md"                          # 10-18 23:14: T175, the Llama-3 control (CONFIRMS)
 T174R = RN + "t174_result_2026-10-18.md"                          # 10-18: T174, Qwen2.5 SSD idle / light / B = 8 (per cell)
 Q41 = RN + "slide4_1_qwen_cells_2026-10-18.md"                       # 10-18: slide 4.1's cells, read and sourced
 T170SR = RN + "t170_smoke_result_2026-10-18.md"                   # 10-18 08:09: T170's smoke (the defer works; the reader flagged log noise)
@@ -144,7 +148,7 @@ T167REG = "docs/notes/t167_rule_fixed_copy_2026-10-15.md"           # 10-15: T16
 T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 15:02: T167 FINISHED, both models
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
-SUB = {30: 4}                                    # 10-18: sub-slide id -> its parent's id (slide 4.1 follows slide 4)
+SUB = {30: (4, 1), 31: (4, 3)}                   # 10-18: sub-slide id -> (its parent's id, its number): 4.1, 4.3 (4.2 = T176's table)
 DECK_SLIDES = len(SLIDES) - len(SUB)             # the numbered slides; "slide 4.1 of 29"
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH, T166R],
@@ -169,21 +173,21 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
            "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR],
-           "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF]}
+           "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
+           "31_three_models": [T175R, T166R, T173R, T167R, T168R]}
 # 10-17 (the user: "Reorder and mark them"): each slide keeps its id (the number it was built under); ORDER sets where it appears.
 # Stems, headers and every "slide N" in the text (written as the id token §N, resolved by write()) follow the display number.
-ORDER = [1, 2, 3, 4, 30, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 28, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23, 29]
+ORDER = [1, 2, 3, 4, 30, 31, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 28, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23, 29]
 POS, _subs = {}, {}
-for _i in ORDER:                                  # a numbered slide counts on; a sub-slide reads <parent>.<k> (10-18: 4.1)
+for _i in ORDER:                                  # a numbered slide counts on; a sub-slide reads <parent>.<k> (10-18: 4.1, 4.3)
     if _i in SUB:
-        _subs[SUB[_i]] = _subs.get(SUB[_i], 0) + 1
-        POS[_i] = f"{POS[SUB[_i]]}.{_subs[SUB[_i]]}"
+        POS[_i] = f"{POS[SUB[_i][0]]}.{SUB[_i][1]}"
     else:
         POS[_i] = len([j for j in POS if j not in SUB]) + 1
 assert sorted(ORDER) == sorted(SLIDES), "ORDER must place every slide exactly once"
 _ID_OF = {SLIDES[i][0]: i for i in SLIDES}
 SLIDES = {i: (f"{POS[i]:02d}_" + SLIDES[i][0][3:], SLIDES[i][1]) for i in SLIDES if i not in SUB} | \
-         {i: (f"{POS[SUB[i]]:02d}_" + SLIDES[SUB[i]][0][3:] + "_" + SLIDES[i][0][3:], SLIDES[i][1]) for i in SUB}   # 04_roofline_qwen
+         {i: (f"{POS[SUB[i][0]]:02d}_" + SLIDES[SUB[i][0]][0][3:] + f"_{SUB[i][1]}_" + SLIDES[i][0][3:], SLIDES[i][1]) for i in SUB}   # 04_roofline_1_qwen: byte order = display order
 SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
@@ -196,8 +200,8 @@ UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-17", "47329a6fe6"), 22: ("10-17", "719f6dfd44"), 23: ("10-17", "4a09cc71f5"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-17", "7130b028dc"), 26: ("10-17", "ef4f5f9561"),
-           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-18", "2bb08df91a"), 30: ("10-18", "5aa5e17cb9")}
-THIS_WEEK = (24, 25, 26, 27, 28, 29, 30)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-18", "2bb08df91a"), 30: ("10-18", "5aa5e17cb9"), 31: ("10-18", "4b1a3ace9e")}
+THIS_WEEK = (24, 25, 26, 27, 28, 29, 30, 31)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -1615,12 +1619,62 @@ def fig_30(out):
     write(s, out)
 
 
+# ====================================================================== 4.3 (id 31): three models, two paths (10-18, T175)
+# results/notes/t175_result_2026-10-18.md, its "three models, one method" table: the busy load, the same kind of arms, the same reader.
+M3_ROWS = (("Llama-2-7B", "2 (TP = 2)", "512 KB", ("688 / 1,510", "max 2,186", "8.0x of 85.9"), "275 / 309",
+            ("+1,029 [+294, +1,764]", "+1,785 [+1,039, +2,531]"), "recompute, by 1.0-1.8 s", RED),
+           ("Llama-3-8B", "2 (TP = 2)", "128 KB", ("68.1 / 148.7", "max 199.9", "3.2x of 21.5"), "262 / 281",
+            ("-1,136 [-1,510, -762]", "-1,031 [-1,420, -642]"), "load, by 1.0-1.1 s", GREEN),
+           ("Qwen2.5-7B", "1 (TP = 1)", "57 KB", ("21.0 / 23.4", "max 35.1", "2.2x of 9.4"), "258 / 274",
+            ("-1,262 [-1,630, -895]", "-1,214 [-1,580, -847]"), "load, by 1.2-1.3 s", GREEN))
+M3_CARDS = (("What flips it: the bytes, not the GPUs", "Llama-2 and Llama-3 share the two GPUs, the GPU cache, the drive and the load; "
+             "Llama-3's KV per token is a quarter of Llama-2's, and the faster path flips from recompute to load. Qwen2.5's flip (one GPU) "
+             "is therefore not a GPU-count effect. The answer check on Llama-3 read CORRECT first: our copy is verified on all three.", BLUE),
+            ("What the drive does", "Per token the SSD load reads 688, 68 and 21 us for 512, 128 and 57 KB: about 10x between Llama-2 and "
+             "Llama-3 for 4x the bytes, because Llama-2's two ranks congest the drive at the busy load (8.0x its floor) where Llama-3's "
+             "(3.2x) and Qwen2.5's (2.2x) do not. T142 had read the Llama-3 gap with the page cache on and LMCache's copy; clean, it holds.", AMBER),
+            ("What it means for the rule", "No fixed policy is right across models: never-load is the better one on Llama-2, loading on "
+             "Llama-3 and Qwen2.5 (on a quiet drive). The rule reads the drive at the hit and ties the better policy on each model it "
+             "was run on (slide §25); on Llama-3 it is run next at two loads (T177) and on a shared drive (T178).", GREEN))
+
+
+def fig_31(out):
+    s = Svg("Slide §31: three models, two paths -- the SSD load against recompute per token at the busy load on Llama-2, Llama-3 and "
+            "Qwen2.5, from the same kind of arms read by the same code, with the per-request difference loaded minus recomputed in two "
+            "sessions each; the faster path flips with the model's KV bytes per token, on the same two GPUs")
+    shead(s, 31, "Three models, two paths: which one is faster depends on the model",
+          "The busy load, B = 4, 1,000 requests, the coin at 0.5 per hit, the page cache evicted, our copy. Per token, mean / P90; d per request, two sessions.")
+    cols = ((40, "MODEL"), (190, "GPUS"), (290, "KV / TOKEN"), (410, "SSD LOAD, US/TOKEN"), (610, "RECOMPUTE"), (730, "D = LOADED - RECOMPUTED, MS"), (1060, "THE FASTER PATH"))
+    for x, name in cols:
+        label(s, x, 126, name, MUTED, size=10, right=1240)
+    s.line(40, 136, 1240, 136, GRID, 1)
+    for i, (model, gpus, kv, ssd, rec, d, win, c) in enumerate(M3_ROWS):
+        y = 166 + i * 74
+        fit(s, 40, y, model, 15, right=186, fill=INK, weight="bold"); fit(s, 190, y, gpus, 13, right=286, fill=INK); fit(s, 290, y, kv, 13, right=386, fill=INK)
+        fit(s, 410, y, ssd[0], 15, right=606, fill=INK, weight="bold"); fit(s, 410, y + 18, ssd[1] + " · " + ssd[2], 11, right=606, fill=MUTED)
+        fit(s, 610, y, rec, 15, right=726, fill=INK, weight="bold")
+        fit(s, 730, y, d[0], 13, right=1056, fill=c, weight="bold"); fit(s, 730, y + 18, d[1], 13, right=1056, fill=c, weight="bold")
+        fit(s, 1060, y, win, 14, right=1240, fill=c, weight="bold")
+        s.line(40, y + 34, 1240, y + 34, GRID, 0.8)
+    fit(s, 40, 392, "SSD load: LMCache's own per-request load from the drive, hits with no CPU part. Recompute: the rule's price at each decision. Floors: KV bytes over the drive's sequential read.",
+        11, right=1240, fill=MUTED)
+    fit(s, 40, 408, "d: mean TTFT, loaded minus recomputed, on hits with SSD chunks, 95 % interval (T142's measure). T175's bar: wholly below zero in both sessions = loading faster: CONFIRMS on Llama-3.",
+        11, right=1240, fill=MUTED)
+    for k, (name, text, c) in enumerate(M3_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 428, 392, 206, c, tint=0.06)
+        fit(s, x0 + 18, 454, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 478, wrap(_resolve(text), 11, 360), size=11, lh=17, right=x0 + 384)
+    takeaway(s, "Same drive, same load, same two GPUs: the faster path flips with the model's KV bytes per token. The rule reads the state, not the model.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
-              (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30)])
+              (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
