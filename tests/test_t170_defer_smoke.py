@@ -55,6 +55,15 @@ GOOD = ("RLKV: SCHED RULE ACTIVE -- x\nRLKV: PREFETCH AT ARRIVAL ACTIVE -- x\nRL
         "RLKV-DEC req=rlkv000002 L=1 cut=0 class=recompute pf=1 defer_ms=300 defers=12 defer_end=bar admit_ms=5100\n"
         "RLKV-DEC req=rlkv000003 L=1 cut=0 class=cpu pf=1 defer_ms=0 defers=0 defer_end=none admit_ms=4000\n")
 RES = [{"error": None, "ttft": 7.5} for _ in range(400)]
+# 10-18 (the amendment before the re-run): what the first smoke's log carried -- one of ours, vLLM's own, and two of our reporter
+# threads printing at once (the second's frames land after the next traceback header)
+OURS_TB = ('Exception ignored in atexit callback: <function _start_reporter.<locals>.<lambda> at 0x7f>\nTraceback (most recent call last):\n'
+           '  File "/home/alisher/RL_KV/lmcache_hook/rlkv_defer.py", line 317, in <lambda>\nValueError: I/O operation on closed file.\n')
+VLLM_TB = ('(APIServer pid=1) ERROR 10-18 08:08:27 [async_llm.py:724] Traceback (most recent call last):\n'
+           '(APIServer pid=1) ERROR 10-18 08:08:27 [async_llm.py:724] vllm.v1.engine.exceptions.EngineDeadError: EngineCore encountered an issue.\n')
+INTERLEAVED = ('Exception in thread rlkv-prefetch-stats:\nTraceback (most recent call last):\n  File "/usr/lib/python3.12/threading.py", line 1073\n'
+               'Exception in thread rlkv-defer-stats:\nTraceback (most recent call last):\n  File "/home/alisher/RL_KV/lmcache_hook/rlkv_prefetch.py", line 659\n'
+               '  File "/home/alisher/RL_KV/lmcache_hook/rlkv_defer.py", line 315\n')
 
 
 class TheReader(unittest.TestCase):
@@ -69,12 +78,20 @@ class TheReader(unittest.TestCase):
                                   (GOOD.replace("defers=40", "defers=0").replace("defers=12", "defers=0"), RES, "no request was deferred"),
                                   (GOOD.replace("defer_end=ready", "defer_end=none"), RES, "has no ending"),
                                   (GOOD.replace("pf_stopped=3", "pf_stopped=0"), RES, "pf_stopped=0"),
-                                  (GOOD + "RLKV-DEFER failed: KeyError('x')\n", RES, "RLKV-DEFER failed")):
+                                  (GOOD + "RLKV-DEFER failed: KeyError('x')\n", RES, "RLKV-DEFER failed"),
+                                  (GOOD + OURS_TB, RES, "1 traceback(s) through our hook code")):
             works, bad, _ = T.check(text, res)
             self.assertFalse(works, needle); self.assertTrue(any(needle in b for b in bad), (needle, bad))
 
     def test_the_registration_is_dated(self):
         self.assertTrue(T.REGISTRATION.startswith("2026-10-17, before any arm ran"))
+        self.assertIn("AMENDED 2026-10-18, before the re-run (session s1", T.REGISTRATION)
+
+    def test_vllms_own_tracebacks_are_reported_ours_fail_and_interleaved_printers_count_as_ours(self):
+        self.assertEqual(T.tracebacks(VLLM_TB), (0, 1)); self.assertEqual(T.tracebacks(OURS_TB), (1, 0))
+        self.assertEqual(T.tracebacks(INTERLEAVED), (2, 0))
+        works, bad, rep = T.check(GOOD + VLLM_TB * 4, RES)
+        self.assertTrue(works, bad); self.assertEqual((rep["tb_ours"], rep["tb_vllm"]), (0, 4))
 
 
 class TheLauncher(unittest.TestCase):
@@ -88,6 +105,18 @@ class TheLauncher(unittest.TestCase):
         self.assertIn('for SESSION in "llama s0 0 forward"; do', t); self.assertIn('bash "$RUNNER" "$PHASE" "$SFX" "$ORDER"', t)
         self.assertIn("for A in lm_s0ld_s8b4; do", t); self.assertIn("tools/t170_smoke.py lm_s0", t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
+
+    def test_the_re_run_after_t170_no_merge_session_s1(self):
+        t = _read("scripts/gated_t170b_launch.sh")
+        self.assertIn('until grep -qE "=== T170 (FINISHED|NOT RUN)" logs/t170_launch.log', t)
+        self.assertLess(t.index("=== T170 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
+        self.assertNotIn("git merge", t); self.assertNotIn("lm_s0", t)
+        self.assertIn('for SESSION in "llama s1 0 forward"; do', t); self.assertIn("for A in lm_s1ld_s8b4; do", t)
+        self.assertIn("tools/t170_smoke.py lm_s1", t); self.assertIn("=== T170b FINISHED", t)
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts/gated_t170b_launch.sh")]).returncode, 0)
+        n = _read(NOTE)
+        self.assertIn("## Amendment 2026-10-18, before the smoke's re-run (session s1; no arm of it had run)", n)
+        self.assertEqual(RO.banked_before(NOTE, ["results/prefetch_ceiling/lm_s1ld_s8b4.json"]), [])
 
     def test_the_registration_precedes_the_arm(self):
         n = _read(NOTE)

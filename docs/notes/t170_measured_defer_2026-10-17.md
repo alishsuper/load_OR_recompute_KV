@@ -64,3 +64,19 @@ defer against the fixed timeout, CONFIRMS if below -300 ms in both sessions -- t
 constant". Reported: P95 and the worst deferral, the defer / load / recompute mix, the share of hits resident at admission.
 Expectation, stated before: (1) is unlikely -- T171's room was measured on always-load arms 2.1 s behind never-load, and the
 earlier preload pilots under the rule were 0.3 to 0.9 s behind it on LMCache's copy; (2) is the comparison that matters.
+
+## Amendment 2026-10-18, before the smoke's re-run (session s1; no arm of it had run)
+
+The user, 10-18: "yes, fix the log noise and re-run the smoke". The first smoke (`lm_s0ld_s8b4`) read FAILS on its last check alone:
+10 `Traceback` lines, none in the defer's path (results/notes/t170_smoke_result_2026-10-18.md). Six came from our stats printers
+(the rule's, the preload's, the defer's) writing into an already-closed stdout; four were vLLM's own (its usage-stats thread, two
+import warnings, the EngineDeadError of the SIGTERM teardown). Before the re-run:
+
+- **The fix.** The printers of rlkv_sched_rule, rlkv_prefetch, rlkv_defer and rlkv_lmcache_gate drop a line when stdout is closed
+  (tests/test_rlkv_defer.py `ThePrintersSurviveAClosedStdout`: each printer, and a real-install process that closes stdout before
+  exit; both fail on the unfixed code).
+- **The reader** (`tools/t170_smoke.py`, AMENDED): a traceback fails the smoke when it passes through our hook code (lmcache_hook/
+  in its frames, or raised in one of our rlkv-* threads); vLLM's own are counted and reported, not judged. Read on the first smoke it
+  gives 6 ours and 4 vLLM's, and still FAILS -- that verdict stands.
+- **The re-run:** the same arm design under a new session name, `lm_s1ld_s8b4` (launcher `scripts/gated_t170b_launch.sh`), read by
+  `tools/t170_smoke.py lm_s1`. Still no verdict on the treatment.

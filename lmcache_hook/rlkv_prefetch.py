@@ -124,7 +124,10 @@ _installed = False
 
 
 def _emit(msg):
-    print(msg, flush=True)
+    try:
+        print(msg, flush=True)
+    except (ValueError, OSError):  # T170 (10-18): stdout already closed -- a helper process at start-up, or interpreter exit
+        pass
 
 
 def budget_bytes(tier_gb=None, frac=None):

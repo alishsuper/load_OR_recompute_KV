@@ -320,6 +320,34 @@ class ContractsOnTheRealClasses(unittest.TestCase):
         self.assertNotIn("DEFER", r.stdout); self.assertIn("PREFETCH AT ARRIVAL ACTIVE", r.stdout)
 
 
+class ThePrintersSurviveAClosedStdout(unittest.TestCase):
+    """10-18 (the user: "yes, fix the log noise and re-run the smoke"): T170's smoke log carried 6 tracebacks from our stats printers --
+    the rule's, the preload's and the defer's reporter threads and atexit callbacks printing into an already-closed stdout (a helper
+    process at start-up, the interpreter at exit). Each printer now drops the line instead."""
+
+    def test_each_printer_drops_a_line_into_a_closed_stdout(self):
+        import rlkv_lmcache_gate as G
+        closed = io.StringIO(); closed.close()
+        saved = G._log; G._log = None
+        try:
+            with contextlib.redirect_stdout(closed):
+                for m in (D, P, S, G):
+                    m._emit("RLKV-TEST a line nobody reads")              # must not raise
+        finally:
+            G._log = saved
+
+    @unittest.skipUnless(HAVE_LM, "no lmcache venv")
+    def test_no_traceback_from_our_hooks_when_stdout_closes_before_exit(self):
+        code = ("import sys, threading, time\n"
+                "import rlkv_defer as D, rlkv_prefetch as P, rlkv_sched_rule as S\n"
+                "sys.stdout.close()\n"
+                "time.sleep(0.3)\n")                                  # the reporters tick (period 0.1 s), then atexit runs
+        env = dict(FULL, RLKV_SCHED_DIR=tempfile.mkdtemp(), RLKV_SCHED_STATS_PERIOD_S="0.1")
+        r = _run_lm(code, env)
+        self.assertNotIn("lmcache_hook", r.stderr, r.stderr[-2000:])
+        self.assertNotIn("I/O operation on closed file", r.stderr, r.stderr[-2000:])
+
+
 class TheEffectGateAndTheVerdict(unittest.TestCase):
     HEAD = TP.TheEffectGate.HEAD + "RLKV: PREFETCH AT ARRIVAL ACTIVE -- x\n"
     BATCH = "RLKV: PREFETCH READ BATCHES ACTIVE k=2 stop_at_admission=1 -- x\n"

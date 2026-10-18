@@ -409,7 +409,10 @@ def _emit(msg: str) -> None:
             return
     except Exception:  # noqa: BLE001
         pass
-    print(msg, flush=True)
+    try:
+        print(msg, flush=True)
+    except (ValueError, OSError):  # T170 (10-18): stdout already closed -- a helper process at start-up, or interpreter exit
+        pass
 
 
 def _note_service(nbytes: int, dt: float) -> None:
