@@ -453,8 +453,9 @@ class Deck(unittest.TestCase):
                    "saves 242-248 (T159, T158), four sessions", "50 [43, 57]", "1.79 / 2.12", "4.22 / 6.30", "4.36 / 6.47", "3.36 / 4.67",
                    "max 10.62", "0.06 + 9.8", "on a quiet drive the rule loads every hit"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual(flat.count("not measured"), 3)
-        self.assertEqual([i for i, v in enumerate(f.Q_SSD) if v is None], [0, 1, 4])
+        self.assertEqual(flat.count("not measured"), 2)                     # 10-18 17:16: B = 8 filled by T174
+        self.assertEqual([i for i, v in enumerate(f.Q_SSD) if v is None], [0, 1])
+        self.assertIn("**21.0 / 23.4 max 40.7 (544)**", _source_text(f.T174R)); self.assertIn("2.2x · max 40.7", flat)
 
 
 if __name__ == "__main__":
