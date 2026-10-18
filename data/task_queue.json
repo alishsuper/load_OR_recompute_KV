@@ -4081,11 +4081,12 @@
    "fails_if": "no verdict; an arm is void if T173's checks fail",
    "runner": "scripts/gated_t174_launch.sh (after T170b; gate) -> scripts/t174_qwen_ssd.sh qwen x9|y9; read: tools/t174_analysis.py lm_x9 lm_y9",
    "start": "Sun 10-18 12:20",
-   "eta_end": "Sun 10-18 20:35",
+   "eta_end": "Sun 10-18 20:37",
    "machine_hours": 8.0,
    "work_hours": 1.0,
-   "status": "running 10-18 12:18: x9 idle first",
-   "order": 2
+   "status": "done 10-18 20:37; Qwen SSD flat: 20.6/20.5/21.0 us/token",
+   "order": 2,
+   "result": "results/notes/t174_result_2026-10-18.md: Qwen2.5's SSD load on our copy, long hits, both sessions, every arm valid -- idle 20.6 / 21.3 max 24.8, light 20.5 / 21.1 max 24.0, B = 8 21.0 / 23.4 max 40.7 us per token; flat across all five columns (2.2x its floor), unlike Llama-2's. Slide 4.1 has no 'not measured' cell."
   },
   {
    "priority": "P1",
@@ -4106,8 +4107,8 @@
    "eta_end": "Sun 10-18 23:35",
    "machine_hours": 3.0,
    "work_hours": 2.0,
-   "status": "queued: launcher waits for T174",
-   "order": 3
+   "status": "running 10-18 21:08: gate passed, answer check on Llama-3",
+   "order": 2
   },
   {
    "priority": "P1",
@@ -4129,7 +4130,7 @@
    "machine_hours": 25.0,
    "work_hours": 3.0,
    "status": "queued: launcher waits for T175",
-   "order": 4
+   "order": 3
   },
   {
    "priority": "P1",
@@ -4151,7 +4152,7 @@
    "machine_hours": 10.0,
    "work_hours": 1.0,
    "status": "queued: launcher waits for T176",
-   "order": 5
+   "order": 4
   },
   {
    "priority": "P1",
@@ -4173,7 +4174,7 @@
    "machine_hours": 7.0,
    "work_hours": 1.0,
    "status": "queued: launcher waits for T177",
-   "order": 6
+   "order": 5
   },
   {
    "priority": "P1",
@@ -4195,7 +4196,7 @@
    "machine_hours": 4.0,
    "work_hours": 1.0,
    "status": "queued: launcher waits for T178",
-   "order": 7
+   "order": 6
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

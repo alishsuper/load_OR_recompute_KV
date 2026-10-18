@@ -124,6 +124,7 @@
   "T162": "failed",
   "T163": "passed",
   "T173": "measured",
-  "T170": "built"
+  "T170": "built",
+  "T174": "measured"
  }
 }
