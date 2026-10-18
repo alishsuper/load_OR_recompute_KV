@@ -4058,12 +4058,12 @@
    "fails_if": "the smoke: any of those missing; no verdict on the treatment",
    "runner": "scripts/gated_t170_launch.sh (after T173; merges t170-defer at the quiet point; gate) -> scripts/t170_defer_smoke.sh llama s0; read: tools/t170_smoke.py lm_s0; re-run 10-18: scripts/gated_t170b_launch.sh -> lm_s1ld_s8b4, read tools/t170_smoke.py lm_s1 (amended)",
    "start": "Sun 10-18 10:55",
-   "eta_end": "Sun 10-18 12:20",
+   "eta_end": "Sun 10-18 11:58",
    "machine_hours": 1.5,
    "work_hours": 4.0,
-   "status": "running: smoke re-run (s1) after the printer fix",
+   "status": "done 10-18 11:58: re-run (s1) WORKS; pilot after 10-26",
    "order": 2,
-   "result": "results/notes/t170_smoke_result_2026-10-18.md: one smoke arm (lm_s0ld_s8b4), 400 answers, 20 requests deferred, every deferral ended (ready 8, cap 12), 119 preloads stopped at admission; effect gate and arm verdict PASS. The registered reader read FAILS on 10 Traceback lines, all start-up / shutdown noise, none in the defer's path. No verdict on the treatment; the five-arm pilot waits for the 10-26 meeting."
+   "result": "results/notes/t170_smoke_result_2026-10-18.md: the first smoke (s0) read FAILS on log noise only; after the printers' fix and the reader's amendment (both before s1) the re-run lm_s1ld_s8b4 reads WORKS -- 400 answers, 32 requests deferred, every deferral ended, 132 preloads stopped at admission, no traceback through our code. No verdict on the treatment; the five-arm pilot waits for the 10-26 meeting."
   },
   {
    "priority": "P1",
@@ -4084,8 +4084,8 @@
    "eta_end": "Sun 10-18 20:35",
    "machine_hours": 8.0,
    "work_hours": 1.0,
-   "status": "queued: launcher waits for T170b (the smoke re-run)",
-   "order": 3
+   "status": "running 10-18 12:18: x9 idle first",
+   "order": 2
   },
   {
    "priority": "P1",
@@ -4107,7 +4107,7 @@
    "machine_hours": 3.0,
    "work_hours": 2.0,
    "status": "queued: launcher waits for T174",
-   "order": 4
+   "order": 3
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
