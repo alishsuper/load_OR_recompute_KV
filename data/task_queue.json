@@ -4058,11 +4058,12 @@
    "fails_if": "the smoke: any of those missing; no verdict on the treatment",
    "runner": "scripts/gated_t170_launch.sh (after T173; merges t170-defer at the quiet point; gate) -> scripts/t170_defer_smoke.sh llama s0; read: tools/t170_smoke.py lm_s0",
    "start": "Sun 10-18 07:29",
-   "eta_end": "Sun 10-18 08:40",
+   "eta_end": "Sun 10-18 08:09",
    "machine_hours": 1.5,
    "work_hours": 4.0,
-   "status": "running 10-18 07:29: gate passed, smoke arm in cool-down",
-   "order": 2
+   "status": "done 10-18 08:09: defer works; reader FAIL on log noise",
+   "order": 2,
+   "result": "results/notes/t170_smoke_result_2026-10-18.md: one smoke arm (lm_s0ld_s8b4), 400 answers, 20 requests deferred, every deferral ended (ready 8, cap 12), 119 preloads stopped at admission; effect gate and arm verdict PASS. The registered reader read FAILS on 10 Traceback lines, all start-up / shutdown noise, none in the defer's path. No verdict on the treatment; the five-arm pilot waits for the 10-26 meeting."
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
