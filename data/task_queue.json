@@ -4130,6 +4130,72 @@
    "work_hours": 3.0,
    "status": "queued: launcher waits for T175",
    "order": 4
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T177",
+   "title": "THE RULE AGAINST NEVER-LOAD AND LMCACHE AS SHIPPED ON LLAMA-3, BUSY AND OVERLOADED (T167's design, slide 25, on Llama-2's two GPUs)",
+   "why": "Llama-3 is the third model for the main comparison; whether its better fixed policy flips with load. The user, 10-18: 'lets queue all four of them'.",
+   "notes": "REGISTERED 10-18 (docs/notes/t177_t179_llama3_2026-10-18.md); runs only if T175's answer check on Llama-3 reads CORRECT.",
+   "passes_if": "(1) per load: the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
+   "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
+   "runner": "scripts/gated_t177_launch.sh (after T176; T175's answer check CORRECT; gate) -> scripts/t177_llama3_rule.sh llama3 g9|h9; read: tools/t177_analysis.py lm_g9 lm_h9",
+   "start": "Tue 10-20 01:00",
+   "eta_end": "Tue 10-20 11:00",
+   "machine_hours": 10.0,
+   "work_hours": 1.0,
+   "status": "queued: launcher waits for T176",
+   "order": 5
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T178",
+   "title": "THE SHARED DRIVE ON LLAMA-3: T168's design (a co-tenant writer half of each arm), the rule + probe against both fixed policies",
+   "why": "The headline 'the rule beats both fixed policies when the drive's state changes' rests on Qwen2.5 alone (one GPU). The user, 10-18: 'lets queue all four of them'.",
+   "notes": "REGISTERED 10-18 (docs/notes/t177_t179_llama3_2026-10-18.md); runs only if T175's answer check on Llama-3 reads CORRECT.",
+   "passes_if": "CONFIRMS if d = the rule - the better fixed policy < -300 ms in every valid session (two at least)",
+   "fails_if": "REFUTES if d >= -300 ms in every valid session; INCONCLUSIVE otherwise",
+   "runner": "scripts/gated_t178_launch.sh (after T177; T175's answer check CORRECT; gate) -> scripts/t178_llama3_cotenant.sh llama3 i9|j9; read: tools/t178_analysis.py lm_i9 lm_j9",
+   "start": "Tue 10-20 11:00",
+   "eta_end": "Tue 10-20 18:00",
+   "machine_hours": 7.0,
+   "work_hours": 1.0,
+   "status": "queued: launcher waits for T177",
+   "order": 6
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T179",
+   "title": "THE WAITING QUEUE ON LLAMA-3: T165's design (every hit loaded, with and without the preload), then T171 / T172 off-GPU",
+   "why": "Llama-3 sits between Llama-2 (room 484 / 518 ms) and Qwen2.5 (3 / 4 ms) for the defer pilot. The user, 10-18: 'lets queue all four of them'.",
+   "notes": "REGISTERED 10-18 (docs/notes/t177_t179_llama3_2026-10-18.md); runs only if T175's answer check on Llama-3 reads CORRECT.",
+   "passes_if": "T165's (1) SEEN <= 0.25 x T_SSD in both; (2) model within +/- 0.10 x T_SSD; T171's gate UB >= 300 ms in both",
+   "fails_if": "T165's (1) REFUTES if >= 0.75 in both; (2) if wholly above; T172 as registered",
+   "runner": "scripts/gated_t179_launch.sh (after T178; T175's answer check CORRECT; gate) -> scripts/t179_llama3_queue.sh llama3 k9|m9; read: tools/t179_analysis.py lm_k9 lm_m9",
+   "start": "Tue 10-20 18:00",
+   "eta_end": "Tue 10-20 22:00",
+   "machine_hours": 4.0,
+   "work_hours": 1.0,
+   "status": "queued: launcher waits for T178",
+   "order": 7
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
