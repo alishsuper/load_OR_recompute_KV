@@ -195,7 +195,7 @@ UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-17", "47329a6fe6"), 22: ("10-17", "719f6dfd44"), 23: ("10-17", "4a09cc71f5"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-17", "7130b028dc"), 26: ("10-17", "ef4f5f9561"),
-           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-18", "d1555b7ddc"), 30: ("10-18", "873f8d23eb")}
+           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-18", "2bb08df91a"), 30: ("10-18", "873f8d23eb")}
 THIS_WEEK = (24, 25, 26, 27, 28, 29, 30)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1493,7 +1493,7 @@ def fig_28(out):
 # ====================================================================== 29: next steps, and our questions (the closing slide)
 # A draft for the user's review (10-17). Results from t167 / t168 / t171_t172's notes; SGLang's timeout from our 09-22 code read.
 # Attribution: only "use the waiting queue to preload" is Prof. Du's (10-09); the defer decision is our proposal.
-T170_STATUS = "built; one smoke arm ran (400 answers, 20 requests deferred, every deferral ended); the two-session pilot after your feedback"   # 10-18 08:09
+T170_STATUS = "built and smoke-tested: 400 answers, 32 requests deferred, every deferral ended; the two-session pilot after your feedback"   # 10-18 11:58 (s1)
 CLOSE_CARDS = (("Where we stand, on correct loads", "One rule, reading the drive's state at the hit, ties the better fixed policy on "
                 "each model and beats the other by about three seconds a request (slide §25). On a shared drive it beats both, by about "
                 "1.3 s and 6.5 s a request (slide §27). Every cell of the five-term table is measured (slide §4). The waiting queue: a "

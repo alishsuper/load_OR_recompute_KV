@@ -1,4 +1,4 @@
-# T170's smoke: the measured defer on the real engine (2026-10-18) -- the registered reader reads FAILS on log noise; the defer works
+# T170's smoke: the measured defer on the real engine (2026-10-18) -- s0 read FAILS on log noise; after the fix the re-run (s1) reads WORKS
 
 Registration: `docs/notes/t170_measured_defer_2026-10-17.md` (on t170-defer, before any arm ran). Branch t170-defer merged by its
 launcher at T173's marker (d44eecb; the task's tests green on the merged tree, 06:57-07:01); gate green (3,835 tests, 07:29); the
@@ -47,3 +47,22 @@ admission fires (119). Two things to settle before the pilot is registered: (1) 
 three modules, with a test); (2) the deferral's granularity is a slot turnover, not a scheduler step -- with 12 of 20 deferrals
 ending at the cap, the cap and the bar should be judged at that granularity, which the pilot's two prior-art arms (SGLang's
 timeout and its best_effort stop) share.
+
+## The re-run (session s1, 10-18 11:44 - 11:58), after the printers' fix and the reader's amendment -- SMOKE: WORKS
+
+Launcher `scripts/gated_t170b_launch.sh` (gate green 11:17, 3,835 tests; the defer's preflight PASSED). Arm `lm_s1ld_s8b4`, the same
+design as s0. Effect gate PASS at 300 and 432 requests; every check of the amended reader passes.
+
+| check | read | |
+|---|---|---|
+| every banner | present | PASS |
+| every request answered | 400 of 400 | PASS |
+| the defer consulted and deferring | 185 prefetched decisions; **32 requests deferred** (41 deferred attempts over the arm) | PASS |
+| every deferral ended | endings: none 34, ready 5, bar 121, cap 25 | PASS |
+| preloads stopped at admission | 132 | PASS |
+| no error line; no traceback through our code | `RLKV-DEFER failed` 0, `promote failed` 0; tracebacks: **ours 0**, vLLM's own 4 (reported) | PASS |
+
+**SMOKE: WORKS.** Deferrals: mean 2,676 ms, longest 11,554 ms; this time some requests were deferred more than once. Mean TTFT
+8,537 ms (reported only). The printers' fix removed every traceback of ours; vLLM's own four (its usage-stats thread, two import
+warnings, the SIGTERM teardown's EngineDeadError) remain, as in every arm. No verdict on the treatment: the five-arm pilot waits
+for the 10-26 meeting.
