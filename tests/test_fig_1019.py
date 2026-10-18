@@ -440,8 +440,8 @@ class Deck(unittest.TestCase):
         self.assertEqual(sum(q.endswith("?") for q in f.CLOSE_CARDS[2][1]), 3)
 
     def test_slide_4_1_is_qwens_five_terms_from_its_note(self):
-        """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is the note's;
-        the SSD load at one in flight and at B = 8 reads "not measured" -- never a value nobody measured."""
+        """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;
+        the SSD load at one in flight and at B = 8 read "not measured" until T174 measured them (10-18)."""
         flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
         self.assertIn("slide 4.1 of 29", flat)
         for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
@@ -453,8 +453,11 @@ class Deck(unittest.TestCase):
                    "saves 242-248 (T159, T158), four sessions", "50 [43, 57]", "1.79 / 2.12", "4.22 / 6.30", "4.36 / 6.47", "3.36 / 4.67",
                    "max 10.62", "0.06 + 9.8", "on a quiet drive the rule loads every hit"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual(flat.count("not measured"), 2)                     # 10-18 17:16: B = 8 filled by T174
-        self.assertEqual([i for i, v in enumerate(f.Q_SSD) if v is None], [0, 1])
+        self.assertEqual(flat.count("not measured"), 0)                     # 10-18 20:37: T174 filled idle, light and B = 8
+        self.assertEqual([i for i, v in enumerate(f.Q_SSD) if v is None], [])
+        for row in ("**20.6 / 21.3 max 24.8 (157)**", "**20.5 / 21.1 max 24.0 (157)**"):
+            self.assertIn(row, _source_text(f.T174R), row)
+        self.assertIn("20.6 / 21.3", flat); self.assertIn("2.2x · max 24.8", flat); self.assertIn("20.5 / 21.1", flat)
         self.assertIn("**21.0 / 23.4 max 40.7 (544)**", _source_text(f.T174R)); self.assertIn("2.2x · max 40.7", flat)
 
 
