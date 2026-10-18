@@ -131,6 +131,7 @@ T17XREG = "docs/notes/t171_t172_queue_analyses_2026-10-17.md"        # 10-17: T1
 T17XR = RN + "t171_t172_result_2026-10-17.md"                       # 10-17: T171 gate OPEN Llama-2 / CLOSED Qwen2.5; T172 REFUTES                         # 10-17 12:24: T169 FINISHED, (1) INCONCLUSIVE (2) REFUTES
 T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168, T155b on the fixed copy
 T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
+T174R = RN + "t174_result_2026-10-18.md"                          # 10-18: T174, Qwen2.5 SSD idle / light / B = 8 (per cell)
 Q41 = RN + "slide4_1_qwen_cells_2026-10-18.md"                       # 10-18: slide 4.1's cells, read and sourced
 T170SR = RN + "t170_smoke_result_2026-10-18.md"                   # 10-18 08:09: T170's smoke (the defer works; the reader flagged log noise)
 HICACHE = "docs/analysis/reference_notes/sglang-hicache.md"         # SGLang HiCache's prefetch stop policies, read at source (09-22)
@@ -168,7 +169,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
            "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR],
-           "30_qwen": [Q41, T164R, T173R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF]}
+           "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF]}
 # 10-17 (the user: "Reorder and mark them"): each slide keeps its id (the number it was built under); ORDER sets where it appears.
 # Stems, headers and every "slide N" in the text (written as the id token §N, resolved by write()) follow the display number.
 ORDER = [1, 2, 3, 4, 30, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 28, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23, 29]
@@ -195,7 +196,7 @@ UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-17", "47329a6fe6"), 22: ("10-17", "719f6dfd44"), 23: ("10-17", "4a09cc71f5"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-17", "7130b028dc"), 26: ("10-17", "ef4f5f9561"),
-           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-18", "2bb08df91a"), 30: ("10-18", "873f8d23eb")}
+           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-18", "2bb08df91a"), 30: ("10-18", "51c51a7fa4")}
 THIS_WEEK = (24, 25, 26, 27, 28, 29, 30)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1540,7 +1541,7 @@ def fig_29(out):
 # results/notes/slide4_1_qwen_cells_2026-10-18.md: every cell with its arms or note; the SSD load not measured at one in flight or B = 8.
 Q_FLOOR = {"rec": 196.0, "ssd": 9.4, "cpu": 4.26}
 Q_REC = ((219, 222, 233), (219, 222, 232), (260, 306, 359), (260, 309, 350), (309, 323, 335))
-Q_SSD = (None, None, (21.0, 23.4, 35.1), (21.2, 24.1, 36.5), None)
+Q_SSD = (None, None, (21.0, 23.4, 35.1), (21.2, 24.1, 36.5), (21.0, 23.4, 40.7))   # 10-18 17:16: B = 8 from T174 (both sessions)
 Q_CPU = ((5.95, 5.97, 9.25), (5.95, 5.97, 9.24), (5.93, 6.07, 9.01), (5.95, 6.07, 9.08), (5.94, 6.07, 9.06))
 Q_GPU = (("34", "saves 224 (T149)"), ("34", "saves 224 (T149)"), None, None, ("50 [43, 57]", "saves 257-261 (T160)"))
 Q_GPU_MERGED = ("15 [12, 19], both loads", "saves 242-248 (T159, T158), four sessions")
@@ -1603,8 +1604,8 @@ def fig_30(out):
     r += 50
     s.line(XT, r - 22, xs[-1] + CW - 10, r - 22, GRID, 1)
     para(s, XT, r, wrap("Recompute: the price the rule measured at each decision, as on slide §4 (idle and light from T164's arms, busy and "
-                        "overloaded from T143's, B = 8 T160). SSD load: our copy, long hits at B = 4 (T173); no Qwen2.5 arm loaded from the "
-                        "drive at one request in flight or at B = 8. CPU load: timed per request on our copy (T164). GPU hit: the price minus "
+                        "overloaded from T143's, B = 8 T160). SSD load: our copy, long hits (T173 at B = 4, T174 at B = 8); idle and light "
+                        "follow from T174's second session. CPU load: timed per request on our copy (T164). GPU hit: the price minus "
                         "the saving below it, after each request's wait. Decision: the round trip and the rule's arithmetic (T164, T146, T160).", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     para(s, XT, r + 96, ["The SSD load costs about 21 us per token against about 260 to recompute: on Qwen2.5 loading from the drive is about twelve times cheaper",
