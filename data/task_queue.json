@@ -4064,6 +4064,50 @@
    "status": "running: smoke re-run (s1) after the printer fix",
    "order": 2,
    "result": "results/notes/t170_smoke_result_2026-10-18.md: one smoke arm (lm_s0ld_s8b4), 400 answers, 20 requests deferred, every deferral ended (ready 8, cap 12), 119 preloads stopped at admission; effect gate and arm verdict PASS. The registered reader read FAILS on 10 Traceback lines, all start-up / shutdown noise, none in the defer's path. No verdict on the treatment; the five-arm pilot waits for the 10-26 meeting."
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T174",
+   "title": "QWEN2.5's SSD LOAD AT ONE REQUEST IN FLIGHT AND AT A BATCH OF 8: slide 4.1's three 'not measured' cells, T173's SSD cell on our copy",
+   "why": "Slide 4.1 (Qwen2.5's five terms) has no SSD value at idle, light or B = 8. The user, 10-18: 'yes, run the Qwen SSD idle, light and B=8 cells'.",
+   "notes": "REGISTERED 10-18 (docs/notes/t174_qwen_ssd_rest_2026-10-18.md): idle and light 400 requests (the tier check: ~70 loaded SSD hits in the first 400), B = 8 1,000; sessions x9, y9. A measurement, no verdict.",
+   "passes_if": "a measurement: each cell's mean / P90 / max and x its 9.4 floor, every arm valid",
+   "fails_if": "no verdict; an arm is void if T173's checks fail",
+   "runner": "scripts/gated_t174_launch.sh (after T170b; gate) -> scripts/t174_qwen_ssd.sh qwen x9|y9; read: tools/t174_analysis.py lm_x9 lm_y9",
+   "start": "Sun 10-18 12:20",
+   "eta_end": "Sun 10-18 20:35",
+   "machine_hours": 8.0,
+   "work_hours": 1.0,
+   "status": "queued: launcher waits for T170b (the smoke re-run)",
+   "order": 3
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T175",
+   "title": "THE LLAMA-3 CONTROL, CLEAN: Llama-3-8B on Llama-2's two GPUs, the page cache evicted, our copy -- does loading still beat recomputing (T142's measure)?",
+   "why": "Qwen2.5 (one GPU) against Llama-2 (two) changes the KV per token and the GPU count together; Llama-3 on the same two GPUs separates them. The user, 10-18: 'go with B, run the clean Llama-3 control'.",
+   "notes": "REGISTERED 10-18 (docs/notes/t175_llama3_control_2026-10-18.md): step 0 the answer check on Llama-3 with our copy (not CORRECT = no timing arm); then T166's SSD cell at the busy load, sessions u9, v9. Llama-2 in the same set-up (T166): d +1,029 / +1,785 ms.",
+   "passes_if": "CONFIRMS if d (loaded - recomputed TTFT on SSD hits) lies wholly below zero in both sessions",
+   "fails_if": "REFUTES if wholly above zero in both; INCONCLUSIVE otherwise; not run if the answer check is not CORRECT",
+   "runner": "scripts/gated_t175_launch.sh (after T174; gate; answer check) -> scripts/t175_llama3_ssd.sh llama3 u9|v9; read: tools/t175_analysis.py lm_u9 lm_v9",
+   "start": "Sun 10-18 20:35",
+   "eta_end": "Sun 10-18 23:35",
+   "machine_hours": 3.0,
+   "work_hours": 2.0,
+   "status": "queued: launcher waits for T174",
+   "order": 4
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
