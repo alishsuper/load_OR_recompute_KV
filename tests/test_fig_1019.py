@@ -157,7 +157,7 @@ class Deck(unittest.TestCase):
                     "| overloaded (up to 32 offered) | 21.3 / 25.2 max 36.5 (282) | 21.0 / 23.9 max 31.6 (279) | **21.2 / 24.1 max 36.5** (561) |",
                     "SSD load 21.0 / 23.4 max 35.1 overloaded 21.2 / 24.1 max 36.5; 2.2x its floor of 9.4 (T173)"):
             self.assertIn(row, t173, row)
-        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", "Qwen2.5's SSD line: long hits, ours (T173); its full table: slide A2."):
+        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", "Qwen2.5's SSD line: long hits, ours (T173); its full table: slide A2; Llama-3's: slide A3."):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("SSD load 18 / 21", flat); self.assertNotIn("Qwen2.5's SSD line: LMCache's copy", flat)
         self.assertIn("busy, overloaded and B = 8 on ours (T166)", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
@@ -402,10 +402,10 @@ class Deck(unittest.TestCase):
         self.assertEqual(sorted(o), list(range(1, len(f.SLIDES) + 1)))
         # 10-19 (the user: "apply the split"): the main story in eight, the detail in the appendix, the closing slide closing the main part
         # 10-19 19:00 (the user: "slide 1 doesn't really benefit to our novelty" -> "move it to the appendix"): the copy fix is A1, provenance
-        self.assertEqual(f.MAIN, [4, 31, 25, 27, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [24, 30]); self.assertEqual(len(f.APPENDIX), 24)
-        self.assertEqual((f.POS[4], f.POS[31], f.POS[29], f.POS[24], f.POS[30], f.POS[23]), ("1", "2", "7", "A1", "A2", "A24"))
+        self.assertEqual(f.MAIN, [4, 31, 25, 27, 26, 28, 29]); self.assertEqual(f.APPENDIX[:3], [24, 30, 32]); self.assertEqual(len(f.APPENDIX), 25)
+        self.assertEqual((f.POS[4], f.POS[31], f.POS[29], f.POS[24], f.POS[30], f.POS[32], f.POS[23]), ("1", "2", "7", "A1", "A2", "A3", "A25"))
         self.assertEqual((f.SLIDES[24][0], f.SLIDES[30][0], f.SLIDES[31][0]), ("A01_lmcache_load_returns_wrong_kv", "A02_qwen", "02_three_models"))
-        self.assertIn("appendix A1 of A24", self.flat[f.SLIDES[24][0]]); self.assertIn("slide 1 of 7", self.flat[f.SLIDES[4][0]])
+        self.assertIn("appendix A1 of A25", self.flat[f.SLIDES[24][0]]); self.assertIn("slide 1 of 7", self.flat[f.SLIDES[4][0]])
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -413,7 +413,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
-        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28, 29, 30, 31))
+        self.assertEqual(f.THIS_WEEK, (24, 25, 26, 27, 28, 29, 30, 31, 32))    # 10-20: + A3, Llama-3's five terms (T176)
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-17: T172's split (done / not done) and T171's bound, each value its note's; both verdicts as registered."""
@@ -425,6 +425,16 @@ class Deck(unittest.TestCase):
             self.assertIn(v.replace(",", ""), res, v)
         self.assertIn("OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3)", flat)
         self.assertIn("REFUTES on both models", flat); self.assertIn("**GATE (registered: UB >= 300 ms in both sessions): OPEN on Llama-2**", res)
+
+    def test_slide_a3_carries_llama3s_five_terms_every_cell_measured(self):
+        """10-20 03:46: T176 complete (28 arms) -- Llama-3's five terms at every column (results/notes/t176_result_2026-10-19.md)."""
+        flat = self.flat[f.SLIDES[32][0]]
+        self.assertIn("appendix A3 of A25", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-20", flat)
+        for sv in ("151.1", "112.2 + 38.9", "21.5", "4.87", "0.07 + 6.4", "213.3 / 220.0", "1.4x · max 223.0", "68.1 / 148.7", "3.2x · max 199.9",
+                   "71.9 / 152.1", "3.3x · max 194.8", "6.72 / 6.75", "1.4x · max 10.20", "\u2264 6.47", "saves 241-242 (T176)", "6 [-1, 13]",
+                   "4 [-3, 11]", "72 [66, 78]", "saves 247-260 (T176)", "6.04 / 9.04", "max 21.68", "3 to 7x cheaper", "2.2x at B = 8"):
+            self.assertIn(sv, flat, sv)
+        self.assertNotIn("not measured", flat); self.assertNotIn("reported", flat)
 
     def test_slide_29_closes_with_decided_runs_and_no_question(self):
         """10-17 (the user: "2. yes"): the closing slide. 10-19 (the user): no questions for the professors -- the next runs are decided
@@ -450,7 +460,7 @@ class Deck(unittest.TestCase):
         """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;
         the SSD load at one in flight and at B = 8 read "not measured" until T174 measured them (10-18)."""
         flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
-        self.assertIn("appendix A2 of A24", flat)
+        self.assertIn("appendix A2 of A25", flat)
         for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
                     "**260.4 / 309.0 max 350.0** (5989)", "**1.79 / 2.12 max 2.53** (182)", "**1.78 / 2.08 max 2.31** (182)",
                     "**3.36 / 4.67 max 10.62** (1308)"):

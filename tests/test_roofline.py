@@ -5,6 +5,7 @@ accumulate, dense; A100 datasheet: 312 TFLOPS; Crucial P5 Plus: 6,600 MB/s read)
 linear FLOPs, attention, tensor-parallel all-reduce); and the per-request load cost read from LMCache's own lines is the MAX
 over the TP ranks, because a request waits for its slower rank.
 """
+import json
 import os
 import sys
 import tempfile
@@ -47,6 +48,23 @@ class TheModelArithmetic(unittest.TestCase):
     def test_tensor_parallel_all_reduce_bytes(self):
         self.assertEqual(R.tp_comm_bytes_per_token(self.s, 1), 0.0)
         self.assertEqual(R.tp_comm_bytes_per_token(self.s, 2), 2 * 32 * 4096 * 2 * 2 * 0.5)
+
+    def test_llama_3_8b_kv_is_an_eighth_of_a_mebibyte_per_token_and_its_floors(self):
+        """10-20 (T176's slide A3): the Llama-3-8B row -- GQA with 8 KV heads of 128 at 32 layers = 131,072 B per token, a quarter of
+        Llama-2's; at TP=2 with the 09-30 measured ceilings the floors read rec 112.2 (+ 38.9 all-reduce), cpu 4.87, ssd 21.5 us/token."""
+        cfg = R.find_config("models/llama-3-8b-hf/config.json", "meta-llama/Meta-Llama-3-8B")
+        if cfg is None:
+            raise unittest.SkipTest("no Llama-3 config on this machine")
+        sh = R.model_shape(cfg)
+        self.assertEqual(sh["kv_bytes_per_token"], 131072); self.assertEqual((sh["layers"], sh["hidden"]), (32, 4096))
+        self.assertAlmostEqual(R.tp_comm_bytes_per_token(sh, 2), R.tp_comm_bytes_per_token(self.s, 2))      # the same all-reduce bytes as Llama-2
+        ceil_path = os.path.join(R.REPO, "data", "roofline_ceilings.json")
+        if not os.path.exists(ceil_path):
+            raise unittest.SkipTest("no measured ceilings on this machine")
+        c = json.load(open(ceil_path))
+        f = R.floors(sh, R.measured_hw("rtx3090", c), 2, 6656, {"seq_read": c["ssd_read_bytes_s"]})
+        self.assertAlmostEqual(f["rec_us"], 112.2, delta=0.1); self.assertAlmostEqual(f["comm_us"], 38.9, delta=0.1)
+        self.assertAlmostEqual(f["cpu_us"], 4.87, delta=0.01); self.assertAlmostEqual(f["ssd_us"], 21.5, delta=0.1)
 
     def test_on_idle_hardware_the_ssd_floor_is_below_the_recompute_floor(self):
         """The finding the note is built on: a hardware-derived threshold says 'always load' for Llama-2 on our box."""

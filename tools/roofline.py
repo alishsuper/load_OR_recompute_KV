@@ -202,9 +202,12 @@ def main(argv=None):
     ceil_path = os.path.join(REPO, "data", "roofline_ceilings.json")
     ceilings = json.load(open(ceil_path)) if os.path.exists(ceil_path) else None
     ssd_meas = {"seq_read": ceilings["ssd_read_bytes_s"]} if ceilings else None
-    # the arms we run: Llama-2 at TP=2 on the two 3090s (hits of 6,656 tokens), Qwen2.5 at TP=1 (hits of 3,328)
+    # the arms we run: Llama-2 at TP=2 on the two 3090s (hits of 6,656 tokens), Qwen2.5 at TP=1 (hits of 3,328);
+    # 10-20: Llama-3-8B at TP=2 on the same two GPUs (T175-T179; hiloc4800T3L cuts each document to the same token budget, so
+    # its hits are 3,328 / 6,656 tokens as Llama-2's)
     for label, cfg, hf, tp, n in (("Llama-2-7B", "models/llama-2-7b-hf/config.json", "meta-llama/Llama-2-7b-hf", 2, 6656),
-                                  ("Qwen2.5-7B", "", "Qwen/Qwen2.5-7B-Instruct", 1, 3328)):
+                                  ("Qwen2.5-7B", "", "Qwen/Qwen2.5-7B-Instruct", 1, 3328),
+                                  ("Llama-3-8B", "models/llama-3-8b-hf/config.json", "meta-llama/Meta-Llama-3-8B", 2, 6656)):
         path = find_config(cfg, hf) if cfg else find_config("-", hf)
         if not path:
             print(label, ": config.json not found"); continue

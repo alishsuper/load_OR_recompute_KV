@@ -91,7 +91,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           30: ("30_qwen", "the five terms, Qwen2.5"),
           # 10-18 23:14 (the user: "add the three-models slide after T175"): slide 4.3 -- the SSD load against recompute on the three
           # models, one method; 4.2 is Llama-3's five terms (T176, to come).
-          31: ("31_three_models", "three models, two paths")}
+          31: ("31_three_models", "three models, two paths"),
+          32: ("32_llama3", "the five terms, Llama-3")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -136,6 +137,7 @@ T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168
 T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
 T175R = RN + "t175_result_2026-10-18.md"                          # 10-18 23:14: T175, the Llama-3 control (CONFIRMS)
 T174R = RN + "t174_result_2026-10-18.md"                          # 10-18: T174, Qwen2.5 SSD idle / light / B = 8 (per cell)
+T176R = RN + "t176_result_2026-10-19.md"                          # 10-20 03:46: T176, Llama-3's five terms at every column (28 arms)
 Q41 = RN + "slide4_1_qwen_cells_2026-10-18.md"                       # 10-18: slide 4.1's cells, read and sourced
 A100N = "docs/notes/a100_twin_plan_2026-09-23.md"                    # the A100 pod: NFS home, no local disk
 T170SR = RN + "t170_smoke_result_2026-10-18.md"                   # 10-18 08:09: T170's smoke (the defer works; the reader flagged log noise)
@@ -173,12 +175,13 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
-           "31_three_models": [T175R, T166R, T173R, T167R, T168R]}
+           "31_three_models": [T175R, T166R, T173R, T167R, T168R],
+           "32_llama3": [T176R, T175R, F9.ROOF]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
 MAIN = [4, 31, 25, 27, 26, 28, 29]
-APPENDIX = [24, 30, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23]   # 10-19 (the user): the copy fix to A1 -- provenance, not the novelty
+APPENDIX = [24, 30, 32, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23]   # 10-19 (the user): the copy fix to A1 -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
 POS = {i: str(k + 1) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
@@ -189,16 +192,17 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-17", "6f116309a8"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "2dca86d164"), 4: ("10-18", "4a95587196"),
-           5: ("10-17", "5f1448b899"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "9b8be81aa6"),
+UPDATED = {1: ("10-17", "94d7c33e8e"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "96fe79133d"), 4: ("10-20", "508eb5015c"),
+           5: ("10-17", "ca161e1a80"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "fc0054043f"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-17", "5d1e94e3a2"), 22: ("10-17", "045263c538"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-17", "bd24e34cf5"), 26: ("10-17", "8b41f0f455"),
-           27: ("10-17", "2228552047"), 28: ("10-17", "bb9f09fc46"), 29: ("10-19", "3ba70b5c5f"), 30: ("10-18", "d23109a8bf"), 31: ("10-18", "394479a743")}
-THIS_WEEK = (24, 25, 26, 27, 28, 29, 30, 31)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           24: ("10-17", "587d7ee7f4"), 25: ("10-17", "bd24e34cf5"), 26: ("10-17", "bf0e782933"),
+           27: ("10-17", "24f7977892"), 28: ("10-17", "2ec3bfc2b9"), 29: ("10-19", "3ba70b5c5f"), 30: ("10-18", "d23109a8bf"), 31: ("10-18", "394479a743"),
+           32: ("10-20", "455b0e57f9")}
+THIS_WEEK = (24, 25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -504,7 +508,7 @@ def fig_04(out):
          + wrap("CPU load: per request on our corrected copy (T164; slide §24); it saves 208-246 us per token against recomputing at every "
                 "column. GPU hit: the price minus the saving below it, after each request's wait, mean [95 % interval] over four sessions (busy and "
                 "overloaded run the same batch of 4); no per-request clock, so no P90. Decision busy and overloaded: T146's rule arms, both loads in "
-                "the same four sessions. Batch of 8 (T160): 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). Qwen2.5's SSD line: long hits, ours (T173); its full table: slide §30.", 12, 1196),
+                "the same four sessions. Batch of 8 (T160): 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). Qwen2.5's SSD line: long hits, ours (T173); its full table: slide §30; Llama-3's: slide §32.", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1024, 120, 216, 415, F9.QWEN_C, tint=0.06)
     label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)
@@ -1622,6 +1626,78 @@ def fig_30(out):
     write(s, out)
 
 
+# ====================================================================== A3 (id 32): slide 4 for Llama-3-8B (10-20, T176 complete)
+# results/notes/t176_result_2026-10-19.md, "The five terms on Llama-3 -- the slide": 28 arms, two sessions (e9 forward, f9 reverse).
+L3_FLOOR = {"rec": 151.1, "ssd": 21.5, "cpu": 4.87}
+L3_REC = ((213.3, 220.0, 223.0), (213.6, 220.0, 223.0), (262.0, 281.0, 306.0), (258.6, 275.0, 304.0), (325.1, 344.0, 373.0))
+L3_SSD = ((34.9, 33.0, 137.0), (32.3, 32.5, 66.2), (68.1, 148.7, 199.9), (62.3, 138.2, 200.9), (71.9, 152.1, 194.8))
+L3_CPU = ((6.72, 6.75, 10.20), (6.73, 6.78, 10.12), (6.68, 6.78, 10.08), (6.68, 6.80, 10.01), (6.68, 6.77, 9.91))
+L3_GPU = (("\u2264 6.47", "saves 241-242 (T176)"), ("\u2264 6.47", "saves 241-242 (T176)"), ("6 [-1, 13]", "saves 249-263 (T176)"),
+          ("4 [-3, 11]", "saves 248-262 (T176)"), ("72 [66, 78]", "saves 247-260 (T176)"))
+L3_DEC = ((3.17, 4.09, 5.71), (3.16, 4.02, 6.79), (6.04, 9.04, 21.68), (5.93, 8.79, 21.12), (6.81, 10.11, 21.30))
+
+
+def fig_32(out):
+    s = Svg("Slide §32: the five terms for Llama-3-8B, as slide §4 shows them for Llama-2 and slide §30 for Qwen2.5 -- recompute, SSD "
+            "load, CPU load, GPU hit and decision time per request from idle to overloaded and at a batch of 8, beside each term's floor; "
+            "every cell measured (T176, 28 arms)")
+    shead(s, 32, "The five terms on Llama-3: every load path below recompute, on Llama-2's two GPUs",
+          "Llama-3-8B on two RTX 3090s, hits of 3,328 / 6,656 tokens. Cell: mean / P90 per request; below, mean over floor and the worst.")
+    XT, XF, XS, CW = 40, 200, 300, 186
+    xs = [XS + k * CW for k in range(5)]
+    y = 140
+    fit(s, XF, y + 4, "floor, idle", 12, right=XS - 6, fill=INK, weight="bold")
+    for x, (name, sub_) in zip(xs, STATES_04):
+        fit(s, x, y + 4, name, 13, right=x + CW - 8, fill=INK, weight="bold")
+        fit(s, x, y + 22, sub_, 10, right=x + CW - 6, fill=MUTED)
+    s.line(XT, y + 34, xs[-1] + CW - 10, y + 34, GRID, 1)
+
+    def row_label(y0, name, unit):
+        fit(s, XT, y0, name, 14, right=XF - 8, fill=INK, weight="bold")
+        fit(s, XT, y0 + 18, unit, 11, right=XF - 8, fill=MUTED)
+
+    def cells(y0, vals, floor, fmt):
+        for x, (mean, p90, worst) in zip(xs, vals):
+            fit(s, x, y0, fmt(mean) + " / " + fmt(p90), 14, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y0 + 18, (f"{mean / floor:.1f}x · " if floor else "") + "max " + fmt(worst), 11, right=x + CW - 8, fill=MUTED)
+
+    r = y + 62
+    row_label(r, "recompute", "us per token")
+    fit(s, XF, r, f"{L3_FLOOR['rec']}", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "112.2 + 38.9", 11, right=XS - 6, fill=MUTED)
+    cells(r, L3_REC, L3_FLOOR["rec"], lambda v: f"{v:,}")
+    r += 58
+    row_label(r, "SSD load", "us per token")
+    fit(s, XF, r, f"{L3_FLOOR['ssd']}", 14, right=XS - 6, fill=INK)
+    cells(r, L3_SSD, L3_FLOOR["ssd"], lambda v: f"{v:.1f}")
+    r += 58
+    row_label(r, "CPU load", "us per token")
+    fit(s, XF, r, f"{L3_FLOOR['cpu']}", 14, right=XS - 6, fill=INK)
+    cells(r, L3_CPU, L3_FLOOR["cpu"], lambda v: f"{v:.2f}")
+    r += 58
+    row_label(r, "GPU hit", "us per cached token")
+    fit(s, XF, r, "0.07 + 6.4", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "HBM + attention", 11, right=XS - 6, fill=MUTED)
+    for x, c in zip(xs, L3_GPU):
+        fit(s, x, r, c[0], 14, right=x + CW - 8, fill=INK, weight="bold"); fit(s, x, r + 18, c[1], 10, right=x + CW - 6, fill=MUTED)
+    r += 58
+    row_label(r, "decision", "ms per request")
+    fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
+    cells(r, L3_DEC, None, lambda v: f"{v:.2f}")
+    r += 50
+    s.line(XT, r - 22, xs[-1] + CW - 10, r - 22, GRID, 1)
+    para(s, XT, r, wrap("Every cell from T176 (28 arms, two sessions, our copy), slide §4's methods on Llama-3: recompute, the price the rule "
+                        "measured at each decision; SSD load, the coin at 0.5 per hit, the page cache evicted, every load from the drive; "
+                        "CPU load, timed per request on CPU-resident twins; GPU hit, the price minus the saving after each request's wait, "
+                        "mean [95 %] over two sessions; decision, the round trip and the rule's arithmetic. Floors from the roofline tool "
+                        "with the box's measured ceilings (131,072 B of KV per token, a quarter of Llama-2's).", 12, 1196),
+         size=12, lh=18, right=1240, fill=INK)
+    para(s, XT, r + 96, ["The SSD load costs 32-72 us per token against 213-325 to recompute: on Llama-3 loading from the drive is 3 to 7x cheaper at every",
+                         "column (on Llama-2 the loaded columns favour recompute: slide §4). Recompute 1.4x its floor at one in flight, 1.7x at B = 4, 2.2x at B = 8;",
+                         "the SSD load 1.5x to 3.3x; the CPU load 1.4x everywhere; the GPU hit at most 72 (the batch of 8)."],
+         size=13, lh=18, right=1240, fill=INK)
+    takeaway(s, "On Llama-3, as on Qwen2.5 and unlike Llama-2, every way of loading a hit costs less than recomputing it at every load.")
+    write(s, out)
+
+
 # ====================================================================== 4.3 (id 31): three models, two paths (10-18, T175)
 # results/notes/t175_result_2026-10-18.md, its "three models, one method" table: the busy load, the same kind of arms, the same reader.
 M3_ROWS = (("Llama-2-7B", "2 (TP = 2)", "512 KB", ("688 / 1,510", "max 2,186", "8.0x of 85.9"), "275 / 309",
@@ -1677,7 +1753,8 @@ FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (S
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
-              (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31)])
+              (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
+              (SLIDES[32][0] + ".svg", fig_32)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
