@@ -4130,7 +4130,7 @@
       "eta_end": "Mon 10-19 22:00",
       "machine_hours": 22.5,
       "work_hours": 3.0,
-      "status": "running; A, B e9 done; B f9 2 of 5 banked; 15 of 28 arms",
+      "status": "running; A, B e9 done; B f9 4 of 5 banked; 17 of 28 arms",
       "order": 2
     },
     {
