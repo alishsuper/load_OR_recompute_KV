@@ -4198,6 +4198,28 @@
    "work_hours": 1.0,
    "status": "queued: launcher waits for T178",
    "order": 5
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T180",
+   "title": "LLAMA-2 WITH FEW LOADS SHARING THE DRIVE: T166's busy SSD cell with the coin at P(load) = 0.1 -- does loading beat recomputing when a load seldom shares the drive?",
+   "why": "The user, 10-19: can the decision flip inside one model? On Llama-2 the lever is the loads sharing the drive (idle a near tie; at 0.5 recompute wins by 1.0-1.8 s; each load costs the others +130-175 ms, T151). 'yes, register T180 after T179'.",
+   "notes": "REGISTERED 10-19 (docs/notes/t180_few_loads_2026-10-19.md): sessions n9 (671), o9 (672), one arm each; T142's measure as T175. About 4.5 TB of writes.",
+   "passes_if": "CONFIRMS if d (loaded - recomputed TTFT on SSD hits) lies wholly below zero in both sessions",
+   "fails_if": "REFUTES if wholly above zero in both; INCONCLUSIVE otherwise",
+   "runner": "scripts/gated_t180_launch.sh (after T179; gate) -> scripts/t180_few_loads.sh n9|o9; read: tools/t180_analysis.py lm_n9 lm_o9",
+   "start": "Tue 10-20 22:00",
+   "eta_end": "Wed 10-21 00:45",
+   "machine_hours": 2.5,
+   "work_hours": 1.0,
+   "status": "queued: launcher waits for T179",
+   "order": 6
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
