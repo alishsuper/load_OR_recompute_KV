@@ -4127,11 +4127,12 @@
       "fails_if": "no verdict; not run if T175's answer check is not CORRECT",
       "runner": "scripts/gated_t176_launch.sh (after T175; gate) -> scripts/t176_llama3_ssd.sh / t176_llama3_terms.sh; read: tools/t176_analysis.py lm_e9 lm_f9",
       "start": "Sun 10-18 23:35",
-      "eta_end": "Tue 10-20 04:00",
+      "eta_end": "Tue 10-20 03:46",
       "machine_hours": 28.5,
       "work_hours": 3.0,
-      "status": "running; part C: e9 done, f9 3 of 5; 26 of 28 arms",
-      "order": 2
+      "status": "done 10-20 03:46: measured; 28 of 28 arms valid; slide A3",
+      "order": 2,
+      "result": "results/notes/t176_result_2026-10-19.md: Llama-3's five terms at every column (two sessions, our copy, every arm valid): recompute 213-325 us/token, SSD load 32-72 (1.5-3.3x its floor of 21.5), CPU load 6.7 flat (1.4x its floor of 4.87), GPU hit <= floor at one in flight, 4-6 at B = 4, 72 at B = 8 us per cached token, decision 3.2-6.8 ms. Every load path below recompute at every load, as Qwen2.5, unlike Llama-2. Slide A3; the roofline tool gained the Llama-3-8B row (recompute floor 151.1 = 112.2 + 38.9)."
     },
     {
       "priority": "P1",
@@ -4152,8 +4153,8 @@
       "eta_end": "Tue 10-20 14:00",
       "machine_hours": 10.0,
       "work_hours": 1.0,
-      "status": "queued: launcher armed, waits for T176's FINISHED marker",
-      "order": 3
+      "status": "running since 04:17; g9 1 of 6 banked; 1 of 12 arms",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4175,7 +4176,7 @@
       "machine_hours": 7.0,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T177's FINISHED marker",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -4197,7 +4198,7 @@
       "machine_hours": 4.0,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T178's FINISHED marker",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P1",
@@ -4219,7 +4220,7 @@
       "machine_hours": 2.5,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T179's FINISHED marker",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4241,7 +4242,7 @@
       "machine_hours": 9.0,
       "work_hours": 2.0,
       "status": "queued: launcher armed, waits for T180's FINISHED marker",
-      "order": 7
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
