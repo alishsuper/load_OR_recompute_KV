@@ -425,10 +425,12 @@ class Deck(unittest.TestCase):
         self.assertIn("OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3)", flat)
         self.assertIn("REFUTES on both models", flat); self.assertIn("**GATE (registered: UB >= 300 ms in both sessions): OPEN on Llama-2**", res)
 
-    def test_slide_29_closes_with_our_proposal_and_three_questions(self):
-        """10-17 (the user: "2. yes"): the closing slide. Only "use the waiting queue to preload" is attributed to Prof. Du; the defer
-        decision is ours; SGLang's timeout is its source's constants; the questions are questions; the pilot's five arms."""
+    def test_slide_29_closes_with_decided_runs_and_no_question(self):
+        """10-17 (the user: "2. yes"): the closing slide. 10-19 (the user): no questions for the professors -- the next runs are decided
+        and queued; the one ask is hardware. Only "use the waiting queue to preload" is attributed to Prof. Du; the defer is ours;
+        SGLang's timeout is its source's constants; the pilot's five arms; the A100 pod's missing disk is the note's."""
         flat = self.flat[f.SLIDES[29][0]]
+        self.assertNotIn("?", flat)                                          # no question for the professors
         self.assertIn("Your suggestion: use the waiting queue to preload. Our extension:", flat)
         self.assertEqual(flat.count("Your suggestion"), 1)
         self.assertIn("2 s + 0.1 s per 1,024 tokens", flat)
@@ -438,7 +440,10 @@ class Deck(unittest.TestCase):
         self.assertIn("T170: " + f.T170_STATUS, flat)
         for arm in f.T170_ARMS:
             self.assertIn(arm, flat)
-        self.assertEqual(sum(q.endswith("?") for q in f.CLOSE_CARDS[2][1]), 3)
+        self.assertIn("the A100 pod has no local disk", flat); self.assertIn("no local disk", _source_text(f.A100N))
+        self.assertIn("T181", flat); self.assertIn("hardware beyond this box", flat)
+        for t in f.CLOSE_CARDS[2][1]:
+            self.assertFalse(t.endswith("?"), t)
 
     def test_slide_4_1_is_qwens_five_terms_from_its_note(self):
         """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;

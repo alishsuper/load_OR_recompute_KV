@@ -137,6 +137,7 @@ T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: 
 T175R = RN + "t175_result_2026-10-18.md"                          # 10-18 23:14: T175, the Llama-3 control (CONFIRMS)
 T174R = RN + "t174_result_2026-10-18.md"                          # 10-18: T174, Qwen2.5 SSD idle / light / B = 8 (per cell)
 Q41 = RN + "slide4_1_qwen_cells_2026-10-18.md"                       # 10-18: slide 4.1's cells, read and sourced
+A100N = "docs/notes/a100_twin_plan_2026-09-23.md"                    # the A100 pod: NFS home, no local disk
 T170SR = RN + "t170_smoke_result_2026-10-18.md"                   # 10-18 08:09: T170's smoke (the defer works; the reader flagged log noise)
 HICACHE = "docs/analysis/reference_notes/sglang-hicache.md"         # SGLang HiCache's prefetch stop policies, read at source (09-22)
 T155BR = RN + "t155b_result_2026-10-13.md"
@@ -172,7 +173,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
            "27_the_shared_drive_on_the_correct_copy": [T168REG, T168R, T155BR],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
-           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR],
+           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R]}
 # 10-17 (the user: "Reorder and mark them"): each slide keeps its id (the number it was built under); ORDER sets where it appears.
@@ -200,7 +201,7 @@ UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-17", "47329a6fe6"), 22: ("10-17", "719f6dfd44"), 23: ("10-17", "4a09cc71f5"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-17", "7130b028dc"), 26: ("10-17", "ef4f5f9561"),
-           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-18", "2bb08df91a"), 30: ("10-18", "5aa5e17cb9"), 31: ("10-18", "4b1a3ace9e")}
+           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-19", "0d336751b4"), 30: ("10-18", "5aa5e17cb9"), 31: ("10-18", "4b1a3ace9e")}
 THIS_WEEK = (24, 25, 26, 27, 28, 29, 30, 31)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1495,31 +1496,34 @@ def fig_28(out):
     write(s, out)
 
 
-# ====================================================================== 29: next steps, and our questions (the closing slide)
-# A draft for the user's review (10-17). Results from t167 / t168 / t171_t172's notes; SGLang's timeout from our 09-22 code read.
-# Attribution: only "use the waiting queue to preload" is Prof. Du's (10-09); the defer decision is our proposal.
-T170_STATUS = "built and smoke-tested: 400 answers, 32 requests deferred, every deferral ended; the two-session pilot after your feedback"   # 10-18 11:58 (s1)
+# ====================================================================== 29: where we stand, what runs next, what we need (the closing slide)
+# A draft for the user's review (10-17); rewritten 10-19 (the user: "don't need to leave any questions before the meeting. only ...
+# additional infra or something like that which we can't resolve by ourselves"): the next runs are decided and queued; the one ask
+# is hardware. Attribution: only "use the waiting queue to preload" is Prof. Du's (10-09); the defer decision is our extension.
+T170_STATUS = "built and smoke-tested; its pilot (T181) runs this week beside SGLang's two stop policies"   # 10-19
 CLOSE_CARDS = (("Where we stand, on correct loads", "One rule, reading the drive's state at the hit, ties the better fixed policy on "
                 "each model and beats the other by about three seconds a request (slide §25). On a shared drive it beats both, by about "
-                "1.3 s and 6.5 s a request (slide §27). Every cell of the five-term table is measured (slide §4). The waiting queue: a "
-                "preload that finishes in the wait hides 91 % of a Llama-2 load; one that does not costs 1.4x no preload (slide §28).", GREEN),
-               ("What we propose next: when to admit", "Your suggestion: use the waiting queue to preload. Our extension: at admission, a "
-                "third choice beside load and recompute -- defer the request while its preload finishes, decided from the same in-run "
-                "measurements (the preload's realized rate and the bytes left, against recomputing now). SGLang defers on a fixed "
-                "timeout, 2 s + 0.1 s per 1,024 tokens; ours reads the drive. The room on Llama-2: at most 484 / 518 ms (slide §28). "
-                "T170: " + T170_STATUS + ".", BLUE),
-               ("What we ask you", ("1. The waiting queue: is a measured defer the right next step, or would you change the preload itself?",
-                                    "2. The paper: is this evidence enough to start writing?",
-                                    "3. What would you want measured before we write?"), AMBER))
+                "1.3 s and 6.5 s a request (slide §27). Three models by one method (slide §31): on the same two GPUs the faster path flips "
+                "with the KV bytes per token, Llama-2 recomputing where Llama-3 and Qwen2.5 load. Every cell of the five-term tables is "
+                "measured (slide §4 and the ones after it).", GREEN),
+               ("What runs next: decided, this week", "Your suggestion: use the waiting queue to preload. Our extension: a third choice "
+                "at admission, defer the request while its preload finishes, decided from the preload's measured rate and the bytes left. "
+                "T170: " + T170_STATUS + " (SGLang defers on a fixed timeout, 2 s + 0.1 s per 1,024 tokens; ours reads the drive). Also this "
+                "week: the rule against both fixed policies on Llama-3, busy and overloaded (T177) and on a shared drive (T178); the "
+                "waiting queue on Llama-3 (T179); Llama-2 with few loads sharing the drive (T180).", BLUE),
+               ("What we need: hardware beyond this box", ("The tier drive is a consumer NVMe past its rated wear, and the A100 pod has "
+                "no local disk, so the drive-tier experiments cannot be replicated on datacenter hardware.",
+                "A server with a datacenter NVMe, or a GPU with direct storage access, would show the decision moving with the hardware: "
+                "the SSD load would approach its floor and the crossing would move. Everything else is decided and runs here."), AMBER))
 T170_ARMS = ("never-load", "preload alone", "preload + stop at admission (SGLang best_effort)",
              "preload + fixed timeout (SGLang's default)", "preload + measured defer (ours)")
 
 
 def fig_29(out):
-    s = Svg("Slide §29: next steps and our questions -- where the results stand on correct loads, the defer decision we propose "
-            "as the next step for the waiting queue (T170), and three questions for the professors")
-    shead(s, 29, "What we propose next, and what we ask you",
-          "Where the results stand, the next step for the waiting queue, and three questions.")
+    s = Svg("Slide §29: the closing slide -- where the results stand on correct loads, the runs decided for this week (the defer "
+            "pilot and the Llama-3 comparisons), and the one thing we need: hardware beyond this box")
+    shead(s, 29, "Where we stand, what runs next, and what we need",
+          "The results on correct loads; the runs decided for this week; the one ask we cannot settle on our side.")
     for k, (name, text, c) in enumerate(CLOSE_CARDS):
         x0 = 40 + k * 404
         card(s, x0, 116, 392, 296, c, tint=0.06)
@@ -1529,15 +1533,16 @@ def fig_29(out):
             lines = wrap(_resolve(t), 12, 356)
             para(s, x0 + 18, y, lines, size=12, lh=19, right=x0 + 384)
             y += 19 * len(lines) + 14
-    label(s, 40, 448, "THE PILOT WE PROPOSE (T170): LLAMA-2, THE BUSY LOAD, TWO SESSIONS, FIVE ARMS", MUTED, size=10, right=1240)
+    label(s, 40, 448, "THE DEFER PILOT (T181), RUNNING THIS WEEK: LLAMA-2, THE BUSY LOAD, TWO SESSIONS, FIVE ARMS", MUTED, size=10, right=1240)
     s.line(40, 458, 1240, 458, GRID, 1)
     for i, arm in enumerate(T170_ARMS):
         y = 484 + i * 26
         fit(s, 40, y, arm, 13, right=640, fill=INK, weight="bold" if arm.endswith("(ours)") else None)
-    para(s, 680, 484, wrap("The question it answers: does reading the drive decide when to admit better than a constant? The measured "
-                           "defer against SGLang's fixed timeout, and both against never-load, the best fixed policy on Llama-2.", 12, 556),
+    para(s, 680, 484, wrap("What it answers: whether reading the drive decides when to admit better than a constant does. The measured defer "
+                           "against SGLang's fixed timeout, and both against never-load, the best fixed policy on Llama-2. Registered "
+                           "bars, the result on this slide when it banks.", 12, 556),
          size=12, lh=19, right=1240)
-    takeaway(s, "On correct loads the rule holds; the waiting queue pays only when the preload finishes. When to admit is what we propose next.")
+    takeaway(s, "The rule holds on three models; the defer pilot and the Llama-3 runs land this week. Our one ask: hardware beyond this box.")
     write(s, out)
 
 
