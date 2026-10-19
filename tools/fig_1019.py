@@ -177,8 +177,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [24, 4, 31, 25, 27, 26, 28, 29]
-APPENDIX = [30, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23]
+MAIN = [4, 31, 25, 27, 26, 28, 29]
+APPENDIX = [24, 30, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23]   # 10-19 (the user): the copy fix to A1 -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
 POS = {i: str(k + 1) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
@@ -189,15 +189,15 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-17", "2c99feede9"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "5b32421d5c"), 4: ("10-18", "7bdd83f919"),
-           5: ("10-17", "833c1927d8"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "8b9a0bd804"),
+UPDATED = {1: ("10-17", "6f116309a8"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "2dca86d164"), 4: ("10-18", "4a95587196"),
+           5: ("10-17", "5f1448b899"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "9b8be81aa6"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-17", "46865b722d"), 22: ("10-17", "5347c23b2e"), 23: ("10-17", "22c1a6e864"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-17", "5a438bd171"), 26: ("10-17", "b688c04a78"),
-           27: ("10-17", "67f5c204c8"), 28: ("10-17", "d89901aa93"), 29: ("10-19", "dfeb53c934"), 30: ("10-18", "e8f9c50808"), 31: ("10-18", "50552f3a63")}
+           21: ("10-17", "5d1e94e3a2"), 22: ("10-17", "045263c538"), 23: ("10-17", "2cc010e461"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-17", "bd24e34cf5"), 26: ("10-17", "8b41f0f455"),
+           27: ("10-17", "2228552047"), 28: ("10-17", "bb9f09fc46"), 29: ("10-19", "3ba70b5c5f"), 30: ("10-18", "d23109a8bf"), 31: ("10-18", "394479a743")}
 THIS_WEEK = (24, 25, 26, 27, 28, 29, 30, 31)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])

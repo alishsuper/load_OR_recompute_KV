@@ -157,7 +157,7 @@ class Deck(unittest.TestCase):
                     "| overloaded (up to 32 offered) | 21.3 / 25.2 max 36.5 (282) | 21.0 / 23.9 max 31.6 (279) | **21.2 / 24.1 max 36.5** (561) |",
                     "SSD load 21.0 / 23.4 max 35.1 overloaded 21.2 / 24.1 max 36.5; 2.2x its floor of 9.4 (T173)"):
             self.assertIn(row, t173, row)
-        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", "Qwen2.5's SSD line: long hits, ours (T173); its full table: slide A1."):
+        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", "Qwen2.5's SSD line: long hits, ours (T173); its full table: slide A2."):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("SSD load 18 / 21", flat); self.assertNotIn("Qwen2.5's SSD line: LMCache's copy", flat)
         self.assertIn("busy, overloaded and B = 8 on ours (T166)", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
@@ -401,10 +401,11 @@ class Deck(unittest.TestCase):
         o = f.ORDER
         self.assertEqual(sorted(o), list(range(1, len(f.SLIDES) + 1)))
         # 10-19 (the user: "apply the split"): the main story in eight, the detail in the appendix, the closing slide closing the main part
-        self.assertEqual(f.MAIN, [24, 4, 31, 25, 27, 26, 28, 29]); self.assertEqual(f.APPENDIX[0], 30); self.assertEqual(len(f.APPENDIX), 23)
-        self.assertEqual((f.POS[24], f.POS[31], f.POS[29], f.POS[30], f.POS[23]), ("1", "3", "8", "A1", "A23"))
-        self.assertEqual((f.SLIDES[24][0], f.SLIDES[30][0], f.SLIDES[31][0]), ("01_lmcache_load_returns_wrong_kv", "A01_qwen", "03_three_models"))
-        self.assertIn("appendix A1 of A23", self.flat[f.SLIDES[30][0]]); self.assertIn("slide 1 of 8", self.flat[f.SLIDES[24][0]])
+        # 10-19 19:00 (the user: "slide 1 doesn't really benefit to our novelty" -> "move it to the appendix"): the copy fix is A1, provenance
+        self.assertEqual(f.MAIN, [4, 31, 25, 27, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [24, 30]); self.assertEqual(len(f.APPENDIX), 24)
+        self.assertEqual((f.POS[4], f.POS[31], f.POS[29], f.POS[24], f.POS[30], f.POS[23]), ("1", "2", "7", "A1", "A2", "A24"))
+        self.assertEqual((f.SLIDES[24][0], f.SLIDES[30][0], f.SLIDES[31][0]), ("A01_lmcache_load_returns_wrong_kv", "A02_qwen", "02_three_models"))
+        self.assertIn("appendix A1 of A24", self.flat[f.SLIDES[24][0]]); self.assertIn("slide 1 of 7", self.flat[f.SLIDES[4][0]])
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -449,7 +450,7 @@ class Deck(unittest.TestCase):
         """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;
         the SSD load at one in flight and at B = 8 read "not measured" until T174 measured them (10-18)."""
         flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
-        self.assertIn("appendix A1 of A23", flat)
+        self.assertIn("appendix A2 of A24", flat)
         for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
                     "**260.4 / 309.0 max 350.0** (5989)", "**1.79 / 2.12 max 2.53** (182)", "**1.78 / 2.08 max 2.31** (182)",
                     "**3.36 / 4.67 max 10.62** (1308)"):
@@ -470,7 +471,7 @@ class Deck(unittest.TestCase):
         """10-18 23:14 (the user: "add the three-models slide after T175"): every cell of the three rows is T175's note's table; the
         verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
         flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R)
-        self.assertIn("slide 3 of 8", flat)
+        self.assertIn("slide 2 of 7", flat)
         for row in f.M3_ROWS:
             for v in (row[0], row[2], row[3][0], row[3][1], row[3][2], row[4], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
