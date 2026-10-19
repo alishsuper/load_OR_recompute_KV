@@ -4220,6 +4220,28 @@
    "work_hours": 1.0,
    "status": "queued: launcher waits for T179",
    "order": 6
+  },
+  {
+   "priority": "P1",
+   "risks": [
+    21
+   ],
+   "claims": [
+    "C10"
+   ],
+   "id": "T181",
+   "title": "THE MEASURED DEFER'S PILOT: never-load / the preload / + stop at admission (SGLang best_effort) / + SGLang's fixed timeout / + our measured defer -- Llama-2 at the busy load, the rule deciding, two sessions",
+   "why": "T170's proposal, registered unchanged; the user, 10-19: 'yes, queue the pilot after T180' -- the result in hand for the 10-26 meeting, not proposed there.",
+   "notes": "REGISTERED 10-19 (docs/notes/t181_defer_pilot_2026-10-19.md); sessions p9 (forward), q9 (reverse); 1,000 requests per arm; about 22 TB of writes.",
+   "passes_if": "(1) TTFT(d) - TTFT(never-load) < -300 ms in both sessions; (2) TTFT(d) - TTFT(the fixed timeout) < -300 ms in both",
+   "fails_if": "(1) / (2) REFUTE if >= -300 in both; INCONCLUSIVE otherwise",
+   "runner": "scripts/gated_t181_launch.sh (after T180; gate) -> scripts/t181_defer_pilot.sh llama p9|q9; read: tools/t181_analysis.py lm_p9 lm_q9",
+   "start": "Wed 10-21 00:45",
+   "eta_end": "Wed 10-21 10:00",
+   "machine_hours": 9.0,
+   "work_hours": 2.0,
+   "status": "queued: launcher waits for T180",
+   "order": 7
   }
  ],
  "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
