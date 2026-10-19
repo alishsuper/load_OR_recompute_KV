@@ -21,8 +21,9 @@ extraction interleaves Figure 8 — see §(g)]** · read to settle the 2026-09-0
 2. **This PDF is not the FAST'25 paper.** It self-identifies as *"Preprint Tech Report by Moonshot AI and MadSys @
    Tsinghua"*; `pdfinfo` title is *"Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving"*; grep for
    `USENIX` returns one hit and it is reference [12] (Orca, OSDI'22). FAST'25 published a **separate, differently-titled**
-   Mooncake paper by the same group which **we have not read**. Anything cited as "Mooncake FAST'25" must be checked
-   against that other PDF, not this one. `peer_reviewed` for *this* artifact is **false**.
+   Mooncake paper by the same group — **read 2026-10-19** (`reference_papers/fast25-qin.pdf`, shared by Prof. Du; note
+   `mooncake-fast25-qin.md`): the same Algorithm 1, the same DRAM-over-RDMA tier, SSD never evaluated. Cite FAST'25, not
+   this preprint. `peer_reviewed` for *this* artifact is **false**; for the FAST'25 one, true.
 
 ## (a) What it is
 

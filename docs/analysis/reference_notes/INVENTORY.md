@@ -16,6 +16,7 @@ in-press + published (30 vs 17 pp), ML System Extensibility paper + slides.
 |---|---|---|
 | `fast25-chen-weijian-impress.pdf` | IMPRESS (FAST'25) | `impress-fast25.md` ⚠ |
 | `s40747-025-02200-4.pdf` | MTDS (Complex & Intell. Syst. 2026) | `mtds-s40747-2026.md` ⚠⚠ |
+| `fast25-qin.pdf` | Mooncake (FAST'25), the peer-reviewed sibling of the 2407.00079 preprint; shared by Prof. Du 10-19 | `mooncake-fast25-qin.md` — read 10-19, 20 quotations grepped + the repo (conductor = an indexer; Algorithm 1 not released; SSD offload = capacity rules); relevant, retires nothing |
 | `[4] 3725273.pdf` | Cache-Craft (SIGMOD'25) | `cache-craft-sigmod25.md` ⚠ |
 | `Efficient Serving for Dynamic Agent Workflows.pdf` | PBKV (2605.06472) | `pbkv-2605.06472.md` ⚠ |
 | `[10] 2605.24022v1.pdf` | CacheTune (2605.24022) | `cachetune-2605.24022.md` ⚠ |
