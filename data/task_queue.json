@@ -4130,7 +4130,7 @@
       "eta_end": "Tue 10-20 04:00",
       "machine_hours": 28.5,
       "work_hours": 3.0,
-      "status": "running; part C: e9 done, f9 0 of 5; 23 of 28 arms",
+      "status": "running; part C: e9 done, f9 2 of 5; 25 of 28 arms",
       "order": 2
     },
     {
