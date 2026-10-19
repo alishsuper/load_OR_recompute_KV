@@ -149,8 +149,6 @@ T167REG = "docs/notes/t167_rule_fixed_copy_2026-10-15.md"           # 10-15: T16
 T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 15:02: T167 FINISHED, both models
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
-SUB = {30: (4, 1), 31: (4, 3)}                   # 10-18: sub-slide id -> (its parent's id, its number): 4.1, 4.3 (4.2 = T176's table)
-DECK_SLIDES = len(SLIDES) - len(SUB)             # the numbered slides; "slide 4.1 of 29"
 SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH, T166R],
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R, T173R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
@@ -176,32 +174,30 @@ SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_t
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R]}
-# 10-17 (the user: "Reorder and mark them"): each slide keeps its id (the number it was built under); ORDER sets where it appears.
-# Stems, headers and every "slide N" in the text (written as the id token §N, resolved by write()) follow the display number.
-ORDER = [1, 2, 3, 4, 30, 31, 24, 5, 6, 7, 8, 9, 10, 11, 25, 12, 13, 26, 28, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 23, 29]
-POS, _subs = {}, {}
-for _i in ORDER:                                  # a numbered slide counts on; a sub-slide reads <parent>.<k> (10-18: 4.1, 4.3)
-    if _i in SUB:
-        POS[_i] = f"{POS[SUB[_i][0]]}.{SUB[_i][1]}"
-    else:
-        POS[_i] = len([j for j in POS if j not in SUB]) + 1
+# 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
+# the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
+# detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
+MAIN = [24, 4, 31, 25, 27, 26, 28, 29]
+APPENDIX = [30, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23]
+ORDER = MAIN + APPENDIX
+N_MAIN, N_APP = len(MAIN), len(APPENDIX)
+POS = {i: str(k + 1) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
 assert sorted(ORDER) == sorted(SLIDES), "ORDER must place every slide exactly once"
 _ID_OF = {SLIDES[i][0]: i for i in SLIDES}
-SLIDES = {i: (f"{POS[i]:02d}_" + SLIDES[i][0][3:], SLIDES[i][1]) for i in SLIDES if i not in SUB} | \
-         {i: (f"{POS[SUB[i][0]]:02d}_" + SLIDES[SUB[i][0]][0][3:] + f"_{SUB[i][1]}_" + SLIDES[i][0][3:], SLIDES[i][1]) for i in SUB}   # 04_roofline_1_qwen: byte order = display order
+SLIDES = {i: ((f"{int(POS[i]):02d}_" if i in MAIN else f"A{int(POS[i][1:]):02d}_") + SLIDES[i][0][3:], SLIDES[i][1]) for i in SLIDES}
 SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-17", "779f8d4f7a"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "321b3f4a40"), 4: ("10-18", "d7b7daaef2"),
-           5: ("10-17", "9cedc04157"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "0dbd637324"),
+UPDATED = {1: ("10-17", "2c99feede9"), 2: ("10-14", "5065af94dc"), 3: ("10-17", "5b32421d5c"), 4: ("10-18", "7bdd83f919"),
+           5: ("10-17", "833c1927d8"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-17", "8b9a0bd804"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-17", "47329a6fe6"), 22: ("10-17", "719f6dfd44"), 23: ("10-17", "4a09cc71f5"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-17", "7130b028dc"), 26: ("10-17", "ef4f5f9561"),
-           27: ("10-17", "faec1ccb54"), 28: ("10-17", "8b4a13557b"), 29: ("10-19", "0d336751b4"), 30: ("10-18", "5aa5e17cb9"), 31: ("10-18", "4b1a3ace9e")}
+           21: ("10-17", "46865b722d"), 22: ("10-17", "5347c23b2e"), 23: ("10-17", "22c1a6e864"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-17", "5a438bd171"), 26: ("10-17", "b688c04a78"),
+           27: ("10-17", "67f5c204c8"), 28: ("10-17", "d89901aa93"), 29: ("10-19", "dfeb53c934"), 30: ("10-18", "e8f9c50808"), 31: ("10-18", "50552f3a63")}
 THIS_WEEK = (24, 25, 26, 27, 28, 29, 30, 31)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -221,8 +217,10 @@ def write(s, out):
 
 
 def header_line(n):
-    """The muted line above the title: the meeting, the slide's place in the deck, the date its text last changed."""
-    return f"{MEETING}  ·  slide {POS[n]} of {DECK_SLIDES} to add  ·  updated {UPDATED[n][0]}"
+    """The muted line above the title: the meeting, the slide's place (main, or the appendix), the date its text last changed."""
+    if n in MAIN:
+        return f"{MEETING}  ·  slide {POS[n]} of {N_MAIN}  ·  updated {UPDATED[n][0]}"
+    return f"{MEETING}  ·  appendix {POS[n]} of A{N_APP}  ·  updated {UPDATED[n][0]}"
 
 
 def shead(s, n, title, sub):
@@ -506,7 +504,7 @@ def fig_04(out):
          + wrap("CPU load: per request on our corrected copy (T164; slide §24); it saves 208-246 us per token against recomputing at every "
                 "column. GPU hit: the price minus the saving below it, after each request's wait, mean [95 % interval] over four sessions (busy and "
                 "overloaded run the same batch of 4); no per-request clock, so no P90. Decision busy and overloaded: T146's rule arms, both loads in "
-                "the same four sessions. Batch of 8 (T160): 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). Qwen2.5's SSD line: long hits, ours (T173).", 12, 1196),
+                "the same four sessions. Batch of 8 (T160): 6.4-6.7 requests ran on average (3.5-3.8 at B = 4). Qwen2.5's SSD line: long hits, ours (T173); its full table: slide §30.", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     card(s, 1024, 120, 216, 415, F9.QWEN_C, tint=0.06)
     label(s, 1040, 146, "QWEN2.5, ONE GPU", MUTED, size=10, right=1234)

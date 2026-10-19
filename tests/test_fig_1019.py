@@ -58,11 +58,11 @@ class Deck(unittest.TestCase):
 
     def test_every_slide_is_drawn_in_order_as_an_addition_to_the_users_deck(self):
         self.assertEqual(sorted(f.SLIDES), list(range(1, len(f.SLIDES) + 1)))
-        self.assertEqual(f.DECK_SLIDES, len(f.SLIDES) - len(f.SUB))                   # 10-18: a sub-slide (4.1) is not counted
+        self.assertEqual(f.N_MAIN + f.N_APP, len(f.SLIDES))                            # 10-19: main 1-8 and the appendix A1-A23
         self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
         self.assertEqual([f.ID_OF_STEM[n[:-4]] for n, _ in f.FIGURES], f.ORDER)       # name order is display order (render.sh globs)
         for n, (stem, _) in f.SLIDES.items():
-            self.assertTrue(stem.startswith(f"{f.POS[f.SUB[n][0] if n in f.SUB else n]:02d}_"), stem)  # 10-17: files numbered in display order
+            self.assertTrue(stem.startswith(f"{int(f.POS[n]):02d}_" if n in f.MAIN else f"A{int(f.POS[n][1:]):02d}_"), stem)  # byte order = display order
             self.assertIn(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem], stem)
             self.assertNotIn("deep waiting", self.flat[stem], stem)
             self.assertNotIn("backlog", self.flat[stem], stem)
@@ -157,7 +157,7 @@ class Deck(unittest.TestCase):
                     "| overloaded (up to 32 offered) | 21.3 / 25.2 max 36.5 (282) | 21.0 / 23.9 max 31.6 (279) | **21.2 / 24.1 max 36.5** (561) |",
                     "SSD load 21.0 / 23.4 max 35.1 overloaded 21.2 / 24.1 max 36.5; 2.2x its floor of 9.4 (T173)"):
             self.assertIn(row, t173, row)
-        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", "Qwen2.5's SSD line: long hits, ours (T173)."):
+        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", "Qwen2.5's SSD line: long hits, ours (T173); its full table: slide A1."):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("SSD load 18 / 21", flat); self.assertNotIn("Qwen2.5's SSD line: LMCache's copy", flat)
         self.assertIn("busy, overloaded and B = 8 on ours (T166)", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
@@ -240,7 +240,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.SOURCES[stem], f.F9.SOURCES[stem9], stem)
             self.assertNotIn("Friday 10-09", self.flat[stem]); self.assertNotIn("APPENDIX", self.flat[stem])
             self.assertIn(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem])
-            ours = re.sub(r"10-26 meeting · slide \d+ of \d+ to add · updated \d\d-\d\d|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
+            ours = re.sub(r"10-26 meeting · (?:slide \d+ of \d+|appendix A\d+ of A\d+) · updated \d\d-\d\d|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
             theirs = re.sub(r"Friday 10-09 meeting · slide \d+ of \d+|APPENDIX · PROPOSITION \d: [A-Z ]+", "", self.flat9[stem9])
             self.assertEqual(ours.split(), theirs.split(), f"{stem}: the figure is the 10-09 one, header aside")
         self.assertEqual(f.F9.shead.__name__, "shead", "the 10-09 module's header function is restored after each reuse")
@@ -400,11 +400,11 @@ class Deck(unittest.TestCase):
         and the stored fingerprint fails this test when a slide's text changes without its date being moved."""
         o = f.ORDER
         self.assertEqual(sorted(o), list(range(1, len(f.SLIDES) + 1)))
-        self.assertEqual((f.POS[30], f.POS[31], f.POS[24]), ("4.1", "4.3", 5))              # 10-18: 4.1, 4.3 (4.2 = T176), nothing renumbered
-        self.assertEqual((f.SLIDES[30][0], f.SLIDES[31][0]), ("04_roofline_1_qwen", "04_roofline_3_three_models"))
-        for new, after in ((30, 4), (31, 30), (24, 31), (25, 11), (26, 13), (27, 22), (28, 26), (29, 23)):     # 10-17: T171/T172's slide after the window
-            self.assertEqual(o.index(new), o.index(after) + 1, (new, after))
-        self.assertEqual(o[-1], 29)                                              # 10-17: the closing slide closes the deck
+        # 10-19 (the user: "apply the split"): the main story in eight, the detail in the appendix, the closing slide closing the main part
+        self.assertEqual(f.MAIN, [24, 4, 31, 25, 27, 26, 28, 29]); self.assertEqual(f.APPENDIX[0], 30); self.assertEqual(len(f.APPENDIX), 23)
+        self.assertEqual((f.POS[24], f.POS[31], f.POS[29], f.POS[30], f.POS[23]), ("1", "3", "8", "A1", "A23"))
+        self.assertEqual((f.SLIDES[24][0], f.SLIDES[30][0], f.SLIDES[31][0]), ("01_lmcache_load_returns_wrong_kv", "A01_qwen", "03_three_models"))
+        self.assertIn("appendix A1 of A23", self.flat[f.SLIDES[30][0]]); self.assertIn("slide 1 of 8", self.flat[f.SLIDES[24][0]])
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -449,7 +449,7 @@ class Deck(unittest.TestCase):
         """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;
         the SSD load at one in flight and at B = 8 read "not measured" until T174 measured them (10-18)."""
         flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
-        self.assertIn("slide 4.1 of 29", flat)
+        self.assertIn("appendix A1 of A23", flat)
         for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
                     "**260.4 / 309.0 max 350.0** (5989)", "**1.79 / 2.12 max 2.53** (182)", "**1.78 / 2.08 max 2.31** (182)",
                     "**3.36 / 4.67 max 10.62** (1308)"):
@@ -470,7 +470,7 @@ class Deck(unittest.TestCase):
         """10-18 23:14 (the user: "add the three-models slide after T175"): every cell of the three rows is T175's note's table; the
         verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
         flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R)
-        self.assertIn("slide 4.3 of 29", flat)
+        self.assertIn("slide 3 of 8", flat)
         for row in f.M3_ROWS:
             for v in (row[0], row[2], row[3][0], row[3][1], row[3][2], row[4], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
