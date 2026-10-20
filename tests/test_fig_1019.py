@@ -375,7 +375,7 @@ class Deck(unittest.TestCase):
             else:
                 self.assertEqual(task, "T183"); self.assertIn("T183", verdict)
         self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded"] * 3)
-        self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("LMCACHE AS SHIPPED", flat)
+        self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("AS SHIPPED", flat); self.assertIn("Mean TTFT per request, ms", flat)
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-20", flat)
         self.assertIn("2.6 to 14.9 seconds", flat)
