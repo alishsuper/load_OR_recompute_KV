@@ -151,7 +151,8 @@ T163REG = "docs/notes/t163_fused_copy_fix_2026-10-15.md"         # 10-15: T163, 
 T163R = RN + "t163_result_2026-10-15.md"                         # 10-15 12:10: T163 PASSES (CORRECT on both models)
 T167REG = "docs/notes/t167_rule_fixed_copy_2026-10-15.md"           # 10-15: T167, the rule against never-load and LMCache as shipped
 T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 15:02: T167 FINISHED, both models
-T177R = RN + "t177_result_2026-10-20.md"                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
+T177R = RN + "t177_result_2026-10-20.md"
+T178R = RN + "t178_result_2026-10-20.md"                          # 10-20 20:00: T178, the shared drive on Llama-3 (CONFIRMS, 6 arms)                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T177R, T173R, T174R], "02_searching_time": [SEARCH, SEARCH3, FIVE, PERREQ, T174R, T173R, T167R, T176R, T175R, T177R],
@@ -174,7 +175,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T1
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_against_the_fixed_policies": [T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
-           "27_the_shared_drive": [T168REG, T168R, T155BR],
+           "27_the_shared_drive": [T168REG, T168R, T155BR, T178R],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
@@ -203,7 +204,7 @@ UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-20", "2fcef224be"), 26: ("10-20", "74fa5fd120"),
-           27: ("10-20", "8917b45603"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "24dd173a98"),
+           27: ("10-20", "4048802da8"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "24dd173a98"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1431,44 +1432,61 @@ T168_ROWS = (("o5", "never-load", "6,132", "7,317", "6,724"),
              ("o6", "never-load", "6,137", "7,321", "6,729"),
              ("o6", "always-load (as shipped)", "19,520", "4,539", "12,029"),
              ("o6", "the rule + probe", "6,216", "4,689", "5,452"))
-T168_VERDICT = "CONFIRMS: the rule is 1,364 and 1,276 ms ahead of the better fixed policy (bar \u2212300), 6,384 and 6,577 ms ahead of LMCache as shipped."
-T168_CARDS = (("Replicated", "T155b's design, arms, phases and bar, run twice: the earlier run read -1,297 and -1,366 ms (slide §22), "
-               "this one -1,364 and -1,276. Where every hit is loaded from a quiet drive the two runs differ by about 100 ms a request "
-               "(always-load quiet 4,551 / 4,539 against 4,444 / 4,450).", BLUE),
-              ("No fixed policy is right", "On the quiet drive always-load is 2,766 and 2,782 ms faster than never-load; with the writer on it "
-               "is 12,804 and 13,383 ms slower, because each slow load blocks the engine.", AMBER),
-              ("The rule follows the drive", "With the writer on it lands next to never-load (6,107 against 6,132; 6,216 against 6,137): "
-               "it recomputes 270 and 266 of 440 hits. On the quiet drive it lands next to always-load (4,613 against 4,551; 4,689 against "
-               "4,539): it loads 321 and 312 of 333.", GREEN))
+T168_VERDICT = "Qwen2.5, CONFIRMS: the rule is 1,364 and 1,276 ms ahead of the better fixed policy (bar \u2212300), 6,384 and 6,577 ms ahead of LMCache as shipped."
+# 10-20 20:00 (T178, results/notes/t178_result_2026-10-20.md): the same design on Llama-3-8B (two GPUs), sessions i9 / j9, both VALID.
+T178_ROWS = (("i9", "never-load", "6,793", "7,781", "7,289"),
+             ("i9", "always-load (as shipped)", "23,339", "4,964", "14,124"),
+             ("i9", "the rule + probe", "6,876", "6,641", "6,758"),
+             ("j9", "never-load", "6,829", "7,820", "7,326"),
+             ("j9", "always-load (as shipped)", "23,286", "4,928", "14,079"),
+             ("j9", "the rule + probe", "6,952", "6,616", "6,783"))
+T178_VERDICT = "Llama-3, CONFIRMS: the rule is 531 and 543 ms ahead of the better fixed policy (bar \u2212300), 7,377 and 7,296 ms ahead of LMCache as shipped."
+T168_BLOCKS = (("Qwen2.5-7B", "one GPU, T168", T168_ROWS), ("Llama-3-8B", "two GPUs, T178", T178_ROWS))
+T168_CARDS = (("No fixed policy is right", "On the quiet drive always-load is 2,766-2,892 ms faster than never-load on both models; with the writer "
+               "on it is 12,804-13,383 ms slower on Qwen2.5 and 16,457-16,546 ms slower on Llama-3, because each slow load blocks the engine. "
+               "The better fixed policy flips with the drive, on both models.", AMBER),
+              ("The rule follows the drive", "With the writer on it lands next to never-load on both models (Qwen2.5 6,107 against 6,132; Llama-3 "
+               "6,876 against 6,793), recomputing 266-293 of about 440 priced hits. On the quiet drive Qwen2.5's lands next to always-load "
+               "(4,613 against 4,551: it loads 321 of 333); Llama-3's lands between (6,641 against 4,964), still recomputing 148.", GREEN),
+              ("With a lag on Llama-3", "The rate the rule reads recovers after the writer stops at the probe's cadence (65 probes per arm) "
+               "inside a 60 s staleness window; on 128 KB per token a stale rate keeps the decision on recompute longer than the drive is slow. "
+               "Its margin over both fixed policies is 0.5 s on Llama-3 against 1.3 s on Qwen2.5, with 1.7 s a request left in the quiet half.", RED))
 
 
 def fig_27(out):
-    s = Svg("Slide §27: the rule against both fixed policies on a drive whose state changes (T168) -- "
-            "mean TTFT per arm in the writer's phases and the quiet ones, Qwen2.5 at the busy load; two sessions, CONFIRMS")
-    shead(s, 27, "On a shared drive, the rule beats both fixed policies",
-          "T168. Qwen2.5 on one RTX 3090, a second writer on the tier's drive half of each arm. Mean TTFT per request, ms.")
-    cols = ((40, "SESSION"), (150, "ARM"), (470, "WRITER ON"), (700, "QUIET DRIVE"), (930, "WHOLE ARM"))
+    s = Svg("Slide §27: the rule against both fixed policies on a drive whose state changes, on Qwen2.5 (T168) and Llama-3 (T178) -- "
+            "mean TTFT per arm in the writer's phases and the quiet ones, the busy load; two sessions per model, CONFIRMS on both")
+    shead(s, 27, "On a shared drive, the rule beats both fixed policies, on two models",
+          "T168 (Qwen2.5, one GPU) and T178 (Llama-3, two GPUs): a second writer on the tier's drive half of each arm. Mean TTFT per request, ms.")
+    cols = ((40, "MODEL"), (150, "SESSION"), (230, "ARM"), (520, "WRITER ON"), (740, "QUIET DRIVE"), (960, "WHOLE ARM"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
-    for i, (sess, arm, on, off, whole) in enumerate(T168_ROWS):
-        y = 160 + i * 34
-        rule = arm.startswith("the rule")
-        fit(s, 40, y, sess, 15, right=146, fill=INK, weight="bold"); fit(s, 150, y, arm, 15, right=466, fill=INK, weight="bold" if rule else None)
-        for x, v, r in ((470, on, 696), (700, off, 926), (930, whole, 1240)):
-            fit(s, x, y, v, 15, right=r, fill=GREEN if rule else INK, weight="bold" if rule else None)
-        s.line(40, y + 13, 1240, y + 13, GRID, 0.8)
-    fit(s, 40, 380, "The rule minus never-load, per request joined by id: -1,364 [-1,521, -1,207] and -1,276 [-1,442, -1,111] ms; minus always-load: -6,384 and -6,577 ms.",
-        12, right=1240, fill=INK)
-    fit(s, 40, 398, "The bar, T155b's, registered before the run: CONFIRMS if the rule minus the better fixed policy < \u2212300 ms in every valid session (two).",
-        11, right=1240, fill=MUTED)
-    fit(s, 40, 420, T168_VERDICT, 13, right=1240, fill=INK, weight="bold")
+    i = 0
+    for model, sub, rows in T168_BLOCKS:
+        for k, (sess, arm, on, off, whole) in enumerate(rows):
+            y = 158 + i * 24
+            rule = arm.startswith("the rule")
+            if k == 0:
+                fit(s, 40, y, model, 13, right=146, fill=INK, weight="bold")
+            if k == 1:
+                fit(s, 40, y, sub, 10, right=146, fill=MUTED)
+            fit(s, 150, y, sess, 13, right=226, fill=INK, weight="bold"); fit(s, 230, y, arm, 13, right=516, fill=INK, weight="bold" if rule else None)
+            for x, v, r in ((520, on, 736), (740, off, 956), (960, whole, 1240)):
+                fit(s, x, y, v, 13, right=r, fill=GREEN if rule else INK, weight="bold" if rule else None)
+            s.line(40, y + 9, 1240, y + 9, GRID, 1.0 if k == len(rows) - 1 else 0.5)
+            i += 1
+    fit(s, 40, 450, "Per request joined by id, the rule minus never-load: Qwen2.5 -1,364 [-1,521, -1,207] and -1,276 [-1,442, -1,111] ms; Llama-3 -531 [-647, -414] and -542 [-665, -420].", 11, right=1240, fill=INK)
+    fit(s, 40, 464, "Minus always-load: Qwen2.5 -6,384 / -6,577 ms, Llama-3 -7,377 / -7,296. The bar, T155b's, registered before each run: CONFIRMS if the rule minus the better fixed policy "
+                    "< \u2212300 ms in every valid session (two per model).", 10, right=1240, fill=MUTED)
+    fit(s, 40, 482, T168_VERDICT, 12, right=1240, fill=INK, weight="bold")
+    fit(s, 40, 498, T178_VERDICT, 12, right=1240, fill=INK, weight="bold")
     for k, (name, text, c) in enumerate(T168_CARDS):
         xc = 40 + k * 404
-        card(s, xc, 440, 392, 210, c, tint=0.06)
-        fit(s, xc + 18, 466, name, 14, right=xc + 380, fill=INK, weight="bold")
-        para(s, xc + 18, 490, wrap(text, 11, 360), size=11, lh=17, right=xc + 384)
-    takeaway(s, "Reading the drive's state at the hit beats both fixed policies on a shared drive, by 1.3 s and 6.5 s a request.")
+        card(s, xc, 514, 392, 150, c, tint=0.06)
+        fit(s, xc + 18, 536, name, 13, right=xc + 380, fill=INK, weight="bold")
+        para(s, xc + 18, 556, wrap(text, 10, 360), size=10, lh=14, right=xc + 384)
+    takeaway(s, "Reading the drive's state at the hit beats both fixed policies on a shared drive, on both models: 1.3 s / 6.5 s on Qwen2.5, 0.5 s / 7.3 s on Llama-3.")
     write(s, out)
 
 

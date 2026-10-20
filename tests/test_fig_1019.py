@@ -424,6 +424,14 @@ class Deck(unittest.TestCase):
         self.assertIn("**VERDICT: CONFIRMS**", res); self.assertIn("**-1364 ms**", res); self.assertIn("**-1276 ms**", res)
         self.assertIn(f.T168_VERDICT, flat)
         self.assertIn(f"T168 re-runs the design: slide {f.POS[27]}", self.flat[f.SLIDES[22][0]])
+        # 10-20 20:00 (T178): Llama-3's six arms beside Qwen2.5's, each cell its note's value; CONFIRMS on Llama-3 too; dated 10-20
+        res3 = _source_text(f.T178R)
+        for sess, arm, on, off, whole in f.T178_ROWS:
+            for v in (sess, arm, on, off, whole):
+                self.assertIn(v, flat, v)
+            self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res3)   # commas stripped
+        self.assertIn("**VERDICT: CONFIRMS**", res3); self.assertIn("**-531 ms**", res3); self.assertIn("**-543 ms**", res3)
+        self.assertIn(f.T178_VERDICT, flat); self.assertIn("With a lag on Llama-3", flat); self.assertIn("updated 10-20", flat)
 
 
     def test_the_order_the_dates_and_the_new_this_week_tag(self):
