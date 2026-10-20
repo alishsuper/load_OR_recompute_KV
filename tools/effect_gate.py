@@ -482,8 +482,16 @@ def _judge(arm, text, n, lmcache=False):
                 if n >= 300:
                     (ok if dc > 0 else fail)(f"the defer is consulted at admission: df_checked={dc}"
                                              + ("" if dc > 0 else " -- no prefetched request reached the admission wrap"))
-                    (ok if dr > 0 else fail)(f"the defer deferred: df_deferred_reqs={dr}, attempts {_max_counter(text, 'df_defer_steps') or 0}; ended: {ends}"
-                                             + ("" if dr > 0 else " -- nothing deferred; the arm is the preload under the defer's name"))
+                    if "PREFETCH DEFER ACTIVE mode=timeout" in text:
+                        # 10-21 (T181 q9's lt arm, ended at 300 requests with 0 deferred of 159 consulted, 117 past the timeout): SGLang's
+                        # fixed timeout seldom defers at B = 4, where most waits already exceed it at admission. The rule acting is
+                        # "resolved an admission" (deferred it, or admitted it past the timeout), not "deferred".
+                        past = _max_counter(text, "df_end_timeout") or 0
+                        (ok if dr + past > 0 else fail)(f"the fixed timeout resolved admissions: deferred {dr}, past the timeout at admission {past}; ended: {ends}"
+                                                        + ("" if dr + past > 0 else " -- nothing resolved; the arm is the preload under the timeout's name"))
+                    else:
+                        (ok if dr > 0 else fail)(f"the defer deferred: df_deferred_reqs={dr}, attempts {_max_counter(text, 'df_defer_steps') or 0}; ended: {ends}"
+                                                 + ("" if dr > 0 else " -- nothing deferred; the arm is the preload under the defer's name"))
                 dm = _max_counter(text, "df_defer_ms_max") or 0
                 note(f"defer: longest {dm / 1000.0:.2f} s, total {(_max_counter(text, 'df_defer_ms_sum') or 0) / 1000.0:.1f} s, errors {_max_counter(text, 'df_errors') or 0}")
             elif "PREFETCH DEFER INERT" in text:

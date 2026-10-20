@@ -349,3 +349,29 @@ class GpuPrefixCacheArms(unittest.TestCase):
     def test_not_judged_before_300(self):
         lines = "\n".join(effect_gate.judge("lm_v1lg0_s1b4", self.body(False, 3.3), 200, lmcache=True)[1])
         self.assertNotIn("GPU prefix cache", lines)
+
+
+class TimeoutModeDefer(unittest.TestCase):
+    """10-21 (T181 q9's lt arm, ended by the gate at 300 requests with 0 deferred of 159 consulted, 117 past the timeout): SGLang's
+    fixed timeout seldom defers at B = 4 -- most waits already exceed it at admission. The gate judges the timeout mode by
+    'resolved an admission' (deferred, or past the timeout at admission); the measured mode still by 'deferred'."""
+    BASE = ("RLKV: SCHED RULE ACTIVE\nRLKV: PREFETCH AT ARRIVAL ACTIVE\nRLKV: PREFETCH DEFER ACTIVE mode={mode} -- x\n"
+            "RLKV-DEFER-STATS df_on=1 df_checked=159 df_deferred_reqs={dr} df_defer_steps={dr} df_end_none=42 df_end_ready=0 df_end_bar=0 "
+            "df_end_cap=0 df_end_timeout={to} df_end_no_estimate=0 df_end_no_record=0 df_defer_ms_sum=0 df_defer_ms_max=0 df_errors=0\n")
+
+    def _defer_line(self, mode, dr, to):
+        _, lines = effect_gate.judge("lm_x9lt_s8b4", self.BASE.format(mode=mode, dr=dr, to=to), 300, lmcache=True)
+        hits = [l for l in lines if "resolved admissions" in l or "the defer deferred" in l]
+        self.assertEqual(len(hits), 1, lines)
+        return hits[0].strip()
+
+    def test_the_timeout_mode_passes_with_no_deferral_when_admissions_were_past_the_timeout(self):
+        line = self._defer_line("timeout", 0, 117)
+        self.assertTrue(line.startswith("PASS"), line); self.assertIn("past the timeout at admission 117", line)
+
+    def test_the_timeout_mode_fails_when_nothing_was_resolved(self):
+        self.assertTrue(self._defer_line("timeout", 0, 0).startswith("FAIL"))
+
+    def test_the_measured_mode_still_requires_a_deferral(self):
+        self.assertTrue(self._defer_line("measured", 0, 117).startswith("FAIL"))
+        self.assertTrue(self._defer_line("measured", 3, 0).startswith("PASS"))
