@@ -204,7 +204,7 @@ UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", 
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "40ae8d18d2"), 26: ("10-20", "74fa5fd120"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "056c4e4484"), 26: ("10-20", "74fa5fd120"),
            27: ("10-20", "4048802da8"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "24dd173a98"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
@@ -1326,13 +1326,13 @@ T177_ROWS = (("Llama-3-8B", "rule - never-load (busy)", "-2,596", "-2,641", "BEA
 # 10-20 22:15 (the user: "just provide real numbers, not relative" and "add them already so i can have a picture"): the three arms'
 # mean TTFT per model and load, the mean of two runs (results/notes/t177_result_2026-10-20.md, "Two-run means for slide 5"); the
 # overloaded rows for Llama-2 and Qwen2.5 are T183's, registered 10-20, running Wed 10-21.
-RULE_ROWS = (("Llama-2-7B", "busy", "7,738", "7,763", "10,930", "CONFIRMS: ties never-load (the better policy), beats as shipped", "T167"),
+RULE_ROWS = (("Llama-2-7B", "busy", "7.74", "7.76", "10.93", "CONFIRMS: ties never-load (the better policy), beats always-load", "T167"),
              ("Llama-2-7B", "overloaded", "--", "--", "--", "T183, runs Wed 10-21", "T183"),
-             ("Qwen2.5-7B", "busy", "6,734", "3,724", "3,708", "CONFIRMS: ties as shipped (the better policy), beats never-load", "T167"),
+             ("Qwen2.5-7B", "busy", "6.73", "3.72", "3.71", "CONFIRMS: ties always-load (the better policy), beats never-load", "T167"),
              ("Qwen2.5-7B", "overloaded", "--", "--", "--", "T183, runs Wed 10-21", "T183"),
-             ("Llama-3-8B", "busy", "7,289", "4,670", "4,615", "CONFIRMS: ties as shipped (the better policy), beats never-load", "T177"),
-             ("Llama-3-8B", "overloaded", "40,134", "25,409", "25,464", "CONFIRMS: ties as shipped (the better policy), beats never-load", "T177"))
-T167_P95 = ("Mean TTFT per request, ms, over 1,000 requests per arm: the mean of two independent runs, the second in reverse order; the two runs agree within 2.5 %.",
+             ("Llama-3-8B", "busy", "7.29", "4.67", "4.62", "CONFIRMS: ties always-load (the better policy), beats never-load", "T177"),
+             ("Llama-3-8B", "overloaded", "40.13", "25.41", "25.46", "CONFIRMS: ties always-load (the better policy), beats never-load", "T177"))
+T167_P95 = ("Mean time to first token per request, seconds, over 1,000 requests per arm: the mean of two independent runs, the second in reverse order; the runs agree within 2.5 %. Always-load = LMCache as shipped.",
             "Every arm valid: 1,000 answers (T167), 996-997 (T177). -- : the overloaded cells for Llama-2 and Qwen2.5 run Wed 10-21 (T183, registered).")
 T167_CARDS = (("What the rule did", "Llama-2: of 564 priced hits it recomputed 540, loaded 16 whole and 8 CPU parts. Qwen2.5: 774 priced, all loaded "
                "(571 whole, 203 CPU parts). Llama-3: 757-762 priced per arm, 580-590 loaded whole, 170-174 CPU parts, 0-5 recomputed -- the "
@@ -1349,9 +1349,9 @@ def fig_25(out):
     s = Svg("Slide §25: the rule against never-load and against LMCache as shipped -- Llama-2 and Qwen2.5 at the busy "
             "load (T167), Llama-3 at the busy and the overloaded load (T177): on each model the rule ties the better fixed policy and beats "
             "the other, in both sessions")
-    shead(s, 25, "The rule against never-load and LMCache as shipped, on three models",
-          "T167 (Llama-2, Qwen2.5: busy) and T177 (Llama-3: busy, overloaded); 1,000 requests per arm, B = 4, disk on. Mean TTFT per request, ms.")
-    cols = ((40, "MODEL"), (160, "LOAD"), (270, "NEVER-LOAD"), (420, "THE RULE"), (570, "AS SHIPPED"), (760, "VERDICT (REGISTERED)"))
+    shead(s, 25, "Time to first token under three policies: never-load, always-load, and the rule",
+          "The rule reads the drive at each hit and picks load or recompute; never-load and always-load are LMCache's fixed choices. Three models, seconds.")
+    cols = ((40, "MODEL"), (160, "LOAD"), (270, "NEVER-LOAD"), (420, "THE RULE"), (570, "ALWAYS-LOAD"), (760, "VERDICT (REGISTERED)"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
@@ -1372,7 +1372,7 @@ def fig_25(out):
         para(s, x0 + 18, 502, wrap(text, 11, 360), size=11, lh=16, right=x0 + 384)
     para(s, 40, 626, wrap("Never-load: LMCache's own threshold at the context, so no hit reaches it. LMCache as shipped: every hit loaded, no rule. "
                           "The rule: T117's scheduler-side rule, unchanged since T146. The same comparisons in earlier runs agree (T146, four sessions; T118, one; T142 on Llama-3).", 12, 1196), size=12, lh=18, right=1240)
-    takeaway(s, "One rule ties the better fixed policy on all three models and beats the other by 2.6 to 14.9 seconds a request.")
+    takeaway(s, "One rule matches the better fixed policy on all three models and beats the other by 2.6 to 14.9 seconds a request.")
     write(s, out)
 
 
