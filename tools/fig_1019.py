@@ -182,8 +182,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T1
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [4, 30, 32, 31, 25, 27, 26, 28, 29]   # 10-20 (the user): the five terms on all three models open the deck (1-3), then the three-models slide
-APPENDIX = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
+MAIN = [4, 30, 32, 31, 25, 27, 1, 26, 28, 29]   # 10-20 (the user): the five terms on all three models open the deck (1-3); the waiting queue (7) before the window (8, 9)
+APPENDIX = [2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
 POS = {i: str(k + 1) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
@@ -194,15 +194,15 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-20", "31213a4613"), 2: ("10-14", "5065af94dc"), 3: ("10-20", "757c73da8b"), 4: ("10-20", "878994df79"),
-           5: ("10-20", "418e696cb0"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-20", "d2c274c7b4"),
+UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-14", "5065af94dc"), 3: ("10-20", "bddafb8199"), 4: ("10-20", "878994df79"),
+           5: ("10-20", "88ac0456c6"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-20", "4ff350800f"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "2fcef224be"), 26: ("10-20", "11171b65c5"),
-           27: ("10-20", "fba687c74a"), 28: ("10-20", "df686cea11"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "24dd173a98"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "2fcef224be"), 26: ("10-20", "74fa5fd120"),
+           27: ("10-20", "8917b45603"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "24dd173a98"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
