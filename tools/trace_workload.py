@@ -200,13 +200,24 @@ GPU_KV_TOKENS = 65536          # --kv-cache-memory-bytes 17179869184 on Llama-2 
 CPU_TIER_TOKENS = 65536        # LMCACHE_MAX_LOCAL_CPU_SIZE=16 GB per rank at 0.244 MiB per token per rank
 
 
+def tokenizer_source(tokenizer_path):
+    """A repo-relative model directory when it exists, else the path or hub id as given (T182: Qwen/Qwen2.5-7B-Instruct from the cache)."""
+    if os.path.isabs(tokenizer_path):
+        return tokenizer_path
+    local = os.path.join(REPO, tokenizer_path)
+    return local if os.path.exists(local) else tokenizer_path
+
+
 def build(name, trace, n=1000, start=2000, scale=1.0, max_tokens=7900, tokenizer_path="models/llama-2-7b-hf", tokenize=None,
           decode=None, corpus=CORPUS, out_root=WL, seed=0, order="trace", min_between=2 * GPU_KV_TOKENS, min_new_between=CPU_TIER_TOKENS,
-          over_window="drop"):
-    """Build the workload. `tokenize(text)->ids` (with BOS) and `decode(ids)->text` default to the serving tokenizer."""
+          over_window="drop", cpu_tier_tokens=CPU_TIER_TOKENS, target_rate=None):
+    """Build the workload. `tokenize(text)->ids` (with BOS) and `decode(ids)->text` default to the serving tokenizer.
+    T182 (10-20): every request also carries `arrival_s`, its trace timestamp in seconds from the window's first request (in the
+    order served; meaningful for order='trace'), which bench_client.py --arrivals trace replays; `cpu_tier_tokens` sizes the CPU-tier
+    share for the serving model (Llama-2's 65,536 by default); `target_rate` (requests/s) records the --time-scale that reaches it."""
     if tokenize is None or decode is None:
         from transformers import AutoTokenizer
-        tok = AutoTokenizer.from_pretrained(os.path.join(REPO, tokenizer_path) if not os.path.isabs(tokenizer_path) else tokenizer_path)
+        tok = AutoTokenizer.from_pretrained(tokenizer_source(tokenizer_path))
         tokenize = lambda text: tok(text, add_special_tokens=True)["input_ids"]  # noqa: E731
         decode = lambda ids: tok.decode(ids, skip_special_tokens=True)           # noqa: E731
     block = block_tokens(scale)
@@ -277,6 +288,7 @@ def build(name, trace, n=1000, start=2000, scale=1.0, max_tokens=7900, tokenizer
         session = src if (k and session_depth(r["hash_ids"], k, hot) < k) else None     # reuse beyond the hot prefix
         rows.append({"prompt": prompt, "prefix_key": "mc%d" % (r["hash_ids"][k - 1] if k else r["hash_ids"][0]),
                      "trace_index": r["_i"], "blocks": len(r["hash_ids"]), "hit_blocks": k, "hit_source": src, "session_source": session,
+                     "arrival_s": (r["timestamp"] - win[0]["timestamp"]) / 1000.0 if "timestamp" in r and "timestamp" in win[0] else None,
                      "spread_forced": r["_i"] in forced,
                      "tokens": len(real_ids), "hit_tokens": hit, "ideal_hit_tokens": ideal, "truncated": len(ids) < length})
 
@@ -285,7 +297,7 @@ def build(name, trace, n=1000, start=2000, scale=1.0, max_tokens=7900, tokenizer
     with open(os.path.join(od, "requests.jsonl"), "w") as fh:
         for r in rows:
             fh.write(json.dumps({"prompt": r["prompt"], "prefix_key": r["prefix_key"], "trace_index": r["trace_index"],
-                                 "hit_source": r["hit_source"], "session_source": r["session_source"]}) + "\n")
+                                 "hit_source": r["hit_source"], "session_source": r["session_source"], "arrival_s": r["arrival_s"]}) + "\n")
 
     cum, cum_new, between, between_new = [0], [0], [], []
     for i, r in enumerate(rows):
@@ -313,7 +325,13 @@ def build(name, trace, n=1000, start=2000, scale=1.0, max_tokens=7900, tokenizer
                   "sources_within_gpu_budget_share": sum(b < GPU_KV_TOKENS for b in between) / len(between) if between else 0,
                   "new_tokens_between_request_and_source_p50": quantile(between_new, 0.5),
                   "new_tokens_between_request_and_source_min": min(between_new) if between_new else 0,
-                  "sources_within_cpu_tier_share": sum(b < CPU_TIER_TOKENS for b in between_new) / len(between_new) if between_new else 0})
+                  "sources_within_cpu_tier_share": sum(b < cpu_tier_tokens for b in between_new) / len(between_new) if between_new else 0,
+                  "cpu_tier_tokens_assumed": cpu_tier_tokens})
+    arr = [r["arrival_s"] for r in rows if r["arrival_s"] is not None]
+    span = (max(arr) - min(arr)) if arr else 0.0
+    replay = {"arrival_s_recorded": bool(arr), "span_s": round(span, 1), "original_rate_per_s": round((len(arr) - 1) / span, 3) if span else None,
+              "target_rate_per_s": target_rate, "time_scale": (round(((len(arr) - 1) / span) / target_rate, 3) if (span and target_rate) else None),
+              "monotone_in_served_order": all(a <= b for a, b in zip(arr, arr[1:]))}
     man = {"name": name, "n_requests": len(rows), "kind": "production-shaped: a public trace's prefix-block structure, our text",
            "source_trace": os.path.basename(trace) if isinstance(trace, str) else "in-memory", "source_dataset": SOURCE,
            "trace_block_tokens": TRACE_BLOCK, "scale": scale, "block_tokens": block, "window_start": start, "window_n": n,
@@ -325,8 +343,9 @@ def build(name, trace, n=1000, start=2000, scale=1.0, max_tokens=7900, tokenizer
            "trace_order_ideal": trace_order_stats,
            "chunk_tokens": CHUNK, "output_tokens": 16, "distinct_blocks_in_window": len(distinct),
            "requests_starting_with_the_shared_block": sum(r["hash_ids"][0] == win[0]["hash_ids"][0] for r in win) / len(win),
-           "schedule_note": "the trace's arrival times are recorded (trace_window.interarrival_ms_*) and NOT replayed; the "
-                            "client's schedule sets the load, as in every other arm",
+           "schedule_note": "the trace's arrival times are recorded (trace_window.interarrival_ms_*, and per request as arrival_s); "
+                            "replayed ONLY by bench_client.py --arrivals trace (T182); otherwise the client's schedule sets the load",
+           "replay": replay,
            "trace_full": full_stats, "trace_window_ideal": win_stats, "built": built, "first_300": stats(rows[:300]),
            "units_note": "trace_full, trace_order_ideal and trace_window_ideal are in the trace's own tokens (unscaled, "
                          "untruncated; trace_window_ideal in the order served); built is in the serving tokenizer's tokens "
@@ -369,6 +388,8 @@ def main(argv=None):
     ap.add_argument("--min-between", type=int, default=2 * GPU_KV_TOKENS)
     ap.add_argument("--min-new-between", type=int, default=CPU_TIER_TOKENS)
     ap.add_argument("--over-window", choices=("drop", "truncate"), default="drop")
+    ap.add_argument("--cpu-tier-tokens", type=int, default=CPU_TIER_TOKENS, help="T182: the CPU tier in the serving model's tokens (Qwen2.5: 16 GB / 57,344 B = 279,620)")
+    ap.add_argument("--target-rate", type=float, default=None, help="T182: record the --time-scale that replays the window at this mean rate (requests/s)")
     ap.add_argument("--verify", action="store_true")
     a = ap.parse_args(argv)
     if a.verify:
@@ -377,7 +398,8 @@ def main(argv=None):
     if not a.trace:
         ap.error("--trace is required to build")
     man, _ = build(a.name, a.trace, a.n, a.start, a.scale, a.max_tokens, tokenizer_path=a.tokenizer, corpus=a.corpus, out_root=a.out_root,
-                   order=a.order, min_between=a.min_between, min_new_between=a.min_new_between, over_window=a.over_window)
+                   order=a.order, min_between=a.min_between, min_new_between=a.min_new_between, over_window=a.over_window,
+                   cpu_tier_tokens=a.cpu_tier_tokens, target_rate=a.target_rate)
     b, w = man["built"], man["trace_window_ideal"]
     print(f"{man['name']}: n={b['n']} from {man['source_trace']}[{man['window_start']}:{man['window_start'] + man['window_n']}] x{man['scale']:g} "
           f"| mean {b['mean_input_tokens']:.0f} tokens (window ideal {w['input_tokens_mean'] * man['scale']:.0f}), max {b['max_input_tokens']}, "
@@ -388,6 +410,9 @@ def main(argv=None):
           f"session reuse on {b['requests_with_session_reuse']} requests (hot-prefix-only hits {b['requests_with_hot_prefix_only_hit']}; {b['hot_blocks']} hot blocks), "
           f"sources inside the GPU budget {b['sources_within_gpu_budget_share']:.0%}, inside the CPU tier {b['sources_within_cpu_tier_share']:.0%}, "
           f"min tokens between {b['tokens_between_request_and_source_min']}, forced {man['spread_forced']}")
+    r = man["replay"]
+    print(f"replay: arrival_s recorded {r['arrival_s_recorded']}, span {r['span_s']} s, original rate {r['original_rate_per_s']}/s, "
+          f"target {r['target_rate_per_s']}/s -> --time-scale {r['time_scale']}, monotone {r['monotone_in_served_order']}")
     return 0
 
 

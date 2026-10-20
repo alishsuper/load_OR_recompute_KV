@@ -632,6 +632,47 @@ async def scrape_offload_metrics(base: str) -> dict:
     return out
 
 
+def plan_arrivals(reqs, args, rng) -> list[float]:
+    """Arrival offsets in seconds from the first request, one per request.
+
+    poisson (the default): burst=1 is a plain Poisson process (exponential
+    inter-arrival times). burst=N groups arrivals into batches of N that
+    arrive together, with the GROUP rate scaled to rate/N so the MEAN
+    request rate is unchanged -- the comparison against earlier runs stays
+    honest, only the clustering changes.
+
+    WHY bursts: the 2GB sweep found `Waiting: 0` in all 107 scheduler samples,
+    so PCR's look-ahead had an empty queue and degenerated into exact LRU. Any
+    queue-aware policy (including the RL agent) is untestable until requests
+    actually queue. Bursts do that without raising mean load past the
+    saturation ceiling. NOTE: bursts alone are not sufficient -- the
+    scheduler admits straight to Running until GPU KV cache is exhausted
+    (~18 concurrent here), so a burst below that never populates `waiting`.
+    Pair this with a --max-num-seqs cap on the server.
+
+    trace (T182, 10-20): each request's own `arrival_s` from the workload file
+    (a production trace's timestamps, tools/trace_workload.py), relative to the
+    first request and multiplied by --time-scale. Open-loop only: the point is
+    the trace's arrival pattern, which a closed loop would discard.
+    """
+    if getattr(args, "arrivals", "poisson") == "trace":
+        if getattr(args, "concurrency", 0):
+            raise SystemExit("--arrivals trace replays the workload's own arrivals (open-loop): drop --concurrency")
+        missing = [i for i, r in enumerate(reqs) if "arrival_s" not in r]
+        if missing:
+            raise SystemExit(f"--arrivals trace needs `arrival_s` on every request; {len(missing)} lack it (first: {missing[0]})")
+        scale = float(getattr(args, "time_scale", 1.0))
+        t_ref = reqs[0]["arrival_s"]
+        return [(r["arrival_s"] - t_ref) * scale for r in reqs]
+    burst = max(1, args.burst)
+    arrivals, t = [], 0.0
+    for i in range(len(reqs)):
+        if i and i % burst == 0:
+            t += rng.expovariate(args.rate / burst)
+        arrivals.append(t)
+    return arrivals
+
+
 async def run_bench(args: argparse.Namespace) -> BenchSummary:
     import aiohttp
 
@@ -652,29 +693,13 @@ async def run_bench(args: argparse.Namespace) -> BenchSummary:
     if args.limit:
         reqs = reqs[:args.limit]
     burst = max(1, args.burst)
-    log.info("loaded %d requests; rate=%.2f req/s (%s)", len(reqs), args.rate,
-             "Poisson" if burst == 1 else f"Poisson bursts of {burst}")
-
     rng = random.Random(args.seed)
-    # Arrival process. burst=1 is a plain Poisson process (exponential
-    # inter-arrival times). burst=N groups arrivals into batches of N that
-    # arrive together, with the GROUP rate scaled to rate/N so the MEAN
-    # request rate is unchanged -- the comparison against earlier runs stays
-    # honest, only the clustering changes.
-    #
-    # WHY: the 2GB sweep found `Waiting: 0` in all 107 scheduler samples, so
-    # PCR's look-ahead had an empty queue and degenerated into exact LRU. Any
-    # queue-aware policy (including the RL agent) is untestable until requests
-    # actually queue. Bursts do that without raising mean load past the
-    # saturation ceiling. NOTE: bursts alone are not sufficient -- the
-    # scheduler admits straight to Running until GPU KV cache is exhausted
-    # (~18 concurrent here), so a burst below that never populates `waiting`.
-    # Pair this with a --max-num-seqs cap on the server.
-    arrivals, t = [], 0.0
-    for i in range(len(reqs)):
-        if i and i % burst == 0:
-            t += rng.expovariate(args.rate / burst)
-        arrivals.append(t)
+    arrivals = plan_arrivals(reqs, args, rng)
+    if getattr(args, "arrivals", "poisson") == "trace" and len(reqs) > 1 and arrivals[-1] > 0:
+        args.rate = (len(reqs) - 1) / arrivals[-1]      # the summary's request_rate: the mean offered rate of the replayed trace
+    log.info("loaded %d requests; rate=%.2f req/s (%s)", len(reqs), args.rate,
+             f"trace arrivals x {getattr(args, 'time_scale', 1.0)}" if getattr(args, "arrivals", "poisson") == "trace"
+             else "Poisson" if burst == 1 else f"Poisson bursts of {burst}")
 
     results: list[RequestResult] = []
     max_lag = 0.0
@@ -827,6 +852,10 @@ def main() -> None:
     p.add_argument("--label", default="baseline")
     p.add_argument("--out", default="")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--arrivals", choices=("poisson", "trace"), default="poisson",
+                   help="trace: replay each request's own arrival_s (T182); open-loop only")
+    p.add_argument("--time-scale", type=float, default=1.0,
+                   help="trace arrivals: multiply the trace's offsets (>1 slows the replay down)")
     p.add_argument("--concurrency", type=int, default=0,
                    help="closed-loop: N workers pulling from one shared "
                         "cursor, ignoring --rate/--burst. Set this to build a "
