@@ -4218,8 +4218,8 @@
       "passes_if": "CONFIRMS if d (loaded - recomputed TTFT on SSD hits) lies wholly below zero in both sessions",
       "fails_if": "REFUTES if wholly above zero in both; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t180_launch.sh (after T179; gate) -> scripts/t180_few_loads.sh n9|o9; read: tools/t180_analysis.py lm_n9 lm_o9",
-      "start": "Wed 10-21 17:30",
-      "eta_end": "Wed 10-21 20:00",
+      "start": "Wed 10-21 18:00",
+      "eta_end": "Wed 10-21 20:30",
       "machine_hours": 2.5,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T183's FINISHED marker",
@@ -4241,10 +4241,10 @@
       "fails_if": "(1) / (2) REFUTE if >= -300 in both; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t181_launch.sh (after T180; gate) -> scripts/t181_defer_pilot.sh llama p9|q9; read: tools/t181_analysis.py lm_p9 lm_q9",
       "start": "Tue 10-20 23:25",
-      "eta_end": "Wed 10-21 08:30",
+      "eta_end": "Wed 10-21 09:00",
       "machine_hours": 9.0,
       "work_hours": 2.0,
-      "status": "running since 23:25 (gate); p9 forward, then q9 reverse",
+      "status": "running: p9 done (5 arms, exit 0); q9 reverse since 04:16",
       "order": 2
     },
     {
@@ -4262,8 +4262,8 @@
       "passes_if": "(1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t182_launch.sh (after T181; gate) -> scripts/t182_trace_replay.sh qwen r9|s9; read: tools/t182_analysis.py lm_r9 lm_s9",
-      "start": "Wed 10-21 20:00",
-      "eta_end": "Thu 10-22 01:30",
+      "start": "Wed 10-21 20:30",
+      "eta_end": "Thu 10-22 02:00",
       "machine_hours": 5.5,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T180's FINISHED marker",
@@ -4288,8 +4288,8 @@
       "work_hours": 1.0,
       "status": "queued: registered; launcher armed at the merge, after T181",
       "order": 3,
-      "start": "Wed 10-21 08:30",
-      "eta_end": "Wed 10-21 17:30"
+      "start": "Wed 10-21 09:00",
+      "eta_end": "Wed 10-21 18:00"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
