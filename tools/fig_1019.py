@@ -205,7 +205,7 @@ UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-20", "056c4e4484"), 26: ("10-20", "74fa5fd120"),
-           27: ("10-20", "4048802da8"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "24dd173a98"),
+           27: ("10-20", "4048802da8"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "9a99b74fe8"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1787,8 +1787,8 @@ def fig_31(out):
             "Qwen2.5, from the same kind of arms read by the same code, with the per-request difference loaded minus recomputed in two "
             "sessions each; the faster path flips with the model's KV bytes per token, on the same two GPUs")
     shead(s, 31, "Three models, two paths: which one is faster depends on the model",
-          "The busy load, B = 4, 1,000 requests, the coin at 0.5 per hit, the page cache evicted. Per token, mean / P90; d per request, two sessions.")
-    cols = ((40, "MODEL"), (190, "GPUS"), (290, "KV / TOKEN"), (410, "SSD LOAD, US/TOKEN"), (610, "RECOMPUTE"), (730, "D = LOADED - RECOMPUTED, MS"), (1060, "THE FASTER PATH"))
+          "Busy load, B = 4, 1,000 requests, the coin at 0.5 per hit. SSD load, recompute: us per token (mean / P90); d: ms per request, two sessions.")
+    cols = ((40, "MODEL"), (190, "GPUS"), (290, "KV / TOKEN"), (410, "SSD LOAD"), (610, "RECOMPUTE"), (730, "LOADED - RECOMPUTED"), (1060, "FASTER PATH"))   # 10-20 (the user): headers that do not run together
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
