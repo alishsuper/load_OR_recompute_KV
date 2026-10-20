@@ -1,6 +1,6 @@
 #!/bin/bash
 # T180 LAUNCHER (2026-10-19; the user: "yes, register T180 after T179") -- Llama-2 at the busy load with few loads sharing the drive
-# (the coin at 0.1). Predecessor: T179 (waits for its FINISHED marker; never two chain gates at once). The quiet point, the gate with
+# (the coin at 0.1). Predecessor: T183 (10-20 reorder, the user: check the priority and reorder; waits for its FINISHED marker; never two chain gates at once). The quiet point, the gate with
 # its responder, then two sessions of one arm: n9 (seed 671, forward), o9 (672, reverse). Registered in
 # docs/notes/t180_few_loads_2026-10-19.md.
 #
@@ -13,9 +13,9 @@ stop() { say "ABORT: $1"; echo "=== T180 NOT RUN: $1 ===" >> "$LOG"; echo "T180_
 cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-say "armed; waiting for T179's FINISHED marker"
-until grep -qE "=== T179 (FINISHED|NOT RUN)" logs/t179_launch.log 2>/dev/null; do sleep 60; done
-say "T179 ended: $(grep -E '=== T179 (FINISHED|NOT RUN)' logs/t179_launch.log | tail -1)"
+say "armed; waiting for T183's FINISHED marker"
+until grep -qE "=== T183 (FINISHED|NOT RUN)" logs/t183_launch.log 2>/dev/null; do sleep 60; done
+say "T183 ended: $(grep -E '=== T183 (FINISHED|NOT RUN)' logs/t183_launch.log | tail -1)"
 HELD=0
 while [ -f logs/T180_HOLD ]; do
   [ "$HELD" = 0 ] && say "logs/T180_HOLD present -- waiting; remove the hold to proceed"

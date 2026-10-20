@@ -67,8 +67,8 @@ class TheReader(unittest.TestCase):
 class TheRegistrationAndTheLauncher(unittest.TestCase):
     def test_after_t180_the_gate_then_two_sessions_of_five_arms(self):
         t = _read(L)
-        self.assertIn('until grep -qE "=== T180 (FINISHED|NOT RUN)" logs/t180_launch.log', t)
-        self.assertLess(t.index("=== T180 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
+        self.assertIn('until grep -qE "=== T179 (FINISHED|NOT RUN)" logs/t179_launch.log', t)   # 10-20 reorder
+        self.assertLess(t.index("=== T179 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
         self.assertIn('for SESSION in "llama p9 0 forward" "llama q9 0 reverse"; do', t); self.assertIn('bash "$RUNNER" "$PHASE" "$SFX" "$ORDER"', t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
