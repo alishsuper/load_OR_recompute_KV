@@ -152,7 +152,8 @@ T163R = RN + "t163_result_2026-10-15.md"                         # 10-15 12:10: 
 T167REG = "docs/notes/t167_rule_fixed_copy_2026-10-15.md"           # 10-15: T167, the rule against never-load and LMCache as shipped
 T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 15:02: T167 FINISHED, both models
 T177R = RN + "t177_result_2026-10-20.md"
-T178R = RN + "t178_result_2026-10-20.md"                          # 10-20 20:00: T178, the shared drive on Llama-3 (CONFIRMS, 6 arms)                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
+T178R = RN + "t178_result_2026-10-20.md"
+T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"       # 10-20: T183 registered, the overloaded cells on Llama-2 and Qwen2.5 (slide 5's "--")                          # 10-20 20:00: T178, the shared drive on Llama-3 (CONFIRMS, 6 arms)                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T177R, T173R, T174R], "02_searching_time": [SEARCH, SEARCH3, FIVE, PERREQ, T174R, T173R, T167R, T176R, T175R, T177R],
@@ -173,7 +174,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T1
            "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR],
            "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R, T164R],
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
-           "25_the_rule_against_the_fixed_policies": [T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R],
+           "25_the_rule_against_the_fixed_policies": [T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
            "27_the_shared_drive": [T168REG, T168R, T155BR, T178R],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
@@ -203,7 +204,7 @@ UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", 
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "bededb0bf7"), 26: ("10-20", "74fa5fd120"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "ec88008c97"), 26: ("10-20", "74fa5fd120"),
            27: ("10-20", "4048802da8"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "24dd173a98"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
@@ -1322,17 +1323,26 @@ T177_ROWS = (("Llama-3-8B", "rule - never-load (busy)", "-2,596", "-2,641", "BEA
              ("Llama-3-8B", "rule - as shipped (busy)", "+65", "+45", "TIES: within the margin", "--"),
              ("Llama-3-8B", "rule - never-load (overloaded)", "-14,862", "-14,590", "BEATS: fifty times the margin", "--"),
              ("Llama-3-8B", "rule - as shipped (overloaded)", "-65", "-45", "TIES: within the margin", "--"))
-T167_P95 = ("P95 (A / B), Llama-2: rule - never-load +91 / +129 ms, rule - LMCache as shipped -8,368 / -8,353. Qwen2.5: -1,480 / -1,430, +32 / +44.",
-            "Llama-3 busy: -1,716 / -1,801, -3 / +234; overloaded: -11,105 / -11,204, -104 / -73. Every arm valid: 1,000 answers (T167), 996-997 (T177).")
+# 10-20 22:15 (the user: "just provide real numbers, not relative" and "add them already so i can have a picture"): the three arms'
+# mean TTFT per model and load, the mean of two runs (results/notes/t177_result_2026-10-20.md, "Two-run means for slide 5"); the
+# overloaded rows for Llama-2 and Qwen2.5 are T183's, registered 10-20, running Wed 10-21.
+RULE_ROWS = (("Llama-2-7B", "busy", "7,738", "7,763", "10,930", "CONFIRMS: ties never-load (the better policy), beats as shipped", "T167"),
+             ("Llama-2-7B", "overloaded", "--", "--", "--", "T183, runs Wed 10-21", "T183"),
+             ("Qwen2.5-7B", "busy", "6,734", "3,724", "3,708", "CONFIRMS: ties as shipped (the better policy), beats never-load", "T167"),
+             ("Qwen2.5-7B", "overloaded", "--", "--", "--", "T183, runs Wed 10-21", "T183"),
+             ("Llama-3-8B", "busy", "7,289", "4,670", "4,615", "CONFIRMS: ties as shipped (the better policy), beats never-load", "T177"),
+             ("Llama-3-8B", "overloaded", "40,134", "25,409", "25,464", "CONFIRMS: ties as shipped (the better policy), beats never-load", "T177"))
+T167_P95 = ("Mean TTFT per request, ms, over 1,000 requests per arm: the mean of two independent runs, the second in reverse order; the two runs agree within 2.5 %.",
+            "Every arm valid: 1,000 answers (T167), 996-997 (T177). -- : the overloaded cells for Llama-2 and Qwen2.5 run Wed 10-21 (T183, registered).")
 T167_CARDS = (("What the rule did", "Llama-2: of 564 priced hits it recomputed 540, loaded 16 whole and 8 CPU parts. Qwen2.5: 774 priced, all loaded "
                "(571 whole, 203 CPU parts). Llama-3: 757-762 priced per arm, 580-590 loaded whole, 170-174 CPU parts, 0-5 recomputed -- the "
                "drive's load (68-72 us per token) is far below recompute, so the rule loads nearly everything, as shipped does by construction.", BLUE),
               ("LMCache as shipped", "It loads every hit. On Llama-2 the loads queue on the drive at the busy load (slide §4: the SSD load 8.0x its "
                "floor): 10.8 and 11.1 s against the rule's 7.8. On Qwen2.5 and Llama-3, where a load costs a fraction of recompute, it is the "
-               "better fixed policy at every load tested, and the rule ties it: +14 to +65 ms busy, -45 / -65 overloaded.", RED),
+               "better fixed policy at every load tested, and the rule ties it within 65 ms.", RED),
               ("Three models, one rule", "Which fixed policy is better differs by model -- never-load on Llama-2, as shipped on Llama-3 and Qwen2.5 -- "
                "and on Llama-3 it does not flip from busy to overloaded. No fixed policy is right across models; the rule reads the drive at the "
-               "hit, ties the better one on each within +65 ms, and beats the worse one by 2.6 to 14.9 s a request.", AMBER))
+               "hit, ties the better one on each within 65 ms, and beats the worse one by 2.6 to 14.9 s a request.", AMBER))
 
 
 def fig_25(out):
@@ -1341,22 +1351,19 @@ def fig_25(out):
             "the other, in both sessions")
     shead(s, 25, "The rule against never-load and LMCache as shipped, on three models",
           "T167 (Llama-2, Qwen2.5: busy) and T177 (Llama-3: busy, overloaded); 1,000 requests per arm, B = 4, disk on. Rule minus the policy, mean TTFT, ms.")
-    cols = ((40, "MODEL"), (150, "LOAD"), (250, "COMPARISON"), (450, "RUN 1"), (545, "RUN 2"), (640, "VERDICT (REGISTERED)"), (960, "EARLIER RUNS"))
+    cols = ((40, "MODEL"), (160, "LOAD"), (270, "NEVER-LOAD"), (420, "THE RULE"), (570, "LMCACHE AS SHIPPED"), (760, "VERDICT (REGISTERED)"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
-    for i, (model, what, e6, f6, verdict, before) in enumerate(T167_ROWS + T177_ROWS):
-        y = 160 + i * 32
-        run = e6 == "--"
-        load = "overloaded" if "(overloaded)" in what else "busy"
-        shown = what.replace(" (busy)", "").replace(" (overloaded)", "").replace("rule - as shipped", "rule - LMCache as shipped")
-        fit(s, 40, y, model, 14, right=146, fill=INK, weight="bold"); fit(s, 150, y, load, 12, right=246, fill=INK)
-        fit(s, 250, y, shown, 12, right=446, fill=INK)
-        for x, v in ((450, e6), (545, f6)):
-            fit(s, x, y, v, 14, right=x + 90, fill=MUTED if run else INK, weight="normal" if run or v.startswith("+") else "bold")
-        fit(s, 640, y, verdict, 12, right=956, fill=MUTED if run else INK, weight=None if run else "bold")
-        fit(s, 960, y, before, 11, right=1240, fill=MUTED)
-        s.line(40, y + 12, 1240, y + 12, GRID, 0.8)
+    for i, (model, load, nl, rule, shipped, verdict, task) in enumerate(RULE_ROWS):
+        y = 164 + i * 40
+        pending = nl == "--"
+        fit(s, 40, y, model, 14, right=156, fill=INK, weight="bold"); fit(s, 160, y, load, 13, right=266, fill=INK)
+        fit(s, 270, y, nl, 15, right=416, fill=MUTED if pending else INK)
+        fit(s, 420, y, rule, 15, right=566, fill=MUTED if pending else GREEN, weight=None if pending else "bold")
+        fit(s, 570, y, shipped, 15, right=756, fill=MUTED if pending else INK)
+        fit(s, 760, y, verdict, 12, right=1240, fill=MUTED if pending else INK, weight=None if pending else "bold")
+        s.line(40, y + 14, 1240, y + 14, GRID, 0.8)
     fit(s, 40, 424, T167_P95[0], 11, right=1240, fill=MUTED); fit(s, 40, 440, T167_P95[1], 11, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(T167_CARDS):
         x0 = 40 + k * 404
@@ -1364,8 +1371,7 @@ def fig_25(out):
         fit(s, x0 + 18, 480, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, 502, wrap(text, 11, 360), size=11, lh=16, right=x0 + 384)
     para(s, 40, 626, wrap("Never-load: LMCache's own threshold at the context, so no hit reaches it. LMCache as shipped: every hit loaded, no rule. "
-                          "The rule: T117's scheduler-side rule, unchanged since T146. Run 1 / run 2: two independent repeats of every arm, the second in reverse order (e6 / f6 for T167, g9 / h9 for T177). Earlier column: "
-                          "the same comparisons in earlier runs (T146, four sessions; T118, one; T142 on Llama-3 with the page cache on).", 12, 1196), size=12, lh=18, right=1240)
+                          "The rule: T117's scheduler-side rule, unchanged since T146. The same comparisons in earlier runs agree (T146, four sessions; T118, one; T142 on Llama-3).", 12, 1196), size=12, lh=18, right=1240)
     takeaway(s, "One rule ties the better fixed policy on all three models and beats the other by 2.6 to 14.9 seconds a request.")
     write(s, out)
 
