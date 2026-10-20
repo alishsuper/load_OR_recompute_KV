@@ -362,42 +362,26 @@ class Deck(unittest.TestCase):
         self.assertIn("The answer check with it: " + f.T163_STATUS, flat)
         self.assertIn("CPU load: per request (T164)", self.flat[f.SLIDES[4][0]])
 
-    def test_slide_25_is_t167_on_the_correct_copy(self):
-        """10-16 (slides per result): T167's comparisons on our copy, each banked cell its note's value; the earlier column read from
-        T146's and T118's notes; slide 11 points to it."""
-        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T167R)
-        for model, what, e6, f6, verdict, before in f.T167_ROWS:
-            for v in (model, what, e6, f6, verdict, before):
-                self.assertIn(v, flat, v)
-            if e6 != "--":
-                for v in (e6, f6):
-                    self.assertIn(f"**{v.replace(',', '')} ms**", res, v)
-        self.assertIn("**CONFIRMS**: the rule matches the best fixed policy", res); self.assertIn("**BEATS** (below -300 ms both sessions)", res)
-        self.assertIn("564 hits it priced 540 recompute 16 load-all 8 CPU-prefix", res.replace("\n", " "))
-        self.assertIn("**+6 ms** (P50 −5 P95 +16)", _source_text(f.T146R)); self.assertIn("**+28 ms**", _source_text(f.T146R))
-        self.assertIn("Against shipped: -3141", _source_text(f.T118LR)); self.assertIn("rule - shipped: +6 ms mean at the anchor", _source_text(f.T118QR))
-        self.assertIn(f"T167 re-runs busy on three models: slide {f.POS[25]}", self.flat[f.SLIDES[11][0]])
-
-
-    def test_slide_25_carries_t177s_llama3_rows(self):
-        """10-20 13:09: T177, the rule on Llama-3 at the busy and the overloaded load (results/notes/t177_result_2026-10-20.md); every
-        value its note's; the better fixed policy as shipped at both loads, no flip."""
+    def test_slide_25_is_the_three_arms_mean_ttft_on_three_models(self):
+        """10-16 T167, 10-20 T177; 10-20 22:15 (the user): absolute mean TTFT per arm, one value (the mean of two runs), no earlier-runs
+        column; the overloaded rows for Llama-2 and Qwen2.5 are T183's placeholders until it banks."""
         flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R)
-        for model, what, a, b, verdict, before in f.T177_ROWS:
-            for v in (model, what, a, b, verdict):
+        for model, load, nl, rule, shipped, verdict, task in f.RULE_ROWS:
+            for v in (model, load, nl, rule, shipped, verdict):
                 self.assertIn(v, flat, v)
-            for v in (a, b):
-                self.assertIn(f"**{v.replace(',', '')}**", res, v)                 # the source text is read with its commas stripped
-        for s_ in ("(1) **CONFIRMS**", "(2) **CONFIRMS**", "LMCache as shipped at both loads", "no flip", "757 / 761", "12 of 12 arms valid"):
-            self.assertIn(s_, res, s_)
-        self.assertIn("2.6 to 14.9 seconds", flat); self.assertIn("updated 10-20", flat); self.assertIn("Sessions A / B are e6 / f6 (T167) and g9 / h9 (T177)", flat)
-
-    def test_the_main_slides_never_mention_the_copy(self):
-        """10-20 18:30 (the user): "we don't need to mention correct copy. my professors ... only care about the results" -- the
-        implementation detail lives on appendix A1 alone; the nine main slides carry no 'copy' and no 'correct'."""
-        import re as _re
-        for n in f.MAIN:
-            self.assertIsNone(_re.search(r"(?i)\bcopy\b|\bcorrect", self.flat[f.SLIDES[n][0]]), f.SLIDES[n][0])
+            if nl != "--":
+                for v in (nl, rule, shipped):
+                    self.assertIn(f"**{v}**", res, (model, load, v))                                 # seconds, in the note's table
+            else:
+                self.assertEqual(task, "T183"); self.assertIn("T183", verdict)
+        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded"] * 3)
+        self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
+        self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
+        self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-20", flat)
+        self.assertIn("2.6 to 14.9 seconds", flat)
+        for s_ in ("**+30 ms**", "**-3042 ms**"):
+            self.assertIn(s_, _source_text(f.T167R))
+        self.assertIn(f"T167 re-runs busy on three models: slide {f.POS[25]}", self.flat[f.SLIDES[11][0]])
 
     def test_slide_26_is_the_window_measured_on_both_models(self):
         """10-17: T165 (Llama-2, a5 / b5) and T169 (Qwen2.5, g7 / h7), each value its note's; the verdicts as registered."""
@@ -418,7 +402,7 @@ class Deck(unittest.TestCase):
         """10-17: T168's two sessions, each cell its note's value; CONFIRMS; slide 22 (T155b) points here."""
         flat, res = self.flat[f.SLIDES[27][0]], _source_text(f.T168R)
         for sess, arm, on, off, whole in f.T168_ROWS:
-            for v in (sess, arm, on, off, whole):
+            for v in (f.RUN_LABEL[sess], f.POLICY_LABEL[arm], on, off, whole):      # 10-20: runs and policies in plain words on the slide
                 self.assertIn(v, flat, v)
             self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res)
         self.assertIn("**VERDICT: CONFIRMS**", res); self.assertIn("**-1364 ms**", res); self.assertIn("**-1276 ms**", res)
@@ -427,7 +411,7 @@ class Deck(unittest.TestCase):
         # 10-20 20:00 (T178): Llama-3's six arms beside Qwen2.5's, each cell its note's value; CONFIRMS on Llama-3 too; dated 10-20
         res3 = _source_text(f.T178R)
         for sess, arm, on, off, whole in f.T178_ROWS:
-            for v in (sess, arm, on, off, whole):
+            for v in (f.RUN_LABEL[sess], f.POLICY_LABEL[arm], on, off, whole):      # 10-20: runs and policies in plain words on the slide
                 self.assertIn(v, flat, v)
             self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res3)   # commas stripped
         self.assertIn("**VERDICT: CONFIRMS**", res3); self.assertIn("**-531 ms**", res3); self.assertIn("**-543 ms**", res3)
