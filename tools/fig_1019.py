@@ -27,6 +27,7 @@ RN = "results/notes/"
 WAIT = RN + "waiting_time_reading_2026-10-09.md"
 WAIT3 = RN + "waiting_time_reading_2026-10-20.md"      # 10-20 19:30: the same reading on Qwen2.5 and Llama-3 (the user: "the table like that for qwen and llama-3")
 SEARCH = RN + "searching_time_reading_2026-10-09.md"
+SEARCH3 = RN + "searching_time_reading_2026-10-20.md"   # 10-20 19:45: the same reading on Qwen2.5 and Llama-3 (the user: "searching time is done only for llama-2.7?")
 FIVE = RN + "five_terms_estimates_2026-10-07.md"
 PERREQ = RN + "five_terms_per_request_2026-10-08.md"
 T148R = RN + "t148_cpu_load_result_2026-10-09.md"
@@ -153,7 +154,7 @@ T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 15:02:
 T177R = RN + "t177_result_2026-10-20.md"                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
-SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T177R, T173R, T174R], "02_searching_time": [SEARCH, FIVE, PERREQ],
+SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T177R, T173R, T174R], "02_searching_time": [SEARCH, SEARCH3, FIVE, PERREQ, T174R, T173R, T167R, T176R, T175R, T177R],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH, T166R],
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R, T173R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
@@ -194,7 +195,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-14", "5065af94dc"), 3: ("10-20", "bddafb8199"), 4: ("10-20", "878994df79"),
+UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", "bddafb8199"), 4: ("10-20", "878994df79"),
            5: ("10-20", "88ac0456c6"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-20", "4ff350800f"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
@@ -326,36 +327,50 @@ def fig_01(out):
 # T149's at one in flight (Llama-2), T146's on Qwen2.5 (the note's addendum).
 SEARCH_ROWS = (("one in flight", "idle and light, T145 / T148", "1.73-1.97", "2.28-2.51", "3.63-4.09", "0.72-0.84", "0.98-1.11", "1.24-1.48", "2.45-2.82", "0.62-0.69"),
                ("busy load", "the rule, T146 (4 sessions)", "3.96-4.25", "6.11-7.18", "15.26-16.55", "1.75-1.83", "2.95-3.20", "6.77-11.73", "5.71-6.08", "1.09-1.24"),
-               ("overloaded", "the rule, T146 (4 sessions)", "3.93-4.21", "6.00-6.67", "11.50-24.80", "1.74-1.79", "2.80-2.90", "9.49-13.25", "5.67-5.99", "1.17-1.18"),
-               ("Qwen2.5, busy / overloaded", "the rule, T146", "2.96-3.06", "3.74-4.03", "6.71-8.09", "1.23-1.37", "2.39-2.48", "16.58-25.19", "4.19-4.43", "0.76-0.82"))
+               ("overloaded", "the rule, T146 (4 sessions)", "3.93-4.21", "6.00-6.67", "11.50-24.80", "1.74-1.79", "2.80-2.90", "9.49-13.25", "5.67-5.99", "1.17-1.18"))
+# 10-20 19:45 (results/notes/searching_time_reading_2026-10-20.md): the same reading on Qwen2.5 and Llama-3, the arms since the copy fix.
+SEARCH_Q_ROWS = (("one in flight", "idle and light, T174 (the coin)", "1.88-1.99", "2.41-2.59", "2.79-4.00", "0.78-0.79", "0.94-1.00", "1.09-1.40", "2.66-2.77", "--"),
+                 ("busy load", "the rule T167, the coin T173", "3.01-3.11", "3.82-4.09", "7.59-14.50", "1.37-1.52", "2.60-2.83", "12.61-19.07", "4.40-4.63", "0.81"),
+                 ("overloaded", "the coin, T173", "3.01-3.10", "4.04-4.27", "7.24-9.15", "1.48-1.57", "2.45-2.62", "25.45-28.23", "4.49-4.67", "0.79"))
+SEARCH_L3_ROWS = (("one in flight", "idle and light, T176 (the coin)", "2.08-2.12", "2.61-2.84", "3.77-5.57", "1.05-1.08", "1.28-1.36", "1.71-1.88", "3.14-3.19", "--"),
+                  ("busy load", "the rule T177, the coin T175", "4.12-4.25", "6.61-6.98", "12.30-23.62", "1.85-2.03", "2.59-2.99", "4.35-10.39", "5.97-6.26", "1.14"),
+                  ("overloaded", "the rule T177, the coin T176", "4.02-4.29", "6.33-7.19", "11.92-18.51", "1.86-1.99", "2.65-2.96", "7.97-14.53", "5.87-6.28", "1.17-1.23"))
+SEARCH_BLOCKS = (("Llama-2-7B", "two GPUs", SEARCH_ROWS), ("Qwen2.5-7B", "one GPU", SEARCH_Q_ROWS), ("Llama-3-8B", "two GPUs", SEARCH_L3_ROWS))
 
 
 def fig_02(out):
     s = Svg("Slide §2: the searching time per request -- what it is (the lookup round trip to LMCache's index and our pricing), how big "
             "per state, against the terms, and where it is paid; read offline from the scheduler's decision lines")
     shead(s, 2, "The searching time: what it is, how big, where it is paid",
-          "Per request at admission: the lookup's round trip to LMCache's index on the worker, then our pricing of the three cuts. Milliseconds.")
-    cols = ((40, "STATE"), (330, "LOOKUP"), (470, "P90"), (545, "MAX"), (630, "PRICING"), (770, "P90"), (845, "MAX"), (925, "BOTH"), (1060, "LMCACHE ALONE"))
+          "Three models. Per request at admission: the lookup's round trip to LMCache's index on the worker, then our pricing of the three cuts. Milliseconds.")
+    cols = ((40, "MODEL"), (150, "STATE"), (330, "LOOKUP"), (470, "P90"), (545, "MAX"), (630, "PRICING"), (770, "P90"), (845, "MAX"), (925, "BOTH"), (1060, "LMCACHE ALONE"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
-    for i, (st_, sub, lm, lp, lx, pm, pp, px, both, alone) in enumerate(SEARCH_ROWS):
-        y = 164 + i * 46
-        fit(s, 40, y, st_, 15, right=326, fill=INK, weight="bold"); fit(s, 40, y + 17, sub, 11, right=326, fill=MUTED)
-        for x, v, w in ((330, lm, "bold"), (470, lp, "normal"), (545, lx, "normal"), (630, pm, "bold"), (770, pp, "normal"), (845, px, "normal"), (925, both, "bold"), (1060, alone, "normal")):
-            fit(s, x, y, v, 14, right=x + 110, fill=INK, weight=w)
-        s.line(40, y + 26, 1240, y + 26, GRID, 0.8)
-    fit(s, 40, 364, "bold: the mean; P90 and max beside it. LMCache alone: its own index lookup in never-load arms (T149, T146). vLLM's GPU prefix match is not timed: microseconds.", 11, right=1240, fill=MUTED)
+    i = 0
+    for model, gpus, rows in SEARCH_BLOCKS:
+        for k, (st_, sub, lm, lp, lx, pm, pp, px, both, alone) in enumerate(rows):
+            y = 160 + i * 29
+            if k == 0:
+                fit(s, 40, y, model, 14, right=146, fill=INK, weight="bold")
+            if k == 1:
+                fit(s, 40, y, gpus, 10, right=146, fill=MUTED)
+            fit(s, 150, y, st_, 13, right=326, fill=INK, weight="bold")
+            for x, v, w in ((330, lm, "bold"), (470, lp, "normal"), (545, lx, "normal"), (630, pm, "bold"), (770, pp, "normal"), (845, px, "normal"), (925, both, "bold"), (1060, alone, "normal")):
+                fit(s, x, y, v, 13, right=x + 110, fill=INK, weight=w)
+            s.line(40, y + 11, 1240, y + 11, GRID, 1.0 if k == len(rows) - 1 else 0.5)
+            i += 1
+    fit(s, 40, 436, "bold: the mean; P90 and max beside it. One in flight: the coin arms; under load: the rule and the coin arms. LMCache alone: never-load arms. vLLM's GPU prefix match: microseconds.", 10, right=1240, fill=MUTED)
     boxes = (("What it is", ["the lookup: a socket round trip to LMCache's index -- which", "chunks exist and in which tier; the pricing: our arithmetic", "over the three cuts. Paid once per request, at admission."], SLATE),
-             ("How big", ["about 2.5 ms at one in flight, about 6 ms under load (worst 17", "to 25). LMCache's own index lookup is 0.6-1.2 ms of it; the", "rest of the round trip is our side channel, cost we can shrink."], AMBER),
+             ("How big, on every model", ["2.7-3.2 ms at one in flight, 4.4-6.3 ms under load (worst 17-28);", "one GPU to ask (Qwen2.5) is the cheapest. LMCache's own lookup", "is 0.6-1.2 ms of it; the rest is our side channel, cost we can shrink."], AMBER),
              ("Against the terms", ["milliseconds against seconds: 0.3 % of a 6,656-token hit's", "recompute (1.81 s), 0.1 % of its SSD load (4.36 s); a tenth of a", "256-token hit's recompute (57 ms). It does not scale with the hit."], BLUE),
              ("Where it is paid", ["under load, inside the wait: a lookup at arrival costs nothing", "visible; at light load, on the critical path -- the case where", "proposition 2 says to skip the check on short hits."], GREEN))
     for k, (name, lines, c) in enumerate(boxes):
-        x0, y0 = 40 + (k % 2) * 610, 384 + (k // 2) * 112
-        rrect(s, x0, y0, 590, 102, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
-        fit(s, x0 + 16, y0 + 24, name, 14, right=x0 + 580, fill=INK, weight="bold")
-        para(s, x0 + 16, y0 + 46, lines, size=12, lh=18, right=x0 + 582)
-    para(s, 40, 626, ["The decision row of the five-terms slide (2.8 ms idle, 6.4 busy, worst 26) is these two pieces added. The one term that is paid per request",
+        x0, y0 = 40 + (k % 2) * 610, 452 + (k // 2) * 92
+        rrect(s, x0, y0, 590, 84, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        fit(s, x0 + 16, y0 + 21, name, 13, right=x0 + 580, fill=INK, weight="bold")
+        para(s, x0 + 16, y0 + 40, lines, size=11, lh=16, right=x0 + 582)
+    para(s, 40, 648, ["The decision row of the five-terms slide (2.8 ms idle, 6.4 busy, worst 26) is these two pieces added. The one term that is paid per request",
                       "and not per token is cheapest where the wait already exists and dearest where nothing waits -- which is where proposition 2 already skips it."],
          size=12, lh=18, right=1240)
     takeaway(s, "Searching costs milliseconds per request against seconds per hit; under load it hides in the wait, at light load proposition 2 skips it.")

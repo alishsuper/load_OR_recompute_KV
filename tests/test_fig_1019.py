@@ -103,15 +103,21 @@ class Deck(unittest.TestCase):
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
         """Prof. Du, 10-09: "how to count the searching time". The answer: per request, at admission, the lookup round trip
         plus our pricing; milliseconds against seconds; paid inside the wait under load."""
-        flat = self.flat[f.SLIDES[2][0]]
-        for st_, _sub, lm, _lp, _lx, pm, _pp, _px, both, _alone in f.SEARCH_ROWS:
-            self.assertIn(st_, flat); self.assertIn(lm, flat); self.assertIn(pm, flat); self.assertIn(both, flat)
+        flat, note, note3 = self.flat[f.SLIDES[2][0]], _source_text(f.SEARCH), _source_text(f.SEARCH3)
+        self.assertIn("rtt_us", note); self.assertIn("rtt_us", note3)
+        # 10-20 19:45 (the user: "searching time is done only for llama-2.7?"): three model blocks, each value its note's
+        for model, gpus, rows in f.SEARCH_BLOCKS:
+            self.assertIn(model, flat)
+            src = note3                                                             # the 10-20 note carries all three models' rows
+            for st_, _sub, lm, _lp, _lx, pm, _pp, _px, both, alone in rows:
+                self.assertIn(st_, flat); self.assertIn(lm, flat); self.assertIn(pm, flat); self.assertIn(both, flat)
+                for v in (lm, pm, both) + ((alone,) if alone != "--" else ()):
+                    self.assertIn(v, src, (model, st_, v))
         self.assertIn("LMCACHE ALONE", flat)
-        # 10-14: no "--" left in the LMCache-alone column (T149 at one in flight, T146 on Qwen2.5)
-        self.assertEqual([r[-1] for r in f.SEARCH_ROWS], ["0.62-0.69", "1.09-1.24", "1.17-1.18", "0.76-0.82"])
-        for alone in ("0.62-0.69", "0.76-0.82"):
-            self.assertIn(alone, flat)
-        self.assertIn("What it is", flat); self.assertIn("How big", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
+        self.assertEqual([r[-1] for r in f.SEARCH_ROWS], ["0.62-0.69", "1.09-1.24", "1.17-1.18"])
+        self.assertEqual([r[-1] for r in f.SEARCH_Q_ROWS], ["--", "0.81", "0.79"]); self.assertEqual([r[-1] for r in f.SEARCH_L3_ROWS], ["--", "1.14", "1.17-1.23"])
+        self.assertIn("updated 10-20", flat)
+        self.assertIn("What it is", flat); self.assertIn("How big, on every model", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
         self.assertIn("milliseconds per request against seconds per hit", flat)
         self.assertIn("proposition 2", flat)
 
