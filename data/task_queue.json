@@ -4173,10 +4173,10 @@
       "fails_if": "REFUTES if d >= -300 ms in every valid session; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t178_launch.sh (after T177; T175's answer check CORRECT; gate) -> scripts/t178_llama3_cotenant.sh llama3 i9|j9; read: tools/t178_analysis.py lm_i9 lm_j9",
       "start": "Tue 10-20 14:00",
-      "eta_end": "Tue 10-20 21:00",
+      "eta_end": "Tue 10-20 17:45",
       "machine_hours": 7.0,
       "work_hours": 1.0,
-      "status": "running from 13:30: the hold released after T182's merge",
+      "status": "running since 13:51; i9 2 of 3 banked; 2 of 6 arms",
       "order": 2
     },
     {
