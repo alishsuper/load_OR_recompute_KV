@@ -385,7 +385,7 @@ class Deck(unittest.TestCase):
 
     def test_slide_26_is_the_window_measured_on_both_models(self):
         """10-17: T165 (Llama-2, a5 / b5) and T169 (Qwen2.5, g7 / h7), each value its note's; the verdicts as registered."""
-        flat, l2, q25 = self.flat[f.SLIDES[26][0]], _source_text(f.T165R), _source_text(f.T169R)
+        flat, l2, q25, l3 = self.flat[f.SLIDES[26][0]], _source_text(f.T165R), _source_text(f.T169R), _source_text(f.T179R)
         for row in f.T165_ROWS:
             for v in row:
                 self.assertIn(f._resolve(v), flat, v)                              # "slide §12's window" -> its display number
@@ -393,9 +393,13 @@ class Deck(unittest.TestCase):
                 self.assertIn(v.replace(",", ""), l2, v)
             for v in row[4:6]:
                 self.assertIn(v.replace(",", ""), q25, v)
+            for v in row[6:8]:                                                      # 10-20 23:22: Llama-3's K9 / M9 (T179)
+                self.assertIn(v.replace(",", ""), l3, v)
         self.assertEqual(l2.count("**REFUTES**"), 2); self.assertIn("**INCONCLUSIVE**", q25); self.assertIn("**REFUTES**", q25)
+        self.assertEqual(l3.count("**INCONCLUSIVE**"), 2); self.assertIn("CLOSED on Llama-3", l3)
         self.assertIn("Llama-2 REFUTES (at least 0.75 in both), Qwen2.5 INCONCLUSIVE (0.45, 0.46", flat)
-        self.assertIn("(2) the model predicts the seen time -- REFUTES on both", flat)
+        self.assertIn("Llama-3 INCONCLUSIVE (0.24, 0.29", flat)
+        self.assertIn("(2) the model predicts the seen time -- REFUTES on Llama-2 (+360 / +354 against +62 / +63) and Qwen2.5 (+7 against +2); INCONCLUSIVE on Llama-3 (+10 / +16", flat)
         self.assertIn(f"slide {f.POS[12]}'s window", flat)                                    # slide 26 points to the model, not the reverse
 
     def test_slide_27_is_t168_on_the_correct_copy(self):
@@ -450,8 +454,12 @@ class Deck(unittest.TestCase):
                 self.assertIn(v, flat, v)
         for v in ("59.3", "843.6", "61.9", "848.1", "6.1", "20.7", "484 ms", "518 ms"):
             self.assertIn(v.replace(",", ""), res, v)
-        self.assertIn("OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3)", flat)
-        self.assertIn("REFUTES on both models", flat); self.assertIn("**GATE (registered: UB >= 300 ms in both sessions): OPEN on Llama-2**", res)
+        l3 = _source_text(f.T179R)                                                  # 10-20 23:22: Llama-3's split and bound (T179)
+        for v in ("403: **7.5** 96.6", "112: **82.4** 108.1", "404: **7.4** 88.6", "111: **87.3** 74.6", "**50 ms**", "**32 ms**", "| 775 | 119 | 24 |", "| 775 | 119 | 21 |"):   # commas stripped
+            self.assertIn(v, l3, v)
+        self.assertIn("OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3) and on Llama-3 (50, 32)", flat)
+        self.assertIn("REFUTES on Llama-2 and Qwen2.5", flat); self.assertIn("INCONCLUSIVE on Llama-3 (93 / 43 %)", flat)
+        self.assertIn("**GATE (registered: UB >= 300 ms in both sessions): OPEN on Llama-2**", res); self.assertIn("CLOSED on Llama-3", l3)
 
     def test_slide_a3_carries_llama3s_five_terms_every_cell_measured(self):
         """10-20 03:46: T176 complete (28 arms) -- Llama-3's five terms at every column (results/notes/t176_result_2026-10-19.md)."""

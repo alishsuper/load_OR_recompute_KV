@@ -4195,12 +4195,13 @@
       "passes_if": "T165's (1) SEEN <= 0.25 x T_SSD in both; (2) model within +/- 0.10 x T_SSD; T171's gate UB >= 300 ms in both",
       "fails_if": "T165's (1) REFUTES if >= 0.75 in both; (2) if wholly above; T172 as registered",
       "runner": "scripts/gated_t179_launch.sh (after T178; T175's answer check CORRECT; gate) -> scripts/t179_llama3_queue.sh llama3 k9|m9; read: tools/t179_analysis.py lm_k9 lm_m9",
-      "start": "Tue 10-20 19:45",
-      "eta_end": "Tue 10-20 23:30",
+      "start": "Tue 10-20 20:57",
+      "eta_end": "Tue 10-20 23:22",
       "machine_hours": 4.0,
       "work_hours": 1.0,
-      "status": "running since 20:31; k9 done, m9 1 of 2; 3 of 4 arms",
-      "order": 2
+      "status": "done 10-20 23:22: INCONCLUSIVE x2, gate CLOSED; slides 8, 9",
+      "order": 2,
+      "result": "results/notes/t179_result_2026-10-20.md: sessions k9 / m9 valid (997 answers each). (1) SEEN / T_SSD 0.24 / 0.29 against the 0.25 bar: INCONCLUSIVE; (2) the model optimistic by +10 / +16 us per hit token: INCONCLUSIVE. T171 UB 50 / 32 ms against 300: the gate CLOSED on Llama-3 (the defer pilot stays on Llama-2); T172 INCONCLUSIVE (the queue explains 93 / 43 % of the miss). Prefetch at arrival cut the mean TTFT by 789 / 744 ms of 4,824 / 4,765 (16 %); 77 % of the prefetched hits wholly in CPU memory at admission. Slides 8 and 9."
     },
     {
       "priority": "P1",
@@ -4222,7 +4223,7 @@
       "machine_hours": 2.5,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T183's FINISHED marker",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P1",
@@ -4239,12 +4240,12 @@
       "passes_if": "(1) TTFT(d) - TTFT(never-load) < -300 ms in both sessions; (2) TTFT(d) - TTFT(the fixed timeout) < -300 ms in both",
       "fails_if": "(1) / (2) REFUTE if >= -300 in both; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t181_launch.sh (after T180; gate) -> scripts/t181_defer_pilot.sh llama p9|q9; read: tools/t181_analysis.py lm_p9 lm_q9",
-      "start": "Tue 10-20 23:30",
+      "start": "Tue 10-20 23:25",
       "eta_end": "Wed 10-21 08:30",
       "machine_hours": 9.0,
       "work_hours": 2.0,
-      "status": "queued: launcher armed, waits for T179's FINISHED marker",
-      "order": 3
+      "status": "running since 23:25 (gate); p9 forward, then q9 reverse",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4266,7 +4267,7 @@
       "machine_hours": 5.5,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T180's FINISHED marker",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4286,7 +4287,7 @@
       "machine_hours": 9.0,
       "work_hours": 1.0,
       "status": "queued: registered; launcher armed at the merge, after T181",
-      "order": 4,
+      "order": 3,
       "start": "Wed 10-21 08:30",
       "eta_end": "Wed 10-21 17:30"
     }

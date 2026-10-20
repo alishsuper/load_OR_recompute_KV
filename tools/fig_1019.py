@@ -139,6 +139,7 @@ T168REG = "docs/notes/t168_cotenant_fixed_copy_2026-10-16.md"      # 10-16: T168
 T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: T168 FINISHED, CONFIRMS
 T175R = RN + "t175_result_2026-10-18.md"                          # 10-18 23:14: T175, the Llama-3 control (CONFIRMS)
 T174R = RN + "t174_result_2026-10-18.md"                          # 10-18: T174, Qwen2.5 SSD idle / light / B = 8 (per cell)
+T179R = RN + "t179_result_2026-10-20.md"                          # 10-20 23:22: T179, the waiting queue on Llama-3 (INCONCLUSIVE x2, the gate CLOSED)
 T176R = RN + "t176_result_2026-10-19.md"                          # 10-20 03:46: T176, Llama-3's five terms at every column (28 arms)
 Q41 = RN + "slide4_1_qwen_cells_2026-10-18.md"                       # 10-18: slide 4.1's cells, read and sourced
 A100N = "docs/notes/a100_twin_plan_2026-09-23.md"                    # the A100 pod: NFS home, no local disk
@@ -175,9 +176,9 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T1
            "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R, T164R],
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_against_the_fixed_policies": [T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG],
-           "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R],
+           "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T168REG, T168R, T155BR, T178R],
-           "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R],
+           "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R],
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R],
@@ -204,8 +205,8 @@ UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", 
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "2ea58c1f21"), 26: ("10-20", "74fa5fd120"),
-           27: ("10-20", "b119c4d85b"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "5d8b4cf293"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "2ea58c1f21"), 26: ("10-20", "4119669c70"),
+           27: ("10-20", "b119c4d85b"), 28: ("10-20", "3941f79531"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "5d8b4cf293"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1389,58 +1390,61 @@ def fig_25(out):
 
 # ====================================================================== 26: the window, measured (T165 Llama-2, T169 Qwen2.5)
 # results/notes/t165_result_2026-10-17.md (a5, b5) and t169_result_2026-10-17.md (g7, h7); per request joined by id, us per hit token.
-T165_ROWS = (("T_SSD: the whole load at admission", "no prefetch", "619 / 1,425", "634 / 1,432", "21 / 24", "20 / 24"),
-             ("SEEN: what is left at admission", "prefetch at arrival", "497 / 1,391", "490 / 1,402", "9 / 21", "9 / 21"),
-             ("SEEN / T_SSD", "the share not hidden", "0.80", "0.77", "0.45", "0.46"),
-             ("PREDICTED: max(0, T_SSD - W_q)", "slide §12's window", "137 / 474", "135 / 437", "2 / 14", "2 / 14"),
-             ("SEEN - PREDICTED, per request", "the model's miss", "+360 [+307, +413]", "+354 [+300, +409]", "+7 [+7, +7]", "+7 [+7, +7]"),
-             ("wholly in CPU memory at admission", "of the prefetched hits", "43 %", "44 %", "77 %", "78 %"),
-             ("W_q, the wait in line", "ms, mean / P90", "7,306 / 15,774", "7,321 / 14,491", "2,358 / 4,453", "2,351 / 4,445"),
-             ("mean TTFT, prefetch - none", "ms, per arm", "-982", "-1,184", "-85", "-94"))
+# 10-20 23:22: Llama-3's K9 / M9 columns (T179, results/notes/t179_result_2026-10-20.md).
+T165_ROWS = (("T_SSD: the whole load at admission", "no prefetch", "619 / 1,425", "634 / 1,432", "21 / 24", "20 / 24", "99 / 169", "86 / 158"),
+             ("SEEN: what is left at admission", "prefetch at arrival", "497 / 1,391", "490 / 1,402", "9 / 21", "9 / 21", "24 / 55", "25 / 80"),
+             ("SEEN / T_SSD", "the share not hidden", "0.80", "0.77", "0.45", "0.46", "0.24", "0.29"),
+             ("PREDICTED: max(0, T_SSD - W_q)", "slide §12's window", "137 / 474", "135 / 437", "2 / 14", "2 / 14", "14 / 57", "9 / 27"),
+             ("SEEN - PREDICTED, per request", "the model's miss", "+360 [+307, +413]", "+354 [+300, +409]", "+7 [+7, +7]", "+7 [+7, +7]", "+10 [+7, +14]", "+16 [+13, +18]"),
+             ("wholly in CPU memory at admission", "of the prefetched hits", "43 %", "44 %", "77 %", "78 %", "77 %", "77 %"),
+             ("W_q, the wait in line", "ms, mean / P90", "7,306 / 15,774", "7,321 / 14,491", "2,358 / 4,453", "2,351 / 4,445", "2,539 / 4,648", "2,533 / 4,642"),
+             ("mean TTFT, prefetch - none", "ms, per arm", "-982", "-1,184", "-85", "-94", "-789", "-744"))
 T165_CARDS = (("Llama-2: the window closes", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: "
                "a load does not run alone during its wait (slide §4: the SSD load 8.0x its floor at the busy load). Only 43-44 % of the "
                "prefetched hits were wholly in CPU memory at admission; the requests still saw 77-80 % of the load.", RED),
               ("Qwen2.5: half hidden, little to hide", "With a KV about 9x smaller per token, 77-78 % of the prefetched hits were in "
                "CPU memory at admission and the wait hid about half the load. But the whole SSD load costs 20-21 us per hit token here: "
                "prefetch at arrival cut the mean TTFT by 85 and 94 ms of 3,780 (P95 the same).", AMBER),
-              ("What it means for the rule and the model", "max(0, T_SSD - W_q) treats each load as running alone during its own wait; "
-               "on both models it is optimistic. The rule does not use the window: it prices the load at admission from measured rates. "
-               "The wait in line cannot buy much on either model.", BLUE))
+              ("Llama-3: three quarters hidden, and it pays", "With 128 KB per token the preloads do not congest the drive (0.5 running "
+               "ahead at arrival against Llama-2's 6-7): 77 % of the prefetched hits were in CPU memory at admission and the wait hid "
+               "71-76 % of the load. Prefetch at arrival cut the mean TTFT by 789 and 744 ms of 4,824 and 4,765 (16 %).", GREEN))
 
 
 def fig_26(out):
-    s = Svg("Slide §26: the window on slide §12, measured on both models (T165 Llama-2, T169 Qwen2.5) -- a load started when the request "
-            "arrives still costs 77-80 % of the whole load at admission on Llama-2 and about half on Qwen2.5, whose loads are small; "
-            "the model's max(0, T_SSD - W_q) is optimistic on both")
-    shead(s, 26, "The window, measured: little of a large load hidden, half of a small one",
-          "T165 (Llama-2), T169 (Qwen2.5). Busy load, B = 4, every hit loaded, the page cache evicted. Per request joined by id, us per hit token.")
-    XS = (520, 700, 880, 1060)
-    label(s, 520, 112, "LLAMA-2 (T165)", MUTED, size=10, right=876); label(s, 880, 112, "QWEN2.5 (T169)", MUTED, size=10, right=1240)
-    for x, name in zip(XS, ("A5", "B5", "G7", "H7")):
-        label(s, x, 130, name, MUTED, size=10, right=x + 170)
+    s = Svg("Slide §26: the window on slide §12, measured on three models (T165 Llama-2, T169 Qwen2.5, T179 Llama-3) -- a load started "
+            "when the request arrives still costs 77-80 % of the whole load at admission on Llama-2, about half on Qwen2.5 and a quarter "
+            "on Llama-3; the model's max(0, T_SSD - W_q) is optimistic on all three")
+    shead(s, 26, "The window, measured on three models: a fifth hidden, a half, three quarters",
+          "T165 (Llama-2), T169 (Qwen2.5), T179 (Llama-3). Busy load, B = 4, every hit loaded, the page cache evicted. Joined by id, us per hit token.")
+    XS = (400, 540, 680, 820, 960, 1100)                       # 10-20: six session columns (Llama-3's K9 / M9 added, T179)
+    for x, name in ((400, "LLAMA-2 (T165)"), (680, "QWEN2.5 (T169)"), (960, "LLAMA-3 (T179)")):
+        label(s, x, 112, name, MUTED, size=10, right=x + 276)
+    for x, name in zip(XS, ("A5", "B5", "G7", "H7", "K9", "M9")):
+        label(s, x, 130, name, MUTED, size=10, right=x + 136)
     s.line(40, 138, 1240, 138, GRID, 1)
     for i, row in enumerate(T165_ROWS):
         what, how, vals = row[0], row[1], row[2:]
         y = 160 + i * 27
         key = what.startswith("SEEN /") or what.startswith("SEEN -")
-        fit(s, 40, y, what, 12, right=320, fill=INK, weight="bold")
-        fit(s, 326, y, how, 11, right=516, fill=MUTED)
+        fit(s, 40, y, what, 12, right=262, fill=INK, weight="bold")
+        fit(s, 268, y, how, 10, right=396, fill=MUTED)
         for x, v in zip(XS, vals):
-            fit(s, x, y, v, 13 if key else 12, right=x + 172, fill=RED if key else INK, weight="bold" if key else None)
+            fit(s, x, y, v, 13 if key else 12, right=x + 136, fill=RED if key else INK, weight="bold" if key else None)
         s.line(40, y + 10, 1240, y + 10, GRID, 0.6)
-    fit(s, 40, 392, "Verdicts (T165's bars): (1) the wait hides the SSD load -- Llama-2 REFUTES (at least 0.75 in both), Qwen2.5 INCONCLUSIVE (0.45, 0.46: between 0.25 and 0.75).",
+    fit(s, 40, 392, "Verdicts (T165's bars): (1) the wait hides the SSD load -- Llama-2 REFUTES (at least 0.75 in both), Qwen2.5 INCONCLUSIVE (0.45, 0.46), Llama-3 INCONCLUSIVE (0.24, 0.29: one at the 0.25 bar).",
         11, right=1240, fill=INK, weight="bold")
-    fit(s, 40, 408, "(2) the model predicts the seen time -- REFUTES on both (Llama-2 +360 / +354 against +62 / +63; Qwen2.5 +7 against +2).",
+    fit(s, 40, 408, "(2) the model predicts the seen time -- REFUTES on Llama-2 (+360 / +354 against +62 / +63) and Qwen2.5 (+7 against +2); INCONCLUSIVE on Llama-3 (+10 / +16 against +10 / +9).",
         11, right=1240, fill=INK, weight="bold")
     for k, (name, text, c) in enumerate(T165_CARDS):
         x0 = 40 + k * 404
         card(s, x0, 424, 392, 186, c, tint=0.06)
         fit(s, x0 + 18, 450, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, 474, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
-    para(s, 40, 640, wrap("Both arms of each model load every hit (the coin pinned at P(load) = 1) and differ only in when the SSD read starts: at "
-                          "admission, or at arrival (T150's prefetch). Two sessions per model, 487 to 535 requests joined; every arm valid.", 12, 1196),
+    para(s, 40, 640, wrap("Both arms of each model load every hit (the coin pinned at 1) and differ only in when the SSD read starts: at admission or at "
+                          "arrival (T150's prefetch). Two sessions per model, 487 to 535 requests joined, every arm valid; the model treats each load as "
+                          "running alone during its wait, optimistic on all three.", 12, 1196),
          size=12, lh=18, right=1240)
-    takeaway(s, "The wait hides a fifth of a large Llama-2 load and half of a small Qwen2.5 one: on neither model can it buy much time.")
+    takeaway(s, "A fifth of a Llama-2 load hidden, half on Qwen2.5, three quarters on Llama-3: the wait pays only where preloads do not congest the drive.")
     write(s, out)
 
 
@@ -1517,26 +1521,28 @@ def fig_27(out):
 # ====================================================================== 28: the window's mechanism, read offline (T171, T172)
 # results/notes/t171_t172_result_2026-10-17.md, on T165's (Llama-2 a5, b5) and T169's (Qwen2.5 g7) banked arms; us per hit token.
 T172_SPLIT = (("Llama-2 a5", "236", "59.3", "298", "843.6", "592.7"), ("Llama-2 b5", "244", "61.9", "291", "848.1", "598.4"),
-              ("Qwen2.5 g7", "378", "6.1", "109", "20.7", "20.5"))
+              ("Qwen2.5 g7", "378", "6.1", "109", "20.7", "20.5"),
+              ("Llama-3 k9", "403", "7.5", "112", "82.4", "108.1"), ("Llama-3 m9", "404", "7.4", "111", "87.3", "74.6"))   # 10-20: T179
 T171_ROWS = (("Llama-2 a5", "305 of 565", "25", "484"), ("Llama-2 b5", "298 of 566", "22", "518"),
-             ("Qwen2.5 g7", "110 of 773", "9", "4"), ("Qwen2.5 h7", "108 of 773", "8", "3"))
+             ("Qwen2.5 g7", "110 of 773", "9", "4"), ("Qwen2.5 h7", "108 of 773", "8", "3"),
+             ("Llama-3 k9", "119 of 775", "24", "50"), ("Llama-3 m9", "119 of 775", "21", "32"))                            # 10-20: T179
 T17X_CARDS = (("One preload at a time", "T150's preload runs one promotion per worker: a Llama-2 request found 6 to 7 preloads still "
                "running ahead of it at arrival (up to 16), each reading 0.61-0.67 GB/s beside the engine's stores. Rebuilt from the logs, "
                "this queue predicts the readiness the decision lines record for 97-100 % of requests.", BLUE),
               ("Unfinished, it costs more", "A Llama-2 request admitted while its preload is unfinished pays 844-848 us per token, 1.4x "
-               "a load with no preload (593-598): its own load and its preload read the same hit at once. The queue alone explains 28 "
-               "to 39 % of the gap to slide §12's window (T172 REFUTES).", RED),
+               "a load with no preload (593-598): its own load and its preload read the same hit at once. On Llama-3 (82-87 against "
+               "75-108) it does not: 0.5 preloads ahead at arrival. The queue explains 28-39 % of the gap on Llama-2, 93 / 43 % on Llama-3.", RED),
               ("What it opens", "Not admitting a request while its preload is unfinished. On Llama-2 that case leaves room: T171's "
-               "upper bound is 484 / 518 ms against the 300 ms bar; on Qwen2.5, 3 / 4 ms. A defer decision is our proposal (T170), "
-               "for the 10-26 meeting, not yet built.", GREEN))
+               "upper bound is 484 / 518 ms against the 300 ms bar; on Qwen2.5, 3 / 4 ms; on Llama-3, 50 / 32 ms (T179): closed. "
+               "A defer decision is our proposal (T170); its pilot, T181, runs on Llama-2 the night of 10-20.", GREEN))
 
 
 def fig_28(out):
-    s = Svg("Slide §28: the window's mechanism, read offline from T165's and T169's arms (T171, T172) -- a preload that finishes before "
-            "admission hides 91 % of a Llama-2 load, an unfinished one costs 1.4x no preload; the room left for not admitting "
-            "unfinished requests is up to 484-518 ms on Llama-2, 3-4 ms on Qwen2.5")
-    shead(s, 28, "A finished preload hides the load; an unfinished one costs more",
-          "T171, T172: off-GPU, on T165's (Llama-2) and T169's (Qwen2.5) arms; busy load, every hit loaded, the page cache evicted.")
+    s = Svg("Slide §28: the window's mechanism, read offline from T165's, T169's and T179's arms (T171, T172) -- a preload that finishes "
+            "before admission hides 91-92 % of a load on Llama-2 and Llama-3, an unfinished one costs 1.4x no preload on Llama-2 only; the "
+            "room left for not admitting unfinished requests is up to 484-518 ms on Llama-2, 3-4 ms on Qwen2.5, 32-50 ms on Llama-3")
+    shead(s, 28, "A finished preload hides the load; an unfinished one costs more on Llama-2",
+          "T171, T172: off-GPU, on T165's (Llama-2), T169's (Qwen2.5) and T179's (Llama-3) arms; busy load, every hit loaded, the page cache evicted.")
     label(s, 40, 128, "A HIT'S COST AT ADMISSION (T172)", MUTED, size=10, right=640)
     for x, name in ((40, "SESSION"), (180, "DONE"), (270, "COST"), (370, "NOT DONE"), (480, "COST"), (560, "NONE")):
         label(s, x, 150, name, MUTED, size=9, right=x + 160)
@@ -1548,8 +1554,8 @@ def fig_28(out):
         fit(s, 370, y, nn, 13, right=476, fill=INK); fit(s, 480, y, cn, 14, right=556, fill=RED, weight="bold")
         fit(s, 560, y, ct, 13, right=640, fill=INK)
         s.line(40, y + 10, 640, y + 10, GRID, 0.6)
-    fit(s, 40, 280, "Done / not done: the preload had / had not finished at admission (n, cost).", 11, right=640, fill=MUTED)
-    fit(s, 40, 296, "None: the same hits loaded with no preload. Us per hit token.", 11, right=640, fill=MUTED)
+    fit(s, 40, 322, "Done / not done: the preload had / had not finished at admission (n, cost).", 11, right=640, fill=MUTED)
+    fit(s, 40, 338, "None: the same hits loaded with no preload. Us per hit token.", 11, right=640, fill=MUTED)
     label(s, 680, 128, "THE ROOM FOR REORDERING (T171)", MUTED, size=10, right=1240)
     for x, name in ((680, "SESSION"), (820, "NOT READY"), (990, "READY WAITING"), (1150, "UB, MS")):
         label(s, x, 150, name, MUTED, size=9, right=1240)
@@ -1560,21 +1566,21 @@ def fig_28(out):
         fit(s, 820, y, nr, 13, right=986, fill=INK); fit(s, 990, y, opp, 13, right=1146, fill=INK)
         fit(s, 1150, y, ub, 14, right=1240, fill=GREEN if int(ub) >= 300 else MUTED, weight="bold")
         s.line(680, y + 10, 1240, y + 10, GRID, 0.6)
-    fit(s, 680, 300, "Not ready: the hit partly on the drive at admission.", 11, right=1240, fill=MUTED)
-    fit(s, 680, 316, "UB: what admitting a ready one instead could save, at most.", 11, right=1240, fill=MUTED)
-    fit(s, 40, 336, "T171 (registered: UB >= 300 ms in both sessions): OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3).",
+    fit(s, 680, 346, "Not ready: the hit partly on the drive at admission.", 11, right=1240, fill=MUTED)
+    fit(s, 680, 362, "UB: what admitting a ready one instead could save, at most.", 11, right=1240, fill=MUTED)
+    fit(s, 40, 384, "T171 (registered: UB >= 300 ms in both sessions): OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3) and on Llama-3 (50, 32).",
         12, right=1240, fill=INK, weight="bold")
-    fit(s, 40, 356, "T172 (registered: SEEN - PRED_Q within +/- 0.10 x T_SSD): REFUTES on both models -- the preload queue explains 28 to 39 % of the gap.",
+    fit(s, 40, 402, "T172 (registered: SEEN - PRED_Q within +/- 0.10 x T_SSD): REFUTES on Llama-2 and Qwen2.5 (the queue explains 28 to 39 % of the gap), INCONCLUSIVE on Llama-3 (93 / 43 %).",
         12, right=1240, fill=INK, weight="bold")
     for k, (name, text, c) in enumerate(T17X_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, 380, 392, 214, c, tint=0.06)
-        fit(s, x0 + 18, 406, name, 14, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, 430, wrap(_resolve(text), 11, 360), size=11, lh=17, right=x0 + 384)
-    para(s, 40, 626, wrap("No GPU, no drive writes: every number is read from the banked logs of T165 and T169 (one promotion line per preload, one "
+        card(s, x0, 416, 392, 194, c, tint=0.06)
+        fit(s, x0 + 18, 440, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 462, wrap(_resolve(text), 11, 360), size=11, lh=16, right=x0 + 384)
+    para(s, 40, 626, wrap("No GPU, no drive writes: every number is read from the banked logs of T165, T169 and T179 (one promotion line per preload, one "
                           "decision line per admission, LMCache's own load lines). Registered before any number was computed.", 12, 1196),
          size=12, lh=18, right=1240)
-    takeaway(s, "A preload that finishes in the wait hides 91 % of a Llama-2 load; one that does not costs more than none. When to admit is what is left.")
+    takeaway(s, "A finished preload hides 91-92 % of a load; an unfinished one costs more than none only on Llama-2, whose preloads crowd the drive.")
     write(s, out)
 
 
