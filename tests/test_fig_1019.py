@@ -85,11 +85,17 @@ class Deck(unittest.TestCase):
 
     def test_the_waiting_queue_slide_is_the_notes_reading(self):
         """results/notes/waiting_time_reading_2026-10-09.md: vLLM's request_queue_time_seconds histogram per banked arm."""
-        flat, note = self.flat[f.SLIDES[1][0]], _source_text(f.WAIT)
-        self.assertIn("request_queue_time_seconds", note)
-        for st_, _sub, mean, _p50, _p90, _ttft, share, longer in f.WAIT_ROWS:
-            self.assertIn(st_, flat); self.assertIn(mean, flat); self.assertIn(share, flat); self.assertIn(longer, flat)
-        self.assertIn("busy load", flat); self.assertIn("overloaded", flat)
+        flat, note, note3 = self.flat[f.SLIDES[1][0]], _source_text(f.WAIT), _source_text(f.WAIT3)
+        self.assertIn("request_queue_time_seconds", note); self.assertIn("request_queue_time_seconds", note3)
+        # 10-20 19:30 (the user: "the table like that for qwen and llama-3"): three model blocks, each value its note's
+        for model, kv, rows in f.WAIT_BLOCKS:
+            self.assertIn(model, flat); self.assertIn(kv, flat)
+            for st_, _sub, mean, _p50, _p90, _ttft, share, longer in rows:
+                self.assertIn(st_, flat); self.assertIn(mean, flat); self.assertIn(share, flat); self.assertIn(longer, flat)
+                src = note if rows is f.WAIT_ROWS else note3
+                for v in (mean, share, longer.rstrip("*")):
+                    self.assertIn(v.replace(",", ""), src.replace(",", ""), (model, st_, v))
+        self.assertIn("busy load", flat); self.assertIn("overloaded", flat); self.assertIn("updated 10-20", flat)
         self.assertIn("A load started at ARRIVAL", flat)
         self.assertIn("the equilibrium wait, not today's", flat)                 # a preload shortens the waits it relies on
         self.assertIn("vLLM's own per-request histogram", flat)

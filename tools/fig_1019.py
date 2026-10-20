@@ -25,6 +25,7 @@ DECK = os.path.join(REPO, "slides", "10262026")       # 10-17 (the user): rename
 MEETING = "10-26 meeting"
 RN = "results/notes/"
 WAIT = RN + "waiting_time_reading_2026-10-09.md"
+WAIT3 = RN + "waiting_time_reading_2026-10-20.md"      # 10-20 19:30: the same reading on Qwen2.5 and Llama-3 (the user: "the table like that for qwen and llama-3")
 SEARCH = RN + "searching_time_reading_2026-10-09.md"
 FIVE = RN + "five_terms_estimates_2026-10-07.md"
 PERREQ = RN + "five_terms_per_request_2026-10-08.md"
@@ -152,7 +153,7 @@ T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 15:02:
 T177R = RN + "t177_result_2026-10-20.md"                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
-SOURCES = {"01_the_waiting_queue": [WAIT, PERREQ, T148R, T165R], "02_searching_time": [SEARCH, FIVE, PERREQ],
+SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T177R, T173R, T174R], "02_searching_time": [SEARCH, FIVE, PERREQ],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH, T166R],
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R, T173R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
@@ -193,7 +194,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-20", "bf03160f91"), 2: ("10-14", "5065af94dc"), 3: ("10-20", "757c73da8b"), 4: ("10-20", "878994df79"),
+UPDATED = {1: ("10-20", "31213a4613"), 2: ("10-14", "5065af94dc"), 3: ("10-20", "757c73da8b"), 4: ("10-20", "878994df79"),
            5: ("10-20", "418e696cb0"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-20", "d2c274c7b4"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
@@ -266,43 +267,57 @@ WAIT_ROWS = (("idle", "one in flight, 15 s apart", "0.00", "< 0.3", "< 0.3", "1.
              ("light", "one in flight, 8 s apart", "0.00", "< 0.3", "< 0.3", "0.87-1.68", "0 %", "0 %"),
              ("busy load", "up to 8 offered", "4.66-5.14", "6.14-6.64", "9.23-9.38", "6.99-7.81", "65-67 %", "67-75 %"),
              ("overloaded", "up to 32 offered", "39.8-40.4", "43.3-43.8", "49.9-53.6", "42.3-43.0", "94 %", "95.5-95.9 %"))
-QWEN_WAIT = (("busy, the rule (loads every hit)", "2.31-2.32", "3.65-3.68"), ("busy, never-load", "4.46-4.47", "6.71-6.74"),
-             ("overloaded, the rule", "19.1-19.2", "20.6"), ("overloaded, never-load", "35.7", "38.0"))
+# 10-20 19:30 (results/notes/waiting_time_reading_2026-10-20.md): the same reading on Qwen2.5 (the hit's load below the first edge:
+# the last column is the share waiting longer than 0.3 s) and Llama-3, the banked arms since the copy fix, co-tenant arms excluded.
+WAIT_Q_ROWS = (("idle", "one in flight, 15 s apart", "0.00", "< 0.3", "< 0.3", "1.28-1.30", "0 %", "0 %"),
+               ("light", "one in flight, 8 s apart", "0.00", "< 0.3", "< 0.3", "1.29-1.30", "0 %", "0 %"),
+               ("busy load", "up to 8 offered", "2.35-4.47", "2.35-6.42", "4.82-9.30", "3.70-6.74", "63-67 %", "77-80 %*"),
+               ("overloaded", "up to 32 offered", "27.7-28.1", "31.1-32.1", "39.1-39.3", "29.7-30.0", "93.5-93.6 %", "97.0-97.1 %*"))
+WAIT_L3_ROWS = (("idle", "one in flight, 15 s apart", "0.00", "< 0.3", "< 0.3", "1.37-1.43", "0 %", "0 %"),
+                ("light", "one in flight, 8 s apart", "0.00", "< 0.3", "< 0.3", "1.37-1.43", "0 %", "0 %"),
+                ("busy load", "up to 8 offered", "2.78-4.75", "3.08-6.53", "5.00-9.32", "4.60-7.29", "60-65 %", "77.7-81.1 %"),
+                ("overloaded", "up to 32 offered", "23.5-37.6", "24.3-42.8", "36.0-48.6", "25.3-40.2", "92.6-93.6 %", "96.6-97.5 %"))
+WAIT_BLOCKS = (("Llama-2-7B", "512 KB per token", WAIT_ROWS), ("Qwen2.5-7B", "57 KB per token", WAIT_Q_ROWS), ("Llama-3-8B", "128 KB per token", WAIT_L3_ROWS))
 
 
 def fig_01(out):
-    s = Svg("Slide §1: the waiting queue measured -- the time a request spends in vLLM's waiting queue before admission, per state, "
-            "against the time its hit's SSD load takes; read offline from every banked arm's vLLM histogram")
+    s = Svg("Slide §1: the waiting queue measured on three models -- the time a request spends in vLLM's waiting queue before admission, "
+            "per state, against the time its hit's SSD load takes; read offline from every banked arm's vLLM histogram")
     shead(s, 1, "The waiting queue, measured: under load the wait is the time to first token",
-          "Llama-2-7B, hits of 6,656 tokens; vLLM's own per-request histogram in every banked arm (14 arms at the busy load, 8 overloaded). Seconds.")
-    cols = ((40, "STATE"), (300, "WAIT: MEAN"), (430, "P50"), (540, "P90"), (650, "TTFT MEAN"), (780, "WAIT'S SHARE OF TTFT"), (990, "WAIT > THE SSD LOAD"))
+          "vLLM's own per-request histogram, every banked arm at each state: Llama-2 14 busy / 8 overloaded arms, Qwen2.5 8 / 2, Llama-3 8 / 8. Seconds.")
+    cols = ((40, "MODEL"), (170, "STATE"), (300, "WAIT: MEAN"), (430, "P50"), (540, "P90"), (650, "TTFT MEAN"), (780, "WAIT'S SHARE OF TTFT"), (990, "WAIT > THE SSD LOAD"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
-    for i, (st_, sub, mean, p50, p90, ttft, share, above) in enumerate(WAIT_ROWS):
-        y = 164 + i * 46
-        fit(s, 40, y, st_, 15, right=296, fill=INK, weight="bold"); fit(s, 40, y + 17, sub, 11, right=296, fill=MUTED)
-        for x, v, w in ((300, mean, "bold"), (430, p50, "normal"), (540, p90, "normal"), (650, ttft, "normal"), (780, share, "bold"), (990, above, "bold")):
-            fit(s, x, y, v, 14, right=x + 200, fill=INK, weight=w)
-        s.line(40, y + 26, 1240, y + 26, GRID, 0.8)
-    fit(s, 40, 364, "the SSD load of the hit at that state: light 2.14 s, busy 4.36 s, overloaded 4.44 s; the CPU-to-GPU hop 0.047 s (both measured)", 11, right=1240, fill=MUTED)
-    card(s, 40, 384, 600, 128, "#eb6834", tint=0.06)
-    label(s, 56, 408, "QWEN2.5: LOADING FEEDS BACK INTO THE WAIT", MUTED, size=10, right=636)
-    for i, (name, wait, ttft) in enumerate(QWEN_WAIT):
-        y = 432 + i * 20
-        fit(s, 56, y, name, 12, right=370, fill=INK); fit(s, 380, y, f"wait {wait} s", 12, right=500, fill=INK, weight="bold"); fit(s, 510, y, f"TTFT {ttft} s", 11, right=636, fill=MUTED)
-    card(s, 660, 384, 580, 128, GREEN, tint=0.06)
-    label(s, 676, 408, "WHAT IT SAYS", MUTED, size=10, right=1236)
-    para(s, 676, 432, ["one in flight: no wait, every request admitted within 0.3 s",
-                       "busy: the wait is two thirds of TTFT; three requests in four wait",
-                       "   longer than their hit's whole SSD load; overloaded: 94 %, 96 %",
-                       "the rule's loads halve Qwen's wait: loaded requests leave sooner"], size=12, lh=20, right=1236)
-    para(s, 40, 548, ["A load started at ARRIVAL would be finished before admission for three busy-load requests in four, all but 4 % of overloaded ones;",
-                      "the quarter admitted at once -- the first of each burst -- gain nothing and keep today's decision. A preload shortens the waits it",
-                      "relies on (Qwen above), so the equilibrium wait, not today's, is what a preload decision must predict."], size=13, lh=20, right=1240)
-    fit(s, 40, 618, "Measured since: started at arrival, the loads queue on the drive and only 43-44 % finish before admission on Llama-2 (slides §13, §17, §18, §26).",
+    i = 0
+    for model, kv, rows in WAIT_BLOCKS:
+        for k, (st_, _sub, mean, p50, p90, ttft, share, above) in enumerate(rows):
+            y = 160 + i * 27
+            if k == 0:
+                fit(s, 40, y, model, 14, right=166, fill=INK, weight="bold")
+            if k == 1:
+                fit(s, 40, y, kv, 10, right=166, fill=MUTED)
+            fit(s, 170, y, st_, 13, right=296, fill=INK, weight="bold")
+            for x, v, w in ((300, mean, "bold"), (430, p50, "normal"), (540, p90, "normal"), (650, ttft, "normal"), (780, share, "bold"), (990, above, "bold")):
+                fit(s, x, y, v, 13, right=x + 200, fill=INK, weight=w)
+            s.line(40, y + 10, 1240, y + 10, GRID, 1.0 if k == len(rows) - 1 else 0.5)
+            i += 1
+    fit(s, 40, 486, "States: idle one in flight 15 s apart; light 8 s apart; busy up to 8 offered; overloaded up to 32 (B = 4).", 10, right=1240, fill=MUTED)
+    fit(s, 40, 500, "The hit's SSD load at the state: Llama-2 2.14 / 4.36 / 4.44 s (light / busy / overloaded), Llama-3 0.22 / 0.45 / 0.41 s, Qwen2.5 0.07 s; the CPU-to-GPU hop 0.047 / 0.045 / 0.02 s.", 10, right=1240, fill=MUTED)
+    fit(s, 40, 514, "* Qwen2.5's hit load sits below the histogram's first edge (0.3 s): the column is the share waiting longer than 0.3 s.", 10, right=1240, fill=MUTED)
+    fit(s, 40, 528, "The busy and overloaded ranges on Qwen2.5 and Llama-3 are the policy: the arms that load every hit wait 2.35 / 2.8 s, never-load 4.47 / 4.75 s.", 10, right=1240, fill=MUTED)
+    card(s, 40, 540, 1200, 78, GREEN, tint=0.06)
+    label(s, 56, 558, "WHAT IT SAYS", MUTED, size=10, right=1236)
+    para(s, 56, 576, ["One in flight: no wait on any model. Busy: the wait is 60-67 % of TTFT and three requests in four wait longer than their hit's whole SSD load",
+                      "(Llama-2 67-75 %, Llama-3 78-81 %, Qwen2.5 77-80 % beyond 0.3 s); overloaded, 93-94 % and nearly every request. Where loading is the better",
+                      "policy (Qwen2.5, Llama-3) the loading arms wait about half of never-load's: a loaded request leaves the GPU sooner, and the wait feeds back."],
+         size=12, lh=18, right=1236)
+    para(s, 40, 634, ["A load started at ARRIVAL would be finished before admission for three busy-load requests in four, all but 4 % of overloaded ones, on every model; the quarter",
+                      "admitted at once gain nothing and keep today's decision. A preload shortens the waits it relies on, so the equilibrium wait, not today's, is what a preload decision must predict."],
+         size=12, lh=18, right=1240)
+    fit(s, 40, 668, "Measured since: started at arrival, the loads queue on the drive and only 43-44 % finish before admission on Llama-2 (slides §13, §17, §18, §26).",
         11, right=1240, fill=RED)   # 10-17 (the user: "Pointer line only")
-    takeaway(s, "Under load the request waits seconds before it is admitted; the hit's load fits inside that wait for most requests, and today nothing uses it.")
+    takeaway(s, "On every model the request waits seconds under load; the hit's load fits inside that wait for most requests, and today nothing uses it.")
     write(s, out)
 
 
