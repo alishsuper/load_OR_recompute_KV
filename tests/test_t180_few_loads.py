@@ -59,8 +59,8 @@ class TheReader(unittest.TestCase):
 class TheRegistrationAndTheLauncher(unittest.TestCase):
     def test_after_t179_the_gate_then_two_sessions(self):
         t = _read(L)
-        self.assertIn('until grep -qE "=== T179 (FINISHED|NOT RUN)" logs/t179_launch.log', t)
-        self.assertLess(t.index("=== T179 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
+        self.assertIn('until grep -qE "=== T183 (FINISHED|NOT RUN)" logs/t183_launch.log', t)   # 10-20 reorder
+        self.assertLess(t.index("=== T183 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
         self.assertIn('for SESSION in "n9 671 forward" "o9 672 reverse"; do', t); self.assertIn('bash "$RUNNER" "$SFX" "$SEED" "$ORDER"', t)
         self.assertIn("for A in lm_n9l_s8b4 lm_o9l_s8b4; do", t); self.assertIn("tools/t180_analysis.py lm_n9 lm_o9", t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)

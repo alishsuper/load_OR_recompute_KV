@@ -4196,7 +4196,7 @@
       "fails_if": "T165's (1) REFUTES if >= 0.75 in both; (2) if wholly above; T172 as registered",
       "runner": "scripts/gated_t179_launch.sh (after T178; T175's answer check CORRECT; gate) -> scripts/t179_llama3_queue.sh llama3 k9|m9; read: tools/t179_analysis.py lm_k9 lm_m9",
       "start": "Tue 10-20 19:45",
-      "eta_end": "Tue 10-20 23:45",
+      "eta_end": "Wed 10-21 00:30",
       "machine_hours": 4.0,
       "work_hours": 1.0,
       "status": "running since 20:31; k9 under way; 1 arms banked",
@@ -4217,12 +4217,12 @@
       "passes_if": "CONFIRMS if d (loaded - recomputed TTFT on SSD hits) lies wholly below zero in both sessions",
       "fails_if": "REFUTES if wholly above zero in both; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t180_launch.sh (after T179; gate) -> scripts/t180_few_loads.sh n9|o9; read: tools/t180_analysis.py lm_n9 lm_o9",
-      "start": "Tue 10-20 23:45",
-      "eta_end": "Wed 10-21 02:15",
+      "start": "Wed 10-21 18:30",
+      "eta_end": "Wed 10-21 21:00",
       "machine_hours": 2.5,
       "work_hours": 1.0,
-      "status": "queued: launcher armed, waits for T179's FINISHED marker",
-      "order": 3
+      "status": "queued: launcher armed, waits for T183's FINISHED marker",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4239,12 +4239,12 @@
       "passes_if": "(1) TTFT(d) - TTFT(never-load) < -300 ms in both sessions; (2) TTFT(d) - TTFT(the fixed timeout) < -300 ms in both",
       "fails_if": "(1) / (2) REFUTE if >= -300 in both; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t181_launch.sh (after T180; gate) -> scripts/t181_defer_pilot.sh llama p9|q9; read: tools/t181_analysis.py lm_p9 lm_q9",
-      "start": "Wed 10-21 02:15",
-      "eta_end": "Wed 10-21 11:15",
+      "start": "Wed 10-21 00:30",
+      "eta_end": "Wed 10-21 09:30",
       "machine_hours": 9.0,
       "work_hours": 2.0,
-      "status": "queued: launcher armed, waits for T180's FINISHED marker",
-      "order": 4
+      "status": "queued: launcher armed, waits for T179's FINISHED marker",
+      "order": 3
     },
     {
       "priority": "P1",
@@ -4261,12 +4261,34 @@
       "passes_if": "(1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t182_launch.sh (after T181; gate) -> scripts/t182_trace_replay.sh qwen r9|s9; read: tools/t182_analysis.py lm_r9 lm_s9",
-      "start": "Wed 10-21 11:15",
-      "eta_end": "Wed 10-21 16:45",
+      "start": "Wed 10-21 21:00",
+      "eta_end": "Thu 10-22 02:30",
       "machine_hours": 5.5,
       "work_hours": 1.0,
-      "status": "queued: launcher armed, waits for T181's FINISHED marker",
-      "order": 5
+      "status": "queued: launcher armed, waits for T180's FINISHED marker",
+      "order": 6
+    },
+    {
+      "priority": "P1",
+      "risks": [
+        21
+      ],
+      "claims": [
+        "C10"
+      ],
+      "id": "T183",
+      "title": "THE RULE AGAINST THE FIXED POLICIES AT THE OVERLOADED LOAD, LLAMA-2 AND QWEN2.5 (T167's arms at T177's load; slide 5 reads 4 / 4 / 4)",
+      "why": "Slide 5 has two rows for Llama-2 and Qwen2.5 (busy only, T167) and four for Llama-3 (busy and overloaded, T177). The user, 10-20: 'why we have 4 llama-3 and 2 qwen-2.5 and 2 llama-2.7?' -> 'register T183'.",
+      "notes": "REGISTERED 10-20 (docs/notes/t183_overloaded_two_models_2026-10-20.md); after T181 in the 10-20 reorder (T179 -> T181 -> T183 -> T180 -> T182).",
+      "passes_if": "per model: (1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
+      "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t183_launch.sh (after T181; gate) -> scripts/t183_overloaded.sh llama d9|l9, qwen t9|z9; read: tools/t183_analysis.py --phase llama lm_d9 lm_l9; --phase qwen lm_t9 lm_z9",
+      "machine_hours": 9.0,
+      "work_hours": 1.0,
+      "status": "queued: registered; launcher armed at the merge, after T181",
+      "order": 4,
+      "start": "Wed 10-21 09:30",
+      "eta_end": "Wed 10-21 18:30"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
