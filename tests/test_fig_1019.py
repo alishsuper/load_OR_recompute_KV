@@ -375,7 +375,7 @@ class Deck(unittest.TestCase):
             else:
                 self.assertEqual(task, "T183"); self.assertIn("T183", verdict)
         self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded"] * 3)
-        self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("Time to first token under three policies", flat)
+        self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-20", flat)
         self.assertIn("2.6 to 14.9 seconds", flat)
@@ -402,7 +402,7 @@ class Deck(unittest.TestCase):
         """10-17: T168's two sessions, each cell its note's value; CONFIRMS; slide 22 (T155b) points here."""
         flat, res = self.flat[f.SLIDES[27][0]], _source_text(f.T168R)
         for sess, arm, on, off, whole in f.T168_ROWS:
-            for v in (sess, arm, on, off, whole):
+            for v in (f.RUN_LABEL[sess], f.POLICY_LABEL[arm], on, off, whole):      # 10-20: runs and policies in plain words on the slide
                 self.assertIn(v, flat, v)
             self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res)
         self.assertIn("**VERDICT: CONFIRMS**", res); self.assertIn("**-1364 ms**", res); self.assertIn("**-1276 ms**", res)
@@ -411,7 +411,7 @@ class Deck(unittest.TestCase):
         # 10-20 20:00 (T178): Llama-3's six arms beside Qwen2.5's, each cell its note's value; CONFIRMS on Llama-3 too; dated 10-20
         res3 = _source_text(f.T178R)
         for sess, arm, on, off, whole in f.T178_ROWS:
-            for v in (sess, arm, on, off, whole):
+            for v in (f.RUN_LABEL[sess], f.POLICY_LABEL[arm], on, off, whole):      # 10-20: runs and policies in plain words on the slide
                 self.assertIn(v, flat, v)
             self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res3)   # commas stripped
         self.assertIn("**VERDICT: CONFIRMS**", res3); self.assertIn("**-531 ms**", res3); self.assertIn("**-543 ms**", res3)
