@@ -57,7 +57,7 @@ class Deck(unittest.TestCase):
         cls.flat9 = {n[:-4]: _flat(os.path.join(cls.tmp9.name, "svg", n)) for n, _ in f.F9.FIGURES}
 
     def test_every_slide_is_drawn_in_order_as_an_addition_to_the_users_deck(self):
-        self.assertEqual(sorted(f.SLIDES), sorted(set(f.SLIDES))); self.assertNotIn(24, f.SLIDES)   # 10-20: id 24 retired, ids stay unique
+        self.assertEqual(sorted(f.SLIDES), list(range(1, len(f.SLIDES) + 1)))
         self.assertEqual(f.N_MAIN + f.N_APP, len(f.SLIDES))                            # 10-19: main 1-8 and the appendix A1-A23
         self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
         self.assertEqual([f.ID_OF_STEM[n[:-4]] for n, _ in f.FIGURES], f.ORDER)       # name order is display order (render.sh globs)
@@ -329,6 +329,27 @@ class Deck(unittest.TestCase):
         self.assertEqual(m, 25.0)
         self.assertAlmostEqual(hi - m, 1.96 * (16.0 ** 0.5) / 4)
 
+    def test_slide_24_is_the_copy_probe_and_the_answer_check(self):
+        """10-15 (the user: "New slide + footnote"): T161 step a's copy table and T162's answer table, each row its note's values;
+        slide 4's footnote points to it; T163's end-to-end check reads its status until it banks."""
+        flat = self.flat[f.SLIDES[24][0]]
+        probe, answer = _source_text(f.T161AR), _source_text(f.T162R)
+        for lay, gbps, ver in f.T161A_ROWS:
+            self.assertIn(lay, flat); self.assertIn(gbps, flat)
+            self.assertIn(gbps, probe, gbps)
+        for (lay, gbps, ver) in f.T161A_ROWS[:3]:
+            self.assertIn(ver, probe.replace(",", ""), ver)
+        for m, theirs, ours, ctrl in f.T162_ROWS:
+            self.assertIn(theirs, flat); self.assertIn(ours, flat); self.assertIn(ctrl, flat)
+        fixed = _source_text(f.T163R)
+        self.assertIn("| Qwen2.5 | median 32 of 32; exact 11 of 16 |", fixed); self.assertIn("| Llama-2 | median 32 of 32; exact 16 of 16 |", fixed)
+        self.assertEqual(f.T163_STATUS, "CORRECT on both models")
+        self.assertIn("| Qwen2.5 | **0**; exact 0 of 16", answer); self.assertIn("| Llama-2 | **0**; exact 0 of 16", answer)
+        self.assertIn("32; exact 13 of 16", answer); self.assertIn("32; exact 16 of 16", answer)
+        self.assertIn("BROKEN on both models", flat)
+        self.assertIn("The answer check with it: " + f.T163_STATUS, flat)
+        self.assertIn("CPU load: per request (T164)", self.flat[f.SLIDES[4][0]])
+
     def test_slide_25_is_t167_on_the_correct_copy(self):
         """10-16 (slides per result): T167's comparisons on our copy, each banked cell its note's value; the earlier column read from
         T146's and T118's notes; slide 11 points to it."""
@@ -402,11 +423,11 @@ class Deck(unittest.TestCase):
         # 10-19 (the user: "apply the split"): the main story in eight, the detail in the appendix, the closing slide closing the main part
         # 10-19 19:00 (the user: "slide 1 doesn't really benefit to our novelty" -> "move it to the appendix"): the copy fix is A1, provenance
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
-        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 27, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [1, 2]); self.assertEqual(len(f.APPENDIX), 22)
-        self.assertNotIn(24, f.SLIDES)                                                   # 10-20 (the user): the copy-fix slide is out of the deck
-        self.assertEqual((f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[29], f.POS[1], f.POS[23]), ("1", "2", "3", "4", "9", "A1", "A22"))
+        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 27, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [1, 2]); self.assertEqual(len(f.APPENDIX), 23)
+        self.assertEqual(f.APPENDIX[-1], 24)                                             # 10-20 (the user): the copy-fix slide last in the appendix
+        self.assertEqual((f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[29], f.POS[1], f.POS[23], f.POS[24]), ("1", "2", "3", "4", "9", "A1", "A22", "A23"))
         self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0]), ("A01_the_waiting_queue", "02_qwen", "03_llama3", "04_three_models"))
-        self.assertIn("appendix A1 of A22", self.flat[f.SLIDES[1][0]]); self.assertIn("slide 1 of 9", self.flat[f.SLIDES[4][0]])
+        self.assertIn("appendix A1 of A23", self.flat[f.SLIDES[1][0]]); self.assertIn("slide 1 of 9", self.flat[f.SLIDES[4][0]])
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
