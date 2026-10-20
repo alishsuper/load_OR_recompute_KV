@@ -367,6 +367,19 @@ class Deck(unittest.TestCase):
         self.assertIn(f"T167 re-runs busy on ours: slide {f.POS[25]}", self.flat[f.SLIDES[11][0]])
 
 
+    def test_slide_25_carries_t177s_llama3_rows(self):
+        """10-20 13:09: T177, the rule on Llama-3 at the busy and the overloaded load (results/notes/t177_result_2026-10-20.md); every
+        value its note's; the better fixed policy as shipped at both loads, no flip."""
+        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R)
+        for model, what, a, b, verdict, before in f.T177_ROWS:
+            for v in (model, what, a, b, verdict):
+                self.assertIn(v, flat, v)
+            for v in (a, b):
+                self.assertIn(f"**{v.replace(',', '')}**", res, v)                 # the source text is read with its commas stripped
+        for s_ in ("(1) **CONFIRMS**", "(2) **CONFIRMS**", "LMCache as shipped at both loads", "no flip", "757 / 761", "12 of 12 arms valid"):
+            self.assertIn(s_, res, s_)
+        self.assertIn("2.6 to 14.9 seconds", flat); self.assertIn("updated 10-20", flat); self.assertIn("Sessions A / B are e6 / f6 (T167) and g9 / h9 (T177)", flat)
+
     def test_slide_26_is_the_window_measured_on_both_models(self):
         """10-17: T165 (Llama-2, a5 / b5) and T169 (Qwen2.5, g7 / h7), each value its note's; the verdicts as registered."""
         flat, l2, q25 = self.flat[f.SLIDES[26][0]], _source_text(f.T165R), _source_text(f.T169R)
