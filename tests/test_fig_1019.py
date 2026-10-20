@@ -384,13 +384,15 @@ class Deck(unittest.TestCase):
         value its note's; the better fixed policy as shipped at both loads, no flip."""
         flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R)
         for model, what, a, b, verdict, before in f.T177_ROWS:
-            for v in (model, what, a, b, verdict):
+            shown = what.replace(" (busy)", "").replace(" (overloaded)", "").replace("rule - as shipped", "rule - LMCache as shipped")   # 10-20: a LOAD column
+            for v in (model, shown, a, b, verdict):
                 self.assertIn(v, flat, v)
             for v in (a, b):
                 self.assertIn(f"**{v.replace(',', '')}**", res, v)                 # the source text is read with its commas stripped
+        self.assertIn("RUN 1", flat); self.assertIn("RUN 2", flat); self.assertIn("overloaded", flat); self.assertNotIn("SESSION A", flat)
         for s_ in ("(1) **CONFIRMS**", "(2) **CONFIRMS**", "LMCache as shipped at both loads", "no flip", "757 / 761", "12 of 12 arms valid"):
             self.assertIn(s_, res, s_)
-        self.assertIn("2.6 to 14.9 seconds", flat); self.assertIn("updated 10-20", flat); self.assertIn("Sessions A / B are e6 / f6 (T167) and g9 / h9 (T177)", flat)
+        self.assertIn("2.6 to 14.9 seconds", flat); self.assertIn("updated 10-20", flat); self.assertIn("Run 1 / run 2: two independent repeats of every arm, the second in reverse order", flat)
 
     def test_the_main_slides_never_mention_the_copy(self):
         """10-20 18:30 (the user): "we don't need to mention correct copy. my professors ... only care about the results" -- the

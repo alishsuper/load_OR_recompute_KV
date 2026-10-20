@@ -203,7 +203,7 @@ UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", 
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "2fcef224be"), 26: ("10-20", "74fa5fd120"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-20", "bededb0bf7"), 26: ("10-20", "74fa5fd120"),
            27: ("10-20", "4048802da8"), 28: ("10-20", "15110a165b"), 29: ("10-20", "e1b193ddf7"), 30: ("10-20", "b835222966"), 31: ("10-20", "24dd173a98"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
@@ -1340,17 +1340,20 @@ def fig_25(out):
             "load (T167), Llama-3 at the busy and the overloaded load (T177): on each model the rule ties the better fixed policy and beats "
             "the other, in both sessions")
     shead(s, 25, "The rule against never-load and LMCache as shipped, on three models",
-          "T167 (busy) and T177 (Llama-3, busy and overloaded): 1,000 requests per arm, B = 4, disk on. Rule minus the policy, mean TTFT, ms.")
-    cols = ((40, "MODEL"), (200, "COMPARISON"), (430, "SESSION A"), (530, "SESSION B"), (640, "VERDICT (REGISTERED)"), (960, "EARLIER RUNS"))
+          "T167 (Llama-2, Qwen2.5: busy) and T177 (Llama-3: busy, overloaded); 1,000 requests per arm, B = 4, disk on. Rule minus the policy, mean TTFT, ms.")
+    cols = ((40, "MODEL"), (150, "LOAD"), (250, "COMPARISON"), (450, "RUN 1"), (545, "RUN 2"), (640, "VERDICT (REGISTERED)"), (960, "EARLIER RUNS"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
     for i, (model, what, e6, f6, verdict, before) in enumerate(T167_ROWS + T177_ROWS):
         y = 160 + i * 32
         run = e6 == "--"
-        fit(s, 40, y, model, 14, right=196, fill=INK, weight="bold"); fit(s, 200, y, what, 12, right=426, fill=INK)
-        for x, v in ((430, e6), (530, f6)):
-            fit(s, x, y, v, 14, right=x + 96, fill=MUTED if run else INK, weight="normal" if run or v.startswith("+") else "bold")
+        load = "overloaded" if "(overloaded)" in what else "busy"
+        shown = what.replace(" (busy)", "").replace(" (overloaded)", "").replace("rule - as shipped", "rule - LMCache as shipped")
+        fit(s, 40, y, model, 14, right=146, fill=INK, weight="bold"); fit(s, 150, y, load, 12, right=246, fill=INK)
+        fit(s, 250, y, shown, 12, right=446, fill=INK)
+        for x, v in ((450, e6), (545, f6)):
+            fit(s, x, y, v, 14, right=x + 90, fill=MUTED if run else INK, weight="normal" if run or v.startswith("+") else "bold")
         fit(s, 640, y, verdict, 12, right=956, fill=MUTED if run else INK, weight=None if run else "bold")
         fit(s, 960, y, before, 11, right=1240, fill=MUTED)
         s.line(40, y + 12, 1240, y + 12, GRID, 0.8)
@@ -1361,7 +1364,7 @@ def fig_25(out):
         fit(s, x0 + 18, 480, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, 502, wrap(text, 11, 360), size=11, lh=16, right=x0 + 384)
     para(s, 40, 626, wrap("Never-load: LMCache's own threshold at the context, so no hit reaches it. LMCache as shipped: every hit loaded, no rule. "
-                          "The rule: T117's scheduler-side rule, unchanged since T146. Sessions A / B are e6 / f6 (T167) and g9 / h9 (T177). Earlier column: "
+                          "The rule: T117's scheduler-side rule, unchanged since T146. Run 1 / run 2: two independent repeats of every arm, the second in reverse order (e6 / f6 for T167, g9 / h9 for T177). Earlier column: "
                           "the same comparisons in earlier runs (T146, four sessions; T118, one; T142 on Llama-3 with the page cache on).", 12, 1196), size=12, lh=18, right=1240)
     takeaway(s, "One rule ties the better fixed policy on all three models and beats the other by 2.6 to 14.9 seconds a request.")
     write(s, out)
