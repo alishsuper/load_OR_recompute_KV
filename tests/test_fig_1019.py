@@ -85,11 +85,17 @@ class Deck(unittest.TestCase):
 
     def test_the_waiting_queue_slide_is_the_notes_reading(self):
         """results/notes/waiting_time_reading_2026-10-09.md: vLLM's request_queue_time_seconds histogram per banked arm."""
-        flat, note = self.flat[f.SLIDES[1][0]], _source_text(f.WAIT)
-        self.assertIn("request_queue_time_seconds", note)
-        for st_, _sub, mean, _p50, _p90, _ttft, share, longer in f.WAIT_ROWS:
-            self.assertIn(st_, flat); self.assertIn(mean, flat); self.assertIn(share, flat); self.assertIn(longer, flat)
-        self.assertIn("busy load", flat); self.assertIn("overloaded", flat)
+        flat, note, note3 = self.flat[f.SLIDES[1][0]], _source_text(f.WAIT), _source_text(f.WAIT3)
+        self.assertIn("request_queue_time_seconds", note); self.assertIn("request_queue_time_seconds", note3)
+        # 10-20 19:30 (the user: "the table like that for qwen and llama-3"): three model blocks, each value its note's
+        for model, kv, rows in f.WAIT_BLOCKS:
+            self.assertIn(model, flat); self.assertIn(kv, flat)
+            for st_, _sub, mean, _p50, _p90, _ttft, share, longer in rows:
+                self.assertIn(st_, flat); self.assertIn(mean, flat); self.assertIn(share, flat); self.assertIn(longer, flat)
+                src = note if rows is f.WAIT_ROWS else note3
+                for v in (mean, share, longer.rstrip("*")):
+                    self.assertIn(v.replace(",", ""), src.replace(",", ""), (model, st_, v))
+        self.assertIn("busy load", flat); self.assertIn("overloaded", flat); self.assertIn("updated 10-20", flat)
         self.assertIn("A load started at ARRIVAL", flat)
         self.assertIn("the equilibrium wait, not today's", flat)                 # a preload shortens the waits it relies on
         self.assertIn("vLLM's own per-request histogram", flat)
@@ -97,15 +103,21 @@ class Deck(unittest.TestCase):
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
         """Prof. Du, 10-09: "how to count the searching time". The answer: per request, at admission, the lookup round trip
         plus our pricing; milliseconds against seconds; paid inside the wait under load."""
-        flat = self.flat[f.SLIDES[2][0]]
-        for st_, _sub, lm, _lp, _lx, pm, _pp, _px, both, _alone in f.SEARCH_ROWS:
-            self.assertIn(st_, flat); self.assertIn(lm, flat); self.assertIn(pm, flat); self.assertIn(both, flat)
+        flat, note, note3 = self.flat[f.SLIDES[2][0]], _source_text(f.SEARCH), _source_text(f.SEARCH3)
+        self.assertIn("rtt_us", note); self.assertIn("rtt_us", note3)
+        # 10-20 19:45 (the user: "searching time is done only for llama-2.7?"): three model blocks, each value its note's
+        for model, gpus, rows in f.SEARCH_BLOCKS:
+            self.assertIn(model, flat)
+            src = note3                                                             # the 10-20 note carries all three models' rows
+            for st_, _sub, lm, _lp, _lx, pm, _pp, _px, both, alone in rows:
+                self.assertIn(st_, flat); self.assertIn(lm, flat); self.assertIn(pm, flat); self.assertIn(both, flat)
+                for v in (lm, pm, both) + ((alone,) if alone != "--" else ()):
+                    self.assertIn(v, src, (model, st_, v))
         self.assertIn("LMCACHE ALONE", flat)
-        # 10-14: no "--" left in the LMCache-alone column (T149 at one in flight, T146 on Qwen2.5)
-        self.assertEqual([r[-1] for r in f.SEARCH_ROWS], ["0.62-0.69", "1.09-1.24", "1.17-1.18", "0.76-0.82"])
-        for alone in ("0.62-0.69", "0.76-0.82"):
-            self.assertIn(alone, flat)
-        self.assertIn("What it is", flat); self.assertIn("How big", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
+        self.assertEqual([r[-1] for r in f.SEARCH_ROWS], ["0.62-0.69", "1.09-1.24", "1.17-1.18"])
+        self.assertEqual([r[-1] for r in f.SEARCH_Q_ROWS], ["--", "0.81", "0.79"]); self.assertEqual([r[-1] for r in f.SEARCH_L3_ROWS], ["--", "1.14", "1.17-1.23"])
+        self.assertIn("updated 10-20", flat)
+        self.assertIn("What it is", flat); self.assertIn("How big, on every model", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
         self.assertIn("milliseconds per request against seconds per hit", flat)
         self.assertIn("proposition 2", flat)
 
@@ -412,6 +424,14 @@ class Deck(unittest.TestCase):
         self.assertIn("**VERDICT: CONFIRMS**", res); self.assertIn("**-1364 ms**", res); self.assertIn("**-1276 ms**", res)
         self.assertIn(f.T168_VERDICT, flat)
         self.assertIn(f"T168 re-runs the design: slide {f.POS[27]}", self.flat[f.SLIDES[22][0]])
+        # 10-20 20:00 (T178): Llama-3's six arms beside Qwen2.5's, each cell its note's value; CONFIRMS on Llama-3 too; dated 10-20
+        res3 = _source_text(f.T178R)
+        for sess, arm, on, off, whole in f.T178_ROWS:
+            for v in (sess, arm, on, off, whole):
+                self.assertIn(v, flat, v)
+            self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res3)   # commas stripped
+        self.assertIn("**VERDICT: CONFIRMS**", res3); self.assertIn("**-531 ms**", res3); self.assertIn("**-543 ms**", res3)
+        self.assertIn(f.T178_VERDICT, flat); self.assertIn("With a lag on Llama-3", flat); self.assertIn("updated 10-20", flat)
 
 
     def test_the_order_the_dates_and_the_new_this_week_tag(self):
@@ -423,11 +443,12 @@ class Deck(unittest.TestCase):
         # 10-19 (the user: "apply the split"): the main story in eight, the detail in the appendix, the closing slide closing the main part
         # 10-19 19:00 (the user: "slide 1 doesn't really benefit to our novelty" -> "move it to the appendix"): the copy fix is A1, provenance
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
-        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 27, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [1, 2]); self.assertEqual(len(f.APPENDIX), 23)
+        # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
+        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 27, 1, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [2, 3]); self.assertEqual(len(f.APPENDIX), 22)
         self.assertEqual(f.APPENDIX[-1], 24)                                             # 10-20 (the user): the copy-fix slide last in the appendix
-        self.assertEqual((f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[29], f.POS[1], f.POS[23], f.POS[24]), ("1", "2", "3", "4", "9", "A1", "A22", "A23"))
-        self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0]), ("A01_the_waiting_queue", "02_qwen", "03_llama3", "04_three_models"))
-        self.assertIn("appendix A1 of A23", self.flat[f.SLIDES[1][0]]); self.assertIn("slide 1 of 9", self.flat[f.SLIDES[4][0]])
+        self.assertEqual((f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[1], f.POS[26], f.POS[29], f.POS[2], f.POS[23], f.POS[24]), ("1", "2", "3", "4", "7", "8", "10", "A1", "A21", "A22"))
+        self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0]), ("07_the_waiting_queue", "02_qwen", "03_llama3", "04_three_models", "A01_searching_time"))
+        self.assertIn("slide 7 of 10", self.flat[f.SLIDES[1][0]]); self.assertIn("appendix A1 of A22", self.flat[f.SLIDES[2][0]]); self.assertIn("slide 1 of 10", self.flat[f.SLIDES[4][0]])
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -451,7 +472,7 @@ class Deck(unittest.TestCase):
     def test_slide_a3_carries_llama3s_five_terms_every_cell_measured(self):
         """10-20 03:46: T176 complete (28 arms) -- Llama-3's five terms at every column (results/notes/t176_result_2026-10-19.md)."""
         flat = self.flat[f.SLIDES[32][0]]
-        self.assertIn("slide 3 of 9", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-20", flat)
+        self.assertIn("slide 3 of 10", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-20", flat)
         for sv in ("151.1", "112.2 + 38.9", "21.5", "4.87", "0.07 + 6.4", "213.3 / 220.0", "1.4x · max 223.0", "68.1 / 148.7", "3.2x · max 199.9",
                    "71.9 / 152.1", "3.3x · max 194.8", "6.72 / 6.75", "1.4x · max 10.20", "\u2264 6.47", "saves 241-242 (T176)", "6 [-1, 13]",
                    "4 [-3, 11]", "72 [66, 78]", "saves 247-260 (T176)", "6.04 / 9.04", "max 21.68", "3 to 7x cheaper", "2.2x at B = 8"):
@@ -482,7 +503,7 @@ class Deck(unittest.TestCase):
         """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;
         the SSD load at one in flight and at B = 8 read "not measured" until T174 measured them (10-18)."""
         flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
-        self.assertIn("slide 2 of 9", flat)
+        self.assertIn("slide 2 of 10", flat)
         for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
                     "**260.4 / 309.0 max 350.0** (5989)", "**1.79 / 2.12 max 2.53** (182)", "**1.78 / 2.08 max 2.31** (182)",
                     "**3.36 / 4.67 max 10.62** (1308)"):
@@ -503,7 +524,7 @@ class Deck(unittest.TestCase):
         """10-18 23:14 (the user: "add the three-models slide after T175"): every cell of the three rows is T175's note's table; the
         verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
         flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R)
-        self.assertIn("slide 4 of 9", flat)
+        self.assertIn("slide 4 of 10", flat)
         for row in f.M3_ROWS:
             for v in (row[0], row[2], row[3][0], row[3][1], row[3][2], row[4], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
