@@ -4243,6 +4243,28 @@
       "work_hours": 2.0,
       "status": "queued: launcher armed, waits for T180's FINISHED marker",
       "order": 6
+    },
+    {
+      "priority": "P1",
+      "risks": [
+        21
+      ],
+      "claims": [
+        "C10"
+      ],
+      "id": "T182",
+      "title": "THE RULE UNDER A PRODUCTION TRACE: Mooncake FAST'25 conversation trace replayed open-loop on Qwen2.5 (T167's three arms)",
+      "why": "External validity: the comparisons on the correct copy ran our synthetic workload. The user, 10-20: 'let's do it anyway ... queue it after t181'. Not a comparison with Mooncake; the trace is the workload, its arrivals replayed.",
+      "notes": "REGISTERED 10-20 (docs/notes/t182_trace_replay_2026-10-20.md); T97's tool (tools/trace_workload.py) on Qwen2.5's tokenizer -> data/workload/mcconv1500q (1,500 requests; 334 session re-reads, 58 % of their sources beyond the CPU tier); the client's --arrivals trace. T97 (10-05) ran this trace's structure on Llama-2, closed-loop, on the broken copy.",
+      "passes_if": "(1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
+      "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t182_launch.sh (after T181; gate) -> scripts/t182_trace_replay.sh qwen r9|s9; read: tools/t182_analysis.py lm_r9 lm_s9",
+      "start": "Wed 10-21 13:00",
+      "eta_end": "Wed 10-21 18:30",
+      "machine_hours": 5.5,
+      "work_hours": 1.0,
+      "status": "queued: registered; launcher armed at the merge, after T181",
+      "order": 7
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

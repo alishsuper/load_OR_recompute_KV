@@ -71,6 +71,31 @@ def build(tmp, **kw):
 
 
 class TheTraceStatistics(unittest.TestCase):
+    def test_t182_every_request_carries_its_arrival_and_the_manifest_the_replay_scale(self):
+        """10-20 (T182): arrival_s = the trace timestamp in seconds from the window's first request, in the order served; the
+        manifest's replay block records the span, the window's own rate and the --time-scale that reaches --target-rate."""
+        rows = trace(60)
+        for i, r in enumerate(rows):
+            r["timestamp"] = 1000 * (10 + 2 * i)                              # one request every 2 s
+        tmp = tempfile.mkdtemp()
+        man, built = T.build("t_arr", rows, n=40, start=0, max_tokens=7900, tokenize=tok, decode=dec, corpus=corpus_file(tmp),
+                             out_root=tmp, target_rate=2.0, cpu_tier_tokens=279620)
+        got = [json.loads(l)["arrival_s"] for l in open(os.path.join(tmp, "t_arr", "requests.jsonl"))]
+        kept = [r for r in rows if r["input_length"] <= 7900 - T.MARGIN][:40]            # the window = the first 40 that fit
+        self.assertEqual(got, [(r["timestamp"] - kept[0]["timestamp"]) / 1000.0 for r in kept]); self.assertEqual(got[:3], [0.0, 2.0, 4.0])
+        span = got[-1]
+        self.assertEqual(man["replay"]["span_s"], span); self.assertAlmostEqual(man["replay"]["original_rate_per_s"], round(39 / span, 3))
+        self.assertAlmostEqual(man["replay"]["time_scale"], round((39 / span) / 2.0, 3)); self.assertTrue(man["replay"]["monotone_in_served_order"])
+        self.assertEqual(man["built"]["cpu_tier_tokens_assumed"], 279620)
+        self.assertIn("arrival_s", man["schedule_note"]); self.assertEqual(man["replay"]["target_rate_per_s"], 2.0)
+        man2, _ = T.build("t_norate", rows, n=20, start=0, max_tokens=7900, tokenize=tok, decode=dec, corpus=corpus_file(tmp), out_root=tmp)
+        self.assertTrue(man2["replay"]["arrival_s_recorded"]); self.assertIsNone(man2["replay"]["time_scale"])    # no target rate -> no scale
+
+    def test_t182_a_tokenizer_given_as_a_hub_id_passes_through_and_a_repo_path_resolves(self):
+        self.assertEqual(T.tokenizer_source("Qwen/Qwen2.5-7B-Instruct"), "Qwen/Qwen2.5-7B-Instruct")
+        self.assertEqual(T.tokenizer_source("/abs/path"), "/abs/path")
+        self.assertEqual(T.tokenizer_source("tools"), os.path.join(T.REPO, "tools"))
+
     def test_hits_are_the_leading_run_of_blocks_seen_earlier_in_the_list(self):
         rows = [{"timestamp": 0, "input_length": 1024, "hash_ids": [0, 1]},
                 {"timestamp": 1, "input_length": 1536, "hash_ids": [0, 1, 2]},
