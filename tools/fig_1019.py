@@ -222,7 +222,7 @@ UPDATED = {1: ("10-21", "26ff4edb1f"), 2: ("10-21", "5107901d12"), 3: ("10-21", 
            21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "026d5d3eae"), 26: ("10-21", "da49523d50"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "8add0dbafc"), 29: ("10-21", "5f6e8db34c"), 30: ("10-20", "b835222966"), 31: ("10-21", "9721379e09"),
-           32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "f0f011f419"), 34: ("10-21", "b0234d6b63"), 35: ("10-21", "65b8da25f2")}
+           32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "a8a63fe09c"), 34: ("10-21", "b0234d6b63"), 35: ("10-21", "65b8da25f2")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2022,21 +2022,21 @@ def fig_33(out):
     fit(s, 56, L2 - 44, "yes: start it", 10, right=150, fill=AMBER, weight="bold")
     fit(s, 200, YB + 22, "decision 1, at arrival:", 11, right=430, fill=INK, weight="bold")
     fit(s, 200, YB + 36, "start the hit's load now?", 11, right=430, fill=INK, weight="bold")
-    para(s, 200, YB + 51, wrap("reads the expected wait (above) and the workers' record (below): the hit's chunks per tier, the drive's rate, "
+    para(s, 200, YB + 51, wrap("reads the expected wait (above), the workers' record (below): chunks per tier, the drive's rate, "
                                "the preloads queued", 10, 226), size=10, lh=13, right=430, fill=MUTED)
     s.line(524, L1 + H, 524, YB, BLUE, 1.4); arrow_h(s, 524, 732, YB, BLUE, width=1.4, size=6)   # the GPU's own match -> decision 2
     fit(s, 532, YB + 13, "tokens already on the GPU", 10, right=730, fill=BLUE)
     arrow_v(s, 740, L2 - 2, L1 + 38, GREEN, width=1.8, size=6)                                     # the workers' record -> decision 2
-    fit(s, 762, YB + 22, "decision 2, at admission:", 11, right=968, fill=INK, weight="bold")
-    fit(s, 762, YB + 36, "load what is left, or recompute?", 11, right=968, fill=INK, weight="bold")
-    para(s, 762, YB + 51, wrap("reads p (above), the GPU's match (left), the workers' record (below): chunks per tier, "
-                               "the tiers' rates, the finished-load wait; prices three cuts, 2.7-6.3 ms", 10, 204), size=10, lh=13, right=968, fill=MUTED)
-    arrow_v(s, 975, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # decision 2 -> the cut
-    fit(s, 968, L2 - 28, "the cut: the tokens to load", 10, left=800, anchor="end", fill=GREEN, weight="bold")
-    arrow_v(s, 1172, L2 - 2, L1 + H + 2, GREEN, width=1.8, size=6)                                 # prefill -> the first token
+    fit(s, 762, YB + 22, "decision 2, at admission:", 11, right=975, fill=INK, weight="bold")
+    fit(s, 762, YB + 36, "load what is left, or recompute?", 11, right=975, fill=INK, weight="bold")
+    para(s, 762, YB + 51, wrap("reads p (above), the GPU's match (left) and the workers' record (below): chunks per tier, "
+                               "the tiers' rates, the finished-load wait; 2.7-6.3 ms", 10, 212), size=10, lh=13, right=975, fill=MUTED)
+    arrow_v(s, 985, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # decision 2 -> the cut
+    fit(s, 993, L2 - 28, "the cut: the tokens to load", 10, right=1160, fill=GREEN, weight="bold")
+    arrow_v(s, 1150, L2 - 2, L1 + H + 2, GREEN, width=1.8, size=6)                                 # prefill -> the first token
     # lane 2: the GPU workers with LMCache
     rrect(s, 40, L2 - 12, 1200, H2 + 24, _blend(AMBER, 0.04), stroke=GRID, sw=0.8, rx=10)
-    label(s, 1040, L2 - 17, "GPU WORKERS", MUTED, size=9, right=1160)
+    label(s, 1176, L2 - 17, "GPU WORKERS", MUTED, size=9, right=1300)
     boxes2 = (("preload, during the wait", ("the hit's SSD chunks into CPU memory;", "the GPU is untouched"), 52, 318, AMBER),
               ("check the cache", ("chunks per tier; the tiers' rates; the finished-load wait;", "the preloads queued: one record per worker, in shared memory"), 436, 790, GREEN),
               ("load the chosen part", ("LMCache's own partial load:", "exactly the cut, nothing more"), 802, 990, GREEN),
