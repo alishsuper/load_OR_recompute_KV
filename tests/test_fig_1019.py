@@ -554,25 +554,25 @@ class Deck(unittest.TestCase):
         self.assertIn("Llama-2 and Llama-3 share the two GPUs", flat); self.assertIn("not a GPU-count effect", flat)
 
 
-    def test_the_two_decisions_slide_is_the_flow_and_its_words_are_the_appendix(self):
-        """10-21 (the user): the decision diagram of the 10-09 model slide with the new decision point; then "this slide is only about
-        the flow and text can go another slide as appendix" -- slide 10 is the flow, A2 the words."""
+    def test_the_two_decisions_slide_is_the_two_lanes_with_the_data_arrows_and_its_words_are_the_appendix(self):
+        """10-21 (the user): the 10-09 'where and when the decision is taken' slide with the new decision point: two lanes, the data
+        feeding each decision drawn from where it is measured; the words are A2."""
         flat, words = self.flat[f.SLIDES[33][0]], self.flat[f.SLIDES[34][0]]
         self.assertIn("slide 10 of 14", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
-        for sv in ("arrival", "waiting queue", "admission", "prefill on the GPU", "first token", "decision 1, at arrival: start the hit's load now?",
-                   "decision 2, at admission: load what is left, or recompute?", "YES", "NO", "LOAD", "RECOMPUTE", "0.6-1.2 ms", "2.7-3.2 ms idle, 4.4-6.3 ms under load",
-                   "The words: slide A2", "Where: one place", "When: two moments", "One rule; the second wins"):
+        for sv in ("vLLM SCHEDULER", "GPU WORKERS", "arrival", "waiting queue", "next in line", "GPU prefix match", "lookup", "joins the running queue",
+                   "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate",
+                   "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start it", "the cut: the tokens to load",
+                   "decision 1, at arrival:", "start the hit's load now?", "decision 2, at admission:", "load what is left, or recompute?", "the finished-load wait",
+                   "the preloads", "ON THE SCHEDULER'S LANE", "ON THE GPU WORKERS' LANE", "0.6-1.2 ms", "2.7-6.3 ms", "The words: slide A2", "stale after 60 s"):
             self.assertIn(sv, flat, sv)
         for name, _t, _c in f.TWO_CARDS:
-            self.assertNotIn(name, flat, name)                                                 # the words left the flow slide
-        self.assertNotIn("T185", flat); self.assertNotIn("Banked:", flat)
+            self.assertNotIn(name, flat, name)                                                 # the words stay on A2
         self.assertIn("one rule, two moments", flat.lower())
         self.assertIn("appendix A2 of A21", words); self.assertIn("NEW THIS WEEK", words); self.assertIn("updated 10-21", words)
         for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185", "T186", "slide 10"):
             self.assertIn(sv, words, sv)
         for name, _t, _c in f.TWO_CARDS:
             self.assertIn(name, words, name)
-
 
     def test_what_is_new_is_three_parts_in_prose_before_the_closing_slide(self):
         """10-21 (the user): one slide that lists the novelty and the experiments that show it works; three parts, no table."""

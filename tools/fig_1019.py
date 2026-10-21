@@ -222,7 +222,7 @@ UPDATED = {1: ("10-21", "26ff4edb1f"), 2: ("10-21", "5107901d12"), 3: ("10-21", 
            21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "026d5d3eae"), 26: ("10-21", "da49523d50"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "8add0dbafc"), 29: ("10-21", "5f6e8db34c"), 30: ("10-20", "b835222966"), 31: ("10-21", "9721379e09"),
-           32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "bc0b0e03c4"), 34: ("10-21", "b0234d6b63"), 35: ("10-21", "65b8da25f2")}
+           32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "f0f011f419"), 34: ("10-21", "b0234d6b63"), 35: ("10-21", "65b8da25f2")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1984,62 +1984,85 @@ TWO_CARDS = (("Why two moments, not one", "The early action, moving bytes off th
 
 
 def fig_33(out):
-    s = Svg("Slide §33: where and when the rule decides -- the flow only: one request's path through the engine (arrival, the waiting "
-            "queue, admission, prefill, the first token); under it the two decision moments, each a diamond with what follows: at arrival, "
-            "start the hit's load now? (yes: the hit's SSD chunks move into CPU memory during the wait; no: nothing moves); at admission, "
-            "load what is left or recompute? (the load path, the recompute path); where each runs and what it reads, one line each; the "
-            "words are on the appendix slide §34")
+    from fig_0903 import arrow_h, arrow_v
+    s = Svg("Slide §33: where and when the rule decides -- two lanes as on the user's 10-09 slide: vLLM's scheduler (arrival, the waiting "
+            "queue, next in line, the GPU prefix match, the lookup, the decision, joins the running queue, the first token) and the GPU workers "
+            "with LMCache (the preload during the wait, check the cache, load the chosen part, recompute + prefill); two decision diamonds "
+            "on the scheduler's lane, and the data each reads drawn as arrows from where it is measured: the waiting queue's length and drain "
+            "rate (the expected wait) into decision 1, the running queue's price per token into decision 2, the GPU's own match, and the "
+            "workers' record of the cache (the hit's chunks per tier, the tiers' rates, the finished-load wait, the preloads queued) into both; "
+            "what comes out: start the preload, the cut; the words are slide §34")
     shead(s, 33, "Where and when the rule decides: one rule, two moments",
-          "One request's path through the engine; the same question, from the same measured state, at arrival and again at admission. The words: slide §34.")
-    LY, H = 116, 60
-    lane = ((40, 230, "arrival", "the request reaches the engine", SLATE), (260, 560, "waiting queue", "seconds under load (slide §1)", AMBER),
-            (590, 790, "admission", "a GPU slot frees", BLUE), (820, 1050, "prefill on the GPU", "the tokens not loaded", BLUE), (1080, 1240, "first token", "", GREEN))
-    for k, (x0, x1, name, sub, c) in enumerate(lane):
-        rrect(s, x0, LY, x1 - x0, H, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
-        centered(s, (x0 + x1) / 2, LY + 25, name, 15, x0 + 6, x1 - 6, fill=INK, weight="bold")
-        if sub:
-            centered(s, (x0 + x1) / 2, LY + 46, _resolve(sub), 11, x0 + 6, x1 - 6, fill=MUTED)
-        if k < len(lane) - 1:
-            P.arrow_h(s, x1 + 2, lane[k + 1][0] - 2, LY + H / 2, INK, width=2, size=7)
-    YD = 224                                                                    # the diamonds' row
-    for xd, c, name, question, where, reads, branches, x0, x1 in FLOW:
-        s.line(xd, LY + H, xd, YD - 16, c, 2)
-        P.diamond(s, xd, YD, c, r=15)
-        fit(s, xd + 24, YD - 4, name + ": " + question, 13, right=x1, fill=INK, weight="bold")
-        y = YD + 13
-        for txt in (where, reads):
-            for ln in wrap(_resolve(txt), 11, x1 - xd - 24):
-                fit(s, xd + 24, y, ln, 11, right=x1, fill=MUTED); y += 15
-        yb = (y + 10, y + 82)
-        s.line(xd, YD + 15, xd, yb[1] + 29, c, 2)
-        for (word, text, bc), yy in zip(branches, yb):
-            P.arrow_h(s, xd, xd + 28, yy + 29, bc, width=2, size=7)
-            rrect(s, xd + 30, yy, x1 - xd - 30, 58, _blend(bc, 0.10), stroke=bc, sw=1.5, rx=8)
-            fit(s, xd + 42, yy + 22, word.upper(), 12, right=x1 - 10, fill=bc, weight="bold")
-            fit(s, xd + 42, yy + 42, _resolve(text), 11, right=x1 - 10, fill=INK)
-    for k, (name, text, c) in enumerate(ONE_RULE):
-        x0 = 40 + k * 404
-        rrect(s, x0, 548, 392, 80, _blend(c, 0.06), stroke=c, sw=1.2, rx=8)
-        fit(s, x0 + 16, 572, name, 13, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 16, 594, wrap(_resolve(text), 12, 360), size=12, lh=17, right=x0 + 384)
-    takeaway(s, "One rule, two moments: start the load early where the measured wait and drive say it will finish; at admission, load the rest or recompute.")
+          "vLLM's scheduler and the GPU workers with LMCache; the arrows into each diamond are the data it reads, from where it is measured. The words: slide §34.")
+    L1, L2, H, H2 = 168, 350, 44, 58
+    # the two things the scheduler knows by itself, above the lane
+    for x0, x1, xa, t1, t2, c in ((52, 330, 158, "THE WAITING QUEUE: length, drain rate", "give the expected wait of a new request", AMBER),
+                                  (598, 898, 748, "THE RUNNING QUEUE: the batch", "its own steps give the price per token p", BLUE)):
+        rrect(s, x0, 100, x1 - x0, 40, _blend(c, 0.08), stroke=c, sw=1.2, rx=8)
+        centered(s, (x0 + x1) / 2, 117, t1, 11, x0 + 6, x1 - 6, fill=INK, weight="bold")
+        centered(s, (x0 + x1) / 2, 132, t2, 10, x0 + 6, x1 - 6, fill=MUTED)
+        arrow_v(s, xa, 140, L1 - 2, c, width=1.8, size=6)
+    # lane 1: the scheduler
+    rrect(s, 40, L1 - 12, 1200, H + 24, _blend(SLATE, 0.04), stroke=GRID, sw=0.8, rx=10)
+    label(s, 1040, L1 - 17, "vLLM SCHEDULER", MUTED, size=9, right=1236)
+    boxes = (("arrival", 52, 124, SLATE), ("waiting queue", 192, 318, AMBER), ("next in line", 334, 436, SLATE), ("GPU prefix match", 452, 596, BLUE),
+             ("lookup", 612, 694, BLUE), ("joins the running queue", 802, 990, BLUE), ("first token", 1116, 1228, GREEN))
+    for name, x0, x1, c in boxes:
+        rrect(s, x0, L1, x1 - x0, H, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        centered(s, (x0 + x1) / 2, L1 + 27, name, 12, x0 + 4, x1 - 4, fill=INK, weight="bold")
+    for xd, c in ((158, AMBER), (748, GREEN)):
+        P.diamond(s, xd, L1 + 22, c, r=14)
+    for x0, x1 in ((124, 142), (174, 192), (318, 334), (436, 452), (596, 612), (694, 732), (764, 802), (990, 1116)):
+        arrow_h(s, x0, x1, L1 + 22, INK, width=1.8, size=6)
+    # the decisions' names and the data they read, between the lanes; the arrows: what feeds each diamond and what comes out
+    YB = L1 + H + 16                                                                                # just under the scheduler's lane
+    s.line(438, L2 - 2, 438, YB, AMBER, 1.4)                                                       # the workers' record -> decision 1
+    arrow_h(s, 438, 176, YB, AMBER, width=1.4, size=6)
+    arrow_v(s, 158, L1 + 36, L2 - 2, AMBER, width=1.8, size=6)                                    # decision 1 -> the preload
+    fit(s, 56, L2 - 44, "yes: start it", 10, right=150, fill=AMBER, weight="bold")
+    fit(s, 200, YB + 22, "decision 1, at arrival:", 11, right=430, fill=INK, weight="bold")
+    fit(s, 200, YB + 36, "start the hit's load now?", 11, right=430, fill=INK, weight="bold")
+    para(s, 200, YB + 51, wrap("reads the expected wait (above) and the workers' record (below): the hit's chunks per tier, the drive's rate, "
+                               "the preloads queued", 10, 226), size=10, lh=13, right=430, fill=MUTED)
+    s.line(524, L1 + H, 524, YB, BLUE, 1.4); arrow_h(s, 524, 732, YB, BLUE, width=1.4, size=6)   # the GPU's own match -> decision 2
+    fit(s, 532, YB + 13, "tokens already on the GPU", 10, right=730, fill=BLUE)
+    arrow_v(s, 740, L2 - 2, L1 + 38, GREEN, width=1.8, size=6)                                     # the workers' record -> decision 2
+    fit(s, 762, YB + 22, "decision 2, at admission:", 11, right=968, fill=INK, weight="bold")
+    fit(s, 762, YB + 36, "load what is left, or recompute?", 11, right=968, fill=INK, weight="bold")
+    para(s, 762, YB + 51, wrap("reads p (above), the GPU's match (left), the workers' record (below): chunks per tier, "
+                               "the tiers' rates, the finished-load wait; prices three cuts, 2.7-6.3 ms", 10, 204), size=10, lh=13, right=968, fill=MUTED)
+    arrow_v(s, 975, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # decision 2 -> the cut
+    fit(s, 968, L2 - 28, "the cut: the tokens to load", 10, left=800, anchor="end", fill=GREEN, weight="bold")
+    arrow_v(s, 1172, L2 - 2, L1 + H + 2, GREEN, width=1.8, size=6)                                 # prefill -> the first token
+    # lane 2: the GPU workers with LMCache
+    rrect(s, 40, L2 - 12, 1200, H2 + 24, _blend(AMBER, 0.04), stroke=GRID, sw=0.8, rx=10)
+    label(s, 1040, L2 - 17, "GPU WORKERS", MUTED, size=9, right=1160)
+    boxes2 = (("preload, during the wait", ("the hit's SSD chunks into CPU memory;", "the GPU is untouched"), 52, 318, AMBER),
+              ("check the cache", ("chunks per tier; the tiers' rates; the finished-load wait;", "the preloads queued: one record per worker, in shared memory"), 436, 790, GREEN),
+              ("load the chosen part", ("LMCache's own partial load:", "exactly the cut, nothing more"), 802, 990, GREEN),
+              ("recompute + prefill", ("the tokens not loaded", "at the batch's price"), 1064, 1236, BLUE))
+    for name, sub, x0, x1, c in boxes2:
+        rrect(s, x0, L2, x1 - x0, H2, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        centered(s, (x0 + x1) / 2, L2 + 19, name, 12, x0 + 4, x1 - 4, fill=INK, weight="bold")
+        centered(s, (x0 + x1) / 2, L2 + 35, sub[0], 9, x0 + 4, x1 - 4, fill=MUTED)
+        centered(s, (x0 + x1) / 2, L2 + 48, sub[1], 9, x0 + 4, x1 - 4, fill=MUTED)
+    arrow_h(s, 990, 1064, L2 + H2 / 2, INK, width=1.8, size=6)
+    # what each box is, one line each, as on the 10-09 slide
+    y0 = L2 + H2 + 40
+    label(s, 40, y0, "ON THE SCHEDULER'S LANE", MUTED, size=9, right=600)
+    para(s, 40, y0 + 18, wrap("arrival: the request reaches the engine; decision 1 reads the expected wait and the workers' record and may start the hit's "
+                              "load. waiting queue: waits for GPU memory, seconds under load (slide §1). next in line, GPU prefix match: vLLM's own block "
+                              "hashes, the tokens already on the GPU. lookup: LMCache's index on the worker answers which chunks are cached (0.6-1.2 ms). "
+                              "decision 2: prices the three cuts from p and the tiers' state (slide §2). joins the running queue: the chosen part loads, "
+                              "the rest is prefilled, the first token follows.", 10.5, 580), size=10.5, lh=15, right=620)
+    label(s, 660, y0, "ON THE GPU WORKERS' LANE", MUTED, size=9, right=1240)
+    para(s, 660, y0 + 18, wrap("check the cache: as LMCache's index answers the lookup, the worker publishes the hit's chunks per tier, each tier's "
+                               "measured rate (bytes per second over its recent reads), the finished-load wait (how long completed loads waited in the "
+                               "drive's queue) and the preloads it still has queued: one record per worker in shared memory, read once per decision, "
+                               "stale after 60 s. preload: the SSD chunks move into CPU memory while the request waits. load the chosen part: LMCache's "
+                               "own partial load, exactly the cut. recompute + prefill: the tokens not loaded, at the batch's price.", 10.5, 580), size=10.5, lh=15, right=1240)
+    takeaway(s, "Both decisions run in the scheduler on measured data: the queues it sees, the GPU's own match, and the workers' record of the tiers.")
     write(s, out)
-
-
-# the flow's text (slide 33): one line each; the words are slide 34
-FLOW = ((70, AMBER, "decision 1, at arrival", "start the hit's load now?",
-         "in the scheduler process, at the lookup: LMCache's own lookup, 0.6-1.2 ms per request",
-         "reads: the expected wait (the queue's length and its drain rate), the drive's measured rate, the preloads already queued on the drive",
-         (("yes", "the hit's SSD chunks move into CPU memory while the request waits; the GPU is untouched", AMBER),
-          ("no", "nothing moves; the request waits in line as it would anyway", SLATE)), 40, 620),
-        (690, GREEN, "decision 2, at admission", "load what is left, or recompute?",
-         "in the scheduler, at LMCache's own threshold: pricing three cuts, 2.7-3.2 ms idle, 4.4-6.3 ms under load (slide §2)",
-         "reads: the bytes still on the SSD and in CPU memory, the drive's rate from the loads that just finished, the recompute price from the batch",
-         (("load", "move what is left at the drive's measured rate into GPU memory, then prefill the rest", RED),
-          ("recompute", "prefill on the GPU: the price per token times the tokens not loaded", BLUE)), 660, 1240))
-ONE_RULE = (("Where: one place", "Both decisions run in the scheduler process, where the batch and the drive's state are known.", SLATE),
-            ("When: two moments", "At arrival, while the wait is still ahead; at admission, when what the preload moved is a fact.", BLUE),
-            ("One rule; the second wins", "The same question from the same measured state; if the forecast was wrong, admission corrects it (slide §34).", GREEN))
 
 
 def fig_34(out):
