@@ -4287,9 +4287,9 @@
       "runner": "scripts/gated_t183_launch.sh (after T181; gate) -> scripts/t183_overloaded.sh llama d9|l9, qwen t9|z9; read: tools/t183_analysis.py --phase llama lm_d9 lm_l9; --phase qwen lm_t9 lm_z9",
       "machine_hours": 9.0,
       "work_hours": 1.0,
-      "status": "queued: registered; launcher armed at the merge, after T181",
+      "status": "running since 10:32: d9 forward (Llama-2), then l9, t9, z9",
       "order": 2,
-      "start": "Wed 10-21 10:30",
+      "start": "Wed 10-21 10:32",
       "eta_end": "Wed 10-21 19:50"
     },
     {
