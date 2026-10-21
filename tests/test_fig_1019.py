@@ -561,6 +561,7 @@ class Deck(unittest.TestCase):
         for name, _t, _c in f.TWO_CARDS:
             self.assertIn(name, flat, name)
         self.assertIn("one rule, two moments", flat.lower())
+        self.assertIn("if they disagree, the second wins", flat)                 # 10-21 (the user): "will they conflict with each other?"
 
 
 if __name__ == "__main__":

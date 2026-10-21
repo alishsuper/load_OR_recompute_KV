@@ -216,7 +216,7 @@ UPDATED = {1: ("10-21", "3e5de03b46"), 2: ("10-21", "49cdc34061"), 3: ("10-21", 
            21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "6fc7ea1a75"), 26: ("10-21", "da49523d50"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "84f7961e9a"), 29: ("10-21", "763ae5e1e4"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
-           32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "5d225d2339")}
+           32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "f9c1dc2780")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1968,8 +1968,10 @@ DEC2 = ("LOAD WHAT IS LEFT, OR RECOMPUTE?",
          "Banked: it ties the better fixed policy on each model and beats the other (slide §25); on a shared drive it beats both (slide §27)."], GREEN)
 TWO_CARDS = (("Why two moments, not one", "The early action, moving bytes off the SSD, exists only at arrival: decided at admission the wait is spent. "
               "The final choice is best taken at admission, when what the preload moved, the drive's rate and the batch are facts, not forecasts.", SLATE),
-             ("Why it is still one rule", "Both moments ask the same question with the same measured inputs: the bytes left, the drive's rate, the "
-              "recompute price. The first is a cheap, speculative version of the second; the second checks it. No model name, no constant.", BLUE),
+             ("One rule; if they disagree, the second wins", "Both moments ask the same question with the same measured inputs, so they cannot "
+              "disagree on price, only on the forecast of the wait. A preload the second decision does not use is stopped at admission (T181's "
+              "stop arm), so it does not compete on the drive; the first counts the preloads already queued, so the yeses cannot starve the "
+              "loads of admitted requests (what one load costs the others: slide §14).", BLUE),
              ("Why a gate at arrival at all", "Always starting the load is T185's design and pays where the drive keeps up (Llama-3: 0.77 s a request, "
               "slide §26). On Llama-2 the preloads crowd the drive and every always-start pilot lost; the no must come from the measured state (T186).", RED))
 
