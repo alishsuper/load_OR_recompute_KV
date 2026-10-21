@@ -4,11 +4,11 @@ Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, 17 m
 dated; `tools/fig_1019.py` draws it, `slides/10262026/render.sh` renders svg, png and the pptx). The notes named here are the
 sources of every number; each slide's SOURCES list in `tools/fig_1019.py` names them too.
 
-## The deck as it stands (17 main slides, 21 appendix; the user, 10-21 18:15: the novelty first, then each part with its experiments)
+## The deck as it stands (17 main slides, 21 appendix; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments)
 
-1. What is new, and the experiment that shows it: one rule in three parts, prose. 2. The model: two paths to the first token, one
-choice, the wait as a window. 3. Where and when the rule decides: two lanes (vLLM's scheduler, the GPU workers with LMCache), the
-request's path, two decision diamonds, the data feeding each drawn from where it is measured. 4. Part 1: the rule reads the state at
+1. The model: two paths to the first token, one choice, the wait as a window. 2. Where and when the rule decides: two lanes (vLLM's
+scheduler, the GPU workers with LMCache), the request's path, two decision diamonds, the data feeding each drawn from where it is
+measured. 3. What is new, and the experiment that shows it: one rule in three parts, prose. 4. Part 1: the rule reads the state at
 the hit and decides per hit -- then 5-7 the five terms on each model (Llama-2, Qwen2.5, Llama-3), 8 three models, two paths (the
 flip with the KV bytes per token; T180's row coming), 9 time to first token: the rule against LMCache as shipped and never-load on
 three models, in seconds (T183's Llama-2 overloaded row measured; the Qwen2.5 row and T182's trace row coming), 10 the searching time

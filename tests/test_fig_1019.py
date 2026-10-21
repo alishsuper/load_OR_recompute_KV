@@ -451,13 +451,13 @@ class Deck(unittest.TestCase):
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
         # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
         # 10-21 (the user): the third choice (3) and the model (12) back in the main deck as 8 and 9; main is twelve, the appendix twenty
-        self.assertEqual(f.MAIN, [35, 12, 33, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 21)
+        self.assertEqual(f.MAIN, [12, 33, 35, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 21)
         self.assertEqual(f.APPENDIX[-1], 24)                                             # 10-20 (the user): the copy-fix slide last in the appendix
-        self.assertEqual((f.POS[35], f.POS[12], f.POS[33], f.POS[36], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[37], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[28], f.POS[29], f.POS[3], f.POS[24]),
+        self.assertEqual((f.POS[12], f.POS[33], f.POS[35], f.POS[36], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[37], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[28], f.POS[29], f.POS[3], f.POS[24]),
                          ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "A1", "A21"))
         self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0]), ("14_the_waiting_queue", "06_qwen", "07_llama3", "08_three_models", "10_searching_time"))
         self.assertIn("slide 14 of 17", self.flat[f.SLIDES[1][0]]); self.assertIn("slide 10 of 17", self.flat[f.SLIDES[2][0]]); self.assertIn("slide 5 of 17", self.flat[f.SLIDES[4][0]])
-        self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]); self.assertIn("slide 2 of 17", self.flat[f.SLIDES[12][0]])   # 10-21 (the user): the searching time is main slide 6, the model slide 9
+        self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]); self.assertIn("slide 1 of 17", self.flat[f.SLIDES[12][0]])   # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -558,7 +558,7 @@ class Deck(unittest.TestCase):
         """10-21 (the user): the 10-09 'where and when the decision is taken' slide with the new decision point: two lanes, the data
         feeding each decision drawn from where it is measured; the words are A2."""
         flat, words = self.flat[f.SLIDES[33][0]], self.flat[f.SLIDES[34][0]]
-        self.assertIn("slide 3 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
+        self.assertIn("slide 2 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
         for sv in ("vLLM SCHEDULER", "GPU WORKERS", "arrival", "waiting queue", "next in line", "GPU prefix match", "lookup", "joins the running queue",
                    "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate",
                    "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start it", "the cut: the tokens to load",
@@ -577,7 +577,7 @@ class Deck(unittest.TestCase):
     def test_what_is_new_is_three_parts_in_prose_before_the_closing_slide(self):
         """10-21 (the user): one slide that lists the novelty and the experiments that show it works; three parts, no table."""
         flat = self.flat[f.SLIDES[35][0]]
-        self.assertIn("slide 1 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
+        self.assertIn("slide 3 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
         self.assertEqual(len(f.NEW_PARTS), 3)
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
@@ -591,7 +591,7 @@ class Deck(unittest.TestCase):
             self.assertEqual([f.POS[i] for i in ids], [str(int(f.POS[n]) + 1 + j) for j in range(len(ids))], n)   # its experiments follow it directly
             for i in ids:
                 self.assertIn(f"slide {f.POS[i]}", part); self.assertIn(f.SLIDES[i][1], part)
-        self.assertEqual(f.MAIN[:3], [35, 12, 33])                                               # the novelty, the model, where and when
+        self.assertEqual(f.MAIN[:3], [12, 33, 35])                                               # the model, where and when, then the novelty (the user, 18:20)
 
 
 if __name__ == "__main__":

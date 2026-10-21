@@ -205,7 +205,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [35, 12, 33, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 28, 29]   # 10-21 18:15 (the user): the novelty first, then the model and where/when, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [12, 33, 35, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 28, 29]   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -226,7 +226,7 @@ UPDATED = {1: ("10-21", "aafb2a6c69"), 2: ("10-21", "5107901d12"), 3: ("10-21", 
            21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "e2d33ce9f8"), 26: ("10-21", "9782437002"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-21", "58289835f5"), 30: ("10-21", "d66d89b734"), 31: ("10-21", "c9a8dff97e"),
-           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "b91de1347a"), 34: ("10-21", "78c070a6f2"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "1b4ebc58f8"), 37: ("10-21", "dfb744f64f"), 38: ("10-21", "613b9bc6ce")}
+           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "b91de1347a"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "726fba3e6b"), 37: ("10-21", "c3767c9bc5"), 38: ("10-21", "3933597501")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
