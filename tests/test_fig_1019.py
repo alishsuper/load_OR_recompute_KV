@@ -278,7 +278,7 @@ class Deck(unittest.TestCase):
         paths pay the wait in line; a load started at arrival pays only what sticks out; the third assumption becomes the window
         rule; a fifth says the wait is read live. Still schematic: no measured number."""
         flat = self.flat[f.SLIDES[12][0]]
-        for sv in ("in line before admission: W_q", "both paths pay it, so it cancels in the choice", "decision 1, at arrival: start the read?",
+        for sv in ("in line before admission: W_q", "both paths pay it; it cancels in the choice", "decision 1, at arrival: start the read?",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
                    "W_q: the wait in line before admission", "the tier's state on the load path; the model takes the wait as a window, measured on slide"):
             self.assertIn(sv, flat, sv)
