@@ -1,6 +1,6 @@
 #!/bin/bash
 # T188 LAUNCHER (2026-10-21; the user: "go") -- LMCache's own lookup at one in flight on Qwen2.5 and Llama-3: slide 6's two dashes.
-# Predecessor: T186 (waits for its FINISHED marker; never two chain gates at once). The quiet point, the gate with its responder,
+# Predecessor: T189 (waits for its FINISHED marker; never two chain gates at once; re-pointed from T186 on 10-21 22:00, the user: the tie first). The quiet point, the gate with its responder,
 # then two sessions: qwen m0, llama3 m0; one never-load arm each at light_p8. Registered in docs/notes/t188_lookup_alone_2026-10-21.md.
 #
 # NOT NAMED t188_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
@@ -12,9 +12,9 @@ stop() { say "ABORT: $1"; echo "=== T188 NOT RUN: $1 ===" >> "$LOG"; echo "T188_
 cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 TRAILER="Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
-say "armed; waiting for T186's FINISHED marker"
-until grep -qE "=== T186 (FINISHED|NOT RUN)" logs/t186_launch.log 2>/dev/null; do sleep 60; done
-say "T186 ended: $(grep -E '=== T186 (FINISHED|NOT RUN)' logs/t186_launch.log | tail -1)"
+say "armed; waiting for T189's FINISHED marker"
+until grep -qE "=== T189 (FINISHED|NOT RUN)" logs/t189_launch.log 2>/dev/null; do sleep 60; done
+say "T189 ended: $(grep -E '=== T189 (FINISHED|NOT RUN)' logs/t189_launch.log | tail -1)"
 HELD=0
 while [ -f logs/T188_HOLD ]; do
   [ "$HELD" = 0 ] && say "logs/T188_HOLD present -- waiting; remove the hold to proceed"
