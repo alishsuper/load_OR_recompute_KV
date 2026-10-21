@@ -95,9 +95,12 @@ class Deck(unittest.TestCase):
                 src = note if rows is f.WAIT_ROWS else note3
                 for v in (mean, share, longer.rstrip("*")):
                     self.assertIn(v.replace(",", ""), src.replace(",", ""), (model, st_, v))
-        self.assertIn("busy load", flat); self.assertIn("overloaded", flat); self.assertIn("updated 10-20", flat)
+        self.assertIn("busy load", flat); self.assertIn("overloaded", flat); self.assertIn("updated 10-21", flat)
         self.assertIn("A load started at ARRIVAL", flat)
         self.assertIn("the equilibrium wait, not today's", flat)                 # a preload shortens the waits it relies on
+        for name, _t, _c in f.WAIT_NEXT:                                          # 10-21: the direction, three cards
+            self.assertIn(name, flat, name)
+        self.assertIn("What the wait can buy, on the data so far", flat); self.assertIn("484-518 ms of room (T171)", flat)
         self.assertIn("vLLM's own per-request histogram", flat)
 
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
@@ -383,24 +386,21 @@ class Deck(unittest.TestCase):
             self.assertIn(s_, _source_text(f.T167R))
         self.assertIn(f"T167 re-runs busy on three models: slide {f.POS[25]}", self.flat[f.SLIDES[11][0]])
 
-    def test_slide_26_is_the_window_measured_on_both_models(self):
-        """10-17: T165 (Llama-2, a5 / b5) and T169 (Qwen2.5, g7 / h7), each value its note's; the verdicts as registered."""
-        flat, l2, q25, l3 = self.flat[f.SLIDES[26][0]], _source_text(f.T165R), _source_text(f.T169R), _source_text(f.T179R)
-        for row in f.T165_ROWS:
-            for v in row:
-                self.assertIn(f._resolve(v), flat, v)                              # "slide §12's window" -> its display number
-            for v in row[2:4]:
-                self.assertIn(v.replace(",", ""), l2, v)
-            for v in row[4:6]:
-                self.assertIn(v.replace(",", ""), q25, v)
-            for v in row[6:8]:                                                      # 10-20 23:22: Llama-3's K9 / M9 (T179)
-                self.assertIn(v.replace(",", ""), l3, v)
-        self.assertEqual(l2.count("**REFUTES**"), 2); self.assertIn("**INCONCLUSIVE**", q25); self.assertIn("**REFUTES**", q25)
-        self.assertEqual(l3.count("**INCONCLUSIVE**"), 2); self.assertIn("CLOSED on Llama-3", l3)
-        self.assertIn("Llama-2 REFUTES (at least 0.75 in both), Qwen2.5 INCONCLUSIVE (0.45, 0.46", flat)
-        self.assertIn("Llama-3 INCONCLUSIVE (0.24, 0.29", flat)
-        self.assertIn("(2) the model predicts the seen time -- REFUTES on Llama-2 (+360 / +354 against +62 / +63) and Qwen2.5 (+7 against +2); INCONCLUSIVE on Llama-3 (+10 / +16", flat)
-        self.assertIn(f"slide {f.POS[12]}'s window", flat)                                    # slide 26 points to the model, not the reverse
+    def test_slide_26_is_the_window_measured_on_three_models_one_column_each(self):
+        """10-21 (the user): one column per model, each cell the mean of the two sessions, measured quantities only; each value in its
+        note's "Two-session means for slide 8" section; the verdicts in words."""
+        flat = self.flat[f.SLIDES[26][0]]
+        notes = [_source_text(n) for n in (f.T165R, f.T169R, f.T179R)]
+        for what, how, *vals in f.W8_ROWS:
+            self.assertIn(what, flat); self.assertIn(how, flat)
+            for v, res in zip(vals, notes):
+                self.assertIn(v, flat, v); self.assertIn("Two-session means for slide 8", res)
+                self.assertIn(f"**{v.replace(',', '')}", res, (what, v))
+        self.assertEqual([r[2] for r in f.W8_ROWS][2:4], ["22 %", "44 %"]); self.assertEqual([r[4] for r in f.W8_ROWS][5:], ["4.80", "4.03"])
+        self.assertNotIn("+360", flat); self.assertNotIn("A5", flat.replace("A5_", "")); self.assertNotIn("K9", flat)
+        self.assertIn("REFUTES on Llama-2, INCONCLUSIVE on Qwen2.5 and on Llama-3", flat)
+        self.assertIn("(2) The model max(0, T_SSD - W_q) predicts what is left: REFUTES on Llama-2 and Qwen2.5, INCONCLUSIVE on Llama-3", flat)
+        self.assertIn("updated 10-21", flat)
 
     def test_slide_27_is_t168_and_t178_as_two_run_means(self):
         """10-21 (the user): one row per policy, each cell the mean of the two runs in SECONDS, read from the notes' "Two-run means for
