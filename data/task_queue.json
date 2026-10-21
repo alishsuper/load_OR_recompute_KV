@@ -4214,15 +4214,15 @@
       "id": "T180",
       "title": "LLAMA-2 WITH FEW LOADS SHARING THE DRIVE: T166's busy SSD cell with the coin at P(load) = 0.1 -- does loading beat recomputing when a load seldom shares the drive?",
       "why": "The user, 10-19: can the decision flip inside one model? On Llama-2 the lever is the loads sharing the drive (idle a near tie; at 0.5 recompute wins by 1.0-1.8 s; each load costs the others +130-175 ms, T151). 'yes, register T180 after T179'.",
-      "notes": "REGISTERED 10-19 (docs/notes/t180_few_loads_2026-10-19.md): sessions n9 (671), o9 (672), one arm each; T142's measure as T175. About 4.5 TB of writes.",
+      "notes": "REGISTERED 10-19 (docs/notes/t180_few_loads_2026-10-19.md): sessions n9 (671), o9 (672), one arm each; T142's measure as T175. About 4.5 TB of writes. RESULT 10-21 (results/notes/t180_result_2026-10-22.md): d +1,483 [+162, +2,803] / +2,619 [+1,197, +4,041] ms, REFUTES; the SSD load 873 / 1,654 us per token at the coin of 0.1 (688 at 0.5): the stores (2.2 TB per arm) keep the drive busy, so fewer loads do not quiet it.",
       "passes_if": "CONFIRMS if d (loaded - recomputed TTFT on SSD hits) lies wholly below zero in both sessions",
       "fails_if": "REFUTES if wholly above zero in both; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t180_launch.sh (after T179; gate) -> scripts/t180_few_loads.sh n9|o9; read: tools/t180_analysis.py lm_n9 lm_o9",
       "start": "Wed 10-21 21:30",
-      "eta_end": "Thu 10-22 00:00",
+      "eta_end": "Wed 10-21 23:34",
       "machine_hours": 2.5,
       "work_hours": 1.0,
-      "status": "running since 21:30 (gate refused 20:58, test fixed): n9, o9",
+      "status": "done 23:34: REFUTES; loading still loses by 1.5-2.6 s",
       "order": 2
     },
     {
@@ -4267,8 +4267,8 @@
       "eta_end": "Thu 10-22 05:30",
       "machine_hours": 5.5,
       "work_hours": 1.0,
-      "status": "queued: launcher armed, waits for T180's FINISHED marker",
-      "order": 3
+      "status": "running since 23:55: the gate, then qwen r9 (forward), s9",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4310,7 +4310,7 @@
       "machine_hours": 6.0,
       "work_hours": 1.0,
       "status": "queued: registered; launcher armed at the merge, after T182",
-      "order": 4,
+      "order": 3,
       "start": "Thu 10-22 05:30",
       "eta_end": "Thu 10-22 11:30"
     },
@@ -4332,7 +4332,7 @@
       "machine_hours": 14.0,
       "work_hours": 1.5,
       "status": "queued: registered; launcher armed at the merge, after T184",
-      "order": 5,
+      "order": 4,
       "start": "Thu 10-22 11:30",
       "eta_end": "Fri 10-23 01:30"
     },
@@ -4354,7 +4354,7 @@
       "machine_hours": 16.5,
       "work_hours": 1.5,
       "status": "queued: registered; launcher armed at the merge, after T185",
-      "order": 6,
+      "order": 5,
       "start": "Fri 10-23 01:30",
       "eta_end": "Fri 10-23 18:00"
     },
@@ -4374,7 +4374,7 @@
       "machine_hours": 3.6,
       "work_hours": 0.5,
       "status": "queued: registered; launcher armed at the merge, after T186",
-      "order": 7,
+      "order": 6,
       "start": "Fri 10-23 18:00",
       "eta_end": "Fri 10-23 21:40"
     },
@@ -4394,7 +4394,7 @@
       "machine_hours": 2.6,
       "work_hours": 0.5,
       "status": "queued: registered; launcher re-pointed, after T189",
-      "order": 8,
+      "order": 7,
       "start": "Fri 10-23 21:40",
       "eta_end": "Sat 10-24 00:20"
     },
@@ -4414,7 +4414,7 @@
       "machine_hours": 12.0,
       "work_hours": 1.0,
       "status": "queued: registered; launcher armed at the merge, after T188",
-      "order": 9,
+      "order": 8,
       "start": "Sat 10-24 00:20",
       "eta_end": "Sat 10-24 12:40"
     }

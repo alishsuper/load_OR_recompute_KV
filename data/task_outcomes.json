@@ -132,6 +132,7 @@
     "T178": "passed",
     "T179": "inconclusive",
     "T181": "failed",
-    "T183": "partly"
+    "T183": "partly",
+    "T180": "failed"
   }
 }
