@@ -193,8 +193,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [4, 30, 32, 31, 25, 27, 1, 3, 12, 26, 28, 29]   # 10-21 (the user): the third choice (8) and the model (9) back in the main deck, after the waiting queue (7)
-APPENDIX = [2, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
+MAIN = [4, 30, 32, 31, 25, 2, 27, 1, 3, 12, 26, 28, 29]   # 10-21 (the user): the searching time (6) after the rule's result; the third choice (9) and the model (10) after the waiting queue (8)
+APPENDIX = [5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
 POS = {i: str(k + 1) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
@@ -205,17 +205,17 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-21", "886b91ffa6"), 2: ("10-20", "c63ac3baab"), 3: ("10-21", "7757b7114b"), 4: ("10-20", "878994df79"),
-           5: ("10-21", "fa6f6f4b58"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "25afb0a959"),
-           12: ("10-21", "47bd221e99"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
-           15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
+UPDATED = {1: ("10-21", "ac61b54379"), 2: ("10-20", "c63ac3baab"), 3: ("10-21", "8e1d257fd1"), 4: ("10-20", "878994df79"),
+           5: ("10-21", "ac798fa3c0"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "64ebccbc62"),
+           12: ("10-21", "1d654babda"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+           15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "3ec8cc0d6b"), 26: ("10-21", "da49523d50"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-21", "ec1600850c"), 29: ("10-21", "eee79a20f7"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
+           21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "6fc7ea1a75"), 26: ("10-21", "da49523d50"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-21", "19718c6773"), 29: ("10-21", "f659bccbcb"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
            32: ("10-20", "c4d2e99fe2")}
-THIS_WEEK = (3, 12, 25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -675,7 +675,7 @@ def fig_11(out):
             "TTFT per request; a tie on Llama-2 at the busy load, three seconds faster on Qwen2.5; inconclusive on Llama-2 overloaded")
     shead(s, 11, "The rule beside the best fixed policy: never load, four sessions, two models",
           "T146. Rule minus never-load, mean TTFT per request, ms. Never-load: LMCache's own threshold at the context, so no hit reaches it.")
-    cols = ((40, "MODEL"), (240, "LOAD"), (400, "W1"), (520, "W2"), (640, "W3"), (760, "W4"), (880, "VERDICT (REGISTERED)"))
+    cols = ((40, "MODEL"), (240, "REQUEST LOAD"), (400, "W1"), (520, "W2"), (640, "W3"), (760, "W4"), (880, "VERDICT (REGISTERED)"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
@@ -826,7 +826,7 @@ def fig_13(out):
             "request on Llama-2 at the busy and overloaded loads, two sessions; REFUTES: the blind prefetch costs 620-664 ms busy and 7.4 s overloaded")
     shead(s, 13, "The prefetch pilot: rule + prefetch beside never-load and the rule alone",
           "T150. Llama-2-7B on two RTX 3090s. Mean TTFT per request, ms; the CPU tier 24 GB per rank in every arm; every SSD load read from the device.")
-    cols = ((40, "SESSION"), (130, "LOAD"), (260, "NEVER-LOAD"), (400, "THE RULE"), (540, "RULE + PREFETCH"), (720, "PREFETCH \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
+    cols = ((40, "SESSION"), (130, "REQ. LOAD"), (260, "NEVER-LOAD"), (400, "THE RULE"), (540, "RULE + PREFETCH"), (720, "PREFETCH \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
@@ -1006,7 +1006,7 @@ def fig_17(out):
             "mean TTFT per request on Llama-2 at the busy and overloaded loads, two sessions; REFUTES: the levers do not move the cost")
     shead(s, 17, "Prefetch pilot 2: three levers, and the cost does not move",
           "T152. Llama-2-7B on two RTX 3090s. Mean TTFT per request, ms; the CPU tier 24 GB per rank in every arm; every SSD load read from the device.")
-    cols = ((40, "SESSION"), (130, "LOAD"), (260, "NEVER-LOAD"), (400, "THE RULE"), (540, "RULE + LEVERS"), (720, "LEVERS \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
+    cols = ((40, "SESSION"), (130, "REQ. LOAD"), (260, "NEVER-LOAD"), (400, "THE RULE"), (540, "RULE + LEVERS"), (720, "LEVERS \u2212 NEVER-LOAD"), (1000, "RULE \u2212 NEVER-LOAD"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
@@ -1182,7 +1182,7 @@ def fig_21(out):
             "recomputing it, with each request's wait in line removed; four sessions on two models, CONFIRMS")
     shead(s, 21, "Loading from the CPU tier stays cheap under load",
           "T156. Every hit CPU-resident, a coin loads half of them; the saving per token read on TTFT minus each request's wait.")
-    cols = ((40, "SESSION"), (230, "LOAD"), (400, "SAVED PER TOKEN"), (690, "LOADED / RECOMP."), (880, "CPU LOAD"), (1040, "RAW, T149'S WAY"))
+    cols = ((40, "SESSION"), (230, "REQUEST LOAD"), (400, "SAVED PER TOKEN"), (690, "LOADED / RECOMP."), (880, "CPU LOAD"), (1040, "RAW, T149'S WAY"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
@@ -1276,7 +1276,7 @@ def fig_23(out):
             "per cached token against recomputing it, with each request's wait in line removed; eight sessions on two models, CONFIRMS")
     shead(s, 23, "A GPU-cache hit stays cheap, busy and overloaded",
           "T158, T159. Never-load, the prefix cache on, a coin in the prompt (half the twins hit); the saving read on TTFT minus each request's wait.")
-    cols = ((40, "SESSION"), (230, "LOAD"), (400, "SAVED PER CACHED TOKEN"), (690, "HIT / MISS TWINS"), (880, "GPU HIT"), (1040, "RAW, T149'S WAY"))
+    cols = ((40, "SESSION"), (230, "REQUEST LOAD"), (400, "SAVED PER CACHED TOKEN"), (690, "HIT / MISS TWINS"), (880, "GPU HIT"), (1040, "RAW, T149'S WAY"))
     for x, name in cols:
         label(s, x, 126, name, MUTED, size=10, right=1240)
     s.line(40, 136, 1240, 136, GRID, 1)
@@ -1406,7 +1406,7 @@ def fig_25(out):
     shead(s, 25, "Time to first token: the rule compared to LMCache as shipped and to never-load",
           "LMCache as shipped loads every hit from the drive; never-load is LMCache with loading off; the rule picks load or recompute per hit. Mean, seconds.")
     label(s, 270, 100, "MEAN TIME TO FIRST TOKEN, SECONDS", MUTED, size=10, right=756)   # 10-21 (the user): the unit on the table
-    cols = ((40, 156, "MODEL", ""), (160, 266, "LOAD", ""), (270, 416, "NEVER-LOAD", "LMCache, loading off"), (420, 566, "THE RULE", "ours"),
+    cols = ((40, 156, "MODEL", ""), (160, 266, "LOAD", "requests offered"), (270, 416, "NEVER-LOAD", "LMCache, loading off"), (420, 566, "THE RULE", "ours"),
             (570, 756, "ALWAYS-LOAD", "LMCache as shipped"), (760, 1240, "VERDICT (REGISTERED)", ""))   # 10-20 (the user): say where LMCache as shipped is
     two_row_header(s, cols, 164 + (len(RULE_ROWS) - 1) * 36 + 14)
     for i, (model, load, nl, rule, shipped, verdict, task) in enumerate(RULE_ROWS):
@@ -1598,16 +1598,17 @@ T17X_CARDS = (("One preload at a time", "T150's preload runs one promotion per w
               ("Unfinished, it costs more", "A Llama-2 request admitted while its preload is unfinished pays 845.9 us per token, 1.4x "
                "a load with no preload (595.6): its own load and its preload read the same hit at once. On Llama-3 (84.9 against "
                "91.4) it does not: 0.5 preloads ahead at arrival. The queue explains about a third of the gap on Llama-2, 93 and 43 % on Llama-3.", RED),
-              ("What it opens", "Not admitting a request while its preload is unfinished. On Llama-2 that case leaves room: T171's "
-               "upper bound is 501 ms against the 300 ms bar; on Qwen2.5, 4 ms; on Llama-3, 41 ms (T179): closed. "
-               "A defer decision is our proposal (T170); its pilot, T181, found no gain on Llama-2 (slide §29).", GREEN))
+              ("What it opened, and closed", "Not admitting a request while its preload is unfinished. On Llama-2 that case leaves room: T171's "
+               "upper bound is 501 ms against the 300 ms bar; on Qwen2.5, 4 ms; on Llama-3, 41 ms (T179): closed there. We built the defer "
+               "(T170) and ran its pilot (T181): no gain on Llama-2, every preload variant 0.12-0.41 s behind never-load (slide §29). "
+               "The room is real but a deferral lasts until a GPU slot frees, seconds, not the fraction the preload needs.", GREEN))
 
 
 def fig_28(out):
     s = Svg("Slide §28: the window's mechanism, read offline from T165's, T169's and T179's arms (T171, T172) -- a preload that finishes "
             "before admission hides 91-92 % of a load on Llama-2 and Llama-3, an unfinished one costs 1.4x no preload on Llama-2 only; the "
             "room left for not admitting unfinished requests is up to 484-518 ms on Llama-2, 3-4 ms on Qwen2.5, 32-50 ms on Llama-3")
-    shead(s, 28, "A finished preload hides the load; an unfinished one costs more on Llama-2",
+    shead(s, 28, "Why the wait hides what it hides; the room for reordering, measured and tested",
           "T171, T172: off-GPU, on T165's (Llama-2), T169's (Qwen2.5) and T179's (Llama-3) arms; busy load, every hit loaded, the page cache evicted.")
     label(s, 40, 128, "A HIT'S COST AT ADMISSION (T172)", MUTED, size=10, right=640)
     for x, name in ((40, "MODEL"), (180, "DONE"), (270, "COST"), (370, "NOT DONE"), (480, "COST"), (560, "NONE")):
@@ -1649,7 +1650,7 @@ def fig_28(out):
     para(s, 40, 626, wrap("No GPU, no drive writes: every number is read from the banked logs of T165, T169 and T179 (one promotion line per preload, one "
                           "decision line per admission, LMCache's own load lines). Registered before any number was computed.", 12, 1196),
          size=12, lh=18, right=1240)
-    takeaway(s, "A finished preload hides 91-92 % of a load; an unfinished one costs more than none only on Llama-2, whose preloads crowd the drive.")
+    takeaway(s, "A finished preload hides 91-92 % of a load; an unfinished one costs more only on Llama-2, whose preloads crowd the drive; reordering did not help.")
     write(s, out)
 
 
@@ -1675,12 +1676,12 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-21 (the user: "add those experiments into the current slide but just say the results are coming"): the queue, in order.
 # 10-21 10:09: T181's result (results/notes/t181_result_2026-10-21.md), the mean of sessions p9 and q9, seconds; against never-load.
 T181_ROWS = (("7.67", "best"), ("7.85", "+0.18"), ("7.85", "+0.18"), ("7.94", "+0.27"), ("7.83", "+0.16"))
-QUEUE_COMING = (("T183", "the rule, overloaded load, Llama-2 + Qwen2.5", "5", "Wed 10-21"),
-                ("T180", "Llama-2, few loads on the drive (coin 0.1)", "4", "Wed 10-21"),
-                ("T182", "the rule on the Mooncake trace, Qwen2.5", "5", "Thu 10-22"),
-                ("T184", "another job on the SSD, Llama-2", "6", "Thu 10-22"),
-                ("T185", "the preload as the rule's choice, Llama-3 + Qwen2.5", "5", "Thu-Fri"),
-                ("T186", "the rule with the timing choice, three models", "8", "Fri 10-23"))
+QUEUE_COMING = (("T183", "the rule, overloaded load, Llama-2 + Qwen2.5", POS[25], "Wed 10-21"),      # the slide numbers follow the order
+                ("T180", "Llama-2, few loads on the drive (coin 0.1)", POS[31], "Wed 10-21"),
+                ("T182", "the rule on the Mooncake trace, Qwen2.5", POS[25], "Thu 10-22"),
+                ("T184", "another job on the SSD, Llama-2", POS[27], "Thu 10-22"),
+                ("T185", "the preload as the rule's choice, Llama-3 + Qwen2.5", POS[25], "Thu-Fri"),
+                ("T186", "the rule with the timing choice, three models", POS[3], "Fri 10-23"))
 T170_ARMS = ("never-load", "preload alone", "preload + stop at admission (SGLang best_effort)",
              "preload + fixed timeout (SGLang's default)", "preload + measured defer (ours)")
 
