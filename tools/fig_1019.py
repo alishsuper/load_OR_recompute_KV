@@ -193,8 +193,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [4, 30, 32, 31, 25, 2, 27, 1, 3, 12, 26, 28, 29]   # 10-21 (the user): the searching time (6) after the rule's result; the third choice (9) and the model (10) after the waiting queue (8)
-APPENDIX = [5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
+MAIN = [4, 30, 32, 31, 25, 2, 27, 1, 12, 26, 28, 29]   # 10-21 (the user): the searching time (6); the model with both decisions (9) after the waiting queue (8); the third-choice design is A1
+APPENDIX = [3, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
 POS = {i: str(k + 1) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
@@ -205,15 +205,15 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-21", "3e5de03b46"), 2: ("10-20", "c63ac3baab"), 3: ("10-21", "8e1d257fd1"), 4: ("10-20", "878994df79"),
-           5: ("10-21", "ac798fa3c0"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "64ebccbc62"),
-           12: ("10-21", "1d654babda"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+UPDATED = {1: ("10-21", "df0fd1563d"), 2: ("10-21", "49cdc34061"), 3: ("10-21", "16495f4ce6"), 4: ("10-20", "878994df79"),
+           5: ("10-21", "1069190b79"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "9890b8430f"),
+           12: ("10-21", "873e527c8a"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "6fc7ea1a75"), 26: ("10-21", "da49523d50"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-21", "19718c6773"), 29: ("10-21", "f659bccbcb"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-21", "35f6fe7533"), 29: ("10-21", "763ae5e1e4"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -380,11 +380,15 @@ def fig_02(out):
             "per state, against the terms, and where it is paid; read offline from the scheduler's decision lines")
     shead(s, 2, "The searching time: what it is, how big, where it is paid",
           "Three models. Per request at admission: the lookup's round trip to LMCache's index on the worker, then our pricing of the three cuts. Milliseconds.")
-    cols = ((40, "MODEL"), (150, "STATE"), (330, "LOOKUP"), (470, "P90"), (545, "MAX"), (630, "PRICING"), (770, "P90"), (845, "MAX"), (925, "BOTH"), (1060, "LMCACHE ALONE"))
-    for x, name in cols:
-        label(s, x, 126, name, MUTED, size=10, right=1240)
-    s.line(40, 136, 1240, 136, GRID, 1)
-    col_lines(s, [c[0] for c in cols], 114, 160 + (sum(len(r) for _, _, r in SEARCH_BLOCKS) - 1) * 29 + 11)
+    # 10-21 (the user: "i don't see measurement units"): the unit on every column, the three groups named and bracketed
+    for x, r, name in ((330, 624, "THE LOOKUP, PER REQUEST"), (630, 919, "OUR PRICING, PER REQUEST"), (925, 1240, "LOOKUP + PRICING")):
+        label(s, x, 100, name, MUTED, size=10, right=r)
+    cols = ((40, 146, "MODEL", ""), (150, 326, "STATE", "requests offered"), (330, 466, "LOOKUP", "mean, ms"), (470, 541, "P90", "ms"), (545, 626, "MAX", "ms"),
+            (630, 766, "PRICING", "mean, ms"), (770, 841, "P90", "ms"), (845, 921, "MAX", "ms"), (925, 1056, "BOTH", "mean, ms"), (1060, 1240, "LMCACHE ALONE", "its own lookup, ms"))
+    y_end = 160 + (sum(len(r) for _, _, r in SEARCH_BLOCKS) - 1) * 29 + 11
+    two_row_header(s, cols, y_end)
+    for x in (324, 624, 919):
+        s.line(x, 92, x, y_end, GRID, 2.4)
     i = 0
     for model, gpus, rows in SEARCH_BLOCKS:
         for k, (st_, sub, lm, lp, lx, pm, pp, px, both, alone) in enumerate(rows):
@@ -715,7 +719,7 @@ MODEL_ASSUMPTIONS = [
     "the price per token is known from the engine's own steps, read only from requests large enough to price",
     "the load may start at arrival: what fits inside the wait, W_q, is off the path -- measured optimistic on all three models (slide §26); the rule measures instead",
     "the wait in line is read live, under the policy itself: loads shorten the waits they rely on, so a baseline wait would mislead",
-    "the decision is taken once per engine, on the scheduler side, where the batch, the waiting reads and the line are known",
+    "both decisions are taken on the scheduler side, where the batch, the waiting reads and the line are known",
 ]
 
 
@@ -723,8 +727,8 @@ def fig_12(out):
     s = Svg("Slide §12: the model with the line as a window -- the prompt split by where its parts sit, the cut, the wait in line "
             "before admission that both paths pay and a load started at arrival can hide in, the two paths, the equations with the "
             "visible SSD cost, the five assumptions; schematic, no measured number")
-    shead(s, 12, "The model: two paths to the first token, one choice, and the wait as a window",
-          "A cached prefix can be loaded or recomputed; under load the request first waits in line, and a load started at arrival pays only what sticks out.")
+    shead(s, 12, "The model: two paths to the first token, two decisions, and the wait as a window",
+          "Decision 1 at arrival: start the load into CPU memory if it fits the wait. Decision 2 at admission: load what is left, or recompute.")
     label(s, 40, 104, "ONE REQUEST'S PROMPT, N TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
     SEGX = [(300, 450, "already on the GPU"), (450, 630, "cached in CPU memory"), (630, 830, "cached on the SSD"), (830, 1000, "not cached")]
     centered(s, 245, 126, "cut =", 12, 196, 294, fill=INK, weight="bold")
@@ -752,10 +756,10 @@ def fig_12(out):
     bx0, bx1, by0, by1 = 52, 318, RY - 2, RY + H + 2
     for (x0, y0, x1, y1) in ((bx0, by0, bx1, by0), (bx0, by1, bx1, by1), (bx0, by0, bx0, by1), (bx1, by0, bx1, by1)):
         s.dashed(x0, y0, x1, y1, RED, 1.5, dash=5, gap=4)
-    centered(s, 185, RY + 15, "a load started at arrival runs here:", 11, 54, 316, fill=RED, weight="bold")
-    centered(s, 185, RY + 31, "the lookup, then the SSD read into CPU memory", 11, 54, 316, fill=RED)
+    centered(s, 185, RY + 15, "decision 1, at arrival: start the read?", 11, 54, 316, fill=RED, weight="bold")
+    centered(s, 185, RY + 31, "if it fits W_q: read into CPU memory", 11, 54, 316, fill=RED)
     P.diamond(s, 356, DY + 46, GREEN, r=14)
-    centered(s, 356, DY + 84, "decide", 12, 322, 390, fill=GREEN, weight="bold")
+    centered(s, 356, DY + 84, "decision 2", 11, 322, 390, fill=GREEN, weight="bold")
     centered(s, 356, DY + 100, "costs t_dec", 11, 314, 398, fill=GREEN)
     s.line(370, DY + 46, 392, DY + 46, GREEN, 2)
     s.line(392, LY + H / 2, 392, RY + H / 2, GREEN, 2)
@@ -1685,7 +1689,7 @@ QUEUE_COMING = (("T183", "the rule, overloaded load, Llama-2 + Qwen2.5", POS[25]
                 ("T182", "the rule on the Mooncake trace, Qwen2.5", POS[25], "Thu 10-22"),
                 ("T184", "another job on the SSD, Llama-2", POS[27], "Thu 10-22"),
                 ("T185", "the preload as the rule's choice, Llama-3 + Qwen2.5", POS[25], "Thu-Fri"),
-                ("T186", "the rule with the timing choice, three models", POS[3], "Fri 10-23"))
+                ("T186", "the rule with the timing choice, three models", POS[1], "Fri 10-23"))
 T170_ARMS = ("never-load", "preload alone", "preload + stop at admission (SGLang best_effort)",
              "preload + fixed timeout (SGLang's default)", "preload + measured defer (ours)")
 
