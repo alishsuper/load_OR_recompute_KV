@@ -226,7 +226,7 @@ UPDATED = {1: ("10-21", "aafb2a6c69"), 2: ("10-21", "5107901d12"), 3: ("10-21", 
            21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "f28f6bd320"), 26: ("10-21", "9782437002"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-21", "748dbcfa4f"), 30: ("10-21", "d66d89b734"), 31: ("10-21", "c9a8dff97e"),
-           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "726fba3e6b"), 37: ("10-21", "c3767c9bc5"), 38: ("10-21", "3933597501")}
+           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "595fbe6362"), 37: ("10-21", "c9f20a8875"), 38: ("10-21", "1a00b79e2b")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2138,24 +2138,109 @@ PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that
                   "The wait is a window; the slides that follow measure it on three models and show where it pays.")
 
 
+def _part_visual_1(s, x0, y0):
+    """Three measured inputs -> the rule prices three cuts -> the cheaper path; what it chose on each model."""
+    from fig_0903 import arrow_h
+    ins = (("the drive's rate", "from the loads that just finished", AMBER), ("the recompute price", "from the batch's own steps", BLUE),
+           ("the hit's chunks per tier", "CPU memory, the SSD", GREEN))
+    for k, (name, sub, c) in enumerate(ins):
+        y = y0 + k * 60
+        rrect(s, x0, y, 236, 48, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        fit(s, x0 + 12, y + 20, name, 12, right=x0 + 228, fill=INK, weight="bold")
+        fit(s, x0 + 12, y + 38, sub, 10, right=x0 + 228, fill=MUTED)
+        s.line(x0 + 238, y + 24, x0 + 270, y + 24, c, 1.6)
+    s.line(x0 + 270, y0 + 24, x0 + 270, y0 + 144, INK, 1.6)
+    arrow_h(s, x0 + 270, x0 + 318, y0 + 84, INK, width=1.6, size=6)
+    P.diamond(s, x0 + 336, y0 + 84, GREEN, r=16)
+    fit(s, x0 + 322, y0 + 118, "price three cuts", 9, left=x0 + 276, right=x0 + 368, anchor="middle", fill=GREEN, weight="bold")
+    s.line(x0 + 352, y0 + 84, x0 + 372, y0 + 84, INK, 1.6); s.line(x0 + 372, y0 + 44, x0 + 372, y0 + 124, INK, 1.6)
+    for yy, name, sub, c in ((y0 + 44, "load", "the cached part, at the drive's measured rate", RED), (y0 + 124, "recompute", "at the batch's price per token", BLUE)):
+        arrow_h(s, x0 + 372, x0 + 390, yy, c, width=1.6, size=6)
+        rrect(s, x0 + 392, yy - 20, 300, 40, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        fit(s, x0 + 404, yy - 3, name, 12, right=x0 + 684, fill=INK, weight="bold")
+        fit(s, x0 + 404, yy + 13, sub, 10, right=x0 + 684, fill=MUTED)
+    fit(s, x0 + 392, y0 + 166, "the cheaper path per hit: no fixed threshold, no model name", 10, right=x0 + 700, fill=MUTED)
+    label(s, x0 + 720, y0 + 6, "WHAT IT CHOSE, BY MODEL", MUTED, size=9, right=x0 + 1000)
+    for k, (name, what, c) in enumerate((("Llama-2-7B, 512 KB per token", "recompute", BLUE), ("Llama-3-8B, 128 KB", "load", RED), ("Qwen2.5-7B, 57 KB", "load", RED))):
+        y = y0 + 30 + k * 40
+        rrect(s, x0 + 720, y, 250, 30, _blend(c, 0.08), stroke=c, sw=1.2, rx=6)
+        fit(s, x0 + 730, y + 20, name, 11, right=x0 + 900, fill=INK)
+        fit(s, x0 + 962, y + 20, what, 11, left=x0 + 880, anchor="end", fill=c, weight="bold")
+
+
+def _part_visual_2(s, x0, y0):
+    """Two phases of the drive; under each, the three policies: which is better, and the rule follows."""
+    from fig_0903 import arrow_h
+    phases = (("THE DRIVE QUIET", "its loads run at the drive's own rate", GREEN, 0), ("ANOTHER JOB WRITES TO THE SAME SSD", "every load now waits behind the writes", RED, 1))
+    for name, sub, c, k in phases:
+        x = x0 + k * 500
+        rrect(s, x, y0, 470, 44, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        fit(s, x + 235, y0 + 19, name, 11, left=x + 6, right=x + 464, anchor="middle", fill=INK, weight="bold")
+        fit(s, x + 235, y0 + 36, sub, 10, left=x + 6, right=x + 464, anchor="middle", fill=MUTED)
+    arrow_h(s, x0 + 472, x0 + 498, y0 + 22, INK, width=2, size=7)
+    fit(s, x0 + 485, y0 + 60, "time", 9, left=x0 + 440, right=x0 + 530, anchor="middle", fill=MUTED)
+    rows = (("never-load", ("worse", "the better fixed policy"), (RED, GREEN)), ("LMCache as shipped", ("the better fixed policy", "worse"), (GREEN, RED)),
+            ("the rule (ours)", ("ties the better", "beats both"), (GREEN, GREEN)))
+    for i, (name, words, cols) in enumerate(rows):
+        y = y0 + 74 + i * 40
+        fit(s, x0, y + 20, name, 12, right=x0 + 200, fill=INK, weight="bold" if name.endswith("(ours)") else "normal")
+        for k in range(2):
+            x = x0 + 220 + k * 500
+            rrect(s, x, y, 250, 30, _blend(cols[k], 0.10), stroke=cols[k], sw=1.2, rx=6)
+            fit(s, x + 125, y + 20, words[k], 11, left=x + 6, right=x + 244, anchor="middle", fill=cols[k], weight="bold")
+    fit(s, x0, y0 + 212, "The better fixed policy flips with the drive; the rule reads the drive and lands on the better side both times (T168 on Qwen2.5, T178 on Llama-3).", 11, right=x0 + 1000, fill=MUTED)
+
+
+def _part_visual_3(s, x0, y0):
+    """One request's wait as a window the load can hide in; how much of the load each model hides, and where it pays."""
+    from fig_0903 import arrow_h
+    steps = (("arrival", 0, 110, SLATE), ("the waiting queue: seconds under load", 126, 470, AMBER), ("admission", 486, 596, BLUE), ("first token", 612, 722, GREEN))
+    for name, a, b, c in steps:
+        rrect(s, x0 + a, y0, b - a, 36, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        fit(s, x0 + (a + b) / 2, y0 + 23, name, 11, left=x0 + a + 4, right=x0 + b - 4, anchor="middle", fill=INK, weight="bold")
+    for a, b in ((110, 126), (470, 486), (596, 612)):
+        arrow_h(s, x0 + a + 1, x0 + b - 1, y0 + 18, INK, width=1.6, size=5)
+    rrect(s, x0 + 126, y0 + 46, 300, 22, _blend(RED, 0.18), stroke=RED, sw=1.2, rx=5)
+    fit(s, x0 + 276, y0 + 61, "the hit's load, started at arrival: hidden inside the wait", 10, left=x0 + 130, right=x0 + 422, anchor="middle", fill=INK)
+    rrect(s, x0 + 426, y0 + 46, 80, 22, _blend(RED, 0.06), stroke=RED, sw=1.2, rx=5)
+    fit(s, x0 + 466, y0 + 61, "what is left", 9, left=x0 + 428, right=x0 + 504, anchor="middle", fill=RED)
+    label(s, x0, y0 + 96, "HOW MUCH OF THE LOAD THE WAIT HIDES", MUTED, size=9, right=x0 + 400)
+    bars = (("Llama-2-7B", 22, "a fifth: the preloads crowd the drive; no gain over never-load (T181)", RED),
+            ("Qwen2.5-7B", 55, "half, of a load that is already small", AMBER), ("Llama-3-8B", 74, "three quarters: 0.77 s a request saved (T179)", GREEN))
+    for i, (name, pct, note, c) in enumerate(bars):
+        y = y0 + 110 + i * 34
+        fit(s, x0, y + 17, name, 11, right=x0 + 110, fill=INK, weight="bold")
+        rrect(s, x0 + 120, y + 2, 300, 20, _blend(GRID, 0.3), stroke=GRID, sw=0.8, rx=4)
+        rrect(s, x0 + 120, y + 2, 3 * pct, 20, _blend(c, 0.45), stroke=c, sw=1.0, rx=4)
+        fit(s, x0 + 430, y + 17, f"{pct} %", 11, right=x0 + 480, fill=c, weight="bold")
+        fit(s, x0 + 486, y + 17, note, 10, right=x0 + 1000, fill=MUTED)
+    fit(s, x0, y0 + 230, "Where loading pays the wait pays; where recomputing pays it does not -- so the rule decides at arrival from the measured wait and drive (T185, T186).", 11, right=x0 + 1000, fill=MUTED)
+
+
+PART_VISUALS = (_part_visual_1, _part_visual_2, _part_visual_3)
+
+
 def _fig_part(n, out):
     k, ids = PART_FOLLOWS[n]
     claim, evidence, c = NEW_PARTS[k]
-    s = Svg(f"Slide §{n}: part {k + 1} of 3 of what is new (slide §35): the claim, its evidence, and the experiment slides that follow it; "
-            "the experiment slides are unchanged")
+    s = Svg(f"Slide §{n}: part {k + 1} of 3 of what is new (slide §35): the claim, its evidence, a small flow of the idea, and the experiment "
+            "slides that follow it; the experiment slides are unchanged")
     shead(s, n, PART_TITLES[k], f"Part {k + 1} of 3 of what is new (slide §35). The slides that follow are its experiments.")
-    ev = wrap(_resolve(evidence), 14, 1140)
-    h = 74 + 23 * len(ev)
-    card(s, 40, 118, 1200, h, c, tint=0.05)
-    fit(s, 62, 150, claim, 17, right=1228, fill=INK, weight="bold")
-    para(s, 62, 180, ev, size=14, lh=23, right=1228)
-    y = 118 + h + 44
-    label(s, 40, y, "THE SLIDES THAT FOLLOW", MUTED, size=10, right=600)
-    y += 26
+    ev = wrap(_resolve(evidence), 13, 1140)
+    h = 62 + 21 * len(ev)
+    card(s, 40, 112, 1200, h, c, tint=0.05)
+    fit(s, 62, 140, claim, 16, right=1228, fill=INK, weight="bold")
+    para(s, 62, 166, ev, size=13, lh=21, right=1228)
+    y = 112 + h + 30
+    PART_VISUALS[k](s, 40, y)
+    yl = y + 250
+    label(s, 40, yl, "THE SLIDES THAT FOLLOW", MUTED, size=9, right=400)
+    x = 40
     for i in ids:
-        fit(s, 40, y, f"slide {POS[i]}", 14, right=160, fill=INK, weight="bold")
-        fit(s, 170, y, SLIDES[i][1], 14, right=1240, fill=INK)
-        y += 26
+        txt = f"{POS[i]}  {SLIDES[i][1]}"
+        fit(s, x, yl + 20, txt, 11, right=1240, fill=INK)
+        from fig_0903 import _adv
+        x += _adv(txt, 11) + 28
     takeaway(s, PART_TAKEAWAYS[k])
     write(s, out)
 

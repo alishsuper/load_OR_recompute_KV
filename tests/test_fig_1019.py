@@ -591,7 +591,8 @@ class Deck(unittest.TestCase):
             self.assertIn(f"slide {f.POS[n]} of 17", part); self.assertIn(f.PART_TITLES[k], part); self.assertIn(f.NEW_PARTS[k][0], part)
             self.assertEqual([f.POS[i] for i in ids], [str(int(f.POS[n]) + 1 + j) for j in range(len(ids))], n)   # its experiments follow it directly
             for i in ids:
-                self.assertIn(f"slide {f.POS[i]}", part); self.assertIn(f.SLIDES[i][1], part)
+                self.assertIn(f"{f.POS[i]} {f.SLIDES[i][1]}", part)                                  # the slides that follow, one row (the flat text folds spaces)
+            self.assertIn("THE SLIDES THAT FOLLOW", part)
         self.assertEqual(f.MAIN[:3], [12, 33, 35])                                               # the model, where and when, then the novelty (the user, 18:20)
 
 
