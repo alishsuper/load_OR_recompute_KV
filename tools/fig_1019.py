@@ -220,13 +220,13 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 UPDATED = {1: ("10-21", "aafb2a6c69"), 2: ("10-21", "5107901d12"), 3: ("10-21", "6cf88966d0"), 4: ("10-21", "1e6ac92752"),
            5: ("10-21", "ad563dbba1"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "49084a5705"),
-           12: ("10-21", "a430c60246"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+           12: ("10-21", "67baa1fdfd"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "e2d33ce9f8"), 26: ("10-21", "9782437002"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-21", "58289835f5"), 30: ("10-21", "d66d89b734"), 31: ("10-21", "c9a8dff97e"),
-           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "b91de1347a"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "726fba3e6b"), 37: ("10-21", "c3767c9bc5"), 38: ("10-21", "3933597501")}
+           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "15bc5b21e1"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "726fba3e6b"), 37: ("10-21", "c3767c9bc5"), 38: ("10-21", "3933597501")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -761,19 +761,19 @@ def fig_12(out):
     # ---- B. the line as a window, then the decision, then the two paths (time runs left to right)
     DY = 240
     LY, RY, H = DY + 4, DY + 68, 38
-    rrect(s, 40, LY - 4, 290, RY + H + 4 - (LY - 4), _blend(P.PURPLE, 0.08), stroke=P.PURPLE, sw=1.5, rx=8)
-    centered(s, 185, LY + 16, "in line before admission:  W_q", 13, 44, 326, fill=P.PURPLE, weight="bold")
-    centered(s, 185, LY + 34, "both paths pay it, so it cancels in the choice", 11, 44, 326, fill=MUTED)
+    rrect(s, 40, LY - 4, 276, RY + H + 4 - (LY - 4), _blend(P.PURPLE, 0.08), stroke=P.PURPLE, sw=1.5, rx=8)
+    centered(s, 178, LY + 16, "in line before admission:  W_q", 13, 44, 312, fill=P.PURPLE, weight="bold")
+    centered(s, 178, LY + 34, "both paths pay it; it cancels in the choice", 11, 44, 312, fill=MUTED)
     # on the load lane, inside the window: a load started at arrival (dashed: the pilot, T150)
-    bx0, bx1, by0, by1 = 52, 318, RY - 2, RY + H + 2
+    bx0, bx1, by0, by1 = 52, 304, RY - 2, RY + H + 2
     for (x0, y0, x1, y1) in ((bx0, by0, bx1, by0), (bx0, by1, bx1, by1), (bx0, by0, bx0, by1), (bx1, by0, bx1, by1)):
         s.dashed(x0, y0, x1, y1, RED, 1.5, dash=5, gap=4)
-    centered(s, 185, RY + 15, "decision 1, at arrival: start the read?", 11, 54, 316, fill=RED, weight="bold")
-    centered(s, 185, RY + 31, "if it fits W_q: read into CPU memory", 11, 54, 316, fill=RED)
-    P.diamond(s, 356, DY + 46, GREEN, r=14)
-    centered(s, 356, DY + 84, "decision 2", 11, 322, 390, fill=GREEN, weight="bold")
-    centered(s, 356, DY + 100, "costs t_dec", 11, 314, 398, fill=GREEN)
-    s.line(370, DY + 46, 392, DY + 46, GREEN, 2)
+    centered(s, 178, RY + 15, "decision 1, at arrival: start the read?", 11, 54, 302, fill=RED, weight="bold")
+    centered(s, 178, RY + 31, "if it fits W_q: read into CPU memory", 11, 54, 302, fill=RED)
+    P.diamond(s, 362, DY + 46, GREEN, r=14)
+    centered(s, 362, DY + 84, "decision 2", 11, 324, 400, fill=GREEN, weight="bold")
+    centered(s, 362, DY + 100, "costs t_dec", 11, 320, 404, fill=GREEN)
+    s.line(376, DY + 46, 392, DY + 46, GREEN, 2)
     s.line(392, LY + H / 2, 392, RY + H / 2, GREEN, 2)
     P.arrow_h(s, 392, 408, LY + H / 2, GREEN, width=2, size=6)
     P.arrow_h(s, 392, 408, RY + H / 2, GREEN, width=2, size=6)
@@ -2033,14 +2033,14 @@ def fig_33(out):
     arrow_v(s, 740, L2 - 2, L1 + 38, GREEN, width=1.8, size=6)                                     # the workers' record -> decision 2
     fit(s, 762, YB + 22, "decision 2, at admission:", 11, right=975, fill=INK, weight="bold")
     fit(s, 762, YB + 36, "load what is left, or recompute?", 11, right=975, fill=INK, weight="bold")
-    para(s, 762, YB + 51, wrap("reads p (above), the GPU's match (left) and the workers' record (below): chunks per tier, "
-                               "the tiers' rates, the finished-load wait; 2.7-6.3 ms", 10, 212), size=10, lh=13, right=975, fill=MUTED)
+    para(s, 762, YB + 51, wrap("reads p (above), the GPU's match (left), the workers' record (below): the hit's split, "
+                               "the tiers' rates, the wait; 2.7-6.3 ms", 10, 212), size=10, lh=13, right=975, fill=MUTED)
     arrow_v(s, 985, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # decision 2 -> the cut
-    fit(s, 993, L2 - 28, "the cut: the tokens to load", 10, right=1160, fill=GREEN, weight="bold")
+    fit(s, 993, L2 - 46, "the cut: the tokens to load", 10, right=1160, fill=GREEN, weight="bold")
     arrow_v(s, 1150, L2 - 2, L1 + H + 2, GREEN, width=1.8, size=6)                                 # prefill -> the first token
     # lane 2: the GPU workers with LMCache
     rrect(s, 40, L2 - 12, 1200, H2 + 24, _blend(AMBER, 0.04), stroke=GRID, sw=0.8, rx=10)
-    label(s, 1176, L2 - 17, "GPU WORKERS", MUTED, size=9, right=1300)
+    label(s, 1000, L2 - 17, "GPU WORKERS", MUTED, size=9, right=1130)
     boxes2 = (("preload, during the wait", ("the hit's SSD chunks into CPU memory;", "the GPU is untouched"), 52, 318, AMBER),
               ("check the cache", ("chunks per tier; the tiers' rates; the finished-load wait;", "the preloads queued: one record per worker, in shared memory"), 436, 790, GREEN),
               ("load the chosen part", ("LMCache's own partial load:", "exactly the cut, nothing more"), 802, 990, GREEN),
@@ -2058,13 +2058,13 @@ def fig_33(out):
                               "load. waiting queue: waits for GPU memory, seconds under load (slide §1). next in line, GPU prefix match: vLLM's own block "
                               "hashes, the tokens already on the GPU. lookup: LMCache's index on the worker answers which chunks are cached (0.6-1.2 ms). "
                               "decision 2: prices the three cuts from p and the tiers' state (slide §2). joins the running queue: the chosen part loads, "
-                              "the rest is prefilled, the first token follows.", 10.5, 580), size=10.5, lh=15, right=620)
+                              "the rest is prefilled, the first token follows.", 12, 580), size=12, lh=18, right=620)
     label(s, 660, y0, "ON THE GPU WORKERS' LANE", MUTED, size=9, right=1240)
     para(s, 660, y0 + 18, wrap("check the cache: as LMCache's index answers the lookup, the worker publishes the hit's chunks per tier, each tier's "
                                "measured rate (bytes per second over its recent reads), the finished-load wait (how long completed loads waited in the "
                                "drive's queue) and the preloads it still has queued: one record per worker in shared memory, read once per decision, "
                                "stale after 60 s. preload: the SSD chunks move into CPU memory while the request waits. load the chosen part: LMCache's "
-                               "own partial load, exactly the cut. recompute + prefill: the tokens not loaded, at the batch's price.", 10.5, 580), size=10.5, lh=15, right=1240)
+                               "own partial load, exactly the cut. recompute + prefill: the tokens not loaded, at the batch's price.", 12, 580), size=12, lh=18, right=1240)
     takeaway(s, "Both decisions run in the scheduler on measured data: the queues it sees, the GPU's own match, and the workers' record of the tiers.")
     write(s, out)
 
