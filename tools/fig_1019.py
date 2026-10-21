@@ -94,7 +94,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           # 10-18 23:14 (the user: "add the three-models slide after T175"): slide 4.3 -- the SSD load against recompute on the three
           # models, one method; 4.2 is Llama-3's five terms (T176, to come).
           31: ("31_three_models", "three models, two paths"),
-          32: ("32_llama3", "the five terms, Llama-3")}
+          32: ("32_llama3", "the five terms, Llama-3"),
+          33: ("33_the_two_decisions", "where and when the rule decides")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -189,11 +190,12 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG],
-           "32_llama3": [T176R, T175R, F9.ROOF]}
+           "32_llama3": [T176R, T175R, F9.ROOF],
+           "33_the_two_decisions": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [4, 30, 32, 31, 25, 2, 27, 1, 12, 26, 28, 29]   # 10-21 (the user): the searching time (6); the model with both decisions (9) after the waiting queue (8); the third-choice design is A1
+MAIN = [4, 30, 32, 31, 25, 2, 27, 1, 12, 33, 26, 28, 29]   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -205,17 +207,17 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-21", "df0fd1563d"), 2: ("10-21", "49cdc34061"), 3: ("10-21", "16495f4ce6"), 4: ("10-20", "878994df79"),
-           5: ("10-21", "1069190b79"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+UPDATED = {1: ("10-21", "3e5de03b46"), 2: ("10-21", "49cdc34061"), 3: ("10-21", "8e1d257fd1"), 4: ("10-20", "878994df79"),
+           5: ("10-21", "a5e113ea02"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "9890b8430f"),
-           12: ("10-21", "873e527c8a"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+           12: ("10-21", "af5088dc27"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "6fc7ea1a75"), 26: ("10-21", "da49523d50"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-21", "532102cdf0"), 29: ("10-21", "763ae5e1e4"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
-           32: ("10-20", "c4d2e99fe2")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           27: ("10-21", "5b5d2824de"), 28: ("10-21", "84f7961e9a"), 29: ("10-21", "763ae5e1e4"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
+           32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "f9c1dc2780")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -1950,13 +1952,75 @@ def fig_31(out):
     write(s, out)
 
 
+# ====================================================================== 33: where and when the rule decides -- one rule, two moments (10-21)
+# The user, 10-21: "i like the slide ... where and when the decision is taken. can we make something like that considering we have a new
+# decision point now?" and "are you sure we need two decision points? can we do it using one?" -- two moments, one rule.
+DEC1 = ("START THE HIT'S LOAD NOW?",
+        ["Reads: the expected wait (the queue's length and its drain rate), the drive's measured rate, the preloads already queued on the drive.",
+         "Yes: the hit's SSD chunks move into CPU memory while the request waits; the GPU is untouched. No: nothing moves.",
+         "Where: the scheduler process, at the lookup (LMCache's own lookup, 0.6-1.2 ms per request).",
+         "Cheap and reversible: a wrong yes costs drive reads, never GPU time; the second decision corrects it.",
+         "Tested this week: T185 (always yes, where loading pays), then T186 (yes only if it fits the wait)."], AMBER)
+DEC2 = ("LOAD WHAT IS LEFT, OR RECOMPUTE?",
+        ["Reads: the bytes still on the SSD and in CPU memory, the drive's rate from the loads that just finished, the recompute price from the batch.",
+         "Load if its cost is below recompute, else recompute: the final choice, on whatever the first one left.",
+         "Where: the scheduler, at LMCache's own threshold; the pricing of three cuts, 2.7-3.2 ms idle, 4.4-6.3 ms under load (slide §2).",
+         "Banked: it ties the better fixed policy on each model and beats the other (slide §25); on a shared drive it beats both (slide §27)."], GREEN)
+TWO_CARDS = (("Why two moments, not one", "The early action, moving bytes off the SSD, exists only at arrival: decided at admission the wait is spent. "
+              "The final choice is best taken at admission, when what the preload moved, the drive's rate and the batch are facts, not forecasts.", SLATE),
+             ("One rule; if they disagree, the second wins", "Both moments ask the same question with the same measured inputs, so they cannot "
+              "disagree on price, only on the forecast of the wait. A preload the second decision does not use is stopped at admission (T181's "
+              "stop arm), so it does not compete on the drive; the first counts the preloads already queued, so the yeses cannot starve the "
+              "loads of admitted requests (what one load costs the others: slide §14).", BLUE),
+             ("Why a gate at arrival at all", "Always starting the load is T185's design and pays where the drive keeps up (Llama-3: 0.77 s a request, "
+              "slide §26). On Llama-2 the preloads crowd the drive and every always-start pilot lost; the no must come from the measured state (T186).", RED))
+
+
+def fig_33(out):
+    s = Svg("Slide §33: where and when the rule decides -- one request's path through the engine (arrival, the waiting queue, admission, prefill, "
+            "the first token) with the two decision moments under it: at arrival, start the hit's load now?; at admission, load what is left or "
+            "recompute?; what each reads, where it runs, what it costs; why two moments and one rule")
+    shead(s, 33, "Where and when the rule decides: one rule, two moments",
+          "One request's path through the engine. The same question, with the same measured inputs, is asked at arrival and again at admission.")
+    LY, H = 124, 56
+    lane = ((40, 236, "arrival", "the request reaches the engine", SLATE), (266, 574, "waiting queue", "seconds under load (slide §1)", AMBER),
+            (604, 800, "admission", "a GPU slot frees", BLUE), (830, 1060, "prefill on the GPU", "the tokens not loaded", BLUE), (1090, 1240, "first token", "", GREEN))
+    for k, (x0, x1, name, sub, c) in enumerate(lane):
+        rrect(s, x0, LY, x1 - x0, H, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        centered(s, (x0 + x1) / 2, LY + 24, name, 14, x0 + 6, x1 - 6, fill=INK, weight="bold")
+        if sub:
+            centered(s, (x0 + x1) / 2, LY + 44, _resolve(sub), 11, x0 + 6, x1 - 6, fill=MUTED)
+        if k < len(lane) - 1:
+            P.arrow_h(s, x1 + 2, lane[k + 1][0] - 2, LY + H / 2, INK, width=2, size=7)
+    for cx, (title, lines, c), x0, x1, n in ((420, DEC1, 40, 620, "decision 1, at arrival"), (702, DEC2, 660, 1240, "decision 2, at admission")):
+        s.line(cx, LY + H, cx, LY + H + 14, c, 2)
+        P.diamond(s, cx, LY + H + 30, c, r=14)
+        s.line(cx, LY + H + 44, cx, LY + H + 58, c, 2)
+        fit(s, cx + 22, LY + H + 36, n, 12, right=x1, fill=c, weight="bold")
+        y0 = LY + H + 60
+        card(s, x0, y0, x1 - x0, 214, c, tint=0.06)
+        fit(s, x0 + 18, y0 + 26, title, 13, right=x1 - 12, fill=INK, weight="bold")
+        y = y0 + 48
+        for t in lines:
+            ls = wrap(_resolve(t), 11, x1 - x0 - 36)
+            para(s, x0 + 18, y, ls, size=11, lh=15, right=x1 - 12)
+            y += 15 * len(ls) + 4
+    for k, (name, text, c) in enumerate(TWO_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 474, 392, 172, c, tint=0.06)
+        fit(s, x0 + 18, 498, name, 13, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 518, wrap(_resolve(text), 11, 360), size=11, lh=15, right=x0 + 384)
+    takeaway(s, "One rule, two moments: start the load early where the measured wait and drive say it will finish; at admission, load the rest or recompute.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
