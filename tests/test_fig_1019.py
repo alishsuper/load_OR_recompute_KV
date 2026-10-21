@@ -380,8 +380,8 @@ class Deck(unittest.TestCase):
                 for v in (nl, rule, shipped):
                     self.assertIn(f"**{v}**", res, (model, load, v))                                 # seconds, in the note's table
             else:
-                self.assertIn(task, ("T183", "T182")); self.assertIn(task, verdict)      # 10-21: T182's trace row too
-        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded"] * 2 + ["trace replay"] + ["busy", "overloaded"])     # 10-21: T182's trace row after Qwen2.5's
+                self.assertIn(task, ("T183", "T182", "T190")); self.assertIn(task, verdict)      # 10-21: T182's and T190's trace rows
+        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded", "trace replay"] * 3)     # 10-21: a trace row per model (T182, T190)
         self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("MEAN TIME TO FIRST TOKEN, SECONDS", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-21", flat)
