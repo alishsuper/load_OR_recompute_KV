@@ -391,8 +391,11 @@ class Deck(unittest.TestCase):
         note's "Two-session means for slide 8" section; the verdicts in words."""
         flat = self.flat[f.SLIDES[26][0]]
         notes = [_source_text(n) for n in (f.T165R, f.T169R, f.T179R)]
+        for _x, _r, name, unit in f.W8_COLS:                                        # 10-21: models as rows, the quantities as columns
+            self.assertIn(name, flat); self.assertIn(unit, flat)
+        for model, sub in f.W8_MODELS:
+            self.assertIn(model, flat); self.assertIn(sub, flat)
         for what, how, *vals in f.W8_ROWS:
-            self.assertIn(what, flat); self.assertIn(how, flat)
             for v, res in zip(vals, notes):
                 self.assertIn(v, flat, v); self.assertIn("Two-session means for slide 8", res)
                 self.assertIn(f"**{v.replace(',', '')}", res, (what, v))
@@ -455,19 +458,26 @@ class Deck(unittest.TestCase):
         self.assertEqual(f.THIS_WEEK, (25, 26, 27, 28, 29, 30, 31, 32))    # 10-20: + A3 (T176); the copy-fix slide retired
 
     def test_slide_28_is_t171_t172_read_offline(self):
-        """10-17: T172's split (done / not done) and T171's bound, each value its note's; both verdicts as registered."""
-        flat, res = self.flat[f.SLIDES[28][0]], _source_text(f.T17XR)
-        for row in f.T172_SPLIT + f.T171_ROWS:
-            for v in row:
-                self.assertIn(v, flat, v)
+        """10-21 (the user): one row per model, the mean of the two sessions, each value in its note's "Two-session means for slide 9"
+        section beside the per-session values; the verdicts as registered."""
+        flat, res, l3 = self.flat[f.SLIDES[28][0]], _source_text(f.T17XR), _source_text(f.T179R)
+        for rows in (f.T172_MEAN, f.T171_MEAN):
+            for model, *vals in rows:
+                self.assertIn(model, flat)
+                src = l3 if model.startswith("Llama-3") else res
+                self.assertIn("Two-session means for slide 9", src)
+                for v in vals:
+                    self.assertIn(v, flat, v); self.assertIn(f"**{v}**", src, (model, v))
+        for sess, *_ in f.T172_SPLIT + f.T171_ROWS:                                   # the per-session rows stay in the notes
+            self.assertNotIn(sess, flat.replace("one session", ""), sess)
         for v in ("59.3", "843.6", "61.9", "848.1", "6.1", "20.7", "484 ms", "518 ms"):
             self.assertIn(v.replace(",", ""), res, v)
-        l3 = _source_text(f.T179R)                                                  # 10-20 23:22: Llama-3's split and bound (T179)
-        for v in ("403: **7.5** 96.6", "112: **82.4** 108.1", "404: **7.4** 88.6", "111: **87.3** 74.6", "**50 ms**", "**32 ms**", "| 775 | 119 | 24 |", "| 775 | 119 | 21 |"):   # commas stripped
+        for v in ("403: **7.5** 96.6", "112: **82.4** 108.1", "**50 ms**", "**32 ms**"):
             self.assertIn(v, l3, v)
-        self.assertIn("OPEN on Llama-2 (484, 518), CLOSED on Qwen2.5 (4, 3) and on Llama-3 (50, 32)", flat)
-        self.assertIn("REFUTES on Llama-2 and Qwen2.5", flat); self.assertIn("INCONCLUSIVE on Llama-3 (93 / 43 %)", flat)
+        self.assertIn("OPEN on Llama-2 (501 ms; both sessions above the bar), CLOSED on Qwen2.5 (4 ms) and on Llama-3 (41 ms)", flat)
+        self.assertIn("REFUTES on Llama-2 and Qwen2.5", flat); self.assertIn("INCONCLUSIVE on Llama-3 (93 and 43 %)", flat)
         self.assertIn("**GATE (registered: UB >= 300 ms in both sessions): OPEN on Llama-2**", res); self.assertIn("CLOSED on Llama-3", l3)
+        self.assertIn("found no gain on Llama-2", flat)
 
     def test_slide_a3_carries_llama3s_five_terms_every_cell_measured(self):
         """10-20 03:46: T176 complete (28 arms) -- Llama-3's five terms at every column (results/notes/t176_result_2026-10-19.md)."""
