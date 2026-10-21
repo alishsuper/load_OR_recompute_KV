@@ -216,7 +216,7 @@ UPDATED = {1: ("10-21", "3e5de03b46"), 2: ("10-21", "49cdc34061"), 3: ("10-21", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "026d5d3eae"), 26: ("10-21", "da49523d50"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-21", "84f7961e9a"), 29: ("10-21", "763ae5e1e4"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-21", "84f7961e9a"), 29: ("10-21", "763ae5e1e4"), 30: ("10-20", "b835222966"), 31: ("10-21", "9721379e09"),
            32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "f9c1dc2780")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1906,8 +1906,8 @@ M3_ROWS = (("Llama-2-7B", "2 (TP = 2)", "512 KB", ("688 / 1,510", "max 2,186", "
             ("-1,136 [-1,510, -762]", "-1,031 [-1,420, -642]"), "load, by 1.0-1.1 s", GREEN),
            ("Qwen2.5-7B", "1 (TP = 1)", "57 KB", ("21.0 / 23.4", "max 35.1", "2.2x of 9.4"), "258 / 274",
             ("-1,262 [-1,630, -895]", "-1,214 [-1,580, -847]"), "load, by 1.2-1.3 s", GREEN),
-           ("Llama-2-7B", "2 (TP = 2)", "512 KB", ("--", "the coin at 0.1", ""), "--",
-            ("few loads sharing the drive", "T180, runs Wed 10-21"), "--", MUTED))      # 10-21 (the user): the queue on the slide
+           ("Llama-2-7B", "2 (TP = 2)", "512 KB", ("--", "the coin at 0.1: few loads", ""), "--",
+            ("same model, the drive nearly quiet:", "does the path flip? T180, runs Wed 10-21"), "--", MUTED))      # 10-21 (the user): the queue on the slide; "why Llama-2 again?" -> say the condition
 M3_CARDS = (("What flips it: the bytes, not the GPUs", "Llama-2 and Llama-3 share the two GPUs, the GPU cache, the drive and the load; "
              "Llama-3's KV per token is a quarter of Llama-2's, and the faster path flips from recompute to load. Qwen2.5's flip (one GPU) "
              "is therefore not a GPU-count effect.", BLUE),

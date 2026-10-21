@@ -547,7 +547,7 @@ class Deck(unittest.TestCase):
         self.assertIn("slide 4 of 13", flat)
         for row in f.M3_ROWS:
             if row[3][0] == "--":                                                   # 10-21: T180's row, results coming
-                self.assertIn("T180, runs Wed 10-21", flat); continue
+                self.assertIn("does the path flip? T180, runs Wed 10-21", flat); self.assertIn("same model, the drive nearly quiet", flat); continue    # 10-21: the row names its condition
             for v in (row[0], row[2], row[3][0], row[3][1], row[3][2], row[4], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
         self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("CONFIRMS on Llama-3", flat)
