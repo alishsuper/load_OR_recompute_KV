@@ -4357,6 +4357,26 @@
       "order": 7,
       "start": "Fri 10-23 00:00",
       "eta_end": "Fri 10-23 16:30"
+    },
+    {
+      "priority": "P2",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T188",
+      "title": "LMCACHE'S OWN LOOKUP AT ONE IN FLIGHT ON QWEN2.5 AND LLAMA-3 (slide 6's two dashes: one never-load arm per model at T174's light cell)",
+      "why": "Slide 6's 'LMCache alone' column is read from never-load arms (the term timers); at one in flight Qwen2.5 and Llama-3 have only coin arms, where that timer is zero. The user, 10-21: 'slide 6 lmcache alone don't have some values, why?' -> 'go'.",
+      "notes": "REGISTERED 10-21 (docs/notes/t188_lookup_alone_2026-10-21.md); after T186; a reading, no bar; expectation 0.6-1.2 ms per request. The first estimate said ten minutes per model; each arm is about an hour (400 requests, 8 s apart). T187 is reserved by T186's note for a changed fit.",
+      "passes_if": "a reading, not a test: the two cells carry LMCache's lookup alone (mean / max ms per request) with the arm's TTFT beside",
+      "fails_if": "an arm invalid (< 300 answers, no timers banner, term_lookup_calls 0, the rule's banner present) is not read",
+      "runner": "scripts/gated_t188_launch.sh (after T186; gate) -> scripts/t188_lookup_alone.sh qwen m0, llama3 m0; read: tools/search_time_reading.py lm_m0qn_s1b4 lm_m0tn_s1b4",
+      "machine_hours": 2.6,
+      "work_hours": 0.5,
+      "status": "queued: registered; launcher armed at the merge, after T186",
+      "order": 8,
+      "start": "Fri 10-23 16:30",
+      "eta_end": "Fri 10-23 19:10"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
