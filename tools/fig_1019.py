@@ -226,7 +226,7 @@ UPDATED = {1: ("10-21", "aafb2a6c69"), 2: ("10-21", "5107901d12"), 3: ("10-21", 
            21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "e2d33ce9f8"), 26: ("10-21", "9782437002"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-21", "58289835f5"), 30: ("10-21", "d66d89b734"), 31: ("10-21", "c9a8dff97e"),
-           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "15bc5b21e1"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "726fba3e6b"), 37: ("10-21", "c3767c9bc5"), 38: ("10-21", "3933597501")}
+           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "726fba3e6b"), 37: ("10-21", "c3767c9bc5"), 38: ("10-21", "3933597501")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1999,6 +1999,11 @@ def fig_33(out):
     shead(s, 33, "Where and when the rule decides: one rule, two moments",
           "vLLM's scheduler and the GPU workers with LMCache; the arrows into each diamond are the data it reads, from where it is measured. The words: slide §34.")
     L1, L2, H, H2 = 168, 350, 44, 58
+    # the two lane bands first, so every arrow and its head is drawn over them (the user, 10-21: 'some arrows are not visible')
+    rrect(s, 40, L1 - 12, 1200, H + 24, _blend(SLATE, 0.04), stroke=GRID, sw=0.8, rx=10)
+    label(s, 1040, L1 - 17, "vLLM SCHEDULER", MUTED, size=9, right=1236)
+    rrect(s, 40, L2 - 12, 1200, H2 + 24, _blend(AMBER, 0.04), stroke=GRID, sw=0.8, rx=10)
+    label(s, 1000, L2 - 17, "GPU WORKERS", MUTED, size=9, right=1130)
     # the two things the scheduler knows by itself, above the lane
     for x0, x1, xa, t1, t2, c in ((52, 330, 158, "THE WAITING QUEUE: length, drain rate", "give the expected wait of a new request", AMBER),
                                   (598, 898, 748, "THE RUNNING QUEUE: the batch", "its own steps give the price per token p", BLUE)):
@@ -2007,8 +2012,6 @@ def fig_33(out):
         centered(s, (x0 + x1) / 2, 132, t2, 10, x0 + 6, x1 - 6, fill=MUTED)
         arrow_v(s, xa, 140, L1 - 2, c, width=1.8, size=6)
     # lane 1: the scheduler
-    rrect(s, 40, L1 - 12, 1200, H + 24, _blend(SLATE, 0.04), stroke=GRID, sw=0.8, rx=10)
-    label(s, 1040, L1 - 17, "vLLM SCHEDULER", MUTED, size=9, right=1236)
     boxes = (("arrival", 52, 124, SLATE), ("waiting queue", 192, 318, AMBER), ("next in line", 334, 436, SLATE), ("GPU prefix match", 452, 596, BLUE),
              ("lookup", 612, 694, BLUE), ("joins the running queue", 802, 990, BLUE), ("first token", 1116, 1228, GREEN))
     for name, x0, x1, c in boxes:
@@ -2039,8 +2042,6 @@ def fig_33(out):
     fit(s, 993, L2 - 46, "the cut: the tokens to load", 10, right=1160, fill=GREEN, weight="bold")
     arrow_v(s, 1150, L2 - 2, L1 + H + 2, GREEN, width=1.8, size=6)                                 # prefill -> the first token
     # lane 2: the GPU workers with LMCache
-    rrect(s, 40, L2 - 12, 1200, H2 + 24, _blend(AMBER, 0.04), stroke=GRID, sw=0.8, rx=10)
-    label(s, 1000, L2 - 17, "GPU WORKERS", MUTED, size=9, right=1130)
     boxes2 = (("preload, during the wait", ("the hit's SSD chunks into CPU memory;", "the GPU is untouched"), 52, 318, AMBER),
               ("check the cache", ("chunks per tier; the tiers' rates; the finished-load wait;", "the preloads queued: one record per worker, in shared memory"), 436, 790, GREEN),
               ("load the chosen part", ("LMCache's own partial load:", "exactly the cut, nothing more"), 802, 990, GREEN),
