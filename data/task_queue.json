@@ -4335,6 +4335,28 @@
       "order": 6,
       "start": "Thu 10-22 09:50",
       "eta_end": "Fri 10-23 00:00"
+    },
+    {
+      "priority": "P1",
+      "risks": [
+        21
+      ],
+      "claims": [
+        "C10"
+      ],
+      "id": "T186",
+      "title": "THE RULE WITH THE TIMING CHOICE, ON THREE MODELS (the rule / + the plain preload / + T154's timed preload; one rule, the right timing on each model)",
+      "why": "The user, 10-21: the preload is part of the load-or-recompute rule -- when to load is a decision from the measured state, not the model's name. T154's timed preload lost on Llama-2 and was never run where loading pays. 'ok, register T186 after T185'.",
+      "notes": "REGISTERED 10-21 (docs/notes/t186_timing_rule_2026-10-21.md); after T185; expectation stated before the run: Llama-3 and Qwen2.5 CONFIRM (1), Llama-2 REFUTES (1) and (2) because T154's fit does not see the drive's queue of preloads -- then its counters say what a changed fit must weigh (T187).",
+      "passes_if": "(1) per model: the timed preload - the better of the rule and the plain preload <= +300 ms in both sessions; (2) the preload share < 0.25 on Llama-2 and > 0.60 on Llama-3, both sessions",
+      "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if Llama-2's share >= Llama-3's in both pairs; else INCONCLUSIVE",
+      "runner": "scripts/gated_t186_launch.sh (after T185; gate) -> scripts/t186_timing_rule.sh llama g0|h0, llama3 i0|j0, qwen k0|l0; read: tools/t186_analysis.py --phase <model> ...; --three-models",
+      "machine_hours": 16.5,
+      "work_hours": 1.5,
+      "status": "queued: registered; launcher armed at the merge, after T185",
+      "order": 7,
+      "start": "Fri 10-23 00:00",
+      "eta_end": "Fri 10-23 16:30"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
