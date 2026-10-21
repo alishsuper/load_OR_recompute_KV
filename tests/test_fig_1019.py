@@ -380,13 +380,14 @@ class Deck(unittest.TestCase):
                 for v in (nl, rule, shipped):
                     self.assertIn(f"**{v}**", res, (model, load, v))                                 # seconds, in the note's table
             else:
-                self.assertIn(task, ("T183", "T182")); self.assertIn(task, verdict)      # 10-21: T182's trace row too
-        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded"] * 2 + ["trace replay"] + ["busy", "overloaded"])     # 10-21: T182's trace row after Qwen2.5's
+                self.assertIn(task, ("T183", "T182", "T190")); self.assertIn(task, verdict)      # 10-21: T182's and T190's trace rows
+        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded", "trace replay"] * 3)     # 10-21: a trace row per model (T182, T190)
         self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("MEAN TIME TO FIRST TOKEN, SECONDS", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-21", flat)
         self.assertIn("2.6 to 21.4 seconds", flat)
-        for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms", "bar +300 ms"):
+        for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms", "bar +300 ms", "T189 re-runs it with a 1 % bar",
+                   "38.09", "21.14", "21.10"):                                                   # 10-21 20:36: T183's Qwen2.5 half, CONFIRMS both
             self.assertIn(sv, flat, sv)                                                        # 10-21 16:21: T183's Llama-2 half, read as registered
         self.assertIn("**+437**", _source_text(f.T183R)); self.assertIn("INCONCLUSIVE", _source_text(f.T183R))
         for s_ in ("**+30 ms**", "**-3042 ms**"):
@@ -590,7 +591,8 @@ class Deck(unittest.TestCase):
             self.assertIn(f"slide {f.POS[n]} of 17", part); self.assertIn(f.PART_TITLES[k], part); self.assertIn(f.NEW_PARTS[k][0], part)
             self.assertEqual([f.POS[i] for i in ids], [str(int(f.POS[n]) + 1 + j) for j in range(len(ids))], n)   # its experiments follow it directly
             for i in ids:
-                self.assertIn(f"slide {f.POS[i]}", part); self.assertIn(f.SLIDES[i][1], part)
+                self.assertIn(f"{f.POS[i]} {f.SLIDES[i][1]}", part)                                  # the slides that follow, one row (the flat text folds spaces)
+            self.assertIn("THE SLIDES THAT FOLLOW", part)
         self.assertEqual(f.MAIN[:3], [12, 33, 35])                                               # the model, where and when, then the novelty (the user, 18:20)
 
 
