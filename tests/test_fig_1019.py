@@ -373,11 +373,11 @@ class Deck(unittest.TestCase):
                 for v in (nl, rule, shipped):
                     self.assertIn(f"**{v}**", res, (model, load, v))                                 # seconds, in the note's table
             else:
-                self.assertEqual(task, "T183"); self.assertIn("T183", verdict)
-        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded"] * 3)
+                self.assertIn(task, ("T183", "T182")); self.assertIn(task, verdict)      # 10-21: T182's trace row too
+        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded"] * 2 + ["trace replay"] + ["busy", "overloaded"])     # 10-21: T182's trace row after Qwen2.5's
         self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
-        self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-20", flat)
+        self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-21", flat)
         self.assertIn("2.6 to 14.9 seconds", flat)
         for s_ in ("**+30 ms**", "**-3042 ms**"):
             self.assertIn(s_, _source_text(f.T167R))
@@ -402,24 +402,29 @@ class Deck(unittest.TestCase):
         self.assertIn("(2) the model predicts the seen time -- REFUTES on Llama-2 (+360 / +354 against +62 / +63) and Qwen2.5 (+7 against +2); INCONCLUSIVE on Llama-3 (+10 / +16", flat)
         self.assertIn(f"slide {f.POS[12]}'s window", flat)                                    # slide 26 points to the model, not the reverse
 
-    def test_slide_27_is_t168_on_the_correct_copy(self):
-        """10-17: T168's two sessions, each cell its note's value; CONFIRMS; slide 22 (T155b) points here."""
-        flat, res = self.flat[f.SLIDES[27][0]], _source_text(f.T168R)
-        for sess, arm, on, off, whole in f.T168_ROWS:
-            for v in (f.RUN_LABEL[sess], f.POLICY_LABEL[arm], on, off, whole):      # 10-20: runs and policies in plain words on the slide
-                self.assertIn(v, flat, v)
-            self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res)
-        self.assertIn("**VERDICT: CONFIRMS**", res); self.assertIn("**-1364 ms**", res); self.assertIn("**-1276 ms**", res)
-        self.assertIn(f.T168_VERDICT, flat)
+    def test_slide_27_is_t168_and_t178_as_two_run_means(self):
+        """10-21 (the user): one row per policy, each cell the mean of the two runs, read from the notes' "Two-run means for slide 6"
+        sections, which carry the per-session values beside each mean; the verdicts with the mean differences; CONFIRMS on both."""
+        flat = self.flat[f.SLIDES[27][0]]
+        for runs, mean_rows, note in ((f.T168_RUNS, f.T168_MEAN, f.T168R), (f.T178_RUNS, f.T178_MEAN, f.T178R)):
+            res = _source_text(note)
+            self.assertIn("Two-run means for slide 6", res)
+            for arm, on, off, whole in mean_rows:
+                self.assertIn(f.POLICY_LABEL[arm], flat)
+                for v in (on, off, whole):
+                    self.assertIn(v, flat, v); self.assertIn(f"-> **{v.replace(',', '')}**", res, v)
+                a, b = [r for r in runs if r[1] == arm]                                   # the two sessions' values beside the mean
+                for pa, pb, m in zip(a[2:], b[2:], (on, off, whole)):
+                    self.assertIn(f"{pa.replace(',', '')} {pb.replace(',', '')} -> **{m.replace(',', '')}**", res)
+                    self.assertEqual(int(m.replace(",", "")), int((int(pa.replace(",", "")) + int(pb.replace(",", ""))) / 2 + 0.5))
+            self.assertIn("**VERDICT: CONFIRMS**", res)
+        self.assertIn(f.T168_VERDICT, flat); self.assertIn(f.T178_VERDICT, flat)
+        self.assertIn("-> **-1320**", _source_text(f.T168R)); self.assertIn("-> **-537**", _source_text(f.T178R))
+        for sess in ("o5", "o6", "i9", "j9", "run 1", "run 2"):
+            self.assertNotIn(sess, flat.replace("one GPU", ""), sess)                       # no per-run data on the slide
+        self.assertIn("agree within " + f.T168_AGREE, flat); self.assertIn("250-499 and 750-999", flat)
+        self.assertIn("With a lag on Llama-3", flat); self.assertIn("updated 10-21", flat)
         self.assertIn(f"T168 re-runs the design: slide {f.POS[27]}", self.flat[f.SLIDES[22][0]])
-        # 10-20 20:00 (T178): Llama-3's six arms beside Qwen2.5's, each cell its note's value; CONFIRMS on Llama-3 too; dated 10-20
-        res3 = _source_text(f.T178R)
-        for sess, arm, on, off, whole in f.T178_ROWS:
-            for v in (f.RUN_LABEL[sess], f.POLICY_LABEL[arm], on, off, whole):      # 10-20: runs and policies in plain words on the slide
-                self.assertIn(v, flat, v)
-            self.assertIn(f"| {sess} {arm.replace('(as shipped)', '(LMCache as shipped)')} | {on.replace(',', '')} | {off.replace(',', '')} | {whole.replace(',', '')} |", res3)   # commas stripped
-        self.assertIn("**VERDICT: CONFIRMS**", res3); self.assertIn("**-531 ms**", res3); self.assertIn("**-543 ms**", res3)
-        self.assertIn(f.T178_VERDICT, flat); self.assertIn("With a lag on Llama-3", flat); self.assertIn("updated 10-20", flat)
 
 
     def test_the_order_the_dates_and_the_new_this_week_tag(self):
@@ -518,6 +523,8 @@ class Deck(unittest.TestCase):
         flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R)
         self.assertIn("slide 4 of 10", flat)
         for row in f.M3_ROWS:
+            if row[3][0] == "--":                                                   # 10-21: T180's row, results coming
+                self.assertIn("T180, runs Wed 10-21", flat); continue
             for v in (row[0], row[2], row[3][0], row[3][1], row[3][2], row[4], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
         self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("CONFIRMS on Llama-3", flat)
