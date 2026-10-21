@@ -136,7 +136,7 @@ class Deck(unittest.TestCase):
         self.assertIn("WHAT IT GAVE, MEASURED", flat); self.assertIn("WHAT RUNS NEXT", flat); self.assertIn("THE THIRD CHOICE", flat)
         for claim in ("CONFIRMS", "REFUTES", "confirmed", "the pilot shows", "the pilot found"):
             self.assertNotIn(claim, flat)
-        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "T185 (Thu 10-22)", "T186 (Fri 10-23)", "appendix A1 of A20"):
+        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "T185 (Thu 10-22)", "T186 (Fri 10-23)", "appendix A1 of A21"):
             self.assertIn(sv, flat, sv)
 
     def test_the_roofline_slide_carries_a_value_in_every_measured_cell_and_never_the_word_reported(self):
@@ -451,13 +451,13 @@ class Deck(unittest.TestCase):
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
         # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
         # 10-21 (the user): the third choice (3) and the model (12) back in the main deck as 8 and 9; main is twelve, the appendix twenty
-        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 2, 27, 1, 12, 33, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 5]); self.assertEqual(len(f.APPENDIX), 20)
+        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 2, 27, 1, 12, 33, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 21)
         self.assertEqual(f.APPENDIX[-1], 24)                                             # 10-20 (the user): the copy-fix slide last in the appendix
         self.assertEqual((f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[27], f.POS[1], f.POS[12], f.POS[33], f.POS[26], f.POS[28], f.POS[29], f.POS[3], f.POS[24]),
-                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "A1", "A20"))
+                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "A1", "A21"))
         self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0]), ("08_the_waiting_queue", "02_qwen", "03_llama3", "04_three_models", "06_searching_time"))
         self.assertIn("slide 8 of 13", self.flat[f.SLIDES[1][0]]); self.assertIn("slide 6 of 13", self.flat[f.SLIDES[2][0]]); self.assertIn("slide 1 of 13", self.flat[f.SLIDES[4][0]])
-        self.assertIn("appendix A2 of A20", self.flat[f.SLIDES[5][0]]); self.assertIn("slide 9 of 13", self.flat[f.SLIDES[12][0]])   # 10-21 (the user): the searching time is main slide 6, the model slide 9
+        self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]); self.assertIn("slide 9 of 13", self.flat[f.SLIDES[12][0]])   # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -465,7 +465,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
-        self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33))    # 10-21: + where and when the rule decides (33)
+        self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34))    # 10-21: + where and when the rule decides (33) and its words (34)
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-21 (the user): one row per model, the mean of the two sessions, each value in its note's "Two-session means for slide 9"
@@ -554,17 +554,24 @@ class Deck(unittest.TestCase):
         self.assertIn("Llama-2 and Llama-3 share the two GPUs", flat); self.assertIn("not a GPU-count effect", flat)
 
 
-    def test_the_two_decisions_slide_is_the_path_with_two_moments(self):
-        """10-21 (the user): the decision diagram of the 10-09 model slide, with the new decision point -- one rule, two moments."""
-        flat = self.flat[f.SLIDES[33][0]]
+    def test_the_two_decisions_slide_is_the_flow_and_its_words_are_the_appendix(self):
+        """10-21 (the user): the decision diagram of the 10-09 model slide with the new decision point; then "this slide is only about
+        the flow and text can go another slide as appendix" -- slide 10 is the flow, A2 the words."""
+        flat, words = self.flat[f.SLIDES[33][0]], self.flat[f.SLIDES[34][0]]
         self.assertIn("slide 10 of 13", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
-        for sv in ("arrival", "waiting queue", "admission", "prefill on the GPU", "first token", "decision 1, at arrival", "decision 2, at admission",
-                   f.DEC1[0], f.DEC2[0], "0.6-1.2 ms", "2.7-3.2 ms idle, 4.4-6.3 ms under load", "0.77 s a request", "T185", "T186"):
+        for sv in ("arrival", "waiting queue", "admission", "prefill on the GPU", "first token", "decision 1, at arrival: start the hit's load now?",
+                   "decision 2, at admission: load what is left, or recompute?", "YES", "NO", "LOAD", "RECOMPUTE", "0.6-1.2 ms", "2.7-3.2 ms idle, 4.4-6.3 ms under load",
+                   "The words: slide A2", "Where: one place", "When: two moments", "One rule; the second wins"):
             self.assertIn(sv, flat, sv)
         for name, _t, _c in f.TWO_CARDS:
-            self.assertIn(name, flat, name)
+            self.assertNotIn(name, flat, name)                                                 # the words left the flow slide
+        self.assertNotIn("T185", flat); self.assertNotIn("Banked:", flat)
         self.assertIn("one rule, two moments", flat.lower())
-        self.assertIn("if they disagree, the second wins", flat)                 # 10-21 (the user): "will they conflict with each other?"
+        self.assertIn("appendix A2 of A21", words); self.assertIn("NEW THIS WEEK", words); self.assertIn("updated 10-21", words)
+        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185", "T186", "slide 10"):
+            self.assertIn(sv, words, sv)
+        for name, _t, _c in f.TWO_CARDS:
+            self.assertIn(name, words, name)
 
 
 if __name__ == "__main__":

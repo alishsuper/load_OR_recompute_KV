@@ -1,17 +1,17 @@
 # What is new since 10-17 -- a digest for the report (written Wed 2026-10-21 01:00; refreshed 16:30 with T181, T183's Llama-2 half and the 13-slide deck)
 
-Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, 13 main slides and 20 appendix slides, every slide
+Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, 13 main slides and 21 appendix slides, every slide
 dated; `tools/fig_1019.py` draws it, `slides/10262026/render.sh` renders svg, png and the pptx). The notes named here are the
 sources of every number; each slide's SOURCES list in `tools/fig_1019.py` names them too.
 
-## The deck as it stands (13 main slides, 20 appendix)
+## The deck as it stands (13 main slides, 21 appendix)
 
 1-3. The five terms on each model (Llama-2, Qwen2.5, Llama-3), every cell measured on our copy. 4. Three models, two paths: the
 faster path flips with the KV bytes per token, on the same two GPUs. 5. Time to first token: the rule against LMCache as shipped
 (always-load) and never-load, three models, in seconds; the Llama-2 overloaded row measured (T183), the Qwen2.5 one and the trace
 replay (T182) coming. 6. The searching time per request. 7. Another job writes to the same SSD: the rule beats both fixed policies
 on two models (Llama-2 coming, T184). 8. The waiting queue per request on three models, and the two decision points. 9. The model:
-two paths, one choice, the wait as a window. 10. Where and when the rule decides: one rule, two moments. 11. The window, measured
+two paths, one choice, the wait as a window. 10. Where and when the rule decides: one rule, two moments (the flow; its words are A2). 11. The window, measured
 on three models. 12. Why the wait hides what it hides; the room for reordering, measured and tested. 13. Where we stand: T181's
 result table, the queue to Friday (T183, T180, T182, T184, T185, T186), the hardware ask.
 
