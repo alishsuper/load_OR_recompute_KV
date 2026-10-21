@@ -98,6 +98,7 @@ class Deck(unittest.TestCase):
         self.assertIn("busy load", flat); self.assertIn("overloaded", flat); self.assertIn("updated 10-21", flat)
         self.assertIn("A load started at ARRIVAL", flat)
         self.assertIn("preloads shorten the waits, and many preloads share the drive", flat)   # 10-21 (the user): the plain wording
+        self.assertIn("Two decision points: at arrival, then at admission", flat)         # 10-21 (the user): "two decision points now, right?"
         for name, _t, _c in f.WAIT_NEXT:                                          # 10-21: the direction, three cards
             self.assertIn(name, flat, name)
         self.assertIn("What the wait can buy, on the data so far", flat); self.assertIn("484-518 ms of room (T171)", flat)

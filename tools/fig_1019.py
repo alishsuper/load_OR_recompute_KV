@@ -205,7 +205,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-21", "ac61b54379"), 2: ("10-20", "c63ac3baab"), 3: ("10-21", "8e1d257fd1"), 4: ("10-20", "878994df79"),
+UPDATED = {1: ("10-21", "3e5de03b46"), 2: ("10-20", "c63ac3baab"), 3: ("10-21", "8e1d257fd1"), 4: ("10-20", "878994df79"),
            5: ("10-21", "ac798fa3c0"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "64ebccbc62"),
            12: ("10-21", "1d654babda"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
@@ -316,10 +316,10 @@ WAIT_NEXT = (("Preload in the wait, where loading pays", "Qwen2.5 and Llama-3 lo
               "before admission, 22 % of the load is hidden, and a preload unfinished at admission costs 1.4x a plain load. Reordering "
               "admissions by readiness has at most 484-518 ms of room (T171); the measured defer's pilot (T181) realized none of it: every "
               "preload variant 0.12-0.41 s behind never-load (slide §29).", RED),
-             ("What a decision in the wait must know", "To start a preload at arrival, the rule must guess two things: how long this request "
-              "will wait, and whether the drive can finish the load in that time. Both move: preloads shorten the waits, and many preloads share "
-              "the drive. The formula (load time minus wait) was optimistic on all three models (slide §26). So the rule should measure, not "
-              "guess: the drive's rate and the bytes left, as it does at admission.", BLUE))
+             ("Two decision points: at arrival, then at admission", "At arrival the rule decides whether to start the hit's load now; "
+              "it must guess how long this request will wait and whether the drive can finish the load in that time, and both move: preloads "
+              "shorten the waits, and many preloads share the drive (the formula was optimistic on all three models, slide §26). At admission "
+              "today's rule prices what is left. So the rule should measure, not guess: the drive's rate and the bytes left, at both points.", BLUE))
 WAIT_BLOCKS = (("Llama-2-7B", "512 KB per token", WAIT_ROWS), ("Qwen2.5-7B", "57 KB per token", WAIT_Q_ROWS), ("Llama-3-8B", "128 KB per token", WAIT_L3_ROWS))
 
 
