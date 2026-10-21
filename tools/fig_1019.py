@@ -213,7 +213,7 @@ UPDATED = {1: ("10-21", "df0fd1563d"), 2: ("10-21", "49cdc34061"), 3: ("10-21", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "6fc7ea1a75"), 26: ("10-21", "da49523d50"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-21", "35f6fe7533"), 29: ("10-21", "763ae5e1e4"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-21", "532102cdf0"), 29: ("10-21", "763ae5e1e4"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -382,7 +382,7 @@ def fig_02(out):
           "Three models. Per request at admission: the lookup's round trip to LMCache's index on the worker, then our pricing of the three cuts. Milliseconds.")
     # 10-21 (the user: "i don't see measurement units"): the unit on every column, the three groups named and bracketed
     for x, r, name in ((330, 624, "THE LOOKUP, PER REQUEST"), (630, 919, "OUR PRICING, PER REQUEST"), (925, 1240, "LOOKUP + PRICING")):
-        label(s, x, 100, name, MUTED, size=10, right=r)
+        label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
     cols = ((40, 146, "MODEL", ""), (150, 326, "STATE", "requests offered"), (330, 466, "LOOKUP", "mean, ms"), (470, 541, "P90", "ms"), (545, 626, "MAX", "ms"),
             (630, 766, "PRICING", "mean, ms"), (770, 841, "P90", "ms"), (845, 921, "MAX", "ms"), (925, 1056, "BOTH", "mean, ms"), (1060, 1240, "LMCACHE ALONE", "its own lookup, ms"))
     y_end = 160 + (sum(len(r) for _, _, r in SEARCH_BLOCKS) - 1) * 29 + 11
@@ -1474,11 +1474,11 @@ def fig_26(out):
           "Llama-2 a fifth, Qwen2.5 half, Llama-3 three quarters. Every hit loaded; the only difference: the load starts at admission or at arrival, in the wait.")
     # 10-21 (the user): models as rows, as the other tables; the columns in three groups, thicker lines between them
     for x, r, name in ((180, 627, "THE SSD LOAD, US PER HIT TOKEN"), (633, 929, "IN PLACE AT ADMISSION"), (935, 1240, "MEAN TTFT, SECONDS")):
-        label(s, x, 100, name, MUTED, size=10, right=r)
+        label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
     cols = W8_COLS
     y_end = 166 + (len(W8_MODELS) - 1) * 48 + 24
     two_row_header(s, cols, y_end)
-    for x in (627, 929):
+    for x in (174, 627, 929):
         s.line(x, 92, x, y_end, GRID, 2.4)
     for i, (model, sub) in enumerate(W8_MODELS):
         y = 166 + i * 48
@@ -1552,11 +1552,13 @@ def fig_27(out):
     shead(s, 27, "Another job writes to the SSD: the rule beats both fixed policies on two models",
           "Our writer process saturates the same SSD in two phases of each run, as another tenant's job would. Qwen2.5: T168, one GPU; Llama-3: T178, two GPUs.")
     label(s, 520, 100, "MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", MUTED, size=10, right=1240)   # 10-21 (the user): the unit on the table
+    s.line(520, 106, 1240, 106, GRID, 1.2)
     cols = ((40, 176, "MODEL", ""), (180, 516, "POLICY", ""), (520, 736, "OTHER JOB WRITING", "the SSD serves loads at 39 MB/s"),
             (740, 956, "DRIVE QUIET", "no other job on the SSD"), (960, 1240, "ALL 1,000 REQUESTS", "both halves of the run"))   # 10-21 (the user): the phases explained
     n_rows = sum(len(rows) for _, _, rows in T168_BLOCKS)
     y_end = 160 + (n_rows - 1) * 28 + 10
     two_row_header(s, cols, y_end)
+    s.line(514, 92, 514, y_end, GRID, 2.4)                                                   # the unit's span
     i = 0
     for model, sub, rows in T168_BLOCKS:
         for k, (arm, on, off, whole) in enumerate(rows):
@@ -1618,12 +1620,16 @@ def fig_28(out):
             "room left for not admitting unfinished requests is up to 484-518 ms on Llama-2, 3-4 ms on Qwen2.5, 32-50 ms on Llama-3")
     shead(s, 28, "Why the wait hides what it hides; the room for reordering, measured and tested",
           "T171, T172: off-GPU, on T165's (Llama-2), T169's (Qwen2.5) and T179's (Llama-3) arms; busy load, every hit loaded, the page cache evicted.")
-    label(s, 40, 128, "A HIT'S COST AT ADMISSION (T172)", MUTED, size=10, right=640)
-    for x, name in ((40, "MODEL"), (180, "DONE"), (270, "COST"), (370, "NOT DONE"), (480, "COST"), (560, "NONE")):
-        label(s, x, 150, name, MUTED, size=9, right=x + 160)
-    s.line(40, 158, 640, 158, GRID, 1)
+    label(s, 40, 118, "A HIT'S COST AT ADMISSION (T172), US PER HIT TOKEN", MUTED, size=10, right=640)
+    for x, r, name in ((180, 366, "PRELOAD DONE"), (370, 556, "PRELOAD NOT DONE"), (560, 640, "NONE")):   # 10-21 (the user): the pairs named
+        label(s, x, 136, name, MUTED, size=9, right=r); s.line(x, 141, r - 2, 141, GRID, 1.2)
+    for x, name in ((40, "MODEL"), (180, "HITS"), (270, "COST"), (370, "HITS"), (480, "COST"), (560, "COST")):
+        label(s, x, 155, name, MUTED, size=9, right=x + 160)
+    s.line(40, 162, 640, 162, GRID, 1)
     y_end = 180 + (len(T172_MEAN) - 1) * 28 + 10
-    col_lines(s, [40, 180, 270, 370, 480, 560], 138, y_end)
+    col_lines(s, [40, 180, 270, 370, 480, 560], 128, y_end)
+    for x in (174, 364, 554):
+        s.line(x, 128, x, y_end, GRID, 2.4)
     for i, (model, nd, cd, nn, cn, ct) in enumerate(T172_MEAN):                   # 10-21: one row per model, the two sessions' mean
         y = 180 + i * 28
         fit(s, 40, y, model, 13, right=176, fill=INK, weight="bold")
@@ -1633,11 +1639,15 @@ def fig_28(out):
         s.line(40, y + 10, 640, y + 10, GRID, 0.6)
     fit(s, 40, y_end + 24, "Done / not done: the preload had / had not finished at admission (hits, cost in us per hit token).", 11, right=640, fill=MUTED)
     fit(s, 40, y_end + 40, "None: the same hits loaded with no preload. The mean of two sessions (Qwen2.5's split: one session).", 11, right=640, fill=MUTED)
-    label(s, 680, 128, "THE ROOM FOR REORDERING (T171)", MUTED, size=10, right=1240)
+    label(s, 680, 118, "THE ROOM FOR REORDERING (T171)", MUTED, size=10, right=1240)
+    for x, r, name in ((820, 1146, "OF THE ADMISSIONS"), (1150, 1240, "THE ROOM")):
+        label(s, x, 136, name, MUTED, size=9, right=r); s.line(x, 141, r - 2, 141, GRID, 1.2)
     for x, name in ((680, "MODEL"), (820, "NOT READY"), (990, "READY WAITING"), (1150, "UB, MS")):
-        label(s, x, 150, name, MUTED, size=9, right=1240)
-    s.line(680, 158, 1240, 158, GRID, 1)
-    col_lines(s, [680, 820, 990, 1150], 138, y_end)
+        label(s, x, 155, name, MUTED, size=9, right=1240)
+    s.line(680, 162, 1240, 162, GRID, 1)
+    col_lines(s, [680, 820, 990, 1150], 128, y_end)
+    for x in (814, 1144):
+        s.line(x, 128, x, y_end, GRID, 2.4)
     for i, (model, nr, opp, ub) in enumerate(T171_MEAN):                            # 10-21: one row per model, the two sessions' mean
         y = 180 + i * 28
         fit(s, 680, y, model, 13, right=816, fill=INK, weight="bold")
