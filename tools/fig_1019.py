@@ -81,7 +81,7 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           25: ("25_the_rule_against_the_fixed_policies", "the rule against the fixed policies"),
           # 10-17 (T165's registration: "slide 12's footnote and a new slide"): the window on slide 12, measured -- a load started at
           # arrival still costs most of T_SSD at admission.
-          26: ("26_the_window_measured", "the window, measured"),
+          26: ("26_the_window_measured", "what the wait hides"),
           # 10-17 (slides per result; the user, 10-16: "re-run t155b on the fixed copy"): slide 22's comparison on loads that are right
           27: ("27_the_shared_drive", "the shared drive"),
           # 10-17 (slides per result; the user: "yeah go ahead", steps 1 and 2 of the waiting-queue plan): T171, T172 off-GPU.
@@ -204,14 +204,14 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-21", "98f688f198"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", "bddafb8199"), 4: ("10-20", "878994df79"),
+UPDATED = {1: ("10-21", "2e451e13b7"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", "bddafb8199"), 4: ("10-20", "878994df79"),
            5: ("10-20", "88ac0456c6"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-20", "4ff350800f"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "3ec8cc0d6b"), 26: ("10-21", "63e0055ac9"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "3ec8cc0d6b"), 26: ("10-21", "baf37491e4"),
            27: ("10-21", "5b5d2824de"), 28: ("10-20", "3941f79531"), 29: ("10-21", "6a2dcd1de2"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
@@ -345,9 +345,9 @@ def fig_01(out):
                 fit(s, x, y, v, 13, right=x + 200, fill=INK, weight=w)
             s.line(40, y + 10, 1240, y + 10, GRID, 1.0 if k == len(rows) - 1 else 0.5)
             i += 1
-    fit(s, 40, 486, "States: idle one in flight 15 s apart; light 8 s apart; busy up to 8 offered; overloaded up to 32 (B = 4).", 10, right=1240, fill=MUTED)
-    fit(s, 40, 500, "The hit's SSD load at the state: Llama-2 2.14 / 4.36 / 4.44 s (light / busy / overloaded), Llama-3 0.22 / 0.45 / 0.41 s, Qwen2.5 0.07 s; the CPU-to-GPU hop 0.047 / 0.045 / 0.02 s.", 10, right=1240, fill=MUTED)
-    fit(s, 40, 514, "* Qwen2.5's hit load sits below the histogram's first edge (0.3 s): the column is the share waiting longer than 0.3 s.", 10, right=1240, fill=MUTED)
+    fit(s, 40, 486, "The load states: idle = one request at a time, 15 s apart; light = one at a time, 8 s apart; busy = up to 8 requests offered at once; overloaded = up to 32 (the GPU batch is 4 in all).", 10, right=1240, fill=MUTED)
+    fit(s, 40, 500, "The last column compares each request's wait with the time its hit takes to load from the SSD at that state: Llama-2 2.14 s (light), 4.36 s (busy), 4.44 s (overloaded); Llama-3 0.22 / 0.45 / 0.41 s; Qwen2.5 0.07 s.", 10, right=1240, fill=MUTED)
+    fit(s, 40, 514, "* Qwen2.5's load (0.07 s) is shorter than the histogram's first bucket (0.3 s), so its column shows the share of requests waiting longer than 0.3 s.", 10, right=1240, fill=MUTED)
     fit(s, 40, 532, "What the wait can buy, on the data so far:", 12, right=1240, fill=INK, weight="bold")   # 10-21 (the user): the direction
     for k, (name, text, c) in enumerate(WAIT_NEXT):
         x0 = 40 + k * 404
@@ -1430,14 +1430,14 @@ def fig_25(out):
 # 10-21 (the user: "why do we have two columns for each model? ... just use direct measurement data"): one column per model, each cell
 # the MEAN of the two sessions, measured quantities only; the notes carry the per-session values beside each mean ("Two-session
 # means for slide 8" in results/notes/t165_result_2026-10-17.md, t169_result_2026-10-17.md, t179_result_2026-10-20.md).
-W8_ROWS = (("SSD load at admission, no preload", "us per hit token, mean / P90", "627 / 1,429", "21 / 24", "93 / 164"),
-           ("left at admission, preload at arrival", "us per hit token, mean / P90", "494 / 1,397", "9 / 21", "25 / 68"),
+W8_ROWS = (("SSD load if started at admission", "us per hit token, mean / P90", "627 / 1,429", "21 / 24", "93 / 164"),
+           ("SSD load left if started at arrival", "us per hit token, mean / P90", "494 / 1,397", "9 / 21", "25 / 68"),
            ("share of the load hidden by the wait", "1 - left / whole", "22 %", "55 %", "74 %"),
-           ("hits wholly in CPU memory at admission", "preload at arrival, share of hits", "44 %", "78 %", "77 %"),
-           ("wait in line before admission", "ms, mean / P90", "7,314 / 15,133", "2,355 / 4,449", "2,536 / 4,645"),
-           ("mean TTFT, no preload", "seconds", "10.88", "3.78", "4.80"),
-           ("mean TTFT, preload at arrival", "seconds", "9.79", "3.69", "4.03"))
-T165_CARDS = (("Llama-2: the window closes", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: "
+           ("hits fully loaded before admission", "started at arrival, share of hits", "44 %", "78 %", "77 %"),
+           ("wait before admission", "ms, mean / P90", "7,314 / 15,133", "2,355 / 4,449", "2,536 / 4,645"),
+           ("mean TTFT, load at admission", "seconds", "10.88", "3.78", "4.80"),
+           ("mean TTFT, load started at arrival", "seconds", "9.79", "3.69", "4.03"))
+T165_CARDS = (("Llama-2: the wait hides a fifth", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: "
                "a load does not run alone during its wait (slide §4: the SSD load 8.0x its floor at the busy load). Only 44 % of the "
                "prefetched hits were wholly in CPU memory at admission; the requests still saw 78 % of the load. The preload cut the "
                "mean TTFT from 10.88 to 9.79 s.", RED),
@@ -1453,8 +1453,8 @@ def fig_26(out):
     s = Svg("Slide §26: the window on slide §12, measured on three models (T165 Llama-2, T169 Qwen2.5, T179 Llama-3) -- a load started "
             "when the request arrives still costs 77-80 % of the whole load at admission on Llama-2, about half on Qwen2.5 and a quarter "
             "on Llama-3; the model's max(0, T_SSD - W_q) is optimistic on all three")
-    shead(s, 26, "The window, measured on three models: a fifth hidden, a half, three quarters",
-          "T165 (Llama-2), T169 (Qwen2.5), T179 (Llama-3). Busy load, B = 4, every hit loaded, the page cache evicted; per request joined by id.")
+    shead(s, 26, "What the wait hides of a load: a fifth, a half, three quarters, by model",
+          "Llama-2 a fifth, Qwen2.5 half, Llama-3 three quarters. Every hit loaded; the only difference: the load starts at admission or at arrival, in the wait.")
     cols = ((40, 326, "WHAT", ""), (330, 526, "UNIT", ""), (530, 766, "LLAMA-2", "T165, two sessions' mean"),
             (770, 1006, "QWEN2.5", "T169, two sessions' mean"), (1010, 1240, "LLAMA-3", "T179, two sessions' mean"))   # 10-21: one column per model
     two_row_header(s, cols, 160 + (len(W8_ROWS) - 1) * 30 + 11)
