@@ -181,7 +181,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T1
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_against_the_fixed_policies": [T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T182REG],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
-           "27_the_shared_drive": [T168REG, T168R, T155BR, T178R, T184REG],
+           "27_the_shared_drive": [T168REG, T168R, T155AR, T155BR, T178R, T184REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R],
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
@@ -209,8 +209,8 @@ UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", 
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "c0442ab593"), 26: ("10-20", "4119669c70"),
-           27: ("10-21", "27b64498a9"), 28: ("10-20", "3941f79531"), 29: ("10-21", "9bd13cfb6d"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "3ec8cc0d6b"), 26: ("10-20", "4119669c70"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-20", "3941f79531"), 29: ("10-21", "9bd13cfb6d"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1391,6 +1391,7 @@ def fig_25(out):
             "the other, in both sessions")
     shead(s, 25, "Time to first token: the rule compared to LMCache as shipped and to never-load",
           "LMCache as shipped loads every hit from the drive; never-load is LMCache with loading off; the rule picks load or recompute per hit. Mean, seconds.")
+    label(s, 270, 100, "MEAN TIME TO FIRST TOKEN, SECONDS", MUTED, size=10, right=756)   # 10-21 (the user): the unit on the table
     cols = ((40, 156, "MODEL", ""), (160, 266, "LOAD", ""), (270, 416, "NEVER-LOAD", "LMCache, loading off"), (420, 566, "THE RULE", "ours"),
             (570, 756, "ALWAYS-LOAD", "LMCache as shipped"), (760, 1240, "VERDICT (REGISTERED)", ""))   # 10-20 (the user): say where LMCache as shipped is
     two_row_header(s, cols, 164 + (len(RULE_ROWS) - 1) * 36 + 14)
@@ -1487,24 +1488,31 @@ T168_RUNS = (("o5", "never-load", "6,132", "7,317", "6,724"), ("o5", "always-loa
 T178_RUNS = (("i9", "never-load", "6,793", "7,781", "7,289"), ("i9", "always-load (as shipped)", "23,339", "4,964", "14,124"),
              ("i9", "the rule + probe", "6,876", "6,641", "6,758"), ("j9", "never-load", "6,829", "7,820", "7,326"),
              ("j9", "always-load (as shipped)", "23,286", "4,928", "14,079"), ("j9", "the rule + probe", "6,952", "6,616", "6,783"))
-T168_MEAN = (("never-load", "6,135", "7,319", "6,727"),
+T168_MEAN_MS = (("never-load", "6,135", "7,319", "6,727"),
              ("always-load (as shipped)", "19,228", "4,545", "11,887"),
              ("the rule + probe", "6,162", "4,651", "5,406"))
-T178_MEAN = (("never-load", "6,811", "7,801", "7,308"),
+T178_MEAN_MS = (("never-load", "6,811", "7,801", "7,308"),
              ("always-load (as shipped)", "23,313", "4,946", "14,102"),
              ("the rule + probe", "6,914", "6,629", "6,771"))
+# 10-21 (the user: "do we need to show in ms here?"): the slide shows SECONDS, as slide 5; the ms means stay for the tests' arithmetic.
+T168_MEAN = (("never-load", "6.14", "7.32", "6.73"),
+             ("always-load (as shipped)", "19.23", "4.55", "11.89"),
+             ("the rule + probe", "6.16", "4.65", "5.41"))
+T178_MEAN = (("never-load", "6.81", "7.80", "7.31"),
+             ("always-load (as shipped)", "23.31", "4.95", "14.10"),
+             ("the rule + probe", "6.91", "6.63", "6.77"))
 T168_AGREE = "3.0 %"                                                     # the largest gap between the two runs, any cell
-T168_VERDICT = "Qwen2.5, CONFIRMS: the rule is 1,320 ms a request ahead of the better fixed policy and 6,481 ms ahead of LMCache as shipped (the bar, \u2212300 ms, met in both runs)."
-T178_VERDICT = "Llama-3, CONFIRMS: the rule is 537 ms a request ahead of the better fixed policy and 7,337 ms ahead of LMCache as shipped (the bar, \u2212300 ms, met in both runs)."
+T168_VERDICT = "Qwen2.5, CONFIRMS: the rule is 1.32 s a request ahead of the better fixed policy and 6.48 s ahead of LMCache as shipped (the bar, 300 ms, met in both runs)."
+T178_VERDICT = "Llama-3, CONFIRMS: the rule is 0.54 s a request ahead of the better fixed policy and 7.34 s ahead of LMCache as shipped (the bar, 300 ms, met in both runs)."
 T184_PENDING = (("never-load", "--", "--", "--"), ("always-load (as shipped)", "--", "--", "--"), ("the rule + probe", "--", "--", "--"))   # 10-21: T184, results coming
 T168_BLOCKS = (("Qwen2.5-7B", "one GPU, T168", T168_MEAN), ("Llama-3-8B", "two GPUs, T178", T178_MEAN), ("Llama-2-7B", "two GPUs, T184", T184_PENDING))
 POLICY_LABEL = {"never-load": "never-load (LMCache, loading off)", "always-load (as shipped)": "always-load (LMCache as shipped)", "the rule + probe": "the rule"}
 T168_CARDS = (("No fixed policy is right", "On the quiet drive always-load is 2.8-2.9 s faster than never-load on both models; while the other "
                "job writes it is 13.1 s slower on Qwen2.5 and 16.5 s slower on Llama-3, because each slow load blocks the engine. "
                "The better fixed policy flips with the drive, on both models.", AMBER),
-              ("The rule follows the drive", "While the other job writes it lands next to never-load on both models (Qwen2.5 6,162 against 6,135; "
-               "Llama-3 6,914 against 6,811), recomputing 266-293 of about 440 priced hits. On the quiet drive Qwen2.5's lands next to always-load "
-               "(4,651 against 4,545: it loads 321 of 333); Llama-3's lands between (6,629 against 4,946), still recomputing 148.", GREEN),
+              ("The rule follows the drive", "While the other job writes it lands next to never-load on both models (Qwen2.5 6.16 against 6.14 s; "
+               "Llama-3 6.91 against 6.81), recomputing 266-293 of about 440 priced hits. On the quiet drive Qwen2.5's lands next to always-load "
+               "(4.65 against 4.55: it loads 321 of 333); Llama-3's lands between (6.63 against 4.95), still recomputing 148.", GREEN),
               ("With a lag on Llama-3", "The rate the rule reads recovers after the writer stops at the probe's cadence (65 probes per arm) "
                "inside a 60 s staleness window; on 128 KB per token a stale rate keeps the decision on recompute longer than the drive is slow. "
                "Its margin over both fixed policies is 0.5 s on Llama-3 against 1.3 s on Qwen2.5, with 1.7 s a request left in the quiet half.", RED))
@@ -1515,9 +1523,10 @@ def fig_27(out):
             "mean TTFT per policy while the other job writes, while the drive is quiet, and over the whole run; each cell the mean of two "
             "runs; CONFIRMS on both models")
     shead(s, 27, "Another job writes to the SSD: the rule beats both fixed policies on two models",
-          "Another process writes to the same SSD at full speed in two phases of each run. Qwen2.5: T168, one GPU; Llama-3: T178, two GPUs.")
-    cols = ((40, 176, "MODEL", ""), (180, 516, "POLICY", ""), (520, 736, "OTHER JOB WRITING", "mean TTFT, ms"),
-            (740, 956, "DRIVE QUIET", "mean TTFT, ms"), (960, 1240, "WHOLE RUN", "mean TTFT, ms"))   # 10-21 (the user): one row per policy, plain phase names
+          "Our writer process saturates the same SSD in two phases of each run, as another tenant's job would. Qwen2.5: T168, one GPU; Llama-3: T178, two GPUs.")
+    label(s, 520, 100, "MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", MUTED, size=10, right=1240)   # 10-21 (the user): the unit on the table
+    cols = ((40, 176, "MODEL", ""), (180, 516, "POLICY", ""), (520, 736, "OTHER JOB WRITING", "the SSD serves loads at 39 MB/s"),
+            (740, 956, "DRIVE QUIET", "no other job on the SSD"), (960, 1240, "ALL 1,000 REQUESTS", "both halves of the run"))   # 10-21 (the user): the phases explained
     n_rows = sum(len(rows) for _, _, rows in T168_BLOCKS)
     y_end = 160 + (n_rows - 1) * 28 + 10
     two_row_header(s, cols, y_end)
@@ -1536,8 +1545,8 @@ def fig_27(out):
             s.line(40, y + 10, 1240, y + 10, GRID, 1.0 if k == len(rows) - 1 else 0.5)
             i += 1
     fit(s, 40, y_end + 26, "Each cell: the mean of two runs of 1,000 requests (forward and reverse order); the runs agree within " + T168_AGREE + ". -- : Llama-2 is T184, runs Thu 10-22.", 11, right=1240, fill=INK)
-    fit(s, 40, y_end + 42, "The other job: a process writing to the same SSD at full speed during requests 250-499 and 750-999 of every run; the drive is quiet otherwise.", 11, right=1240, fill=INK)
-    fit(s, 40, y_end + 58, "The bar, T155b's, registered before each run: the rule minus the better fixed policy below \u2212300 ms per request in both runs.", 10, right=1240, fill=MUTED)
+    fit(s, 40, y_end + 42, "The other job writes to the SSD at full speed during requests 250-499 and 750-999 of every run; the SSD then serves a load at about 39 MB/s (T155a), so a hit loaded from the drive takes seconds.", 11, right=1240, fill=INK)
+    fit(s, 40, y_end + 58, "Always-load pays that on every hit; the rule measures the drive's rate at each hit and recomputes instead. The bar, T155b's: the rule below the better fixed policy by 300 ms in both runs.", 10, right=1240, fill=MUTED)
     fit(s, 40, y_end + 78, T168_VERDICT, 12, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 96, T178_VERDICT, 12, right=1240, fill=INK, weight="bold")
     for k, (name, text, c) in enumerate(T168_CARDS):

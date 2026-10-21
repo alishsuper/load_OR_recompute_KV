@@ -375,7 +375,7 @@ class Deck(unittest.TestCase):
             else:
                 self.assertIn(task, ("T183", "T182")); self.assertIn(task, verdict)      # 10-21: T182's trace row too
         self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded"] * 2 + ["trace replay"] + ["busy", "overloaded"])     # 10-21: T182's trace row after Qwen2.5's
-        self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
+        self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("MEAN TIME TO FIRST TOKEN, SECONDS", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-21", flat)
         self.assertIn("2.6 to 14.9 seconds", flat)
@@ -403,25 +403,27 @@ class Deck(unittest.TestCase):
         self.assertIn(f"slide {f.POS[12]}'s window", flat)                                    # slide 26 points to the model, not the reverse
 
     def test_slide_27_is_t168_and_t178_as_two_run_means(self):
-        """10-21 (the user): one row per policy, each cell the mean of the two runs, read from the notes' "Two-run means for slide 6"
-        sections, which carry the per-session values beside each mean; the verdicts with the mean differences; CONFIRMS on both."""
+        """10-21 (the user): one row per policy, each cell the mean of the two runs in SECONDS, read from the notes' "Two-run means for
+        slide 6" sections, which carry the per-session values and the ms beside each mean; the verdicts with the mean differences."""
         flat = self.flat[f.SLIDES[27][0]]
-        for runs, mean_rows, note in ((f.T168_RUNS, f.T168_MEAN, f.T168R), (f.T178_RUNS, f.T178_MEAN, f.T178R)):
+        for runs, ms_rows, sec_rows, note in ((f.T168_RUNS, f.T168_MEAN_MS, f.T168_MEAN, f.T168R), (f.T178_RUNS, f.T178_MEAN_MS, f.T178_MEAN, f.T178R)):
             res = _source_text(note)
             self.assertIn("Two-run means for slide 6", res)
-            for arm, on, off, whole in mean_rows:
-                self.assertIn(f.POLICY_LABEL[arm], flat)
-                for v in (on, off, whole):
-                    self.assertIn(v, flat, v); self.assertIn(f"-> **{v.replace(',', '')}**", res, v)
+            for (arm, *ms), (arm2, *secs) in zip(ms_rows, sec_rows):
+                self.assertEqual(arm, arm2); self.assertIn(f.POLICY_LABEL[arm], flat)
                 a, b = [r for r in runs if r[1] == arm]                                   # the two sessions' values beside the mean
-                for pa, pb, m in zip(a[2:], b[2:], (on, off, whole)):
-                    self.assertIn(f"{pa.replace(',', '')} {pb.replace(',', '')} -> **{m.replace(',', '')}**", res)
-                    self.assertEqual(int(m.replace(",", "")), int((int(pa.replace(",", "")) + int(pb.replace(",", ""))) / 2 + 0.5))
+                for pa, pb, m, sv in zip(a[2:], b[2:], ms, secs):
+                    self.assertIn(sv, flat, sv)
+                    self.assertIn(f"{pa.replace(',', '')} {pb.replace(',', '')} -> **{m.replace(',', '')}** ms = **{sv}** s", res)
+                    mi = int(m.replace(",", ""))
+                    self.assertEqual(mi, int((int(pa.replace(",", "")) + int(pb.replace(",", ""))) / 2 + 0.5))
+                    cs = (mi + 5) // 10; self.assertEqual(sv, f"{cs // 100}.{cs % 100:02d}")
             self.assertIn("**VERDICT: CONFIRMS**", res)
         self.assertIn(f.T168_VERDICT, flat); self.assertIn(f.T178_VERDICT, flat)
-        self.assertIn("-> **-1320**", _source_text(f.T168R)); self.assertIn("-> **-537**", _source_text(f.T178R))
+        self.assertIn("-> **-1320** ms = **-1.32** s", _source_text(f.T168R)); self.assertIn("-> **-537** ms = **-0.54** s", _source_text(f.T178R))
         for sess in ("o5", "o6", "i9", "j9", "run 1", "run 2"):
             self.assertNotIn(sess, flat.replace("one GPU", ""), sess)                       # no per-run data on the slide
+        self.assertIn("MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", flat); self.assertIn("39 MB/s", flat)
         self.assertIn("agree within " + f.T168_AGREE, flat); self.assertIn("250-499 and 750-999", flat)
         self.assertIn("Llama-2 is T184, runs Thu 10-22", flat); self.assertIn("two GPUs, T184", flat)          # 10-21: results coming
         self.assertIn("With a lag on Llama-3", flat); self.assertIn("updated 10-21", flat)
