@@ -97,7 +97,10 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           32: ("32_llama3", "the five terms, Llama-3"),
           33: ("33_the_two_decisions", "where and when the rule decides"),
           34: ("34_the_two_decisions_in_words", "the two decisions, in words"),
-          35: ("35_what_is_new", "what is new, and its evidence")}
+          35: ("35_what_is_new", "what is new, and its evidence"),
+          36: ("36_part_1", "part 1 of what is new"),
+          37: ("37_part_2", "part 2 of what is new"),
+          38: ("38_part_3", "part 3 of what is new")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -197,11 +200,12 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "32_llama3": [T176R, T175R, F9.ROOF],
            "33_the_two_decisions": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "34_the_two_decisions_in_words": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
-           "35_what_is_new": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R]}
+           "35_what_is_new": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
+           "36_part_1": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "37_part_2": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "38_part_3": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [4, 30, 32, 31, 25, 2, 27, 1, 12, 33, 26, 28, 35, 29]   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [35, 12, 33, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 28, 29]   # 10-21 18:15 (the user): the novelty first, then the model and where/when, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -213,17 +217,17 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-21", "26ff4edb1f"), 2: ("10-21", "5107901d12"), 3: ("10-21", "8e1d257fd1"), 4: ("10-20", "878994df79"),
-           5: ("10-21", "1834583403"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "4881a1f18d"),
-           12: ("10-21", "af5088dc27"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+UPDATED = {1: ("10-21", "aafb2a6c69"), 2: ("10-21", "5107901d12"), 3: ("10-21", "6cf88966d0"), 4: ("10-21", "1e6ac92752"),
+           5: ("10-21", "ad563dbba1"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "49084a5705"),
+           12: ("10-21", "a430c60246"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-21", "e34aba0bb4"), 22: ("10-21", "ac8d09ef96"), 23: ("10-21", "6a64b176e2"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "026d5d3eae"), 26: ("10-21", "da49523d50"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-21", "8add0dbafc"), 29: ("10-21", "5f6e8db34c"), 30: ("10-20", "b835222966"), 31: ("10-21", "9721379e09"),
-           32: ("10-20", "c4d2e99fe2"), 33: ("10-21", "a8a63fe09c"), 34: ("10-21", "b0234d6b63"), 35: ("10-21", "65b8da25f2")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "e2d33ce9f8"), 26: ("10-21", "9782437002"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-21", "58289835f5"), 30: ("10-21", "d66d89b734"), 31: ("10-21", "c9a8dff97e"),
+           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "b91de1347a"), 34: ("10-21", "78c070a6f2"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "1b4ebc58f8"), 37: ("10-21", "dfb744f64f"), 38: ("10-21", "613b9bc6ce")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -2124,13 +2128,57 @@ def fig_35(out):
     write(s, out)
 
 
+# ====================================================================== 36-38: one slide per part of what is new, before its experiments (10-21, the user)
+PART_FOLLOWS = {36: (0, [4, 30, 32, 31, 25, 2]), 37: (1, [27]), 38: (2, [1, 26, 28])}
+PART_TITLES = ("Part 1: the rule reads the state at the hit and decides per hit",
+               "Part 2: when the state changes under the rule, the rule follows",
+               "Part 3: the wait is a window; the rule uses it where loading pays")
+PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show the inputs and the result on three models.",
+                  "The same rule on a drive whose state changes: the slide that follows shows it following the drive, on two models.",
+                  "The wait is a window; the slides that follow measure it on three models and show where it pays.")
+
+
+def _fig_part(n, out):
+    k, ids = PART_FOLLOWS[n]
+    claim, evidence, c = NEW_PARTS[k]
+    s = Svg(f"Slide §{n}: part {k + 1} of 3 of what is new (slide §35): the claim, its evidence, and the experiment slides that follow it; "
+            "the experiment slides are unchanged")
+    shead(s, n, PART_TITLES[k], f"Part {k + 1} of 3 of what is new (slide §35). The slides that follow are its experiments.")
+    ev = wrap(_resolve(evidence), 14, 1140)
+    h = 74 + 23 * len(ev)
+    card(s, 40, 118, 1200, h, c, tint=0.05)
+    fit(s, 62, 150, claim, 17, right=1228, fill=INK, weight="bold")
+    para(s, 62, 180, ev, size=14, lh=23, right=1228)
+    y = 118 + h + 44
+    label(s, 40, y, "THE SLIDES THAT FOLLOW", MUTED, size=10, right=600)
+    y += 26
+    for i in ids:
+        fit(s, 40, y, f"slide {POS[i]}", 14, right=160, fill=INK, weight="bold")
+        fit(s, 170, y, SLIDES[i][1], 14, right=1240, fill=INK)
+        y += 26
+    takeaway(s, PART_TAKEAWAYS[k])
+    write(s, out)
+
+
+def fig_36(out):
+    _fig_part(36, out)
+
+
+def fig_37(out):
+    _fig_part(37, out)
+
+
+def fig_38(out):
+    _fig_part(38, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}

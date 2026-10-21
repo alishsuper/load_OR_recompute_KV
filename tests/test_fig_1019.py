@@ -175,7 +175,7 @@ class Deck(unittest.TestCase):
                     "| overloaded (up to 32 offered) | 21.3 / 25.2 max 36.5 (282) | 21.0 / 23.9 max 31.6 (279) | **21.2 / 24.1 max 36.5** (561) |",
                     "SSD load 21.0 / 23.4 max 35.1 overloaded 21.2 / 24.1 max 36.5; 2.2x its floor of 9.4 (T173)"):
             self.assertIn(row, t173, row)
-        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", "Qwen2.5's SSD line: long hits, ours (T173); its full table: slide 2; Llama-3's: slide 3."):
+        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", f"Qwen2.5's SSD line: long hits, ours (T173); its full table: slide {f.POS[30]}; Llama-3's: slide {f.POS[32]}."):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("SSD load 18 / 21", flat); self.assertNotIn("Qwen2.5's SSD line: LMCache's copy", flat)
         self.assertIn("busy, overloaded and B = 8 on ours (T166)", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
@@ -451,13 +451,13 @@ class Deck(unittest.TestCase):
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
         # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
         # 10-21 (the user): the third choice (3) and the model (12) back in the main deck as 8 and 9; main is twelve, the appendix twenty
-        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 2, 27, 1, 12, 33, 26, 28, 35, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 21)
+        self.assertEqual(f.MAIN, [35, 12, 33, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 21)
         self.assertEqual(f.APPENDIX[-1], 24)                                             # 10-20 (the user): the copy-fix slide last in the appendix
-        self.assertEqual((f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[27], f.POS[1], f.POS[12], f.POS[33], f.POS[26], f.POS[28], f.POS[35], f.POS[29], f.POS[3], f.POS[24]),
-                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "A1", "A21"))
-        self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0]), ("08_the_waiting_queue", "02_qwen", "03_llama3", "04_three_models", "06_searching_time"))
-        self.assertIn("slide 8 of 14", self.flat[f.SLIDES[1][0]]); self.assertIn("slide 6 of 14", self.flat[f.SLIDES[2][0]]); self.assertIn("slide 1 of 14", self.flat[f.SLIDES[4][0]])
-        self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]); self.assertIn("slide 9 of 14", self.flat[f.SLIDES[12][0]])   # 10-21 (the user): the searching time is main slide 6, the model slide 9
+        self.assertEqual((f.POS[35], f.POS[12], f.POS[33], f.POS[36], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[37], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[28], f.POS[29], f.POS[3], f.POS[24]),
+                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "A1", "A21"))
+        self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0]), ("14_the_waiting_queue", "06_qwen", "07_llama3", "08_three_models", "10_searching_time"))
+        self.assertIn("slide 14 of 17", self.flat[f.SLIDES[1][0]]); self.assertIn("slide 10 of 17", self.flat[f.SLIDES[2][0]]); self.assertIn("slide 5 of 17", self.flat[f.SLIDES[4][0]])
+        self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]); self.assertIn("slide 2 of 17", self.flat[f.SLIDES[12][0]])   # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -465,7 +465,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
-        self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35))    # 10-21: + where and when the rule decides (33) and its words (34)
+        self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38))    # 10-21: + where and when the rule decides (33) and its words (34)
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-21 (the user): one row per model, the mean of the two sessions, each value in its note's "Two-session means for slide 9"
@@ -492,7 +492,7 @@ class Deck(unittest.TestCase):
     def test_slide_a3_carries_llama3s_five_terms_every_cell_measured(self):
         """10-20 03:46: T176 complete (28 arms) -- Llama-3's five terms at every column (results/notes/t176_result_2026-10-19.md)."""
         flat = self.flat[f.SLIDES[32][0]]
-        self.assertIn("slide 3 of 14", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-20", flat)
+        self.assertIn("slide 7 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)   # 10-21: its cross-references renumbered
         for sv in ("151.1", "112.2 + 38.9", "21.5", "4.87", "0.07 + 6.4", "213.3 / 220.0", "1.4x · max 223.0", "68.1 / 148.7", "3.2x · max 199.9",
                    "71.9 / 152.1", "3.3x · max 194.8", "6.72 / 6.75", "1.4x · max 10.20", "\u2264 6.47", "saves 241-242 (T176)", "6 [-1, 13]",
                    "4 [-3, 11]", "72 [66, 78]", "saves 247-260 (T176)", "6.04 / 9.04", "max 21.68", "3 to 7x cheaper", "2.2x at B = 8"):
@@ -523,7 +523,7 @@ class Deck(unittest.TestCase):
         """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;
         the SSD load at one in flight and at B = 8 read "not measured" until T174 measured them (10-18)."""
         flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
-        self.assertIn("slide 2 of 14", flat)
+        self.assertIn("slide 6 of 17", flat)
         for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
                     "**260.4 / 309.0 max 350.0** (5989)", "**1.79 / 2.12 max 2.53** (182)", "**1.78 / 2.08 max 2.31** (182)",
                     "**3.36 / 4.67 max 10.62** (1308)"):
@@ -544,7 +544,7 @@ class Deck(unittest.TestCase):
         """10-18 23:14 (the user: "add the three-models slide after T175"): every cell of the three rows is T175's note's table; the
         verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
         flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R)
-        self.assertIn("slide 4 of 14", flat)
+        self.assertIn("slide 8 of 17", flat)
         for row in f.M3_ROWS:
             if row[3][0] == "--":                                                   # 10-21: T180's row, results coming
                 self.assertIn("does the path flip? T180, runs Wed 10-21", flat); self.assertIn("same model, the drive nearly quiet", flat); continue    # 10-21: the row names its condition
@@ -558,7 +558,7 @@ class Deck(unittest.TestCase):
         """10-21 (the user): the 10-09 'where and when the decision is taken' slide with the new decision point: two lanes, the data
         feeding each decision drawn from where it is measured; the words are A2."""
         flat, words = self.flat[f.SLIDES[33][0]], self.flat[f.SLIDES[34][0]]
-        self.assertIn("slide 10 of 14", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
+        self.assertIn("slide 3 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
         for sv in ("vLLM SCHEDULER", "GPU WORKERS", "arrival", "waiting queue", "next in line", "GPU prefix match", "lookup", "joins the running queue",
                    "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate",
                    "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start it", "the cut: the tokens to load",
@@ -577,14 +577,21 @@ class Deck(unittest.TestCase):
     def test_what_is_new_is_three_parts_in_prose_before_the_closing_slide(self):
         """10-21 (the user): one slide that lists the novelty and the experiments that show it works; three parts, no table."""
         flat = self.flat[f.SLIDES[35][0]]
-        self.assertIn("slide 13 of 14", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
+        self.assertIn("slide 1 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
         self.assertEqual(len(f.NEW_PARTS), 3)
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
         for sv in ("T167, T177, T183", "2.6 to 21.4", "T175", "2.7 to 6.3 ms", "T168, T178", "T165, T169, T179", "0.77 s a request", "T181", "T185 and T186",
-                   "slide 5", "slide 4", "slide 6", "slide 7", "slide 11", "slide 14"):
+                   "slide 9", "slide 8", "slide 10", "slide 12", "slide 15", "slide 17"):
             self.assertIn(sv, flat, sv)
-        self.assertNotIn("WHAT IS NEW |", flat); self.assertIn("slide 14 of 14", self.flat[f.SLIDES[29][0]])
+        self.assertNotIn("WHAT IS NEW |", flat); self.assertIn("slide 17 of 17", self.flat[f.SLIDES[29][0]])
+        for n, (k, ids) in f.PART_FOLLOWS.items():                                               # 10-21 18:15: one slide per part, before its experiments
+            part = self.flat[f.SLIDES[n][0]]
+            self.assertIn(f"slide {f.POS[n]} of 17", part); self.assertIn(f.PART_TITLES[k], part); self.assertIn(f.NEW_PARTS[k][0], part)
+            self.assertEqual([f.POS[i] for i in ids], [str(int(f.POS[n]) + 1 + j) for j in range(len(ids))], n)   # its experiments follow it directly
+            for i in ids:
+                self.assertIn(f"slide {f.POS[i]}", part); self.assertIn(f.SLIDES[i][1], part)
+        self.assertEqual(f.MAIN[:3], [35, 12, 33])                                               # the novelty, the model, where and when
 
 
 if __name__ == "__main__":
