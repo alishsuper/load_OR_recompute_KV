@@ -423,6 +423,7 @@ class Deck(unittest.TestCase):
         for sess in ("o5", "o6", "i9", "j9", "run 1", "run 2"):
             self.assertNotIn(sess, flat.replace("one GPU", ""), sess)                       # no per-run data on the slide
         self.assertIn("agree within " + f.T168_AGREE, flat); self.assertIn("250-499 and 750-999", flat)
+        self.assertIn("Llama-2 is T184, runs Thu 10-22", flat); self.assertIn("two GPUs, T184", flat)          # 10-21: results coming
         self.assertIn("With a lag on Llama-3", flat); self.assertIn("updated 10-21", flat)
         self.assertIn(f"T168 re-runs the design: slide {f.POS[27]}", self.flat[f.SLIDES[22][0]])
 

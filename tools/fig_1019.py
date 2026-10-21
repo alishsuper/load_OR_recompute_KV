@@ -157,7 +157,8 @@ T178R = RN + "t178_result_2026-10-20.md"
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
 T180REG = "docs/notes/t180_few_loads_2026-10-19.md"                      # 10-19: T180 registered, Llama-2 with few loads sharing the drive (slide 4's "--" row)
 T181REG = "docs/notes/t181_defer_pilot_2026-10-19.md"                    # 10-19: T181 registered, the measured defer's pilot (the closing slide)
-T182REG = "docs/notes/t182_trace_replay_2026-10-20.md"                   # 10-20: T182 registered, the rule under the Mooncake trace (slide 5's "--" row)       # 10-20: T183 registered, the overloaded cells on Llama-2 and Qwen2.5 (slide 5's "--")                          # 10-20 20:00: T178, the shared drive on Llama-3 (CONFIRMS, 6 arms)                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
+T182REG = "docs/notes/t182_trace_replay_2026-10-20.md"
+T184REG = "docs/notes/t184_cotenant_llama2_2026-10-21.md"                 # 10-21: T184 registered, another job on the SSD, Llama-2 (slide 6's third block)                   # 10-20: T182 registered, the rule under the Mooncake trace (slide 5's "--" row)       # 10-20: T183 registered, the overloaded cells on Llama-2 and Qwen2.5 (slide 5's "--")                          # 10-20 20:00: T178, the shared drive on Llama-3 (CONFIRMS, 6 arms)                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
 SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T177R, T173R, T174R], "02_searching_time": [SEARCH, SEARCH3, FIVE, PERREQ, T174R, T173R, T167R, T176R, T175R, T177R],
@@ -180,9 +181,9 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T176R, T1
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_against_the_fixed_policies": [T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T182REG],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
-           "27_the_shared_drive": [T168REG, T168R, T155BR, T178R],
+           "27_the_shared_drive": [T168REG, T168R, T155BR, T178R, T184REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R],
-           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG],
+           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG],
            "32_llama3": [T176R, T175R, F9.ROOF]}
@@ -209,7 +210,7 @@ UPDATED = {1: ("10-20", "731a112e9a"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "c0442ab593"), 26: ("10-20", "4119669c70"),
-           27: ("10-21", "875169a01e"), 28: ("10-20", "3941f79531"), 29: ("10-21", "cd87a9d215"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
+           27: ("10-21", "27b64498a9"), 28: ("10-20", "3941f79531"), 29: ("10-21", "9bd13cfb6d"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1495,7 +1496,8 @@ T178_MEAN = (("never-load", "6,811", "7,801", "7,308"),
 T168_AGREE = "3.0 %"                                                     # the largest gap between the two runs, any cell
 T168_VERDICT = "Qwen2.5, CONFIRMS: the rule is 1,320 ms a request ahead of the better fixed policy and 6,481 ms ahead of LMCache as shipped (the bar, \u2212300 ms, met in both runs)."
 T178_VERDICT = "Llama-3, CONFIRMS: the rule is 537 ms a request ahead of the better fixed policy and 7,337 ms ahead of LMCache as shipped (the bar, \u2212300 ms, met in both runs)."
-T168_BLOCKS = (("Qwen2.5-7B", "one GPU, T168", T168_MEAN), ("Llama-3-8B", "two GPUs, T178", T178_MEAN))
+T184_PENDING = (("never-load", "--", "--", "--"), ("always-load (as shipped)", "--", "--", "--"), ("the rule + probe", "--", "--", "--"))   # 10-21: T184, results coming
+T168_BLOCKS = (("Qwen2.5-7B", "one GPU, T168", T168_MEAN), ("Llama-3-8B", "two GPUs, T178", T178_MEAN), ("Llama-2-7B", "two GPUs, T184", T184_PENDING))
 POLICY_LABEL = {"never-load": "never-load (LMCache, loading off)", "always-load (as shipped)": "always-load (LMCache as shipped)", "the rule + probe": "the rule"}
 T168_CARDS = (("No fixed policy is right", "On the quiet drive always-load is 2.8-2.9 s faster than never-load on both models; while the other "
                "job writes it is 13.1 s slower on Qwen2.5 and 16.5 s slower on Llama-3, because each slow load blocks the engine. "
@@ -1517,31 +1519,32 @@ def fig_27(out):
     cols = ((40, 176, "MODEL", ""), (180, 516, "POLICY", ""), (520, 736, "OTHER JOB WRITING", "mean TTFT, ms"),
             (740, 956, "DRIVE QUIET", "mean TTFT, ms"), (960, 1240, "WHOLE RUN", "mean TTFT, ms"))   # 10-21 (the user): one row per policy, plain phase names
     n_rows = sum(len(rows) for _, _, rows in T168_BLOCKS)
-    two_row_header(s, cols, 160 + (n_rows - 1) * 30 + 11)
+    y_end = 160 + (n_rows - 1) * 28 + 10
+    two_row_header(s, cols, y_end)
     i = 0
     for model, sub, rows in T168_BLOCKS:
         for k, (arm, on, off, whole) in enumerate(rows):
-            y = 160 + i * 30
-            rule = arm.startswith("the rule")
+            y = 160 + i * 28
+            rule = arm.startswith("the rule"); pending = on == "--"
             if k == 0:
                 fit(s, 40, y, model, 13, right=176, fill=INK, weight="bold")
             if k == 1:
                 fit(s, 40, y, sub, 10, right=176, fill=MUTED)
-            fit(s, 180, y, POLICY_LABEL[arm], 13, right=516, fill=INK, weight="bold" if rule else None)
+            fit(s, 180, y, POLICY_LABEL[arm], 13, right=516, fill=MUTED if pending else INK, weight="bold" if rule and not pending else None)
             for x, v, r in ((520, on, 736), (740, off, 956), (960, whole, 1240)):
-                fit(s, x, y, v, 14, right=r, fill=GREEN if rule else INK, weight="bold" if rule else None)
-            s.line(40, y + 11, 1240, y + 11, GRID, 1.0 if k == len(rows) - 1 else 0.5)
+                fit(s, x, y, v, 14, right=r, fill=MUTED if pending else GREEN if rule else INK, weight="bold" if rule and not pending else None)
+            s.line(40, y + 10, 1240, y + 10, GRID, 1.0 if k == len(rows) - 1 else 0.5)
             i += 1
-    fit(s, 40, 348, "Each cell: the mean of two runs of 1,000 requests (forward and reverse order); the runs agree within " + T168_AGREE + ".", 11, right=1240, fill=INK)
-    fit(s, 40, 364, "The other job: a process writing to the same SSD at full speed during requests 250-499 and 750-999 of every run; the drive is quiet otherwise.", 11, right=1240, fill=INK)
-    fit(s, 40, 380, "The bar, T155b's, registered before each run: the rule minus the better fixed policy below \u2212300 ms per request in both runs.", 10, right=1240, fill=MUTED)
-    fit(s, 40, 400, T168_VERDICT, 12, right=1240, fill=INK, weight="bold")
-    fit(s, 40, 418, T178_VERDICT, 12, right=1240, fill=INK, weight="bold")
+    fit(s, 40, y_end + 26, "Each cell: the mean of two runs of 1,000 requests (forward and reverse order); the runs agree within " + T168_AGREE + ". -- : Llama-2 is T184, runs Thu 10-22.", 11, right=1240, fill=INK)
+    fit(s, 40, y_end + 42, "The other job: a process writing to the same SSD at full speed during requests 250-499 and 750-999 of every run; the drive is quiet otherwise.", 11, right=1240, fill=INK)
+    fit(s, 40, y_end + 58, "The bar, T155b's, registered before each run: the rule minus the better fixed policy below \u2212300 ms per request in both runs.", 10, right=1240, fill=MUTED)
+    fit(s, 40, y_end + 78, T168_VERDICT, 12, right=1240, fill=INK, weight="bold")
+    fit(s, 40, y_end + 96, T178_VERDICT, 12, right=1240, fill=INK, weight="bold")
     for k, (name, text, c) in enumerate(T168_CARDS):
         xc = 40 + k * 404
-        card(s, xc, 436, 392, 170, c, tint=0.06)
-        fit(s, xc + 18, 460, name, 13, right=xc + 380, fill=INK, weight="bold")
-        para(s, xc + 18, 480, wrap(text, 10, 360), size=10, lh=14, right=xc + 384)
+        card(s, xc, y_end + 112, 392, 670 - (y_end + 112), c, tint=0.06)
+        fit(s, xc + 18, y_end + 134, name, 13, right=xc + 380, fill=INK, weight="bold")
+        para(s, xc + 18, y_end + 152, wrap(text, 10, 360), size=10, lh=13, right=xc + 384)
     takeaway(s, "With another job on the SSD, reading the drive's state beats both fixed policies: 1.3 s / 6.5 s on Qwen2.5, 0.5 s / 7.3 s on Llama-3.")
     write(s, out)
 
@@ -1637,7 +1640,8 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 QUEUE_COMING = (("T181", "the measured defer's pilot, Llama-2 busy", "10", "Wed 10-21"),
                 ("T183", "the rule, overloaded load, Llama-2 + Qwen2.5", "5", "Wed 10-21"),
                 ("T180", "Llama-2, few loads on the drive (coin 0.1)", "4", "Wed 10-21"),
-                ("T182", "the rule on the Mooncake trace, Qwen2.5", "5", "Thu 10-22"))
+                ("T182", "the rule on the Mooncake trace, Qwen2.5", "5", "Thu 10-22"),
+                ("T184", "another job on the SSD, Llama-2", "6", "Thu 10-22"))
 T170_ARMS = ("never-load", "preload alone", "preload + stop at admission (SGLang best_effort)",
              "preload + fixed timeout (SGLang's default)", "preload + measured defer (ours)")
 
