@@ -163,6 +163,7 @@ T177R = RN + "t177_result_2026-10-20.md"
 T178R = RN + "t178_result_2026-10-20.md"
 T183R = RN + "t183_result_2026-10-21.md"        # 10-21 16:21: the Llama-2 half banked (d9, l9); the Qwen2.5 half (t9, z9) tonight
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
+T180R = RN + "t180_result_2026-10-22.md"                          # 10-21 23:34: T180 banked, REFUTES (the drive no quieter with a tenth of the loads)
 T180REG = "docs/notes/t180_few_loads_2026-10-19.md"                      # 10-19: T180 registered, Llama-2 with few loads sharing the drive (slide 4's "--" row)
 T181REG = "docs/notes/t181_defer_pilot_2026-10-19.md"                    # 10-19: T181 registered, the measured defer's pilot (the closing slide)
 T182REG = "docs/notes/t182_trace_replay_2026-10-20.md"
@@ -198,7 +199,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
            "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
-           "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG],
+           "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
            "33_the_two_decisions": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "34_the_two_decisions_in_words": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
@@ -227,7 +228,7 @@ UPDATED = {1: ("10-21", "aafb2a6c69"), 2: ("10-21", "5107901d12"), 3: ("10-21", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-21", "50c1da265c"), 26: ("10-21", "9782437002"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-21", "89f7919c49"), 30: ("10-21", "d66d89b734"), 31: ("10-21", "c9a8dff97e"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-21", "89f7919c49"), 30: ("10-21", "d66d89b734"), 31: ("10-21", "7740e3030e"),
            32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "595fbe6362"), 37: ("10-21", "c9f20a8875"), 38: ("10-21", "1a00b79e2b")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1922,14 +1923,15 @@ M3_ROWS = (("Llama-2-7B", "2 (TP = 2)", "512 KB", ("688 / 1,510", "max 2,186", "
             ("-1,136 [-1,510, -762]", "-1,031 [-1,420, -642]"), "load, by 1.0-1.1 s", GREEN),
            ("Qwen2.5-7B", "1 (TP = 1)", "57 KB", ("21.0 / 23.4", "max 35.1", "2.2x of 9.4"), "258 / 274",
             ("-1,262 [-1,630, -895]", "-1,214 [-1,580, -847]"), "load, by 1.2-1.3 s", GREEN),
-           ("Llama-2-7B", "2 (TP = 2)", "512 KB", ("--", "the coin at 0.1: few loads", ""), "--",
-            ("same model, the drive nearly quiet:", "does the path flip? T180, runs Wed 10-21"), "--", MUTED))      # 10-21 (the user): the queue on the slide; "why Llama-2 again?" -> say the condition
+           ("Llama-2-7B", "2 (TP = 2)", "512 KB", ("873 / 1,654", "max 2,111", "10.2x, coin 0.1"), "276 / 298",
+            ("+1,483 [+162, +2,803]", "+2,619 [+1,197, +4,041]"), "recompute, by 1.5-2.6 s", RED))      # 10-21 23:34: T180, one hit in ten loading -- REFUTES, the drive no quieter
 M3_CARDS = (("What flips it: the bytes, not the GPUs", "Llama-2 and Llama-3 share the two GPUs, the GPU cache, the drive and the load; "
              "Llama-3's KV per token is a quarter of Llama-2's, and the faster path flips from recompute to load. Qwen2.5's flip (one GPU) "
              "is therefore not a GPU-count effect.", BLUE),
             ("What the drive does", "Per token the SSD load reads 688, 68 and 21 us for 512, 128 and 57 KB: about 10x between Llama-2 and "
              "Llama-3 for 4x the bytes, because Llama-2's two ranks congest the drive at the busy load (8.0x its floor) where Llama-3's "
-             "(3.2x) and Qwen2.5's (2.2x) do not. T142 had read the Llama-3 gap with the page cache on; clean, it holds.", AMBER),
+             "(3.2x) and Qwen2.5's (2.2x) do not. With one hit in ten loading (T180) the drive is no quieter, 873 us per token: LMCache's "
+             "stores of every request's KV (2.2 TB per arm) keep it busy whatever the loads do.", AMBER),
             ("What it means for the rule", "No fixed policy is right across models: never-load is the better one on Llama-2, loading on "
              "Llama-3 and Qwen2.5 (on a quiet drive). The rule reads the drive at the hit and ties the better policy on each model it "
              "was run on (slide §25); on Llama-3 it is run next at two loads (T177) and on a shared drive (T178).", GREEN))
@@ -1938,7 +1940,8 @@ M3_CARDS = (("What flips it: the bytes, not the GPUs", "Llama-2 and Llama-3 shar
 def fig_31(out):
     s = Svg("Slide §31: three models, two paths -- the SSD load against recompute per token at the busy load on Llama-2, Llama-3 and "
             "Qwen2.5, from the same kind of arms read by the same code, with the per-request difference loaded minus recomputed in two "
-            "sessions each; the faster path flips with the model's KV bytes per token, on the same two GPUs")
+            "sessions each; the faster path flips with the model's KV bytes per token, on the same two GPUs; the fourth row (T180): Llama-2 with "
+            "one hit in ten loading, the drive no quieter (873 us per token, the stores keep it busy), recompute still wins by 1.5-2.6 s")
     shead(s, 31, "Three models, two paths: which one is faster depends on the model",
           "Busy load, B = 4, 1,000 requests, the coin at 0.5 per hit, the page cache evicted; two sessions per model.")
     cols = ((40, 176, "MODEL", ""), (180, 276, "GPUS", ""), (280, 396, "KV / TOKEN", "KB stored"), (400, 596, "SSD LOAD", "us / token, mean / P90"),
@@ -1958,7 +1961,7 @@ def fig_31(out):
         s.line(40, y + 34, 1240, y + 34, GRID, 0.8)
     fit(s, 40, 392, "SSD load: LMCache's own per-request load from the drive, hits with no CPU part. Recompute: the rule's price at each decision. Floors: KV bytes over the drive's sequential read.",
         11, right=1240, fill=MUTED)
-    fit(s, 40, 408, "d: mean TTFT, loaded minus recomputed, on hits with SSD chunks, 95 % interval (T142's measure). T175's bar: wholly below zero in both sessions = loading faster: CONFIRMS on Llama-3.",
+    fit(s, 40, 408, "d: mean TTFT, loaded minus recomputed, on hits with SSD chunks, 95 % interval. Bar: wholly below zero in both sessions = loading faster: Llama-3 CONFIRMS (T175); Llama-2 with few loads REFUTES (T180).",
         11, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(M3_CARDS):
         x0 = 40 + k * 404

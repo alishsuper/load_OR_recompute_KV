@@ -544,14 +544,15 @@ class Deck(unittest.TestCase):
     def test_slide_4_3_is_the_three_models_from_t175s_note(self):
         """10-18 23:14 (the user: "add the three-models slide after T175"): every cell of the three rows is T175's note's table; the
         verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
-        flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R)
+        flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R) + _source_text(f.T180R)    # 10-21 23:34: T180's row from its own note
         self.assertIn("slide 8 of 17", flat)
         for row in f.M3_ROWS:
-            if row[3][0] == "--":                                                   # 10-21: T180's row, results coming
-                self.assertIn("does the path flip? T180, runs Wed 10-21", flat); self.assertIn("same model, the drive nearly quiet", flat); continue    # 10-21: the row names its condition
-            for v in (row[0], row[2], row[3][0], row[3][1], row[3][2], row[4], row[5][0], row[5][1], row[6]):
+            for v in (row[0], row[2], row[3][0], row[3][1], row[4], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
-        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("CONFIRMS on Llama-3", flat)
+            self.assertIn(row[3][2].split(",")[0], note, row[3][2])                        # "10.2x, coin 0.1": the floor multiple is the note's
+        self.assertEqual(len(f.M3_ROWS), 4); self.assertEqual(f.M3_ROWS[3][6], "recompute, by 1.5-2.6 s")
+        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS (T175); Llama-2 with few loads REFUTES (T180)", flat)
+        self.assertIn("the drive is no quieter", flat)
         self.assertIn("Llama-2 and Llama-3 share the two GPUs", flat); self.assertIn("not a GPU-count effect", flat)
 
 
