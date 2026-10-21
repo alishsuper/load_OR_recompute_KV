@@ -1409,6 +1409,10 @@ def fig_25(out):
     cols = ((40, 156, "MODEL", ""), (160, 266, "LOAD", "requests offered"), (270, 416, "NEVER-LOAD", "LMCache, loading off"), (420, 566, "THE RULE", "ours"),
             (570, 756, "ALWAYS-LOAD", "LMCache as shipped"), (760, 1240, "VERDICT (REGISTERED)", ""))   # 10-20 (the user): say where LMCache as shipped is
     two_row_header(s, cols, 164 + (len(RULE_ROWS) - 1) * 36 + 14)
+    y_end = 164 + (len(RULE_ROWS) - 1) * 36 + 14
+    s.line(270, 106, 756, 106, GRID, 1.2)                                                   # 10-21 (the user): the unit spans the three value columns
+    for x in (264, 754):
+        s.line(x, 92, x, y_end, GRID, 2.4)
     for i, (model, load, nl, rule, shipped, verdict, task) in enumerate(RULE_ROWS):
         y = 164 + i * 36
         pending = nl == "--"
