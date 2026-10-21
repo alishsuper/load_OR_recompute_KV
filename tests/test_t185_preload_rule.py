@@ -1,6 +1,6 @@
 """T185 (10-21) -- the preload as the rule's choice, on Llama-3 and Qwen2.5. The runner is T177's verbatim but the named lines; the reader
 judges by two bars (the preload against the rule beside it; against the better fixed policy); the launcher waits for T184 and gates
-before four sessions; the registration precedes every arm; the session names are unused."""
+before four sessions; the registration precedes every arm; the registration precedes every arm (the launcher checks the names are unused at launch)."""
 import difflib
 import os
 import subprocess
@@ -53,7 +53,7 @@ class TheReader(unittest.TestCase):
         self.assertEqual((T.STATE, T.LETTER, tuple(k for k, _ in T.KINDS), T.BAND), ("s8b4", {"llama3": "t", "qwen": "q"}, ("n", "z", "a", "p"), 300.0))
         self.assertTrue(T.REGISTRATION.startswith("2026-10-21, before any arm ran"))
         out = []
-        d1, d2 = T.report(["lm_c0", "lm_d0"], "llama3", out=out.append)
+        d1, d2 = T.report(["lm_zx", "lm_zy"], "llama3", out=out.append)                 # prefixes no run banks: the PENDING path, before and after T185
         self.assertEqual((d1, d2), ([None, None], [None, None])); self.assertTrue(any("not banked" in l for l in out))
         self.assertTrue(any(l.startswith("VERDICT (1, llama3)") and l.endswith("PENDING") for l in out), out[-2:])
         self.assertEqual(T.T7.verdict([-400, -350], lambda d: d < -300, lambda d: d >= -300), "CONFIRMS")
@@ -70,7 +70,6 @@ class TheRegistrationAndTheLauncher(unittest.TestCase):
         self.assertIn("logs/T185_HOLD", t); self.assertIn("logs/T185_RESUME", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-            self.assertFalse(os.path.exists(os.path.join(REPO, a)), a)                     # the session names are unused
         self.assertIn("tools/t185_analysis.py --phase llama3 lm_c0 lm_d0", t); self.assertIn("tools/t185_analysis.py --phase qwen lm_e0 lm_f0", t)
         self.assertIn('echo "=== T185 FINISHED', t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)

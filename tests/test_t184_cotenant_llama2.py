@@ -1,6 +1,6 @@
 """T184 (10-21) -- another job writing to the same SSD, on Llama-2. The runner is T178's verbatim but the named lines; the reader judges by
 T167 / T177's two bars and reports T155b's d; the launcher waits for T182 and gates before two sessions; the registration precedes
-every arm; the session names are unused."""
+every arm; the registration precedes every arm (the launcher checks the names are unused at launch)."""
 import difflib
 import os
 import subprocess
@@ -53,7 +53,7 @@ class TheReader(unittest.TestCase):
         self.assertEqual(T.BESIDE, {"T168 (Qwen2.5)": (-1364, -1276), "T178 (Llama-3)": (-531, -543)})
         self.assertTrue(T.REGISTRATION.startswith("2026-10-21, before any arm ran"))
         out = []
-        d1, d2, dd = T.report(["lm_a0", "lm_b0"], out=out.append)
+        d1, d2, dd = T.report(["lm_zx", "lm_zy"], out=out.append)                        # prefixes no run banks: the PENDING path, before and after T184
         self.assertEqual((d1, d2, dd), ([None, None], [None, None], [None, None])); self.assertTrue(any("not banked" in l for l in out))
         self.assertTrue(any("VERDICT (1, Llama-2, another job on the SSD)" in l and l.endswith("PENDING") for l in out), out[-3:])
 
@@ -67,7 +67,6 @@ class TheRegistrationAndTheLauncher(unittest.TestCase):
         self.assertIn("for W in hiloc4800L; do", t); self.assertIn("logs/T184_HOLD", t); self.assertIn("logs/T184_RESUME", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-            self.assertFalse(os.path.exists(os.path.join(REPO, a)), a)                     # the session names are unused
         self.assertIn("tools/t184_analysis.py lm_a0 lm_b0", t); self.assertIn('echo "=== T184 FINISHED', t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
         n = _read(NOTE)

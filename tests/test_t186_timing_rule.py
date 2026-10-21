@@ -1,6 +1,6 @@
 """T186 (10-21) -- the rule with the timing choice, on three models. The runner is T185's verbatim but the named lines; the reader judges
 by two bars (the timed preload never hurts; one rule, the right timing on each model); the launcher waits for T185 and gates
-before six sessions; the registration precedes every arm; the session names are unused."""
+before six sessions; the registration precedes every arm; the registration precedes every arm (the launcher checks the names are unused at launch)."""
 import difflib
 import os
 import subprocess
@@ -54,10 +54,10 @@ class TheReader(unittest.TestCase):
                          ("s8b4", {"llama": "l", "llama3": "t", "qwen": "q"}, ("z", "p", "v"), 300.0, 0.25, 0.60))
         self.assertTrue(T.REGISTRATION.startswith("2026-10-21, before any arm ran"))
         out = []
-        d1, shares = T.report(["lm_g0", "lm_h0"], "llama", out=out.append)
+        d1, shares = T.report(["lm_zx", "lm_zy"], "llama", out=out.append)              # prefixes no run banks: the PENDING path, before and after T186
         self.assertEqual((d1, shares), ([None, None], [None, None])); self.assertTrue(any("not banked" in l for l in out))
         self.assertTrue(any(l.startswith("VERDICT (1, llama)") and l.endswith("PENDING") for l in out), out[-2:])
-        self.assertEqual(T.three_models({"llama": ["lm_g0", "lm_h0"], "llama3": ["lm_i0", "lm_j0"]}, out=out.append), "PENDING")
+        self.assertEqual(T.three_models({"llama": ["lm_zx", "lm_zy"], "llama3": ["lm_zv", "lm_zw"]}, out=out.append), "PENDING")
         c = T.counters("x pf_fit_checked=427 y pf_skip_no_fit=33 pf_skip_late=27 pf_skip_no_rate=0 pf_trimmed=65")
         self.assertAlmostEqual(c["share"], 1 - 60 / 427, places=6)
 
@@ -72,7 +72,6 @@ class TheRegistrationAndTheLauncher(unittest.TestCase):
         self.assertIn("logs/T186_HOLD", t); self.assertIn("logs/T186_RESUME", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-            self.assertFalse(os.path.exists(os.path.join(REPO, a)), a)                     # the session names are unused
         self.assertIn("tools/t186_analysis.py --three-models lm_g0 lm_h0 lm_i0 lm_j0 lm_k0 lm_l0", t); self.assertIn('echo "=== T186 FINISHED', t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
         n = _read(NOTE)

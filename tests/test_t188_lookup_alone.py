@@ -66,7 +66,6 @@ class TheRegistrationAndTheLauncher(unittest.TestCase):
         self.assertIn("RUNNER=scripts/t188_lookup_alone.sh", t); self.assertIn("logs/t188_launch.log", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-            self.assertFalse(os.path.exists(os.path.join(REPO, a)), a)                     # the session names are unused
         self.assertIn("tools/search_time_reading.py lm_m0qn_s1b4 lm_m0tn_s1b4", t); self.assertIn('echo "=== T188 FINISHED', t)
         self.assertNotIn("t186_analysis", t); self.assertNotIn("g0", t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)

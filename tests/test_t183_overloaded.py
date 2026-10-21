@@ -49,7 +49,7 @@ class TheReader(unittest.TestCase):
         self.assertEqual((T.STATE, T.LETTER, T.BUSY_BETTER, T.BAND), ("s32b4", {"llama": "l", "qwen": "q"}, {"llama": "never-load", "qwen": "as shipped"}, 300.0))
         self.assertTrue(T.REGISTRATION.startswith("2026-10-20, before any arm ran"))
         out = []
-        d1, d2, bs = T.report(["lm_d9", "lm_l9"], "llama", out=out.append)
+        d1, d2, bs = T.report(["lm_zx", "lm_zy"], "llama", out=out.append)              # prefixes no run banks: the PENDING path, before and after T183
         self.assertEqual((d1, d2, bs), ([None, None], [None, None], [None, None])); self.assertIn("not banked", out[2])
         self.assertEqual(T.T7.verdict([100, 200], lambda d: d <= 300, lambda d: d > 300), "CONFIRMS")
 
