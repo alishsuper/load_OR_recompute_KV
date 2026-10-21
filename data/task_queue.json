@@ -4218,8 +4218,8 @@
       "passes_if": "CONFIRMS if d (loaded - recomputed TTFT on SSD hits) lies wholly below zero in both sessions",
       "fails_if": "REFUTES if wholly above zero in both; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t180_launch.sh (after T179; gate) -> scripts/t180_few_loads.sh n9|o9; read: tools/t180_analysis.py lm_n9 lm_o9",
-      "start": "Wed 10-21 18:45",
-      "eta_end": "Wed 10-21 21:15",
+      "start": "Wed 10-21 19:50",
+      "eta_end": "Wed 10-21 22:20",
       "machine_hours": 2.5,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T183's FINISHED marker",
@@ -4241,10 +4241,10 @@
       "fails_if": "(1) / (2) REFUTE if >= -300 in both; INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t181_launch.sh (after T180; gate) -> scripts/t181_defer_pilot.sh llama p9|q9; read: tools/t181_analysis.py lm_p9 lm_q9",
       "start": "Tue 10-20 23:25",
-      "eta_end": "Wed 10-21 09:45",
+      "eta_end": "Wed 10-21 10:30",
       "machine_hours": 9.0,
       "work_hours": 2.0,
-      "status": "running: q9 lb now; lt ended by the gate 05:47; re-run after",
+      "status": "running: q9's lt re-run (gate 09:04); FINISHED about 10:30",
       "order": 2
     },
     {
@@ -4262,8 +4262,8 @@
       "passes_if": "(1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t182_launch.sh (after T181; gate) -> scripts/t182_trace_replay.sh qwen r9|s9; read: tools/t182_analysis.py lm_r9 lm_s9",
-      "start": "Wed 10-21 21:15",
-      "eta_end": "Thu 10-22 02:45",
+      "start": "Wed 10-21 22:20",
+      "eta_end": "Thu 10-22 03:50",
       "machine_hours": 5.5,
       "work_hours": 1.0,
       "status": "queued: launcher armed, waits for T180's FINISHED marker",
@@ -4288,8 +4288,30 @@
       "work_hours": 1.0,
       "status": "queued: registered; launcher armed at the merge, after T181",
       "order": 3,
-      "start": "Wed 10-21 09:45",
-      "eta_end": "Wed 10-21 18:45"
+      "start": "Wed 10-21 10:30",
+      "eta_end": "Wed 10-21 19:50"
+    },
+    {
+      "priority": "P1",
+      "risks": [
+        21
+      ],
+      "claims": [
+        "C10"
+      ],
+      "id": "T184",
+      "title": "ANOTHER JOB WRITING TO THE SAME SSD, ON LLAMA-2 (T168 / T178's design; slide 6's third model)",
+      "why": "Slide 6 shows Qwen2.5 (T168) and Llama-3 (T178) and the design was never run on Llama-2. The user, 10-21: 'do we need llama-2 results here?' -> T184 proposed -> 'sounds good'.",
+      "notes": "REGISTERED 10-21 (docs/notes/t184_cotenant_llama2_2026-10-21.md); after T182; expectation stated before the run: the rule TIES never-load (loading never pays on Llama-2 at the busy load, slide 4) and beats always-load while the other job writes.",
+      "passes_if": "(1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
+      "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t184_launch.sh (after T182; gate) -> scripts/t184_llama2_cotenant.sh llama a0|b0; read: tools/t184_analysis.py lm_a0 lm_b0",
+      "machine_hours": 6.0,
+      "work_hours": 1.0,
+      "status": "queued: registered; launcher armed at the merge, after T182",
+      "order": 6,
+      "start": "Thu 10-22 03:50",
+      "eta_end": "Thu 10-22 09:50"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
