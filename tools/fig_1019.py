@@ -2007,7 +2007,7 @@ def fig_33(out):
             y += 15 * len(ls) + 4
     for k, (name, text, c) in enumerate(TWO_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, 474, 392, 152, c, tint=0.06)
+        card(s, x0, 474, 392, 172, c, tint=0.06)
         fit(s, x0 + 18, 498, name, 13, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, 518, wrap(_resolve(text), 11, 360), size=11, lh=15, right=x0 + 384)
     takeaway(s, "One rule, two moments: start the load early where the measured wait and drive say it will finish; at admission, load the rest or recompute.")
