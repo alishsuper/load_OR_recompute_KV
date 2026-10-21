@@ -1,5 +1,5 @@
 """T188 (10-21) -- LMCache's own lookup at one in flight on Qwen2.5 and Llama-3 (slide 6's two dashes). The runner is T177's verbatim
-but the named lines; the launcher waits for T186 and gates before two sessions; the registration precedes every arm; the session
+but the named lines; the launcher waits for T189 (re-pointed from T186 on 10-21) and gates before two sessions; the registration precedes every arm; the session
 names are unused; the reader is the shipped searching-time reading."""
 import difflib
 import os
@@ -57,10 +57,10 @@ class TheReader(unittest.TestCase):
 
 
 class TheRegistrationAndTheLauncher(unittest.TestCase):
-    def test_after_t186_the_gate_then_two_sessions(self):
+    def test_after_t189_the_gate_then_two_sessions(self):
         t = _read(L)
-        self.assertIn('until grep -qE "=== T186 (FINISHED|NOT RUN)" logs/t186_launch.log', t); self.assertIn("waiting for T186's FINISHED marker", t)
-        self.assertLess(t.index("=== T186 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
+        self.assertIn('until grep -qE "=== T189 (FINISHED|NOT RUN)" logs/t189_launch.log', t); self.assertIn("waiting for T189's FINISHED marker", t)   # 10-21 22:00: re-pointed from T186
+        self.assertLess(t.index("=== T189 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
         self.assertIn('for SESSION in "qwen m0 forward" "llama3 m0 forward"; do', t); self.assertIn('bash "$RUNNER" "$PHASE" "$SFX" "$ORDER"', t)
         self.assertIn("for W in hiloc4800 hiloc4800T3L; do", t); self.assertIn("logs/T188_HOLD", t); self.assertIn("logs/T188_RESUME", t)
         self.assertIn("RUNNER=scripts/t188_lookup_alone.sh", t); self.assertIn("logs/t188_launch.log", t)
