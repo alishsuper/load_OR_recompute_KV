@@ -81,7 +81,7 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           25: ("25_the_rule_against_the_fixed_policies", "the rule against the fixed policies"),
           # 10-17 (T165's registration: "slide 12's footnote and a new slide"): the window on slide 12, measured -- a load started at
           # arrival still costs most of T_SSD at admission.
-          26: ("26_the_window_measured", "the window, measured"),
+          26: ("26_the_window_measured", "what the wait hides"),
           # 10-17 (slides per result; the user, 10-16: "re-run t155b on the fixed copy"): slide 22's comparison on loads that are right
           27: ("27_the_shared_drive", "the shared drive"),
           # 10-17 (slides per result; the user: "yeah go ahead", steps 1 and 2 of the waiting-queue plan): T171, T172 off-GPU.
@@ -140,6 +140,7 @@ T168R = RN + "t168_result_2026-10-17.md"                         # 10-17 08:22: 
 T175R = RN + "t175_result_2026-10-18.md"                          # 10-18 23:14: T175, the Llama-3 control (CONFIRMS)
 T174R = RN + "t174_result_2026-10-18.md"                          # 10-18: T174, Qwen2.5 SSD idle / light / B = 8 (per cell)
 T179R = RN + "t179_result_2026-10-20.md"                          # 10-20 23:22: T179, the waiting queue on Llama-3 (INCONCLUSIVE x2, the gate CLOSED)
+T181R = RN + "t181_result_2026-10-21.md"                          # 10-21 10:09: T181, the defer pilot on Llama-2, REFUTES both bars
 T176R = RN + "t176_result_2026-10-19.md"                          # 10-20 03:46: T176, Llama-3's five terms at every column (28 arms)
 Q41 = RN + "slide4_1_qwen_cells_2026-10-18.md"                       # 10-18: slide 4.1's cells, read and sourced
 A100N = "docs/notes/a100_twin_plan_2026-09-23.md"                    # the A100 pod: NFS home, no local disk
@@ -158,10 +159,11 @@ T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
 T180REG = "docs/notes/t180_few_loads_2026-10-19.md"                      # 10-19: T180 registered, Llama-2 with few loads sharing the drive (slide 4's "--" row)
 T181REG = "docs/notes/t181_defer_pilot_2026-10-19.md"                    # 10-19: T181 registered, the measured defer's pilot (the closing slide)
 T182REG = "docs/notes/t182_trace_replay_2026-10-20.md"
-T184REG = "docs/notes/t184_cotenant_llama2_2026-10-21.md"                 # 10-21: T184 registered, another job on the SSD, Llama-2 (slide 6's third block)                   # 10-20: T182 registered, the rule under the Mooncake trace (slide 5's "--" row)       # 10-20: T183 registered, the overloaded cells on Llama-2 and Qwen2.5 (slide 5's "--")                          # 10-20 20:00: T178, the shared drive on Llama-3 (CONFIRMS, 6 arms)                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
+T184REG = "docs/notes/t184_cotenant_llama2_2026-10-21.md"
+T185REG = "docs/notes/t185_preload_rule_2026-10-21.md"                   # 10-21: T185 registered, the preload as the rule's choice on Llama-3 and Qwen2.5, after T184                 # 10-21: T184 registered, another job on the SSD, Llama-2 (slide 6's third block)                   # 10-20: T182 registered, the rule under the Mooncake trace (slide 5's "--" row)       # 10-20: T183 registered, the overloaded cells on Llama-2 and Qwen2.5 (slide 5's "--")                          # 10-20 20:00: T178, the shared drive on Llama-3 (CONFIRMS, 6 arms)                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
 T118LR = RN + "t118_llama_2026-09-25.md"; T118QR = RN + "t118_qwen_2026-09-25.md"   # the earlier rule - shipped, LMCache's copy
 T146REG = "docs/notes/t146_never_load_beside_rule_2026-10-07.md"        # the registration: the loads, B, requests per arm, the threshold
-SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T179R, T17XR, T176R, T177R, T173R, T174R], "02_searching_time": [SEARCH, SEARCH3, FIVE, PERREQ, T174R, T173R, T167R, T176R, T175R, T177R],
+SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T179R, T17XR, T181R, T176R, T177R, T173R, T174R], "02_searching_time": [SEARCH, SEARCH3, FIVE, PERREQ, T174R, T173R, T167R, T176R, T175R, T177R],
            "03_prefetch_during_the_wait": [WAIT, PERREQ, T148R, SEARCH, T166R],
            "04_roofline": [F9.ROOF, F9.FIVE, F9.T147R, F9.T148R, T149R, T156R, T158R, T159R, DEC14, POOL14, T160REG, T160R, T164R, T166R, T173R],   # 10-13: T156 / T158; 10-14: T159, the decision, the merged cells, T160
            "05_p1_p2_the_experiments": [T146R, F9.T133, F9.T136, F9.T137],
@@ -183,7 +185,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T168REG, T168R, T155AR, T155BR, T178R, T184REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R],
-           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG],
+           "29_next_steps_and_questions": [T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG],
            "32_llama3": [T176R, T175R, F9.ROOF]}
@@ -202,15 +204,15 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-21", "5dd94f6c38"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", "bddafb8199"), 4: ("10-20", "878994df79"),
+UPDATED = {1: ("10-21", "2e451e13b7"), 2: ("10-20", "c63ac3baab"), 3: ("10-20", "bddafb8199"), 4: ("10-20", "878994df79"),
            5: ("10-20", "88ac0456c6"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-20", "4ff350800f"),
            12: ("10-17", "f3d509e8cd"), 13: ("10-13", "e622312c6d"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-13", "36fa89d244"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-20", "88264938bb"), 22: ("10-20", "777eb58a8a"), 23: ("10-17", "2cc010e461"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "3ec8cc0d6b"), 26: ("10-21", "63e0055ac9"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-20", "3941f79531"), 29: ("10-21", "9bd13cfb6d"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-21", "3ec8cc0d6b"), 26: ("10-21", "baf37491e4"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-20", "3941f79531"), 29: ("10-21", "6a2dcd1de2"), 30: ("10-20", "b835222966"), 31: ("10-21", "ba0c594acf"),
            32: ("10-20", "c4d2e99fe2")}
 THIS_WEEK = (25, 26, 27, 28, 29, 30, 31, 32)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -311,10 +313,12 @@ WAIT_NEXT = (("Preload in the wait, where loading pays", "Qwen2.5 and Llama-3 lo
               "exceeds their load (three in four busy, nearly all overloaded).", GREEN),
              ("Where recomputing pays, the wait buys little", "On Llama-2 the preloads queue on the drive, one at a time (slide §28): 44 % finish "
               "before admission, 22 % of the load is hidden, and a preload unfinished at admission costs 1.4x a plain load. Reordering "
-              "admissions by readiness has at most 484-518 ms of room (T171); the measured defer's pilot (T181) tests it today, slide §29.", RED),
-             ("What a decision in the wait must know", "The wait it will see, not today's: a preload shortens the waits it relies on (the equilibrium wait, "
-              "not today's). The drive's queue: the model max(0, T_SSD - W_q) treats each load as running alone during its wait and is optimistic on all "
-              "three models (slide §26). So the rule should price a preload as it prices a load at admission: from the measured rate and the bytes left.", BLUE))
+              "admissions by readiness has at most 484-518 ms of room (T171); the measured defer's pilot (T181) realized none of it: every "
+              "preload variant 0.12-0.41 s behind never-load (slide §29).", RED),
+             ("What a decision in the wait must know", "To start a preload at arrival, the rule must guess two things: how long this request "
+              "will wait, and whether the drive can finish the load in that time. Both move: preloads shorten the waits, and many preloads share "
+              "the drive. The formula (load time minus wait) was optimistic on all three models (slide §26). So the rule should measure, not "
+              "guess: the drive's rate and the bytes left, as it does at admission.", BLUE))
 WAIT_BLOCKS = (("Llama-2-7B", "512 KB per token", WAIT_ROWS), ("Qwen2.5-7B", "57 KB per token", WAIT_Q_ROWS), ("Llama-3-8B", "128 KB per token", WAIT_L3_ROWS))
 
 
@@ -341,9 +345,9 @@ def fig_01(out):
                 fit(s, x, y, v, 13, right=x + 200, fill=INK, weight=w)
             s.line(40, y + 10, 1240, y + 10, GRID, 1.0 if k == len(rows) - 1 else 0.5)
             i += 1
-    fit(s, 40, 486, "States: idle one in flight 15 s apart; light 8 s apart; busy up to 8 offered; overloaded up to 32 (B = 4).", 10, right=1240, fill=MUTED)
-    fit(s, 40, 500, "The hit's SSD load at the state: Llama-2 2.14 / 4.36 / 4.44 s (light / busy / overloaded), Llama-3 0.22 / 0.45 / 0.41 s, Qwen2.5 0.07 s; the CPU-to-GPU hop 0.047 / 0.045 / 0.02 s.", 10, right=1240, fill=MUTED)
-    fit(s, 40, 514, "* Qwen2.5's hit load sits below the histogram's first edge (0.3 s): the column is the share waiting longer than 0.3 s.", 10, right=1240, fill=MUTED)
+    fit(s, 40, 486, "The load states: idle = one request at a time, 15 s apart; light = one at a time, 8 s apart; busy = up to 8 requests offered at once; overloaded = up to 32 (the GPU batch is 4 in all).", 10, right=1240, fill=MUTED)
+    fit(s, 40, 500, "The last column compares each request's wait with the time its hit takes to load from the SSD at that state: Llama-2 2.14 s (light), 4.36 s (busy), 4.44 s (overloaded); Llama-3 0.22 / 0.45 / 0.41 s; Qwen2.5 0.07 s.", 10, right=1240, fill=MUTED)
+    fit(s, 40, 514, "* Qwen2.5's load (0.07 s) is shorter than the histogram's first bucket (0.3 s), so its column shows the share of requests waiting longer than 0.3 s.", 10, right=1240, fill=MUTED)
     fit(s, 40, 532, "What the wait can buy, on the data so far:", 12, right=1240, fill=INK, weight="bold")   # 10-21 (the user): the direction
     for k, (name, text, c) in enumerate(WAIT_NEXT):
         x0 = 40 + k * 404
@@ -1426,14 +1430,14 @@ def fig_25(out):
 # 10-21 (the user: "why do we have two columns for each model? ... just use direct measurement data"): one column per model, each cell
 # the MEAN of the two sessions, measured quantities only; the notes carry the per-session values beside each mean ("Two-session
 # means for slide 8" in results/notes/t165_result_2026-10-17.md, t169_result_2026-10-17.md, t179_result_2026-10-20.md).
-W8_ROWS = (("SSD load at admission, no preload", "us per hit token, mean / P90", "627 / 1,429", "21 / 24", "93 / 164"),
-           ("left at admission, preload at arrival", "us per hit token, mean / P90", "494 / 1,397", "9 / 21", "25 / 68"),
+W8_ROWS = (("SSD load if started at admission", "us per hit token, mean / P90", "627 / 1,429", "21 / 24", "93 / 164"),
+           ("SSD load left if started at arrival", "us per hit token, mean / P90", "494 / 1,397", "9 / 21", "25 / 68"),
            ("share of the load hidden by the wait", "1 - left / whole", "22 %", "55 %", "74 %"),
-           ("hits wholly in CPU memory at admission", "preload at arrival, share of hits", "44 %", "78 %", "77 %"),
-           ("wait in line before admission", "ms, mean / P90", "7,314 / 15,133", "2,355 / 4,449", "2,536 / 4,645"),
-           ("mean TTFT, no preload", "seconds", "10.88", "3.78", "4.80"),
-           ("mean TTFT, preload at arrival", "seconds", "9.79", "3.69", "4.03"))
-T165_CARDS = (("Llama-2: the window closes", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: "
+           ("hits fully loaded before admission", "started at arrival, share of hits", "44 %", "78 %", "77 %"),
+           ("wait before admission", "ms, mean / P90", "7,314 / 15,133", "2,355 / 4,449", "2,536 / 4,645"),
+           ("mean TTFT, load at admission", "seconds", "10.88", "3.78", "4.80"),
+           ("mean TTFT, load started at arrival", "seconds", "9.79", "3.69", "4.03"))
+T165_CARDS = (("Llama-2: the wait hides a fifth", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: "
                "a load does not run alone during its wait (slide §4: the SSD load 8.0x its floor at the busy load). Only 44 % of the "
                "prefetched hits were wholly in CPU memory at admission; the requests still saw 78 % of the load. The preload cut the "
                "mean TTFT from 10.88 to 9.79 s.", RED),
@@ -1449,8 +1453,8 @@ def fig_26(out):
     s = Svg("Slide §26: the window on slide §12, measured on three models (T165 Llama-2, T169 Qwen2.5, T179 Llama-3) -- a load started "
             "when the request arrives still costs 77-80 % of the whole load at admission on Llama-2, about half on Qwen2.5 and a quarter "
             "on Llama-3; the model's max(0, T_SSD - W_q) is optimistic on all three")
-    shead(s, 26, "The window, measured on three models: a fifth hidden, a half, three quarters",
-          "T165 (Llama-2), T169 (Qwen2.5), T179 (Llama-3). Busy load, B = 4, every hit loaded, the page cache evicted; per request joined by id.")
+    shead(s, 26, "What the wait hides of a load: a fifth, a half, three quarters, by model",
+          "Llama-2 a fifth, Qwen2.5 half, Llama-3 three quarters. Every hit loaded; the only difference: the load starts at admission or at arrival, in the wait.")
     cols = ((40, 326, "WHAT", ""), (330, 526, "UNIT", ""), (530, 766, "LLAMA-2", "T165, two sessions' mean"),
             (770, 1006, "QWEN2.5", "T169, two sessions' mean"), (1010, 1240, "LLAMA-3", "T179, two sessions' mean"))   # 10-21: one column per model
     two_row_header(s, cols, 160 + (len(W8_ROWS) - 1) * 30 + 11)
@@ -1632,27 +1636,29 @@ def fig_28(out):
 # A draft for the user's review (10-17); rewritten 10-19 (the user: "don't need to leave any questions before the meeting. only ...
 # additional infra or something like that which we can't resolve by ourselves"): the next runs are decided and queued; the one ask
 # is hardware. Attribution: only "use the waiting queue to preload" is Prof. Du's (10-09); the defer decision is our extension.
-T170_STATUS = "built and smoke-tested; its pilot (T181) runs this week beside SGLang's two stop policies"   # 10-19
+T170_STATUS = "built and smoke-tested; its pilot (T181) ran 10-21 beside SGLang's two stop policies: no gain on Llama-2"   # 10-21
 CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hit, ties the better fixed policy on "
                 "each model and beats the other by about three seconds a request (slide §25). On a shared drive it beats both, by about "
                 "1.3 s and 6.5 s a request (slide §27). Three models by one method (slide §31): on the same two GPUs the faster path flips "
                 "with the KV bytes per token, Llama-2 recomputing where Llama-3 and Qwen2.5 load. Every cell of the five-term tables is "
                 "measured (slide §4 and the ones after it).", GREEN),
-               ("What runs next: decided, this week", "Your suggestion: use the waiting queue to preload. Our extension: a third choice "
-                "at admission, defer the request while its preload finishes, decided from the preload's measured rate and the bytes left. "
-                "T170: " + T170_STATUS + " (SGLang defers on a fixed timeout, 2 s + 0.1 s per 1,024 tokens; ours reads the drive). Also this "
-                "week, landed: Llama-3 against both fixed policies, busy and overloaded (T177, slide §25) and on a shared drive (T178, "
-                "slide §27); its waiting queue (T179, slides §26 and §28). In the queue: the table below.", BLUE),
+               ("What ran, what runs next", "Your suggestion: use the waiting queue to preload. Our extension: a third choice at admission, "
+                "defer the request while its preload finishes, decided from the preload's measured rate and the bytes left. T170: " + T170_STATUS
+                + " (SGLang defers on a fixed timeout, 2 s + 0.1 s per 1,024 tokens; ours reads the drive). The pilot's result is below: on "
+                "Llama-2 every preload variant stays behind never-load, so the defer is closed there. Next, where loading pays: the preload "
+                "as the rule's choice on Llama-3 and Qwen2.5 (T185). The queue, in order: the table below.", BLUE),
                ("What we need: hardware beyond this box", ("The tier drive is a consumer NVMe past its rated wear, and the A100 pod has "
                 "no local disk, so the drive-tier experiments cannot be replicated on datacenter hardware.",
                 "A server with a datacenter NVMe, or a GPU with direct storage access, would show the decision moving with the hardware: "
                 "the SSD load would approach its floor and the crossing would move. Everything else is decided and runs here."), AMBER))
 # 10-21 (the user: "add those experiments into the current slide but just say the results are coming"): the queue, in order.
-QUEUE_COMING = (("T181", "the measured defer's pilot, Llama-2 busy", "10", "Wed 10-21"),
-                ("T183", "the rule, overloaded load, Llama-2 + Qwen2.5", "5", "Wed 10-21"),
+# 10-21 10:09: T181's result (results/notes/t181_result_2026-10-21.md), the mean of sessions p9 and q9, seconds; against never-load.
+T181_ROWS = (("7.67", "best"), ("7.85", "+0.18"), ("7.85", "+0.18"), ("7.94", "+0.27"), ("7.83", "+0.16"))
+QUEUE_COMING = (("T183", "the rule, overloaded load, Llama-2 + Qwen2.5", "5", "Wed 10-21"),
                 ("T180", "Llama-2, few loads on the drive (coin 0.1)", "4", "Wed 10-21"),
                 ("T182", "the rule on the Mooncake trace, Qwen2.5", "5", "Thu 10-22"),
-                ("T184", "another job on the SSD, Llama-2", "6", "Thu 10-22"))
+                ("T184", "another job on the SSD, Llama-2", "6", "Thu 10-22"),
+                ("T185", "the preload as the rule's choice, Llama-3 + Qwen2.5", "5", "Thu-Fri"))
 T170_ARMS = ("never-load", "preload alone", "preload + stop at admission (SGLang best_effort)",
              "preload + fixed timeout (SGLang's default)", "preload + measured defer (ours)")
 
@@ -1671,12 +1677,19 @@ def fig_29(out):
             lines = wrap(_resolve(t), 12, 356)
             para(s, x0 + 18, y, lines, size=12, lh=19, right=x0 + 384)
             y += 19 * len(lines) + 14
-    label(s, 40, 448, "T181, THE DEFER PILOT: FIVE ARMS, TWO SESSIONS", MUTED, size=10, right=640)
+    label(s, 40, 448, "T181, THE DEFER PILOT ON LLAMA-2: MEAN TTFT, S", MUTED, size=10, right=640)   # 10-21: the result
     label(s, 680, 448, "RESULTS COMING: THE QUEUE, IN ORDER", MUTED, size=10, right=1240)   # 10-21 (the user): the queue on the slides
     s.line(40, 458, 1240, 458, GRID, 1)
-    for i, arm in enumerate(T170_ARMS):
-        y = 484 + i * 26
-        fit(s, 40, y, arm, 13, right=640, fill=INK, weight="bold" if arm.endswith("(ours)") else None)
+    for x, name, r in ((40, "ARM", 416), (420, "MEAN, S", 496), (500, "VS NEVER-LOAD", 640)):
+        label(s, x, 478, name, MUTED, size=9, right=r)
+    col_lines(s, [40, 420, 500], 468, 484 + (len(T181_ROWS) - 1) * 24 + 8)
+    for i, (arm, mean, vs) in enumerate(zip(T170_ARMS, *zip(*T181_ROWS))):
+        y = 500 + i * 24
+        fit(s, 40, y, arm, 12, right=416, fill=INK, weight="bold" if arm.endswith("(ours)") else None)
+        fit(s, 420, y, mean, 12, right=496, fill=INK, weight="bold")
+        fit(s, 500, y, vs, 11, right=640, fill=RED if vs.startswith("+") else INK)
+        s.line(40, y + 8, 640, y + 8, GRID, 0.6)
+    fit(s, 40, 500 + len(T181_ROWS) * 24 + 4, "REFUTES both bars (the defer 0.3 s ahead of never-load; of the fixed timeout): T181, 10-21.", 10, right=640, fill=INK, weight="bold")
     for x, name in ((680, "TASK"), (750, "WHAT"), (1070, "SLIDE"), (1140, "WHEN")):
         label(s, x, 478, name, MUTED, size=9, right=x + 160)
     col_lines(s, [680, 750, 1070, 1140], 468, 484 + (len(QUEUE_COMING) - 1) * 24 + 8)
@@ -1685,7 +1698,7 @@ def fig_29(out):
         fit(s, 680, y, task, 12, right=746, fill=INK, weight="bold"); fit(s, 750, y, what, 11, right=1066, fill=INK)
         fit(s, 1070, y, slide, 12, right=1136, fill=INK); fit(s, 1140, y, when, 11, right=1240, fill=MUTED)
         s.line(680, y + 8, 1240, y + 8, GRID, 0.6)
-    takeaway(s, "The rule holds on three models; the defer pilot and the Llama-3 runs land this week. Our one ask: hardware beyond this box.")
+    takeaway(s, "The rule holds on three models; the defer on Llama-2 gives no gain; the preload where loading pays is next. Our one ask: hardware beyond this box.")
     write(s, out)
 
 
