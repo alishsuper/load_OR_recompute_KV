@@ -4312,6 +4312,28 @@
       "order": 6,
       "start": "Thu 10-22 03:50",
       "eta_end": "Thu 10-22 09:50"
+    },
+    {
+      "priority": "P1",
+      "risks": [
+        21
+      ],
+      "claims": [
+        "C10"
+      ],
+      "id": "T185",
+      "title": "THE PRELOAD AS THE RULE'S CHOICE, ON LLAMA-3 AND QWEN2.5 (never-load / the rule / as shipped / the rule + preload at arrival; slide 5's next column)",
+      "why": "On Llama-2 the preload lost three times (T150, T152, T154) and the defer did not recover it (T181); on Llama-3 and Qwen2.5 loading is the better path and the wait hides most of a load (T179, T169). T179's hint: 4.03 s against 4.62 / 4.67 s on Llama-3. The user, 10-21: 'ok, register T185 after T184'.",
+      "notes": "REGISTERED 10-21 (docs/notes/t185_preload_rule_2026-10-21.md); after T184; four arms per session so the preload is compared with the rule beside it; expectation stated before the run: Llama-3 CONFIRMS both, Qwen2.5 REFUTES both (its load is under the bar).",
+      "passes_if": "per model: (1) the rule + preload - the rule < -300 ms in both sessions; (2) the rule + preload - the better fixed policy < -300 ms in both",
+      "fails_if": "(1) REFUTES if >= -300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t185_launch.sh (after T184; gate) -> scripts/t185_preload_rule.sh llama3 c0|d0, qwen e0|f0; read: tools/t185_analysis.py --phase llama3 lm_c0 lm_d0; --phase qwen lm_e0 lm_f0",
+      "machine_hours": 14.0,
+      "work_hours": 1.5,
+      "status": "queued: registered; launcher armed at the merge, after T184",
+      "order": 7,
+      "start": "Thu 10-22 09:50",
+      "eta_end": "Fri 10-23 00:00"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
