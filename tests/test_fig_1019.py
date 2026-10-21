@@ -124,17 +124,19 @@ class Deck(unittest.TestCase):
         self.assertIn("milliseconds per request against seconds per hit", flat)
         self.assertIn("proposition 2", flat)
 
-    def test_the_prefetch_slide_is_a_design_and_claims_no_result(self):
+    def test_the_third_choice_slide_is_the_design_with_what_it_gave(self):
+        """10-21 (the user): back in the main deck as slide 8 -- the design of the third choice, what it gave on three models, what runs next."""
         flat = self.flat[f.SLIDES[3][0]]
         for card in ("When", "What moves, where", "The budget", "The feedback"):
             self.assertIn(card, flat)
         for step in ("arrival", "waiting queue", "admission", "prefill"):
             self.assertIn(step, flat)
         self.assertIn("into CPU memory", flat); self.assertIn("the GPU holds nothing early", flat)
-        self.assertIn("THE PILOT", flat)
+        self.assertIn("WHAT IT GAVE, MEASURED", flat); self.assertIn("WHAT RUNS NEXT", flat); self.assertIn("THE THIRD CHOICE", flat)
         for claim in ("CONFIRMS", "REFUTES", "confirmed", "the pilot shows", "the pilot found"):
             self.assertNotIn(claim, flat)
-        self.assertIn("what one load costs the others", flat)                   # T92's question is the budget
+        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "T185 (Thu 10-22)", "T186 (Fri 10-23)", "slide 8 of 12"):
+            self.assertIn(sv, flat, sv)
 
     def test_the_roofline_slide_carries_a_value_in_every_measured_cell_and_never_the_word_reported(self):
         """10-09 11:35 (the user): every cell a value; 'reported' is out. 10-10 20:00: T149's two Llama-2 sessions fill every cell of
@@ -277,16 +279,17 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[12][0]]
         for sv in ("in line before admission: W_q", "both paths pay it, so it cancels in the choice", "a load started at arrival runs here:",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
-                   "W_q: the wait in line before admission", "the tier's state on the load path; the model takes the line as a window"):
+                   "W_q: the wait in line before admission", "the tier's state on the load path; the model takes the wait as a window, measured on slide"):
             self.assertIn(sv, flat, sv)
         for a_ in f.MODEL_ASSUMPTIONS:
-            self.assertIn(a_, flat)
+            self.assertIn(f._resolve(a_), flat)                                   # 10-21: the third assumption names slide 10
         self.assertEqual(len(f.MODEL_ASSUMPTIONS), 5)
         self.assertNotIn("so the two paths add rather than overlap", flat, "the third assumption is the window rule now")
         self.assertNotIn("Measured since", flat, "10-17 (the user): slide 12 stays pure modelling")
         self.assertNotIn("t_block", flat, "T_GPU is the 10-09 form")
-        body = flat.replace(re.sub(r"\s+", " ", f.header_line(12)), "")
+        body = re.sub(r"slide \d+", "", flat.replace(re.sub(r"\s+", " ", f.header_line(12)), ""))   # 10-21: the slide reference is the only number
         self.assertEqual([t for t in (x.rstrip(",") for x in NUMBER.findall(body)) if t not in AXIS_TICKS], [], "a schematic slide: no measured number")
+        self.assertIn("measured optimistic on all three models", flat)             # 10-21: the window's measurement is named, not shown
 
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
         """The hit's SSD load per state and the CPU-to-GPU hop are the per-request note's numbers (10-08/10-09)."""
@@ -443,11 +446,13 @@ class Deck(unittest.TestCase):
         # 10-19 19:00 (the user: "slide 1 doesn't really benefit to our novelty" -> "move it to the appendix"): the copy fix is A1, provenance
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
         # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
-        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 27, 1, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [2, 3]); self.assertEqual(len(f.APPENDIX), 22)
+        # 10-21 (the user): the third choice (3) and the model (12) back in the main deck as 8 and 9; main is twelve, the appendix twenty
+        self.assertEqual(f.MAIN, [4, 30, 32, 31, 25, 27, 1, 3, 12, 26, 28, 29]); self.assertEqual(f.APPENDIX[:2], [2, 5]); self.assertEqual(len(f.APPENDIX), 20)
         self.assertEqual(f.APPENDIX[-1], 24)                                             # 10-20 (the user): the copy-fix slide last in the appendix
-        self.assertEqual((f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[1], f.POS[26], f.POS[29], f.POS[2], f.POS[23], f.POS[24]), ("1", "2", "3", "4", "7", "8", "10", "A1", "A21", "A22"))
+        self.assertEqual((f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[1], f.POS[3], f.POS[12], f.POS[26], f.POS[29], f.POS[2], f.POS[23], f.POS[24]),
+                         ("1", "2", "3", "4", "7", "8", "9", "10", "12", "A1", "A19", "A20"))
         self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0]), ("07_the_waiting_queue", "02_qwen", "03_llama3", "04_three_models", "A01_searching_time"))
-        self.assertIn("slide 7 of 10", self.flat[f.SLIDES[1][0]]); self.assertIn("appendix A1 of A22", self.flat[f.SLIDES[2][0]]); self.assertIn("slide 1 of 10", self.flat[f.SLIDES[4][0]])
+        self.assertIn("slide 7 of 12", self.flat[f.SLIDES[1][0]]); self.assertIn("appendix A1 of A20", self.flat[f.SLIDES[2][0]]); self.assertIn("slide 1 of 12", self.flat[f.SLIDES[4][0]])
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -455,7 +460,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
-        self.assertEqual(f.THIS_WEEK, (25, 26, 27, 28, 29, 30, 31, 32))    # 10-20: + A3 (T176); the copy-fix slide retired
+        self.assertEqual(f.THIS_WEEK, (3, 12, 25, 26, 27, 28, 29, 30, 31, 32))    # 10-21: the third choice (3) and the model (12) back in main
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-21 (the user): one row per model, the mean of the two sessions, each value in its note's "Two-session means for slide 9"
@@ -482,7 +487,7 @@ class Deck(unittest.TestCase):
     def test_slide_a3_carries_llama3s_five_terms_every_cell_measured(self):
         """10-20 03:46: T176 complete (28 arms) -- Llama-3's five terms at every column (results/notes/t176_result_2026-10-19.md)."""
         flat = self.flat[f.SLIDES[32][0]]
-        self.assertIn("slide 3 of 10", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-20", flat)
+        self.assertIn("slide 3 of 12", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-20", flat)
         for sv in ("151.1", "112.2 + 38.9", "21.5", "4.87", "0.07 + 6.4", "213.3 / 220.0", "1.4x · max 223.0", "68.1 / 148.7", "3.2x · max 199.9",
                    "71.9 / 152.1", "3.3x · max 194.8", "6.72 / 6.75", "1.4x · max 10.20", "\u2264 6.47", "saves 241-242 (T176)", "6 [-1, 13]",
                    "4 [-3, 11]", "72 [66, 78]", "saves 247-260 (T176)", "6.04 / 9.04", "max 21.68", "3 to 7x cheaper", "2.2x at B = 8"):
@@ -513,7 +518,7 @@ class Deck(unittest.TestCase):
         """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;
         the SSD load at one in flight and at B = 8 read "not measured" until T174 measured them (10-18)."""
         flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
-        self.assertIn("slide 2 of 10", flat)
+        self.assertIn("slide 2 of 12", flat)
         for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
                     "**260.4 / 309.0 max 350.0** (5989)", "**1.79 / 2.12 max 2.53** (182)", "**1.78 / 2.08 max 2.31** (182)",
                     "**3.36 / 4.67 max 10.62** (1308)"):
@@ -534,7 +539,7 @@ class Deck(unittest.TestCase):
         """10-18 23:14 (the user: "add the three-models slide after T175"): every cell of the three rows is T175's note's table; the
         verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
         flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R)
-        self.assertIn("slide 4 of 10", flat)
+        self.assertIn("slide 4 of 12", flat)
         for row in f.M3_ROWS:
             if row[3][0] == "--":                                                   # 10-21: T180's row, results coming
                 self.assertIn("T180, runs Wed 10-21", flat); continue
