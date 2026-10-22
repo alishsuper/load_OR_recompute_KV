@@ -230,7 +230,7 @@ UPDATED = {1: ("10-21", "aafb2a6c69"), 2: ("10-21", "5107901d12"), 3: ("10-21", 
            21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "54db1bd0b6"), 26: ("10-21", "9782437002"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-22", "5c00830432"), 30: ("10-21", "d66d89b734"), 31: ("10-22", "7740e3030e"),
-           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-22", "068b0a55ac"), 36: ("10-22", "890b328ea2"), 37: ("10-21", "c9f20a8875"), 38: ("10-21", "1a00b79e2b")}
+           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-22", "068b0a55ac"), 36: ("10-22", "f26c6e1c35"), 37: ("10-21", "c9f20a8875"), 38: ("10-21", "1a00b79e2b")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2172,15 +2172,15 @@ def _part_visual_1(s, x0, y0):
         fit(s, x0 + 404, yy + 13, sub, 10, right=x0 + 684, fill=MUTED)
     fit(s, x0 + 392, y0 + 166, "the cheaper path per hit: no fixed threshold, no model name", 10, right=x0 + 700, fill=MUTED)
     label(s, x0 + 720, y0 + 6, "THE MEASURED STATE, AND WHAT IT CHOSE", MUTED, size=9, right=x0 + 1100)
-    for k, (state, what, c, where) in enumerate((("SSD load 688, recompute 275 us per token", "recompute", BLUE, "measured on Llama-2, busy load"),
-                                                 ("SSD load 68, recompute 262", "load", RED, "Llama-3, busy load"),
-                                                 ("SSD load 21, recompute 258", "load", RED, "Qwen2.5, busy load"),
-                                                 ("SSD load 231, recompute 222", "near tie", SLATE, "Llama-2, one in flight"))):
+    for k, (state, what, c, where) in enumerate((("load costs more than recompute", "recompute", BLUE, "measured on Llama-2, busy load"),
+                                                 ("load costs a fraction of recompute", "load", RED, "Llama-3, busy load"),
+                                                 ("load costs a fraction of recompute", "load", RED, "Qwen2.5, busy load"),
+                                                 ("load costs about what recompute costs", "near tie", SLATE, "Llama-2, one in flight"))):
         y = y0 + 26 + k * 44
         rrect(s, x0 + 720, y, 330, 36, _blend(c, 0.08), stroke=c, sw=1.2, rx=6)
-        fit(s, x0 + 730, y + 16, state, 11, right=x0 + 960, fill=INK)
-        fit(s, x0 + 730, y + 30, where, 9, right=x0 + 960, fill=MUTED)
-        fit(s, x0 + 1040, y + 23, what, 11, left=x0 + 962, anchor="end", fill=c, weight="bold")
+        fit(s, x0 + 730, y + 16, state, 11, right=x0 + 975, fill=INK)
+        fit(s, x0 + 730, y + 30, where, 9, right=x0 + 975, fill=MUTED)
+        fit(s, x0 + 1040, y + 23, what, 11, left=x0 + 978, anchor="end", fill=c, weight="bold")
     fit(s, x0 + 720, y0 + 210, "The model is never an input:", 10, right=x0 + 1100, fill=MUTED)
     fit(s, x0 + 720, y0 + 224, "only the bytes its KV puts on the drive reach the rule.", 10, right=x0 + 1100, fill=MUTED)
 
