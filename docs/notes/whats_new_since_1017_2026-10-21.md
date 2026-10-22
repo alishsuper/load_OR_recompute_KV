@@ -1,20 +1,21 @@
 # What is new since 10-17 -- a digest for the report (written Wed 2026-10-21 01:00; refreshed 16:30 with T181, T183's Llama-2 half and the 13-slide deck)
 
-Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, 18 main slides and 21 appendix slides, every slide
+Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, 19 main slides and 21 appendix slides, every slide
 dated; `tools/fig_1019.py` draws it, `slides/10262026/render.sh` renders svg, png and the pptx). The notes named here are the
 sources of every number; each slide's SOURCES list in `tools/fig_1019.py` names them too.
 
-## The deck as it stands (18 main slides, 21 appendix; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments)
+## The deck as it stands (19 main slides, 21 appendix; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments)
 
-1. The model: two paths to the first token, one choice, the wait as a window. 2. Where and when the rule decides: two lanes (vLLM's
-scheduler, the GPU workers with LMCache), the request's path, two decision diamonds, the data feeding each drawn from where it is
-measured. 3. What is new, and the experiment that shows it: one rule in three parts, prose. 4. Part 1: the rule reads the state at
-the hit and decides per hit -- then 5-7 the five terms on each model (Llama-2, Qwen2.5, Llama-3), 8 three models, two paths (the
-flip with the KV bytes per token; T180's row measured: no flip from fewer loads), 9 time to first token: the rule against LMCache as shipped and never-load on
-three models, in seconds (T183's two overloaded rows and T182's trace row measured; T190's two trace rows coming), 10 the searching time
-(T188 fills its two dashes). 11. Part 2: when the state changes under the rule, the rule follows -- then 12 another job writes to the
-same SSD (Llama-2 coming, T184). 13. Part 3: the wait is a window; the rule uses it where loading pays -- then 14 the waiting queue
-per request, 15 the window measured on three models, 16 the wait used by the rule (T185 / T186's cells, placeholders until they bank), 17 why the wait hides what it hides. 18. Where we stand: T181's result table,
+1. The problem: a cached hit can be loaded or recomputed and today's systems fix the answer (LMCache as shipped, Mooncake, MTDS,
+SGLang HiCache). 2. What is new, and the experiment that shows it: one rule in three parts, prose. 3. Where and when the rule
+decides: two lanes, the request's path, two decision diamonds, the data feeding each. 4. The model: two paths to the first token,
+one choice, the wait as a window. 5. Part 1: the rule reads the state at
+the hit and decides per hit -- then 6-8 the five terms on each model (Llama-2, Qwen2.5, Llama-3), 9 three models, two paths (the
+flip with the KV bytes per token; T180's row measured: no flip from fewer loads), 10 time to first token: the rule against LMCache as shipped and never-load on
+three models, in seconds (T183's two overloaded rows and T182's trace row measured; T190's two trace rows coming), 11 the searching time
+(T188 fills its two dashes). 12. Part 2: when the state changes under the rule, the rule follows -- then 13 another job writes to the
+same SSD (Llama-2 coming, T184). 14. Part 3: the wait is a window; the rule uses it where loading pays -- then 15 the waiting queue
+per request, 16 the window measured on three models, 17 the wait used by the rule (T185 / T186's cells, placeholders until they bank), 18 why the wait hides what it hides. 19. Where we stand: T181's result table,
 the queue to T188, the hardware ask. Appendix: A1 the third-choice design, A2 the two decisions in words, A3-A9 the proposition
 slides (pre-copy-fix numbers; backup), A10-A12 the prefetch pilots (backup), ..., A21 the copy fix.
 

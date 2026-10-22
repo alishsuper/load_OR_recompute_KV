@@ -101,7 +101,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           36: ("36_part_1", "part 1 of what is new"),
           37: ("37_part_2", "part 2 of what is new"),
           38: ("38_part_3", "part 3 of what is new"),
-          39: ("39_the_wait_used", "the wait, used by the rule")}
+          39: ("39_the_wait_used", "the wait, used by the rule"),
+          40: ("40_the_problem", "the problem")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -152,7 +153,11 @@ T176R = RN + "t176_result_2026-10-19.md"                          # 10-20 03:46:
 Q41 = RN + "slide4_1_qwen_cells_2026-10-18.md"                       # 10-18: slide 4.1's cells, read and sourced
 A100N = "docs/notes/a100_twin_plan_2026-09-23.md"                    # the A100 pod: NFS home, no local disk
 T170SR = RN + "t170_smoke_result_2026-10-18.md"                   # 10-18 08:09: T170's smoke (the defer works; the reader flagged log noise)
-HICACHE = "docs/analysis/reference_notes/sglang-hicache.md"         # SGLang HiCache's prefetch stop policies, read at source (09-22)
+HICACHE = "docs/analysis/reference_notes/sglang-hicache.md"
+RELATED = "docs/analysis/RELATED_WORK.md"                                  # 10-22: the problem slide: the related-work map (read at source)
+LMCACHEN = "docs/analysis/reference_notes/lmcache-paper-2510.09665.md"      # LMCache's own paper: "should be adaptive", the crossover, the static knob
+MOONCAKEN = "docs/analysis/reference_notes/mooncake-fast25-qin.md"          # Mooncake FAST'25: Algorithm 1 from estimates, over DRAM
+MTDSN = "docs/analysis/reference_notes/mtds-s40747-2026.md"                  # MTDS: nominal bandwidth, then measured latencies         # SGLang HiCache's prefetch stop policies, read at source (09-22)
 T155BR = RN + "t155b_result_2026-10-13.md"
 T161AR = RN + "t161a_copy_probe_2026-10-15.md"                  # 10-15: T161 step a, the copy probe (and its HND addendum)
 T162R = RN + "t162_result_2026-10-15.md"                        # 10-15: T162, the answer check (BROKEN on both models)
@@ -207,11 +212,12 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "34_the_two_decisions_in_words": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "35_what_is_new": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "37_part_2": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "38_part_3": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
-           "39_the_wait_used": [T185REG, T186REG, T165R, T169R, T179R, T181R, T154R, T150R]}
+           "39_the_wait_used": [T185REG, T186REG, T165R, T169R, T179R, T181R, T154R, T150R],
+           "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [12, 33, 35, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [40, 35, 33, 12, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -223,17 +229,17 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-22", "34e8260ea2"), 2: ("10-21", "5107901d12"), 3: ("10-21", "6cf88966d0"), 4: ("10-21", "1e6ac92752"),
-           5: ("10-21", "ad563dbba1"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-21", "49084a5705"),
-           12: ("10-21", "67baa1fdfd"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+UPDATED = {1: ("10-22", "ad2d522912"), 2: ("10-21", "5107901d12"), 3: ("10-22", "b7377a3f23"), 4: ("10-22", "14e6b7d8d7"),
+           5: ("10-22", "c8112765e8"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "a26aed5980"),
+           12: ("10-22", "ce81d6ca84"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "54db1bd0b6"), 26: ("10-21", "9782437002"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-22", "daf2c95f3e"), 29: ("10-22", "5c00830432"), 30: ("10-21", "d66d89b734"), 31: ("10-22", "7740e3030e"),
-           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-22", "030ad5c92a"), 36: ("10-22", "25e4f143ac"), 37: ("10-21", "c9f20a8875"), 38: ("10-22", "d232654dd8"), 39: ("10-22", "63e946a5c4")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "89a4074a96"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-22", "2ab0f0bb7a"), 29: ("10-22", "ddda19dcef"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "852b73a2ff"),
+           32: ("10-22", "44ccf4787a"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "96dc058c8f"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "96c7c2cbc6"), 39: ("10-22", "ead6a18ca2"), 40: ("10-22", "880f549c12")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -2324,13 +2330,54 @@ def fig_39(out):
     write(s, out)
 
 
+# ====================================================================== 40: the problem with current systems (10-22, the user)
+PROBLEMS = (("The choice is fixed in advance",
+             "LMCache as shipped loads every hit. Its own paper says the loading delay \"may even surpass the prefill delay\" and that loading "
+             "\"should be adaptive\"; it measures the crossover (at 32 Gbps loading pays only above 256K tokens of context) and ships one static knob, a "
+             "token count, no adaptive rule. Mooncake (FAST'25) prices load-or-recompute from estimates fitted offline, over DRAM, not from the drive at "
+             "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Measured: loading every hit costs 10.93 s a "
+             "request against 7.74 for never-load on Llama-2 at the busy load (slide §25).", RED),
+            ("The state changes under the policy",
+             "A drive's rate moves in minutes: another job writing to the same SSD flips which fixed policy is better, and LMCache as shipped then "
+             "loses 6,384 / 6,577 ms a request on Qwen2.5 (T168, slide §27). A policy fixed per model, per installation or from offline estimates "
+             "cannot follow it; nothing in the deployed systems re-reads the drive as it changes.", AMBER),
+            ("The wait is unused, or ruled by a timeout",
+             "Under load a request waits seconds before admission, time in which its hit could be loaded. SGLang HiCache's prefetch stops by a "
+             "fixed timeout (its default) or at admission (best_effort); on Llama-2 both leave the preload behind never-load (+0.27 / +0.18 s, "
+             "T181, slide §29). PEEK and SAE-Cache prefetch on the GPU only. No system decides from the measured wait and drive whether the wait "
+             "pays, so where it does not, the preloads crowd the drive.", BLUE))
+
+
+def fig_40(out):
+    s = Svg("Slide §40: the problem -- a hit in a lower tier can be loaded or recomputed and which is faster moves with the drive and the "
+            "batch; today's systems fix the answer (LMCache as shipped loads every hit with one static knob; Mooncake prices from offline "
+            "estimates over DRAM; MTDS from nominal bandwidth), cannot follow a drive whose state changes (a second writer flips the better "
+            "policy), and leave the wait before admission unused or ruled by a fixed timeout (SGLang HiCache); what is missing: one rule that "
+            "reads the drive and the batch at the hit, in-run, follows them, and uses the wait only where it pays")
+    shead(s, 40, "The problem: load or recompute a cached hit? Today's systems fix the answer",
+          "Below the GPU a cached hit can be moved or made again. Which is faster moves with the drive and the batch; the deployed policies do not.")
+    for k, (name, text, c) in enumerate(PROBLEMS):
+        x0 = 40 + k * 404
+        card(s, x0, 112, 392, 356, c, tint=0.06)
+        fit(s, x0 + 18, 138, f"{k + 1}.  " + name, 13, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 162, wrap(_resolve(text), 11, 360), size=11, lh=16, right=x0 + 384)
+    rrect(s, 40, 486, 1200, 100, _blend(GREEN, 0.08), stroke=GREEN, sw=1.5, rx=8)
+    fit(s, 58, 512, "WHAT IS MISSING, AND WHAT THE NEXT SLIDES ADD", 12, right=1222, fill=INK, weight="bold")
+    para(s, 58, 536, wrap(_resolve("One rule that reads the drive's rate and the batch's price at the hit, in-run, decides per hit with no fixed threshold and no "
+                                   "model name, follows the drive when it changes, and uses the wait before admission only where the measured state says it pays. "
+                                   "Slide §35 names the three parts and the experiments behind each; slide §33 shows where and when the rule decides; slide §12 the model."), 12, 1160),
+         size=12, lh=18, right=1222)
+    takeaway(s, "Today's systems fix the answer; the answer depends on a state that moves. The next slide is the rule that reads it.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
