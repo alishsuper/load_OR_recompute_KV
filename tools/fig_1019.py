@@ -182,6 +182,7 @@ T182R = RN + "t182_result_2026-10-22.md"                          # 10-22 04:49:
 T182REG = "docs/notes/t182_trace_replay_2026-10-20.md"
 T184REG = "docs/notes/t184_cotenant_llama2_2026-10-21.md"
 T185REG = "docs/notes/t185_preload_rule_2026-10-21.md"
+T185R = RN + "t185_result_2026-10-23.md"                          # 10-23 00:20: T185, the Llama-3 half (c0, d0): CONFIRMS both; the Qwen2.5 half running
 T190REG = "docs/notes/t190_trace_two_models_2026-10-21.md"               # 10-21: T190 registered, the trace on Llama-3 and Llama-2, after T188 (Saturday)
 T191REG = "docs/notes/t191_probe_priced_2026-10-22.md"                    # 10-22 19:00: T191 registered, the probe priced on Llama-2 with another job on the SSD, after T190
 T189REG = "docs/notes/t189_overloaded_tie_2026-10-21.md"                 # 10-21: T189 registered, the Llama-2 overloaded tie re-run with the 1 % bar, after T186, before T188
@@ -219,7 +220,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "34_the_two_decisions_in_words": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "35_what_is_new": [T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "37_part_2": [T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "38_part_3": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
-           "39_the_wait_used": [T185REG, T186REG, T165R, T169R, T179R, T181R, T154R, T150R],
+           "39_the_wait_used": [T185REG, T186REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
            "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
@@ -251,7 +252,7 @@ UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-22", "de69af2142"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-22", "9eb41ada3f"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "f041beda51")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-23", "1e2eac35f1"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "f041beda51")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2308,7 +2309,7 @@ def fig_38(out):
 # ====================================================================== 39: the wait, used by the rule -- T185 and T186 (10-22, the user)
 WAIT_USED_ROWS = (("Llama-2-7B", "busy", "--", "--", "--", "--", "T186 (Fri-Sat): the timing choice within 0.3 s of the better; share < 0.25"),
                   ("Qwen2.5-7B", "busy", "--", "--", "--", "--", "T185 (Thu-Fri): preload - rule < -0.3 s; T186 (Fri-Sat)"),
-                  ("Llama-3-8B", "busy", "--", "--", "--", "--", "T185 (Thu-Fri): preload - rule < -0.3 s; T186 (Fri-Sat): share > 0.60"))
+                  ("Llama-3-8B", "busy", "4.68", "4.07", "--", "--", "CONFIRMS both: -0.66/-0.56 s vs the rule, -0.56/-0.44 vs as shipped"))   # 10-23 00:20: T185's Llama-3 half
 WAIT_USED_CARDS = (("What T185 tests", "The preload as the rule's own choice where loading pays (Llama-3, Qwen2.5): the rule + the preload at arrival beside "
                     "the rule alone, never-load and as shipped, in one session. Bars: preload - rule < -300 ms in both sessions; preload - the better fixed "
                     "policy < -300 ms. Expected: Llama-3 CONFIRMS (0.77 s a request with every hit preloaded), Qwen2.5 REFUTES (0.09 s to gain).", GREEN),
@@ -2325,8 +2326,8 @@ def fig_39(out):
     s = Svg("Slide §39: the wait, used by the rule -- the preload as the rule's own choice (T185, Llama-3 and Qwen2.5) and the timing choice "
             "(T186, three models): per model the mean time to first token with the rule alone, with the preload at arrival, with the timing "
             "choice, and the share of hits the timing choice preloads; the registered bars; the cells fill as the tasks bank")
-    shead(s, 39, "Runs next: the rule + the preload (T185); the rule + the timing choice (T186)",
-          "What runs next for part 3: T185 (Thu-Fri) and T186 (Fri-Sat). The cells fill as they bank; every cell the mean of two runs, seconds.")
+    shead(s, 39, "The wait, used: the rule + the preload (T185); + the timing choice (T186)",
+          "T185's Llama-3 half banked (two sessions); its Qwen2.5 half and T186 (Fri-Sat) run next. Every cell the mean of two runs, seconds.")
     for x, r, name in ((180, 638, "MEAN TIME TO FIRST TOKEN, SECONDS"), (642, 792, "THE CHOICE")):
         label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
     cols = ((40, 176, "MODEL", ""), (180, 330, "RULE", "alone, at admission"), (334, 484, "+ PRELOAD", "every hit, at arrival"),
@@ -2339,10 +2340,10 @@ def fig_39(out):
         y = 164 + i * 36
         fit(s, 40, y, model, 14, right=176, fill=INK, weight="bold")
         for x, val, r in ((180, z, 330), (334, pp, 484), (488, v, 638), (642, share, 792)):
-            fit(s, x, y, val, 15, right=r, fill=MUTED)
+            fit(s, x, y, val, 15, right=r, fill=MUTED if val == "--" else INK, weight=None if val == "--" else "bold")   # measured cells in ink
         fit(s, 796, y, verdict, 11, right=1240, fill=MUTED)
         s.line(40, y + 14, 1240, y + 14, GRID, 0.8)
-    fit(s, 40, 300, "T185: four arms per session (never-load, the rule, as shipped, the rule + the preload at arrival); its never-load and as-shipped cells go beside slide §25's.", 11, right=1240, fill=MUTED)
+    fit(s, 40, 300, _resolve("T185, four arms per session. Llama-3's controls, never-load 7.31 and as shipped 4.57 s, sit beside slide §25's 7.29 / 4.62; 97 % of the preloaded hits wholly in CPU memory at admission."), 11, right=1240, fill=MUTED)
     fit(s, 40, 316, "T186: three arms per session (the rule, + the plain preload, + the timing choice at the realized rate); two sessions per model, the second in reverse order.", 11, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(WAIT_USED_CARDS):
         x0 = 40 + k * 404
