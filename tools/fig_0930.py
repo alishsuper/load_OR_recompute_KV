@@ -44,7 +44,7 @@ REQUIRED_SENTENCE = "reads the scheduler's state, reorders nothing"
 # that plan, so a slide still to be drawn leaves its number free (01 is the question slide).
 DECK_SLIDES = 9
 # The work's title (user 09-29), on slide 1's title line; the question it asks moves to the subtitle.
-WORK_TITLE = "Load or Recompute? A State-Aware Decision for the KV Cache"
+WORK_TITLE = "Load or Recompute? A Per-Hit Decision from Measured Tier State"   # 10-22 (the user): "state-aware" replaced by measured, per hit, the tiers
 # Where and when moved to slide 3, right after the model, so the values the model names are shown where they are read
 # (user 09-29: "go ahead, move where and when to slide 3"). Order first set 09-29 (user: "go ahead, reorder the slides"): the question, the model, the two propositions, then where and
 # when -- the argument runs unbroken, and proposition 2 ends at "decide once per engine, on the scheduler side".

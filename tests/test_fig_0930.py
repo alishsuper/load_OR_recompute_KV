@@ -239,7 +239,7 @@ class FigTest(unittest.TestCase):
     def test_the_question_is_the_title_and_their_starting_point_is_on_screen(self):
         text = self.flat["01_the_question.svg"]
         self.assertIn("When is it faster to recompute a cached prefix than to load it?", text)
-        self.assertEqual(f.WORK_TITLE, "Load or Recompute? A State-Aware Decision for the KV Cache")
+        self.assertEqual(f.WORK_TITLE, "Load or Recompute? A Per-Hit Decision from Measured Tier State")
         self.assertIn(f.WORK_TITLE, text)
         self.assertIn("THE STARTING POINT: TOKEN LENGTH", text)
         self.assertIn("LMCache's setting: below a fixed number of tokens", text)
