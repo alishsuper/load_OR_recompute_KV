@@ -204,8 +204,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "32_llama3": [T176R, T175R, F9.ROOF],
            "33_the_two_decisions": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "34_the_two_decisions_in_words": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
-           "35_what_is_new": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
-           "36_part_1": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "37_part_2": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "38_part_3": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R]}
+           "35_what_is_new": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
+           "36_part_1": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "37_part_2": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "38_part_3": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
@@ -230,7 +230,7 @@ UPDATED = {1: ("10-21", "aafb2a6c69"), 2: ("10-21", "5107901d12"), 3: ("10-21", 
            21: ("10-21", "31a9f480f5"), 22: ("10-21", "a36bba729d"), 23: ("10-21", "f90cb47f57"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "54db1bd0b6"), 26: ("10-21", "9782437002"),
            27: ("10-21", "5b5d2824de"), 28: ("10-21", "da01ba3fe4"), 29: ("10-22", "5c00830432"), 30: ("10-21", "d66d89b734"), 31: ("10-22", "7740e3030e"),
-           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-21", "ceb1fb369e"), 36: ("10-21", "595fbe6362"), 37: ("10-21", "c9f20a8875"), 38: ("10-21", "1a00b79e2b")}
+           32: ("10-21", "afdaedfcfe"), 33: ("10-21", "ba90b3dd1f"), 34: ("10-21", "8b3c7c71e5"), 35: ("10-22", "068b0a55ac"), 36: ("10-22", "890b328ea2"), 37: ("10-21", "c9f20a8875"), 38: ("10-21", "1a00b79e2b")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2109,7 +2109,7 @@ def fig_34(out):
 # "we need a slide that list our technical novelty and we should show experiments that they work" -> three parts, prose, no table.
 NEW_PARTS = (("The rule reads the state at the hit and decides per hit: no fixed threshold, no model name.",
               "It measures the drive's rate from the loads that just finished and the recompute price from the batch, prices the three cuts and takes "
-              "the cheaper path. T167, T177, T183: on three models it ties the better of LMCache's two fixed policies and beats the other by 2.6 to 21.4 "
+              "the cheaper path; the model is not an input, it enters only through the bytes its KV puts on the drive. T167, T177, T183: on three models it ties the better of LMCache's two fixed policies and beats the other by 2.6 to 21.4 "
               "seconds a request (slide §25). T175: the same two GPUs load for Llama-3 and recompute for Llama-2; the KV bytes per token flip it, not the "
               "hardware (slide §31). Deciding costs 2.7 to 6.3 ms per request against seconds per hit (slide §2).", BLUE),
              ("When the state changes under the rule, the rule follows.",
@@ -2171,12 +2171,18 @@ def _part_visual_1(s, x0, y0):
         fit(s, x0 + 404, yy - 3, name, 12, right=x0 + 684, fill=INK, weight="bold")
         fit(s, x0 + 404, yy + 13, sub, 10, right=x0 + 684, fill=MUTED)
     fit(s, x0 + 392, y0 + 166, "the cheaper path per hit: no fixed threshold, no model name", 10, right=x0 + 700, fill=MUTED)
-    label(s, x0 + 720, y0 + 6, "WHAT IT CHOSE, BY MODEL", MUTED, size=9, right=x0 + 1000)
-    for k, (name, what, c) in enumerate((("Llama-2-7B, 512 KB per token", "recompute", BLUE), ("Llama-3-8B, 128 KB", "load", RED), ("Qwen2.5-7B, 57 KB", "load", RED))):
-        y = y0 + 30 + k * 40
-        rrect(s, x0 + 720, y, 250, 30, _blend(c, 0.08), stroke=c, sw=1.2, rx=6)
-        fit(s, x0 + 730, y + 20, name, 11, right=x0 + 900, fill=INK)
-        fit(s, x0 + 962, y + 20, what, 11, left=x0 + 880, anchor="end", fill=c, weight="bold")
+    label(s, x0 + 720, y0 + 6, "THE MEASURED STATE, AND WHAT IT CHOSE", MUTED, size=9, right=x0 + 1100)
+    for k, (state, what, c, where) in enumerate((("SSD load 688, recompute 275 us per token", "recompute", BLUE, "measured on Llama-2, busy load"),
+                                                 ("SSD load 68, recompute 262", "load", RED, "Llama-3, busy load"),
+                                                 ("SSD load 21, recompute 258", "load", RED, "Qwen2.5, busy load"),
+                                                 ("SSD load 231, recompute 222", "near tie", SLATE, "Llama-2, one in flight"))):
+        y = y0 + 26 + k * 44
+        rrect(s, x0 + 720, y, 330, 36, _blend(c, 0.08), stroke=c, sw=1.2, rx=6)
+        fit(s, x0 + 730, y + 16, state, 11, right=x0 + 960, fill=INK)
+        fit(s, x0 + 730, y + 30, where, 9, right=x0 + 960, fill=MUTED)
+        fit(s, x0 + 1040, y + 23, what, 11, left=x0 + 962, anchor="end", fill=c, weight="bold")
+    fit(s, x0 + 720, y0 + 210, "The model is never an input:", 10, right=x0 + 1100, fill=MUTED)
+    fit(s, x0 + 720, y0 + 224, "only the bytes its KV puts on the drive reach the rule.", 10, right=x0 + 1100, fill=MUTED)
 
 
 def _part_visual_2(s, x0, y0):

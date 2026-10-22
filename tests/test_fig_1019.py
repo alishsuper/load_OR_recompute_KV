@@ -579,7 +579,7 @@ class Deck(unittest.TestCase):
     def test_what_is_new_is_three_parts_in_prose_before_the_closing_slide(self):
         """10-21 (the user): one slide that lists the novelty and the experiments that show it works; three parts, no table."""
         flat = self.flat[f.SLIDES[35][0]]
-        self.assertIn("slide 3 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-21", flat)
+        self.assertIn("slide 3 of 17", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-22", flat)
         self.assertEqual(len(f.NEW_PARTS), 3)
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
@@ -595,6 +595,11 @@ class Deck(unittest.TestCase):
                 self.assertIn(f"{f.POS[i]} {f.SLIDES[i][1]}", part)                                  # the slides that follow, one row (the flat text folds spaces)
             self.assertIn("THE SLIDES THAT FOLLOW", part)
         self.assertEqual(f.MAIN[:3], [12, 33, 35])                                               # the model, where and when, then the novelty (the user, 18:20)
+        p1 = self.flat[f.SLIDES[36][0]]                                                      # 10-22 (the user): the decision follows the measured state, not the model
+        for sv in ("THE MEASURED STATE, AND WHAT IT CHOSE", "SSD load 688, recompute 275 us per token", "SSD load 231, recompute 222", "near tie",
+                   "measured on Llama-2, busy load", "The model is never an input"):
+            self.assertIn(sv, p1, sv)
+        self.assertNotIn("WHAT IT CHOSE, BY MODEL", p1)
 
 
 if __name__ == "__main__":
