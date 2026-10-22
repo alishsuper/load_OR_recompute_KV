@@ -562,7 +562,7 @@ class Deck(unittest.TestCase):
             self.assertNotIn(name, flat, name)                                                 # the words stay on A2
         self.assertIn("one rule, two moments", flat.lower())
         self.assertIn("appendix A2 of A22", words); 
-        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185", "T186", "slide 12"):
+        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185 banked", "T186 next", "slide 12"):
             self.assertIn(sv, words, sv)
         for name, _t, _c in f.TWO_CARDS:
             self.assertIn(name, words, name)
@@ -573,7 +573,7 @@ class Deck(unittest.TestCase):
         self.assertEqual(len(f.NEW_PARTS), 3)
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
-        for sv in ("2.6 to 21.4", "2.7 to 6.3 ms", "0.77 s a request", "T185 and T186",
+        for sv in ("2.6 to 21.4", "2.7 to 6.3 ms", "0.77 s a request", "0.61 s a request on Llama-3",
                    "slide 12", "slide 11", "slide 13", "slide 15", "slide 18", "slide A1"):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("WHAT IS NEW |", flat); 
@@ -599,13 +599,15 @@ class Deck(unittest.TestCase):
                    "Why it is one rule", "0.77 s a request", "82 of 398 and 95 of 383", "share < 0.25", "above 0.60 on Llama-3"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"])
-        for r in f.WAIT_USED_ROWS[:2]:
-            self.assertEqual(r[2:6], ("--", "--", "--", "--"))                                  # placeholders until T185's Qwen2.5 half / T186 bank
+        self.assertEqual(f.WAIT_USED_ROWS[0][2:6], ("--", "--", "--", "--"))                  # Llama-2: placeholders until T186 banks
+        self.assertEqual(f.WAIT_USED_ROWS[1][2:6], ("3.73", "3.69", "--", "--"))               # 10-23 05:20: T185's Qwen2.5 half (REFUTES, as expected)
         self.assertEqual(f.WAIT_USED_ROWS[2][2:6], ("4.68", "4.07", "--", "--"))               # 10-23 00:20: T185's Llama-3 half, two-run means (the note)
+        self.assertIn("3723 3732 -> **3728** ms = **3.73** s", _source_text(f.T185R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T185R))
+        self.assertIn("REFUTES, as expected: -0.04/-0.04 s vs the rule", flat)
         note = _source_text(f.T185R)
         for sv in ("4741 4618 -> **4680** ms = **4.68** s", "4079 4063 -> **4071** ms = **4.07** s", "**VERDICT: CONFIRMS**"):
             self.assertIn(sv, note, sv)
-        self.assertIn("CONFIRMS both: -0.66/-0.56 s vs the rule", flat); self.assertIn("97 % of the preloaded hits", flat)
+        self.assertIn("CONFIRMS both: -0.66/-0.56 s vs the rule", flat); self.assertIn("97 % and 100 %", flat)
         self.assertEqual(f.PART_FOLLOWS[38][1], [1, 26, 39, 28]); self.assertEqual(f.PART_FOLLOWS[36][1], [44, 4, 30, 32, 31, 25, 2])
 
     def test_the_problem_slide_opens_the_deck_with_what_current_systems_fix(self):
@@ -622,10 +624,10 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T185", "T186", "T189", "T188", "T190", "T191"])   # 10-22 17:30: T184 banked; 19:00: T191 registered
-        self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks)                   # banked: slide 9's drive card; slide 13
+        self.assertEqual(tasks, ["T186", "T189", "T188", "T190", "T191"])           # 10-23 05:20: T185 banked
+        self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
-        self.assertEqual(by["T185"][2], f.POS[39]); self.assertEqual(by["T186"][2], f.POS[39])
+        self.assertEqual(by["T186"][2], f.POS[39])
         self.assertEqual(by["T189"][2], f.POS[25]); self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
         self.assertEqual(by["T191"][2], f.POS[27]); self.assertIn("T191 (Sat) prices the probe on Llama-2", self.flat[f.SLIDES[27][0]])
         flat = self.flat[f.SLIDES[29][0]]
