@@ -2476,31 +2476,31 @@ def fig_42(out):
     fit(s, 660, 230, "A cache is copied outward to make room on the GPU; vLLM keeps the GPU tier, LMCache the CPU and SSD tiers.", 10, right=1240, fill=MUTED)
     # ---- 2. a hit, as a picture
     label(s, 40, 266, "A HIT, AS A PICTURE: THE SAME TEXT AGAIN, THEN SOMETHING NEW", MUTED, size=10, right=1240); s.line(40, 272, 1240, 272, GRID, 1.2)
-    xe = _tokens(s, 40, 288, 7, BLUE, tint=0.16)
-    _tokens(s, xe + 8, 288, 3, AMBER, tint=0.18)
-    fit(s, 40, 332, "a new request's prompt", 10, right=400, fill=MUTED)
-    rrect(s, 440, 290, 14, 14, _blend(BLUE, 0.16), stroke=BLUE, sw=1.2, rx=3)
-    fit(s, 462, 301, "seen before (the same system prompt or document, the earlier turns of a chat): the KV cache of these tokens exists on a tier", 10, right=1240, fill=INK)
-    rrect(s, 440, 310, 14, 14, _blend(AMBER, 0.18), stroke=AMBER, sw=1.2, rx=3)
-    fit(s, 462, 321, "new: never read before; these need a prefill whatever happens", 10, right=1240, fill=INK)
-    lanes = (("LOAD", BLUE, 352, (("copy the seen part's KV cache back onto the GPU, from its tier", 130, 560), ("prefill the new tokens only", 596, 820)),
+    xe = _tokens(s, 40, 288, 7, BLUE, tint=0.16, pitch=44, w=36, h=30)
+    _tokens(s, xe + 10, 288, 3, AMBER, tint=0.18, pitch=44, w=36, h=30)
+    fit(s, 40, 338, "a new request's prompt", 10, right=400, fill=MUTED)
+    rrect(s, 540, 292, 14, 14, _blend(BLUE, 0.16), stroke=BLUE, sw=1.2, rx=3)
+    fit(s, 562, 303, "seen before (the same system prompt or document, the earlier turns of a chat): the KV cache of these tokens exists on a tier", 10, right=1240, fill=INK)
+    rrect(s, 540, 312, 14, 14, _blend(AMBER, 0.18), stroke=AMBER, sw=1.2, rx=3)
+    fit(s, 562, 323, "new: never read before; these need a prefill whatever happens", 10, right=1240, fill=INK)
+    lanes = (("LOAD", BLUE, 368, (("copy the seen part's KV cache back onto the GPU, from its tier", 130, 560), ("prefill the new tokens only", 596, 820)),
               "costs the copy: the tier's speed, and how busy that tier is right now (other loads, another job writing to the drive)"),
-             ("RECOMPUTE", RED, 426, (("prefill the whole prompt again: the seen part and the new tokens, as if nothing were saved", 130, 820),),
+             ("RECOMPUTE", RED, 454, (("prefill the whole prompt again: the seen part and the new tokens, as if nothing were saved", 130, 820),),
               "costs GPU time: the prompt's length, and how busy the GPU is right now (the batch it already serves)"))
     for name, c, y, steps, cost in lanes:
-        fit(s, 40, y + 28, name, 12, right=126, fill=c, weight="bold")
+        fit(s, 40, y + 34, name, 13, right=126, fill=c, weight="bold")
         for text, x0, x1 in steps:
-            rrect(s, x0, y, x1 - x0, 46, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
-            para(s, x0 + 10, y + 20, wrap(text, 10, x1 - x0 - 20), size=10, lh=13, right=x1 - 4)
+            rrect(s, x0, y, x1 - x0, 58, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+            para(s, x0 + 12, y + 26, wrap(text, 11, x1 - x0 - 24), size=11, lh=15, right=x1 - 4)
         for (_, _, xa), (_, xb, _) in zip(steps, steps[1:]):
-            arrow_h(s, xa + 3, xb - 3, y + 23, MUTED, width=1.8, size=6)
-        arrow_h(s, steps[-1][2] + 3, 852, y + 23, MUTED, width=1.8, size=6)
-        rrect(s, 856, y, 110, 46, _blend(GREEN, 0.18), stroke=GREEN, sw=1.5, rx=8)
-        centered(s, 911, y + 27, "first token", 11, 858, 964, fill=INK, weight="bold")
+            arrow_h(s, xa + 3, xb - 3, y + 29, MUTED, width=1.8, size=6)
+        arrow_h(s, steps[-1][2] + 3, 852, y + 29, MUTED, width=1.8, size=6)
+        rrect(s, 856, y, 110, 58, _blend(GREEN, 0.18), stroke=GREEN, sw=1.5, rx=8)
+        centered(s, 911, y + 33, "first token", 12, 858, 964, fill=INK, weight="bold")
         para(s, 990, y + 14, wrap(cost, 10, 246), size=10, lh=13, right=1240, fill=MUTED)
     # ---- 3. the choice
-    s.line(40, 496, 1240, 496, GRID, 1.2)
-    para(s, 40, 516, wrap(_resolve("Neither lane is always the faster one: the copy depends on the tier and its load, the recompute on the GPU and its load, "
+    s.line(40, 540, 1240, 540, GRID, 1.2)
+    para(s, 40, 562, wrap(_resolve("Neither lane is always the faster one: the copy depends on the tier and its load, the recompute on the GPU and its load, "
                                    "and both change from minute to minute. If the seen part is still in GPU memory there is nothing to copy; the choice "
                                    "is real when it sits in CPU memory or on the SSD. Which lane is faster, for this hit, right now, is what the deck "
                                    "is about: slide \u00a740 states the problem, slide \u00a735 what we add."), 11, 1200), size=11, lh=16, right=1240)
