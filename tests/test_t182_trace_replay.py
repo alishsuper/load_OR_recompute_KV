@@ -96,7 +96,7 @@ class TheReader(unittest.TestCase):
     def test_the_arms_the_bars_and_the_registration(self):
         self.assertEqual([k for k, _ in T.KINDS], ["n", "z", "a"]); self.assertEqual((T.STATE, T.LETTER, T.NEED, T.BAND), ("mc", "q", 1350, 300.0))
         self.assertTrue(T.REGISTRATION.startswith("2026-10-20, before any arm ran"))
-        self.assertEqual(T.arm("lm_r9", "z")["bad"], ["not banked"])
+        self.assertEqual(T.arm("lm_zx", "z")["bad"], ["not banked"])                     # a prefix no run banks: the PENDING path, before and after T182
         self.assertEqual(T.T7.verdict([-400, -350], lambda d: d < -300, lambda d: d >= -300), "CONFIRMS")
         self.assertEqual(T.T7.verdict([100, 200], lambda d: d <= 300, lambda d: d > 300), "CONFIRMS")
 
