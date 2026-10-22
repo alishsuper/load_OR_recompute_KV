@@ -411,6 +411,10 @@ def _judge(arm, text, n, lmcache=False):
             if "SCHED PROBE ACTIVE" in text:
                 # T155b: the one-chunk probe keeps a declining rule measuring the drive; reported, not judged (a quiet drive needs none)
                 note(f"probes: {_max_counter(text, 'sched_probe') or 0} one-chunk disk probe(s) (RLKV_SCHED_PROBE_S)")
+            if "SCHED PROBE PRICED" in text:
+                # T191: the probe priced -- how many probes the pricing withheld and the last interval it set; reported, not judged
+                note(f"priced probe: {_max_counter(text, 'sched_probe_held') or 0} probe(s) withheld by the pricing, the last interval "
+                     f"{_max_counter(text, 'sched_probe_iv_s') or 0} s (RLKV_SCHED_PROBE_DUTY / _MAX_S)")
             # T132: the estimator's floor and its per-request samples, so a jump is attributable
             note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "
                  f"too small to price, largest single sample {_max_counter(text, 'sched_p_sample_max_us') or 0} us/token")
