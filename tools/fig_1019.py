@@ -237,8 +237,8 @@ UPDATED = {1: ("10-22", "ad2d522912"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "89a4074a96"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-22", "2ab0f0bb7a"), 29: ("10-22", "ddda19dcef"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "852b73a2ff"),
-           32: ("10-22", "44ccf4787a"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "96dc058c8f"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "96c7c2cbc6"), 39: ("10-22", "ead6a18ca2"), 40: ("10-22", "880f549c12")}
+           27: ("10-21", "5b5d2824de"), 28: ("10-22", "2ab0f0bb7a"), 29: ("10-22", "ddda19dcef"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
+           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "96dc058c8f"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "96c7c2cbc6"), 39: ("10-22", "ead6a18ca2"), 40: ("10-22", "880f549c12")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1859,6 +1859,7 @@ L3_SSD = ((34.9, 33.0, 137.0), (32.3, 32.5, 66.2), (68.1, 148.7, 199.9), (62.3, 
 L3_CPU = ((6.72, 6.75, 10.20), (6.73, 6.78, 10.12), (6.68, 6.78, 10.08), (6.68, 6.80, 10.01), (6.68, 6.77, 9.91))
 L3_GPU = (("\u2264 6.47", "saves 241-242 (T176)"), ("\u2264 6.47", "saves 241-242 (T176)"), ("6 [-1, 13]", "saves 249-263 (T176)"),
           ("4 [-3, 11]", "saves 248-262 (T176)"), ("72 [66, 78]", "saves 247-260 (T176)"))
+L3_GPU_MERGED = ("5 [0, 10], both loads", "saves 250-260 (T176), four arms")      # 10-22 (the user): one cell across busy and overloaded, as the other models
 L3_DEC = ((3.17, 4.09, 5.71), (3.16, 4.02, 6.79), (6.04, 9.04, 21.68), (5.93, 8.79, 21.12), (6.81, 10.11, 21.30))
 
 
@@ -1901,8 +1902,12 @@ def fig_32(out):
     r += 58
     row_label(r, "GPU hit", "us per cached token")
     fit(s, XF, r, "0.07 + 6.4", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "HBM + attention", 11, right=XS - 6, fill=MUTED)
-    for x, c in zip(xs, L3_GPU):
+    for k in (0, 1, 4):
+        x, c = xs[k], L3_GPU[k]
         fit(s, x, r, c[0], 14, right=x + CW - 8, fill=INK, weight="bold"); fit(s, x, r + 18, c[1], 10, right=x + CW - 6, fill=MUTED)
+    x0, x1 = xs[2], xs[3] + CW - 8                                                   # one cell across busy and overloaded (T176 pooled)
+    s.rect(x0 - 6, r - 17, x1 - x0 + 10, 42, _blend(BLUE, 0.07))
+    fit(s, x0, r, L3_GPU_MERGED[0], 14, right=x1, fill=INK, weight="bold"); fit(s, x0, r + 18, L3_GPU_MERGED[1], 10, right=x1, fill=MUTED)
     r += 58
     row_label(r, "decision", "ms per request")
     fit(s, XF, r, "none", 14, right=XS - 6, fill=INK); fit(s, XF, r + 18, "host-side work", 11, right=XS - 6, fill=MUTED)
@@ -1931,16 +1936,14 @@ M3_ROWS = (("Llama-2-7B", "2 (TP = 2)", "512 KB", ("688 / 1,510", "max 2,186", "
            ("Llama-3-8B", "2 (TP = 2)", "128 KB", ("68.1 / 148.7", "max 199.9", "3.2x of 21.5"), "262 / 281",
             ("-1,136 [-1,510, -762]", "-1,031 [-1,420, -642]"), "load, by 1.0-1.1 s", GREEN),
            ("Qwen2.5-7B", "1 (TP = 1)", "57 KB", ("21.0 / 23.4", "max 35.1", "2.2x of 9.4"), "258 / 274",
-            ("-1,262 [-1,630, -895]", "-1,214 [-1,580, -847]"), "load, by 1.2-1.3 s", GREEN),
-           ("Llama-2-7B", "2 (TP = 2)", "512 KB", ("873 / 1,654", "max 2,111", "10.2x, coin 0.1"), "276 / 298",
-            ("+1,483 [+162, +2,803]", "+2,619 [+1,197, +4,041]"), "recompute, by 1.5-2.6 s", RED))      # 10-21 23:34: T180, one hit in ten loading -- REFUTES, the drive no quieter
+            ("-1,262 [-1,630, -895]", "-1,214 [-1,580, -847]"), "load, by 1.2-1.3 s", GREEN))   # 10-22 (the user): T180's row (one hit in ten loading, REFUTES) left the table; its finding stays in the drive card and the footnote
 M3_CARDS = (("What flips it: the bytes, not the GPUs", "Llama-2 and Llama-3 share the two GPUs, the GPU cache, the drive and the load; "
              "Llama-3's KV per token is a quarter of Llama-2's, and the faster path flips from recompute to load. Qwen2.5's flip (one GPU) "
              "is therefore not a GPU-count effect.", BLUE),
             ("What the drive does", "Per token the SSD load reads 688, 68 and 21 us for 512, 128 and 57 KB: about 10x between Llama-2 and "
              "Llama-3 for 4x the bytes, because Llama-2's two ranks congest the drive at the busy load (8.0x its floor) where Llama-3's "
              "(3.2x) and Qwen2.5's (2.2x) do not. With one hit in ten loading (T180) the drive is no quieter, 873 us per token: LMCache's "
-             "stores of every request's KV (2.2 TB per arm) keep it busy whatever the loads do.", AMBER),
+             "stores of every request's KV (2.2 TB per arm) keep it busy whatever the loads do, and recompute still wins there by 1.5-2.6 s.", AMBER),
             ("What it means for the rule", "No fixed policy is right across models: never-load is the better one on Llama-2, loading on "
              "Llama-3 and Qwen2.5 (on a quiet drive). The rule reads the drive at the hit and ties the better policy on each model it "
              "was run on (slide §25); on Llama-3 it is run next at two loads (T177) and on a shared drive (T178).", GREEN))
@@ -1949,8 +1952,8 @@ M3_CARDS = (("What flips it: the bytes, not the GPUs", "Llama-2 and Llama-3 shar
 def fig_31(out):
     s = Svg("Slide §31: three models, two paths -- the SSD load against recompute per token at the busy load on Llama-2, Llama-3 and "
             "Qwen2.5, from the same kind of arms read by the same code, with the per-request difference loaded minus recomputed in two "
-            "sessions each; the faster path flips with the model's KV bytes per token, on the same two GPUs; the fourth row (T180): Llama-2 with "
-            "one hit in ten loading, the drive no quieter (873 us per token, the stores keep it busy), recompute still wins by 1.5-2.6 s")
+            "sessions each; the faster path flips with the model's KV bytes per token, on the same two GPUs; the drive card carries T180: Llama-2 "
+            "with one hit in ten loading, the drive no quieter (873 us per token, the stores keep it busy), recompute still wins by 1.5-2.6 s")
     shead(s, 31, "Three models, two paths: which one is faster depends on the model",
           "Busy load, B = 4, 1,000 requests, the coin at 0.5 per hit, the page cache evicted; two sessions per model.")
     cols = ((40, 176, "MODEL", ""), (180, 276, "GPUS", ""), (280, 396, "KV / TOKEN", "KB stored"), (400, 596, "SSD LOAD", "us / token, mean / P90"),

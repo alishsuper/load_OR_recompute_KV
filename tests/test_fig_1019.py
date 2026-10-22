@@ -495,8 +495,8 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[32][0]]
         self.assertIn("slide 8 of 19", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-22", flat)   # its cross-references renumbered (10-21, 10-22)
         for sv in ("151.1", "112.2 + 38.9", "21.5", "4.87", "0.07 + 6.4", "213.3 / 220.0", "1.4x · max 223.0", "68.1 / 148.7", "3.2x · max 199.9",
-                   "71.9 / 152.1", "3.3x · max 194.8", "6.72 / 6.75", "1.4x · max 10.20", "\u2264 6.47", "saves 241-242 (T176)", "6 [-1, 13]",
-                   "4 [-3, 11]", "72 [66, 78]", "saves 247-260 (T176)", "6.04 / 9.04", "max 21.68", "3 to 7x cheaper", "2.2x at B = 8"):
+                   "71.9 / 152.1", "3.3x · max 194.8", "6.72 / 6.75", "1.4x · max 10.20", "\u2264 6.47", "saves 241-242 (T176)", "5 [0, 10], both loads",
+                   "saves 250-260 (T176), four arms", "72 [66, 78]", "saves 247-260 (T176)", "6.04 / 9.04", "max 21.68", "3 to 7x cheaper", "2.2x at B = 8"):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("not measured", flat); self.assertNotIn("reported", flat)
 
@@ -550,7 +550,7 @@ class Deck(unittest.TestCase):
             for v in (row[0], row[2], row[3][0], row[3][1], row[4], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
             self.assertIn(row[3][2].split(",")[0], note, row[3][2])                        # "10.2x, coin 0.1": the floor multiple is the note's
-        self.assertEqual(len(f.M3_ROWS), 4); self.assertEqual(f.M3_ROWS[3][6], "recompute, by 1.5-2.6 s")
+        self.assertEqual(len(f.M3_ROWS), 3); self.assertIn("recompute still wins there by 1.5-2.6 s", flat); self.assertNotIn("+2,619", flat)                                                   # 10-22 (the user): T180's row left; its finding is in the card and the footnote
         self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS (T175); Llama-2 with few loads REFUTES (T180)", flat)
         self.assertIn("the drive is no quieter", flat)
         self.assertIn("Llama-2 and Llama-3 share the two GPUs", flat); self.assertIn("not a GPU-count effect", flat)
