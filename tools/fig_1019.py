@@ -102,7 +102,9 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           37: ("37_part_2", "part 2 of what is new"),
           38: ("38_part_3", "part 3 of what is new"),
           39: ("39_the_wait_used", "the wait, used by the rule"),
-          40: ("40_the_problem", "the problem")}
+          40: ("40_the_problem", "the problem"),
+          41: ("41_the_words_request", "the words, first"),
+          42: ("42_the_words_cache", "the words, second")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -213,18 +215,21 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "35_what_is_new": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "37_part_2": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "38_part_3": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
            "39_the_wait_used": [T185REG, T186REG, T165R, T169R, T179R, T181R, T154R, T150R],
-           "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R]}
+           "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
+           "41_the_words_request": [T175R], "42_the_words_cache": [T175R]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [40, 35, 33, 12, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [41, 42, 40, 35, 33, 12, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
-POS = {i: str(k + 1) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
+PREFACE = (41, 42)                                                                  # 10-22 (the user): "it should be slide 0"; two halves, 0a and 0b
+POS = {i: (f"0{chr(97 + k)}" if i in PREFACE else str(k + 1 - len(PREFACE))) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
+N_NUMBERED = sum(1 for i in MAIN if i not in PREFACE)
 assert sorted(ORDER) == sorted(SLIDES), "ORDER must place every slide exactly once"
 _ID_OF = {SLIDES[i][0]: i for i in SLIDES}
-SLIDES = {i: ((f"{int(POS[i]):02d}_" if i in MAIN else f"A{int(POS[i][1:]):02d}_") + SLIDES[i][0][3:], SLIDES[i][1]) for i in SLIDES}
+SLIDES = {i: ((f"0{POS[i]}_" if i in PREFACE else f"{int(POS[i]):02d}_" if i in MAIN else f"A{int(POS[i][1:]):02d}_") + SLIDES[i][0][3:], SLIDES[i][1]) for i in SLIDES}
 SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
@@ -238,8 +243,8 @@ UPDATED = {1: ("10-22", "b12ab4c129"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "9a82983561"),
            27: ("10-21", "5b5d2824de"), 28: ("10-22", "fdb1b54b0f"), 29: ("10-22", "22f857e64c"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
-           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "24d71b85cb"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "57b17ab171"), 39: ("10-22", "6b9b791d1b"), 40: ("10-22", "cea38685a4")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "24d71b85cb"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "57b17ab171"), 39: ("10-22", "6b9b791d1b"), 40: ("10-22", "cea38685a4"), 41: ("10-22", "5df80ea341"), 42: ("10-22", "0e50941fda")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -259,8 +264,10 @@ def write(s, out):
 
 def header_line(n):
     """The muted line above the title: the meeting, the slide's place (main, or the appendix), the date its text last changed."""
+    if n in PREFACE:
+        return f"{MEETING}  ·  slide {POS[n]}, before the results  ·  updated {UPDATED[n][0]}"
     if n in MAIN:
-        return f"{MEETING}  ·  slide {POS[n]} of {N_MAIN}  ·  updated {UPDATED[n][0]}"
+        return f"{MEETING}  ·  slide {POS[n]} of {N_NUMBERED}  ·  updated {UPDATED[n][0]}"
     return f"{MEETING}  ·  appendix {POS[n]} of A{N_APP}  ·  updated {UPDATED[n][0]}"
 
 
@@ -2360,13 +2367,154 @@ def fig_40(out):
     write(s, out)
 
 
+# ====================================================================== 41 / 42: the preface, 0a and 0b (10-22, the user: "present to people who never heard about it")
+def _tokens(s, x, y, n, col, tint=0.12, pitch=38, w=30, h=26, text=None, size=9):
+    """A row of n token squares (or KV slabs) from x; returns the x after the last one."""
+    for k in range(n):
+        xk = x + k * pitch
+        rrect(s, xk, y, w, h, _blend(col, tint), stroke=col, sw=1.2, rx=5)
+        if text:
+            centered(s, xk + w / 2, y + h / 2 + 3, text, size, xk, xk + w, fill=INK, weight="bold")
+    return x + (n - 1) * pitch + w
+
+
+def fig_41(out):
+    from fig_0903 import arrow_h
+    s = Svg("Slide 0a: the words, first -- a request's life in an LLM server (it arrives, waits in the queue if the GPU is busy, the "
+            "prefill reads the whole prompt at once and writes its KV cache and gives the first token, the decode gives one token per step "
+            "reading that cache), the time to first token bracketed as the wait plus the prefill; the prefill as a picture: the prompt's "
+            "tokens go through one pass on the GPU and out come one KV slab per token and the first token; what it costs, as schematic bars "
+            "(GPU time growing with the prompt and with the GPU's load); decode for contrast, one token per step")
+    shead(s, 41, "The words, first: a request's life, the prefill, and the time to first token",
+          "For readers new to LLM serving. The prefill is the step this deck is about; the next slide has the KV cache and the hit.")
+    # ---- 1. one request, left to right
+    label(s, 40, 112, "ONE REQUEST, FROM ARRIVAL TO ITS LAST TOKEN", MUTED, size=10, right=700); s.line(40, 118, 1240, 118, GRID, 1.2)
+    Y, H = 134, 50
+    boxes = (("the prompt arrives", 40, 196, SLATE, "a question, a document, a chat so far, cut into tokens (word pieces)"),
+             ("waits in the queue", 228, 392, AMBER, "only while the GPU is busy with other requests"),
+             ("PREFILL", 424, 700, BLUE, "reads the whole prompt at once; writes its KV cache; gives the first token"),
+             ("DECODE", 732, 1040, GREEN, "one token per step until the answer ends; each step reads the KV cache"),
+             ("the answer is done", 1072, 1240, SLATE, "its KV cache is kept, if there is room, for the next request that starts the same way"))
+    for name, x0, x1, c, sub in boxes:
+        rrect(s, x0, Y, x1 - x0, H, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        centered(s, (x0 + x1) / 2, Y + 30, name, 13, x0 + 4, x1 - 4, fill=INK, weight="bold")
+        para(s, x0 + 2, Y + H + 18, wrap(sub, 10, x1 - x0 - 4), size=10, lh=13, right=x1, fill=MUTED)
+    for (_, _, xa, _, _), (_, xb, _, _, _) in zip(boxes, boxes[1:]):
+        arrow_h(s, xa + 3, xb - 3, Y + H / 2, MUTED, width=1.8, size=6)
+    yb = 244                                                                        # the time to first token, bracketed under the band
+    s.line(40, yb, 700, yb, INK, 1.6); s.line(40, yb - 6, 40, yb + 6, INK, 1.6); s.line(700, yb - 6, 700, yb + 6, INK, 1.6)
+    fit(s, 40, yb + 20, "TIME TO FIRST TOKEN (TTFT)", 11, right=700, fill=INK, weight="bold")
+    fit(s, 40, yb + 35, "= the wait + the prefill. The number every result in this deck reports.", 10, right=700, fill=INK, weight="bold")
+    # ---- 2. the prefill, as a picture
+    label(s, 40, 298, "THE PREFILL, AS A PICTURE: ONE PASS OVER THE WHOLE PROMPT", MUTED, size=10, right=1240); s.line(40, 304, 1240, 304, GRID, 1.2)
+    xe = _tokens(s, 40, 322, 8, SLATE)
+    fit(s, 40, 368, "IN: the prompt, every token", 10, right=380, fill=MUTED)
+    arrow_h(s, xe + 8, 396, 335, INK, width=2, size=7)
+    rrect(s, 400, 312, 300, 46, _blend(BLUE, 0.10), stroke=BLUE, sw=1.5, rx=8)
+    centered(s, 550, 331, "PREFILL: one pass on the GPU", 12, 404, 696, fill=INK, weight="bold")
+    centered(s, 550, 348, "all the tokens read at once, together", 10, 404, 696, fill=MUTED)
+    arrow_h(s, 704, 740, 335, INK, width=2, size=7)
+    xe = _tokens(s, 744, 324, 8, BLUE, tint=0.16, h=22, text="K V")
+    fit(s, 744, 368, "OUT: the KV cache, one slab per token", 10, right=1050, fill=MUTED)
+    fit(s, xe + 12, 341, "+", 18, right=xe + 40, fill=INK, weight="bold")
+    rrect(s, xe + 42, 322, 30, 26, _blend(GREEN, 0.25), stroke=GREEN, sw=1.5, rx=5)
+    fit(s, xe + 80, 332, "the first token", 11, right=1240, fill=INK, weight="bold"); fit(s, xe + 80, 346, "of the answer", 10, right=1240, fill=MUTED)
+    # what it costs: schematic bars
+    label(s, 40, 398, "WHAT IT COSTS: GPU TIME, GROWING WITH THE PROMPT AND THE GPU'S LOAD (SCHEMATIC)", MUTED, size=10, right=1240); s.line(40, 404, 1240, 404, GRID, 1.2)
+    for i, (name, w, c) in enumerate((("a short prompt, the GPU otherwise idle", 140, SLATE), ("a long prompt, the GPU otherwise idle", 440, BLUE),
+                                      ("the same long prompt, the GPU busy with other requests", 640, RED))):
+        y = 418 + i * 24
+        fit(s, 40, y + 13, name, 10, right=350, fill=MUTED)
+        s.rect(360, y, w, 16, _blend(c, 0.45))
+        s.line(360, 414, 360, 490, GRID, 1)
+    fit(s, 360, 503, "A few hundred microseconds per token on our GPUs, measured on each model (slides \u00a74, \u00a730, \u00a732). This is the time the rule prices as \"recompute\".", 10, right=1240, fill=INK)
+    # ---- 3. decode, for contrast
+    label(s, 40, 528, "DECODE, FOR CONTRAST: ONE TOKEN PER STEP, EACH STEP READING THE KV CACHE", MUTED, size=10, right=1240); s.line(40, 534, 1240, 534, GRID, 1.2)
+    rrect(s, 40, 548, 200, 50, _blend(BLUE, 0.10), stroke=BLUE, sw=1.5, rx=8)
+    centered(s, 140, 569, "the KV cache", 12, 44, 236, fill=INK, weight="bold"); centered(s, 140, 585, "grows by one slab per step", 10, 44, 236, fill=MUTED)
+    xs = (290, 520, 750, 980)
+    for k, x in enumerate(xs):
+        rrect(s, x, 548, 150, 50, _blend(GREEN, 0.10), stroke=GREEN, sw=1.5, rx=8)
+        centered(s, x + 75, 569, ("a step", "a step", "a step", "the last step")[k], 12, x + 4, x + 146, fill=INK, weight="bold")
+        centered(s, x + 75, 585, ("one token", "one token", "one token", "the answer ends")[k], 10, x + 4, x + 146, fill=MUTED)
+    arrow_h(s, 244, 286, 573, MUTED, width=1.8, size=6)
+    for xa, xb in zip(xs, xs[1:]):
+        arrow_h(s, xa + 154, xb - 4, 573, MUTED, width=1.8, size=6)
+    fit(s, 40, 622, "Each step reads the whole KV cache instead of the prompt, which is why the cache is kept at all; the time between steps is not a claim in this deck.", 10, right=1240, fill=MUTED)
+    takeaway(s, "One pass over the whole prompt: the prefill's GPU time grows with the prompt and the GPU's load, and it is where the TTFT goes.")
+    write(s, out)
+
+
+def fig_42(out):
+    from fig_0903 import arrow_h
+    s = Svg("Slide 0b: the words, second -- the KV cache (keys and values for every token read, large: 512 / 128 / 57 KB per token on the "
+            "three models, and reusable), where it can live (GPU memory, CPU memory, the SSD: fastest and smallest to biggest and slowest); "
+            "a hit as a picture: a new request whose first tokens the server has read before (their KV cache exists on a tier) and whose "
+            "last tokens are new; the load lane (copy the cached part's KV cache back, prefill the new tokens only) and the recompute lane "
+            "(prefill the whole prompt again), each with its cost; neither is always faster")
+    shead(s, 42, "The words, second: the KV cache, where it lives, and what a hit is",
+          "What the prefill leaves behind, the three tiers it can live on, and the two ways to serve a hit: the choice this deck is about.")
+    # ---- 1. the KV cache, and where it can live
+    label(s, 40, 112, "THE KV CACHE: WHAT THE PREFILL LEAVES BEHIND", MUTED, size=10, right=600); s.line(40, 118, 640, 118, GRID, 1.2)
+    label(s, 660, 112, "WHERE IT CAN LIVE", MUTED, size=10, right=1240); s.line(660, 118, 1240, 118, GRID, 1.2)
+    _tokens(s, 40, 134, 6, SLATE)
+    _tokens(s, 40, 168, 6, BLUE, tint=0.16, h=22, text="K V")
+    fit(s, 40, 208, "prompt tokens", 10, right=270, fill=MUTED); fit(s, 40, 222, "their KV cache, per layer", 10, right=270, fill=MUTED)
+    para(s, 290, 142, wrap("For every token it has read, the model keeps keys and values on every layer, so later tokens can look back "
+                           "at it. That store is the KV cache. It is large: Llama-2-7B keeps 512 KB per token, Llama-3-8B 128 KB, Qwen2.5-7B "
+                           "57 KB, so a long prompt's cache runs to gigabytes. And it is reusable: the same text again needs the same cache.",
+                           11, 340), size=11, lh=15, right=640)
+    tiers = (("GPU memory", 660, 840, GREEN, "fastest, smallest: the model's working space"),
+             ("CPU memory", 866, 1046, AMBER, "bigger, slower: across the PCIe bus"),
+             ("SSD", 1072, 1240, RED, "biggest, slowest: the drive"))
+    for name, x0, x1, c, sub in tiers:
+        rrect(s, x0, 134, x1 - x0, 46, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        centered(s, (x0 + x1) / 2, 162, name, 13, x0 + 4, x1 - 4, fill=INK, weight="bold")
+        para(s, x0 + 2, 198, wrap(sub, 10, x1 - x0 - 4), size=10, lh=13, right=x1, fill=MUTED)
+    for (_, _, xa, _, _), (_, xb, _, _, _) in zip(tiers, tiers[1:]):
+        arrow_h(s, xa + 3, xb - 3, 157, MUTED, width=1.8, size=6)
+    fit(s, 660, 230, "A cache is copied outward to make room on the GPU; vLLM keeps the GPU tier, LMCache the CPU and SSD tiers.", 10, right=1240, fill=MUTED)
+    # ---- 2. a hit, as a picture
+    label(s, 40, 266, "A HIT, AS A PICTURE: THE SAME TEXT AGAIN, THEN SOMETHING NEW", MUTED, size=10, right=1240); s.line(40, 272, 1240, 272, GRID, 1.2)
+    xe = _tokens(s, 40, 288, 7, BLUE, tint=0.16, pitch=44, w=36, h=30)
+    _tokens(s, xe + 10, 288, 3, AMBER, tint=0.18, pitch=44, w=36, h=30)
+    fit(s, 40, 338, "a new request's prompt", 10, right=400, fill=MUTED)
+    rrect(s, 540, 292, 14, 14, _blend(BLUE, 0.16), stroke=BLUE, sw=1.2, rx=3)
+    fit(s, 562, 303, "seen before (the same system prompt or document, the earlier turns of a chat): the KV cache of these tokens exists on a tier", 10, right=1240, fill=INK)
+    rrect(s, 540, 312, 14, 14, _blend(AMBER, 0.18), stroke=AMBER, sw=1.2, rx=3)
+    fit(s, 562, 323, "new: never read before; these need a prefill whatever happens", 10, right=1240, fill=INK)
+    lanes = (("LOAD", BLUE, 368, (("copy the seen part's KV cache back onto the GPU, from its tier", 130, 560), ("prefill the new tokens only", 596, 820)),
+              "costs the copy: the tier's speed, and how busy that tier is right now (other loads, another job writing to the drive)"),
+             ("RECOMPUTE", RED, 454, (("prefill the whole prompt again: the seen part and the new tokens, as if nothing were saved", 130, 820),),
+              "costs GPU time: the prompt's length, and how busy the GPU is right now (the batch it already serves)"))
+    for name, c, y, steps, cost in lanes:
+        fit(s, 40, y + 34, name, 13, right=126, fill=c, weight="bold")
+        for text, x0, x1 in steps:
+            rrect(s, x0, y, x1 - x0, 58, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+            para(s, x0 + 12, y + 26, wrap(text, 11, x1 - x0 - 24), size=11, lh=15, right=x1 - 4)
+        for (_, _, xa), (_, xb, _) in zip(steps, steps[1:]):
+            arrow_h(s, xa + 3, xb - 3, y + 29, MUTED, width=1.8, size=6)
+        arrow_h(s, steps[-1][2] + 3, 852, y + 29, MUTED, width=1.8, size=6)
+        rrect(s, 856, y, 110, 58, _blend(GREEN, 0.18), stroke=GREEN, sw=1.5, rx=8)
+        centered(s, 911, y + 33, "first token", 12, 858, 964, fill=INK, weight="bold")
+        para(s, 990, y + 14, wrap(cost, 10, 246), size=10, lh=13, right=1240, fill=MUTED)
+    # ---- 3. the choice
+    s.line(40, 540, 1240, 540, GRID, 1.2)
+    para(s, 40, 562, wrap(_resolve("Neither lane is always the faster one: the copy depends on the tier and its load, the recompute on the GPU and its load, "
+                                   "and both change from minute to minute. If the seen part is still in GPU memory there is nothing to copy; the choice "
+                                   "is real when it sits in CPU memory or on the SSD. Which lane is faster, for this hit, right now, is what the deck "
+                                   "is about: slide \u00a740 states the problem, slide \u00a735 what we add."), 11, 1200), size=11, lh=16, right=1240)
+    takeaway(s, "A hit lets the server skip a prefill: load the saved KV cache, or recompute it. Which is faster, and when, is what the deck measures.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
