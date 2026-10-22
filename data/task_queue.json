@@ -4303,16 +4303,16 @@
       "id": "T184",
       "title": "ANOTHER JOB WRITING TO THE SAME SSD, ON LLAMA-2 (T168 / T178's design; slide 6's third model)",
       "why": "Slide 6 shows Qwen2.5 (T168) and Llama-3 (T178) and the design was never run on Llama-2. The user, 10-21: 'do we need llama-2 results here?' -> T184 proposed -> 'sounds good'.",
-      "notes": "REGISTERED 10-21 (docs/notes/t184_cotenant_llama2_2026-10-21.md); after T182; expectation stated before the run: the rule TIES never-load (loading never pays on Llama-2 at the busy load, slide 4) and beats always-load while the other job writes.",
+      "notes": "REGISTERED 10-21 (docs/notes/t184_cotenant_llama2_2026-10-21.md); after T182; expectation stated before the run: the rule TIES never-load (loading never pays on Llama-2 at the busy load, slide 4) and beats always-load while the other job writes. RESULT 10-22 (results/notes/t184_result_2026-10-22.md): never-load 7,601 / 7,558, the rule 9,183 / 8,969, as shipped 26,712 / 26,493 ms; the rule - never-load +1,582 / +1,411 (bar 1 REFUTES: the probes, 128 MB a chunk, on the saturated drive, LMCache's blocking read holding the engine), the rule - as shipped -17,530 / -17,525 (bar 2 CONFIRMS).",
       "passes_if": "(1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t184_launch.sh (after T182; gate) -> scripts/t184_llama2_cotenant.sh llama a0|b0; read: tools/t184_analysis.py lm_a0 lm_b0",
       "machine_hours": 6.0,
       "work_hours": 1.0,
-      "status": "running since 09:40 (refused 05:11, test fixed): a0, b0",
+      "status": "done 17:30: beats as shipped 17.5 s; 1.5 s behind never-load",
       "order": 2,
       "start": "Thu 10-22 05:30",
-      "eta_end": "Thu 10-22 11:30"
+      "eta_end": "Thu 10-22 17:30"
     },
     {
       "priority": "P1",
@@ -4331,8 +4331,8 @@
       "runner": "scripts/gated_t185_launch.sh (after T184; gate) -> scripts/t185_preload_rule.sh llama3 c0|d0, qwen e0|f0; read: tools/t185_analysis.py --phase llama3 lm_c0 lm_d0; --phase qwen lm_e0 lm_f0",
       "machine_hours": 14.0,
       "work_hours": 1.5,
-      "status": "queued: registered; launcher armed at the merge, after T184",
-      "order": 3,
+      "status": "running since 17:52: llama3 c0/d0, qwen e0/f0 (16 arms)",
+      "order": 2,
       "start": "Thu 10-22 11:30",
       "eta_end": "Fri 10-23 01:30"
     },
@@ -4354,7 +4354,7 @@
       "machine_hours": 16.5,
       "work_hours": 1.5,
       "status": "queued: registered; launcher armed at the merge, after T185",
-      "order": 4,
+      "order": 3,
       "start": "Fri 10-23 01:30",
       "eta_end": "Fri 10-23 18:00"
     },
@@ -4374,7 +4374,7 @@
       "machine_hours": 3.6,
       "work_hours": 0.5,
       "status": "queued: registered; launcher armed at the merge, after T186",
-      "order": 5,
+      "order": 4,
       "start": "Fri 10-23 18:00",
       "eta_end": "Fri 10-23 21:40"
     },
@@ -4394,7 +4394,7 @@
       "machine_hours": 2.6,
       "work_hours": 0.5,
       "status": "queued: registered; launcher re-pointed, after T189",
-      "order": 6,
+      "order": 5,
       "start": "Fri 10-23 21:40",
       "eta_end": "Sat 10-24 00:20"
     },
@@ -4414,7 +4414,7 @@
       "machine_hours": 12.0,
       "work_hours": 1.0,
       "status": "queued: registered; launcher armed at the merge, after T188",
-      "order": 7,
+      "order": 6,
       "start": "Sat 10-24 00:20",
       "eta_end": "Sat 10-24 12:40"
     }
