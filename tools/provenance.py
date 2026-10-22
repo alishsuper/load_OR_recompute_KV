@@ -179,7 +179,7 @@ def stamp(extra_env=()):
                 # T113 (09-22): accounting only, but it MUST be stamped -- a timed arm beside an untimed one differs in a
                 # variable, and an unstamped variable makes the pairing gate read that pair as A/A.
                 "LMCACHE_MIN_RETRIEVE_TOKENS",   # 09-23: LMCache's OWN threshold is a treatment (T108/T110/T115); it reached the engine only, so a K arm stamped like its control
-                "RLKV_SCHED_RULE", "RLKV_SCHED_KEY", "RLKV_SCHED_DIR", "RLKV_SCHED_STALE_S", "RLKV_SCHED_TIE_FRAC", "RLKV_SCHED_P_MIN_TOKENS", "RLKV_SCHED_H2D_BPS", "RLKV_SCHED_COIN", "RLKV_SCHED_COIN_SEED", "RLKV_SCHED_COIN_BLOCKS", "RLKV_SCHED_PROBE_S", "RLKV_ADMIT_LOG",
+                "RLKV_SCHED_RULE", "RLKV_SCHED_KEY", "RLKV_SCHED_DIR", "RLKV_SCHED_STALE_S", "RLKV_SCHED_TIE_FRAC", "RLKV_SCHED_P_MIN_TOKENS", "RLKV_SCHED_H2D_BPS", "RLKV_SCHED_COIN", "RLKV_SCHED_COIN_SEED", "RLKV_SCHED_COIN_BLOCKS", "RLKV_SCHED_PROBE_S", "RLKV_SCHED_PROBE_DUTY", "RLKV_SCHED_PROBE_MAX_S", "RLKV_ADMIT_LOG",
                 "RLKV_SCHED_STATS_PERIOD_S",   # 09-23 T117: the scheduler-side decision and its side channel
                 "RLKV_TERM_TIMERS", "RLKV_TERM_TIMERS_PERIOD_S",   # 09-23: the reporter's period is read by the hook, so it is stamped
                 "RLKV_HOST_PROFILE",   # 09-23 T114b: the host power profile IS the treatment; unstamped, its pair reads as an A/A
