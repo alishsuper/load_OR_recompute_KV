@@ -251,7 +251,7 @@ UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-22", "de69af2142"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-22", "9eb41ada3f"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "03b148f30d"), 45: ("10-22", "953751d7c1")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-22", "9eb41ada3f"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "953751d7c1")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2611,7 +2611,7 @@ def fig_44(out):
             "Llama-2-7B worked out, Llama-3-8B's and Qwen2.5-7B's floors beside it; the ceilings measured on this box")
     shead(s, 44, "The floors: what each term costs on idle hardware, and how it is computed",
           "Loads: bytes per token over the tier's measured rate; recompute: FLOPs per token over the GPUs' rate. Llama-2 worked out.")
-    cols = ((40, 166, "TERM", ""), (170, 276, "FLOOR", "Llama-2-7B, two GPUs"), (280, 846, "HOW IT IS COMPUTED", "Llama-2-7B: 524,288 B of KV per token, 14.70 GFLOP per token"),
+    cols = ((40, 166, "TERM", ""), (170, 276, "FLOOR", "Llama-2-7B"), (280, 846, "HOW IT IS COMPUTED", "Llama-2-7B, two GPUs: 524,288 B of KV per token, 14.70 GFLOP per token"),
             (850, 1040, "LLAMA-3-8B", "two GPUs"), (1044, 1240, "QWEN2.5-7B", "one GPU"))
     heights = (64, 46, 46, 64, 46)
     y_end = 160 + sum(heights) - 10
