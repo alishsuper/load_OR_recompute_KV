@@ -240,7 +240,7 @@ UPDATED = {1: ("10-22", "b12ab4c129"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "9a82983561"),
            27: ("10-21", "5b5d2824de"), 28: ("10-22", "fdb1b54b0f"), 29: ("10-22", "22f857e64c"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
-           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "24d71b85cb"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "57b17ab171"), 39: ("10-22", "6b9b791d1b"), 40: ("10-22", "cea38685a4"), 41: ("10-22", "d8fb9af524")}
+           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "24d71b85cb"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "57b17ab171"), 39: ("10-22", "6b9b791d1b"), 40: ("10-22", "cea38685a4"), 41: ("10-22", "bb4fb694b1")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2365,71 +2365,85 @@ def fig_40(out):
 
 
 # ====================================================================== 41: slide 0, the words (10-22, the user: "present to people who never heard about it")
+PREFILL_CARDS = (("WHAT IT DOES", BLUE, "The GPU reads every prompt token in one pass. Out come the KV cache for each prompt token and the first "
+                                        "token of the answer. The work grows with the prompt's length."),
+                 ("WHAT IT COSTS", AMBER, "GPU time: a few hundred microseconds per token on our GPUs, more when the GPU is busy with other "
+                                          "requests. The queue wait plus this prefill is the time to first token."),
+                 ("WITH A HIT", GREEN, "If the cached part's KV cache is back on the GPU, only the new tokens are prefilled. Or the whole prompt "
+                                       "is prefilled again. Which one, per hit, is what our rule decides."))   # 10-22 (the user): the prefill, closer
+
+
 def fig_41(out):
     from fig_0903 import arrow_h
     s = Svg("Slide 0: the words, before the results -- a request's life in an LLM server (it arrives, waits in the queue if the GPU is "
             "busy, the prefill reads the whole prompt at once and writes its KV cache and gives the first token, the decode gives one token "
-            "per step reading that cache); the time to first token is the wait plus the prefill, the number every result reports; the KV cache is keys and values for every "
-            "token read, large (512 / 128 / 57 KB per token on the three models), and can live on the GPU, in CPU memory or on the SSD; a "
-            "hit is the same prompt again, whose prefill can be skipped by loading the saved cache back or by recomputing it")
+            "per step reading that cache); the time to first token is the wait plus the prefill, the number every result reports; the "
+            "prefill closer: what it does, what it costs (GPU time, more when the GPU is busy), what changes with a hit; the KV cache is "
+            "keys and values for every token read, large (512 / 128 / 57 KB per token on the three models), and can live on the GPU, in "
+            "CPU memory or on the SSD; a hit is the same text again, whose prefill can be skipped by loading the saved cache back or by "
+            "recomputing it")
     shead(s, 41, "Before the results: the words (prefill, decode, the KV cache, TTFT, a hit)",
-          "A request's life in an LLM server, the KV cache it leaves behind, what the time to first token measures, and what a hit is.")
+          "A request's life in an LLM server, the prefill closer, the KV cache it leaves behind, what the time to first token measures, and what a hit is.")
     # ---- 1. one request, left to right
     label(s, 40, 112, "ONE REQUEST, FROM ARRIVAL TO ITS LAST TOKEN", MUTED, size=10, right=700); s.line(40, 118, 1240, 118, GRID, 1.2)
     Y, H = 134, 50
-    boxes = (("the prompt arrives", 40, 196, SLATE, "a question, a document, a chat so far: text, cut into tokens (word pieces)"),
-             ("waits in the queue", 228, 392, AMBER, "only while the GPU is busy with other requests; empty when it is not"),
-             ("PREFILL", 424, 700, BLUE, "the model reads the whole prompt at once: it writes the prompt's KV cache and gives the first token"),
-             ("DECODE", 732, 1040, GREEN, "one token per step until the answer ends; each step reads the KV cache instead of re-reading the prompt"),
-             ("the answer is done", 1072, 1240, SLATE, "the request's KV cache is kept if there is room, for the next request that starts the same way"))
+    boxes = (("the prompt arrives", 40, 196, SLATE, "a question, a document, a chat so far, cut into tokens (word pieces)"),
+             ("waits in the queue", 228, 392, AMBER, "only while the GPU is busy with other requests"),
+             ("PREFILL", 424, 700, BLUE, "reads the whole prompt at once; writes its KV cache; gives the first token"),
+             ("DECODE", 732, 1040, GREEN, "one token per step until the answer ends; each step reads the KV cache"),
+             ("the answer is done", 1072, 1240, SLATE, "its KV cache is kept, if there is room, for the next request that starts the same way"))
     for name, x0, x1, c, sub in boxes:
         rrect(s, x0, Y, x1 - x0, H, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
         centered(s, (x0 + x1) / 2, Y + 30, name, 13, x0 + 4, x1 - 4, fill=INK, weight="bold")
         para(s, x0 + 2, Y + H + 18, wrap(sub, 10, x1 - x0 - 4), size=10, lh=13, right=x1, fill=MUTED)
     for (_, _, xa, _, _), (_, xb, _, _, _) in zip(boxes, boxes[1:]):
         arrow_h(s, xa + 3, xb - 3, Y + H / 2, MUTED, width=1.8, size=6)
-    # the two times, as brackets under the band
-    yb = 258
-    for x0, x1, name, what, c, w in ((40, 700, "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill. The number every result in this deck reports.", INK, "bold"),):   # 10-22 (the user): no TBT
-        s.line(x0, yb, x1, yb, c, 1.6); s.line(x0, yb - 6, x0, yb + 6, c, 1.6); s.line(x1, yb - 6, x1, yb + 6, c, 1.6)
-        fit(s, x0, yb + 20, name, 11, right=x1, fill=c, weight="bold"); fit(s, x0, yb + 35, what, 10, right=x1, fill=c, weight=w)
-    # ---- 2. the KV cache, and where it can live
-    label(s, 40, 316, "THE KV CACHE: WHAT THE PREFILL LEAVES BEHIND", MUTED, size=10, right=600); s.line(40, 322, 640, 322, GRID, 1.2)
-    label(s, 660, 316, "WHERE IT CAN LIVE", MUTED, size=10, right=1240); s.line(660, 322, 1240, 322, GRID, 1.2)
+    yb = 244                                                                        # the time to first token, bracketed under the band
+    s.line(40, yb, 700, yb, INK, 1.6); s.line(40, yb - 6, 40, yb + 6, INK, 1.6); s.line(700, yb - 6, 700, yb + 6, INK, 1.6)
+    fit(s, 40, yb + 20, "TIME TO FIRST TOKEN (TTFT)", 11, right=700, fill=INK, weight="bold")
+    fit(s, 40, yb + 35, "= the wait + the prefill. The number every result in this deck reports.", 10, right=700, fill=INK, weight="bold")
+    # ---- 2. the prefill, closer (the user, 10-22)
+    label(s, 40, 298, "PREFILL, CLOSER: THE STEP OUR RULE IS ABOUT", MUTED, size=10, right=700); s.line(40, 304, 1240, 304, GRID, 1.2)
+    for k, (name, c, text) in enumerate(PREFILL_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, 314, 392, 68, c, tint=0.06)
+        fit(s, x0 + 18, 334, name, 11, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 350, wrap(text, 10, 356), size=10, lh=13, right=x0 + 384)
+    # ---- 3. the KV cache, and where it can live
+    label(s, 40, 398, "THE KV CACHE: WHAT THE PREFILL LEAVES BEHIND", MUTED, size=10, right=600); s.line(40, 404, 640, 404, GRID, 1.2)
+    label(s, 660, 398, "WHERE IT CAN LIVE", MUTED, size=10, right=1240); s.line(660, 404, 1240, 404, GRID, 1.2)
     for k in range(6):                                                              # six prompt tokens, each leaving its keys and values
         x = 40 + k * 38
-        rrect(s, x, 338, 30, 26, _blend(SLATE, 0.12), stroke=SLATE, sw=1.2, rx=5)
-        rrect(s, x, 374, 30, 22, _blend(BLUE, 0.16), stroke=BLUE, sw=1.2, rx=4)
-        centered(s, x + 15, 390, "K V", 9, x, x + 30, fill=INK, weight="bold")
-    fit(s, 40, 416, "prompt tokens", 10, right=270, fill=MUTED); fit(s, 40, 430, "their KV cache, per layer", 10, right=270, fill=MUTED)
-    para(s, 290, 346, wrap("For every token it has read, the model keeps keys and values on every layer, so later tokens can look back "
+        rrect(s, x, 418, 30, 26, _blend(SLATE, 0.12), stroke=SLATE, sw=1.2, rx=5)
+        rrect(s, x, 452, 30, 22, _blend(BLUE, 0.16), stroke=BLUE, sw=1.2, rx=4)
+        centered(s, x + 15, 468, "K V", 9, x, x + 30, fill=INK, weight="bold")
+    fit(s, 40, 492, "prompt tokens", 10, right=270, fill=MUTED); fit(s, 40, 506, "their KV cache, per layer", 10, right=270, fill=MUTED)
+    para(s, 290, 426, wrap("For every token it has read, the model keeps keys and values on every layer, so later tokens can look back "
                            "at it. That store is the KV cache. It is large: Llama-2-7B keeps 512 KB per token, Llama-3-8B 128 KB, Qwen2.5-7B "
                            "57 KB, so a long prompt's cache runs to gigabytes. And it is reusable: the same text again needs the same cache.",
-                           11, 340), size=11, lh=16, right=640)
+                           11, 340), size=11, lh=15, right=640)
     tiers = (("GPU memory", 660, 840, GREEN, "fastest, smallest: the model's working space"),
              ("CPU memory", 866, 1046, AMBER, "bigger, slower: across the PCIe bus"),
              ("SSD", 1072, 1240, RED, "biggest, slowest: the drive"))
     for name, x0, x1, c, sub in tiers:
-        rrect(s, x0, 338, x1 - x0, 46, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
-        centered(s, (x0 + x1) / 2, 366, name, 13, x0 + 4, x1 - 4, fill=INK, weight="bold")
-        para(s, x0 + 2, 402, wrap(sub, 10, x1 - x0 - 4), size=10, lh=13, right=x1, fill=MUTED)
+        rrect(s, x0, 418, x1 - x0, 46, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
+        centered(s, (x0 + x1) / 2, 446, name, 13, x0 + 4, x1 - 4, fill=INK, weight="bold")
+        para(s, x0 + 2, 482, wrap(sub, 10, x1 - x0 - 4), size=10, lh=13, right=x1, fill=MUTED)
     for (_, _, xa, _, _), (_, xb, _, _, _) in zip(tiers, tiers[1:]):
-        arrow_h(s, xa + 3, xb - 3, 361, MUTED, width=1.8, size=6)
-    fit(s, 660, 436, "A cache is copied outward to make room on the GPU; vLLM keeps the GPU tier, LMCache the CPU and SSD tiers.", 10, right=1240, fill=MUTED)
-    # ---- 3. a hit, and the two ways to serve it
-    label(s, 40, 470, "A HIT: THE SAME TEXT AGAIN, AND THE TWO WAYS TO SERVE IT", MUTED, size=10, right=800); s.line(40, 476, 1240, 476, GRID, 1.2)
-    para(s, 40, 496, wrap("When a new request starts with text the server has already read (the same system prompt, the same document, the earlier "
-                          "turns of a chat), that part's KV cache may still exist on one of the tiers: a hit. Its prefill can be skipped, in one of two ways.",
-                          11, 1200), size=11, lh=16, right=1240)
-    for x0, name, c, text in ((40, "LOAD the saved cache", BLUE, "Copy the KV cache back onto the GPU from the tier where it sits. What it costs: the copy, which "
-                                                                "depends on the tier's speed and on how busy that tier is right now (other loads, another job writing to the drive)."),
-                              (660, "RECOMPUTE it", RED, "Run the prefill again on the GPU as if nothing were saved. What it costs: GPU time, which depends on the "
-                                                        "prompt's length and on how busy the GPU is right now (the batch it is already serving).")):
-        card(s, x0, 536, 580, 92, c, tint=0.06)
-        fit(s, x0 + 18, 558, name, 13, right=x0 + 560, fill=INK, weight="bold")
-        para(s, x0 + 18, 578, wrap(text, 11, 540), size=11, lh=16, right=x0 + 570)
-    fit(s, 40, 652, _resolve("Neither is always the faster one. Which is, for this hit, right now, is what the deck is about: slide \u00a740 states the problem, slide \u00a735 what we add."),
-        11, right=1240, fill=INK)
+        arrow_h(s, xa + 3, xb - 3, 441, MUTED, width=1.8, size=6)
+    fit(s, 660, 514, "A cache is copied outward to make room on the GPU; vLLM keeps the GPU tier, LMCache the CPU and SSD tiers.", 10, right=1240, fill=MUTED)
+    # ---- 4. a hit, and the two ways to serve it
+    label(s, 40, 532, "A HIT: THE SAME TEXT AGAIN, AND THE TWO WAYS TO SERVE IT", MUTED, size=10, right=800); s.line(40, 538, 1240, 538, GRID, 1.2)
+    para(s, 40, 554, wrap(_resolve("When a new request begins with text the server has read before (the same system prompt or document, the earlier turns "
+                                   "of a chat), that part's KV cache may still exist on a tier: a hit. Its prefill can be skipped in two ways, and neither is "
+                                   "always the faster one: slide \u00a740 states the problem, slide \u00a735 what we add."), 11, 1200), size=11, lh=16, right=1240)
+    for x0, name, c, text in ((40, "LOAD the saved cache", BLUE, "Copy the KV cache back onto the GPU from the tier where it sits. Costs the copy: the tier's "
+                                                                "speed and how busy it is right now (other loads, another job writing to the drive)."),
+                              (660, "RECOMPUTE it", RED, "Run the prefill again on the GPU as if nothing were saved. Costs GPU time: the prompt's length "
+                                                        "and how busy the GPU is right now (the batch it already serves).")):
+        card(s, x0, 582, 580, 64, c, tint=0.06)
+        fit(s, x0 + 18, 602, name, 12, right=x0 + 560, fill=INK, weight="bold")
+        para(s, x0 + 18, 620, wrap(text, 10, 540), size=10, lh=13, right=x0 + 570)
     takeaway(s, "A hit lets the server skip a prefill: load the saved KV cache, or recompute it. Which is faster, and when, is what the deck measures.")
     write(s, out)
 
