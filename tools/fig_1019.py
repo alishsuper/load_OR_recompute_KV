@@ -106,7 +106,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           41: ("41_the_words_request", "the words, first"),
           42: ("42_the_words_cache", "the words, second"),
           43: ("43_experiment_setup", "experiment setup"),
-          44: ("44_the_floors", "the floors of the five terms")}
+          44: ("44_the_floors", "the floors of the five terms"),
+          45: ("45_the_two_decisions_priced", "the two decisions, priced")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -222,12 +223,13 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
            "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
-           "44_the_floors": [F9.ROOF, FIVE, T176R, Q41]}
+           "44_the_floors": [F9.ROOF, FIVE, T176R, Q41],
+           "45_the_two_decisions_priced": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
 MAIN = [41, 42, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
-APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
+APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24, 45]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
 PREFACE = (41, 42)                                                                  # 10-22 (the user): "it should be slide 0"; two halves, 0a and 0b
@@ -249,8 +251,8 @@ UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-22", "de69af2142"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-22", "9eb41ada3f"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "03b148f30d")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-22", "9eb41ada3f"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "03b148f30d"), 45: ("10-22", "953751d7c1")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -2632,13 +2634,80 @@ def fig_44(out):
     write(s, out)
 
 
+# ====================================================================== 45 (A22): the two decisions, priced, as pictures (10-22, the user: "slide 10 is great")
+TERM_COLORS = (("t_dec", SLATE), ("T_GPU", GREEN), ("T_CPU(cut)", AMBER), ("T_SSD(cut)", RED), ("T_rec(cut)", BLUE))
+CUT_BARS = (("load nothing (cut = 0)", (24, 34, 0, 0, 560), False),                       # schematic lengths, as on the 10-09 slide
+            ("load the CPU part (cut = n_C)", (24, 34, 118, 0, 332), True),
+            ("load all cached (cut = n_C + n_S)", (24, 34, 118, 382, 100), False))
+ARRIVAL_BARS = (("the preload fits the wait: start it now", 560, (120, 300), True),
+                ("it does not fit: do not start it", 300, (120, 380), False))
+
+
+def _bar(s, x, y, parts, h=24):
+    for w, (_, c) in zip(parts, TERM_COLORS):
+        if w:
+            s.rect(x, y, w, h, _blend(c, 0.55)); s.line(x, y, x, y + h, "#ffffff", 1)
+            x += w
+    return x
+
+
+def fig_45(out):
+    from fig_0903 import arrow_h
+    s = Svg("Slide \u00a745 (A22): the two decisions, priced, as pictures -- decision 2 at admission: the time to first token for each of "
+            "the three cuts (load nothing, load the CPU part, load all cached) as a stacked bar of the five terms, the smallest taken; "
+            "decision 1 at arrival: the preload's expected time (the preloads queued ahead plus this hit's bytes over the drive's measured "
+            "rate) against the expected wait (the queue's length over its drain rate), started only where it fits; both from the measured state")
+    shead(s, 45, "The two decisions, priced: the three sums at admission, the fit at arrival",
+          "Decision 2 as the 10-09 deck drew it: three cuts as sums of the five terms, the smallest taken. Decision 1 in the same picture.")
+    # ---- decision 2, at admission
+    label(s, 40, 100, "DECISION 2, AT ADMISSION: PRICE THE THREE CUTS, TAKE THE SMALLEST", MUTED, size=10, right=1240); s.line(40, 106, 1240, 106, GRID, 1.2)
+    fit(s, 40, 130, "TTFT(cut) = t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", 14, right=1240, fill=INK, weight="bold")
+    steps = (("decide", SLATE), ("match the GPU part", GREEN), ("load from CPU memory", AMBER), ("load from the SSD", RED), ("recompute the rest", BLUE))
+    x = 40
+    for k, (name, c) in enumerate(steps):
+        w = 150 if k else 90
+        rrect(s, x, 146, w, 30, _blend(c, 0.12), stroke=c, sw=1.2, rx=7)
+        centered(s, x + w / 2, 165, name, 11, x + 4, x + w - 4, fill=INK)
+        if k < len(steps) - 1:
+            arrow_h(s, x + w + 4, x + w + 30, 161, MUTED, width=1.6, size=6)
+        x += w + 34
+    label(s, 40, 204, "THE THREE SUMS, AT ONE MOMENT (SCHEMATIC)", MUTED, size=9, right=600)
+    for k, (name, parts, chosen) in enumerate(CUT_BARS):
+        y = 218 + k * 38
+        fit(s, 40, y + 17, name, 11, right=330, fill=INK, weight="bold" if chosen else None)
+        x1 = _bar(s, 340, y, parts)
+        if chosen:
+            rrect(s, 336, y - 4, x1 - 336 + 8, 32, "none", stroke=INK, sw=1.5, rx=5)
+            fit(s, x1 + 16, y + 17, "smallest: chosen", 11, right=1240, fill=INK, weight="bold")
+    x = 340
+    for name, c in TERM_COLORS:
+        s.rect(x, 334, 14, 12, _blend(c, 0.55)); fit(s, x + 20, 345, name, 10, right=x + 150, fill=MUTED); x += 150
+    fit(s, 40, 372, "Each term is priced from the state measured at that moment: the batch's recompute price, the tiers' rates and waits, the hit's chunks per tier; ties within 10 % load less.", 11, right=1240, fill=INK)
+    # ---- decision 1, at arrival
+    label(s, 40, 404, "DECISION 1, AT ARRIVAL: START THE PRELOAD ONLY WHERE IT FINISHES INSIDE THE WAIT", MUTED, size=10, right=1240); s.line(40, 410, 1240, 410, GRID, 1.2)
+    fit(s, 40, 434, "start if   (the preloads queued ahead  +  this hit's bytes / the drive's measured rate)   <   the expected wait  (the queue's length / its drain rate)", 13, right=1240, fill=INK, weight="bold")
+    for k, (name, wait_w, (ahead, mine), fits) in enumerate(ARRIVAL_BARS):
+        y = 456 + k * 62
+        fit(s, 40, y + 17, name, 11, right=330, fill=INK, weight="bold" if fits else None)
+        rrect(s, 340, y, wait_w, 20, _blend(SLATE, 0.10), stroke=SLATE, sw=1.2, rx=4)
+        fit(s, 348, y + 14, "the expected wait", 10, right=340 + wait_w - 4, fill=MUTED)
+        s.rect(340, y + 26, ahead, 20, _blend(AMBER, 0.55)); s.rect(340 + ahead, y + 26, mine, 20, _blend(RED, 0.55))
+        fit(s, 348, y + 40, "queued ahead", 10, right=340 + ahead - 2, fill=INK); fit(s, 348 + ahead, y + 40, "this hit's read at the measured rate", 10, right=340 + ahead + mine - 2, fill=INK)
+        s.line(340 + wait_w, y - 4, 340 + wait_w, y + 50, INK, 1.2)
+        verdict = "yes: in CPU memory at admission" if fits else "no: decision 2 prices the whole hit"
+        fit(s, 340 + max(wait_w, ahead + mine) + 16, y + 30, verdict, 10, right=1240, fill=GREEN if fits else RED, weight="bold")
+    fit(s, 40, 600, "Both read the same measured state; the model never enters. Where loading pays, the preload is the rule's own choice (T185); the fit above is the timing choice (T186).", 11, right=1240, fill=INK)
+    takeaway(s, "One rule, two moments: start a load at arrival only where it fits the wait; at admission price the three cuts, take the smallest.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}

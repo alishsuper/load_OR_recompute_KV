@@ -131,7 +131,7 @@ class Deck(unittest.TestCase):
         self.assertIn("WHAT IT GAVE, MEASURED", flat); self.assertIn("WHAT RUNS NEXT", flat); self.assertIn("THE THIRD CHOICE", flat)
         for claim in ("CONFIRMS", "REFUTES", "confirmed", "the pilot shows", "the pilot found"):
             self.assertNotIn(claim, flat)
-        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "T185 (from Thu 10-22)", "T186 (from Fri 10-23)", "appendix A1 of A21"):
+        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "T185 (from Thu 10-22)", "T186 (from Fri 10-23)", "appendix A1 of A22"):
             self.assertIn(sv, flat, sv)
 
     def test_the_roofline_slide_carries_a_value_in_every_measured_cell_and_never_the_word_reported(self):
@@ -446,12 +446,12 @@ class Deck(unittest.TestCase):
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
         # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
         # 10-21 (the user): the third choice (3) and the model (12) back in the main deck as 8 and 9; main is twelve, the appendix twenty
-        self.assertEqual(f.MAIN, [41, 42, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 21)
-        self.assertEqual(f.APPENDIX[-1], 24)                                             # 10-20 (the user): the copy-fix slide last in the appendix
+        self.assertEqual(f.MAIN, [41, 42, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 22)
+        self.assertEqual(f.APPENDIX[-2:], [24, 45])                                       # 10-20 (the user): the copy-fix slide last; 10-22: A22 after it for review
         self.assertEqual((f.POS[40], f.POS[35], f.POS[33], f.POS[12], f.POS[43], f.POS[36], f.POS[44], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[37], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[39], f.POS[28], f.POS[29], f.POS[3], f.POS[24]),
                          ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "A1", "A21"))
         self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0], f.SLIDES[43][0]), ("17_the_waiting_queue", "09_qwen", "10_llama3", "11_three_models", "13_searching_time", "05_experiment_setup"))
-        self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]);    # 10-21 (the user): the searching time is main slide 6, the model slide 9
+        self.assertIn("appendix A3 of A22", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A22", self.flat[f.SLIDES[34][0]]);    # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
@@ -459,7 +459,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK and n not in f.MAIN, stem)   # 10-22 (the user): the tag only in the appendix
-        self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44))    # 10-21: + where and when the rule decides (33) and its words (34)
+        self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45))    # 10-21: + where and when the rule decides (33) and its words (34)
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-21 (the user): one row per model, the mean of the two sessions, each value in its note's "Two-session means for slide 9"
@@ -561,7 +561,7 @@ class Deck(unittest.TestCase):
         for name, _t, _c in f.TWO_CARDS:
             self.assertNotIn(name, flat, name)                                                 # the words stay on A2
         self.assertIn("one rule, two moments", flat.lower())
-        self.assertIn("appendix A2 of A21", words); 
+        self.assertIn("appendix A2 of A22", words); 
         for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185", "T186", "slide 12"):
             self.assertIn(sv, words, sv)
         for name, _t, _c in f.TWO_CARDS:
@@ -669,8 +669,22 @@ class Deck(unittest.TestCase):
         self.assertNotIn("?", flat); self.assertNotIn("T1", flat.replace("TFLOPS", ""))
 
 
+    def test_a22_draws_the_two_decisions_priced(self):
+        """10-22 (the user): the 10-09 deck's slide 10 (the three sums, the smallest taken) for both decisions, in the appendix for review."""
+        flat = self.flat[f.SLIDES[45][0]]
+        self.assertEqual(f.POS[45], "A22"); self.assertTrue(f.SLIDES[45][0].startswith("A22_"))
+        for sv in ("appendix A22 of A22", "DECISION 2, AT ADMISSION", "TTFT(cut) = t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", "load nothing (cut = 0)",
+                   "load the CPU part (cut = n_C)", "load all cached (cut = n_C + n_S)", "smallest: chosen", "DECISION 1, AT ARRIVAL", "the expected wait", "queued ahead",
+                   "this hit's read at the measured rate", "yes: in CPU memory at admission", "no: decision 2 prices the whole hit", "T185", "T186"):
+            self.assertIn(sv, flat, sv)
+        self.assertEqual([n for n, _ in f.TERM_COLORS], ["t_dec", "T_GPU", "T_CPU(cut)", "T_SSD(cut)", "T_rec(cut)"])
+        self.assertTrue(f.CUT_BARS[1][2] and not f.CUT_BARS[0][2] and not f.CUT_BARS[2][2])     # the CPU-part cut is the smallest in the picture
+        self.assertLess(sum(f.CUT_BARS[1][1]), min(sum(f.CUT_BARS[0][1]), sum(f.CUT_BARS[2][1])))
+
+
 if __name__ == "__main__":
     unittest.main()
+
 
 
 
