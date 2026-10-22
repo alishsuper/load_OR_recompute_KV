@@ -2340,7 +2340,7 @@ def fig_39(out):
         y = 164 + i * 36
         fit(s, 40, y, model, 14, right=176, fill=INK, weight="bold")
         for x, val, r in ((180, z, 330), (334, pp, 484), (488, v, 638), (642, share, 792)):
-            fit(s, x, y, val, 15, right=r, fill=MUTED)
+            fit(s, x, y, val, 15, right=r, fill=MUTED if val == "--" else INK, weight=None if val == "--" else "bold")   # measured cells in ink
         fit(s, 796, y, verdict, 11, right=1240, fill=MUTED)
         s.line(40, y + 14, 1240, y + 14, GRID, 0.8)
     fit(s, 40, 300, _resolve("T185, four arms per session. Llama-3's controls, never-load 7.31 and as shipped 4.57 s, sit beside slide §25's 7.29 / 4.62; 97 % of the preloaded hits wholly in CPU memory at admission."), 11, right=1240, fill=MUTED)
