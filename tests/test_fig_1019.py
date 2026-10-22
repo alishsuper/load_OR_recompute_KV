@@ -29,19 +29,15 @@ AXIS_TICKS = {"0", "100", "200", "300", "400", "500", "1x", "2x", "5x", "10x", "
               "-1,000", "-2,000", "-3,000", "-4,000", "-5,000", "-500", "1,000", "2,000", "3,000", "25", "50", "75",
               "10", "10,000"}                                                            # slide 20's log axis (10 to 10,000 MB/s)
 
-
 def _texts(path):
     return [(t.text or "") for t in ET.parse(path).getroot().iter(NS + "text")]
-
 
 def _flat(path):
     return re.sub(r"\s+", " ", " ".join(_texts(path))).strip()
 
-
 def _source_text(rel):
     with open(os.path.join(REPO, rel)) as fh:
         return fh.read().replace(",", "")
-
 
 class Deck(unittest.TestCase):
     @classmethod
@@ -63,7 +59,7 @@ class Deck(unittest.TestCase):
         self.assertEqual([f.ID_OF_STEM[n[:-4]] for n, _ in f.FIGURES], f.ORDER)       # name order is display order (render.sh globs)
         for n, (stem, _) in f.SLIDES.items():
             self.assertTrue(stem.startswith(f"0{f.POS[n]}_" if n in f.PREFACE else f"{int(f.POS[n]):02d}_" if n in f.MAIN else f"A{int(f.POS[n][1:]):02d}_"), stem)  # byte order = display order
-            self.assertIn(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem], stem)
+            (self.assertNotIn if n in f.MAIN else self.assertIn)(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem], stem)   # 10-22 (the user): no header on the main slides
             self.assertNotIn("deep waiting", self.flat[stem], stem)
             self.assertNotIn("backlog", self.flat[stem], stem)
             self.assertNotIn("scheduling", self.flat[stem], stem)
@@ -95,13 +91,13 @@ class Deck(unittest.TestCase):
                 src = note if rows is f.WAIT_ROWS else note3
                 for v in (mean, share, longer.rstrip("*")):
                     self.assertIn(v.replace(",", ""), src.replace(",", ""), (model, st_, v))
-        self.assertIn("busy load", flat); self.assertIn("overloaded", flat); self.assertIn("updated 10-22", flat)
+        self.assertIn("busy load", flat); self.assertIn("overloaded", flat); 
         self.assertIn("A load started at ARRIVAL", flat)
         self.assertIn("preloads shorten the waits, and many preloads share the drive", flat)   # 10-21 (the user): the plain wording
         self.assertIn("Two decision points: at arrival, then at admission", flat)         # 10-21 (the user): "two decision points now, right?"
         for name, _t, _c in f.WAIT_NEXT:                                          # 10-21: the direction, three cards
             self.assertIn(name, flat, name)
-        self.assertIn("What the wait can buy, on the data so far", flat); self.assertIn("484-518 ms of room (T171)", flat)
+        self.assertIn("What the wait can buy, on the data so far", flat); self.assertIn("484-518 ms of room;", flat)
         self.assertIn("vLLM's own per-request histogram", flat)
 
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
@@ -120,7 +116,6 @@ class Deck(unittest.TestCase):
         self.assertIn("LMCACHE ALONE", flat)
         self.assertEqual([r[-1] for r in f.SEARCH_ROWS], ["0.62-0.69", "1.09-1.24", "1.17-1.18"])
         self.assertEqual([r[-1] for r in f.SEARCH_Q_ROWS], ["--", "0.81", "0.79"]); self.assertEqual([r[-1] for r in f.SEARCH_L3_ROWS], ["--", "1.14", "1.17-1.23"])
-        self.assertIn("updated 10-21", flat)
         self.assertIn("What it is", flat); self.assertIn("How big, on every model", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
         self.assertIn("milliseconds per request against seconds per hit", flat)
         self.assertIn("proposition 2", flat)
@@ -144,41 +139,41 @@ class Deck(unittest.TestCase):
         the two measured rows (results/notes/t149_result_2026-10-10.md)."""
         flat = self.flat[f.SLIDES[4][0]]
         # 10-13: T149's three INCONCLUSIVE cells (the CPU load busy / overloaded, the GPU hit overloaded) carry T156 / T158's values
-        # 10-14: the busy GPU hit, negative on raw TTFT (T149), carries T159's after-the-wait value (results/notes/t159_result_2026-10-14.md)
+        # 10-14: the busy GPU hit, negative on raw TTFT, carries T159's after-the-wait value (results/notes/t159_result_2026-10-14.md)
         # 10-14 (the user): busy and overloaded run the same batch of 4, so the CPU-load and GPU-hit cells are ONE cell across the two
         # loads, mean [95 % interval] over four sessions (no per-request timer, so no P90); a fifth column, B = 8, reads T160 until it banks
-        # 10-15 20:00 (T164): the CPU-load row is timed per request on the fixed copy (mean / P90; x floor, max) at every column; the
+        # 10-15 20:00: the CPU-load row is timed per request on the fixed copy (mean / P90; x floor, max) at every column; the
         # GPU hit stays one mean [95 %] cell across busy and overloaded (the user: "keep gpu hit as mean [95%]")
         for sv in ("22.77 / 22.79", "1.2x · max 26.22", "22.75 / 22.80", "22.58 / 22.62", "22.58 / 22.63", "22.63 / 22.72",
-                   "1.2x · max 26.47", "\u2264 6.68", "saves 253-254 (T149)", "saves 232-254 (T147, T149)",
-                   "22 [18, 26], both loads", "saves 251-256 (T159, T158), four sessions", "222 / 230", "688 / 1,510", "8.0x · max 2,186", "692 / 1,528", "702 / 1,521", "5.84 / 9.38",
-                   "5.85 / 9.00", "QWEN2.5, ONE GPU", "15 [12, 19] busy and overloaded", "(T149, T158, T159)", "batch of 8",
-                   "CPU load 5.93 / 6.07, max 9.01,", "overloaded 5.95 / 6.07, max 9.08;", "1.4x its floor of 4.26 (T164)",
+                   "1.2x · max 26.47", "\u2264 6.68", "saves 253-254", "saves 232-254",
+                   "22 [18, 26], both loads", "saves 251-256, four sessions", "222 / 230", "688 / 1,510", "8.0x · max 2,186", "692 / 1,528", "702 / 1,521", "5.84 / 9.38",
+                   "5.85 / 9.00", "QWEN2.5, ONE GPU", "15 [12, 19] busy and overloaded", "batch of 8",
+                   "CPU load 5.93 / 6.07, max 9.01,", "overloaded 5.95 / 6.07, max 9.08;", "1.4x its floor of 4.26",
                    "up to 32 offered, B = 8", "up to 8 offered, B = 4", "up to 32 offered, B = 4", "no per-request clock, so no P90",
                    "it saves 208-246 us per token against recomputing at every column"):
             self.assertIn(sv, flat, sv)
-        # 10-16 21:36 (T166): busy, overloaded and B = 8 SSD cells on the fixed copy, the page cache evicted; idle and light stay T149's
+        # 10-16 21:36: busy, overloaded and B = 8 SSD cells on the fixed copy, the page cache evicted; idle and light stay T149's
         t166 = _source_text(f.T166R)
         for row in ("**688 / 1510 max 2186** (534)", "**692 / 1528 max 2296** (534)", "**702 / 1521 max 2257** (532)"):
             self.assertIn(row, t166, row)
         self.assertEqual(f.SSD_TIMED[2:], ((688, 1510, 2186), (692, 1528, 2296))); self.assertEqual(f.B8_CELLS["ssd"], (702, 1521, 2257))
-        # 10-18 03:51 (T173): idle and light on our copy too -- the note's pooled values, rounded as the cells are
+        # 10-18 03:51: idle and light on our copy too -- the note's pooled values, rounded as the cells are
         t173 = _source_text(f.T173R)
         for row in ("**230.5 / 404.1 max 509.0** (190)", "**332.3 / 510.1 max 662.5** (190)", "idle 231 / 404 2.7x its floor of 85.9 max 509",
                     "light 332 / 510 3.9x max 663"):
             self.assertIn(row, t173, row)
         self.assertEqual(f.SSD_TIMED[:2], ((231, 404, 509), (332, 510, 663)))
-        self.assertIn("idle and light on ours (T173)", flat); self.assertNotIn("on LMCache's copy (T149)", flat)
+        self.assertIn("idle and light on ours;", flat); self.assertNotIn("on LMCache's copy", flat)
         self.assertIn("it goes 231 to 332 us per token", flat); self.assertIn("from 2.7x its floor with the drive idle", flat)
-        # 10-18 06:55 (T173): the Qwen2.5 card's SSD line on our copy, long hits at B = 4, both sessions
+        # 10-18 06:55: the Qwen2.5 card's SSD line on our copy, long hits at B = 4, both sessions
         for row in ("| busy (up to 8 offered) | 20.9 / 23.2 max 35.1 (282) | 21.0 / 23.7 max 32.9 (279) | **21.0 / 23.4 max 35.1** (561) |",
                     "| overloaded (up to 32 offered) | 21.3 / 25.2 max 36.5 (282) | 21.0 / 23.9 max 31.6 (279) | **21.2 / 24.1 max 36.5** (561) |",
-                    "SSD load 21.0 / 23.4 max 35.1 overloaded 21.2 / 24.1 max 36.5; 2.2x its floor of 9.4 (T173)"):
+                    "SSD load 21.0 / 23.4 max 35.1 overloaded 21.2 / 24.1 max 36.5; 2.2x its floor of 9.4"):
             self.assertIn(row, t173, row)
-        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4 (T173)", f"Qwen2.5's SSD line: long hits, ours (T173); its full table: slide {f.POS[30]}; Llama-3's: slide {f.POS[32]}."):
+        for sv in ("SSD load 21.0 / 23.4, max 35.1,", "overloaded 21.2 / 24.1, max 36.5;", "2.2x its floor of 9.4", f"Qwen2.5's SSD line: long hits, ours; its full table: slide {f.POS[30]}; Llama-3's: slide {f.POS[32]}."):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("SSD load 18 / 21", flat); self.assertNotIn("Qwen2.5's SSD line: LMCache's copy", flat)
-        self.assertIn("busy, overloaded and B = 8 on ours (T166)", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
+        self.assertIn("busy, overloaded and B = 8 on ours", flat); self.assertIn("to 8.0x at the busy load, its P90 to 17.6x", flat)
         self.assertNotIn("0.79-0.82", flat); self.assertNotIn("T166 re-times it", flat)
         t164 = _source_text(f.T164R)
         for row in ("| idle (one in flight 15 s apart) | **22.77 / 22.79 max 26.22** (79) |", "| a batch of 8 (up to 32 offered B = 8) | **22.63 / 22.72 max 26.47** (264) |",
@@ -187,8 +182,8 @@ class Deck(unittest.TestCase):
         # 10-14 21:30: T160's Llama-2 CPU part banked -- recompute, the CPU load and the decision fill the batch-of-8 column; the SSD
         # load and the GPU hit read T160 until their parts bank (results/notes/t160_result_2026-10-14.md)
         for sv in ("339 / 351", "2.4x · max 362", "4.77 / 6.14", "max 9.80",
-                   "6.4-6.7 requests ran on average (3.5-3.8 at B = 4)", "2.4x at B = 8", "84 [77, 90]", "saves 254-255 (T160)",
-                   "batch of 8 (T160): recompute", "309 / 323, 1.6x its floor,",
+                   "6.4-6.7 requests ran on average (3.5-3.8 at B = 4)", "2.4x at B = 8", "84 [77, 90]", "saves 254-255",
+                   "batch of 8: recompute", "309 / 323, 1.6x its floor,",
                    "CPU load 5.94 / 6.07,", "decision 3.36 / 4.67 ms,", "GPU hit 50 [43, 57]"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([k for k, v in f.B8_CELLS.items() if v is None], [], "10-15: T160 banked every part")
@@ -220,7 +215,7 @@ class Deck(unittest.TestCase):
             self.assertIn(v, pool, v)
         # 10-14: the decision busy / overloaded from T146's rule arms, both loads in the same sessions (the five-terms tool's T146 groups)
         for sv in ("decision 4.22 / 6.30 ms", "overloaded 4.36 / 6.47 ms", "2.82 ms idle and 5.84 ms loaded, worst 26.76",
-                   "T146's rule arms, both loads in the same four sessions"):
+                   "the rule arms, both loads in the same four sessions"):
             self.assertIn(sv, flat, sv)
         self.assertEqual(f.DEC_CELLS[:2], f.F9.FIVE_DEC[:2], "idle and light are the 10-09 deck's")
         dec = _source_text(f.DEC14)
@@ -257,7 +252,7 @@ class Deck(unittest.TestCase):
             stem = f.SLIDES[n][0]
             self.assertEqual(f.SOURCES[stem], f.F9.SOURCES[stem9], stem)
             self.assertNotIn("Friday 10-09", self.flat[stem]); self.assertNotIn("APPENDIX", self.flat[stem])
-            self.assertIn(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem])
+            (self.assertNotIn if n in f.MAIN else self.assertIn)(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem])
             ours = re.sub(r"10-26 meeting · (?:slide \d+ of \d+|appendix A\d+ of A\d+) · updated \d\d-\d\d|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
             theirs = re.sub(r"Friday 10-09 meeting · slide \d+ of \d+|APPENDIX · PROPOSITION \d: [A-Z ]+", "", self.flat9[stem9])
             self.assertEqual(ours.split(), theirs.split(), f"{stem}: the figure is the 10-09 one, header aside")
@@ -304,7 +299,6 @@ class Deck(unittest.TestCase):
             for v in row[2:]:
                 for end in v.split("-"):
                     self.assertTrue(end == "--" or end in search, (row[0], v))
-
 
     def test_the_gpu_hit_slide_carries_both_loads_from_t158_and_t159(self):
         """10-14: slide 23 carries T159's busy sessions beside T158's overloaded ones, every row the notes' values; the GPU-hit cost
@@ -367,7 +361,7 @@ class Deck(unittest.TestCase):
         self.assertIn("32; exact 13 of 16", answer); self.assertIn("32; exact 16 of 16", answer)
         self.assertIn("BROKEN on both models", flat)
         self.assertIn("The answer check with it: " + f.T163_STATUS, flat)
-        self.assertIn("CPU load: per request (T164)", self.flat[f.SLIDES[4][0]])
+        self.assertIn("CPU load: per request;", self.flat[f.SLIDES[4][0]])
 
     def test_slide_25_is_the_three_arms_mean_ttft_on_three_models(self):
         """10-16 T167, 10-20 T177; 10-20 22:15 (the user): absolute mean TTFT per arm, one value (the mean of two runs), no earlier-runs
@@ -384,7 +378,7 @@ class Deck(unittest.TestCase):
         self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded", "trace replay"] * 3)     # 10-21: a trace row per model (T182, T190)
         self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("MEAN TIME TO FIRST TOKEN, SECONDS", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
-        self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); self.assertIn("updated 10-22", flat)
+        self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); 
         self.assertIn("1.1 to 21.4 seconds", flat)
         for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms", "bar +300 ms", "T189 re-runs it with a 1 % bar",
                    "38.09", "21.14", "21.10", "3.68", "2.54", "2.52"):                           # 10-21 20:36: T183's Qwen2.5 half; 10-22 04:49: T182's trace row
@@ -411,7 +405,6 @@ class Deck(unittest.TestCase):
         self.assertNotIn("+360", flat); self.assertNotIn("A5", flat.replace("A5_", "")); self.assertNotIn("K9", flat)
         self.assertIn("REFUTES on Llama-2, INCONCLUSIVE on Qwen2.5 and on Llama-3", flat)
         self.assertIn("(2) The model max(0, T_SSD - W_q) predicts what is left: REFUTES on Llama-2 and Qwen2.5, INCONCLUSIVE on Llama-3", flat)
-        self.assertIn("updated 10-22", flat)
 
     def test_slide_27_is_t168_and_t178_as_two_run_means(self):
         """10-21 (the user): one row per policy, each cell the mean of the two runs in SECONDS, read from the notes' "Two-run means for
@@ -438,10 +431,9 @@ class Deck(unittest.TestCase):
             self.assertNotIn(sess, flat.replace("one GPU", ""), sess)                       # no per-run data on the slide
         self.assertIn("MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", flat); self.assertIn("39 MB/s", flat)
         self.assertIn("agree within " + f.T168_AGREE, flat); self.assertIn("250-499 and 750-999", flat)
-        self.assertNotIn("runs Thu 10-22", flat); self.assertIn("two GPUs, T184", flat); self.assertNotIn("--", flat.replace("-- ", ""))   # 10-22: measured
-        self.assertIn("Where the rule pays for measuring", flat); self.assertIn("128 MB", flat); self.assertIn("updated 10-22", flat)
+        self.assertNotIn("runs Thu 10-22", flat); self.assertIn("two GPUs", flat); self.assertNotIn("T184", flat); self.assertNotIn("--", flat.replace("-- ", ""))   # 10-22: measured
+        self.assertIn("Where the rule pays for measuring", flat); self.assertIn("128 MB", flat); 
         self.assertIn(f"T168 re-runs the design: slide {f.POS[27]}", self.flat[f.SLIDES[22][0]])
-
 
     def test_the_order_the_dates_and_the_new_this_week_tag(self):
         """10-17 (the user): "Reorder and mark them" -- 24 after 4, 25 after 11, 26 after 12 and 13, 27 after 22, each marked NEW THIS
@@ -459,15 +451,14 @@ class Deck(unittest.TestCase):
         self.assertEqual((f.POS[40], f.POS[35], f.POS[33], f.POS[12], f.POS[36], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[37], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[39], f.POS[28], f.POS[29], f.POS[3], f.POS[24]),
                          ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "A1", "A21"))
         self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0]), ("15_the_waiting_queue", "07_qwen", "08_llama3", "09_three_models", "11_searching_time"))
-        self.assertIn("slide 15 of 19", self.flat[f.SLIDES[1][0]]); self.assertIn("slide 11 of 19", self.flat[f.SLIDES[2][0]]); self.assertIn("slide 6 of 19", self.flat[f.SLIDES[4][0]])
-        self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]); self.assertIn("slide 4 of 19", self.flat[f.SLIDES[12][0]])   # 10-21 (the user): the searching time is main slide 6, the model slide 9
+        self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]);    # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
             self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
-            self.assertIn(f"updated {date}", self.flat[stem], stem)
+            (self.assertNotIn if f.ID_OF_STEM[stem] in f.MAIN else self.assertIn)(f"updated {date}", self.flat[stem], stem)   # 10-22 (the user): no date on the main slides
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
-            self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK, stem)
+            self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK and n not in f.MAIN, stem)   # 10-22 (the user): the tag only in the appendix
         self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42))    # 10-21: + where and when the rule decides (33) and its words (34)
 
     def test_slide_28_is_t171_t172_read_offline(self):
@@ -495,10 +486,10 @@ class Deck(unittest.TestCase):
     def test_slide_a3_carries_llama3s_five_terms_every_cell_measured(self):
         """10-20 03:46: T176 complete (28 arms) -- Llama-3's five terms at every column (results/notes/t176_result_2026-10-19.md)."""
         flat = self.flat[f.SLIDES[32][0]]
-        self.assertIn("slide 8 of 19", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-22", flat)   # its cross-references renumbered (10-21, 10-22)
+           # its cross-references renumbered (10-21, 10-22)
         for sv in ("151.1", "112.2 + 38.9", "21.5", "4.87", "0.07 + 6.4", "213.3 / 220.0", "1.4x · max 223.0", "68.1 / 148.7", "3.2x · max 199.9",
-                   "71.9 / 152.1", "3.3x · max 194.8", "6.72 / 6.75", "1.4x · max 10.20", "\u2264 6.47", "saves 241-242 (T176)", "5 [0, 10], both loads",
-                   "saves 250-260 (T176), four arms", "72 [66, 78]", "saves 247-260 (T176)", "6.04 / 9.04", "max 21.68", "3 to 7x cheaper", "2.2x at B = 8"):
+                   "71.9 / 152.1", "3.3x · max 194.8", "6.72 / 6.75", "1.4x · max 10.20", "\u2264 6.47", "saves 241-242", "5 [0, 10], both loads",
+                   "saves 250-260, four arms", "72 [66, 78]", "saves 247-260", "6.04 / 9.04", "max 21.68", "3 to 7x cheaper", "2.2x at B = 8"):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("not measured", flat); self.assertNotIn("reported", flat)
 
@@ -514,13 +505,13 @@ class Deck(unittest.TestCase):
         hc = _source_text(f.HICACHE)
         for v in ("base: float = 2.0", "per_ki_token: float = 0.1", "num_tokens / 1024"):
             self.assertIn(v, hc, v)
-        self.assertIn("T170: " + f.T170_STATUS, flat)
+        self.assertIn("The defer: " + f.T170_STATUS, flat)
         for gone in ("7.67", "REFUTES both bars", "preload + measured defer (ours)"):     # 10-22 (the user): the T181 table left; A1 carries it
             self.assertNotIn(gone, flat, gone)
         self.assertIn("so the defer is closed", flat); self.assertIn("RESULTS COMING: THE QUEUE, IN ORDER, WITH THE SLIDE EACH FILLS", flat)
         self.assertIn("behind never-load (slide A1)", self.flat[f.SLIDES[1][0]]); self.assertIn("T181 +0.21 / +0.12 s", self.flat[f.SLIDES[3][0]])
         self.assertIn("the A100 pod has no local disk", flat); self.assertIn("no local disk", _source_text(f.A100N))
-        self.assertIn("T181", flat); self.assertIn("hardware beyond this box", flat)
+        self.assertIn("its pilot ran", flat); self.assertIn("hardware beyond this box", flat)
         for t in f.CLOSE_CARDS[2][1]:
             self.assertFalse(t.endswith("?"), t)
 
@@ -528,14 +519,13 @@ class Deck(unittest.TestCase):
         """10-18 (the user: "add one figure for qwen showing all these five terms. let's call it 4.1"): every cell is its note's;
         the SSD load at one in flight and at B = 8 read "not measured" until T174 measured them (10-18)."""
         flat, note = self.flat[f.SLIDES[30][0]], _source_text(f.Q41)
-        self.assertIn("slide 7 of 19", flat)
         for row in ("**218.9 / 222.0 max 233.0** (182)", "**219.1 / 222.0 max 232.0** (182)", "**259.7 / 306.0 max 359.0** (5995)",
                     "**260.4 / 309.0 max 350.0** (5989)", "**1.79 / 2.12 max 2.53** (182)", "**1.78 / 2.08 max 2.31** (182)",
                     "**3.36 / 4.67 max 10.62** (1308)"):
             self.assertIn(row, note, row)
         for sv in ("219 / 222", "260 / 306", "260 / 309", "309 / 323", "21.0 / 23.4", "2.2x · max 35.1", "21.2 / 24.1", "2.3x · max 36.5",
-                   "5.95 / 5.97", "1.4x · max 9.25", "5.94 / 6.07", "34", "saves 224 (T149)", "15 [12, 19], both loads",
-                   "saves 242-248 (T159, T158), four sessions", "50 [43, 57]", "1.79 / 2.12", "4.22 / 6.30", "4.36 / 6.47", "3.36 / 4.67",
+                   "5.95 / 5.97", "1.4x · max 9.25", "5.94 / 6.07", "34", "saves 224", "15 [12, 19], both loads",
+                   "saves 242-248, four sessions", "50 [43, 57]", "1.79 / 2.12", "4.22 / 6.30", "4.36 / 6.47", "3.36 / 4.67",
                    "max 10.62", "0.06 + 9.8", "on a quiet drive the rule loads every hit"):
             self.assertIn(sv, flat, sv)
         self.assertEqual(flat.count("not measured"), 0)                     # 10-18 20:37: T174 filled idle, light and B = 8
@@ -549,22 +539,19 @@ class Deck(unittest.TestCase):
         """10-18 23:14 (the user: "add the three-models slide after T175"): every cell of the three rows is T175's note's table; the
         verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
         flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R) + _source_text(f.T180R)    # 10-21 23:34: T180's row from its own note
-        self.assertIn("slide 9 of 19", flat)
         for row in f.M3_ROWS:
             for v in (row[0], row[2], row[3][0], row[3][1], row[4], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
             self.assertIn(row[3][2].split(",")[0], note, row[3][2])                        # "10.2x, coin 0.1": the floor multiple is the note's
         self.assertEqual(len(f.M3_ROWS), 3); self.assertIn("recompute still wins there by 1.5-2.6 s", flat); self.assertNotIn("+2,619", flat)                                                   # 10-22 (the user): T180's row left; its finding is in the card and the footnote
-        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS (T175); Llama-2 with few loads REFUTES (T180)", flat)
+        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS; Llama-2 with few loads REFUTES", flat)
         self.assertIn("the drive is no quieter", flat)
         self.assertIn("Llama-2 and Llama-3 share the two GPUs", flat); self.assertIn("not a GPU-count effect", flat)
-
 
     def test_the_two_decisions_slide_is_the_two_lanes_with_the_data_arrows_and_its_words_are_the_appendix(self):
         """10-21 (the user): the 10-09 'where and when the decision is taken' slide with the new decision point: two lanes, the data
         feeding each decision drawn from where it is measured; the words are A2."""
         flat, words = self.flat[f.SLIDES[33][0]], self.flat[f.SLIDES[34][0]]
-        self.assertIn("slide 3 of 19", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-22", flat)
         for sv in ("vLLM SCHEDULER", "GPU WORKERS", "arrival", "waiting queue", "next in line", "GPU prefix match", "lookup", "joins the running queue",
                    "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate",
                    "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start it", "the cut: the tokens to load",
@@ -574,7 +561,7 @@ class Deck(unittest.TestCase):
         for name, _t, _c in f.TWO_CARDS:
             self.assertNotIn(name, flat, name)                                                 # the words stay on A2
         self.assertIn("one rule, two moments", flat.lower())
-        self.assertIn("appendix A2 of A21", words); self.assertIn("NEW THIS WEEK", words); self.assertIn("updated 10-22", words)
+        self.assertIn("appendix A2 of A21", words); 
         for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185", "T186", "slide 10"):
             self.assertIn(sv, words, sv)
         for name, _t, _c in f.TWO_CARDS:
@@ -583,17 +570,16 @@ class Deck(unittest.TestCase):
     def test_what_is_new_is_three_parts_in_prose_before_the_closing_slide(self):
         """10-21 (the user): one slide that lists the novelty and the experiments that show it works; three parts, no table."""
         flat = self.flat[f.SLIDES[35][0]]
-        self.assertIn("slide 2 of 19", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-22", flat)
         self.assertEqual(len(f.NEW_PARTS), 3)
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
-        for sv in ("T167, T177, T183", "2.6 to 21.4", "T175", "2.7 to 6.3 ms", "T168, T178", "T165, T169, T179", "0.77 s a request", "T181", "T185 and T186",
+        for sv in ("2.6 to 21.4", "2.7 to 6.3 ms", "0.77 s a request", "T185 and T186",
                    "slide 10", "slide 9", "slide 11", "slide 13", "slide 16", "slide A1"):
             self.assertIn(sv, flat, sv)
-        self.assertNotIn("WHAT IS NEW |", flat); self.assertIn("slide 19 of 19", self.flat[f.SLIDES[29][0]])
+        self.assertNotIn("WHAT IS NEW |", flat); 
         for n, (k, ids) in f.PART_FOLLOWS.items():                                               # 10-21 18:15: one slide per part, before its experiments
             part = self.flat[f.SLIDES[n][0]]
-            self.assertIn(f"slide {f.POS[n]} of 19", part); self.assertIn(f.PART_TITLES[k], part); self.assertIn(f.NEW_PARTS[k][0], part)
+            self.assertIn(f.PART_TITLES[k], part); self.assertIn(f.NEW_PARTS[k][0], part)
             self.assertEqual([f.POS[i] for i in ids], [str(int(f.POS[n]) + 1 + j) for j in range(len(ids))], n)   # its experiments follow it directly
             for i in ids:
                 self.assertIn(f"{f.POS[i]} {f.SLIDES[i][1]}", part)                                  # the slides that follow, one row (the flat text folds spaces)
@@ -605,11 +591,9 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, p1, sv)
         self.assertNotIn("WHAT IT CHOSE, BY MODEL", p1)
 
-
     def test_the_wait_used_slide_holds_t185_and_t186s_cells_until_they_bank(self):
         """10-22 (the user): where T185's and T186's results will go -- a slide after the window measured, placeholders now."""
         flat = self.flat[f.SLIDES[39][0]]
-        self.assertIn("slide 17 of 19", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-22", flat)
         for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits (T186)", "share of hits (T186)",
                    "VERDICTS (REGISTERED)", "What T185 tests", "What T186 tests",
                    "Why it is one rule", "0.77 s a request", "82 of 398 and 95 of 383", "share < 0.25", "share > 0.60"):
@@ -619,11 +603,9 @@ class Deck(unittest.TestCase):
             self.assertEqual(r[2:6], ("--", "--", "--", "--"))                                  # placeholders until T185 / T186 bank
         self.assertEqual(f.PART_FOLLOWS[38][1], [1, 26, 39, 28])
 
-
     def test_the_problem_slide_opens_the_deck_with_what_current_systems_fix(self):
         """10-22 (the user): slide 1 = the problem with current works (LMCache, Mooncake, MTDS, HiCache ...), slide 2 = what is new."""
         flat = self.flat[f.SLIDES[40][0]]
-        self.assertIn("slide 1 of 19", flat); self.assertIn("NEW THIS WEEK", flat); self.assertIn("updated 10-22", flat)
         for name, _t, _c in f.PROBLEMS:
             self.assertIn(name, flat, name)
         for sv in ("should be adaptive", "256K tokens", "no adaptive rule", "Mooncake", "MTDS", "None reads the drive's state at the hit", "10.93 s", "7.74",
@@ -631,7 +613,6 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, flat, sv)
         for banned in ("beats Mooncake", "first to consider GPU load", "beats PCR", "ships no rule"):
             self.assertNotIn(banned, flat, banned)
-
 
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
@@ -645,15 +626,13 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[29][0]]
         self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)
 
-
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
         prefill as a picture, the TTFT; 0b the KV cache, where it lives, a hit as a picture; numbered 0a / 0b so no other slide moves."""
         a, b = self.flat[f.SLIDES[41][0]], self.flat[f.SLIDES[42][0]]
         self.assertEqual(f.MAIN[:2], [41, 42]); self.assertEqual((f.POS[41], f.POS[42], f.POS[40], f.POS[29]), ("0a", "0b", "1", "19"))
         self.assertTrue(f.SLIDES[41][0].startswith("00a_"), f.SLIDES[41][0]); self.assertTrue(f.SLIDES[42][0].startswith("00b_"), f.SLIDES[42][0])
-        self.assertIn("slide 0a, before the results", a); self.assertIn("slide 0b, before the results", b)
-        self.assertIn("slide 1 of 19", self.flat[f.SLIDES[40][0]]); self.assertIn("slide 19 of 19", self.flat[f.SLIDES[29][0]])
+        self.assertNotIn("before the results", a); self.assertNotIn("before the results", b)
         for sv in ("the prompt arrives", "waits in the queue", "PREFILL", "DECODE", "the answer is done", "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill",
                    "THE PREFILL, AS A PICTURE", "PREFILL: one pass on the GPU", "OUT: the KV cache, one slab per token", "the first token", "WHAT IT COSTS",
                    "(SCHEMATIC)", "A few hundred microseconds per token", "DECODE, FOR CONTRAST", "the last step"):
