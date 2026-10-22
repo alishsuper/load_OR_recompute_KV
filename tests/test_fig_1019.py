@@ -597,7 +597,7 @@ class Deck(unittest.TestCase):
         self.assertEqual(f.MAIN[:3], [12, 33, 35])                                               # the model, where and when, then the novelty (the user, 18:20)
         p1 = self.flat[f.SLIDES[36][0]]                                                      # 10-22 (the user): the decision follows the measured state, not the model
         for sv in ("THE MEASURED STATE, AND WHAT IT CHOSE", "load costs more than recompute", "load costs about what recompute costs", "near tie",
-                   "measured on Llama-2, busy load", "The model is never an input"):                 # 10-22 (the user): no raw numbers here
+                   "Llama-2-7B (512 KB KV per token), busy", "Qwen2.5-7B (57 KB KV per token), busy", "The model is never an input"):                 # 10-22 (the user): no raw numbers here
             self.assertIn(sv, p1, sv)
         self.assertNotIn("WHAT IT CHOSE, BY MODEL", p1)
 
