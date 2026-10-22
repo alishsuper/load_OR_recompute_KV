@@ -2677,7 +2677,8 @@ def fig_45(out):
         fit(s, 40, y + 17, name, 11, right=330, fill=INK, weight="bold" if chosen else None)
         x1 = _bar(s, 340, y, parts)
         if chosen:
-            rrect(s, 336, y - 4, x1 - 336 + 8, 32, "none", stroke=INK, sw=1.5, rx=5)
+            for (ax, ay, bx, by) in ((336, y - 4, x1 + 8, y - 4), (336, y + 28, x1 + 8, y + 28), (336, y - 4, 336, y + 28), (x1 + 8, y - 4, x1 + 8, y + 28)):
+                s.line(ax, ay, bx, by, INK, 1.5)                                     # an outline, not a filled shape (the pptx builder has no "none" fill)
             fit(s, x1 + 16, y + 17, "smallest: chosen", 11, right=1240, fill=INK, weight="bold")
     x = 340
     for name, c in TERM_COLORS:
