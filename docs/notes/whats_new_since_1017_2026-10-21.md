@@ -11,7 +11,7 @@ SGLang HiCache). 2. What is new, and the experiment that shows it: one rule in t
 decides: two lanes, the request's path, two decision diamonds, the data feeding each. 4. The model: two paths to the first token,
 one choice, the wait as a window. 5. Part 1: the rule reads the state at
 the hit and decides per hit -- then 6-8 the five terms on each model (Llama-2, Qwen2.5, Llama-3), 9 three models, two paths (the
-flip with the KV bytes per token; T180's row measured: no flip from fewer loads), 10 time to first token: the rule against LMCache as shipped and never-load on
+flip with the KV bytes per token; T180 in the drive card: no flip from fewer loads), 10 time to first token: the rule against LMCache as shipped and never-load on
 three models, in seconds (T183's two overloaded rows and T182's trace row measured; T190's two trace rows coming), 11 the searching time
 (T188 fills its two dashes). 12. Part 2: when the state changes under the rule, the rule follows -- then 13 another job writes to the
 same SSD (Llama-2 coming, T184). 14. Part 3: the wait is a window; the rule uses it where loading pays -- then 15 the waiting queue
@@ -23,54 +23,57 @@ slides (pre-copy-fix numbers; backup), A10-A12 the prefetch pilots (backup), ...
 
 | task (banked) | what it measured | the reading | slide |
 |---|---|---|---|
-| T173 (10-18) | slide 4's last cells re-timed on our copy | a correct copy adds +10.9 / +9.8 us per token on Llama-2 (idle / light), +3.6 / +3.5 on Qwen2.5; no verdict moves | 1, 2 |
-| T174 (10-18) | Qwen2.5's SSD load at one in flight and at B = 8 | flat: 20.6 / 20.5 / 21.0 us per token (57 KB per token never congests the drive) | 2 |
-| T176 (10-20) | Llama-3's five terms at every column, 28 of 28 arms | SSD load 32-72 us per token against 213-325 to recompute (3-7x cheaper at every column); CPU load 6.7 flat; the decision 3.2 ms idle, 6.0-6.8 ms under load | 3 |
-| T175 (10-18) | the Llama-3 control on Llama-2's two GPUs | CONFIRMS: loading beats recomputing on Llama-3 (d = -1,136 / -1,031 ms) where Llama-2 recomputes (+1,029 / +1,785): the KV bytes per token flip it, not the GPU count | 4 |
-| T177 (10-20) | the rule against both fixed policies on Llama-3, busy and overloaded | CONFIRMS both bars at both loads: busy 7.29 / 4.67 / 4.62 s (never-load / the rule / as shipped), overloaded 40.13 / 25.41 / 25.46 s; the rule ties the better policy within 50 ms and beats never-load by 2.6 and 14.7 s | 5 |
-| T183, Llama-2 half (10-21 16:21) | the rule against both fixed policies on Llama-2 at the overloaded load, two sessions | never-load stays the better fixed policy (42,434 / 42,717 ms); the rule 42,871 / 42,741: +437 / +24 ms against never-load, so the registered tie bar (+300 ms in both) holds in one run of two, (1) INCONCLUSIVE; -21,039 / -21,385 ms against as shipped (63,910 / 64,126), (2) CONFIRMS; on the slide 42.58 / 42.81 / 64.02 s; the Qwen2.5 half runs tonight | 5 |
-| T183, Qwen2.5 half (10-21 20:36) | the same on Qwen2.5 at the overloaded load, two sessions | as shipped stays the better fixed policy (21,116 / 21,087 ms); the rule 21,135 / 21,142: +12 / +55 ms against as shipped, (1) CONFIRMS; -17,025 / -16,902 ms against never-load (38,143 / 38,044), (2) CONFIRMS; on the slide 38.09 / 21.14 / 21.10 s; no flip from busy to overloaded on any of the three models | 9 |
-| T180 (10-21 23:34) | Llama-2 with one hit in ten loading (the coin at 0.1): does the path flip inside one model? | REFUTES: loaded minus recomputed +1,483 [+162, +2,803] and +2,619 [+1,197, +4,041] ms; the SSD load 873 / 1,654 us per token, no quieter than 688 at the coin of 0.5, because LMCache's stores (2.2 TB per arm) keep the drive busy whatever the loads do; the flip inside Llama-2 cannot come from fewer loads at this load | 8 |
-| T182 (10-22 04:49) | the rule under the Mooncake conversation trace at its own arrivals, Qwen2.5, two sessions | CONFIRMS both: the rule - as shipped +18 / +17 ms, the rule - never-load -1,148 / -1,134 ms (3,696 / 2,547 / 2,529 and 3,669 / 2,535 / 2,518 ms); as shipped stays the better policy; the engine kept up in every arm; on the slide 3.68 / 2.54 / 2.52 s | 9 |
-| T168 (10-17) | a second writer on the SSD, Qwen2.5, on our copy | CONFIRMS: the rule beats the better fixed policy by 1,364 / 1,276 ms and LMCache as shipped by 6,384 / 6,577 ms a request; the better fixed policy flips with the drive | 6 |
-| T178 (10-20) | the same on Llama-3 | CONFIRMS: -531 / -543 ms against the better fixed policy, -7,377 / -7,296 against as shipped; with a LAG in the quiet half (the rule lands at 6,641 between always-load 4,964 and never-load 7,781): the measured rate recovers late on 128 KB per token | 6 |
-| T165 (10-17) | the window measured on Llama-2 (every hit loaded, with and without the preload at arrival) | REFUTES both: the wait hides a fifth of the load (SEEN / T_SSD 0.80 / 0.77) because the preloads queue on the drive; the model max(0, T_SSD - W_q) optimistic by +360 / +354 us per token; prefetch at arrival still cuts TTFT by 982 / 1,184 ms | 8 |
-| T169 (10-17) | the same on Qwen2.5 | half hidden (0.45 / 0.46, INCONCLUSIVE), little to hide (-85 / -94 ms); the model REFUTES (+7) | 8 |
-| T179 (10-20) | the same on Llama-3 | three quarters hidden (0.24 / 0.29, INCONCLUSIVE at the 0.25 bar); the model optimistic by +10 / +16 (INCONCLUSIVE); prefetch at arrival -789 / -744 ms of 4,824 / 4,765 (16 %) | 8 |
-| T171, T172 (10-17) | the waiting queue read off-GPU on T165's and T169's arms | the room for reordering admissions: 484 / 518 ms on Llama-2 (gate OPEN), 4 / 3 ms on Qwen2.5 (CLOSED); a finished preload hides 91 % of a Llama-2 load, an unfinished one costs 1.4x no preload; the preload queue explains 28-39 % of the model's miss (REFUTES) | 9 |
-| T179 (10-20) | the same readings on Llama-3 | 50 / 32 ms (CLOSED); a finished preload hides 92 %, an unfinished one costs about a load with no preload (the preloads do not crowd the drive at 128 KB per token) | 9 |
-| T170 smoke (10-18) | the measured defer on the real engine | built and WORKS (deferrals mean 2.7 s, longest 11.6 s); its pilot is T181 (next row) | 10 |
-| T181 (10-21 10:09) | the measured defer's pilot on Llama-2: never-load / the preload / + stop at admission / + SGLang's fixed timeout / + our measured defer, two sessions of five arms | REFUTES both bars: deferring admission does not make the preload pay (+206 / +120 ms against never-load); the measured bound does not beat the fixed timeout (-204 / -20 ms); on Llama-2 every preload variant stays behind never-load, so the defer is closed there -- the path forward is the preload where loading pays (T185) and the timing choice (T186) | 13 |
-| readings (10-20) | the waiting time and the searching time per request, three models, read offline from banked arms | `results/notes/waiting_time_reading_2026-10-20.md`, `results/notes/searching_time_reading_2026-10-20.md` | 7, A1 |
+| T173 (10-18) | slide 4's last cells re-timed on our copy | a correct copy adds +10.9 / +9.8 us per token on Llama-2 (idle / light), +3.6 / +3.5 on Qwen2.5; no verdict moves | 6, 7 |
+| T174 (10-18) | Qwen2.5's SSD load at one in flight and at B = 8 | flat: 20.6 / 20.5 / 21.0 us per token (57 KB per token never congests the drive) | 7 |
+| T176 (10-20) | Llama-3's five terms at every column, 28 of 28 arms | SSD load 32-72 us per token against 213-325 to recompute (3-7x cheaper at every column); CPU load 6.7 flat; the decision 3.2 ms idle, 6.0-6.8 ms under load | 8 |
+| T175 (10-18) | the Llama-3 control on Llama-2's two GPUs | CONFIRMS: loading beats recomputing on Llama-3 (d = -1,136 / -1,031 ms) where Llama-2 recomputes (+1,029 / +1,785): the KV bytes per token flip it, not the GPU count | 9 |
+| T177 (10-20) | the rule against both fixed policies on Llama-3, busy and overloaded | CONFIRMS both bars at both loads: busy 7.29 / 4.67 / 4.62 s (never-load / the rule / as shipped), overloaded 40.13 / 25.41 / 25.46 s; the rule ties the better policy within 50 ms and beats never-load by 2.6 and 14.7 s | 10 |
+| T183, Llama-2 half (10-21 16:21) | the rule against both fixed policies on Llama-2 at the overloaded load, two sessions | never-load stays the better fixed policy (42,434 / 42,717 ms); the rule 42,871 / 42,741: +437 / +24 ms against never-load, so the registered tie bar (+300 ms in both) holds in one run of two, (1) INCONCLUSIVE; -21,039 / -21,385 ms against as shipped (63,910 / 64,126), (2) CONFIRMS; on the slide 42.58 / 42.81 / 64.02 s; the Qwen2.5 half runs tonight | 10 |
+| T183, Qwen2.5 half (10-21 20:36) | the same on Qwen2.5 at the overloaded load, two sessions | as shipped stays the better fixed policy (21,116 / 21,087 ms); the rule 21,135 / 21,142: +12 / +55 ms against as shipped, (1) CONFIRMS; -17,025 / -16,902 ms against never-load (38,143 / 38,044), (2) CONFIRMS; on the slide 38.09 / 21.14 / 21.10 s; no flip from busy to overloaded on any of the three models | 10 |
+| T180 (10-21 23:34) | Llama-2 with one hit in ten loading (the coin at 0.1): does the path flip inside one model? | REFUTES: loaded minus recomputed +1,483 [+162, +2,803] and +2,619 [+1,197, +4,041] ms; the SSD load 873 / 1,654 us per token, no quieter than 688 at the coin of 0.5, because LMCache's stores (2.2 TB per arm) keep the drive busy whatever the loads do; the flip inside Llama-2 cannot come from fewer loads at this load | 9 |
+| T182 (10-22 04:49) | the rule under the Mooncake conversation trace at its own arrivals, Qwen2.5, two sessions | CONFIRMS both: the rule - as shipped +18 / +17 ms, the rule - never-load -1,148 / -1,134 ms (3,696 / 2,547 / 2,529 and 3,669 / 2,535 / 2,518 ms); as shipped stays the better policy; the engine kept up in every arm; on the slide 3.68 / 2.54 / 2.52 s | 10 |
+| T168 (10-17) | a second writer on the SSD, Qwen2.5, on our copy | CONFIRMS: the rule beats the better fixed policy by 1,364 / 1,276 ms and LMCache as shipped by 6,384 / 6,577 ms a request; the better fixed policy flips with the drive | 13 |
+| T178 (10-20) | the same on Llama-3 | CONFIRMS: -531 / -543 ms against the better fixed policy, -7,377 / -7,296 against as shipped; with a LAG in the quiet half (the rule lands at 6,641 between always-load 4,964 and never-load 7,781): the measured rate recovers late on 128 KB per token | 13 |
+| T165 (10-17) | the window measured on Llama-2 (every hit loaded, with and without the preload at arrival) | REFUTES both: the wait hides a fifth of the load (SEEN / T_SSD 0.80 / 0.77) because the preloads queue on the drive; the model max(0, T_SSD - W_q) optimistic by +360 / +354 us per token; prefetch at arrival still cuts TTFT by 982 / 1,184 ms | 16 |
+| T169 (10-17) | the same on Qwen2.5 | half hidden (0.45 / 0.46, INCONCLUSIVE), little to hide (-85 / -94 ms); the model REFUTES (+7) | 16 |
+| T179 (10-20) | the same on Llama-3 | three quarters hidden (0.24 / 0.29, INCONCLUSIVE at the 0.25 bar); the model optimistic by +10 / +16 (INCONCLUSIVE); prefetch at arrival -789 / -744 ms of 4,824 / 4,765 (16 %) | 16 |
+| T171, T172 (10-17) | the waiting queue read off-GPU on T165's and T169's arms | the room for reordering admissions: 484 / 518 ms on Llama-2 (gate OPEN), 4 / 3 ms on Qwen2.5 (CLOSED); a finished preload hides 91 % of a Llama-2 load, an unfinished one costs 1.4x no preload; the preload queue explains 28-39 % of the model's miss (REFUTES) | 18 |
+| T179 (10-20) | the same readings on Llama-3 | 50 / 32 ms (CLOSED); a finished preload hides 92 %, an unfinished one costs about a load with no preload (the preloads do not crowd the drive at 128 KB per token) | 18 |
+| T170 smoke (10-18) | the measured defer on the real engine | built and WORKS (deferrals mean 2.7 s, longest 11.6 s); its pilot is T181 (next row) | 3, 19 |
+| T181 (10-21 10:09) | the measured defer's pilot on Llama-2: never-load / the preload / + stop at admission / + SGLang's fixed timeout / + our measured defer, two sessions of five arms | REFUTES both bars: deferring admission does not make the preload pay (+206 / +120 ms against never-load); the measured bound does not beat the fixed timeout (-204 / -20 ms); on Llama-2 every preload variant stays behind never-load, so the defer is closed there -- the path forward is the preload where loading pays (T185) and the timing choice (T186) | 15, 18, 19 |
+| readings (10-20) | the waiting time and the searching time per request, three models, read offline from banked arms | `results/notes/waiting_time_reading_2026-10-20.md`, `results/notes/searching_time_reading_2026-10-20.md` | 11, 15, A1 |
 
 Notes: `results/notes/t1NN_result_2026-10-DD.md` for each task above; registrations in `docs/notes/` (every bar set before the run).
 
 ## The three-model picture, in one paragraph
 
 One rule, reading the drive's state at the hit, ties the better fixed policy on each model (within 65 ms at the busy load; at the overloaded load within 65 ms on Llama-3 and +24 / +437 ms on Llama-2, one run of two over the +300 ms bar) and beats the other
-by 2.6 to 21.4 s a request (slide 5). Which fixed policy is better differs by model: never-load on Llama-2 (512 KB per token,
+by 2.6 to 21.4 s a request (slide 10). Which fixed policy is better differs by model: never-load on Llama-2 (512 KB per token,
 the SSD load 8x its floor at the busy load), always-load on Llama-3 (128 KB) and Qwen2.5 (57 KB) -- the same two GPUs for
-Llama-2 and Llama-3, so the bytes per token flip it, not the hardware (slide 4). When another process writes to the drive, the
-better fixed policy flips with the drive and the rule beats both, on both models tested (slide 6). The waiting queue hides a fifth
-of a Llama-2 load, half of a Qwen2.5 one and three quarters of a Llama-3 one (slide 8): it pays only where the preloads do not
-congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2 and under 50 ms on the other two (slide 9).
+Llama-2 and Llama-3, so the bytes per token flip it, not the hardware (slide 9). When another process writes to the drive, the
+better fixed policy flips with the drive and the rule beats both, on both models tested (slide 13). The waiting queue hides a fifth
+of a Llama-2 load, half of a Qwen2.5 one and three quarters of a Llama-3 one (slide 16): it pays only where the preloads do not
+congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2 and under 50 ms on the other two (slide 18).
 
-## Running and queued (the engine is busy through Friday; the user's order of 10-20 and 10-21)
+## Running and queued (the engine is busy through Saturday night; the user's order of 10-20 and 10-21; ETAs of 10-22 12:45)
 
-| task | what | ends about |
-|---|---|---|
-| T184 | another job writing to the same SSD, Llama-2 (slide 7's third model) | Thu 10:00 |
-| T185 | the preload as the rule's choice on Llama-3 and Qwen2.5, beside the rule alone and both fixed policies | Fri 00:00 |
-| T186 | the rule with the timing choice (start the preload only where the measured wait and drive say it fits), three models | Fri 16:30 |
+| task | what it runs | the slide it fills | ends about |
+|---|---|---|---|
+| T184 (running: arm 2 of 6, the rule, session a0) | another job writing to the same SSD, Llama-2: never-load, the rule, as shipped; a0 forward, b0 reverse | 13 (the Llama-2 rows beside Llama-3's), 12's takeaway, 19 | Thu 19:00 |
+| T185 | the preload as the rule's own choice on Llama-3 and Qwen2.5: never-load, the rule, as shipped, the rule + the preload at arrival | 17 (the "+ preload" column, Qwen2.5 and Llama-3 rows); its never-load / as-shipped cells beside 10's | Fri 09:00 |
+| T186 | the rule with the timing choice (start the preload only where the measured wait and the drive's rate say it fits), three models | 17 (the "+ timing" and "hits preloaded" columns, three rows) | Sat 01:30 |
+| T189 | the Llama-2 overloaded tie re-run: never-load and the rule, two sessions, the bar 1 % of never-load's mean | 10 (the Llama-2 overloaded row, now INCONCLUSIVE, and its footnote) | Sat 05:00 |
+| T188 | LMCache's own lookup at one in flight: two never-load arms at the light load, Qwen2.5 and Llama-3 | 11 (the two dashes) | Sat 08:00 |
+| T190 | T182's trace replay on Llama-3 and Llama-2, at the trace's own arrivals, two sessions each | 10 (the two trace rows marked "T190, runs Sat") | Sat 20:00 |
 
-Each result goes on the deck as it banks (T183 -> slide 5; T180 -> slide 4's nuance; T182 -> slide 5's trace row; T184 -> slide 7;
-T185 -> slides 5 and A1; T186 -> slides 8 and 10; every one -> the closing slide's table).
+Each result goes on the deck as it banks (T183 -> slide 10; T180 -> slide 9's drive card; T182 -> slide 10's trace row; T184 -> slide 13;
+T185 and T186 -> slide 17; T189 -> slide 10; T188 -> slide 11; T190 -> slide 10; every one -> the closing slide's table).
 
 ## Read since 10-17
 
 Mooncake, FAST'25 (shared by Prof. Du 10-19): `docs/analysis/reference_notes/mooncake-fast25-qin.md`. Its load-or-recompute
 choice has the same structure as ours but prices both sides from estimates, over DRAM, and asserts the decision cost negligible; ours
-measures both resources in-run, on a drive, with the decision time measured (3-7 ms). Cite it beside T175 and slide 4.
+measures both resources in-run, on a drive, with the decision time measured (3-7 ms). Cite it beside T175 and slide 9.
 
 ## Wording that the notes support (and wording they do not)
 
