@@ -229,16 +229,16 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-22", "ad2d522912"), 2: ("10-21", "5107901d12"), 3: ("10-22", "b7377a3f23"), 4: ("10-22", "14e6b7d8d7"),
+UPDATED = {1: ("10-22", "67001bb01b"), 2: ("10-21", "5107901d12"), 3: ("10-22", "b7377a3f23"), 4: ("10-22", "14e6b7d8d7"),
            5: ("10-22", "c8112765e8"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "a26aed5980"),
            12: ("10-22", "ce81d6ca84"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "89a4074a96"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-22", "2ab0f0bb7a"), 29: ("10-22", "ddda19dcef"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
-           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "96dc058c8f"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "96c7c2cbc6"), 39: ("10-22", "ead6a18ca2"), 40: ("10-22", "880f549c12")}
+           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "9a82983561"),
+           27: ("10-21", "5b5d2824de"), 28: ("10-22", "35a00a344f"), 29: ("10-22", "ddda19dcef"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
+           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "96dc058c8f"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "96c7c2cbc6"), 39: ("10-22", "faf6f88845"), 40: ("10-22", "880f549c12")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -350,7 +350,7 @@ WAIT_BLOCKS = (("Llama-2-7B", "512 KB per token", WAIT_ROWS), ("Qwen2.5-7B", "57
 def fig_01(out):
     s = Svg("Slide §1: the waiting queue measured on three models -- the time a request spends in vLLM's waiting queue before admission, "
             "per state, against the time its hit's SSD load takes; read offline from every banked arm's vLLM histogram")
-    shead(s, 1, "The waiting queue, measured: under load the wait is the time to first token",
+    shead(s, 1, "Queue wait per request at four loads on three models: under load it is the TTFT",
           "vLLM's own per-request histogram, every banked arm at each state: Llama-2 14 busy / 8 overloaded arms, Qwen2.5 8 / 2, Llama-3 8 / 8. Seconds.")
     cols = ((40, "MODEL"), (170, "STATE"), (300, "WAIT: MEAN"), (430, "P50"), (540, "P90"), (650, "TTFT MEAN"), (780, "WAIT'S SHARE OF TTFT"), (990, "WAIT > THE SSD LOAD"))
     for x, name in cols:
@@ -1498,7 +1498,7 @@ def fig_26(out):
     s = Svg("Slide §26: the window on slide §12, measured on three models (T165 Llama-2, T169 Qwen2.5, T179 Llama-3) -- a load started "
             "when the request arrives still costs 77-80 % of the whole load at admission on Llama-2, about half on Qwen2.5 and a quarter "
             "on Llama-3; the model's max(0, T_SSD - W_q) is optimistic on all three")
-    shead(s, 26, "What the wait hides of a load: a fifth, a half, three quarters, by model",
+    shead(s, 26, "Preload in the wait vs load at admission: a fifth to three quarters hidden",
           "Llama-2 a fifth, Qwen2.5 half, Llama-3 three quarters. Every hit loaded; the only difference: the load starts at admission or at arrival, in the wait.")
     # 10-21 (the user): models as rows, as the other tables; the columns in three groups, thicker lines between them
     for x, r, name in ((180, 627, "THE SSD LOAD, US PER HIT TOKEN"), (633, 929, "IN PLACE AT ADMISSION"), (935, 1240, "MEAN TTFT, SECONDS")):
@@ -1646,7 +1646,7 @@ def fig_28(out):
     s = Svg("Slide §28: the window's mechanism, read offline from T165's, T169's and T179's arms (T171, T172) -- a preload that finishes "
             "before admission hides 91-92 % of a load on Llama-2 and Llama-3, an unfinished one costs 1.4x no preload on Llama-2 only; the "
             "room left for not admitting unfinished requests is up to 484-518 ms on Llama-2, 3-4 ms on Qwen2.5, 32-50 ms on Llama-3")
-    shead(s, 28, "Why the wait hides what it hides; the room for reordering, measured and tested",
+    shead(s, 28, "From the logs: a hit's cost, preload finished or not; the room for reordering",
           "T171, T172: off-GPU, on T165's (Llama-2), T169's (Qwen2.5) and T179's (Llama-3) arms; busy load, every hit loaded, the page cache evicted.")
     label(s, 40, 118, "A HIT'S COST AT ADMISSION (T172), US PER HIT TOKEN", MUTED, size=10, right=640)
     for x, r, name in ((180, 366, "PRELOAD DONE"), (370, 556, "PRELOAD NOT DONE"), (560, 640, "NONE")):   # 10-21 (the user): the pairs named
@@ -2305,7 +2305,7 @@ def fig_39(out):
     s = Svg("Slide §39: the wait, used by the rule -- the preload as the rule's own choice (T185, Llama-3 and Qwen2.5) and the timing choice "
             "(T186, three models): per model the mean time to first token with the rule alone, with the preload at arrival, with the timing "
             "choice, and the share of hits the timing choice preloads; the registered bars; the cells fill as the tasks bank")
-    shead(s, 39, "The wait, used by the rule: the preload as its choice, and the timing choice",
+    shead(s, 39, "Runs next: the rule + the preload (T185); the rule + the timing choice (T186)",
           "What runs next for part 3: T185 (Thu-Fri) and T186 (Fri). The cells fill as they bank; every cell the mean of two runs, seconds.")
     for x, r, name in ((180, 638, "MEAN TIME TO FIRST TOKEN, SECONDS"), (642, 792, "THE CHOICE")):
         label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
