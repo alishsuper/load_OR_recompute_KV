@@ -180,6 +180,7 @@ T182REG = "docs/notes/t182_trace_replay_2026-10-20.md"
 T184REG = "docs/notes/t184_cotenant_llama2_2026-10-21.md"
 T185REG = "docs/notes/t185_preload_rule_2026-10-21.md"
 T190REG = "docs/notes/t190_trace_two_models_2026-10-21.md"               # 10-21: T190 registered, the trace on Llama-3 and Llama-2, after T188 (Saturday)
+T191REG = "docs/notes/t191_probe_priced_2026-10-22.md"                    # 10-22 19:00: T191 registered, the probe priced on Llama-2 with another job on the SSD, after T190
 T189REG = "docs/notes/t189_overloaded_tie_2026-10-21.md"                 # 10-21: T189 registered, the Llama-2 overloaded tie re-run with the 1 % bar, after T186, before T188
 T188REG = "docs/notes/t188_lookup_alone_2026-10-21.md"                  # 10-21: T188 registered, LMCache's own lookup at one in flight on Qwen2.5 and Llama-3 (slide 6's dashes), after T186
 T186REG = "docs/notes/t186_timing_rule_2026-10-21.md"                    # 10-21: T186 registered, the rule with the timing choice on three models, after T185                   # 10-21: T185 registered, the preload as the rule's choice on Llama-3 and Qwen2.5, after T184                 # 10-21: T184 registered, another job on the SSD, Llama-2 (slide 6's third block)                   # 10-20: T182 registered, the rule under the Mooncake trace (slide 5's "--" row)       # 10-20: T183 registered, the overloaded cells on Llama-2 and Qwen2.5 (slide 5's "--")                          # 10-20 20:00: T178, the shared drive on Llama-3 (CONFIRMS, 6 arms)                          # 10-20 13:09: T177, the rule on Llama-3, busy and overloaded (12 arms)
@@ -205,9 +206,9 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_against_the_fixed_policies": [T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
-           "27_the_shared_drive": [T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R],
+           "27_the_shared_drive": [T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG],
+           "29_next_steps_and_questions": [T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -243,7 +244,7 @@ UPDATED = {1: ("10-22", "b12ab4c129"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "9a82983561"),
-           27: ("10-22", "576647fce7"), 28: ("10-22", "fdb1b54b0f"), 29: ("10-22", "371fdc0f65"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
+           27: ("10-22", "2ab53d2360"), 28: ("10-22", "fdb1b54b0f"), 29: ("10-22", "3d2a3a09fd"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
            32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "2ea8e1005c"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "a9e780bb30"), 38: ("10-22", "57b17ab171"), 39: ("10-22", "6b9b791d1b"), 40: ("10-22", "cea38685a4"), 41: ("10-22", "5df80ea341"), 42: ("10-22", "0e50941fda")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1626,7 +1627,7 @@ def fig_27(out):
             i += 1
     fit(s, 40, y_end + 26, "Each cell: the mean of two runs of 1,000 requests (forward and reverse order); the runs agree within " + T168_AGREE + ".", 11, right=1240, fill=INK)
     fit(s, 40, y_end + 42, "The other job writes to the SSD at full speed during requests 250-499 and 750-999 of every run; the SSD then serves a load at about 39 MB/s (T155a), so a hit loaded from the drive takes seconds.", 11, right=1240, fill=INK)
-    fit(s, 40, y_end + 58, "Always-load pays that on every hit; the rule measures the drive's rate at each hit and recomputes instead. The bar, T155b's: the rule below the better fixed policy by 300 ms in both runs.", 10, right=1240, fill=MUTED)
+    fit(s, 40, y_end + 58, "Always-load pays that on every hit; the rule measures the drive's rate at each hit and recomputes instead. Bar: the rule below the better fixed policy by 300 ms in both runs. T191 (Sat) prices the probe on Llama-2.", 10, right=1240, fill=MUTED)
     fit(s, 40, y_end + 78, T168_VERDICT, 12, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 96, T178_VERDICT, 12, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 114, T184_VERDICT, 12, right=1240, fill=INK, weight="bold")                       # 10-22: T184
@@ -1749,7 +1750,8 @@ QUEUE_COMING = (("T185", "the preload as the rule's choice, Llama-3 + Qwen2.5 (r
                 ("T186", "the rule with the timing choice, three models", POS[39], "Sat 10-24"),
                 ("T189", "the Llama-2 overloaded tie, re-run with a 1 % bar", POS[25], "Sat 10-24"),
                 ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sat 10-24"),
-                ("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sat 10-24"))
+                ("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sat 10-24"),
+                ("T191", "the probe priced: Llama-2 with another job on the SSD, re-run", POS[27], "Sun 10-25"))   # 10-22 19:00 (the user): registered
 
 
 def fig_29(out):

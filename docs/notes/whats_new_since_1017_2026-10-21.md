@@ -69,9 +69,10 @@ congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2
 | T189 | the Llama-2 overloaded tie re-run: never-load and the rule, two sessions, the bar 1 % of never-load's mean | 10 (the Llama-2 overloaded row, now INCONCLUSIVE, and its footnote) | Sat 05:00 |
 | T188 | LMCache's own lookup at one in flight: two never-load arms at the light load, Qwen2.5 and Llama-3 | 11 (the two dashes) | Sat 08:00 |
 | T190 | T182's trace replay on Llama-3 and Llama-2, at the trace's own arrivals, two sessions each | 10 (the two trace rows marked "T190, runs Sat") | Sat 20:00 |
+| T191 | the probe priced on Llama-2 with another job on the SSD (T184's design; never-load and the rule + the priced probe: the interval between probes at least 100 times a chunk's expected read, capped at 300 s), two sessions | 13 (a row under Llama-2, the third card) | Sun 00:30 |
 
 Each result goes on the deck as it banks (T183 -> slide 10; T180 -> slide 9's drive card; T182 -> slide 10's trace row; T184 -> slide 13;
-T185 and T186 -> slide 17; T189 -> slide 10; T188 -> slide 11; T190 -> slide 10; every one -> the closing slide's table).
+T185 and T186 -> slide 17; T189 -> slide 10; T188 -> slide 11; T190 -> slide 10; T191 -> slide 13; every one -> the closing slide's table).
 
 ## Read since 10-17
 

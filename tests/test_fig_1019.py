@@ -636,11 +636,12 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T185", "T186", "T189", "T188", "T190"])        # 10-22 17:30: T184 banked
+        self.assertEqual(tasks, ["T185", "T186", "T189", "T188", "T190", "T191"])   # 10-22 17:30: T184 banked; 19:00: T191 registered
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks)                   # banked: slide 9's drive card; slide 13
         by = {r[0]: r for r in f.QUEUE_COMING}
         self.assertEqual(by["T185"][2], f.POS[39]); self.assertEqual(by["T186"][2], f.POS[39])
         self.assertEqual(by["T189"][2], f.POS[25]); self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
+        self.assertEqual(by["T191"][2], f.POS[27]); self.assertIn("T191 (Sat) prices the probe on Llama-2", self.flat[f.SLIDES[27][0]])
         flat = self.flat[f.SLIDES[29][0]]
         self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)
 
