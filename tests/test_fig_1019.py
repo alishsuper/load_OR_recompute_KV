@@ -136,7 +136,7 @@ class Deck(unittest.TestCase):
         self.assertIn("WHAT IT GAVE, MEASURED", flat); self.assertIn("WHAT RUNS NEXT", flat); self.assertIn("THE THIRD CHOICE", flat)
         for claim in ("CONFIRMS", "REFUTES", "confirmed", "the pilot shows", "the pilot found"):
             self.assertNotIn(claim, flat)
-        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "T185 (Thu 10-22)", "T186 (Fri 10-23)", "appendix A1 of A21"):
+        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "T185 (from Thu 10-22)", "T186 (from Fri 10-23)", "appendix A1 of A21"):
             self.assertIn(sv, flat, sv)
 
     def test_the_roofline_slide_carries_a_value_in_every_measured_cell_and_never_the_word_reported(self):
@@ -513,8 +513,10 @@ class Deck(unittest.TestCase):
         for v in ("base: float = 2.0", "per_ki_token: float = 0.1", "num_tokens / 1024"):
             self.assertIn(v, hc, v)
         self.assertIn("T170: " + f.T170_STATUS, flat)
-        for arm in f.T170_ARMS:
-            self.assertIn(arm, flat)
+        for gone in ("7.67", "REFUTES both bars", "preload + measured defer (ours)"):     # 10-22 (the user): the T181 table left; A1 carries it
+            self.assertNotIn(gone, flat, gone)
+        self.assertIn("so the defer is closed", flat); self.assertIn("RESULTS COMING: THE QUEUE, IN ORDER, WITH THE SLIDE EACH FILLS", flat)
+        self.assertIn("behind never-load (slide A1)", self.flat[f.SLIDES[1][0]]); self.assertIn("T181 +0.21 / +0.12 s", self.flat[f.SLIDES[3][0]])
         self.assertIn("the A100 pod has no local disk", flat); self.assertIn("no local disk", _source_text(f.A100N))
         self.assertIn("T181", flat); self.assertIn("hardware beyond this box", flat)
         for t in f.CLOSE_CARDS[2][1]:
@@ -584,7 +586,7 @@ class Deck(unittest.TestCase):
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
         for sv in ("T167, T177, T183", "2.6 to 21.4", "T175", "2.7 to 6.3 ms", "T168, T178", "T165, T169, T179", "0.77 s a request", "T181", "T185 and T186",
-                   "slide 10", "slide 9", "slide 11", "slide 13", "slide 16", "slide 19"):
+                   "slide 10", "slide 9", "slide 11", "slide 13", "slide 16", "slide A1"):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("WHAT IS NEW |", flat); self.assertIn("slide 19 of 19", self.flat[f.SLIDES[29][0]])
         for n, (k, ids) in f.PART_FOLLOWS.items():                                               # 10-21 18:15: one slide per part, before its experiments
@@ -629,7 +631,21 @@ class Deck(unittest.TestCase):
             self.assertNotIn(banned, flat, banned)
 
 
+    def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
+        """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
+        tasks = [r[0] for r in f.QUEUE_COMING]
+        self.assertEqual(tasks, ["T184", "T185", "T186", "T189", "T188", "T190"])
+        self.assertNotIn("T180", tasks)                                                     # banked 10-21: slide 9's drive card
+        by = {r[0]: r for r in f.QUEUE_COMING}
+        self.assertEqual(by["T185"][2], f.POS[39]); self.assertEqual(by["T186"][2], f.POS[39])
+        self.assertEqual(by["T189"][2], f.POS[25]); self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
+        self.assertEqual(by["T184"][2], f.POS[27])
+        flat = self.flat[f.SLIDES[29][0]]
+        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)
+
+
 if __name__ == "__main__":
     unittest.main()
+
 
 
