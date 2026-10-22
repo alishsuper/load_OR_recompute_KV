@@ -240,7 +240,7 @@ UPDATED = {1: ("10-22", "b12ab4c129"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "9a82983561"),
            27: ("10-21", "5b5d2824de"), 28: ("10-22", "fdb1b54b0f"), 29: ("10-22", "22f857e64c"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
-           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "24d71b85cb"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "57b17ab171"), 39: ("10-22", "6b9b791d1b"), 40: ("10-22", "cea38685a4"), 41: ("10-22", "a292c553b3")}
+           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "24d71b85cb"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "57b17ab171"), 39: ("10-22", "6b9b791d1b"), 40: ("10-22", "cea38685a4"), 41: ("10-22", "d8fb9af524")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2369,7 +2369,7 @@ def fig_41(out):
     from fig_0903 import arrow_h
     s = Svg("Slide 0: the words, before the results -- a request's life in an LLM server (it arrives, waits in the queue if the GPU is "
             "busy, the prefill reads the whole prompt at once and writes its KV cache and gives the first token, the decode gives one token "
-            "per step reading that cache); the time to first token is the wait plus the prefill; the KV cache is keys and values for every "
+            "per step reading that cache); the time to first token is the wait plus the prefill, the number every result reports; the KV cache is keys and values for every "
             "token read, large (512 / 128 / 57 KB per token on the three models), and can live on the GPU, in CPU memory or on the SSD; a "
             "hit is the same prompt again, whose prefill can be skipped by loading the saved cache back or by recomputing it")
     shead(s, 41, "Before the results: the words (prefill, decode, the KV cache, TTFT, a hit)",
@@ -2390,8 +2390,7 @@ def fig_41(out):
         arrow_h(s, xa + 3, xb - 3, Y + H / 2, MUTED, width=1.8, size=6)
     # the two times, as brackets under the band
     yb = 258
-    for x0, x1, name, what, c, w in ((40, 700, "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill. The number every result in this deck reports.", INK, "bold"),
-                                     (732, 1040, "TIME BETWEEN TOKENS (TBT)", "= one decode step. Recorded, not a claim here.", MUTED, "normal")):
+    for x0, x1, name, what, c, w in ((40, 700, "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill. The number every result in this deck reports.", INK, "bold"),):   # 10-22 (the user): no TBT
         s.line(x0, yb, x1, yb, c, 1.6); s.line(x0, yb - 6, x0, yb + 6, c, 1.6); s.line(x1, yb - 6, x1, yb + 6, c, 1.6)
         fit(s, x0, yb + 20, name, 11, right=x1, fill=c, weight="bold"); fit(s, x0, yb + 35, what, 10, right=x1, fill=c, weight=w)
     # ---- 2. the KV cache, and where it can live

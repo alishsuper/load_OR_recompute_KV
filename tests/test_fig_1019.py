@@ -652,10 +652,10 @@ class Deck(unittest.TestCase):
         self.assertTrue(f.SLIDES[41][0].startswith("00_"), f.SLIDES[41][0])
         self.assertIn("slide 0, before the results", flat); self.assertIn("slide 1 of 19", self.flat[f.SLIDES[40][0]]); self.assertIn("slide 19 of 19", self.flat[f.SLIDES[29][0]])
         for sv in ("the prompt arrives", "waits in the queue", "PREFILL", "DECODE", "the answer is done", "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill",
-                   "TIME BETWEEN TOKENS (TBT)", "THE KV CACHE", "keys and values", "512 KB per token", "GPU memory", "CPU memory", "SSD", "A HIT",
+                   "THE KV CACHE", "keys and values", "512 KB per token", "GPU memory", "CPU memory", "SSD", "A HIT",
                    "LOAD the saved cache", "RECOMPUTE it", "slide 1 states the problem, slide 2 what we add"):
             self.assertIn(sv, flat, sv)
-        self.assertNotIn("?", flat)
+        self.assertNotIn("?", flat); self.assertNotIn("TBT", flat); self.assertNotIn("TIME BETWEEN TOKENS", flat)   # 10-22 (the user): "drop it, we don't need it"
 
 
 if __name__ == "__main__":
