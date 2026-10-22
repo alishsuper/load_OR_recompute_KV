@@ -4,8 +4,10 @@ Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, 19 m
 dated; `tools/fig_1019.py` draws it, `slides/10262026/render.sh` renders svg, png and the pptx). The notes named here are the
 sources of every number; each slide's SOURCES list in `tools/fig_1019.py` names them too.
 
-## The deck as it stands (19 main slides, 21 appendix; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments)
+## The deck as it stands (slide 0 and 19 main slides, 21 appendix; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments)
 
+0. Before the results: the words -- a request's life (arrival, the queue, prefill, decode), the KV cache and its tiers, what the
+time to first token measures, a hit and its two ways (load, recompute); for people who never heard of them (the user, 10-22).
 1. The problem: a cached hit can be loaded or recomputed and today's systems fix the answer (LMCache as shipped, Mooncake, MTDS,
 SGLang HiCache). 2. What is new, and the experiment that shows it: one rule in three parts, prose. 3. Where and when the rule
 decides: two lanes, the request's path, two decision diamonds, the data feeding each. 4. The model: two paths to the first token,
