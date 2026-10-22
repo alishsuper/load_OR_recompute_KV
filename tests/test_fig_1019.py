@@ -674,12 +674,15 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[45][0]]
         self.assertEqual(f.POS[45], "A22"); self.assertTrue(f.SLIDES[45][0].startswith("A22_"))
         for sv in ("appendix A22 of A22", "DECISION 2, AT ADMISSION", "TTFT(cut) = t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", "load nothing (cut = 0)",
-                   "load the CPU part (cut = n_C)", "load all cached (cut = n_C + n_S)", "smallest: chosen", "DECISION 1, AT ARRIVAL", "the expected wait", "queued ahead",
+                   "load the CPU part (cut = n_C)", "load all cached (cut = n_C + n_S)", "smallest now: chosen", "DECISION 1, AT ARRIVAL", "the expected wait", "queued ahead",
                    "this hit's read at the measured rate", "yes: in CPU memory at admission", "no: decision 2 prices the whole hit", "T185", "T186"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([n for n, _ in f.TERM_COLORS], ["t_dec", "T_GPU", "T_CPU(cut)", "T_SSD(cut)", "T_rec(cut)"])
-        self.assertTrue(f.CUT_BARS[1][2] and not f.CUT_BARS[0][2] and not f.CUT_BARS[2][2])     # the CPU-part cut is the smallest in the picture
-        self.assertLess(sum(f.CUT_BARS[1][1]), min(sum(f.CUT_BARS[0][1]), sum(f.CUT_BARS[2][1])))
+        self.assertEqual([m.split(":")[0] for _, _, m in f.CUT_BARS], ["", "smallest if nothing was started at arrival", "", "smallest now"])
+        self.assertLess(sum(f.CUT_BARS[1][1]), min(sum(f.CUT_BARS[0][1]), sum(f.CUT_BARS[2][1])))   # without a preload the CPU-part cut is the smallest
+        self.assertLess(sum(f.CUT_BARS[3][1]), sum(f.CUT_BARS[1][1]))                              # with the read started at arrival, loading all is (T_SSD seen)
+        for sv in ("T_SSD seen: what the wait left on the drive", "its read started at arrival", "627 us per hit token, 494 are left", "9 of 21", "25 of 93"):
+            self.assertIn(sv, flat, sv)
 
 
 if __name__ == "__main__":

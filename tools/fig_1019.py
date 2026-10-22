@@ -224,7 +224,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
            "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
            "44_the_floors": [F9.ROOF, FIVE, T176R, Q41],
-           "45_the_two_decisions_priced": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG]}
+           "45_the_two_decisions_priced": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG, T165R, T169R]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
@@ -251,7 +251,7 @@ UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-22", "de69af2142"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-22", "9eb41ada3f"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "953751d7c1")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-22", "9eb41ada3f"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "f041beda51")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2636,9 +2636,11 @@ def fig_44(out):
 
 # ====================================================================== 45 (A22): the two decisions, priced, as pictures (10-22, the user: "slide 10 is great")
 TERM_COLORS = (("t_dec", SLATE), ("T_GPU", GREEN), ("T_CPU(cut)", AMBER), ("T_SSD(cut)", RED), ("T_rec(cut)", BLUE))
-CUT_BARS = (("load nothing (cut = 0)", (24, 34, 0, 0, 560), False),                       # schematic lengths, as on the 10-09 slide
-            ("load the CPU part (cut = n_C)", (24, 34, 118, 0, 332), True),
-            ("load all cached (cut = n_C + n_S)", (24, 34, 118, 382, 100), False))
+CUT_BARS = (("load nothing (cut = 0)", (24, 34, 0, 0, 560), ""),                          # schematic lengths, as on the 10-09 slide
+            ("load the CPU part (cut = n_C)", (24, 34, 118, 0, 332), "smallest if nothing was started at arrival"),
+            ("load all cached (cut = n_C + n_S)", (24, 34, 118, 382, 100), ""),
+            ("the same hit, its read started at arrival", (24, 34, 178, 90, 100), "smallest now: chosen"))   # 10-22 (the user): T_SSD seen reused -- the wait moved
+# part of the SSD read into CPU memory (T_CPU grows a little), what is left on the drive at admission is T_SSD seen, and the cut flips to loading all
 ARRIVAL_BARS = (("the preload fits the wait: start it now", 560, (120, 300), True),
                 ("it does not fit: do not start it", 300, (120, 380), False))
 
@@ -2671,24 +2673,28 @@ def fig_45(out):
         if k < len(steps) - 1:
             arrow_h(s, x + w + 4, x + w + 30, 161, MUTED, width=1.6, size=6)
         x += w + 34
-    label(s, 40, 204, "THE THREE SUMS, AT ONE MOMENT (SCHEMATIC)", MUTED, size=9, right=600)
-    for k, (name, parts, chosen) in enumerate(CUT_BARS):
-        y = 218 + k * 38
-        fit(s, 40, y + 17, name, 11, right=330, fill=INK, weight="bold" if chosen else None)
-        x1 = _bar(s, 340, y, parts)
+    label(s, 40, 200, "THE THREE SUMS AT ONE MOMENT, AND THE SAME HIT WHEN DECISION 1 STARTED ITS READ (SCHEMATIC)", MUTED, size=9, right=1000)
+    for k, (name, parts, marker) in enumerate(CUT_BARS):
+        y = 212 + k * 34
+        chosen = marker.startswith("smallest now")
+        fit(s, 40, y + 16, name, 11, right=330, fill=INK, weight="bold" if chosen else None)
+        x1 = _bar(s, 340, y, parts, h=22)
         if chosen:
-            for (ax, ay, bx, by) in ((336, y - 4, x1 + 8, y - 4), (336, y + 28, x1 + 8, y + 28), (336, y - 4, 336, y + 28), (x1 + 8, y - 4, x1 + 8, y + 28)):
+            for (ax, ay, bx, by) in ((336, y - 4, x1 + 8, y - 4), (336, y + 26, x1 + 8, y + 26), (336, y - 4, 336, y + 26), (x1 + 8, y - 4, x1 + 8, y + 26)):
                 s.line(ax, ay, bx, by, INK, 1.5)                                     # an outline, not a filled shape (the pptx builder has no "none" fill)
-            fit(s, x1 + 16, y + 17, "smallest: chosen", 11, right=1240, fill=INK, weight="bold")
+            xs = 340 + sum(parts[:3])                                                # the red part: T_SSD seen, what the wait left on the drive
+            fit(s, xs, y + 34, "T_SSD seen: what the wait left on the drive", 9, right=xs + 300, fill=RED)
+        if marker:
+            fit(s, x1 + 16, y + 16, marker, 11, right=1240, fill=INK, weight="bold" if chosen else None)
     x = 340
     for name, c in TERM_COLORS:
-        s.rect(x, 334, 14, 12, _blend(c, 0.55)); fit(s, x + 20, 345, name, 10, right=x + 150, fill=MUTED); x += 150
-    fit(s, 40, 372, "Each term is priced from the state measured at that moment: the batch's recompute price, the tiers' rates and waits, the hit's chunks per tier; ties within 10 % load less.", 11, right=1240, fill=INK)
+        s.rect(x, 358, 14, 12, _blend(c, 0.55)); fit(s, x + 20, 369, name, 10, right=x + 150, fill=MUTED); x += 150
+    fit(s, 40, 392, "Each term is priced from the state measured at that moment: the batch's recompute price, the tiers' rates and waits, the hit's chunks per tier; ties within 10 % load less.", 11, right=1240, fill=INK)
     # ---- decision 1, at arrival
-    label(s, 40, 404, "DECISION 1, AT ARRIVAL: START THE PRELOAD ONLY WHERE IT FINISHES INSIDE THE WAIT", MUTED, size=10, right=1240); s.line(40, 410, 1240, 410, GRID, 1.2)
-    fit(s, 40, 434, "start if   (the preloads queued ahead  +  this hit's bytes / the drive's measured rate)   <   the expected wait  (the queue's length / its drain rate)", 13, right=1240, fill=INK, weight="bold")
+    label(s, 40, 416, "DECISION 1, AT ARRIVAL: START THE PRELOAD ONLY WHERE IT FINISHES INSIDE THE WAIT", MUTED, size=10, right=1240); s.line(40, 422, 1240, 422, GRID, 1.2)
+    fit(s, 40, 444, "start if   (the preloads queued ahead  +  this hit's bytes / the drive's measured rate)   <   the expected wait  (the queue's length / its drain rate)", 13, right=1240, fill=INK, weight="bold")
     for k, (name, wait_w, (ahead, mine), fits) in enumerate(ARRIVAL_BARS):
-        y = 456 + k * 62
+        y = 458 + k * 56
         fit(s, 40, y + 17, name, 11, right=330, fill=INK, weight="bold" if fits else None)
         rrect(s, 340, y, wait_w, 20, _blend(SLATE, 0.10), stroke=SLATE, sw=1.2, rx=4)
         fit(s, 348, y + 14, "the expected wait", 10, right=340 + wait_w - 4, fill=MUTED)
@@ -2697,7 +2703,9 @@ def fig_45(out):
         s.line(340 + wait_w, y - 4, 340 + wait_w, y + 50, INK, 1.2)
         verdict = "yes: in CPU memory at admission" if fits else "no: decision 2 prices the whole hit"
         fit(s, 340 + max(wait_w, ahead + mine) + 16, y + 30, verdict, 10, right=1240, fill=GREEN if fits else RED, weight="bold")
-    fit(s, 40, 600, "Both read the same measured state; the model never enters. Where loading pays, the preload is the rule's own choice (T185); the fit above is the timing choice (T186).", 11, right=1240, fill=INK)
+    fit(s, 40, 584, "What the read has not finished by admission is T_SSD seen, the red part above: decision 2 prices only that, from the hit's chunks per tier at admission, never from a forecast.", 11, right=1240, fill=INK)
+    fit(s, 40, 604, _resolve("Measured (slide \u00a726): of a Llama-2 load of 627 us per hit token, 494 are left at admission when the read started at arrival; on Qwen2.5 9 of 21; on Llama-3 25 of 93."), 11, right=1240, fill=INK)
+    fit(s, 40, 626, "Both read the same measured state; the model never enters. Where loading pays, the preload is the rule's own choice (T185); the fit above is the timing choice (T186).", 11, right=1240, fill=MUTED)
     takeaway(s, "One rule, two moments: start a load at arrival only where it fits the wait; at admission price the three cuts, take the smallest.")
     write(s, out)
 
