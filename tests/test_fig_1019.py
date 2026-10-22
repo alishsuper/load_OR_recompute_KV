@@ -446,11 +446,11 @@ class Deck(unittest.TestCase):
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
         # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
         # 10-21 (the user): the third choice (3) and the model (12) back in the main deck as 8 and 9; main is twelve, the appendix twenty
-        self.assertEqual(f.MAIN, [41, 42, 40, 35, 33, 12, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 21)
+        self.assertEqual(f.MAIN, [41, 42, 40, 35, 33, 12, 43, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]); self.assertEqual(f.APPENDIX[:2], [3, 34]); self.assertEqual(len(f.APPENDIX), 21)
         self.assertEqual(f.APPENDIX[-1], 24)                                             # 10-20 (the user): the copy-fix slide last in the appendix
-        self.assertEqual((f.POS[40], f.POS[35], f.POS[33], f.POS[12], f.POS[36], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[37], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[39], f.POS[28], f.POS[29], f.POS[3], f.POS[24]),
-                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "A1", "A21"))
-        self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0]), ("15_the_waiting_queue", "07_qwen", "08_llama3", "09_three_models", "11_searching_time"))
+        self.assertEqual((f.POS[40], f.POS[35], f.POS[33], f.POS[12], f.POS[43], f.POS[36], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[37], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[39], f.POS[28], f.POS[29], f.POS[3], f.POS[24]),
+                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "A1", "A21"))
+        self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0], f.SLIDES[43][0]), ("16_the_waiting_queue", "08_qwen", "09_llama3", "10_three_models", "12_searching_time", "05_experiment_setup"))
         self.assertIn("appendix A3 of A21", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A2 of A21", self.flat[f.SLIDES[34][0]]);    # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
@@ -459,7 +459,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
             self.assertEqual("NEW THIS WEEK" in self.flat[stem], n in f.THIS_WEEK and n not in f.MAIN, stem)   # 10-22 (the user): the tag only in the appendix
-        self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42))    # 10-21: + where and when the rule decides (33) and its words (34)
+        self.assertEqual(f.THIS_WEEK, (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43))    # 10-21: + where and when the rule decides (33) and its words (34)
 
     def test_slide_28_is_t171_t172_read_offline(self):
         """10-21 (the user): one row per model, the mean of the two sessions, each value in its note's "Two-session means for slide 9"
@@ -562,7 +562,7 @@ class Deck(unittest.TestCase):
             self.assertNotIn(name, flat, name)                                                 # the words stay on A2
         self.assertIn("one rule, two moments", flat.lower())
         self.assertIn("appendix A2 of A21", words); 
-        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185", "T186", "slide 10"):
+        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185", "T186", "slide 11"):
             self.assertIn(sv, words, sv)
         for name, _t, _c in f.TWO_CARDS:
             self.assertIn(name, words, name)
@@ -574,7 +574,7 @@ class Deck(unittest.TestCase):
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
         for sv in ("2.6 to 21.4", "2.7 to 6.3 ms", "0.77 s a request", "T185 and T186",
-                   "slide 10", "slide 9", "slide 11", "slide 13", "slide 16", "slide A1"):
+                   "slide 11", "slide 10", "slide 12", "slide 14", "slide 17", "slide A1"):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("WHAT IS NEW |", flat); 
         for n, (k, ids) in f.PART_FOLLOWS.items():                                               # 10-21 18:15: one slide per part, before its experiments
@@ -584,7 +584,7 @@ class Deck(unittest.TestCase):
             for i in ids:
                 self.assertIn(f"{f.POS[i]} {f.SLIDES[i][1]}", part)                                  # the slides that follow, one row (the flat text folds spaces)
             self.assertIn("THE SLIDES THAT FOLLOW", part)
-        self.assertEqual(f.MAIN[:6], [41, 42, 40, 35, 33, 12])                                           # the problem, the novelty, the flow, the model (the user, 10-22)
+        self.assertEqual(f.MAIN[:7], [41, 42, 40, 35, 33, 12, 43])                                           # the problem, the novelty, the flow, the model (the user, 10-22)
         p1 = self.flat[f.SLIDES[36][0]]                                                      # 10-22 (the user): the decision follows the measured state, not the model
         for sv in ("THE MEASURED STATE, AND WHAT IT CHOSE", "load costs more than recompute", "load costs about what recompute costs", "near tie",
                    "Llama-2-7B (512 KB KV per token), busy", "Qwen2.5-7B (57 KB KV per token), busy", "The model is never an input"):                 # 10-22 (the user): no raw numbers here
@@ -630,7 +630,7 @@ class Deck(unittest.TestCase):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
         prefill as a picture, the TTFT; 0b the KV cache, where it lives, a hit as a picture; numbered 0a / 0b so no other slide moves."""
         a, b = self.flat[f.SLIDES[41][0]], self.flat[f.SLIDES[42][0]]
-        self.assertEqual(f.MAIN[:2], [41, 42]); self.assertEqual((f.POS[41], f.POS[42], f.POS[40], f.POS[29]), ("0a", "0b", "1", "19"))
+        self.assertEqual(f.MAIN[:2], [41, 42]); self.assertEqual((f.POS[41], f.POS[42], f.POS[40], f.POS[29]), ("0a", "0b", "1", "20"))
         self.assertTrue(f.SLIDES[41][0].startswith("00a_"), f.SLIDES[41][0]); self.assertTrue(f.SLIDES[42][0].startswith("00b_"), f.SLIDES[42][0])
         self.assertNotIn("before the results", a); self.assertNotIn("before the results", b)
         for sv in ("the prompt arrives", "waits in the queue", "PREFILL", "DECODE", "the answer is done", "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill",
@@ -645,8 +645,21 @@ class Deck(unittest.TestCase):
             self.assertNotIn("?", flat); self.assertNotIn("TBT", flat); self.assertNotIn("TIME BETWEEN TOKENS", flat)   # 10-22 (the user): "drop it, we don't need it"
 
 
+    def test_the_experiment_setup_slide_sits_before_part_1(self):
+        """10-22 (the user): the 10-09 deck's setup slide, brought to today's state, right before the results: hardware, software,
+        models, workload, and how a result is judged."""
+        flat = self.flat[f.SLIDES[43][0]]
+        self.assertEqual(f.MAIN[6:8], [43, 36]); self.assertEqual(f.POS[43], "5"); self.assertEqual(f.POS[36], "6")
+        for sv in ("HARDWARE", "SOFTWARE", "MODELS", "WORKLOAD", "HOW A RESULT IS JUDGED", "two RTX 3090 GPUs", "Crucial P5 Plus", "vLLM 0.27.1 with LMCache 0.5.4",
+                   "never-load", "always-load", "512 KB", "128 KB", "57 KB", "3,328 and 6,656 tokens", "15 s apart", "8 s apart", "up to 32", "1,000 requests per arm",
+                   "1,500 requests", "another job writing to the SSD", "two sessions, forward and reverse order", "registered before the run", "page cache is evicted"):
+            self.assertIn(sv, flat, sv)
+        self.assertNotIn("?", flat); self.assertNotIn("T1", flat.replace("TTFT", ""))                     # no task ids, no question
+
+
 if __name__ == "__main__":
     unittest.main()
+
 
 
 

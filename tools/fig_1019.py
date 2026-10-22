@@ -104,7 +104,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           39: ("39_the_wait_used", "the wait, used by the rule"),
           40: ("40_the_problem", "the problem"),
           41: ("41_the_words_request", "the words, first"),
-          42: ("42_the_words_cache", "the words, second")}
+          42: ("42_the_words_cache", "the words, second"),
+          43: ("43_experiment_setup", "experiment setup")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -218,11 +219,12 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "36_part_1": [T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "37_part_2": [T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "38_part_3": [T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
            "39_the_wait_used": [T185REG, T186REG, T165R, T169R, T179R, T181R, T154R, T150R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
-           "41_the_words_request": [T175R], "42_the_words_cache": [T175R]}
+           "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
+           "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [41, 42, 40, 35, 33, 12, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [41, 42, 40, 35, 33, 12, 43, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -236,17 +238,17 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-22", "3ddafb5ff5"), 2: ("10-21", "5107901d12"), 3: ("10-22", "ea2a7c0395"), 4: ("10-22", "6e91723878"),
-           5: ("10-22", "c8112765e8"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "a26aed5980"),
-           12: ("10-22", "ce81d6ca84"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+UPDATED = {1: ("10-22", "2095be19bf"), 2: ("10-21", "5107901d12"), 3: ("10-22", "41300c0922"), 4: ("10-22", "2a6db2beb8"),
+           5: ("10-22", "b67de088dd"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "fb2a6ba288"),
+           12: ("10-22", "d419d4bb22"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "9d2481fc09"), 26: ("10-22", "ae23422d01"),
-           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-22", "68217b1123"), 30: ("10-22", "f5c21d425f"), 31: ("10-22", "94645cd58d"),
-           32: ("10-22", "4019caadf1"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "c6950e44c3"), 35: ("10-22", "45b2186863"), 36: ("10-22", "b1d4ef7acb"), 37: ("10-22", "dfa15ffde9"), 38: ("10-22", "a257889850"), 39: ("10-22", "f9046a04dd"), 40: ("10-22", "49d5ec63a0"), 41: ("10-22", "5df80ea341"), 42: ("10-22", "0e50941fda")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           21: ("10-22", "144b9a8bff"), 22: ("10-22", "86518cb9d7"), 23: ("10-22", "be1a7f0267"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "159d39c301"), 26: ("10-22", "c58428ebcf"),
+           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-22", "4eefbafdb3"), 30: ("10-22", "4d6e228fed"), 31: ("10-22", "f1f297d2fc"),
+           32: ("10-22", "1e993812d3"), 33: ("10-22", "2f01bce482"), 34: ("10-22", "74cb53dec8"), 35: ("10-22", "2e62a69382"), 36: ("10-22", "56600b2b23"), 37: ("10-22", "aa8eb69332"), 38: ("10-22", "3605134ae4"), 39: ("10-22", "a513061ebc"), 40: ("10-22", "4c17e7774c"), 41: ("10-22", "934acb36f1"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -2526,13 +2528,57 @@ def fig_42(out):
     write(s, out)
 
 
+# ====================================================================== 43: the experiment setup, before part 1 (10-22, the user: "check slide 7 from ... 10092026.pptx")
+SETUP_CARDS = (("HARDWARE", SLATE, ("two RTX 3090 GPUs, 24 GB each, PCIe gen4 x8, no NVLink",
+                                    "CPU memory as the second tier: 24 GB per GPU rank",
+                                    "the SSD tier: a Crucial P5 Plus, 1 TB, a consumer NVMe",
+                                    "an A100 40 GB pod, used once to check the GPU side; its drive tier cannot move there (no local disk)")),
+               ("SOFTWARE", BLUE, ("vLLM 0.27.1 with LMCache 0.5.4: CPU memory and the SSD as tiers; our corrected copy in every arm",
+                                   "the rule runs inside vLLM's scheduler: at each hit it reads the GPU batch's recompute price and the tiers' measured rates and waits, and decides per hit",
+                                   "compared against LMCache's two fixed policies: never-load (its threshold at the context) and always-load (as shipped)")),
+               ("MODELS", GREEN, ("Llama-2-7B on both GPUs: 512 KB of KV per token",
+                                  "Llama-3-8B on the same two GPUs: 128 KB (grouped-query attention)",
+                                  "Qwen2.5-7B on one GPU: 57 KB",
+                                  "the same prompts, re-tokenized per model")),
+               ("WORKLOAD", AMBER, ("cached hits of 3,328 and 6,656 tokens; a coin, or the rule, decides each",
+                                    "four loads: idle (one in flight, 15 s apart), light (one in flight, 8 s apart), busy (bursts up to 8), overloaded (bursts up to 32); the GPU batch is 4 throughout",
+                                    "1,000 requests per arm; the Mooncake conversation trace, 1,500 requests at its own arrivals, as the open-loop check",
+                                    "another job writing to the SSD in two phases of an arm, for the runs where the drive's state changes")))
+SETUP_JUDGED = ("Every comparison runs in two sessions, forward and reverse order, and its bar is registered before the run; the verdict is "
+                "CONFIRMS, REFUTES or INCONCLUSIVE. Every arm is banked with its code and environment. The page cache is evicted, so an SSD "
+                "load reads the device. The metric is the mean time to first token per request, in seconds on the slides.")
+
+
+def fig_43(out):
+    s = Svg("Slide \u00a743: the experiment setup, before the results -- hardware (two RTX 3090s, CPU memory as the second tier, a "
+            "consumer NVMe as the SSD tier, an A100 pod for the GPU side), software (vLLM with LMCache as tiers, our corrected copy, the "
+            "rule inside vLLM's scheduler against LMCache's two fixed policies), the three models with their KV per token, the workload "
+            "(the hits, the four loads, the requests per arm, the trace, the other job on the SSD), and how a result is judged")
+    shead(s, 43, "Experiment setup: two GPUs, one SSD, three models, four loads",
+          "What every result in this deck was measured on, and how a result is judged.")
+    for k, (name, c, lines) in enumerate(SETUP_CARDS):
+        x0, y0 = 40 + (k % 2) * 608, 104 + (k // 2) * 226
+        card(s, x0, y0, 592, 212, c, tint=0.05)
+        label(s, x0 + 20, y0 + 24, name, c, size=11, right=x0 + 580)
+        y = y0 + 48
+        for line in lines:
+            wrapped = wrap(line, 12, 540)
+            s.circle(x0 + 24, y - 4, 2.6, c)
+            para(s, x0 + 34, y, wrapped, size=12, lh=16, right=x0 + 584)
+            y += 16 * len(wrapped) + 6
+    label(s, 40, 572, "HOW A RESULT IS JUDGED", MUTED, size=10, right=400); s.line(40, 578, 1240, 578, GRID, 1.2)
+    para(s, 40, 598, wrap(SETUP_JUDGED, 12, 1200), size=12, lh=17, right=1240)
+    takeaway(s, "Three models, four loads, one drive shared with another job: every number that follows was measured here, under a bar set before the run.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
