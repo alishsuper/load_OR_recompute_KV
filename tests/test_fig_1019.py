@@ -596,11 +596,16 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[39][0]]
         for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits (T186)", "share of hits (T186)",
                    "VERDICTS (REGISTERED)", "What T185 tests", "What T186 tests",
-                   "Why it is one rule", "0.77 s a request", "82 of 398 and 95 of 383", "share < 0.25", "share > 0.60"):
+                   "Why it is one rule", "0.77 s a request", "82 of 398 and 95 of 383", "share < 0.25", "above 0.60 on Llama-3"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"])
-        for r in f.WAIT_USED_ROWS:
-            self.assertEqual(r[2:6], ("--", "--", "--", "--"))                                  # placeholders until T185 / T186 bank
+        for r in f.WAIT_USED_ROWS[:2]:
+            self.assertEqual(r[2:6], ("--", "--", "--", "--"))                                  # placeholders until T185's Qwen2.5 half / T186 bank
+        self.assertEqual(f.WAIT_USED_ROWS[2][2:6], ("4.68", "4.07", "--", "--"))               # 10-23 00:20: T185's Llama-3 half, two-run means (the note)
+        note = _source_text(f.T185R)
+        for sv in ("4741 4618 -> **4680** ms = **4.68** s", "4079 4063 -> **4071** ms = **4.07** s", "**VERDICT: CONFIRMS**"):
+            self.assertIn(sv, note, sv)
+        self.assertIn("CONFIRMS both: -0.66/-0.56 s vs the rule", flat); self.assertIn("97 % of the preloaded hits", flat)
         self.assertEqual(f.PART_FOLLOWS[38][1], [1, 26, 39, 28]); self.assertEqual(f.PART_FOLLOWS[36][1], [44, 4, 30, 32, 31, 25, 2])
 
     def test_the_problem_slide_opens_the_deck_with_what_current_systems_fix(self):
