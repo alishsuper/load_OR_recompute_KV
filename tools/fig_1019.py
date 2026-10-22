@@ -105,7 +105,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           40: ("40_the_problem", "the problem"),
           41: ("41_the_words_request", "the words, first"),
           42: ("42_the_words_cache", "the words, second"),
-          43: ("43_experiment_setup", "experiment setup")}
+          43: ("43_experiment_setup", "experiment setup"),
+          44: ("44_the_floors", "the floors of the five terms")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -220,11 +221,12 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "39_the_wait_used": [T185REG, T186REG, T165R, T169R, T179R, T181R, T154R, T150R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
-           "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R]}
+           "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
+           "44_the_floors": [F9.ROOF, FIVE, T176R, Q41]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [41, 42, 40, 35, 33, 12, 43, 36, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [41, 42, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -238,17 +240,17 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-22", "2095be19bf"), 2: ("10-21", "5107901d12"), 3: ("10-22", "41300c0922"), 4: ("10-22", "2a6db2beb8"),
-           5: ("10-22", "b67de088dd"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "fb2a6ba288"),
-           12: ("10-22", "d419d4bb22"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", "bd58ae17dd"), 4: ("10-22", "800df6e2e3"),
+           5: ("10-22", "3da52a5b97"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
+           12: ("10-22", "0ae713b716"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-22", "144b9a8bff"), 22: ("10-22", "86518cb9d7"), 23: ("10-22", "be1a7f0267"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "159d39c301"), 26: ("10-22", "c58428ebcf"),
-           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-22", "4eefbafdb3"), 30: ("10-22", "4d6e228fed"), 31: ("10-22", "f1f297d2fc"),
-           32: ("10-22", "1e993812d3"), 33: ("10-22", "2f01bce482"), 34: ("10-22", "74cb53dec8"), 35: ("10-22", "2e62a69382"), 36: ("10-22", "56600b2b23"), 37: ("10-22", "aa8eb69332"), 38: ("10-22", "3605134ae4"), 39: ("10-22", "a513061ebc"), 40: ("10-22", "4c17e7774c"), 41: ("10-22", "934acb36f1"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
+           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-22", "de69af2142"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-22", "f8f2c7a53a"), 35: ("10-22", "f96b8e4312"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-22", "2f4065b862"), 39: ("10-22", "9eb41ada3f"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "03b148f30d")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -2164,7 +2166,7 @@ def fig_35(out):
 
 
 # ====================================================================== 36-38: one slide per part of what is new, before its experiments (10-21, the user)
-PART_FOLLOWS = {36: (0, [4, 30, 32, 31, 25, 2]), 37: (1, [27]), 38: (2, [1, 26, 39, 28])}
+PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2]), 37: (1, [27]), 38: (2, [1, 26, 39, 28])}
 PART_TITLES = ("Part 1: the rule reads the state at the hit and decides per hit",
                "Part 2: when the state changes under the rule, the rule follows",
                "Part 3: the wait is a window; the rule uses it where loading pays")
@@ -2276,12 +2278,15 @@ def _fig_part(n, out):
     PART_VISUALS[k](s, 40, y)
     yl = y + 250
     label(s, 40, yl, "THE SLIDES THAT FOLLOW", MUTED, size=9, right=400)
-    x = 40
+    from fig_0903 import _adv
+    x, yy = 40, yl + 20
     for i in ids:
         txt = f"{POS[i]}  {SLIDES[i][1]}"
-        fit(s, x, yl + 20, txt, 11, right=1240, fill=INK)
-        from fig_0903 import _adv
-        x += _adv(txt, 11) + 28
+        w = _adv(txt, 11)
+        if x + w > 1240:                                                           # 10-22: part 1 lists seven slides -- a second line
+            x, yy = 40, yy + 18
+        fit(s, x, yy, txt, 11, right=1240, fill=INK)
+        x += w + 28
     takeaway(s, PART_TAKEAWAYS[k])
     write(s, out)
 
@@ -2572,13 +2577,68 @@ def fig_43(out):
     write(s, out)
 
 
+# ====================================================================== 44: the floors of the five terms, before the roofline (10-22, the user: "check slide 8 from ... 10092026.pptx")
+# results/notes/roofline_2026-09-30.md (the ceilings measured 09-30, Llama-2's and Qwen2.5's floors), five_terms_estimates_2026-10-07.md
+# (the GPU hit's two parts), t176_result_2026-10-19.md (Llama-3's floors), slide4_1_qwen_cells_2026-10-18.md (Qwen2.5's CPU and GPU-hit floors).
+FLOOR_ROWS = (("recompute", "us per token", "144", "105.0 + 38.9",
+               "14.70 GFLOP per token (the linear weights, two FLOPs each, plus attention over the hit) over the two GPUs' measured 70 TFLOPS each "
+               "= 105.0 us; plus the tensor-parallel all-reduce, twice a layer over 32 layers, 8 KiB each, over the 13.47 GB/s link = 38.9 us",
+               ("151.1", "112.2 + 38.9: 15.70 GFLOP per token"), ("196.0", "13.72 GFLOP per token; one GPU, no all-reduce")),
+              ("SSD load", "us per token", "85.9", "",
+               "524,288 B of KV per token (2 x 32 layers x 4,096 x 2 B) over the drive's measured sequential read, 6.11 GB/s",
+               ("21.5", "131,072 B per token, a quarter"), ("9.4", "57,344 B per token, a ninth")),
+              ("CPU load", "us per token", "19.5", "",
+               "each GPU holds half the KV: 524,288 / 2 B per token over its own host-to-GPU link, 13.47 GB/s measured (15.75 peak)",
+               ("4.87", "131,072 B over two links"), ("4.26", "57,344 B over one link")),
+              ("GPU hit", "us per cached token", "6.68", "0.28 + 6.4",
+               "the half on each GPU read from HBM at 936 GB/s = 0.28 us; plus the attention of the uncached tail over the cached tokens, "
+               "4 x 4,096 x 32 layers = 524,288 FLOPs per pair of tokens, over the two GPUs = 6.4 us",
+               ("6.47", "0.07 + 6.4: the same layers and hidden size"), ("0.06 + 9.8", "more layers over the hit")),
+              ("decision", "ms per request", "none", "",
+               "no formula: a round trip to LMCache's index plus the pricing of three cuts, on the host; no peak rate to divide by, so it is "
+               "only measured, in ms per request",
+               ("none", ""), ("none", "")))
+FLOOR_CEILINGS = ("Ceilings measured on this box: GEMM 70 TFLOPS per GPU (vendor 71), HBM 936 GB/s, pinned host-to-GPU 13.47 GB/s per link "
+                  "(gen4 x8: 15.75), the SSD's sequential read 6.11 GB/s (vendor 6.6). These floors are the first column of the next three slides.")
+
+
+def fig_44(out):
+    s = Svg("Slide \u00a744: the floors of the five terms -- what each term costs on idle hardware and how it is computed: recompute from "
+            "the FLOPs per token over the GPUs' measured rate plus the tensor-parallel all-reduce; the SSD and CPU loads from the KV bytes per "
+            "token over the tier's measured rate; the GPU hit from the HBM read plus the tail's attention; the decision has no formula. "
+            "Llama-2-7B worked out, Llama-3-8B's and Qwen2.5-7B's floors beside it; the ceilings measured on this box")
+    shead(s, 44, "The floors: what each term costs on idle hardware, and how it is computed",
+          "Loads: bytes per token over the tier's measured rate; recompute: FLOPs per token over the GPUs' rate. Llama-2 worked out.")
+    cols = ((40, 166, "TERM", ""), (170, 276, "FLOOR", "Llama-2-7B, two GPUs"), (280, 846, "HOW IT IS COMPUTED", "Llama-2-7B: 524,288 B of KV per token, 14.70 GFLOP per token"),
+            (850, 1040, "LLAMA-3-8B", "two GPUs"), (1044, 1240, "QWEN2.5-7B", "one GPU"))
+    heights = (64, 46, 46, 64, 46)
+    y_end = 160 + sum(heights) - 10
+    two_row_header(s, cols, y_end)
+    y = 160
+    for (term, unit, floor, parts, how, l3, qw), h in zip(FLOOR_ROWS, heights):
+        fit(s, 40, y, term, 13, right=166, fill=INK, weight="bold"); fit(s, 40, y + 15, unit, 10, right=166, fill=MUTED)
+        fit(s, 170, y, floor, 14, right=276, fill=INK, weight="bold")
+        if parts:
+            fit(s, 170, y + 15, parts, 10, right=276, fill=MUTED)
+        para(s, 280, y, wrap(how, 11, 556), size=11, lh=14, right=846)
+        for x, (v, note), r in ((850, l3, 1040), (1044, qw, 1240)):
+            fit(s, x, y, v, 14, right=r, fill=INK, weight="bold")
+            if note:
+                para(s, x, y + 15, wrap(note, 10, r - x - 4), size=10, lh=12, right=r, fill=MUTED)
+        s.line(40, y + h - 20, 1240, y + h - 20, GRID, 0.6)
+        y += h
+    para(s, 40, y_end + 30, wrap(FLOOR_CEILINGS, 11, 1200), size=11, lh=16, right=1240)
+    takeaway(s, "On idle hardware every way of loading is far below recomputing, on all three models; the next slides measure how far each term moves under load.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
