@@ -417,9 +417,10 @@ class Deck(unittest.TestCase):
         """10-21 (the user): one row per policy, each cell the mean of the two runs in SECONDS, read from the notes' "Two-run means for
         slide 6" sections, which carry the per-session values and the ms beside each mean; the verdicts with the mean differences."""
         flat = self.flat[f.SLIDES[27][0]]
-        for runs, ms_rows, sec_rows, note in ((f.T168_RUNS, f.T168_MEAN_MS, f.T168_MEAN, f.T168R), (f.T178_RUNS, f.T178_MEAN_MS, f.T178_MEAN, f.T178R)):
+        for runs, ms_rows, sec_rows, note in ((f.T168_RUNS, f.T168_MEAN_MS, f.T168_MEAN, f.T168R), (f.T178_RUNS, f.T178_MEAN_MS, f.T178_MEAN, f.T178R),
+                                        (f.T184_RUNS, f.T184_MEAN_MS, f.T184_MEAN, f.T184R)):                     # 10-22: Llama-2 measured
             res = _source_text(note)
-            self.assertIn("Two-run means for slide 6", res)
+            self.assertTrue("Two-run means for slide 6" in res or "Two-run means for slide 13" in res, note)
             for (arm, *ms), (arm2, *secs) in zip(ms_rows, sec_rows):
                 self.assertEqual(arm, arm2); self.assertIn(f.POLICY_LABEL[arm], flat)
                 a, b = [r for r in runs if r[1] == arm]                                   # the two sessions' values beside the mean
@@ -430,14 +431,15 @@ class Deck(unittest.TestCase):
                     self.assertEqual(mi, int((int(pa.replace(",", "")) + int(pb.replace(",", ""))) / 2 + 0.5))
                     cs = (mi + 5) // 10; self.assertEqual(sv, f"{cs // 100}.{cs % 100:02d}")
             self.assertIn("**VERDICT: CONFIRMS**", res)
-        self.assertIn(f.T168_VERDICT, flat); self.assertIn(f.T178_VERDICT, flat)
+        self.assertIn(f.T168_VERDICT, flat); self.assertIn(f.T178_VERDICT, flat); self.assertIn(f.T184_VERDICT, flat)
+        self.assertIn("-> **+1497** ms = **+1.50** s", _source_text(f.T184R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T184R))
         self.assertIn("-> **-1320** ms = **-1.32** s", _source_text(f.T168R)); self.assertIn("-> **-537** ms = **-0.54** s", _source_text(f.T178R))
-        for sess in ("o5", "o6", "i9", "j9", "run 1", "run 2"):
+        for sess in ("o5", "o6", "i9", "j9", "a0", "b0", "run 1", "run 2"):
             self.assertNotIn(sess, flat.replace("one GPU", ""), sess)                       # no per-run data on the slide
         self.assertIn("MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", flat); self.assertIn("39 MB/s", flat)
         self.assertIn("agree within " + f.T168_AGREE, flat); self.assertIn("250-499 and 750-999", flat)
-        self.assertIn("Llama-2 is T184, runs Thu 10-22", flat); self.assertIn("two GPUs, T184", flat)          # 10-21: results coming
-        self.assertIn("With a lag on Llama-3", flat); self.assertIn("updated 10-21", flat)
+        self.assertNotIn("runs Thu 10-22", flat); self.assertIn("two GPUs, T184", flat); self.assertNotIn("--", flat.replace("-- ", ""))   # 10-22: measured
+        self.assertIn("Where the rule pays for measuring", flat); self.assertIn("128 MB", flat); self.assertIn("updated 10-22", flat)
         self.assertIn(f"T168 re-runs the design: slide {f.POS[27]}", self.flat[f.SLIDES[22][0]])
 
 
@@ -634,12 +636,11 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T184", "T185", "T186", "T189", "T188", "T190"])
-        self.assertNotIn("T180", tasks)                                                     # banked 10-21: slide 9's drive card
+        self.assertEqual(tasks, ["T185", "T186", "T189", "T188", "T190"])        # 10-22 17:30: T184 banked
+        self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks)                   # banked: slide 9's drive card; slide 13
         by = {r[0]: r for r in f.QUEUE_COMING}
         self.assertEqual(by["T185"][2], f.POS[39]); self.assertEqual(by["T186"][2], f.POS[39])
         self.assertEqual(by["T189"][2], f.POS[25]); self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
-        self.assertEqual(by["T184"][2], f.POS[27])
         flat = self.flat[f.SLIDES[29][0]]
         self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)
 
