@@ -229,7 +229,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-22", "67001bb01b"), 2: ("10-21", "5107901d12"), 3: ("10-22", "b7377a3f23"), 4: ("10-22", "14e6b7d8d7"),
+UPDATED = {1: ("10-22", "67001bb01b"), 2: ("10-21", "5107901d12"), 3: ("10-22", "ea2a7c0395"), 4: ("10-22", "14e6b7d8d7"),
            5: ("10-22", "c8112765e8"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "a26aed5980"),
            12: ("10-22", "ce81d6ca84"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
@@ -237,8 +237,8 @@ UPDATED = {1: ("10-22", "67001bb01b"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "1d63c5a27a"), 22: ("10-22", "d05396b1ea"), 23: ("10-22", "8ddac7e4d7"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "326fd9824c"), 26: ("10-22", "9a82983561"),
-           27: ("10-21", "5b5d2824de"), 28: ("10-22", "35a00a344f"), 29: ("10-22", "ddda19dcef"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
-           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "96dc058c8f"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "96c7c2cbc6"), 39: ("10-22", "faf6f88845"), 40: ("10-22", "880f549c12")}
+           27: ("10-21", "5b5d2824de"), 28: ("10-22", "35a00a344f"), 29: ("10-22", "6390560c5f"), 30: ("10-22", "3b39c4a38e"), 31: ("10-22", "6a02b5950d"),
+           32: ("10-22", "3f945971f3"), 33: ("10-22", "642e54f96d"), 34: ("10-22", "f73c09f55c"), 35: ("10-22", "96dc058c8f"), 36: ("10-22", "9fc68883b5"), 37: ("10-22", "b69ba2feaf"), 38: ("10-22", "96c7c2cbc6"), 39: ("10-22", "6b9b791d1b"), 40: ("10-22", "880f549c12")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -479,8 +479,8 @@ def fig_03(out):
                                    "preloaded (T179); Qwen2.5: half hidden, 0.09 s (T169). The wait pays where loading pays (slides §26, §1)."), 12, 1196),
          size=12, lh=17, right=1240)
     label(s, 40, 586, "WHAT RUNS NEXT", MUTED, size=11, right=700)
-    para(s, 40, 608, wrap("T185 (Thu 10-22): the preload as the rule's choice on Llama-3 and Qwen2.5, beside the rule alone, never-load and LMCache as shipped, in one "
-                          "session. T186 (Fri 10-23): the timing choice on all three models -- start the preload only where the measured wait and the drive's rate say it "
+    para(s, 40, 608, wrap("T185 (from Thu 10-22): the preload as the rule's choice on Llama-3 and Qwen2.5, beside the rule alone, never-load and LMCache as shipped, in one "
+                          "session. T186 (from Fri 10-23): the timing choice on all three models -- start the preload only where the measured wait and the drive's rate say it "
                           "will finish, against the rule alone and the plain preload.", 12, 1196),
          size=12, lh=17, right=1240)
     takeaway(s, "Load during the wait is the rule's third choice: it pays where loading pays, decided per hit from the measured wait and the drive's state.")
@@ -1722,12 +1722,11 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-21 (the user: "add those experiments into the current slide but just say the results are coming"): the queue, in order.
 # 10-21 10:09: T181's result (results/notes/t181_result_2026-10-21.md), the mean of sessions p9 and q9, seconds; against never-load.
 T181_ROWS = (("7.67", "best"), ("7.85", "+0.18"), ("7.85", "+0.18"), ("7.94", "+0.27"), ("7.83", "+0.16"))
-QUEUE_COMING = (("T180", "Llama-2, few loads on the drive (coin 0.1)", POS[31], "Wed 10-21"),
-                ("T184", "another job on the SSD, Llama-2", POS[27], "Thu 10-22"),
-                ("T185", "the preload as the rule's choice, Llama-3 + Qwen2.5", POS[25], "Thu-Fri"),
-                ("T186", "the rule with the timing choice, three models", POS[1], "Fri 10-23"),
-                ("T189", "the Llama-2 overloaded tie, re-run with a 1 % bar", POS[25], "Fri 10-23"),
-                ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Fri 10-23"),
+QUEUE_COMING = (("T184", "another job on the SSD, Llama-2 (running)", POS[27], "Thu 10-22"),      # 10-22 13:00: T180 banked (slide 9's card); the dates as the chain stands
+                ("T185", "the preload as the rule's choice, Llama-3 + Qwen2.5", POS[39], "Fri 10-23"),
+                ("T186", "the rule with the timing choice, three models", POS[39], "Sat 10-24"),
+                ("T189", "the Llama-2 overloaded tie, re-run with a 1 % bar", POS[25], "Sat 10-24"),
+                ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sat 10-24"),
                 ("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sat 10-24"))
 T170_ARMS = ("never-load", "preload alone", "preload + stop at admission (SGLang best_effort)",
              "preload + fixed timeout (SGLang's default)", "preload + measured defer (ours)")
@@ -2286,9 +2285,9 @@ def fig_38(out):
 
 
 # ====================================================================== 39: the wait, used by the rule -- T185 and T186 (10-22, the user)
-WAIT_USED_ROWS = (("Llama-2-7B", "busy", "--", "--", "--", "--", "T186 (Fri): the timing choice within 0.3 s of the better; share < 0.25"),
-                  ("Qwen2.5-7B", "busy", "--", "--", "--", "--", "T185 (Thu-Fri): preload - rule < -0.3 s; T186 (Fri)"),
-                  ("Llama-3-8B", "busy", "--", "--", "--", "--", "T185 (Thu-Fri): preload - rule < -0.3 s; T186 (Fri): share > 0.60"))
+WAIT_USED_ROWS = (("Llama-2-7B", "busy", "--", "--", "--", "--", "T186 (Fri-Sat): the timing choice within 0.3 s of the better; share < 0.25"),
+                  ("Qwen2.5-7B", "busy", "--", "--", "--", "--", "T185 (Thu-Fri): preload - rule < -0.3 s; T186 (Fri-Sat)"),
+                  ("Llama-3-8B", "busy", "--", "--", "--", "--", "T185 (Thu-Fri): preload - rule < -0.3 s; T186 (Fri-Sat): share > 0.60"))
 WAIT_USED_CARDS = (("What T185 tests", "The preload as the rule's own choice where loading pays (Llama-3, Qwen2.5): the rule + the preload at arrival beside "
                     "the rule alone, never-load and as shipped, in one session. Bars: preload - rule < -300 ms in both sessions; preload - the better fixed "
                     "policy < -300 ms. Expected: Llama-3 CONFIRMS (0.77 s a request with every hit preloaded, T179), Qwen2.5 REFUTES (0.09 s to gain, T169).", GREEN),
@@ -2306,7 +2305,7 @@ def fig_39(out):
             "(T186, three models): per model the mean time to first token with the rule alone, with the preload at arrival, with the timing "
             "choice, and the share of hits the timing choice preloads; the registered bars; the cells fill as the tasks bank")
     shead(s, 39, "Runs next: the rule + the preload (T185); the rule + the timing choice (T186)",
-          "What runs next for part 3: T185 (Thu-Fri) and T186 (Fri). The cells fill as they bank; every cell the mean of two runs, seconds.")
+          "What runs next for part 3: T185 (Thu-Fri) and T186 (Fri-Sat). The cells fill as they bank; every cell the mean of two runs, seconds.")
     for x, r, name in ((180, 638, "MEAN TIME TO FIRST TOKEN, SECONDS"), (642, 792, "THE CHOICE")):
         label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
     cols = ((40, 176, "MODEL", ""), (180, 330, "RULE", "alone, at admission"), (334, 484, "+ PRELOAD", "every hit, at arrival"),
