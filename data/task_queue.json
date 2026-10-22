@@ -4259,15 +4259,15 @@
       "id": "T182",
       "title": "THE RULE UNDER A PRODUCTION TRACE: Mooncake FAST'25 conversation trace replayed open-loop on Qwen2.5 (T167's three arms)",
       "why": "External validity: the comparisons on the correct copy ran our synthetic workload. The user, 10-20: 'let's do it anyway ... queue it after t181'. Not a comparison with Mooncake; the trace is the workload, its arrivals replayed.",
-      "notes": "REGISTERED 10-20 (docs/notes/t182_trace_replay_2026-10-20.md); T97's tool (tools/trace_workload.py) on Qwen2.5's tokenizer -> data/workload/mcconv1500q (1,500 requests; 334 session re-reads, 58 % of their sources beyond the CPU tier); the client's --arrivals trace. T97 (10-05) ran this trace's structure on Llama-2, closed-loop, on the broken copy.",
+      "notes": "REGISTERED 10-20 (docs/notes/t182_trace_replay_2026-10-20.md); T97's tool (tools/trace_workload.py) on Qwen2.5's tokenizer -> data/workload/mcconv1500q (1,500 requests; 334 session re-reads, 58 % of their sources beyond the CPU tier); the client's --arrivals trace. T97 (10-05) ran this trace's structure on Llama-2, closed-loop, on the broken copy. RESULT 10-22 (results/notes/t182_result_2026-10-22.md): never-load 3,696 / 3,669, the rule 2,547 / 2,535, as shipped 2,529 / 2,518 ms; the rule - as shipped +18 / +17 (CONFIRMS), the rule - never-load -1,148 / -1,134 (CONFIRMS); the engine kept up in every arm.",
       "passes_if": "(1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t182_launch.sh (after T181; gate) -> scripts/t182_trace_replay.sh qwen r9|s9; read: tools/t182_analysis.py lm_r9 lm_s9",
       "start": "Thu 10-22 00:00",
-      "eta_end": "Thu 10-22 05:30",
+      "eta_end": "Thu 10-22 04:49",
       "machine_hours": 5.5,
       "work_hours": 1.0,
-      "status": "running since 23:55: the gate, then qwen r9 (forward), s9",
+      "status": "done 04:49: CONFIRMS both: ties as shipped, beats never-load",
       "order": 2
     },
     {
@@ -4309,8 +4309,8 @@
       "runner": "scripts/gated_t184_launch.sh (after T182; gate) -> scripts/t184_llama2_cotenant.sh llama a0|b0; read: tools/t184_analysis.py lm_a0 lm_b0",
       "machine_hours": 6.0,
       "work_hours": 1.0,
-      "status": "queued: registered; launcher armed at the merge, after T182",
-      "order": 3,
+      "status": "running since 09:40 (refused 05:11, test fixed): a0, b0",
+      "order": 2,
       "start": "Thu 10-22 05:30",
       "eta_end": "Thu 10-22 11:30"
     },
@@ -4332,7 +4332,7 @@
       "machine_hours": 14.0,
       "work_hours": 1.5,
       "status": "queued: registered; launcher armed at the merge, after T184",
-      "order": 4,
+      "order": 3,
       "start": "Thu 10-22 11:30",
       "eta_end": "Fri 10-23 01:30"
     },
@@ -4354,7 +4354,7 @@
       "machine_hours": 16.5,
       "work_hours": 1.5,
       "status": "queued: registered; launcher armed at the merge, after T185",
-      "order": 5,
+      "order": 4,
       "start": "Fri 10-23 01:30",
       "eta_end": "Fri 10-23 18:00"
     },
@@ -4374,7 +4374,7 @@
       "machine_hours": 3.6,
       "work_hours": 0.5,
       "status": "queued: registered; launcher armed at the merge, after T186",
-      "order": 6,
+      "order": 5,
       "start": "Fri 10-23 18:00",
       "eta_end": "Fri 10-23 21:40"
     },
@@ -4394,7 +4394,7 @@
       "machine_hours": 2.6,
       "work_hours": 0.5,
       "status": "queued: registered; launcher re-pointed, after T189",
-      "order": 7,
+      "order": 6,
       "start": "Fri 10-23 21:40",
       "eta_end": "Sat 10-24 00:20"
     },
@@ -4414,7 +4414,7 @@
       "machine_hours": 12.0,
       "work_hours": 1.0,
       "status": "queued: registered; launcher armed at the merge, after T188",
-      "order": 8,
+      "order": 7,
       "start": "Sat 10-24 00:20",
       "eta_end": "Sat 10-24 12:40"
     }
