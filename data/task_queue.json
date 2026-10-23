@@ -4347,16 +4347,16 @@
       "id": "T186",
       "title": "THE RULE WITH THE TIMING CHOICE, ON THREE MODELS (the rule / + the plain preload / + T154's timed preload; one rule, the right timing on each model)",
       "why": "The user, 10-21: the preload is part of the load-or-recompute rule -- when to load is a decision from the measured state, not the model's name. T154's timed preload lost on Llama-2 and was never run where loading pays. 'ok, register T186 after T185'.",
-      "notes": "REGISTERED 10-21 (docs/notes/t186_timing_rule_2026-10-21.md); after T185; expectation stated before the run: Llama-3 and Qwen2.5 CONFIRM (1), Llama-2 REFUTES (1) and (2) because T154's fit does not see the drive's queue of preloads -- then its counters say what a changed fit must weigh (T187). HALVES 10-23 (results/notes/t186_result_2026-10-23.md): Llama-2 g0 / h0: the rule 7,619 / 7,669, + preload 8,458 / 8,418, + timing 7,936 / 8,487 ms; timing - rule +317 / +818 (bar 1 REFUTES, as registered), preloaded 0.88 / 0.89. Llama-3 i0 / j0: 4,631 / 4,556, 4,056 / 4,047, 4,075 / 4,038; timing - preload +19 / -9 (bar 1 CONFIRMS), preloaded 1.0 / 1.0. Bar 2 INCONCLUSIVE so far.",
+      "notes": "REGISTERED 10-21 (docs/notes/t186_timing_rule_2026-10-21.md); after T185; expectation stated before the run: Llama-3 and Qwen2.5 CONFIRM (1), Llama-2 REFUTES (1) and (2) because T154's fit does not see the drive's queue of preloads -- then its counters say what a changed fit must weigh (T187). HALVES 10-23 (results/notes/t186_result_2026-10-23.md): Llama-2 g0 / h0: the rule 7,619 / 7,669, + preload 8,458 / 8,418, + timing 7,936 / 8,487 ms; timing - rule +317 / +818 (bar 1 REFUTES, as registered), preloaded 0.88 / 0.89. Llama-3 i0 / j0: 4,631 / 4,556, 4,056 / 4,047, 4,075 / 4,038; timing - preload +19 / -9 (bar 1 CONFIRMS), preloaded 1.0 / 1.0. Bar 2 INCONCLUSIVE so far. QWEN HALF 10-23 19:50 (results/notes/t186_result_2026-10-23.md): k0 / l0: the rule 3,717 / 3,731, + preload 3,680 / 3,695, + timing 3,698 / 3,698 ms; timing - preload +18 / +4 (bar 1 CONFIRMS), preloaded 1.0 / 1.0. Bar 2 (three models) INCONCLUSIVE: shares 0.88 / 1.00 / 1.00; T187's bar 2 (a started preload finishes) replaces the share.",
       "passes_if": "(1) per model: the timed preload - the better of the rule and the plain preload <= +300 ms in both sessions; (2) the preload share < 0.25 on Llama-2 and > 0.60 on Llama-3, both sessions",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if Llama-2's share >= Llama-3's in both pairs; else INCONCLUSIVE",
       "runner": "scripts/gated_t186_launch.sh (after T185; gate) -> scripts/t186_timing_rule.sh llama g0|h0, llama3 i0|j0, qwen k0|l0; read: tools/t186_analysis.py --phase <model> ...; --three-models",
       "machine_hours": 16.5,
       "work_hours": 1.5,
-      "status": "running: llama REFUTES, llama3 CONFIRMS; qwen to ~20:00",
+      "status": "done 19:50: Llama-3 CONFIRMS, Qwen tie, Llama-2 REFUTES",
       "order": 2,
       "start": "Fri 10-23 01:30",
-      "eta_end": "Fri 10-23 18:00"
+      "eta_end": "Fri 10-23 19:50"
     },
     {
       "priority": "P1",
@@ -4373,8 +4373,8 @@
       "runner": "scripts/gated_t189_launch.sh (after T186; gate) -> scripts/t189_overloaded_tie.sh llama n0|o0; read: tools/t189_analysis.py lm_n0 lm_o0",
       "machine_hours": 3.6,
       "work_hours": 0.5,
-      "status": "queued: registered; launcher armed at the merge, after T186",
-      "order": 3,
+      "status": "running since 20:44: llama n0 / o0, the 1 % bar",
+      "order": 2,
       "start": "Fri 10-23 18:00",
       "eta_end": "Fri 10-23 21:40"
     },
@@ -4394,7 +4394,7 @@
       "machine_hours": 2.6,
       "work_hours": 0.5,
       "status": "queued: registered; launcher re-pointed, after T189",
-      "order": 4,
+      "order": 3,
       "start": "Fri 10-23 21:40",
       "eta_end": "Sat 10-24 00:20"
     },
@@ -4414,7 +4414,7 @@
       "machine_hours": 12.0,
       "work_hours": 1.0,
       "status": "queued: registered; launcher armed at the merge, after T188",
-      "order": 5,
+      "order": 4,
       "start": "Sat 10-24 00:20",
       "eta_end": "Sat 10-24 12:40"
     },
@@ -4436,7 +4436,7 @@
       "machine_hours": 4.0,
       "work_hours": 3.0,
       "status": "queued: registered; launcher armed at the merge, after T190",
-      "order": 6,
+      "order": 5,
       "start": "Sat 10-24 20:30",
       "eta_end": "Sun 10-25 00:30"
     },
@@ -4458,7 +4458,7 @@
       "machine_hours": 5.5,
       "work_hours": 4.0,
       "status": "queued: registered; launcher armed at the merge, after T191",
-      "order": 7,
+      "order": 6,
       "start": "Sun 10-25 00:30",
       "eta_end": "Sun 10-25 06:00"
     }
