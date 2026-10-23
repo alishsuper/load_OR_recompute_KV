@@ -103,11 +103,14 @@ class Deck(unittest.TestCase):
         # every cell's three numbers on the slide and in the note's addendum; no range anywhere in a cell
         for model, kv, narms in f.WAIT_MODELS:
             self.assertIn(model, flat); self.assertIn(kv, flat); self.assertIn(narms, flat)
-            for data in (f.WAIT_MS, f.TTFT_MS):
-                for mean, p90, mx in data[model]:
-                    self.assertIn(mean + " / " + p90, flat, (model, mean)); self.assertIn("max " + mx, flat, (model, mx))
-                    for v in (mean, p90, mx):
-                        self.assertIn(v.replace(",", ""), note3, (model, v)); self.assertNotRegex(v, r"\d-\d")
+            for mean, p90, mx in f.WAIT_MS[model]:
+                self.assertIn(mean + " / " + p90, flat, (model, mean)); self.assertIn("max " + mx, flat, (model, mx))
+                for v in (mean, p90, mx):
+                    self.assertIn(v.replace(",", ""), note3, (model, v)); self.assertNotRegex(v, r"\d-\d")
+            for (mean, p90, mx), sh in zip(f.TTFT_MS[model], f.WAIT_SHARE[model]):   # 10-23: the TTFT's mean and the wait's share of it
+                self.assertIn(mean, flat, (model, mean)); self.assertIn("the wait is " + sh + " of it", flat, (model, sh))
+                for v in (mean, p90, mx, sh):
+                    self.assertIn(v.replace(",", ""), note3, (model, v)); self.assertNotRegex(v, r"\d-\d")
         for v in ("73 %", "96 %", "79 %", "97 %", "78 %"):
             self.assertIn(v, note3, v)
         self.assertIn("the upper edge of the highest non-empty bucket", flat)

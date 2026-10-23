@@ -101,3 +101,6 @@ At one in flight the wait is 0.02 ms a request: the scheduler admits every reque
 the wait is two thirds of the TTFT on every model (5,050 of 7,627 ms; 3,175 of 4,889; 3,548 of 5,657), overloaded 93-94 %.
 Pooling mixes the policies at a state (the loading arms wait less than never-load's, above), which is why the earlier tables
 carried ranges; the slide carries the pooled number and points here.
+
+The wait's share of the TTFT's mean (the pooled wait mean over the pooled TTFT mean), idle / light / busy / overloaded:
+Llama-2 0 % / 0 % / 66 % / 94 %; Qwen2.5 0 % / 0 % / 65 % / 94 %; Llama-3 0 % / 0 % / 63 % / 93 % (10-23 23:30, for slide 16's second table).

@@ -246,7 +246,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-23", "408715bb22"), 2: ("10-23", "2d781779df"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
+UPDATED = {1: ("10-23", "5c706fd7d0"), 2: ("10-23", "2d781779df"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
            5: ("10-23", "3c0a38befc"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
            12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
@@ -347,6 +347,9 @@ WAIT_MS = {"Llama-2-7B": (("0.02", "< 300", "< 300"), ("0.02", "< 300", "< 300")
 TTFT_MS = {"Llama-2-7B": (("1,786", "2,154", "3,214"), ("1,296", "1,769", "1,788"), ("7,627", "9,958", "17,988"), ("42,598", "52,826", "61,319")),
            "Qwen2.5-7B": (("1,295", "1,592", "1,624"), ("1,299", "1,597", "1,628"), ("4,889", "8,364", "12,768"), ("29,824", "41,042", "47,166")),
            "Llama-3-8B": (("1,410", "1,712", "1,765"), ("1,409", "1,714", "1,769"), ("5,657", "8,985", "13,547"), ("30,958", "48,127", "52,727"))}
+# 10-23 23:30 (the user: "the purpose of showing ttft here is to show that waiting takes a lot of ttft ... just for ttft table show the
+# percentage of the wait there for mean value"): the pooled wait mean over the pooled TTFT mean, per state.
+WAIT_SHARE = {"Llama-2-7B": ("0 %", "0 %", "66 %", "94 %"), "Qwen2.5-7B": ("0 %", "0 %", "65 %", "94 %"), "Llama-3-8B": ("0 %", "0 %", "63 %", "93 %")}
 WAIT_OVER = ("Waits longer than the hit's SSD load, busy / overloaded: Llama-2 73 / 96 %, Llama-3 79 / 97 %; Qwen2.5's load (0.07 s) is below "
              "the histogram's first bucket: 78 / 97 % wait longer than 0.3 s.")
 # 10-21 (the user: "slide 7 should talk about the future direction based on this data? how can we use waiting queue?"); 10-23: three lines each
@@ -362,18 +365,18 @@ def fig_01(out):
     s = Svg("Slide §1: the waiting queue measured on three models -- the time a request spends in vLLM's waiting queue before admission, "
             "per state, and its time to first token; one number per cell, pooled over every banked arm at the state")
     shead(s, 1, "Queue wait per request at four loads on three models: under load it is the TTFT",
-          "Two tables in milliseconds per request, one number per cell: the wait in vLLM's queue, then the time to first token.")
+          "Two tables in milliseconds per request, one number per cell: the wait in vLLM's queue, then the time to first token and the wait's share of it.")
     # 10-23 (the user: "make slide 16 table like a table from slides 8,9,10", then "mean p90 and max, that's all ... one more separate
     # table ... no range"): the models as rows, the load states as columns, a cell of mean / P90 with the max under it, twice.
     XT, XS, CW = 40, 230, 252
     xs = [XS + k * CW for k in range(4)]
 
-    def table(y, name, data, arms):
+    def table(y, name, legend, cells, arms):
         label(s, XT, y, name, MUTED, size=9, right=1240)
         for x, (nm, sub_) in zip(xs, STATES_04[:4]):
             fit(s, x, y + 22, nm, 13, right=x + CW - 8, fill=INK, weight="bold")
             fit(s, x, y + 37, sub_, 10, right=x + CW - 6, fill=MUTED)
-        fit(s, XT, y + 37, "cell: mean / P90, then the max", 10, right=XS - 8, fill=MUTED)
+        fit(s, XT, y + 37, legend, 10, right=XS - 8, fill=MUTED)
         s.line(XT, y + 46, xs[-1] + CW - 10, y + 46, GRID, 1)
         r = y + 70
         for model, kv, narms in WAIT_MODELS:
@@ -381,18 +384,20 @@ def fig_01(out):
             fit(s, XT, r + 15, kv, 10, right=XS - 8, fill=MUTED)
             if arms:
                 fit(s, XT, r + 28, narms, 10, right=XS - 8, fill=MUTED)
-            for x, (mean, p90, mx) in zip(xs, data[model]):
-                fit(s, x, r, mean + " / " + p90, 14, right=x + CW - 8, fill=INK, weight="bold")
-                fit(s, x, r + 16, "max " + mx, 11, right=x + CW - 6, fill=MUTED)
+            for x, (line1, line2) in zip(xs, cells[model]):
+                fit(s, x, r, line1, 14, right=x + CW - 8, fill=INK, weight="bold")
+                fit(s, x, r + 16, line2, 11, right=x + CW - 6, fill=MUTED)
             r += 50
         s.line(XT, r - 20, xs[-1] + CW - 10, r - 20, GRID, 1)
         col_lines(s, [XT] + xs, y + 12, r - 20)
         return r - 14
 
-    y = table(104, "THE WAIT IN THE QUEUE, PER REQUEST, MS  (ARRIVAL TO ADMISSION; VLLM'S HISTOGRAM)", WAIT_MS, True)
-    y = table(y + 8, "THE TIME TO FIRST TOKEN, PER REQUEST, MS  (THE CLIENT'S RECORDS, THE SAME ARMS)", TTFT_MS, False)
+    wait_cells = {m: [(mean + " / " + p90, "max " + mx) for mean, p90, mx in WAIT_MS[m]] for m in WAIT_MS}
+    ttft_cells = {m: [(mean, "the wait is " + sh + " of it") for (mean, _p90, _mx), sh in zip(TTFT_MS[m], WAIT_SHARE[m])] for m in TTFT_MS}
+    y = table(104, "THE WAIT IN THE QUEUE, PER REQUEST, MS  (ARRIVAL TO ADMISSION; VLLM'S HISTOGRAM)", "cell: mean / P90, then the max", wait_cells, True)
+    y = table(y + 8, "THE TIME TO FIRST TOKEN, PER REQUEST, MS: THE MEAN, AND HOW MUCH OF IT IS THE WAIT  (THE CLIENT'S RECORDS)", "cell: mean, then the wait's share", ttft_cells, False)
     fit(s, 40, y + 14, _resolve("Verdicts: none registered on this slide, a reading pooled over every banked arm at the state (the arms per cell: the note); the bars on what the wait hides are on slide §26. The load states are slide §43's."), 10, right=1240, fill=MUTED)   # 10-23 (the user): a verdict on every row
-    fit(s, 40, y + 28, "Wait P90: interpolated inside vLLM's histogram bucket; wait max: the upper edge of the highest non-empty bucket (vLLM reports a histogram, not each wait). TTFT: every request's own record, exact.", 10, right=1240, fill=MUTED)
+    fit(s, 40, y + 28, "Wait P90: interpolated inside vLLM's histogram bucket; wait max: the upper edge of the highest non-empty bucket (vLLM reports a histogram, not each wait). TTFT: every request's own record; its P90 and max are in the note.", 10, right=1240, fill=MUTED)
     fit(s, 40, y + 42, WAIT_OVER, 10, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(WAIT_NEXT):
         x0 = 40 + k * 404
