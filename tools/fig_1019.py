@@ -184,6 +184,7 @@ T184REG = "docs/notes/t184_cotenant_llama2_2026-10-21.md"
 T185REG = "docs/notes/t185_preload_rule_2026-10-21.md"
 T185R = RN + "t185_result_2026-10-23.md"                          # 10-23 00:20: T185, the Llama-3 half (c0, d0): CONFIRMS both; the Qwen2.5 half running
 T190REG = "docs/notes/t190_trace_two_models_2026-10-21.md"               # 10-21: T190 registered, the trace on Llama-3 and Llama-2, after T188 (Saturday)
+T187REG = "docs/notes/t187_fit_full_2026-10-23.md"                       # 10-23 17:00: T187 registered, the timing choice at the full promotion rate, after T191
 T191REG = "docs/notes/t191_probe_priced_2026-10-22.md"                    # 10-22 19:00: T191 registered, the probe priced on Llama-2 with another job on the SSD, after T190
 T189REG = "docs/notes/t189_overloaded_tie_2026-10-21.md"                 # 10-21: T189 registered, the Llama-2 overloaded tie re-run with the 1 % bar, after T186, before T188
 T188REG = "docs/notes/t188_lookup_alone_2026-10-21.md"                  # 10-21: T188 registered, LMCache's own lookup at one in flight on Qwen2.5 and Llama-3 (slide 6's dashes), after T186
@@ -213,7 +214,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG],
+           "29_next_steps_and_questions": [T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -221,7 +222,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "34_the_two_decisions_in_words": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "35_what_is_new": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
-           "39_the_wait_used": [T185REG, T186REG, T186R, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
+           "39_the_wait_used": [T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
            "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
@@ -248,13 +249,13 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", "41300c0922"), 4: ("10-22", "800df6e2e3"),
            5: ("10-23", "14f2728ca9"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
-           12: ("10-23", "9b5d1158f6"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+           12: ("10-23", "8d234f00ca"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
-           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d1b99c1286"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "a41f6644a0"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "5c46873897"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d6c3077429"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "62402f2580"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -823,7 +824,7 @@ def fig_12(out):
     rrect(s, 40, EY, 1200, 206, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     rows = [("T_CPU(cut)  =  W_C + bytes_C(cut) / R_C", "if cut > zero;  zero otherwise", "wait in line + transfer time", P.AMBER),
             ("T_SSD(cut)  =  W_S + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + transfer time", RED),
-            ("T_SSD seen(cut)  =  max(0, T_SSD(cut) \u2212 W_q)", "if the load starts at arrival", "the window: what fits inside the wait in line is off the path; W_q = 0 at light load", P.PURPLE),
+            ("T_SSD seen(cut)  =  max(0, T_SSD(cut) \u2212 W_q)", "when decision 1 started the read", "what the wait in line left of the read; the rest is off the path; W_q = 0 at light load", P.PURPLE),
             ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "", "prefill time per token, under the current batch B and GPU memory G", BLUE),
             ("T_GPU  =  (HBM read + attention)  \u00b7  n_GPU", "", "tokens already on the GPU: read their KV, attend over them; same for every cut", P.SLATE),
             ("t_dec  =  t_lookup + t_price", "", "lookup round trip plus pricing the three cuts; under load the lookup runs inside W_q", GREEN)]
@@ -1758,7 +1759,8 @@ QUEUE_COMING = (("T186", "the rule with the timing choice, three models (running
                 ("T189", "the Llama-2 overloaded tie, re-run with a 1 % bar", POS[25], "Sat 10-24"),
                 ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sat 10-24"),
                 ("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sat 10-24"),
-                ("T191", "the probe priced: Llama-2 with another job on the SSD, re-run", POS[27], "Sun 10-25"))   # 10-22 19:00 (the user): registered
+                ("T191", "the probe priced: Llama-2 with another job on the SSD, re-run", POS[27], "Sun 10-25"),   # 10-22 19:00 (the user): registered
+                ("T187", "the timing choice re-priced at the rate a preload completes", POS[39], "Sun 10-25"))   # 10-23 17:00 (the user: "yeah do it")
 
 
 def fig_29(out):
@@ -2049,6 +2051,8 @@ def fig_33(out):
         centered(s, (x0 + x1) / 2, 117, t1, 11, x0 + 6, x1 - 6, fill=INK, weight="bold")
         centered(s, (x0 + x1) / 2, 132, t2, 10, x0 + 6, x1 - 6, fill=MUTED)
         arrow_v(s, xa, 140, L1 - 2, c, width=1.8, size=6)
+    fit(s, 166, L1 - 14, "the expected wait", 9, right=330, fill=AMBER)                          # 10-23 (the user): each arrow names its data
+    fit(s, 756, L1 - 14, "p, the price per token", 9, right=900, fill=BLUE)
     # lane 1: the scheduler
     boxes = (("arrival", 52, 124, SLATE), ("waiting queue", 192, 318, AMBER), ("next in line", 334, 436, SLATE), ("GPU prefix match", 452, 596, BLUE),
              ("lookup", 612, 694, GREEN), ("joins the running queue", 802, 990, BLUE), ("first token", 1116, 1228, SLATE))   # 10-23: lookup asks the cache (green); the first token ends both paths (gray)
@@ -2064,20 +2068,22 @@ def fig_33(out):
     s.line(438, L2 - 2, 438, YB, AMBER, 1.4)                                                       # the workers' record -> decision 1
     arrow_h(s, 438, 176, YB, AMBER, width=1.4, size=6)
     arrow_v(s, 158, L1 + 36, L2 - 2, AMBER, width=1.8, size=6)                                    # decision 1 -> the preload
-    fit(s, 56, L2 - 44, "yes: start it", 10, right=150, fill=AMBER, weight="bold")
-    fit(s, 200, YB + 22, "decision 1, at arrival:", 11, right=430, fill=INK, weight="bold")
-    fit(s, 200, YB + 36, "start the hit's load now?", 11, right=430, fill=INK, weight="bold")
-    para(s, 200, YB + 51, wrap("reads the expected wait (above), the workers' record (below): chunks per tier, the drive's rate, "
-                               "the preloads queued", 10, 226), size=10, lh=13, right=430, fill=MUTED)
+    fit(s, 50, L2 - 50, "yes: start", 10, right=150, fill=AMBER, weight="bold")
+    fit(s, 50, L2 - 37, "the read", 10, right=150, fill=AMBER, weight="bold")
+    fit(s, 200, YB + 14, "the record: chunks per tier, drive rate, preloads queued", 10, right=520, fill=AMBER)
+    fit(s, 200, YB + 36, "decision 1, at arrival:", 11, right=430, fill=INK, weight="bold")
+    fit(s, 200, YB + 50, "start the hit's load now?", 11, right=430, fill=INK, weight="bold")
+    para(s, 200, YB + 65, wrap("reads the expected wait (above) and the workers' record (left)", 10, 226), size=10, lh=13, right=430, fill=MUTED)
     s.line(524, L1 + H, 524, YB, BLUE, 1.4); arrow_h(s, 524, 732, YB, BLUE, width=1.4, size=6)   # the GPU's own match -> decision 2
     fit(s, 532, YB + 13, "tokens already on the GPU", 10, right=730, fill=BLUE)
     arrow_v(s, 682, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # the lookup asks the worker (the user, 10-23)
-    fit(s, 532, YB + 27, "the lookup asks the worker", 10, right=676, fill=GREEN)
+    fit(s, 532, YB + 27, "the hit's keys to check", 10, right=676, fill=GREEN)
     arrow_v(s, 740, L2 - 2, L1 + 38, GREEN, width=1.8, size=6)                                     # the workers' record -> decision 2
-    fit(s, 762, YB + 22, "decision 2, at admission:", 11, right=975, fill=INK, weight="bold")
-    fit(s, 762, YB + 36, "load what is left, or recompute?", 11, right=975, fill=INK, weight="bold")
-    para(s, 762, YB + 51, wrap("reads p (above), the GPU's match (left), the workers' record (below): the hit's split, "
-                               "the tiers' rates, the wait", 10, 212), size=10, lh=13, right=975, fill=MUTED)
+    fit(s, 748, YB - 4, "the record: the hit's split,", 10, right=975, fill=GREEN)
+    fit(s, 748, YB + 10, "the tiers' rates, the wait", 10, right=975, fill=GREEN)
+    fit(s, 762, YB + 36, "decision 2, at admission:", 11, right=975, fill=INK, weight="bold")
+    fit(s, 762, YB + 50, "load what is left, or recompute?", 11, right=975, fill=INK, weight="bold")
+    para(s, 762, YB + 65, wrap("reads p (above), the GPU's match (left), the workers' record (below)", 10, 212), size=10, lh=13, right=975, fill=MUTED)
     arrow_v(s, 985, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # decision 2 -> the cut
     fit(s, 993, L2 - 46, "the cut: the tokens to load", 10, right=1160, fill=GREEN, weight="bold")
     arrow_v(s, 1150, L2 - 2, L1 + H + 2, INK, width=1.8, size=6)                                   # prefill -> the first token
@@ -2296,11 +2302,12 @@ WAIT_USED_ROWS = (("Llama-2-7B", "busy", "7.64", "8.44", "8.21", "0.88", "REFUTE
 WAIT_USED_CARDS = (("What T185 tests", "The preload as the rule's own choice where loading pays (Llama-3, Qwen2.5): the rule + the preload at arrival beside "
                     "the rule alone, never-load and as shipped, in one session. Bars: preload - rule < -300 ms in both sessions; preload - the better fixed "
                     "policy < -300 ms. Expected: Llama-3 CONFIRMS (0.77 s a request with every hit preloaded), Qwen2.5 REFUTES (0.09 s to gain). Both held: 0.61 s gained on Llama-3, 0.04 s on Qwen2.5.", GREEN),
-                   ("What T186 tests", "The timing choice: start a hit's preload only where the measured wait and the drive's rate say it will finish, counting the "
-                    "preloads already queued, on three models. Bars: (1) the timing choice within +300 ms of the better of the rule alone and the plain preload; "
-                    "(2) the share of hits it preloads below 0.25 on Llama-2 and above 0.60 on Llama-3. Expected: Llama-2 REFUTES (the fit refused "
-                    "82 of 398 and 95 of 383 preloads there). Banked: Llama-3 CONFIRMS, every hit preloaded and the plain preload tied; Llama-2 REFUTES as "
-                    "expected, one hit in nine refused: the fit prices a preload at the drive's rate, a queued one is served far slower. Qwen2.5 running.", AMBER),
+                   ("What T186 tests", "The timing choice: start a hit's preload only where the measured wait and the drive's rate say it will finish, on three "
+                    "models. Bars: (1) the timing choice within +300 ms of the better of the rule alone and the plain preload; "
+                    "(2) the share of hits it preloads below 0.25 on Llama-2 and above 0.60 on Llama-3. Expected: Llama-2 REFUTES. Banked: Llama-3 "
+                    "CONFIRMS, every hit preloaded and the plain preload tied; Llama-2 REFUTES as expected, one hit in nine refused: the fit prices a "
+                    "preload at its reads' rate, 3 GB/s, while a preload completes at 180 MB/s. Qwen2.5 running. T187 (after T191) re-prices the choice at "
+                    "the rate a preload completes, whole hits only.", AMBER),
                    ("Why it is one rule", "The timing choice reads the same state as the admission decision: the drive's rate, the queue, the bytes. Where "
                     "the wait pays it says yes, where it does not it says no, with no model name in it. Slide §33 shows the two moments; slide §34 the words; "
                     "slide §26 what the wait hides when every hit is preloaded.", BLUE))

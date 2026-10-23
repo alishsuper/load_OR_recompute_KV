@@ -569,8 +569,9 @@ class Deck(unittest.TestCase):
         feeding each decision drawn from where it is measured; the words are A2."""
         flat, words = self.flat[f.SLIDES[33][0]], self.flat[f.SLIDES[34][0]]
         for sv in ("vLLM SCHEDULER", "GPU WORKERS", "arrival", "waiting queue", "next in line", "GPU prefix match", "lookup", "joins the running queue",
-                   "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate", "give the expected wait of a new request", "the lookup asks the worker", "decision 1 and the wait: the preload", "decision 2 and the cache: the workers' record, the load", "a step with nothing to decide",
-                   "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start it", "the cut: the tokens to load",
+                   "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate", "give the expected wait of a new request", "the hit's keys to check", "the expected wait", "p, the price per token",
+                   "the record: chunks per tier, drive rate, preloads queued", "the record: the hit's split,", "the tiers' rates, the wait", "decision 1 and the wait: the preload", "decision 2 and the cache: the workers' record, the load", "a step with nothing to decide",
+                   "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start", "the cut: the tokens to load",
                    "decision 1, at arrival:", "start the hit's load now?", "decision 2, at admission:", "load what is left, or recompute?", "the finished-load wait",
                    "the preloads", "ON THE SCHEDULER'S LANE", "ON THE GPU WORKERS' LANE", "its cost: slide 13", "The words: slide A2", "stale after 60 s"):
             self.assertIn(sv, flat, sv)
@@ -613,7 +614,7 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[39][0]]
         for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits (T186)", "share of hits (T186)",
                    "VERDICTS (REGISTERED)", "What T185 tests", "What T186 tests",
-                   "Why it is one rule", "0.77 s a request", "82 of 398 and 95 of 383", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3"):
+                   "Why it is one rule", "0.77 s a request", "re-prices the choice at the rate a preload completes", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"])
         self.assertEqual(f.WAIT_USED_ROWS[0][2:6], ("7.64", "8.44", "8.21", "0.88"))          # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected)
@@ -642,7 +643,7 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T186", "T189", "T188", "T190", "T191"])           # 10-23 05:20: T185 banked
+        self.assertEqual(tasks, ["T186", "T189", "T188", "T190", "T191", "T187"])   # 10-23 05:20: T185 banked; 17:00: T187 registered
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
         self.assertEqual(by["T186"][2], f.POS[39])
