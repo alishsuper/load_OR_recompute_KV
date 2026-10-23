@@ -1,10 +1,10 @@
 # What is new since 10-17 -- a digest for the report (written Wed 2026-10-21 01:00; refreshed 16:30 with T181, T183's Llama-2 half and the 13-slide deck)
 
-Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, slides 0a-0c, 20 main slides and 22 appendix slides, every slide
+Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, slides 0a-0c, 19 main slides and 23 appendix slides, every slide
 dated; `tools/fig_1019.py` draws it, `slides/10262026/render.sh` renders svg, png and the pptx). The notes named here are the
 sources of every number; each slide's SOURCES list in `tools/fig_1019.py` names them too.
 
-## The deck as it stands (slides 0a-0c and 20 main slides, 22 appendix; 10-23: problems 1 and 2, parts 1 and 2 merged, so two problems, two parts, two decisions; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments; 10-22: the words first, the problem first, the setup and the floors before the results)
+## The deck as it stands (slides 0a-0c and 19 main slides, 23 appendix; 10-23: problems 1 and 2, parts 1 and 2 merged, so two problems, two parts, two decisions; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments; 10-22: the words first, the problem first, the setup and the floors before the results)
 
 0a. The words, first: a request's life (arrival, the queue, prefill, decode), the prefill as a picture (one pass over the prompt, out
 come the KV cache and the first token; what it costs), the time to first token. 0b. The words, second: the KV cache and its tiers, a
@@ -65,7 +65,7 @@ Llama-2 and Llama-3, so the bytes per token flip it, not the hardware (slide 11)
 better fixed policy flips with the drive and the rule beats both on Qwen2.5 and Llama-3; on Llama-2 never-load stays the better policy and the rule lands 1.5 s behind it, paying
 for its probes on the saturated drive, while 17.5 s ahead of as shipped (slide 14). The waiting queue hides a fifth
 of a Llama-2 load, half of a Qwen2.5 one and three quarters of a Llama-3 one (slide 17): it pays only where the preloads do not
-congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2 and under 50 ms on the other two (slide 19).
+congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2 and under 50 ms on the other two (appendix A2, moved from the main deck 10-23).
 
 ## Running and queued (the engine is busy through Saturday night; the user's order of 10-20 and 10-21; ETAs of 10-22 12:45)
 
@@ -79,7 +79,7 @@ congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2
 | T187 (registered 10-23 17:00; after T191) | the timing choice at the FULL promotion rate, whole hits only, on Llama-2 (beside the rule alone) and Llama-3 (beside the plain preload), two sessions each -- T186's fit priced a preload at its reads' rate (1.3-3.2 GB/s) while one completes at 165-180 MB/s on Llama-2 | 18 (the T186 card; the Llama-2 row if it pays) | Sun 10-25 06:00 |
 
 Each result goes on the deck as it banks (T183 -> slide 12; T180 -> slide 11's drive card; T182 -> slide 12's trace row; T184 -> slide 15;
-T185 and T186 -> slide 19; T189 -> slide 12; T188 -> slide 13; T190 -> slide 12; T191 -> slide 15; every one -> the closing slide's table).
+T185 and T186 -> slide 18; T189 -> slide 12; T188 -> slide 13; T190 -> slide 12; T191 -> slide 15; every one -> the closing slide's table).
 
 ## Read since 10-17
 
