@@ -147,10 +147,10 @@ class Deck(unittest.TestCase):
         for step in ("arrival", "waiting queue", "admission", "prefill"):
             self.assertIn(step, flat)
         self.assertIn("into CPU memory", flat); self.assertIn("the GPU holds nothing early", flat)
-        self.assertIn("WHAT IT GAVE, MEASURED", flat); self.assertIn("WHAT RUNS NEXT", flat); self.assertIn("THE THIRD CHOICE", flat)
+        self.assertIn("WHAT IT GAVE, MEASURED", flat); self.assertIn("THE INPUTS BEHIND SLIDE 17", flat); self.assertIn("THE THIRD CHOICE", flat)   # 10-23: slide 17's inputs here
         for claim in ("CONFIRMS", "REFUTES", "confirmed", "the pilot shows", "the pilot found"):
             self.assertNotIn(claim, flat)
-        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "T185 (from Thu 10-22)", "T186 (from Fri 10-23)", "appendix A1 of A22"):
+        for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "appendix A1 of A22"):
             self.assertIn(sv, flat, sv)
 
     def test_the_roofline_slide_carries_a_value_in_every_measured_cell_and_never_the_word_reported(self):
@@ -410,20 +410,24 @@ class Deck(unittest.TestCase):
     def test_slide_26_is_the_window_measured_on_three_models_one_column_each(self):
         """10-21 (the user): one column per model, each cell the mean of the two sessions, measured quantities only; each value in its
         note's "Two-session means for slide 8" section; the verdicts in words."""
-        flat = self.flat[f.SLIDES[26][0]]
+        flat, flat_a1 = self.flat[f.SLIDES[26][0]], self.flat[f.SLIDES[3][0]]
         notes = [_source_text(n) for n in (f.T165R, f.T169R, f.T179R)]
-        for _x, _r, name, unit in f.W8_COLS:                                        # 10-21: models as rows, the quantities as columns
-            self.assertIn(name, flat); self.assertIn(unit, flat)
+        for cols, where in ((f.W8_COLS, flat), (f.W8_APPX_COLS, flat_a1)):          # 10-21: models as rows, the quantities as columns
+            for _x, _r, name, unit in cols:
+                self.assertIn(name, where); self.assertIn(unit, where)
         for model, sub in f.W8_MODELS:
             self.assertIn(model, flat); self.assertIn(sub, flat)
-        for what, how, *vals in f.W8_ROWS:
+        self.assertEqual(sorted(f.W8_MAIN + f.W8_APPX), list(range(len(f.W8_ROWS))))
+        for k, (what, how, *vals) in enumerate(f.W8_ROWS):
+            where = flat if k in f.W8_MAIN else flat_a1                             # 10-23 (the user, "ok"): the inputs moved to appendix A1
             for v, res in zip(vals, notes):
-                self.assertIn(v, flat, v); self.assertIn("Two-session means for slide 8", res)
+                self.assertIn(v, where, (what, v)); self.assertIn("Two-session means for slide 8", res)
                 self.assertIn(f"**{v.replace(',', '')}", res, (what, v))
+        self.assertIn("THE INPUTS BEHIND SLIDE 17", flat_a1); self.assertIn("appendix A1", flat)
         self.assertEqual([r[2] for r in f.W8_ROWS][2:4], ["22 %", "44 %"]); self.assertEqual([r[4] for r in f.W8_ROWS][5:], ["4.80", "4.03"])
         self.assertNotIn("+360", flat); self.assertNotIn("A5", flat.replace("A5_", "")); self.assertNotIn("K9", flat)
-        self.assertIn("REFUTES on Llama-2, INCONCLUSIVE on Qwen2.5 and on Llama-3", flat)
-        self.assertIn("(2) The model max(0, T_SSD - W_q) predicts what is left: REFUTES on Llama-2 and Qwen2.5, INCONCLUSIVE on Llama-3", flat)
+        self.assertIn("a fifth to three quarters, set by the KV per token: REFUTES on Llama-2, INCONCLUSIVE on Qwen2.5 and Llama-3", flat)
+        self.assertIn("The formula max(0, T_SSD - W_q) was optimistic on all three (REFUTES on Llama-2 and Qwen2.5, INCONCLUSIVE on Llama-3)", flat)
 
     def test_slide_27_is_t168_and_t178_as_two_run_means(self):
         """10-21 (the user): one row per policy, each cell the mean of the two runs in SECONDS, read from the notes' "Two-run means for
