@@ -254,7 +254,7 @@ UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "b6f5b8907d"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "12cbe8fc52"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "f041beda51"), 46: ("10-23", "8651b69d6c")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "12cbe8fc52"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-22", "49b0d6a047"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "f041beda51"), 46: ("10-23", "17a60958cd")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2456,7 +2456,7 @@ def fig_41(out):
         fit(s, 40, y + 13, name, 10, right=350, fill=MUTED)
         s.rect(360, y, w, 16, _blend(c, 0.45))
         s.line(360, 414, 360, 490, GRID, 1)
-    fit(s, 360, 503, "A few hundred microseconds per token on our GPUs, measured on each model (slides \u00a74, \u00a730, \u00a732). This is the time the rule prices as \"recompute\".", 10, right=1240, fill=INK)
+    fit(s, 360, 503, "The bars are schematic: the recompute price is measured on each model in the slides that follow. It is the time the rule prices as \"recompute\".", 10, right=1240, fill=INK)
     # ---- 3. decode, for contrast
     label(s, 40, 528, "DECODE, FOR CONTRAST: ONE TOKEN PER STEP, EACH STEP READING THE KV CACHE", MUTED, size=10, right=1240); s.line(40, 534, 1240, 534, GRID, 1.2)
     rrect(s, 40, 548, 200, 50, _blend(BLUE, 0.10), stroke=BLUE, sw=1.5, rx=8)
@@ -2749,10 +2749,10 @@ def fig_46(out):
     para(s, 960, Y - 4, wrap("The expected wait of a new request is the queue's length over its drain rate (requests admitted per second). Both are "
                              "read from the scheduler at arrival, so the wait can be known before it is paid.", 11, 276), size=11, lh=15, right=1240)
     # ---- 2. how long, measured
-    label(s, 40, 256, "HOW LONG THE WAIT IS, MEASURED", MUTED, size=10, right=600); s.line(40, 262, 1240, 262, GRID, 1.2)
+    label(s, 40, 256, "HOW LONG THE WAIT IS, BY LOAD", MUTED, size=10, right=600); s.line(40, 262, 1240, 262, GRID, 1.2)
     lines = (("idle and light: no wait", "one request in flight at a time; the queue is empty", SLATE),
-             ("busy load, up to 8 offered: seconds", _resolve("Llama-2 waits 4.66-5.14 s a request, 65-67 % of its time to first token (slide \u00a71 has all three models)"), AMBER),
-             ("overloaded, up to 32 offered: most of the TTFT", "Llama-2 waits 39.8-40.4 s a request, 94 % of its time to first token", RED))
+             ("busy load: seconds", _resolve("more arrive than the batch finishes: the queue fills and a request waits seconds, a large part of its TTFT (measured on slide \u00a71)"), AMBER),
+             ("overloaded: most of the TTFT", "the queue is long and the wait is nearly all of the time to first token; the load is what decides, not the model", RED))
     for k, (name, text, c) in enumerate(lines):
         y = 280 + k * 40
         rrect(s, 40, y, 330, 30, _blend(c, 0.10), stroke=c, sw=1.2, rx=7)
@@ -2771,8 +2771,8 @@ def fig_46(out):
     fit(s, 40, yw + 43, "the read, inside the wait", 11, right=330, fill=INK, weight="bold")
     fit(s, 716, yw + 43, "done before admission", 10, right=890, fill=GREEN, weight="bold")
     para(s, 40, 520, wrap(_resolve("The read is hidden inside the wait, so at admission the rule prices a CPU read instead of an SSD read (slide \u00a742). "
-                                   "But many waiting requests share one drive, and their reads slow each other: measured, the wait hides a fifth of a "
-                                   "Llama-2 load, half of a Qwen2.5 one and three quarters of a Llama-3 one (slide \u00a726)."), 11, 1200), size=11, lh=16, right=1240)
+                                   "But many waiting requests share one drive, and their reads slow each other: how much of a load the wait hides depends on the "
+                                   "model's bytes per token and on the drive's load (measured on slide \u00a726)."), 11, 1200), size=11, lh=16, right=1240)
     para(s, 40, 586, wrap(_resolve("So the rule decides twice: at arrival, whether to start the hit's read, from the expected wait and the drive's measured "
                                    "rate; at admission, what to do with what is left (slide \u00a733)."), 11, 1200), size=11, lh=16, right=1240)
     takeaway(s, "Under load a request waits seconds before admission; that wait is a window in which its cached hit can be read, if the drive keeps up.")
