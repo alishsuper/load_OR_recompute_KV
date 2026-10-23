@@ -253,7 +253,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d1b99c1286"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "76b8bf4d79"), 34: ("10-23", "1137d07190"), 35: ("10-23", "92c790e9f9"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "20b93d1d67"), 39: ("10-23", "150af83e33"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "c5451493fd"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "150af83e33"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2042,8 +2042,7 @@ def fig_33(out):
     rrect(s, 40, L2 - 12, 1200, H2 + 24, _blend(AMBER, 0.04), stroke=GRID, sw=0.8, rx=10)
     label(s, 1000, L2 - 17, "GPU WORKERS", MUTED, size=9, right=1130)
     # the two things the scheduler knows by itself, above the lane
-    for x0, x1, xa, t1, t2, c in ((52, 330, 158, "THE WAITING QUEUE: length, drain rate", "give the expected wait of a new request", AMBER),
-                                  (598, 898, 748, "THE RUNNING QUEUE: the batch", "its own steps give the price per token p", BLUE)):
+    for x0, x1, xa, t1, t2, c in ((598, 898, 748, "THE RUNNING QUEUE: the batch", "its own steps give the price per token p", BLUE),):   # 10-23 (the user): one waiting queue
         rrect(s, x0, 100, x1 - x0, 40, _blend(c, 0.08), stroke=c, sw=1.2, rx=8)
         centered(s, (x0 + x1) / 2, 117, t1, 11, x0 + 6, x1 - 6, fill=INK, weight="bold")
         centered(s, (x0 + x1) / 2, 132, t2, 10, x0 + 6, x1 - 6, fill=MUTED)
@@ -2056,6 +2055,10 @@ def fig_33(out):
         centered(s, (x0 + x1) / 2, L1 + 27, name, 12, x0 + 4, x1 - 4, fill=INK, weight="bold")
     for xd, c in ((158, AMBER), (748, GREEN)):
         P.diamond(s, xd, L1 + 22, c, r=14)
+    # the expected wait comes from the lane's own waiting queue: up from its box, over, and down into decision 1 (the user, 10-23)
+    s.line(255, L1 - 2, 255, L1 - 34, AMBER, 1.8); s.line(255, L1 - 34, 158, L1 - 34, AMBER, 1.8)
+    arrow_v(s, 158, L1 - 34, L1 + 6, AMBER, width=1.8, size=6)
+    fit(s, 265, L1 - 30, "its length over its drain rate: the expected wait", 10, right=590, fill=AMBER)
     for x0, x1 in ((124, 142), (174, 192), (318, 334), (436, 452), (596, 612), (694, 732), (764, 802), (990, 1116)):
         arrow_h(s, x0, x1, L1 + 22, INK, width=1.8, size=6)
     # the decisions' names and the data they read, between the lanes; the arrows: what feeds each diamond and what comes out
@@ -2066,7 +2069,7 @@ def fig_33(out):
     fit(s, 56, L2 - 44, "yes: start it", 10, right=150, fill=AMBER, weight="bold")
     fit(s, 200, YB + 22, "decision 1, at arrival:", 11, right=430, fill=INK, weight="bold")
     fit(s, 200, YB + 36, "start the hit's load now?", 11, right=430, fill=INK, weight="bold")
-    para(s, 200, YB + 51, wrap("reads the expected wait (above), the workers' record (below): chunks per tier, the drive's rate, "
+    para(s, 200, YB + 51, wrap("reads the expected wait (from the queue), the workers' record (below): chunks per tier, the drive's rate, "
                                "the preloads queued", 10, 226), size=10, lh=13, right=430, fill=MUTED)
     s.line(524, L1 + H, 524, YB, BLUE, 1.4); arrow_h(s, 524, 732, YB, BLUE, width=1.4, size=6)   # the GPU's own match -> decision 2
     fit(s, 532, YB + 13, "tokens already on the GPU", 10, right=730, fill=BLUE)
@@ -2143,10 +2146,12 @@ NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it fo
               "reads that keep the rate current when no loads are running. Tested across states, three models at four loads against LMCache's two fixed "
               "policies (slides §31, §25) with the decision's own cost counted (slide §2), and through a change, another job writing to the SSD (slide §27).", BLUE),
              ("The wait before admission is a window, and the rule uses it only where loading pays.",
-              "A read started at arrival is finished, or part-finished, by admission; only what sticks out past the wait stays on the path. How much "
-              "the wait hides depends on the model's bytes per token and the drive's load, so the rule starts the read only where the measured wait "
-              "and rate say it pays. Tested on three models: what the wait hides (slide §26), the preload as the rule's choice (slide §39); T186 "
-              "tests the timing.", AMBER))
+              "Under load a request waits seconds in the queue before the GPU admits it. If the rule starts the hit's SSD read the moment the request "
+              "arrives, the read runs during that wait: whatever has reached CPU memory by admission costs the request nothing more, and only the part "
+              "still missing adds to its time to first token. How much of the read the wait can hide depends on two things: how many bytes the model's "
+              "KV cache needs per token (a long read hides less) and how busy the drive is (many waiting requests reading at once slow each other). So "
+              "the rule starts the read only when the expected wait and the drive's measured rate say it will pay, and leaves the drive alone otherwise. "
+              "Tested on three models: how much the wait hides (slide §26), the preload as the rule's own choice (slide §39); T186 tests the timing.", AMBER))
 
 
 def fig_35(out):
