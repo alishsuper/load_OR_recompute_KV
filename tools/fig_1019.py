@@ -50,7 +50,7 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           11: ("11_p2_never_load_beside_the_rule", "proposition 2, experiment"),
           # 10-09 16:30 (the user): "add the waiting line as a window to the model slide" -- the 09-30/10-09 model slide redrawn with
           # the wait in line before admission as a window both paths pay and a load started at arrival can hide in.
-          12: ("12_the_model_with_the_window", "the model, with the window"),
+          12: ("12_the_model_with_the_window", "the model, with the wait"),
           # 10-11: the prefetch pilot's result (T150), beside slide 3's design -- the user, 10-09: "based on the experiment results,
           # you may keep adding (updating) those slides later".
           13: ("13_prefetch_pilot_result", "the prefetch pilot, measured"),
@@ -247,15 +247,15 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
 UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", "41300c0922"), 4: ("10-22", "800df6e2e3"),
-           5: ("10-23", "14f2728ca9"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           5: ("10-23", "3c0a38befc"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
-           12: ("10-23", "54ff80d5ca"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
-           15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
-           18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
+           12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "b0bacd5ef8"), 14: ("10-12", "cb0e6534aa"),
+           15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-23", "e6809b9417"),
+           18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-23", "81a5e0ad62"), 26: ("10-22", "21a12e2f91"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
-           32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "989136eb8c"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b8f2a39120"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "aecc152e53"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b21e78b948"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -682,7 +682,7 @@ def fig_05(out):
         s.line(x0 + 18, y - 6, x0 + 572, y - 6, GRID, 0.8)
         para(s, x0 + 18, y + 20, wrap(found, 12, 556), size=12, lh=18, right=x0 + 582, fill=INK)
     para(s, 40, 626, wrap("Every experiment was registered before it ran, with its pass and fail conditions; every figure's numbers are in its banked note. "
-                          "What one load costs the others (T92, T151), the prefetch during the wait (T150, T152, T154) and the window measured on both models (T165, T169; slide §26) "
+                          "What one load costs the others (T92, T151), the prefetch during the wait (T150, T152, T154) and what the wait hides, measured on both models (T165, T169; slide §26) "
                           "follow.", 12, 1196),
          size=12, lh=18, right=1240)
     takeaway(s, "Two propositions, each tested by registered experiments on two models: the crossing moves with the state, and deciding pays where the gap is.")
@@ -769,7 +769,7 @@ def fig_12(out):
     s = Svg("Slide §12: the model with the line as a window -- the prompt split by where its parts sit, the cut, the wait in line "
             "before admission that both paths pay and a load started at arrival can hide in, the two paths, the equations with the "
             "visible SSD cost, the five assumptions; schematic, no measured number")
-    shead(s, 12, "The model: two paths to the first token, two decisions, and the wait as a window",
+    shead(s, 12, "The model: two paths, two decisions, and the wait that hides a load",
           "Decision 1 at arrival: start the load into CPU memory if it fits the wait. Decision 2 at admission: load what is left, or recompute.")
     label(s, 40, 104, "ONE REQUEST'S PROMPT, N TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
     SEGX = [(300, 450, "already on the GPU"), (450, 630, "cached in CPU memory"), (630, 830, "cached on the SSD"), (830, 1000, "not cached")]
@@ -850,7 +850,7 @@ def fig_12(out):
         fit(s, 64, ay, a, 12, right=1240, fill=INK)
     # 10-17 (the user: "keep slide 12 pure modelling, remove the measured line"): the window stated as the model's assumption;
     # T165 measures it on slide 26
-    takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state on the load path; the model takes the wait as a window, measured on slide §26.")
+    takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state on the load path; the model lets the wait hide a load, measured on slide §26.")
     write(s, out)
 
 
@@ -864,7 +864,7 @@ T150_ROWS = (("h1", "busy", "7,602", "7,543", "8,222", "+620 [+467, +772]", "-59
 T150_VERDICT = "REFUTES. Busy load: rule + prefetch is +620 and +664 ms slower than never-load (bar \u2212300); the rule alone ties never-load, four of four."
 T150_CARDS = (("What the prefetch did", "Busy: 230 and 225 GB moved from the SSD into the CPU tier while requests waited (sessions h1, h2); the device read 441 and 444 GB against 1.7 GB in the rule arm beside it; 104 of 402 and 100 of 413 prefetched requests reached admission with the hit CPU-resident (26 %, 24 %), the rest still on disk or evicted. Overloaded: 272 and 295.5 GB moved, 549 and 597 GB read, 229 of 506 and 240 of 528 CPU-resident (45 %)."),
               ("Where the cost lands", "The median barely moves (busy P50 -95 and -278 ms); the tail does (busy P95 +5,024 and +5,605 ms, overloaded +23,834 and +32,865). The wait in line grows, 5.03 to 5.57 s and 5.07 to 5.65 s busy, 39.5 to 46.6 s and 39.8 to 46.8 s overloaded: the prefetch's reads sit in the drive's queue beside everyone's stores, and the hits it makes resident are then loaded, a CPU hop per request that never-load does not pay."),
-              ("What it says for the window", "The lookup fits inside the wait (11 ms against 5 s): the window of the model slide exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order. The next two pilots (T152, T154) did; both lost as well."))
+              ("What it says for the wait", "The lookup fits inside the wait (11 ms against 5 s): the wait the model slide counts on exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order. The next two pilots (T152, T154) did; both lost as well."))
 
 
 def fig_13(out):
@@ -1044,7 +1044,7 @@ T152_ROWS = (("r1", "busy", "7,695", "7,691", "8,227", "+533 [+358, +707]", "-4 
 T152_VERDICT = "REFUTES. Busy load: rule + levers is +533 and +702 ms slower than never-load (bar \u2212300); T150's blind prefetch read +620 and +664."
 T152_CARDS = (("What the levers did", "The predictor works: busy wait predicted 7.52 s against 7.27 s actual (r1) and 7.92 against 7.55 s (r2), a mean absolute error of 1.88 and 1.78 s. The fit cut little: 65 and 171 hits trimmed, 33 and 62 with nothing that fit, and the arms still promoted 238.2 and 196.8 GB, against T150's 230 and 225 GB. A 5 to 8 s wait carries a whole hit at the drive's read rate."),
               ("Where the cost lands", "The wait in line grows: busy 5.10 to 5.60 s and 5.14 to 5.79 s, overloaded 40.22 to 47.40 s and 40.56 to 50.49 s. The median improves (busy P50 -413 and -211 ms) and the tail pays (P95 +5,358 and +4,894 ms). The rule then loads what the prefetch made resident: 145 and 221 CPU-part decisions against 21 in the rule's own arm."),
-              ("What it says", "The wait can be predicted to within about 2 s at the busy load, and the window is real. Moving the hit inside it still costs more than it saves on this drive, with or without the levers: the cost is the drive's queue and the CPU hop, not late promotions. Pilot 3 (T154) priced the fit at the rate the promotions realize and halved the pinned share; it lost as well."))
+              ("What it says", "The wait can be predicted to within about 2 s at the busy load, and the wait can hide a load. Moving the hit inside it still costs more than it saves on this drive, with or without the levers: the cost is the drive's queue and the CPU hop, not late promotions. Pilot 3 (T154) priced the fit at the rate the promotions realize and halved the pinned share; it lost as well."))
 
 
 def fig_17(out):
@@ -1088,7 +1088,7 @@ T154_ROWS = (("i1", "7,715", "7,743", "8,604", "+888 [+707, +1,070]", "+27 [-8, 
 T154_VERDICT = "REFUTES. Busy load: rule + prefetch v3 is +888 and +276 ms slower than never-load (bar \u2212300); i2 is the closest any prefetch arm has come."
 T154_CARDS = (("What changed", "The fit prices each promotion at the rate the promotions realize (2,734 and 1,791 MB/s), and half the CPU tier's pinned share (0.25, not 0.5). Pricing at the realized rate did not cut the volume: 192.9 and 190.2 GB promoted, about T152's 196.8 to 238.2 GB; the device read 359.7 and 371.2 GB."),
               ("After the wait", "Each prefetched request now carries its wait. From admission to first token, those the rule loaded took 3,141 and 2,613 ms; those it recomputed took 2,555 and 2,449 ms: loading was slower by 586 and 164 ms. Not a clean comparison: the rule chose which to load. With a coin, T156 found the CPU hop cheap under load, so the gap came from which requests were loaded."),
-              ("What it says", "Three prefetch pilots, all slower than never-load at the busy load: T150 +620 / +664, T152 +533 / +702, T154 +888 / +276 ms. The wait is predictable (error 1.61 to 2.02 s) and the window is real; moving the hit inside it does not pay on this drive. With a coin, T156 found the CPU hop cheap: the loss is the drive's queue."))
+              ("What it says", "Three prefetch pilots, all slower than never-load at the busy load: T150 +620 / +664, T152 +533 / +702, T154 +888 / +276 ms. The wait is predictable (error 1.61 to 2.02 s) and the wait can hide a load; moving the hit inside it does not pay on this drive. With a coin, T156 found the CPU hop cheap: the loss is the drive's queue."))
 
 
 def fig_18(out):
@@ -2171,7 +2171,7 @@ NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it fo
               "again at every hit, a change in the drive, such as another job writing to it, changes the rule's choice with it; the one cost is the probe "
               "reads that keep the rate current when no loads are running. Tested across states, three models at four loads against LMCache's two fixed "
               "policies (slides §31, §25) with the decision's own cost counted (slide §2), and through a change, another job writing to the SSD (slide §27).", BLUE),
-             ("The wait before admission is a window, and the rule uses it only where loading pays.",
+             ("The wait before admission can hide a load, and the rule hides one only where loading pays.",
               "Under load a request waits seconds in the queue before the GPU admits it. If the rule starts the hit's SSD read the moment the request "
               "arrives, the read runs during that wait: whatever has reached CPU memory by admission costs the request nothing more, and only the part "
               "still missing adds to its time to first token. How much of the read the wait can hide depends on two things: how many bytes the model's "
@@ -2201,9 +2201,9 @@ def fig_35(out):
 # ====================================================================== 36-38: one slide per part of what is new, before its experiments (10-21, the user)
 PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2, 27]), 38: (1, [1, 26, 39, 28])}          # 10-23 (the user): parts 1 and 2 merged; 37 retired
 PART_TITLES = ("Part 1: the rule reads the state at the hit, decides per hit, and follows it",
-               "Part 2: the wait is a window; the rule uses it where loading pays")
+               "Part 2: the wait can hide a load; the rule hides one where loading pays")
 PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show its inputs, its result on three models, and how it follows a change.",
-                  "The wait is a window; the slides that follow measure it on three models and show where it pays.")
+                  "The wait can hide a load; the slides that follow measure how much on three models, and where it pays.")
 
 
 def _part_visual_1(s, x0, y0):

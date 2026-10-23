@@ -291,7 +291,7 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[12][0]]
         for sv in ("in line before admission: W_q", "both paths pay it; it cancels in the choice", "decision 1, at arrival: start the read?",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
-                   "W_q: the wait in line before admission", "the tier's state on the load path; the model takes the wait as a window, measured on slide"):
+                   "W_q: the wait in line before admission", "the tier's state on the load path; the model lets the wait hide a load, measured on slide"):
             self.assertIn(sv, flat, sv)
         for a_ in f.MODEL_ASSUMPTIONS:
             self.assertIn(f._resolve(a_), flat)                                   # 10-21: the third assumption names slide 10
