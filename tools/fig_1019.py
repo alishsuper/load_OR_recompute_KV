@@ -254,7 +254,7 @@ UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "b6f5b8907d"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "12cbe8fc52"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-22", "49b0d6a047"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "f041beda51"), 46: ("10-23", "17a60958cd")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "42ece98421"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-23", "575f568958"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "28a30c4286"), 46: ("10-23", "17a60958cd")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2006,13 +2006,13 @@ def fig_31(out):
 # ====================================================================== 33: where and when the rule decides -- one rule, two moments (10-21)
 # The user, 10-21: "i like the slide ... where and when the decision is taken. can we make something like that considering we have a new
 # decision point now?" and "are you sure we need two decision points? can we do it using one?" -- two moments, one rule.
-DEC1 = ("START THE HIT'S LOAD NOW?",
+DEC1 = ("Should a cached prefix be loaded while its request waits?",      # 10-23 (the user): the question form
         ["Reads: the expected wait (the queue's length and its drain rate), the drive's measured rate, the preloads already queued on the drive.",
          "Yes: the hit's SSD chunks move into CPU memory while the request waits; the GPU is untouched. No: nothing moves.",
          "Where: the scheduler process, at the lookup (LMCache's own lookup, 0.6-1.2 ms per request).",
          "Cheap and reversible: a wrong yes costs drive reads, never GPU time; the second decision corrects it.",
          "T185 banked: always yes where loading pays gained 0.61 s on Llama-3 and nothing on Qwen2.5; T186 next (yes only if it fits the wait)."], AMBER)
-DEC2 = ("LOAD WHAT IS LEFT, OR RECOMPUTE?",
+DEC2 = ("When is it faster to recompute a cached prefix than to load it?",   # the user's own question (the 10-09 report)
         ["Reads: the bytes still on the SSD and in CPU memory, the drive's rate from the loads that just finished, the recompute price from the batch.",
          "Load if its cost is below recompute, else recompute: the final choice, on whatever the first one left.",
          "Where: the scheduler, at LMCache's own threshold; the pricing of three cuts, 2.7-3.2 ms idle, 4.4-6.3 ms under load (slide §2).",
@@ -2380,7 +2380,7 @@ def fig_40(out):
             "policy), and leave the wait before admission unused or ruled by a fixed timeout (SGLang HiCache); what is missing: one rule that "
             "reads the drive and the batch at the hit, in-run, follows them, and uses the wait only where it pays")
     shead(s, 40, "The problem: load or recompute a cached hit? Today's systems fix the answer",
-          "Below the GPU a cached hit can be moved or made again. Which is faster moves with the drive and the batch; the deployed policies do not.")
+          "When is it faster to recompute a cached prefix than to load it? Should one be loaded while its request waits? Today's systems fix both answers.")
     for k, (name, text, c) in enumerate(PROBLEMS):
         x0 = 40 + k * 404
         card(s, x0, 112, 392, 356, c, tint=0.06)
@@ -2664,7 +2664,7 @@ def fig_45(out):
     shead(s, 45, "The two decisions, priced: the three sums at admission, the fit at arrival",
           "Decision 2 as the 10-09 deck drew it: three cuts as sums of the five terms, the smallest taken. Decision 1 in the same picture.")
     # ---- decision 2, at admission
-    label(s, 40, 100, "DECISION 2, AT ADMISSION: PRICE THE THREE CUTS, TAKE THE SMALLEST", MUTED, size=10, right=1240); s.line(40, 106, 1240, 106, GRID, 1.2)
+    label(s, 40, 100, "DECISION 2, AT ADMISSION: WHEN IS IT FASTER TO RECOMPUTE THAN TO LOAD? THE THREE CUTS PRICED", MUTED, size=10, right=1240); s.line(40, 106, 1240, 106, GRID, 1.2)
     fit(s, 40, 130, "TTFT(cut) = t_dec + T_GPU + T_CPU(cut) + T_SSD(cut) + T_rec(cut)", 14, right=1240, fill=INK, weight="bold")
     steps = (("decide", SLATE), ("match the GPU part", GREEN), ("load from CPU memory", AMBER), ("load from the SSD", RED), ("recompute the rest", BLUE))
     x = 40
@@ -2693,7 +2693,7 @@ def fig_45(out):
         s.rect(x, 358, 14, 12, _blend(c, 0.55)); fit(s, x + 20, 369, name, 10, right=x + 150, fill=MUTED); x += 150
     fit(s, 40, 392, "Each term is priced from the state measured at that moment: the batch's recompute price, the tiers' rates and waits, the hit's chunks per tier; ties within 10 % load less.", 11, right=1240, fill=INK)
     # ---- decision 1, at arrival
-    label(s, 40, 416, "DECISION 1, AT ARRIVAL: START THE PRELOAD ONLY WHERE IT FINISHES INSIDE THE WAIT", MUTED, size=10, right=1240); s.line(40, 422, 1240, 422, GRID, 1.2)
+    label(s, 40, 416, "DECISION 1, AT ARRIVAL: SHOULD A CACHED PREFIX BE LOADED WHILE ITS REQUEST WAITS?", MUTED, size=10, right=1240); s.line(40, 422, 1240, 422, GRID, 1.2)
     fit(s, 40, 444, "start if   (the preloads queued ahead  +  this hit's bytes / the drive's measured rate)   <   the expected wait  (the queue's length / its drain rate)", 13, right=1240, fill=INK, weight="bold")
     for k, (name, wait_w, (ahead, mine), fits) in enumerate(ARRIVAL_BARS):
         y = 458 + k * 56
