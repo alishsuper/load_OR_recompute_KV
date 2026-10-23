@@ -556,9 +556,10 @@ class Deck(unittest.TestCase):
         verdict word; the GPU-count point is drawn from Llama-2 against Llama-3, never from Qwen2.5 alone."""
         flat, note = self.flat[f.SLIDES[31][0]], _source_text(f.T175R) + _source_text(f.T180R)    # 10-21 23:34: T180's row from its own note
         for row in f.M3_ROWS:
-            for v in (row[0], row[2], row[3][0], row[3][1], row[4], row[5][0], row[5][1], row[6]):
+            for v in (row[0], row[2], row[3][0], row[3][1], row[4][0], row[4][1], row[5][0], row[5][1], row[6]):
                 self.assertIn(v, flat, v); self.assertIn(v.replace(",", ""), note, v)
             self.assertIn(row[3][2].split(",")[0], note, row[3][2])                        # "10.2x, coin 0.1": the floor multiple is the note's
+            self.assertIn(row[4][2], note, row[4][2]); self.assertIn(row[4][2], flat)      # 10-23: recompute's max and floor multiple, from the note
         self.assertEqual(len(f.M3_ROWS), 3); self.assertIn("recompute still wins there by 1.5-2.6 s", flat); self.assertNotIn("+2,619", flat)                                                   # 10-22 (the user): T180's row left; its finding is in the card and the footnote
         self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS; Llama-2 with few loads REFUTES", flat)
         self.assertIn("the drive is no quieter", flat)
