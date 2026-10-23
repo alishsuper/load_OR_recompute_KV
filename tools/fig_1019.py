@@ -253,7 +253,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d1b99c1286"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "76b8bf4d79"), 34: ("10-23", "1137d07190"), 35: ("10-23", "b3fb3a1a65"), 36: ("10-23", "7290b1d0ec"), 38: ("10-23", "20b93d1d67"), 39: ("10-23", "150af83e33"), 40: ("10-23", "6fea2fb515"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "76b8bf4d79"), 34: ("10-23", "1137d07190"), 35: ("10-23", "b3fb3a1a65"), 36: ("10-23", "7290b1d0ec"), 38: ("10-23", "20b93d1d67"), 39: ("10-23", "150af83e33"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2335,9 +2335,9 @@ PROBLEMS = (("The answer is fixed in advance, but the state it depends on moves"
              "it is serving, each within minutes. A policy chosen for a quiet drive keeps loading after loads have become slower than recomputing; one "
              "chosen for a busy drive keeps recomputing after the drive is quiet again. Today's systems set the policy once, per model or per "
              "installation, or from estimates fitted offline, and never re-read the drive while they run.", RED),
-            ("The wait is unused, or ruled by a timeout",
+            ("The wait is left unused, or cut short by a fixed timer",
              "Under load a request waits seconds before admission, time in which its hit could be loaded. LMCache and Mooncake leave it unused. SGLang "
-             "HiCache starts the prefetch but stops it by a fixed timeout (its default) or at admission (best_effort), without reading the drive; PEEK "
+             "HiCache starts the prefetch but stops it on a fixed timer (its default) or at admission (best_effort), without reading the drive; PEEK "
              "and SAE-Cache prefetch on the GPU only. No system decides from the measured wait and drive whether the wait pays, so where it does "
              "not, the preloads only crowd the drive.", BLUE))
 
@@ -2346,7 +2346,7 @@ def fig_40(out):
     s = Svg("Slide §40: the problem -- a hit in a lower tier can be loaded or recomputed and which is faster moves with the drive and the "
             "batch; today's systems fix the answer (LMCache as shipped loads every hit with one static knob; Mooncake prices from offline "
             "estimates over DRAM; MTDS from nominal bandwidth), cannot follow a drive whose state changes (a second writer flips the better "
-            "policy), and leave the wait before admission unused or ruled by a fixed timeout (SGLang HiCache); what is missing: one rule that "
+            "policy), and leave the wait before admission unused or cut short by a fixed timer (SGLang HiCache); what is missing: one rule that "
             "reads the drive and the batch at the hit, in-run, follows them, and uses the wait only where it pays")
     shead(s, 40, "The problem: load or recompute a cached hit? Today's systems fix the answer",
           "When is it faster to recompute a cached prefix than to load it? Should one be loaded while its request waits? Today's systems fix both answers.")
