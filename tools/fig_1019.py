@@ -255,7 +255,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-23", "81a5e0ad62"), 26: ("10-22", "21a12e2f91"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
-           32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "aecc152e53"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b21e78b948"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "5fe37e5cfe"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2171,7 +2171,7 @@ NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it fo
               "again at every hit, a change in the drive, such as another job writing to it, changes the rule's choice with it; the one cost is the probe "
               "reads that keep the rate current when no loads are running. Tested across states, three models at four loads against LMCache's two fixed "
               "policies (slides §31, §25) with the decision's own cost counted (slide §2), and through a change, another job writing to the SSD (slide §27).", BLUE),
-             ("The wait before admission can hide a load, and the rule hides one only where loading pays.",
+             ("The wait before admission can hide a load, and the rule uses it only where loading pays.",
               "Under load a request waits seconds in the queue before the GPU admits it. If the rule starts the hit's SSD read the moment the request "
               "arrives, the read runs during that wait: whatever has reached CPU memory by admission costs the request nothing more, and only the part "
               "still missing adds to its time to first token. How much of the read the wait can hide depends on two things: how many bytes the model's "
@@ -2201,7 +2201,7 @@ def fig_35(out):
 # ====================================================================== 36-38: one slide per part of what is new, before its experiments (10-21, the user)
 PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2, 27]), 38: (1, [1, 26, 39, 28])}          # 10-23 (the user): parts 1 and 2 merged; 37 retired
 PART_TITLES = ("Part 1: the rule reads the state at the hit, decides per hit, and follows it",
-               "Part 2: the wait can hide a load; the rule hides one where loading pays")
+               "Part 2: the wait can hide a load; the rule uses it where loading pays")
 PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show its inputs, its result on three models, and how it follows a change.",
                   "The wait can hide a load; the slides that follow measure how much on three models, and where it pays.")
 
