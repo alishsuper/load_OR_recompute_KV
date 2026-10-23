@@ -1,7 +1,7 @@
 #!/bin/bash
 # T191 LAUNCHER (2026-10-22; the user: "register t191 and run it before Monday if possible") -- the probe priced, on Llama-2 with
 # another job writing to the same SSD. Predecessor: T190 (waits for its FINISHED marker; never two chain gates at once). The quiet
-# point, the gate with its responder, then two sessions: llama g0 (forward), h0 (reverse); two arms each (never-load, the rule +
+# point, the gate with its responder, then two sessions: llama w0 (forward), x0 (reverse); two arms each (never-load, the rule +
 # the priced probe). The priced probe is a serving-path change: the launcher refuses to start unless it is on main's tree.
 # Registered in docs/notes/t191_probe_priced_2026-10-22.md.
 #
@@ -47,12 +47,12 @@ done
 [ -f lmcache_hook/rlkv_fused_copy.py ] || stop "the fused-copy fix (T163) is not on the tree"
 grep -q "RLKV_SCHED_PROBE_DUTY" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the priced probe (T191) is not on the tree -- merge t191-probe first"
 # session names must be unused ON THIS DRIVE: tools/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
-for A in lm_g0ln_s8b4 lm_g0lz_s8b4 lm_h0ln_s8b4 lm_h0lz_s8b4; do
+for A in lm_w0ln_s8b4 lm_w0lz_s8b4 lm_x0ln_s8b4 lm_x0lz_s8b4; do   # 10-23: w0 / x0 (T186's Llama-2 half took lm_g0lz / lm_h0lz)
   [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T191_RESUME ] && stop "results/prefetch_ceiling/$A.json exists -- the session name is taken (logs/T191_RESUME to resume)"
 done
 refused() {
   say "REFUSED by chain_gate: T191 is NOT started"
-  [ -f logs/ARM_ALERT ] || echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') t191 the probe priced on Llama-2 (g0, h0)" > logs/ARM_ALERT
+  [ -f logs/ARM_ALERT ] || echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') t191 the probe priced on Llama-2 (w0, x0)" > logs/ARM_ALERT
   echo "=== T191 NOT RUN: the chain gate refused ===" >> "$LOG"; exit 1
 }
 # THE RESPONDER (the 09-25 lesson): a RED suite is answered once -- each red module re-run ALONE; if every one passes alone, the
@@ -70,9 +70,9 @@ if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   say "every red module passes alone (a flaky test) -- the alert is set aside and the gate runs once more"
   tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
 fi
-say "gate passed; the probe priced on Llama-2: g0 (forward), h0 (reverse); two arms each"
+say "gate passed; the probe priced on Llama-2: w0 (forward), x0 (reverse); two arms each"
 RC_ALL=0
-for SESSION in "llama g0 forward" "llama h0 reverse"; do
+for SESSION in "llama w0 forward" "llama x0 reverse"; do
   set -- $SESSION; PHASE=$1; SFX=$2; ORDER=$3
   [ -f logs/T191_HOLD ] && { say "logs/T191_HOLD appeared before $PHASE $SFX -- stopping the chain here"; break; }
   if [ -f logs/ARM_ALERT ]; then say "ARM_ALERT appeared before $PHASE $SFX -- stopping: $(head -c 160 logs/ARM_ALERT)"; RC_ALL=1; break; fi
@@ -81,7 +81,7 @@ for SESSION in "llama g0 forward" "llama h0 reverse"; do
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "both sessions: tools/t191_analysis.py lm_g0 lm_h0"
-.venv/bin/python3 tools/t191_analysis.py lm_g0 lm_h0 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "both sessions: tools/t191_analysis.py lm_w0 lm_x0"
+.venv/bin/python3 tools/t191_analysis.py lm_w0 lm_x0 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T191 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

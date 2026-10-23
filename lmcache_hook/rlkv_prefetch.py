@@ -83,6 +83,13 @@ SEP = "|w="
 RATE_MODE = os.environ.get("RLKV_PREFETCH_RATE", "read")                 # T154: "realized" = the promotions' own rate
 REAL_MIN = int(os.environ.get("RLKV_PREFETCH_REAL_MIN", "4"))            # completed promotions before the realized rate is trusted
 REAL_BOOT = float(os.environ.get("RLKV_PREFETCH_REAL_BOOT", "0.5"))      # before that: R_S times this
+# T187 (10-23): the FULL promotion rate, and the whole hit or nothing. T186's Llama-2 half: the fit priced a promotion at the
+# rate its READS realize (1.3-3.2 GB/s) while a promotion completed at 165-180 MB/s (1.4-1.8 s of allocation, insert and pin
+# outside the reads, then 390-490 MB/s), so nine hits in ten were started and one in three finished before admission; on
+# Llama-3 the two rates were within 2x and the fit was right. RLKV_PREFETCH_RATE=full prices the fit, the backlog and the
+# deadline re-check at an EMA of a promotion's bytes over its FULL wall time (dequeue to pinned); RLKV_PREFETCH_WHOLE=1 starts
+# a promotion only when the whole hit fits (a trimmed prefix pays the overhead for little). Both off: every arm before unchanged.
+WHOLE = os.environ.get("RLKV_PREFETCH_WHOLE", "0") == "1"
 # T170 (10-17): a preload read k chunks at a time (0 = all of it in one batch: T150 exactly), and, with STOP_AT_ADMISSION, stopped
 # between batches once its request is admitted -- SGLang's best_effort, so the admission's own load does not race a whole
 # unfinished preload (T172: 844-848 us per token against 593-598 with no preload).
@@ -108,6 +115,8 @@ stats = {"pf_on": int(ON),
          "pf_backlog_bytes": 0, "pf_backlog_max_bytes": 0,
          # T154, the realized drive rate
          "pf_rate_realized": int(LEVERS and RATE_MODE == "realized"), "pf_real_samples": 0, "pf_real_mbps": 0,
+         # T187, the full promotion rate and the whole-hit fit
+         "pf_rate_full": int(LEVERS and RATE_MODE == "full"), "pf_full_samples": 0, "pf_full_mbps": 0, "pf_whole": int(WHOLE), "pf_skip_partial": 0,
          # T170, the read batches and the stop at admission
          "pf_read_batch": READ_BATCH, "pf_stopped": 0, "pf_stopped_keys": 0}
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
@@ -201,6 +210,7 @@ def parse_lid(lid):
 
 
 _real = {"bps": None}
+_full = {"bps": None}                      # T187: the promotions' full rate (dequeue to pinned)
 
 
 def note_realized(nbytes, seconds):
@@ -213,9 +223,28 @@ def note_realized(nbytes, seconds):
         stats["pf_real_samples"] += 1; stats["pf_real_mbps"] = int(_real["bps"] / 1e6)
 
 
+def note_full(nbytes, seconds):
+    """T187: one completed promotion's FULL rate (its bytes over the wall time from dequeue to pinned: allocation, reads, insert,
+    pin), folded into an EMA. On Llama-2 this is a twentieth of the reads' own rate; the fit priced at the reads' rate started
+    promotions that could not finish."""
+    if nbytes <= 0 or seconds <= 0:
+        return
+    r = nbytes / seconds
+    with _lock:
+        _full["bps"] = r if _full["bps"] is None else 0.8 * _full["bps"] + 0.2 * r
+        stats["pf_full_samples"] += 1; stats["pf_full_mbps"] = int(_full["bps"] / 1e6)
+
+
 def fit_rate(r_s_bps, mode=None):
-    """The rate a fit is priced at: R_S (T152), or the promotions' realized rate (T154) -- R_S x REAL_BOOT until REAL_MIN samples."""
+    """The rate a fit is priced at: R_S (T152), the promotions' realized read rate (T154), or their FULL rate (T187) -- the last two
+    R_S x REAL_BOOT until REAL_MIN promotions have completed."""
     mode = RATE_MODE if mode is None else mode
+    if mode == "full":
+        with _lock:
+            n, bps = stats["pf_full_samples"], _full["bps"]
+        if n >= REAL_MIN and bps:
+            return bps
+        return (r_s_bps * REAL_BOOT) if r_s_bps else None
     if mode != "realized":
         return r_s_bps
     with _lock:
@@ -406,6 +435,11 @@ def after_prefetch_lookup(engine, lid, hits):
             stats["pf_skip_no_fit"] += 1
         _unpin_lookup(engine, lid)
         return 0
+    if WHOLE and n < len(disk_keys):                      # T187: the whole hit or nothing -- a prefix pays the overhead for little
+        with _lock:
+            stats["pf_skip_partial"] += 1
+        _unpin_lookup(engine, lid)
+        return 0
     keys, nbytes = disk_keys[:n], sum(sizes[:n])
     deadline = time.time() + pred_s
     with _lock:
@@ -527,6 +561,8 @@ def promote(engine, lid, rid, keys, budget=None):
             stats["pf_promoted_keys"] += len(results) - sum(1 for r in results if r is None)
             stats["pf_promote_bytes"] += sum(s for s, r in zip(sizes, results) if r is not None)
             stats["pf_promote_ms"] += int((time.monotonic() - t0) * 1e3)
+        if results:                                       # T187: the promotion's FULL rate, allocation and pin included
+            note_full(sum(s for s, r in zip(sizes, results) if r is not None), time.monotonic() - t0)
         for key in to_unpin:
             try:
                 cpu.unpin(key)
@@ -598,6 +634,8 @@ def serve_one(item, now=None):
         r_s, w_s = _drive_state()
         r_s = fit_rate(r_s)
         n = fit_prefix(_sizes(engine, keys), max(0.0, deadline - now), r_s, w_s, 0, frac=1.0) if r_s else len(keys)
+        if WHOLE and n < len(keys):                       # T187: a hit that no longer fits whole by its deadline is skipped, not trimmed
+            n = 0
         if n == 0:
             with _lock:
                 stats["pf_skip_late"] += 1
@@ -756,6 +794,13 @@ def install_prefetch() -> bool:
             _emit("RLKV: PREFETCH REALIZED RATE ACTIVE -- the fit, the backlog and the deadline re-check price a promotion at the rate the "
                   "promotions realize (an EMA of their bytes over their reads' wall time; R_S x %.2f until %d have completed); the decision "
                   "note carries the wait in line (T154)" % (REAL_BOOT, REAL_MIN))
+        if LEVERS and RATE_MODE == "full":
+            _emit("RLKV: PREFETCH FULL RATE ACTIVE -- the fit, the backlog and the deadline re-check price a promotion at the rate the "
+                  "promotions COMPLETE (an EMA of their bytes over their full wall time, allocation and pin included; R_S x %.2f until %d "
+                  "have completed); the backlog ahead is charged at the same rate (T187)" % (REAL_BOOT, REAL_MIN))
+        if LEVERS and WHOLE:
+            _emit("RLKV: PREFETCH WHOLE HIT ACTIVE -- a promotion is started only when the whole hit fits the budget: a prefix that would "
+                  "be trimmed is refused (pf_skip_partial), and a hit no longer fitting whole at dequeue is skipped (T187)")
         if LEVERS:
             _emit("RLKV: PREFETCH LEVERS ACTIVE -- (a) the hit's disk prefix that fits %.2f of the predicted wait (ahead + 1 over the "
                   "admission rate in the last %.0f s), priced as the rule prices a load (W_S + bytes / R_S); (b) the promotions queued "
