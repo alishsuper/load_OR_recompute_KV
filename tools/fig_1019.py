@@ -253,7 +253,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-23", "e6809b9417"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-23", "81a5e0ad62"), 26: ("10-22", "21a12e2f91"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "87a762a57b"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
            32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "5fe37e5cfe"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
@@ -1538,11 +1538,13 @@ def fig_26(out):
         11, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 50, "(2) The model max(0, T_SSD - W_q) predicts what is left: REFUTES on Llama-2 and Qwen2.5, INCONCLUSIVE on Llama-3; optimistic on all three, since a load does not run alone in its wait.",
         11, right=1240, fill=INK, weight="bold")
+    fit(s, 40, y_end + 66, _resolve("What followed: the rule measures instead of predicting; the preload as its own choice is on slide §39, and T187 (after T191) prices a preload at the rate one completes."),
+        11, right=1240, fill=MUTED)                                                              # 10-23 (the user): "are we going to do anything about it?"
     for k, (name, text, c) in enumerate(T165_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, y_end + 70, 392, 610 - (y_end + 70), c, tint=0.06)
-        fit(s, x0 + 18, y_end + 96, name, 14, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, y_end + 120, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+        card(s, x0, y_end + 86, 392, 610 - (y_end + 86), c, tint=0.06)
+        fit(s, x0 + 18, y_end + 112, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, y_end + 136, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
     para(s, 40, 640, wrap("Both arms of each model load every hit (the coin pinned at 1) and differ only in when the SSD read starts: at admission or at "
                           "arrival (the prefetch). Two sessions per model, 487 to 535 requests joined, every arm valid; each cell is the mean of the "
                           "two sessions (the notes carry both).", 12, 1196),
