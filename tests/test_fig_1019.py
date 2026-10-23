@@ -388,21 +388,22 @@ class Deck(unittest.TestCase):
     def test_slide_25_is_the_three_arms_mean_ttft_on_three_models(self):
         """10-16 T167, 10-20 T177; 10-20 22:15 (the user): absolute mean TTFT per arm, one value (the mean of two runs), no earlier-runs
         column; the overloaded rows are T183's: Llama-2's measured (banked 10-21 16:21, two sessions), Qwen2.5's a placeholder until it banks."""
-        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R) + _source_text(f.T183R) + _source_text(f.T182R)
+        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R) + _source_text(f.T183R) + _source_text(f.T182R) + _source_text(f.T189R)
         for model, load, nl, rule, shipped, verdict, task in f.RULE_ROWS:
             for v in (model, load, nl, rule, shipped, verdict):
                 self.assertIn(v, flat, v)
             if nl != "--":
                 for v in (nl, rule, shipped):
-                    self.assertIn(f"**{v}**", res, (model, load, v))                                 # seconds, in the note's table
+                    if v != "not run":                                                                # 10-24: T189 ran never-load and the rule only
+                        self.assertIn(f"**{v}**", res, (model, load, v))                             # seconds, in the note's table
             else:
                 self.assertIn(task, ("T183", "T182", "T190")); self.assertIn(task, verdict)      # 10-21: T182's and T190's trace rows
-        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded", "trace replay"] * 3)     # 10-21: a trace row per model (T182, T190)
+        self.assertEqual([r[1] for r in f.RULE_ROWS], ["busy", "overloaded", "overloaded, 2nd", "trace replay"] + ["busy", "overloaded", "trace replay"] * 2)     # 10-21: a trace row per model; 10-24: T189's re-run row
         self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("MEAN TIME TO FIRST TOKEN, SECONDS", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); 
         self.assertIn("1.1 to 21.4 seconds", flat)
-        for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms", "bar +300 ms", "T189 re-runs it with a 1 % bar",
+        for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms", "bar +300 ms", "the re-run (T189, the 1 % bar: 423 / 422 ms) +299 / +387 ms, CONFIRMS", "42.25", "42.60",
                    "38.09", "21.14", "21.10", "3.68", "2.54", "2.52"):                           # 10-21 20:36: T183's Qwen2.5 half; 10-22 04:49: T182's trace row
             self.assertIn(sv, flat, sv)                                                        # 10-21 16:21: T183's Llama-2 half, read as registered
         self.assertIn("**+437**", _source_text(f.T183R)); self.assertIn("INCONCLUSIVE", _source_text(f.T183R))
@@ -662,11 +663,11 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T189", "T188", "T190", "T191", "T187"])           # 10-23 05:20: T185 banked; 17:00: T187 registered; 19:50: T186 banked
-        self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks)   # banked
+        self.assertEqual(tasks, ["T191", "T187", "T190", "T188"])                   # 10-24 00:21: T189 banked; 00:25 (the user): T191 and T187 first, the searching time last
+        self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks); self.assertNotIn("T189", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
         self.assertEqual(by["T187"][2], f.POS[39])
-        self.assertEqual(by["T189"][2], f.POS[25]); self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
+        self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
         self.assertEqual(by["T191"][2], f.POS[27]); self.assertIn("T191 (Sat) prices the probe on Llama-2", self.flat[f.SLIDES[27][0]])
         flat = self.flat[f.SLIDES[29][0]]
         self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)

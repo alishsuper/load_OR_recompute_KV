@@ -175,6 +175,7 @@ T178R = RN + "t178_result_2026-10-20.md"
 T184R = RN + "t184_result_2026-10-22.md"                          # 10-22 17:30: T184, another job on the SSD on Llama-2: bar 1 REFUTES (the probe's cost), bar 2 CONFIRMS
 T183R = RN + "t183_result_2026-10-21.md"        # 10-21 16:21: the Llama-2 half banked (d9, l9); the Qwen2.5 half (t9, z9) tonight
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
+T189R = RN + "t189_result_2026-10-24.md"                                 # 10-24 00:21: T189 banked, CONFIRMS (the Llama-2 overloaded tie within 1 %, both sessions)
 T180R = RN + "t180_result_2026-10-22.md"                          # 10-21 23:34: T180 banked, REFUTES (the drive no quieter with a tenth of the loads)
 T180REG = "docs/notes/t180_few_loads_2026-10-19.md"                      # 10-19: T180 registered, Llama-2 with few loads sharing the drive (slide 4's "--" row)
 T181REG = "docs/notes/t181_defer_pilot_2026-10-19.md"                    # 10-19: T181 registered, the measured defer's pilot (the closing slide)
@@ -210,7 +211,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR],
            "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R, T164R],
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
-           "25_the_rule_against_the_fixed_policies": [T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
+           "25_the_rule_against_the_fixed_policies": [T189R, T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
@@ -253,8 +254,8 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "7f71ace55a"),
-           27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           24: ("10-23", "9a81a84a7d"), 25: ("10-24", "e5c4961095"), 26: ("10-23", "7f71ace55a"),
+           27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-24", "b40de92aba"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-23", "737a9a5072"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-23", "293203731b"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1439,6 +1440,7 @@ T177_ROWS = (("Llama-3-8B", "rule - never-load (busy)", "-2,596", "-2,641", "BEA
 # overloaded rows are T183's (registered 10-20): Llama-2's banked 10-21 16:21, Qwen2.5's 20:36 (T183R, two sessions each).
 RULE_ROWS = (("Llama-2-7B", "busy", "7.74", "7.76", "10.93", "CONFIRMS: ties never-load (the better policy), beats always-load", "T167"),
              ("Llama-2-7B", "overloaded", "42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "T183"),
+             ("Llama-2-7B", "overloaded, 2nd", "42.25", "42.60", "not run", "CONFIRMS: within 1 % of never-load in both runs (+299 / +387 ms)", "T189"),   # 10-24 00:21: the re-run under the 1 % bar
              ("Llama-2-7B", "trace replay", "--", "--", "--", "T190, runs Sat 10-24", "T190"),      # 10-21 (the user): the trace on all three models
              ("Qwen2.5-7B", "busy", "6.73", "3.72", "3.71", "CONFIRMS: ties always-load (the better policy), beats never-load", "T167"),
              ("Qwen2.5-7B", "overloaded", "38.09", "21.14", "21.10", "CONFIRMS: ties always-load (the better policy), beats never-load", "T183"),
@@ -1446,10 +1448,10 @@ RULE_ROWS = (("Llama-2-7B", "busy", "7.74", "7.76", "10.93", "CONFIRMS: ties nev
              ("Llama-3-8B", "busy", "7.29", "4.67", "4.62", "CONFIRMS: ties always-load (the better policy), beats never-load", "T177"),
              ("Llama-3-8B", "overloaded", "40.13", "25.41", "25.46", "CONFIRMS: ties always-load (the better policy), beats never-load", "T177"),
              ("Llama-3-8B", "trace replay", "--", "--", "--", "T190, runs Sat 10-24", "T190"))
-RP25 = 30                                                                                 # 10-21: nine rows, a 30 px pitch
+RP25 = 27                                                                                 # 10-21: nine rows, a 30 px pitch; 10-24: ten rows, 27 px
 T167_P95 = ("Loads: busy = up to 8 requests offered at once, overloaded = up to 32 (the GPU batch 4 in both), trace replay = the Mooncake conversation trace at its own arrivals; hits of 3,328 / 6,656 tokens.",   # 10-23 (the user): the experiment, on the slide
             "Each cell the mean of two independent runs, the second in reverse order (the runs agree within 2.5 %); 1,000 requests per arm, the trace 1,500; every arm valid. Always-load = LMCache as shipped.",
-            "Llama-2 overloaded: the rule - never-load +437 / +24 ms, bar +300 ms: one run of two ties; T189 re-runs it with a 1 % bar. -- : T190 (Sat).")
+            "Llama-2 overloaded: the rule - never-load +437 / +24 ms, bar +300 ms: one run of two ties; the re-run (T189, the 1 % bar: 423 / 422 ms) +299 / +387 ms, CONFIRMS, no always-load arm. -- : T190 (Sat).")
 T167_CARDS = (("What the rule did", "Llama-2: of 564 priced hits it recomputed 540 at the busy load; 546-549 of 562-563 overloaded. Qwen2.5: all "
                "loaded, 774 priced busy, 736-740 overloaded. Llama-3: 757-762 priced, 580-590 loaded whole, 170-174 CPU parts, 0-5 recomputed: "
                "the load (68-72 us per token) is far below recompute, so the rule loads nearly all.", BLUE),
@@ -1465,7 +1467,7 @@ def fig_25(out):
     s = Svg("Slide §25: the rule against never-load and against LMCache as shipped -- Llama-2 and Qwen2.5 at the busy "
             "load (T167) and at the overloaded load (T183), Qwen2.5 under the Mooncake trace at its own arrivals (T182), Llama-3 at the busy and the "
             "overloaded load (T177): on each model the rule ties the better fixed policy and beats the other, in both sessions; Llama-2 overloaded "
-            "ties it in one session of two")
+            "ties it in one session of two under the +300 ms bar and in both under the 1 % bar (T189)")
     shead(s, 25, "Time to first token: the rule compared to LMCache as shipped and to never-load",
           "Per model and load, three arms on the same 1,000 requests in one session: never-load, the rule, LMCache as shipped. Mean TTFT, seconds.")
     label(s, 270, 100, "MEAN TIME TO FIRST TOKEN, SECONDS", MUTED, size=10, right=756)   # 10-21 (the user): the unit on the table
@@ -1493,7 +1495,7 @@ def fig_25(out):
         para(s, x0 + 18, 524, wrap(text, 11, 360), size=11, lh=16, right=x0 + 384)
     para(s, 40, 646, wrap("Never-load: LMCache's own threshold at the context, so no hit reaches it. LMCache as shipped: every hit loaded, no rule. "
                           "The rule: the scheduler-side rule, unchanged across these runs. Earlier runs of the same comparisons agree.", 12, 1196), size=12, lh=18, right=1240)
-    takeaway(s, "One rule ties the better fixed policy on all three models (Llama-2 overloaded: in one run of two) and beats the other by 1.1 to 21.4 seconds.")
+    takeaway(s, "One rule ties the better fixed policy on all three models (Llama-2 overloaded: within 1 % in the re-run) and beats the other by 1.1 to 21.4 seconds.")
     write(s, out)
 
 
@@ -1790,11 +1792,11 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
                 "the SSD load would approach its floor and the crossing would move. Everything else is decided and runs here."), AMBER))
 # 10-21 (the user: "add those experiments into the current slide but just say the results are coming"): the queue, in order.
 # 10-21 10:09: T181's result (results/notes/t181_result_2026-10-21.md), the mean of sessions p9 and q9, seconds; against never-load.
-QUEUE_COMING = (("T189", "the Llama-2 overloaded tie, re-run with a 1 % bar", POS[25], "Sat 10-24"),   # 10-23 19:50: T186 banked (slide 18)
-                ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sat 10-24"),
+# 10-24 00:25 (the user): T189 banked (slide 12); "t191 and t187 are more important than t190 so put them first"; the searching time last
+QUEUE_COMING = (("T191", "the probe priced: Llama-2 with another job on the SSD, re-run", POS[27], "Sat 10-24"),   # 10-22 19:00 (the user): registered
+                ("T187", "the timing choice re-priced at the rate a preload completes", POS[39], "Sat 10-24"),   # 10-23 17:00 (the user: "yeah do it")
                 ("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sat 10-24"),
-                ("T191", "the probe priced: Llama-2 with another job on the SSD, re-run", POS[27], "Sun 10-25"),   # 10-22 19:00 (the user): registered
-                ("T187", "the timing choice re-priced at the rate a preload completes", POS[39], "Sun 10-25"))   # 10-23 17:00 (the user: "yeah do it")
+                ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sun 10-25"))
 
 
 def fig_29(out):
