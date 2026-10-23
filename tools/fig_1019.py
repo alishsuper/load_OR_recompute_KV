@@ -2102,7 +2102,7 @@ def fig_33(out):
         rrect(s, x, L2 + H2 + 18, 11, 11, _blend(c, 0.35), stroke=c, sw=1.2, rx=2)
         fit(s, x + 17, L2 + H2 + 28, txt, 9, right=x + 296, fill=MUTED)
     # what each box is, one line each, as on the 10-09 slide
-    y0 = L2 + H2 + 40
+    y0 = L2 + H2 + 58                                                                              # 10-23: below the legend line
     label(s, 40, y0, "ON THE SCHEDULER'S LANE", MUTED, size=9, right=600)
     para(s, 40, y0 + 18, wrap("arrival: the request reaches the engine; decision 1 reads the expected wait and the workers' record and may start the hit's "
                               "load. waiting queue: waits for GPU memory, seconds under load (slide §1). next in line, GPU prefix match: vLLM's own block "
