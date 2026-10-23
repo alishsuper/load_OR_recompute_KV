@@ -255,7 +255,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d6c3077429"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "62402f2580"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "62402f2580"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1938,7 +1938,8 @@ def fig_32(out):
                         "measured at each decision; SSD load, the coin at 0.5 per hit, the page cache evicted, every load from the drive; "
                         "CPU load, timed per request on CPU-resident twins; GPU hit, the price minus the saving after each request's wait, "
                         "mean [95 %] over two sessions; decision, the round trip and the rule's arithmetic. Floors from the roofline tool "
-                        "with the box's measured ceilings (131,072 B of KV per token, a quarter of Llama-2's).", 12, 1196),
+                        "with the box's measured ceilings (131,072 B of KV per token, a quarter of Llama-2's). Idle's SSD mean sits above its P90: 8 of its "
+                        "168 loads, late in each arm, ran at 62-137 us per token; the other 160 average 32.", 12, 1196),
          size=12, lh=18, right=1240, fill=INK)
     para(s, XT, r + 96, ["The SSD load costs 32-72 us per token against 213-325 to recompute: on Llama-3 loading from the drive is 3 to 7x cheaper at every",
                          "column (on Llama-2 the loaded columns favour recompute: slide §4). Recompute 1.4x its floor at one in flight, 1.7x at B = 4, 2.2x at B = 8;",
