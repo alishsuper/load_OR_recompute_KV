@@ -255,7 +255,7 @@ UPDATED = {1: ("10-23", "5a3d17a00a"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "87a762a57b"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "1fdebf87df"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "50ae2c5680"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2260,12 +2260,12 @@ def _part_visual_3(s, x0, y0):
     # the first row is the timeline every policy shares; the three policies below differ only after arrival (10-23, the user)
     rows = (("the request", ((XL, XA, AMBER, "waiting in the queue: seconds under load (W_q), the same under every policy"),), None),
             ("never-load: recompute after the wait", ((XA, XA + 340, BLUE, "recompute the cached part and prefill the rest"),), XA + 340),
+            ("as shipped: read from admission", ((XA, XA + 240, RED, "the whole read, after the wait"), (XA + 240, XA + 240 + XP, BLUE, "prefill")), XA + 240 + XP),
             ("ours: read from arrival", ((XL, XA, GREEN, "the hit's SSD read, started by decision 1: inside the wait it costs nothing more"),
-                                        (XA, XA + 90, RED, "what is left"), (XA + 90, XA + 90 + XP, BLUE, "prefill")), XA + 90 + XP),
-            ("as shipped: read from admission", ((XA, XA + 240, RED, "the whole read, after the wait"), (XA + 240, XA + 240 + XP, BLUE, "prefill")), XA + 240 + XP))
+                                        (XA, XA + 90, RED, "what is left"), (XA + 90, XA + 90 + XP, BLUE, "prefill")), XA + 90 + XP))   # 10-23 (the user): ours last
     for k, (name, bars_, xf) in enumerate(rows):
         y = y0 + 14 + k * 28
-        fit(s, x0, y + 14, name, 10, right=XL - 8, fill=INK, weight="bold" if k == 2 else None)
+        fit(s, x0, y + 14, name, 10, right=XL - 8, fill=INK, weight="bold" if k == 3 else None)
         for a, b, c, txt in bars_:
             rrect(s, a, y, b - a, 20, _blend(c, 0.18), stroke=c, sw=1.2, rx=4)
             fit(s, (a + b) / 2, y + 14, txt, 9, left=a + 3, right=b - 3, anchor="middle", fill=INK)
