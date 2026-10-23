@@ -76,9 +76,9 @@ class TheLauncher(unittest.TestCase):
         t = _read("scripts/gated_t191_launch.sh")
         self.assertIn('for SESSION in "llama w0 forward" "llama x0 reverse"; do', t)
         self.assertIn("for A in lm_w0ln_s8b4 lm_w0lz_s8b4 lm_x0ln_s8b4 lm_x0lz_s8b4; do", t)
-        for s in ("w0", "x0"):
-            for k in "nz":
-                self.assertFalse(os.path.exists(os.path.join(REPO, f"results/prefetch_ceiling/lm_{s}l{k}_s8b4.json")), (s, k))
+        self.assertNotIn('"llama g0', t); self.assertNotIn('"llama h0', t); self.assertNotIn("lm_g0ln_s8b4", t); self.assertNotIn("lm_h0ln_s8b4", t)   # T186's names, not run
+        # 10-24 06:13: the former "no such arm file yet" check refused T187's gate once T191 had banked lm_w0*/lm_x0* itself; a task's
+        # test must survive the runs around it, so the check is on the launcher's text alone.
 
 
 class TheReader(unittest.TestCase):
