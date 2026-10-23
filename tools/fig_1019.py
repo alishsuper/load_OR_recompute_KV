@@ -255,7 +255,7 @@ UPDATED = {1: ("10-23", "5a3d17a00a"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "87a762a57b"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "8398e35b6e"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "ec8d07a805"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2260,13 +2260,14 @@ def _part_visual_3(s, x0, y0):
     for a, b in ((110, 126), (470, 486), (596, 612)):
         arrow_h(s, x0 + a + 1, x0 + b - 1, y0 + 18, INK, width=1.6, size=5)
     # 10-23 (the user): the hit's read on its own row under the request's, split at admission
-    fit(s, x0 + 730, y0 + 23, "the request", 10, right=x0 + 860, fill=MUTED)
+    fit(s, x0 + 890, y0 + 23, "the request", 10, right=x0 + 1000, fill=MUTED)
     s.line(x0 + 478, y0 + 36, x0 + 478, y0 + 90, BLUE, 1.2)                                     # admission, down through the read's row
     rrect(s, x0 + 110, y0 + 48, 368, 22, _blend(GREEN, 0.18), stroke=GREEN, sw=1.2, rx=5)
     fit(s, x0 + 294, y0 + 63, "the hit's SSD read, started at arrival by decision 1", 10, left=x0 + 114, right=x0 + 474, anchor="middle", fill=INK)
     rrect(s, x0 + 478, y0 + 48, 90, 22, _blend(RED, 0.18), stroke=RED, sw=1.2, rx=5)
     fit(s, x0 + 523, y0 + 63, "what is left", 9, left=x0 + 480, right=x0 + 566, anchor="middle", fill=INK)
-    fit(s, x0 + 730, y0 + 63, "the hit's read", 10, right=x0 + 860, fill=MUTED)
+    fit(s, x0 + 574, y0 + 63, "LMCache as shipped would start the read here", 10, right=x0 + 880, fill=RED)   # 10-23 (the user): the contrast, named
+    fit(s, x0 + 890, y0 + 63, "the hit's read", 10, right=x0 + 1000, fill=MUTED)
     fit(s, x0 + 110, y0 + 85, "done inside the wait: costs the request nothing more", 10, right=x0 + 474, fill=GREEN)
     fit(s, x0 + 482, y0 + 85, "after admission: decision 2 loads it or recomputes it", 10, right=x0 + 760, fill=RED)
     label(s, x0, y0 + 104, "WHAT DECIDES HOW MUCH OF THE LOAD THE WAIT HIDES (SCHEMATIC)", MUTED, size=9, right=x0 + 760)
