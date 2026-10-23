@@ -254,7 +254,7 @@ UPDATED = {1: ("10-23", "5feecb7cf3"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "b6f5b8907d"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "9ce2f8b8c2"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "378a8e3005"), 34: ("10-23", "42ece98421"), 35: ("10-23", "8e564385ed"), 36: ("10-23", "dd8b5673db"), 37: ("10-23", "b506a622ec"), 38: ("10-23", "5e51a708d6"), 39: ("10-23", "0079cbdd6c"), 40: ("10-23", "cf860c17ae"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "28a30c4286"), 46: ("10-23", "47615005ae")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "378a8e3005"), 34: ("10-23", "42ece98421"), 35: ("10-23", "8e564385ed"), 36: ("10-23", "dd8b5673db"), 37: ("10-23", "b506a622ec"), 38: ("10-23", "5e51a708d6"), 39: ("10-23", "0079cbdd6c"), 40: ("10-23", "df405e4df5"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "28a30c4286"), 46: ("10-23", "47615005ae")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2366,9 +2366,11 @@ PROBLEMS = (("The choice is fixed in advance",
              "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Yet whether a load pays depends on the "
              "drive's rate and the GPU's price at that moment, so any fixed answer is wrong whenever the state is on the other side.", RED),
             ("The state changes under the policy",
-             "A drive's rate moves in minutes: another job writing to the same SSD slows every load behind its writes and can flip which fixed policy "
-             "is better, and the policy set for the quiet drive then pays the slow load on every hit. A policy fixed per model, per installation or "
-             "from offline estimates cannot follow it; nothing in the deployed systems re-reads the drive as it changes.", AMBER),
+             "The right answer is not fixed in time. An SSD's read rate drops when another job writes to it or when many loads queue on it; the "
+             "GPU's recompute price rises with the batch it is serving. Each of these moves within minutes. A policy chosen for a quiet drive keeps "
+             "loading after loads have become slower than recomputing; a policy chosen for a busy drive keeps recomputing after the drive is quiet "
+             "again. Today's systems set the policy once, per model or per installation, or from estimates fitted offline, and never re-read the "
+             "drive while they run.", AMBER),
             ("The wait is unused, or ruled by a timeout",
              "Under load a request waits seconds before admission, time in which its hit could be loaded. LMCache and Mooncake leave it unused. SGLang "
              "HiCache starts the prefetch but stops it by a fixed timeout (its default) or at admission (best_effort), without reading the drive; PEEK "
