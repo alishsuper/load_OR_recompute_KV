@@ -99,8 +99,7 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           34: ("34_the_two_decisions_in_words", "the two decisions, in words"),
           35: ("35_what_is_new", "what is new, and where it is tested"),
           36: ("36_part_1", "part 1 of what is new"),
-          37: ("37_part_2", "part 2 of what is new"),
-          38: ("38_part_3", "part 3 of what is new"),
+          38: ("38_part_2", "part 2 of what is new"),                                  # 10-23: was part 3; 37 (part 2) retired
           39: ("39_the_wait_used", "the wait, used by the rule"),
           40: ("40_the_problem", "the problem"),
           41: ("41_the_words_request", "the words, first"),
@@ -220,7 +219,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "33_the_two_decisions": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "34_the_two_decisions_in_words": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "35_what_is_new": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
-           "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "37_part_2": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R], "38_part_3": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
+           "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
            "39_the_wait_used": [T185REG, T186REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
@@ -231,7 +230,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24, 45]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -245,17 +244,17 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-23", "5feecb7cf3"), 2: ("10-21", "5107901d12"), 3: ("10-22", "bd58ae17dd"), 4: ("10-22", "800df6e2e3"),
-           5: ("10-22", "3da52a5b97"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", "41300c0922"), 4: ("10-22", "800df6e2e3"),
+           5: ("10-23", "14f2728ca9"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
-           12: ("10-23", "7d0834a01c"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+           12: ("10-23", "9b5d1158f6"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
+           21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
-           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "b6f5b8907d"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "9ce2f8b8c2"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "378a8e3005"), 34: ("10-23", "42ece98421"), 35: ("10-23", "8e564385ed"), 36: ("10-23", "dd8b5673db"), 37: ("10-23", "b506a622ec"), 38: ("10-23", "5e51a708d6"), 39: ("10-23", "0079cbdd6c"), 40: ("10-23", "df405e4df5"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "28a30c4286"), 46: ("10-23", "47615005ae")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d1b99c1286"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "76b8bf4d79"), 34: ("10-23", "1137d07190"), 35: ("10-23", "b3fb3a1a65"), 36: ("10-23", "7290b1d0ec"), 38: ("10-23", "20b93d1d67"), 39: ("10-23", "150af83e33"), 40: ("10-23", "6fea2fb515"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -2135,15 +2134,13 @@ def fig_34(out):
 
 # ====================================================================== 35: what is new, and the experiment that shows it (10-21, the user)
 # "we need a slide that list our technical novelty and we should show experiments that they work" -> three parts, prose, no table.
-NEW_PARTS = (("The rule reads the state at the hit and decides per hit: no fixed threshold, no model name.",
+NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it follows the state when it changes.",
               "It measures the drive's rate from the loads that just finished and the recompute price from the batch, prices the three cuts and takes "
               "the cheaper path; the model is not an input, it enters only through the bytes its KV puts on the drive, so the same two GPUs can load "
-              "for one model and recompute for another. Tested against LMCache's two fixed policies on three models (slides §31, §25), with the "
-              "decision's own cost counted (slide §2).", BLUE),
-             ("When the state changes under the rule, the rule follows.",
-              "A drive's rate moves when another job writes to it. The rule re-reads the rate from the loads that just finished, so when the better "
-              "fixed policy flips, the rule's choice flips with it; what it pays for this is the probes that keep its reading current where no loads "
-              "run. Tested with another job writing to the SSD on three models (slide §27).", GREEN),
+              "for one model and recompute for another. Because the rate is re-read at every hit, a change in the drive, another job writing to it, "
+              "moves the choice with it, at the price of the probes that keep the reading current where no loads run. Tested across states, three "
+              "models at four loads against LMCache's two fixed policies (slides §31, §25) with the decision's cost counted (slide §2), and through "
+              "a change, another job writing to the SSD (slide §27).", BLUE),
              ("The wait before admission is a window, and the rule uses it only where loading pays.",
               "A read started at arrival is finished, or part-finished, by admission; only what sticks out past the wait stays on the path. How much "
               "the wait hides depends on the model's bytes per token and the drive's load, so the rule starts the read only where the measured wait "
@@ -2152,10 +2149,10 @@ NEW_PARTS = (("The rule reads the state at the hit and decides per hit: no fixed
 
 
 def fig_35(out):
-    s = Svg("Slide §35: what is new -- one rule in three parts, stated as theory with the slides that test it (no result before its slide; the user, "
+    s = Svg("Slide §35: what is new -- one rule in two parts (10-23: parts 1 and 2 merged), stated as theory with the slides that test it (no result before its slide; the user, "
             "10-23); the experiments behind each: the rule reads the state at the hit (T167 / T177 / T183, T175, the decision "
             "cost); it follows a changing state (T168 / T178); it uses the wait only where loading pays (T165 / T169 / T179, T181, T185 / T186)")
-    shead(s, 35, "What is new: one rule, in three parts",
+    shead(s, 35, "What is new: one rule, in two parts",
           "Under each part: what the rule does and why, and the slides that test it. The results come with those slides, not before.")
     y = 118
     for k, (claim, evidence, c) in enumerate(NEW_PARTS):
@@ -2170,12 +2167,10 @@ def fig_35(out):
 
 
 # ====================================================================== 36-38: one slide per part of what is new, before its experiments (10-21, the user)
-PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2]), 37: (1, [27]), 38: (2, [1, 26, 39, 28])}
-PART_TITLES = ("Part 1: the rule reads the state at the hit and decides per hit",
-               "Part 2: when the state changes under the rule, the rule follows",
-               "Part 3: the wait is a window; the rule uses it where loading pays")
-PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show the inputs and the result on three models.",
-                  "The same rule on a drive whose state changes: the next slide tests whether it follows the drive on three models, and what its probes cost.",
+PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2, 27]), 38: (1, [1, 26, 39, 28])}          # 10-23 (the user): parts 1 and 2 merged; 37 retired
+PART_TITLES = ("Part 1: the rule reads the state at the hit, decides per hit, and follows it",
+               "Part 2: the wait is a window; the rule uses it where loading pays")
+PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show its inputs, its result on three models, and how it follows a change.",
                   "The wait is a window; the slides that follow measure it on three models and show where it pays.")
 
 
@@ -2204,39 +2199,15 @@ def _part_visual_1(s, x0, y0):
     label(s, x0 + 720, y0 + 6, "THE STATE, AND WHAT THE RULE CHOOSES", MUTED, size=9, right=x0 + 1100)
     for k, (state, what, c, where) in enumerate((("load costs more than recompute", "recompute", BLUE, "a heavy KV per token, or a slow or crowded drive"),
                                                  ("load costs a fraction of recompute", "load", RED, "a light KV per token on a quiet drive"),
-                                                 ("load costs about what recompute costs", "near tie", SLATE, "either path; little is at stake in the choice"))):
-        y = y0 + 26 + k * 44
+                                                 ("load costs about what recompute costs", "near tie", SLATE, "either path; little is at stake in the choice"),
+                                                 ("the drive's rate drops mid-run", "it follows", GREEN, "another job writes; re-read at every hit"))):
+        y = y0 + 26 + k * 40
         rrect(s, x0 + 720, y, 330, 36, _blend(c, 0.08), stroke=c, sw=1.2, rx=6)
         fit(s, x0 + 730, y + 16, state, 11, right=x0 + 975, fill=INK)
         fit(s, x0 + 730, y + 30, where, 9, right=x0 + 975, fill=MUTED)
         fit(s, x0 + 1040, y + 23, what, 11, left=x0 + 978, anchor="end", fill=c, weight="bold")
-    fit(s, x0 + 720, y0 + 196, "The model is never an input:", 10, right=x0 + 1100, fill=MUTED)
-    fit(s, x0 + 720, y0 + 210, "only the bytes its KV puts on the drive reach the rule.", 10, right=x0 + 1100, fill=MUTED)
-    fit(s, x0 + 720, y0 + 224, _resolve("Which model lands where is measured on slides §4 to §31."), 10, right=x0 + 1100, fill=MUTED)
-
-
-def _part_visual_2(s, x0, y0):
-    """Two phases of the drive; under each, the three policies: which is better, and the rule follows."""
-    from fig_0903 import arrow_h
-    phases = (("THE DRIVE QUIET", "its loads run at the drive's own rate", GREEN, 0), ("ANOTHER JOB WRITES TO THE SAME SSD", "every load now waits behind the writes", RED, 1))
-    for name, sub, c, k in phases:
-        x = x0 + k * 500
-        rrect(s, x, y0, 470, 44, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
-        fit(s, x + 235, y0 + 19, name, 11, left=x + 6, right=x + 464, anchor="middle", fill=INK, weight="bold")
-        fit(s, x + 235, y0 + 36, sub, 10, left=x + 6, right=x + 464, anchor="middle", fill=MUTED)
-    arrow_h(s, x0 + 472, x0 + 498, y0 + 22, INK, width=2, size=7)
-    fit(s, x0 + 485, y0 + 60, "time", 9, left=x0 + 440, right=x0 + 530, anchor="middle", fill=MUTED)
-    rows = (("never-load", ("worse", "the better fixed policy"), (RED, GREEN)), ("LMCache as shipped", ("the better fixed policy", "worse"), (GREEN, RED)),
-            ("the rule (ours)", ("ties the better", "beats both"), (GREEN, GREEN)))
-    for i, (name, words, cols) in enumerate(rows):
-        y = y0 + 74 + i * 40
-        fit(s, x0, y + 20, name, 12, right=x0 + 200, fill=INK, weight="bold" if name.endswith("(ours)") else "normal")
-        for k in range(2):
-            x = x0 + 220 + k * 500
-            rrect(s, x, y, 250, 30, _blend(cols[k], 0.10), stroke=cols[k], sw=1.2, rx=6)
-            fit(s, x + 125, y + 20, words[k], 11, left=x + 6, right=x + 244, anchor="middle", fill=cols[k], weight="bold")
-    fit(s, x0, y0 + 212, _resolve("The better fixed policy flips with the drive; a rule that re-reads the drive should land on the better side both times. "
-                                  "Slide §27 measures whether it does."), 11, right=x0 + 1000, fill=MUTED)
+    fit(s, x0 + 720, y0 + 200, "The model is never an input: only its KV bytes reach the rule.", 10, right=x0 + 1100, fill=MUTED)
+    fit(s, x0 + 720, y0 + 214, _resolve("Which model lands where: slides §4 to §31; the change: slide §27."), 10, right=x0 + 1100, fill=MUTED)
 
 
 def _part_visual_3(s, x0, y0):
@@ -2267,15 +2238,15 @@ def _part_visual_3(s, x0, y0):
                                   "wait and drive (slides §26 and §39)."), 11, right=x0 + 1000, fill=MUTED)
 
 
-PART_VISUALS = (_part_visual_1, _part_visual_2, _part_visual_3)
+PART_VISUALS = (_part_visual_1, _part_visual_3)
 
 
 def _fig_part(n, out):
     k, ids = PART_FOLLOWS[n]
     claim, evidence, c = NEW_PARTS[k]
-    s = Svg(f"Slide §{n}: part {k + 1} of 3 of what is new (slide §35): the claim, its evidence, a small flow of the idea, and the experiment "
+    s = Svg(f"Slide §{n}: part {k + 1} of 2 of what is new (slide §35): the claim, its evidence, a small flow of the idea, and the experiment "
             "slides that follow it; the experiment slides are unchanged")
-    shead(s, n, PART_TITLES[k], f"Part {k + 1} of 3 of what is new (slide §35). The slides that follow are its experiments.")
+    shead(s, n, PART_TITLES[k], f"Part {k + 1} of 2 of what is new (slide §35). The slides that follow are its experiments.")
     ev = wrap(_resolve(evidence), 13, 1140)
     h = 62 + 21 * len(ev)
     card(s, 40, 112, 1200, h, c, tint=0.05)
@@ -2300,10 +2271,6 @@ def _fig_part(n, out):
 
 def fig_36(out):
     _fig_part(36, out)
-
-
-def fig_37(out):
-    _fig_part(37, out)
 
 
 def fig_38(out):
@@ -2359,18 +2326,15 @@ def fig_39(out):
 
 
 # ====================================================================== 40: the problem with current systems (10-22, the user)
-PROBLEMS = (("The choice is fixed in advance",
+PROBLEMS = (("The answer is fixed in advance, but the state it depends on moves",
              "LMCache as shipped loads every hit. Its own paper says the loading delay \"may even surpass the prefill delay\" and that loading "
              "\"should be adaptive\"; it measures the crossover (at 32 Gbps loading pays only above 256K tokens of context) and ships one static knob, a "
              "token count, no adaptive rule. Mooncake (FAST'25) prices load-or-recompute from estimates fitted offline, over DRAM, not from the drive at "
-             "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Yet whether a load pays depends on the "
-             "drive's rate and the GPU's price at that moment, so any fixed answer is wrong whenever the state is on the other side.", RED),
-            ("The state changes under the policy",
-             "The right answer is not fixed in time. An SSD's read rate drops when another job writes to it or when many loads queue on it; the "
-             "GPU's recompute price rises with the batch it is serving. Each of these moves within minutes. A policy chosen for a quiet drive keeps "
-             "loading after loads have become slower than recomputing; a policy chosen for a busy drive keeps recomputing after the drive is quiet "
-             "again. Today's systems set the policy once, per model or per installation, or from estimates fitted offline, and never re-read the "
-             "drive while they run.", AMBER),
+             "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Yet the right answer is not fixed in time: "
+             "an SSD's read rate drops when another job writes to it or when many loads queue on it, and the GPU's recompute price rises with the batch "
+             "it is serving, each within minutes. A policy chosen for a quiet drive keeps loading after loads have become slower than recomputing; one "
+             "chosen for a busy drive keeps recomputing after the drive is quiet again. Today's systems set the policy once, per model or per "
+             "installation, or from estimates fitted offline, and never re-read the drive while they run.", RED),
             ("The wait is unused, or ruled by a timeout",
              "Under load a request waits seconds before admission, time in which its hit could be loaded. LMCache and Mooncake leave it unused. SGLang "
              "HiCache starts the prefetch but stops it by a fixed timeout (its default) or at admission (best_effort), without reading the drive; PEEK "
@@ -2387,15 +2351,15 @@ def fig_40(out):
     shead(s, 40, "The problem: load or recompute a cached hit? Today's systems fix the answer",
           "When is it faster to recompute a cached prefix than to load it? Should one be loaded while its request waits? Today's systems fix both answers.")
     for k, (name, text, c) in enumerate(PROBLEMS):
-        x0 = 40 + k * 404
-        card(s, x0, 112, 392, 356, c, tint=0.06)
-        fit(s, x0 + 18, 138, f"{k + 1}.  " + name, 13, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, 162, wrap(_resolve(text), 11, 360), size=11, lh=16, right=x0 + 384)
+        x0 = 40 + k * 608                                                              # 10-23 (the user): two problems, one per question
+        card(s, x0, 112, 592, 356, c, tint=0.06)
+        fit(s, x0 + 18, 138, f"{k + 1}.  " + name, 13, right=x0 + 580, fill=INK, weight="bold")
+        para(s, x0 + 18, 162, wrap(_resolve(text), 11, 560), size=11, lh=16, right=x0 + 584)
     rrect(s, 40, 486, 1200, 100, _blend(GREEN, 0.08), stroke=GREEN, sw=1.5, rx=8)
     fit(s, 58, 512, "WHAT IS MISSING, AND WHAT THE NEXT SLIDES ADD", 12, right=1222, fill=INK, weight="bold")
     para(s, 58, 536, wrap(_resolve("One rule that reads the drive's rate and the batch's price at the hit, in-run, decides per hit with no fixed threshold and no "
                                    "model name, follows the drive when it changes, and uses the wait before admission only where the measured state says it pays. "
-                                   "Slide §35 names the three parts; slide §33 shows where and when the rule decides; slide §12 the model."), 12, 1160),
+                                   "Slide §35 names the two parts; slide §33 shows where and when the rule decides; slide §12 the model."), 12, 1160),
          size=12, lh=18, right=1222)
     takeaway(s, "Today's systems fix the answer; the answer depends on a state that moves. The next slide is the rule that reads it.")
     write(s, out)
@@ -2792,7 +2756,7 @@ FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (S
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45), (SLIDES[46][0] + ".svg", fig_46)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45), (SLIDES[46][0] + ".svg", fig_46)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
