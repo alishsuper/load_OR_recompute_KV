@@ -96,29 +96,28 @@ class Deck(unittest.TestCase):
                     self.assertTrue(bare in sources, f"{stem}: {tok!r} in {text!r} is in none of {f.SOURCES[stem]}")
 
     def test_the_waiting_queue_slide_is_the_notes_reading(self):
-        """results/notes/waiting_time_reading_2026-10-09.md: vLLM's request_queue_time_seconds histogram per banked arm."""
+        """results/notes/waiting_time_reading_2026-10-20.md (its 10-23 addendum): one number per cell, pooled, in ms."""
         flat, note, note3 = self.flat[f.SLIDES[1][0]], _source_text(f.WAIT), _source_text(f.WAIT3)
         self.assertIn("request_queue_time_seconds", note); self.assertIn("request_queue_time_seconds", note3)
-        # 10-20 19:30 (the user: "the table like that for qwen and llama-3"): three model blocks, each value its note's
-        for model, kv, rows in f.WAIT_BLOCKS:
-            self.assertIn(model, flat); self.assertIn(kv, flat)
-            for st_, _sub, mean, _p50, _p90, _ttft, share, longer in rows:
-                self.assertIn(st_, flat); self.assertIn(mean, flat); self.assertIn(share, flat); self.assertIn(longer, flat)
-                src = note if rows is f.WAIT_ROWS else note3
-                for v in (mean, share, longer.rstrip("*")):
-                    self.assertIn(v.replace(",", ""), src.replace(",", ""), (model, st_, v))
-        for model, mxs in f.WAIT_MAX.items():                                    # 10-23 (the user): "mean p90 and max"; the note's addendum
-            for mx in mxs:
-                self.assertIn("max " + mx + " s", flat, (model, mx)); self.assertIn(mx + " s", note3, (model, mx))
-        self.assertIn("so an arm's longest wait is known to its bucket", flat)
-        self.assertIn("busy load", flat); self.assertIn("overloaded", flat); 
-        self.assertIn("A load started at ARRIVAL", flat)
-        self.assertIn("preloads shorten the waits, and many preloads share the drive", flat)   # 10-21 (the user): the plain wording
+        # 10-23 (the user: "mean p90 and max, that's all ... one more separate table ... don't include any range"): two tables,
+        # every cell's three numbers on the slide and in the note's addendum; no range anywhere in a cell
+        for model, kv, narms in f.WAIT_MODELS:
+            self.assertIn(model, flat); self.assertIn(kv, flat); self.assertIn(narms, flat)
+            for data in (f.WAIT_MS, f.TTFT_MS):
+                for mean, p90, mx in data[model]:
+                    self.assertIn(mean + " / " + p90, flat, (model, mean)); self.assertIn("max " + mx, flat, (model, mx))
+                    for v in (mean, p90, mx):
+                        self.assertIn(v.replace(",", ""), note3, (model, v)); self.assertNotRegex(v, r"\d-\d")
+        for v in ("73 %", "96 %", "79 %", "97 %", "78 %"):
+            self.assertIn(v, note3, v)
+        self.assertIn("the upper edge of the highest non-empty bucket", flat)
+        self.assertIn("busy load", flat); self.assertIn("overloaded", flat)
+        self.assertIn("A load started at arrival", flat)
+        self.assertIn("Measure, not guess, at both", flat)
         self.assertIn("Two decision points: at arrival, then at admission", flat)         # 10-21 (the user): "two decision points now, right?"
         for name, _t, _c in f.WAIT_NEXT:                                          # 10-21: the direction, three cards
             self.assertIn(name, flat, name)
-        self.assertIn("What the wait can buy, on the data so far", flat); self.assertNotIn("484-518", flat)      # 10-23: slide 18's numbers wait for slide 18
-        self.assertIn("vLLM's histogram, every banked arm", flat)   # 10-23 (the user): the table laid out like slides 8-10
+        self.assertIn("Two tables in milliseconds per request, one number per cell", flat); self.assertNotIn("484-518", flat)   # 10-23 (the user): two tables, one number per cell; slide 18's numbers wait for slide 18
 
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
         """Prof. Du, 10-09: "how to count the searching time". The answer: per request, at admission, the lookup round trip

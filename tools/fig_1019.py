@@ -246,7 +246,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-23", "b36ab92b06"), 2: ("10-23", "2d781779df"), 3: ("10-23", "41300c0922"), 4: ("10-23", "136b3130e0"),
+UPDATED = {1: ("10-23", "408715bb22"), 2: ("10-23", "2d781779df"), 3: ("10-23", "41300c0922"), 4: ("10-23", "136b3130e0"),
            5: ("10-23", "3c0a38befc"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
            12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
@@ -336,76 +336,69 @@ def wrap(text, size, width, bold=False):
 
 
 # ====================================================================== 1: the waiting queue
-# results/notes/waiting_time_reading_2026-10-09.md: vLLM's request_queue_time_seconds histogram per banked arm.
-WAIT_ROWS = (("idle", "one in flight, 15 s apart", "0.00", "< 0.3", "< 0.3", "1.78", "0 %", "0 %"),
-             ("light", "one in flight, 8 s apart", "0.00", "< 0.3", "< 0.3", "0.87-1.68", "0 %", "0 %"),
-             ("busy load", "up to 8 offered", "4.66-5.14", "6.14-6.64", "9.23-9.38", "6.99-7.81", "65-67 %", "67-75 %"),
-             ("overloaded", "up to 32 offered", "39.8-40.4", "43.3-43.8", "49.9-53.6", "42.3-43.0", "94 %", "95.5-95.9 %"))
-# 10-20 19:30 (results/notes/waiting_time_reading_2026-10-20.md): the same reading on Qwen2.5 (the hit's load below the first edge:
-# the last column is the share waiting longer than 0.3 s) and Llama-3, the banked arms since the copy fix, co-tenant arms excluded.
-WAIT_Q_ROWS = (("idle", "one in flight, 15 s apart", "0.00", "< 0.3", "< 0.3", "1.28-1.30", "0 %", "0 %"),
-               ("light", "one in flight, 8 s apart", "0.00", "< 0.3", "< 0.3", "1.29-1.30", "0 %", "0 %"),
-               ("busy load", "up to 8 offered", "2.35-4.47", "2.35-6.42", "4.82-9.30", "3.70-6.74", "63-67 %", "77-80 %*"),
-               ("overloaded", "up to 32 offered", "27.7-28.1", "31.1-32.1", "39.1-39.3", "29.7-30.0", "93.5-93.6 %", "97.0-97.1 %*"))
-WAIT_L3_ROWS = (("idle", "one in flight, 15 s apart", "0.00", "< 0.3", "< 0.3", "1.37-1.43", "0 %", "0 %"),
-                ("light", "one in flight, 8 s apart", "0.00", "< 0.3", "< 0.3", "1.37-1.43", "0 %", "0 %"),
-                ("busy load", "up to 8 offered", "2.78-4.75", "3.08-6.53", "5.00-9.32", "4.60-7.29", "60-65 %", "77.7-81.1 %"),
-                ("overloaded", "up to 32 offered", "23.5-37.6", "24.3-42.8", "36.0-48.6", "25.3-40.2", "92.6-93.6 %", "96.6-97.5 %"))
-# 10-21 (the user: "slide 7 should talk about the future direction based on this data? how can we use waiting queue?")
-WAIT_NEXT = (("Preload in the wait, where loading pays", "Qwen2.5 and Llama-3 load faster than they recompute (slide §31). A load started at ARRIVAL "
-              "can be finished before admission, and the TTFT then drops by the part of the load the wait hid. How often it finishes, and what it "
-              "saves per model, is the next slide (slide §26). Next: the rule starts the load at arrival for the hits whose wait exceeds their load.", GREEN),
+# results/notes/waiting_time_reading_2026-10-09.md and _2026-10-20.md: vLLM's request_queue_time_seconds histogram per banked arm;
+# 10-23 23:10 (the user: "the number in the cell must be mean p90 and max ... don't include any range"; the 10-20 note's second
+# addendum): one number per cell, milliseconds, pooled over every banked arm at the state. The wait from vLLM's histogram (the
+# mean exact, P90 interpolated, max the top bucket's upper edge); the TTFT from the client's per-request records (exact).
+WAIT_MODELS = (("Llama-2-7B", "512 KB per token", "2 / 6 / 10 / 8 arms"), ("Qwen2.5-7B", "57 KB per token", "2 / 2 / 8 / 2 arms"), ("Llama-3-8B", "128 KB per token", "2 / 2 / 8 / 8 arms"))
+WAIT_MS = {"Llama-2-7B": (("0.02", "< 300", "< 300"), ("0.02", "< 300", "< 300"), ("5,050", "9,338", "< 20,000"), ("39,996", "51,516", "< 60,000")),
+           "Qwen2.5-7B": (("0.02", "< 300", "< 300"), ("0.02", "< 300", "< 300"), ("3,175", "8,264", "< 15,000"), ("27,894", "39,160", "< 50,000")),
+           "Llama-3-8B": (("0.02", "< 300", "< 300"), ("0.02", "< 300", "< 300"), ("3,548", "8,513", "< 15,000"), ("28,847", "45,675", "< 60,000"))}
+TTFT_MS = {"Llama-2-7B": (("1,786", "2,154", "3,214"), ("1,296", "1,769", "1,788"), ("7,627", "9,958", "17,988"), ("42,598", "52,826", "61,319")),
+           "Qwen2.5-7B": (("1,295", "1,592", "1,624"), ("1,299", "1,597", "1,628"), ("4,889", "8,364", "12,768"), ("29,824", "41,042", "47,166")),
+           "Llama-3-8B": (("1,410", "1,712", "1,765"), ("1,409", "1,714", "1,769"), ("5,657", "8,985", "13,547"), ("30,958", "48,127", "52,727"))}
+WAIT_OVER = ("Waits longer than the hit's SSD load, busy / overloaded: Llama-2 73 / 96 %, Llama-3 79 / 97 %; Qwen2.5's load (0.07 s) is below "
+             "the histogram's first bucket: 78 / 97 % wait longer than 0.3 s.")
+# 10-21 (the user: "slide 7 should talk about the future direction based on this data? how can we use waiting queue?"); 10-23: three lines each
+WAIT_NEXT = (("Preload in the wait, where loading pays", "A load started at arrival can finish before admission, and the TTFT drops by the part "
+              "of the load the wait hid. How often it finishes, and what it saves per model: slide §26.", GREEN),
              ("Where recomputing pays, the wait buys little", "On Llama-2 a preload is a long read on a drive the waiting requests share: the preloads "
-              "queue behind each other, and one unfinished at admission is still paid for. Reordering admissions by readiness has only the room "
-              "between a ready and an unready request. What the wait hides there, and what a defer realised: slides §26, §28 and §3.", RED),
-             ("Two decision points: at arrival, then at admission", "At arrival the rule decides whether to start the hit's load now; "
-              "it must guess how long this request will wait and whether the drive can finish the load in that time, and both move: preloads "
-              "shorten the waits, and many preloads share the drive (the formula against the measurement: slide §26). At admission "
-              "today's rule prices what is left. So the rule should measure, not guess: the drive's rate and the bytes left, at both points.", BLUE))
-WAIT_BLOCKS = (("Llama-2-7B", "512 KB per token", WAIT_ROWS), ("Qwen2.5-7B", "57 KB per token", WAIT_Q_ROWS), ("Llama-3-8B", "128 KB per token", WAIT_L3_ROWS))
-# 10-23 22:40 (the user: "include three number mean p90 and max"; the note's addendum): the longest wait per state as vLLM's
-# histogram bounds it -- the upper edge of the highest non-empty bucket over the arms read.
-WAIT_MAX = {"Llama-2-7B": ("< 0.3", "< 0.3", "< 20", "< 60"), "Qwen2.5-7B": ("< 0.3", "< 0.3", "< 15", "< 50"), "Llama-3-8B": ("< 0.3", "< 0.3", "< 15", "< 60")}
+              "queue behind each other, and one unfinished at admission is still paid for (slides §26, §28 and §3).", RED),
+             ("Two decision points: at arrival, then at admission", "At arrival the rule decides whether to start the hit's load now, from the expected "
+              "wait and the drive's measured rate; at admission it prices what is left. Measure, not guess, at both.", BLUE))
 
 
 def fig_01(out):
     s = Svg("Slide §1: the waiting queue measured on three models -- the time a request spends in vLLM's waiting queue before admission, "
-            "per state, against the time its hit's SSD load takes; read offline from every banked arm's vLLM histogram")
+            "per state, and its time to first token; one number per cell, pooled over every banked arm at the state")
     shead(s, 1, "Queue wait per request at four loads on three models: under load it is the TTFT",
-          "vLLM's histogram, every banked arm. Cell: the wait's mean / P90, then its max, in s; its share of the TTFT; the waits longer than the hit's load.")
-    # 10-23 (the user: "make slide 16 table like a table from slides 8,9,10"): the models as rows, the load states as columns,
-    # a cell of mean / P90 with the two shares under it, as the five-terms slides lay their terms out.
+          "Two tables in milliseconds per request, one number per cell: the wait in vLLM's queue, then the time to first token.")
+    # 10-23 (the user: "make slide 16 table like a table from slides 8,9,10", then "mean p90 and max, that's all ... one more separate
+    # table ... no range"): the models as rows, the load states as columns, a cell of mean / P90 with the max under it, twice.
     XT, XS, CW = 40, 230, 252
     xs = [XS + k * CW for k in range(4)]
-    y = 128
-    for x, (name, sub_) in zip(xs, STATES_04[:4]):
-        fit(s, x, y + 4, name, 13, right=x + CW - 8, fill=INK, weight="bold")
-        fit(s, x, y + 22, sub_, 10, right=x + CW - 6, fill=MUTED)
-    s.line(XT, y + 34, xs[-1] + CW - 10, y + 34, GRID, 1)
-    r = y + 62
-    for model, kv, rows in WAIT_BLOCKS:
-        arms = {"Llama-2-7B": "14 busy / 8 overloaded arms", "Qwen2.5-7B": "8 / 2 arms", "Llama-3-8B": "8 / 8 arms"}[model]
-        fit(s, XT, r, model, 14, right=XS - 8, fill=INK, weight="bold")
-        fit(s, XT, r + 18, kv, 11, right=XS - 8, fill=MUTED)
-        fit(s, XT, r + 34, arms, 10, right=XS - 8, fill=MUTED)
-        for x, mx, (st_, _sub, mean, _p50, p90, ttft, share, above) in zip(xs, WAIT_MAX[model], rows):
-            fit(s, x, r, mean + " / " + p90, 14, right=x + CW - 8, fill=INK, weight="bold")
-            fit(s, x, r + 18, "max " + mx + " s · TTFT mean " + ttft + " s", 10, right=x + CW - 6, fill=MUTED)
-            fit(s, x, r + 34, share + " of the TTFT", 10, right=x + CW - 6, fill=MUTED)
-            fit(s, x, r + 50, above + " wait longer than the load", 10, right=x + CW - 6, fill=MUTED)
-        r += 92
-    s.line(XT, r - 30, xs[-1] + CW - 10, r - 30, GRID, 1)
-    col_lines(s, [XT] + xs, 120, r - 30)
-    fit(s, 40, r - 10, _resolve("Verdicts: none registered on this table, a reading of vLLM's histograms; the bars on what the wait hides are on slide §26. The load states are slide §43's; idle and light: one in flight, no wait."), 10, right=1240, fill=MUTED)   # 10-23 (the user): a verdict on every row
-    fit(s, 40, r + 4, "max: vLLM reports the waits as a histogram, so an arm's longest wait is known to its bucket; the cell is that bucket's upper edge over the arms at the state. P90: interpolated inside its bucket.", 10, right=1240, fill=MUTED)
-    fit(s, 40, r + 18, "Longer than the load: each request's wait against its hit's SSD load at that state: Llama-2 2.14 s (light), 4.36 s (busy), 4.44 s (overloaded); Llama-3 0.22 / 0.45 / 0.41 s; Qwen2.5 0.07 s.", 10, right=1240, fill=MUTED)
-    fit(s, 40, r + 32, "* Qwen2.5's load (0.07 s) is shorter than the histogram's first bucket (0.3 s), so its cells show the share of requests waiting longer than 0.3 s.", 10, right=1240, fill=MUTED)
-    fit(s, 40, r + 56, "What the wait can buy, on the data so far:", 12, right=1240, fill=INK, weight="bold")   # 10-21 (the user): the direction
+
+    def table(y, name, data, arms):
+        label(s, XT, y, name, MUTED, size=9, right=1240)
+        for x, (nm, sub_) in zip(xs, STATES_04[:4]):
+            fit(s, x, y + 22, nm, 13, right=x + CW - 8, fill=INK, weight="bold")
+            fit(s, x, y + 37, sub_, 10, right=x + CW - 6, fill=MUTED)
+        fit(s, XT, y + 37, "cell: mean / P90, then the max", 10, right=XS - 8, fill=MUTED)
+        s.line(XT, y + 46, xs[-1] + CW - 10, y + 46, GRID, 1)
+        r = y + 70
+        for model, kv, narms in WAIT_MODELS:
+            fit(s, XT, r, model, 14, right=XS - 8, fill=INK, weight="bold")
+            fit(s, XT, r + 15, kv, 10, right=XS - 8, fill=MUTED)
+            if arms:
+                fit(s, XT, r + 28, narms, 10, right=XS - 8, fill=MUTED)
+            for x, (mean, p90, mx) in zip(xs, data[model]):
+                fit(s, x, r, mean + " / " + p90, 14, right=x + CW - 8, fill=INK, weight="bold")
+                fit(s, x, r + 16, "max " + mx, 11, right=x + CW - 6, fill=MUTED)
+            r += 50
+        s.line(XT, r - 20, xs[-1] + CW - 10, r - 20, GRID, 1)
+        col_lines(s, [XT] + xs, y + 12, r - 20)
+        return r - 14
+
+    y = table(104, "THE WAIT IN THE QUEUE, PER REQUEST, MS  (ARRIVAL TO ADMISSION; VLLM'S HISTOGRAM)", WAIT_MS, True)
+    y = table(y + 8, "THE TIME TO FIRST TOKEN, PER REQUEST, MS  (THE CLIENT'S RECORDS, THE SAME ARMS)", TTFT_MS, False)
+    fit(s, 40, y + 14, _resolve("Verdicts: none registered on this slide, a reading pooled over every banked arm at the state (the arms per cell: the note); the bars on what the wait hides are on slide §26. The load states are slide §43's."), 10, right=1240, fill=MUTED)   # 10-23 (the user): a verdict on every row
+    fit(s, 40, y + 28, "Wait P90: interpolated inside vLLM's histogram bucket; wait max: the upper edge of the highest non-empty bucket (vLLM reports a histogram, not each wait). TTFT: every request's own record, exact.", 10, right=1240, fill=MUTED)
+    fit(s, 40, y + 42, WAIT_OVER, 10, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(WAIT_NEXT):
         x0 = 40 + k * 404
-        card(s, x0, r + 66, 392, 126, c, tint=0.06)
-        fit(s, x0 + 18, r + 86, name, 12, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, r + 103, wrap(_resolve(text), 10, 360), size=10, lh=13, right=x0 + 384)
+        card(s, x0, y + 56, 392, 72, c, tint=0.06)
+        fit(s, x0 + 18, y + 74, name, 11, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, y + 89, wrap(_resolve(text), 10, 360), size=10, lh=12.5, right=x0 + 384)
     takeaway(s, "Under load the wait is seconds and fits a hit's load; it pays where loading pays (Qwen2.5, Llama-3), where the rule can start those loads at arrival.")
     write(s, out)
 

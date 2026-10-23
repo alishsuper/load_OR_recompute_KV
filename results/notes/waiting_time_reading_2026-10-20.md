@@ -71,3 +71,33 @@ the arms per state as listed above):
 
 So the worst wait is two to three times the mean at the busy load (a P90 of 5-9 s, a max under 15-20 s) and 1.3-1.5x the mean
 overloaded (a max under 50-60 s against means of 24-40 s): the tail is a burst's last request, not an outlier.
+
+## Addendum 2026-10-23 23:10: one number per cell, in milliseconds (the user: "the number in the cell must be mean p90 and max
+## ... don't include any range")
+
+Pooled over every arm the tables above read at the state (the histograms summed; the arms per cell: Llama-2 2 / 6 / 10 / 8,
+Qwen2.5 2 / 2 / 8 / 2, Llama-3 2 / 2 / 8 / 8 at idle / light / busy / overloaded). The wait: vLLM's `request_queue_time_seconds`
+-- the mean exact, the P90 interpolated inside its bucket, the max the upper edge of the highest non-empty bucket. The TTFT: the
+client's per-request records (`results/.../<arm>.json`, the `ttft` of every request without an error; Llama-3 lacks 4-27 of 8,000
+at a state) -- mean, P90 and max exact. Script: the session's `wait_pooled.py` on `tools/wait_time_reading.py`'s parser.
+
+| model | state | requests | wait mean | wait P90 | wait max | TTFT mean | TTFT P90 | TTFT max | wait > the hit's SSD load | wait > 0.3 s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Llama-2-7B | idle | 800 | 0.02 | < 300 | < 300 | 1,786 | 2,154 | 3,214 | 0 % | 0 % |
+| Llama-2-7B | light | 2,400 | 0.02 | < 300 | < 300 | 1,296 | 1,769 | 1,788 | 0 % | 0 % |
+| Llama-2-7B | busy load | 10,000 | 5,050 | 9,338 | < 20,000 | 7,627 | 9,958 | 17,988 | 73 % | 79 % |
+| Llama-2-7B | overloaded | 8,000 | 39,996 | 51,516 | < 60,000 | 42,598 | 52,826 | 61,319 | 96 % | 97 % |
+| Qwen2.5-7B | idle | 800 | 0.02 | < 300 | < 300 | 1,295 | 1,592 | 1,624 | n/a | 0 % |
+| Qwen2.5-7B | light | 800 | 0.02 | < 300 | < 300 | 1,299 | 1,597 | 1,628 | n/a | 0 % |
+| Qwen2.5-7B | busy load | 8,000 | 3,175 | 8,264 | < 15,000 | 4,889 | 8,364 | 12,768 | n/a | 78 % |
+| Qwen2.5-7B | overloaded | 2,000 | 27,894 | 39,160 | < 50,000 | 29,824 | 41,042 | 47,166 | n/a | 97 % |
+| Llama-3-8B | idle | 800 | 0.02 | < 300 | < 300 | 1,410 | 1,712 | 1,765 | n/a | 0 % |
+| Llama-3-8B | light | 800 | 0.02 | < 300 | < 300 | 1,409 | 1,714 | 1,769 | n/a | 0 % |
+| Llama-3-8B | busy load | 8,000 | 3,548 | 8,513 | < 15,000 | 5,657 | 8,985 | 13,547 | 79 % | 80 % |
+| Llama-3-8B | overloaded | 8,000 | 28,847 | 45,675 | < 60,000 | 30,958 | 48,127 | 52,727 | 97 % | 97 % |
+
+n/a: the hit's SSD load (Qwen2.5 0.07 s; Llama-3 at one in flight 0.22-0.23 s) sits below the histogram's first edge, 0.3 s.
+At one in flight the wait is 0.02 ms a request: the scheduler admits every request in the step it arrives. Under the busy load
+the wait is two thirds of the TTFT on every model (5,050 of 7,627 ms; 3,175 of 4,889; 3,548 of 5,657), overloaded 93-94 %.
+Pooling mixes the policies at a state (the loading arms wait less than never-load's, above), which is why the earlier tables
+carried ranges; the slide carries the pooled number and points here.
