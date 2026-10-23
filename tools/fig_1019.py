@@ -254,7 +254,7 @@ UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "b6f5b8907d"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "42ece98421"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-23", "575f568958"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "28a30c4286"), 46: ("10-23", "17a60958cd")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "42ece98421"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-23", "575f568958"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "28a30c4286"), 46: ("10-23", "47615005ae")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2720,7 +2720,7 @@ def fig_46(out):
             "rate; how long the wait is, measured (none at one in flight; seconds at the busy load, most of the time to first token "
             "when overloaded); and why it is a window: a hit's read started at arrival can finish inside it, so at admission the hit "
             "is in CPU memory -- unless many waiting requests' reads share one drive and slow each other")
-    shead(s, 46, "The words, third: the waiting queue, and why it is a window",
+    shead(s, 46, "The words, third: the waiting queue, and what the rule can do with it",
           "What a request does between arrival and admission, how long that is under load, and what the rule can do with the time.")
     # ---- 1. the queue, as a picture
     label(s, 40, 112, "THE QUEUE: WHERE A REQUEST WAITS WHEN THE GPU'S BATCH IS FULL", MUTED, size=10, right=900); s.line(40, 118, 1240, 118, GRID, 1.2)
@@ -2759,23 +2759,25 @@ def fig_46(out):
         centered(s, 205, y + 19, name, 11, 44, 366, fill=INK, weight="bold")
         fit(s, 386, y + 19, text, 11, right=1240, fill=INK)
     # ---- 3. why it is a window
-    label(s, 40, 412, "WHY THE WAIT IS A WINDOW", MUTED, size=10, right=600); s.line(40, 418, 1240, 418, GRID, 1.2)
-    yw = 440
-    rrect(s, 340, yw, 560, 22, _blend(SLATE, 0.10), stroke=SLATE, sw=1.2, rx=4)
-    fit(s, 348, yw + 15, "the wait: seconds under load", 10, right=890, fill=MUTED)
-    fit(s, 40, yw + 15, "a request's time before admission", 11, right=330, fill=INK, weight="bold")
-    s.line(340, yw - 8, 340, yw + 56, INK, 1.2); fit(s, 346, yw - 12, "arrival", 9, right=420, fill=INK)
-    s.line(900, yw - 8, 900, yw + 56, INK, 1.2); fit(s, 906, yw - 12, "admission", 9, right=1000, fill=INK)
-    s.rect(340, yw + 28, 360, 22, _blend(RED, 0.55))
-    fit(s, 348, yw + 43, "its hit's SSD read, started at arrival", 10, right=696, fill=INK)
-    fit(s, 40, yw + 43, "the read, inside the wait", 11, right=330, fill=INK, weight="bold")
-    fit(s, 716, yw + 43, "done before admission", 10, right=890, fill=GREEN, weight="bold")
-    para(s, 40, 520, wrap(_resolve("The read is hidden inside the wait, so at admission the rule prices a CPU read instead of an SSD read (slide \u00a742). "
-                                   "But many waiting requests share one drive, and their reads slow each other: how much of a load the wait hides depends on the "
-                                   "model's bytes per token and on the drive's load (measured on slide \u00a726)."), 11, 1200), size=11, lh=16, right=1240)
-    para(s, 40, 586, wrap(_resolve("So the rule decides twice: at arrival, whether to start the hit's read, from the expected wait and the drive's measured "
-                                   "rate; at admission, what to do with what is left (slide \u00a733)."), 11, 1200), size=11, lh=16, right=1240)
-    takeaway(s, "Under load a request waits seconds before admission; that wait is a window in which its cached hit can be read, if the drive keeps up.")
+    label(s, 40, 412, "SHOULD A CACHED PREFIX BE LOADED WHILE ITS REQUEST WAITS?", MUTED, size=10, right=900); s.line(40, 418, 1240, 418, GRID, 1.2)
+    cases = (("yes: the read fits the wait", 560, 360, SLATE, GREEN, "done before admission: the hit is in CPU memory"),
+             ("no: the wait is short, or the drive is crowded", 300, 420, SLATE, RED, "not done by admission: it only added load to the drive"))
+    for k, (name, wait_w, read_w, cw, cv, verdict) in enumerate(cases):
+        yw = 440 + k * 64
+        fit(s, 40, yw + 15, name, 11, right=330, fill=INK, weight="bold")
+        rrect(s, 340, yw, wait_w, 20, _blend(cw, 0.10), stroke=cw, sw=1.2, rx=4)
+        fit(s, 348, yw + 14, "the expected wait", 10, right=340 + wait_w - 4, fill=MUTED)
+        s.rect(340, yw + 26, read_w, 20, _blend(cv, 0.45))
+        fit(s, 348, yw + 40, "the hit's SSD read at the drive's measured rate", 10, right=340 + read_w - 2, fill=INK)
+        s.line(340 + wait_w, yw - 6, 340 + wait_w, yw + 52, INK, 1.2)
+        fit(s, 340 + max(wait_w, read_w) + 14, yw + 32, verdict, 10, right=1240, fill=cv, weight="bold")
+    fit(s, 346, 428, "arrival", 9, right=420, fill=INK)
+    para(s, 40, 582, wrap(_resolve("The answer is yes when the expected wait is longer than the read and the drive keeps up, no otherwise: many waiting requests "
+                                   "share one drive, and their reads slow each other, so how much of a load the wait can hide depends on the model's bytes per "
+                                   "token and on the drive's load (measured on slide \u00a726)."), 11, 1200), size=11, lh=16, right=1240)
+    para(s, 40, 632, wrap(_resolve("The rule answers it at arrival, from the expected wait and the drive's measured rate; at admission it decides what to do "
+                                   "with what is left (slide \u00a733)."), 11, 1200), size=11, lh=16, right=1240)
+    takeaway(s, "Under load a request waits seconds before admission; its cached prefix can be read in that time, when the read fits and the drive keeps up.")
     write(s, out)
 
 

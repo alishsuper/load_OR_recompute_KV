@@ -697,11 +697,11 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[46][0]]
         self.assertTrue(f.SLIDES[46][0].startswith("00c_"), f.SLIDES[46][0]); self.assertNotIn("before the results", flat)
         for sv in ("THE WAITING QUEUE, in arrival order", "next in line", "THE GPU: the batch, B = 4", "admission: a slot frees", "the queue's length over its drain rate",
-                   "HOW LONG THE WAIT IS, BY LOAD", "idle and light: no wait", "busy load: seconds", "overloaded: most of the TTFT", "WHY THE WAIT IS A WINDOW",
-                   "its hit's SSD read, started at arrival", "done before admission", "how much of a load the wait hides depends on the", "measured on slide 18",
-                   "measured on slide 17", "slide 0b", "slide 18", "slide 3"):
+                   "HOW LONG THE WAIT IS, BY LOAD", "idle and light: no wait", "busy load: seconds", "overloaded: most of the TTFT", "SHOULD A CACHED PREFIX BE LOADED WHILE ITS REQUEST WAITS?",
+                   "yes: the read fits the wait", "no: the wait is short, or the drive is crowded", "done before admission", "not done by admission", "measured on slide 18",
+                   "measured on slide 17", "slide 18", "slide 3"):
             self.assertIn(sv, flat, sv)
-        self.assertNotIn("?", flat); self.assertNotIn("T1", flat.replace("TTFT", ""))
+        self.assertEqual(flat.count("?"), 1); self.assertNotIn("T1", flat.replace("TTFT", ""))      # the one question mark is the question itself
         for a_result in ("4.66", "39.8", "65-67", "a fifth of a Llama-2"):                                # 10-23 (the user): no experiment results on the preface
             self.assertNotIn(a_result, flat, a_result)
 
