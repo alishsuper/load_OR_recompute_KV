@@ -249,11 +249,11 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 UPDATED = {1: ("10-23", "5a3d17a00a"), 2: ("10-23", "2d781779df"), 3: ("10-23", "41300c0922"), 4: ("10-23", "136b3130e0"),
            5: ("10-23", "3c0a38befc"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
-           12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "b0bacd5ef8"), 14: ("10-12", "cb0e6534aa"),
-           15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-23", "e6809b9417"),
+           12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
+           15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "87a762a57b"),
+           24: ("10-23", "9a81a84a7d"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "87a762a57b"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "8398e35b6e"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
@@ -861,7 +861,7 @@ T150_ROWS = (("h1", "busy", "7,602", "7,543", "8,222", "+620 [+467, +772]", "-59
              ("h1", "overloaded", "42,088", "41,948", "49,459", "+7,379 [+6,702, +8,056]", "-141 [-394, +113]"),
              ("h2", "busy", "7,640", "7,537", "8,304", "+664 [+497, +831]", "-103 [-138, -68]"),
              ("h2", "overloaded", "42,377", "42,265", "49,777", "+7,400 [+6,587, +8,214]", "-130 [-315, +54]"))
-T150_VERDICT = "REFUTES. Busy load: rule + prefetch is +620 and +664 ms slower than never-load (bar \u2212300); the rule alone ties never-load, four of four."
+T150_VERDICT = "REFUTES. Busy load: rule + prefetch is +620 and +664 ms slower than never-load (bar \u2212300), both sessions; the overloaded rows carry no bar."
 T150_CARDS = (("What the prefetch did", "Busy: 230 and 225 GB moved from the SSD into the CPU tier while requests waited (sessions h1, h2); the device read 441 and 444 GB against 1.7 GB in the rule arm beside it; 104 of 402 and 100 of 413 prefetched requests reached admission with the hit CPU-resident (26 %, 24 %), the rest still on disk or evicted. Overloaded: 272 and 295.5 GB moved, 549 and 597 GB read, 229 of 506 and 240 of 528 CPU-resident (45 %)."),
               ("Where the cost lands", "The median barely moves (busy P50 -95 and -278 ms); the tail does (busy P95 +5,024 and +5,605 ms, overloaded +23,834 and +32,865). The wait in line grows, 5.03 to 5.57 s and 5.07 to 5.65 s busy, 39.5 to 46.6 s and 39.8 to 46.8 s overloaded: the prefetch's reads sit in the drive's queue beside everyone's stores, and the hits it makes resident are then loaded, a CPU hop per request that never-load does not pay."),
               ("What it says for the wait", "The lookup fits inside the wait (11 ms against 5 s): the wait the model slide counts on exists. The LOAD inside it is not free: it pays on the drive's queue and on the batch, and both land on everyone. A second pilot would prefetch only when the predicted wait exceeds the transfer time, budget its reads by the drive's queue and promote in admission order. The next two pilots (T152, T154) did; both lost as well."))
@@ -902,12 +902,12 @@ def fig_13(out):
 
 
 # ====================================================================== 14-16: proposition 3 and the closed caveats (10-12)
-P3_ROWS = (("Llama-2-7B", "T151, 3,000 req", "u1", "+2,395 ms", "[-2,151, +2,182]", "+130 ms", "above the null"),
-           ("Llama-2-7B", "T151, 3,000 req", "u2", "+3,092 ms", "[-2,332, +2,116]", "+175 ms", "above the null"),
-           ("Llama-2-7B", "T92, 1,000 req", "y1", "+4,528 ms", "[-3,635, +3,264]", "+260 ms", "above the null"),
-           ("Llama-2-7B", "T92, 1,000 req", "y2", "+2,353 ms", "[-3,790, +3,414]", "+149 ms", "inside the null"),
-           ("Qwen2.5-7B", "T92, 1,000 req", "y1", "-1,946 ms", "[-3,023, +2,806]", "-84 ms", "reported"),
-           ("Qwen2.5-7B", "T92, 1,000 req", "y2", "-2,005 ms", "[-2,840, +2,535]", "-92 ms", "reported"))
+P3_ROWS = (("Llama-2-7B", "T151, 3,000 req", "u1", "+2,395 ms", "[-2,151, +2,182]", "+130 ms", "CONFIRMS, above the null"),      # 10-23 (the user): a verdict on every row
+           ("Llama-2-7B", "T151, 3,000 req", "u2", "+3,092 ms", "[-2,332, +2,116]", "+175 ms", "CONFIRMS, above the null"),
+           ("Llama-2-7B", "T92, 1,000 req", "y1", "+4,528 ms", "[-3,635, +3,264]", "+260 ms", "INCONCLUSIVE, above the null"),
+           ("Llama-2-7B", "T92, 1,000 req", "y2", "+2,353 ms", "[-3,790, +3,414]", "+149 ms", "INCONCLUSIVE, inside the null"),
+           ("Qwen2.5-7B", "T92, 1,000 req", "y1", "-1,946 ms", "[-3,023, +2,806]", "-84 ms", "no bar, measured"),
+           ("Qwen2.5-7B", "T92, 1,000 req", "y2", "-2,005 ms", "[-2,840, +2,535]", "-92 ms", "no bar, measured"))
 
 
 def _table(s, cols, rows, y0, dy, colour_col=None):
@@ -978,6 +978,7 @@ def fig_15(out):
     _table(s, cols, REPLAY_ROWS, 386, 36)
     fit(s, 40, 470, "194 banked arms, lambda_L from each arm's own SSD loads. The largest share in one arm is 9.6 % (66 of 690); every other arm is at or under 3 %.",
         11, right=1240, fill=MUTED)
+    fit(s, 40, 484, "No bar registered: an offline replay of banked decisions, reported, not judged; the pair that would test it is not queued.", 11, right=1240, fill=MUTED)   # 10-23 (the user)
     cards = (("What the model explains", "T92's sign on both models, from the own-cost difference alone: where a load is slower than the recompute it "
               "replaces, the others wait longer (Llama-2); where it is faster, they wait less (Qwen2.5)."),
              ("Why so little flips", "On Llama-2 the rule already recomputes almost every hit (9 SSD loads in 1,000 requests in T150's rule arms), so "
@@ -1041,7 +1042,7 @@ T152_ROWS = (("r1", "busy", "7,695", "7,691", "8,227", "+533 [+358, +707]", "-4 
              ("r1", "overloaded", "42,875", "43,183", "50,509", "+7,634 [+6,884, +8,384]", "+308 [+85, +531]"),
              ("r2", "busy", "7,755", "7,791", "8,457", "+702 [+561, +843]", "+35 [-0, +71]"),
              ("r2", "overloaded", "43,233", "42,907", "53,708", "+10,475 [+9,564, +11,386]", "-326 [-537, -115]"))
-T152_VERDICT = "REFUTES. Busy load: rule + levers is +533 and +702 ms slower than never-load (bar \u2212300); T150's blind prefetch read +620 and +664."
+T152_VERDICT = "REFUTES. Busy load: rule + levers is +533 and +702 ms slower than never-load (bar \u2212300), both sessions; the overloaded rows carry no bar."
 T152_CARDS = (("What the levers did", "The predictor works: busy wait predicted 7.52 s against 7.27 s actual (r1) and 7.92 against 7.55 s (r2), a mean absolute error of 1.88 and 1.78 s. The fit cut little: 65 and 171 hits trimmed, 33 and 62 with nothing that fit, and the arms still promoted 238.2 and 196.8 GB, against T150's 230 and 225 GB. A 5 to 8 s wait carries a whole hit at the drive's read rate."),
               ("Where the cost lands", "The wait in line grows: busy 5.10 to 5.60 s and 5.14 to 5.79 s, overloaded 40.22 to 47.40 s and 40.56 to 50.49 s. The median improves (busy P50 -413 and -211 ms) and the tail pays (P95 +5,358 and +4,894 ms). The rule then loads what the prefetch made resident: 145 and 221 CPU-part decisions against 21 in the rule's own arm."),
               ("What it says", "The wait can be predicted to within about 2 s at the busy load, and the wait can hide a load. Moving the hit inside it still costs more than it saves on this drive, with or without the levers: the cost is the drive's queue and the CPU hop, not late promotions. Pilot 3 (T154) priced the fit at the rate the promotions realize and halved the pinned share; it lost as well."))
@@ -1350,10 +1351,10 @@ def fig_23(out):
 # ====================================================================== 24: LMCache's CPU-tier load returns wrong KV (T161 step a, T162, T163)
 # Values from results/notes/t161a_copy_probe_2026-10-15.md (the copy), results/notes/t162_result_2026-10-15.md (the answer) and
 # docs/notes/t163_fused_copy_fix_2026-10-15.md (our copy); T163's end-to-end row reads "running" until it banks.
-T161A_ROWS = (("split (the old layout)", "13.15-13.28", "10 of 10"),
-              ("fused, as vLLM 0.27.1 serves", "25.79-26.76", "0 of 80"),
-              ("fused, the HND order", "25.67-26.72", "0 of 20"),
-              ("a plain pinned copy (the link)", "13.45-13.47", "--"))
+T161A_ROWS = (("split (the old layout)", "13.15-13.28", "10 of 10: CORRECT"),                   # 10-23 (the user): a verdict on every row
+              ("fused, as vLLM 0.27.1 serves", "25.79-26.76", "0 of 80: BROKEN"),
+              ("fused, the HND order", "25.67-26.72", "0 of 20: BROKEN"),
+              ("a plain pinned copy (the link)", "13.45-13.47", "--, not checked"))
 # model, LMCache's own copy (T162), our copy (T163), vLLM's GPU-cache hit (the control): median identical tokens; exact answers
 T162_ROWS = (("Qwen2.5", "0; 0 of 16", "32; 11 of 16", "32; 13 of 16"),
              ("Llama-2", "0; 0 of 16", "32; 16 of 16", "32; 16 of 16"))
@@ -1400,7 +1401,7 @@ def fig_24(out):
     fit(s, 680, 282, "Llama-2, prompt 2:", 11, right=1240, fill=MUTED)
     fit(s, 680, 298, T162_SAMPLE[0], 11, right=1240, fill=INK)
     fit(s, 680, 314, T162_SAMPLE[1], 11, right=1240, fill=RED)
-    fit(s, 40, 352, "Verdict (T162, registered): BROKEN on both models -- a hit loaded from LMCache's CPU tier does not give the recomputed answer.",
+    fit(s, 40, 352, "Verdict (T162, registered): BROKEN on both models -- a hit loaded from LMCache's CPU tier does not give the recomputed answer; our copy (T163, registered): CORRECT on both.",
         13, right=1240, fill=INK, weight="bold")
     for k, (name, text) in enumerate(T24_CARDS):
         xc = 40 + k * 404

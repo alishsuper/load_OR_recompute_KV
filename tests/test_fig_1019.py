@@ -367,7 +367,7 @@ class Deck(unittest.TestCase):
             self.assertIn(lay, flat); self.assertIn(gbps, flat)
             self.assertIn(gbps, probe, gbps)
         for (lay, gbps, ver) in f.T161A_ROWS[:3]:
-            self.assertIn(ver, probe.replace(",", ""), ver)
+            self.assertIn(ver.split(":")[0].split(",")[0].strip(), probe.replace(",", ""), ver)      # 10-23: "10 of 10: CORRECT" -- the count is the note's, the word the verdict
         for m, theirs, ours, ctrl in f.T162_ROWS:
             self.assertIn(theirs, flat); self.assertIn(ours, flat); self.assertIn(ctrl, flat)
         fixed = _source_text(f.T163R)
