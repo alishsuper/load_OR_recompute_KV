@@ -255,7 +255,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d6c3077429"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "a41f6644a0"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "62402f2580"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "62402f2580"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2051,6 +2051,8 @@ def fig_33(out):
         centered(s, (x0 + x1) / 2, 117, t1, 11, x0 + 6, x1 - 6, fill=INK, weight="bold")
         centered(s, (x0 + x1) / 2, 132, t2, 10, x0 + 6, x1 - 6, fill=MUTED)
         arrow_v(s, xa, 140, L1 - 2, c, width=1.8, size=6)
+    fit(s, 166, L1 - 14, "the expected wait", 9, right=330, fill=AMBER)                          # 10-23 (the user): each arrow names its data
+    fit(s, 756, L1 - 14, "p, the price per token", 9, right=900, fill=BLUE)
     # lane 1: the scheduler
     boxes = (("arrival", 52, 124, SLATE), ("waiting queue", 192, 318, AMBER), ("next in line", 334, 436, SLATE), ("GPU prefix match", 452, 596, BLUE),
              ("lookup", 612, 694, GREEN), ("joins the running queue", 802, 990, BLUE), ("first token", 1116, 1228, SLATE))   # 10-23: lookup asks the cache (green); the first token ends both paths (gray)
@@ -2066,20 +2068,22 @@ def fig_33(out):
     s.line(438, L2 - 2, 438, YB, AMBER, 1.4)                                                       # the workers' record -> decision 1
     arrow_h(s, 438, 176, YB, AMBER, width=1.4, size=6)
     arrow_v(s, 158, L1 + 36, L2 - 2, AMBER, width=1.8, size=6)                                    # decision 1 -> the preload
-    fit(s, 56, L2 - 44, "yes: start it", 10, right=150, fill=AMBER, weight="bold")
-    fit(s, 200, YB + 22, "decision 1, at arrival:", 11, right=430, fill=INK, weight="bold")
-    fit(s, 200, YB + 36, "start the hit's load now?", 11, right=430, fill=INK, weight="bold")
-    para(s, 200, YB + 51, wrap("reads the expected wait (above), the workers' record (below): chunks per tier, the drive's rate, "
-                               "the preloads queued", 10, 226), size=10, lh=13, right=430, fill=MUTED)
+    fit(s, 50, L2 - 50, "yes: start", 10, right=150, fill=AMBER, weight="bold")
+    fit(s, 50, L2 - 37, "the read", 10, right=150, fill=AMBER, weight="bold")
+    fit(s, 200, YB + 14, "the record: chunks per tier, drive rate, preloads queued", 10, right=520, fill=AMBER)
+    fit(s, 200, YB + 36, "decision 1, at arrival:", 11, right=430, fill=INK, weight="bold")
+    fit(s, 200, YB + 50, "start the hit's load now?", 11, right=430, fill=INK, weight="bold")
+    para(s, 200, YB + 65, wrap("reads the expected wait (above) and the workers' record (left)", 10, 226), size=10, lh=13, right=430, fill=MUTED)
     s.line(524, L1 + H, 524, YB, BLUE, 1.4); arrow_h(s, 524, 732, YB, BLUE, width=1.4, size=6)   # the GPU's own match -> decision 2
     fit(s, 532, YB + 13, "tokens already on the GPU", 10, right=730, fill=BLUE)
     arrow_v(s, 682, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # the lookup asks the worker (the user, 10-23)
-    fit(s, 532, YB + 27, "the lookup asks the worker", 10, right=676, fill=GREEN)
+    fit(s, 532, YB + 27, "the hit's keys to check", 10, right=676, fill=GREEN)
     arrow_v(s, 740, L2 - 2, L1 + 38, GREEN, width=1.8, size=6)                                     # the workers' record -> decision 2
-    fit(s, 762, YB + 22, "decision 2, at admission:", 11, right=975, fill=INK, weight="bold")
-    fit(s, 762, YB + 36, "load what is left, or recompute?", 11, right=975, fill=INK, weight="bold")
-    para(s, 762, YB + 51, wrap("reads p (above), the GPU's match (left), the workers' record (below): the hit's split, "
-                               "the tiers' rates, the wait", 10, 212), size=10, lh=13, right=975, fill=MUTED)
+    fit(s, 748, YB - 4, "the record: the hit's split,", 10, right=975, fill=GREEN)
+    fit(s, 748, YB + 10, "the tiers' rates, the wait", 10, right=975, fill=GREEN)
+    fit(s, 762, YB + 36, "decision 2, at admission:", 11, right=975, fill=INK, weight="bold")
+    fit(s, 762, YB + 50, "load what is left, or recompute?", 11, right=975, fill=INK, weight="bold")
+    para(s, 762, YB + 65, wrap("reads p (above), the GPU's match (left), the workers' record (below)", 10, 212), size=10, lh=13, right=975, fill=MUTED)
     arrow_v(s, 985, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # decision 2 -> the cut
     fit(s, 993, L2 - 46, "the cut: the tokens to load", 10, right=1160, fill=GREEN, weight="bold")
     arrow_v(s, 1150, L2 - 2, L1 + H + 2, INK, width=1.8, size=6)                                   # prefill -> the first token

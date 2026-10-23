@@ -569,8 +569,9 @@ class Deck(unittest.TestCase):
         feeding each decision drawn from where it is measured; the words are A2."""
         flat, words = self.flat[f.SLIDES[33][0]], self.flat[f.SLIDES[34][0]]
         for sv in ("vLLM SCHEDULER", "GPU WORKERS", "arrival", "waiting queue", "next in line", "GPU prefix match", "lookup", "joins the running queue",
-                   "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate", "give the expected wait of a new request", "the lookup asks the worker", "decision 1 and the wait: the preload", "decision 2 and the cache: the workers' record, the load", "a step with nothing to decide",
-                   "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start it", "the cut: the tokens to load",
+                   "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate", "give the expected wait of a new request", "the hit's keys to check", "the expected wait", "p, the price per token",
+                   "the record: chunks per tier, drive rate, preloads queued", "the record: the hit's split,", "the tiers' rates, the wait", "decision 1 and the wait: the preload", "decision 2 and the cache: the workers' record, the load", "a step with nothing to decide",
+                   "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start", "the cut: the tokens to load",
                    "decision 1, at arrival:", "start the hit's load now?", "decision 2, at admission:", "load what is left, or recompute?", "the finished-load wait",
                    "the preloads", "ON THE SCHEDULER'S LANE", "ON THE GPU WORKERS' LANE", "its cost: slide 13", "The words: slide A2", "stale after 60 s"):
             self.assertIn(sv, flat, sv)
