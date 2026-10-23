@@ -14,9 +14,9 @@ stop() { say "ABORT: $1"; echo "=== T191 NOT RUN: $1 ===" >> "$LOG"; echo "T191_
 cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 TRAILER="Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
-say "armed; waiting for T190's FINISHED marker"
-until grep -qE "=== T190 (FINISHED|NOT RUN)" logs/t190_launch.log 2>/dev/null; do sleep 60; done
-say "T190 ended: $(grep -E '=== T190 (FINISHED|NOT RUN)' logs/t190_launch.log | tail -1)"
+say "armed; waiting for T189's FINISHED marker (the user, 10-24 00:25: T191 and T187 before T190)"
+until grep -qE "=== T189 (FINISHED|NOT RUN)" logs/t189_launch.log 2>/dev/null; do sleep 60; done
+say "T189 ended: $(grep -E '=== T189 (FINISHED|NOT RUN)' logs/t189_launch.log | tail -1)"
 HELD=0
 while [ -f logs/T191_HOLD ]; do
   [ "$HELD" = 0 ] && say "logs/T191_HOLD present -- waiting; remove the hold to proceed"
