@@ -166,7 +166,7 @@ class Deck(unittest.TestCase):
                    "5.85 / 9.00", "QWEN2.5, ONE GPU", "15 [12, 19] busy and overloaded", "batch of 8",
                    "CPU load 5.93 / 6.07, max 9.01,", "overloaded 5.95 / 6.07, max 9.08;", "1.4x its floor of 4.26",
                    "up to 32 offered, B = 8", "up to 8 offered, B = 4", "up to 32 offered, B = 4", "no per-request clock, so no P90",
-                   "it saves 208-246 us per token against recomputing at every column"):
+                   "saves 208-246 us per token against recomputing"):
             self.assertIn(sv, flat, sv)
         # 10-16 21:36: busy, overloaded and B = 8 SSD cells on the fixed copy, the page cache evicted; idle and light stay T149's
         t166 = _source_text(f.T166R)
@@ -180,7 +180,7 @@ class Deck(unittest.TestCase):
             self.assertIn(row, t173, row)
         self.assertEqual(f.SSD_TIMED[:2], ((231, 404, 509), (332, 510, 663)))
         self.assertIn("idle and light on ours;", flat); self.assertNotIn("on LMCache's copy", flat)
-        self.assertIn("it goes 231 to 332 us per token", flat); self.assertIn("from 2.7x its floor with the drive idle", flat)
+        self.assertIn("231 to 332 us per token from idle to light", flat); self.assertIn("from 2.7x its floor with the drive idle", flat)
         # 10-18 06:55: the Qwen2.5 card's SSD line on our copy, long hits at B = 4, both sessions
         for row in ("| busy (up to 8 offered) | 20.9 / 23.2 max 35.1 (282) | 21.0 / 23.7 max 32.9 (279) | **21.0 / 23.4 max 35.1** (561) |",
                     "| overloaded (up to 32 offered) | 21.3 / 25.2 max 36.5 (282) | 21.0 / 23.9 max 31.6 (279) | **21.2 / 24.1 max 36.5** (561) |",
@@ -291,7 +291,7 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[12][0]]
         for sv in ("in line before admission: W_q", "both paths pay it; it cancels in the choice", "decision 1, at arrival: start the read?",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
-                   "W_q: the wait in line before admission", "the tier's state on the load path; the model takes the wait as a window, measured on slide"):
+                   "W_q: the wait in line before admission", "the tier's state on the load path; the model lets the wait hide a load, measured on slide"):
             self.assertIn(sv, flat, sv)
         for a_ in f.MODEL_ASSUMPTIONS:
             self.assertIn(f._resolve(a_), flat)                                   # 10-21: the third assumption names slide 10
@@ -377,7 +377,7 @@ class Deck(unittest.TestCase):
         self.assertIn("32; exact 13 of 16", answer); self.assertIn("32; exact 16 of 16", answer)
         self.assertIn("BROKEN on both models", flat)
         self.assertIn("The answer check with it: " + f.T163_STATUS, flat)
-        self.assertIn("CPU load: per request;", self.flat[f.SLIDES[4][0]])
+        self.assertIn("CPU load: per request.", self.flat[f.SLIDES[4][0]])
 
     def test_slide_25_is_the_three_arms_mean_ttft_on_three_models(self):
         """10-16 T167, 10-20 T177; 10-20 22:15 (the user): absolute mean TTFT per arm, one value (the mean of two runs), no earlier-runs
@@ -431,7 +431,7 @@ class Deck(unittest.TestCase):
             res = _source_text(note)
             self.assertTrue("Two-run means for slide 6" in res or "Two-run means for slide 13" in res, note)
             for (arm, *ms), (arm2, *secs) in zip(ms_rows, sec_rows):
-                self.assertEqual(arm, arm2); self.assertIn(f.POLICY_LABEL[arm], flat)
+                self.assertEqual(arm, arm2)                                                    # 10-23 (the user): the policies are columns now
                 a, b = [r for r in runs if r[1] == arm]                                   # the two sessions' values beside the mean
                 for pa, pb, m, sv in zip(a[2:], b[2:], ms, secs):
                     self.assertIn(sv, flat, sv)
@@ -441,11 +441,17 @@ class Deck(unittest.TestCase):
                     cs = (mi + 5) // 10; self.assertEqual(sv, f"{cs // 100}.{cs % 100:02d}")
             self.assertIn("**VERDICT: CONFIRMS**", res)
         self.assertIn(f.T168_VERDICT, flat); self.assertIn(f.T178_VERDICT, flat); self.assertIn(f.T184_VERDICT, flat)
+        for sv in ("NEVER-LOAD", "THE RULE", "ALWAYS-LOAD", "LMCache, loading off", "LMCache as shipped", "PHASE OF THE RUN", "the verdict (registered) is on the whole run"):
+            self.assertIn(sv, flat, sv)                                                      # 10-23: slide 12's shape
+        for phase, _i in f.SHARED_PHASES:
+            self.assertIn(phase, flat, phase)
+        for v in f.SHARED_READINGS.values():
+            self.assertIn(v, flat, v)
         self.assertIn("-> **+1497** ms = **+1.50** s", _source_text(f.T184R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T184R))
         self.assertIn("-> **-1320** ms = **-1.32** s", _source_text(f.T168R)); self.assertIn("-> **-537** ms = **-0.54** s", _source_text(f.T178R))
         for sess in ("o5", "o6", "i9", "j9", "a0", "b0", "run 1", "run 2"):
             self.assertNotIn(sess, flat.replace("one GPU", ""), sess)                       # no per-run data on the slide
-        self.assertIn("MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", flat); self.assertIn("39 MB/s", flat)
+        self.assertIn("Mean TTFT per request, seconds", flat); self.assertIn("39 MB/s", flat)          # 10-23: the unit in the subtitle
         self.assertIn("agree within " + f.T168_AGREE, flat); self.assertIn("250-499 and 750-999", flat)
         self.assertNotIn("runs Thu 10-22", flat); self.assertIn("two GPUs", flat); self.assertNotIn("T184", flat); self.assertNotIn("--", flat.replace("-- ", ""))   # 10-22: measured
         self.assertIn("Where the rule pays for measuring", flat); self.assertIn("128 MB", flat); 
@@ -561,7 +567,7 @@ class Deck(unittest.TestCase):
             self.assertIn(row[3][2].split(",")[0], note, row[3][2])                        # "10.2x, coin 0.1": the floor multiple is the note's
             self.assertIn(row[4][2], note, row[4][2]); self.assertIn(row[4][2], flat)      # 10-23: recompute's max and floor multiple, from the note
         self.assertEqual(len(f.M3_ROWS), 3); self.assertIn("recompute still wins there by 1.5-2.6 s", flat); self.assertNotIn("+2,619", flat)                                                   # 10-22 (the user): T180's row left; its finding is in the card and the footnote
-        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS; Llama-2 with few loads REFUTES", flat)
+        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS, both sessions; Qwen2.5 measured, no bar", flat)   # 10-23: a verdict on every row
         self.assertIn("the drive is no quieter", flat)
         self.assertIn("Llama-2 and Llama-3 share the two GPUs", flat); self.assertIn("not a GPU-count effect", flat)
 
@@ -580,7 +586,7 @@ class Deck(unittest.TestCase):
             self.assertNotIn(name, flat, name)                                                 # the words stay on A2
         self.assertIn("one rule, two moments", flat.lower())
         self.assertIn("appendix A2 of A22", words); 
-        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185 banked", "T186 next", "slide 12"):
+        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185 banked", "T186 banked", "slide 12"):
             self.assertIn(sv, words, sv)
         for name, _t, _c in f.TWO_CARDS:
             self.assertIn(name, words, name)
@@ -619,7 +625,7 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, flat, sv)
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"])
         self.assertEqual(f.WAIT_USED_ROWS[0][2:6], ("7.64", "8.44", "8.21", "0.88"))          # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected)
-        self.assertEqual(f.WAIT_USED_ROWS[1][2:6], ("3.73", "3.69", "--", "--"))               # 10-23 05:20: T185's Qwen2.5 half (REFUTES, as expected)
+        self.assertEqual(f.WAIT_USED_ROWS[1][2:6], ("3.73", "3.69", "3.70", "1.00"))           # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected)
         self.assertEqual(f.WAIT_USED_ROWS[2][2:6], ("4.68", "4.07", "4.06", "1.00"))           # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves (the notes)
         self.assertIn("3723 3732 -> **3728** ms = **3.73** s", _source_text(f.T185R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T185R))
         self.assertIn("REFUTES, as expected: -0.04/-0.04 s vs the rule", flat)
@@ -644,10 +650,10 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T186", "T189", "T188", "T190", "T191", "T187"])   # 10-23 05:20: T185 banked; 17:00: T187 registered
+        self.assertEqual(tasks, ["T189", "T188", "T190", "T191", "T187"])           # 10-23 05:20: T185 banked; 17:00: T187 registered; 19:50: T186 banked
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
-        self.assertEqual(by["T186"][2], f.POS[39])
+        self.assertEqual(by["T187"][2], f.POS[39])
         self.assertEqual(by["T189"][2], f.POS[25]); self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
         self.assertEqual(by["T191"][2], f.POS[27]); self.assertIn("T191 (Sat) prices the probe on Llama-2", self.flat[f.SLIDES[27][0]])
         flat = self.flat[f.SLIDES[29][0]]
