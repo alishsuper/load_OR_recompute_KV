@@ -255,7 +255,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d6c3077429"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "a41f6644a0"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "45594b4c7c"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "a41f6644a0"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "62402f2580"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2298,8 +2298,8 @@ WAIT_USED_ROWS = (("Llama-2-7B", "busy", "7.64", "8.44", "8.21", "0.88", "REFUTE
 WAIT_USED_CARDS = (("What T185 tests", "The preload as the rule's own choice where loading pays (Llama-3, Qwen2.5): the rule + the preload at arrival beside "
                     "the rule alone, never-load and as shipped, in one session. Bars: preload - rule < -300 ms in both sessions; preload - the better fixed "
                     "policy < -300 ms. Expected: Llama-3 CONFIRMS (0.77 s a request with every hit preloaded), Qwen2.5 REFUTES (0.09 s to gain). Both held: 0.61 s gained on Llama-3, 0.04 s on Qwen2.5.", GREEN),
-                   ("What T186 tests", "The timing choice: start a hit's preload only where the measured wait and the drive's rate say it will finish, counting the "
-                    "preloads already queued, on three models. Bars: (1) the timing choice within +300 ms of the better of the rule alone and the plain preload; "
+                   ("What T186 tests", "The timing choice: start a hit's preload only where the measured wait and the drive's rate say it will finish, on three "
+                    "models. Bars: (1) the timing choice within +300 ms of the better of the rule alone and the plain preload; "
                     "(2) the share of hits it preloads below 0.25 on Llama-2 and above 0.60 on Llama-3. Expected: Llama-2 REFUTES. Banked: Llama-3 "
                     "CONFIRMS, every hit preloaded and the plain preload tied; Llama-2 REFUTES as expected, one hit in nine refused: the fit prices a "
                     "preload at its reads' rate, 3 GB/s, while a preload completes at 180 MB/s. Qwen2.5 running. T187 (after T191) re-prices the choice at "
