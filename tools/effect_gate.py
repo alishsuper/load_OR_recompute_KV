@@ -471,6 +471,14 @@ def _judge(arm, text, n, lmcache=False):
                 if n >= 300:
                     (ok if rs > 0 else fail)(f"the realized drive rate is measured: pf_real_samples={rs}, {_max_counter(text, 'pf_real_mbps') or 0} MB/s"
                                              + ("" if rs > 0 else " -- no promotion completed; the fit ran on its bootstrap rate only"))
+            if "PREFETCH FULL RATE ACTIVE" in text:
+                # T187: the fit must be priced at the rate the promotions complete; before any promotion completes it cannot be.
+                fs = _max_counter(text, "pf_full_samples") or 0
+                if n >= 300:
+                    (ok if fs > 0 else fail)(f"the full promotion rate is measured: pf_full_samples={fs}, {_max_counter(text, 'pf_full_mbps') or 0} MB/s"
+                                             + ("" if fs > 0 else " -- no promotion completed; the fit ran on its bootstrap rate only"))
+            if "PREFETCH WHOLE HIT ACTIVE" in text and n >= 300:
+                note(f"the whole-hit fit: refused as a prefix {_max_counter(text, 'pf_skip_partial') or 0} of {_max_counter(text, 'pf_fit_checked') or 0} weighed")
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")

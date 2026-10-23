@@ -2,7 +2,7 @@
 """T191 -- the probe priced, on Llama-2 with another job writing to the same SSD: T184's design, never-load against the rule + the
 priced probe (RLKV_SCHED_PROBE_DUTY=100, RLKV_SCHED_PROBE_MAX_S=300), judged by two bars stated before the run.
 
-    tools/t191_analysis.py lm_g0 lm_h0
+    tools/t191_analysis.py lm_w0 lm_x0
 
 REGISTERED 2026-10-22, before any arm ran (docs/notes/t191_probe_priced_2026-10-22.md).
 

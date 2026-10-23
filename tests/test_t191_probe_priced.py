@@ -16,7 +16,7 @@ import registration_order as RO  # noqa: E402
 
 R, R184, L = "scripts/t191_probe_priced.sh", "scripts/t184_llama2_cotenant.sh", "scripts/gated_t191_launch.sh"
 NOTE = "docs/notes/t191_probe_priced_2026-10-22.md"
-ARMS = [f"results/prefetch_ceiling/lm_{s}l{k}_s8b4.json" for s in ("g0", "h0") for k in "nz"]
+ARMS = [f"results/prefetch_ceiling/lm_{s}l{k}_s8b4.json" for s in ("w0", "x0") for k in "nz"]      # 10-23: w0 / x0 (T186 took g0 / h0 on Llama-2)
 
 
 def _read(p):
@@ -78,14 +78,14 @@ class TheRegistrationAndTheLauncher(unittest.TestCase):
         self.assertIn('until grep -qE "=== T190 (FINISHED|NOT RUN)" logs/t190_launch.log', t); self.assertIn("waiting for T190's FINISHED marker", t)
         self.assertLess(t.index("=== T190 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
         self.assertIn('grep -q "RLKV_SCHED_PROBE_DUTY" lmcache_hook/rlkv_sched_rule.py', t)   # the serving-path change must be on the tree
-        self.assertIn('for SESSION in "llama g0 forward" "llama h0 reverse"; do', t); self.assertIn('bash "$RUNNER" "$PHASE" "$SFX" "$ORDER"', t)
+        self.assertIn('for SESSION in "llama w0 forward" "llama x0 reverse"; do', t); self.assertIn('bash "$RUNNER" "$PHASE" "$SFX" "$ORDER"', t)
         self.assertIn("for W in hiloc4800L; do", t); self.assertIn("logs/T191_HOLD", t); self.assertIn("logs/T191_RESUME", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-        self.assertIn("tools/t191_analysis.py lm_g0 lm_h0", t); self.assertIn('echo "=== T191 FINISHED', t)
+        self.assertIn("tools/t191_analysis.py lm_w0 lm_x0", t); self.assertIn('echo "=== T191 FINISHED', t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
         n = _read(NOTE)
-        for s in ("(writer-on loss) <= (quiet loss) + 300 ms in both sessions", "<= +500 ms in both sessions", "g0 (cells forward) and h0 (cells reverse)",
+        for s in ("(writer-on loss) <= (quiet loss) + 300 ms in both sessions", "<= +500 ms in both sessions", "w0 (cells forward) and x0 (cells reverse)",
                   "after T190", "RLKV_SCHED_PROBE_DUTY=100", "RLKV_SCHED_PROBE_MAX_S=300", "Expectation, stated before the run"):
             self.assertIn(s, n, s)
         self.assertEqual(RO.banked_before(NOTE, ARMS), []); self.assertEqual(RO.banked_before(L, ARMS), [])

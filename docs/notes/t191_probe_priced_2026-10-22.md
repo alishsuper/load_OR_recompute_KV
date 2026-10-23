@@ -45,12 +45,13 @@ B = 4), 1,000 requests, the page cache evicted, RLKV_FUSED_COPY_FIX=1 in both:
 LMCache as shipped is not re-run: T184's bar 2 (the rule beats it by 17.5 s) is banked and the pricing does not touch it. The
 co-tenant (tools/cotenant_phases.sh, T155a's writer, unpaced, on the same drive) is switched by the arm's own progress: off for
 completed requests 0-249, on for 250-499, off for 500-749, on for 750-999; each writer phase capped at 1,500 GB.
-Sessions g0 (cells forward) and h0 (cells reverse); names unused on this drive (the launcher checks).
+Sessions w0 (cells forward) and x0 (cells reverse); names unused on this drive (the launcher checks). (10-23: renamed from g0 / h0
+before any T191 arm ran: T186's Llama-2 half, armed the same morning, banked lm_g0lz / lm_h0lz, and the launcher would have refused.)
 
 Launcher `scripts/gated_t191_launch.sh`: after T190's FINISHED marker (the chain T185 -> T186 -> T189 -> T188 -> T190, then T191), the
 quiet point; it refuses to start unless the priced probe is on main's tree (the serving-path change merges from branch t191-probe
 at T190's marker, in the gap, so no running pair straddles it); the chain gate (the full suite) with its responder; then the two
-sessions; honours logs/T191_HOLD and logs/T191_RESUME. Reader `tools/t191_analysis.py lm_g0 lm_h0`.
+sessions; honours logs/T191_HOLD and logs/T191_RESUME. Reader `tools/t191_analysis.py lm_w0 lm_x0`.
 
 ## The bars, set before the run
 
