@@ -71,7 +71,7 @@ congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2
 
 | task | what it runs | the slide it fills | ends about |
 |---|---|---|---|
-| T186 (running since Fri ~05:50) | the rule with the timing choice (start the preload only where the measured wait and the drive's rate say it fits), three models | 19 (the "+ timing" and "hits preloaded" columns, three rows) | Sat 01:30 |
+| T186 (Llama-2 and Llama-3 banked 10-23 11:46 / 15:53; Qwen2.5 running) | the rule with the timing choice (start the preload only where the measured wait and the drive's rate say it fits), three models | 18 (the "+ timing" and "preloaded" columns): Llama-3 CONFIRMS (ties the plain preload, every hit preloaded), Llama-2 REFUTES as expected (+317 / +818 ms vs the rule alone; 0.88 / 0.89 preloaded) -- results/notes/t186_result_2026-10-23.md | Qwen2.5 ~20:00 |
 | T189 | the Llama-2 overloaded tie re-run: never-load and the rule, two sessions, the bar 1 % of never-load's mean | 12 (the Llama-2 overloaded row, now INCONCLUSIVE, and its footnote) | Sat 05:00 |
 | T188 | LMCache's own lookup at one in flight: two never-load arms at the light load, Qwen2.5 and Llama-3 | 13 (the two dashes) | Sat 08:00 |
 | T190 | T182's trace replay on Llama-3 and Llama-2, at the trace's own arrivals, two sessions each | 12 (the two trace rows marked "T190, runs Sat") | Sat 20:00 |

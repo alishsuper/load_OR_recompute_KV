@@ -613,12 +613,12 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[39][0]]
         for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits (T186)", "share of hits (T186)",
                    "VERDICTS (REGISTERED)", "What T185 tests", "What T186 tests",
-                   "Why it is one rule", "0.77 s a request", "82 of 398 and 95 of 383", "share < 0.25", "above 0.60 on Llama-3"):
+                   "Why it is one rule", "0.77 s a request", "82 of 398 and 95 of 383", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"])
-        self.assertEqual(f.WAIT_USED_ROWS[0][2:6], ("--", "--", "--", "--"))                  # Llama-2: placeholders until T186 banks
+        self.assertEqual(f.WAIT_USED_ROWS[0][2:6], ("7.64", "8.44", "8.21", "0.88"))          # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected)
         self.assertEqual(f.WAIT_USED_ROWS[1][2:6], ("3.73", "3.69", "--", "--"))               # 10-23 05:20: T185's Qwen2.5 half (REFUTES, as expected)
-        self.assertEqual(f.WAIT_USED_ROWS[2][2:6], ("4.68", "4.07", "--", "--"))               # 10-23 00:20: T185's Llama-3 half, two-run means (the note)
+        self.assertEqual(f.WAIT_USED_ROWS[2][2:6], ("4.68", "4.07", "4.06", "1.00"))           # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves (the notes)
         self.assertIn("3723 3732 -> **3728** ms = **3.73** s", _source_text(f.T185R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T185R))
         self.assertIn("REFUTES, as expected: -0.04/-0.04 s vs the rule", flat)
         note = _source_text(f.T185R)
