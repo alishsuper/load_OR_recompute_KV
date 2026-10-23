@@ -253,7 +253,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d1b99c1286"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "76b8bf4d79"), 34: ("10-23", "1137d07190"), 35: ("10-23", "b3fb3a1a65"), 36: ("10-23", "7290b1d0ec"), 38: ("10-23", "20b93d1d67"), 39: ("10-23", "150af83e33"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "76b8bf4d79"), 34: ("10-23", "1137d07190"), 35: ("10-23", "92c790e9f9"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "20b93d1d67"), 39: ("10-23", "150af83e33"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2135,12 +2135,13 @@ def fig_34(out):
 # ====================================================================== 35: what is new, and the experiment that shows it (10-21, the user)
 # "we need a slide that list our technical novelty and we should show experiments that they work" -> three parts, prose, no table.
 NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it follows the state when it changes.",
-              "It measures the drive's rate from the loads that just finished and the recompute price from the batch, prices the three cuts and takes "
-              "the cheaper path; the model is not an input, it enters only through the bytes its KV puts on the drive, so the same two GPUs can load "
-              "for one model and recompute for another. Because the rate is re-read at every hit, a change in the drive, another job writing to it, "
-              "moves the choice with it, at the price of the probes that keep the reading current where no loads run. Tested across states, three "
-              "models at four loads against LMCache's two fixed policies (slides §31, §25) with the decision's cost counted (slide §2), and through "
-              "a change, another job writing to the SSD (slide §27).", BLUE),
+              "At every hit the rule reads two things: how fast the drive is delivering right now, measured on the loads that just finished, and what "
+              "a token costs to recompute right now, measured on the batch the GPU is serving. It prices the three choices (load nothing, load the CPU "
+              "part, load all that is cached) and takes the cheapest. The model's name is not an input: a model matters only through how many bytes its "
+              "KV cache puts on the drive, which is why the same two GPUs load for one model and recompute for another. Because the drive's rate is read "
+              "again at every hit, a change in the drive, such as another job writing to it, changes the rule's choice with it; the one cost is the probe "
+              "reads that keep the rate current when no loads are running. Tested across states, three models at four loads against LMCache's two fixed "
+              "policies (slides §31, §25) with the decision's own cost counted (slide §2), and through a change, another job writing to the SSD (slide §27).", BLUE),
              ("The wait before admission is a window, and the rule uses it only where loading pays.",
               "A read started at arrival is finished, or part-finished, by admission; only what sticks out past the wait stays on the path. How much "
               "the wait hides depends on the model's bytes per token and the drive's load, so the rule starts the read only where the measured wait "
