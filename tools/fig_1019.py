@@ -175,6 +175,7 @@ T178R = RN + "t178_result_2026-10-20.md"
 T184R = RN + "t184_result_2026-10-22.md"                          # 10-22 17:30: T184, another job on the SSD on Llama-2: bar 1 REFUTES (the probe's cost), bar 2 CONFIRMS
 T183R = RN + "t183_result_2026-10-21.md"        # 10-21 16:21: the Llama-2 half banked (d9, l9); the Qwen2.5 half (t9, z9) tonight
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
+T191R = RN + "t191_result_2026-10-24.md"                                 # 10-24 05:51: T191 banked, REFUTES both bars (the priced probe halves the loss, 0.86 s behind never-load)
 T189R = RN + "t189_result_2026-10-24.md"                                 # 10-24 00:21: T189 banked, CONFIRMS (the Llama-2 overloaded tie within 1 %, both sessions)
 T180R = RN + "t180_result_2026-10-22.md"                          # 10-21 23:34: T180 banked, REFUTES (the drive no quieter with a tenth of the loads)
 T180REG = "docs/notes/t180_few_loads_2026-10-19.md"                      # 10-19: T180 registered, Llama-2 with few loads sharing the drive (slide 4's "--" row)
@@ -213,7 +214,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_against_the_fixed_policies": [T189R, T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
-           "27_the_shared_drive": [T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
+           "27_the_shared_drive": [T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
            "29_next_steps_and_questions": [T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
@@ -255,7 +256,7 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-24", "e5c4961095"), 26: ("10-23", "7f71ace55a"),
-           27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-24", "b40de92aba"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           27: ("10-24", "0547c79f18"), 28: ("10-22", "477ee5de79"), 29: ("10-24", "7aba93844d"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-23", "737a9a5072"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-23", "293203731b"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1627,7 +1628,8 @@ T168_CARDS = (("No fixed policy is right everywhere", "On the quiet drive always
               ("Where the rule pays for measuring", "A probe loads one chunk to read the drive's rate: 256 tokens, 32 MB on Llama-3, 128 MB on Llama-2 "
                "(512 KB per token). On the saturated drive a Llama-2 probe takes seconds, and LMCache's blocking read holds the engine meanwhile: "
                "the probing requests see 13.5-13.9 s and the recomputing ones 9.0 s against never-load's 6.8-6.9 (48-52 probes per half). "
-               "The rule's margin over never-load is 1.3 s on Qwen2.5, 0.5 s on Llama-3, and 1.5 s behind on Llama-2.", RED))   # 10-22: T184
+               "The rule's margin over never-load is 1.3 s on Qwen2.5, 0.5 s on Llama-3, and 1.5 s behind on Llama-2. T191 priced the probe at "
+               "one per five minutes: 0.86 s behind, half of it, still past its +500 ms bar.", RED))   # 10-22: T184; 10-24: T191
 
 
 SHARED_PHASES = (("other job writing (250-499, 750-999)", 1), ("drive quiet (0-249, 500-749)", 2), ("whole run (all 1,000)", 3))   # 10-23 (the user): slide 12's shape
@@ -1673,7 +1675,7 @@ def fig_27(out):
             i += 1
     fit(s, 40, y_end + 26, "Each cell: the mean of two runs of 1,000 requests (forward and reverse order); the runs agree within " + T168_AGREE + ".", 11, right=1240, fill=INK)
     fit(s, 40, y_end + 42, "The other job writes to the SSD at full speed during requests 250-499 and 750-999 of every run; the SSD then serves a load at about 39 MB/s, so a hit loaded from the drive takes seconds.", 11, right=1240, fill=INK)
-    fit(s, 40, y_end + 58, "Always-load pays that on every hit; the rule measures the drive's rate at each hit and recomputes instead. Bar: the rule below the better fixed policy by 300 ms in both runs. T191 (Sat) prices the probe on Llama-2.", 10, right=1240, fill=MUTED)
+    fit(s, 40, y_end + 58, "The rule reads the drive's rate at each hit and recomputes. Bar: below the better fixed policy by 300 ms in both runs. T191, the probe priced: 0.86 s behind never-load, half of it, REFUTES.", 10, right=1240, fill=MUTED)
     fit(s, 40, y_end + 78, T168_VERDICT, 12, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 96, T178_VERDICT, 12, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 114, T184_VERDICT, 12, right=1240, fill=INK, weight="bold")                       # 10-22: T184
@@ -1793,8 +1795,8 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-21 (the user: "add those experiments into the current slide but just say the results are coming"): the queue, in order.
 # 10-21 10:09: T181's result (results/notes/t181_result_2026-10-21.md), the mean of sessions p9 and q9, seconds; against never-load.
 # 10-24 00:25 (the user): T189 banked (slide 12); "t191 and t187 are more important than t190 so put them first"; the searching time last
-QUEUE_COMING = (("T191", "the probe priced: Llama-2 with another job on the SSD, re-run", POS[27], "Sat 10-24"),   # 10-22 19:00 (the user): registered
-                ("T187", "the timing choice re-priced at the rate a preload completes", POS[39], "Sat 10-24"),   # 10-23 17:00 (the user: "yeah do it")
+# 10-24 05:51: T191 banked (slide 14, REFUTES both bars)
+QUEUE_COMING = (("T187", "the timing choice re-priced at the rate a preload completes", POS[39], "Sat 10-24"),   # 10-23 17:00 (the user: "yeah do it")
                 ("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sat 10-24"),
                 ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sun 10-25"))
 

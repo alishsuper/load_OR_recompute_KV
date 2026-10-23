@@ -663,12 +663,13 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T191", "T187", "T190", "T188"])                   # 10-24 00:21: T189 banked; 00:25 (the user): T191 and T187 first, the searching time last
+        self.assertEqual(tasks, ["T187", "T190", "T188"])                           # 10-24 00:21: T189 banked; 00:25 (the user): T191 and T187 first; 05:51: T191 banked
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks); self.assertNotIn("T189", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
         self.assertEqual(by["T187"][2], f.POS[39])
         self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
-        self.assertEqual(by["T191"][2], f.POS[27]); self.assertIn("T191 (Sat) prices the probe on Llama-2", self.flat[f.SLIDES[27][0]])
+        self.assertNotIn("T191", tasks); self.assertIn("T191, the probe priced: 0.86 s behind never-load, half of it, REFUTES", self.flat[f.SLIDES[27][0]])
+        self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
         self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)
 
