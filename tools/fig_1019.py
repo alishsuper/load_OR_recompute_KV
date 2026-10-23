@@ -254,7 +254,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-23", "81a5e0ad62"), 26: ("10-22", "21a12e2f91"),
-           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
+           27: ("10-23", "02ddf26c94"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
            32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "989136eb8c"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b8f2a39120"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1616,7 +1616,7 @@ def fig_27(out):
     label(s, 520, 100, "MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", MUTED, size=10, right=1240)   # 10-21 (the user): the unit on the table
     s.line(520, 106, 1240, 106, GRID, 1.2)
     cols = ((40, 176, "MODEL", ""), (180, 516, "POLICY", ""), (520, 736, "OTHER JOB WRITING", "the SSD serves loads at 39 MB/s"),
-            (740, 956, "DRIVE QUIET", "no other job on the SSD"), (960, 1240, "ALL 1,000 REQUESTS", "both halves of the run"))   # 10-21 (the user): the phases explained
+            (740, 956, "DRIVE QUIET", "no other job on the SSD"), (960, 1240, "WHOLE RUN", "both halves: what a user sees"))   # 10-21 (the user): the phases explained
     n_rows = sum(len(rows) for _, _, rows in T168_BLOCKS)
     y_end = 160 + (n_rows - 1) * 28 + 10
     two_row_header(s, cols, y_end)
