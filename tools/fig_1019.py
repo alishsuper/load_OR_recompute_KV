@@ -249,7 +249,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", "41300c0922"), 4: ("10-22", "800df6e2e3"),
            5: ("10-23", "14f2728ca9"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
-           12: ("10-23", "9b5d1158f6"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+           12: ("10-23", "8d234f00ca"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
@@ -824,7 +824,7 @@ def fig_12(out):
     rrect(s, 40, EY, 1200, 206, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     rows = [("T_CPU(cut)  =  W_C + bytes_C(cut) / R_C", "if cut > zero;  zero otherwise", "wait in line + transfer time", P.AMBER),
             ("T_SSD(cut)  =  W_S + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + transfer time", RED),
-            ("T_SSD seen(cut)  =  max(0, T_SSD(cut) \u2212 W_q)", "if the load starts at arrival", "the window: what fits inside the wait in line is off the path; W_q = 0 at light load", P.PURPLE),
+            ("T_SSD seen(cut)  =  max(0, T_SSD(cut) \u2212 W_q)", "when decision 1 started the read", "what the wait in line left of the read; the rest is off the path; W_q = 0 at light load", P.PURPLE),
             ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "", "prefill time per token, under the current batch B and GPU memory G", BLUE),
             ("T_GPU  =  (HBM read + attention)  \u00b7  n_GPU", "", "tokens already on the GPU: read their KV, attend over them; same for every cut", P.SLATE),
             ("t_dec  =  t_lookup + t_price", "", "lookup round trip plus pricing the three cuts; under load the lookup runs inside W_q", GREEN)]
