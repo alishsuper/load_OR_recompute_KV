@@ -55,3 +55,19 @@ The ranges are the policy again: busy, the loading arms wait 2.78-2.83 s (TTFT 4
 * **Loading feeds back into the wait** where loading is the better policy: on Qwen2.5 and Llama-3 the loading arms wait about
   half of never-load's (2.35 against 4.47 s; 2.8 against 4.75 s), because a loaded request leaves the GPU sooner. On Llama-2 the
   rule rarely loads, so its arms wait like never-load's.
+
+## Addendum 2026-10-23 22:40: the longest wait, as the histogram bounds it (the user: "include three number mean p90 and max")
+
+vLLM reports the wait as a histogram (edges 0.3, 0.5, 0.8, 1, 1.5, 2, 2.5, 5, 10, 15, 20, 30, 40, 50, 60, 120 ... s), not each
+request's wait, so the longest wait of an arm is known only to its bucket: the highest non-empty one. Per state, the upper edge
+of that bucket over all the arms the tables above read (`tools/wait_time_reading.py`'s parser on each `logs/metrics_<arm>.prom`;
+the arms per state as listed above):
+
+| model | idle | light | busy load | overloaded |
+|---|---|---|---|---|
+| Llama-2-7B | < 0.3 s (all 400 in the first bucket) | < 0.3 s | < 20 s (eight arms' longest in 10-15 s, lm_w2lz's in 15-20, lm_x1lc's in 5-10) | < 60 s (every arm's longest in 50-60 s, 92-156 requests there) |
+| Qwen2.5-7B | < 0.3 s | < 0.3 s | < 15 s (seven arms' longest in 10-15 s, one to three requests there; lm_f6qz's in 5-10) | < 50 s (both arms' longest in 40-50 s, 52-59 requests there) |
+| Llama-3-8B | < 0.3 s | < 0.3 s | < 15 s (every arm's longest in 10-15 s, one to three requests there) | < 60 s (the never-load arms' longest in 50-60 s, one request each; the six others in 40-50 s) |
+
+So the worst wait is two to three times the mean at the busy load (a P90 of 5-9 s, a max under 15-20 s) and 1.3-1.5x the mean
+overloaded (a max under 50-60 s against means of 24-40 s): the tail is a burst's last request, not an outlier.

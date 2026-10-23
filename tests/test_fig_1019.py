@@ -107,6 +107,10 @@ class Deck(unittest.TestCase):
                 src = note if rows is f.WAIT_ROWS else note3
                 for v in (mean, share, longer.rstrip("*")):
                     self.assertIn(v.replace(",", ""), src.replace(",", ""), (model, st_, v))
+        for model, mxs in f.WAIT_MAX.items():                                    # 10-23 (the user): "mean p90 and max"; the note's addendum
+            for mx in mxs:
+                self.assertIn("max " + mx + " s", flat, (model, mx)); self.assertIn(mx + " s", note3, (model, mx))
+        self.assertIn("so an arm's longest wait is known to its bucket", flat)
         self.assertIn("busy load", flat); self.assertIn("overloaded", flat); 
         self.assertIn("A load started at ARRIVAL", flat)
         self.assertIn("preloads shorten the waits, and many preloads share the drive", flat)   # 10-21 (the user): the plain wording
