@@ -73,7 +73,7 @@ class TheRegistrationAndTheLaunchers(unittest.TestCase):
         self.assertIn("tools/t189_analysis.py lm_n0 lm_o0", t); self.assertIn('echo "=== T189 FINISHED', t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
         t8 = _read(L188)
-        self.assertIn('until grep -qE "=== T189 (FINISHED|NOT RUN)" logs/t189_launch.log', t8); self.assertNotIn("logs/t186_launch.log", t8)
+        self.assertIn('until grep -qE "=== T190 (FINISHED|NOT RUN)" logs/t190_launch.log', t8); self.assertNotIn("logs/t186_launch.log", t8)   # 10-24 (the user): T188 last, after T190
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L188)]).returncode, 0)
         n = _read(NOTE)
         for s in ("d <= 1 % of never-load's mean TTFT in that session", "CONFIRMS** if it holds in both sessions", "never used to move it",
