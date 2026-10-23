@@ -52,6 +52,22 @@ class Deck(unittest.TestCase):
         f.F9.main(["fig_1009.py", cls.tmp9.name])                      # the 10-09 deck, for the reused figures' text
         cls.flat9 = {n[:-4]: _flat(os.path.join(cls.tmp9.name, "svg", n)) for n, _ in f.F9.FIGURES}
 
+    def test_no_result_before_its_slide(self):
+        """10-23 (the user): "we talk about the experiments results only after we show them on our slide" -- the preface, slides 1-5 and the
+        three part-intro slides state the theory and point at the slides that test it; no measured TTFT, delta, share or verdict appears there."""
+        numbers = re.compile(r"\d[\d,.]*\s*(?:s|ms) a request|\b\d{1,3}(?:\.\d+)? %|[+\u2212-]\d[\d,.]* / [+\u2212-]?\d|\d[\d.]*-\d[\d.]* (?:s|ms)\b")
+        verdicts = re.compile(r"Measured:|CONFIRMS|REFUTES|INCONCLUSIVE")
+        early = list(f.PREFACE) + f.MAIN[len(f.PREFACE):len(f.PREFACE) + 5] + [36, 37, 38]                  # 0a-0c, 1-5, the three part intros
+        for n in early:
+            flat = self.flat[f.SLIDES[n][0]]
+            self.assertIsNone(numbers.search(flat), (n, numbers.search(flat) and numbers.search(flat).group(0)))
+            if n != 43:                                                                                     # slide 5 names the three verdicts as the judging rule
+                self.assertIsNone(verdicts.search(flat), (n, verdicts.search(flat) and verdicts.search(flat).group(0)))
+        for n, bad in ((31, ("ties the better policy on each model", "holds at two loads")),                 # slide 11 before slide 12's result
+                       (1, ("78 %", "0.77 s", "484-518", "0.12-0.41", "was optimistic"))):                  # slide 17 before slides 18 / 20 / A1
+            for sv in bad:
+                self.assertNotIn(sv, self.flat[f.SLIDES[n][0]], (n, sv))
+
     def test_every_slide_is_drawn_in_order_as_an_addition_to_the_users_deck(self):
         self.assertEqual(sorted(f.SLIDES), list(range(1, len(f.SLIDES) + 1)))
         self.assertEqual(f.N_MAIN + f.N_APP, len(f.SLIDES))                            # 10-19: main 1-8 and the appendix A1-A23
@@ -97,7 +113,7 @@ class Deck(unittest.TestCase):
         self.assertIn("Two decision points: at arrival, then at admission", flat)         # 10-21 (the user): "two decision points now, right?"
         for name, _t, _c in f.WAIT_NEXT:                                          # 10-21: the direction, three cards
             self.assertIn(name, flat, name)
-        self.assertIn("What the wait can buy, on the data so far", flat); self.assertIn("484-518 ms of room;", flat)
+        self.assertIn("What the wait can buy, on the data so far", flat); self.assertNotIn("484-518", flat)      # 10-23: slide 18's numbers wait for slide 18
         self.assertIn("vLLM's own per-request histogram", flat)
 
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
@@ -285,7 +301,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("t_block", flat, "T_GPU is the 10-09 form")
         body = re.sub(r"slide \d+|[Dd]ecision \d", "", flat.replace(re.sub(r"\s+", " ", f.header_line(12)), ""))   # 10-21: slide references and the two decisions' numbers are the only numbers
         self.assertEqual([t for t in (x.rstrip(",") for x in NUMBER.findall(body)) if t not in AXIS_TICKS], [], "a schematic slide: no measured number")
-        self.assertIn("measured optimistic on all three models", flat)             # 10-21: the window's measurement is named, not shown
+        self.assertIn("an upper bound, since waiting reads share the drive", flat)  # 10-23: the measurement is named, its result is on slide 18
 
     def test_the_states_hit_and_hops_are_the_per_request_notes(self):
         """The hit's SSD load per state and the CPU-to-GPU hop are the per-request note's numbers (10-08/10-09)."""
@@ -509,7 +525,7 @@ class Deck(unittest.TestCase):
         for gone in ("7.67", "REFUTES both bars", "preload + measured defer (ours)"):     # 10-22 (the user): the T181 table left; A1 carries it
             self.assertNotIn(gone, flat, gone)
         self.assertIn("so the defer is closed", flat); self.assertIn("RESULTS COMING: THE QUEUE, IN ORDER, WITH THE SLIDE EACH FILLS", flat)
-        self.assertIn("behind never-load (slide A1)", self.flat[f.SLIDES[1][0]]); self.assertIn("T181 +0.21 / +0.12 s", self.flat[f.SLIDES[3][0]])
+        self.assertIn("slides 18, 20 and A1", self.flat[f.SLIDES[1][0]]); self.assertIn("T181 +0.21 / +0.12 s", self.flat[f.SLIDES[3][0]])
         self.assertIn("the A100 pod has no local disk", flat); self.assertIn("no local disk", _source_text(f.A100N))
         self.assertIn("its pilot ran", flat); self.assertIn("hardware beyond this box", flat)
         for t in f.CLOSE_CARDS[2][1]:
@@ -556,7 +572,7 @@ class Deck(unittest.TestCase):
                    "first token", "preload, during the wait", "check the cache", "load the chosen part", "recompute + prefill", "THE WAITING QUEUE: length, drain rate",
                    "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start it", "the cut: the tokens to load",
                    "decision 1, at arrival:", "start the hit's load now?", "decision 2, at admission:", "load what is left, or recompute?", "the finished-load wait",
-                   "the preloads", "ON THE SCHEDULER'S LANE", "ON THE GPU WORKERS' LANE", "0.6-1.2 ms", "2.7-6.3 ms", "The words: slide A2", "stale after 60 s"):
+                   "the preloads", "ON THE SCHEDULER'S LANE", "ON THE GPU WORKERS' LANE", "its cost: slide 13", "The words: slide A2", "stale after 60 s"):
             self.assertIn(sv, flat, sv)
         for name, _t, _c in f.TWO_CARDS:
             self.assertNotIn(name, flat, name)                                                 # the words stay on A2
@@ -573,9 +589,10 @@ class Deck(unittest.TestCase):
         self.assertEqual(len(f.NEW_PARTS), 3)
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
-        for sv in ("2.6 to 21.4", "2.7 to 6.3 ms", "0.77 s a request", "0.61 s a request on Llama-3",
-                   "slide 12", "slide 11", "slide 13", "slide 15", "slide 18", "slide A1"):
+        for sv in ("slides 11, 12", "slide 13", "slide 15", "slide 18", "slide 19", "The results come with those slides, not before"):
             self.assertIn(sv, flat, sv)
+        for sv in ("2.6 to 21.4", "2.7 to 6.3 ms", "0.77 s a request", "0.61 s a request", "17.5 s", "slide A1"):   # 10-23 (the user): theory here
+            self.assertNotIn(sv, flat, sv)
         self.assertNotIn("WHAT IS NEW |", flat); 
         for n, (k, ids) in f.PART_FOLLOWS.items():                                               # 10-21 18:15: one slide per part, before its experiments
             part = self.flat[f.SLIDES[n][0]]
@@ -586,8 +603,8 @@ class Deck(unittest.TestCase):
             self.assertIn("THE SLIDES THAT FOLLOW", part)
         self.assertEqual(f.MAIN[:8], [41, 42, 46, 40, 35, 33, 12, 43])                                           # the problem, the novelty, the flow, the model (the user, 10-22)
         p1 = self.flat[f.SLIDES[36][0]]                                                      # 10-22 (the user): the decision follows the measured state, not the model
-        for sv in ("THE MEASURED STATE, AND WHAT IT CHOSE", "load costs more than recompute", "load costs about what recompute costs", "near tie",
-                   "Llama-2-7B (512 KB KV per token), busy", "Qwen2.5-7B (57 KB KV per token), busy", "The model is never an input"):                 # 10-22 (the user): no raw numbers here
+        for sv in ("THE STATE, AND WHAT THE RULE CHOOSES", "load costs more than recompute", "load costs about what recompute costs", "near tie",
+                   "a heavy KV per token, or a slow or crowded drive", "a light KV per token on a quiet drive", "The model is never an input", "measured on slides 8 to 11"):                 # 10-22 (the user): no raw numbers here
             self.assertIn(sv, p1, sv)
         self.assertNotIn("WHAT IT CHOSE, BY MODEL", p1)
 
@@ -615,8 +632,9 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[40][0]]
         for name, _t, _c in f.PROBLEMS:
             self.assertIn(name, flat, name)
-        for sv in ("should be adaptive", "256K tokens", "no adaptive rule", "Mooncake", "MTDS", "None reads the drive's state at the hit", "10.93 s", "7.74",
-                   "6,384 / 6,577 ms", "best_effort", "+0.27 / +0.18 s", "PEEK and SAE-Cache", "WHAT IS MISSING", "Slide 2 names the three parts", "slide 3 shows where and when", "slide 4 the model"):
+        for sv in ("should be adaptive", "256K tokens", "no adaptive rule", "Mooncake", "MTDS", "None reads the drive's state at the hit", "LMCache and Mooncake leave it unused",
+                   "The right answer is not fixed in time", "never re-read the drive while they run",
+                   "best_effort", "PEEK and SAE-Cache", "WHAT IS MISSING", "Slide 2 names the three parts", "slide 3 shows where and when", "slide 4 the model"):
             self.assertIn(sv, flat, sv)
         for banned in ("beats Mooncake", "first to consider GPU load", "beats PCR", "ships no rule"):
             self.assertNotIn(banned, flat, banned)

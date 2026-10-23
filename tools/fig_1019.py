@@ -97,7 +97,7 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           32: ("32_llama3", "the five terms, Llama-3"),
           33: ("33_the_two_decisions", "where and when the rule decides"),
           34: ("34_the_two_decisions_in_words", "the two decisions, in words"),
-          35: ("35_what_is_new", "what is new, and its evidence"),
+          35: ("35_what_is_new", "what is new, and where it is tested"),
           36: ("36_part_1", "part 1 of what is new"),
           37: ("37_part_2", "part 2 of what is new"),
           38: ("38_part_3", "part 3 of what is new"),
@@ -245,16 +245,16 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", "bd58ae17dd"), 4: ("10-22", "800df6e2e3"),
+UPDATED = {1: ("10-23", "5feecb7cf3"), 2: ("10-21", "5107901d12"), 3: ("10-22", "bd58ae17dd"), 4: ("10-22", "800df6e2e3"),
            5: ("10-22", "3da52a5b97"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
-           12: ("10-22", "0ae713b716"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
+           12: ("10-23", "7d0834a01c"), 13: ("10-21", "07038078c8"), 14: ("10-12", "cb0e6534aa"),
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
-           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "b6f5b8907d"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "42ece98421"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-23", "575f568958"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "28a30c4286"), 46: ("10-23", "47615005ae")}
+           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "b6f5b8907d"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "9ce2f8b8c2"),
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "378a8e3005"), 34: ("10-23", "42ece98421"), 35: ("10-23", "8e564385ed"), 36: ("10-23", "dd8b5673db"), 37: ("10-23", "b506a622ec"), 38: ("10-23", "5e51a708d6"), 39: ("10-23", "0079cbdd6c"), 40: ("10-23", "df405e4df5"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "28a30c4286"), 46: ("10-23", "47615005ae")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -352,16 +352,14 @@ WAIT_L3_ROWS = (("idle", "one in flight, 15 s apart", "0.00", "< 0.3", "< 0.3", 
                 ("overloaded", "up to 32 offered", "23.5-37.6", "24.3-42.8", "36.0-48.6", "25.3-40.2", "92.6-93.6 %", "96.6-97.5 %"))
 # 10-21 (the user: "slide 7 should talk about the future direction based on this data? how can we use waiting queue?")
 WAIT_NEXT = (("Preload in the wait, where loading pays", "Qwen2.5 and Llama-3 load faster than they recompute (slide §31). A load started at ARRIVAL "
-              "is finished before admission for 78 % of the hits on Qwen2.5 and 77 % on Llama-3 (slide §26) and cuts the mean TTFT by "
-              "0.09 s on Qwen2.5 and 0.77 s on Llama-3 (16 %). Next: the rule starts the load at arrival for the hits whose wait "
-              "exceeds their load (three in four busy, nearly all overloaded).", GREEN),
-             ("Where recomputing pays, the wait buys little", "On Llama-2 the preloads queue on the drive, one at a time (slide §28): 44 % finish "
-              "before admission, 22 % of the load is hidden, and a preload unfinished at admission costs 1.4x a plain load. Reordering "
-              "admissions by readiness has at most 484-518 ms of room; the measured defer's pilot realized none of it: every "
-              "preload variant 0.12-0.41 s behind never-load (slide §3).", RED),
+              "can be finished before admission, and the TTFT then drops by the part of the load the wait hid. How often it finishes, and what it "
+              "saves per model, is the next slide (slide §26). Next: the rule starts the load at arrival for the hits whose wait exceeds their load.", GREEN),
+             ("Where recomputing pays, the wait buys little", "On Llama-2 a preload is a long read on a drive the waiting requests share: the preloads "
+              "queue behind each other, and one unfinished at admission is still paid for. Reordering admissions by readiness has only the room "
+              "between a ready and an unready request. What the wait hides there, and what a defer realised: slides §26, §28 and §3.", RED),
              ("Two decision points: at arrival, then at admission", "At arrival the rule decides whether to start the hit's load now; "
               "it must guess how long this request will wait and whether the drive can finish the load in that time, and both move: preloads "
-              "shorten the waits, and many preloads share the drive (the formula was optimistic on all three models, slide §26). At admission "
+              "shorten the waits, and many preloads share the drive (the formula against the measurement: slide §26). At admission "
               "today's rule prices what is left. So the rule should measure, not guess: the drive's rate and the bytes left, at both points.", BLUE))
 WAIT_BLOCKS = (("Llama-2-7B", "512 KB per token", WAIT_ROWS), ("Qwen2.5-7B", "57 KB per token", WAIT_Q_ROWS), ("Llama-3-8B", "128 KB per token", WAIT_L3_ROWS))
 
@@ -760,7 +758,7 @@ def fig_11(out):
 MODEL_ASSUMPTIONS = [
     "the tier's wait and rate are known at the hit, from the loads that just finished -- a recent average, not the worst case",
     "the price per token is known from the engine's own steps, read only from requests large enough to price",
-    "the load may start at arrival: what fits inside the wait, W_q, is off the path -- measured optimistic on all three models (slide §26); the rule measures instead",
+    "the load may start at arrival: what fits inside the wait, W_q, is off the path -- an upper bound, since waiting reads share the drive (measured on slide §26)",
     "the wait in line is read live, under the policy itself: loads shorten the waits they rely on, so a baseline wait would mislead",
     "both decisions are taken on the scheduler side, where the batch, the waiting reads and the line are known",
 ]
@@ -1964,8 +1962,8 @@ M3_CARDS = (("What flips it: the bytes, not the GPUs", "Llama-2 and Llama-3 shar
              "(3.2x) and Qwen2.5's (2.2x) do not. With one hit in ten loading the drive is no quieter, 873 us per token: LMCache's "
              "stores of every request's KV (2.2 TB per arm) keep it busy whatever the loads do, and recompute still wins there by 1.5-2.6 s.", AMBER),
             ("What it means for the rule", "No fixed policy is right across models: never-load is the better one on Llama-2, loading on "
-             "Llama-3 and Qwen2.5 (on a quiet drive). The rule reads the drive at the hit and ties the better policy on each model it "
-             "was run on (slide §25); on Llama-3 it holds at two loads (slide §25) and on a shared drive (slide §27).", GREEN))
+             "Llama-3 and Qwen2.5 (on a quiet drive). A rule that reads the drive at the hit should land on the better policy for each "
+             "model without being told the model; the next slide tests it against both fixed policies (slide §25), and slide §27 on a shared drive.", GREEN))
 
 
 def fig_31(out):
@@ -2077,7 +2075,7 @@ def fig_33(out):
     fit(s, 762, YB + 22, "decision 2, at admission:", 11, right=975, fill=INK, weight="bold")
     fit(s, 762, YB + 36, "load what is left, or recompute?", 11, right=975, fill=INK, weight="bold")
     para(s, 762, YB + 51, wrap("reads p (above), the GPU's match (left), the workers' record (below): the hit's split, "
-                               "the tiers' rates, the wait; 2.7-6.3 ms", 10, 212), size=10, lh=13, right=975, fill=MUTED)
+                               "the tiers' rates, the wait", 10, 212), size=10, lh=13, right=975, fill=MUTED)
     arrow_v(s, 985, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # decision 2 -> the cut
     fit(s, 993, L2 - 46, "the cut: the tokens to load", 10, right=1160, fill=GREEN, weight="bold")
     arrow_v(s, 1150, L2 - 2, L1 + H + 2, GREEN, width=1.8, size=6)                                 # prefill -> the first token
@@ -2097,7 +2095,7 @@ def fig_33(out):
     label(s, 40, y0, "ON THE SCHEDULER'S LANE", MUTED, size=9, right=600)
     para(s, 40, y0 + 18, wrap("arrival: the request reaches the engine; decision 1 reads the expected wait and the workers' record and may start the hit's "
                               "load. waiting queue: waits for GPU memory, seconds under load (slide §1). next in line, GPU prefix match: vLLM's own block "
-                              "hashes, the tokens already on the GPU. lookup: LMCache's index on the worker answers which chunks are cached (0.6-1.2 ms). "
+                              "hashes, the tokens already on the GPU. lookup: LMCache's index on the worker answers which chunks are cached (its cost: slide §2). "
                               "decision 2: prices the three cuts from p and the tiers' state (slide §2). joins the running queue: the chosen part loads, "
                               "the rest is prefilled, the first token follows.", 12, 580), size=12, lh=18, right=620)
     label(s, 660, y0, "ON THE GPU WORKERS' LANE", MUTED, size=9, right=1240)
@@ -2139,24 +2137,26 @@ def fig_34(out):
 # "we need a slide that list our technical novelty and we should show experiments that they work" -> three parts, prose, no table.
 NEW_PARTS = (("The rule reads the state at the hit and decides per hit: no fixed threshold, no model name.",
               "It measures the drive's rate from the loads that just finished and the recompute price from the batch, prices the three cuts and takes "
-              "the cheaper path; the model is not an input, it enters only through the bytes its KV puts on the drive. On three models it ties the better of LMCache's two fixed policies and beats the other by 2.6 to 21.4 "
-              "seconds a request (slide §25). The same two GPUs load for Llama-3 and recompute for Llama-2; the KV bytes per token flip it, not the "
-              "hardware (slide §31). Deciding costs 2.7 to 6.3 ms per request against seconds per hit (slide §2).", BLUE),
+              "the cheaper path; the model is not an input, it enters only through the bytes its KV puts on the drive, so the same two GPUs can load "
+              "for one model and recompute for another. Tested against LMCache's two fixed policies on three models (slides §31, §25), with the "
+              "decision's own cost counted (slide §2).", BLUE),
              ("When the state changes under the rule, the rule follows.",
-              "Another job writing to the same SSD flips which fixed policy is better on Qwen2.5 and Llama-3, and the rule beats both "
-              "there; on Llama-2 never-load stays the better one and the rule beats as shipped by 17.5 s but pays 1.5 s for its probes (slide §27).", GREEN),
+              "A drive's rate moves when another job writes to it. The rule re-reads the rate from the loads that just finished, so when the better "
+              "fixed policy flips, the rule's choice flips with it; what it pays for this is the probes that keep its reading current where no loads "
+              "run. Tested with another job writing to the SSD on three models (slide §27).", GREEN),
              ("The wait before admission is a window, and the rule uses it only where loading pays.",
-              "The wait hides a fifth of a Llama-2 load, half of a Qwen2.5 one and three quarters of a Llama-3 one, where it saves "
-              "0.77 s a request (slide §26). On Llama-2 the defer gives no gain, so the choice must come from the measured state (slide §3). "
-              "T185: the preload as the rule's own choice gains 0.61 s a request on Llama-3 and nothing on Qwen2.5, as expected (slide §39); T186 tests the timing choice.", AMBER))
+              "A read started at arrival is finished, or part-finished, by admission; only what sticks out past the wait stays on the path. How much "
+              "the wait hides depends on the model's bytes per token and the drive's load, so the rule starts the read only where the measured wait "
+              "and rate say it pays. Tested on three models: what the wait hides (slide §26), the preload as the rule's choice (slide §39); T186 "
+              "tests the timing.", AMBER))
 
 
 def fig_35(out):
-    s = Svg("Slide §35: what is new, and the experiment that shows it -- one rule in three parts, each with the registered experiments that "
-            "tested it and the slide that carries their numbers: the rule reads the state at the hit (T167 / T177 / T183, T175, the decision "
+    s = Svg("Slide §35: what is new -- one rule in three parts, stated as theory with the slides that test it (no result before its slide; the user, "
+            "10-23); the experiments behind each: the rule reads the state at the hit (T167 / T177 / T183, T175, the decision "
             "cost); it follows a changing state (T168 / T178); it uses the wait only where loading pays (T165 / T169 / T179, T181, T185 / T186)")
-    shead(s, 35, "What is new, and the experiment that shows it",
-          "One rule, in three parts. Under each part: the registered experiments that tested it, their result, and the slide with the numbers.")
+    shead(s, 35, "What is new: one rule, in three parts",
+          "Under each part: what the rule does and why, and the slides that test it. The results come with those slides, not before.")
     y = 118
     for k, (claim, evidence, c) in enumerate(NEW_PARTS):
         ev = wrap(_resolve(evidence), 14, 1140)
@@ -2165,7 +2165,7 @@ def fig_35(out):
         fit(s, 62, y + 32, f"{k + 1}.  " + claim, 17, right=1228, fill=INK, weight="bold")
         para(s, 62, y + 60, ev, size=14, lh=23, right=1228)
         y += h + 18
-    takeaway(s, "One rule, measured in-run: ties the better fixed policy, beats both when the drive changes, uses the wait where loading pays.")
+    takeaway(s, "One rule, measured in-run: it reads the state at the hit, follows the state when it changes, and uses the wait where that state says loading pays.")
     write(s, out)
 
 
@@ -2175,7 +2175,7 @@ PART_TITLES = ("Part 1: the rule reads the state at the hit and decides per hit"
                "Part 2: when the state changes under the rule, the rule follows",
                "Part 3: the wait is a window; the rule uses it where loading pays")
 PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show the inputs and the result on three models.",
-                  "The same rule on a drive whose state changes: the next slide shows it follow the drive on three models, and what its probes cost.",
+                  "The same rule on a drive whose state changes: the next slide tests whether it follows the drive on three models, and what its probes cost.",
                   "The wait is a window; the slides that follow measure it on three models and show where it pays.")
 
 
@@ -2201,18 +2201,18 @@ def _part_visual_1(s, x0, y0):
         fit(s, x0 + 404, yy - 3, name, 12, right=x0 + 684, fill=INK, weight="bold")
         fit(s, x0 + 404, yy + 13, sub, 10, right=x0 + 684, fill=MUTED)
     fit(s, x0 + 392, y0 + 166, "the cheaper path per hit: no fixed threshold, no model name", 10, right=x0 + 700, fill=MUTED)
-    label(s, x0 + 720, y0 + 6, "THE MEASURED STATE, AND WHAT IT CHOSE", MUTED, size=9, right=x0 + 1100)
-    for k, (state, what, c, where) in enumerate((("load costs more than recompute", "recompute", BLUE, "Llama-2-7B (512 KB KV per token), busy"),
-                                                 ("load costs a fraction of recompute", "load", RED, "Llama-3-8B (128 KB KV per token), busy"),
-                                                 ("load costs a fraction of recompute", "load", RED, "Qwen2.5-7B (57 KB KV per token), busy"),
-                                                 ("load costs about what recompute costs", "near tie", SLATE, "Llama-2-7B (512 KB KV per token), one in flight"))):
+    label(s, x0 + 720, y0 + 6, "THE STATE, AND WHAT THE RULE CHOOSES", MUTED, size=9, right=x0 + 1100)
+    for k, (state, what, c, where) in enumerate((("load costs more than recompute", "recompute", BLUE, "a heavy KV per token, or a slow or crowded drive"),
+                                                 ("load costs a fraction of recompute", "load", RED, "a light KV per token on a quiet drive"),
+                                                 ("load costs about what recompute costs", "near tie", SLATE, "either path; little is at stake in the choice"))):
         y = y0 + 26 + k * 44
         rrect(s, x0 + 720, y, 330, 36, _blend(c, 0.08), stroke=c, sw=1.2, rx=6)
         fit(s, x0 + 730, y + 16, state, 11, right=x0 + 975, fill=INK)
         fit(s, x0 + 730, y + 30, where, 9, right=x0 + 975, fill=MUTED)
         fit(s, x0 + 1040, y + 23, what, 11, left=x0 + 978, anchor="end", fill=c, weight="bold")
-    fit(s, x0 + 720, y0 + 210, "The model is never an input:", 10, right=x0 + 1100, fill=MUTED)
-    fit(s, x0 + 720, y0 + 224, "only the bytes its KV puts on the drive reach the rule.", 10, right=x0 + 1100, fill=MUTED)
+    fit(s, x0 + 720, y0 + 196, "The model is never an input:", 10, right=x0 + 1100, fill=MUTED)
+    fit(s, x0 + 720, y0 + 210, "only the bytes its KV puts on the drive reach the rule.", 10, right=x0 + 1100, fill=MUTED)
+    fit(s, x0 + 720, y0 + 224, _resolve("Which model lands where is measured on slides §4 to §31."), 10, right=x0 + 1100, fill=MUTED)
 
 
 def _part_visual_2(s, x0, y0):
@@ -2235,7 +2235,8 @@ def _part_visual_2(s, x0, y0):
             x = x0 + 220 + k * 500
             rrect(s, x, y, 250, 30, _blend(cols[k], 0.10), stroke=cols[k], sw=1.2, rx=6)
             fit(s, x + 125, y + 20, words[k], 11, left=x + 6, right=x + 244, anchor="middle", fill=cols[k], weight="bold")
-    fit(s, x0, y0 + 212, "The better fixed policy flips with the drive; the rule reads the drive and lands on the better side both times (Qwen2.5 and Llama-3).", 11, right=x0 + 1000, fill=MUTED)
+    fit(s, x0, y0 + 212, _resolve("The better fixed policy flips with the drive; a rule that re-reads the drive should land on the better side both times. "
+                                  "Slide §27 measures whether it does."), 11, right=x0 + 1000, fill=MUTED)
 
 
 def _part_visual_3(s, x0, y0):
@@ -2251,17 +2252,19 @@ def _part_visual_3(s, x0, y0):
     fit(s, x0 + 276, y0 + 61, "the hit's load, started at arrival: hidden inside the wait", 10, left=x0 + 130, right=x0 + 422, anchor="middle", fill=INK)
     rrect(s, x0 + 426, y0 + 46, 80, 22, _blend(RED, 0.06), stroke=RED, sw=1.2, rx=5)
     fit(s, x0 + 466, y0 + 61, "what is left", 9, left=x0 + 428, right=x0 + 504, anchor="middle", fill=RED)
-    label(s, x0, y0 + 96, "HOW MUCH OF THE LOAD THE WAIT HIDES", MUTED, size=9, right=x0 + 400)
-    bars = (("Llama-2-7B", 22, "a fifth: the preloads crowd the drive; no gain over never-load", RED),
-            ("Qwen2.5-7B", 55, "half, of a load that is already small", AMBER), ("Llama-3-8B", 74, "three quarters: 0.77 s a request saved", GREEN))
-    for i, (name, pct, note, c) in enumerate(bars):
+    label(s, x0, y0 + 96, "WHAT DECIDES HOW MUCH OF THE LOAD THE WAIT HIDES (SCHEMATIC)", MUTED, size=9, right=x0 + 760)
+    bars = (("a light KV, a quiet drive", 80, "most", "the read is short and runs at the drive's own rate: nearly all of it is hidden", GREEN),
+            ("a heavy KV per token", 35, "some", "the read is long: much of it sticks out past the wait, and that part is paid", AMBER),
+            ("a crowded drive", 15, "little", "the preloads queue behind each other and the other job's writes; each slows the rest", RED))
+    for i, (name, w, word, note, c) in enumerate(bars):
         y = y0 + 110 + i * 34
-        fit(s, x0, y + 17, name, 11, right=x0 + 110, fill=INK, weight="bold")
-        rrect(s, x0 + 120, y + 2, 300, 20, _blend(GRID, 0.3), stroke=GRID, sw=0.8, rx=4)
-        rrect(s, x0 + 120, y + 2, 3 * pct, 20, _blend(c, 0.45), stroke=c, sw=1.0, rx=4)
-        fit(s, x0 + 430, y + 17, f"{pct} %", 11, right=x0 + 480, fill=c, weight="bold")
+        fit(s, x0, y + 17, name, 11, right=x0 + 176, fill=INK, weight="bold")
+        rrect(s, x0 + 180, y + 2, 240, 20, _blend(GRID, 0.3), stroke=GRID, sw=0.8, rx=4)
+        rrect(s, x0 + 180, y + 2, 2.4 * w, 20, _blend(c, 0.45), stroke=c, sw=1.0, rx=4)
+        fit(s, x0 + 430, y + 17, word, 11, right=x0 + 480, fill=c, weight="bold")
         fit(s, x0 + 486, y + 17, note, 10, right=x0 + 1000, fill=MUTED)
-    fit(s, x0, y0 + 230, "Where loading pays the wait pays; where recomputing pays it does not -- so the rule decides at arrival from the measured wait and drive (T185, T186).", 11, right=x0 + 1000, fill=MUTED)
+    fit(s, x0, y0 + 230, _resolve("Where loading pays the wait pays; where recomputing pays it does not -- so the rule decides at arrival from the measured "
+                                  "wait and drive (slides §26 and §39)."), 11, right=x0 + 1000, fill=MUTED)
 
 
 PART_VISUALS = (_part_visual_1, _part_visual_2, _part_visual_3)
@@ -2360,17 +2363,19 @@ PROBLEMS = (("The choice is fixed in advance",
              "LMCache as shipped loads every hit. Its own paper says the loading delay \"may even surpass the prefill delay\" and that loading "
              "\"should be adaptive\"; it measures the crossover (at 32 Gbps loading pays only above 256K tokens of context) and ships one static knob, a "
              "token count, no adaptive rule. Mooncake (FAST'25) prices load-or-recompute from estimates fitted offline, over DRAM, not from the drive at "
-             "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Measured: loading every hit costs 10.93 s a "
-             "request against 7.74 for never-load on Llama-2 at the busy load (slide §25).", RED),
+             "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Yet whether a load pays depends on the "
+             "drive's rate and the GPU's price at that moment, so any fixed answer is wrong whenever the state is on the other side.", RED),
             ("The state changes under the policy",
-             "A drive's rate moves in minutes: another job writing to the same SSD flips which fixed policy is better, and LMCache as shipped then "
-             "loses 6,384 / 6,577 ms a request on Qwen2.5 (slide §27). A policy fixed per model, per installation or from offline estimates "
-             "cannot follow it; nothing in the deployed systems re-reads the drive as it changes.", AMBER),
+             "The right answer is not fixed in time. An SSD's read rate drops when another job writes to it or when many loads queue on it; the "
+             "GPU's recompute price rises with the batch it is serving. Each of these moves within minutes. A policy chosen for a quiet drive keeps "
+             "loading after loads have become slower than recomputing; a policy chosen for a busy drive keeps recomputing after the drive is quiet "
+             "again. Today's systems set the policy once, per model or per installation, or from estimates fitted offline, and never re-read the "
+             "drive while they run.", AMBER),
             ("The wait is unused, or ruled by a timeout",
-             "Under load a request waits seconds before admission, time in which its hit could be loaded. SGLang HiCache's prefetch stops by a "
-             "fixed timeout (its default) or at admission (best_effort); on Llama-2 both leave the preload behind never-load (+0.27 / +0.18 s, "
-             "slide §3). PEEK and SAE-Cache prefetch on the GPU only. No system decides from the measured wait and drive whether the wait "
-             "pays, so where it does not, the preloads crowd the drive.", BLUE))
+             "Under load a request waits seconds before admission, time in which its hit could be loaded. LMCache and Mooncake leave it unused. SGLang "
+             "HiCache starts the prefetch but stops it by a fixed timeout (its default) or at admission (best_effort), without reading the drive; PEEK "
+             "and SAE-Cache prefetch on the GPU only. No system decides from the measured wait and drive whether the wait pays, so where it does "
+             "not, the preloads only crowd the drive.", BLUE))
 
 
 def fig_40(out):
@@ -2390,7 +2395,7 @@ def fig_40(out):
     fit(s, 58, 512, "WHAT IS MISSING, AND WHAT THE NEXT SLIDES ADD", 12, right=1222, fill=INK, weight="bold")
     para(s, 58, 536, wrap(_resolve("One rule that reads the drive's rate and the batch's price at the hit, in-run, decides per hit with no fixed threshold and no "
                                    "model name, follows the drive when it changes, and uses the wait before admission only where the measured state says it pays. "
-                                   "Slide §35 names the three parts and the experiments behind each; slide §33 shows where and when the rule decides; slide §12 the model."), 12, 1160),
+                                   "Slide §35 names the three parts; slide §33 shows where and when the rule decides; slide §12 the model."), 12, 1160),
          size=12, lh=18, right=1222)
     takeaway(s, "Today's systems fix the answer; the answer depends on a state that moves. The next slide is the rule that reads it.")
     write(s, out)
