@@ -114,7 +114,7 @@ class Deck(unittest.TestCase):
         for name, _t, _c in f.WAIT_NEXT:                                          # 10-21: the direction, three cards
             self.assertIn(name, flat, name)
         self.assertIn("What the wait can buy, on the data so far", flat); self.assertNotIn("484-518", flat)      # 10-23: slide 18's numbers wait for slide 18
-        self.assertIn("vLLM's own per-request histogram", flat)
+        self.assertIn("vLLM's histogram, every banked arm", flat)   # 10-23 (the user): the table laid out like slides 8-10
 
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
         """Prof. Du, 10-09: "how to count the searching time". The answer: per request, at admission, the lookup round trip
@@ -367,7 +367,7 @@ class Deck(unittest.TestCase):
             self.assertIn(lay, flat); self.assertIn(gbps, flat)
             self.assertIn(gbps, probe, gbps)
         for (lay, gbps, ver) in f.T161A_ROWS[:3]:
-            self.assertIn(ver, probe.replace(",", ""), ver)
+            self.assertIn(ver.split(":")[0].split(",")[0].strip(), probe.replace(",", ""), ver)      # 10-23: "10 of 10: CORRECT" -- the count is the note's, the word the verdict
         for m, theirs, ours, ctrl in f.T162_ROWS:
             self.assertIn(theirs, flat); self.assertIn(ours, flat); self.assertIn(ctrl, flat)
         fixed = _source_text(f.T163R)
