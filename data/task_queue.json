@@ -4394,9 +4394,9 @@
       "machine_hours": 2.6,
       "work_hours": 0.5,
       "status": "queued: last, after T190 (the user 10-24)",
-      "order": 5,
-      "start": "Sat 10-24 19:00",
-      "eta_end": "Sat 10-24 21:00"
+      "order": 4,
+      "start": "Sat 10-24 20:00",
+      "eta_end": "Sat 10-24 22:00"
     },
     {
       "priority": "P2",
@@ -4414,9 +4414,9 @@
       "machine_hours": 12.0,
       "work_hours": 1.0,
       "status": "queued: after T187 (the user 10-24: T191, T187 first)",
-      "order": 4,
-      "start": "Sat 10-24 10:30",
-      "eta_end": "Sat 10-24 19:00"
+      "order": 3,
+      "start": "Sat 10-24 11:30",
+      "eta_end": "Sat 10-24 20:00"
     },
     {
       "priority": "P1",
@@ -4429,16 +4429,16 @@
       "id": "T191",
       "title": "THE PROBE PRICED, ON LLAMA-2 WITH ANOTHER JOB WRITING TO THE SAME SSD (T184's design; never-load / the rule + the priced probe, two sessions)",
       "why": "T184 REFUTED the tie with never-load on Llama-2 (+1,582 / +1,411 ms): the probe's cost, 128 MB a chunk on a saturated drive with LMCache's blocking read holding the engine. The user, 10-22: 'should we do anything for refutes result?' -> the probe priced proposed -> 'register t191 and run it before Monday if possible'.",
-      "notes": "REGISTERED 10-22 (docs/notes/t191_probe_priced_2026-10-22.md); after T190; the serving-path change (RLKV_SCHED_PROBE_DUTY=100, RLKV_SCHED_PROBE_MAX_S=300, off by default) merges from t191-probe into main at T185's FINISHED marker under a T186 hold, after the full suite passes in the worktree; expectation: both bars CONFIRM. 10-23: sessions renamed w0 / x0 (T186's Llama-2 half took lm_g0lz / lm_h0lz; the launcher would have refused). RE-POINTED 10-24 00:23 (the user): after T189, before T187.",
+      "notes": "REGISTERED 10-22 (docs/notes/t191_probe_priced_2026-10-22.md); after T190; the serving-path change (RLKV_SCHED_PROBE_DUTY=100, RLKV_SCHED_PROBE_MAX_S=300, off by default) merges from t191-probe into main at T185's FINISHED marker under a T186 hold, after the full suite passes in the worktree; expectation: both bars CONFIRM. 10-23: sessions renamed w0 / x0 (T186's Llama-2 half took lm_g0lz / lm_h0lz; the launcher would have refused). RE-POINTED 10-24 00:23 (the user): after T189, before T187. BANKED 10-24 05:51 (results/notes/t191_result_2026-10-24.md): w0 never-load 7,636 / the rule 8,481 ms (d +846 [+708, +984]; writer-on loss +1,363, quiet +329); x0 7,554 / 8,423 (d +869 [+736, +1,002]; +1,515 / +223). Bars (1) writer-on loss <= quiet + 300 and (2) d <= +500: REFUTES both. T184's unpriced probe: d +1,582 / +1,411. The read that blocks the engine is the cost left.",
       "passes_if": "(1) the writer-on loss against never-load <= the quiet loss + 300 ms in both sessions; (2) the rule - never-load <= +500 ms per request in both",
       "fails_if": "(1) REFUTES if > in both; (2) REFUTES if > +500 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t191_launch.sh (after T190; gate) -> scripts/t191_probe_priced.sh llama w0|x0; read: tools/t191_analysis.py lm_w0 lm_x0",
       "machine_hours": 4.0,
       "work_hours": 3.0,
-      "status": "running since 00:23: llama w0 / x0, the writer on",
+      "status": "done 05:51: REFUTES both; loss halved, +846/+869 ms",
       "order": 2,
       "start": "Sat 10-24 02:05",
-      "eta_end": "Sat 10-24 05:30"
+      "eta_end": "Sat 10-24 05:51"
     },
     {
       "priority": "P1",
@@ -4457,10 +4457,10 @@
       "runner": "scripts/gated_t187_launch.sh (after T191; gate) -> scripts/t187_fit_full.sh llama y0|z0, llama3 p0|q0; read: tools/t187_analysis.py --phase llama lm_y0 lm_z0 / --phase llama3 lm_p0 lm_q0",
       "machine_hours": 5.5,
       "work_hours": 4.0,
-      "status": "queued: registered; launcher armed, after T191",
-      "order": 3,
-      "start": "Sat 10-24 05:30",
-      "eta_end": "Sat 10-24 10:30"
+      "status": "running since 06:21: llama y0 / z0, then llama3 p0 / q0",
+      "order": 2,
+      "start": "Sat 10-24 06:21",
+      "eta_end": "Sat 10-24 11:30"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
