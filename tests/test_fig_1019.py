@@ -431,7 +431,7 @@ class Deck(unittest.TestCase):
             res = _source_text(note)
             self.assertTrue("Two-run means for slide 6" in res or "Two-run means for slide 13" in res, note)
             for (arm, *ms), (arm2, *secs) in zip(ms_rows, sec_rows):
-                self.assertEqual(arm, arm2); self.assertIn(f.POLICY_LABEL[arm], flat)
+                self.assertEqual(arm, arm2)                                                    # 10-23 (the user): the policies are columns now
                 a, b = [r for r in runs if r[1] == arm]                                   # the two sessions' values beside the mean
                 for pa, pb, m, sv in zip(a[2:], b[2:], ms, secs):
                     self.assertIn(sv, flat, sv)
@@ -441,11 +441,17 @@ class Deck(unittest.TestCase):
                     cs = (mi + 5) // 10; self.assertEqual(sv, f"{cs // 100}.{cs % 100:02d}")
             self.assertIn("**VERDICT: CONFIRMS**", res)
         self.assertIn(f.T168_VERDICT, flat); self.assertIn(f.T178_VERDICT, flat); self.assertIn(f.T184_VERDICT, flat)
+        for sv in ("NEVER-LOAD", "THE RULE", "ALWAYS-LOAD", "LMCache, loading off", "LMCache as shipped", "PHASE OF THE RUN", "the verdict (registered) is on the whole run"):
+            self.assertIn(sv, flat, sv)                                                      # 10-23: slide 12's shape
+        for phase, _i in f.SHARED_PHASES:
+            self.assertIn(phase, flat, phase)
+        for v in f.SHARED_READINGS.values():
+            self.assertIn(v, flat, v)
         self.assertIn("-> **+1497** ms = **+1.50** s", _source_text(f.T184R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T184R))
         self.assertIn("-> **-1320** ms = **-1.32** s", _source_text(f.T168R)); self.assertIn("-> **-537** ms = **-0.54** s", _source_text(f.T178R))
         for sess in ("o5", "o6", "i9", "j9", "a0", "b0", "run 1", "run 2"):
             self.assertNotIn(sess, flat.replace("one GPU", ""), sess)                       # no per-run data on the slide
-        self.assertIn("MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", flat); self.assertIn("39 MB/s", flat)
+        self.assertIn("Mean TTFT per request, seconds", flat); self.assertIn("39 MB/s", flat)          # 10-23: the unit in the subtitle
         self.assertIn("agree within " + f.T168_AGREE, flat); self.assertIn("250-499 and 750-999", flat)
         self.assertNotIn("runs Thu 10-22", flat); self.assertIn("two GPUs", flat); self.assertNotIn("T184", flat); self.assertNotIn("--", flat.replace("-- ", ""))   # 10-22: measured
         self.assertIn("Where the rule pays for measuring", flat); self.assertIn("128 MB", flat); 

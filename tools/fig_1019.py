@@ -254,7 +254,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-23", "81a5e0ad62"), 26: ("10-22", "21a12e2f91"),
-           27: ("10-23", "90324cc1ac"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
+           27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
            32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "989136eb8c"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b8f2a39120"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1606,34 +1606,46 @@ T168_CARDS = (("No fixed policy is right everywhere", "On the quiet drive always
                "The rule's margin over never-load is 1.3 s on Qwen2.5, 0.5 s on Llama-3, and 1.5 s behind on Llama-2.", RED))   # 10-22: T184
 
 
+SHARED_PHASES = (("other job writing (250-499, 750-999)", 1), ("drive quiet (0-249, 500-749)", 2), ("whole run (all 1,000)", 3))   # 10-23 (the user): slide 12's shape
+SHARED_READINGS = {("Qwen2.5-7B", 1): "the rule recomputes: next to never-load, the better here",
+                   ("Qwen2.5-7B", 2): "the rule loads: next to always-load, the better here",
+                   ("Qwen2.5-7B", 3): "CONFIRMS: beats both, 1.32 s ahead of the better",
+                   ("Llama-3-8B", 1): "the rule recomputes: next to never-load, the better here",
+                   ("Llama-3-8B", 2): "the rule follows with a lag: between the two",
+                   ("Llama-3-8B", 3): "CONFIRMS: beats both, 0.54 s ahead of the better",
+                   ("Llama-2-7B", 1): "the rule recomputes; its probes cost 2.7 s vs never-load",
+                   ("Llama-2-7B", 2): "the rule next to never-load, the better on this model",
+                   ("Llama-2-7B", 3): "REFUTES bar 1: 1.5 s behind never-load; CONFIRMS bar 2"}
+
+
 def fig_27(out):
     s = Svg("Slide §27: the rule against both fixed policies while another job writes to the same SSD, on Qwen2.5 (T168), Llama-3 (T178) and "
             "Llama-2 (T184) -- mean TTFT per policy while the other job writes, while the drive is quiet, and over the whole run; each cell the "
             "mean of two runs; the rule beats LMCache as shipped on all three and never-load on two; on Llama-2 it trails never-load by 1.5 s, "
             "the cost of its probes (128 MB a chunk on a saturated drive, LMCache's blocking read holding the engine)")
     shead(s, 27, "Another job on the SSD: the rule beats as shipped on three, never-load on two",
-          "Our writer saturates the SSD in two phases of each run, as another job would. Qwen2.5 on one GPU; Llama-3 and Llama-2 on two.")
-    label(s, 520, 100, "MEAN TIME TO FIRST TOKEN PER REQUEST, SECONDS", MUTED, size=10, right=1240)   # 10-21 (the user): the unit on the table
-    s.line(520, 106, 1240, 106, GRID, 1.2)
-    cols = ((40, 176, "MODEL", ""), (180, 516, "POLICY", ""), (520, 736, "OTHER JOB WRITING", "requests 250-499 and 750-999 of each run"),
-            (740, 956, "DRIVE QUIET", "requests 0-249 and 500-749"), (960, 1240, "WHOLE RUN", "all 1,000: what a user sees"))   # 10-21 (the user): the phases explained
-    n_rows = sum(len(rows) for _, _, rows in T168_BLOCKS)
+          "Our writer saturates the SSD in two phases of each run, as another job would. Mean TTFT per request, seconds; Qwen2.5 on one GPU, the others on two.")
+    cols = ((40, 146, "MODEL", ""), (150, 396, "PHASE OF THE RUN", "which requests"), (400, 546, "NEVER-LOAD", "LMCache, loading off"),
+            (550, 676, "THE RULE", "ours"), (680, 866, "ALWAYS-LOAD", "LMCache as shipped"), (870, 1240, "READING, VERDICT", "the verdict (registered) is on the whole run"))   # 10-23 (the user): slide 12's shape
+    n_rows = len(T168_BLOCKS) * len(SHARED_PHASES)
     y_end = 160 + (n_rows - 1) * 28 + 10
     two_row_header(s, cols, y_end)
-    s.line(514, 92, 514, y_end, GRID, 2.4)                                                   # the unit's span
     i = 0
     for model, sub, rows in T168_BLOCKS:
-        for k, (arm, on, off, whole) in enumerate(rows):
+        by = {arm: (on, off, whole) for arm, on, off, whole in rows}
+        nl, al, ru = by["never-load"], by["always-load (as shipped)"], by["the rule + probe"]
+        for k, (phase, idx) in enumerate(SHARED_PHASES):
             y = 160 + i * 28
-            rule = arm.startswith("the rule"); pending = on == "--"
+            whole = idx == 3
             if k == 0:
-                fit(s, 40, y, model, 13, right=176, fill=INK, weight="bold")
+                fit(s, 40, y, model, 13, right=146, fill=INK, weight="bold")
             if k == 1:
-                fit(s, 40, y, sub, 10, right=176, fill=MUTED)
-            fit(s, 180, y, POLICY_LABEL[arm], 13, right=516, fill=MUTED if pending else INK, weight="bold" if rule and not pending else None)
-            for x, v, r in ((520, on, 736), (740, off, 956), (960, whole, 1240)):
-                fit(s, x, y, v, 14, right=r, fill=MUTED if pending else GREEN if rule else INK, weight="bold" if rule and not pending else None)
-            s.line(40, y + 10, 1240, y + 10, GRID, 1.0 if k == len(rows) - 1 else 0.5)
+                fit(s, 40, y, sub, 10, right=146, fill=MUTED)
+            fit(s, 150, y, phase, 11, right=396, fill=INK, weight="bold" if whole else None)
+            for x, v, r, c, w in ((400, nl[idx - 1], 546, INK, None), (550, ru[idx - 1], 676, GREEN, "bold"), (680, al[idx - 1], 866, INK, None)):
+                fit(s, x, y, v, 14, right=r, fill=c, weight=w)
+            fit(s, 870, y, SHARED_READINGS[(model, idx)], 11, right=1240, fill=INK if whole else MUTED, weight="bold" if whole else None)
+            s.line(40, y + 10, 1240, y + 10, GRID, 1.0 if k == len(SHARED_PHASES) - 1 else 0.5)
             i += 1
     fit(s, 40, y_end + 26, "Each cell: the mean of two runs of 1,000 requests (forward and reverse order); the runs agree within " + T168_AGREE + ".", 11, right=1240, fill=INK)
     fit(s, 40, y_end + 42, "The other job writes to the SSD at full speed during requests 250-499 and 750-999 of every run; the SSD then serves a load at about 39 MB/s, so a hit loaded from the drive takes seconds.", 11, right=1240, fill=INK)
