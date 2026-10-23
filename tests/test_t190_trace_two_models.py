@@ -74,8 +74,8 @@ class TheReader(unittest.TestCase):
 class TheRegistrationAndTheLauncher(unittest.TestCase):
     def test_after_t188_the_gate_then_four_sessions(self):
         t = _read(L)
-        self.assertIn('until grep -qE "=== T188 (FINISHED|NOT RUN)" logs/t188_launch.log', t); self.assertIn("waiting for T188's FINISHED marker", t)
-        self.assertLess(t.index("=== T188 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
+        self.assertIn('until grep -qE "=== T187 (FINISHED|NOT RUN)" logs/t187_launch.log', t); self.assertIn("waiting for T187's FINISHED marker", t)   # 10-24 (the user): after T191 and T187
+        self.assertLess(t.index("=== T187 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
         self.assertIn('for SESSION in "llama3 r0 forward" "llama3 v0 reverse" "llama t0 forward" "llama u0 reverse"; do', t)
         self.assertIn("for W in mcconv1500t mcconv1500l; do", t); self.assertIn("logs/T190_HOLD", t); self.assertIn("logs/T190_RESUME", t)
         self.assertIn("RUNNER=scripts/t190_trace_two_models.sh", t)

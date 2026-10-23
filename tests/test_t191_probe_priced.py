@@ -75,8 +75,8 @@ def S_probe_interval_from_the_hook():
 class TheRegistrationAndTheLauncher(unittest.TestCase):
     def test_after_t190_the_code_check_the_gate_then_two_sessions(self):
         t = _read(L)
-        self.assertIn('until grep -qE "=== T190 (FINISHED|NOT RUN)" logs/t190_launch.log', t); self.assertIn("waiting for T190's FINISHED marker", t)
-        self.assertLess(t.index("=== T190 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
+        self.assertIn('until grep -qE "=== T189 (FINISHED|NOT RUN)" logs/t189_launch.log', t); self.assertIn("waiting for T189's FINISHED marker", t)   # 10-24 00:25 (the user): T191 and T187 before T190
+        self.assertLess(t.index("=== T189 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
         self.assertIn('grep -q "RLKV_SCHED_PROBE_DUTY" lmcache_hook/rlkv_sched_rule.py', t)   # the serving-path change must be on the tree
         self.assertIn('for SESSION in "llama w0 forward" "llama x0 reverse"; do', t); self.assertIn('bash "$RUNNER" "$PHASE" "$SFX" "$ORDER"', t)
         self.assertIn("for W in hiloc4800L; do", t); self.assertIn("logs/T191_HOLD", t); self.assertIn("logs/T191_RESUME", t)
