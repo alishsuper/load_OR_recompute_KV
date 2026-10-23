@@ -254,7 +254,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
-           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d6c3077429"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
+           27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d6c3077429"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
            32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "62402f2580"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1951,11 +1951,11 @@ def fig_32(out):
 
 # ====================================================================== 4.3 (id 31): three models, two paths (10-18, T175)
 # results/notes/t175_result_2026-10-18.md, its "three models, one method" table: the busy load, the same kind of arms, the same reader.
-M3_ROWS = (("Llama-2-7B", "2 (TP = 2)", "512 KB", ("688 / 1,510", "max 2,186", "8.0x of 85.9"), "275 / 309",
+M3_ROWS = (("Llama-2-7B", "2 (TP = 2)", "512 KB", ("688 / 1,510", "max 2,186", "8.0x of 85.9"), ("275 / 309", "max 392", "1.9x of 144"),
             ("+1,029 [+294, +1,764]", "+1,785 [+1,039, +2,531]"), "recompute, by 1.0-1.8 s", RED),
-           ("Llama-3-8B", "2 (TP = 2)", "128 KB", ("68.1 / 148.7", "max 199.9", "3.2x of 21.5"), "262 / 281",
+           ("Llama-3-8B", "2 (TP = 2)", "128 KB", ("68.1 / 148.7", "max 199.9", "3.2x of 21.5"), ("262 / 281", "max 306", "1.7x of 151.1"),
             ("-1,136 [-1,510, -762]", "-1,031 [-1,420, -642]"), "load, by 1.0-1.1 s", GREEN),
-           ("Qwen2.5-7B", "1 (TP = 1)", "57 KB", ("21.0 / 23.4", "max 35.1", "2.2x of 9.4"), "258 / 274",
+           ("Qwen2.5-7B", "1 (TP = 1)", "57 KB", ("21.0 / 23.4", "max 35.1", "2.2x of 9.4"), ("258 / 274", "max 304", "1.3x of 196.0"),
             ("-1,262 [-1,630, -895]", "-1,214 [-1,580, -847]"), "load, by 1.2-1.3 s", GREEN))   # 10-22 (the user): T180's row (one hit in ten loading, REFUTES) left the table; its finding stays in the drive card and the footnote
 M3_CARDS = (("What flips it: the bytes, not the GPUs", "Llama-2 and Llama-3 share the two GPUs, the GPU cache, the drive and the load; "
              "Llama-3's KV per token is a quarter of Llama-2's, and the faster path flips from recompute to load. Qwen2.5's flip (one GPU) "
@@ -1977,7 +1977,7 @@ def fig_31(out):
     shead(s, 31, "Three models, two paths: which one is faster depends on the model",
           "Busy load, B = 4, 1,000 requests, the coin at 0.5 per hit, the page cache evicted; two sessions per model.")
     cols = ((40, 176, "MODEL", ""), (180, 276, "GPUS", ""), (280, 396, "KV / TOKEN", "KB stored"), (400, 596, "SSD LOAD", "us / token, mean / P90"),
-            (600, 716, "RECOMPUTE", "us / token, mean / P90"), (720, 1046, "LOADED - RECOMPUTED", "ms / request, session 1 / 2"),
+            (600, 756, "RECOMPUTE", "us / token, mean / P90"), (760, 1046, "LOADED - RECOMPUTED", "ms / request, session 1 / 2"),
             (1050, 1240, "FASTER PATH", "and by how much"))   # 10-20 (the user): two header rows that keep the units, a line between the columns
     two_row_header(s, cols, 166 + (len(M3_ROWS) - 1) * 60 + 34)
     (xm, rm), (xg, rg), (xk, rk), (xs, rs), (xr, rr), (xd, rd), (xw, rw) = [(c[0], c[1]) for c in cols]
@@ -1987,7 +1987,8 @@ def fig_31(out):
         fit(s, xm, y, model, 15, right=rm, fill=INK, weight="bold"); fit(s, xg, y, gpus, 13, right=rg, fill=INK); fit(s, xk, y, kv, 13, right=rk, fill=INK)
         fit(s, xs, y, ssd[0], 15, right=rs, fill=MUTED if pending else INK, weight="bold")
         fit(s, xs, y + 18, ssd[1] if pending else ssd[1] + " · " + ssd[2], 11, right=rs, fill=MUTED)
-        fit(s, xr, y, rec, 15, right=rr, fill=MUTED if pending else INK, weight="bold")
+        fit(s, xr, y, rec[0], 15, right=rr, fill=MUTED if pending else INK, weight="bold")
+        fit(s, xr, y + 18, rec[1] + " \u00b7 " + rec[2], 11, right=rr, fill=MUTED)                   # 10-23 (the user): the max and the floor multiple, as the SSD column
         fit(s, xd, y, d[0], 13, right=rd, fill=c, weight="bold"); fit(s, xd, y + 18, d[1], 13, right=rd, fill=c, weight="bold")
         fit(s, xw, y, win, 14, right=rw, fill=c, weight="bold")
         s.line(40, y + 34, 1240, y + 34, GRID, 0.8)
