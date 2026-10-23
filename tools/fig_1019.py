@@ -254,7 +254,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d1b99c1286"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "d7cd23c307"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "5c46873897"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "716ac12429"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "5c46873897"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2050,7 +2050,7 @@ def fig_33(out):
         arrow_v(s, xa, 140, L1 - 2, c, width=1.8, size=6)
     # lane 1: the scheduler
     boxes = (("arrival", 52, 124, SLATE), ("waiting queue", 192, 318, AMBER), ("next in line", 334, 436, SLATE), ("GPU prefix match", 452, 596, BLUE),
-             ("lookup", 612, 694, BLUE), ("joins the running queue", 802, 990, BLUE), ("first token", 1116, 1228, GREEN))
+             ("lookup", 612, 694, GREEN), ("joins the running queue", 802, 990, BLUE), ("first token", 1116, 1228, SLATE))   # 10-23: lookup asks the cache (green); the first token ends both paths (gray)
     for name, x0, x1, c in boxes:
         rrect(s, x0, L1, x1 - x0, H, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
         centered(s, (x0 + x1) / 2, L1 + 27, name, 12, x0 + 4, x1 - 4, fill=INK, weight="bold")
@@ -2083,7 +2083,7 @@ def fig_33(out):
                                "the tiers' rates, the wait", 10, 212), size=10, lh=13, right=975, fill=MUTED)
     arrow_v(s, 985, L1 + H + 2, L2 - 2, GREEN, width=1.8, size=6)                                  # decision 2 -> the cut
     fit(s, 993, L2 - 46, "the cut: the tokens to load", 10, right=1160, fill=GREEN, weight="bold")
-    arrow_v(s, 1150, L2 - 2, L1 + H + 2, GREEN, width=1.8, size=6)                                 # prefill -> the first token
+    arrow_v(s, 1150, L2 - 2, L1 + H + 2, INK, width=1.8, size=6)                                   # prefill -> the first token
     # lane 2: the GPU workers with LMCache
     boxes2 = (("preload, during the wait", ("the hit's SSD chunks into CPU memory;", "the GPU is untouched"), 52, 318, AMBER),
               ("check the cache", ("chunks per tier; the tiers' rates; the finished-load wait;", "the preloads queued: one record per worker, in shared memory"), 436, 790, GREEN),
@@ -2095,6 +2095,12 @@ def fig_33(out):
         centered(s, (x0 + x1) / 2, L2 + 35, sub[0], 9, x0 + 4, x1 - 4, fill=MUTED)
         centered(s, (x0 + x1) / 2, L2 + 48, sub[1], 9, x0 + 4, x1 - 4, fill=MUTED)
     arrow_h(s, 990, 1064, L2 + H2 / 2, INK, width=1.8, size=6)
+    # the colours, named (the user, 10-23: "what orange blue gray green color symbolize here?")
+    for k, (c, txt) in enumerate(((AMBER, "decision 1 and the wait: the preload"), (BLUE, "the GPU's own path: vLLM's steps, the recompute"),
+                                  (GREEN, "decision 2 and the cache: the workers' record, the load"), (SLATE, "a step with nothing to decide"))):
+        x = 40 + k * 300
+        rrect(s, x, L2 + H2 + 18, 11, 11, _blend(c, 0.35), stroke=c, sw=1.2, rx=2)
+        fit(s, x + 17, L2 + H2 + 28, txt, 9, right=x + 296, fill=MUTED)
     # what each box is, one line each, as on the 10-09 slide
     y0 = L2 + H2 + 40
     label(s, 40, y0, "ON THE SCHEDULER'S LANE", MUTED, size=9, right=600)
