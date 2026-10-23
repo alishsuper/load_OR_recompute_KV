@@ -642,7 +642,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("before the results", a); self.assertNotIn("before the results", b)
         for sv in ("the prompt arrives", "waits in the queue", "PREFILL", "DECODE", "the answer is done", "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill",
                    "THE PREFILL, AS A PICTURE", "PREFILL: one pass on the GPU", "OUT: the KV cache, one slab per token", "the first token", "WHAT IT COSTS",
-                   "(SCHEMATIC)", "A few hundred microseconds per token", "DECODE, FOR CONTRAST", "the last step"):
+                   "(SCHEMATIC)", "The bars are schematic", "DECODE, FOR CONTRAST", "the last step"):
             self.assertIn(sv, a, sv)
         for sv in ("THE KV CACHE", "keys and values", "512 KB per token", "GPU memory", "CPU memory", "SSD", "A HIT, AS A PICTURE", "seen before", "new: never read before",
                    "LOAD", "RECOMPUTE", "prefill the new tokens only", "prefill the whole prompt again", "first token", "costs the copy", "costs GPU time",
@@ -697,11 +697,13 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[46][0]]
         self.assertTrue(f.SLIDES[46][0].startswith("00c_"), f.SLIDES[46][0]); self.assertNotIn("before the results", flat)
         for sv in ("THE WAITING QUEUE, in arrival order", "next in line", "THE GPU: the batch, B = 4", "admission: a slot frees", "the queue's length over its drain rate",
-                   "HOW LONG THE WAIT IS, MEASURED", "idle and light: no wait", "4.66-5.14 s", "65-67 %", "39.8-40.4 s", "94 %", "WHY THE WAIT IS A WINDOW",
-                   "its hit's SSD read, started at arrival", "done before admission", "a fifth of a Llama-2 load", "three quarters of a Llama-3 one",
-                   "slide 17 has all three models", "slide 0b", "slide 18", "slide 3"):
+                   "HOW LONG THE WAIT IS, BY LOAD", "idle and light: no wait", "busy load: seconds", "overloaded: most of the TTFT", "WHY THE WAIT IS A WINDOW",
+                   "its hit's SSD read, started at arrival", "done before admission", "how much of a load the wait hides depends on the", "measured on slide 18",
+                   "measured on slide 17", "slide 0b", "slide 18", "slide 3"):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("?", flat); self.assertNotIn("T1", flat.replace("TTFT", ""))
+        for a_result in ("4.66", "39.8", "65-67", "a fifth of a Llama-2"):                                # 10-23 (the user): no experiment results on the preface
+            self.assertNotIn(a_result, flat, a_result)
 
 
 if __name__ == "__main__":
