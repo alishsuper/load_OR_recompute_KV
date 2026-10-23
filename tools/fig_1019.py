@@ -255,7 +255,7 @@ UPDATED = {1: ("10-23", "b36ab92b06"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "87a762a57b"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "50ae2c5680"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "587983453c"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2283,10 +2283,12 @@ def _part_visual_3(s, x0, y0):
             fit(s, xf + 19, y + 14, "first token", 9, right=xf + 100, fill=GREEN, weight="bold")
     fit(s, x0, y0 + 138, "Where loading pays the first tokens come in this order: ours, as shipped, never-load. The gap between ours and as shipped is what the wait hid; decision 2 prices only what is left (red).",
         10, right=x0 + 1200, fill=MUTED)
-    label(s, x0, y0 + 156, "WHAT DECIDES HOW MUCH OF THE READ THE WAIT HIDES (SCHEMATIC)", MUTED, size=9, right=x0 + 760)
-    bars = (("a light KV, a quiet drive", 80, "most", "the read is short and runs at the drive's own rate: nearly all of it is hidden", GREEN),
-            ("a heavy KV per token", 35, "some", "the read is long: much of it sticks out past the wait, and that part is paid", AMBER),
-            ("a crowded drive", 15, "little", "the preloads queue behind each other and the other job's writes; each slows the rest", RED))
+    # 10-23 (the user: "what decides how much of the read ... is very unclear"): one wait, three reads; the bar is the part
+    # of the read that is done before admission, the words beside it say why.
+    label(s, x0, y0 + 156, "THE SAME WAIT, THREE READS: HOW MUCH OF EACH READ IS DONE BEFORE ADMISSION (THE BAR), AND WHY", MUTED, size=9, right=x0 + 1200)
+    bars = (("a short read on a quiet drive", 80, "most", "the read ends inside the wait; at admission the hit is in CPU memory, nothing to pay", GREEN),
+            ("a long read: heavy KV per token", 35, "some", "the wait ends before the read does; the part still on the drive at admission is paid", AMBER),
+            ("any read on a busy drive", 15, "little", "many reads at once, or another job's writes, slow each read: little ends in the wait", RED))
     for i, (name, w, word, note, c) in enumerate(bars):
         y = y0 + 164 + i * 24
         fit(s, x0, y + 14, name, 10, right=x0 + 176, fill=INK, weight="bold")
