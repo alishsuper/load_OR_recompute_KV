@@ -222,7 +222,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "34_the_two_decisions_in_words": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "35_what_is_new": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
-           "39_the_wait_used": [T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
+           "39_the_wait_used": [T17XR, T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
            "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
@@ -232,8 +232,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
-APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24, 45]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
+MAIN = [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+APPENDIX = [3, 28, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24, 45]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
 PREFACE = (41, 42, 46)                                                                  # 10-22 (the user): "it should be slide 0"; two halves, 0a and 0b
@@ -246,16 +246,16 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-23", "5c706fd7d0"), 2: ("10-23", "2d781779df"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
-           5: ("10-23", "3c0a38befc"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-22", "9db692d187"),
+UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
+           5: ("10-23", "010bb17277"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-23", "9d757f0373"),
            12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "5e2e405d85"),
+           24: ("10-23", "9a81a84a7d"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "7f71ace55a"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "e1632b62da"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-23", "737a9a5072"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-23", "293203731b"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -356,7 +356,7 @@ WAIT_OVER = ("Waits longer than the hit's SSD load, busy / overloaded: Llama-2 7
 WAIT_NEXT = (("Preload in the wait, where loading pays", "A load started at arrival can finish before admission, and the TTFT drops by the part "
               "of the load the wait hid. How often it finishes, and what it saves per model: slide §26.", GREEN),
              ("Where recomputing pays, the wait buys little", "On Llama-2 a preload is a long read on a drive the waiting requests share: the preloads "
-              "queue behind each other, and one unfinished at admission is still paid for (slides §26, §28 and §3).", RED),
+              "queue behind each other, and one unfinished at admission is still paid for (slide §26; appendix §28 and §3).", RED),
              ("Two decision points: at arrival, then at admission", "At arrival the rule decides whether to start the hit's load now, from the expected "
               "wait and the drive's measured rate; at admission it prices what is left. Measure, not guess, at both.", BLUE))
 
@@ -1555,13 +1555,16 @@ def fig_26(out):
         11, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 50, "The formula max(0, T_SSD - W_q) was optimistic on all three (REFUTES on Llama-2 and Qwen2.5, INCONCLUSIVE on Llama-3): preloads share the drive, so the rule measures its rate instead.",
         11, right=1240, fill=INK, weight="bold")
-    fit(s, 40, y_end + 66, _resolve("What followed: the rule measures instead of predicting; the preload as its own choice is on slide §39, and T187 (after T191) prices a preload at the rate one completes."),
+    # 10-23 (the user: "we improved ttft compare to lmcache. so why it's still refutes?"): the gain was measured, never a registered bar
+    fit(s, 40, y_end + 66, "The TTFT with every hit preloaded, against loading at admission as LMCache does: lower on all three models (measured; no bar was registered on it).",
+        11, right=1240, fill=INK, weight="bold")
+    fit(s, 40, y_end + 82, _resolve("What followed: the rule measures instead of predicting; the preload as its own choice is on slide §39, and T187 (after T191) prices a preload at the rate one completes."),
         11, right=1240, fill=MUTED)                                                              # 10-23 (the user): "are we going to do anything about it?"
     for k, (name, text, c) in enumerate(T165_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, y_end + 86, 392, 610 - (y_end + 86), c, tint=0.06)
-        fit(s, x0 + 18, y_end + 112, name, 14, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, y_end + 136, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
+        card(s, x0, y_end + 102, 392, 610 - (y_end + 102), c, tint=0.06)
+        fit(s, x0 + 18, y_end + 128, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, y_end + 152, wrap(text, 11, 360), size=11, lh=17, right=x0 + 384)
     para(s, 40, 640, wrap(_resolve("Both arms of each model load every hit (the coin pinned at 1) and differ only in when the SSD read starts: at admission or at "
                                    "arrival (the prefetch). Two sessions per model, 487 to 535 requests joined, every arm valid; each cell is the mean of the "
                                    "two sessions (the notes carry both). The SSD load per hit token and the wait behind these shares: appendix §3."), 12, 1196),
@@ -2223,7 +2226,7 @@ def fig_35(out):
 
 
 # ====================================================================== 36-38: one slide per part of what is new, before its experiments (10-21, the user)
-PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2, 27]), 38: (1, [1, 26, 39, 28])}          # 10-23 (the user): parts 1 and 2 merged; 37 retired
+PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2, 27]), 38: (1, [1, 26, 39])}          # 10-23 (the user): parts 1 and 2 merged; 37 retired
 PART_TITLES = ("Part 1: the rule reads the state at the hit, decides per hit, and follows it",
                "Part 2: the wait can hide a load; the rule uses it where loading pays")
 PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show its inputs, its result on three models, and how it follows a change.",
@@ -2385,11 +2388,13 @@ def fig_39(out):
         s.line(40, y + 14, 1240, y + 14, GRID, 0.8)
     fit(s, 40, 300, _resolve("T185, four arms per session. Controls beside slide §25's: Llama-3 7.31 / 4.57 s (7.29 / 4.62 there), Qwen2.5 6.73 / 3.72 (6.73 / 3.71); hits in CPU memory at admission: 97 % and 100 %."), 11, right=1240, fill=MUTED)
     fit(s, 40, 316, "T186: three arms per session (the rule, + the plain preload, + the timing choice), two per model; its own rule / preload arms: Llama-3 4.59 / 4.05, Qwen2.5 3.72 / 3.69 s.", 11, right=1240, fill=MUTED)
+    # 10-23 (the user: "move slide 19 to appendix"): its one number the main deck keeps, the reason the timing choice exists
+    fit(s, 40, 332, _resolve("Why the timing choice: on Llama-2 an unfinished preload costs more than none (845.9 against 595.6 us per hit token, appendix §28): the rule starts only preloads the wait can finish."), 11, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(WAIT_USED_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, 340, 392, 236, c, tint=0.06)
-        fit(s, x0 + 18, 364, name, 14, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, 386, wrap(_resolve(text), 11, 360), size=11, lh=16, right=x0 + 384)
+        card(s, x0, 352, 392, 236, c, tint=0.06)
+        fit(s, x0 + 18, 376, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 398, wrap(_resolve(text), 11, 360), size=11, lh=16, right=x0 + 384)
     takeaway(s, "The preload pays where loading pays (Llama-3), nothing where it does not (Qwen2.5); the timing choice ties it there, refuses too little on Llama-2.")
     write(s, out)
 
