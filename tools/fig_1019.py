@@ -253,7 +253,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d1b99c1286"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "f443ba75bb"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "76b8bf4d79"), 34: ("10-23", "1137d07190"), 35: ("10-23", "92c790e9f9"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "20b93d1d67"), 39: ("10-23", "150af83e33"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-23", "76b8bf4d79"), 34: ("10-23", "1137d07190"), 35: ("10-23", "75fb2bc532"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b23df10754"), 39: ("10-23", "150af83e33"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2143,10 +2143,12 @@ NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it fo
               "reads that keep the rate current when no loads are running. Tested across states, three models at four loads against LMCache's two fixed "
               "policies (slides §31, §25) with the decision's own cost counted (slide §2), and through a change, another job writing to the SSD (slide §27).", BLUE),
              ("The wait before admission is a window, and the rule uses it only where loading pays.",
-              "A read started at arrival is finished, or part-finished, by admission; only what sticks out past the wait stays on the path. How much "
-              "the wait hides depends on the model's bytes per token and the drive's load, so the rule starts the read only where the measured wait "
-              "and rate say it pays. Tested on three models: what the wait hides (slide §26), the preload as the rule's choice (slide §39); T186 "
-              "tests the timing.", AMBER))
+              "Under load a request waits seconds in the queue before the GPU admits it. If the rule starts the hit's SSD read the moment the request "
+              "arrives, the read runs during that wait: whatever has reached CPU memory by admission costs the request nothing more, and only the part "
+              "still missing adds to its time to first token. How much of the read the wait can hide depends on two things: how many bytes the model's "
+              "KV cache needs per token (a long read hides less) and how busy the drive is (many waiting requests reading at once slow each other). So "
+              "the rule starts the read only when the expected wait and the drive's measured rate say it will pay, and leaves the drive alone otherwise. "
+              "Tested on three models: how much the wait hides (slide §26), the preload as the rule's own choice (slide §39); T186 tests the timing.", AMBER))
 
 
 def fig_35(out):
