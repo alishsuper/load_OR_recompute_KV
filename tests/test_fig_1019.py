@@ -166,7 +166,7 @@ class Deck(unittest.TestCase):
                    "5.85 / 9.00", "QWEN2.5, ONE GPU", "15 [12, 19] busy and overloaded", "batch of 8",
                    "CPU load 5.93 / 6.07, max 9.01,", "overloaded 5.95 / 6.07, max 9.08;", "1.4x its floor of 4.26",
                    "up to 32 offered, B = 8", "up to 8 offered, B = 4", "up to 32 offered, B = 4", "no per-request clock, so no P90",
-                   "it saves 208-246 us per token against recomputing at every column"):
+                   "saves 208-246 us per token against recomputing"):
             self.assertIn(sv, flat, sv)
         # 10-16 21:36: busy, overloaded and B = 8 SSD cells on the fixed copy, the page cache evicted; idle and light stay T149's
         t166 = _source_text(f.T166R)
@@ -180,7 +180,7 @@ class Deck(unittest.TestCase):
             self.assertIn(row, t173, row)
         self.assertEqual(f.SSD_TIMED[:2], ((231, 404, 509), (332, 510, 663)))
         self.assertIn("idle and light on ours;", flat); self.assertNotIn("on LMCache's copy", flat)
-        self.assertIn("it goes 231 to 332 us per token", flat); self.assertIn("from 2.7x its floor with the drive idle", flat)
+        self.assertIn("231 to 332 us per token from idle to light", flat); self.assertIn("from 2.7x its floor with the drive idle", flat)
         # 10-18 06:55: the Qwen2.5 card's SSD line on our copy, long hits at B = 4, both sessions
         for row in ("| busy (up to 8 offered) | 20.9 / 23.2 max 35.1 (282) | 21.0 / 23.7 max 32.9 (279) | **21.0 / 23.4 max 35.1** (561) |",
                     "| overloaded (up to 32 offered) | 21.3 / 25.2 max 36.5 (282) | 21.0 / 23.9 max 31.6 (279) | **21.2 / 24.1 max 36.5** (561) |",
@@ -377,7 +377,7 @@ class Deck(unittest.TestCase):
         self.assertIn("32; exact 13 of 16", answer); self.assertIn("32; exact 16 of 16", answer)
         self.assertIn("BROKEN on both models", flat)
         self.assertIn("The answer check with it: " + f.T163_STATUS, flat)
-        self.assertIn("CPU load: per request;", self.flat[f.SLIDES[4][0]])
+        self.assertIn("CPU load: per request.", self.flat[f.SLIDES[4][0]])
 
     def test_slide_25_is_the_three_arms_mean_ttft_on_three_models(self):
         """10-16 T167, 10-20 T177; 10-20 22:15 (the user): absolute mean TTFT per arm, one value (the mean of two runs), no earlier-runs
@@ -567,7 +567,7 @@ class Deck(unittest.TestCase):
             self.assertIn(row[3][2].split(",")[0], note, row[3][2])                        # "10.2x, coin 0.1": the floor multiple is the note's
             self.assertIn(row[4][2], note, row[4][2]); self.assertIn(row[4][2], flat)      # 10-23: recompute's max and floor multiple, from the note
         self.assertEqual(len(f.M3_ROWS), 3); self.assertIn("recompute still wins there by 1.5-2.6 s", flat); self.assertNotIn("+2,619", flat)                                                   # 10-22 (the user): T180's row left; its finding is in the card and the footnote
-        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS; Llama-2 with few loads REFUTES", flat)
+        self.assertIn("**VERDICT: CONFIRMS**", note); self.assertIn("**VERDICT: REFUTES.**", note); self.assertIn("Llama-3 CONFIRMS, both sessions; Qwen2.5 measured, no bar", flat)   # 10-23: a verdict on every row
         self.assertIn("the drive is no quieter", flat)
         self.assertIn("Llama-2 and Llama-3 share the two GPUs", flat); self.assertIn("not a GPU-count effect", flat)
 
