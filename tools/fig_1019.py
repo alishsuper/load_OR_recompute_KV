@@ -253,7 +253,7 @@ UPDATED = {1: ("10-23", "1f45f40f2b"), 2: ("10-21", "5107901d12"), 3: ("10-23", 
            15: ("10-12", "64dfe9413e"), 16: ("10-12", "12d469615b"), 17: ("10-21", "a57753f550"),
            18: ("10-13", "acec0b5d8f"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
+           24: ("10-17", "587d7ee7f4"), 25: ("10-23", "81a5e0ad62"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-23", "6376ea61c1"),
            32: ("10-23", "e1101e82d6"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "989136eb8c"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "b8f2a39120"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
@@ -1435,8 +1435,9 @@ RULE_ROWS = (("Llama-2-7B", "busy", "7.74", "7.76", "10.93", "CONFIRMS: ties nev
              ("Llama-3-8B", "overloaded", "40.13", "25.41", "25.46", "CONFIRMS: ties always-load (the better policy), beats never-load", "T177"),
              ("Llama-3-8B", "trace replay", "--", "--", "--", "T190, runs Sat 10-24", "T190"))
 RP25 = 30                                                                                 # 10-21: nine rows, a 30 px pitch
-T167_P95 = ("Mean time to first token per request, seconds, over 1,000 requests per arm: the mean of two independent runs, the second in reverse order; the runs agree within 2.5 %. Always-load = LMCache as shipped.",
-            "Every arm valid (996-1,000 answers; the trace 1,500). Llama-2 overloaded: the rule - never-load +437 / +24 ms, bar +300 ms: one run of two ties; T189 re-runs it with a 1 % bar. -- : T190 (Sat).")
+T167_P95 = ("Loads: busy = up to 8 requests offered at once, overloaded = up to 32 (the GPU batch 4 in both), trace replay = the Mooncake conversation trace at its own arrivals; hits of 3,328 / 6,656 tokens.",   # 10-23 (the user): the experiment, on the slide
+            "Each cell the mean of two independent runs, the second in reverse order (the runs agree within 2.5 %); 1,000 requests per arm, the trace 1,500; every arm valid. Always-load = LMCache as shipped.",
+            "Llama-2 overloaded: the rule - never-load +437 / +24 ms, bar +300 ms: one run of two ties; T189 re-runs it with a 1 % bar. -- : T190 (Sat).")
 T167_CARDS = (("What the rule did", "Llama-2: of 564 priced hits it recomputed 540 at the busy load; 546-549 of 562-563 overloaded. Qwen2.5: all "
                "loaded, 774 priced busy, 736-740 overloaded. Llama-3: 757-762 priced, 580-590 loaded whole, 170-174 CPU parts, 0-5 recomputed: "
                "the load (68-72 us per token) is far below recompute, so the rule loads nearly all.", BLUE),
@@ -1454,10 +1455,10 @@ def fig_25(out):
             "overloaded load (T177): on each model the rule ties the better fixed policy and beats the other, in both sessions; Llama-2 overloaded "
             "ties it in one session of two")
     shead(s, 25, "Time to first token: the rule compared to LMCache as shipped and to never-load",
-          "LMCache as shipped loads every hit from the drive; never-load is LMCache with loading off; the rule picks load or recompute per hit. Mean, seconds.")
+          "Per model and load, three arms on the same 1,000 requests in one session: never-load, the rule, LMCache as shipped. Mean TTFT, seconds.")
     label(s, 270, 100, "MEAN TIME TO FIRST TOKEN, SECONDS", MUTED, size=10, right=756)   # 10-21 (the user): the unit on the table
     cols = ((40, 156, "MODEL", ""), (160, 266, "LOAD", "requests offered"), (270, 416, "NEVER-LOAD", "LMCache, loading off"), (420, 566, "THE RULE", "ours"),
-            (570, 756, "ALWAYS-LOAD", "LMCache as shipped"), (760, 1240, "VERDICT (REGISTERED)", ""))   # 10-20 (the user): say where LMCache as shipped is
+            (570, 756, "ALWAYS-LOAD", "LMCache as shipped"), (760, 1240, "VERDICT (REGISTERED)", "bar: within 300 ms of the better fixed policy, 300 ms ahead of the worse"))   # 10-20 (the user): say where LMCache as shipped is
     two_row_header(s, cols, 164 + (len(RULE_ROWS) - 1) * RP25 + 14)
     y_end = 164 + (len(RULE_ROWS) - 1) * RP25 + 14
     s.line(270, 106, 756, 106, GRID, 1.2)                                                   # 10-21 (the user): the unit spans the three value columns
@@ -1472,13 +1473,13 @@ def fig_25(out):
         fit(s, 570, y, shipped, 15, right=756, fill=MUTED if pending else INK)
         fit(s, 760, y, verdict, 12, right=1240, fill=MUTED if pending else INK, weight=None if pending else "bold")
         s.line(40, y + 14, 1240, y + 14, GRID, 0.8)
-    fit(s, 40, 430, T167_P95[0], 11, right=1240, fill=MUTED); fit(s, 40, 446, T167_P95[1], 11, right=1240, fill=MUTED)
+    fit(s, 40, 430, T167_P95[0], 11, right=1240, fill=MUTED); fit(s, 40, 446, T167_P95[1], 11, right=1240, fill=MUTED); fit(s, 40, 462, T167_P95[2], 11, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(T167_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, 462, 392, 150, c, tint=0.06)
-        fit(s, x0 + 18, 486, name, 14, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, 508, wrap(text, 11, 360), size=11, lh=16, right=x0 + 384)
-    para(s, 40, 630, wrap("Never-load: LMCache's own threshold at the context, so no hit reaches it. LMCache as shipped: every hit loaded, no rule. "
+        card(s, x0, 478, 392, 150, c, tint=0.06)
+        fit(s, x0 + 18, 502, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, 524, wrap(text, 11, 360), size=11, lh=16, right=x0 + 384)
+    para(s, 40, 646, wrap("Never-load: LMCache's own threshold at the context, so no hit reaches it. LMCache as shipped: every hit loaded, no rule. "
                           "The rule: the scheduler-side rule, unchanged across these runs. Earlier runs of the same comparisons agree.", 12, 1196), size=12, lh=18, right=1240)
     takeaway(s, "One rule ties the better fixed policy on all three models (Llama-2 overloaded: in one run of two) and beats the other by 1.1 to 21.4 seconds.")
     write(s, out)
