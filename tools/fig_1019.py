@@ -255,7 +255,7 @@ UPDATED = {1: ("10-23", "5a3d17a00a"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-23", "81a5e0ad62"), 26: ("10-23", "87a762a57b"),
            27: ("10-23", "f0fabbcd48"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "d2349c9c88"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "ec8d07a805"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "a7f646d8b3"), 34: ("10-23", "c5c4225481"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "329f3b7a44"), 39: ("10-23", "4de58ba799"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2251,38 +2251,38 @@ def _part_visual_1(s, x0, y0):
 
 
 def _part_visual_3(s, x0, y0):
-    """One request's wait as a window the load can hide in; how much of the load each model hides, and where it pays."""
-    from fig_0903 import arrow_h
-    steps = (("arrival", 0, 110, SLATE), ("the waiting queue: seconds under load", 126, 470, AMBER), ("admission", 486, 596, BLUE), ("first token", 612, 722, GREEN))
-    for name, a, b, c in steps:
-        rrect(s, x0 + a, y0, b - a, 36, _blend(c, 0.10), stroke=c, sw=1.5, rx=8)
-        fit(s, x0 + (a + b) / 2, y0 + 23, name, 11, left=x0 + a + 4, right=x0 + b - 4, anchor="middle", fill=INK, weight="bold")
-    for a, b in ((110, 126), (470, 486), (596, 612)):
-        arrow_h(s, x0 + a + 1, x0 + b - 1, y0 + 18, INK, width=1.6, size=5)
-    # 10-23 (the user): the hit's read on its own row under the request's, split at admission
-    fit(s, x0 + 890, y0 + 23, "the request", 10, right=x0 + 1000, fill=MUTED)
-    s.line(x0 + 478, y0 + 36, x0 + 478, y0 + 90, BLUE, 1.2)                                     # admission, down through the read's row
-    rrect(s, x0 + 110, y0 + 48, 368, 22, _blend(GREEN, 0.18), stroke=GREEN, sw=1.2, rx=5)
-    fit(s, x0 + 294, y0 + 63, "the hit's SSD read, started at arrival by decision 1", 10, left=x0 + 114, right=x0 + 474, anchor="middle", fill=INK)
-    rrect(s, x0 + 478, y0 + 48, 90, 22, _blend(RED, 0.18), stroke=RED, sw=1.2, rx=5)
-    fit(s, x0 + 523, y0 + 63, "what is left", 9, left=x0 + 480, right=x0 + 566, anchor="middle", fill=INK)
-    fit(s, x0 + 574, y0 + 63, "LMCache as shipped would start the read here", 10, right=x0 + 880, fill=RED)   # 10-23 (the user): the contrast, named
-    fit(s, x0 + 890, y0 + 63, "the hit's read", 10, right=x0 + 1000, fill=MUTED)
-    fit(s, x0 + 110, y0 + 85, "done inside the wait: costs the request nothing more", 10, right=x0 + 474, fill=GREEN)
-    fit(s, x0 + 482, y0 + 85, "after admission: decision 2 loads it or recomputes it", 10, right=x0 + 760, fill=RED)
-    label(s, x0, y0 + 104, "WHAT DECIDES HOW MUCH OF THE LOAD THE WAIT HIDES (SCHEMATIC)", MUTED, size=9, right=x0 + 760)
+    """Three rows on one time axis (the user, 10-23): the request; ours, with the read started at arrival; LMCache as shipped, with
+    the read started at admission. Then what decides how much of the read the wait hides."""
+    XL, XA, XW, XP, XS = x0 + 230, x0 + 660, x0 + 750, 60, x0 + 1000
+    for x, name, c in ((XL, "arrival", SLATE), (XA, "admission", BLUE)):
+        s.line(x, y0, x, y0 + 104, c, 1.2)
+        fit(s, x + 4, y0 + 9, name, 9, right=x + 120, fill=c, weight="bold")
+    rows = (("the request", ((XL, XA, AMBER, "waiting in the queue: seconds under load (W_q)"), (XA, XA + XP, BLUE, "prefill")), XA + XP),
+            ("ours: read from arrival", ((XL, XA, GREEN, "the hit's SSD read, started by decision 1: inside the wait it costs nothing more"),
+                                        (XA, XW, RED, "what is left"), (XW, XW + XP, BLUE, "prefill")), XW + XP),
+            ("as shipped: read from admission", ((XA, XS, RED, "the whole read, after the wait"), (XS, XS + XP, BLUE, "prefill")), XS + XP))
+    for k, (name, bars_, xf) in enumerate(rows):
+        y = y0 + 14 + k * 30
+        fit(s, x0, y + 14, name, 10, right=XL - 8, fill=INK, weight="bold" if k == 1 else None)
+        for a, b, c, txt in bars_:
+            rrect(s, a, y, b - a, 20, _blend(c, 0.18), stroke=c, sw=1.2, rx=4)
+            fit(s, (a + b) / 2, y + 14, txt, 9, left=a + 3, right=b - 3, anchor="middle", fill=INK)
+        P.diamond(s, xf + 9, y + 10, GREEN, r=6)
+        fit(s, xf + 19, y + 14, "first token", 9, right=xf + 100, fill=GREEN, weight="bold")
+    fit(s, x0, y0 + 118, "The gap between the two first tokens is what the wait hid. Decision 2, at admission, prices only what is left (red), never the whole read.", 10, right=x0 + 1200, fill=MUTED)
+    label(s, x0, y0 + 136, "WHAT DECIDES HOW MUCH OF THE READ THE WAIT HIDES (SCHEMATIC)", MUTED, size=9, right=x0 + 760)
     bars = (("a light KV, a quiet drive", 80, "most", "the read is short and runs at the drive's own rate: nearly all of it is hidden", GREEN),
             ("a heavy KV per token", 35, "some", "the read is long: much of it sticks out past the wait, and that part is paid", AMBER),
             ("a crowded drive", 15, "little", "the preloads queue behind each other and the other job's writes; each slows the rest", RED))
     for i, (name, w, word, note, c) in enumerate(bars):
-        y = y0 + 118 + i * 34
-        fit(s, x0, y + 17, name, 11, right=x0 + 176, fill=INK, weight="bold")
-        rrect(s, x0 + 180, y + 2, 240, 20, _blend(GRID, 0.3), stroke=GRID, sw=0.8, rx=4)
-        rrect(s, x0 + 180, y + 2, 2.4 * w, 20, _blend(c, 0.45), stroke=c, sw=1.0, rx=4)
-        fit(s, x0 + 430, y + 17, word, 11, right=x0 + 480, fill=c, weight="bold")
-        fit(s, x0 + 486, y + 17, note, 10, right=x0 + 1000, fill=MUTED)
+        y = y0 + 146 + i * 28
+        fit(s, x0, y + 15, name, 10, right=x0 + 176, fill=INK, weight="bold")
+        rrect(s, x0 + 180, y + 2, 240, 18, _blend(GRID, 0.3), stroke=GRID, sw=0.8, rx=4)
+        rrect(s, x0 + 180, y + 2, 2.4 * w, 18, _blend(c, 0.45), stroke=c, sw=1.0, rx=4)
+        fit(s, x0 + 430, y + 15, word, 10, right=x0 + 480, fill=c, weight="bold")
+        fit(s, x0 + 486, y + 15, note, 10, right=x0 + 1000, fill=MUTED)
     fit(s, x0, y0 + 238, _resolve("Where loading pays the wait pays; where recomputing pays it does not -- so the rule decides at arrival from the measured "
-                                  "wait and drive (slides §26 and §39)."), 11, right=x0 + 1000, fill=MUTED)
+                                  "wait and drive (slides §26 and §39)."), 10, right=x0 + 1000, fill=MUTED)
 
 
 PART_VISUALS = (_part_visual_1, _part_visual_3)
