@@ -107,7 +107,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           42: ("42_the_words_cache", "the words, second"),
           43: ("43_experiment_setup", "experiment setup"),
           44: ("44_the_floors", "the floors of the five terms"),
-          45: ("45_the_two_decisions_priced", "the two decisions, priced")}
+          45: ("45_the_two_decisions_priced", "the two decisions, priced"),
+          46: ("46_the_words_queue", "the words, third")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -225,15 +226,16 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
            "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
            "44_the_floors": [F9.ROOF, FIVE, T176R, Q41],
-           "45_the_two_decisions_priced": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG, T165R, T169R]}
+           "45_the_two_decisions_priced": [SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG, T165R, T169R],
+           "46_the_words_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T179R, T17XR, T181R, T176R, T177R, T173R, T174R, T165R, T169R, T179R]}
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [41, 42, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 37, 27, 38, 1, 26, 39, 28, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24, 45]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
-PREFACE = (41, 42)                                                                  # 10-22 (the user): "it should be slide 0"; two halves, 0a and 0b
+PREFACE = (41, 42, 46)                                                                  # 10-22 (the user): "it should be slide 0"; two halves, 0a and 0b
 POS = {i: (f"0{chr(97 + k)}" if i in PREFACE else str(k + 1 - len(PREFACE))) for k, i in enumerate(MAIN)} | {i: f"A{k + 1}" for k, i in enumerate(APPENDIX)}
 N_NUMBERED = sum(1 for i in MAIN if i not in PREFACE)
 assert sorted(ORDER) == sorted(SLIDES), "ORDER must place every slide exactly once"
@@ -252,8 +254,8 @@ UPDATED = {1: ("10-22", "5b8998b752"), 2: ("10-21", "5107901d12"), 3: ("10-22", 
            21: ("10-22", "596723931d"), 22: ("10-22", "20c4acdbff"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-17", "587d7ee7f4"), 25: ("10-22", "89206f32e0"), 26: ("10-22", "21a12e2f91"),
            27: ("10-22", "f9d66a64bc"), 28: ("10-22", "477ee5de79"), 29: ("10-23", "b6f5b8907d"), 30: ("10-22", "b6dd0be9bf"), 31: ("10-22", "5abbf7d332"),
-           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "12cbe8fc52"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "f041beda51")}
-THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
+           32: ("10-22", "7b2eb6e59d"), 33: ("10-22", "9614f7abce"), 34: ("10-23", "12cbe8fc52"), 35: ("10-23", "2860085d24"), 36: ("10-22", "ec8d15c5fb"), 37: ("10-22", "c33bade1fb"), 38: ("10-23", "581e4d3a40"), 39: ("10-23", "0079cbdd6c"), 40: ("10-22", "49b0d6a047"), 41: ("10-22", "92965b242e"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-22", "f041beda51"), 46: ("10-23", "8651b69d6c")}
+THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
 T147R = F9.T147R
@@ -2710,13 +2712,80 @@ def fig_45(out):
     write(s, out)
 
 
+# ====================================================================== 46 (0c): the words, third -- the waiting queue (10-23, the user)
+def fig_46(out):
+    from fig_0903 import arrow_h
+    s = Svg("Slide 0c: the words, third -- the waiting queue: where a request waits when the GPU's batch is full (arrivals, the queue "
+            "in arrival order, admission when a slot frees, the batch of four); the expected wait as the queue's length over its drain "
+            "rate; how long the wait is, measured (none at one in flight; seconds at the busy load, most of the time to first token "
+            "when overloaded); and why it is a window: a hit's read started at arrival can finish inside it, so at admission the hit "
+            "is in CPU memory -- unless many waiting requests' reads share one drive and slow each other")
+    shead(s, 46, "The words, third: the waiting queue, and why it is a window",
+          "What a request does between arrival and admission, how long that is under load, and what the rule can do with the time.")
+    # ---- 1. the queue, as a picture
+    label(s, 40, 112, "THE QUEUE: WHERE A REQUEST WAITS WHEN THE GPU'S BATCH IS FULL", MUTED, size=10, right=900); s.line(40, 118, 1240, 118, GRID, 1.2)
+    Y, H = 148, 36
+    for k in range(2):                                                                # arriving
+        rrect(s, 40 + k * 46, Y, 38, H, _blend(SLATE, 0.10), stroke=SLATE, sw=1.2, rx=6)
+    fit(s, 40, Y + H + 18, "arriving", 10, right=160, fill=MUTED)
+    arrow_h(s, 134, 176, Y + H / 2, MUTED, width=1.8, size=6)
+    for k in range(5):                                                                # waiting, in arrival order
+        x = 182 + k * 56
+        c = AMBER if k == 4 else SLATE
+        rrect(s, x, Y, 48, H, _blend(c, 0.14 if k == 4 else 0.08), stroke=c, sw=1.4, rx=6)
+    fit(s, 182, Y + H + 18, "THE WAITING QUEUE, in arrival order", 10, right=470, fill=INK, weight="bold")
+    fit(s, 406, Y + H + 32, "next in line", 9, right=470, fill=AMBER)
+    arrow_h(s, 464, 520, Y + H / 2, MUTED, width=1.8, size=6)
+    fit(s, 400, Y - 10, "admission: a slot frees", 9, right=524, fill=MUTED)
+    rrect(s, 526, Y - 22, 300, H + 44, _blend(GREEN, 0.06), stroke=GREEN, sw=1.5, rx=10)
+    fit(s, 538, Y - 6, "THE GPU: the batch, B = 4", 10, right=820, fill=INK, weight="bold")
+    for k in range(4):
+        x = 538 + k * 70
+        rrect(s, x, Y + 2, 60, H - 4, _blend(GREEN, 0.16), stroke=GREEN, sw=1.2, rx=5)
+        centered(s, x + 30, Y + 22, "running", 9, x, x + 60, fill=INK)
+    fit(s, 538, Y + H + 32, "prefill or decode, one step for all four", 9, right=830, fill=MUTED)
+    arrow_h(s, 830, 872, Y + H / 2, MUTED, width=1.8, size=6)
+    fit(s, 878, Y + H / 2 + 4, "answers", 10, right=950, fill=MUTED)
+    para(s, 960, Y - 4, wrap("The expected wait of a new request is the queue's length over its drain rate (requests admitted per second). Both are "
+                             "read from the scheduler at arrival, so the wait can be known before it is paid.", 11, 276), size=11, lh=15, right=1240)
+    # ---- 2. how long, measured
+    label(s, 40, 256, "HOW LONG THE WAIT IS, MEASURED", MUTED, size=10, right=600); s.line(40, 262, 1240, 262, GRID, 1.2)
+    lines = (("idle and light: no wait", "one request in flight at a time; the queue is empty", SLATE),
+             ("busy load, up to 8 offered: seconds", _resolve("Llama-2 waits 4.66-5.14 s a request, 65-67 % of its time to first token (slide \u00a71 has all three models)"), AMBER),
+             ("overloaded, up to 32 offered: most of the TTFT", "Llama-2 waits 39.8-40.4 s a request, 94 % of its time to first token", RED))
+    for k, (name, text, c) in enumerate(lines):
+        y = 280 + k * 40
+        rrect(s, 40, y, 330, 30, _blend(c, 0.10), stroke=c, sw=1.2, rx=7)
+        centered(s, 205, y + 19, name, 11, 44, 366, fill=INK, weight="bold")
+        fit(s, 386, y + 19, text, 11, right=1240, fill=INK)
+    # ---- 3. why it is a window
+    label(s, 40, 412, "WHY THE WAIT IS A WINDOW", MUTED, size=10, right=600); s.line(40, 418, 1240, 418, GRID, 1.2)
+    yw = 440
+    rrect(s, 340, yw, 560, 22, _blend(SLATE, 0.10), stroke=SLATE, sw=1.2, rx=4)
+    fit(s, 348, yw + 15, "the wait: seconds under load", 10, right=890, fill=MUTED)
+    fit(s, 40, yw + 15, "a request's time before admission", 11, right=330, fill=INK, weight="bold")
+    s.line(340, yw - 8, 340, yw + 56, INK, 1.2); fit(s, 346, yw - 12, "arrival", 9, right=420, fill=INK)
+    s.line(900, yw - 8, 900, yw + 56, INK, 1.2); fit(s, 906, yw - 12, "admission", 9, right=1000, fill=INK)
+    s.rect(340, yw + 28, 360, 22, _blend(RED, 0.55))
+    fit(s, 348, yw + 43, "its hit's SSD read, started at arrival", 10, right=696, fill=INK)
+    fit(s, 40, yw + 43, "the read, inside the wait", 11, right=330, fill=INK, weight="bold")
+    fit(s, 716, yw + 43, "done before admission", 10, right=890, fill=GREEN, weight="bold")
+    para(s, 40, 520, wrap(_resolve("The read is hidden inside the wait, so at admission the rule prices a CPU read instead of an SSD read (slide \u00a742). "
+                                   "But many waiting requests share one drive, and their reads slow each other: measured, the wait hides a fifth of a "
+                                   "Llama-2 load, half of a Qwen2.5 one and three quarters of a Llama-3 one (slide \u00a726)."), 11, 1200), size=11, lh=16, right=1240)
+    para(s, 40, 586, wrap(_resolve("So the rule decides twice: at arrival, whether to start the hit's read, from the expected wait and the drive's measured "
+                                   "rate; at admission, what to do with what is left (slide \u00a733)."), 11, 1200), size=11, lh=16, right=1240)
+    takeaway(s, "Under load a request waits seconds before admission; that wait is a window in which its cached hit can be read, if the drive keeps up.")
+    write(s, out)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[37][0] + ".svg", fig_37), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45), (SLIDES[46][0] + ".svg", fig_46)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}

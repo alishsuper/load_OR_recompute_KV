@@ -4,11 +4,13 @@ Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, 19 m
 dated; `tools/fig_1019.py` draws it, `slides/10262026/render.sh` renders svg, png and the pptx). The notes named here are the
 sources of every number; each slide's SOURCES list in `tools/fig_1019.py` names them too.
 
-## The deck as it stands (slides 0a-0b and 21 main slides, 21 appendix; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments; 10-22: the words first, the problem first, the setup and the floors before the results)
+## The deck as it stands (slides 0a-0c and 21 main slides, 22 appendix; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments; 10-22: the words first, the problem first, the setup and the floors before the results)
 
 0a. The words, first: a request's life (arrival, the queue, prefill, decode), the prefill as a picture (one pass over the prompt, out
 come the KV cache and the first token; what it costs), the time to first token. 0b. The words, second: the KV cache and its tiers, a
 hit as a picture (the seen part, the new tokens; the load lane, the recompute lane); for people who never heard of them (the user, 10-22).
+0c. The words, third: the waiting queue (where a request waits when the batch is full, the expected wait from the queue's length and drain
+rate), how long the wait is (measured), and why it is a window (a read started at arrival finishes inside it) (the user, 10-23).
 1. The problem: a cached hit can be loaded or recomputed and today's systems fix the answer (LMCache as shipped, Mooncake, MTDS,
 SGLang HiCache). 2. What is new, and the experiment that shows it: one rule in three parts, prose. 3. Where and when the rule
 decides: two lanes, the request's path, two decision diamonds, the data feeding each. 4. The model: two paths to the first token,
