@@ -114,7 +114,7 @@ class Deck(unittest.TestCase):
         for name, _t, _c in f.WAIT_NEXT:                                          # 10-21: the direction, three cards
             self.assertIn(name, flat, name)
         self.assertIn("What the wait can buy, on the data so far", flat); self.assertNotIn("484-518", flat)      # 10-23: slide 18's numbers wait for slide 18
-        self.assertIn("vLLM's own per-request histogram", flat)
+        self.assertIn("vLLM's histogram, every banked arm", flat)   # 10-23 (the user): the table laid out like slides 8-10
 
     def test_the_searching_time_slide_answers_how_it_is_counted(self):
         """Prof. Du, 10-09: "how to count the searching time". The answer: per request, at admission, the lookup round trip
