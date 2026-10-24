@@ -4394,9 +4394,9 @@
       "machine_hours": 2.6,
       "work_hours": 0.5,
       "status": "queued: last, after T192 (the user 10-24)",
-      "order": 4,
-      "start": "Sun 10-25 06:00",
-      "eta_end": "Sun 10-25 09:00"
+      "order": 3,
+      "start": "Sun 10-25 06:30",
+      "eta_end": "Sun 10-25 09:30"
     },
     {
       "priority": "P2",
@@ -4407,16 +4407,16 @@
       "id": "T190",
       "title": "THE RULE UNDER THE MOONCAKE CONVERSATION TRACE ON LLAMA-3 AND LLAMA-2 (T182's three arms, the trace re-tokenized per model, open-loop at each model's busy rate)",
       "why": "T182 replays the trace on Qwen2.5 only. The user, 10-21: 'we don't have it for other models' -> 'just add the tasks for llama-3 and llama-2 after t188 ... keep it running over Saturday night so we don't keep engine idle'.",
-      "notes": "REGISTERED 10-21 (docs/notes/t190_trace_two_models_2026-10-21.md); after T188; workloads mcconv1500t (0.9/s) and mcconv1500l (0.55/s); expectation: Llama-3 CONFIRMS both with as shipped better; Llama-2 never-load better, the rule ties.",
+      "notes": "REGISTERED 10-21 (docs/notes/t190_trace_two_models_2026-10-21.md); after T188; workloads mcconv1500t (0.9/s) and mcconv1500l (0.55/s); expectation: Llama-3 CONFIRMS both with as shipped better; Llama-2 never-load better, the rule ties. BANKED 10-25 02:06 (results/notes/t190_result_2026-10-24.md): Llama-3 r0 / v0 never-load 3,307 / 3,323, the rule 2,367 / 2,387, as shipped 2,398 / 2,355 ms: CONFIRMS both (read with the runner's letter l; the registered reader expects t). Llama-2 t0 / u0 never-load 2,686 / 2,688, the rule 3,173 / 3,146, as shipped 3,587 / 3,300: bar 1 REFUTES (+487 / +458), bar 2 INCONCLUSIVE (-414 / -154; t0's as-shipped arm overlapped a test run). The rule loaded 213-226 of 232-236 priced hits, each about 1 s dearer than recomputing; its held SSD rate (median 1.2-1.4 GB/s) most likely included page-cache reads.",
       "passes_if": "per model: (1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
       "fails_if": "REFUTES if > +300 / >= -300 in both sessions; else INCONCLUSIVE",
       "runner": "scripts/gated_t190_launch.sh (after T188; gate) -> scripts/t190_trace_two_models.sh llama3 r0|v0, llama t0|u0; read: tools/t190_analysis.py --phase llama3 lm_r0 lm_v0; --phase llama lm_t0 lm_u0",
       "machine_hours": 12.0,
       "work_hours": 1.0,
-      "status": "running since 13:52: llama3 r0 / v0, llama t0 / u0",
+      "status": "done 02:06: Llama-3 CONFIRMS; Llama-2 REFUTES bar 1",
       "order": 2,
       "start": "Sat 10-24 13:52",
-      "eta_end": "Sun 10-25 02:15"
+      "eta_end": "Sun 10-25 02:06"
     },
     {
       "priority": "P1",
@@ -4479,10 +4479,10 @@
       "runner": "scripts/gated_t192_launch.sh (after T190; merge t192-probe-last; gate) -> scripts/t192_probe_last.sh llama a2|b2; read: tools/t192_analysis.py lm_a2 lm_b2",
       "machine_hours": "3.5",
       "work_hours": "2.5",
-      "status": "queued: registered; launcher armed, after T190",
-      "start": "Sun 10-25 02:15",
-      "eta_end": "Sun 10-25 06:00",
-      "order": 3
+      "status": "running since 02:36: llama a2 / b2, the writer on",
+      "start": "Sun 10-25 02:36",
+      "eta_end": "Sun 10-25 06:30",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4502,7 +4502,7 @@
       "status": "queued: registered; launcher armed, after T188",
       "start": "Sun 10-25 09:30",
       "eta_end": "Sun 10-25 13:30",
-      "order": 5
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
