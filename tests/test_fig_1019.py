@@ -388,7 +388,7 @@ class Deck(unittest.TestCase):
     def test_slide_25_is_the_three_arms_mean_ttft_on_three_models(self):
         """10-16 T167, 10-20 T177; 10-20 22:15 (the user): absolute mean TTFT per arm, one value (the mean of two runs), no earlier-runs
         column; the overloaded rows are T183's: Llama-2's measured (banked 10-21 16:21, two sessions), Qwen2.5's a placeholder until it banks."""
-        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R) + _source_text(f.T183R) + _source_text(f.T182R) + _source_text(f.T189R)
+        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R) + _source_text(f.T183R) + _source_text(f.T182R) + _source_text(f.T189R) + _source_text(f.T190R)
         for model, load, nl, rule, shipped, verdict, task in f.RULE_ROWS:
             for v in (model, load, nl, rule, shipped, verdict):
                 self.assertIn(v, flat, v)
@@ -402,7 +402,7 @@ class Deck(unittest.TestCase):
         self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("MEAN TIME TO FIRST TOKEN, SECONDS", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); 
-        self.assertIn("1.1 to 21.4 seconds", flat)
+        self.assertIn("0.9 to 21.4 seconds", flat)   # 10-24 19:05: T190 Llama-3 trace, 0.94 s ahead of never-load
         for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms", "bar +300 ms", "the re-run (T189, the 1 % bar: 423 / 422 ms) +299 / +387 ms, CONFIRMS", "42.25", "42.60",
                    "38.09", "21.14", "21.10", "3.68", "2.54", "2.52"):                           # 10-21 20:36: T183's Qwen2.5 half; 10-22 04:49: T182's trace row
             self.assertIn(sv, flat, sv)                                                        # 10-21 16:21: T183's Llama-2 half, read as registered
