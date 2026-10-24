@@ -415,6 +415,15 @@ def _judge(arm, text, n, lmcache=False):
                 # T191: the probe priced -- how many probes the pricing withheld and the last interval it set; reported, not judged
                 note(f"priced probe: {_max_counter(text, 'sched_probe_held') or 0} probe(s) withheld by the pricing, the last interval "
                      f"{_max_counter(text, 'sched_probe_iv_s') or 0} s (RLKV_SCHED_PROBE_DUTY / _MAX_S)")
+            if "SCHED PROBE PRICED FROM THE LAST READ" in text:
+                # T192: the interval priced from the last disk read. Once two probes have gone out a disk read is held, so the pricing
+                # must have used it; none means the worker never published r_s_last_bps -- the arm is T191's, not the treatment.
+                npr = _max_counter(text, 'sched_probe') or 0; nlast = _max_counter(text, 'sched_probe_last') or 0
+                if npr >= 2:
+                    (ok if nlast > 0 else fail)(f"the probe is priced from the last read: {nlast} pricing(s) used it after {npr} probe(s), "
+                                                f"the last read {_max_counter(text, 'sched_probe_last_mbps') or 0} MB/s")
+                else:
+                    note(f"probe priced from the last read: {npr} probe(s) so far -- judged once two have gone out")
             # T132: the estimator's floor and its per-request samples, so a jump is attributable
             note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "
                  f"too small to price, largest single sample {_max_counter(text, 'sched_p_sample_max_us') or 0} us/token")

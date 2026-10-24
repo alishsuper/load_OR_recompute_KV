@@ -64,6 +64,13 @@ _probe = {"last": 0.0}
 # 0 = the fixed interval (every arm before T191). The model never enters: the bytes per chunk and the measured rate do.
 PROBE_DUTY = float(os.environ.get("RLKV_SCHED_PROBE_DUTY", "0"))
 PROBE_MAX_S = float(os.environ.get("RLKV_SCHED_PROBE_MAX_S", "300"))
+# T192 (10-24): the probe priced from the LAST disk sample. T191 priced the interval from the held disk rate, an EMA (0.9 / 0.1) of
+# every disk read; one slow probe under the writer (39 MB/s) moves it by a tenth, so the interval sat at its 15 s floor for most of
+# the arm (T191 w0: 15-18 s until request ~380, 73 s at the end, never the 300 s cap) while each probe read at 39 MB/s. With
+# PROBE_LAST = 1 the interval is priced from the rate of the worker's LAST disk read instead: after one slow probe the next is 100 x
+# 128 MB / 39 MB/s -> the 300 s cap; after one fast read it is back at the floor. Only the probe's spacing changes -- the decision
+# still prices loads at the held rate. 0 = T191's pricing (every arm before T192).
+PROBE_LAST = os.environ.get("RLKV_SCHED_PROBE_LAST", "0") == "1"
 COIN_SEED = os.environ.get("RLKV_SCHED_COIN_SEED", "136")
 # T92 (10-08): the coin's share of loads ALTERNATES by request index in blocks -- "<block>:<p_high>:<p_low>", e.g. "50:0.9:0.1":
 # requests 0-49 load with P 0.9, 50-99 with 0.1, 100-149 with 0.9 ... The requests the coin RECOMPUTES then sit among many loads in
@@ -83,6 +90,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_coin_on": int(ON and COIN > 0), "sched_coin_load": 0, "sched_coin_rec": 0,
          "sched_probe": 0,                                       # T155b: one-chunk probes sent (0 unless RLKV_SCHED_PROBE_S > 0)
          "sched_probe_held": 0, "sched_probe_iv_s": 0,           # T191: probes the pricing withheld; the last priced interval, s
+         "sched_probe_last": 0, "sched_probe_last_mbps": 0,      # T192: pricings from the last disk sample; that sample's rate, MB/s
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
@@ -208,6 +216,7 @@ def _p_observe(scheduler_output, now):
     _p["last_t"] = now
 _rates = {"C": None, "S": None, "bytes_per_chunk": None}
 _rates_ts = {"C": None, "S": None}                             # T155b: when each tier's rate last took a sample (wall clock)
+_rates_last = {"S": None}                                      # T192: the rate of the LAST disk read alone, bytes/s (no average)
 _lookups = {}                              # worker: lookup_id -> [hits_tok, hC, hS, ts]
 
 
@@ -298,7 +307,8 @@ def _path(rank):
 def publish(rank):
     """Worker: write this rank's rates and its recent lookups, atomically."""
     rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": _rates["S"],
-           "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "s_ts": _rates_ts["S"], "lookups": _lookups}
+           "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "s_ts": _rates_ts["S"],
+           "r_s_last_bps": _rates_last["S"], "lookups": _lookups}
     if _publish_extra is not None:
         try:
             rec.update(_publish_extra())              # T170: the worker's unfinished preloads (rlkv_defer), beside the rates
@@ -336,7 +346,8 @@ def read_split(lookup_id, now=None):
         if best is None or ent[0] < best[0]:
             best = ent
             rates = {"r_c_bps": rec.get("r_c_bps"), "r_s_bps": rec.get("r_s_bps"),
-                     "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s"), "s_ts": rec.get("s_ts")}
+                     "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s"), "s_ts": rec.get("s_ts"),
+                     "r_s_last_bps": rec.get("r_s_last_bps")}
     if best is None:
         return None
     return best[0], best[1], best[2], rates
@@ -349,6 +360,14 @@ def probe_interval(probe_s, duty, max_s, bytes_per_chunk, r_s_bps):
     if duty <= 0 or not bytes_per_chunk or not r_s_bps or float(r_s_bps) <= 0:
         return probe_s
     return min(max_s, max(probe_s, duty * float(bytes_per_chunk) / float(r_s_bps)))
+
+
+def probe_rate(r_s_bps, r_s_last_bps, use_last):
+    """T192: the disk rate the probe's interval is priced at -- the last disk read's own rate when use_last and one is held, else
+    the held rate (T191's EMA). Returns (rate, used_last)."""
+    if use_last and r_s_last_bps and float(r_s_last_bps) > 0:
+        return float(r_s_last_bps), True
+    return r_s_bps, False
 
 
 def probe_due(s_ts, now, last, probe_s):
@@ -374,6 +393,8 @@ def _note_rate(tier, nbytes, dt, nkeys):
         return
     r = nbytes / dt
     _rates[tier] = r if _rates[tier] is None else 0.9 * _rates[tier] + 0.1 * r
+    if tier in _rates_last:
+        _rates_last[tier] = r                                   # T192: the last read alone, beside the average
     if tier in _rates_ts:
         _rates_ts[tier] = time.time()
     if nkeys:
@@ -462,9 +483,12 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             now_p = time.time()
             iv = PROBE_S
             if PROBE_DUTY > 0:                                       # T191: the interval priced from the held disk rate
-                iv = probe_interval(PROBE_S, PROBE_DUTY, PROBE_MAX_S, rates.get("bytes_per_chunk") or 0, rates.get("r_s_bps") or 0)
+                r_pr, used_last = probe_rate(rates.get("r_s_bps") or 0, rates.get("r_s_last_bps"), PROBE_LAST)   # T192: or the last read's
+                iv = probe_interval(PROBE_S, PROBE_DUTY, PROBE_MAX_S, rates.get("bytes_per_chunk") or 0, r_pr or 0)
                 with _lock:
                     stats["sched_probe_iv_s"] = int(iv)
+                    if used_last:
+                        stats["sched_probe_last"] += 1; stats["sched_probe_last_mbps"] = int(r_pr / 1e6)
                     if probe_due(rates.get("s_ts"), now_p, _probe["last"], PROBE_S) and not probe_due(rates.get("s_ts"), now_p, _probe["last"], iv):
                         stats["sched_probe_held"] += 1
             if probe_due(rates.get("s_ts"), now_p, _probe["last"], iv):
@@ -744,6 +768,9 @@ def install_sched_rule() -> bool:
     if wrapped and PROBE_S > 0 and COIN <= 0 and PROBE_DUTY > 0:
         _emit("RLKV: SCHED PROBE PRICED duty=%g max_s=%g -- the interval between probes is at least duty times the expected read of "
               "one chunk at the held disk rate, capped; a probe may take at most 1/duty of the time it covers (T191)" % (PROBE_DUTY, PROBE_MAX_S))
+    if wrapped and PROBE_S > 0 and COIN <= 0 and PROBE_DUTY > 0 and PROBE_LAST:
+        _emit("RLKV: SCHED PROBE PRICED FROM THE LAST READ -- the probe's interval is priced at the rate of the worker's LAST disk "
+              "read, not the held average: one slow probe spaces the next to the cap, one fast read brings it back (T192)")
     if wrapped and COIN > 0:
         _emit("RLKV: SCHED COIN MODE ACTIVE p_load=%.2f seed=%s -- each hit is loaded whole or recomputed whole by a coin keyed "
               "on the request; the rule prices every hit and logs what it would have chosen, it does not choose" % (COIN, COIN_SEED))
