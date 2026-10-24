@@ -666,7 +666,8 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T190", "T192", "T188"])                           # 10-24: T189, T191 and T187 banked; T192 registered; the searching time last
+        self.assertEqual(tasks, ["T190", "T192", "T188", "T193"])                   # 10-24: T189, T191 and T187 banked; T192 and T193 registered
+        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T193"][2], f.POS[39])            # T193 fills the wait-used slide
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T192"][2], f.POS[27])            # T192 fills the shared-drive slide
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks); self.assertNotIn("T189", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}

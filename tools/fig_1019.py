@@ -189,6 +189,7 @@ T185R = RN + "t185_result_2026-10-23.md"                          # 10-23 00:20:
 T190REG = "docs/notes/t190_trace_two_models_2026-10-21.md"               # 10-21: T190 registered, the trace on Llama-3 and Llama-2, after T188 (Saturday)
 T187R = RN + "t187_result_2026-10-24.md"                                 # 10-24 13:19: T187 banked, Llama-3 CONFIRMS both bars, Llama-2 REFUTES both
 T187REG = "docs/notes/t187_fit_full_2026-10-23.md"                       # 10-23 17:00: T187 registered, the timing choice at the full promotion rate, after T191
+T193REG = "docs/notes/t193_outcome_gate_2026-10-24.md"                    # 10-24: T193 registered, the outcome gate on the timing choice, after T188
 T192REG = "docs/notes/t192_probe_last_2026-10-24.md"                      # 10-24: T192 registered, the probe priced from the last read, after T190
 T191REG = "docs/notes/t191_probe_priced_2026-10-22.md"                    # 10-22 19:00: T191 registered, the probe priced on Llama-2 with another job on the SSD, after T190
 T189REG = "docs/notes/t189_overloaded_tie_2026-10-21.md"                 # 10-21: T189 registered, the Llama-2 overloaded tie re-run with the 1 % bar, after T186, before T188
@@ -259,7 +260,7 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-24", "ef56ca6840"), 26: ("10-24", "363891b37f"),
-           27: ("10-24", "0547c79f18"), 28: ("10-22", "477ee5de79"), 29: ("10-24", "8c82c9e02b"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           27: ("10-24", "0547c79f18"), 28: ("10-22", "477ee5de79"), 29: ("10-24", "2270b4b79a"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-23", "737a9a5072"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-24", "30920b9f67"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1802,7 +1803,8 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-24 13:19: T187 banked (slide 18)
 QUEUE_COMING = (("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sun 10-25"),   # 10-24 17:05: Llama-2's trace at 0.55 requests/s ends about 02:15
                 ("T192", "the probe priced from the last read: Llama-2 with another job on the SSD", POS[27], "Sun 10-25"),   # 10-24 (the user): registered
-                ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sun 10-25"))
+                ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sun 10-25"),
+                ("T193", "the timing choice gated on measured outcome: Llama-2", POS[39], "Sun 10-25"))   # 10-24 (the user): registered
 
 
 def fig_29(out):
