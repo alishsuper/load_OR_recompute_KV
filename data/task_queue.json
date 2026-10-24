@@ -4483,6 +4483,26 @@
       "start": "Sun 10-25 02:15",
       "eta_end": "Sun 10-25 06:00",
       "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T193",
+      "title": "THE OUTCOME GATE ON THE TIMING CHOICE, LLAMA-2 (T187's choice + RLKV_PREFETCH_OUTCOME=0.8: refuse new preloads while fewer than 80 % of the last 20 started were done at admission)",
+      "why": "T187 REFUTED both bars on Llama-2 (+1,377 / +1,402 ms against the rule alone): the fit priced preloads at a lone promotion's rate (2.9-7.7 GB/s) and never said no; fewer than half of the started preloads were done at admission. The user, 10-24: \"yeah register t193 please\" -> \"Gate on measured outcome\" (the two-rate pricing first proposed would have split: the rule's SSD rate 1,552 vs 264 MB/s by session).",
+      "notes": "REGISTERED 10-24 (docs/notes/t193_outcome_gate_2026-10-24.md); after T188; the serving-path change (RLKV_PREFETCH_OUTCOME, off by default) is on branch t193-outcome (T192's branch beneath it), merged by scripts/gated_t193_launch.sh at T188's marker with T193's tests on the merged tree; sessions d2 / e2 (unused); bar 2 reads the worker's own record of started preloads.",
+      "passes_if": "(1) the gated choice - the rule alone <= +300 ms per request in both sessions; (2) started preloads done at admission >= 0.80 in both",
+      "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if < 0.60 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t193_launch.sh (after T188; merge t193-outcome; gate) -> scripts/t193_outcome_gate.sh llama d2|e2; read: tools/t193_analysis.py lm_d2 lm_e2",
+      "machine_hours": "3.5",
+      "work_hours": "3.0",
+      "status": "queued: registered; launcher armed, after T188",
+      "start": "Sun 10-25 09:30",
+      "eta_end": "Sun 10-25 13:30",
+      "order": 5
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
