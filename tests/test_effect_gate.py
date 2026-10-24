@@ -186,6 +186,33 @@ class NoDiskLoadYetIsNotABrokenReadPath(unittest.TestCase):
         self.assertFalse(any("whole loads are timed" in l for l in lines), lines)
 
 
+class T192ProbePricedFromTheLastRead(NoDiskLoadYetIsNotABrokenReadPath):
+    """T192 (10-24): with the banner, the interval must have been priced from a last disk read once two probes have gone out; before
+    two probes it is a note; without the banner nothing is judged (T191's arms)."""
+    PROBE = ("RLKV: SCHED PROBE ACTIVE probe_s=15 -- x\nRLKV: SCHED PROBE PRICED duty=100 max_s=300 -- x\n")
+    LAST = "RLKV: SCHED PROBE PRICED FROM THE LAST READ -- x\n"
+
+    def run_it(self, banner=True, probes=5, last=12):
+        text = self.log() + self.PROBE + (self.LAST if banner else "") + (
+            f"RLKV-SCHED sched_probe={probes} sched_probe_held=3 sched_probe_iv_s=300 sched_probe_last={last} sched_probe_last_mbps=39\n")
+        return effect_gate.judge("lm_a2lz_s8b4", text, 300, lmcache=True)
+
+    def test_used_after_two_probes_passes(self):
+        v, lines = self.run_it()
+        self.assertEqual(v, "PASS", "\n".join(lines))
+        self.assertTrue(self.has(lines, "PASS", "the probe is priced from the last read: 12 pricing(s) used it after 5 probe(s)"), lines)
+
+    def test_never_used_after_two_probes_fails(self):
+        v, lines = self.run_it(last=0)
+        self.assertEqual(v, "FAIL"); self.assertTrue(self.has(lines, "FAIL", "the probe is priced from the last read: 0 pricing(s)"), lines)
+
+    def test_before_two_probes_a_note_and_without_the_banner_nothing(self):
+        v, lines = self.run_it(probes=1, last=0)
+        self.assertEqual(v, "PASS", "\n".join(lines)); self.assertTrue(self.has(lines, "NOTE", "judged once two have gone out"), lines)
+        v, lines = self.run_it(banner=False, last=0)
+        self.assertEqual(v, "PASS", "\n".join(lines)); self.assertFalse(any("from the last read" in l for l in lines), lines)
+
+
 if __name__ == "__main__":
     unittest.main()
 

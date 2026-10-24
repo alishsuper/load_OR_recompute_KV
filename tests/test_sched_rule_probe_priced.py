@@ -43,7 +43,10 @@ class TheInterval(unittest.TestCase):
         src = open(os.path.join(HOOK, "rlkv_sched_rule.py")).read()
         self.assertIn("RLKV: SCHED PROBE PRICED duty=%g max_s=%g", src)
         self.assertIn('if wrapped and PROBE_S > 0 and COIN <= 0 and PROBE_DUTY > 0:', src)
-        self.assertIn("iv = probe_interval(PROBE_S, PROBE_DUTY, PROBE_MAX_S, rates.get(\"bytes_per_chunk\") or 0, rates.get(\"r_s_bps\") or 0)", src)
+        # 10-24 (T192): the rate comes through probe_rate(), which returns the held rate unless RLKV_SCHED_PROBE_LAST=1 -- T191's pricing
+        self.assertIn('r_pr, used_last = probe_rate(rates.get("r_s_bps") or 0, rates.get("r_s_last_bps"), PROBE_LAST)', src)
+        self.assertIn("iv = probe_interval(PROBE_S, PROBE_DUTY, PROBE_MAX_S, rates.get(\"bytes_per_chunk\") or 0, r_pr or 0)", src)
+        self.assertEqual(S.probe_rate(800e6, 39e6, False), (800e6, False))
         self.assertIn('if probe_due(rates.get("s_ts"), now_p, _probe["last"], iv):', src)
 
     def test_the_banner_prints_only_under_its_variable(self):

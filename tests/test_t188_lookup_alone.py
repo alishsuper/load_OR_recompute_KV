@@ -59,8 +59,8 @@ class TheReader(unittest.TestCase):
 class TheRegistrationAndTheLauncher(unittest.TestCase):
     def test_after_t189_the_gate_then_two_sessions(self):
         t = _read(L)
-        self.assertIn('until grep -qE "=== T190 (FINISHED|NOT RUN)" logs/t190_launch.log', t); self.assertIn("waiting for T190's FINISHED marker", t)   # 10-24 (the user): the searching time last   # 10-21 22:00: re-pointed from T186
-        self.assertLess(t.index("=== T190 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
+        self.assertIn('until grep -qE "=== T192 (FINISHED|NOT RUN)" logs/t192_launch.log', t); self.assertIn("waiting for T192's FINISHED marker", t)   # 10-24 (the user): T192 registered after T190, T188 last   # 10-24 (the user): the searching time last   # 10-21 22:00: re-pointed from T186
+        self.assertLess(t.index("=== T192 (FINISHED|NOT RUN)"), t.index('tools/chain_gate.sh "$RUNNER"'))
         self.assertIn('for SESSION in "qwen m0 forward" "llama3 m0 forward"; do', t); self.assertIn('bash "$RUNNER" "$PHASE" "$SFX" "$ORDER"', t)
         self.assertIn("for W in hiloc4800 hiloc4800T3L; do", t); self.assertIn("logs/T188_HOLD", t); self.assertIn("logs/T188_RESUME", t)
         self.assertIn("RUNNER=scripts/t188_lookup_alone.sh", t); self.assertIn("logs/t188_launch.log", t)
