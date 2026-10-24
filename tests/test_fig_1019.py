@@ -394,7 +394,7 @@ class Deck(unittest.TestCase):
                 self.assertIn(v, flat, v)
             if nl != "--":
                 for v in (nl, rule, shipped):
-                    if v != "not run":                                                                # 10-24: T189 ran never-load and the rule only
+                    if "(" not in v:                                                                  # 10-24: T189 ran never-load and the rule only; its always-load cell is T183's
                         self.assertIn(f"**{v}**", res, (model, load, v))                             # seconds, in the note's table
             else:
                 self.assertIn(task, ("T183", "T182", "T190")); self.assertIn(task, verdict)      # 10-21: T182's and T190's trace rows
