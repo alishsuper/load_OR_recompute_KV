@@ -675,7 +675,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T191", tasks); self.assertIn("T191, the probe priced: 0.86 s behind never-load, half of it, REFUTES", self.flat[f.SLIDES[27][0]])
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
-        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)
+        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sun 10-25", flat)   # 10-24 17:05: everything left ends Sunday
 
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
