@@ -186,6 +186,7 @@ T184REG = "docs/notes/t184_cotenant_llama2_2026-10-21.md"
 T185REG = "docs/notes/t185_preload_rule_2026-10-21.md"
 T185R = RN + "t185_result_2026-10-23.md"                          # 10-23 00:20: T185, the Llama-3 half (c0, d0): CONFIRMS both; the Qwen2.5 half running
 T190REG = "docs/notes/t190_trace_two_models_2026-10-21.md"               # 10-21: T190 registered, the trace on Llama-3 and Llama-2, after T188 (Saturday)
+T187R = RN + "t187_result_2026-10-24.md"                                 # 10-24 13:19: T187 banked, Llama-3 CONFIRMS both bars, Llama-2 REFUTES both
 T187REG = "docs/notes/t187_fit_full_2026-10-23.md"                       # 10-23 17:00: T187 registered, the timing choice at the full promotion rate, after T191
 T191REG = "docs/notes/t191_probe_priced_2026-10-22.md"                    # 10-22 19:00: T191 registered, the probe priced on Llama-2 with another job on the SSD, after T190
 T189REG = "docs/notes/t189_overloaded_tie_2026-10-21.md"                 # 10-21: T189 registered, the Llama-2 overloaded tie re-run with the 1 % bar, after T186, before T188
@@ -216,7 +217,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
+           "29_next_steps_and_questions": [T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -224,7 +225,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "34_the_two_decisions_in_words": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "35_what_is_new": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
-           "39_the_wait_used": [T17XR, T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
+           "39_the_wait_used": [T187R, T17XR, T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
            "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
@@ -255,9 +256,9 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-24", "e5c4961095"), 26: ("10-23", "7f71ace55a"),
-           27: ("10-24", "0547c79f18"), 28: ("10-22", "477ee5de79"), 29: ("10-24", "7aba93844d"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-23", "737a9a5072"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-23", "293203731b"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           24: ("10-23", "9a81a84a7d"), 25: ("10-24", "e5c4961095"), 26: ("10-24", "363891b37f"),
+           27: ("10-24", "0547c79f18"), 28: ("10-22", "477ee5de79"), 29: ("10-24", "60709982c9"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-23", "737a9a5072"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-24", "30920b9f67"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1561,7 +1562,7 @@ def fig_26(out):
     # 10-23 (the user: "we improved ttft compare to lmcache. so why it's still refutes?"): the gain was measured, never a registered bar
     fit(s, 40, y_end + 66, "The TTFT with every hit preloaded, against loading at admission as LMCache does: lower on all three models (measured; no bar was registered on it).",
         11, right=1240, fill=INK, weight="bold")
-    fit(s, 40, y_end + 82, _resolve("What followed: the rule measures instead of predicting; the preload as its own choice is on slide §39, and T187 (after T191) prices a preload at the rate one completes."),
+    fit(s, 40, y_end + 82, _resolve("What followed: the rule measures instead of predicting; the preload as the rule's own choice, and its re-pricing (T187), are on slide §39."),
         11, right=1240, fill=MUTED)                                                              # 10-23 (the user): "are we going to do anything about it?"
     for k, (name, text, c) in enumerate(T165_CARDS):
         x0 = 40 + k * 404
@@ -1783,11 +1784,11 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
                 "three models, by 6.5 to 17.5 s a request, and never-load on two; on Llama-2 its probes cost it 1.5 s (slide §27). Three models by one method (slide §31): on the same two GPUs the faster path flips "
                 "with the KV bytes per token, Llama-2 recomputing where Llama-3 and Qwen2.5 load. Every cell of the five-term tables is "
                 "measured (slide §4 and the ones after it).", GREEN),
-               ("What ran, what runs next", "Your suggestion: use the waiting queue to preload. Our extension: a third choice at admission, "
-                "defer the request while its preload finishes, decided from the preload's measured rate and the bytes left. The defer: " + T170_STATUS
+               ("What ran, what runs next", "Your suggestion: preload in the waiting queue. Our extension: defer a request while its preload "
+                "finishes, decided from the measured rate and the bytes left. The defer: " + T170_STATUS
                 + " (SGLang defers on a fixed timeout, 2 s + 0.1 s per 1,024 tokens; ours reads the drive). Every preload variant stays behind "
-                "never-load there (slide §3), so the defer is closed. The preload as the rule's own choice (T185) is banked: 0.61 s a request on "
-                "Llama-3, nothing on Qwen2.5; the timing choice ties it there and refuses too little on Llama-2 (slide §39): T187 re-prices it, the queue below.", BLUE),
+                "never-load there (slide §3), so the defer is closed. The preload as the rule's own choice (T185): 0.61 s a request on "
+                "Llama-3, nothing on Qwen2.5; the timing choice ties it there and refuses too little on Llama-2 (slide §39); T187 re-priced it: Llama-3 ties, Llama-2 still loses 1.4 s.", BLUE),
                ("What we need: hardware beyond this box", ("The tier drive is a consumer NVMe past its rated wear, and the A100 pod has "
                 "no local disk, so the drive-tier experiments cannot be replicated on datacenter hardware.",
                 "A server with a datacenter NVMe, or a GPU with direct storage access, would show the decision moving with the hardware: "
@@ -1796,8 +1797,8 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-21 10:09: T181's result (results/notes/t181_result_2026-10-21.md), the mean of sessions p9 and q9, seconds; against never-load.
 # 10-24 00:25 (the user): T189 banked (slide 12); "t191 and t187 are more important than t190 so put them first"; the searching time last
 # 10-24 05:51: T191 banked (slide 14, REFUTES both bars)
-QUEUE_COMING = (("T187", "the timing choice re-priced at the rate a preload completes", POS[39], "Sat 10-24"),   # 10-23 17:00 (the user: "yeah do it")
-                ("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sat 10-24"),
+# 10-24 13:19: T187 banked (slide 18)
+QUEUE_COMING = (("T190", "the trace on Llama-3 + Llama-2", POS[25], "Sat 10-24"),
                 ("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sun 10-25"))
 
 
@@ -2352,18 +2353,22 @@ def fig_38(out):
 
 
 # ====================================================================== 39: the wait, used by the rule -- T185 and T186 (10-22, the user)
-WAIT_USED_ROWS = (("Llama-2-7B", "busy", "7.64", "8.44", "8.21", "0.88", "REFUTES, as expected: +0.32/+0.82 s vs the rule; preloads 0.88/0.89 of hits"),   # 10-23 11:46: T186's Llama-2 half
-                  ("Qwen2.5-7B", "busy", "3.73", "3.69", "3.70", "1.00", "REFUTES, as expected: -0.04/-0.04 s vs the rule; timing ties (+0.02/+0.00)"),   # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves
-                  ("Llama-3-8B", "busy", "4.68", "4.07", "4.06", "1.00", "CONFIRMS both: -0.66/-0.56 s vs the rule; timing +0.02/-0.01 s vs preload"))   # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves
+# 10-24 13:19: T187's column (the timing choice re-priced at the rate a promotion completes, whole hits only) and its verdict line
+WAIT_USED_ROWS = (("Llama-2-7B", "busy", "7.64", "8.44", "8.21", "8.99", "0.88 / 0.34", "REFUTES, as expected: +0.32/+0.82 s vs the rule; preloads 0.88/0.89 of hits",   # 10-23 11:46: T186's Llama-2 half
+                   "T187 REFUTES both: +1.38/+1.40 s vs the rule; 0.37/0.31 of its preloads finish"),
+                  ("Qwen2.5-7B", "busy", "3.73", "3.69", "3.70", "--", "1.00 / --", "REFUTES, as expected: -0.04/-0.04 s vs the rule; timing ties (+0.02/+0.00)",   # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves
+                   "T187 not run: nothing to hide on Qwen2.5"),
+                  ("Llama-3-8B", "busy", "4.68", "4.07", "4.06", "4.05", "1.00 / 0.99", "CONFIRMS both: -0.66/-0.56 s vs the rule; timing +0.02/-0.01 s vs preload",   # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves
+                   "T187 CONFIRMS both: +0.05/-0.04 s vs the preload; 0.97/0.97 of its preloads finish"))
 WAIT_USED_CARDS = (("What T185 tests", "The preload as the rule's own choice where loading pays (Llama-3, Qwen2.5): the rule + the preload at arrival beside "
                     "the rule alone, never-load and as shipped, in one session. Bars: preload - rule < -300 ms in both sessions; preload - the better fixed "
                     "policy < -300 ms. Expected: Llama-3 CONFIRMS (0.77 s a request with every hit preloaded), Qwen2.5 REFUTES (0.09 s to gain). Both held: 0.61 s gained on Llama-3, 0.04 s on Qwen2.5.", GREEN),
-                   ("What T186 tests", "The timing choice: start a hit's preload only where the measured wait and the drive's rate say it will finish, on three "
-                    "models. Bars: (1) the timing choice within +300 ms of the better of the rule alone and the plain preload; "
-                    "(2) the share of hits it preloads below 0.25 on Llama-2 and above 0.60 on Llama-3. Expected: Llama-2 REFUTES. Banked: Llama-3 "
-                    "CONFIRMS, every hit preloaded and the plain preload tied; Llama-2 REFUTES as expected, one hit in nine refused: the fit prices a "
-                    "preload at its reads' rate, 3 GB/s, while a preload completes at 180 MB/s; Qwen2.5 a tie, as expected. T187 (after T191) re-prices the choice at "
-                    "the rate a preload completes, whole hits only.", AMBER),
+                   ("What T186 and T187 test", "The timing choice: start a hit's preload only where the measured wait and the drive's rate say it will finish. "
+                    "T186 priced it at the reads' rate; bars: within +300 ms of the better of the rule alone and the plain preload, and a preloaded share below "
+                    "0.25 on Llama-2 and above 0.60 on Llama-3. Banked: Llama-3 CONFIRMS, Llama-2 REFUTES as expected (one hit in nine refused), Qwen2.5 a tie. "
+                    "T187 re-priced the choice at the rate a promotion completes, whole hits only: Llama-3 CONFIRMS both bars (ties the preload; 0.97 of started "
+                    "preloads finish), Llama-2 REFUTES both (+1.4 s; 0.31-0.37 finish). The rate it measured was a promotion running nearly alone, 2.9-7.7 GB/s "
+                    "with the page cache, so it never said no on Llama-2; the cost is the reads against the engine's stores.", AMBER),
                    ("Why it is one rule", "The timing choice reads the same state as the admission decision: the drive's rate, the queue, the bytes. Where "
                     "the wait pays it says yes, where it does not it says no, with no model name in it. Slide §33 shows the two moments; slide §34 the words; "
                     "slide §26 what the wait hides when every hit is preloaded.", BLUE))
@@ -2373,23 +2378,25 @@ def fig_39(out):
     s = Svg("Slide §39: the wait, used by the rule -- the preload as the rule's own choice (T185, Llama-3 and Qwen2.5) and the timing choice "
             "(T186, three models): per model the mean time to first token with the rule alone, with the preload at arrival, with the timing "
             "choice, and the share of hits the timing choice preloads; the registered bars; the cells fill as the tasks bank")
-    shead(s, 39, "The wait, used: the rule + the preload (T185); + the timing choice (T186)",
-          "T185 and T186 banked on every model, two sessions each. Every cell the mean of two runs, seconds.")
-    for x, r, name in ((180, 638, "MEAN TIME TO FIRST TOKEN, SECONDS"), (642, 792, "THE CHOICE")):
+    shead(s, 39, "The wait, used: the rule + the preload (T185); + the timing choice (T186, T187)",
+          "T185 and T186 on every model, T187 on Llama-2 and Llama-3, two sessions each. Every cell the mean of two runs, seconds.")
+    for x, r, name in ((180, 672, "MEAN TIME TO FIRST TOKEN, SECONDS"), (676, 796, "THE CHOICE")):
         label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
-    cols = ((40, 176, "MODEL", ""), (180, 330, "RULE", "alone, at admission"), (334, 484, "+ PRELOAD", "every hit, at arrival"),
-            (488, 638, "+ TIMING", "where it fits (T186)"), (642, 792, "PRELOADED", "share of hits (T186)"), (796, 1240, "VERDICTS (REGISTERED)", ""))
-    y_end = 164 + (len(WAIT_USED_ROWS) - 1) * 36 + 14
+    cols = ((40, 176, "MODEL", ""), (180, 300, "RULE", "alone, at admission"), (304, 424, "+ PRELOAD", "every hit, at arrival"),
+            (428, 548, "+ TIMING", "where it fits (T186)"), (552, 672, "+ FULL RATE", "whole hits (T187)"), (676, 796, "PRELOADED", "share, T186 / T187"),
+            (800, 1240, "VERDICTS (REGISTERED)", ""))
+    y_end = 164 + (len(WAIT_USED_ROWS) - 1) * 36 + 20
     two_row_header(s, cols, y_end)
-    for x in (174, 640, 794):
+    for x in (174, 674, 798):
         s.line(x, 92, x, y_end, GRID, 2.4)
-    for i, (model, load, z, pp, v, share, verdict) in enumerate(WAIT_USED_ROWS):
+    for i, (model, load, z, pp, v, fr, share, verdict, verdict2) in enumerate(WAIT_USED_ROWS):
         y = 164 + i * 36
         fit(s, 40, y, model, 14, right=176, fill=INK, weight="bold")
-        for x, val, r in ((180, z, 330), (334, pp, 484), (488, v, 638), (642, share, 792)):
+        for x, val, r in ((180, z, 300), (304, pp, 424), (428, v, 548), (552, fr, 672), (676, share, 796)):
             fit(s, x, y, val, 15, right=r, fill=MUTED if val == "--" else INK, weight=None if val == "--" else "bold")   # measured cells in ink
-        fit(s, 796, y, verdict, 11, right=1240, fill=MUTED)
-        s.line(40, y + 14, 1240, y + 14, GRID, 0.8)
+        fit(s, 800, y, verdict, 10, right=1240, fill=MUTED)
+        fit(s, 800, y + 13, verdict2, 10, right=1240, fill=INK)                                                    # 10-24: T187's line
+        s.line(40, y + 20, 1240, y + 20, GRID, 0.8)
     fit(s, 40, 300, _resolve("T185, four arms per session. Controls beside slide §25's: Llama-3 7.31 / 4.57 s (7.29 / 4.62 there), Qwen2.5 6.73 / 3.72 (6.73 / 3.71); hits in CPU memory at admission: 97 % and 100 %."), 11, right=1240, fill=MUTED)
     fit(s, 40, 316, "T186: three arms per session (the rule, + the plain preload, + the timing choice), two per model; its own rule / preload arms: Llama-3 4.59 / 4.05, Qwen2.5 3.72 / 3.69 s.", 11, right=1240, fill=MUTED)
     # 10-23 (the user: "move slide 19 to appendix"): its one number the main deck keeps, the reason the timing choice exists
@@ -2398,7 +2405,7 @@ def fig_39(out):
         x0 = 40 + k * 404
         card(s, x0, 352, 392, 236, c, tint=0.06)
         fit(s, x0 + 18, 376, name, 14, right=x0 + 380, fill=INK, weight="bold")
-        para(s, x0 + 18, 398, wrap(_resolve(text), 11, 360), size=11, lh=16, right=x0 + 384)
+        para(s, x0 + 18, 398, wrap(_resolve(text), 10, 360), size=10, lh=14, right=x0 + 384)
     takeaway(s, "The preload pays where loading pays (Llama-3), nothing where it does not (Qwen2.5); the timing choice ties it there, refuses too little on Llama-2.")
     write(s, out)
 

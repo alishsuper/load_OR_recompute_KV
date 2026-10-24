@@ -533,7 +533,7 @@ class Deck(unittest.TestCase):
         SGLang's timeout is its source's constants; the pilot's five arms; the A100 pod's missing disk is the note's."""
         flat = self.flat[f.SLIDES[29][0]]
         self.assertNotIn("?", flat)                                          # no question for the professors
-        self.assertIn("Your suggestion: use the waiting queue to preload. Our extension:", flat)
+        self.assertIn("Your suggestion: preload in the waiting queue. Our extension:", flat)   # 10-24: the card trimmed to fit with T187
         self.assertEqual(flat.count("Your suggestion"), 1)
         self.assertIn("2 s + 0.1 s per 1,024 tokens", flat)
         hc = _source_text(f.HICACHE)
@@ -631,14 +631,17 @@ class Deck(unittest.TestCase):
     def test_the_wait_used_slide_holds_t185_and_t186s_cells_until_they_bank(self):
         """10-22 (the user): where T185's and T186's results will go -- a slide after the window measured, placeholders now."""
         flat = self.flat[f.SLIDES[39][0]]
-        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits (T186)", "share of hits (T186)",
-                   "VERDICTS (REGISTERED)", "What T185 tests", "What T186 tests",
-                   "Why it is one rule", "0.77 s a request", "re-prices the choice at the rate a preload completes", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3"):
+        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits (T186)",
+                   "VERDICTS (REGISTERED)", "What T185 tests", "What T186 and T187 test", "+ FULL RATE", "whole hits (T187)", "share, T186 / T187",
+                   "Why it is one rule", "0.77 s a request", "re-priced the choice at the rate a promotion completes", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3",
+                   "T187 REFUTES both: +1.38/+1.40 s vs the rule; 0.37/0.31 of its preloads finish", "T187 CONFIRMS both: +0.05/-0.04 s vs the preload; 0.97/0.97 of its preloads finish"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"])
-        self.assertEqual(f.WAIT_USED_ROWS[0][2:6], ("7.64", "8.44", "8.21", "0.88"))          # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected)
-        self.assertEqual(f.WAIT_USED_ROWS[1][2:6], ("3.73", "3.69", "3.70", "1.00"))           # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected)
-        self.assertEqual(f.WAIT_USED_ROWS[2][2:6], ("4.68", "4.07", "4.06", "1.00"))           # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves (the notes)
+        self.assertEqual(f.WAIT_USED_ROWS[0][2:7], ("7.64", "8.44", "8.21", "8.99", "0.88 / 0.34"))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
+        self.assertEqual(f.WAIT_USED_ROWS[1][2:7], ("3.73", "3.69", "3.70", "--", "1.00 / --"))         # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected); T187 not run
+        self.assertEqual(f.WAIT_USED_ROWS[2][2:7], ("4.68", "4.07", "4.06", "4.05", "1.00 / 0.99"))     # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves; 10-24: T187's
+        for sv in ("**8.99** s", "**4.05** s", "**+1.38**", "**0.37**", "**0.97**", "**0.34**", "**0.99**"):                 # 10-24 13:19: T187's note
+            self.assertIn(sv, _source_text(f.T187R), sv)
         self.assertIn("3723 3732 -> **3728** ms = **3.73** s", _source_text(f.T185R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T185R))
         self.assertIn("REFUTES, as expected: -0.04/-0.04 s vs the rule", flat)
         note = _source_text(f.T185R)
@@ -663,10 +666,10 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T187", "T190", "T188"])                           # 10-24 00:21: T189 banked; 00:25 (the user): T191 and T187 first; 05:51: T191 banked
+        self.assertEqual(tasks, ["T190", "T188"])                                   # 10-24: T189, T191 and T187 banked; the user: the searching time last
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks); self.assertNotIn("T189", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
-        self.assertEqual(by["T187"][2], f.POS[39])
+        self.assertNotIn("T187", tasks)
         self.assertEqual(by["T190"][2], f.POS[25]); self.assertEqual(by["T188"][2], f.POS[2])
         self.assertNotIn("T191", tasks); self.assertIn("T191, the probe priced: 0.86 s behind never-load, half of it, REFUTES", self.flat[f.SLIDES[27][0]])
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
