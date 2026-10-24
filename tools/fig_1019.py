@@ -262,7 +262,7 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-25", "03fbb5f936"), 26: ("10-24", "363891b37f"),
            27: ("10-25", "289ec7942e"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "d32e2ea9c9"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "6c2cd540f1"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-24", "30920b9f67"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "623bcd314b"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-24", "30920b9f67"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1664,9 +1664,9 @@ SHARED_READINGS = {("Qwen2.5-7B", 1): "the rule recomputes: next to never-load, 
 
 def fig_27(out):
     s = Svg("Slide §27: the rule against both fixed policies while another job writes to the same SSD, on Qwen2.5 (T168), Llama-3 (T178) and "
-            "Llama-2 (T184) -- mean TTFT per policy while the other job writes, while the drive is quiet, and over the whole run; each cell the "
-            "mean of two runs; the rule beats LMCache as shipped on all three and never-load on two; on Llama-2 it trails never-load by 1.5 s, "
-            "the cost of its probes (128 MB a chunk on a saturated drive, LMCache's blocking read holding the engine)")
+            "Llama-2 (T192; always-load T184's) -- mean TTFT per policy while the other job writes, while the drive is quiet, and over the whole run; "
+            "each cell the mean of two runs; the rule beats LMCache as shipped on all three and never-load on two; on Llama-2 it is 0.16 s from "
+            "never-load once the probe is priced from its last read (15 s probes: 1.5 s behind)")
     shead(s, 27, "Another job on the SSD: the rule ties or beats the better policy on all three",
           "Our writer saturates the SSD in two phases of each run, as another job would. Mean TTFT per request, seconds; Qwen2.5 on one GPU, the others on two.")
     cols = ((40, 146, "MODEL", ""), (150, 396, "PHASE OF THE RUN", "which requests"), (400, 546, "NEVER-LOAD", "LMCache, loading off"),
@@ -2081,7 +2081,7 @@ DEC2 = ("When is it faster to recompute a cached prefix than to load it?",   # t
         ["Reads: the bytes still on the SSD and in CPU memory, the drive's rate from the loads that just finished, the recompute price from the batch.",
          "Load if its cost is below recompute, else recompute: the final choice, on whatever the first one left.",
          "Where: the scheduler, at LMCache's own threshold; the pricing of three cuts, 2.7-3.2 ms idle, 4.4-6.3 ms under load (slide §2).",
-         "Banked: it ties the better fixed policy in every row but one and beats the other (slide §25); on a shared drive it beats both (slide §27)."], GREEN)
+         "Banked: it ties the better fixed policy in every row but one and beats the other (slide §25); on a shared drive it ties or beats both (slide §27)."], GREEN)
 TWO_CARDS = (("Why two moments, not one", "The early action, moving bytes off the SSD, exists only at arrival: decided at admission the wait is spent. "
               "The final choice is best taken at admission, when what the preload moved, the drive's rate and the batch are facts, not forecasts.", SLATE),
              ("One rule; if they disagree, the second wins", "Both moments ask the same question with the same measured inputs, so they cannot "
