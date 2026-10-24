@@ -4393,10 +4393,10 @@
       "runner": "scripts/gated_t188_launch.sh (after T186; gate) -> scripts/t188_lookup_alone.sh qwen m0, llama3 m0; read: tools/search_time_reading.py lm_m0qn_s1b4 lm_m0tn_s1b4",
       "machine_hours": 2.6,
       "work_hours": 0.5,
-      "status": "queued: last, after T190 (the user 10-24)",
-      "order": 3,
-      "start": "Sat 10-24 23:30",
-      "eta_end": "Sun 10-25 02:00"
+      "status": "queued: last, after T192 (the user 10-24)",
+      "order": 4,
+      "start": "Sun 10-25 06:00",
+      "eta_end": "Sun 10-25 09:00"
     },
     {
       "priority": "P2",
@@ -4416,7 +4416,7 @@
       "status": "running since 13:52: llama3 r0 / v0, llama t0 / u0",
       "order": 2,
       "start": "Sat 10-24 13:52",
-      "eta_end": "Sat 10-24 23:30"
+      "eta_end": "Sun 10-25 02:15"
     },
     {
       "priority": "P1",
@@ -4461,6 +4461,28 @@
       "order": 2,
       "start": "Sat 10-24 06:21",
       "eta_end": "Sat 10-24 13:19"
+    },
+    {
+      "priority": "P1",
+      "risks": [
+        21
+      ],
+      "claims": [
+        "C10"
+      ],
+      "id": "T192",
+      "title": "THE PROBE PRICED FROM THE LAST READ, ON LLAMA-2 WITH ANOTHER JOB WRITING TO THE SAME SSD (T191's design; never-load / the rule + the probe priced from the last disk read, two sessions)",
+      "why": "T191 REFUTED both bars (d +846 / +869 ms): its priced interval read the held disk rate, an EMA that one slow probe moves by a tenth, so the interval sat at its 15 s floor while every probe under the writer read at 39 MB/s (68-73 probes a run). Priced from the last read, one slow probe spaces the next to the 300 s cap. The user, 10-24: \"i think we still can do something about slide 14\" -> \"Price from the last probe\".",
+      "notes": "REGISTERED 10-24 (docs/notes/t192_probe_last_2026-10-24.md); after T190, before T188; the serving-path change (RLKV_SCHED_PROBE_LAST=1, off by default) is on branch t192-probe-last, merged by scripts/gated_t192_launch.sh at T190's marker with T192's tests on the merged tree; sessions a2 / b2 (unused); bars T191's.",
+      "passes_if": "(1) the writer-on loss against never-load <= the quiet loss + 300 ms in both sessions; (2) the rule - never-load <= +500 ms per request in both",
+      "fails_if": "(1) REFUTES if > in both; (2) REFUTES if > +500 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t192_launch.sh (after T190; merge t192-probe-last; gate) -> scripts/t192_probe_last.sh llama a2|b2; read: tools/t192_analysis.py lm_a2 lm_b2",
+      "machine_hours": "3.5",
+      "work_hours": "2.5",
+      "status": "queued: registered; launcher armed, after T190",
+      "start": "Sun 10-25 02:15",
+      "eta_end": "Sun 10-25 06:00",
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
