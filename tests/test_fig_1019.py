@@ -666,7 +666,8 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T190", "T188"])                                   # 10-24: T189, T191 and T187 banked; the user: the searching time last
+        self.assertEqual(tasks, ["T190", "T192", "T188"])                           # 10-24: T189, T191 and T187 banked; T192 registered; the searching time last
+        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T192"][2], f.POS[27])            # T192 fills the shared-drive slide
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks); self.assertNotIn("T189", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
         self.assertNotIn("T187", tasks)
@@ -674,7 +675,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T191", tasks); self.assertIn("T191, the probe priced: 0.86 s behind never-load, half of it, REFUTES", self.flat[f.SLIDES[27][0]])
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
-        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)
+        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sun 10-25", flat)   # 10-24 17:05: everything left ends Sunday
 
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
