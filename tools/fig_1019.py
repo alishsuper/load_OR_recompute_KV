@@ -256,7 +256,7 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", 
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-24", "e5c4961095"), 26: ("10-24", "363891b37f"),
+           24: ("10-23", "9a81a84a7d"), 25: ("10-24", "7e92b02f65"), 26: ("10-24", "363891b37f"),
            27: ("10-24", "0547c79f18"), 28: ("10-22", "477ee5de79"), 29: ("10-24", "60709982c9"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-23", "737a9a5072"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-24", "30920b9f67"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
@@ -1442,7 +1442,7 @@ T177_ROWS = (("Llama-3-8B", "rule - never-load (busy)", "-2,596", "-2,641", "BEA
 # overloaded rows are T183's (registered 10-20): Llama-2's banked 10-21 16:21, Qwen2.5's 20:36 (T183R, two sessions each).
 RULE_ROWS = (("Llama-2-7B", "busy", "7.74", "7.76", "10.93", "CONFIRMS: ties never-load (the better policy), beats always-load", "T167"),
              ("Llama-2-7B", "overloaded", "42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "T183"),
-             ("Llama-2-7B", "overloaded, 2nd", "42.25", "42.60", "not run", "CONFIRMS: within 1 % of never-load in both runs (+299 / +387 ms)", "T189"),   # 10-24 00:21: the re-run under the 1 % bar
+             ("Llama-2-7B", "overloaded, 2nd", "42.25", "42.60", "64.02 (T183)", "CONFIRMS: within 1 % of never-load in both runs (+299 / +387 ms)", "T189"),   # 10-24 (the user: "one cell is not run, why?"): T183's always-load, not re-run   # 10-24 00:21: the re-run under the 1 % bar
              ("Llama-2-7B", "trace replay", "--", "--", "--", "T190, runs Sat 10-24", "T190"),      # 10-21 (the user): the trace on all three models
              ("Qwen2.5-7B", "busy", "6.73", "3.72", "3.71", "CONFIRMS: ties always-load (the better policy), beats never-load", "T167"),
              ("Qwen2.5-7B", "overloaded", "38.09", "21.14", "21.10", "CONFIRMS: ties always-load (the better policy), beats never-load", "T183"),
@@ -1453,7 +1453,7 @@ RULE_ROWS = (("Llama-2-7B", "busy", "7.74", "7.76", "10.93", "CONFIRMS: ties nev
 RP25 = 27                                                                                 # 10-21: nine rows, a 30 px pitch; 10-24: ten rows, 27 px
 T167_P95 = ("Loads: busy = up to 8 requests offered at once, overloaded = up to 32 (the GPU batch 4 in both), trace replay = the Mooncake conversation trace at its own arrivals; hits of 3,328 / 6,656 tokens.",   # 10-23 (the user): the experiment, on the slide
             "Each cell the mean of two independent runs, the second in reverse order (the runs agree within 2.5 %); 1,000 requests per arm, the trace 1,500; every arm valid. Always-load = LMCache as shipped.",
-            "Llama-2 overloaded: the rule - never-load +437 / +24 ms, bar +300 ms: one run of two ties; the re-run (T189, the 1 % bar: 423 / 422 ms) +299 / +387 ms, CONFIRMS, no always-load arm. -- : T190 (Sat).")
+            "Llama-2 overloaded: the rule - never-load +437 / +24 ms, bar +300 ms: one run of two ties; the re-run (T189, the 1 % bar: 423 / 422 ms) +299 / +387 ms, CONFIRMS, always-load T183's. -- : T190 (Sat).")
 T167_CARDS = (("What the rule did", "Llama-2: of 564 priced hits it recomputed 540 at the busy load; 546-549 of 562-563 overloaded. Qwen2.5: all "
                "loaded, 774 priced busy, 736-740 overloaded. Llama-3: 757-762 priced, 580-590 loaded whole, 170-174 CPU parts, 0-5 recomputed: "
                "the load (68-72 us per token) is far below recompute, so the rule loads nearly all.", BLUE),
@@ -1486,7 +1486,7 @@ def fig_25(out):
         fit(s, 40, y, model, 14, right=156, fill=INK, weight="bold"); fit(s, 160, y, load, 13, right=266, fill=INK)
         fit(s, 270, y, nl, 15, right=416, fill=MUTED if pending else INK)
         fit(s, 420, y, rule, 15, right=566, fill=MUTED if pending else GREEN, weight=None if pending else "bold")
-        fit(s, 570, y, shipped, 15, right=756, fill=MUTED if pending else INK)
+        fit(s, 570, y, shipped, 15 if "(" not in shipped else 12, right=756, fill=MUTED if (pending or "(" in shipped) else INK)   # a cross-reference in muted text
         fit(s, 760, y, verdict, 12, right=1240, fill=MUTED if pending else INK, weight=None if pending else "bold")
         s.line(40, y + 14, 1240, y + 14, GRID, 0.8)
     fit(s, 40, 430, T167_P95[0], 11, right=1240, fill=MUTED); fit(s, 40, 446, T167_P95[1], 11, right=1240, fill=MUTED); fit(s, 40, 462, T167_P95[2], 11, right=1240, fill=MUTED)
