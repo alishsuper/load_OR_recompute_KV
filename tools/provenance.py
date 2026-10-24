@@ -199,6 +199,8 @@ def stamp(extra_env=()):
                 "RLKV_WAIT_POLICY_EXCESS_BUDGET", "RLKV_WAIT_POLICY_EXCESS_ETA",   # 09-13 T91   # 09-11 T89/T90
                 "RLKV_WAIT_DECISION_LOG", "RLKV_TTFT_FEED",
                 "RLKV_SYNC_LOOKUP", "RLKV_EVICT_WINDOW", "RLKV_HIT_PIN_TTL_S",
+                "RLKV_PREFETCH_RATE", "RLKV_PREFETCH_WHOLE",   # 10-24 T187: the full rate and the whole-hit fit, stamped (they were not)
+                "RLKV_PREFETCH_OUTCOME", "RLKV_PREFETCH_OUTCOME_N", "RLKV_PREFETCH_OUTCOME_EXPLORE",   # 10-24 T193: the outcome gate
                 "RLKV_DECISION_LOG") + tuple(extra_env)
         p["config"] = {k: os.environ[k] for k in keys if k in os.environ}
         # The path alone is not the substrate: resolve it to a device and a model string, so an

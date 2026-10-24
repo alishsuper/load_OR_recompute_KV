@@ -63,6 +63,7 @@ from __future__ import annotations
 
 import atexit
 import collections
+import hashlib
 import os
 import queue
 import threading
@@ -90,6 +91,16 @@ REAL_BOOT = float(os.environ.get("RLKV_PREFETCH_REAL_BOOT", "0.5"))      # befor
 # deadline re-check at an EMA of a promotion's bytes over its FULL wall time (dequeue to pinned); RLKV_PREFETCH_WHOLE=1 starts
 # a promotion only when the whole hit fits (a trimmed prefix pays the overhead for little). Both off: every arm before unchanged.
 WHOLE = os.environ.get("RLKV_PREFETCH_WHOLE", "0") == "1"
+# T193 (10-24): the OUTCOME gate -- measure whether started preloads finish, instead of predicting it. T187's Llama-2 half priced a
+# promotion at the rate a lone promotion completes (2.9-7.7 GB/s with the page cache), so the fit never said no and fewer than half
+# of the started preloads were done at admission. With OUTCOME = a target share in (0, 1], the worker records at each admission
+# whether the request's started preload was done (state "done") or not (still queued or loading); while fewer than the target of
+# the last OUTCOME_N started preloads were done (at least OUTCOME_N / 2 recorded), a preload the fit would start is refused
+# (pf_skip_outcome) unless the request is an exploration slot (one request id in OUTCOME_EXPLORE, by a hash of the id, so every
+# tensor-parallel rank agrees), which keeps the measurement alive. 0 = off: every arm before T193 unchanged.
+OUTCOME = float(os.environ.get("RLKV_PREFETCH_OUTCOME", "0") or 0)
+OUTCOME_N = max(2, int(os.environ.get("RLKV_PREFETCH_OUTCOME_N", "20") or 20))
+OUTCOME_EXPLORE = max(1, int(os.environ.get("RLKV_PREFETCH_OUTCOME_EXPLORE", "8") or 8))
 # T170 (10-17): a preload read k chunks at a time (0 = all of it in one batch: T150 exactly), and, with STOP_AT_ADMISSION, stopped
 # between batches once its request is admitted -- SGLang's best_effort, so the admission's own load does not race a whole
 # unfinished preload (T172: 844-848 us per token against 593-598 with no preload).
@@ -118,7 +129,11 @@ stats = {"pf_on": int(ON),
          # T187, the full promotion rate and the whole-hit fit
          "pf_rate_full": int(LEVERS and RATE_MODE == "full"), "pf_full_samples": 0, "pf_full_mbps": 0, "pf_whole": int(WHOLE), "pf_skip_partial": 0,
          # T170, the read batches and the stop at admission
-         "pf_read_batch": READ_BATCH, "pf_stopped": 0, "pf_stopped_keys": 0}
+         "pf_read_batch": READ_BATCH, "pf_stopped": 0, "pf_stopped_keys": 0,
+         # T193, the outcome gate: started preloads done / not done at admission; refused while the share is below the target
+         "pf_outcome_on": int(LEVERS and OUTCOME > 0), "pf_outcome_done": 0, "pf_outcome_late": 0, "pf_outcome_pct": -1,
+         "pf_skip_outcome": 0, "pf_outcome_explore": 0}
+_outcomes = collections.deque(maxlen=OUTCOME_N)   # worker, T193: 1 = a started preload done at admission, 0 = not yet
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
 _pending = {}                              # worker: request id -> {"state", "keys", "bytes", "t"}
 _q = queue.Queue()
@@ -221,6 +236,34 @@ def note_realized(nbytes, seconds):
     with _lock:
         _real["bps"] = r if _real["bps"] is None else 0.8 * _real["bps"] + 0.2 * r
         stats["pf_real_samples"] += 1; stats["pf_real_mbps"] = int(_real["bps"] / 1e6)
+
+
+def outcome_share(outcomes):
+    """T193: the share of the recorded started preloads that were done at admission; None when nothing is recorded."""
+    return (sum(outcomes) / len(outcomes)) if outcomes else None
+
+
+def outcome_closed(outcomes, target, window):
+    """T193: True when the gate refuses -- at least window / 2 outcomes recorded and their done share below the target."""
+    if target <= 0 or len(outcomes) < max(1, window // 2):
+        return False
+    return outcome_share(outcomes) < target
+
+
+def explore_slot(rid, every):
+    """T193: one request id in `every`, by a stable hash of the id (not Python's salted hash), so every rank agrees."""
+    if every <= 1:
+        return True
+    return int(hashlib.md5(str(rid).encode()).hexdigest(), 16) % every == 0
+
+
+def note_outcome(done):
+    """T193: one started preload's outcome at its request's admission."""
+    with _lock:
+        _outcomes.append(1 if done else 0)
+        stats["pf_outcome_done" if done else "pf_outcome_late"] += 1
+        s = outcome_share(_outcomes)
+        stats["pf_outcome_pct"] = -1 if s is None else int(round(100 * s))
 
 
 def note_full(nbytes, seconds):
@@ -370,6 +413,15 @@ def before_admission(engine, rid):
             return 0
         if ent["state"] in ("queued", "loading"):
             ent["state"] = "admitted"                 # the promotion thread sees it and stops; it deletes the entry
+            late = True
+        else:
+            late = False
+    if OUTCOME > 0:
+        note_outcome(not late)                       # T193: every _pending entry is a started preload (a refusal makes none)
+    if late:
+        return 0
+    with _lock:
+        if _pending.get(rid) is not ent:
             return 0
         _pending.pop(rid, None)
         keys, nbytes = ent["keys"], ent["bytes"]
@@ -440,6 +492,17 @@ def after_prefetch_lookup(engine, lid, hits):
             stats["pf_skip_partial"] += 1
         _unpin_lookup(engine, lid)
         return 0
+    if OUTCOME > 0:                                       # T193: started preloads have not been finishing -- measure, then refuse
+        with _lock:
+            closed = outcome_closed(_outcomes, OUTCOME, OUTCOME_N)
+            if closed and not explore_slot(rid, OUTCOME_EXPLORE):
+                stats["pf_skip_outcome"] += 1
+            elif closed:
+                stats["pf_outcome_explore"] += 1
+                closed = False
+        if closed:
+            _unpin_lookup(engine, lid)
+            return 0
     keys, nbytes = disk_keys[:n], sum(sizes[:n])
     deadline = time.time() + pred_s
     with _lock:
@@ -798,6 +861,10 @@ def install_prefetch() -> bool:
             _emit("RLKV: PREFETCH FULL RATE ACTIVE -- the fit, the backlog and the deadline re-check price a promotion at the rate the "
                   "promotions COMPLETE (an EMA of their bytes over their full wall time, allocation and pin included; R_S x %.2f until %d "
                   "have completed); the backlog ahead is charged at the same rate (T187)" % (REAL_BOOT, REAL_MIN))
+        if LEVERS and OUTCOME > 0:
+            _emit("RLKV: PREFETCH OUTCOME GATE ACTIVE target=%.2f window=%d explore=1/%d -- the worker records whether each started "
+                  "preload was done at its admission; while fewer than the target of the last %d were, a preload the fit would start "
+                  "is refused unless the request is an exploration slot (T193)" % (OUTCOME, OUTCOME_N, OUTCOME_EXPLORE, OUTCOME_N))
         if LEVERS and WHOLE:
             _emit("RLKV: PREFETCH WHOLE HIT ACTIVE -- a promotion is started only when the whole hit fits the budget: a prefix that would "
                   "be trimmed is refused (pf_skip_partial), and a hit no longer fitting whole at dequeue is skipped (T187)")

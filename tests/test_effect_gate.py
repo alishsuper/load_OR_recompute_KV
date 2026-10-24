@@ -186,6 +186,33 @@ class NoDiskLoadYetIsNotABrokenReadPath(unittest.TestCase):
         self.assertFalse(any("whole loads are timed" in l for l in lines), lines)
 
 
+class T193OutcomeGate(unittest.TestCase):
+    """T193 (10-24): with the outcome gate's banner, started preloads that reached their admission must have been recorded (done or
+    not); before three such admissions it is a note; a recorded gate passes whatever it refused."""
+    BASE = ("RLKV: SCHED RULE ACTIVE\nRLKV: PREFETCH AT ARRIVAL ACTIVE\nRLKV: PREFETCH LEVERS ACTIVE -- x\n"
+            "RLKV: PREFETCH FULL RATE ACTIVE -- x\nRLKV: PREFETCH WHOLE HIT ACTIVE -- x\n"
+            "RLKV: PREFETCH OUTCOME GATE ACTIVE target=0.80 window=20 explore=1/8 -- x\n"
+            "RLKV-PF-STATS pf_on=1 pf_sent=200 pf_lookups=200 pf_fit_checked=180 pf_promoted_keys=900 pf_full_samples=30 pf_full_mbps=2900 "
+            "pf_unpinned_at_admission={un} pf_stale={st} pf_outcome_on=1 pf_outcome_done={dn} pf_outcome_late={lt} pf_skip_outcome=40 "
+            "pf_outcome_explore=6\n")
+
+    def _gate_line(self, un, st, dn, lt):
+        _, lines = effect_gate.judge("lm_d2lo_s8b4", self.BASE.format(un=un, st=st, dn=dn, lt=lt), 300, lmcache=True)
+        hits = [l for l in lines if "the outcome gate" in l]
+        self.assertEqual(len(hits), 1, lines)
+        return hits[0].strip()
+
+    def test_recorded_outcomes_pass(self):
+        line = self._gate_line(10, 12, 9, 13)
+        self.assertTrue(line.startswith("PASS"), line); self.assertIn("9 done, 13 not done, 40 refused, 6 explored", line)
+
+    def test_admissions_with_nothing_recorded_fail(self):
+        self.assertTrue(self._gate_line(10, 12, 0, 0).startswith("FAIL"))
+
+    def test_before_three_admissions_a_note(self):
+        self.assertTrue(self._gate_line(1, 1, 0, 0).startswith("NOTE"))
+
+
 class T192ProbePricedFromTheLastRead(NoDiskLoadYetIsNotABrokenReadPath):
     """T192 (10-24): with the banner, the interval must have been priced from a last disk read once two probes have gone out; before
     two probes it is a note; without the banner nothing is judged (T191's arms)."""
