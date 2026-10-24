@@ -388,7 +388,7 @@ class Deck(unittest.TestCase):
     def test_slide_25_is_the_three_arms_mean_ttft_on_three_models(self):
         """10-16 T167, 10-20 T177; 10-20 22:15 (the user): absolute mean TTFT per arm, one value (the mean of two runs), no earlier-runs
         column; the overloaded rows are T183's: Llama-2's measured (banked 10-21 16:21, two sessions), Qwen2.5's a placeholder until it banks."""
-        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R) + _source_text(f.T183R) + _source_text(f.T182R) + _source_text(f.T189R)
+        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R) + _source_text(f.T183R) + _source_text(f.T182R) + _source_text(f.T189R) + _source_text(f.T190R)
         for model, load, nl, rule, shipped, verdict, task in f.RULE_ROWS:
             for v in (model, load, nl, rule, shipped, verdict):
                 self.assertIn(v, flat, v)
@@ -402,7 +402,7 @@ class Deck(unittest.TestCase):
         self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("MEAN TIME TO FIRST TOKEN, SECONDS", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); 
-        self.assertIn("1.1 to 21.4 seconds", flat)
+        self.assertIn("0.9 to 21.4 seconds", flat)   # 10-24 19:05: T190 Llama-3 trace, 0.94 s ahead of never-load
         for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms", "bar +300 ms", "the re-run (T189, the 1 % bar: 423 / 422 ms) +299 / +387 ms, CONFIRMS", "42.25", "42.60",
                    "38.09", "21.14", "21.10", "3.68", "2.54", "2.52"):                           # 10-21 20:36: T183's Qwen2.5 half; 10-22 04:49: T182's trace row
             self.assertIn(sv, flat, sv)                                                        # 10-21 16:21: T183's Llama-2 half, read as registered
@@ -666,7 +666,8 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T190", "T188"])                                   # 10-24: T189, T191 and T187 banked; the user: the searching time last
+        self.assertEqual(tasks, ["T190", "T192", "T188"])                           # 10-24: T189, T191 and T187 banked; T192 registered; the searching time last
+        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T192"][2], f.POS[27])            # T192 fills the shared-drive slide
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks); self.assertNotIn("T189", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
         self.assertNotIn("T187", tasks)
@@ -674,7 +675,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T191", tasks); self.assertIn("T191, the probe priced: 0.86 s behind never-load, half of it, REFUTES", self.flat[f.SLIDES[27][0]])
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
-        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sat 10-24", flat)
+        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sun 10-25", flat)   # 10-24 17:05: everything left ends Sunday
 
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
