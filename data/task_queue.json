@@ -4513,15 +4513,15 @@
       "id": "T194",
       "title": "THE CPU PART COUNTED BEYOND THE GPU PREFIX, LLAMA-2 UNDER THE TRACE (RLKV_SCHED_CPU_BEYOND_GPU=1: the GPU-covered chunks come off the CPU count, then the disk count, before the cuts are priced)",
       "why": "T190's Llama-2 half: the rule 0.47 s behind never-load under the trace (bar 1 REFUTES). Not the page cache (the device served the whole-hit loads): 142 / 144 and 132 / 134 of its 'CPU part' loads had their CPU chunks inside the GPU's prefix, so the part loaded was the next chunks, from the SSD, priced at 9 ms and measured at 328-382 ms. The user, 10-25: \"yeah go for it\"; \"No, wait for a gap\" (no hook skipped).",
-      "notes": "REGISTERED 10-25 (docs/notes/t194_cpu_beyond_gpu_2026-10-25.md); after T193; the serving-path change reaches main in the gap after T193 with the hook's full suite (no side-branch merge); sessions t3 / u3 (unused); re-priced offline on T190's decisions the rule recomputes about 7 hits in 10.",
+      "notes": "REGISTERED 10-25 (docs/notes/t194_cpu_beyond_gpu_2026-10-25.md); after T193; the serving-path change reaches main in the gap after T193 with the hook's full suite (no side-branch merge); sessions t3 / u3 (unused); re-priced offline on T190's decisions the rule recomputes about 7 hits in 10. BANKED 10-25 21:55 (results/notes/t194_result_2026-10-25.md): t3 / u3 never-load 2,703 / 2,699, the rule with the CPU part counted beyond the GPU prefix 2,830 / 2,926, as shipped 3,526 / 3,538 ms; the rule - never-load +127 [+64, +191] / +227 [+154, +301] (bar 1 CONFIRMS), - as shipped -695 / -612 (bar 2 CONFIRMS); decisions 187 / 191 recompute, 4 / 4 CPU parts (none inside the GPU prefix), 60 / 56 whole. Slide 12: every row ties.",
       "passes_if": "(1) the rule - the better fixed policy <= +300 ms in both sessions; (2) the rule - the worse < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t194_launch.sh (after T193; gate) -> scripts/t194_cpu_beyond_gpu.sh llama t3|u3; read: tools/t194_analysis.py lm_t3 lm_u3",
       "machine_hours": "7.0",
       "work_hours": "3.0",
-      "status": "running since 15:23: llama t3 / u3, the trace",
+      "status": "done 21:55: CONFIRMS both; +127 / +227 ms",
       "start": "Sun 10-25 15:23",
-      "eta_end": "Sun 10-25 23:00",
+      "eta_end": "Sun 10-25 21:55",
       "order": 2
     },
     {
@@ -4539,10 +4539,10 @@
       "runner": "scripts/gated_t195_launch.sh (after T194; answer check; gate) -> scripts/t195_read_affine.sh llama3 c3|d3; read: tools/t195_analysis.py lm_c3 lm_d3",
       "machine_hours": "6.5",
       "work_hours": "3.0",
-      "status": "queued: registered; launcher armed, after T194",
-      "start": "Sun 10-25 23:15",
+      "status": "running since 23:07: llama3 c3 / d3, the writer",
+      "start": "Sun 10-25 23:07",
       "eta_end": "Mon 10-26 05:30",
-      "order": 3
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
