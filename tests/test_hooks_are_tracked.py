@@ -48,7 +48,9 @@ class TheHookIsInTheRepo(unittest.TestCase):
         hook = open(TRACKED).read()
         gate = open(os.path.join(REPO, "tools", "chain_gate.sh")).read()
         h = int(re.search(r"out=\$\(timeout (\d+) \.venv/bin/python3 -m unittest \$SEL", hook).group(1))
-        g = int(re.search(r"timeout (\d+) \.venv/bin/python3 -m unittest discover -s tests", gate).group(1))
+        # 10-25: the gate's limit is RLKV_GATE_SUITE_TIMEOUT (default 2400 s) since its 1200 cut T193's suite off (test_chain_gate_suite_timeout)
+        g = int(re.search(r"SUITE_TIMEOUT=\$\{RLKV_GATE_SUITE_TIMEOUT:-(\d+)\}", gate).group(1))
+        self.assertIn('timeout "$SUITE_TIMEOUT" .venv/bin/python3 -m unittest discover -s tests', gate)
         self.assertGreaterEqual(h, g)
 
 

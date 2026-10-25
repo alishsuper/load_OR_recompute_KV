@@ -137,7 +137,20 @@ fi
 # nested invocation -- from a test today or one written next month -- skips it instead of forking a second suite.
 if [ "${RLKV_GATE_SKIP_SUITE:-0}" != 1 ] && [ "${RLKV_IN_GATE_SUITE:-0}" != 1 ]; then
   say "running the full suite before launching $NEXT (an arm is about to run for hours on this code)"
-  if ! SUITE=$(cd "$(git rev-parse --show-toplevel)" && RLKV_IN_GATE_SUITE=1 timeout 1200 .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1); then
+  # 10-25: the limit was 1200 s and the suite had grown to 1,163 s green (06:42); at 09:54 it cut T193's suite off at exactly 1,200 s
+  # with no FAIL / ERROR line, and the refusal read as RED with "no module named". Now: a limit with room (RLKV_GATE_SUITE_TIMEOUT,
+  # default 2400 s, twice the suite), a TIMED OUT refusal that says so, and the suite's whole output kept in logs/chain_gate_suite.out.
+  SUITE_TIMEOUT=${RLKV_GATE_SUITE_TIMEOUT:-2400}
+  SUITE=$(cd "$(git rev-parse --show-toplevel)" && RLKV_IN_GATE_SUITE=1 timeout "$SUITE_TIMEOUT" .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1)
+  SUITE_RC=$?
+  echo "$SUITE" > logs/chain_gate_suite.out
+  if [ "$SUITE_RC" = 124 ]; then
+    say "REFUSE: the test suite TIMED OUT after ${SUITE_TIMEOUT}s -- unfinished, not red ($(echo "$SUITE" | grep -cE '^(FAIL|ERROR):') FAIL/ERROR line(s) before the cut; the output: logs/chain_gate_suite.out)"
+    echo "$SUITE" | grep -E '^(FAIL|ERROR):' | head -10 | sed 's/^/    /' | tee -a "$LOG"
+    echo "CHAIN_SUITE_TIMEOUT $(date '+%m-%d %H:%M') $NEXT $ARG (after ${SUITE_TIMEOUT}s)" > logs/ARM_ALERT
+    exit 1
+  fi
+  if [ "$SUITE_RC" != 0 ]; then
     say "REFUSE: the test suite is RED -- not launching $NEXT on code that does not pass its own tests"
     echo "$SUITE" | grep -E '^(FAIL|ERROR):' | head -10 | sed 's/^/    /' | tee -a "$LOG"
     echo "CHAIN_SUITE_RED $(date '+%m-%d %H:%M') $NEXT $ARG" > logs/ARM_ALERT

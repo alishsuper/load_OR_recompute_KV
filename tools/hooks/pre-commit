@@ -74,7 +74,7 @@ else
   fi
 fi
 if [ -n "$SEL" ]; then
-  out=$(timeout 1500 .venv/bin/python3 -m unittest $SEL 2>&1) || { echo "$out" | tail -25; echo "PRE-COMMIT: tests red -- commit refused (git commit --no-verify only with the user's say-so)"; exit 1; }
+  out=$(timeout 2400 .venv/bin/python3 -m unittest $SEL 2>&1) || { echo "$out" | tail -25; echo "PRE-COMMIT: tests red -- commit refused (git commit --no-verify only with the user's say-so)"; exit 1; }
 else
   out="(no covering tests)"
 fi
