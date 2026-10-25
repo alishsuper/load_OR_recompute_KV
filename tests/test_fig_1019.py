@@ -52,6 +52,24 @@ class Deck(unittest.TestCase):
         f.F9.main(["fig_1009.py", cls.tmp9.name])                      # the 10-09 deck, for the reused figures' text
         cls.flat9 = {n[:-4]: _flat(os.path.join(cls.tmp9.name, "svg", n)) for n, _ in f.F9.FIGURES}
 
+    def test_the_results_banked_saturday_and_sunday_are_highlighted(self):
+        """10-25 11:40 (the user, before a couple of days away): "all the experiments results that completed yesterday and from today,
+        please highlight with different color" -- slides 12, 13, 14 and 18 carry the highlighter band under each new result and the
+        legend; no other slide carries either; the band's colour is used nowhere else."""
+        self.assertTrue(f.HIGHLIGHT_NEW)
+        band = f'fill="{f.NEW_FILL}"'
+        want = {25: 3, 2: 2, 27: 4, 39: 4}                       # bands: T189 + both T190 rows; T188's two cells; T192's block + verdict; T187's cells + lines
+        for n, stem in ((k, f.SLIDES[k][0]) for k in f.SLIDES):
+            svg = open(self.path[stem]).read()
+            legend = f.NEW_LEGEND in self.flat[stem]
+            if n in want:
+                self.assertTrue(legend, stem)
+                self.assertGreaterEqual(svg.count(band) - 1, want[n], stem)          # minus the legend's swatch
+            else:
+                self.assertFalse(legend, stem); self.assertNotIn(band, svg, stem)
+        self.assertEqual(set(f.NEW_TASKS) & {r[-1] for r in f.RULE_ROWS}, {"T189", "T190"})
+        self.assertNotIn("T193", f.NEW_TASKS)                                         # not banked when highlighted; add it when it banks
+
     def test_no_result_before_its_slide(self):
         """10-23 (the user): "we talk about the experiments results only after we show them on our slide" -- the preface, slides 1-5 and the
         three part-intro slides state the theory and point at the slides that test it; no measured TTFT, delta, share or verdict appears there."""
