@@ -39,7 +39,7 @@ RED, BLUE = "#c0392b", "#2a78d6"
 HIGHLIGHT_NEW = True
 NEW_FILL = "#fff0a0"
 NEW_LEGEND = "highlighted: results banked since Saturday"          # 10-25: the runs that bank while the user is away join it
-NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194")   # banked 10-24 / 10-25 (T193 14:03, T194 21:55); T195 joins when it banks
+NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194", "T195")   # banked 10-24 to 10-26 (T195 04:45)
 
 
 def new_band(s, at, x0, x1, y0, y1):
@@ -195,6 +195,7 @@ T184R = RN + "t184_result_2026-10-22.md"                          # 10-22 17:30:
 T183R = RN + "t183_result_2026-10-21.md"        # 10-21 16:21: the Llama-2 half banked (d9, l9); the Qwen2.5 half (t9, z9) tonight
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
 T192R = RN + "t192_result_2026-10-25.md"                                 # 10-25 06:19: T192 banked, CONFIRMS both bars (the probe priced from the last read)
+T195R = RN + "t195_result_2026-10-26.md"                                 # 10-26 04:45: T195 banked, (1) REFUTES, (2) and (3) CONFIRMS
 T194R = RN + "t194_result_2026-10-25.md"                                 # 10-25 21:55: T194 banked, CONFIRMS both (the CPU part beyond the GPU prefix)
 T193R = RN + "t193_result_2026-10-25.md"                                 # 10-25 14:03: T193 banked, (1) INCONCLUSIVE, (2) CONFIRMS (the gated timing choice)
 T194REG = "docs/notes/t194_cpu_beyond_gpu_2026-10-25.md"                  # 10-25: T194 registered, the CPU part beyond the GPU prefix (slide 12's miss), after T193
@@ -245,9 +246,9 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
            "25_the_rule_against_the_fixed_policies": [T194R, T194REG, T190R, T189R, T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
-           "27_the_shared_drive": [T192R, T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
+           "27_the_shared_drive": [T195R, T195REG, T192R, T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
+           "29_next_steps_and_questions": [T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -287,7 +288,7 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "f28813d664"), 3: ("10-23", 
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-24", "363891b37f"),
-           27: ("10-25", "6c106ba67c"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "9cf9ea0bb9"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "6acf2d4504"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-25", "4f7755669a"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1642,6 +1643,19 @@ T178_MEAN = (("never-load", "6.81", "7.80", "7.31"),
 T168_AGREE = "4.0 %"                                                     # the largest gap between the two runs, any cell (10-22: 3.3, Llama-2's rule, writer on; 10-25: 4.0, T192's rule, quiet)
 T168_VERDICT = "Qwen2.5, CONFIRMS: the rule is 1.32 s a request ahead of the better fixed policy and 6.48 s ahead of LMCache as shipped (the bar, 300 ms, met in both runs)."
 T178_VERDICT = "Llama-3, CONFIRMS: the rule is 0.54 s a request ahead of the better fixed policy and 7.34 s ahead of LMCache as shipped (the bar, 300 ms, met in both runs)."
+# 10-26 04:45 (results/notes/t195_result_2026-10-26.md): Llama-3's block is T195's -- the read priced as a fixed cost plus its bytes; T178's
+# block stays in T178_* and its note.
+T195_RUNS = (("c3", "never-load", "6,758", "7,729", "7,246"), ("c3", "always-load (as shipped)", "23,332", "4,928", "14,102"),
+             ("c3", "the rule + probe", "6,839", "5,360", "6,097"), ("d3", "never-load", "6,757", "7,758", "7,259"),
+             ("d3", "always-load (as shipped)", "23,470", "4,943", "14,179"), ("d3", "the rule + probe", "6,868", "5,416", "6,140"))
+T195_MEAN_MS = (("never-load", "6,758", "7,744", "7,253"),
+                ("always-load (as shipped)", "23,401", "4,936", "14,141"),
+                ("the rule + probe", "6,854", "5,388", "6,119"))
+T195_MEAN = (("never-load", "6.76", "7.74", "7.25"),
+             ("always-load (as shipped)", "23.40", "4.94", "14.14"),
+             ("the rule + probe", "6.85", "5.39", "6.12"))
+T195_VERDICT = ("Llama-3, CONFIRMS: 1.13 s ahead of the better fixed policy, 8.02 s ahead of as shipped; quiet half 0.45 s behind "
+                "always-load (was 1.7 s; that bar REFUTES).")
 # 10-22 17:30 (T184, sessions a0 / b0; results/notes/t184_result_2026-10-22.md, "Two-run means for slide 13"): Llama-2 measured.
 T184_RUNS = (("a0", "never-load", "6,895", "8,307", "7,601"), ("a0", "always-load (as shipped)", "42,111", "11,314", "26,712"),
              ("a0", "the rule + probe", "9,662", "8,703", "9,183"), ("b0", "never-load", "6,792", "8,324", "7,558"),
@@ -1667,16 +1681,16 @@ T192_MEAN = (("never-load", "7.03", "8.39", "7.71"),
              ("the rule + probe", "7.22", "8.51", "7.87"))
 T192_VERDICT = ("Llama-2, CONFIRMS both, with the probe priced from its last read: the rule is 0.16 s from never-load, the better fixed policy, "
                 "and 18.7 s ahead of LMCache as shipped (both runs).")
-SHARED_NEW = {"Llama-2-7B"}                                                  # 10-25: T192's block (the highlight)
-T168_BLOCKS = (("Qwen2.5-7B", "one GPU", T168_MEAN), ("Llama-3-8B", "two GPUs", T178_MEAN), ("Llama-2-7B", "two GPUs", T192_MEAN))
+SHARED_NEW = {"Llama-2-7B", "Llama-3-8B"}                                    # 10-25: T192's block; 10-26: T195's (the highlight)
+T168_BLOCKS = (("Qwen2.5-7B", "one GPU", T168_MEAN), ("Llama-3-8B", "two GPUs", T195_MEAN), ("Llama-2-7B", "two GPUs", T192_MEAN))   # 10-26: Llama-3 is T195's
 POLICY_LABEL = {"never-load": "never-load (LMCache, loading off)", "always-load (as shipped)": "always-load (LMCache as shipped)", "the rule + probe": "the rule"}
-T168_CARDS = (("No fixed policy is right everywhere", "On the quiet drive always-load is 2.8-2.9 s faster than never-load on Qwen2.5 and Llama-3; "
-               "while the other job writes it is 13.1 s and 16.5 s slower, because each slow load blocks the engine. On Llama-2 (512 KB per token) "
+T168_CARDS = (("No fixed policy is right everywhere", "On the quiet drive always-load is 2.8 s faster than never-load on Qwen2.5 and Llama-3; "
+               "while the other job writes it is 13.1 s and 16.6 s slower, because each slow load blocks the engine. On Llama-2 (512 KB per token) "
                "never-load is the better policy in both phases: always-load is 34.8 s slower while the job writes and 3.0 s slower on the quiet "
                "drive. The better fixed policy flips with the drive on two models, and with the model on the third.", AMBER),
               ("The rule follows the drive", "While the other job writes it recomputes on all three models and lands next to never-load on Qwen2.5 "
-               "(6.16 against 6.14 s) and Llama-3 (6.91 against 6.81); on Llama-2 it lands 0.19 s behind (7.22 against 7.03), 34.6 s ahead "
-               "of always-load. On the quiet drive Qwen2.5's lands next to always-load (4.65 against 4.55), Llama-3's between (6.63 against 4.95), "
+               "(6.16 against 6.14 s) and Llama-3 (6.85 against 6.76); on Llama-2 it lands 0.19 s behind (7.22 against 7.03), 34.6 s ahead "
+               "of always-load. On the quiet drive Qwen2.5's lands next to always-load (4.65 against 4.55), Llama-3's 0.45 s behind it (5.39 against 4.94), "
                "Llama-2's next to never-load (8.51 against 8.39), recomputing 228-230 of about 255 priced hits.", GREEN),   # 10-25: Llama-2 is T192's
               ("Where the rule pays for measuring", "A probe loads one chunk to read the drive's rate: 256 tokens, 32 MB on Llama-3, 128 MB on Llama-2 "
                "(512 KB per token). On the saturated drive a Llama-2 probe takes seconds, and LMCache's blocking read holds the engine meanwhile. "
@@ -1689,8 +1703,8 @@ SHARED_READINGS = {("Qwen2.5-7B", 1): "the rule recomputes: next to never-load, 
                    ("Qwen2.5-7B", 2): "the rule loads: next to always-load, the better here",
                    ("Qwen2.5-7B", 3): "CONFIRMS: beats both, 1.32 s ahead of the better",
                    ("Llama-3-8B", 1): "the rule recomputes: next to never-load, the better here",
-                   ("Llama-3-8B", 2): "the rule follows with a lag: between the two",
-                   ("Llama-3-8B", 3): "CONFIRMS: beats both, 0.54 s ahead of the better",
+                   ("Llama-3-8B", 2): "the rule loads again: 0.45 s behind always-load",
+                   ("Llama-3-8B", 3): "CONFIRMS: beats both, 1.13 s ahead of the better",
                    ("Llama-2-7B", 1): "the rule recomputes: 0.19 s behind never-load",
                    ("Llama-2-7B", 2): "the rule next to never-load, the better on this model",
                    ("Llama-2-7B", 3): "CONFIRMS both: 0.16 s from never-load"}
@@ -1730,9 +1744,10 @@ def fig_27(out):
             i += 1
     fit(s, 40, y_end + 26, "Each cell: the mean of two runs of 1,000 requests (forward and reverse order); the runs agree within " + T168_AGREE + ".", 11, right=1240, fill=INK)
     fit(s, 40, y_end + 42, "The other job writes to the SSD at full speed during requests 250-499 and 750-999 of every run; the SSD then serves a load at about 39 MB/s, so a hit loaded from the drive takes seconds.", 11, right=1240, fill=INK)
-    fit(s, 40, y_end + 58, "Bar: within 300 ms of the better policy in both runs. Llama-2's always-load is the first runs' (not re-run with the priced probe).", 10, right=1240, fill=MUTED)
+    fit(s, 40, y_end + 58, "Bar: within 300 ms of the better policy in both runs. Llama-2's always-load: the first runs'. Llama-3's rule prices a read as a fixed cost plus bytes.", 10, right=1240, fill=MUTED)
     fit(s, 40, y_end + 78, T168_VERDICT, 12, right=1240, fill=INK, weight="bold")
-    fit(s, 40, y_end + 96, T178_VERDICT, 12, right=1240, fill=INK, weight="bold")
+    new_band(s, mark, 36, 1244, y_end + 82, y_end + 101)                                   # 10-26: T195's verdict line, new
+    fit(s, 40, y_end + 96, T195_VERDICT, 12, right=1240, fill=INK, weight="bold")                        # 10-26: T195 (was T178_VERDICT)
     new_band(s, mark, 36, 1244, y_end + 100, y_end + 119)                                  # 10-25: T192's verdict line, new
     fit(s, 40, y_end + 114, T192_VERDICT, 12, right=1240, fill=INK, weight="bold")                       # 10-22: T184; 10-25: T192
     for k, (name, text, c) in enumerate(T168_CARDS):
@@ -1858,8 +1873,8 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-25 09:28: T188 banked (slide 13, both cells)
 # 10-25 14:03: T193 banked (slide 18); T194 and T195 registered (the user: "yeah go for it")
 # 10-26 00:56: T194 banked (slide 12); T196-T198 registered (the user: "All three" -- part 2 made stronger)
-QUEUE_COMING = (("T195", "a disk read priced as a fixed cost plus its bytes: Llama-3, shared drive", POS[27], "Mon 10-26"),
-                ("T196", "the gain follows the wait: the preload at up to 16 and 32 offered, Llama-3", POS[39], "Mon 10-26"),
+# 10-26 04:45: T195 banked (slide 14)
+QUEUE_COMING = (("T196", "the gain follows the wait: the preload at up to 16 and 32 offered, Llama-3", POS[39], "Mon 10-26"),
                 ("T197", "the preload with another job writing to the SSD, Llama-3", POS[39], "Tue 10-27"),
                 ("T198", "the preload under the Mooncake trace, Llama-3", POS[39], "Tue 10-27"))
 
