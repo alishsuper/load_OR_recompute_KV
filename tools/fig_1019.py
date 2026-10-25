@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The 10-26 meeting (10-19 until 10-17) -- the slides to ADD or UPDATE in the user's own deck (the user, 10-09: "just create those ones that
+"""The 11-02 meeting (10-19 until 10-17, 10-26 until 10-25) -- the slides to ADD or UPDATE in the user's own deck (the user, 10-09: "just create those ones that
 need to be added or updated to the existing one ... I will keep adding to the existing slides"). Each figure cites the banked
 note it draws from (SOURCES; tests/test_fig_1019.py greps every number on a slide in those notes). The folder slides/10262026
 is gitignored; `.venv/bin/python tools/fig_1019.py && slides/10262026/render.sh` writes svg/, png/, pptx/ and deck.pptx.
@@ -22,7 +22,7 @@ import fig_0930 as P                                                            
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "10262026")       # 10-17 (the user): renamed from 10192026, kept on disk
-MEETING = "10-26 meeting"
+MEETING = "11-02 meeting"                            # 10-25 (the user): "it was moved to november 2"; the folder keeps its 10262026 name
 RN = "results/notes/"
 WAIT = RN + "waiting_time_reading_2026-10-09.md"
 WAIT3 = RN + "waiting_time_reading_2026-10-20.md"      # 10-20 19:30: the same reading on Qwen2.5 and Llama-3 (the user: "the table like that for qwen and llama-3")
@@ -33,6 +33,25 @@ PERREQ = RN + "five_terms_per_request_2026-10-08.md"
 T148R = RN + "t148_cpu_load_result_2026-10-09.md"
 T149R = RN + "t149_result_2026-10-10.md"                 # 10-10: both terms at every state on Llama-2, two sessions (the Qwen half follows)
 RED, BLUE = "#c0392b", "#2a78d6"
+# 10-25 11:40 (the user, before a couple of days away): "highlight the results for a new experiments ... all the experiments results that
+# completed yesterday and from today, please highlight with different color" -- every cell or row banked Sat 10-24 or Sun 10-25 sits on a
+# highlighter-yellow band (no other fill on the deck uses it), with a one-line legend on the slide. HIGHLIGHT_NEW = False removes both.
+HIGHLIGHT_NEW = True
+NEW_FILL = "#fff0a0"
+NEW_LEGEND = "highlighted: results banked Saturday and Sunday"
+NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192")   # banked 10-24 / 10-25; T193 joins when it banks
+
+
+def new_band(s, at, x0, x1, y0, y1):
+    """A highlight band under a new result, inserted at index `at` of the drawing (before the table's lines and text)."""
+    if HIGHLIGHT_NEW:
+        s.parts.insert(at, f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" fill="{NEW_FILL}"/>')
+
+
+def new_legend(s, x, y, right, size=11):
+    if HIGHLIGHT_NEW:
+        s.rect(x, y - 10, 24, 13, NEW_FILL); s.line(x, y - 10, x + 24, y - 10, GRID, 0.6); s.line(x, y + 3, x + 24, y + 3, GRID, 0.6)
+        fit(s, x + 30, y, NEW_LEGEND, size, right=right, fill=INK)
 
 SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           2: ("02_searching_time", "the searching time"),
@@ -253,16 +272,16 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
+UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "cdbeb576a5"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
            5: ("10-23", "010bb17277"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-23", "9d757f0373"),
            12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-25", "03fbb5f936"), 26: ("10-24", "363891b37f"),
-           27: ("10-25", "289ec7942e"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "d32e2ea9c9"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "623bcd314b"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-24", "30920b9f67"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           24: ("10-23", "9a81a84a7d"), 25: ("10-25", "57fb686b66"), 26: ("10-24", "363891b37f"),
+           27: ("10-25", "47d092e330"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "2bf0082150"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "623bcd314b"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-25", "b35922ff5c"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -422,12 +441,13 @@ SEARCH_ROWS = (("one in flight", "idle and light, T145 / T148", "1.73-1.97", "2.
                ("busy load", "the rule, T146 (4 sessions)", "3.96-4.25", "6.11-7.18", "15.26-16.55", "1.75-1.83", "2.95-3.20", "6.77-11.73", "5.71-6.08", "1.09-1.24"),
                ("overloaded", "the rule, T146 (4 sessions)", "3.93-4.21", "6.00-6.67", "11.50-24.80", "1.74-1.79", "2.80-2.90", "9.49-13.25", "5.67-5.99", "1.17-1.18"))
 # 10-20 19:45 (results/notes/searching_time_reading_2026-10-20.md): the same reading on Qwen2.5 and Llama-3, the arms since the copy fix.
-SEARCH_Q_ROWS = (("one in flight", "idle and light, T174 (the coin)", "1.88-1.99", "2.41-2.59", "2.79-4.00", "0.78-0.79", "0.94-1.00", "1.09-1.40", "2.66-2.77", "--"),
+SEARCH_Q_ROWS = (("one in flight", "idle and light, T174 (the coin)", "1.88-1.99", "2.41-2.59", "2.79-4.00", "0.78-0.79", "0.94-1.00", "1.09-1.40", "2.66-2.77", "0.67"),   # 10-25 08:05: T188 qwen m0
                  ("busy load", "the rule T167, the coin T173", "3.01-3.11", "3.82-4.09", "7.59-14.50", "1.37-1.52", "2.60-2.83", "12.61-19.07", "4.40-4.63", "0.81"),
                  ("overloaded", "the coin, T173", "3.01-3.10", "4.04-4.27", "7.24-9.15", "1.48-1.57", "2.45-2.62", "25.45-28.23", "4.49-4.67", "0.79"))
-SEARCH_L3_ROWS = (("one in flight", "idle and light, T176 (the coin)", "2.08-2.12", "2.61-2.84", "3.77-5.57", "1.05-1.08", "1.28-1.36", "1.71-1.88", "3.14-3.19", "--"),
+SEARCH_L3_ROWS = (("one in flight", "idle and light, T176 (the coin)", "2.08-2.12", "2.61-2.84", "3.77-5.57", "1.05-1.08", "1.28-1.36", "1.71-1.88", "3.14-3.19", "0.67"),   # 10-25 09:28: T188 llama3 m0
                   ("busy load", "the rule T177, the coin T175", "4.12-4.25", "6.61-6.98", "12.30-23.62", "1.85-2.03", "2.59-2.99", "4.35-10.39", "5.97-6.26", "1.14"),
                   ("overloaded", "the rule T177, the coin T176", "4.02-4.29", "6.33-7.19", "11.92-18.51", "1.86-1.99", "2.65-2.96", "7.97-14.53", "5.87-6.28", "1.17-1.23"))
+SEARCH_NEW = {("Qwen2.5-7B", "one in flight"), ("Llama-3-8B", "one in flight")}   # 10-25: T188's two cells (the highlight)
 SEARCH_BLOCKS = (("Llama-2-7B", "two GPUs", SEARCH_ROWS), ("Qwen2.5-7B", "one GPU", SEARCH_Q_ROWS), ("Llama-3-8B", "two GPUs", SEARCH_L3_ROWS))
 
 
@@ -442,6 +462,7 @@ def fig_02(out):
     cols = ((40, 146, "MODEL", ""), (150, 326, "STATE", "requests offered"), (330, 466, "LOOKUP", "mean, ms"), (470, 541, "P90", "ms"), (545, 626, "MAX", "ms"),
             (630, 766, "PRICING", "mean, ms"), (770, 841, "P90", "ms"), (845, 921, "MAX", "ms"), (925, 1056, "BOTH", "mean, ms"), (1060, 1240, "LMCACHE ALONE", "its own lookup, ms"))
     y_end = 160 + (sum(len(r) for _, _, r in SEARCH_BLOCKS) - 1) * 29 + 11
+    mark = len(s.parts); new_legend(s, 40, 100, 324, size=9)                            # 10-25: the new results' highlight
     two_row_header(s, cols, y_end)
     for x in (324, 624, 919):
         s.line(x, 92, x, y_end, GRID, 2.4)
@@ -454,11 +475,13 @@ def fig_02(out):
             if k == 1:
                 fit(s, 40, y, gpus, 10, right=146, fill=MUTED)
             fit(s, 150, y, st_, 13, right=326, fill=INK, weight="bold")
+            if (model, st_) in SEARCH_NEW:
+                new_band(s, mark, 1058, 1240, y - 18, y + 11)
             for x, v, w in ((330, lm, "bold"), (470, lp, "normal"), (545, lx, "normal"), (630, pm, "bold"), (770, pp, "normal"), (845, px, "normal"), (925, both, "bold"), (1060, alone, "normal")):
                 fit(s, x, y, v, 13, right=x + 110, fill=INK, weight=w)
             s.line(40, y + 11, 1240, y + 11, GRID, 1.0 if k == len(rows) - 1 else 0.5)
             i += 1
-    fit(s, 40, 436, "bold: the mean; P90 and max beside it. One in flight: the coin arms; under load: the rule and the coin arms. LMCache alone: never-load arms; -- : none yet at one in flight on these two models, T188 fills them (Fri 10-23).", 10, right=1240, fill=MUTED)
+    fit(s, 40, 436, "bold: the mean; P90 and max beside it. One in flight: the coin arms; under load: the rule and the coin arms. LMCache alone: never-load arms (one in flight: the light load).", 10, right=1240, fill=MUTED)
     boxes = (("What it is", ["the lookup: a socket round trip to LMCache's index -- which", "chunks exist and in which tier; the pricing: our arithmetic", "over the three cuts. Paid once per request, at admission."], SLATE),
              ("How big, on every model", ["2.7-3.2 ms at one in flight, 4.4-6.3 ms under load (worst 17-28);", "one GPU to ask (Qwen2.5) is the cheapest. LMCache's own lookup", "is 0.6-1.2 ms of it; the rest is our side channel, cost we can shrink."], AMBER),
              ("Against the terms", ["milliseconds against seconds: 0.3 % of a 6,656-token hit's", "recompute (1.81 s), 0.1 % of its SSD load (4.36 s); a tenth of a", "256-token hit's recompute (57 ms). It does not scale with the hit."], BLUE),
@@ -1478,6 +1501,7 @@ def fig_25(out):
     shead(s, 25, "Time to first token: the rule compared to LMCache as shipped and to never-load",
           "Per model and load, three arms on the same 1,000 requests in one session: never-load, the rule, LMCache as shipped. Mean TTFT, seconds.")
     label(s, 270, 100, "MEAN TIME TO FIRST TOKEN, SECONDS", MUTED, size=10, right=756)   # 10-21 (the user): the unit on the table
+    mark = len(s.parts); new_legend(s, 780, 100, 1240)                                  # 10-25: the new results' highlight
     cols = ((40, 156, "MODEL", ""), (160, 266, "LOAD", "requests offered"), (270, 416, "NEVER-LOAD", "LMCache, loading off"), (420, 566, "THE RULE", "ours"),
             (570, 756, "ALWAYS-LOAD", "LMCache as shipped"), (760, 1240, "VERDICT (REGISTERED)", "bar: within 300 ms of the better fixed policy, 300 ms ahead of the worse"))   # 10-20 (the user): say where LMCache as shipped is
     two_row_header(s, cols, 164 + (len(RULE_ROWS) - 1) * RP25 + 14)
@@ -1487,6 +1511,8 @@ def fig_25(out):
         s.line(x, 92, x, y_end, GRID, 2.4)
     for i, (model, load, nl, rule, shipped, verdict, task) in enumerate(RULE_ROWS):
         y = 164 + i * RP25
+        if task in NEW_TASKS:
+            new_band(s, mark, 40, 1240, y - 13, y + 14)
         pending = nl == "--"
         fit(s, 40, y, model, 14, right=156, fill=INK, weight="bold"); fit(s, 160, y, load, 13, right=266, fill=INK)
         fit(s, 270, y, nl, 15, right=416, fill=MUTED if pending else INK)
@@ -1634,6 +1660,7 @@ T192_MEAN = (("never-load", "7.03", "8.39", "7.71"),
              ("the rule + probe", "7.22", "8.51", "7.87"))
 T192_VERDICT = ("Llama-2, CONFIRMS both, with the probe priced from its last read: the rule is 0.16 s from never-load, the better fixed policy, "
                 "and 18.7 s ahead of LMCache as shipped (both runs).")
+SHARED_NEW = {"Llama-2-7B"}                                                  # 10-25: T192's block (the highlight)
 T168_BLOCKS = (("Qwen2.5-7B", "one GPU", T168_MEAN), ("Llama-3-8B", "two GPUs", T178_MEAN), ("Llama-2-7B", "two GPUs", T192_MEAN))
 POLICY_LABEL = {"never-load": "never-load (LMCache, loading off)", "always-load (as shipped)": "always-load (LMCache as shipped)", "the rule + probe": "the rule"}
 T168_CARDS = (("No fixed policy is right everywhere", "On the quiet drive always-load is 2.8-2.9 s faster than never-load on Qwen2.5 and Llama-3; "
@@ -1673,6 +1700,7 @@ def fig_27(out):
             (550, 676, "THE RULE", "ours"), (680, 866, "ALWAYS-LOAD", "LMCache as shipped"), (870, 1240, "READING, VERDICT", "the verdict (registered) is on the whole run"))   # 10-23 (the user): slide 12's shape
     n_rows = len(T168_BLOCKS) * len(SHARED_PHASES)
     y_end = 160 + (n_rows - 1) * 28 + 10
+    mark = len(s.parts); new_legend(s, 40, 100, 600)                                    # 10-25: the new results' highlight
     two_row_header(s, cols, y_end)
     i = 0
     for model, sub, rows in T168_BLOCKS:
@@ -1681,6 +1709,8 @@ def fig_27(out):
         for k, (phase, idx) in enumerate(SHARED_PHASES):
             y = 160 + i * 28
             whole = idx == 3
+            if model in SHARED_NEW:
+                new_band(s, mark, 40, 1240, y - 18, y + 10)
             if k == 0:
                 fit(s, 40, y, model, 13, right=146, fill=INK, weight="bold")
             if k == 1:
@@ -1696,6 +1726,7 @@ def fig_27(out):
     fit(s, 40, y_end + 58, "Bar: within 300 ms of the better policy in both runs. Llama-2's always-load is the first runs' (not re-run with the priced probe).", 10, right=1240, fill=MUTED)
     fit(s, 40, y_end + 78, T168_VERDICT, 12, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 96, T178_VERDICT, 12, right=1240, fill=INK, weight="bold")
+    new_band(s, mark, 36, 1244, y_end + 100, y_end + 119)                                  # 10-25: T192's verdict line, new
     fit(s, 40, y_end + 114, T192_VERDICT, 12, right=1240, fill=INK, weight="bold")                       # 10-22: T184; 10-25: T192
     for k, (name, text, c) in enumerate(T168_CARDS):
         xc = 40 + k * 404
@@ -1817,8 +1848,9 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-24 13:19: T187 banked (slide 18)
 # 10-25 02:06: T190 banked (slide 12: Llama-3 CONFIRMS, Llama-2 REFUTES)
 # 10-25 06:19: T192 banked (slide 14, CONFIRMS both)
-QUEUE_COMING = (("T188", "LMCache's own lookup at one in flight, Qwen2.5 + Llama-3", POS[2], "Sun 10-25"),
-                ("T193", "the timing choice gated on measured outcome: Llama-2", POS[39], "Sun 10-25"))   # 10-24 (the user): registered
+# 10-25 09:28: T188 banked (slide 13, both cells)
+QUEUE_COMING = (
+                ("T193", "the timing choice gated on measured outcome: Llama-2", POS[39], "Sun 10-25"),)   # 10-24 (the user): registered
 
 
 def fig_29(out):
@@ -2401,6 +2433,7 @@ def fig_39(out):
           "T185 and T186 on every model, T187 on Llama-2 and Llama-3, two sessions each. Every cell the mean of two runs, seconds.")
     for x, r, name in ((180, 672, "MEAN TIME TO FIRST TOKEN, SECONDS"), (676, 796, "THE CHOICE")):
         label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
+    mark = len(s.parts); new_legend(s, 820, 100, 1240)                                  # 10-25: the new results' highlight
     cols = ((40, 176, "MODEL", ""), (180, 300, "RULE", "alone, at admission"), (304, 424, "+ PRELOAD", "every hit, at arrival"),
             (428, 548, "+ TIMING", "where it fits (T186)"), (552, 672, "+ FULL RATE", "whole hits (T187)"), (676, 796, "PRELOADED", "share, T186 / T187"),
             (800, 1240, "VERDICTS (REGISTERED)", ""))
@@ -2410,6 +2443,8 @@ def fig_39(out):
         s.line(x, 92, x, y_end, GRID, 2.4)
     for i, (model, load, z, pp, v, fr, share, verdict, verdict2) in enumerate(WAIT_USED_ROWS):
         y = 164 + i * 36
+        if fr != "--":                                                                   # 10-25: T187's cell and line, banked Saturday
+            new_band(s, mark, 550, 674, y - 16, y + 20); new_band(s, mark, 798, 1240, y + 2, y + 18)
         fit(s, 40, y, model, 14, right=176, fill=INK, weight="bold")
         for x, val, r in ((180, z, 300), (304, pp, 424), (428, v, 548), (552, fr, 672), (676, share, 796)):
             fit(s, x, y, val, 15, right=r, fill=MUTED if val == "--" else INK, weight=None if val == "--" else "bold")   # measured cells in ink
