@@ -38,7 +38,7 @@ RED, BLUE = "#c0392b", "#2a78d6"
 # highlighter-yellow band (no other fill on the deck uses it), with a one-line legend on the slide. HIGHLIGHT_NEW = False removes both.
 HIGHLIGHT_NEW = True
 NEW_FILL = "#fff0a0"
-NEW_LEGEND = "highlighted: results banked Saturday and Sunday"
+NEW_LEGEND = "highlighted: results banked since Saturday"          # 10-25: the runs that bank while the user is away join it
 NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192")   # banked 10-24 / 10-25; T193 joins when it banks
 
 
@@ -272,16 +272,16 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "cdbeb576a5"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
+UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "f28813d664"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
            5: ("10-23", "010bb17277"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-23", "9d757f0373"),
            12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-25", "57fb686b66"), 26: ("10-24", "363891b37f"),
-           27: ("10-25", "47d092e330"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "2bf0082150"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "623bcd314b"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-25", "b35922ff5c"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           24: ("10-23", "9a81a84a7d"), 25: ("10-25", "7638a22064"), 26: ("10-24", "363891b37f"),
+           27: ("10-25", "6c106ba67c"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "2bf0082150"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "623bcd314b"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-25", "1f43a6d744"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
