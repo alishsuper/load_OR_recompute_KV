@@ -67,9 +67,9 @@ class Deck(unittest.TestCase):
                 self.assertGreaterEqual(svg.count(band) - 1, want[n], stem)          # minus the legend's swatch
             else:
                 self.assertFalse(legend, stem); self.assertNotIn(band, svg, stem)
-        self.assertEqual(set(f.NEW_TASKS) & {r[-1] for r in f.RULE_ROWS}, {"T189", "T190"})
+        self.assertEqual(set(f.NEW_TASKS) & {r[-1] for r in f.RULE_ROWS}, {"T189", "T190", "T194"})
         self.assertIn("T193", f.NEW_TASKS)                                            # 10-25 14:03: banked
-        self.assertNotIn("T194", f.NEW_TASKS); self.assertNotIn("T195", f.NEW_TASKS)    # not banked yet; each joins when it banks
+        self.assertIn("T194", f.NEW_TASKS); self.assertNotIn("T195", f.NEW_TASKS)       # 10-25 21:55: T194 banked; T195 joins when it banks
 
     def test_no_result_before_its_slide(self):
         """10-23 (the user): "we talk about the experiments results only after we show them on our slide" -- the preface, slides 1-5 and the
@@ -408,7 +408,7 @@ class Deck(unittest.TestCase):
     def test_slide_25_is_the_three_arms_mean_ttft_on_three_models(self):
         """10-16 T167, 10-20 T177; 10-20 22:15 (the user): absolute mean TTFT per arm, one value (the mean of two runs), no earlier-runs
         column; the overloaded rows are T183's: Llama-2's measured (banked 10-21 16:21, two sessions), Qwen2.5's a placeholder until it banks."""
-        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R) + _source_text(f.T183R) + _source_text(f.T182R) + _source_text(f.T189R) + _source_text(f.T190R)
+        flat, res = self.flat[f.SLIDES[25][0]], _source_text(f.T177R) + _source_text(f.T183R) + _source_text(f.T182R) + _source_text(f.T189R) + _source_text(f.T190R) + _source_text(f.T194R)
         for model, load, nl, rule, shipped, verdict, task in f.RULE_ROWS:
             for v in (model, load, nl, rule, shipped, verdict):
                 self.assertIn(v, flat, v)
@@ -422,8 +422,11 @@ class Deck(unittest.TestCase):
         self.assertIn("NEVER-LOAD", flat); self.assertIn("THE RULE", flat); self.assertIn("ALWAYS-LOAD", flat); self.assertIn("seconds", flat); self.assertIn("MEAN TIME TO FIRST TOKEN, SECONDS", flat); self.assertIn("the rule compared to LMCache as shipped", flat); self.assertIn("LMCache as shipped", flat.split("VERDICT")[0].split("NEVER-LOAD", 1)[1])
         self.assertNotIn("RUN 1", flat); self.assertNotIn("EARLIER RUNS", flat); self.assertNotIn("RULE - POLICY", flat)
         self.assertIn("the mean of two independent runs", flat); self.assertIn("agree within 2.5 %", res); 
-        self.assertIn("in every row but one", flat); self.assertIn("0.2 to 21.4 s", flat)   # 10-25 02:06: T190's Llama-2 trace row misses (0.47 s behind)
-        for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms against +300", "re-run (T189, the 1 % bar) +299 / +387 ms, CONFIRMS", "Llama-2 trace: bar 2 INCONCLUSIVE", "42.25", "42.60",
+        self.assertIn("in every row and beats the other", flat); self.assertIn("0.65 to 21.4 s", flat)   # 10-25 21:55: T194's fixed rule ties on Llama-2 under the trace
+        self.assertNotIn("every row but one", flat); self.assertIn("the fixed rule (0.47 s behind before the fix)", flat); self.assertIn("counted past the GPU's prefix", flat)
+        for sv in ("2703 2699 -> **2701** ms = **2.70** s", "2830 2926 -> **2878** ms = **2.88** s", "3526 3538 -> **3532** ms = **3.53** s", "**VERDICT: CONFIRMS**"):
+            self.assertIn(sv, _source_text(f.T194R), sv)
+        for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms against +300", "re-run (T189, the 1 % bar) +299 / +387 ms, CONFIRMS", "42.25", "42.60",
                    "38.09", "21.14", "21.10", "3.68", "2.54", "2.52"):                           # 10-21 20:36: T183's Qwen2.5 half; 10-22 04:49: T182's trace row
             self.assertIn(sv, flat, sv)                                                        # 10-21 16:21: T183's Llama-2 half, read as registered
         self.assertIn("**+437**", _source_text(f.T183R)); self.assertIn("INCONCLUSIVE", _source_text(f.T183R))
