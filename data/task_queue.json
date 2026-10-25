@@ -4493,15 +4493,15 @@
       "id": "T193",
       "title": "THE OUTCOME GATE ON THE TIMING CHOICE, LLAMA-2 (T187's choice + RLKV_PREFETCH_OUTCOME=0.8: refuse new preloads while fewer than 80 % of the last 20 started were done at admission)",
       "why": "T187 REFUTED both bars on Llama-2 (+1,377 / +1,402 ms against the rule alone): the fit priced preloads at a lone promotion's rate (2.9-7.7 GB/s) and never said no; fewer than half of the started preloads were done at admission. The user, 10-24: \"yeah register t193 please\" -> \"Gate on measured outcome\" (the two-rate pricing first proposed would have split: the rule's SSD rate 1,552 vs 264 MB/s by session).",
-      "notes": "REGISTERED 10-24 (docs/notes/t193_outcome_gate_2026-10-24.md); after T188; the serving-path change (RLKV_PREFETCH_OUTCOME, off by default) is on branch t193-outcome (T192's branch beneath it), merged by scripts/gated_t193_launch.sh at T188's marker with T193's tests on the merged tree; sessions d2 / e2 (unused); bar 2 reads the worker's own record of started preloads.",
+      "notes": "REGISTERED 10-24 (docs/notes/t193_outcome_gate_2026-10-24.md); after T188; the serving-path change (RLKV_PREFETCH_OUTCOME, off by default) is on branch t193-outcome (T192's branch beneath it), merged by scripts/gated_t193_launch.sh at T188's marker with T193's tests on the merged tree; sessions d2 / e2 (unused); bar 2 reads the worker's own record of started preloads. BANKED 10-25 14:03 (results/notes/t193_result_2026-10-25.md): d2 / e2 the rule alone 7,709 / 7,721, the gated choice 7,658 / 8,023 ms; o - z -51 [-140, +38] / +302 [+183, +420] (bar 1 INCONCLUSIVE, e2 misses by 2 ms); started preloads done at admission 73 / 90 and 84 / 104 = 0.81 / 0.81 (bar 2 CONFIRMS); refused 324 / 283, explored 39 / 40. The gate cuts T187's +1.39 s to +0.13 s.",
       "passes_if": "(1) the gated choice - the rule alone <= +300 ms per request in both sessions; (2) started preloads done at admission >= 0.80 in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if < 0.60 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t193_launch.sh (after T188; merge t193-outcome; gate) -> scripts/t193_outcome_gate.sh llama d2|e2; read: tools/t193_analysis.py lm_d2 lm_e2",
       "machine_hours": "3.5",
       "work_hours": "3.0",
-      "status": "running since 09:28: Llama-2 d2 / e2, the gate",
+      "status": "done 14:03: (1) INCONCLUSIVE, (2) CONFIRMS",
       "start": "Sun 10-25 09:28",
-      "eta_end": "Sun 10-25 14:00",
+      "eta_end": "Sun 10-25 14:03",
       "order": 2
     },
     {
@@ -4519,10 +4519,10 @@
       "runner": "scripts/gated_t194_launch.sh (after T193; gate) -> scripts/t194_cpu_beyond_gpu.sh llama t3|u3; read: tools/t194_analysis.py lm_t3 lm_u3",
       "machine_hours": "7.0",
       "work_hours": "3.0",
-      "status": "queued: registered; launcher armed, after T193",
-      "start": "Sun 10-25 15:30",
-      "eta_end": "Sun 10-25 22:30",
-      "order": 3
+      "status": "running since 15:23: llama t3 / u3, the trace",
+      "start": "Sun 10-25 15:23",
+      "eta_end": "Sun 10-25 23:00",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
