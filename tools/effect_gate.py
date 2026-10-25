@@ -488,6 +488,17 @@ def _judge(arm, text, n, lmcache=False):
                                              + ("" if fs > 0 else " -- no promotion completed; the fit ran on its bootstrap rate only"))
             if "PREFETCH WHOLE HIT ACTIVE" in text and n >= 300:
                 note(f"the whole-hit fit: refused as a prefix {_max_counter(text, 'pf_skip_partial') or 0} of {_max_counter(text, 'pf_fit_checked') or 0} weighed")
+            if "PREFETCH OUTCOME GATE ACTIVE" in text and n >= 300:
+                # T193: started preloads that reached their admission must have been recorded, or the gate never sees an outcome
+                done, late = _max_counter(text, "pf_outcome_done") or 0, _max_counter(text, "pf_outcome_late") or 0
+                adm = (_max_counter(text, "pf_unpinned_at_admission") or 0) + (_max_counter(text, "pf_stale") or 0)
+                if adm >= 3:
+                    (ok if done + late > 0 else fail)(
+                        f"the outcome gate records started preloads at admission: {done} done, {late} not done, "
+                        f"{_max_counter(text, 'pf_skip_outcome') or 0} refused, {_max_counter(text, 'pf_outcome_explore') or 0} explored"
+                        + ("" if done + late > 0 else " -- admissions of started preloads went unrecorded; the arm is T187's, not the gate"))
+                else:
+                    note(f"the outcome gate: {adm} admission(s) of started preloads so far -- judged once three have been admitted")
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")
