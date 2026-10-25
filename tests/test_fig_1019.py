@@ -699,12 +699,15 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T194", "T195"])                                   # 10-25 14:03: T193 banked (slide 18); T194 / T195 registered
+        self.assertEqual(tasks, ["T195", "T196", "T197", "T198"])                   # 10-26 00:56: T194 banked; T196-T198 registered (the user: "All three")
+        # was ["T194", "T195"]                                                      # 10-25 14:03: T193 banked (slide 18); T194 / T195 registered
         # was ["T193"]                                                              # 10-25 09:28: T188 banked (slide 13)
         # was ["T188", "T193"]                                                      # 10-25 06:19: T192 banked (slide 14)
         # was ["T192", "T188", "T193"]                           # 10-25 02:06: T190 banked; T192 running, T188 and T193 queued
         self.assertNotIn("T190", tasks)
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T194"][2], f.POS[25])            # T194 fills slide 12's Llama-2 trace row
+        self.assertNotIn("T194", tasks)                                                      # banked 10-25 21:55 (slide 12)
+        for tid in ("T196", "T197", "T198"):
+            self.assertEqual({r[0]: r for r in f.QUEUE_COMING}[tid][2], f.POS[39], tid)       # part 2's runs fill the wait-used slide
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T195"][2], f.POS[27])            # T195 fills slide 14's Llama-3 quiet half
         self.assertNotIn("T193", tasks)
         self.assertNotIn("T192", tasks)                                                      # 10-25 06:19: banked (slide 14)
@@ -715,7 +718,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T191", tasks); self.assertIn("priced from the held average, 0.86 s", self.flat[f.SLIDES[27][0]])   # 10-25: no task id
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
-        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sun 10-25", flat)   # 10-24 17:05: everything left ends Sunday
+        self.assertNotIn("Wed 10-21", flat); self.assertIn("Tue 10-27", flat)   # 10-24 17:05: everything left ends Sunday
 
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the

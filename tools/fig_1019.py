@@ -198,7 +198,10 @@ T192R = RN + "t192_result_2026-10-25.md"                                 # 10-25
 T194R = RN + "t194_result_2026-10-25.md"                                 # 10-25 21:55: T194 banked, CONFIRMS both (the CPU part beyond the GPU prefix)
 T193R = RN + "t193_result_2026-10-25.md"                                 # 10-25 14:03: T193 banked, (1) INCONCLUSIVE, (2) CONFIRMS (the gated timing choice)
 T194REG = "docs/notes/t194_cpu_beyond_gpu_2026-10-25.md"                  # 10-25: T194 registered, the CPU part beyond the GPU prefix (slide 12's miss), after T193
-T195REG = "docs/notes/t195_read_affine_2026-10-25.md"                     # 10-25: T195 registered, a read as a fixed cost plus bytes (slide 14's Llama-3 lag), after T194
+T195REG = "docs/notes/t195_read_affine_2026-10-25.md"
+T196REG = "docs/notes/t196_wait_sweep_2026-10-26.md"                      # 10-26: T196-T198 registered (the user: "All three")
+T197REG = "docs/notes/t197_shared_preload_2026-10-26.md"
+T198REG = "docs/notes/t198_trace_preload_2026-10-26.md"                     # 10-25: T195 registered, a read as a fixed cost plus bytes (slide 14's Llama-3 lag), after T194
 T191R = RN + "t191_result_2026-10-24.md"                                 # 10-24 05:51: T191 banked, REFUTES both bars (the priced probe halves the loss, 0.86 s behind never-load)
 T190R = RN + "t190_result_2026-10-24.md"                                 # 10-24 19:05: T190's Llama-3 half banked, CONFIRMS both (Llama-2 running)
 T189R = RN + "t189_result_2026-10-24.md"                                 # 10-24 00:21: T189 banked, CONFIRMS (the Llama-2 overloaded tie within 1 %, both sessions)
@@ -244,7 +247,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T192R, T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T194R, T193R, T194REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
+           "29_next_steps_and_questions": [T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -284,7 +287,7 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "f28813d664"), 3: ("10-23", 
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-24", "363891b37f"),
-           27: ("10-25", "6c106ba67c"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "29bf268cc3"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           27: ("10-25", "6c106ba67c"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "9cf9ea0bb9"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-25", "4f7755669a"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1854,8 +1857,11 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-25 06:19: T192 banked (slide 14, CONFIRMS both)
 # 10-25 09:28: T188 banked (slide 13, both cells)
 # 10-25 14:03: T193 banked (slide 18); T194 and T195 registered (the user: "yeah go for it")
-QUEUE_COMING = (("T194", "the CPU part counted beyond the GPU prefix: Llama-2 under the trace", POS[25], "Sun 10-25"),
-                ("T195", "a disk read priced as a fixed cost plus its bytes: Llama-3, shared drive", POS[27], "Mon 10-26"))
+# 10-26 00:56: T194 banked (slide 12); T196-T198 registered (the user: "All three" -- part 2 made stronger)
+QUEUE_COMING = (("T195", "a disk read priced as a fixed cost plus its bytes: Llama-3, shared drive", POS[27], "Mon 10-26"),
+                ("T196", "the gain follows the wait: the preload at up to 16 and 32 offered, Llama-3", POS[39], "Mon 10-26"),
+                ("T197", "the preload with another job writing to the SSD, Llama-3", POS[39], "Tue 10-27"),
+                ("T198", "the preload under the Mooncake trace, Llama-3", POS[39], "Tue 10-27"))
 
 
 def fig_29(out):
