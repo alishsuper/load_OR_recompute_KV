@@ -52,7 +52,7 @@ class Deck(unittest.TestCase):
         f.F9.main(["fig_1009.py", cls.tmp9.name])                      # the 10-09 deck, for the reused figures' text
         cls.flat9 = {n[:-4]: _flat(os.path.join(cls.tmp9.name, "svg", n)) for n, _ in f.F9.FIGURES}
 
-    def test_the_results_banked_saturday_and_sunday_are_highlighted(self):
+    def test_the_results_banked_since_saturday_are_highlighted(self):
         """10-25 11:40 (the user, before a couple of days away): "all the experiments results that completed yesterday and from today,
         please highlight with different color" -- slides 12, 13, 14 and 18 carry the highlighter band under each new result and the
         legend; no other slide carries either; the band's colour is used nowhere else."""
