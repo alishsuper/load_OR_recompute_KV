@@ -4387,16 +4387,16 @@
       "id": "T188",
       "title": "LMCACHE'S OWN LOOKUP AT ONE IN FLIGHT ON QWEN2.5 AND LLAMA-3 (slide 6's two dashes: one never-load arm per model at T174's light cell)",
       "why": "Slide 6's 'LMCache alone' column is read from never-load arms (the term timers); at one in flight Qwen2.5 and Llama-3 have only coin arms, where that timer is zero. The user, 10-21: 'slide 6 lmcache alone don't have some values, why?' -> 'go'.",
-      "notes": "REGISTERED 10-21 (docs/notes/t188_lookup_alone_2026-10-21.md); after T186; a reading, no bar; expectation 0.6-1.2 ms per request. The first estimate said ten minutes per model; each arm is about an hour (400 requests, 8 s apart). T187 is reserved by T186's note for a changed fit.",
+      "notes": "REGISTERED 10-21 (docs/notes/t188_lookup_alone_2026-10-21.md); after T186; a reading, no bar; expectation 0.6-1.2 ms per request. The first estimate said ten minutes per model; each arm is about an hour (400 requests, 8 s apart). T187 is reserved by T186's note for a changed fit. BANKED 10-25 09:28 (results/notes/searching_time_reading_2026-10-20.md, T188 section): LMCache's own lookup at one in flight from the term timers of never-load arms at the light load -- Qwen2.5 lm_m0qn_s1b4 n 400 mean 0.67 max 1.18 ms (400 of 400 answered); Llama-3 lm_m0tn_s1b4 n 399 mean 0.67 max 1.46 ms (398 of 400). A reading, no bar; as expected (0.6-1.2 ms, the low end at one in flight). Slide 13's two dashes filled.",
       "passes_if": "a reading, not a test: the two cells carry LMCache's lookup alone (mean / max ms per request) with the arm's TTFT beside",
       "fails_if": "an arm invalid (< 300 answers, no timers banner, term_lookup_calls 0, the rule's banner present) is not read",
       "runner": "scripts/gated_t188_launch.sh (after T186; gate) -> scripts/t188_lookup_alone.sh qwen m0, llama3 m0; read: tools/search_time_reading.py lm_m0qn_s1b4 lm_m0tn_s1b4",
       "machine_hours": 2.6,
       "work_hours": 0.5,
-      "status": "running since 06:42: qwen m0, then llama3 m0",
+      "status": "done 09:28: lookup alone 0.67 ms on both models",
       "order": 2,
       "start": "Sun 10-25 06:42",
-      "eta_end": "Sun 10-25 09:30"
+      "eta_end": "Sun 10-25 09:28"
     },
     {
       "priority": "P2",
@@ -4499,10 +4499,10 @@
       "runner": "scripts/gated_t193_launch.sh (after T188; merge t193-outcome; gate) -> scripts/t193_outcome_gate.sh llama d2|e2; read: tools/t193_analysis.py lm_d2 lm_e2",
       "machine_hours": "3.5",
       "work_hours": "3.0",
-      "status": "queued: registered; launcher armed, after T188",
-      "start": "Sun 10-25 09:30",
-      "eta_end": "Sun 10-25 13:30",
-      "order": 3
+      "status": "running since 09:28: Llama-2 d2 / e2, the gate",
+      "start": "Sun 10-25 09:28",
+      "eta_end": "Sun 10-25 14:00",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
