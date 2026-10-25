@@ -253,7 +253,7 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-23", "2d781779df"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
+UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "39ef6c74af"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
            5: ("10-23", "010bb17277"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-23", "9d757f0373"),
            12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
@@ -422,7 +422,7 @@ SEARCH_ROWS = (("one in flight", "idle and light, T145 / T148", "1.73-1.97", "2.
                ("busy load", "the rule, T146 (4 sessions)", "3.96-4.25", "6.11-7.18", "15.26-16.55", "1.75-1.83", "2.95-3.20", "6.77-11.73", "5.71-6.08", "1.09-1.24"),
                ("overloaded", "the rule, T146 (4 sessions)", "3.93-4.21", "6.00-6.67", "11.50-24.80", "1.74-1.79", "2.80-2.90", "9.49-13.25", "5.67-5.99", "1.17-1.18"))
 # 10-20 19:45 (results/notes/searching_time_reading_2026-10-20.md): the same reading on Qwen2.5 and Llama-3, the arms since the copy fix.
-SEARCH_Q_ROWS = (("one in flight", "idle and light, T174 (the coin)", "1.88-1.99", "2.41-2.59", "2.79-4.00", "0.78-0.79", "0.94-1.00", "1.09-1.40", "2.66-2.77", "--"),
+SEARCH_Q_ROWS = (("one in flight", "idle and light, T174 (the coin)", "1.88-1.99", "2.41-2.59", "2.79-4.00", "0.78-0.79", "0.94-1.00", "1.09-1.40", "2.66-2.77", "0.67"),   # 10-25 08:05: T188 qwen m0
                  ("busy load", "the rule T167, the coin T173", "3.01-3.11", "3.82-4.09", "7.59-14.50", "1.37-1.52", "2.60-2.83", "12.61-19.07", "4.40-4.63", "0.81"),
                  ("overloaded", "the coin, T173", "3.01-3.10", "4.04-4.27", "7.24-9.15", "1.48-1.57", "2.45-2.62", "25.45-28.23", "4.49-4.67", "0.79"))
 SEARCH_L3_ROWS = (("one in flight", "idle and light, T176 (the coin)", "2.08-2.12", "2.61-2.84", "3.77-5.57", "1.05-1.08", "1.28-1.36", "1.71-1.88", "3.14-3.19", "--"),
@@ -458,7 +458,7 @@ def fig_02(out):
                 fit(s, x, y, v, 13, right=x + 110, fill=INK, weight=w)
             s.line(40, y + 11, 1240, y + 11, GRID, 1.0 if k == len(rows) - 1 else 0.5)
             i += 1
-    fit(s, 40, 436, "bold: the mean; P90 and max beside it. One in flight: the coin arms; under load: the rule and the coin arms. LMCache alone: never-load arms; -- : none yet at one in flight on these two models, T188 fills them (Fri 10-23).", 10, right=1240, fill=MUTED)
+    fit(s, 40, 436, "bold: the mean; P90 and max beside it. One in flight: the coin arms; under load: the rule and the coin arms. LMCache alone: never-load arms (one in flight: light); -- : Llama-3 at one in flight, T188 fills it (Sun 10-25).", 10, right=1240, fill=MUTED)
     boxes = (("What it is", ["the lookup: a socket round trip to LMCache's index -- which", "chunks exist and in which tier; the pricing: our arithmetic", "over the three cuts. Paid once per request, at admission."], SLATE),
              ("How big, on every model", ["2.7-3.2 ms at one in flight, 4.4-6.3 ms under load (worst 17-28);", "one GPU to ask (Qwen2.5) is the cheapest. LMCache's own lookup", "is 0.6-1.2 ms of it; the rest is our side channel, cost we can shrink."], AMBER),
              ("Against the terms", ["milliseconds against seconds: 0.3 % of a 6,656-token hit's", "recompute (1.81 s), 0.1 % of its SSD load (4.36 s); a tenth of a", "256-token hit's recompute (57 ms). It does not scale with the hit."], BLUE),

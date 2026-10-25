@@ -137,7 +137,8 @@ class Deck(unittest.TestCase):
                     self.assertIn(v, src, (model, st_, v))
         self.assertIn("LMCACHE ALONE", flat)
         self.assertEqual([r[-1] for r in f.SEARCH_ROWS], ["0.62-0.69", "1.09-1.24", "1.17-1.18"])
-        self.assertEqual([r[-1] for r in f.SEARCH_Q_ROWS], ["--", "0.81", "0.79"]); self.assertEqual([r[-1] for r in f.SEARCH_L3_ROWS], ["--", "1.14", "1.17-1.23"])
+        self.assertEqual([r[-1] for r in f.SEARCH_Q_ROWS], ["0.67", "0.81", "0.79"])   # 10-25: T188 qwen m0
+        self.assertEqual([r[-1] for r in f.SEARCH_L3_ROWS], ["--", "1.14", "1.17-1.23"])
         self.assertIn("What it is", flat); self.assertIn("How big, on every model", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
         self.assertIn("milliseconds per request against seconds per hit", flat)
         self.assertIn("proposition 2", flat)
