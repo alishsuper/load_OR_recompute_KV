@@ -19,7 +19,7 @@ admission.
 
 | state | arms | the lookup round trip: mean / P50 / P90 / max | the pricing: mean / P90 / max | both, mean | LMCache's lookup alone (never-load arms) |
 |---|---|---|---|---|---|
-| one in flight (idle and light) | T176 lm_e9t/f9t_s0b4, _s1b4 (the coin) | 2.08-2.12 / 2.04-2.15 / 2.61-2.84 / 3.77-5.57 | 1.05-1.08 / 1.28-1.36 / 1.71-1.88 | 3.14-3.19 | -- |
+| one in flight (idle and light) | T176 lm_e9t/f9t_s0b4, _s1b4 (the coin) | 2.08-2.12 / 2.04-2.15 / 2.61-2.84 / 3.77-5.57 | 1.05-1.08 / 1.28-1.36 / 1.71-1.88 | 3.14-3.19 | | 0.67 (T188 lm_m0tn_s1b4, light, 10-25; max 1.46) |
 | busy load (up to 8) | T177 lm_g9/h9tz_s8b4 (the rule), T175 lm_u9t/v9t_s8b4 (the coin) | 4.12-4.25 / 3.55-3.64 / 6.61-6.98 / 12.30-23.62 | 1.85-2.03 / 2.59-2.99 / 4.35-10.39 | 5.97-6.26 | 1.14 (T177 lm_g9/h9tn_s8b4; max 7.68-8.30) |
 | overloaded (up to 32) | T177 lm_g9/h9tz_s32b4 (the rule), T176 lm_e9t/f9t_s32b4 (the coin) | 4.02-4.29 / 3.45-3.58 / 6.33-7.19 / 11.92-18.51 | 1.86-1.99 / 2.65-2.96 / 7.97-14.53 | 5.87-6.28 | 1.17-1.23 (T177 lm_g9/h9tn_s32b4; max 10.36-12.70) |
 
@@ -40,10 +40,14 @@ request in flight, 8 s apart, B = 4, 400 requests), the term timers on, our copy
 | model | arm | valid | LMCache's lookup alone: n / mean / max | mean TTFT |
 |---|---|---|---|---|
 | Qwen2.5-7B | lm_m0qn_s1b4 (session qwen m0, 10-25 07:08-08:05) | 400 of 400 answered, 0 failed; never-load at 8,192; the fix's banner; no rule banner; term_lookup_calls 400; ARM VERDICT PASS | 400 / **0.67** / 1.18 ms | 1,523 ms |
-| Llama-3-8B | lm_m0tn_s1b4 (session llama3 m0) | running | -- | -- |
+| Llama-3-8B | lm_m0tn_s1b4 (session llama3 m0, 10-25 08:31-09:28) | 398 of 400 answered, 2 failed; never-load at 8,192; the fix's banner; no rule banner; term_lookup_calls 399; ARM VERDICT PASS | 399 / **0.67** / 1.46 ms | 1,627 ms |
 
 As expected (0.6-1.2 ms, at the low end at one in flight): Qwen2.5's 0.67 ms at one in flight against 0.81 busy, as Llama-2's
 0.62-0.69 against 1.09-1.24. Slide 13's Qwen2.5 one-in-flight cell carries **0.67**.
+
+Llama-3 (09:28): **0.67** ms at one in flight against 1.14 busy and 1.17-1.23 overloaded -- the same halving as Llama-2's and
+Qwen2.5's. T188 is complete (`=== T188 FINISHED (worst runner exit 0) ===`, 09:28): slide 13's last dash carries **0.67**, and every
+cell of LMCache's lookup alone is measured on all three models, 0.62-1.24 ms.
 
 ## What it says, on three models
 

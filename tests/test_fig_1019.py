@@ -138,7 +138,7 @@ class Deck(unittest.TestCase):
         self.assertIn("LMCACHE ALONE", flat)
         self.assertEqual([r[-1] for r in f.SEARCH_ROWS], ["0.62-0.69", "1.09-1.24", "1.17-1.18"])
         self.assertEqual([r[-1] for r in f.SEARCH_Q_ROWS], ["0.67", "0.81", "0.79"])   # 10-25: T188 qwen m0
-        self.assertEqual([r[-1] for r in f.SEARCH_L3_ROWS], ["--", "1.14", "1.17-1.23"])
+        self.assertEqual([r[-1] for r in f.SEARCH_L3_ROWS], ["0.67", "1.14", "1.17-1.23"])   # 10-25 09:28: T188 llama3 m0
         self.assertIn("What it is", flat); self.assertIn("How big, on every model", flat); self.assertIn("Against the terms", flat); self.assertIn("Where it is paid", flat)
         self.assertIn("milliseconds per request against seconds per hit", flat)
         self.assertIn("proposition 2", flat)
@@ -672,7 +672,8 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T188", "T193"])                                   # 10-25 06:19: T192 banked (slide 14)
+        self.assertEqual(tasks, ["T193"])                                           # 10-25 09:28: T188 banked (slide 13)
+        # was ["T188", "T193"]                                                      # 10-25 06:19: T192 banked (slide 14)
         # was ["T192", "T188", "T193"]                           # 10-25 02:06: T190 banked; T192 running, T188 and T193 queued
         self.assertNotIn("T190", tasks)
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T193"][2], f.POS[39])            # T193 fills the wait-used slide
@@ -680,7 +681,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks); self.assertNotIn("T189", tasks)   # banked
         by = {r[0]: r for r in f.QUEUE_COMING}
         self.assertNotIn("T187", tasks)
-        self.assertEqual(by["T188"][2], f.POS[2])
+        self.assertNotIn("T188", tasks)                                             # banked 10-25 09:28
         self.assertNotIn("T191", tasks); self.assertIn("priced from the held average, 0.86 s", self.flat[f.SLIDES[27][0]])   # 10-25: no task id
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
