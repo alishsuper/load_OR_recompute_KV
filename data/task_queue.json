@@ -4523,6 +4523,26 @@
       "start": "Sun 10-25 15:23",
       "eta_end": "Sun 10-25 23:00",
       "order": 2
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T195",
+      "title": "A DISK READ PRICED AS A FIXED COST PLUS ITS BYTES, LLAMA-3 WITH ANOTHER JOB ON THE SSD (RLKV_SCHED_READ_AFFINE=1: time = t0 + bytes / R fitted over the worker's recent reads; T178's design)",
+      "why": "T178 left 1.7 s a request on the table in the quiet half: after the writer stopped the rule recomputed the whole phase (7.2-8.0 s) while LMCache as shipped loaded at 4.1-4.3 s. Not the staleness window: every disk read pays ~60 ms, so a one-chunk probe (16 MB, 72 ms) read ~8x slower than the drive, and after the writer only probes measured it (held 249-305 MB/s). The user, 10-25: \"yeah go for it\"; T194's \"No, wait for a gap\" holds.",
+      "notes": "REGISTERED 10-25 (docs/notes/t195_read_affine_2026-10-25.md); after T194; the serving-path change reaches main in the gap after T194 with the hook's full suite; sessions c3 / d3 (unused); T175's answer check on Llama-3 before any arm.",
+      "passes_if": "(1) quiet half: the rule - always-load <= +300 ms in both sessions; (2) writer on: the rule - never-load <= +300 ms in both; (3) T178's d < -300 ms",
+      "fails_if": "(1)/(2) REFUTES if > +300 in both; (3) REFUTES if d >= -300 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t195_launch.sh (after T194; answer check; gate) -> scripts/t195_read_affine.sh llama3 c3|d3; read: tools/t195_analysis.py lm_c3 lm_d3",
+      "machine_hours": "6.5",
+      "work_hours": "3.0",
+      "status": "queued: registered; launcher armed, after T194",
+      "start": "Sun 10-25 23:15",
+      "eta_end": "Mon 10-26 05:30",
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

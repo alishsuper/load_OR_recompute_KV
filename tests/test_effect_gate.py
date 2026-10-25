@@ -275,6 +275,36 @@ class T194CpuPartBeyondTheGpuPrefix(NoDiskLoadYetIsNotABrokenReadPath):
         self.assertEqual(v, "PASS", "\n".join(out)); self.assertFalse(any("beyond the GPU prefix" in l for l in out), out)
 
 
+class T195ReadAsAFixedCostPlusBytes(NoDiskLoadYetIsNotABrokenReadPath):
+    """T195 (10-25): with the banner, once 20 whole-hit loads have read the disk the worker must have accepted a fit and the decision
+    lines must carry a t0 > 0; before 20 it is a note; without the banner nothing is judged."""
+    BANNER = "RLKV: SCHED READ PRICED AS A FIXED COST PLUS BYTES t0_max=0.2 -- x\n"
+
+    def dec(self, i, cls, t0):
+        return (f"RLKV-DEC req=r{i} L=5000 gpu=0 hits=3328 hC=0 hS=13 p_us=262 rC_mbps=0 rS_mbps=1500 waitS_ms=0 cut=3328 class={cls} tie=0 "
+                f"t_load_ms=150 t_rec_ms=870 rtt_us=3000 rule_us=1500 t0S_ms={t0} admit_ms=900\n")
+
+    def run_it(self, n_all, t0, fits, banner=True):
+        text = (self.log() + (self.BANNER if banner else "") + "".join(self.dec(i, "all", t0) for i in range(n_all))
+                + f"RLKV-SCHED sched_read_fits={fits} sched_read_fit_rejects=4 sched_read_t0_us={t0 * 1000}\n")
+        return effect_gate.judge("lm_c3tz_s8b4", text, 300, lmcache=True)
+
+    def test_a_fitted_fixed_cost_passes(self):
+        v, out = self.run_it(25, 61, 30)
+        self.assertEqual(v, "PASS", "\n".join(out))
+        self.assertTrue(self.has(out, "PASS", "30 accepted fit(s), 4 rejected; t0 on the decision lines up to 61 ms after 25 whole-hit load(s)"), out)
+
+    def test_no_fit_after_twenty_loads_fails(self):
+        v, out = self.run_it(25, 0, 0)
+        self.assertEqual(v, "FAIL"); self.assertTrue(self.has(out, "FAIL", "0 accepted fit(s)"), out)
+
+    def test_early_a_note_and_without_the_banner_nothing(self):
+        v, out = self.run_it(5, 0, 0)
+        self.assertEqual(v, "PASS", "\n".join(out)); self.assertTrue(self.has(out, "NOTE", "judged from 20"), out)
+        v, out = self.run_it(25, 0, 0, banner=False)
+        self.assertEqual(v, "PASS", "\n".join(out)); self.assertFalse(any("fixed cost plus bytes" in l for l in out), out)
+
+
 if __name__ == "__main__":
     unittest.main()
 

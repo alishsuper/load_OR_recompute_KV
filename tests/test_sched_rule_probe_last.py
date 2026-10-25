@@ -81,8 +81,9 @@ class TheDecisionPathAndTheBanner(unittest.TestCase):
         self.assertIn('r_pr, used_last = probe_rate(rates.get("r_s_bps") or 0, rates.get("r_s_last_bps"), PROBE_LAST)', src)
         self.assertIn('iv = probe_interval(PROBE_S, PROBE_DUTY, PROBE_MAX_S, rates.get("bytes_per_chunk") or 0, r_pr or 0)', src)
         # the decision still prices loads at the held rate: only the probe's spacing changes
+        # 10-25 (T195): the call passes the read's fixed cost too (0 unless RLKV_SCHED_READ_AFFINE); the rate is still the held one
         self.assertIn('cut, cls, tie, t_load, t_rec = decide(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0,\n'
-                      '                                              p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s)', src)
+                      '                                              p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s, t0_s=t0_s)', src)
         self.assertIn("RLKV: SCHED PROBE PRICED FROM THE LAST READ", src)
         self.assertIn("if wrapped and PROBE_S > 0 and COIN <= 0 and PROBE_DUTY > 0 and PROBE_LAST:", src)
 

@@ -36,6 +36,7 @@ from __future__ import annotations
 import atexit
 import hashlib
 import json
+import collections
 import os
 import re
 import threading
@@ -79,6 +80,18 @@ PROBE_LAST = os.environ.get("RLKV_SCHED_PROBE_LAST", "0") == "1"
 # GPU covers come off the CPU count first, then off the disk count, before the three cuts are priced (beyond_gpu()). 0 = every arm
 # before T194 (the decision lines carry the raw counts either way; the adjusted ones as hCb / hSb).
 CPU_BEYOND_GPU = os.environ.get("RLKV_SCHED_CPU_BEYOND_GPU", "0") == "1"
+# T195 (10-25): a disk read priced as a FIXED COST plus its bytes over the drive's rate. Every LMCache disk read pays a fixed cost
+# (T178, Llama-3: a 16 MB one-chunk probe took 72 ms where a whole hit's 203 MB took 139 ms; a fit over the quiet drive's whole loads
+# reads 59-63 ms + bytes / 3 GB/s a rank and predicts the probes at 65-69 ms). Taken as bytes / time, a probe reads ~8x slower than
+# the drive delivers, so after another job stops writing -- when only probes measure the drive -- the held rate stays at 250-305
+# MB/s while LMCache as shipped loads at 4.1-4.3 s a request: the rule recomputes the whole quiet phase (7.1-8.0 s). With
+# READ_AFFINE = 1 the worker fits time = t0 + bytes / R over its last AFFINE_N disk reads (least squares; held when the sizes
+# span less than AFFINE_MIN_SPAN x, the slope is not positive or t0 is outside [0, READ_T0_MAX]: a window mixing a saturated
+# drive's small reads with a quiet drive's large ones fits a large t0 and is rejected), takes each read's rate net of t0, and
+# publishes t0; the scheduler adds t0 to an SSD load's price. 0 = every arm before T195 (bytes / time, no fixed cost).
+READ_AFFINE = os.environ.get("RLKV_SCHED_READ_AFFINE", "0") == "1"
+READ_T0_MAX = float(os.environ.get("RLKV_SCHED_READ_T0_MAX", "0.2"))
+AFFINE_N, AFFINE_MIN_N, AFFINE_MIN_SPAN = 64, 12, 1.5
 COIN_SEED = os.environ.get("RLKV_SCHED_COIN_SEED", "136")
 # T92 (10-08): the coin's share of loads ALTERNATES by request index in blocks -- "<block>:<p_high>:<p_low>", e.g. "50:0.9:0.1":
 # requests 0-49 load with P 0.9, 50-99 with 0.1, 100-149 with 0.9 ... The requests the coin RECOMPUTES then sit among many loads in
@@ -100,6 +113,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_probe_held": 0, "sched_probe_iv_s": 0,           # T191: probes the pricing withheld; the last priced interval, s
          "sched_probe_last": 0, "sched_probe_last_mbps": 0,      # T192: pricings from the last disk sample; that sample's rate, MB/s
          "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
+         "sched_read_fits": 0, "sched_read_fit_rejects": 0, "sched_read_t0_us": 0,   # T195: accepted / rejected fits; the held fixed cost
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
@@ -226,6 +240,8 @@ def _p_observe(scheduler_output, now):
 _rates = {"C": None, "S": None, "bytes_per_chunk": None}
 _rates_ts = {"C": None, "S": None}                             # T155b: when each tier's rate last took a sample (wall clock)
 _rates_last = {"S": None}                                      # T192: the rate of the LAST disk read alone, bytes/s (no average)
+_s_reads = collections.deque(maxlen=AFFINE_N)                  # T195: (bytes, seconds) of the worker's recent disk reads
+_t0 = {"S": 0.0}                                               # T195: the held fixed cost of a disk read, seconds
 _lookups = {}                              # worker: lookup_id -> [hits_tok, hC, hS, ts]
 
 
@@ -266,14 +282,14 @@ def beyond_gpu(h_c, h_s, num_computed, chunk):
     return c, d
 
 
-def _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps=None):
+def _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps=None, t0_s=0.0):
     """The three cuts, priced: [(loaded tokens, class, T_load_s, T_rec_s)] for recompute / the CPU prefix / everything cached."""
     hc_tok = min(hits_beyond, h_c * chunk)
     hs_tok = max(0, min(hits_beyond - hc_tok, h_s * chunk))
     bpt = float(bytes_per_chunk) / chunk if bytes_per_chunk else 0.0
     p = p_us / 1e6
     load_c = (hc_tok * bpt / cpu_rate(r_c_bps, h2d_bps)) if hc_tok else 0.0      # T132: never free
-    load_s = ((wait_s_s or 0.0) + hs_tok * bpt / r_s_bps) if (hs_tok and r_s_bps) else 0.0
+    load_s = ((wait_s_s or 0.0) + (t0_s or 0.0) + hs_tok * bpt / r_s_bps) if (hs_tok and r_s_bps) else 0.0   # T195: + the read's fixed cost
     return [
         (0, "recompute", 0.0, p * hits_beyond),
         (hc_tok, "cpu", load_c, p * (hits_beyond - hc_tok)),
@@ -290,7 +306,7 @@ def side_totals(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_
     return c[2][2] + c[2][3], c[0][2] + c[0][3]
 
 
-def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, tie_frac=TIE_FRAC, h2d_bps=None):
+def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, tie_frac=TIE_FRAC, h2d_bps=None, t0_s=0.0):
     """Price the three cuts for the hit beyond the GPU's own match and choose. Returns (cut_tokens, cls, tie, T_load_s, T_rec_s).
 
     hits_beyond: hit tokens not already computed by vLLM; h_c / h_s: chunks of the hit resident in CPU memory / on disk;
@@ -299,7 +315,7 @@ def decide(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps
     FEWER tokens (user, 09-23): a load holds GPU blocks and the fatter tail is the load's."""
     if hits_beyond <= 0:
         return 0, "none", False, 0.0, 0.0
-    cands = _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps)
+    cands = _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps, t0_s)
     # a cut that loads nothing new is not a distinct option
     seen, opts = set(), []
     for c in cands:
@@ -328,7 +344,7 @@ def publish(rank):
     """Worker: write this rank's rates and its recent lookups, atomically."""
     rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": _rates["S"],
            "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "s_ts": _rates_ts["S"],
-           "r_s_last_bps": _rates_last["S"], "lookups": _lookups}
+           "r_s_last_bps": _rates_last["S"], "t0_s_s": _t0["S"] if READ_AFFINE else 0.0, "lookups": _lookups}
     if _publish_extra is not None:
         try:
             rec.update(_publish_extra())              # T170: the worker's unfinished preloads (rlkv_defer), beside the rates
@@ -367,7 +383,7 @@ def read_split(lookup_id, now=None):
             best = ent
             rates = {"r_c_bps": rec.get("r_c_bps"), "r_s_bps": rec.get("r_s_bps"),
                      "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s"), "s_ts": rec.get("s_ts"),
-                     "r_s_last_bps": rec.get("r_s_last_bps")}
+                     "r_s_last_bps": rec.get("r_s_last_bps"), "t0_s_s": rec.get("t0_s_s") or 0.0}
     if best is None:
         return None
     return best[0], best[1], best[2], rates
@@ -408,10 +424,44 @@ def _gate_wait_s():
         return None
 
 
+def affine_fit(samples, min_n=AFFINE_MIN_N, min_span=AFFINE_MIN_SPAN, t0_max=None):
+    """T195: least squares time = t0 + bytes / R over (bytes, seconds) samples. Returns (t0, R) or None: fewer than min_n samples,
+    sizes spanning less than min_span x, a slope that is not positive, or t0 outside [0, t0_max] (a window mixing a saturated
+    drive's small reads with a quiet drive's large ones fits a large t0)."""
+    t0_max = READ_T0_MAX if t0_max is None else t0_max
+    n = len(samples)
+    if n < min_n:
+        return None
+    xs = [float(b) for b, _ in samples]; ys = [float(d) for _, d in samples]
+    if min(xs) <= 0 or max(xs) < min_span * min(xs):
+        return None
+    mx = sum(xs) / n; my = sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs); sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    if sxx <= 0 or sxy <= 0:
+        return None
+    slope = sxy / sxx; t0 = my - slope * mx
+    if t0 < 0 or t0 > t0_max:
+        return None
+    return t0, 1.0 / slope
+
+
+def read_rate(nbytes, dt, t0):
+    """T195: one read's rate net of the fixed cost, the fixed cost capped at 90 % of the read."""
+    return nbytes / max(dt - min(max(t0, 0.0), 0.9 * dt), 1e-9)
+
+
 def _note_rate(tier, nbytes, dt, nkeys):
     if nbytes <= 0 or dt <= 0:
         return
     r = nbytes / dt
+    if READ_AFFINE and tier == "S":                          # T195: the fixed cost off each disk read
+        _s_reads.append((nbytes, dt))
+        fit = affine_fit(list(_s_reads))
+        if fit is not None:
+            _t0["S"] = fit[0]; stats["sched_read_fits"] += 1; stats["sched_read_t0_us"] = int(fit[0] * 1e6)
+        elif len(_s_reads) >= AFFINE_MIN_N:
+            stats["sched_read_fit_rejects"] += 1
+        r = read_rate(nbytes, dt, _t0["S"])
     _rates[tier] = r if _rates[tier] is None else 0.9 * _rates[tier] + 0.1 * r
     if tier in _rates_last:
         _rates_last[tier] = r                                   # T192: the last read alone, beside the average
@@ -486,8 +536,11 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
         if h_c and not rates.get("r_c_bps"):
             with _lock:
                 stats["sched_r_c_fallback"] += 1                   # T132: the CPU part priced at the link rate, not measured
+        t0_s = (rates.get("t0_s_s") or 0.0) if READ_AFFINE else 0.0     # T195: the read's fixed cost, published by the worker
+        if READ_AFFINE:
+            bg += " t0S_ms=%d" % (t0_s * 1e3)
         cut, cls, tie, t_load, t_rec = decide(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0,
-                                              p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s)
+                                              p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s, t0_s=t0_s)
         decision = cls
         coin = ""
         if COIN > 0:
@@ -800,6 +853,9 @@ def install_sched_rule() -> bool:
     if wrapped and PROBE_S > 0 and COIN <= 0 and PROBE_DUTY > 0 and PROBE_LAST:
         _emit("RLKV: SCHED PROBE PRICED FROM THE LAST READ -- the probe's interval is priced at the rate of the worker's LAST disk "
               "read, not the held average: one slow probe spaces the next to the cap, one fast read brings it back (T192)")
+    if wrapped and READ_AFFINE:
+        _emit("RLKV: SCHED READ PRICED AS A FIXED COST PLUS BYTES t0_max=%g -- each disk read's rate net of a fitted fixed cost "
+              "(time = t0 + bytes / R over the last %d reads), the fixed cost added to an SSD load's price (T195)" % (READ_T0_MAX, AFFINE_N))
     if wrapped and CPU_BEYOND_GPU:
         _emit("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- the chunks vLLM's GPU prefix cache already holds come off the "
               "CPU count, then the disk count, before the cuts are priced: a CPU part the GPU covers is no CPU part (T194)")
