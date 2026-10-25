@@ -58,7 +58,7 @@ class Deck(unittest.TestCase):
         legend; no other slide carries either; the band's colour is used nowhere else."""
         self.assertTrue(f.HIGHLIGHT_NEW)
         band = f'fill="{f.NEW_FILL}"'
-        want = {25: 3, 2: 2, 27: 4, 39: 4}                       # 10-25 14:03: slide 18 -- the Llama-2 cell + two lines, Llama-3's cell + line                       # bands: T189 + both T190 rows; T188's two cells; T192's block + verdict; T187's cells + lines
+        want = {25: 3, 2: 2, 27: 8, 39: 4}                       # 10-26: slide 14 -- T192's and T195's blocks and verdict lines                       # 10-25 14:03: slide 18 -- the Llama-2 cell + two lines, Llama-3's cell + line                       # bands: T189 + both T190 rows; T188's two cells; T192's block + verdict; T187's cells + lines
         for n, stem in ((k, f.SLIDES[k][0]) for k in f.SLIDES):
             svg = open(self.path[stem]).read()
             legend = f.NEW_LEGEND in self.flat[stem]
@@ -69,7 +69,7 @@ class Deck(unittest.TestCase):
                 self.assertFalse(legend, stem); self.assertNotIn(band, svg, stem)
         self.assertEqual(set(f.NEW_TASKS) & {r[-1] for r in f.RULE_ROWS}, {"T189", "T190", "T194"})
         self.assertIn("T193", f.NEW_TASKS)                                            # 10-25 14:03: banked
-        self.assertIn("T194", f.NEW_TASKS); self.assertNotIn("T195", f.NEW_TASKS)       # 10-25 21:55: T194 banked; T195 joins when it banks
+        self.assertIn("T194", f.NEW_TASKS); self.assertIn("T195", f.NEW_TASKS)          # 10-25 21:55 / 10-26 04:45: banked
 
     def test_no_result_before_its_slide(self):
         """10-23 (the user): "we talk about the experiments results only after we show them on our slide" -- the preface, slides 1-5 and the
@@ -461,7 +461,7 @@ class Deck(unittest.TestCase):
         """10-21 (the user): one row per policy, each cell the mean of the two runs in SECONDS, read from the notes' "Two-run means for
         slide 6" sections, which carry the per-session values and the ms beside each mean; the verdicts with the mean differences."""
         flat = self.flat[f.SLIDES[27][0]]
-        for runs, ms_rows, sec_rows, note in ((f.T168_RUNS, f.T168_MEAN_MS, f.T168_MEAN, f.T168R), (f.T178_RUNS, f.T178_MEAN_MS, f.T178_MEAN, f.T178R),
+        for runs, ms_rows, sec_rows, note in ((f.T168_RUNS, f.T168_MEAN_MS, f.T168_MEAN, f.T168R), (f.T195_RUNS, f.T195_MEAN_MS, f.T195_MEAN, f.T195R),   # 10-26: Llama-3 is T195's
                                         (f.T192_RUNS, f.T192_MEAN_MS, f.T192_MEAN, f.T192R)):                     # 10-22: Llama-2 measured; 10-25: T192's
             res = _source_text(note)
             self.assertTrue(any(f"Two-run means for slide {k}" in res for k in (6, 13, 14)), note)
@@ -475,12 +475,14 @@ class Deck(unittest.TestCase):
                     self.assertEqual(mi, int((int(pa.replace(",", "")) + int(pb.replace(",", ""))) / 2 + 0.5))
                     cs = (mi + 5) // 10; self.assertEqual(sv, f"{cs // 100}.{cs % 100:02d}")
             self.assertIn("**VERDICT: CONFIRMS**", res)
-        self.assertIn(f.T168_VERDICT, flat); self.assertIn(f.T178_VERDICT, flat); self.assertIn(f.T192_VERDICT, flat)
+        self.assertIn(f.T168_VERDICT, flat); self.assertIn(f.T195_VERDICT, flat); self.assertIn(f.T192_VERDICT, flat)
+        self.assertNotIn(f.T178_VERDICT, flat)                                                 # 10-26: T178's line is history (its note)
+        self.assertIn("**VERDICT (1 the rule follows the drive back: quiet half within +300 ms of always-load): REFUTES**", _source_text(f.T195R))
         self.assertNotIn(f.T184_VERDICT, flat)                                                 # 10-25: T184's 15 s probe is history (the footnote)
         self.assertIn("+251 / +64 -> **+158** ms = **0.16** s", _source_text(f.T192R))
         for tid in ("T184", "T191", "T192"):
             self.assertNotIn(tid, flat, tid)                                                   # 10-25: no task ids on a main slide (banked)
-        self.assertIn("not re-run with the priced probe", flat)                               # Llama-2's always-load is T184's
+        self.assertIn("Llama-2's always-load: the first runs'", flat); self.assertIn("prices a read as a fixed cost plus bytes", flat)                               # Llama-2's always-load is T184's
         for sv in ("NEVER-LOAD", "THE RULE", "ALWAYS-LOAD", "LMCache, loading off", "LMCache as shipped", "PHASE OF THE RUN", "the verdict (registered) is on the whole run"):
             self.assertIn(sv, flat, sv)                                                      # 10-23: slide 12's shape
         for phase, _i in f.SHARED_PHASES:
@@ -489,7 +491,7 @@ class Deck(unittest.TestCase):
             self.assertIn(v, flat, v)
         self.assertIn("-> **+1497** ms = **+1.50** s", _source_text(f.T184R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T184R))
         self.assertIn("-> **-1320** ms = **-1.32** s", _source_text(f.T168R)); self.assertIn("-> **-537** ms = **-0.54** s", _source_text(f.T178R))
-        for sess in ("o5", "o6", "i9", "j9", "a0", "b0", "a2", "b2", "run 1", "run 2"):
+        for sess in ("o5", "o6", "i9", "j9", "c3", "d3", "a0", "b0", "a2", "b2", "run 1", "run 2"):
             self.assertNotIn(sess, flat.replace("one GPU", ""), sess)                       # no per-run data on the slide
         self.assertIn("Mean TTFT per request, seconds", flat); self.assertIn("39 MB/s", flat)          # 10-23: the unit in the subtitle
         self.assertIn("agree within " + f.T168_AGREE, flat); self.assertIn("250-499 and 750-999", flat)
@@ -699,13 +701,17 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T194", "T195"])                                   # 10-25 14:03: T193 banked (slide 18); T194 / T195 registered
+        self.assertEqual(tasks, ["T196", "T197", "T198"])                           # 10-26 04:45: T195 banked (slide 14)
+        # was ["T195", "T196", "T197", "T198"]                                      # 10-26 00:56: T194 banked; T196-T198 registered (the user: "All three")
+        # was ["T194", "T195"]                                                      # 10-25 14:03: T193 banked (slide 18); T194 / T195 registered
         # was ["T193"]                                                              # 10-25 09:28: T188 banked (slide 13)
         # was ["T188", "T193"]                                                      # 10-25 06:19: T192 banked (slide 14)
         # was ["T192", "T188", "T193"]                           # 10-25 02:06: T190 banked; T192 running, T188 and T193 queued
         self.assertNotIn("T190", tasks)
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T194"][2], f.POS[25])            # T194 fills slide 12's Llama-2 trace row
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T195"][2], f.POS[27])            # T195 fills slide 14's Llama-3 quiet half
+        self.assertNotIn("T194", tasks)                                                      # banked 10-25 21:55 (slide 12)
+        for tid in ("T196", "T197", "T198"):
+            self.assertEqual({r[0]: r for r in f.QUEUE_COMING}[tid][2], f.POS[39], tid)       # part 2's runs fill the wait-used slide
+        self.assertNotIn("T195", tasks)                                                      # banked 10-26 04:45 (slide 14)
         self.assertNotIn("T193", tasks)
         self.assertNotIn("T192", tasks)                                                      # 10-25 06:19: banked (slide 14)
         self.assertNotIn("T180", tasks); self.assertNotIn("T184", tasks); self.assertNotIn("T185", tasks); self.assertNotIn("T189", tasks)   # banked
@@ -715,7 +721,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T191", tasks); self.assertIn("priced from the held average, 0.86 s", self.flat[f.SLIDES[27][0]])   # 10-25: no task id
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
-        self.assertNotIn("Wed 10-21", flat); self.assertIn("Sun 10-25", flat)   # 10-24 17:05: everything left ends Sunday
+        self.assertNotIn("Wed 10-21", flat); self.assertIn("Tue 10-27", flat)   # 10-24 17:05: everything left ends Sunday
 
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
