@@ -71,6 +71,14 @@ PROBE_MAX_S = float(os.environ.get("RLKV_SCHED_PROBE_MAX_S", "300"))
 # 128 MB / 39 MB/s -> the 300 s cap; after one fast read it is back at the floor. Only the probe's spacing changes -- the decision
 # still prices loads at the held rate. 0 = T191's pricing (every arm before T192).
 PROBE_LAST = os.environ.get("RLKV_SCHED_PROBE_LAST", "0") == "1"
+# T194 (10-25): the CPU part counted BEYOND the GPU's prefix. The worker reports h_c / h_s, the hit's chunks resident in CPU memory /
+# on disk, over the WHOLE hit from token 0, the CPU chunks taken as its prefix; the cut is applied beyond num_computed, the tokens
+# vLLM's GPU prefix cache already holds. So when the GPU holds the CPU chunks (T190, Llama-2 under the trace: 142 of 144 and 132 of
+# 134 "CPU part" decisions, gpu = 512 = hC x 256), the "CPU part" the rule loaded was the NEXT chunks, on the SSD -- priced at the
+# host link rate (9 ms) and measured by LMCache at 328-382 ms a load, replacing no recompute. With CPU_BEYOND_GPU = 1 the chunks the
+# GPU covers come off the CPU count first, then off the disk count, before the three cuts are priced (beyond_gpu()). 0 = every arm
+# before T194 (the decision lines carry the raw counts either way; the adjusted ones as hCb / hSb).
+CPU_BEYOND_GPU = os.environ.get("RLKV_SCHED_CPU_BEYOND_GPU", "0") == "1"
 COIN_SEED = os.environ.get("RLKV_SCHED_COIN_SEED", "136")
 # T92 (10-08): the coin's share of loads ALTERNATES by request index in blocks -- "<block>:<p_high>:<p_low>", e.g. "50:0.9:0.1":
 # requests 0-49 load with P 0.9, 50-99 with 0.1, 100-149 with 0.9 ... The requests the coin RECOMPUTES then sit among many loads in
@@ -91,6 +99,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_probe": 0,                                       # T155b: one-chunk probes sent (0 unless RLKV_SCHED_PROBE_S > 0)
          "sched_probe_held": 0, "sched_probe_iv_s": 0,           # T191: probes the pricing withheld; the last priced interval, s
          "sched_probe_last": 0, "sched_probe_last_mbps": 0,      # T192: pricings from the last disk sample; that sample's rate, MB/s
+         "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
@@ -244,6 +253,17 @@ def cpu_rate(r_c_bps, h2d_bps=None):
     Never 0 -- a CPU load is never free (the professors' rule, 09-21)."""
     link = H2D_BPS if h2d_bps is None else h2d_bps
     return min(r_c_bps, link) if r_c_bps else link
+
+
+def beyond_gpu(h_c, h_s, num_computed, chunk):
+    """T194: the hit's CPU / disk chunk counts beyond the prefix the GPU already holds. The worker counts both over the whole hit
+    from token 0, the CPU chunks first (the prefix, _cands' own assumption); the GPU's num_computed tokens cover the first
+    num_computed // chunk chunks, which come off the CPU count first and, past it, off the disk count. Returns (h_c, h_s)."""
+    g = max(0, int(num_computed or 0)) // chunk if chunk else 0
+    h_c, h_s = int(h_c or 0), int(h_s or 0)
+    c = max(0, h_c - g)
+    d = max(0, h_s - max(0, g - h_c))
+    return c, d
 
 
 def _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps=None):
@@ -455,6 +475,14 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             with _lock:
                 stats["sched_wait_missing"] += 1
             wait_s = 0.0
+        h_c_raw, h_s_raw = h_c, h_s
+        bg = ""
+        if CPU_BEYOND_GPU:                                         # T194: price the cuts on the chunks beyond the GPU's prefix
+            h_c, h_s = beyond_gpu(h_c_raw, h_s_raw, num_computed, CHUNK)
+            bg = " hCb=%d hSb=%d" % (h_c, h_s)
+            if (h_c, h_s) != (h_c_raw, h_s_raw):
+                with _lock:
+                    stats["sched_beyond_gpu"] += 1; stats["sched_beyond_gpu_cpu_chunks"] += (h_c_raw or 0) - h_c
         if h_c and not rates.get("r_c_bps"):
             with _lock:
                 stats["sched_r_c_fallback"] += 1                   # T132: the CPU part priced at the link rate, not measured
@@ -524,16 +552,17 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             ret = hits
             with _lock:
                 stats["sched_load_all"] += 1
+        coin += bg                                                   # T194: the counts beyond the GPU prefix, when adjusted
         if _pf_note is not None:
             try:
-                coin += _pf_note(lookup_id, h_c, h_s)
+                coin += _pf_note(lookup_id, h_c_raw, h_s_raw)        # T194: the preload's notes keep the worker's raw counts
             except Exception:  # noqa: BLE001 -- a note must never break a decision
                 pass
         # T156 (10-12): admit_ms LAST on the line (parsers read rtt_us/rule_us adjacent and the coin's suffix after them): the
         # request's wait from its arrival to this decision, -1 when the request carries no arrival time.
         _emit("RLKV-DEC req=%s L=%d gpu=%d hits=%d hC=%d hS=%d p_us=%d rC_mbps=%d rS_mbps=%d waitS_ms=%d "
               "cut=%d class=%s tie=%d t_load_ms=%d t_rec_ms=%d rtt_us=%d rule_us=%d%s admit_ms=%d"
-              % (lookup_id, L, num_computed, hits, h_c, h_s, p_us, (rates.get("r_c_bps") or 0) / 1e6,
+              % (lookup_id, L, num_computed, hits, h_c_raw, h_s_raw, p_us, (rates.get("r_c_bps") or 0) / 1e6,
                  (rates.get("r_s_bps") or 0) / 1e6, wait_s * 1e3, ret - num_computed, decision, int(tie),
                  t_load * 1e3, t_rec * 1e3, rtt_us, int((time.monotonic() - t1) * 1e6), coin, admit_ms(_stash.get("arrival"))))
     try:
@@ -771,6 +800,9 @@ def install_sched_rule() -> bool:
     if wrapped and PROBE_S > 0 and COIN <= 0 and PROBE_DUTY > 0 and PROBE_LAST:
         _emit("RLKV: SCHED PROBE PRICED FROM THE LAST READ -- the probe's interval is priced at the rate of the worker's LAST disk "
               "read, not the held average: one slow probe spaces the next to the cap, one fast read brings it back (T192)")
+    if wrapped and CPU_BEYOND_GPU:
+        _emit("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- the chunks vLLM's GPU prefix cache already holds come off the "
+              "CPU count, then the disk count, before the cuts are priced: a CPU part the GPU covers is no CPU part (T194)")
     if wrapped and COIN > 0:
         _emit("RLKV: SCHED COIN MODE ACTIVE p_load=%.2f seed=%s -- each hit is loaded whole or recomputed whole by a coin keyed "
               "on the request; the rule prices every hit and logs what it would have chosen, it does not choose" % (COIN, COIN_SEED))

@@ -424,6 +424,21 @@ def _judge(arm, text, n, lmcache=False):
                                                 f"the last read {_max_counter(text, 'sched_probe_last_mbps') or 0} MB/s")
                 else:
                     note(f"probe priced from the last read: {npr} probe(s) so far -- judged once two have gone out")
+            if "SCHED CPU PART COUNTED BEYOND THE GPU PREFIX" in text:
+                # T194: the CPU part counted beyond the GPU's prefix. Every decision line must carry the adjusted counts, and every
+                # line whose GPU prefix covers a whole chunk of a counted hit must show them moved; otherwise the arm prices the cuts as
+                # every arm before T194 did and reports itself as the fix.
+                dl = re.findall(r"RLKV-DEC req=\S+ L=\d+ gpu=(\d+) hits=\d+ hC=(\d+) hS=(\d+) .*?(?: hCb=(\d+) hSb=(\d+))? admit_ms=", text)
+                carry = [d for d in dl if d[3] != ""]
+                should = [d for d in carry if int(d[0]) // 256 > 0 and (int(d[1]) + int(d[2])) > 0]
+                moved = [d for d in should if (int(d[3]), int(d[4])) != (int(d[1]), int(d[2]))]
+                if len(dl) >= 20:
+                    (ok if len(carry) >= 0.95 * len(dl) and len(moved) == len(should) else fail)(
+                        f"the CPU part is counted beyond the GPU prefix: {len(carry)} of {len(dl)} decision lines carry hCb / hSb; "
+                        f"{len(moved)} of {len(should)} with a GPU-covered chunk moved; {_max_counter(text, 'sched_beyond_gpu_cpu_chunks') or 0} "
+                        f"CPU chunk(s) taken off the CPU count")
+                else:
+                    note(f"CPU part beyond the GPU prefix: {len(dl)} decision line(s) so far -- judged from 20")
             # T132: the estimator's floor and its per-request samples, so a jump is attributable
             note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "
                  f"too small to price, largest single sample {_max_counter(text, 'sched_p_sample_max_us') or 0} us/token")

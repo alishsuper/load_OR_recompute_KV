@@ -240,6 +240,41 @@ class T192ProbePricedFromTheLastRead(NoDiskLoadYetIsNotABrokenReadPath):
         self.assertEqual(v, "PASS", "\n".join(lines)); self.assertFalse(any("from the last read" in l for l in lines), lines)
 
 
+class T194CpuPartBeyondTheGpuPrefix(NoDiskLoadYetIsNotABrokenReadPath):
+    """T194 (10-25): with the banner, every decision line must carry the adjusted counts, and every line whose GPU prefix covers a chunk
+    of a counted hit must show them moved; before 20 decision lines it is a note; without the banner nothing is judged."""
+    BANNER = "RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- x\n"
+
+    def dec(self, i, gpu, hc, hs, adj=None):
+        tail = "" if adj is None else f" hCb={adj[0]} hSb={adj[1]}"
+        return (f"RLKV-DEC req=r{i} L=5000 gpu={gpu} hits=5120 hC={hc} hS={hs} p_us=391 rC_mbps=0 rS_mbps=900 waitS_ms=0 cut=0 "
+                f"class=recompute tie=0 t_load_ms=0 t_rec_ms=1800 rtt_us=3000 rule_us=1500{tail} admit_ms=900\n")
+
+    def run_it(self, lines, banner=True):
+        text = self.log() + (self.BANNER if banner else "") + "".join(lines) + "RLKV-SCHED sched_beyond_gpu_cpu_chunks=40\n"
+        return effect_gate.judge("lm_t3lz_mc", text, 300, lmcache=True)
+
+    def test_moved_counts_pass(self):
+        lines = [self.dec(i, 512, 2, 18, (0, 18)) for i in range(20)] + [self.dec(20 + i, 0, 2, 18, (2, 18)) for i in range(5)]
+        v, out = self.run_it(lines)
+        self.assertEqual(v, "PASS", "\n".join(out))
+        self.assertTrue(self.has(out, "PASS", "25 of 25 decision lines carry hCb / hSb; 20 of 20 with a GPU-covered chunk moved"), out)
+
+    def test_unmoved_counts_fail(self):
+        v, out = self.run_it([self.dec(i, 512, 2, 18, (2, 18)) for i in range(25)])
+        self.assertEqual(v, "FAIL"); self.assertTrue(self.has(out, "FAIL", "0 of 25 with a GPU-covered chunk moved"), out)
+
+    def test_missing_adjusted_counts_fail(self):
+        v, out = self.run_it([self.dec(i, 512, 2, 18) for i in range(25)])
+        self.assertEqual(v, "FAIL"); self.assertTrue(self.has(out, "FAIL", "0 of 25 decision lines carry hCb / hSb"), out)
+
+    def test_early_a_note_and_without_the_banner_nothing(self):
+        v, out = self.run_it([self.dec(i, 512, 2, 18, (0, 18)) for i in range(5)])
+        self.assertEqual(v, "PASS", "\n".join(out)); self.assertTrue(self.has(out, "NOTE", "judged from 20"), out)
+        v, out = self.run_it([self.dec(i, 512, 2, 18) for i in range(25)], banner=False)
+        self.assertEqual(v, "PASS", "\n".join(out)); self.assertFalse(any("beyond the GPU prefix" in l for l in out), out)
+
+
 if __name__ == "__main__":
     unittest.main()
 
