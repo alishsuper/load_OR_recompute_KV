@@ -77,9 +77,11 @@ congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2
 | T190 (banked 10-25 02:06: Llama-3 CONFIRMS both; Llama-2 REFUTES bar 1, 0.47 s behind never-load, bar 2 INCONCLUSIVE) | T182's trace replay on Llama-3 and Llama-2, at the trace's own arrivals, two sessions each | 12 (the two trace rows marked "T190, runs Sat") | Sat 20:00 |
 | T191 (banked 10-24 05:51: REFUTES both bars; the priced probe halves the loss to 0.86 s behind never-load, past the +500 ms bar) | the probe priced on Llama-2 with another job on the SSD (T184's design; never-load and the rule + the priced probe: the interval between probes at least 100 times a chunk's expected read, capped at 300 s), two sessions | 15 (a row under Llama-2, the third card) | Sun 00:30 |
 | T187 (banked 10-24 13:19: Llama-3 CONFIRMS both bars, ties the preload; Llama-2 REFUTES both, +1.4 s; registered 10-23 17:00) | the timing choice at the FULL promotion rate, whole hits only, on Llama-2 (beside the rule alone) and Llama-3 (beside the plain preload), two sessions each -- T186's fit priced a preload at its reads' rate (1.3-3.2 GB/s) while one completes at 165-180 MB/s on Llama-2 | 18 (the T186 card; the Llama-2 row if it pays) | Sun 10-25 06:00 |
+| T192 (banked 10-25 06:19: CONFIRMS both bars; the rule 0.16 s from never-load, 18.7 s ahead of as shipped) | the probe priced from its LAST read on Llama-2 with another job on the SSD (T191's design, `RLKV_SCHED_PROBE_LAST=1`): the interval rose to the 300 s cap under the writer, 15-17 probes a run instead of 90-95 | 14 (the Llama-2 block, its reading and verdict, the third card, the title and takeaway; the closing slide) | Sun 06:19 |
+| T193 (queued) | the timing choice gated on measured outcome on Llama-2: refuse new preloads while fewer than 80 % of the last 20 were done at admission | 18 (the Llama-2 row) | Sun 13:30 |
 
 Each result goes on the deck as it banks (T183 -> slide 12; T180 -> slide 11's drive card; T182 -> slide 12's trace row; T184 -> slide 15;
-T185 and T186 -> slide 18; T189 -> slide 12; T188 -> slide 13; T190 -> slide 12; T191 -> slide 15; every one -> the closing slide's table).
+T185 and T186 -> slide 18; T189 -> slide 12; T188 -> slide 13; T190 -> slide 12; T191 -> slide 15; T192 -> slide 14; T193 -> slide 18; every one -> the closing slide's table).
 
 ## Read since 10-17
 
