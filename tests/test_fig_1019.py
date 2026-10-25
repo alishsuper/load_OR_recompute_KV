@@ -276,7 +276,7 @@ class Deck(unittest.TestCase):
             self.assertEqual(f.SOURCES[stem], f.F9.SOURCES[stem9], stem)
             self.assertNotIn("Friday 10-09", self.flat[stem]); self.assertNotIn("APPENDIX", self.flat[stem])
             (self.assertNotIn if n in f.MAIN else self.assertIn)(re.sub(r"\s+", " ", f.header_line(n)), self.flat[stem])
-            ours = re.sub(r"10-26 meeting · (?:slide \d+ of \d+|appendix A\d+ of A\d+) · updated \d\d-\d\d|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
+            ours = re.sub(r"(?:10-26|11-02) meeting · (?:slide \d+ of \d+|appendix A\d+ of A\d+) · updated \d\d-\d\d|PROPOSITION \d, [A-Z ]+", "", self.flat[stem])
             theirs = re.sub(r"Friday 10-09 meeting · slide \d+ of \d+|APPENDIX · PROPOSITION \d: [A-Z ]+", "", self.flat9[stem9])
             self.assertEqual(ours.split(), theirs.split(), f"{stem}: the figure is the 10-09 one, header aside")
         self.assertEqual(f.F9.shead.__name__, "shead", "the 10-09 module's header function is restored after each reuse")
