@@ -58,7 +58,7 @@ class Deck(unittest.TestCase):
         legend; no other slide carries either; the band's colour is used nowhere else."""
         self.assertTrue(f.HIGHLIGHT_NEW)
         band = f'fill="{f.NEW_FILL}"'
-        want = {25: 3, 2: 2, 27: 8, 39: 4, 47: 2}                # 10-26: slide 19 -- T196's two rows                       # 10-26: slide 14 -- T192's and T195's blocks and verdict lines                       # 10-25 14:03: slide 18 -- the Llama-2 cell + two lines, Llama-3's cell + line                       # bands: T189 + both T190 rows; T188's two cells; T192's block + verdict; T187's cells + lines
+        want = {25: 3, 2: 2, 27: 8, 39: 5, 47: 2}                # 10-26 17:15: slide 18 -- T197's row                # 10-26: slide 19 -- T196's two rows                       # 10-26: slide 14 -- T192's and T195's blocks and verdict lines                       # 10-25 14:03: slide 18 -- the Llama-2 cell + two lines, Llama-3's cell + line                       # bands: T189 + both T190 rows; T188's two cells; T192's block + verdict; T187's cells + lines
         for n, stem in ((k, f.SLIDES[k][0]) for k in f.SLIDES):
             svg = open(self.path[stem]).read()
             legend = f.NEW_LEGEND in self.flat[stem]
@@ -684,7 +684,16 @@ class Deck(unittest.TestCase):
                    "Why it is one rule", "0.77 s a request", "re-priced the choice at the rate a promotion completes", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3",
                    "T187 REFUTES both: +1.38/+1.40 s vs the rule; 0.37/0.31 of its preloads finish", "T187 CONFIRMS both: +0.05/-0.04 s vs the preload; 0.97/0.97 of its preloads finish"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"])
+        self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B", "Llama-3-8B"])   # 10-26 17:15: T197's row, another job on the SSD
+        self.assertEqual(f.WAIT_USED_ROWS[3][1:7], ("another job on the SSD", "6.59", "5.74", "--", "6.30", "--"))
+        n197 = _source_text(f.T197R)
+        for sv in ("6714 6461 -> **6588** ms = **6.59** s", "5787 5694 -> **5741** ms = **5.74** s", "6211 6396 -> **6304** ms = **6.30** s",
+                   "**VERDICT (1 the choice does not preload into a saturated drive: writer on o - z <= +300 ms in both): CONFIRMS**",
+                   "**VERDICT (2 ... and preloads on the quiet drive: quiet o - z < -300 ms in both): INCONCLUSIVE**",
+                   "writer on o - z **-0.01** / **-0.05**", "quiet o - z **-1.00** / **-0.08**", "p - z writer on **+0.03** / **-0.13** quiet **-1.88** / **-1.40**"):
+            self.assertIn(sv, n197, sv)
+        for sv in ("another job on the SSD", "(1) CONFIRMS", "(2) INCONCLUSIVE: its gate re-opens late", "-1.88/-1.40 s quiet", "the quiet-drive gain held in one run of two"):
+            self.assertIn(sv, flat, sv)
         self.assertEqual(f.WAIT_USED_ROWS[0][2:7], ("7.64", "8.44", "8.21", "8.99 / 7.84", "0.88 / 0.34"))     # 10-25 14:03: T193's gated mean beside T187's
         n193 = _source_text(f.T193R)
         for sv in ("7658 8023 -> **7841** ms = **7.84** s", "-51 / +302 -> **+126** ms = **+0.13** s", "**VERDICT (1 the gated choice never hurts: o - z <= +300 ms in both): INCONCLUSIVE**",
@@ -719,7 +728,8 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T197", "T198", "T199", "T200", "T201"])           # 10-26 14:00: T199-T201 registered (the user: "Add all three")
+        self.assertEqual(tasks, ["T198", "T199", "T200", "T201"])                   # 10-26 17:15: T197 banked (slide 18)
+        # was ["T197", "T198", "T199", "T200", "T201"]                              # 10-26 14:00: T199-T201 registered (the user: "Add all three")
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T201"][2], f"{f.POS[25]}, {f.POS[27]}")
         # was ["T196", "T197", "T198"]                                              # 10-26 04:45: T195 banked (slide 14)
         # was ["T195", "T196", "T197", "T198"]                                      # 10-26 00:56: T194 banked; T196-T198 registered (the user: "All three")
@@ -729,7 +739,8 @@ class Deck(unittest.TestCase):
         # was ["T192", "T188", "T193"]                           # 10-25 02:06: T190 banked; T192 running, T188 and T193 queued
         self.assertNotIn("T190", tasks)
         self.assertNotIn("T194", tasks)                                                      # banked 10-25 21:55 (slide 12)
-        for tid in ("T197", "T198"):
+        self.assertNotIn("T197", tasks)                                                      # banked 10-26 17:15 (slide 18)
+        for tid in ("T198",):
             self.assertEqual({r[0]: r for r in f.QUEUE_COMING}[tid][2], f.POS[39], tid)       # part 2's runs fill the wait-used slide
         self.assertNotIn("T196", tasks)                                                      # banked 10-26 11:57
         self.assertNotIn("T195", tasks)                                                      # banked 10-26 04:45 (slide 14)
