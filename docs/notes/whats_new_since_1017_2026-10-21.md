@@ -84,9 +84,10 @@ congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2
 | T196 (banked 10-26 11:57: CONFIRMS all four bars; the preload's gain 0.61 / 1.74 / 2.56 s at up to 8 / 16 / 32 offered, the wait 2.8 / 9.6 / 22.5 s) | the gain follows the wait, Llama-3 | a new main slide 19 (the closing slide is now 20) | Mon 11:57 |
 | T197 (banked 10-26 17:15: (1) CONFIRMS, the gated choice -5 / -46 ms from the rule alone while the job writes; (2) INCONCLUSIVE, -998 / -83 ms on the quiet drive: its gate re-opens late; beside, the plain preload +26 / -128 ms writing, -1,876 / -1,402 ms quiet) | the preload with another job writing to the SSD, Llama-3 | 18 (a fourth row: 6.59 / 5.74 / 6.30 s) | Mon 17:15 |
 | T198 (banked 10-26 23:01: (1) CONFIRMS, the gated choice -1 / -27 ms from the rule alone; (2) REFUTES as expected, the plain preload -56 / -50 ms against -300: the wait under the trace is 1.2 s) | the preload under the Mooncake trace, Llama-3 | 18 (a fifth row: 2.40 / 2.35 / 2.39 s) | Mon 23:01 |
+| T199 (banked 10-27 03:29: CONFIRMS both; the gated timing choice with the plain preload's CPU room -3,652 / -2,481 ms against the rule alone, +106 / +88 ms from the plain preload) | the timing choice given the same CPU room, Llama-3 at up to 32 offered | 19 (a fourth row: 25.08 / 21.91 / 22.01 s) | Tue 03:29 |
 
 Each result goes on the deck as it banks (T183 -> slide 12; T180 -> slide 11's drive card; T182 -> slide 12's trace row; T184 -> slide 15;
-T185 and T186 -> slide 18; T189 -> slide 12; T188 -> slide 13; T190 -> slide 12; T191 -> slide 15; T192 -> slide 14; T193 -> slide 18; T194 -> slide 12; T195 -> slide 14; T196 -> slide 19; T197 -> slide 18; T198 -> slide 18; every one -> the closing slide's table).
+T185 and T186 -> slide 18; T189 -> slide 12; T188 -> slide 13; T190 -> slide 12; T191 -> slide 15; T192 -> slide 14; T193 -> slide 18; T194 -> slide 12; T195 -> slide 14; T196 -> slide 19; T197 -> slide 18; T198 -> slide 18; T199 -> slide 19; every one -> the closing slide's table).
 
 ## Read since 10-17
 
