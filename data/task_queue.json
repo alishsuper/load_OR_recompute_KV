@@ -4593,15 +4593,15 @@
       "id": "T198",
       "title": "THE PRELOAD UNDER THE MOONCAKE CONVERSATION TRACE: THE RULE ALONE, + THE PLAIN PRELOAD, + THE GATED TIMING CHOICE, LLAMA-3 (T190's replay)",
       "why": "Part 2's preload results ran on our synthetic workload; this is the trace's own arrivals (a mean queue wait of 1.2 s on Llama-3, a third of the busy load's). The user, 10-26: \"All three\".",
-      "notes": "REGISTERED 10-26 (docs/notes/t198_trace_preload_2026-10-26.md); after T197; no serving-path change; sessions k4 / m4; the arm letter t (T190's runner took l for Llama-3); bar 2 expected INCONCLUSIVE or REFUTES (a short wait).",
+      "notes": "REGISTERED 10-26 (docs/notes/t198_trace_preload_2026-10-26.md); after T197; no serving-path change; sessions k4 / m4; the arm letter t (T190's runner took l for Llama-3); bar 2 expected INCONCLUSIVE or REFUTES (a short wait). BANKED 10-26 23:01 (results/notes/t198_result_2026-10-26.md): Llama-3 under the Mooncake trace, k4 / m4: (1) the gated choice - the rule alone -1 / -27 ms: CONFIRMS; (2) the plain preload - the rule alone -56 / -50 ms against -300: REFUTES, as the registration expected (the wait under the trace is 1.2 s). Slide 18's fifth row (2.40 / 2.35 / 2.39 s).",
       "passes_if": "(1) o - z <= +300 ms in both sessions; (2) p - z < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t198_launch.sh (after T197; answer check; gate) -> scripts/t198_trace_preload.sh llama3 k4|m4; read: tools/t198_analysis.py lm_k4 lm_m4",
       "machine_hours": "5.0",
       "work_hours": "2.0",
-      "status": "running since 18:14: llama3 k4 / m4, the trace",
+      "status": "done 23:01: (1) CONFIRMS, (2) REFUTES as expected",
       "start": "Mon 10-26 18:14",
-      "eta_end": "Tue 10-27 00:15",
+      "eta_end": "Mon 10-26 23:01",
       "order": 2
     },
     {
@@ -4619,10 +4619,10 @@
       "runner": "scripts/gated_t199_launch.sh (after T198; answer check; gate) -> scripts/t199_pin_half.sh llama3 q5|r5; read: tools/t199_analysis.py lm_q5 lm_r5",
       "machine_hours": "4.0",
       "work_hours": "1.5",
-      "status": "queued: registered; launcher armed, after T198",
-      "start": "Tue 10-27 01:15",
-      "eta_end": "Tue 10-27 05:15",
-      "order": 3
+      "status": "running since 23:50: llama3 q5 / r5, pin 0.5",
+      "start": "Mon 10-26 23:50",
+      "eta_end": "Tue 10-27 04:15",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4640,9 +4640,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.0",
       "status": "queued: registered; launcher armed, after T199",
-      "start": "Tue 10-27 05:45",
-      "eta_end": "Tue 10-27 11:15",
-      "order": 4
+      "start": "Tue 10-27 04:45",
+      "eta_end": "Tue 10-27 09:30",
+      "order": 3
     },
     {
       "priority": "P1",
@@ -4660,8 +4660,28 @@
       "machine_hours": "19.0",
       "work_hours": "3.0",
       "status": "queued: registered; launcher armed, after T200",
-      "start": "Tue 10-27 11:45",
-      "eta_end": "Wed 10-28 07:00",
+      "start": "Tue 10-27 10:00",
+      "eta_end": "Wed 10-28 05:00",
+      "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T202",
+      "title": "THE OUTCOME GATE THAT FORGETS FASTER (RLKV_PREFETCH_OUTCOME_N 20 -> 8): LLAMA-3 WITH ANOTHER JOB ON THE SSD, LLAMA-2 AT THE BUSY LOAD",
+      "why": "T197: the gated choice took the quiet-drive gain in one run of two (-998 / -83 ms): the gate's window of 20 held the writer phase's misses into the quiet phase. The user, 10-26: \"ok\" to a shorter history.",
+      "notes": "REGISTERED 10-26 (docs/notes/t202_fast_gate_2026-10-26.md); after T201; no serving-path change; shared3 j6 / k6, busyl m6 / n6.",
+      "passes_if": "(1) shared3 writer on g - z <= +300; (2) shared3 quiet g - z < -300; (3) busyl g - z <= +300 -- both sessions each",
+      "fails_if": "overall REFUTES if (2) or (3) REFUTES; each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
+      "runner": "scripts/gated_t202_launch.sh (after T201; answer check; gate) -> scripts/t202_fast_gate_<cell>.sh; read: tools/t202_analysis.py --all",
+      "machine_hours": "6.0",
+      "work_hours": "1.5",
+      "status": "queued: registered; launcher armed, after T201",
+      "start": "Wed 10-28 05:30",
+      "eta_end": "Wed 10-28 11:30",
       "order": 5
     }
   ],
