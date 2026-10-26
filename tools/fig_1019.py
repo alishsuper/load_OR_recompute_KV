@@ -39,7 +39,7 @@ RED, BLUE = "#c0392b", "#2a78d6"
 HIGHLIGHT_NEW = True
 NEW_FILL = "#fff0a0"
 NEW_LEGEND = "highlighted: results banked since Saturday"          # 10-25: the runs that bank while the user is away join it
-NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194", "T195", "T196", "T197", "T198")   # banked 10-24 to 10-26 (T195 04:45)
+NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194", "T195", "T196", "T197", "T198", "T199")   # banked 10-24 to 10-26 (T195 04:45)
 
 
 def new_band(s, at, x0, x1, y0, y1):
@@ -196,6 +196,7 @@ T184R = RN + "t184_result_2026-10-22.md"                          # 10-22 17:30:
 T183R = RN + "t183_result_2026-10-21.md"        # 10-21 16:21: the Llama-2 half banked (d9, l9); the Qwen2.5 half (t9, z9) tonight
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
 T192R = RN + "t192_result_2026-10-25.md"                                 # 10-25 06:19: T192 banked, CONFIRMS both bars (the probe priced from the last read)
+T199R = RN + "t199_result_2026-10-27.md"                                 # 10-27 03:29: T199 banked, CONFIRMS both (the timing choice with the plain preload's CPU room)
 T202REG = "docs/notes/t202_fast_gate_2026-10-26.md"                      # 10-26 (the user: "ok"): T202 registered, the outcome gate's window 20 -> 8, after T201
 T198R = RN + "t198_result_2026-10-26.md"                                 # 10-26 23:01: T198 banked, (1) CONFIRMS, (2) REFUTES as expected (the preload under the trace)
 T197R = RN + "t197_result_2026-10-26.md"                                 # 10-26 17:15: T197 banked, (1) CONFIRMS, (2) INCONCLUSIVE (the preload on a shared drive)
@@ -256,7 +257,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T195R, T195REG, T192R, T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T202REG, T198R, T197R, T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T199REG, T200REG, T201REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
+           "29_next_steps_and_questions": [T202REG, T199R, T198R, T197R, T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T199REG, T200REG, T201REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -264,7 +265,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "34_the_two_decisions_in_words": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "35_what_is_new": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
-           "47_the_gain_follows_the_wait": [T196R, T196REG, T185R, T179R],
+           "47_the_gain_follows_the_wait": [T199R, T199REG, T196R, T196REG, T185R, T179R],
            "39_the_wait_used": [T198R, T198REG, T197R, T197REG, T193R, T187R, T17XR, T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
@@ -297,8 +298,8 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "f28813d664"), 3: ("10-23", 
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-24", "363891b37f"),
-           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-26", "6005baec0e"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-25", "2edc90fab4"), 39: ("10-26", "f4cf283bc8"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8"), 47: ("10-25", "e6f38d7992")}
+           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-27", "73aaa6363e"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-25", "2edc90fab4"), 39: ("10-26", "f4cf283bc8"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8"), 47: ("10-27", "3e6c7da511")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1884,8 +1885,7 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-26 00:56: T194 banked (slide 12); T196-T198 registered (the user: "All three" -- part 2 made stronger)
 # 10-26 04:45: T195 banked (slide 14)
 # 10-26 11:57: T196 banked (its own slide after 18)
-QUEUE_COMING = (("T199", "the gated timing choice with the plain preload's CPU room, Llama-3", POS[47], "Tue 10-27"),   # 10-26 (the user): "Add all three"
-                ("T200", "the read's fixed cost capped at 0.1 s, Llama-3 with another job on the SSD", POS[27], "Tue 10-27"),
+QUEUE_COMING = (("T200", "the read's fixed cost capped at 0.1 s, Llama-3 with another job on the SSD", POS[27], "Tue 10-27"),
                 ("T201", "one rule, every fix on: four rows re-run", f"{POS[25]}, {POS[27]}", "Wed 10-28"),
                 ("T202", "the outcome gate that forgets faster (its window 20 -> 8): Llama-3 beside another job, Llama-2", POS[39], "Wed 10-28"))   # 10-26 (the user): "ok"
 
@@ -2531,7 +2531,8 @@ def fig_39(out):
 # the mean of two runs; the wait is the rule-alone arms' mean queue wait (vLLM's histogram); up to 8 is T185's busy load.
 GAIN_ROWS = (("up to 8", "the busy load", "2.82", "4.68", "4.07", "0.61", "--", "--", "CONFIRMS (an earlier run): the preload beats the rule alone"),
              ("up to 16", "", "9.62", "11.49", "9.75", "1.74", "--", "--", "CONFIRMS: -2.00 / -1.49 s, the preload against the rule"),
-             ("up to 32", "", "22.52", "24.27", "21.71", "2.56", "22.69", "1.58", "CONFIRMS: -2.24 / -2.88 s; the timing choice -1.29 / -1.87 s"))
+             ("up to 32", "timing: a quarter", "22.52", "24.27", "21.71", "2.56", "22.69", "1.58", "CONFIRMS: -2.24 / -2.88 s; the timing choice -1.29 / -1.87 s"),
+             ("up to 32", "re-run: the same room", "23.26", "25.08", "21.91", "3.16", "22.01", "3.07", "CONFIRMS: the timing choice -3.65 / -2.48 s; +0.11 / +0.09 s vs the preload"))   # 10-27 03:29: T199
 GAIN_CARDS = (("What the wait hides", "At up to 8 offered the wait (2.8 s) hides three quarters of a hit's load (slide §26). At up to 16 and "
                "32 it is longer than any load: a preload started at arrival finishes before admission, and 73-77 % of the preloaded requests "
                "were admitted with the whole hit already in CPU memory.", GREEN),
@@ -2539,8 +2540,9 @@ GAIN_CARDS = (("What the wait hides", "At up to 8 offered the wait (2.8 s) hides
                "time for the requests behind it: the queue drains faster, and at up to 32 the gain (2.56 s) is more than a single hit's load. "
                "The gain grew from up to 16 to up to 32 in both runs (bar 4, CONFIRMS).", BLUE),
               ("Where the timing choice stands", "Where the wait is long it says yes: 99 % of the hits it weighed were preloaded and every "
-               "started preload was done at admission. It takes 1.58 of the plain preload's 2.56 s because its preloads may pin only a "
-               "quarter of the CPU tier (the plain preload's half): 125-128 of them found no room.", AMBER))
+               "started preload was done at admission. It took 1.58 of the plain preload's 2.56 s while its preloads could pin only a "
+               "quarter of the CPU tier (the plain preload's half): 125-128 of them found no room. Given the same half in a re-run, it "
+               "took 3.07 of 3.16 s, within 0.11 s of the plain preload in both runs.", AMBER))
 
 
 def fig_47(out):
@@ -2569,7 +2571,7 @@ def fig_47(out):
         fit(s, 750, y, verdict, 11, right=1240, fill=INK, weight="bold")
         s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
     fit(s, 40, y_end + 24, "Llama-3-8B on two GPUs, B = 4, 1,000 requests per run, our copy; the wait: the rule-alone runs' mean queue time. Gain = the rule alone minus the arm.", 11, right=1240, fill=INK)
-    fit(s, 40, y_end + 40, "Bars, both runs: the preload beats the rule alone by more than 300 ms at 16 and at 32; so does the timing choice at 32; the gain at 32 exceeds the gain at 16.", 11, right=1240, fill=MUTED)
+    fit(s, 40, y_end + 40, "Bars, both runs: the preload beats the rule alone by more than 300 ms at 16 and 32, so does the timing choice at 32; the gain at 32 exceeds 16; re-run: within 300 ms of the preload.", 11, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(GAIN_CARDS):
         x0 = 40 + k * 404
         card(s, x0, y_end + 64, 392, 220, c, tint=0.06)
