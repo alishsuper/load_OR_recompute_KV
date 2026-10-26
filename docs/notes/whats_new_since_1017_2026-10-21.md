@@ -1,7 +1,7 @@
 # What is new since 10-17 -- a digest for the report (written Wed 2026-10-21 01:00; refreshed 16:30 with T181, T183's Llama-2 half and the 13-slide deck)
 
-Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, slides 0a-0c, 19 main slides and 23 appendix slides, every slide
-dated; `tools/fig_1019.py` draws it, `slides/10262026/render.sh` renders svg, png and the pptx). The notes named here are the
+Everything below is banked, noted and on the 11-02 deck (`slides/11022026`, renamed from 10262026 on 10-26, slides 0a-0c, 19 main slides and 23 appendix slides, every slide
+dated; `tools/fig_1019.py` draws it, `slides/11022026/render.sh` renders svg, png and the pptx). The notes named here are the
 sources of every number; each slide's SOURCES list in `tools/fig_1019.py` names them too.
 
 ## The deck as it stands (slides 0a-0c and 19 main slides, 23 appendix; 10-23: problems 1 and 2, parts 1 and 2 merged, so two problems, two parts, two decisions; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments; 10-22: the words first, the problem first, the setup and the floors before the results)
@@ -83,10 +83,10 @@ congest the drive; the room for reordering admissions is 484 / 518 ms on Llama-2
 | T195 (banked 10-26 04:45: (1) REFUTES, +432 / +473 ms in the quiet half against +300 (1.7 s before the fix); (2) CONFIRMS; (3) CONFIRMS, 1.13 s ahead of never-load) | a disk read priced as a fixed cost plus its bytes, Llama-3 with another job on the SSD (T178's lag: a probe's ~60 ms fixed cost read as a slow drive) | 14 (the Llama-3 block: 6.85 / 5.39 / 6.12 s) | Mon 04:45 |
 | T196 (banked 10-26 11:57: CONFIRMS all four bars; the preload's gain 0.61 / 1.74 / 2.56 s at up to 8 / 16 / 32 offered, the wait 2.8 / 9.6 / 22.5 s) | the gain follows the wait, Llama-3 | a new main slide 19 (the closing slide is now 20) | Mon 11:57 |
 | T197 (banked 10-26 17:15: (1) CONFIRMS, the gated choice -5 / -46 ms from the rule alone while the job writes; (2) INCONCLUSIVE, -998 / -83 ms on the quiet drive: its gate re-opens late; beside, the plain preload +26 / -128 ms writing, -1,876 / -1,402 ms quiet) | the preload with another job writing to the SSD, Llama-3 | 18 (a fourth row: 6.59 / 5.74 / 6.30 s) | Mon 17:15 |
-| T198 (registered 10-26: the user, "All three") | the preload under the Mooncake trace, Llama-3 | 18 | Tue 00:15 |
+| T198 (banked 10-26 23:01: (1) CONFIRMS, the gated choice -1 / -27 ms from the rule alone; (2) REFUTES as expected, the plain preload -56 / -50 ms against -300: the wait under the trace is 1.2 s) | the preload under the Mooncake trace, Llama-3 | 18 (a fifth row: 2.40 / 2.35 / 2.39 s) | Mon 23:01 |
 
 Each result goes on the deck as it banks (T183 -> slide 12; T180 -> slide 11's drive card; T182 -> slide 12's trace row; T184 -> slide 15;
-T185 and T186 -> slide 18; T189 -> slide 12; T188 -> slide 13; T190 -> slide 12; T191 -> slide 15; T192 -> slide 14; T193 -> slide 18; T194 -> slide 12; T195 -> slide 14; T196 -> slide 19; T197 -> slide 18; every one -> the closing slide's table).
+T185 and T186 -> slide 18; T189 -> slide 12; T188 -> slide 13; T190 -> slide 12; T191 -> slide 15; T192 -> slide 14; T193 -> slide 18; T194 -> slide 12; T195 -> slide 14; T196 -> slide 19; T197 -> slide 18; T198 -> slide 18; every one -> the closing slide's table).
 
 ## Read since 10-17
 
