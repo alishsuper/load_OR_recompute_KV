@@ -39,7 +39,7 @@ RED, BLUE = "#c0392b", "#2a78d6"
 HIGHLIGHT_NEW = True
 NEW_FILL = "#fff0a0"
 NEW_LEGEND = "highlighted: results banked since Saturday"          # 10-25: the runs that bank while the user is away join it
-NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194", "T195")   # banked 10-24 to 10-26 (T195 04:45)
+NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194", "T195", "T196")   # banked 10-24 to 10-26 (T195 04:45)
 
 
 def new_band(s, at, x0, x1, y0, y1):
@@ -126,7 +126,8 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           43: ("43_experiment_setup", "experiment setup"),
           44: ("44_the_floors", "the floors of the five terms"),
           45: ("45_the_two_decisions_priced", "the two decisions, priced"),
-          46: ("46_the_words_queue", "the words, third")}
+          46: ("46_the_words_queue", "the words, third"),
+          47: ("47_the_gain_follows_the_wait", "the gain follows the wait")}   # 10-26: T196 (the user: "All three")
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -195,6 +196,7 @@ T184R = RN + "t184_result_2026-10-22.md"                          # 10-22 17:30:
 T183R = RN + "t183_result_2026-10-21.md"        # 10-21 16:21: the Llama-2 half banked (d9, l9); the Qwen2.5 half (t9, z9) tonight
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
 T192R = RN + "t192_result_2026-10-25.md"                                 # 10-25 06:19: T192 banked, CONFIRMS both bars (the probe priced from the last read)
+T196R = RN + "t196_result_2026-10-26.md"                                 # 10-26 11:57: T196 banked, CONFIRMS all four bars (the gain follows the wait)
 T195R = RN + "t195_result_2026-10-26.md"                                 # 10-26 04:45: T195 banked, (1) REFUTES, (2) and (3) CONFIRMS
 T194R = RN + "t194_result_2026-10-25.md"                                 # 10-25 21:55: T194 banked, CONFIRMS both (the CPU part beyond the GPU prefix)
 T193R = RN + "t193_result_2026-10-25.md"                                 # 10-25 14:03: T193 banked, (1) INCONCLUSIVE, (2) CONFIRMS (the gated timing choice)
@@ -248,7 +250,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T195R, T195REG, T192R, T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
+           "29_next_steps_and_questions": [T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -256,6 +258,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "34_the_two_decisions_in_words": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "35_what_is_new": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
+           "47_the_gain_follows_the_wait": [T196R, T196REG, T185R, T179R],
            "39_the_wait_used": [T193R, T187R, T17XR, T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
@@ -266,7 +269,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 29]   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 47, 29]   # 10-26: 47 (T196) after the wait used   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 28, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24, 45]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -288,8 +291,8 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "f28813d664"), 3: ("10-23", 
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-24", "363891b37f"),
-           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "6acf2d4504"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-23", "f71b0b4340"), 39: ("10-25", "4f7755669a"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8")}
+           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-25", "3140374d8a"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-25", "2edc90fab4"), 39: ("10-25", "4f7755669a"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8"), 47: ("10-25", "e6f38d7992")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1874,8 +1877,8 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-25 14:03: T193 banked (slide 18); T194 and T195 registered (the user: "yeah go for it")
 # 10-26 00:56: T194 banked (slide 12); T196-T198 registered (the user: "All three" -- part 2 made stronger)
 # 10-26 04:45: T195 banked (slide 14)
-QUEUE_COMING = (("T196", "the gain follows the wait: the preload at up to 16 and 32 offered, Llama-3", POS[39], "Mon 10-26"),
-                ("T197", "the preload with another job writing to the SSD, Llama-3", POS[39], "Tue 10-27"),
+# 10-26 11:57: T196 banked (its own slide after 18)
+QUEUE_COMING = (("T197", "the preload with another job writing to the SSD, Llama-3", POS[39], "Tue 10-27"),
                 ("T198", "the preload under the Mooncake trace, Llama-3", POS[39], "Tue 10-27"))
 
 
@@ -2308,7 +2311,7 @@ def fig_35(out):
 
 
 # ====================================================================== 36-38: one slide per part of what is new, before its experiments (10-21, the user)
-PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2, 27]), 38: (1, [1, 26, 39])}          # 10-23 (the user): parts 1 and 2 merged; 37 retired
+PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2, 27]), 38: (1, [1, 26, 39, 47])}   # 10-26: + 47          # 10-23 (the user): parts 1 and 2 merged; 37 retired
 PART_TITLES = ("Part 1: the rule reads the state at the hit, decides per hit, and follows it",
                "Part 2: the wait can hide a load; the rule uses it where loading pays")
 PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show its inputs, its result on three models, and how it follows a change.",
@@ -2494,6 +2497,59 @@ def fig_39(out):
         fit(s, x0 + 18, 388, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, 410, wrap(_resolve(text), 10, 360), size=10, lh=14, right=x0 + 384)
     takeaway(s, "The preload pays where loading pays (Llama-3), nothing where it does not (Qwen2.5); on Llama-2 a gate on measured outcomes cuts the loss to 0.13 s.")
+    write(s, out)
+
+
+# ====================================================================== 47: the gain follows the wait (T196, Llama-3 at three loads)
+# 10-26 11:57 (results/notes/t196_result_2026-10-26.md): the user, offered three runs to make part 2 stronger: "All three". Each cell
+# the mean of two runs; the wait is the rule-alone arms' mean queue wait (vLLM's histogram); up to 8 is T185's busy load.
+GAIN_ROWS = (("up to 8", "the busy load", "2.82", "4.68", "4.07", "0.61", "--", "--", "CONFIRMS (an earlier run): the preload beats the rule alone"),
+             ("up to 16", "", "9.62", "11.49", "9.75", "1.74", "--", "--", "CONFIRMS: -2.00 / -1.49 s, the preload against the rule"),
+             ("up to 32", "", "22.52", "24.27", "21.71", "2.56", "22.69", "1.58", "CONFIRMS: -2.24 / -2.88 s; the timing choice -1.29 / -1.87 s"))
+GAIN_CARDS = (("What the wait hides", "At up to 8 offered the wait (2.8 s) hides three quarters of a hit's load (slide §26). At up to 16 and "
+               "32 it is longer than any load: a preload started at arrival finishes before admission, and 73-77 % of the preloaded requests "
+               "were admitted with the whole hit already in CPU memory.", GREEN),
+              ("Why the gain keeps growing", "LMCache's load at admission blocks the engine, so a load moved into the wait also frees engine "
+               "time for the requests behind it: the queue drains faster, and at up to 32 the gain (2.56 s) is more than a single hit's load. "
+               "The gain grew from up to 16 to up to 32 in both runs (bar 4, CONFIRMS).", BLUE),
+              ("Where the timing choice stands", "Where the wait is long it says yes: 99 % of the hits it weighed were preloaded and every "
+               "started preload was done at admission. It takes 1.58 of the plain preload's 2.56 s because its preloads may pin only a "
+               "quarter of the CPU tier (the plain preload's half): 125-128 of them found no room.", AMBER))
+
+
+def fig_47(out):
+    s = Svg("Slide §47: the gain follows the wait -- the plain preload and the gated timing choice on Llama-3 at up to 8 (T185), 16 and 32 "
+            "(T196) requests offered: the mean wait before admission, the mean TTFT with the rule alone, with the preload, with the timing "
+            "choice, the gains, the registered verdicts")
+    shead(s, 47, "The gain follows the wait: the preload on Llama-3 at three loads",
+          "The longer requests wait before admission, the more of each load the wait hides. Every cell the mean of two runs, seconds.")
+    for x, r, name in ((250, 748, "MEAN TIME TO FIRST TOKEN, SECONDS"),):
+        label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
+    mark = len(s.parts); new_legend(s, 780, 100, 1240)
+    cols = ((40, 150, "LOAD", "requests offered"), (154, 246, "WAIT", "mean, s"), (250, 346, "RULE", "alone"), (350, 456, "+ PRELOAD", "every hit"),
+            (460, 536, "GAIN", ""), (540, 666, "+ TIMING", "gated choice"), (670, 746, "GAIN", ""), (750, 1240, "VERDICT (REGISTERED)", "per request, both runs"))
+    y_end = 164 + (len(GAIN_ROWS) - 1) * 34 + 16
+    two_row_header(s, cols, y_end)
+    for x in (152, 248, 748):
+        s.line(x, 92, x, y_end, GRID, 2.4)
+    for i, (load, sub, w, z, pv, g, o, go, verdict) in enumerate(GAIN_ROWS):
+        y = 164 + i * 34
+        if load != "up to 8":                                                            # 10-26: T196's rows, new
+            new_band(s, mark, 40, 1240, y - 18, y + 16)
+        fit(s, 40, y, load, 14, right=150, fill=INK, weight="bold"); fit(s, 40, y + 13, sub, 10, right=150, fill=MUTED)
+        for x, v, r, c, wgt in ((154, w, 246, INK, None), (250, z, 346, INK, None), (350, pv, 456, INK, None), (460, g, 536, GREEN, "bold"),
+                                (540, o, 666, INK, None), (670, go, 746, GREEN, "bold")):
+            fit(s, x, y, v, 15, right=r, fill=MUTED if v == "--" else c, weight=None if v == "--" else wgt)
+        fit(s, 750, y, verdict, 11, right=1240, fill=INK, weight="bold")
+        s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
+    fit(s, 40, y_end + 24, "Llama-3-8B on two GPUs, B = 4, 1,000 requests per run, our copy; the wait: the rule-alone runs' mean queue time. Gain = the rule alone minus the arm.", 11, right=1240, fill=INK)
+    fit(s, 40, y_end + 40, "Bars, both runs: the preload beats the rule alone by more than 300 ms at 16 and at 32; so does the timing choice at 32; the gain at 32 exceeds the gain at 16.", 11, right=1240, fill=MUTED)
+    for k, (name, text, c) in enumerate(GAIN_CARDS):
+        x0 = 40 + k * 404
+        card(s, x0, y_end + 64, 392, 220, c, tint=0.06)
+        fit(s, x0 + 18, y_end + 88, name, 14, right=x0 + 380, fill=INK, weight="bold")
+        para(s, x0 + 18, y_end + 110, wrap(_resolve(text), 11, 360), size=11, lh=16, right=x0 + 384)
+    takeaway(s, "The wait hides more as it grows: the preload's gain rises from 0.61 to 1.74 and 2.56 s a request as the wait grows from 2.8 to 22.5 s.")
     write(s, out)
 
 
@@ -2928,7 +2984,7 @@ FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (S
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45), (SLIDES[46][0] + ".svg", fig_46)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[47][0] + ".svg", fig_47), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45), (SLIDES[46][0] + ".svg", fig_46)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}

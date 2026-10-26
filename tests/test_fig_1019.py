@@ -58,7 +58,7 @@ class Deck(unittest.TestCase):
         legend; no other slide carries either; the band's colour is used nowhere else."""
         self.assertTrue(f.HIGHLIGHT_NEW)
         band = f'fill="{f.NEW_FILL}"'
-        want = {25: 3, 2: 2, 27: 8, 39: 4}                       # 10-26: slide 14 -- T192's and T195's blocks and verdict lines                       # 10-25 14:03: slide 18 -- the Llama-2 cell + two lines, Llama-3's cell + line                       # bands: T189 + both T190 rows; T188's two cells; T192's block + verdict; T187's cells + lines
+        want = {25: 3, 2: 2, 27: 8, 39: 4, 47: 2}                # 10-26: slide 19 -- T196's two rows                       # 10-26: slide 14 -- T192's and T195's blocks and verdict lines                       # 10-25 14:03: slide 18 -- the Llama-2 cell + two lines, Llama-3's cell + line                       # bands: T189 + both T190 rows; T188's two cells; T192's block + verdict; T187's cells + lines
         for n, stem in ((k, f.SLIDES[k][0]) for k in f.SLIDES):
             svg = open(self.path[stem]).read()
             legend = f.NEW_LEGEND in self.flat[stem]
@@ -70,6 +70,23 @@ class Deck(unittest.TestCase):
         self.assertEqual(set(f.NEW_TASKS) & {r[-1] for r in f.RULE_ROWS}, {"T189", "T190", "T194"})
         self.assertIn("T193", f.NEW_TASKS)                                            # 10-25 14:03: banked
         self.assertIn("T194", f.NEW_TASKS); self.assertIn("T195", f.NEW_TASKS)          # 10-25 21:55 / 10-26 04:45: banked
+
+    def test_the_gain_follows_the_wait_slide_is_t196s_two_run_means(self):
+        """10-26 11:57 (the user: "All three"): T196's slide after the wait used -- Llama-3 at up to 8 (T185), 16 and 32 offered, every cell
+        the note's two-run mean, the four registered verdicts CONFIRMS."""
+        flat, note = self.flat[f.SLIDES[47][0]], _source_text(f.T196R)
+        self.assertEqual(f.POS[47], "19"); self.assertEqual(f.MAIN[-2:], [47, 29])
+        for load, _sub, w, z, pv, g, o, go, verdict in f.GAIN_ROWS:
+            for v in (load, w, z, pv, g, verdict):
+                self.assertIn(v, flat, v)
+            for v in (w, z, pv, g) + ((o, go) if o != "--" else ()):
+                self.assertIn(f"**{v}**", note + _source_text(f.T185R), (load, v))
+        for sv in ("11742 11237 -> **11490** ms = **11.49** s", "24038 24505 -> **24272** ms = **24.27** s", "-2240 / -2883 -> **-2562** ms = **2.56** s",
+                   "-1287 / -1868 -> **-1578** ms = **1.58** s", "**VERDICT: CONFIRMS**", "**73-77 %**", "RLKV_PREFETCH_PIN_FRAC=0.25"):
+            self.assertIn(sv, note, sv)
+        for tid in ("T185", "T193", "T196"):
+            self.assertNotIn(tid, flat, tid)                                               # no task ids on a main slide
+        self.assertIn("The gain follows the wait", flat)
 
     def test_no_result_before_its_slide(self):
         """10-23 (the user): "we talk about the experiments results only after we show them on our slide" -- the preface, slides 1-5 and the
@@ -88,7 +105,7 @@ class Deck(unittest.TestCase):
                 self.assertNotIn(sv, self.flat[f.SLIDES[n][0]], (n, sv))
 
     def test_every_slide_is_drawn_in_order_as_an_addition_to_the_users_deck(self):
-        self.assertEqual(sorted(f.SLIDES), [i for i in range(1, 47) if i != 37])          # 10-23 (the user): 37, the part-2 intro, retired when parts 1 and 2 merged
+        self.assertEqual(sorted(f.SLIDES), [i for i in range(1, 48) if i != 37])          # 10-26: 47, the gain follows the wait (T196)          # 10-23 (the user): 37, the part-2 intro, retired when parts 1 and 2 merged
         self.assertEqual(f.N_MAIN + f.N_APP, len(f.SLIDES))                            # 10-19: main 1-8 and the appendix A1-A23
         self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
         self.assertEqual([f.ID_OF_STEM[n[:-4]] for n, _ in f.FIGURES], f.ORDER)       # name order is display order (render.sh globs)
@@ -510,10 +527,11 @@ class Deck(unittest.TestCase):
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
         # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
         # 10-21 (the user): the third choice (3) and the model (12) back in the main deck as 8 and 9; main is twelve, the appendix twenty
-        self.assertEqual(f.MAIN, [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 29]); self.assertEqual(f.APPENDIX[:3], [3, 28, 34]); self.assertEqual(len(f.APPENDIX), 23)   # 10-23 (the user): slide 19 (28) to the appendix, as A2
+        self.assertEqual(f.MAIN, [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 47, 29]);   # 10-26: 47 (T196)
+        self.assertEqual(f.APPENDIX[:3], [3, 28, 34]); self.assertEqual(len(f.APPENDIX), 23)   # 10-23 (the user): slide 19 (28) to the appendix, as A2
         self.assertEqual(f.APPENDIX[-2:], [24, 45])                                       # 10-20 (the user): the copy-fix slide last; 10-22: A22 after it for review
         self.assertEqual((f.POS[40], f.POS[35], f.POS[33], f.POS[12], f.POS[43], f.POS[36], f.POS[44], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[39], f.POS[29], f.POS[3], f.POS[28], f.POS[24]),
-                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "A1", "A2", "A22"))
+                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "20", "A1", "A2", "A22"))   # 10-26: the closing slide is 20
         self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0], f.SLIDES[43][0]), ("16_the_waiting_queue", "09_qwen", "10_llama3", "11_three_models", "13_searching_time", "05_experiment_setup"))
         self.assertIn("appendix A4 of A23", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A3 of A23", self.flat[f.SLIDES[34][0]]); self.assertIn("appendix A2 of A23", self.flat[f.SLIDES[28][0]]);    # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
@@ -684,7 +702,7 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, note, sv)
         self.assertIn("CONFIRMS both: -0.66/-0.56 s vs the rule", flat); self.assertIn("97 % and 100 %", flat)
         self.assertIn("845.9 against 595.6 us per hit token, appendix A2", flat)   # 10-23: slide 19's one number kept in the main deck
-        self.assertEqual(f.PART_FOLLOWS[38][1], [1, 26, 39]); self.assertEqual(f.PART_FOLLOWS[36][1], [44, 4, 30, 32, 31, 25, 2, 27])
+        self.assertEqual(f.PART_FOLLOWS[38][1], [1, 26, 39, 47]); self.assertEqual(f.PART_FOLLOWS[36][1], [44, 4, 30, 32, 31, 25, 2, 27])
 
     def test_the_problem_slide_opens_the_deck_with_what_current_systems_fix(self):
         """10-22 (the user): slide 1 = the problem with current works (LMCache, Mooncake, MTDS, HiCache ...), slide 2 = what is new."""
@@ -701,7 +719,8 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T196", "T197", "T198"])                           # 10-26 04:45: T195 banked (slide 14)
+        self.assertEqual(tasks, ["T197", "T198"])                                   # 10-26 11:57: T196 banked (its own slide, 19)
+        # was ["T196", "T197", "T198"]                                              # 10-26 04:45: T195 banked (slide 14)
         # was ["T195", "T196", "T197", "T198"]                                      # 10-26 00:56: T194 banked; T196-T198 registered (the user: "All three")
         # was ["T194", "T195"]                                                      # 10-25 14:03: T193 banked (slide 18); T194 / T195 registered
         # was ["T193"]                                                              # 10-25 09:28: T188 banked (slide 13)
@@ -709,8 +728,9 @@ class Deck(unittest.TestCase):
         # was ["T192", "T188", "T193"]                           # 10-25 02:06: T190 banked; T192 running, T188 and T193 queued
         self.assertNotIn("T190", tasks)
         self.assertNotIn("T194", tasks)                                                      # banked 10-25 21:55 (slide 12)
-        for tid in ("T196", "T197", "T198"):
+        for tid in ("T197", "T198"):
             self.assertEqual({r[0]: r for r in f.QUEUE_COMING}[tid][2], f.POS[39], tid)       # part 2's runs fill the wait-used slide
+        self.assertNotIn("T196", tasks)                                                      # banked 10-26 11:57
         self.assertNotIn("T195", tasks)                                                      # banked 10-26 04:45 (slide 14)
         self.assertNotIn("T193", tasks)
         self.assertNotIn("T192", tasks)                                                      # 10-25 06:19: banked (slide 14)
@@ -727,7 +747,7 @@ class Deck(unittest.TestCase):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
         prefill as a picture, the TTFT; 0b the KV cache, where it lives, a hit as a picture; numbered 0a / 0b so no other slide moves."""
         a, b = self.flat[f.SLIDES[41][0]], self.flat[f.SLIDES[42][0]]
-        self.assertEqual(f.MAIN[:3], [41, 42, 46]); self.assertEqual((f.POS[41], f.POS[42], f.POS[46], f.POS[40], f.POS[29]), ("0a", "0b", "0c", "1", "19"))
+        self.assertEqual(f.MAIN[:3], [41, 42, 46]); self.assertEqual((f.POS[41], f.POS[42], f.POS[46], f.POS[40], f.POS[29]), ("0a", "0b", "0c", "1", "20"))   # 10-26: the closing slide is 20
         self.assertTrue(f.SLIDES[41][0].startswith("00a_"), f.SLIDES[41][0]); self.assertTrue(f.SLIDES[42][0].startswith("00b_"), f.SLIDES[42][0])
         self.assertNotIn("before the results", a); self.assertNotIn("before the results", b)
         for sv in ("the prompt arrives", "waits in the queue", "PREFILL", "DECODE", "the answer is done", "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill",
