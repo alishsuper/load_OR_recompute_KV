@@ -737,7 +737,9 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T199", "T200", "T201"])                           # 10-26 23:01: T198 banked (slide 18)
+        self.assertEqual(tasks, ["T199", "T200", "T201", "T202"])                   # 10-26 23:50: T202 registered (the user: "ok"), slide 18
+        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T202"][2], f.POS[39])
+        # was ["T199", "T200", "T201"]                                              # 10-26 23:01: T198 banked (slide 18)
         # was ["T198", "T199", "T200", "T201"]                                      # 10-26 17:15: T197 banked (slide 18)
         # was ["T197", "T198", "T199", "T200", "T201"]                              # 10-26 14:00: T199-T201 registered (the user: "Add all three")
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T201"][2], f"{f.POS[25]}, {f.POS[27]}")
