@@ -1,7 +1,7 @@
 # What is new since 10-17 -- a digest for the report (written Wed 2026-10-21 01:00; refreshed 16:30 with T181, T183's Llama-2 half and the 13-slide deck)
 
-Everything below is banked, noted and on the 10-26 deck (`slides/10262026`, slides 0a-0c, 19 main slides and 23 appendix slides, every slide
-dated; `tools/fig_1019.py` draws it, `slides/10262026/render.sh` renders svg, png and the pptx). The notes named here are the
+Everything below is banked, noted and on the 11-02 deck (`slides/11022026`, renamed from 10262026 on 10-26, slides 0a-0c, 19 main slides and 23 appendix slides, every slide
+dated; `tools/fig_1019.py` draws it, `slides/11022026/render.sh` renders svg, png and the pptx). The notes named here are the
 sources of every number; each slide's SOURCES list in `tools/fig_1019.py` names them too.
 
 ## The deck as it stands (slides 0a-0c and 19 main slides, 23 appendix; 10-23: problems 1 and 2, parts 1 and 2 merged, so two problems, two parts, two decisions; the user, 10-21 18:20: the model, where/when, the novelty, then each part with its experiments; 10-22: the words first, the problem first, the setup and the floors before the results)

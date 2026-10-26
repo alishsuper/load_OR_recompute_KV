@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The 11-02 meeting (10-19 until 10-17, 10-26 until 10-25) -- the slides to ADD or UPDATE in the user's own deck (the user, 10-09: "just create those ones that
 need to be added or updated to the existing one ... I will keep adding to the existing slides"). Each figure cites the banked
-note it draws from (SOURCES; tests/test_fig_1019.py greps every number on a slide in those notes). The folder slides/10262026
-is gitignored; `.venv/bin/python tools/fig_1019.py && slides/10262026/render.sh` writes svg/, png/, pptx/ and deck.pptx.
+note it draws from (SOURCES; tests/test_fig_1019.py greps every number on a slide in those notes). The folder slides/11022026
+is gitignored; `.venv/bin/python tools/fig_1019.py && slides/11022026/render.sh` writes svg/, png/, pptx/ and deck.pptx.
 
 Slides today (10-09): the waiting queue measured (Prof. Du's point, read offline), the searching time (his question), the
 prefetch-during-the-wait design. To come as results land: the five terms with every cell measured (T149), the prefetch pilot,
@@ -21,8 +21,8 @@ import fig_1009 as F9                                                           
 import fig_0930 as P                                                                         # noqa: E402  the 09-30 model slide's pieces
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECK = os.path.join(REPO, "slides", "10262026")       # 10-17 (the user): renamed from 10192026, kept on disk
-MEETING = "11-02 meeting"                            # 10-25 (the user): "it was moved to november 2"; the folder keeps its 10262026 name
+DECK = os.path.join(REPO, "slides", "11022026")       # 10-26 (the user): "rename it" -- was 10262026 (a link keeps the old name); 10-17: was 10192026
+MEETING = "11-02 meeting"                            # 10-25 (the user): "it was moved to november 2"; 10-26: the folder renamed to 11022026
 RN = "results/notes/"
 WAIT = RN + "waiting_time_reading_2026-10-09.md"
 WAIT3 = RN + "waiting_time_reading_2026-10-20.md"      # 10-20 19:30: the same reading on Qwen2.5 and Llama-3 (the user: "the table like that for qwen and llama-3")
