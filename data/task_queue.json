@@ -4573,15 +4573,15 @@
       "id": "T197",
       "title": "THE WAIT USED ON A SHARED DRIVE: THE RULE ALONE, + THE PLAIN PRELOAD, + THE GATED TIMING CHOICE WITH ANOTHER JOB WRITING TO THE SSD, LLAMA-3 (T178's design)",
       "why": "Part 2's 'only where loading pays' is shown per model on a quiet drive; part 1's slide 14 shows the load choice following the drive within one run. This is that test for the preload. The user, 10-26: \"All three\".",
-      "notes": "REGISTERED 10-26 (docs/notes/t197_shared_preload_2026-10-26.md); after T196; no serving-path change; sessions i4 / j4; T195's read fix in every rule arm only if T195 CONFIRMED its bars 1 and 2 (the launcher reads T195's verdict lines).",
+      "notes": "REGISTERED 10-26 (docs/notes/t197_shared_preload_2026-10-26.md); after T196; no serving-path change; sessions i4 / j4; T195's read fix in every rule arm only if T195 CONFIRMED its bars 1 and 2 (the launcher reads T195's verdict lines). BANKED 10-26 17:15 (results/notes/t197_result_2026-10-26.md): Llama-3, another job writing to the SSD, i4 / j4: (1) writer on, the gated choice - the rule alone -5 / -46 ms: CONFIRMS; (2) quiet drive -998 / -83 ms: INCONCLUSIVE (the outcome gate re-opens late after the job stops: it refused 93 / 123 of the hits it weighed in the quiet quarter after the first writer phase). Beside, the plain preload +26 / -128 ms writing, -1,876 / -1,402 ms quiet. Slide 18's fourth row.",
       "passes_if": "(1) writer on: o - z <= +300 ms in both sessions; (2) quiet: o - z < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t197_launch.sh (after T196; T195's verdicts; answer check; gate) -> scripts/t197_shared_preload.sh llama3 i4|j4; read: tools/t197_analysis.py lm_i4 lm_j4",
       "machine_hours": "6.5",
       "work_hours": "2.0",
-      "status": "running since 12:46: llama3 i4 / j4, the writer",
+      "status": "done 17:15: (1) CONFIRMS, (2) INCONCLUSIVE",
       "start": "Mon 10-26 12:46",
-      "eta_end": "Mon 10-26 18:30",
+      "eta_end": "Mon 10-26 17:15",
       "order": 2
     },
     {
@@ -4599,10 +4599,10 @@
       "runner": "scripts/gated_t198_launch.sh (after T197; answer check; gate) -> scripts/t198_trace_preload.sh llama3 k4|m4; read: tools/t198_analysis.py lm_k4 lm_m4",
       "machine_hours": "5.0",
       "work_hours": "2.0",
-      "status": "queued: registered; launcher armed, after T197",
-      "start": "Mon 10-26 18:45",
-      "eta_end": "Tue 10-27 00:45",
-      "order": 3
+      "status": "running since 18:14: llama3 k4 / m4, the trace",
+      "start": "Mon 10-26 18:14",
+      "eta_end": "Tue 10-27 00:15",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4622,7 +4622,7 @@
       "status": "queued: registered; launcher armed, after T198",
       "start": "Tue 10-27 01:15",
       "eta_end": "Tue 10-27 05:15",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -4642,7 +4642,7 @@
       "status": "queued: registered; launcher armed, after T199",
       "start": "Tue 10-27 05:45",
       "eta_end": "Tue 10-27 11:15",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P1",
@@ -4662,7 +4662,7 @@
       "status": "queued: registered; launcher armed, after T200",
       "start": "Tue 10-27 11:45",
       "eta_end": "Wed 10-28 07:00",
-      "order": 6
+      "order": 5
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
