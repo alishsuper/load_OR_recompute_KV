@@ -4600,9 +4600,69 @@
       "machine_hours": "5.0",
       "work_hours": "2.0",
       "status": "queued: registered; launcher armed, after T197",
-      "start": "Tue 10-27 02:15",
-      "eta_end": "Tue 10-27 07:15",
+      "start": "Mon 10-26 18:45",
+      "eta_end": "Tue 10-27 00:45",
       "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T199",
+      "title": "THE GATED TIMING CHOICE WITH THE PLAIN PRELOAD'S CPU ROOM (RLKV_PREFETCH_PIN_FRAC=0.5), LLAMA-3 AT UP TO 32 OFFERED",
+      "why": "T196: the gated choice took 1.58 of the plain preload's 2.56 s at up to 32; its env pins a quarter of the CPU tier (125-128 found no room). The user, 10-26: \"Add all three\".",
+      "notes": "REGISTERED 10-26 (docs/notes/t199_pin_half_2026-10-26.md); after T198; no serving-path change; sessions q5 / r5.",
+      "passes_if": "(1) w - z < -300 ms in both sessions; (2) w - p <= +300 ms in both",
+      "fails_if": "(1) REFUTES if >= -300 in both; (2) REFUTES if > +300 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t199_launch.sh (after T198; answer check; gate) -> scripts/t199_pin_half.sh llama3 q5|r5; read: tools/t199_analysis.py lm_q5 lm_r5",
+      "machine_hours": "4.0",
+      "work_hours": "1.5",
+      "status": "queued: registered; launcher armed, after T198",
+      "start": "Tue 10-27 01:15",
+      "eta_end": "Tue 10-27 05:15",
+      "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T200",
+      "title": "THE READ'S FIXED COST CAPPED AT 0.1 S (RLKV_SCHED_READ_T0_MAX=0.1), LLAMA-3 WITH ANOTHER JOB ON THE SSD (T195's design)",
+      "why": "T195 cut the quiet-half lag to 0.45 s (bar 1 REFUTES); its held fixed cost drifted to 106-150 ms against the 59-63 ms the quiet loads fit. The user, 10-26: \"Add all three\".",
+      "notes": "REGISTERED 10-26 (docs/notes/t200_t0_cap_2026-10-26.md); after T199; no serving-path change; sessions s5 / u5; T201 carries the cap only on its bar 1 CONFIRMED.",
+      "passes_if": "T195's: (1) quiet half the rule - always-load <= +300 ms; (2) writer on <= +300; (3) d < -300 -- both sessions",
+      "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
+      "runner": "scripts/gated_t200_launch.sh (after T199; answer check; gate) -> scripts/t200_t0_cap.sh llama3 s5|u5; read: tools/t200_analysis.py lm_s5 lm_u5",
+      "machine_hours": "5.5",
+      "work_hours": "1.0",
+      "status": "queued: registered; launcher armed, after T199",
+      "start": "Tue 10-27 05:45",
+      "eta_end": "Tue 10-27 11:15",
+      "order": 5
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T201",
+      "title": "ONE RULE, EVERY FIX ON (T194 + T195 + T192's probe; T200's cap if it CONFIRMS) ON THE ROWS EACH FIX TOUCHED AND ONE NO-CHANGE CHECK",
+      "why": "The rule rows on slides 12 and 14 were measured with three different rule settings; one setting, every fix on, makes 'one rule' literal. The user, 10-26: \"Add all three\".",
+      "notes": "REGISTERED 10-26 (docs/notes/t201_one_rule_2026-10-26.md); after T200; no serving-path change; cells Qwen2.5 busy c6 / d6, Llama-2 trace v5 / w5, Llama-2 shared x5 / y5, Llama-3 shared a6 / b6, each its base design's runner and bars.",
+      "passes_if": "busyq (A), trace (1), sharedl (1) and (2), shared3 (2) and (3) all CONFIRM",
+      "fails_if": "REFUTES if any of them REFUTES; else INCONCLUSIVE",
+      "runner": "scripts/gated_t201_launch.sh (after T200; T200's verdict; answer check; gate) -> scripts/t201_one_rule_<cell>.sh; read: tools/t201_analysis.py --all",
+      "machine_hours": "19.0",
+      "work_hours": "3.0",
+      "status": "queued: registered; launcher armed, after T200",
+      "start": "Tue 10-27 11:45",
+      "eta_end": "Wed 10-28 07:00",
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
