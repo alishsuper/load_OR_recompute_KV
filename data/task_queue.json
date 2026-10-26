@@ -4553,15 +4553,15 @@
       "id": "T196",
       "title": "THE GAIN FOLLOWS THE WAIT: THE PLAIN PRELOAD AND THE GATED TIMING CHOICE AT UP TO 16 AND UP TO 32 OFFERED, LLAMA-3 (T185 ran only the busy load)",
       "why": "Part 2's preload results all ran at the busy load (up to 8 offered): T185's 0.61 s on Llama-3. If the wait hides the load the gain must follow the wait (3.5 s busy, 28.8 s overloaded on Llama-3). The user, 10-26, offered three runs to make part 2 stronger: \"All three\". The light load first proposed was set aside before any arm: at one in flight the arrival hook skips its lookup (nothing waits).",
-      "notes": "REGISTERED 10-26 (docs/notes/t196_wait_sweep_2026-10-26.md); after T195; no serving-path change; sessions g4 / h4 (unused); five arms per session: z / p at up to 16, z / p / o at up to 32.",
+      "notes": "REGISTERED 10-26 (docs/notes/t196_wait_sweep_2026-10-26.md); after T195; no serving-path change; sessions g4 / h4 (unused); five arms per session: z / p at up to 16, z / p / o at up to 32. BANKED 10-26 11:57 (results/notes/t196_result_2026-10-26.md): Llama-3, g4 / h4: up to 16 p - z -1,999 / -1,487 ms; up to 32 p - z -2,240 / -2,883, o - z -1,287 / -1,868 ms; the gain grew from 16 to 32 in both: all four bars CONFIRM. Two-run means: the wait 2.82 / 9.62 / 22.52 s, the gain 0.61 / 1.74 / 2.56 s at up to 8 / 16 / 32. A new main slide 19.",
       "passes_if": "(1) p - z < -300 ms at up to 32 in both; (2) the same at up to 16; (3) o - z < -300 at up to 32; (4) the gain at 32 > at 16 in both",
       "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
       "runner": "scripts/gated_t196_launch.sh (after T195; answer check; gate) -> scripts/t196_wait_sweep.sh llama3 g4|h4; read: tools/t196_analysis.py lm_g4 lm_h4",
       "machine_hours": "11.0",
       "work_hours": "2.0",
-      "status": "running since 05:44: llama3 g4 / h4, 16 and 32",
+      "status": "done 11:57: CONFIRMS all four; gain 2.56 s at 32",
       "start": "Mon 10-26 05:44",
-      "eta_end": "Mon 10-26 17:00",
+      "eta_end": "Mon 10-26 11:57",
       "order": 2
     },
     {
@@ -4579,10 +4579,10 @@
       "runner": "scripts/gated_t197_launch.sh (after T196; T195's verdicts; answer check; gate) -> scripts/t197_shared_preload.sh llama3 i4|j4; read: tools/t197_analysis.py lm_i4 lm_j4",
       "machine_hours": "6.5",
       "work_hours": "2.0",
-      "status": "queued: registered; launcher armed, after T196",
-      "start": "Mon 10-26 18:45",
-      "eta_end": "Tue 10-27 01:30",
-      "order": 3
+      "status": "running since 12:46: llama3 i4 / j4, the writer",
+      "start": "Mon 10-26 12:46",
+      "eta_end": "Mon 10-26 18:30",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4602,7 +4602,7 @@
       "status": "queued: registered; launcher armed, after T197",
       "start": "Tue 10-27 02:15",
       "eta_end": "Tue 10-27 07:15",
-      "order": 4
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
