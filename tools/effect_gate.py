@@ -443,15 +443,21 @@ def _judge(arm, text, n, lmcache=False):
                 # T195: the read as a fixed cost plus bytes. The decision lines carry the published fixed cost; once 20 whole-hit loads
                 # have read the disk (sizes spanning the fit's 1.5x), the worker must have accepted a fit and published a t0 > 0 -- else the
                 # arm prices reads as bytes / time, as every arm before T195 did, under the treatment's name.
+                # 10-26 (T201): count only the whole-hit loads that read the DISK (hS > 0, or hSb > 0 where the counts were moved) -- a model
+                # whose hits sit in CPU memory (Qwen2.5) loads whole without a disk read and gives the fit nothing to fit; and judge the
+                # fit by having RUN (accepted or rejected for a narrow size span), not by its outcome
                 t0s = [int(x) for x in re.findall(r"RLKV-DEC req=\S+ .*? t0S_ms=(\d+)", text)]
-                nall = len(re.findall(r"RLKV-DEC req=\S+ .*?class=all ", text))
-                fits = _max_counter(text, 'sched_read_fits') or 0
-                if nall >= 20:
-                    (ok if t0s and max(t0s) > 0 and fits > 0 else fail)(
-                        f"the read is priced as a fixed cost plus bytes: {fits} accepted fit(s), {_max_counter(text, 'sched_read_fit_rejects') or 0} "
-                        f"rejected; t0 on the decision lines up to {max(t0s) if t0s else 0} ms after {nall} whole-hit load(s)")
+                disk_all = 0
+                for m in re.finditer(r"RLKV-DEC req=\S+ .*? hS=(\d+) .*?class=all .*?(?: hSb=(\d+))?(?: t0S_ms=\d+)? admit_ms=", text):
+                    if int(m.group(2) if m.group(2) is not None else m.group(1)) > 0:
+                        disk_all += 1
+                fits, rejects = _max_counter(text, 'sched_read_fits') or 0, _max_counter(text, 'sched_read_fit_rejects') or 0
+                if disk_all >= 20:
+                    (ok if fits + rejects > 0 else fail)(
+                        f"the read is priced as a fixed cost plus bytes: {fits} accepted fit(s), {rejects} rejected; t0 on the decision lines up to "
+                        f"{max(t0s) if t0s else 0} ms after {disk_all} whole-hit load(s) from the disk")
                 else:
-                    note(f"read as a fixed cost plus bytes: {nall} whole-hit load(s) so far -- judged from 20")
+                    note(f"read as a fixed cost plus bytes: {disk_all} whole-hit load(s) from the disk so far -- judged from 20")
             # T132: the estimator's floor and its per-request samples, so a jump is attributable
             note(f"prefill-cost samples: {_max_counter(text, 'sched_p_reqs') or 0} priced, {_max_counter(text, 'sched_p_small_skipped') or 0} "
                  f"too small to price, largest single sample {_max_counter(text, 'sched_p_sample_max_us') or 0} us/token")

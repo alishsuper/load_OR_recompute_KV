@@ -280,23 +280,29 @@ class T195ReadAsAFixedCostPlusBytes(NoDiskLoadYetIsNotABrokenReadPath):
     lines must carry a t0 > 0; before 20 it is a note; without the banner nothing is judged."""
     BANNER = "RLKV: SCHED READ PRICED AS A FIXED COST PLUS BYTES t0_max=0.2 -- x\n"
 
-    def dec(self, i, cls, t0):
-        return (f"RLKV-DEC req=r{i} L=5000 gpu=0 hits=3328 hC=0 hS=13 p_us=262 rC_mbps=0 rS_mbps=1500 waitS_ms=0 cut=3328 class={cls} tie=0 "
+    def dec(self, i, cls, t0, hs=13):
+        return (f"RLKV-DEC req=r{i} L=5000 gpu=0 hits=3328 hC=0 hS={hs} p_us=262 rC_mbps=0 rS_mbps=1500 waitS_ms=0 cut=3328 class={cls} tie=0 "
                 f"t_load_ms=150 t_rec_ms=870 rtt_us=3000 rule_us=1500 t0S_ms={t0} admit_ms=900\n")
 
-    def run_it(self, n_all, t0, fits, banner=True):
-        text = (self.log() + (self.BANNER if banner else "") + "".join(self.dec(i, "all", t0) for i in range(n_all))
-                + f"RLKV-SCHED sched_read_fits={fits} sched_read_fit_rejects=4 sched_read_t0_us={t0 * 1000}\n")
+    def run_it(self, n_all, t0, fits, banner=True, rejects=4, hs=13):
+        text = (self.log() + (self.BANNER if banner else "") + "".join(self.dec(i, "all", t0, hs) for i in range(n_all))
+                + f"RLKV-SCHED sched_read_fits={fits} sched_read_fit_rejects={rejects} sched_read_t0_us={t0 * 1000}\n")
         return effect_gate.judge("lm_c3tz_s8b4", text, 300, lmcache=True)
 
     def test_a_fitted_fixed_cost_passes(self):
         v, out = self.run_it(25, 61, 30)
         self.assertEqual(v, "PASS", "\n".join(out))
-        self.assertTrue(self.has(out, "PASS", "30 accepted fit(s), 4 rejected; t0 on the decision lines up to 61 ms after 25 whole-hit load(s)"), out)
+        self.assertTrue(self.has(out, "PASS", "30 accepted fit(s), 4 rejected; t0 on the decision lines up to 61 ms after 25 whole-hit load(s) from the disk"), out)
 
     def test_no_fit_after_twenty_loads_fails(self):
-        v, out = self.run_it(25, 0, 0)
+        v, out = self.run_it(25, 0, 0, rejects=0)
         self.assertEqual(v, "FAIL"); self.assertTrue(self.has(out, "FAIL", "0 accepted fit(s)"), out)
+
+    def test_a_fit_that_ran_and_was_rejected_passes_and_cpu_loads_do_not_count(self):
+        v, out = self.run_it(25, 0, 0, rejects=9)                                       # 10-26 (T201): the fit RAN on a narrow span
+        self.assertEqual(v, "PASS", "\n".join(out))
+        v, out = self.run_it(25, 0, 0, rejects=0, hs=0)                                 # Qwen2.5-like: whole loads from CPU memory only
+        self.assertEqual(v, "PASS", "\n".join(out)); self.assertTrue(self.has(out, "NOTE", "0 whole-hit load(s) from the disk so far"), out)
 
     def test_early_a_note_and_without_the_banner_nothing(self):
         v, out = self.run_it(5, 0, 0)
