@@ -4613,15 +4613,15 @@
       "id": "T199",
       "title": "THE GATED TIMING CHOICE WITH THE PLAIN PRELOAD'S CPU ROOM (RLKV_PREFETCH_PIN_FRAC=0.5), LLAMA-3 AT UP TO 32 OFFERED",
       "why": "T196: the gated choice took 1.58 of the plain preload's 2.56 s at up to 32; its env pins a quarter of the CPU tier (125-128 found no room). The user, 10-26: \"Add all three\".",
-      "notes": "REGISTERED 10-26 (docs/notes/t199_pin_half_2026-10-26.md); after T198; no serving-path change; sessions q5 / r5.",
+      "notes": "REGISTERED 10-26 (docs/notes/t199_pin_half_2026-10-26.md); after T198; no serving-path change; sessions q5 / r5. BANKED 10-26 23:01 (results/notes/t198_result_2026-10-26.md): Llama-3 under the Mooncake trace, k4 / m4: (1) the gated choice - the rule alone -1 / -27 ms: CONFIRMS; (2) the plain preload - the rule alone -56 / -50 ms against -300: REFUTES, as the registration expected (the wait under the trace is 1.2 s). Slide 18's fifth row (2.40 / 2.35 / 2.39 s).",
       "passes_if": "(1) w - z < -300 ms in both sessions; (2) w - p <= +300 ms in both",
       "fails_if": "(1) REFUTES if >= -300 in both; (2) REFUTES if > +300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t199_launch.sh (after T198; answer check; gate) -> scripts/t199_pin_half.sh llama3 q5|r5; read: tools/t199_analysis.py lm_q5 lm_r5",
       "machine_hours": "4.0",
       "work_hours": "1.5",
-      "status": "running since 23:50: llama3 q5 / r5, pin 0.5",
+      "status": "done 03:29: CONFIRMS both; 3.07 of the preload's 3.16 s",
       "start": "Mon 10-26 23:50",
-      "eta_end": "Tue 10-27 04:15",
+      "eta_end": "Tue 10-27 03:29",
       "order": 2
     },
     {
@@ -4639,10 +4639,10 @@
       "runner": "scripts/gated_t200_launch.sh (after T199; answer check; gate) -> scripts/t200_t0_cap.sh llama3 s5|u5; read: tools/t200_analysis.py lm_s5 lm_u5",
       "machine_hours": "5.5",
       "work_hours": "1.0",
-      "status": "queued: registered; launcher armed, after T199",
-      "start": "Tue 10-27 04:45",
-      "eta_end": "Tue 10-27 09:30",
-      "order": 3
+      "status": "running since 04:18: llama3 s5 / u5, the t0 cap",
+      "start": "Tue 10-27 04:18",
+      "eta_end": "Tue 10-27 08:30",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4660,9 +4660,9 @@
       "machine_hours": "19.0",
       "work_hours": "3.0",
       "status": "queued: registered; launcher armed, after T200",
-      "start": "Tue 10-27 10:00",
+      "start": "Tue 10-27 09:00",
       "eta_end": "Wed 10-28 05:00",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -4682,7 +4682,7 @@
       "status": "queued: registered; launcher armed, after T201",
       "start": "Wed 10-28 05:30",
       "eta_end": "Wed 10-28 11:30",
-      "order": 5
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
