@@ -206,6 +206,46 @@ Sentences this sweep sharpens for 09-30: "LMCache documents its own lookup at 13
 "two shipped mechanisms read what the GPU holds, both binary". Sentences it leaves intact: "no ADAPTIVE rule ships"; "measured IN-RUN";
 "the decision cost counted, not asserted". Coverage gap: IMPRESS's citers were not enumerable (rate limits); the SYSTOR and PVLDB papers are unread.
 
+### ⚠⚠ THE 10-27 SWEEP — four researchers; a fifth criterion; two works admitted, two evicted; four sentences of ours to retire
+
+The user asked whether the ten were still current ("hope it's still up to date"; then "yeah please" to a sweep and a fifth
+criterion, "yes" to the re-rank). Four researchers: new papers since 09-15, forward citations of the ten, shipped systems,
+preload-during-the-wait prior art; every admission read in full by me with every quotation grepped. The criteria gained **(5) uses
+the wait before admission and decides when that pays** -- our contribution grew a second part on 10-17. `data/related_top10.json`
+now records a `score` (of 5) per row.
+
+**Admitted:** **TempoKV** (Samsung, arXiv 2609.35065, rank 2, 3.5 of 5; `reference_notes/tempokv-2609.35065.md`) -- compares the time
+until a queued request's KV is read with the storage's time to stage it (from "the observed effective staging rate") and starts
+staging when the first falls to the second; to save fast-tier capacity, always loading, never recomputing, no outcome check. **"To
+Restore or To Recompute, That Is the Question"** (Stony Brook / IBM, HotStorage'26, rank 6, 2.0 of 5;
+`reference_notes/restore-or-recompute-hotstorage26.md`) -- our part-1 question with a restore/recompute split from given
+throughputs, in simulation only; a real-system build is its future work. **Evicted:** IMPRESS and CachedAttention (1.5 of 5 each;
+both stay cited). **Re-ranked:** MTDS 5 -> 3, HiCache 3 -> 4, LMCache 7 -> 5, CacheFlow 4 -> 7, Cake 2 -> 10 (it parallelises,
+never declines, and its disk is simulated). The survey figures keep the old numbering until redrawn (`_figures_pending`).
+
+**Four sentences of ours to retire or narrow:**
+
+1. ~~"LMCache leaves the wait unused"~~ -> "LMCache **by default** leaves it unused; its multi-process connector has an opt-in
+   `lmcache.mp.eager_prefetch` (PR #4116, 08-15; in our 0.5.4) that starts every hit's lookup and disk-to-CPU prefetch at enqueue,
+   with no check that it finishes." Verified in the installed code.
+2. ~~"LMCache has no place for the decision"~~ -> "LMCache merged an EMPTY per-request load-vs-recompute policy slot on 10-14 (PR
+   #5536, release candidate v0.5.7rc only): its built-in policy serves every lookup, runs before the prefetch without the hit length,
+   and is 'pure (no I/O)'; its design doc gives our motivation." Not in the LMCache paper (last revised 2025-12-05).
+3. ~~"No system times a preload against the wait"~~ -> TempoKV does. Say: "none decides WHETHER the read pays against recomputing;
+   TempoKV times WHEN to stage, to save memory, and always loads."
+4. ~~"No paper proposes an adaptive restore-or-recompute policy"~~ -> HotStorage'26 proposes one and simulates it. Say: "proposed
+   and simulated (HotStorage'26); we measure it inside a running engine."
+
+**The survivor sentence:** one rule inside the serving engine, every input measured while serving (the drive's rate from the loads
+that just finished and a probe, the GPU's per-token price on its batch), deciding per hit whether to load nothing, the CPU part or
+all, and whether a preload fits the measured wait, with a gate on the measured share of preloads that finished.
+
+**Also new, citable, not admitted:** "When the KV Cache Is Slower Than the GPU" (arXiv 2610.21500: a remote hit 0.88 s against 0.31 s
+to recompute, a fixed per-hit cost ~0.33 s -- beside T195), Range (2610.21241: restore time by object count), KVStream (2610.31827:
+"any static split misses it"), CrossKV (a thesis: a crossover from an offline fit), Cascade, LM-CXD, SARIA, Coda; shipped: Mooncake
+Store #4272 (promotion within the queueing window, no gate), SGLang RFC #45128 (open), Mooncake TENT's deadline drop (network only).
+All in `_considered`.
+
 ### ⚠ The paper the professors matched us to (Mon 09-14): FairCache (TPDS 2026) — and the token-length rule they proposed instead
 
 **FairCache** (Bai et al., IEEE TPDS 2026, DOI 10.1109/TPDS.2026.3729988; code public, on vLLM 0.6.2 + LMCache;

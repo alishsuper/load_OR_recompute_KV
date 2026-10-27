@@ -735,7 +735,8 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[40][0]]
         for name, _t, _c in f.PROBLEMS:
             self.assertIn(name, flat, name)
-        for sv in ("should be adaptive", "256K tokens", "no adaptive rule", "Mooncake", "MTDS", "None reads the drive's state at the hit", "LMCache and Mooncake leave it unused",
+        for sv in ("should be adaptive", "256K tokens", "no adaptive rule", "Mooncake", "MTDS", "None reads the drive's state at the hit", "Mooncake, and LMCache by default, leave", "opt-in eager prefetch", "with no check that it finishes",
+                   "TempoKV (Samsung, Sep 2026)", "and always loads", "None decides whether the read pays at all", "in simulation only", "an empty slot for one on 10-14",
                    "which of the two is faster is not fixed in time", "never re-read the drive while they run", "Today's systems decide it once",
                    "best_effort", "PEEK and SAE-Cache", "WHAT IS MISSING", "Slide 2 names the two parts", "slide 3 shows where and when", "slide 4 the model"):
             self.assertIn(sv, flat, sv)

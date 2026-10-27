@@ -181,6 +181,9 @@ T170SR = RN + "t170_smoke_result_2026-10-18.md"                   # 10-18 08:09:
 HICACHE = "docs/analysis/reference_notes/sglang-hicache.md"
 RELATED = "docs/analysis/RELATED_WORK.md"                                  # 10-22: the problem slide: the related-work map (read at source)
 LMCACHEN = "docs/analysis/reference_notes/lmcache-paper-2510.09665.md"      # LMCache's own paper: "should be adaptive", the crossover, the static knob
+TEMPOKVN = "docs/analysis/reference_notes/tempokv-2609.35065.md"            # 10-27 sweep: TempoKV times SSD staging against the wait, always loads
+HOT26N = "docs/analysis/reference_notes/restore-or-recompute-hotstorage26.md"   # 10-27 sweep: our part-1 question, simulated
+RW = "docs/analysis/RELATED_WORK.md"                                      # sec 0, the 10-27 sweep: LMCache's eager prefetch (opt-in) and empty policy slot (rc)
 MOONCAKEN = "docs/analysis/reference_notes/mooncake-fast25-qin.md"          # Mooncake FAST'25: Algorithm 1 from estimates, over DRAM
 MTDSN = "docs/analysis/reference_notes/mtds-s40747-2026.md"                  # MTDS: nominal bandwidth, then measured latencies         # SGLang HiCache's prefetch stop policies, read at source (09-22)
 T155BR = RN + "t155b_result_2026-10-13.md"
@@ -269,7 +272,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
            "47_the_gain_follows_the_wait": [T199R, T199REG, T196R, T196REG, T185R, T179R],
            "39_the_wait_used": [T198R, T198REG, T197R, T197REG, T193R, T187R, T17XR, T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
-           "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
+           "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, TEMPOKVN, HOT26N, RW, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
            "43_experiment_setup": [T176R, T184R, T161AR, T165R, T182R, A100N, T150R, T168R],
            "44_the_floors": [F9.ROOF, FIVE, T176R, Q41],
@@ -301,7 +304,7 @@ UPDATED = {1: ("10-27", "88ad651202"), 2: ("10-27", "4624b2ad6a"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-27", "40dcbba29a"),
            27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-27", "21b48cb7b5"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-27", "3567150cac"), 36: ("10-23", "e635b51d76"), 38: ("10-27", "8322005d6c"), 39: ("10-27", "f91dbaf8c2"), 40: ("10-27", "0d84bb3fa8"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-27", "613a0e2309"), 47: ("10-27", "7f81ca8786")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-27", "3567150cac"), 36: ("10-23", "e635b51d76"), 38: ("10-27", "8322005d6c"), 39: ("10-27", "f91dbaf8c2"), 40: ("10-27", "5a2dc16f6b"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-27", "613a0e2309"), 47: ("10-27", "7f81ca8786")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2587,24 +2590,29 @@ def fig_47(out):
 PROBLEMS = (("Load or recompute is decided once, but which is faster keeps changing",   # 10-27 (the user): "what answer? not clear statement"
              "LMCache as shipped loads every hit. Its own paper says the loading delay \"may even surpass the prefill delay\" and that loading "
              "\"should be adaptive\"; it measures the crossover (at 32 Gbps loading pays only above 256K tokens of context) and ships one static knob, a "
-             "token count, no adaptive rule. Mooncake (FAST'25) prices load-or-recompute from estimates fitted offline, over DRAM, not from the drive at "
-             "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Yet which of the two is faster is not fixed in time: "
+             "token count, no adaptive rule (its code gained an empty slot for one on 10-14, a release candidate that serves every lookup). Mooncake "
+             "(FAST'25) prices load-or-recompute from estimates fitted offline, over DRAM, not from the drive at "
+             "the hit; MTDS classifies hits from nominal bandwidth; a HotStorage'26 policy splits restore and recompute, in simulation only. None "
+             "reads the drive's state at the hit. Yet which of the two is faster is not fixed in time: "
              "an SSD's read rate drops when another job writes to it or when many loads queue on it, and recomputing takes longer when the GPU is "
              "busy with more requests at once (a larger batch), each within minutes. A policy chosen for a quiet drive keeps loading after loads have become slower than recomputing; one "
              "chosen for a busy drive keeps recomputing after the drive is quiet again. Today's systems set the policy once, per model or per "
              "installation, or from estimates fitted offline, and never re-read the drive while they run.", RED),
-            ("The wait is left unused, or cut short by a fixed timer",
-             "Under load a request waits seconds before admission, time in which its hit could be loaded. LMCache and Mooncake leave it unused. SGLang "
+            ("The wait is left unused, or used without asking whether it pays",
+             "Under load a request waits seconds before admission, time in which its hit could be loaded. Mooncake, and LMCache by default, leave "
+             "it unused; LMCache's opt-in eager prefetch starts every hit's read when the request is queued, with no check that it finishes. SGLang "
              "HiCache starts the prefetch but stops it on a fixed timer (its default) or at admission (best_effort), without reading the drive; PEEK "
-             "and SAE-Cache prefetch on the GPU only. No system decides from the measured wait and drive whether the wait pays, so where it does "
-             "not, the preloads only crowd the drive.", BLUE))
+             "and SAE-Cache prefetch on the GPU only. TempoKV (Samsung, Sep 2026) times the staging from the expected wait and a measured staging "
+             "rate, to save memory, and always loads. None decides whether the read pays at all, against recomputing, so where it does not, the "
+             "preloads only crowd the drive.", BLUE))   # 10-27 sweep (the user: "ok")
 
 
 def fig_40(out):
     s = Svg("Slide §40: the problem -- a hit in a lower tier can be loaded or recomputed and which is faster moves with the drive and the "
             "batch; today's systems decide it once (LMCache as shipped loads every hit with one static knob; Mooncake prices from offline "
             "estimates over DRAM; MTDS from nominal bandwidth), cannot follow a drive whose state changes (a second writer flips the better "
-            "policy), and leave the wait before admission unused or cut short by a fixed timer (SGLang HiCache); what is missing: one rule that "
+            "policy), and leave the wait before admission unused, start every preload unasked (LMCache's opt-in eager prefetch), cut it short by a "
+            "fixed timer (SGLang HiCache) or time it only to save memory (TempoKV); what is missing: one rule that "
             "reads the drive and the batch at the hit, in-run, follows them, and uses the wait only where it pays")
     shead(s, 40, "The problem: load or recompute a cached hit? Today's systems decide it once",
           "When is it faster to recompute a cached prefix than to load it? Should one be loaded while its request waits? Today's systems decide both once.")
