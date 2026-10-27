@@ -100,7 +100,7 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           25: ("25_the_rule_against_the_fixed_policies", "the rule against the fixed policies"),
           # 10-17 (T165's registration: "slide 12's footnote and a new slide"): the window on slide 12, measured -- a load started at
           # arrival still costs most of T_SSD at admission.
-          26: ("26_the_window_measured", "what the wait hides"),
+          26: ("26_the_window_measured", "the load done during the wait"),
           # 10-17 (slides per result; the user, 10-16: "re-run t155b on the fixed copy"): slide 22's comparison on loads that are right
           27: ("27_the_shared_drive", "the shared drive"),
           # 10-17 (slides per result; the user: "yeah go ahead", steps 1 and 2 of the waiting-queue plan): T171, T172 off-GPU.
@@ -291,16 +291,16 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "f28813d664"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
+UPDATED = {1: ("10-27", "88ad651202"), 2: ("10-27", "4624b2ad6a"), 3: ("10-23", "443d2bfe82"), 4: ("10-23", "136b3130e0"),
            5: ("10-23", "010bb17277"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-23", "9d757f0373"),
-           12: ("10-23", "75c2a0ad5c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
+           12: ("10-27", "0523dc9b6c"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-24", "363891b37f"),
+           24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-27", "40dcbba29a"),
            27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-27", "947dcbc61a"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-25", "2edc90fab4"), 39: ("10-26", "f4cf283bc8"), 40: ("10-27", "ec0a6f1b69"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8"), 47: ("10-27", "3e6c7da511")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-27", "3567150cac"), 36: ("10-23", "e635b51d76"), 38: ("10-27", "8322005d6c"), 39: ("10-27", "f91dbaf8c2"), 40: ("10-27", "0d84bb3fa8"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-27", "613a0e2309"), 47: ("10-27", "7f81ca8786")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -441,7 +441,7 @@ def fig_01(out):
     ttft_cells = {m: [(mean, "the wait is " + sh + " of it") for (mean, _p90, _mx), sh in zip(TTFT_MS[m], WAIT_SHARE[m])] for m in TTFT_MS}
     y = table(104, "THE WAIT IN THE QUEUE, PER REQUEST, MS  (ARRIVAL TO ADMISSION; VLLM'S HISTOGRAM)", "cell: mean / P90, then the max", wait_cells, True)
     y = table(y + 8, "THE TIME TO FIRST TOKEN, PER REQUEST, MS: THE MEAN, AND HOW MUCH OF IT IS THE WAIT  (THE CLIENT'S RECORDS)", "cell: mean, then the wait's share", ttft_cells, False)
-    fit(s, 40, y + 14, _resolve("Verdicts: none registered on this slide, a reading pooled over every banked arm at the state (the arms per cell: the note); the bars on what the wait hides are on slide §26. The load states are slide §43's."), 10, right=1240, fill=MUTED)   # 10-23 (the user): a verdict on every row
+    fit(s, 40, y + 14, _resolve("Verdicts: none registered on this slide, a reading pooled over every banked arm at the state (the arms per cell: the note); the bars on the load done during the wait: slide §26. The load states are slide §43's."), 10, right=1240, fill=MUTED)   # 10-23 (the user): a verdict on every row
     fit(s, 40, y + 28, "Wait P90: interpolated inside vLLM's histogram bucket; wait max: the upper edge of the highest non-empty bucket (vLLM reports a histogram, not each wait). TTFT: every request's own record; its P90 and max are in the note.", 10, right=1240, fill=MUTED)
     fit(s, 40, y + 42, WAIT_OVER, 10, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(WAIT_NEXT):
@@ -513,7 +513,7 @@ def fig_02(out):
     para(s, 40, 648, ["The decision row of the five-terms slide is these two pieces added; paid per request, not per token, it is cheapest where the wait already exists.",
                       _resolve("Verdicts: none registered on this table; every cell is a reading of the decision lines, milliseconds against seconds (the bars: slides §25, §27).")],
          size=12, lh=18, right=1240)
-    takeaway(s, "Searching costs milliseconds per request against seconds per hit; under load it hides in the wait, at light load proposition 2 skips it.")
+    takeaway(s, "Searching costs milliseconds per request against seconds per hit; under load it runs during the wait, at light load proposition 2 skips it.")
     write(s, out)
 
 
@@ -829,7 +829,7 @@ def fig_12(out):
     s = Svg("Slide §12: the model with the line as a window -- the prompt split by where its parts sit, the cut, the wait in line "
             "before admission that both paths pay and a load started at arrival can hide in, the two paths, the equations with the "
             "visible SSD cost, the five assumptions; schematic, no measured number")
-    shead(s, 12, "The model: two paths, two decisions, and the wait that hides a load",
+    shead(s, 12, "The model: two paths, two decisions, and loading during the wait",
           "Decision 1 at arrival: start the load into CPU memory if it fits the wait. Decision 2 at admission: load what is left, or recompute.")
     label(s, 40, 104, "ONE REQUEST'S PROMPT, N TOKENS: THE THREE CHOICES", MUTED, size=11, right=700)
     SEGX = [(300, 450, "already on the GPU"), (450, 630, "cached in CPU memory"), (630, 830, "cached on the SSD"), (830, 1000, "not cached")]
@@ -910,7 +910,7 @@ def fig_12(out):
         fit(s, 64, ay, a, 12, right=1240, fill=INK)
     # 10-17 (the user: "keep slide 12 pure modelling, remove the measured line"): the window stated as the model's assumption;
     # T165 measures it on slide 26
-    takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state on the load path; the model lets the wait hide a load, measured on slide §26.")
+    takeaway(s, "Token length and GPU load sit on the recompute path; the tier's state on the load path; a load can run during the wait, measured on slide §26.")
     write(s, out)
 
 
@@ -1559,7 +1559,7 @@ def fig_25(out):
 W8_MODELS = (("Llama-2-7B", "two sessions"), ("Qwen2.5-7B", "two sessions"), ("Llama-3-8B", "two sessions"))
 # 10-23 (the user, "ok" to the cut): slide §26 keeps the three columns that carry the point (the share hidden, the hits fully loaded,
 # the TTFT at admission against at arrival); the SSD load per hit token and the wait, the inputs behind them, moved to appendix §3.
-W8_COLS = ((40, 176, "MODEL", ""), (180, 480, "SHARE OF THE LOAD HIDDEN", "by the wait: 1 - left / whole"), (484, 784, "HITS FULLY LOADED", "in CPU memory before admission, share"),
+W8_COLS = ((40, 176, "MODEL", ""), (180, 480, "LOAD DONE IN THE WAIT", "share: 1 - left at admission / whole"), (484, 784, "HITS FULLY LOADED", "in CPU memory before admission, share"),
            (788, 1010, "LOAD AT ADMISSION", "as LMCache does"), (1014, 1240, "LOAD AT ARRIVAL", "in the wait: the preload"))
 W8_MAIN, W8_APPX = (2, 3, 5, 6), (0, 1, 4)          # the W8_ROWS on slide §26; the W8_ROWS on appendix §3
 W8_APPX_COLS = ((40, 236, "MODEL", ""), (240, 536, "LOAD AT ADMISSION", "the whole SSD load, us per hit token, mean / P90"),
@@ -1571,16 +1571,16 @@ W8_ROWS = (("SSD load if started at admission", "us per hit token, mean / P90", 
            ("wait before admission", "ms, mean / P90", "7,314 / 15,133", "2,355 / 4,449", "2,536 / 4,645"),
            ("mean TTFT, load at admission", "seconds", "10.88", "3.78", "4.80"),
            ("mean TTFT, load started at arrival", "seconds", "9.79", "3.69", "4.03"))
-T165_CARDS = (("Llama-2: the wait hides a fifth", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: "
+T165_CARDS = (("Llama-2: a fifth done in the wait", "Starting every request's load at arrival puts all the queued requests' reads on the drive at once: "
                "a load does not run alone during its wait (slide §4: the SSD load 8.0x its floor at the busy load). Only 44 % of the "
                "prefetched hits were wholly in CPU memory at admission; the requests still saw 78 % of the load. The preload cut the "
                "mean TTFT from 10.88 to 9.79 s.", RED),
-              ("Qwen2.5: half hidden, little to hide", "With a KV about 9x smaller per token, 78 % of the prefetched hits were in "
-               "CPU memory at admission and the wait hid 55 % of the load. But the whole SSD load costs 21 us per hit token here: "
+              ("Qwen2.5: half done in the wait, little gain", "With a KV about 9x smaller per token, 78 % of the prefetched hits were in "
+               "CPU memory at admission and 55 % of the load was done during the wait. But the whole SSD load costs 21 us per hit token here: "
                "the preload cut the mean TTFT from 3.78 to 3.69 s.", AMBER),
-              ("Llama-3: three quarters hidden, and it pays", "With 128 KB per token the preloads do not congest the drive (0.5 running "
-               "ahead at arrival against Llama-2's 6-7): 77 % of the prefetched hits were in CPU memory at admission and the wait hid "
-               "74 % of the load. The preload cut the mean TTFT from 4.80 to 4.03 s (16 %).", GREEN))
+              ("Llama-3: three quarters done, and it pays", "With 128 KB per token the preloads do not congest the drive (0.5 running "
+               "ahead at arrival against Llama-2's 6-7): 77 % of the prefetched hits were in CPU memory at admission and 74 % of "
+               "the load was done during the wait. The preload cut the mean TTFT from 4.80 to 4.03 s (16 %).", GREEN))
 
 
 def fig_26(out):
@@ -1605,7 +1605,7 @@ def fig_26(out):
             key = row[0].startswith("share of the load hidden")
             fit(s, x, y, row[2 + i], 14 if key else 13, right=r, fill=RED if key else INK, weight="bold" if key else None)
         s.line(40, y + 24, 1240, y + 24, GRID, 0.8)
-    fit(s, 40, y_end + 34, "Verdict: the bar was three quarters of the load hidden; measured, a fifth to three quarters, set by the KV per token: REFUTES on Llama-2, INCONCLUSIVE on Qwen2.5 and Llama-3.",
+    fit(s, 40, y_end + 34, "Verdict: the bar was three quarters of the load done during the wait; measured, a fifth to three quarters, set by the KV per token: REFUTES on Llama-2, INCONCLUSIVE on Qwen2.5 and Llama-3.",
         11, right=1240, fill=INK, weight="bold")
     fit(s, 40, y_end + 50, "The formula max(0, T_SSD - W_q) was optimistic on all three (REFUTES on Llama-2 and Qwen2.5, INCONCLUSIVE on Llama-3): preloads share the drive, so the rule measures its rate instead.",
         11, right=1240, fill=INK, weight="bold")
@@ -2291,13 +2291,13 @@ NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it fo
               "again at every hit, a change in the drive, such as another job writing to it, changes the rule's choice with it; the one cost is the probe "
               "reads that keep the rate current when no loads are running. Tested across states, three models at four loads against LMCache's two fixed "
               "policies (slides §31, §25) with the decision's own cost counted (slide §2), and through a change, another job writing to the SSD (slide §27).", BLUE),
-             ("The wait before admission can hide a load, and the rule uses it only where loading pays.",
+             ("The rule loads a request's cache while the request waits in the queue, and only where loading pays.",   # 10-27 (the user): "can we rephrase it to make more clear?"
               "Under load a request waits seconds in the queue before the GPU admits it. If the rule starts the hit's SSD read the moment the request "
               "arrives, the read runs during that wait: whatever has reached CPU memory by admission costs the request nothing more, and only the part "
-              "still missing adds to its time to first token. How much of the read the wait can hide depends on two things: how many bytes the model's "
-              "KV cache needs per token (a long read hides less) and how busy the drive is (many waiting requests reading at once slow each other). So "
+              "still missing adds to its time to first token. How much of the read is done by admission depends on two things: how many bytes the model's "
+              "KV cache needs per token (a longer read leaves more undone) and how busy the drive is (many waiting requests reading at once slow each other). So "
               "the rule starts the read only when the expected wait and the drive's measured rate say it will pay, and leaves the drive alone otherwise. "
-              "Tested on three models: how much the wait hides (slide §26), the preload as the rule's own choice, and the timing choice (slide §39).", AMBER))
+              "Tested on three models: how much of the load is done during the wait (slide §26), the preload as the rule's own choice, and the timing choice (slide §39).", AMBER))
 
 
 def fig_35(out):
@@ -2321,9 +2321,9 @@ def fig_35(out):
 # ====================================================================== 36-38: one slide per part of what is new, before its experiments (10-21, the user)
 PART_FOLLOWS = {36: (0, [44, 4, 30, 32, 31, 25, 2, 27]), 38: (1, [1, 26, 39, 47])}   # 10-26: + 47          # 10-23 (the user): parts 1 and 2 merged; 37 retired
 PART_TITLES = ("Part 1: the rule reads the state at the hit, decides per hit, and follows it",
-               "Part 2: the wait can hide a load; the rule uses it where loading pays")
+               "Part 2: load the cache while the request waits, where loading pays")
 PART_TAKEAWAYS = ("The rule prices each hit from measured state; the slides that follow show its inputs, its result on three models, and how it follows a change.",
-                  "The wait can hide a load; the slides that follow measure how much on three models, and where it pays.")
+                  "Whatever loads during the wait no longer adds to the first token; the slides that follow measure how much on three models, and where it pays.")
 
 
 def _part_visual_1(s, x0, y0):
@@ -2384,7 +2384,7 @@ def _part_visual_3(s, x0, y0):
         if xf is not None:
             P.diamond(s, xf + 9, y + 10, GREEN, r=6)
             fit(s, xf + 19, y + 14, "first token", 9, right=xf + 100, fill=GREEN, weight="bold")
-    fit(s, x0, y0 + 138, "Where loading pays the first tokens come in this order: ours, as shipped, never-load. The gap between ours and as shipped is what the wait hid; decision 2 prices only what is left (red).",
+    fit(s, x0, y0 + 138, "Where loading pays the first tokens come in this order: ours, as shipped, never-load. The gap between ours and as shipped is the part of the load done during the wait; decision 2 prices only what is left (red).",
         10, right=x0 + 1200, fill=MUTED)
     # 10-23 (the user: "what decides how much of the read ... is very unclear"): one wait, three reads; the bar is the part
     # of the read that is done before admission, the words beside it say why.
@@ -2468,10 +2468,10 @@ WAIT_USED_CARDS = (("What T185 tests", "The preload as the rule's own choice whe
                     "T193 gated it on measured outcomes: 0.81 finish, 0.13 s behind the rule alone (one run of two within the bar).", AMBER),
                    ("Why it is one rule", "The timing choice reads the same state as the admission decision: the drive's rate, the queue, the bytes. Where "
                     "the wait pays it says yes, where it does not it says no, with no model name in it. Slide §33 shows the two moments; slide §34 the words; "
-                    "slide §26 what the wait hides when every hit is preloaded. With another job writing to the SSD (Llama-3) the gated choice cost "
+                    "slide §26 how much is done during the wait when every hit is preloaded. With another job writing to the SSD (Llama-3) the gated choice cost "
                     "nothing while it wrote; its gate re-opened late after the job stopped, so the quiet-drive gain held in one run of two. Under the "
                     "Mooncake trace (Llama-3) the wait is 1.2 s: the gated choice cost nothing and the plain preload gained 0.05 s, as registered -- a "
-                    "short wait leaves little to hide.", BLUE))
+                    "short wait leaves little time to load in.", BLUE))
 
 
 WU_PITCH = 46                                                                 # 10-25: three verdict lines on the Llama-2 row (T193)
@@ -2533,7 +2533,7 @@ GAIN_ROWS = (("up to 8", "the busy load", "2.82", "4.68", "4.07", "0.61", "--", 
              ("up to 16", "", "9.62", "11.49", "9.75", "1.74", "--", "--", "CONFIRMS: -2.00 / -1.49 s, the preload against the rule"),
              ("up to 32", "timing: a quarter", "22.52", "24.27", "21.71", "2.56", "22.69", "1.58", "CONFIRMS: -2.24 / -2.88 s; the timing choice -1.29 / -1.87 s"),
              ("up to 32", "re-run: the same room", "23.26", "25.08", "21.91", "3.16", "22.01", "3.07", "CONFIRMS: the timing choice -3.65 / -2.48 s; +0.11 / +0.09 s vs the preload"))   # 10-27 03:29: T199
-GAIN_CARDS = (("What the wait hides", "At up to 8 offered the wait (2.8 s) hides three quarters of a hit's load (slide §26). At up to 16 and "
+GAIN_CARDS = (("How much the wait covers", "At up to 8 offered, three quarters of a hit's load is done during the wait (2.8 s; slide §26). At up to 16 and "
                "32 it is longer than any load: a preload started at arrival finishes before admission, and 73-77 % of the preloaded requests "
                "were admitted with the whole hit already in CPU memory.", GREEN),
               ("Why the gain keeps growing", "LMCache's load at admission blocks the engine, so a load moved into the wait also frees engine "
@@ -2550,7 +2550,7 @@ def fig_47(out):
             "(T196) requests offered: the mean wait before admission, the mean TTFT with the rule alone, with the preload, with the timing "
             "choice, the gains, the registered verdicts")
     shead(s, 47, "The gain follows the wait: the preload on Llama-3 at three loads",
-          "The longer requests wait before admission, the more of each load the wait hides. Every cell the mean of two runs, seconds.")
+          "The longer requests wait in the queue, the more of each load is done before admission. Every cell the mean of two runs, seconds.")
     for x, r, name in ((250, 748, "MEAN TIME TO FIRST TOKEN, SECONDS"),):
         label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
     mark = len(s.parts); new_legend(s, 780, 100, 1240)
@@ -2577,7 +2577,7 @@ def fig_47(out):
         card(s, x0, y_end + 64, 392, 220, c, tint=0.06)
         fit(s, x0 + 18, y_end + 88, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, y_end + 110, wrap(_resolve(text), 11, 360), size=11, lh=16, right=x0 + 384)
-    takeaway(s, "The wait hides more as it grows: the preload's gain rises from 0.61 to 1.74 and 2.56 s a request as the wait grows from 2.8 to 22.5 s.")
+    takeaway(s, "The longer the wait, the more of the load is done in it: the gain rises from 0.61 to 1.74 and 2.56 s a request as the wait grows from 2.8 to 22.5 s.")
     write(s, out)
 
 
@@ -2587,8 +2587,8 @@ PROBLEMS = (("Load or recompute is decided once, but which is faster keeps chang
              "\"should be adaptive\"; it measures the crossover (at 32 Gbps loading pays only above 256K tokens of context) and ships one static knob, a "
              "token count, no adaptive rule. Mooncake (FAST'25) prices load-or-recompute from estimates fitted offline, over DRAM, not from the drive at "
              "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Yet which of the two is faster is not fixed in time: "
-             "an SSD's read rate drops when another job writes to it or when many loads queue on it, and the GPU's recompute price rises with the batch "
-             "it is serving, each within minutes. A policy chosen for a quiet drive keeps loading after loads have become slower than recomputing; one "
+             "an SSD's read rate drops when another job writes to it or when many loads queue on it, and recomputing takes longer when the GPU is "
+             "busy with more requests at once (a larger batch), each within minutes. A policy chosen for a quiet drive keeps loading after loads have become slower than recomputing; one "
              "chosen for a busy drive keeps recomputing after the drive is quiet again. Today's systems set the policy once, per model or per "
              "installation, or from estimates fitted offline, and never re-read the drive while they run.", RED),
             ("The wait is left unused, or cut short by a fixed timer",
@@ -2613,7 +2613,7 @@ def fig_40(out):
         para(s, x0 + 18, 162, wrap(_resolve(text), 11, 560), size=11, lh=16, right=x0 + 584)
     rrect(s, 40, 486, 1200, 100, _blend(GREEN, 0.08), stroke=GREEN, sw=1.5, rx=8)
     fit(s, 58, 512, "WHAT IS MISSING, AND WHAT THE NEXT SLIDES ADD", 12, right=1222, fill=INK, weight="bold")
-    para(s, 58, 536, wrap(_resolve("One rule that reads the drive's rate and the batch's price at the hit, in-run, decides per hit with no fixed threshold and no "
+    para(s, 58, 536, wrap(_resolve("One rule that measures, at each hit, how fast the drive is reading and how long recomputing takes on the GPU right now, decides per hit with no fixed threshold and no "
                                    "model name, follows the drive when it changes, and uses the wait before admission only where the measured state says it pays. "
                                    "Slide §35 names the two parts; slide §33 shows where and when the rule decides; slide §12 the model."), 12, 1160),
          size=12, lh=18, right=1222)
@@ -2998,7 +2998,7 @@ def fig_46(out):
         fit(s, 340 + max(wait_w, read_w) + 14, yw + 32, verdict, 10, right=1240, fill=cv, weight="bold")
     fit(s, 346, 428, "arrival", 9, right=420, fill=INK)
     para(s, 40, 582, wrap(_resolve("The answer is yes when the expected wait is longer than the read and the drive keeps up, no otherwise: many waiting requests "
-                                   "share one drive, and their reads slow each other, so how much of a load the wait can hide depends on the model's bytes per "
+                                   "share one drive, and their reads slow each other, so how much of a load is done during the wait depends on the model's bytes per "
                                    "token and on the drive's load (measured on slide \u00a726)."), 11, 1200), size=11, lh=16, right=1240)
     para(s, 40, 632, wrap(_resolve("The rule answers it at arrival, from the expected wait and the drive's measured rate; at admission it decides what to do "
                                    "with what is left (slide \u00a733)."), 11, 1200), size=11, lh=16, right=1240)

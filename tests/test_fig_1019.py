@@ -342,7 +342,7 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[12][0]]
         for sv in ("in line before admission: W_q", "both paths pay it; it cancels in the choice", "decision 1, at arrival: start the read?",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
-                   "W_q: the wait in line before admission", "the tier's state on the load path; the model lets the wait hide a load, measured on slide"):
+                   "W_q: the wait in line before admission", "the tier's state on the load path; a load can run during the wait, measured on slide"):
             self.assertIn(sv, flat, sv)
         for a_ in f.MODEL_ASSUMPTIONS:
             self.assertIn(f._resolve(a_), flat)                                   # 10-21: the third assumption names slide 10
@@ -700,7 +700,7 @@ class Deck(unittest.TestCase):
                    "**VERDICT (2 the wait hides a load under the trace's arrivals: p - z < -300 ms in both): REFUTES**",
                    "o - z **-0.00** / **-0.03**", "p - z **-0.06** /\n**-0.05**", "the wait **1.2** s", "refused **52** / **34** of **133** / **134**"):
             self.assertIn(sv, n198, sv)
-        for sv in ("the Mooncake trace", "(2) REFUTES, as expected: the wait is 1.2 s", "a short wait leaves little to hide"):
+        for sv in ("the Mooncake trace", "(2) REFUTES, as expected: the wait is 1.2 s", "a short wait leaves little time to load in"):
             self.assertIn(sv, flat, sv)
         self.assertEqual(f.WAIT_USED_ROWS[3][1:7], ("another job on the SSD", "6.59", "5.74", "--", "6.30", "--"))
         n197 = _source_text(f.T197R)
