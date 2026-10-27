@@ -198,6 +198,7 @@ T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
 T192R = RN + "t192_result_2026-10-25.md"                                 # 10-25 06:19: T192 banked, CONFIRMS both bars (the probe priced from the last read)
 T200R = RN + "t200_result_2026-10-27.md"                                 # 10-27 09:57: T200 banked, (1) REFUTES, (2) (3) CONFIRMS; slide 14 keeps T195's
 T199R = RN + "t199_result_2026-10-27.md"                                 # 10-27 03:29: T199 banked, CONFIRMS both (the timing choice with the plain preload's CPU room)
+T203REG = "docs/notes/t203_probe_5s_2026-10-27.md"                       # 10-27 (the user: "yes, register it after T202"): the probe every 5 s, slide 14
 T202REG = "docs/notes/t202_fast_gate_2026-10-26.md"                      # 10-26 (the user: "ok"): T202 registered, the outcome gate's window 20 -> 8, after T201
 T198R = RN + "t198_result_2026-10-26.md"                                 # 10-26 23:01: T198 banked, (1) CONFIRMS, (2) REFUTES as expected (the preload under the trace)
 T197R = RN + "t197_result_2026-10-26.md"                                 # 10-26 17:15: T197 banked, (1) CONFIRMS, (2) INCONCLUSIVE (the preload on a shared drive)
@@ -258,7 +259,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T195R, T195REG, T192R, T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T202REG, T200R, T199R, T198R, T197R, T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T199REG, T200REG, T201REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
+           "29_next_steps_and_questions": [T203REG, T202REG, T200R, T199R, T198R, T197R, T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T199REG, T200REG, T201REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -299,7 +300,7 @@ UPDATED = {1: ("10-27", "88ad651202"), 2: ("10-27", "4624b2ad6a"), 3: ("10-23", 
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-27", "40dcbba29a"),
-           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-27", "947dcbc61a"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-27", "21b48cb7b5"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-27", "3567150cac"), 36: ("10-23", "e635b51d76"), 38: ("10-27", "8322005d6c"), 39: ("10-27", "f91dbaf8c2"), 40: ("10-27", "0d84bb3fa8"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-27", "613a0e2309"), 47: ("10-27", "7f81ca8786")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1887,7 +1888,8 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-26 04:45: T195 banked (slide 14)
 # 10-26 11:57: T196 banked (its own slide after 18)
 QUEUE_COMING = (("T201", "one rule, every fix on: four rows re-run", f"{POS[25]}, {POS[27]}", "Wed 10-28"),
-                ("T202", "the outcome gate that forgets faster (its window 20 -> 8): Llama-3 beside another job, Llama-2", POS[39], "Wed 10-28"))   # 10-26 (the user): "ok"
+                ("T202", "the outcome gate that forgets faster (its window 20 -> 8): Llama-3 beside another job, Llama-2", POS[39], "Wed 10-28"),   # 10-26 (the user): "ok"
+                ("T203", "the probe every 5 s: Llama-3 with another job on the SSD, the quiet half", POS[27], "Wed 10-28"))   # 10-27 (the user): "yes, register it after T202"
 
 
 def fig_29(out):
