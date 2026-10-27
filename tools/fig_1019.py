@@ -300,7 +300,7 @@ UPDATED = {1: ("10-23", "2ae3f6cecf"), 2: ("10-25", "f28813d664"), 3: ("10-23", 
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-25", "68df079264"), 26: ("10-24", "363891b37f"),
            27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-27", "947dcbc61a"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-25", "2edc90fab4"), 39: ("10-26", "f4cf283bc8"), 40: ("10-23", "93ddae1109"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8"), 47: ("10-27", "3e6c7da511")}
+           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-23", "ad47dfb404"), 36: ("10-23", "e635b51d76"), 38: ("10-25", "2edc90fab4"), 39: ("10-26", "f4cf283bc8"), 40: ("10-27", "ec0a6f1b69"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-23", "b41f3552c8"), 47: ("10-27", "3e6c7da511")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2582,11 +2582,11 @@ def fig_47(out):
 
 
 # ====================================================================== 40: the problem with current systems (10-22, the user)
-PROBLEMS = (("The answer is fixed in advance, but the state it depends on moves",
+PROBLEMS = (("Load or recompute is decided once, but which is faster keeps changing",   # 10-27 (the user): "what answer? not clear statement"
              "LMCache as shipped loads every hit. Its own paper says the loading delay \"may even surpass the prefill delay\" and that loading "
              "\"should be adaptive\"; it measures the crossover (at 32 Gbps loading pays only above 256K tokens of context) and ships one static knob, a "
              "token count, no adaptive rule. Mooncake (FAST'25) prices load-or-recompute from estimates fitted offline, over DRAM, not from the drive at "
-             "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Yet the right answer is not fixed in time: "
+             "the hit; MTDS classifies hits from nominal bandwidth. None reads the drive's state at the hit. Yet which of the two is faster is not fixed in time: "
              "an SSD's read rate drops when another job writes to it or when many loads queue on it, and the GPU's recompute price rises with the batch "
              "it is serving, each within minutes. A policy chosen for a quiet drive keeps loading after loads have become slower than recomputing; one "
              "chosen for a busy drive keeps recomputing after the drive is quiet again. Today's systems set the policy once, per model or per "
@@ -2600,12 +2600,12 @@ PROBLEMS = (("The answer is fixed in advance, but the state it depends on moves"
 
 def fig_40(out):
     s = Svg("Slide §40: the problem -- a hit in a lower tier can be loaded or recomputed and which is faster moves with the drive and the "
-            "batch; today's systems fix the answer (LMCache as shipped loads every hit with one static knob; Mooncake prices from offline "
+            "batch; today's systems decide it once (LMCache as shipped loads every hit with one static knob; Mooncake prices from offline "
             "estimates over DRAM; MTDS from nominal bandwidth), cannot follow a drive whose state changes (a second writer flips the better "
             "policy), and leave the wait before admission unused or cut short by a fixed timer (SGLang HiCache); what is missing: one rule that "
             "reads the drive and the batch at the hit, in-run, follows them, and uses the wait only where it pays")
-    shead(s, 40, "The problem: load or recompute a cached hit? Today's systems fix the answer",
-          "When is it faster to recompute a cached prefix than to load it? Should one be loaded while its request waits? Today's systems fix both answers.")
+    shead(s, 40, "The problem: load or recompute a cached hit? Today's systems decide it once",
+          "When is it faster to recompute a cached prefix than to load it? Should one be loaded while its request waits? Today's systems decide both once.")
     for k, (name, text, c) in enumerate(PROBLEMS):
         x0 = 40 + k * 608                                                              # 10-23 (the user): two problems, one per question
         card(s, x0, 112, 592, 356, c, tint=0.06)
@@ -2617,7 +2617,7 @@ def fig_40(out):
                                    "model name, follows the drive when it changes, and uses the wait before admission only where the measured state says it pays. "
                                    "Slide §35 names the two parts; slide §33 shows where and when the rule decides; slide §12 the model."), 12, 1160),
          size=12, lh=18, right=1222)
-    takeaway(s, "Today's systems fix the answer; the answer depends on a state that moves. The next slide is the rule that reads it.")
+    takeaway(s, "Today's systems decide load or recompute once; which is faster moves with the drive and the batch. The next slide: the rule that reads both.")
     write(s, out)
 
 

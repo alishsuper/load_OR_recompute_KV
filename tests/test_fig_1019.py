@@ -736,7 +736,7 @@ class Deck(unittest.TestCase):
         for name, _t, _c in f.PROBLEMS:
             self.assertIn(name, flat, name)
         for sv in ("should be adaptive", "256K tokens", "no adaptive rule", "Mooncake", "MTDS", "None reads the drive's state at the hit", "LMCache and Mooncake leave it unused",
-                   "the right answer is not fixed in time", "never re-read the drive while they run",
+                   "which of the two is faster is not fixed in time", "never re-read the drive while they run", "Today's systems decide it once",
                    "best_effort", "PEEK and SAE-Cache", "WHAT IS MISSING", "Slide 2 names the two parts", "slide 3 shows where and when", "slide 4 the model"):
             self.assertIn(sv, flat, sv)
         for banned in ("beats Mooncake", "first to consider GPU load", "beats PCR", "ships no rule"):
