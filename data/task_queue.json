@@ -4661,7 +4661,7 @@
       "work_hours": "3.0",
       "status": "running since 10:57: four cells, every fix on",
       "start": "Tue 10-27 10:57",
-      "eta_end": "Wed 10-28 06:00",
+      "eta_end": "Wed 10-28 07:30",
       "order": 2
     },
     {
@@ -4680,9 +4680,29 @@
       "machine_hours": "6.0",
       "work_hours": "1.5",
       "status": "queued: registered; launcher armed, after T201",
-      "start": "Wed 10-28 06:30",
-      "eta_end": "Wed 10-28 13:00",
+      "start": "Wed 10-28 08:00",
+      "eta_end": "Wed 10-28 14:30",
       "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T203",
+      "title": "THE ONE-CHUNK PROBE EVERY 5 S (RLKV_SCHED_PROBE_S=5), LLAMA-3 WITH ANOTHER JOB ON THE SSD (T195's design)",
+      "why": "Slide 14's open bar: the quiet half 0.45 s behind always-load (T195); T200's cap did not close it (+554 / +606 ms) and named the probe's 15 s spacing next. The user, 10-27: \"yes, register it after T202\".",
+      "notes": "REGISTERED 10-27 (docs/notes/t203_probe_5s_2026-10-27.md); after T202; no serving-path change; sessions r6 / s6.",
+      "passes_if": "T195's: (1) quiet half the rule - always-load <= +300 ms; (2) writer on <= +300; (3) d < -300 -- both sessions",
+      "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
+      "runner": "scripts/gated_t203_launch.sh (after T202; answer check; gate) -> scripts/t203_probe_5s.sh llama3 r6|s6; read: tools/t203_analysis.py lm_r6 lm_s6",
+      "machine_hours": "5.5",
+      "work_hours": "1.0",
+      "status": "queued: registered; launcher armed, after T202",
+      "start": "Wed 10-28 15:00",
+      "eta_end": "Wed 10-28 21:00",
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
