@@ -260,6 +260,14 @@ class T194CpuPartBeyondTheGpuPrefix(NoDiskLoadYetIsNotABrokenReadPath):
         self.assertEqual(v, "PASS", "\n".join(out))
         self.assertTrue(self.has(out, "PASS", "25 of 25 decision lines carry hCb / hSb; 20 of 20 with a GPU-covered chunk moved"), out)
 
+    def test_with_t195s_fixed_cost_on_the_line_too(self):
+        """10-27 (T201, every fix on): the line carries t0S_ms between hSb and admit_ms; the check must still read the adjusted counts."""
+        lines = [self.dec(i, 512, 2, 18, (0, 18)).replace(" admit_ms=", " t0S_ms=57 admit_ms=") for i in range(20)]
+        lines += [self.dec(20 + i, 0, 2, 18, (2, 18)).replace(" admit_ms=", " t0S_ms=0 admit_ms=") for i in range(5)]
+        v, out = self.run_it(lines)
+        self.assertEqual(v, "PASS", "\n".join(out))
+        self.assertTrue(self.has(out, "PASS", "25 of 25 decision lines carry hCb / hSb; 20 of 20 with a GPU-covered chunk moved"), out)
+
     def test_unmoved_counts_fail(self):
         v, out = self.run_it([self.dec(i, 512, 2, 18, (2, 18)) for i in range(25)])
         self.assertEqual(v, "FAIL"); self.assertTrue(self.has(out, "FAIL", "0 of 25 with a GPU-covered chunk moved"), out)

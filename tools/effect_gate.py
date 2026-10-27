@@ -428,7 +428,9 @@ def _judge(arm, text, n, lmcache=False):
                 # T194: the CPU part counted beyond the GPU's prefix. Every decision line must carry the adjusted counts, and every
                 # line whose GPU prefix covers a whole chunk of a counted hit must show them moved; otherwise the arm prices the cuts as
                 # every arm before T194 did and reports itself as the fix.
-                dl = re.findall(r"RLKV-DEC req=\S+ L=\d+ gpu=(\d+) hits=\d+ hC=(\d+) hS=(\d+) .*?(?: hCb=(\d+) hSb=(\d+))? admit_ms=", text)
+                # 10-27 (T201): with T195's fix on too, " t0S_ms=N" sits between hSb and admit_ms -- the pattern allows it (T201's c6qz was
+                # stopped at 300 requests by this check reading 0 of 243 lines while 13 CPU chunks had moved)
+                dl = re.findall(r"RLKV-DEC req=\S+ L=\d+ gpu=(\d+) hits=\d+ hC=(\d+) hS=(\d+) .*?(?: hCb=(\d+) hSb=(\d+))?(?: t0S_ms=\d+)? admit_ms=", text)
                 carry = [d for d in dl if d[3] != ""]
                 should = [d for d in carry if int(d[0]) // 256 > 0 and (int(d[1]) + int(d[2])) > 0]
                 moved = [d for d in should if (int(d[3]), int(d[4])) != (int(d[1]), int(d[2]))]

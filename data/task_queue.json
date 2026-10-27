@@ -4593,15 +4593,15 @@
       "id": "T198",
       "title": "THE PRELOAD UNDER THE MOONCAKE CONVERSATION TRACE: THE RULE ALONE, + THE PLAIN PRELOAD, + THE GATED TIMING CHOICE, LLAMA-3 (T190's replay)",
       "why": "Part 2's preload results ran on our synthetic workload; this is the trace's own arrivals (a mean queue wait of 1.2 s on Llama-3, a third of the busy load's). The user, 10-26: \"All three\".",
-      "notes": "REGISTERED 10-26 (docs/notes/t198_trace_preload_2026-10-26.md); after T197; no serving-path change; sessions k4 / m4; the arm letter t (T190's runner took l for Llama-3); bar 2 expected INCONCLUSIVE or REFUTES (a short wait).",
+      "notes": "REGISTERED 10-26 (docs/notes/t198_trace_preload_2026-10-26.md); after T197; no serving-path change; sessions k4 / m4; the arm letter t (T190's runner took l for Llama-3); bar 2 expected INCONCLUSIVE or REFUTES (a short wait). BANKED 10-26 23:01 (results/notes/t198_result_2026-10-26.md): Llama-3 under the Mooncake trace, k4 / m4: (1) the gated choice - the rule alone -1 / -27 ms: CONFIRMS; (2) the plain preload - the rule alone -56 / -50 ms against -300: REFUTES, as the registration expected (the wait under the trace is 1.2 s). Slide 18's fifth row (2.40 / 2.35 / 2.39 s).",
       "passes_if": "(1) o - z <= +300 ms in both sessions; (2) p - z < -300 ms in both",
       "fails_if": "(1) REFUTES if > +300 in both; (2) REFUTES if >= -300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t198_launch.sh (after T197; answer check; gate) -> scripts/t198_trace_preload.sh llama3 k4|m4; read: tools/t198_analysis.py lm_k4 lm_m4",
       "machine_hours": "5.0",
       "work_hours": "2.0",
-      "status": "running since 18:14: llama3 k4 / m4, the trace",
+      "status": "done 23:01: (1) CONFIRMS, (2) REFUTES as expected",
       "start": "Mon 10-26 18:14",
-      "eta_end": "Tue 10-27 00:15",
+      "eta_end": "Mon 10-26 23:01",
       "order": 2
     },
     {
@@ -4613,16 +4613,16 @@
       "id": "T199",
       "title": "THE GATED TIMING CHOICE WITH THE PLAIN PRELOAD'S CPU ROOM (RLKV_PREFETCH_PIN_FRAC=0.5), LLAMA-3 AT UP TO 32 OFFERED",
       "why": "T196: the gated choice took 1.58 of the plain preload's 2.56 s at up to 32; its env pins a quarter of the CPU tier (125-128 found no room). The user, 10-26: \"Add all three\".",
-      "notes": "REGISTERED 10-26 (docs/notes/t199_pin_half_2026-10-26.md); after T198; no serving-path change; sessions q5 / r5.",
+      "notes": "REGISTERED 10-26 (docs/notes/t199_pin_half_2026-10-26.md); after T198; no serving-path change; sessions q5 / r5. BANKED 10-26 23:01 (results/notes/t198_result_2026-10-26.md): Llama-3 under the Mooncake trace, k4 / m4: (1) the gated choice - the rule alone -1 / -27 ms: CONFIRMS; (2) the plain preload - the rule alone -56 / -50 ms against -300: REFUTES, as the registration expected (the wait under the trace is 1.2 s). Slide 18's fifth row (2.40 / 2.35 / 2.39 s).",
       "passes_if": "(1) w - z < -300 ms in both sessions; (2) w - p <= +300 ms in both",
       "fails_if": "(1) REFUTES if >= -300 in both; (2) REFUTES if > +300 in both; else INCONCLUSIVE",
       "runner": "scripts/gated_t199_launch.sh (after T198; answer check; gate) -> scripts/t199_pin_half.sh llama3 q5|r5; read: tools/t199_analysis.py lm_q5 lm_r5",
       "machine_hours": "4.0",
       "work_hours": "1.5",
-      "status": "queued: registered; launcher armed, after T198",
-      "start": "Tue 10-27 01:15",
-      "eta_end": "Tue 10-27 05:15",
-      "order": 3
+      "status": "done 03:29: CONFIRMS both; 3.07 of the preload's 3.16 s",
+      "start": "Mon 10-26 23:50",
+      "eta_end": "Tue 10-27 03:29",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4633,16 +4633,16 @@
       "id": "T200",
       "title": "THE READ'S FIXED COST CAPPED AT 0.1 S (RLKV_SCHED_READ_T0_MAX=0.1), LLAMA-3 WITH ANOTHER JOB ON THE SSD (T195's design)",
       "why": "T195 cut the quiet-half lag to 0.45 s (bar 1 REFUTES); its held fixed cost drifted to 106-150 ms against the 59-63 ms the quiet loads fit. The user, 10-26: \"Add all three\".",
-      "notes": "REGISTERED 10-26 (docs/notes/t200_t0_cap_2026-10-26.md); after T199; no serving-path change; sessions s5 / u5; T201 carries the cap only on its bar 1 CONFIRMED.",
+      "notes": "REGISTERED 10-26 (docs/notes/t200_t0_cap_2026-10-26.md); after T199; no serving-path change; sessions s5 / u5; T201 carries the cap only on its bar 1 CONFIRMED. BANKED 10-27 09:57 (results/notes/t200_result_2026-10-27.md): Llama-3 + writer, s5 / u5: (1) quiet half the rule - always-load +554 / +606 ms: REFUTES (T195 +432 / +473; held t0 99 / 49 ms); (2) +65 / +154: CONFIRMS; (3) d -1,126 / -1,031 ms: CONFIRMS. Slide 14 keeps T195's (as registered); T201 runs without the cap.",
       "passes_if": "T195's: (1) quiet half the rule - always-load <= +300 ms; (2) writer on <= +300; (3) d < -300 -- both sessions",
       "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
       "runner": "scripts/gated_t200_launch.sh (after T199; answer check; gate) -> scripts/t200_t0_cap.sh llama3 s5|u5; read: tools/t200_analysis.py lm_s5 lm_u5",
       "machine_hours": "5.5",
       "work_hours": "1.0",
-      "status": "queued: registered; launcher armed, after T199",
-      "start": "Tue 10-27 05:45",
-      "eta_end": "Tue 10-27 11:15",
-      "order": 4
+      "status": "done 09:57: (1) REFUTES, (2) (3) CONFIRMS",
+      "start": "Tue 10-27 04:18",
+      "eta_end": "Tue 10-27 09:57",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4659,10 +4659,30 @@
       "runner": "scripts/gated_t201_launch.sh (after T200; T200's verdict; answer check; gate) -> scripts/t201_one_rule_<cell>.sh; read: tools/t201_analysis.py --all",
       "machine_hours": "19.0",
       "work_hours": "3.0",
-      "status": "queued: registered; launcher armed, after T200",
-      "start": "Tue 10-27 11:45",
-      "eta_end": "Wed 10-28 07:00",
-      "order": 5
+      "status": "running since 10:57: four cells, every fix on",
+      "start": "Tue 10-27 10:57",
+      "eta_end": "Wed 10-28 06:00",
+      "order": 2
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T202",
+      "title": "THE OUTCOME GATE THAT FORGETS FASTER (RLKV_PREFETCH_OUTCOME_N 20 -> 8): LLAMA-3 WITH ANOTHER JOB ON THE SSD, LLAMA-2 AT THE BUSY LOAD",
+      "why": "T197: the gated choice took the quiet-drive gain in one run of two (-998 / -83 ms): the gate's window of 20 held the writer phase's misses into the quiet phase. The user, 10-26: \"ok\" to a shorter history.",
+      "notes": "REGISTERED 10-26 (docs/notes/t202_fast_gate_2026-10-26.md); after T201; no serving-path change; shared3 j6 / k6, busyl m6 / n6.",
+      "passes_if": "(1) shared3 writer on g - z <= +300; (2) shared3 quiet g - z < -300; (3) busyl g - z <= +300 -- both sessions each",
+      "fails_if": "overall REFUTES if (2) or (3) REFUTES; each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
+      "runner": "scripts/gated_t202_launch.sh (after T201; answer check; gate) -> scripts/t202_fast_gate_<cell>.sh; read: tools/t202_analysis.py --all",
+      "machine_hours": "6.0",
+      "work_hours": "1.5",
+      "status": "queued: registered; launcher armed, after T201",
+      "start": "Wed 10-28 06:30",
+      "eta_end": "Wed 10-28 13:00",
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
