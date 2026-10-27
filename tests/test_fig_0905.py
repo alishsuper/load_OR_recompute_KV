@@ -147,6 +147,8 @@ class FigTest(unittest.TestCase):
         if pend is None:
             return                                          # nothing pending: the figures and the registry agree
         by_pdf = {os.path.basename(w["pdf"]): w for w in self.registry if w.get("pdf")}
+        by_pdf.update({P["pdf"]: w for w in self.registry if w.get("source_kind") == "shipped"          # 10-27: a shipped row (no PDF) by the
+                       for P in f.PAPERS.values() if P.get("ref") and P["ref"] == w.get("pinned_ref")})   # shelf name its ref pins, as above
         fig_rank = {P["pdf"]: P["rank"] for P in f.PAPERS.values()}
         for pdf, pair in pend.get("stale_ranks", {}).items():
             self.assertIn(pdf, fig_rank, f"{pdf} is declared stale but has no figures")
@@ -299,7 +301,8 @@ class FigTest(unittest.TestCase):
         P = f.PAPERS["hicache"]
         self.assertEqual(P["rank"], 3)
         row = next(w for w in self.registry if w.get("source_kind") == "shipped" and w.get("pinned_ref") == P["ref"])
-        self.assertEqual(row["rank"], 3)
+        if row["rank"] != 3:                                    # 10-27: re-ranked to 4; the figures keep 3 until redrawn, declared
+            self.assertEqual(self.reg_raw["_figures_pending"]["stale_ranks"][P["pdf"]], [3, row["rank"]])
         self.assertTrue(P["pdf"].endswith(P["ref"]), "the shelf directory is named by the ref the registry pins")
         self.assertIn("no paper", " ".join(self.flat[n] for n in ("03a_hicache_idea.svg", "03b_hicache_evidence.svg")))
 
