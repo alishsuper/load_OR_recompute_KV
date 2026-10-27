@@ -342,7 +342,7 @@ class Deck(unittest.TestCase):
         flat = self.flat[f.SLIDES[12][0]]
         for sv in ("in line before admission: W_q", "both paths pay it; it cancels in the choice", "decision 1, at arrival: start the read?",
                    "T_SSD seen(cut) = max(0, T_SSD(cut) \u2212 W_q)", "W_q = 0 at light load", "T_GPU = (HBM read + attention) \u00b7 n_GPU",
-                   "W_q: the wait in line before admission", "the tier's state on the load path; the model lets the wait hide a load, measured on slide"):
+                   "W_q: the wait in line before admission", "the tier's state on the load path; a load can run during the wait, measured on slide"):
             self.assertIn(sv, flat, sv)
         for a_ in f.MODEL_ASSUMPTIONS:
             self.assertIn(f._resolve(a_), flat)                                   # 10-21: the third assumption names slide 10
@@ -700,7 +700,7 @@ class Deck(unittest.TestCase):
                    "**VERDICT (2 the wait hides a load under the trace's arrivals: p - z < -300 ms in both): REFUTES**",
                    "o - z **-0.00** / **-0.03**", "p - z **-0.06** /\n**-0.05**", "the wait **1.2** s", "refused **52** / **34** of **133** / **134**"):
             self.assertIn(sv, n198, sv)
-        for sv in ("the Mooncake trace", "(2) REFUTES, as expected: the wait is 1.2 s", "a short wait leaves little to hide"):
+        for sv in ("the Mooncake trace", "(2) REFUTES, as expected: the wait is 1.2 s", "a short wait leaves little time to load in"):
             self.assertIn(sv, flat, sv)
         self.assertEqual(f.WAIT_USED_ROWS[3][1:7], ("another job on the SSD", "6.59", "5.74", "--", "6.30", "--"))
         n197 = _source_text(f.T197R)
@@ -736,7 +736,7 @@ class Deck(unittest.TestCase):
         for name, _t, _c in f.PROBLEMS:
             self.assertIn(name, flat, name)
         for sv in ("should be adaptive", "256K tokens", "no adaptive rule", "Mooncake", "MTDS", "None reads the drive's state at the hit", "LMCache and Mooncake leave it unused",
-                   "the right answer is not fixed in time", "never re-read the drive while they run",
+                   "which of the two is faster is not fixed in time", "never re-read the drive while they run", "Today's systems decide it once",
                    "best_effort", "PEEK and SAE-Cache", "WHAT IS MISSING", "Slide 2 names the two parts", "slide 3 shows where and when", "slide 4 the model"):
             self.assertIn(sv, flat, sv)
         for banned in ("beats Mooncake", "first to consider GPU load", "beats PCR", "ships no rule"):
@@ -745,7 +745,9 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T200", "T201", "T202"])                           # 10-27 03:29: T199 banked (slide 19)
+        self.assertEqual(tasks, ["T201", "T202"])                                   # 10-27 09:57: T200 banked (slide 14 keeps T195's, as registered)
+        self.assertIn("(1) REFUTES (+554 / +606 ms", _source_text(f.T195R)); self.assertIn("**VERDICT (1 the rule follows the drive back", _source_text(f.T200R))
+        # was ["T200", "T201", "T202"]                                              # 10-27 03:29: T199 banked (slide 19)
         # was ["T199", "T200", "T201", "T202"]                                      # 10-26 23:50: T202 registered (the user: "ok"), slide 18
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T202"][2], f.POS[39])
         # was ["T199", "T200", "T201"]                                              # 10-26 23:01: T198 banked (slide 18)
