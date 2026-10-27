@@ -4633,15 +4633,15 @@
       "id": "T200",
       "title": "THE READ'S FIXED COST CAPPED AT 0.1 S (RLKV_SCHED_READ_T0_MAX=0.1), LLAMA-3 WITH ANOTHER JOB ON THE SSD (T195's design)",
       "why": "T195 cut the quiet-half lag to 0.45 s (bar 1 REFUTES); its held fixed cost drifted to 106-150 ms against the 59-63 ms the quiet loads fit. The user, 10-26: \"Add all three\".",
-      "notes": "REGISTERED 10-26 (docs/notes/t200_t0_cap_2026-10-26.md); after T199; no serving-path change; sessions s5 / u5; T201 carries the cap only on its bar 1 CONFIRMED.",
+      "notes": "REGISTERED 10-26 (docs/notes/t200_t0_cap_2026-10-26.md); after T199; no serving-path change; sessions s5 / u5; T201 carries the cap only on its bar 1 CONFIRMED. BANKED 10-27 09:57 (results/notes/t200_result_2026-10-27.md): Llama-3 + writer, s5 / u5: (1) quiet half the rule - always-load +554 / +606 ms: REFUTES (T195 +432 / +473; held t0 99 / 49 ms); (2) +65 / +154: CONFIRMS; (3) d -1,126 / -1,031 ms: CONFIRMS. Slide 14 keeps T195's (as registered); T201 runs without the cap.",
       "passes_if": "T195's: (1) quiet half the rule - always-load <= +300 ms; (2) writer on <= +300; (3) d < -300 -- both sessions",
       "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
       "runner": "scripts/gated_t200_launch.sh (after T199; answer check; gate) -> scripts/t200_t0_cap.sh llama3 s5|u5; read: tools/t200_analysis.py lm_s5 lm_u5",
       "machine_hours": "5.5",
       "work_hours": "1.0",
-      "status": "running since 04:18: llama3 s5 / u5, the t0 cap",
+      "status": "done 09:57: (1) REFUTES, (2) (3) CONFIRMS",
       "start": "Tue 10-27 04:18",
-      "eta_end": "Tue 10-27 08:30",
+      "eta_end": "Tue 10-27 09:57",
       "order": 2
     },
     {
@@ -4659,10 +4659,10 @@
       "runner": "scripts/gated_t201_launch.sh (after T200; T200's verdict; answer check; gate) -> scripts/t201_one_rule_<cell>.sh; read: tools/t201_analysis.py --all",
       "machine_hours": "19.0",
       "work_hours": "3.0",
-      "status": "queued: registered; launcher armed, after T200",
-      "start": "Tue 10-27 09:00",
-      "eta_end": "Wed 10-28 05:00",
-      "order": 3
+      "status": "running since 10:57: four cells, every fix on",
+      "start": "Tue 10-27 10:57",
+      "eta_end": "Wed 10-28 06:00",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4680,9 +4680,9 @@
       "machine_hours": "6.0",
       "work_hours": "1.5",
       "status": "queued: registered; launcher armed, after T201",
-      "start": "Wed 10-28 05:30",
-      "eta_end": "Wed 10-28 11:30",
-      "order": 4
+      "start": "Wed 10-28 06:30",
+      "eta_end": "Wed 10-28 13:00",
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
