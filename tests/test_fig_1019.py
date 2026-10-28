@@ -746,13 +746,16 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T204"])                                           # 10-28 23:00: T203 banked (slide 14 keeps T195's, as registered)
+        self.assertEqual(tasks, [])                                                 # 10-29 06:32: T204 banked, CONFIRMS both (slide 12's footnote); nothing queued
+        self.assertIn("without the probe settings (built for a shared drive) 0.14 s, within it", self.flat[f.SLIDES[25][0]])
+        self.assertIn("**+222** [+154 +290]", _source_text(f.T204R)); self.assertIn("none: every registered run has banked", self.flat[f.SLIDES[29][0]])
+        # was ["T204"]                                                              # 10-28 23:00: T203 banked (slide 14 keeps T195's, as registered)
         self.assertIn("(2)\nREFUTES (+736 / +714 ms", _source_text(f.T195R)); self.assertIn("**VERDICT (2 no cost while the job writes", _source_text(f.T203R))
         # was ["T203", "T204"]                                                      # 10-28 16:26: T202 banked, CONFIRMS (slide 18)
         # was ["T202", "T203", "T204"]                                              # 10-28 08:49: T201 banked, REFUTES (slide 12's footnote)
         self.assertIn("0.38 s behind never-load, past its bar", self.flat[f.SLIDES[25][0]]); self.assertIn("**+375** [+289 +460]", _source_text(f.T201R))
         # was ["T201", "T202", "T203", "T204"]                                      # 10-28 08:35: T204 registered (the user: "yes, register it after T203"), slide 12
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T204"][2], f.POS[25])
+        # (T204 at POS[25], slide 12, until it banked 10-29 06:32)
         # was ["T201", "T202", "T203"]                                              # 10-27 16:40: T203 registered (the user: "yes, register it after T202"), slide 14
         # (T203 at POS[27], slide 14, until it banked 10-28 23:00)
         # was ["T201", "T202"]                                                      # 10-27 09:57: T200 banked (slide 14 keeps T195's, as registered)
