@@ -709,14 +709,14 @@ class Deck(unittest.TestCase):
                    "**VERDICT (2 ... and preloads on the quiet drive: quiet o - z < -300 ms in both): INCONCLUSIVE**",
                    "writer on o - z **-0.01** / **-0.05**", "quiet o - z **-1.00** / **-0.08**", "p - z writer on **+0.03** / **-0.13** quiet **-1.88** / **-1.40**"):
             self.assertIn(sv, n197, sv)
-        for sv in ("another job on the SSD", "(1) CONFIRMS", "(2) INCONCLUSIVE: its gate re-opens late", "-1.88/-1.40 s quiet", "the quiet-drive gain held in one run of two"):
+        for sv in ("another job on the SSD", "(1) CONFIRMS", "(2) INCONCLUSIVE; window 8: -0.90/-0.68 s, CONFIRMS", "-1.88/-1.40 s quiet", "it takes the quiet-drive gain in both runs"):
             self.assertIn(sv, flat, sv)
         self.assertEqual(f.WAIT_USED_ROWS[0][2:7], ("7.64", "8.44", "8.21", "8.99 / 7.84", "0.88 / 0.34"))     # 10-25 14:03: T193's gated mean beside T187's
         n193 = _source_text(f.T193R)
         for sv in ("7658 8023 -> **7841** ms = **7.84** s", "-51 / +302 -> **+126** ms = **+0.13** s", "**VERDICT (1 the gated choice never hurts: o - z <= +300 ms in both): INCONCLUSIVE**",
                    "**VERDICT (2 a started preload finishes: done at admission >= 0.80 in both): CONFIRMS**", "73 of 90 = **0.81**", "84 of 104 = **0.81**"):
             self.assertIn(sv, n193, sv)
-        self.assertIn(f.WAIT_USED_ROWS[0][9], flat); self.assertIn("cuts the loss to 0.13 s", flat)     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
+        self.assertIn(f.WAIT_USED_ROWS[0][9], flat); self.assertIn("on Llama-2 the gated choice ties the rule alone", flat); self.assertIn("**VERDICT (3 the protection kept", _source_text(f.T202R))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
         self.assertEqual(f.WAIT_USED_ROWS[1][2:7], ("3.73", "3.69", "3.70", "--", "1.00 / --"))         # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected); T187 not run
         self.assertEqual(f.WAIT_USED_ROWS[2][2:7], ("4.68", "4.07", "4.06", "4.05", "1.00 / 0.99"))     # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves; 10-24: T187's
         for sv in ("**8.99** s", "**4.05** s", "**+1.38**", "**0.37**", "**0.97**", "**0.34**", "**0.99**"):                 # 10-24 13:19: T187's note
@@ -746,7 +746,8 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T202", "T203", "T204"])                           # 10-28 08:49: T201 banked, REFUTES (slide 12's footnote)
+        self.assertEqual(tasks, ["T203", "T204"])                                   # 10-28 16:26: T202 banked, CONFIRMS (slide 18)
+        # was ["T202", "T203", "T204"]                                              # 10-28 08:49: T201 banked, REFUTES (slide 12's footnote)
         self.assertIn("0.38 s behind never-load, past its bar", self.flat[f.SLIDES[25][0]]); self.assertIn("**+375** [+289 +460]", _source_text(f.T201R))
         # was ["T201", "T202", "T203", "T204"]                                      # 10-28 08:35: T204 registered (the user: "yes, register it after T203"), slide 12
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T204"][2], f.POS[25])
@@ -756,7 +757,7 @@ class Deck(unittest.TestCase):
         self.assertIn("(1) REFUTES (+554 / +606 ms", _source_text(f.T195R)); self.assertIn("**VERDICT (1 the rule follows the drive back", _source_text(f.T200R))
         # was ["T200", "T201", "T202"]                                              # 10-27 03:29: T199 banked (slide 19)
         # was ["T199", "T200", "T201", "T202"]                                      # 10-26 23:50: T202 registered (the user: "ok"), slide 18
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T202"][2], f.POS[39])
+        self.assertNotIn("T202", tasks)                                                      # banked 10-28 16:26 (slide 18)
         # was ["T199", "T200", "T201"]                                              # 10-26 23:01: T198 banked (slide 18)
         # was ["T198", "T199", "T200", "T201"]                                      # 10-26 17:15: T197 banked (slide 18)
         # was ["T197", "T198", "T199", "T200", "T201"]                              # 10-26 14:00: T199-T201 registered (the user: "Add all three")
