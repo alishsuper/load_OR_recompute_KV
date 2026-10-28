@@ -4673,15 +4673,15 @@
       "id": "T202",
       "title": "THE OUTCOME GATE THAT FORGETS FASTER (RLKV_PREFETCH_OUTCOME_N 20 -> 8): LLAMA-3 WITH ANOTHER JOB ON THE SSD, LLAMA-2 AT THE BUSY LOAD",
       "why": "T197: the gated choice took the quiet-drive gain in one run of two (-998 / -83 ms): the gate's window of 20 held the writer phase's misses into the quiet phase. The user, 10-26: \"ok\" to a shorter history.",
-      "notes": "REGISTERED 10-26 (docs/notes/t202_fast_gate_2026-10-26.md); after T201; no serving-path change; shared3 j6 / k6, busyl m6 / n6.",
+      "notes": "REGISTERED 10-26 (docs/notes/t202_fast_gate_2026-10-26.md); after T201; no serving-path change; shared3 j6 / k6, busyl m6 / n6. BANKED 10-28 16:26 (results/notes/t202_result_2026-10-28.md): CONFIRMS all three -- Llama-3 + writer, writer on -196 / -133 ms, quiet -904 / -678 ms (T197 -998 / -83); Llama-2 busy -7 / -115 ms (T193 -51 / +302). Slide 18.",
       "passes_if": "(1) shared3 writer on g - z <= +300; (2) shared3 quiet g - z < -300; (3) busyl g - z <= +300 -- both sessions each",
       "fails_if": "overall REFUTES if (2) or (3) REFUTES; each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
       "runner": "scripts/gated_t202_launch.sh (after T201; answer check; gate) -> scripts/t202_fast_gate_<cell>.sh; read: tools/t202_analysis.py --all",
       "machine_hours": "6.0",
       "work_hours": "1.5",
-      "status": "running since 09:49: shared3 j6 / k6, busyl m6 / n6",
+      "status": "done 16:26: CONFIRMS all three (window 8)",
       "start": "Wed 10-28 09:49",
-      "eta_end": "Wed 10-28 16:00",
+      "eta_end": "Wed 10-28 16:26",
       "order": 2
     },
     {
@@ -4699,10 +4699,10 @@
       "runner": "scripts/gated_t203_launch.sh (after T202; answer check; gate) -> scripts/t203_probe_5s.sh llama3 r6|s6; read: tools/t203_analysis.py lm_r6 lm_s6",
       "machine_hours": "5.5",
       "work_hours": "1.0",
-      "status": "queued: registered; launcher armed, after T202",
-      "start": "Wed 10-28 16:30",
-      "eta_end": "Wed 10-28 22:30",
-      "order": 3
+      "status": "running since 17:17: llama3 r6 / s6, probe 5 s",
+      "start": "Wed 10-28 17:17",
+      "eta_end": "Wed 10-28 23:00",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4720,9 +4720,9 @@
       "machine_hours": "5.0",
       "work_hours": "1.0",
       "status": "queued: registered; launcher armed, after T203",
-      "start": "Wed 10-28 23:00",
-      "eta_end": "Thu 10-29 04:30",
-      "order": 4
+      "start": "Wed 10-28 23:30",
+      "eta_end": "Thu 10-29 05:00",
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
