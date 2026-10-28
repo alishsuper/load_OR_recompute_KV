@@ -4719,9 +4719,9 @@
       "runner": "scripts/gated_t204_launch.sh (after T203; gate) -> scripts/t204_no_probe.sh llama t6|u6; read: tools/t204_analysis.py lm_t6 lm_u6",
       "machine_hours": "5.0",
       "work_hours": "1.0",
-      "status": "running since 00:00: llama t6 / u6, no probe",
+      "status": "running since 00:00: t6 banked; u6 (reverse) on",
       "start": "Thu 10-29 00:00",
-      "eta_end": "Thu 10-29 05:45",
+      "eta_end": "Thu 10-29 06:40",
       "order": 2
     }
   ],
