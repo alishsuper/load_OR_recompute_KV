@@ -746,13 +746,15 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T203", "T204"])                                   # 10-28 16:26: T202 banked, CONFIRMS (slide 18)
+        self.assertEqual(tasks, ["T204"])                                           # 10-28 23:00: T203 banked (slide 14 keeps T195's, as registered)
+        self.assertIn("(2)\nREFUTES (+736 / +714 ms", _source_text(f.T195R)); self.assertIn("**VERDICT (2 no cost while the job writes", _source_text(f.T203R))
+        # was ["T203", "T204"]                                                      # 10-28 16:26: T202 banked, CONFIRMS (slide 18)
         # was ["T202", "T203", "T204"]                                              # 10-28 08:49: T201 banked, REFUTES (slide 12's footnote)
         self.assertIn("0.38 s behind never-load, past its bar", self.flat[f.SLIDES[25][0]]); self.assertIn("**+375** [+289 +460]", _source_text(f.T201R))
         # was ["T201", "T202", "T203", "T204"]                                      # 10-28 08:35: T204 registered (the user: "yes, register it after T203"), slide 12
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T204"][2], f.POS[25])
         # was ["T201", "T202", "T203"]                                              # 10-27 16:40: T203 registered (the user: "yes, register it after T202"), slide 14
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T203"][2], f.POS[27])
+        # (T203 at POS[27], slide 14, until it banked 10-28 23:00)
         # was ["T201", "T202"]                                                      # 10-27 09:57: T200 banked (slide 14 keeps T195's, as registered)
         self.assertIn("(1) REFUTES (+554 / +606 ms", _source_text(f.T195R)); self.assertIn("**VERDICT (1 the rule follows the drive back", _source_text(f.T200R))
         # was ["T200", "T201", "T202"]                                              # 10-27 03:29: T199 banked (slide 19)
@@ -783,7 +785,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T191", tasks); self.assertIn("priced from the held average, 0.86 s", self.flat[f.SLIDES[27][0]])   # 10-25: no task id
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
-        self.assertNotIn("Wed 10-21", flat); self.assertIn("Wed 10-28", flat)   # 10-24 17:05: everything left ends Sunday
+        self.assertNotIn("Wed 10-21", flat); self.assertIn("Thu 10-29", flat)   # 10-28 23:00: T203 banked, T204 alone ends Thursday (was "Wed 10-28")
 
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
