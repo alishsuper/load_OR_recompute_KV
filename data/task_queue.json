@@ -4693,13 +4693,13 @@
       "id": "T203",
       "title": "THE ONE-CHUNK PROBE EVERY 5 S (RLKV_SCHED_PROBE_S=5), LLAMA-3 WITH ANOTHER JOB ON THE SSD (T195's design)",
       "why": "Slide 14's open bar: the quiet half 0.45 s behind always-load (T195); T200's cap did not close it (+554 / +606 ms) and named the probe's 15 s spacing next. The user, 10-27: \"yes, register it after T202\".",
-      "notes": "REGISTERED 10-27 (docs/notes/t203_probe_5s_2026-10-27.md); after T202; no serving-path change; sessions r6 / s6.",
+      "notes": "REGISTERED 10-27 (docs/notes/t203_probe_5s_2026-10-27.md); after T202; no serving-path change; sessions r6 / s6. BANKED 10-28 23:00 (results/notes/t203_result_2026-10-28.md): (1) INCONCLUSIVE, quiet half +59 / +368 ms from always-load (T195 +432 / +473); (2) REFUTES, writer on +736 / +714 ms from never-load (T195 +81 / +112); (3) CONFIRMS -910 / -935 ms. Slide 14 keeps T195's, as registered; the 15 s spacing stays.",
       "passes_if": "T195's: (1) quiet half the rule - always-load <= +300 ms; (2) writer on <= +300; (3) d < -300 -- both sessions",
       "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
       "runner": "scripts/gated_t203_launch.sh (after T202; answer check; gate) -> scripts/t203_probe_5s.sh llama3 r6|s6; read: tools/t203_analysis.py lm_r6 lm_s6",
       "machine_hours": "5.5",
       "work_hours": "1.0",
-      "status": "running since 17:17: llama3 r6 / s6, probe 5 s",
+      "status": "done 23:00: (1) INCONCL. (2) REFUTES (3) CONFIRMS",
       "start": "Wed 10-28 17:17",
       "eta_end": "Wed 10-28 23:00",
       "order": 2
@@ -4719,10 +4719,10 @@
       "runner": "scripts/gated_t204_launch.sh (after T203; gate) -> scripts/t204_no_probe.sh llama t6|u6; read: tools/t204_analysis.py lm_t6 lm_u6",
       "machine_hours": "5.0",
       "work_hours": "1.0",
-      "status": "queued: registered; launcher armed, after T203",
-      "start": "Wed 10-28 23:30",
-      "eta_end": "Thu 10-29 05:00",
-      "order": 3
+      "status": "running since 00:00: llama t6 / u6, no probe",
+      "start": "Thu 10-29 00:00",
+      "eta_end": "Thu 10-29 05:45",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
