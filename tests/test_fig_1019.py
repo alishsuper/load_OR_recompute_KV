@@ -746,7 +746,11 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T201", "T202", "T203"])                           # 10-27 16:40: T203 registered (the user: "yes, register it after T202"), slide 14
+        self.assertEqual(tasks, ["T202", "T203", "T204"])                           # 10-28 08:49: T201 banked, REFUTES (slide 12's footnote)
+        self.assertIn("0.38 s behind never-load, past its bar", self.flat[f.SLIDES[25][0]]); self.assertIn("**+375** [+289 +460]", _source_text(f.T201R))
+        # was ["T201", "T202", "T203", "T204"]                                      # 10-28 08:35: T204 registered (the user: "yes, register it after T203"), slide 12
+        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T204"][2], f.POS[25])
+        # was ["T201", "T202", "T203"]                                              # 10-27 16:40: T203 registered (the user: "yes, register it after T202"), slide 14
         self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T203"][2], f.POS[27])
         # was ["T201", "T202"]                                                      # 10-27 09:57: T200 banked (slide 14 keeps T195's, as registered)
         self.assertIn("(1) REFUTES (+554 / +606 ms", _source_text(f.T195R)); self.assertIn("**VERDICT (1 the rule follows the drive back", _source_text(f.T200R))
@@ -756,7 +760,7 @@ class Deck(unittest.TestCase):
         # was ["T199", "T200", "T201"]                                              # 10-26 23:01: T198 banked (slide 18)
         # was ["T198", "T199", "T200", "T201"]                                      # 10-26 17:15: T197 banked (slide 18)
         # was ["T197", "T198", "T199", "T200", "T201"]                              # 10-26 14:00: T199-T201 registered (the user: "Add all three")
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T201"][2], f"{f.POS[25]}, {f.POS[27]}")
+        self.assertNotIn("T201", tasks)                                                      # banked 10-28 08:49 (slide 12's footnote)
         # was ["T196", "T197", "T198"]                                              # 10-26 04:45: T195 banked (slide 14)
         # was ["T195", "T196", "T197", "T198"]                                      # 10-26 00:56: T194 banked; T196-T198 registered (the user: "All three")
         # was ["T194", "T195"]                                                      # 10-25 14:03: T193 banked (slide 18); T194 / T195 registered
