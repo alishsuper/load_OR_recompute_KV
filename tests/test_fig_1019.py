@@ -52,24 +52,63 @@ class Deck(unittest.TestCase):
         f.F9.main(["fig_1009.py", cls.tmp9.name])                      # the 10-09 deck, for the reused figures' text
         cls.flat9 = {n[:-4]: _flat(os.path.join(cls.tmp9.name, "svg", n)) for n, _ in f.F9.FIGURES}
 
-    def test_the_results_banked_since_saturday_are_highlighted(self):
-        """10-25 11:40 (the user, before a couple of days away): "all the experiments results that completed yesterday and from today,
-        please highlight with different color" -- slides 12, 13, 14 and 18 carry the highlighter band under each new result and the
-        legend; no other slide carries either; the band's colour is used nowhere else."""
-        self.assertTrue(f.HIGHLIGHT_NEW)
+    def test_every_change_since_saturday_is_highlighted(self):
+        """10-25 11:40 (the user): "all the experiments results that completed yesterday and from today, please highlight with different
+        color"; 10-28 (the user, the read-through): "if you change anything from Saturday, please highlight yellow (wording or numbers or
+        figures)". Every text a slide did not carry at 876efae (data/deck_baseline_1024.json) sits on the band -- all of a new slide's --
+        every banded slide carries the legend, a slide with no change carries neither, and the banked rows keep their row bands."""
+        self.assertTrue(f.HIGHLIGHT_NEW); self.assertGreater(len(f.SINCE_SAT), 40)
         band = f'fill="{f.NEW_FILL}"'
-        want = {25: 3, 2: 2, 27: 8, 39: 6, 47: 3}                # 10-27 03:29: slide 19 -- T199's row                # 10-26 23:01: slide 18 -- T197's and T198's rows                # 10-26: slide 19 -- T196's two rows                       # 10-26: slide 14 -- T192's and T195's blocks and verdict lines                       # 10-25 14:03: slide 18 -- the Llama-2 cell + two lines, Llama-3's cell + line                       # bands: T189 + both T190 rows; T188's two cells; T192's block + verdict; T187's cells + lines
+        rows = {25: 3, 2: 2, 27: 8, 39: 6, 47: 3}                # the banked rows' bands (10-25 to 10-28), at least
+        banded, plain = [], []
         for n, stem in ((k, f.SLIDES[k][0]) for k in f.SLIDES):
             svg = open(self.path[stem]).read()
+            base = f.SINCE_SAT.get(f._stem(self.path[stem]))
+            texts = [m.group(6) for m in map(f._TEXT_PART.match, svg.split("\n")) if m]
+            texts = [t for t in texts if t != f.NEW_LEGEND and not t.startswith(f.MEETING)]
+            changed = texts if base is None else [t for t in texts if t not in set(base)]
             legend = f.NEW_LEGEND in self.flat[stem]
-            if n in want:
-                self.assertTrue(legend, stem)
-                self.assertGreaterEqual(svg.count(band) - 1, want[n], stem)          # minus the legend's swatch
+            if changed or n in rows:
+                banded.append(n)
+                self.assertTrue(legend, stem); self.assertGreaterEqual(svg.count(band) - 1, max(len(changed), rows.get(n, 0)), stem)
             else:
+                plain.append(n)
                 self.assertFalse(legend, stem); self.assertNotIn(band, svg, stem)
+        self.assertIn(26, banded); self.assertIn(47, banded); self.assertIn(29, banded)          # slide 17 reworded, slide 19 new, the closing slide
+        self.assertIn(6, plain); self.assertIn(31, plain)                                       # the appendix's untouched slides and slide 11 carry none
         self.assertEqual(set(f.NEW_TASKS) & {r[-1] for r in f.RULE_ROWS}, {"T189", "T190", "T194"})
-        self.assertIn("T193", f.NEW_TASKS)                                            # 10-25 14:03: banked
-        self.assertIn("T194", f.NEW_TASKS); self.assertIn("T195", f.NEW_TASKS)          # 10-25 21:55 / 10-26 04:45: banked
+        self.assertIn("T204", f.NEW_TASKS)                                                      # 10-29 06:32: banked (slide 12's footnote)
+
+    def test_the_band_marks_only_what_saturday_lacked(self):
+        """mark_changes on a drawing of its own: a line Saturday carried stays plain, a new one is banded, and on a slide Saturday did not
+        have every line is."""
+        from fig_1on1 import Svg
+        old = f.SINCE_SAT
+        try:
+            f.SINCE_SAT = {"x_slide": ["Title", "same line"]}
+            s = Svg("t"); s.text(40, 50, "Title", 30, weight="bold"); s.text(40, 80, "same line", 12); s.text(40, 100, "a new line", 12)
+            self.assertEqual(f.mark_changes(s, "/tmp/07_x_slide.svg"), 1)
+            body = "\n".join(s.parts)
+            self.assertLess(body.index(f'fill="{f.NEW_FILL}"'), body.index(">a new line<"))        # the band is drawn under the text
+            self.assertIn(f.NEW_LEGEND, body)                                                      # and the legend added
+            s = Svg("t"); s.text(40, 50, "Another title", 30, weight="bold"); s.text(40, 80, "same line", 12)
+            self.assertEqual(f.mark_changes(s, "/tmp/A09_y_slide.svg"), 2)                          # a new slide: every line
+        finally:
+            f.SINCE_SAT = old
+        self.assertEqual(f._stem("/x/17_the_window_measured.svg"), "the_window_measured"); self.assertEqual(f._stem("A01_prefetch.svg"), "prefetch")
+        self.assertAlmostEqual(f._width("count, no adaptive rule (its code gained an empty slot for one on 10-14, a release candidate", 11) / 1.07, 446.4, delta=1)
+
+    def test_the_read_through_no_task_ids_on_the_main_slides_and_no_hide_or_window(self):
+        """10-29 (the read-through, after T204 banked -- nothing runs): the main slides carry no task id (10-22, the user; the running
+        tasks' exception has lapsed), and no slide says the wait "hides" a load or names a "window" (10-23 / 10-27, the user: "done during
+        the wait"); the model's "hidden size" is the one use left."""
+        import re as _re
+        for n in f.MAIN:
+            self.assertIsNone(_re.search(r"\bT\d{3}\b", self.flat[f.SLIDES[n][0]]), f.SLIDES[n][0])
+        for n, (stem, _) in f.SLIDES.items():
+            self.assertIsNone(_re.search(r"\b(hide|hides|hid|hiding|window)\b|\bhidden\b(?! size)", self.flat[stem], _re.I), stem)
+        self.assertIn("(slide 19)", self.flat[f.SLIDES[35][0]].replace("\n", " ") + self.flat[f.SLIDES[38][0]])   # parts 2: slide 19 named
+        self.assertIn("gains little on Qwen2.5", self.flat[f.SLIDES[39][0]])                   # Qwen2.5 is where loading pays (slide 12)
 
     def test_the_gain_follows_the_wait_slide_is_t196s_two_run_means(self):
         """10-26 11:57 (the user: "All three"): T196's slide after the wait used -- Llama-3 at up to 8 (T185), 16 and 32 offered, every cell
@@ -451,7 +490,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("every row but one", flat); self.assertIn("the fixed rule (0.47 s behind before the fix)", flat); self.assertIn("counted past the GPU's prefix", flat)
         for sv in ("2703 2699 -> **2701** ms = **2.70** s", "2830 2926 -> **2878** ms = **2.88** s", "3526 3538 -> **3532** ms = **3.53** s", "**VERDICT: CONFIRMS**"):
             self.assertIn(sv, _source_text(f.T194R), sv)
-        for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms against +300", "re-run (T189, the 1 % bar) +299 / +387 ms, CONFIRMS", "42.25", "42.60",
+        for sv in ("42.58", "42.81", "64.02", "INCONCLUSIVE: ties never-load in one run of two, beats always-load", "+437 / +24 ms against +300", "re-run with a 1 % bar +299 / +387 ms, CONFIRMS", "42.25", "42.60",
                    "38.09", "21.14", "21.10", "3.68", "2.54", "2.52"):                           # 10-21 20:36: T183's Qwen2.5 half; 10-22 04:49: T182's trace row
             self.assertIn(sv, flat, sv)                                                        # 10-21 16:21: T183's Llama-2 half, read as registered
         self.assertIn("**+437**", _source_text(f.T183R)); self.assertIn("INCONCLUSIVE", _source_text(f.T183R))
@@ -687,10 +726,10 @@ class Deck(unittest.TestCase):
     def test_the_wait_used_slide_holds_t185_and_t186s_cells_until_they_bank(self):
         """10-22 (the user): where T185's and T186's results will go -- a slide after the window measured, placeholders now."""
         flat = self.flat[f.SLIDES[39][0]]
-        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits (T186)",
-                   "VERDICTS (REGISTERED)", "What T185 tests", "What T186, T187 and T193 test", "+ FULL RATE", "T187 / gated, T193", "share, T186 / T187",
-                   "Why it is one rule", "0.77 s a request", "re-priced the choice at the rate a promotion completes", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3",
-                   "T187 REFUTES both: +1.38/+1.40 s vs the rule; 0.37/0.31 of its preloads finish", "T187 CONFIRMS both: +0.05/-0.04 s vs the preload; 0.97/0.97 of its preloads finish"):
+        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits",
+                   "VERDICTS (REGISTERED)", "What the plain preload tests", "What the timing choice tests", "+ FULL RATE", "full rate / gated", "timing / full rate",   # 10-29: no task ids
+                   "Why it is one rule", "0.77 s a request", "Re-priced at the rate a promotion completes", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3",
+                   "full rate REFUTES both: +1.38/+1.40 s vs the rule; 0.37/0.31 of its preloads finish", "full rate CONFIRMS both: +0.05/-0.04 s vs the preload; 0.97/0.97 of its preloads finish"):
             self.assertIn(sv, flat, sv)
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B", "Llama-3-8B", "Llama-3-8B"])   # 10-26: T197's row (another job on the SSD), T198's (the trace)
         self.assertEqual(f.WAIT_USED_ROWS[4][1:7], ("the Mooncake trace", "2.40", "2.35", "--", "2.39", "--"))
@@ -709,7 +748,7 @@ class Deck(unittest.TestCase):
                    "**VERDICT (2 ... and preloads on the quiet drive: quiet o - z < -300 ms in both): INCONCLUSIVE**",
                    "writer on o - z **-0.01** / **-0.05**", "quiet o - z **-1.00** / **-0.08**", "p - z writer on **+0.03** / **-0.13** quiet **-1.88** / **-1.40**"):
             self.assertIn(sv, n197, sv)
-        for sv in ("another job on the SSD", "(1) CONFIRMS", "(2) INCONCLUSIVE; window 8: -0.90/-0.68 s, CONFIRMS", "-1.88/-1.40 s quiet", "it takes the quiet-drive gain in both runs"):
+        for sv in ("another job on the SSD", "(1) CONFIRMS", "(2) INCONCLUSIVE; gated on the last 8: -0.90/-0.68 s, CONFIRMS", "-1.88/-1.40 s quiet", "it takes the quiet-drive gain in both runs"):
             self.assertIn(sv, flat, sv)
         self.assertEqual(f.WAIT_USED_ROWS[0][2:7], ("7.64", "8.44", "8.21", "8.99 / 7.84", "0.88 / 0.34"))     # 10-25 14:03: T193's gated mean beside T187's
         n193 = _source_text(f.T193R)
