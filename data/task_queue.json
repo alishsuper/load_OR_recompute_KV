@@ -4713,15 +4713,15 @@
       "id": "T204",
       "title": "EVERY FIX BUT THE PROBE, LLAMA-2 UNDER THE MOONCAKE TRACE (T201's trace cell without RLKV_SCHED_PROBE_*)",
       "why": "T201 refuted the trace row (+375 / +388 ms from never-load; T194 +127 / +227): with the probe settings the rule priced the drive at 1,449 / 2,437 MB/s and loaded 98 / 103 hits whole. The user, 10-28: \"yes, register it after T203\".",
-      "notes": "REGISTERED 10-28 (docs/notes/t204_no_probe_2026-10-28.md); after T203; no serving-path change; sessions t6 / u6.",
+      "notes": "REGISTERED 10-28 (docs/notes/t204_no_probe_2026-10-28.md); after T203; no serving-path change; sessions t6 / u6. BANKED 10-29 06:32 (results/notes/t204_result_2026-10-29.md): CONFIRMS both -- the rule - never-load +222 / +65 ms, - as shipped -518 / -590 ms; 54 / 52 whole loads at 1.2 / 1.1 GB/s (T194's pattern). Slide 12's footnote.",
       "passes_if": "T190's: (1) the rule - the better <= +300 ms; (2) the rule - the worse < -300 -- both sessions",
       "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
       "runner": "scripts/gated_t204_launch.sh (after T203; gate) -> scripts/t204_no_probe.sh llama t6|u6; read: tools/t204_analysis.py lm_t6 lm_u6",
       "machine_hours": "5.0",
       "work_hours": "1.0",
-      "status": "running since 00:00: t6 banked; u6 (reverse) on",
+      "status": "done 06:32: CONFIRMS both (no probe: it was T201's cause)",
       "start": "Thu 10-29 00:00",
-      "eta_end": "Thu 10-29 06:40",
+      "eta_end": "Thu 10-29 06:32",
       "order": 2
     }
   ],
