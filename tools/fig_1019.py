@@ -39,7 +39,7 @@ RED, BLUE = "#c0392b", "#2a78d6"
 HIGHLIGHT_NEW = True
 NEW_FILL = "#fff0a0"
 NEW_LEGEND = "highlighted: results banked since Saturday"          # 10-25: the runs that bank while the user is away join it
-NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194", "T195", "T196", "T197", "T198", "T199", "T201", "T202")   # banked 10-24 to 10-26 (T195 04:45)
+NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194", "T195", "T196", "T197", "T198", "T199", "T201", "T202", "T204")   # banked 10-24 to 10-26 (T195 04:45)
 
 
 def new_band(s, at, x0, x1, y0, y1):
@@ -200,6 +200,7 @@ T183R = RN + "t183_result_2026-10-21.md"        # 10-21 16:21: the Llama-2 half 
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
 T192R = RN + "t192_result_2026-10-25.md"                                 # 10-25 06:19: T192 banked, CONFIRMS both bars (the probe priced from the last read)
 T200R = RN + "t200_result_2026-10-27.md"                                 # 10-27 09:57: T200 banked, (1) REFUTES, (2) (3) CONFIRMS; slide 14 keeps T195's
+T204R = RN + "t204_result_2026-10-29.md"                                 # 10-29 06:32: T204 banked, CONFIRMS both (slide 12's footnote)
 T203R = RN + "t203_result_2026-10-28.md"                                 # 10-28 23:00: T203 banked, (1) INCONCLUSIVE (2) REFUTES (3) CONFIRMS; slide 14 keeps T195's
 T202R = RN + "t202_result_2026-10-28.md"                                 # 10-28 16:26: T202 banked, CONFIRMS all three (the outcome gate's window 20 -> 8)
 T201R = RN + "t201_result_2026-10-28.md"                                 # 10-28 08:49: T201 banked, REFUTES (the Llama-2 trace row, every fix on)
@@ -262,11 +263,11 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR],
            "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R, T164R],
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
-           "25_the_rule_against_the_fixed_policies": [T201R, T194R, T194REG, T190R, T189R, T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
+           "25_the_rule_against_the_fixed_policies": [T204R, T204REG, T201R, T194R, T194REG, T190R, T189R, T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T195R, T195REG, T192R, T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T204REG, T203R, T202R, T201R, T203REG, T202REG, T200R, T199R, T198R, T197R, T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T199REG, T200REG, T201REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
+           "29_next_steps_and_questions": [T204R, T204REG, T203R, T202R, T201R, T203REG, T202REG, T200R, T199R, T198R, T197R, T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T199REG, T200REG, T201REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -306,8 +307,8 @@ UPDATED = {1: ("10-27", "88ad651202"), 2: ("10-27", "4624b2ad6a"), 3: ("10-23", 
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-23", "339392c869"),
            18: ("10-23", "46f95fb830"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-28", "946160e777"), 26: ("10-27", "40dcbba29a"),
-           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-28", "2c3bd985bb"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           24: ("10-23", "9a81a84a7d"), 25: ("10-28", "50297d9a5f"), 26: ("10-27", "40dcbba29a"),
+           27: ("10-25", "0bb60a1363"), 28: ("10-22", "477ee5de79"), 29: ("10-28", "e7c9cf3d9d"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-25", "852c4c1801"), 35: ("10-27", "3567150cac"), 36: ("10-23", "e635b51d76"), 38: ("10-27", "8322005d6c"), 39: ("10-28", "e951ae7388"), 40: ("10-27", "5a2dc16f6b"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-27", "613a0e2309"), 47: ("10-27", "7f81ca8786")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1555,8 +1556,8 @@ def fig_25(out):
         para(s, x0 + 18, 524, wrap(text, 11, 360), size=11, lh=16, right=x0 + 384)
     para(s, 40, 644, wrap("Never-load: no hit loads. As shipped: every hit loaded. The rule: each row with the fix its test needed (the trace row: "
                           "the CPU part counted past the GPU's prefix). Every fix at once (two rows re-run): Qwen2.5 unchanged; Llama-2's trace row "
-                          "0.38 s behind never-load, past its bar -- the probe settings priced the drive faster.", 11, 1196), size=11, lh=15, right=1240)   # 10-28: T201 (the one rule REFUTES on the trace row)
-    takeaway(s, "The rule ties the better fixed policy in every row and beats the other; with every fix at once, Llama-2's trace row slips 0.38 s.")
+                          "0.38 s behind never-load, past its bar; without the probe settings (built for a shared drive) 0.14 s, within it.", 11, 1196), size=11, lh=15, right=1240)   # 10-28: T201 (the one rule REFUTES on the trace row); 10-29: T204 (no probe, CONFIRMS)
+    takeaway(s, "The rule ties the better fixed policy in every row and beats the other; every fix at once ties too, the probe kept to a shared drive.")   # 10-29: T204 (was "... slips 0.38 s.")
     write(s, out)
 
 
@@ -1895,7 +1896,7 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-26 00:56: T194 banked (slide 12); T196-T198 registered (the user: "All three" -- part 2 made stronger)
 # 10-26 04:45: T195 banked (slide 14)
 # 10-26 11:57: T196 banked (its own slide after 18)
-QUEUE_COMING = (("T204", "every fix but the probe: Llama-2 under the Mooncake trace", POS[25], "Thu 10-29"),)   # 10-28 (the user): "yes, register it after T203"
+QUEUE_COMING = ()   # 10-29 06:32: T204 banked (CONFIRMS); every registered run has banked. Was (("T204", "every fix but the probe: Llama-2 under the Mooncake trace", POS[25], "Thu 10-29"),)
 
 
 def fig_29(out):
@@ -1917,7 +1918,10 @@ def fig_29(out):
     s.line(40, 458, 1240, 458, GRID, 1)
     for x, name, r in ((40, "TASK", 116), (120, "WHAT IT RUNS", 996), (1000, "SLIDE", 1076), (1080, "ENDS ABOUT", 1240)):
         label(s, x, 478, name, MUTED, size=9, right=r)
-    col_lines(s, [40, 120, 1000, 1080], 468, 484 + (len(QUEUE_COMING) - 1) * 24 + 8)
+    col_lines(s, [40, 120, 1000, 1080], 468, 484 + (max(len(QUEUE_COMING), 1) - 1) * 24 + 8)
+    if not QUEUE_COMING:                                                    # 10-29: T204 banked, nothing registered is still to run
+        fit(s, 40, 500, "--", 12, right=116, fill=MUTED); fit(s, 120, 500, "none: every registered run has banked, the last on Thu 10-29", 12, right=996, fill=MUTED)
+        s.line(40, 508, 1240, 508, GRID, 0.6)
     for i, (task, what, slide, when) in enumerate(QUEUE_COMING):
         y = 500 + i * 24
         fit(s, 40, y, task, 12, right=116, fill=INK, weight="bold"); fit(s, 120, y, what, 12, right=996, fill=INK)
