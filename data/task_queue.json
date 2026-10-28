@@ -4653,15 +4653,15 @@
       "id": "T201",
       "title": "ONE RULE, EVERY FIX ON (T194 + T195 + T192's probe; T200's cap if it CONFIRMS) ON THE ROWS EACH FIX TOUCHED AND ONE NO-CHANGE CHECK",
       "why": "The rule rows on slides 12 and 14 were measured with three different rule settings; one setting, every fix on, makes 'one rule' literal. The user, 10-26: \"Add all three\".",
-      "notes": "REGISTERED 10-26 (docs/notes/t201_one_rule_2026-10-26.md); after T200; no serving-path change; cells Qwen2.5 busy c6 / d6, Llama-2 trace v5 / w5, Llama-2 shared x5 / y5, Llama-3 shared a6 / b6, each its base design's runner and bars.",
+      "notes": "REGISTERED 10-26 (docs/notes/t201_one_rule_2026-10-26.md); after T200; no serving-path change; cells Qwen2.5 busy c6 / d6, Llama-2 trace v5 / w5, Llama-2 shared x5 / y5, Llama-3 shared a6 / b6, each its base design's runner and bars. BANKED 10-28 08:49 (results/notes/t201_result_2026-10-28.md): REFUTES overall -- the Llama-2 trace row +375 / +388 ms from never-load (T194 +127 / +227; the probe settings priced the drive at 1,449 / 2,437 MB/s, 98 / 103 whole loads); Qwen2.5 busy (A) (B) CONFIRMS; Llama-2 shared (1) INCONCLUSIVE (2) CONFIRMS; Llama-3 shared (1) REFUTES (2) (3) CONFIRMS. Slide 12's footnote; T204 tests the probe.",
       "passes_if": "busyq (A), trace (1), sharedl (1) and (2), shared3 (2) and (3) all CONFIRM",
       "fails_if": "REFUTES if any of them REFUTES; else INCONCLUSIVE",
       "runner": "scripts/gated_t201_launch.sh (after T200; T200's verdict; answer check; gate) -> scripts/t201_one_rule_<cell>.sh; read: tools/t201_analysis.py --all",
       "machine_hours": "19.0",
       "work_hours": "3.0",
-      "status": "running since 10:57: four cells, every fix on",
+      "status": "done 08:49: REFUTES (the Llama-2 trace row, +0.38 s)",
       "start": "Tue 10-27 10:57",
-      "eta_end": "Wed 10-28 07:30",
+      "eta_end": "Wed 10-28 08:49",
       "order": 2
     },
     {
@@ -4679,10 +4679,10 @@
       "runner": "scripts/gated_t202_launch.sh (after T201; answer check; gate) -> scripts/t202_fast_gate_<cell>.sh; read: tools/t202_analysis.py --all",
       "machine_hours": "6.0",
       "work_hours": "1.5",
-      "status": "queued: registered; launcher armed, after T201",
-      "start": "Wed 10-28 08:00",
-      "eta_end": "Wed 10-28 14:30",
-      "order": 3
+      "status": "running since 09:49: shared3 j6 / k6, busyl m6 / n6",
+      "start": "Wed 10-28 09:49",
+      "eta_end": "Wed 10-28 16:00",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -4700,8 +4700,28 @@
       "machine_hours": "5.5",
       "work_hours": "1.0",
       "status": "queued: registered; launcher armed, after T202",
-      "start": "Wed 10-28 15:00",
-      "eta_end": "Wed 10-28 21:00",
+      "start": "Wed 10-28 16:30",
+      "eta_end": "Wed 10-28 22:30",
+      "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T204",
+      "title": "EVERY FIX BUT THE PROBE, LLAMA-2 UNDER THE MOONCAKE TRACE (T201's trace cell without RLKV_SCHED_PROBE_*)",
+      "why": "T201 refuted the trace row (+375 / +388 ms from never-load; T194 +127 / +227): with the probe settings the rule priced the drive at 1,449 / 2,437 MB/s and loaded 98 / 103 hits whole. The user, 10-28: \"yes, register it after T203\".",
+      "notes": "REGISTERED 10-28 (docs/notes/t204_no_probe_2026-10-28.md); after T203; no serving-path change; sessions t6 / u6.",
+      "passes_if": "T190's: (1) the rule - the better <= +300 ms; (2) the rule - the worse < -300 -- both sessions",
+      "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE",
+      "runner": "scripts/gated_t204_launch.sh (after T203; gate) -> scripts/t204_no_probe.sh llama t6|u6; read: tools/t204_analysis.py lm_t6 lm_u6",
+      "machine_hours": "5.0",
+      "work_hours": "1.0",
+      "status": "queued: registered; launcher armed, after T203",
+      "start": "Wed 10-28 23:00",
+      "eta_end": "Thu 10-29 04:30",
       "order": 4
     }
   ],
