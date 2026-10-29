@@ -310,7 +310,7 @@ UPDATED = {1: ("10-29", "f7a5568874"), 2: ("10-29", "2090acf534"), 3: ("10-29", 
            18: ("10-29", "f611d73258"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-29", "6e0c3602ec"), 26: ("10-29", "dace8fb643"),
-           27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-29", "ed914c0b21"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
+           27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-29", "0a9d2530ad"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
            32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-29", "3b1936c7db"), 35: ("10-29", "6ef9c44be0"), 36: ("10-29", "87e0b22e30"), 38: ("10-29", "5c36c804e7"), 39: ("10-29", "784c090f5d"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-29", "650f6dbcee"), 47: ("10-29", "c0e7fb81b2")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
@@ -1943,12 +1943,12 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
                 "three models, by 6.5 to 18.7 s a request, and never-load on two; on Llama-2 it ties never-load once the probe is priced (slide §27). Three models by one method (slide §31): on the same two GPUs the faster path flips "
                 "with the KV bytes per token, Llama-2 recomputing where Llama-3 and Qwen2.5 load. Every cell of the five-term tables is "
                 "measured (slide §4 and the ones after it).", GREEN),
-               ("What ran last", "Your suggestion: preload in the waiting queue. Our extension: defer a request while its preload "
+               ("What ran, what runs next", "Your suggestion: preload in the waiting queue. Our extension: defer a request while its preload "
                 "finishes, decided from the measured rate and the bytes left. The defer: " + T170_STATUS
-                + " (SGLang defers on a fixed timeout, 2 s + 0.1 s per 1,024 tokens; ours reads the drive). Every preload variant in that pilot "
-                "stays behind never-load there (slide §3), so the defer is closed. The preload as the rule's own choice: 0.61 s a request on "
-                "Llama-3 at the busy load, 2.6-3.2 s as the wait grows (slide §47), 0.04 s on Qwen2.5; the timing choice ties it on Llama-3, and on "
-                "Llama-2 a gate on its last 8 preloads ties the rule alone (slide §39).", BLUE),   # 10-29 (the read-through): no task ids
+                + " (SGLang defers on a fixed timeout; ours reads the drive). Every preload variant there "
+                "stays behind never-load (slide §3), so the defer is closed. The preload as the rule's own choice: 0.61 s a request on "
+                "Llama-3, 2.6-3.2 s as the wait grows (slide §47), 0.04 s on Qwen2.5; the timing choice ties it on Llama-3, and on "
+                "Llama-2 a gate on its last 8 preloads ties the rule alone (slide §39). Next, below: a drive rate a short probe read cannot inflate.", BLUE),   # 10-29 (the read-through): no task ids; T205 registered
                ("What we need: hardware beyond this box", ("The tier drive is a consumer NVMe past its rated wear, and the A100 pod has "
                 "no local disk, so the drive-tier experiments cannot be replicated on datacenter hardware.",
                 "A server with a datacenter NVMe, or a GPU with direct storage access, would show the decision moving with the hardware: "
@@ -1965,14 +1965,14 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-26 00:56: T194 banked (slide 12); T196-T198 registered (the user: "All three" -- part 2 made stronger)
 # 10-26 04:45: T195 banked (slide 14)
 # 10-26 11:57: T196 banked (its own slide after 18)
-QUEUE_COMING = ()   # 10-29 06:32: T204 banked (CONFIRMS); every registered run has banked. Was (("T204", "every fix but the probe: Llama-2 under the Mooncake trace", POS[25], "Thu 10-29"),)
+QUEUE_COMING = (("T205", "the drive's rate from the fit's slope, every fix and the probe: the Llama-2 trace; Llama-3 beside another job", POS[25], "Fri 10-30"),)   # 10-29 (the user): "ok, register t205"; 06:32: T204 banked, the queue was empty
 
 
 def fig_29(out):
     s = Svg("Slide §29: the closing slide -- where the results stand on correct loads, the runs decided and queued (the six tasks "
             "still to bank, in order, with the slide each fills), and the one thing we need: hardware beyond this box")
-    shead(s, 29, "Where we stand, what ran last, and what we need",
-          "The results; the last runs, all banked; the one ask we cannot settle on our side.")   # 10-29: T204 banked, nothing queued
+    shead(s, 29, "Where we stand, what runs next, and what we need",
+          "The results; the runs decided for this week; the one ask we cannot settle on our side.")
     for k, (name, text, c) in enumerate(CLOSE_CARDS):
         x0 = 40 + k * 404
         card(s, x0, 116, 392, 316, c, tint=0.06)
@@ -1982,6 +1982,7 @@ def fig_29(out):
             lines = wrap(_resolve(t), 12, 356)
             para(s, x0 + 18, y, lines, size=12, lh=19, right=x0 + 384)
             y += 19 * len(lines) + 14
+        assert y - 14 - 19 <= 116 + 316 - 8, (name, y)                      # 10-29: the last baseline stays inside the card (the text ran into the queue once)
     # 10-22 (the user): the T181 table left the slide (A1 carries it); the queue alone, full width
     label(s, 40, 448, "RESULTS COMING: THE QUEUE, IN ORDER, WITH THE SLIDE EACH FILLS", MUTED, size=10, right=1240)   # 10-21 (the user): the queue on the slides
     s.line(40, 458, 1240, 458, GRID, 1)
