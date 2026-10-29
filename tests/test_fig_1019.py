@@ -66,7 +66,7 @@ class Deck(unittest.TestCase):
             base = f.SINCE_SAT.get(f._stem(self.path[stem]))
             texts = [m.group(6) for m in map(f._TEXT_PART.match, svg.split("\n")) if m]
             texts = [t for t in texts if t != f.NEW_LEGEND and not t.startswith(f.MEETING)]
-            changed = texts if base is None else [t for t in texts if t not in set(base)]
+            changed = texts if base is None else [t for t in texts if f._norm(t) not in set(base)]
             legend = f.NEW_LEGEND in self.flat[stem]
             if changed or n in rows:
                 banded.append(n)
@@ -96,6 +96,8 @@ class Deck(unittest.TestCase):
         finally:
             f.SINCE_SAT = old
         self.assertEqual(f._stem("/x/17_the_window_measured.svg"), "the_window_measured"); self.assertEqual(f._stem("A01_prefetch.svg"), "prefetch")
+        self.assertEqual(f._norm("measured on slide 17; slides 11, 12 and A3; slide 8 to 11"), "measured on slide #; slides #, # and #; slide # to #")
+        self.assertEqual(f._norm("slide 12's footnote"), "slide #'s footnote"); self.assertEqual(f._norm("0.61 s on 12 of them"), "0.61 s on 12 of them")
         self.assertAlmostEqual(f._width("count, no adaptive rule (its code gained an empty slot for one on 10-14, a release candidate", 11) / 1.07, 446.4, delta=1)
 
     def test_the_read_through_no_task_ids_on_the_main_slides_and_no_hide_or_window(self):
@@ -111,14 +113,14 @@ class Deck(unittest.TestCase):
             self.assertIsNone(_re.search(r"\bT\d{3}\b", flat), f.SLIDES[n][0])
         for n, (stem, _) in f.SLIDES.items():
             self.assertIsNone(_re.search(r"\b(hide|hides|hid|hiding|window)\b|\bhidden\b(?! size)", self.flat[stem], _re.I), stem)
-        self.assertIn("(slide 19)", self.flat[f.SLIDES[35][0]].replace("\n", " ") + self.flat[f.SLIDES[38][0]])   # parts 2: slide 19 named
+        self.assertIn(f"(slide {f.POS[47]})", self.flat[f.SLIDES[35][0]].replace("\n", " ") + self.flat[f.SLIDES[38][0]])   # parts 2: the gain slide named
         self.assertIn("gains little on Qwen2.5", self.flat[f.SLIDES[39][0]])                   # Qwen2.5 is where loading pays (slide 12)
 
     def test_the_gain_follows_the_wait_slide_is_t196s_two_run_means(self):
         """10-26 11:57 (the user: "All three"): T196's slide after the wait used -- Llama-3 at up to 8 (T185), 16 and 32 offered, every cell
         the note's two-run mean, the four registered verdicts CONFIRMS."""
         flat, note = self.flat[f.SLIDES[47][0]], _source_text(f.T196R)
-        self.assertEqual(f.POS[47], "19"); self.assertEqual(f.MAIN[-2:], [47, 29])
+        self.assertEqual(f.POS[47], "21"); self.assertEqual(f.MAIN[-2:], [47, 29])   # 10-29: 19 -> 21 (the two pseudocode slides)
         for load, _sub, w, z, pv, g, o, go, verdict in f.GAIN_ROWS:
             for v in (load, w, z, pv, g, verdict):
                 self.assertIn(v, flat, v)
@@ -144,7 +146,7 @@ class Deck(unittest.TestCase):
         three part-intro slides state the theory and point at the slides that test it; no measured TTFT, delta, share or verdict appears there."""
         numbers = re.compile(r"\d[\d,.]*\s*(?:s|ms) a request|\b\d{1,3}(?:\.\d+)? %|[+\u2212-]\d[\d,.]* / [+\u2212-]?\d|\d[\d.]*-\d[\d.]* (?:s|ms)\b")
         verdicts = re.compile(r"Measured:|CONFIRMS|REFUTES|INCONCLUSIVE")
-        early = list(f.PREFACE) + f.MAIN[len(f.PREFACE):len(f.PREFACE) + 5] + [36, 38]                      # 0a-0c, 1-5, the two part intros
+        early = list(f.PREFACE) + f.MAIN[len(f.PREFACE):len(f.PREFACE) + 7] + [36, 38]                      # 0a-0c, 1-7 (the pseudocode slides 5, 6 since 10-29), the two part intros
         for n in early:
             flat = self.flat[f.SLIDES[n][0]]
             self.assertIsNone(numbers.search(flat), (n, numbers.search(flat) and numbers.search(flat).group(0)))
@@ -156,7 +158,7 @@ class Deck(unittest.TestCase):
                 self.assertNotIn(sv, self.flat[f.SLIDES[n][0]], (n, sv))
 
     def test_every_slide_is_drawn_in_order_as_an_addition_to_the_users_deck(self):
-        self.assertEqual(sorted(f.SLIDES), [i for i in range(1, 48) if i != 37])          # 10-26: 47, the gain follows the wait (T196)          # 10-23 (the user): 37, the part-2 intro, retired when parts 1 and 2 merged
+        self.assertEqual(sorted(f.SLIDES), [i for i in range(1, 50) if i != 37])          # 10-29: 48, 49, the two decisions as pseudocode          # 10-26: 47, the gain follows the wait (T196)          # 10-23 (the user): 37, the part-2 intro, retired when parts 1 and 2 merged
         self.assertEqual(f.N_MAIN + f.N_APP, len(f.SLIDES))                            # 10-19: main 1-8 and the appendix A1-A23
         self.assertEqual([n for n, _ in f.FIGURES], sorted(n for n, _ in f.FIGURES))
         self.assertEqual([f.ID_OF_STEM[n[:-4]] for n, _ in f.FIGURES], f.ORDER)       # name order is display order (render.sh globs)
@@ -238,7 +240,7 @@ class Deck(unittest.TestCase):
         for step in ("arrival", "waiting queue", "admission", "prefill"):
             self.assertIn(step, flat)
         self.assertIn("into CPU memory", flat); self.assertIn("the GPU holds nothing early", flat)
-        self.assertIn("WHAT IT GAVE, MEASURED", flat); self.assertIn("THE INPUTS BEHIND SLIDE 17", flat); self.assertIn("THE THIRD CHOICE", flat)   # 10-23: slide 17's inputs here
+        self.assertIn("WHAT IT GAVE, MEASURED", flat); self.assertIn(f"THE INPUTS BEHIND SLIDE {f.POS[26]}", flat); self.assertIn("THE THIRD CHOICE", flat)   # 10-23: slide 17's inputs here
         for claim in ("CONFIRMS", "REFUTES", "confirmed", "the pilot shows", "the pilot found"):
             self.assertNotIn(claim, flat)
         for sv in ("the preloads crowd each other", "T181 +0.21 / +0.12 s", "0.77 s a request saved", "appendix A1 of A23"):
@@ -518,7 +520,7 @@ class Deck(unittest.TestCase):
             for v, res in zip(vals, notes):
                 self.assertIn(v, where, (what, v)); self.assertIn("Two-session means for slide 8", res)
                 self.assertIn(f"**{v.replace(',', '')}", res, (what, v))
-        self.assertIn("THE INPUTS BEHIND SLIDE 17", flat_a1); self.assertIn("appendix A1", flat)
+        self.assertIn(f"THE INPUTS BEHIND SLIDE {f.POS[26]}", flat_a1); self.assertIn("appendix A1", flat)
         self.assertEqual([r[2] for r in f.W8_ROWS][2:4], ["22 %", "44 %"]); self.assertEqual([r[4] for r in f.W8_ROWS][5:], ["4.80", "4.03"])
         self.assertNotIn("+360", flat); self.assertNotIn("A5", flat.replace("A5_", "")); self.assertNotIn("K9", flat)
         self.assertIn("a fifth to three quarters, set by the KV per token: REFUTES on Llama-2, INCONCLUSIVE on Qwen2.5 and Llama-3", flat)
@@ -578,12 +580,12 @@ class Deck(unittest.TestCase):
         # 10-20 18:30 (the user: "please add them as slide 2 and 3"): the five terms on Qwen2.5 and Llama-3 follow Llama-2's; main is nine
         # 10-20 19:35 (the user: "waiting queue shouldn't be in appendix"): it is slide 7, before the window slides; main is ten
         # 10-21 (the user): the third choice (3) and the model (12) back in the main deck as 8 and 9; main is twelve, the appendix twenty
-        self.assertEqual(f.MAIN, [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 47, 29]);   # 10-26: 47 (T196)
+        self.assertEqual(f.MAIN, [41, 42, 46, 40, 35, 33, 12, 48, 49, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 47, 29]);   # 10-26: 47 (T196)
         self.assertEqual(f.APPENDIX[:3], [3, 28, 34]); self.assertEqual(len(f.APPENDIX), 23)   # 10-23 (the user): slide 19 (28) to the appendix, as A2
         self.assertEqual(f.APPENDIX[-2:], [24, 45])                                       # 10-20 (the user): the copy-fix slide last; 10-22: A22 after it for review
-        self.assertEqual((f.POS[40], f.POS[35], f.POS[33], f.POS[12], f.POS[43], f.POS[36], f.POS[44], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[39], f.POS[29], f.POS[3], f.POS[28], f.POS[24]),
-                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "20", "A1", "A2", "A22"))   # 10-26: the closing slide is 20
-        self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0], f.SLIDES[43][0]), ("16_the_waiting_queue", "09_qwen", "10_llama3", "11_three_models", "13_searching_time", "05_experiment_setup"))
+        self.assertEqual((f.POS[40], f.POS[35], f.POS[33], f.POS[12], f.POS[48], f.POS[49], f.POS[43], f.POS[36], f.POS[44], f.POS[4], f.POS[30], f.POS[32], f.POS[31], f.POS[25], f.POS[2], f.POS[27], f.POS[38], f.POS[1], f.POS[26], f.POS[39], f.POS[29], f.POS[3], f.POS[28], f.POS[24]),
+                         ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "22", "A1", "A2", "A22"))   # 10-29: the two pseudocode slides are 5 and 6; the closing slide is 22
+        self.assertEqual((f.SLIDES[1][0], f.SLIDES[30][0], f.SLIDES[32][0], f.SLIDES[31][0], f.SLIDES[2][0], f.SLIDES[43][0]), ("18_the_waiting_queue", "11_qwen", "12_llama3", "13_three_models", "15_searching_time", "07_experiment_setup"))   # 10-29: +2
         self.assertIn("appendix A4 of A23", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A3 of A23", self.flat[f.SLIDES[34][0]]); self.assertIn("appendix A2 of A23", self.flat[f.SLIDES[28][0]]);    # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
@@ -642,7 +644,7 @@ class Deck(unittest.TestCase):
         for gone in ("7.67", "REFUTES both bars", "preload + measured defer (ours)"):     # 10-22 (the user): the T181 table left; A1 carries it
             self.assertNotIn(gone, flat, gone)
         self.assertIn("so the defer is closed", flat); self.assertIn("RESULTS COMING: THE QUEUE, IN ORDER, WITH THE SLIDE EACH FILLS", flat)
-        self.assertIn("slide 17; appendix A2 and A1", self.flat[f.SLIDES[1][0]]); self.assertIn("T181 +0.21 / +0.12 s", self.flat[f.SLIDES[3][0]])
+        self.assertIn(f"slide {f.POS[26]}; appendix A2 and A1", self.flat[f.SLIDES[1][0]]); self.assertIn("T181 +0.21 / +0.12 s", self.flat[f.SLIDES[3][0]])
         self.assertIn("the A100 pod has no local disk", flat); self.assertIn("no local disk", _source_text(f.A100N))
         self.assertIn("its pilot ran", flat); self.assertIn("hardware beyond this box", flat)
         for t in f.CLOSE_CARDS[2][1]:
@@ -691,13 +693,13 @@ class Deck(unittest.TestCase):
                    "the record: chunks per tier, drive rate, preloads queued", "the record: the hit's split,", "the tiers' rates, the wait", "decision 1 and the wait: the preload", "decision 2 and the cache: the workers' record, the load", "a step with nothing to decide",
                    "THE RUNNING QUEUE: the batch", "price per token p", "tokens already on the GPU", "yes: start", "the cut: the tokens to load",
                    "decision 1, at arrival:", "start the hit's load now?", "decision 2, at admission:", "load what is left, or recompute?", "the finished-load wait",
-                   "the preloads", "ON THE SCHEDULER'S LANE", "ON THE GPU WORKERS' LANE", "its cost: slide 13", "The words: slide A3", "stale after 60 s"):
+                   "the preloads", "ON THE SCHEDULER'S LANE", "ON THE GPU WORKERS' LANE", f"its cost: slide {f.POS[2]}", "The words: slide A3", "stale after 60 s"):
             self.assertIn(sv, flat, sv)
         for name, _t, _c in f.TWO_CARDS:
             self.assertNotIn(name, flat, name)                                                 # the words stay on A2
         self.assertIn("one rule, two moments", flat.lower())
         self.assertIn("appendix A3 of A23", words); 
-        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185 banked", "T186 banked", "slide 12"):
+        for sv in (f.DEC1[0], f.DEC2[0], "DECISION 1, AT ARRIVAL", "DECISION 2, AT ADMISSION", "0.77 s a request", "T185 banked", "T186 banked", f"slide {f.POS[25]}"):
             self.assertIn(sv, words, sv)
         for name, _t, _c in f.TWO_CARDS:
             self.assertIn(name, words, name)
@@ -708,7 +710,7 @@ class Deck(unittest.TestCase):
         self.assertEqual(len(f.NEW_PARTS), 2)
         for claim, _e, _c in f.NEW_PARTS:
             self.assertIn(claim, flat, claim)
-        for sv in ("slides 11, 12", "slide 13", "slide 14", "slide 17", "slide 18", "The results come with those slides, not before"):
+        for sv in (f"slides {f.POS[31]}, {f.POS[25]}", f"slide {f.POS[2]}", f"slide {f.POS[27]}", f"slide {f.POS[26]}", f"slide {f.POS[39]}", "The results come with those slides, not before"):
             self.assertIn(sv, flat, sv)
         for sv in ("2.6 to 21.4", "2.7 to 6.3 ms", "0.77 s a request", "0.61 s a request", "17.5 s", "slide A1"):   # 10-23 (the user): theory here
             self.assertNotIn(sv, flat, sv)
@@ -720,10 +722,10 @@ class Deck(unittest.TestCase):
             for i in ids:
                 self.assertIn(f"{f.POS[i]} {f.SLIDES[i][1]}", part)                                  # the slides that follow, one row (the flat text folds spaces)
             self.assertIn("THE SLIDES THAT FOLLOW", part)
-        self.assertEqual(f.MAIN[:8], [41, 42, 46, 40, 35, 33, 12, 43])                                           # the problem, the novelty, the flow, the model (the user, 10-22)
+        self.assertEqual(f.MAIN[:10], [41, 42, 46, 40, 35, 33, 12, 48, 49, 43])   # 10-29: the two pseudocode slides after the model                                           # the problem, the novelty, the flow, the model (the user, 10-22)
         p1 = self.flat[f.SLIDES[36][0]]                                                      # 10-22 (the user): the decision follows the measured state, not the model
         for sv in ("THE STATE, AND WHAT THE RULE CHOOSES", "load costs more than recompute", "load costs about what recompute costs", "near tie",
-                   "a heavy KV per token, or a slow or crowded drive", "a light KV per token on a quiet drive", "The model is never an input", "slides 8 to 11; the change: slide 14"):                 # 10-22 (the user): no raw numbers here
+                   "a heavy KV per token, or a slow or crowded drive", "a light KV per token on a quiet drive", "The model is never an input", f"slides {f.POS[4]} to {f.POS[31]}; the change: slide {f.POS[27]}"):                 # 10-22 (the user): no raw numbers here
             self.assertIn(sv, p1, sv)
         self.assertNotIn("WHAT IT CHOSE, BY MODEL", p1)
 
@@ -839,7 +841,7 @@ class Deck(unittest.TestCase):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
         prefill as a picture, the TTFT; 0b the KV cache, where it lives, a hit as a picture; numbered 0a / 0b so no other slide moves."""
         a, b = self.flat[f.SLIDES[41][0]], self.flat[f.SLIDES[42][0]]
-        self.assertEqual(f.MAIN[:3], [41, 42, 46]); self.assertEqual((f.POS[41], f.POS[42], f.POS[46], f.POS[40], f.POS[29]), ("0a", "0b", "0c", "1", "20"))   # 10-26: the closing slide is 20
+        self.assertEqual(f.MAIN[:3], [41, 42, 46]); self.assertEqual((f.POS[41], f.POS[42], f.POS[46], f.POS[40], f.POS[29]), ("0a", "0b", "0c", "1", "22"))   # 10-29: the closing slide is 22
         self.assertTrue(f.SLIDES[41][0].startswith("00a_"), f.SLIDES[41][0]); self.assertTrue(f.SLIDES[42][0].startswith("00b_"), f.SLIDES[42][0])
         self.assertNotIn("before the results", a); self.assertNotIn("before the results", b)
         for sv in ("the prompt arrives", "waits in the queue", "PREFILL", "DECODE", "the answer is done", "TIME TO FIRST TOKEN (TTFT)", "= the wait + the prefill",
@@ -858,7 +860,7 @@ class Deck(unittest.TestCase):
         """10-22 (the user): the 10-09 deck's setup slide, brought to today's state, right before the results: hardware, software,
         models, workload, and how a result is judged."""
         flat = self.flat[f.SLIDES[43][0]]
-        self.assertEqual(f.MAIN[7:9], [43, 36]); self.assertEqual(f.POS[43], "5"); self.assertEqual(f.POS[36], "6")
+        self.assertEqual(f.MAIN[9:11], [43, 36]); self.assertEqual(f.POS[43], "7"); self.assertEqual(f.POS[36], "8")   # 10-29: after the two pseudocode slides
         for sv in ("HARDWARE", "SOFTWARE", "MODELS", "WORKLOAD", "HOW A RESULT IS JUDGED", "two RTX 3090 GPUs", "Crucial P5 Plus", "vLLM 0.27.1 with LMCache 0.5.4",
                    "never-load", "always-load", "512 KB", "128 KB", "57 KB", "3,328 and 6,656 tokens", "15 s apart", "8 s apart", "up to 32", "1,000 requests per arm",
                    "1,500 requests", "another job writing to the SSD", "two sessions, forward and reverse order", "registered before the run", "page cache is evicted"):
@@ -870,7 +872,7 @@ class Deck(unittest.TestCase):
         """10-22 (the user): the 10-09 deck's floors table, brought to three models, right before the roofline slide; its Llama-2 floors
         are the roofline slide's first column, its Llama-3 and Qwen2.5 floors theirs."""
         flat = self.flat[f.SLIDES[44][0]]
-        self.assertEqual(f.MAIN[9:11], [44, 4]); self.assertEqual(f.POS[44], "7"); self.assertEqual(f.POS[4], "8")
+        self.assertEqual(f.MAIN[11:13], [44, 4]); self.assertEqual(f.POS[44], "9"); self.assertEqual(f.POS[4], "10")   # 10-29: after the two pseudocode slides
         for sv in ("HOW IT IS COMPUTED", "144", "105.0 + 38.9", "85.9", "19.5", "6.68", "0.28 + 6.4", "151.1", "21.5", "4.87", "6.47", "196.0", "9.4", "4.26", "0.06 + 9.8",
                    "14.70 GFLOP", "524,288 B", "6.11 GB/s", "13.47 GB/s", "936 GB/s", "131,072 B", "57,344 B", "no formula", "Ceilings measured on this box"):
             self.assertIn(sv, flat, sv)
@@ -900,8 +902,8 @@ class Deck(unittest.TestCase):
         self.assertTrue(f.SLIDES[46][0].startswith("00c_"), f.SLIDES[46][0]); self.assertNotIn("before the results", flat)
         for sv in ("THE WAITING QUEUE, in arrival order", "next in line", "THE GPU: the batch, B = 4", "admission: a slot frees", "the queue's length over its drain rate",
                    "HOW LONG THE WAIT IS, BY LOAD", "idle and light: no wait", "busy load: seconds", "overloaded: most of the TTFT", "SHOULD A CACHED PREFIX BE LOADED WHILE ITS REQUEST WAITS?",
-                   "yes: the read fits the wait", "no: the wait is short, or the drive is crowded", "done before admission", "not done by admission", "measured on slide 17",
-                   "measured on slide 16", "slide 17", "slide 3"):
+                   "yes: the read fits the wait", "no: the wait is short, or the drive is crowded", "done before admission", "not done by admission", f"measured on slide {f.POS[26]}",
+                   f"measured on slide {f.POS[1]}", f"slide {f.POS[26]}", f"slide {f.POS[33]}"):
             self.assertIn(sv, flat, sv)
         self.assertEqual(flat.count("?"), 1); self.assertNotIn("T1", flat.replace("TTFT", ""))      # the one question mark is the question itself
         for a_result in ("4.66", "39.8", "65-67", "a fifth of a Llama-2"):                                # 10-23 (the user): no experiment results on the preface

@@ -129,7 +129,9 @@ SLIDES = {1: ("01_the_waiting_queue", "the waiting queue, measured"),
           44: ("44_the_floors", "the floors of the five terms"),
           45: ("45_the_two_decisions_priced", "the two decisions, priced"),
           46: ("46_the_words_queue", "the words, third"),
-          47: ("47_the_gain_follows_the_wait", "the gain follows the wait")}   # 10-26: T196 (the user: "All three")
+          47: ("47_the_gain_follows_the_wait", "the gain follows the wait"),   # 10-26: T196 (the user: "All three")
+          48: ("48_decision_1_in_steps", "decision 1, step by step"),         # 10-29 (the user, after the lab rehearsal): each decision as pseudocode
+          49: ("49_decision_2_in_steps", "decision 2, step by step")}
 REUSED = {6: "10_the_price_follows_the_batch", 7: "11_the_paths_cross", 8: "12_a_coin_per_hit",
           9: "13_deciding_pays_where_the_gap_is", 10: "14_the_rule_on_three_workloads"}       # this deck's number -> the 10-09 stem
 T146R = RN + "t146_never_load_beside_rule_2026-10-08.md"
@@ -209,6 +211,7 @@ T201R = RN + "t201_result_2026-10-28.md"                                 # 10-28
 T199R = RN + "t199_result_2026-10-27.md"                                 # 10-27 03:29: T199 banked, CONFIRMS both (the timing choice with the plain preload's CPU room)
 T204REG = "docs/notes/t204_no_probe_2026-10-28.md"                       # 10-28 (the user: "yes, register it after T203"): every fix but the probe, slide 12
 T203REG = "docs/notes/t203_probe_5s_2026-10-27.md"                       # 10-27 (the user: "yes, register it after T202"): the probe every 5 s, slide 14
+PREFETCH_PY, SCHED_PY = "lmcache_hook/rlkv_prefetch.py", "lmcache_hook/rlkv_sched_rule.py"   # 10-29: the two decisions' own code, the pseudocode slides' source
 T202REG = "docs/notes/t202_fast_gate_2026-10-26.md"                      # 10-26 (the user: "ok"): T202 registered, the outcome gate's window 20 -> 8, after T201
 T198R = RN + "t198_result_2026-10-26.md"                                 # 10-26 23:01: T198 banked, (1) CONFIRMS, (2) REFUTES as expected (the preload under the trace)
 T197R = RN + "t197_result_2026-10-26.md"                                 # 10-26 17:15: T197 banked, (1) CONFIRMS, (2) INCONCLUSIVE (the preload on a shared drive)
@@ -275,6 +278,8 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "32_llama3": [T176R, T175R, F9.ROOF],
            "33_the_two_decisions": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
            "34_the_two_decisions_in_words": [T185R, SEARCH, SEARCH3, WAIT, WAIT3, T179R, T167R, T177R, T185REG, T186REG],
+           "48_decision_1_in_steps": [PREFETCH_PY, SCHED_PY, T186REG, T187REG, T193REG, T202REG],   # 10-29: the code as it runs, and the registrations that set each step
+           "49_decision_2_in_steps": [SCHED_PY, T191REG, T192REG, T194REG, T195REG],
            "35_what_is_new": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
            "47_the_gain_follows_the_wait": [T199R, T199REG, T196R, T196REG, T185R, T179R],
@@ -288,7 +293,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
 # 10-19 (the user: "we have too many slides ... show only the most important ones. others just can go to appendix" -- "yes, apply
 # the split"): MAIN tells the story in eight slides (the defer pilot's result joins as the ninth when T181 banks); APPENDIX holds the
 # detail, A1 onward, in the story's order. Each slide keeps its id; POS gives its place ("3" or "A12"); stems sort main-first.
-MAIN = [41, 42, 46, 40, 35, 33, 12, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 47, 29]   # 10-26: 47 (T196) after the wait used   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
+MAIN = [41, 42, 46, 40, 35, 33, 12, 48, 49, 43, 36, 44, 4, 30, 32, 31, 25, 2, 27, 38, 1, 26, 39, 47, 29]   # 10-29 (the user): the two decisions as pseudocode after the model, "before any experiment"   # 10-26: 47 (T196) after the wait used   # 10-22 (the user): slide 0, the words, first;   # 10-22 (the user): the problem, the novelty, the flow, the model, then the parts   # 10-21 18:20 (the user): the model, where/when, then the novelty, then each part with its experiments   # 10-21 (the user): the searching time (6); the model (9) and where and when the rule decides (10) after the waiting queue (8)
 APPENDIX = [3, 28, 34, 5, 6, 7, 8, 9, 10, 11, 13, 17, 18, 14, 15, 16, 19, 20, 22, 21, 23, 24, 45]   # 10-20 (the user): the copy-fix slide LAST in the appendix ("it's ok"); no main slide names it -- provenance, not the novelty
 ORDER = MAIN + APPENDIX
 N_MAIN, N_APP = len(MAIN), len(APPENDIX)
@@ -302,16 +307,16 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 # 10-17 (the user: "every slide should contain information when it was updated"): the date each slide's text last changed, read
 # from every committed version of this file, with the fingerprint of the text it dates (sha1 of the slide's text without its
 # header line). tests/test_fig_1019.py recomputes the fingerprint: a slide whose text changes fails until its date is moved.
-UPDATED = {1: ("10-29", "f7a5568874"), 2: ("10-29", "2090acf534"), 3: ("10-29", "4939460d6b"), 4: ("10-23", "136b3130e0"),
-           5: ("10-29", "874198f5e0"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
-           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-23", "9d757f0373"),
-           12: ("10-29", "45f4b60134"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
+UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", "28e4a1a092"), 4: ("10-29", "889fb4a564"),
+           5: ("10-29", "03f84f0aeb"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
+           9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-29", "ee4b3020f5"),
+           12: ("10-29", "1c37550454"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-29", "f30706cf46"),
            18: ("10-29", "f611d73258"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
-           21: ("10-22", "596723931d"), 22: ("10-23", "86518cb9d7"), 23: ("10-22", "cb1e64ec85"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-29", "6e0c3602ec"), 26: ("10-29", "dace8fb643"),
-           27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-29", "0a9d2530ad"), 30: ("10-23", "01fa66c4dc"), 31: ("10-23", "ea45d43913"),
-           32: ("10-23", "5791422920"), 33: ("10-23", "267f5216ad"), 34: ("10-29", "3b1936c7db"), 35: ("10-29", "6ef9c44be0"), 36: ("10-29", "87e0b22e30"), 38: ("10-29", "5c36c804e7"), 39: ("10-29", "784c090f5d"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-23", "60f4c2cf66"), 46: ("10-29", "650f6dbcee"), 47: ("10-29", "c0e7fb81b2")}
+           21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
+           24: ("10-23", "9a81a84a7d"), 25: ("10-29", "f005fbf587"), 26: ("10-29", "d29b2618ca"),
+           27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-29", "ead4d77707"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-29", "66f9c607ff"), 36: ("10-29", "114145ee26"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-29", "2907850943"), 49: ("10-29", "7102e4746c")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -328,7 +333,19 @@ def _resolve(t):
 # Saturday 10-24); write() lays the highlighter band under every text a slide did not carry then -- a new result, a changed number, a
 # reworded line -- and under every text of a slide that did not exist then. The appendix header line (the meeting's date) is left out.
 _BASELINE_FILE = os.path.join(REPO, "data", "deck_baseline_1024.json")
-SINCE_SAT = json.load(open(_BASELINE_FILE))["slides"] if os.path.exists(_BASELINE_FILE) else {}
+
+
+def _norm(text):
+    """A text with every slide number it cites replaced by '#': inserting a slide renumbers the ones after it (10-29: the two pseudocode
+    slides moved 5-20 to 7-22), and a line whose only change is such a number has not changed for the reader."""
+    text = re.sub(r"\b([Ss]lides?) A?\d+\b", r"\1 #", text)
+    for _ in range(4):
+        text = re.sub(r"(#(?:,| to| and| or|;)) A?\d+\b", r"\1 #", text)
+    return text
+
+
+SINCE_SAT = ({k: sorted({_norm(x) for x in v}) for k, v in json.load(open(_BASELINE_FILE))["slides"].items()}
+             if os.path.exists(_BASELINE_FILE) else {})
 _TEXT_PART = re.compile(r'<text x="([-\d.]+)" y="([-\d.]+)" font-size="([\d.]+)" text-anchor="(\w+)"([^>]*)>(.*?)</text>', re.S)
 
 
@@ -373,7 +390,7 @@ def mark_changes(s, out):
             continue
         if raw.startswith(MEETING):
             continue
-        if base is not None and raw in base:
+        if base is not None and _norm(raw) in base:
             continue
         x, y, size, anchor, rest = float(m.group(1)), float(m.group(2)), float(m.group(3)), m.group(4), m.group(5)
         txt = html.unescape(raw)
@@ -3095,13 +3112,91 @@ def fig_46(out):
     write(s, out)
 
 
+# ====================================================================== 48, 49: the two decisions as pseudocode (10-29, the user, after the lab
+# rehearsal: "two decision algorithm might be represented as pseudocode ... a separate slide for each ... as clear as possible ... before any
+# experiment ... theoretical support but based on our experiments without mentioning any results or tasks"). Each step is the code as it runs
+# (lmcache_hook/rlkv_prefetch.py, rlkv_sched_rule.py); the settings are settings, no measured number, no verdict.
+STEPS_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave the drive alone?",
+           "Taken once per request as it arrives, by the scheduler, from the measured state; a yes moves bytes between two tiers of our cache and nothing else.",
+           (("will it wait", "the GPU's running set is full, or at least one request waits ahead of it", "vLLM's scheduler, at arrival"),
+            ("wait", "the requests ahead of it plus one, over the admission rate of the last 60 s (Little's law)", "vLLM's scheduler: its own admissions"),
+            ("the hit's SSD chunks", "which of the prompt's chunks are on the SSD, and their bytes", "LMCache's index, one lookup"),
+            ("R", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate", "the workers' record"),
+            ("W_S, ahead", "the drive's finished-load wait; the bytes of the preloads already queued on the drive", "the workers' record"),
+            ("outcomes", "of the last 8 preloads started, the share that was in CPU memory by admission", "the workers' record, at each admission")),
+           ("The request will not wait (a GPU slot is free and nobody is ahead): nothing to start.",
+            "The hit has no chunk on the SSD: nothing to start.",
+            "fits = W_S + (ahead + the hit's bytes) / R is within 0.8 of the wait, for the whole hit; a part is not started (it pays the read's overhead for little).",
+            "gate open = at least 0.8 of the last 8 started preloads were done by admission; closed otherwise, except one request in eight, which keeps the measurement alive.",
+            "fits and (gate open or the one in eight): start the read into CPU memory, due at arrival + wait; a preload whose due time has passed when its turn comes is skipped.",
+            "Otherwise leave the drive alone."),
+           "a read running during the wait, or nothing. Whatever it moved is a fact at admission; decision 2 prices what is left.",
+           "one lookup per request that will wait (LMCache's own; its time is measured on slide §2); the read itself runs while the request waits anyway.",
+           "Start the read only where the measured wait and the measured drive say it will be done by admission; the gate checks that the yeses were right.")
+STEPS_2 = ("Decision 2, at admission: load what is cached, or recompute it?",
+           "Taken once per request at LMCache's lookup, by the scheduler, from the measured state; the final choice, on whatever decision 1 left on each tier.",
+           (("n_GPU", "the prompt's tokens vLLM already holds on the GPU (its prefix match): counted out first, whichever cut", "vLLM's scheduler"),
+            ("n_C, n_S", "the hit's chunks in CPU memory and on the SSD beyond n_GPU, 256 tokens a chunk", "LMCache's index, the lookup"),
+            ("p", "the recompute price per token, from the batch's own last steps", "vLLM's scheduler"),
+            ("r_C", "the CPU-to-GPU rate from the copies that just finished, never above the host link", "the workers' record"),
+            ("r_S, W_S, t0", "the drive's rate from the reads that just finished, the finished-load wait, a read's fixed cost", "the workers' record; stale after 60 s")),
+           ("Three cuts: load nothing; load the CPU part (n_C chunks); load all that is cached (n_C + n_S chunks).",
+            "Price each cut. T_load = bytes_C / r_C if the cut reaches CPU memory, + W_S + t0 + bytes_S / r_S if it reaches the SSD. T_rec = p x the cached tokens the cut does not load. Tokens beyond the hit are prefilled whichever cut: they cancel.",
+            "Take the cut with the least T_load + T_rec. Within a tenth of each other it is a tie: take the cut that loads fewer tokens (a load holds GPU blocks).",
+            "If the choice reads no SSD chunk, the hit has some, and the drive's last sample is older than the probe interval: read one chunk anyway, a probe, so the rate stays measured. The interval: 100 times one chunk's read at the last read's rate, never under 15 s nor over 300 s.",
+            "Hand LMCache the cut as the tokens to load; the rest is prefilled."),
+           "the cut, as the tokens LMCache loads; the rest is prefilled. The decision line records every input and the choice.",
+           "LMCache's lookup plus this arithmetic, milliseconds per request (measured on slide §2); no model name, no threshold set in advance.",
+           "Three cuts priced from what is measured now; the cheapest wins, a tie loads less, and a probe keeps the drive measured.")
+
+
+def _steps_slide(out, n, spec):
+    title, sub, inputs, steps, output, cost, take = spec
+    s = Svg(f"Slide §{n}: {title} -- the decision as pseudocode: its inputs with where each is measured, its steps in order, its output and "
+            "its cost; the code as it runs, no measured number, no verdict")
+    shead(s, n, title, sub)
+    label(s, 40, 104, "INPUTS, EACH MEASURED AT THE DECISION", MUTED, size=10, right=560)
+    s.line(40, 110, 560, 110, GRID, 1)
+    y = 132
+    for name, what, where in inputs:
+        fit(s, 40, y, name, 14, right=200, fill=INK, weight="bold")
+        ls = wrap(what, 12, 340)
+        para(s, 206, y, ls, size=12, lh=16, right=560)
+        fit(s, 206, y + 16 * len(ls), where, 11, right=560, fill=MUTED)
+        y += 16 * len(ls) + 30
+    y_in = y
+    label(s, 600, 104, "THE STEPS, IN ORDER", MUTED, size=10, right=1240)
+    s.line(600, 110, 1240, 110, GRID, 1)
+    y = 132
+    for k, t in enumerate(steps, 1):
+        fit(s, 600, y, f"{k}", 15, right=620, fill=GREEN, weight="bold")
+        ls = wrap(_resolve(t), 14, 600)
+        para(s, 626, y, ls, size=14, lh=21, right=1240)
+        y += 21 * len(ls) + 14
+    y = max(y, y_in) + 4
+    assert y <= 630, (n, y)                                                         # the two columns stay above the output lines
+    s.line(40, 622, 1240, 622, GRID, 0.8)
+    fit(s, 40, 642, "OUTPUT", 11, right=110, fill=MUTED, weight="bold"); para(s, 116, 642, wrap(_resolve(output), 12, 1110), size=12, lh=16, right=1240)
+    fit(s, 40, 666, "COST", 11, right=110, fill=MUTED, weight="bold"); para(s, 116, 666, wrap(_resolve(cost), 12, 1110), size=12, lh=16, right=1240)
+    takeaway(s, take)
+    write(s, out)
+
+
+def fig_48(out):
+    _steps_slide(out, 48, STEPS_1)
+
+
+def fig_49(out):
+    _steps_slide(out, 49, STEPS_2)
+
+
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
             (SLIDES[5][0] + ".svg", fig_05)] + [(SLIDES[n][0] + ".svg", _reused(n, stem9)) for n, stem9 in REUSED.items()]
            + [(SLIDES[11][0] + ".svg", fig_11), (SLIDES[12][0] + ".svg", fig_12), (SLIDES[13][0] + ".svg", fig_13), (SLIDES[14][0] + ".svg", fig_14),
               (SLIDES[15][0] + ".svg", fig_15), (SLIDES[16][0] + ".svg", fig_16), (SLIDES[17][0] + ".svg", fig_17), (SLIDES[18][0] + ".svg", fig_18), (SLIDES[19][0] + ".svg", fig_19), (SLIDES[20][0] + ".svg", fig_20), (SLIDES[21][0] + ".svg", fig_21), (SLIDES[22][0] + ".svg", fig_22), (SLIDES[23][0] + ".svg", fig_23),
               (SLIDES[24][0] + ".svg", fig_24), (SLIDES[25][0] + ".svg", fig_25), (SLIDES[26][0] + ".svg", fig_26), (SLIDES[27][0] + ".svg", fig_27),
               (SLIDES[28][0] + ".svg", fig_28), (SLIDES[29][0] + ".svg", fig_29), (SLIDES[30][0] + ".svg", fig_30), (SLIDES[31][0] + ".svg", fig_31),
-              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[47][0] + ".svg", fig_47), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45), (SLIDES[46][0] + ".svg", fig_46)])
+              (SLIDES[32][0] + ".svg", fig_32), (SLIDES[33][0] + ".svg", fig_33), (SLIDES[34][0] + ".svg", fig_34), (SLIDES[35][0] + ".svg", fig_35), (SLIDES[36][0] + ".svg", fig_36), (SLIDES[38][0] + ".svg", fig_38), (SLIDES[39][0] + ".svg", fig_39), (SLIDES[47][0] + ".svg", fig_47), (SLIDES[48][0] + ".svg", fig_48), (SLIDES[49][0] + ".svg", fig_49), (SLIDES[40][0] + ".svg", fig_40), (SLIDES[41][0] + ".svg", fig_41), (SLIDES[42][0] + ".svg", fig_42), (SLIDES[43][0] + ".svg", fig_43), (SLIDES[44][0] + ".svg", fig_44), (SLIDES[45][0] + ".svg", fig_45), (SLIDES[46][0] + ".svg", fig_46)])
 FIGURES = sorted(FIGURES, key=lambda nf: nf[0])                 # 10-17: written in display order (ORDER)
 NEW = [SLIDES[n][0] for n in SLIDES]
 ID_OF_STEM = {SLIDES[i][0]: i for i in SLIDES}
