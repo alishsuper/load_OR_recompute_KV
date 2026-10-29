@@ -204,6 +204,8 @@ T183R = RN + "t183_result_2026-10-21.md"        # 10-21 16:21: the Llama-2 half 
 T183REG = "docs/notes/t183_overloaded_two_models_2026-10-20.md"
 T192R = RN + "t192_result_2026-10-25.md"                                 # 10-25 06:19: T192 banked, CONFIRMS both bars (the probe priced from the last read)
 T200R = RN + "t200_result_2026-10-27.md"                                 # 10-27 09:57: T200 banked, (1) REFUTES, (2) (3) CONFIRMS; slide 14 keeps T195's
+T205R = RN + "t205_result_2026-10-30.md"                                 # 10-30 00:31: T205 banked, CONFIRMS the overall bar; the quiet half REFUTES
+T205REG = "docs/notes/t205_read_slope_2026-10-29.md"
 T204R = RN + "t204_result_2026-10-29.md"                                 # 10-29 06:32: T204 banked, CONFIRMS both (slide 12's footnote)
 T203R = RN + "t203_result_2026-10-28.md"                                 # 10-28 23:00: T203 banked, (1) INCONCLUSIVE (2) REFUTES (3) CONFIRMS; slide 14 keeps T195's
 T202R = RN + "t202_result_2026-10-28.md"                                 # 10-28 16:26: T202 banked, CONFIRMS all three (the outcome gate's window 20 -> 8)
@@ -268,11 +270,11 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "22_the_rule_follows_the_drive": [T155BR, T155BREG, T155AR],
            "23_gpu_hit_term_after_the_wait": [T158R, T158REG, T159R, T159REG, T156R, T149R, T164R],
            "24_lmcache_load_returns_wrong_kv": [T161AR, T162R, T163REG, T163R, T164R, T166R],
-           "25_the_rule_against_the_fixed_policies": [T204R, T204REG, T201R, T194R, T194REG, T190R, T189R, T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
+           "25_the_rule_against_the_fixed_policies": [T205R, T205REG, T204R, T204REG, T201R, T194R, T194REG, T190R, T189R, T167REG, T167R, T146R, T118LR, T118QR, T166R, T177R, T183REG, T183R, T182REG, T189REG, T190REG, T182R],
            "26_the_window_measured": [T165REG, T165R, T167R, T166R, T169REG, T169R, T179R],
            "27_the_shared_drive": [T195R, T195REG, T192R, T191R, T168REG, T168R, T155AR, T155BR, T178R, T184REG, T184R, T191REG],
            "28_the_window_bimodal": [T17XREG, T17XR, T165R, T169R, T179R, T181R],
-           "29_next_steps_and_questions": [T204R, T204REG, T203R, T202R, T201R, T203REG, T202REG, T200R, T199R, T198R, T197R, T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T199REG, T200REG, T201REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
+           "29_next_steps_and_questions": [T205R, T205REG, T204R, T204REG, T203R, T202R, T201R, T203REG, T202REG, T200R, T199R, T198R, T197R, T196R, T195R, T194R, T193R, T194REG, T195REG, T196REG, T197REG, T198REG, T199REG, T200REG, T201REG, T192R, T190R, T187R, T185R, T184R, T167R, T168R, T17XR, HICACHE, T170SR, T175R, A100N, T180REG, T181REG, T182REG, T183REG, T184REG, T181R, T185REG, T186REG, T188REG, T189REG, T190REG, T191REG, T187REG],
            "30_qwen": [Q41, T164R, T173R, T174R, T149R, POOL14, DEC14, T160R, FIVE, F9.ROOF],
            "31_three_models": [T175R, T166R, T173R, T167R, T168R, T180REG, T180R],
            "32_llama3": [T176R, T175R, F9.ROOF],
@@ -314,9 +316,9 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-29", "f30706cf46"),
            18: ("10-29", "f611d73258"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-29", "f005fbf587"), 26: ("10-29", "d29b2618ca"),
-           27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-29", "ead4d77707"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-29", "66f9c607ff"), 36: ("10-29", "114145ee26"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-29", "215dd88b85"), 49: ("10-29", "6a360aa299")}
+           24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
+           27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0b8530bd4a"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "b534120ba4"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-29", "215dd88b85"), 49: ("10-29", "6a360aa299")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -1641,8 +1643,8 @@ def fig_25(out):
         para(s, x0 + 18, 524, wrap(text, 11, 360), size=11, lh=16, right=x0 + 384)
     para(s, 40, 644, wrap("Never-load: no hit loads. As shipped: every hit loaded. The rule: each row with the fix its test needed (the trace row: "
                           "the CPU part counted past the GPU's prefix). Every fix at once (two rows re-run): Qwen2.5 unchanged; Llama-2's trace row "
-                          "0.38 s behind never-load, past its bar; without the probe settings (built for a shared drive) 0.14 s, within it.", 11, 1196), size=11, lh=15, right=1240)   # 10-28: T201 (the one rule REFUTES on the trace row); 10-29: T204 (no probe, CONFIRMS)
-    takeaway(s, "The rule ties the better fixed policy in every row and beats the other; every fix at once ties too, the probe kept to a shared drive.")   # 10-29: T204 (was "... slips 0.38 s.")
+                          "0.38 s behind never-load, past its bar: the probe's short reads inflated the drive's rate; with the rate from a line over whole loads, 0.11 s, within it.", 11, 1196), size=11, lh=15, right=1240)   # 10-28: T201 (REFUTES); 10-29: T204 (no probe, 0.14 s); 10-30: T205 (the slope, 0.11 s)
+    takeaway(s, "The rule ties the better fixed policy in every row and beats the other; one setting, every fix and the probe, holds on both rows re-run.")   # 10-30: T205 (was "... the probe kept to a shared drive.")
     write(s, out)
 
 
@@ -1965,7 +1967,7 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
                 + " (SGLang defers on a fixed timeout; ours reads the drive). Every preload variant there "
                 "stays behind never-load (slide §3), so the defer is closed. The preload as the rule's own choice: 0.61 s a request on "
                 "Llama-3, 2.6-3.2 s as the wait grows (slide §47), 0.04 s on Qwen2.5; the timing choice ties it on Llama-3, and on "
-                "Llama-2 a gate on its last 8 preloads ties the rule alone (slide §39). Next, below: a drive rate a short probe read cannot inflate.", BLUE),   # 10-29 (the read-through): no task ids; T205 registered
+                "Llama-2 a gate on its last 8 preloads ties the rule alone (slide §39). Last: a drive rate a probe read cannot inflate (slide §25).", BLUE),   # 10-29 (the read-through): no task ids; T205 registered
                ("What we need: hardware beyond this box", ("The tier drive is a consumer NVMe past its rated wear, and the A100 pod has "
                 "no local disk, so the drive-tier experiments cannot be replicated on datacenter hardware.",
                 "A server with a datacenter NVMe, or a GPU with direct storage access, would show the decision moving with the hardware: "
@@ -1982,7 +1984,7 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
 # 10-26 00:56: T194 banked (slide 12); T196-T198 registered (the user: "All three" -- part 2 made stronger)
 # 10-26 04:45: T195 banked (slide 14)
 # 10-26 11:57: T196 banked (its own slide after 18)
-QUEUE_COMING = (("T205", "the drive's rate from the fit's slope, every fix and the probe: the Llama-2 trace; Llama-3 beside another job", POS[25], "Fri 10-30"),)   # 10-29 (the user): "ok, register t205"; 06:32: T204 banked, the queue was empty
+QUEUE_COMING = ()   # 10-30 00:31: T205 banked (the overall bar CONFIRMS); every registered run has banked. Was (("T205", "the drive's rate from the fit's slope, every fix and the probe: the Llama-2 trace; Llama-3 beside another job", POS[25], "Fri 10-30"),)
 
 
 def fig_29(out):
@@ -2007,7 +2009,7 @@ def fig_29(out):
         label(s, x, 478, name, MUTED, size=9, right=r)
     col_lines(s, [40, 120, 1000, 1080], 468, 484 + (max(len(QUEUE_COMING), 1) - 1) * 24 + 8)
     if not QUEUE_COMING:                                                    # 10-29: T204 banked, nothing registered is still to run
-        fit(s, 40, 500, "--", 12, right=116, fill=MUTED); fit(s, 120, 500, "none: every registered run has banked, the last on Thu 10-29", 12, right=996, fill=MUTED)
+        fit(s, 40, 500, "--", 12, right=116, fill=MUTED); fit(s, 120, 500, "none: every registered run has banked, the last on Fri 10-30", 12, right=996, fill=MUTED)
         s.line(40, 508, 1240, 508, GRID, 0.6)
     for i, (task, what, slide, when) in enumerate(QUEUE_COMING):
         y = 500 + i * 24
@@ -2388,7 +2390,7 @@ NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it fo
               "part, load all that is cached) and takes the cheapest. The model's name is not an input: a model matters only through how many bytes its "
               "KV cache puts on the drive, which is why the same two GPUs load for one model and recompute for another. Because the drive's rate is read "
               "again at every hit, a change in the drive, such as another job writing to it, changes the rule's choice with it; the one cost is the probe "
-              "reads that keep the rate current when no loads are running, used where another job shares the drive. Tested across states, three models at four loads against LMCache's two fixed "
+              "reads that keep the rate current when no loads are running. Tested across states, three models at four loads against LMCache's two fixed "
               "policies (slides §31, §25) with the decision's own cost counted (slide §2), and through a change, another job writing to the SSD (slide §27).", BLUE),
              ("The rule loads a request's cache while the request waits in the queue, and only where loading pays.",   # 10-27 (the user): "can we rephrase it to make more clear?"
               "Under load a request waits seconds in the queue before the GPU admits it. If the rule starts the hit's SSD read the moment the request "
