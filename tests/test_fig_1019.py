@@ -634,7 +634,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("?", flat)                                          # no question for the professors
         self.assertIn("Your suggestion: preload in the waiting queue. Our extension:", flat)   # 10-24: the card trimmed to fit with T187
         self.assertEqual(flat.count("Your suggestion"), 1)
-        self.assertIn("2 s + 0.1 s per 1,024 tokens", flat)
+        self.assertIn("SGLang defers on a fixed timeout; ours reads the drive", flat)
         hc = _source_text(f.HICACHE)
         for v in ("base: float = 2.0", "per_ki_token: float = 0.1", "num_tokens / 1024"):
             self.assertIn(v, hc, v)
@@ -790,7 +790,7 @@ class Deck(unittest.TestCase):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
         self.assertEqual(tasks, ["T205"])                                           # 10-29 (the user): "ok, register t205" -- slide 12's footnote on a trace CONFIRMS
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T205"][2], f.POS[25]); self.assertIn("a short probe read cannot inflate", self.flat[f.SLIDES[29][0]])
+        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T205"][2], f.POS[25]); self.assertIn("probe read cannot inflate", self.flat[f.SLIDES[29][0]])
         # was []                                                                    # 10-29 06:32: T204 banked, CONFIRMS both (slide 12's footnote); nothing queued
         self.assertIn("without the probe settings (built for a shared drive) 0.14 s, within it", self.flat[f.SLIDES[25][0]])
         self.assertIn("**+222** [+154 +290]", _source_text(f.T204R))
