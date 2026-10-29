@@ -4733,15 +4733,15 @@
       "id": "T205",
       "title": "THE DRIVE'S RATE FROM THE FIT'S SLOPE: every fix and the probe on the Llama-2 trace (T204's design) and on Llama-3 with another job writing (T195's design)",
       "why": "T201 (every fix on, the probe too) refuted the trace row (+375 / +388 ms from never-load); T204 (the probe off) confirmed it (+222 / +65). The probe check (10-29, off-engine): the probe's one-chunk reads let T195's fit settle on a fixed cost of 189-199 ms, every read net of it ran to 7.5-9.3 GB/s a rank, the rule loaded twice as many hits whole and the requests behind them paid. The slope of a line fitted over whole loads only cannot be inflated by a short read; a read over 3x its prediction drops it. The user, 10-29: \"ok, register t205\".",
-      "notes": "REGISTERED 10-29 (docs/notes/t205_read_slope_2026-10-29.md); the rule change (RLKV_SCHED_READ_SLOPE, RLKV_SCHED_READ_AFFINE_N, the RLKV-READ line) on main with the hook's full suite; after T204; sessions v6 / w6 (trace), x6 / y6 (shared3). Slide 12's footnote and takeaway on a trace CONFIRMS; slide 14 only if shared3 (1) CONFIRMS.",
+      "notes": "REGISTERED 10-29 (docs/notes/t205_read_slope_2026-10-29.md); the rule change (RLKV_SCHED_READ_SLOPE, RLKV_SCHED_READ_AFFINE_N, the RLKV-READ line) on main with the hook's full suite; after T204; sessions v6 / w6 (trace), x6 / y6 (shared3). Slide 12's footnote and takeaway on a trace CONFIRMS; slide 14 only if shared3 (1) CONFIRMS. BANKED 10-30 00:31 (results/notes/t205_result_2026-10-30.md): the trace +107 / +106 ms from never-load, -662 / -622 from as shipped (the slope never acted there: the whole loads are not a line); Llama-3 + writer: writer on -297 / -313, whole run -911 / -1,119, the quiet half +1,006 / +1,008 (REFUTES). Slide 12's footnote and takeaway; slide 14 keeps T195's.",
       "passes_if": "trace: T190's (1) the rule - the better <= +300 ms, (2) - the worse < -300, both sessions; shared3: T195's (2) writer on <= +300 from never-load, (3) d < -300 -- all four CONFIRMS; shared3 (1) reported",
       "fails_if": "any of the four REFUTES (the opposite in both sessions); else INCONCLUSIVE",
       "runner": "scripts/gated_t205_launch.sh (after T204; gate) -> scripts/t205_read_slope_trace.sh llama v6|w6, scripts/t205_read_slope_shared3.sh llama3 x6|y6; read: tools/t205_analysis.py --all",
       "machine_hours": "12.0",
       "work_hours": "4.0",
-      "status": "running since 11:52: trace v6 / w6, then shared3 x6 / y6",
+      "status": "done 00:31: CONFIRMS overall; the quiet half REFUTES",
       "start": "Thu 10-29 11:52",
-      "eta_end": "Fri 10-30 01:30",
+      "eta_end": "Fri 10-30 00:31",
       "order": 2
     }
   ],
