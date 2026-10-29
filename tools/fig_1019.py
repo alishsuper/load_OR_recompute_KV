@@ -316,7 +316,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-29", "f005fbf587"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-29", "ead4d77707"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-29", "66f9c607ff"), 36: ("10-29", "114145ee26"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-29", "2907850943"), 49: ("10-29", "7102e4746c")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-29", "66f9c607ff"), 36: ("10-29", "114145ee26"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-29", "215dd88b85"), 49: ("10-29", "6a360aa299")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -3116,78 +3116,105 @@ def fig_46(out):
 # rehearsal: "two decision algorithm might be represented as pseudocode ... a separate slide for each ... as clear as possible ... before any
 # experiment ... theoretical support but based on our experiments without mentioning any results or tasks"). Each step is the code as it runs
 # (lmcache_hook/rlkv_prefetch.py, rlkv_sched_rule.py); the settings are settings, no measured number, no verdict.
-STEPS_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave the drive alone?",
-           "Taken once per request as it arrives, by the scheduler, from the measured state; a yes moves bytes between two tiers of our cache and nothing else.",
-           (("will it wait", "the GPU's running set is full, or at least one request waits ahead of it", "vLLM's scheduler, at arrival"),
-            ("wait", "the requests ahead of it plus one, over the admission rate of the last 60 s (Little's law)", "vLLM's scheduler: its own admissions"),
-            ("the hit's SSD chunks", "which of the prompt's chunks are on the SSD, and their bytes", "LMCache's index, one lookup"),
-            ("R", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate", "the workers' record"),
-            ("W_S, ahead", "the drive's finished-load wait; the bytes of the preloads already queued on the drive", "the workers' record"),
-            ("outcomes", "of the last 8 preloads started, the share that was in CPU memory by admission", "the workers' record, at each admission")),
-           ("The request will not wait (a GPU slot is free and nobody is ahead): nothing to start.",
-            "The hit has no chunk on the SSD: nothing to start.",
-            "fits = W_S + (ahead + the hit's bytes) / R is within 0.8 of the wait, for the whole hit; a part is not started (it pays the read's overhead for little).",
-            "gate open = at least 0.8 of the last 8 started preloads were done by admission; closed otherwise, except one request in eight, which keeps the measurement alive.",
-            "fits and (gate open or the one in eight): start the read into CPU memory, due at arrival + wait; a preload whose due time has passed when its turn comes is skipped.",
-            "Otherwise leave the drive alone."),
-           "a read running during the wait, or nothing. Whatever it moved is a fact at admission; decision 2 prices what is left.",
-           "one lookup per request that will wait (LMCache's own; its time is measured on slide §2); the read itself runs while the request waits anyway.",
-           "Start the read only where the measured wait and the measured drive say it will be done by admission; the gate checks that the yeses were right.")
-STEPS_2 = ("Decision 2, at admission: load what is cached, or recompute it?",
-           "Taken once per request at LMCache's lookup, by the scheduler, from the measured state; the final choice, on whatever decision 1 left on each tier.",
-           (("n_GPU", "the prompt's tokens vLLM already holds on the GPU (its prefix match): counted out first, whichever cut", "vLLM's scheduler"),
-            ("n_C, n_S", "the hit's chunks in CPU memory and on the SSD beyond n_GPU, 256 tokens a chunk", "LMCache's index, the lookup"),
-            ("p", "the recompute price per token, from the batch's own last steps", "vLLM's scheduler"),
-            ("r_C", "the CPU-to-GPU rate from the copies that just finished, never above the host link", "the workers' record"),
-            ("r_S, W_S, t0", "the drive's rate from the reads that just finished, the finished-load wait, a read's fixed cost", "the workers' record; stale after 60 s")),
-           ("Three cuts: load nothing; load the CPU part (n_C chunks); load all that is cached (n_C + n_S chunks).",
-            "Price each cut. T_load = bytes_C / r_C if the cut reaches CPU memory, + W_S + t0 + bytes_S / r_S if it reaches the SSD. T_rec = p x the cached tokens the cut does not load. Tokens beyond the hit are prefilled whichever cut: they cancel.",
-            "Take the cut with the least T_load + T_rec. Within a tenth of each other it is a tie: take the cut that loads fewer tokens (a load holds GPU blocks).",
-            "If the choice reads no SSD chunk, the hit has some, and the drive's last sample is older than the probe interval: read one chunk anyway, a probe, so the rate stays measured. The interval: 100 times one chunk's read at the last read's rate, never under 15 s nor over 300 s.",
-            "Hand LMCache the cut as the tokens to load; the rest is prefilled."),
-           "the cut, as the tokens LMCache loads; the rest is prefilled. The decision line records every input and the choice.",
-           "LMCache's lookup plus this arithmetic, milliseconds per request (measured on slide §2); no model name, no threshold set in advance.",
-           "Three cuts priced from what is measured now; the cheapest wins, a tie loads less, and a probe keeps the drive measured.")
+KEYWORDS = ("if", "for", "return", "start", "else")
 
 
-def _steps_slide(out, n, spec):
-    title, sub, inputs, steps, output, cost, take = spec
-    s = Svg(f"Slide §{n}: {title} -- the decision as pseudocode: its inputs with where each is measured, its steps in order, its output and "
-            "its cost; the code as it runs, no measured number, no verdict")
+def _code(s, x, y, txt, size=13, fill=INK, right=1240):
+    """One line of pseudocode in the deck's own face: its leading spaces become indentation (24 px a level), a line that opens with a
+    keyword is bold. Returns the x where the line ends (fit()'s own estimate)."""
+    from fig_0903 import _adv
+    lead = len(txt) - len(txt.lstrip(" ")); txt = txt.lstrip(" ")
+    x = x + 24 * (lead // 4)
+    bold = txt.split()[:1] and txt.split()[0].rstrip(":") in KEYWORDS
+    fit(s, x, y, txt, size, right=right, fill=fill, weight="bold" if bold else "normal")
+    return x + _adv(txt, size, bool(bold))
+
+
+# Algorithm 1 and 2: (code, comment) per line; a line's code is indented by its own spaces, "" = a blank line.
+ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave the drive alone?",
+          "Taken once per request as it arrives, by the scheduler, from the measured state; a yes moves bytes between two tiers of our cache and nothing else.",
+          ("Input:  request r at arrival; the scheduler's queue; the workers' record: R, W_S, ahead, outcomes",
+           "Output: a read of r's SSD chunks into CPU memory, running during its wait -- or nothing"),
+          (("if a GPU slot is free and no request waits ahead of r:", "r will not wait: nothing to start"),
+           ("    return nothing", ""),
+           ("wait   = (requests ahead of r + 1) / admissions per second over the last 60 s", "Little's law, from the scheduler's own admissions"),
+           ("chunks = the chunks of r's prompt that are on the SSD", "one LMCache lookup"),
+           ("if chunks is empty:  return nothing", ""),
+           ("T_read = W_S + (ahead + bytes(chunks)) / R", "the drive's wait, the preloads queued first, then this one"),
+           ("if T_read > 0.8 x wait:  return nothing", "not done by admission: the whole hit or nothing"),
+           ("done   = share of the last 8 started preloads in CPU memory by admission", "measured, not predicted"),
+           ("if done < 0.8 and r is not the one-in-eight explore slot:  return nothing", "the yeses have been wrong; one in eight keeps measuring"),
+           ("start the read of chunks into CPU memory, due at arrival + wait", "a preload whose due time has passed at its turn is skipped"),
+           ("return the preload", "decision 2 prices what is left at admission")),
+          (("R", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate"),
+           ("W_S, ahead", "the drive's finished-load wait; the bytes of the preloads already queued on the drive"),
+           ("outcomes", "at each admission the worker records whether that request's preload was done"),
+           ("the queue", "running set, requests ahead, admissions: vLLM's scheduler; the chunks: LMCache's index")),
+          "one lookup per request that will wait (LMCache's own; its time is measured on slide §2); the read runs while the request waits anyway.",
+          "Start the read only where the measured wait and the measured drive say it will be done by admission; the gate checks that the yeses were right.")
+ALGO_2 = ("Decision 2, at admission: load what is cached, or recompute it?",
+          "Taken once per request at LMCache's lookup, by the scheduler, from the measured state; the final choice, on whatever decision 1 left on each tier.",
+          ("Input:  the hit's chunks per tier beyond the GPU's prefix n_GPU; p; r_C; r_S, W_S, t0 (the workers' record)",
+           "Output: cut, the cached tokens LMCache loads; the rest is prefilled"),
+          (("n_C, n_S = the hit's chunks in CPU memory, on the SSD, counting from n_GPU on", "256 tokens a chunk; the GPU's part is never loaded"),
+           ("cuts = { 0,  n_C,  n_C + n_S }", "load nothing | the CPU part | all that is cached"),
+           ("for each cut in cuts:", ""),
+           ("    T_load = 0", ""),
+           ("    if cut > 0:    T_load = T_load + bytes_C / r_C", "the CPU part, at the host link at most"),
+           ("    if cut > n_C:  T_load = T_load + W_S + t0 + bytes_S / r_S", "the SSD part: its wait, a read's fixed cost, the bytes"),
+           ("    T_rec  = p x (cached tokens beyond cut)", "what is not loaded is recomputed; tokens past the hit cancel"),
+           ("    T(cut) = T_load + T_rec", ""),
+           ("best = the cut with the least T", ""),
+           ("for each cut with T(cut) within a tenth of T(best):  best = the one loading fewer tokens", "a tie loads less"),
+           ("if best reads no SSD chunk and n_S > 0 and the drive's last sample is older than interval:", ""),
+           ("    best = best + one SSD chunk", "a probe: the rate stays measured"),
+           ("    interval = clamp(100 x one chunk's read at the last read's rate,  15 s,  300 s)", ""),
+           ("return best", "LMCache loads exactly these tokens")),
+          (("p", "the recompute price per token, from the batch's own last steps (vLLM's scheduler)"),
+           ("r_C", "the CPU-to-GPU rate from the copies that just finished, never above the host link"),
+           ("r_S, W_S, t0", "the drive's rate from the reads that just finished, its finished-load wait, a read's fixed cost; stale after 60 s"),
+           ("n_GPU", "the prompt's tokens vLLM already holds (its prefix match): counted out first, whichever cut")),
+          "LMCache's lookup plus this arithmetic, milliseconds per request (measured on slide §2); no model name, no threshold set in advance.",
+          "Three cuts priced from what is measured now; the cheapest wins, a tie loads less, and a probe keeps the drive measured.")
+
+
+def _algo_slide(out, n, spec):
+    title, sub, head, lines, legend, cost, take = spec
+    s = Svg(f"Slide §{n}: {title} -- the decision as pseudocode: numbered lines, if / for / return, a comment per line, the inputs and "
+            "where each is measured; the code as it runs, no measured number, no verdict")
     shead(s, n, title, sub)
-    label(s, 40, 104, "INPUTS, EACH MEASURED AT THE DECISION", MUTED, size=10, right=560)
-    s.line(40, 110, 560, 110, GRID, 1)
-    y = 132
-    for name, what, where in inputs:
-        fit(s, 40, y, name, 14, right=200, fill=INK, weight="bold")
-        ls = wrap(what, 12, 340)
-        para(s, 206, y, ls, size=12, lh=16, right=560)
-        fit(s, 206, y + 16 * len(ls), where, 11, right=560, fill=MUTED)
-        y += 16 * len(ls) + 30
-    y_in = y
-    label(s, 600, 104, "THE STEPS, IN ORDER", MUTED, size=10, right=1240)
-    s.line(600, 110, 1240, 110, GRID, 1)
-    y = 132
-    for k, t in enumerate(steps, 1):
-        fit(s, 600, y, f"{k}", 15, right=620, fill=GREEN, weight="bold")
-        ls = wrap(_resolve(t), 14, 600)
-        para(s, 626, y, ls, size=14, lh=21, right=1240)
-        y += 21 * len(ls) + 14
-    y = max(y, y_in) + 4
-    assert y <= 630, (n, y)                                                         # the two columns stay above the output lines
-    s.line(40, 622, 1240, 622, GRID, 0.8)
-    fit(s, 40, 642, "OUTPUT", 11, right=110, fill=MUTED, weight="bold"); para(s, 116, 642, wrap(_resolve(output), 12, 1110), size=12, lh=16, right=1240)
+    label(s, 40, 104, f"ALGORITHM {n - 47}", MUTED, size=10, right=300)
+    s.line(40, 110, 1240, 110, GRID, 1)
+    y = 130
+    for h in head:
+        fit(s, 40, y, h, 12, right=1240, fill=MUTED); y += 17
+    y += 6
+    for k, (code, note) in enumerate(lines, 1):
+        fit(s, 40, y, f"{k}", 13, right=66, fill=GREEN, weight="bold")
+        x_end = _code(s, 70, y, code, 13)
+        if note:
+            fit(s, max(760, x_end + 16), y, "-- " + note, 11, right=1240, fill=MUTED)
+        y += 21
+    y_code = y
+    s.line(40, y_code - 6, 1240, y_code - 6, GRID, 0.8)
+    label(s, 40, y_code + 12, "WHERE EACH INPUT COMES FROM", MUTED, size=10, right=600)
+    y = y_code + 30
+    for name, what in legend:
+        fit(s, 40, y, name, 12, right=150, fill=INK, weight="bold")
+        ls = wrap(what, 11, 1070); para(s, 156, y, ls, size=11, lh=14, right=1240)
+        y += 14 * len(ls) + 4
+    assert y <= 660, (n, y)                                                          # the legend stays above the cost line
     fit(s, 40, 666, "COST", 11, right=110, fill=MUTED, weight="bold"); para(s, 116, 666, wrap(_resolve(cost), 12, 1110), size=12, lh=16, right=1240)
     takeaway(s, take)
     write(s, out)
 
 
 def fig_48(out):
-    _steps_slide(out, 48, STEPS_1)
+    _algo_slide(out, 48, ALGO_1)
 
 
 def fig_49(out):
-    _steps_slide(out, 49, STEPS_2)
+    _algo_slide(out, 49, ALGO_2)
 
 
 FIGURES = ([(SLIDES[1][0] + ".svg", fig_01), (SLIDES[2][0] + ".svg", fig_02), (SLIDES[3][0] + ".svg", fig_03), (SLIDES[4][0] + ".svg", fig_04),
