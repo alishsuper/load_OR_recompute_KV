@@ -589,7 +589,7 @@ class Deck(unittest.TestCase):
         self.assertIn("appendix A4 of A23", self.flat[f.SLIDES[5][0]]); self.assertIn("appendix A3 of A23", self.flat[f.SLIDES[34][0]]); self.assertIn("appendix A2 of A23", self.flat[f.SLIDES[28][0]]);    # 10-21 (the user): the searching time is main slide 6, the model slide 9
         for n, (stem, _) in f.SLIDES.items():
             date, fp = f.UPDATED[n]
-            self.assertRegex(date, r"^10-(0[89]|1\d|2\d)$", n)
+            self.assertRegex(date, r"^(10-(0[89]|1\d|2\d|3[01])|11-0\d)$", n)
             (self.assertNotIn if f.ID_OF_STEM[stem] in f.MAIN else self.assertIn)(f"updated {date}", self.flat[stem], stem)   # 10-22 (the user): no date on the main slides
             self.assertEqual(f.fingerprint(self.flat[stem], n), fp,
                              f"{stem}: its text changed -- move UPDATED[{n}] to today and store the new fingerprint")
@@ -791,10 +791,13 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, ["T205"])                                           # 10-29 (the user): "ok, register t205" -- slide 12's footnote on a trace CONFIRMS
-        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T205"][2], f.POS[25]); self.assertIn("probe read cannot inflate", self.flat[f.SLIDES[29][0]])
+        self.assertEqual(tasks, [])                                                 # 10-30 00:31: T205 banked (slide 12's footnote and takeaway); nothing queued
+        self.assertIn("probe read cannot inflate", self.flat[f.SLIDES[29][0]]); self.assertIn("none: every registered run has banked", self.flat[f.SLIDES[29][0]])
+        self.assertIn("with the rate from a line over whole loads, 0.11 s, within it", self.flat[f.SLIDES[25][0]]); self.assertIn("**+107** [+50 +163]", _source_text(f.T205R))
+        self.assertNotIn("used where another job shares the drive", self.flat[f.SLIDES[35][0]] + self.flat[f.SLIDES[36][0]])
+        # was ["T205"]                                                              # 10-29 (the user): "ok, register t205" -- slide 12's footnote on a trace CONFIRMS
         # was []                                                                    # 10-29 06:32: T204 banked, CONFIRMS both (slide 12's footnote); nothing queued
-        self.assertIn("without the probe settings (built for a shared drive) 0.14 s, within it", self.flat[f.SLIDES[25][0]])
+        # (the footnote's "without the probe settings ... 0.14 s" until T205 banked 10-30)
         self.assertIn("**+222** [+154 +290]", _source_text(f.T204R))
         # was ["T204"]                                                              # 10-28 23:00: T203 banked (slide 14 keeps T195's, as registered)
         self.assertIn("(2)\nREFUTES (+736 / +714 ms", _source_text(f.T195R)); self.assertIn("**VERDICT (2 no cost while the job writes", _source_text(f.T203R))
