@@ -104,7 +104,11 @@ class Deck(unittest.TestCase):
         the wait"); the model's "hidden size" is the one use left."""
         import re as _re
         for n in f.MAIN:
-            self.assertIsNone(_re.search(r"\bT\d{3}\b", self.flat[f.SLIDES[n][0]]), f.SLIDES[n][0])
+            flat = self.flat[f.SLIDES[n][0]]
+            if n == 29:                                                              # the closing queue names its tasks (10-22, the user's exception)
+                for r in f.QUEUE_COMING:
+                    flat = flat.replace(r[0], "")
+            self.assertIsNone(_re.search(r"\bT\d{3}\b", flat), f.SLIDES[n][0])
         for n, (stem, _) in f.SLIDES.items():
             self.assertIsNone(_re.search(r"\b(hide|hides|hid|hiding|window)\b|\bhidden\b(?! size)", self.flat[stem], _re.I), stem)
         self.assertIn("(slide 19)", self.flat[f.SLIDES[35][0]].replace("\n", " ") + self.flat[f.SLIDES[38][0]])   # parts 2: slide 19 named
@@ -785,9 +789,11 @@ class Deck(unittest.TestCase):
     def test_the_closing_slides_queue_lists_only_the_tasks_still_to_bank_with_the_slide_each_fills(self):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
-        self.assertEqual(tasks, [])                                                 # 10-29 06:32: T204 banked, CONFIRMS both (slide 12's footnote); nothing queued
+        self.assertEqual(tasks, ["T205"])                                           # 10-29 (the user): "ok, register t205" -- slide 12's footnote on a trace CONFIRMS
+        self.assertEqual({r[0]: r for r in f.QUEUE_COMING}["T205"][2], f.POS[25]); self.assertIn("a short probe read cannot inflate", self.flat[f.SLIDES[29][0]])
+        # was []                                                                    # 10-29 06:32: T204 banked, CONFIRMS both (slide 12's footnote); nothing queued
         self.assertIn("without the probe settings (built for a shared drive) 0.14 s, within it", self.flat[f.SLIDES[25][0]])
-        self.assertIn("**+222** [+154 +290]", _source_text(f.T204R)); self.assertIn("none: every registered run has banked", self.flat[f.SLIDES[29][0]])
+        self.assertIn("**+222** [+154 +290]", _source_text(f.T204R))
         # was ["T204"]                                                              # 10-28 23:00: T203 banked (slide 14 keeps T195's, as registered)
         self.assertIn("(2)\nREFUTES (+736 / +714 ms", _source_text(f.T195R)); self.assertIn("**VERDICT (2 no cost while the job writes", _source_text(f.T203R))
         # was ["T203", "T204"]                                                      # 10-28 16:26: T202 banked, CONFIRMS (slide 18)
@@ -827,7 +833,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T191", tasks); self.assertIn("priced from the held average, 0.86 s", self.flat[f.SLIDES[27][0]])   # 10-25: no task id
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
-        self.assertNotIn("Wed 10-21", flat); self.assertIn("Thu 10-29", flat)   # 10-28 23:00: T203 banked, T204 alone ends Thursday (was "Wed 10-28")
+        self.assertNotIn("Wed 10-21", flat); self.assertIn("Fri 10-30", flat)   # 10-29: T205 ends Friday (was "Thu 10-29": T204 alone)
 
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
