@@ -4739,8 +4739,8 @@
       "runner": "scripts/gated_t205_launch.sh (after T204; gate) -> scripts/t205_read_slope_trace.sh llama v6|w6, scripts/t205_read_slope_shared3.sh llama3 x6|y6; read: tools/t205_analysis.py --all",
       "machine_hours": "12.0",
       "work_hours": "4.0",
-      "status": "registered 10-29; the rule change commits, then launch",
-      "start": "Thu 10-29 13:00",
+      "status": "running since 11:52: trace v6 / w6, then shared3 x6 / y6",
+      "start": "Thu 10-29 11:52",
       "eta_end": "Fri 10-30 01:30",
       "order": 2
     }
