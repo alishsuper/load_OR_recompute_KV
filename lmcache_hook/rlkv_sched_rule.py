@@ -91,7 +91,25 @@ CPU_BEYOND_GPU = os.environ.get("RLKV_SCHED_CPU_BEYOND_GPU", "0") == "1"
 # publishes t0; the scheduler adds t0 to an SSD load's price. 0 = every arm before T195 (bytes / time, no fixed cost).
 READ_AFFINE = os.environ.get("RLKV_SCHED_READ_AFFINE", "0") == "1"
 READ_T0_MAX = float(os.environ.get("RLKV_SCHED_READ_T0_MAX", "0.2"))
-AFFINE_N, AFFINE_MIN_N, AFFINE_MIN_SPAN = 64, 12, 1.5
+# T205 (10-29): the held disk rate FROM THE FIT'S SLOPE. The probe check (results/notes/probe_check_2026-10-29.md): on the Llama-2
+# trace the probe's one-chunk reads (~210 ms, mostly fixed cost) sat beside the whole loads in the fit's window, the fit settled on
+# t0 = 189-199 ms, and every read's rate taken net of it (a 210 ms probe as a ~20 ms read) pushed the held rate to 7.5-9.3 GB/s a
+# rank: the rule loaded twice as many hits whole and the requests behind them paid (T201 +375 / +388 ms from never-load; T204, the
+# probe off, +222 / +65). A probe's time is mostly overhead that is not on the whole loads' line, so a line fitted THROUGH the probes
+# tilts (replayed 10-29: its slope inflates as well). With READ_SLOPE = 1 (READ_AFFINE on): (1) the fit's window takes reads of two
+# chunks or more only -- a probe never shapes the line; (2) the published disk rate is 1 / slope of that line while the fit holds,
+# how time grows with bytes across whole loads, which no single short read can inflate; each read's own rate net of t0, as before,
+# while no fit holds; (3) a read that takes more than SLOPE_DROP times what the line predicts for its bytes -- another job started
+# writing -- drops the slope and empties the window: the per-read rate governs until AFFINE_MIN_N fresh whole loads fit again (the
+# window would otherwise keep a quiet drive's loads while the rule, recomputing, adds none). A quiet Llama-3 probe (16 MB, 72 ms
+# against a predicted 65) or a trace probe (64 MB a rank, ~205 ms against 120-280) stays well under it; a probe under the writer
+# (1.7 s) is 20x over. READ_AFFINE_N is the window (64 before T205; 24 for T205).
+# Every read the rule sees is logged as RLKV-READ, slope or not, so the next pricing question is a replay on real reads, not a run.
+# 0 = every arm before T205.
+READ_SLOPE = os.environ.get("RLKV_SCHED_READ_SLOPE", "0") == "1"
+AFFINE_N = int(os.environ.get("RLKV_SCHED_READ_AFFINE_N", "64"))
+AFFINE_MIN_N, AFFINE_MIN_SPAN = 12, 1.5
+SLOPE_MIN_KEYS, SLOPE_DROP = 2, 3.0
 COIN_SEED = os.environ.get("RLKV_SCHED_COIN_SEED", "136")
 # T92 (10-08): the coin's share of loads ALTERNATES by request index in blocks -- "<block>:<p_high>:<p_low>", e.g. "50:0.9:0.1":
 # requests 0-49 load with P 0.9, 50-99 with 0.1, 100-149 with 0.9 ... The requests the coin RECOMPUTES then sit among many loads in
@@ -114,6 +132,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_probe_last": 0, "sched_probe_last_mbps": 0,      # T192: pricings from the last disk sample; that sample's rate, MB/s
          "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
          "sched_read_fits": 0, "sched_read_fit_rejects": 0, "sched_read_t0_us": 0,   # T195: accepted / rejected fits; the held fixed cost
+         "sched_read_slope_held": 0, "sched_read_slope_mbps": 0, "sched_read_slope_drops": 0,   # T205: reads published at the slope's rate; that rate; slopes dropped by a slow read
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
@@ -242,6 +261,7 @@ _rates_ts = {"C": None, "S": None}                             # T155b: when eac
 _rates_last = {"S": None}                                      # T192: the rate of the LAST disk read alone, bytes/s (no average)
 _s_reads = collections.deque(maxlen=AFFINE_N)                  # T195: (bytes, seconds) of the worker's recent disk reads
 _t0 = {"S": 0.0}                                               # T195: the held fixed cost of a disk read, seconds
+_slope = {"S": None}                                           # T205: 1 / slope of the held fit, bytes/s; None while the fit is rejected
 _lookups = {}                              # worker: lookup_id -> [hits_tok, hC, hS, ts]
 
 
@@ -342,7 +362,7 @@ def _path(rank):
 
 def publish(rank):
     """Worker: write this rank's rates and its recent lookups, atomically."""
-    rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": _rates["S"],
+    rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": held_rate("S"),
            "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "s_ts": _rates_ts["S"],
            "r_s_last_bps": _rates_last["S"], "t0_s_s": _t0["S"] if READ_AFFINE else 0.0, "lookups": _lookups}
     if _publish_extra is not None:
@@ -450,18 +470,31 @@ def read_rate(nbytes, dt, t0):
     return nbytes / max(dt - min(max(t0, 0.0), 0.9 * dt), 1e-9)
 
 
+def held_rate(tier):
+    """The rate the scheduler is given for a tier: the fit's slope while it holds (T205, disk only), else the per-read average."""
+    if tier == "S" and READ_SLOPE and _slope["S"] is not None:
+        return _slope["S"]
+    return _rates[tier]
+
+
 def _note_rate(tier, nbytes, dt, nkeys):
     if nbytes <= 0 or dt <= 0:
         return
     r = nbytes / dt
     if READ_AFFINE and tier == "S":                          # T195: the fixed cost off each disk read
-        _s_reads.append((nbytes, dt))
+        if not READ_SLOPE or nkeys >= SLOPE_MIN_KEYS:         # T205: a probe never shapes the line
+            _s_reads.append((nbytes, dt))
         fit = affine_fit(list(_s_reads))
         if fit is not None:
             _t0["S"] = fit[0]; stats["sched_read_fits"] += 1; stats["sched_read_t0_us"] = int(fit[0] * 1e6)
+            if READ_SLOPE:
+                _slope["S"] = fit[1]                          # T205: the line's own rate
         elif len(_s_reads) >= AFFINE_MIN_N:
             stats["sched_read_fit_rejects"] += 1
+            _slope["S"] = None                                # T205: no line through this window -- each read speaks for itself again
         r = read_rate(nbytes, dt, _t0["S"])
+        if READ_SLOPE and _slope["S"] is not None and dt > SLOPE_DROP * (_t0["S"] + nbytes / _slope["S"]):   # T205: the drive changed under the line
+            _slope["S"] = None; _s_reads.clear(); stats["sched_read_slope_drops"] += 1
     _rates[tier] = r if _rates[tier] is None else 0.9 * _rates[tier] + 0.1 * r
     if tier in _rates_last:
         _rates_last[tier] = r                                   # T192: the last read alone, beside the average
@@ -470,7 +503,12 @@ def _note_rate(tier, nbytes, dt, nkeys):
     if nkeys:
         bpc = nbytes / nkeys
         _rates["bytes_per_chunk"] = bpc if _rates["bytes_per_chunk"] is None else 0.9 * _rates["bytes_per_chunk"] + 0.1 * bpc
-    stats["sched_r_c_mbps"] = int((_rates["C"] or 0) / 1e6); stats["sched_r_s_mbps"] = int((_rates["S"] or 0) / 1e6)
+    if tier == "S" and READ_SLOPE and _slope["S"] is not None:
+        stats["sched_read_slope_held"] += 1; stats["sched_read_slope_mbps"] = int(_slope["S"] / 1e6)
+    stats["sched_r_c_mbps"] = int((_rates["C"] or 0) / 1e6); stats["sched_r_s_mbps"] = int((held_rate("S") or 0) / 1e6)
+    # T205: one line per read the rule sees (the probe check could not replay the workers from LMCache's per-request lines)
+    _emit("RLKV-READ tier=%s bytes=%d ms=%d keys=%d r_mbps=%d t0_ms=%d held_mbps=%d" % (
+        tier, nbytes, dt * 1e3, nkeys, r / 1e6, (_t0["S"] * 1e3) if tier == "S" else 0, (held_rate(tier) or 0) / 1e6))
 
 
 # ------------------------------------------------------------------------------------------------------- the reporter
@@ -856,6 +894,10 @@ def install_sched_rule() -> bool:
     if wrapped and READ_AFFINE:
         _emit("RLKV: SCHED READ PRICED AS A FIXED COST PLUS BYTES t0_max=%g -- each disk read's rate net of a fitted fixed cost "
               "(time = t0 + bytes / R over the last %d reads), the fixed cost added to an SSD load's price (T195)" % (READ_T0_MAX, AFFINE_N))
+    if wrapped and READ_AFFINE and READ_SLOPE:
+        _emit("RLKV: SCHED READ RATE FROM THE FIT'S SLOPE n=%d -- the line fitted over whole loads only (>= %d chunks); the published "
+              "disk rate is 1 / its slope while the fit holds, each read's own rate net of the fixed cost otherwise; a read over %.1fx the "
+              "line's prediction drops the slope; every read logged as RLKV-READ (T205)" % (AFFINE_N, SLOPE_MIN_KEYS, SLOPE_DROP))
     if wrapped and CPU_BEYOND_GPU:
         _emit("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- the chunks vLLM's GPU prefix cache already holds come off the "
               "CPU count, then the disk count, before the cuts are priced: a CPU part the GPU covers is no CPU part (T194)")
