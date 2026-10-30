@@ -4783,6 +4783,26 @@
       "start": "Sat 10-31 07:30",
       "eta_end": "Sat 10-31 16:00",
       "order": 3
+    },
+    {
+      "priority": "P2",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T208",
+      "title": "THE GATED TIMING CHOICE WITH THE PLAIN PRELOAD'S PIN AT UP TO 8 AND UP TO 16 OFFERED, LLAMA-3 (T199's arms at the two lower loads)",
+      "why": "Slide 21 has the timing choice only at up to 32 offered (T196, T199); at up to 8 and 16 it never ran. The user, 10-30: \"for slide 21, some cells are empty. can we fill them before the meeting?\"",
+      "notes": "REGISTERED 10-30 (docs/notes/t208_gain_timing_2026-10-30.md); no serving-path change; after T207; sessions n7 / o7; slide 21's cells fill on the user's release of the deck.",
+      "passes_if": "per load, T199's: (1) w - z < -300 ms in both sessions; (2) w - p <= +300 ms in both",
+      "fails_if": "(1) REFUTES if >= -300 in both; (2) REFUTES if > +300 in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t208_launch.sh (after T207; gate) -> scripts/t208_gain_timing.sh llama3 n7|o7; read: tools/t208_analysis.py lm_n7 lm_o7",
+      "machine_hours": "8.5",
+      "work_hours": "1.0",
+      "status": "registered 10-30; launcher armed, after T207",
+      "start": "Sat 10-31 16:30",
+      "eta_end": "Sun 11-01 01:00",
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
