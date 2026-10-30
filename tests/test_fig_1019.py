@@ -643,7 +643,7 @@ class Deck(unittest.TestCase):
         self.assertIn("The defer: " + f.T170_STATUS, flat)
         for gone in ("7.67", "REFUTES both bars", "preload + measured defer (ours)"):     # 10-22 (the user): the T181 table left; A1 carries it
             self.assertNotIn(gone, flat, gone)
-        self.assertIn("so the defer is closed", flat); self.assertIn("RESULTS COMING: THE QUEUE, IN ORDER, WITH THE SLIDE EACH FILLS", flat)
+        self.assertIn("so the defer is closed", flat); self.assertNotIn("RESULTS COMING", flat)   # 10-30: the queue is empty, its table gone, the cards taller
         self.assertIn(f"slide {f.POS[26]}; appendix A2 and A1", self.flat[f.SLIDES[1][0]]); self.assertIn("T181 +0.21 / +0.12 s", self.flat[f.SLIDES[3][0]])
         self.assertIn("the A100 pod has no local disk", flat); self.assertIn("no local disk", _source_text(f.A100N))
         self.assertIn("its pilot ran", flat); self.assertIn("hardware beyond this box", flat)
@@ -792,7 +792,7 @@ class Deck(unittest.TestCase):
         """10-22 (the user): slide 19's queue current -- banked tasks leave it, T185 / T186 point at the wait-used slide."""
         tasks = [r[0] for r in f.QUEUE_COMING]
         self.assertEqual(tasks, [])                                                 # 10-30 00:31: T205 banked (slide 12's footnote and takeaway); nothing queued
-        self.assertIn("probe read cannot inflate", self.flat[f.SLIDES[29][0]]); self.assertIn("none: every registered run has banked", self.flat[f.SLIDES[29][0]])
+        self.assertIn("probe read cannot inflate", self.flat[f.SLIDES[29][0]]); self.assertNotIn("RESULTS COMING", self.flat[f.SLIDES[29][0]])   # 10-30: no queue, no table
         self.assertIn("with the rate from a line over whole loads, 0.11 s, within it", self.flat[f.SLIDES[25][0]]); self.assertIn("**+107** [+50 +163]", _source_text(f.T205R))
         self.assertNotIn("used where another job shares the drive", self.flat[f.SLIDES[35][0]] + self.flat[f.SLIDES[36][0]])
         # was ["T205"]                                                              # 10-29 (the user): "ok, register t205" -- slide 12's footnote on a trace CONFIRMS
@@ -838,7 +838,7 @@ class Deck(unittest.TestCase):
         self.assertNotIn("T191", tasks); self.assertIn("priced from the held average, 0.86 s", self.flat[f.SLIDES[27][0]])   # 10-25: no task id
         self.assertIn("**0.86 s**", _source_text(f.T191R)); self.assertIn("REFUTES", _source_text(f.T191R))
         flat = self.flat[f.SLIDES[29][0]]
-        self.assertNotIn("Wed 10-21", flat); self.assertIn("Fri 10-30", flat)   # 10-29: T205 ends Friday (was "Thu 10-29": T204 alone)
+        self.assertNotIn("Wed 10-21", flat); self.assertNotIn("ENDS ABOUT", flat)   # 10-30: the queue is empty and its table gone
 
     def test_the_two_preface_slides_explain_the_words_and_keep_every_other_number(self):
         """10-22 (the user): the words for people who never heard of them, as two slides before the results -- 0a a request's life, the
@@ -866,7 +866,7 @@ class Deck(unittest.TestCase):
         self.assertEqual(f.MAIN[9:11], [43, 36]); self.assertEqual(f.POS[43], "7"); self.assertEqual(f.POS[36], "8")   # 10-29: after the two pseudocode slides
         for sv in ("HARDWARE", "SOFTWARE", "MODELS", "WORKLOAD", "HOW A RESULT IS JUDGED", "two RTX 3090 GPUs", "Crucial P5 Plus", "vLLM 0.27.1 with LMCache 0.5.4",
                    "never-load", "always-load", "512 KB", "128 KB", "57 KB", "3,328 and 6,656 tokens", "15 s apart", "8 s apart", "up to 32", "1,000 requests per arm",
-                   "1,500 requests", "another job writing to the SSD", "two sessions, forward and reverse order", "registered before the run", "page cache is evicted"):
+                   "1,500 requests", "another job writing to the SSD", "two sessions, forward and reverse order", "registered before the run", "page cache is kept evicted"):
             self.assertIn(sv, flat, sv)
         self.assertNotIn("?", flat); self.assertNotIn("T1", flat.replace("TTFT", ""))                     # no task ids, no question
 
