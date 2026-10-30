@@ -4759,9 +4759,9 @@
       "runner": "scripts/gated_t206_launch.sh (after T205; gate; on the user's word) -> scripts/t206_dev_probe_shared3.sh llama3 z6|b7, scripts/t206_dev_probe_sharedl.sh llama c7|d7; read: tools/t206_analysis.py --all",
       "machine_hours": "9.0",
       "work_hours": "5.0",
-      "status": "registered 10-30; launch on the user's word tonight",
-      "start": "Fri 10-30 22:00",
-      "eta_end": "Sat 10-31 06:30",
+      "status": "running since 10-30 23:00 (z6 b7 c7 d7)",
+      "start": "Fri 10-30 23:00",
+      "eta_end": "Sat 10-31 07:30",
       "order": 2
     },
     {
