@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "f4144b6bf1"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "6b6aba4201"), 49: ("10-30", "4cd0077869")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "aa68b3f128"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "6b6aba4201"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2501,7 +2501,7 @@ def _part_visual_3(s, x0, y0):
     for x in (XL, XA):
         s.dashed(x, y0 + 164, x, y0 + 238, _blend(BLUE if x == XA else SLATE, 0.6), 1.0)
     reads = (("a small hit, a quiet drive", ((XL, XL + 150, GREEN, "the read: done before admission"),), "no SSD read left: only the fast copy to the GPU", GREEN),   # 10-30 (the user): was "nothing left to pay"
-             ("a large hit (heavy KV per token)", ((XL, XA, GREEN, "done during the wait"), (XA, XA + 170, RED, "the rest: read at admission")), "the request waits for it", RED),
+             ("a large hit (heavy KV per token)", ((XL, XA, GREEN, "done during the wait"), (XA, XA + 170, RED, "the rest: read at admission")), "decision 1 does not start it", RED),   # 10-30 (the user): was "the request waits for it"
              ("the small hit, a busy drive", ((XL, XA, GREEN, "the same read, slowed by other reads or another job's writes"),
                                               (XA, XA + 430, RED, "most of it still on the SSD at admission")), "the request waits", RED))
     for i, (name, segs, after, ac) in enumerate(reads):
