@@ -323,6 +323,33 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class T206ProbeKeyedOnTheDevice(NoDiskLoadYetIsNotABrokenReadPath):
+    """T206 (10-30): under the banner the device sampler must be alive -- RLKV-DEV lines and samples > 0 -- else the arm is T205's with a
+    device name /proc/diskstats does not list; the probes withheld / sent on quiet are reported, never judged."""
+    BANNER = "RLKV: SCHED PROBE KEYED ON THE DEVICE dev=nvme1n1 busy>=0.80 quiet<=0.60 period=1s -- x (T206)\n"
+
+    def run_it(self, dev_lines, samples, banner=True, busy=0, held=0, trig=0):
+        text = (self.log() + (self.BANNER if banner else "") + "".join(f"RLKV-DEV dev=nvme1n1 util=0.1{i} busy=0\n" for i in range(dev_lines))
+                + f"RLKV-SCHED sched_dev_samples={samples} sched_dev_busy_samples={busy} sched_dev_transitions=0 sched_probe_dev_held={held} sched_probe_dev_trig={trig}\n")
+        return effect_gate.judge("lm_z6tz_s8b4", text, 300, lmcache=True)
+
+    def test_a_live_sampler_passes_and_reports_the_probes(self):
+        v, out = self.run_it(3, 300, busy=120, held=7, trig=2)
+        self.assertEqual(v, "PASS", "\n".join(out))
+        self.assertTrue(self.has(out, "PASS", "the device sampler is alive: 3 RLKV-DEV line(s), 300 sample(s), busy on 120"), out)
+        self.assertTrue(self.has(out, "NOTE", "7 probe(s) withheld while busy, 2 sent on the device going quiet"), out)
+
+    def test_a_silent_sampler_fails(self):
+        v, out = self.run_it(0, 0)
+        self.assertEqual(v, "FAIL"); self.assertTrue(self.has(out, "FAIL", "0 RLKV-DEV line(s), 0 sample(s)"), out)
+        v, out = self.run_it(2, 0)                                                      # lines without samples: a device not listed
+        self.assertEqual(v, "FAIL")
+
+    def test_without_the_banner_nothing_is_checked(self):
+        v, out = self.run_it(0, 0, banner=False)
+        self.assertEqual(v, "PASS", "\n".join(out)); self.assertFalse(self.has(out, "FAIL", "device sampler"), out)
+
+
 def judge_with_declog(arm, text, n, rows=None):
     """Run effect_gate.judge in a temp cwd holding logs/wait_decisions_<arm>.jsonl (T37b's joinability check reads it)."""
     import shutil, tempfile

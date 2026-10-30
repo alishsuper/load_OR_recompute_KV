@@ -444,7 +444,7 @@ class TheSafetyProperty(unittest.TestCase):
         with open(os.path.join(HOOK, "rlkv_sched_rule.py")) as fh:
             src = fh.read()
         body = src.split('"""', 2)[2]
-        # the stats reporter sleeps between its lines on its own daemon thread; nothing on a request path may
+        # the stats reporter (and, since T206, the device sampler) sleeps between its lines on its own daemon thread; nothing on a request path may
         body = body[:body.index("def _start_reporter")] + body[body.index("def install_sched_rule"):]
         code = "\\n".join(l for l in body.splitlines() if not l.lstrip().startswith("#"))
         for word in ("time.sleep(", "asyncio.sleep(", "priority", ".pop(0)", ".sort(", "schedul" + "ing"):

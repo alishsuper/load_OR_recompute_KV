@@ -107,6 +107,20 @@ READ_T0_MAX = float(os.environ.get("RLKV_SCHED_READ_T0_MAX", "0.2"))
 # Every read the rule sees is logged as RLKV-READ, slope or not, so the next pricing question is a replay on real reads, not a run.
 # 0 = every arm before T205.
 READ_SLOPE = os.environ.get("RLKV_SCHED_READ_SLOPE", "0") == "1"
+# T206 (10-30): the probe KEYED ON THE DRIVE'S OWN COUNTERS. The recovery replay (results/notes/t205_recovery_replay_2026-10-30.md):
+# after another job stops writing, the probe priced from its last read (T192) stays withheld for minutes -- the last reads were the
+# saturated drive's -- so the finished-load wait W_S stays frozen at ~2 s and the rule recomputes the quiet quarter (T201, T205: the
+# quiet half 1.0 s behind always-load; T195, probing every 15 s flat: 0.45 s). The device itself says when it is busy, for free:
+# /proc/diskstats' io_ticks over a one-second window is 98-102 % while the job writes and 13-50 % otherwise (logs/tier_await.csv, T205
+# x6). With DEVICE set, a daemon thread in the deciding process samples that every DEV_PERIOD_S and holds a busy flag with hysteresis
+# (busy at >= DEV_BUSY, quiet again at <= DEV_QUIET for two samples): while busy no probe goes out (the priced interval is not consulted);
+# when the device goes quiet after the rule's last disk sample, one probe goes out at the next eligible hit; otherwise the flat PROBE_S
+# cadence. Unset = every arm before T206 unchanged.
+DEVICE = os.environ.get("RLKV_SCHED_DEVICE", "")
+DEV_BUSY = float(os.environ.get("RLKV_SCHED_DEV_BUSY", "0.80"))
+DEV_QUIET = float(os.environ.get("RLKV_SCHED_DEV_QUIET", "0.60"))
+DEV_PERIOD_S = float(os.environ.get("RLKV_SCHED_DEV_PERIOD_S", "1.0"))
+DEV_LOG_S = 10.0
 AFFINE_N = int(os.environ.get("RLKV_SCHED_READ_AFFINE_N", "64"))
 AFFINE_MIN_N, AFFINE_MIN_SPAN = 12, 1.5
 SLOPE_MIN_KEYS, SLOPE_DROP = 2, 3.0
@@ -133,6 +147,8 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
          "sched_read_fits": 0, "sched_read_fit_rejects": 0, "sched_read_t0_us": 0,   # T195: accepted / rejected fits; the held fixed cost
          "sched_read_slope_held": 0, "sched_read_slope_mbps": 0, "sched_read_slope_drops": 0,   # T205: reads published at the slope's rate; that rate; slopes dropped by a slow read
+         "sched_dev_samples": 0, "sched_dev_busy_samples": 0, "sched_dev_transitions": 0, "sched_dev_util_pct": 0,   # T206: the device sampler
+         "sched_probe_dev_held": 0, "sched_probe_dev_trig": 0,   # T206: probes withheld while the device was busy; probes sent because it went quiet
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
@@ -426,6 +442,74 @@ def probe_rate(r_s_bps, r_s_last_bps, use_last):
     return r_s_bps, False
 
 
+_dev = {"busy": False, "quiet_since": None, "last_util": None, "prev": None, "quiet_run": 0, "started": False, "last_log": 0.0}
+
+
+def diskstats_io_ticks(text, dev):
+    """io_ticks (ms spent doing I/O) for `dev` from /proc/diskstats' text; None when the device is not listed."""
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) >= 13 and f[2] == dev:
+            return int(f[12])
+    return None
+
+
+def dev_step(state, io_ticks, now, busy_at=None, quiet_at=None):
+    """One sample into the busy flag with hysteresis: util = the share of the window the device spent doing I/O; busy at >= busy_at,
+    quiet again after two samples at <= quiet_at. Returns the util (None on the first sample or a counter wrap)."""
+    busy_at = DEV_BUSY if busy_at is None else busy_at; quiet_at = DEV_QUIET if quiet_at is None else quiet_at
+    prev = state["prev"]; state["prev"] = (io_ticks, now)
+    if prev is None or now <= prev[1] or io_ticks < prev[0]:
+        return None
+    util = min(1.0, (io_ticks - prev[0]) / ((now - prev[1]) * 1000.0))
+    state["last_util"] = util
+    if state["busy"]:
+        if util <= quiet_at:
+            state["quiet_run"] += 1
+            if state["quiet_run"] >= 2:
+                state["busy"] = False; state["quiet_since"] = now; state["quiet_run"] = 0
+        else:
+            state["quiet_run"] = 0
+    elif util >= busy_at:
+        state["busy"] = True; state["quiet_run"] = 0
+    return util
+
+
+def dev_probe_due(state, s_ts, now, last, probe_s):
+    """T206: with the device sampled -- never while it is busy; at once when it went quiet after the rule's last disk sample (and no
+    probe since); otherwise the flat probe_s cadence. Returns (due, why) with why in 'busy', 'quiet', 'stale', ''."""
+    if state["busy"]:
+        return False, "busy"
+    q = state["quiet_since"]
+    if q is not None and (s_ts is None or q > float(s_ts)) and last < q:
+        return True, "quiet"
+    return (True, "stale") if probe_due(s_ts, now, last, probe_s) else (False, "")
+
+
+def _dev_sample_once(now=None):
+    now = time.time() if now is None else now
+    try:
+        with open("/proc/diskstats") as fh:
+            ticks = diskstats_io_ticks(fh.read(), DEVICE)
+    except OSError:
+        return
+    if ticks is None:
+        return
+    was = _dev["busy"]
+    util = dev_step(_dev, ticks, now)
+    if util is None:
+        return
+    with _lock:
+        stats["sched_dev_samples"] += 1; stats["sched_dev_util_pct"] = int(util * 100)
+        if _dev["busy"]:
+            stats["sched_dev_busy_samples"] += 1
+        if was != _dev["busy"]:
+            stats["sched_dev_transitions"] += 1
+    if was != _dev["busy"] or now - _dev["last_log"] >= DEV_LOG_S:
+        _dev["last_log"] = now
+        _emit("RLKV-DEV dev=%s util=%.2f busy=%d" % (DEVICE, util, int(_dev["busy"])))
+
+
 def probe_due(s_ts, now, last, probe_s):
     """T155b: True when the rule's last disk sample (s_ts; None = never) is older than probe_s AND no probe went out in the last
     probe_s seconds. probe_s <= 0 = never."""
@@ -601,16 +685,26 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
         if PROBE_S > 0 and COIN <= 0 and h_s and cls in ("recompute", "cpu"):
             now_p = time.time()
             iv = PROBE_S
-            if PROBE_DUTY > 0:                                       # T191: the interval priced from the held disk rate
-                r_pr, used_last = probe_rate(rates.get("r_s_bps") or 0, rates.get("r_s_last_bps"), PROBE_LAST)   # T192: or the last read's
-                iv = probe_interval(PROBE_S, PROBE_DUTY, PROBE_MAX_S, rates.get("bytes_per_chunk") or 0, r_pr or 0)
+            if DEVICE:                                               # T206: the device says when, not the priced interval
+                _dev_start()
+                due, why = dev_probe_due(_dev, rates.get("s_ts"), now_p, _probe["last"], PROBE_S)
                 with _lock:
-                    stats["sched_probe_iv_s"] = int(iv)
-                    if used_last:
-                        stats["sched_probe_last"] += 1; stats["sched_probe_last_mbps"] = int(r_pr / 1e6)
-                    if probe_due(rates.get("s_ts"), now_p, _probe["last"], PROBE_S) and not probe_due(rates.get("s_ts"), now_p, _probe["last"], iv):
-                        stats["sched_probe_held"] += 1
-            if probe_due(rates.get("s_ts"), now_p, _probe["last"], iv):
+                    if why == "busy":
+                        stats["sched_probe_dev_held"] += 1
+                    elif why == "quiet":
+                        stats["sched_probe_dev_trig"] += 1
+            else:
+                if PROBE_DUTY > 0:                                   # T191: the interval priced from the held disk rate
+                    r_pr, used_last = probe_rate(rates.get("r_s_bps") or 0, rates.get("r_s_last_bps"), PROBE_LAST)   # T192: or the last read's
+                    iv = probe_interval(PROBE_S, PROBE_DUTY, PROBE_MAX_S, rates.get("bytes_per_chunk") or 0, r_pr or 0)
+                    with _lock:
+                        stats["sched_probe_iv_s"] = int(iv)
+                        if used_last:
+                            stats["sched_probe_last"] += 1; stats["sched_probe_last_mbps"] = int(r_pr / 1e6)
+                        if probe_due(rates.get("s_ts"), now_p, _probe["last"], PROBE_S) and not probe_due(rates.get("s_ts"), now_p, _probe["last"], iv):
+                            stats["sched_probe_held"] += 1
+                due = probe_due(rates.get("s_ts"), now_p, _probe["last"], iv)
+            if due:
                 # load the CPU prefix and ONE disk chunk: a fresh disk sample at the cost of one chunk, not a whole hit
                 cut = min(hits_beyond, ((h_c or 0) + 1) * CHUNK); cls = "cpu"; decision = "probe"
                 _probe["last"] = now_p
@@ -702,6 +796,20 @@ def install_admit_log() -> bool:
     _emit("RLKV: ADMIT LOG ACTIVE -- accounting only: each admission attempt prints the request's wait in line (admit_ms); "
           "nothing decides (T158)")
     return True
+
+
+def _dev_start():
+    """The sampler thread, started once in the process that decides (not in every worker). It sits with the reporter: the only
+    sleeps in this module are on these two daemon threads, never on a request path (tests/test_sched_rule.py, the safety property)."""
+    if not DEVICE or _dev["started"]:
+        return
+    _dev["started"] = True
+
+    def loop():
+        while True:
+            _dev_sample_once()
+            time.sleep(DEV_PERIOD_S)
+    threading.Thread(target=loop, name="rlkv-sched-dev", daemon=True).start()
 
 
 def install_sched_rule() -> bool:
@@ -894,6 +1002,10 @@ def install_sched_rule() -> bool:
     if wrapped and READ_AFFINE:
         _emit("RLKV: SCHED READ PRICED AS A FIXED COST PLUS BYTES t0_max=%g -- each disk read's rate net of a fitted fixed cost "
               "(time = t0 + bytes / R over the last %d reads), the fixed cost added to an SSD load's price (T195)" % (READ_T0_MAX, AFFINE_N))
+    if wrapped and PROBE_S > 0 and COIN <= 0 and DEVICE:
+        _emit("RLKV: SCHED PROBE KEYED ON THE DEVICE dev=%s busy>=%.2f quiet<=%.2f period=%gs -- no probe while the drive is busy, one at "
+              "once when it goes quiet after the last sample, the flat %g s cadence otherwise; the priced interval is not consulted (T206)"
+              % (DEVICE, DEV_BUSY, DEV_QUIET, DEV_PERIOD_S, PROBE_S))
     if wrapped and READ_AFFINE and READ_SLOPE:
         _emit("RLKV: SCHED READ RATE FROM THE FIT'S SLOPE n=%d -- the line fitted over whole loads only (>= %d chunks); the published "
               "disk rate is 1 / its slope while the fit holds, each read's own rate net of the fixed cost otherwise; a read over %.1fx the "

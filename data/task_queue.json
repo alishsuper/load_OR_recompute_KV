@@ -4743,6 +4743,26 @@
       "start": "Thu 10-29 11:52",
       "eta_end": "Fri 10-30 00:31",
       "order": 2
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T206",
+      "title": "THE PROBE KEYED ON THE DRIVE'S OWN COUNTERS: every fix and the probe on Llama-3 (T195's design) and on Llama-2 (T192's design) beside another job writing",
+      "why": "The recovery replay (10-30): after the writer stops, the probe priced from its last read (T192) is withheld for minutes (its interval 134-206 s), the finished-load wait stays frozen at ~2 s and the rule recomputes the quiet quarter (T205's quiet half +1,006 / +1,008 ms; T195's flat 15-s probe +432 / +473, loading again at +30 / +37 s). /proc/diskstats' utilization says busy or quiet for free (98-102 % while the job writes, 13-50 % otherwise). The user, 10-30: \"can we launch it tonight? i will let you know when\".",
+      "notes": "REGISTERED 10-30 (docs/notes/t206_dev_probe_2026-10-30.md); the rule change (RLKV_SCHED_DEVICE, the sampler, RLKV-DEV) on main with the hook's full suite; after T205; sessions z6 / b7 (shared3), c7 / d7 (sharedl); the launcher starts on the user's word. Slide 14's Llama-3 block only if shared3 (1) CONFIRMS.",
+      "passes_if": "shared3: T195's (1) quiet half <= +300 ms from always-load, (2) writer on <= +300 from never-load, (3) d < -300; sharedl: T192's (1) writer-on loss <= quiet loss + 300, (2) d <= +500 -- all five CONFIRMS, both sessions",
+      "fails_if": "any of the five REFUTES (the opposite in both sessions); else INCONCLUSIVE",
+      "runner": "scripts/gated_t206_launch.sh (after T205; gate; on the user's word) -> scripts/t206_dev_probe_shared3.sh llama3 z6|b7, scripts/t206_dev_probe_sharedl.sh llama c7|d7; read: tools/t206_analysis.py --all",
+      "machine_hours": "9.0",
+      "work_hours": "5.0",
+      "status": "registered 10-30; launch on the user's word tonight",
+      "start": "Fri 10-30 22:00",
+      "eta_end": "Sat 10-31 06:30",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

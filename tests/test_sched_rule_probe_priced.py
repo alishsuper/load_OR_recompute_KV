@@ -47,7 +47,7 @@ class TheInterval(unittest.TestCase):
         self.assertIn('r_pr, used_last = probe_rate(rates.get("r_s_bps") or 0, rates.get("r_s_last_bps"), PROBE_LAST)', src)
         self.assertIn("iv = probe_interval(PROBE_S, PROBE_DUTY, PROBE_MAX_S, rates.get(\"bytes_per_chunk\") or 0, r_pr or 0)", src)
         self.assertEqual(S.probe_rate(800e6, 39e6, False), (800e6, False))
-        self.assertIn('if probe_due(rates.get("s_ts"), now_p, _probe["last"], iv):', src)
+        self.assertIn('due = probe_due(rates.get("s_ts"), now_p, _probe["last"], iv)', src)   # 10-30 (T206): one `due` flag for both probe paths
 
     def test_the_banner_prints_only_under_its_variable(self):
         """The hook, imported with the rule and the probe on, prints the priced banner with the duty variable and not without it."""

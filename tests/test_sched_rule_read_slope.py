@@ -39,6 +39,10 @@ class WorkerState(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.saved = (S.READ_AFFINE, S.READ_SLOPE, S.DIR, S.KEY, dict(S._rates), dict(S._rates_ts), dict(S._rates_last), dict(S._t0),
                       dict(S._slope), list(S._s_reads), dict(S._lookups), dict(S.stats))
+        self._reset()
+
+    def _reset(self):
+        """The worker's read state at an arm's start (the saved state is restored by tearDown, whatever a test did in between)."""
         S.READ_AFFINE, S.READ_SLOPE, S.DIR, S.KEY = True, True, self.tmp.name, "t205test"
         S._rates.update({"C": None, "S": None, "bytes_per_chunk": None}); S._t0["S"] = 0.0; S._slope["S"] = None; S._s_reads.clear()
         S.stats.update({"sched_read_slope_held": 0, "sched_read_slope_mbps": 0, "sched_read_slope_drops": 0, "sched_read_fits": 0, "sched_read_fit_rejects": 0})
@@ -67,7 +71,7 @@ class TheSlope(WorkerState):
         S.READ_SLOPE = False
         self._feed(trace_reads())
         self.assertGreater(S._t0["S"], 0.12); self.assertGreater(S.held_rate("S"), 1.8 * 2.0e9)      # T195: t0 ~140 ms, the rate ~4 GB/s
-        self.setUp()
+        self._reset()                                                                                # (not setUp(): that would re-save the state)
         self._feed(trace_reads())
         self.assertIsNotNone(S._slope["S"]); self.assertGreater(S.stats["sched_read_fits"], 0)
         self.assertAlmostEqual(S._t0["S"], 0.06, delta=0.02)                                         # the whole loads' own fixed cost

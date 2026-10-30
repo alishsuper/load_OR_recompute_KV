@@ -424,6 +424,16 @@ def _judge(arm, text, n, lmcache=False):
                                                 f"the last read {_max_counter(text, 'sched_probe_last_mbps') or 0} MB/s")
                 else:
                     note(f"probe priced from the last read: {npr} probe(s) so far -- judged once two have gone out")
+            if "SCHED PROBE KEYED ON THE DEVICE" in text:
+                # T206: the probe keyed on the drive's own counters. The sampler must be alive in the deciding process (RLKV-DEV lines)
+                # and must have read the device (samples > 0); the probe's held / triggered counts are reported, not judged (a run with
+                # no other job never sees the device busy).
+                ndev = len(re.findall(r"RLKV-DEV dev=\S+ util=", text)); nsmp = _max_counter(text, "sched_dev_samples") or 0
+                (ok if ndev >= 1 and nsmp >= 1 else fail)(f"the device sampler is alive: {ndev} RLKV-DEV line(s), {nsmp} sample(s), busy on "
+                                                           f"{_max_counter(text, 'sched_dev_busy_samples') or 0}, {_max_counter(text, 'sched_dev_transitions') or 0} transition(s)"
+                                                           + ("" if ndev >= 1 and nsmp >= 1 else " -- RLKV_SCHED_DEVICE names a device /proc/diskstats does not list, or the sampler never started"))
+                note(f"device-keyed probe: {_max_counter(text, 'sched_probe_dev_held') or 0} probe(s) withheld while busy, "
+                     f"{_max_counter(text, 'sched_probe_dev_trig') or 0} sent on the device going quiet")
             if "SCHED CPU PART COUNTED BEYOND THE GPU PREFIX" in text:
                 # T194: the CPU part counted beyond the GPU's prefix. Every decision line must carry the adjusted counts, and every
                 # line whose GPU prefix covers a whole chunk of a counted hit must show them moved; otherwise the arm prices the cuts as
