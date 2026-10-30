@@ -67,6 +67,8 @@ class Deck(unittest.TestCase):
             texts = [m.group(6) for m in map(f._TEXT_PART.match, svg.split("\n")) if m]
             texts = [t for t in texts if t != f.NEW_LEGEND and not t.startswith(f.MEETING)]
             changed = texts if base is None else [t for t in texts if f._norm(t) not in set(base)]
+            if f._stem(self.path[stem]) in f.NO_HIGHLIGHT:                       # 10-30 (the user): slides 5 and 6 carry no band
+                self.assertNotIn(band, svg, stem); self.assertNotIn(f.NEW_LEGEND, self.flat[stem], stem); continue
             legend = f.NEW_LEGEND in self.flat[stem]
             if changed or n in rows:
                 banded.append(n)
@@ -75,6 +77,7 @@ class Deck(unittest.TestCase):
                 plain.append(n)
                 self.assertFalse(legend, stem); self.assertNotIn(band, svg, stem)
         self.assertIn(26, banded); self.assertIn(47, banded); self.assertIn(29, banded)          # slide 17 reworded, slide 19 new, the closing slide
+        self.assertEqual(f.NO_HIGHLIGHT, {"decision_1_in_steps", "decision_2_in_steps"}); self.assertNotIn(48, banded); self.assertNotIn(49, banded)
         self.assertIn(6, plain); self.assertIn(31, plain)                                       # the appendix's untouched slides and slide 11 carry none
         self.assertEqual(set(f.NEW_TASKS) & {r[-1] for r in f.RULE_ROWS}, {"T189", "T190", "T194"})
         self.assertIn("T204", f.NEW_TASKS)                                                      # 10-29 06:32: banked (slide 12's footnote)

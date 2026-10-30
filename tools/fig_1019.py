@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "b534120ba4"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "bde5342892"), 49: ("10-30", "f4788fa464")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "b534120ba4"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "31c78493ce"), 49: ("10-30", "848a19b44b")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -374,9 +374,13 @@ def _stem(out):
     return re.sub(r"^(?:\d+[a-z]?|A\d+)_", "", os.path.splitext(os.path.basename(out))[0])
 
 
+NO_HIGHLIGHT = {"decision_1_in_steps", "decision_2_in_steps"}   # 10-30 (the user): "remove yellow highlight from slides 5 and 6"
+
+
 def mark_changes(s, out):
-    """Band every text the slide did not carry on Saturday (SINCE_SAT); on a slide new since then, every text. Returns the count."""
-    if not (HIGHLIGHT_NEW and SINCE_SAT):
+    """Band every text the slide did not carry on Saturday (SINCE_SAT); on a slide new since then, every text -- except the slides the
+    user exempted (NO_HIGHLIGHT, by stem). Returns the count."""
+    if not (HIGHLIGHT_NEW and SINCE_SAT) or _stem(out) in NO_HIGHLIGHT:
         return 0
     from fig_0903 import _adv
     base = SINCE_SAT.get(_stem(out))
