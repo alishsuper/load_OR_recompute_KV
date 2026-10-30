@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "2f406a17ea"), 49: ("10-30", "4cd0077869")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "6b6aba4201"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -3150,7 +3150,8 @@ ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave it to 
            ("T_read = W_S + (ahead + bytes(chunks)) / R_pre", "the drive's wait, the preloads queued first, then this one"),
            ("if T_read > 0.8 x wait:  return nothing", "not done by admission: the whole hit or nothing"),
            ("done   = share of the last 8 started preloads in CPU memory by admission", "measured, not predicted"),
-           ("if done < 0.8 and req is not the one-in-eight explore slot:  return nothing", "recent preloads did not finish in time; one request in eight still tries, to keep measuring"),
+           ("test = req is one in every 8 requests, picked by its id", "a test request preloads anyway, to see whether preloads finish again"),   # 10-30 (the user): "line 9 is not clear at all"
+           ("if done < 0.8 and req is not a test:  return nothing", "recent preloads did not finish in time: start no new ones"),
            ("start the read of chunks into CPU memory, due at arrival + wait", "a preload whose due time has passed at its turn is skipped"),
            ("return the preload", "decision 2 prices what is left at admission")),
           (("R_pre", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate"),
@@ -3158,7 +3159,7 @@ ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave it to 
            ("outcomes", "at each admission the worker records whether that request's preload was done"),
            ("the queue", "running set, requests ahead, admissions: vLLM's scheduler; the chunks: LMCache's index")),
           "one lookup per request that will wait (LMCache's own; its time is measured on slide §2); the read runs while the request waits anyway.",
-          "Start the read only where the measured wait and the measured drive say it will be done by admission; the gate checks that the yeses were right.")
+          "Start the read only where the measured wait and the measured drive say it will be done by admission, and stop when recent preloads have not been.")   # 10-30 (the user)
 ALGO_2 = ("Decision 2, at admission: what to load, what to recompute?",   # 10-30 (the user): "use option 1" (was "load what is cached, or recompute it?")
           "Taken once per request at LMCache's lookup, by the scheduler, from the measured state; the final choice, on whatever decision 1 left on each tier.",
           ("Input:  the hit's chunks per tier beyond the GPU's prefix n_GPU; p; R_C; R_S, W_S, t0 (the workers' record)",
