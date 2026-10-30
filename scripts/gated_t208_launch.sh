@@ -1,6 +1,7 @@
 #!/bin/bash
 # T208 LAUNCHER (2026-10-30; the user: "for slide 21, some cells are empty. can we fill them before the meeting?") -- the gated timing
-# choice with the plain preload's pin at up to 8 and up to 16 offered, Llama-3 (T199's arms at the two lower loads). No serving-path
+# choice with the plain preload's pin at up to 8 and up to 16 offered, Llama-3 (T199's z and w arms at the two lower loads; redesigned
+# 10-30 before any arm ran, the plain preload's arms dropped). No serving-path
 # change. Predecessor: T207 (waits for its FINISHED marker). Then the quiet point, the gate with its responder, and two sessions:
 # llama3 n7 (forward), o7 (reverse).
 #
@@ -49,7 +50,7 @@ for S in stoch_a stoch_a_w16; do [ -f "data/sched/$S.json" ] || stop "data/sched
 [ -f lmcache_hook/rlkv_fused_copy.py ] || stop "the fused-copy fix (T163) is not on the tree"
 for K in "PREFETCH OUTCOME GATE ACTIVE" "PREFETCH FULL RATE ACTIVE" "PREFETCH WHOLE HIT ACTIVE" "PREFETCH LEVERS ACTIVE"; do grep -q "$K" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "$K is not on the tree"; done
 # session names must be unused ON THIS DRIVE: tools/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
-for A in lm_n7tz_s8b4 lm_n7tp_s8b4 lm_n7tw_s8b4 lm_n7tz_s16b4 lm_n7tp_s16b4 lm_n7tw_s16b4 lm_o7tz_s8b4 lm_o7tp_s8b4 lm_o7tw_s8b4 lm_o7tz_s16b4 lm_o7tp_s16b4 lm_o7tw_s16b4; do
+for A in lm_n7tz_s8b4 lm_n7tw_s8b4 lm_n7tz_s16b4 lm_n7tw_s16b4 lm_o7tz_s8b4 lm_o7tw_s8b4 lm_o7tz_s16b4 lm_o7tw_s16b4; do
   [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T208_RESUME ] && stop "results/prefetch_ceiling/$A.json exists -- the session name is taken (logs/T208_RESUME to resume)"
 done
 refused() {
