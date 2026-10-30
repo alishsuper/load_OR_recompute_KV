@@ -1,6 +1,6 @@
 """T208 (10-30) -- the gated timing choice with the plain preload's pin at up to 8 and up to 16 offered (slide 21's empty cells). The
-runner is T199's verbatim but the named lines (two schedules, six cells, the names, the reading); the reader reads T199's bars per
-load; the launcher waits for T207 and runs two sessions; the registration precedes every arm."""
+runner is T199's verbatim but the named lines (two schedules, four cells -- redesigned before any arm ran, the plain preload's arms
+dropped -- the names, the reading); the reader reads T199's bar (1) per load; the launcher waits for T207 and runs two sessions; the registration precedes every arm."""
 import difflib
 import os
 import subprocess
@@ -14,7 +14,7 @@ import t208_analysis as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, L, NOTE = "scripts/t208_gain_timing.sh", "scripts/gated_t208_launch.sh", "docs/notes/t208_gain_timing_2026-10-30.md"
-ARMS = [f"results/prefetch_ceiling/lm_{s}t{k}_{st}.json" for s in ("n7", "o7") for st in ("s8b4", "s16b4") for k in "zpw"]
+ARMS = [f"results/prefetch_ceiling/lm_{s}t{k}_{st}.json" for s in ("n7", "o7") for st in ("s8b4", "s16b4") for k in "zw"]
 NAMED = ('case "$PHASE" in', "LOG=logs/t208_", 'mkdir "$LOCK"', "for S in stoch_a stoch_a_w16; do   # T208", 'say "T208',
          "    nohup systemd-run --user --scope --quiet --unit=rlkv-t208-", 'LIST="${LMP}${P}z_s8b4|4|stoch_a|Z', ".venv/bin/python3 tools/t208_analysis.py",
          'echo "=== T208 COMPLETE')
@@ -39,8 +39,9 @@ class TheRunner(unittest.TestCase):
         t = _read(R)
         lst = next(l for l in t.split("\n") if l.startswith('LIST="'))
         for st, sched in (("s8b4", "stoch_a"), ("s16b4", "stoch_a_w16")):
-            for k, kind in (("z", "Z"), ("p", "P"), ("w", "W")):
+            for k, kind in (("z", "Z"), ("w", "W")):
                 self.assertIn("${LMP}${P}%s_%s|4|%s|%s" % (k, st, sched, kind), lst)
+        self.assertNotIn("p_s", lst)                                                                  # 10-30: the plain preload's arms dropped (its cells exist)
         self.assertIn('W_ENV="${O_ENV/RLKV_PREFETCH_PIN_FRAC=0.25/RLKV_PREFETCH_PIN_FRAC=0.5}"', t)            # T199's env, kept
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, R)]).returncode, 0)
         self.assertTrue(os.access(os.path.join(REPO, R), os.X_OK))
@@ -52,7 +53,7 @@ class TheReaderTheLauncherTheNote(unittest.TestCase):
         self.assertEqual(T.LOADS, (("s8b4", "up to 8 offered"), ("s16b4", "up to 16 offered"))); self.assertEqual(T.BAND, 300.0)
         out = []
         v = T.report(["lm_zq", "lm_zr"], out=out.append)
-        self.assertEqual(v, {"s8b4": ("PENDING", "PENDING"), "s16b4": ("PENDING", "PENDING")})
+        self.assertEqual(v, {"s8b4": "PENDING", "s16b4": "PENDING"})
 
     def test_the_launcher_and_the_registration(self):
         t = _read(L)
@@ -65,7 +66,7 @@ class TheReaderTheLauncherTheNote(unittest.TestCase):
         self.assertIn("tools/t208_analysis.py lm_n7 lm_o7", t); self.assertIn('echo "=== T208 FINISHED', t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
         n = _read(NOTE)
-        for s in ("can we\nfill them before the meeting?", "n7 (forward) and o7 (reverse)", "Expectation, stated before the run", "only on the user's release"):
+        for s in ("can we\nfill them before the meeting?", "please redesign the tasks", "n7 (forward) and o7 (reverse)", "Expectation, stated before the run", "filled only on the\nuser's release"):
             self.assertIn(s, n, s)
         self.assertEqual(RO.banked_before(NOTE, ARMS), []); self.assertEqual(RO.banked_before(L, ARMS), [])
 

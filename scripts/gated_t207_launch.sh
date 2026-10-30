@@ -1,10 +1,8 @@
 #!/bin/bash
-# T207 LAUNCHER (2026-10-30; the user, asked how long filling slide 20's empty cells would take even with nothing expected to be
-# gained: "run it") -- the timing choice where it never ran: Qwen2.5 at the full promotion rate (T187's design), Llama-3 with another
-# job writing to the SSD (T197's design) and Llama-3 under the Mooncake trace (T198's design), each at the reads' rate where the table's
-# "+ TIMING" column is empty. No serving-path change. Predecessor: T206 (waits for its FINISHED marker). Then the quiet point, the gate
-# with its responder, and six sessions: qwen e7 (forward), f7 (reverse); shared3 i7 (forward), j7 (reverse); trace k7 (forward), m7
-# (reverse).
+# T207 LAUNCHER (2026-10-30; the user, on slide 20's empty cells: "run it"; redesigned the same evening with slides 20 and 21 made
+# consistent: "please redesign the tasks we've created for empty cells") -- the gated timing choice on Qwen2.5, the busy load (T193's
+# arms). No serving-path change. Predecessor: T206 (waits for its FINISHED marker). Then the quiet point, the gate with its responder,
+# and two sessions: qwen e7 (forward), f7 (reverse).
 #
 # NOT NAMED t207_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
 MAIN=/home/alisher/RL_KV
@@ -42,21 +40,20 @@ if [ -n "$LOOSE" ]; then
 fi
 DIRT=$(git status --porcelain | grep -v '^??' | wc -l)
 [ "$DIRT" = "0" ] || stop "main's tree is dirty ($DIRT modified path(s))"
-for W in hiloc4800 hiloc4800T3L mcconv1500t; do
+for W in hiloc4800; do
   [ -s "data/workload/$W/requests.jsonl" ] || stop "data/workload/$W/requests.jsonl is missing"
 done
-for C in qwen shared3 trace; do [ -f "scripts/t207_fill_$C.sh" ] || stop "scripts/t207_fill_$C.sh is not on the tree"; done
+[ -f scripts/t207_fill_qwen.sh ] || stop "scripts/t207_fill_qwen.sh is not on the tree"
 [ -f tools/t207_analysis.py ] || stop "tools/t207_analysis.py is not on the tree"
-[ -x tools/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
 [ -f lmcache_hook/rlkv_fused_copy.py ] || stop "the fused-copy fix (T163) is not on the tree"
-for K in "PREFETCH REALIZED RATE ACTIVE" "PREFETCH FULL RATE ACTIVE" "PREFETCH WHOLE HIT ACTIVE" "PREFETCH LEVERS ACTIVE"; do grep -q "$K" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "$K is not on the tree"; done
+for K in "PREFETCH OUTCOME GATE ACTIVE" "PREFETCH FULL RATE ACTIVE" "PREFETCH WHOLE HIT ACTIVE" "PREFETCH LEVERS ACTIVE"; do grep -q "$K" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "$K is not on the tree"; done
 # session names must be unused ON THIS DRIVE: tools/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
-for A in lm_e7qz_s8b4 lm_e7qf_s8b4 lm_f7qz_s8b4 lm_f7qf_s8b4 lm_i7tz_s8b4 lm_i7tv_s8b4 lm_j7tz_s8b4 lm_j7tv_s8b4 lm_k7tz_mc lm_k7tv_mc lm_m7tz_mc lm_m7tv_mc; do
+for A in lm_e7qz_s8b4 lm_e7qo_s8b4 lm_f7qz_s8b4 lm_f7qo_s8b4; do
   [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T207_RESUME ] && stop "results/prefetch_ceiling/$A.json exists -- the session name is taken (logs/T207_RESUME to resume)"
 done
 refused() {
   say "REFUSED by chain_gate: T207 is NOT started"
-  [ -f logs/ARM_ALERT ] || echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') t207 the empty cells (qwen e7 / f7, shared3 i7 / j7, trace k7 / m7)" > logs/ARM_ALERT
+  [ -f logs/ARM_ALERT ] || echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') t207 the gated choice on Qwen2.5 (e7 / f7)" > logs/ARM_ALERT
   echo "=== T207 NOT RUN: the chain gate refused ===" >> "$LOG"; exit 1
 }
 # THE RESPONDER (the 09-25 lesson): a RED suite is answered once -- each red module re-run ALONE; if every one passes alone, the
@@ -74,10 +71,10 @@ if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   say "every red module passes alone (a flaky test) -- the alert is set aside and the gate runs once more"
   tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
 fi
-say "gate passed; the empty cells: qwen e7 (forward), f7 (reverse); shared3 i7 (forward), j7 (reverse); trace k7 (forward), m7 (reverse)"
+say "gate passed; the gated timing choice on Qwen2.5: qwen e7 (forward), f7 (reverse)"
 RC_ALL=0
-for SESSION in "qwen qwen e7 forward" "qwen qwen f7 reverse" "shared3 llama3 i7 forward" "shared3 llama3 j7 reverse" "trace llama3 k7 forward" "trace llama3 m7 reverse"; do
-  set -- $SESSION; CELL=$1; PHASE=$2; SFX=$3; ORDER=$4; RUNNER=scripts/t207_fill_$CELL.sh
+for SESSION in "qwen e7 forward" "qwen f7 reverse"; do
+  set -- $SESSION; PHASE=$1; SFX=$2; ORDER=$3; RUNNER=scripts/t207_fill_qwen.sh
   [ -f logs/T207_HOLD ] && { say "logs/T207_HOLD appeared before $PHASE $SFX -- stopping the chain here"; break; }
   if [ -f logs/ARM_ALERT ]; then say "ARM_ALERT appeared before $PHASE $SFX -- stopping: $(head -c 160 logs/ARM_ALERT)"; RC_ALL=1; break; fi
   say "session $PHASE $SFX: cells $ORDER"
@@ -85,7 +82,7 @@ for SESSION in "qwen qwen e7 forward" "qwen qwen f7 reverse" "shared3 llama3 i7 
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "every cell: tools/t207_analysis.py --all"
-.venv/bin/python3 tools/t207_analysis.py --all >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "both sessions: tools/t207_analysis.py lm_e7 lm_f7"
+.venv/bin/python3 tools/t207_analysis.py lm_e7 lm_f7 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T207 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

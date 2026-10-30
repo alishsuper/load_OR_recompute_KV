@@ -1,18 +1,18 @@
 #!/bin/bash
-# T207 -- THE EMPTY CELLS OF THE WAIT-USED TABLE, QWEN2.5 AT THE FULL RATE (2026-10-30; the user, asked how long filling slide 20's
-# empty cells would take even with nothing expected to be gained: "run it"). T187 priced the timing choice at the full promotion rate on
-# Llama-2 and Llama-3 and left Qwen2.5 out (nothing to gain there, T185 / T186). This is T187's cell on Qwen2.5, beside the rule alone:
+# T207 -- THE GATED TIMING CHOICE ON QWEN2.5, THE BUSY LOAD (2026-10-30; the user, on slide 20's empty cells: "run it"; then, with
+# slides 20 and 21 made consistent -- the rule alone, the plain preload, the gated timing choice -- "please redesign the tasks we've
+# created for empty cells"). Slide 20's gated cell on Qwen2.5 never ran (T193 ran the gate on Llama-2 only; nothing to gain on
+# Qwen2.5, T185 / T186). T193's two arms on Qwen2.5, in one session:
 #
-#     <sfx>qz_s8b4      Qwen2.5: the rule, deciding at admission (T186's z arm there)
-#     <sfx>qf_s8b4      Qwen2.5: the rule + the timing choice at the full rate, whole hits (T187's env)
+#     <sfx>qz_s8b4      the rule, deciding at admission
+#     <sfx>qo_s8b4      the rule + T187's timing choice + the outcome gate (T193's env, verbatim)
 #
-# The busy load only (stoch_a, B = 4, 1,000 requests), our copy in every arm. Machinery is scripts/t187_fit_full.sh's VERBATIM except
-# the named lines (tests/test_t207_fill.py diffs it): Qwen2.5 only, its arm letter q, the names, the reading. PRE-REGISTERED in
-# docs/notes/t207_fill_2026-10-30.md.
+# Machinery is scripts/t193_outcome_gate.sh's VERBATIM except the named lines (tests/test_t207_fill.py diffs it): Qwen2.5 only and its
+# letter q, the names, the reading. PRE-REGISTERED in docs/notes/t207_fill_2026-10-30.md.
 #
 #   usage: scripts/t207_fill_qwen.sh qwen <suffix> [forward|reverse]
-PHASE=${1:?qwen}; SUFFIX=${2:?suffix, e.g. e7}; ORDER=${3:-forward}    # T207: arms carry Qwen2.5's letter, q
-case "$PHASE" in qwen) ;; *) echo "phase must be qwen (T207: T187's cell on Qwen2.5)"; exit 2;; esac
+PHASE=${1:?qwen}; SUFFIX=${2:?suffix, e.g. e7}; ORDER=${3:-forward}    # T207: Qwen2.5 only, the arm letter q
+case "$PHASE" in qwen) ;; *) echo "phase must be qwen (T207: the gated timing choice on Qwen2.5)"; exit 2;; esac
 case "$ORDER" in forward|reverse) ;; *) echo "order must be forward or reverse"; exit 2;; esac
 LMP=lm_$SUFFIX
 LOG=logs/t207_fill_qwen_${SUFFIX}q_chain.log; LOCK=logs/.t207_fill_qwen_${SUFFIX}q.lock
@@ -57,6 +57,7 @@ RULE_ENV="RLKV_SCHED_RULE=1 RLKV_SCHED_TIE_FRAC=0.10 RLKV_SCHED_STALE_S=60"     
 FIX_ENV="RLKV_FUSED_COPY_FIX=1"                                                  # T167: T163's copy, in EVERY arm
 PREFETCH_ENV="RLKV_PREFETCH_AT_ARRIVAL=1 RLKV_PREFETCH_PIN_FRAC=0.5 RLKV_PREFETCH_TTL_S=120 RLKV_PREFETCH_MIN_AHEAD=1"   # T185: T150's preload at arrival, as T179's tf arm ran it
 F_ENV="RLKV_PREFETCH_AT_ARRIVAL=1 RLKV_PREFETCH_PIN_FRAC=0.25 RLKV_PREFETCH_TTL_S=120 RLKV_PREFETCH_MIN_AHEAD=1 RLKV_PREFETCH_LEVERS=1 RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_PARALLEL=2 RLKV_PREFETCH_RATE_WINDOW_S=60 RLKV_PREFETCH_RATE=full RLKV_PREFETCH_REAL_MIN=4 RLKV_PREFETCH_REAL_BOOT=0.5 RLKV_PREFETCH_WHOLE=1"   # T187: T186's v3 env with the FULL promotion rate and whole hits only
+O_ENV="$F_ENV RLKV_PREFETCH_OUTCOME=0.8 RLKV_PREFETCH_OUTCOME_N=20 RLKV_PREFETCH_OUTCOME_EXPLORE=8"   # T193: T187's timing choice + the outcome gate
 CONC_CAP=64                       # a CAP, never the load: the schedule sets the in-flight count per request index
 for S in stoch_a stoch_a_w32; do
   [ -f "data/sched/$S.json" ] || { say "ABORT: data/sched/$S.json is missing -- T113's merge carries the higher levels"; exit 1; }
@@ -83,6 +84,10 @@ LEV_BANNER=$(echo "$FB" | grep -c "PREFETCH LEVERS ACTIVE"); FULL_BANNER=$(echo 
 NOFULL=$(env $RULE_ENV $PREFETCH_ENV RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=${LM_CPU_GB:-24} PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "PREFETCH FULL RATE ACTIVE\|PREFETCH WHOLE HIT ACTIVE")
 say "  T187: levers banner under the full-rate env $LEV_BANNER (want >= 1), full-rate banner $FULL_BANNER (want >= 1), whole-hit banner $WHOLE_BANNER (want >= 1); either under the plain preload $NOFULL (want 0)"
 [ "${LEV_BANNER:-0}" -ge 1 ] && [ "${FULL_BANNER:-0}" -ge 1 ] && [ "${WHOLE_BANNER:-0}" -ge 1 ] && [ "${NOFULL:-0}" = 0 ] || PRE_OK=0
+OUT_BANNER=$(env $RULE_ENV $O_ENV RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=${LM_CPU_GB:-24} PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "PREFETCH OUTCOME GATE ACTIVE target=0.80 window=20 explore=1/8")
+NOOUT=$(echo "$FB" | grep -c "OUTCOME GATE")   # T193: T187's env must not print it
+say "  T193: outcome-gate banner under its env $OUT_BANNER (want >= 1), under T187's env $NOOUT (want 0)"
+[ "${OUT_BANNER:-0}" -ge 1 ] && [ "${NOOUT:-0}" = 0 ] || PRE_OK=0
 .venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$CTRL_ENV $TIMERS_ENV" \
   --expect wait_decisions --name "controls with the timers (must NOT decide)" >> $LOG 2>&1 && PRE_OK=0
 .venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$MINRET_ENV $TIMERS_ENV" \
@@ -92,7 +97,7 @@ say "  LMCache reads min_retrieve_tokens=$KSEEN under the K env (want $K_TOKENS)
 [ "$KSEEN" = "$K_TOKENS" ] && [ "$KDEF" = "0" ] || PRE_OK=0
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
 say "treatment preflight PASSED"
-say "T207 the timing choice at the full promotion rate, whole hits only, on Qwen2.5 | phase=$PHASE order=$ORDER | busy (stoch_a) at B=4, disk ON, timers ON, RLKV_FUSED_COPY_FIX=1 in every arm; beside the rule alone"
+say "T207 the gated timing choice on Qwen2.5 (T193's env) | phase=$PHASE order=$ORDER | busy (stoch_a) at B=4, disk ON, timers ON, RLKV_FUSED_COPY_FIX=1 in every arm; beside the rule alone"
 say "  disk=1 (LM_DISK_GB per phase); requests per arm $LM_REQS; --concurrency is a CAP of $CONC_CAP, the schedule is the load"
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
@@ -205,7 +210,7 @@ run_cell() { MNS=$2; SCHED=$3
 P=q   # T207: Qwen2.5's letter
 if [ "$PHASE" = qwen ]; then RULE_ENV_P="$TIMERS_ENV $MEASURE_ENV_Q $RULE_ENV $FIX_ENV"; else RULE_ENV_P="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $FIX_ENV"; fi
 #     arm            B  schedule      env
-if [ "$PHASE" = llama3 ]; then LIST="${LMP}${P}p_s8b4|4|stoch_a|P ${LMP}${P}f_s8b4|4|stoch_a|F"; else LIST="${LMP}${P}z_s8b4|4|stoch_a|Z ${LMP}${P}f_s8b4|4|stoch_a|F"; fi   # T187: beside T186's better arm on each model
+LIST="${LMP}${P}z_s8b4|4|stoch_a|Z ${LMP}${P}o_s8b4|4|stoch_a|O"   # T193: the rule alone beside the rule + the gated timing choice
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""; RULE_ARMS=""
@@ -216,6 +221,7 @@ for C in $LIST; do
     A) run_cell "$ARM" "$MB" "$LD" "$CTRL_ENV $TIMERS_ENV $FIX_ENV";;
     P) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $PREFETCH_ENV"; RULE_ARMS="$RULE_ARMS $ARM";;
     F) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $F_ENV"; RULE_ARMS="$RULE_ARMS $ARM";;
+    O) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $O_ENV"; RULE_ARMS="$RULE_ARMS $ARM";;
     *) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P"; RULE_ARMS="$RULE_ARMS $ARM";;
   esac
   ARMS="$ARMS $ARM"
@@ -228,6 +234,7 @@ for ARM in $ARMS; do
   SL=logs/serve_lmcache_${ARM}.log
   say "  $ARM: TERM TIMERS banner=$(grep -c 'TERM TIMERS ACTIVE' "$SL" 2>/dev/null) (MUST be > 0), lookups timed=$(wstat term_lookup_calls "$SL"), CPU reads=$(wstat term_cpu_reads "$SL") (MUST be > 0 now), ENOSPC lines=$(grep -c 'Errno 28' "$SL" 2>/dev/null) (MUST be 0), ttft feed rows=$(wc -l < logs/ttft_feed_${ARM}.jsonl 2>/dev/null || echo 0) (MUST be ~1000)"
   case "$ARM" in
+    *o_*) say "    RULE + THE GATED TIMING CHOICE (T193): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) outcome banner=$(grep -c 'PREFETCH OUTCOME GATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) full-rate banner=$(grep -c 'PREFETCH FULL RATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) done=$(wstat pf_outcome_done "$SL") late=$(wstat pf_outcome_late "$SL") refused=$(wstat pf_skip_outcome "$SL") explored=$(wstat pf_outcome_explore "$SL")";;
     *f_*) say "    RULE + THE TIMING CHOICE AT THE FULL RATE (T187): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) prefetch banner=$(grep -c 'PREFETCH AT ARRIVAL ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) levers banner=$(grep -c 'PREFETCH LEVERS ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) full-rate banner=$(grep -c 'PREFETCH FULL RATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) whole-hit banner=$(grep -c 'PREFETCH WHOLE HIT ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) weighed=$(wstat pf_fit_checked "$SL") refused=$(wstat pf_skip_no_fit "$SL") partial=$(wstat pf_skip_partial "$SL") late=$(wstat pf_skip_late "$SL") full_samples=$(wstat pf_full_samples "$SL") full_mbps=$(wstat pf_full_mbps "$SL") promoted=$(wstat pf_promoted_keys "$SL")";;
     *p_*) say "    RULE + PRELOAD: sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) prefetch banner=$(grep -c 'PREFETCH AT ARRIVAL ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) promoted=$(wstat pf_promoted_keys "$SL") admitted CPU-resident=$(wstat pf_admit_cpu_only "$SL") decisions=$(wstat sched_decisions "$SL")";;
     *z_*) say "    RULE: sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1: the scheduler process) measure banner=$(grep -c 'MEASURE MODE ACTIVE' "$SL" 2>/dev/null) (MUST be > 0: the workers) decisions=$(wstat sched_decisions "$SL") recompute=$(wstat sched_recompute "$SL") cpu=$(wstat sched_cut_cpu "$SL") all=$(wstat sched_load_all "$SL") ties=$(wstat sched_tie "$SL") split_missing=$(wstat sched_split_missing "$SL") p_us=$(wstat sched_p_us "$SL") rule_us_max=$(wstat sched_rule_us_max "$SL") worker_decisions=$(wstat wait_decisions "$SL") (MUST be 0) fin_samples=$(wstat wait_fin_samples "$SL") (MUST be > 0) per-lookup lines=$(grep -c '^RLKV-DEC ' "$SL" 2>/dev/null)";;
@@ -237,5 +244,5 @@ for ARM in $ARMS; do
   esac
 done
 say "analysis (the registration is printed before any number)"
-.venv/bin/python3 tools/t207_analysis.py --cell qwen "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/t207_analysis.py"
+.venv/bin/python3 tools/t207_analysis.py "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/t207_analysis.py"
 echo "=== T207 COMPLETE $PHASE $SUFFIX ($ARMS) ===" >> $LOG

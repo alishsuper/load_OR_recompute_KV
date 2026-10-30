@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "aa68b3f128"), 39: ("10-30", "cae61ce495"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "6b6aba4201"), 49: ("10-30", "4cd0077869")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "aa68b3f128"), 39: ("10-30", "255379235e"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "6b6aba4201"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2558,18 +2558,27 @@ def fig_38(out):
 
 # ====================================================================== 39: the wait, used by the rule -- T185 and T186 (10-22, the user)
 # 10-24 13:19: T187's column (the timing choice re-priced at the rate a promotion completes, whole hits only) and its verdict line
-WAIT_USED_ROWS = (("Llama-2-7B", "busy", "7.64", "8.44", "8.21", "8.99 / 7.84", "0.88 / 0.34", "REFUTES, as expected: +0.32/+0.82 s vs the rule; preloads 0.88/0.89 of hits",   # 10-23 11:46: T186's Llama-2 half
-                   "full rate REFUTES both: +1.38/+1.40 s vs the rule; 0.37/0.31 of its preloads finish",
-                   "gated -0.05/+0.30 s, INCONCLUSIVE; gated on the last 8: -0.01/-0.12 s, CONFIRMS"),   # 10-25 14:03; 10-28 16:26: T202
-                  ("Qwen2.5-7B", "busy", "3.73", "3.69", "3.70", "--", "1.00 / --", "REFUTES, as expected: -0.04/-0.04 s vs the rule; timing ties (+0.02/+0.00)",   # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves
-                   "full rate not run: little to gain on Qwen2.5", ""),
-                  ("Llama-3-8B", "busy", "4.68", "4.07", "4.06", "4.05", "1.00 / 0.99", "CONFIRMS both: -0.66/-0.56 s vs the rule; timing +0.02/-0.01 s vs preload",   # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves
-                   "full rate CONFIRMS both: +0.05/-0.04 s vs the preload; 0.97/0.97 of its preloads finish", ""),
-                  ("Llama-3-8B", "another job on the SSD", "6.59", "5.74", "--", "6.30", "--",                # 10-26 17:15: T197, the whole run
+# 10-30 (the user: "maybe just show rule preload and timing as it's shown on slide 21?" -> "cool, let's make two slides consistent then"):
+# the rule alone, the plain preload, the gated timing choice (T193's gate on T187's fit, as first registered: the last 20), as slide 21;
+# the earlier versions of the timing choice (the reads' rate, T186; end to end, T187) move into each row's lines and the card. Was:
+# + TIMING where it fits / + TIMING end to end / gated / PRELOADED. The "--" cells are T207's (Qwen2.5) and T208's (Llama-3, up to 8).
+WAIT_USED_ROWS = (("Llama-2-7B", "busy", "7.64", "8.44", "7.84",                                       # T186's rule and preload; T193's gated mean
+                   "plain preload +0.80 s vs the rule alone; the timing choice before its gate +0.32 to +1.40 s",
+                   "gated: -0.05/+0.30 s vs the rule (1) INCONCLUSIVE; 0.81/0.81 of its preloads finish (2) CONFIRMS",
+                   "gated on the last 8: -0.01/-0.12 s vs the rule, CONFIRMS"),                                # 10-28 16:26: T202
+                  ("Qwen2.5-7B", "busy", "3.73", "3.69", "--",                                          # T185's halves
+                   "plain preload REFUTES, as expected: -0.04/-0.04 s vs the rule; little to gain",
+                   "the timing choice before its gate: a tie, +0.02/+0.00 s vs the preload",
+                   "gated: not yet measured"),
+                  ("Llama-3-8B", "busy", "4.68", "4.07", "--",                                          # T185's halves
+                   "plain preload CONFIRMS both: -0.66/-0.56 s vs the rule",
+                   "the timing choice before its gate: +0.02/-0.01 s, end to end +0.05/-0.04 s vs the preload",
+                   "gated: not yet measured"),
+                  ("Llama-3-8B", "another job on the SSD", "6.59", "5.74", "6.30",                     # 10-26 17:15: T197, the whole run
                    "job writing: gated choice -0.01/-0.05 s vs the rule (1) CONFIRMS",
                    "quiet: -1.00/-0.08 s (2) INCONCLUSIVE; gated on the last 8: -0.90/-0.68 s, CONFIRMS",   # 10-28 16:26: T202
                    "beside, the plain preload: +0.03/-0.13 s job writing, -1.88/-1.40 s quiet"),
-                  ("Llama-3-8B", "the Mooncake trace", "2.40", "2.35", "--", "2.39", "--",                     # 10-26 23:01: T198
+                  ("Llama-3-8B", "the Mooncake trace", "2.40", "2.35", "2.39",                         # 10-26 23:01: T198
                    "the trace: gated choice -0.00/-0.03 s vs the rule (1) CONFIRMS",
                    "plain preload -0.06/-0.05 s (2) REFUTES, as expected: the wait is 1.2 s",
                    "the gate refused 52/34 of the 133/134 hits it weighed"))
@@ -2599,37 +2608,34 @@ def fig_39(out):
             "(T186, three models): per model the mean time to first token with the rule alone, with the preload at arrival, with the timing "
             "choice, and the share of hits the timing choice preloads; the registered bars; the cells fill as the tasks bank")
     shead(s, 39, "The wait, used: the plain preload and the timing choice",
-          "Every model: the plain preload, the timing choice; Llama-2, Llama-3: at the full rate, and gated; Llama-3: another job, the trace. Two runs each, s.")   # 10-29: no task ids
-    for x, r, name in ((180, 672, "MEAN TIME TO FIRST TOKEN, SECONDS"), (676, 796, "THE CHOICE")):
-        label(s, x, 100, name, MUTED, size=10, right=r); s.line(x, 106, r - 2, 106, GRID, 1.2)
+          "Every model: the rule alone, the plain preload, the gated timing choice; Llama-3 also beside another job and under the trace. Two runs each, s.")   # 10-30: as slide §47
+    label(s, 180, 100, "MEAN TIME TO FIRST TOKEN, SECONDS", MUTED, size=10, right=548); s.line(180, 106, 546, 106, GRID, 1.2)
     mark = len(s.parts); new_legend(s, 820, 100, 1240)                                  # 10-25: the new results' highlight
-    cols = ((40, 176, "MODEL", ""), (180, 300, "RULE", "alone, at admission"), (304, 424, "+ PRELOAD", "every hit, at arrival"),
-            (428, 548, "+ TIMING", "where it fits"), (552, 672, "+ TIMING", "end to end / gated"), (676, 796, "PRELOADED", "timing / full rate"),   # 10-30 (the user): "+ TIMING, END TO END", on the two header rows (one line needs 212 of the 120 px); was "+ FULL RATE" / "full rate / gated"
-            (800, 1240, "VERDICTS (REGISTERED)", ""))
+    cols = ((40, 176, "MODEL", ""), (180, 300, "RULE", "alone"), (304, 424, "+ PRELOAD", "every hit"), (428, 548, "+ TIMING", "gated choice"),
+            (552, 1240, "VERDICTS (REGISTERED)", ""))                                  # 10-30 (the user): slide §47's three columns, its names
     y_end = 164 + (len(WAIT_USED_ROWS) - 1) * WU_PITCH + 33
     two_row_header(s, cols, y_end)
-    for x in (174, 674, 798):
+    for x in (174, 550):
         s.line(x, 92, x, y_end, GRID, 2.4)
-    for i, (model, load, z, pp, v, fr, share, verdict, verdict2, verdict3) in enumerate(WAIT_USED_ROWS):
+    for i, (model, load, z, pp, gated, verdict, verdict2, verdict3) in enumerate(WAIT_USED_ROWS):
         y = 164 + i * WU_PITCH
-        if load != "busy":                                                               # 10-26: T197's row, every cell new
+        if load != "busy":                                                               # 10-26: T197's and T198's rows, every cell new
             new_band(s, mark, 40, 1240, y - 16, y + 33)
-        elif fr != "--":                                                                 # 10-25: T187's (and T193's) cell and lines, banked since Saturday
-            new_band(s, mark, 550, 674, y - 16, y + 33); new_band(s, mark, 798, 1240, y + 2, y + (31 if verdict3 else 18))
+        elif gated != "--":                                                              # 10-25: T193's cell and lines, banked since Saturday
+            new_band(s, mark, 426, 550, y - 16, y + 33); new_band(s, mark, 550, 1240, y + 2, y + 31)
         fit(s, 40, y, model, 14, right=176, fill=INK, weight="bold")
         if load != "busy":
             fit(s, 40, y + 14, load, 10, right=176, fill=MUTED)
-        for x, val, r in ((180, z, 300), (304, pp, 424), (428, v, 548), (552, fr, 672), (676, share, 796)):
+        for x, val, r in ((180, z, 300), (304, pp, 424), (428, gated, 548)):
             fit(s, x, y, val, 15, right=r, fill=MUTED if val == "--" else INK, weight=None if val == "--" else "bold")   # measured cells in ink
-        fit(s, 800, y, verdict, 10, right=1240, fill=MUTED if load == "busy" else INK)
-        fit(s, 800, y + 13, verdict2, 10, right=1240, fill=INK)                                                    # 10-24: T187's line
-        if verdict3:
-            fit(s, 800, y + 26, verdict3, 10, right=1240, fill=INK)                                                # 10-25: T193's line
+        for k, line in enumerate((verdict, verdict2, verdict3)):
+            if line:
+                fit(s, 556, y + 13 * k, line, 10, right=1240, fill=MUTED if line.endswith("not yet measured") else INK)
         s.line(40, y + 33, 1240, y + 33, GRID, 0.8)
     dy = y_end - 292                                                                 # 10-26: the rows below the table move with T197's and T198's rows
     ct = 361 + dy; ch = min(236, 654 - ct)                                           # the cards end clear of the takeaway's rule
     fit(s, 40, 312 + dy, _resolve("The plain preload: four arms per session. Controls beside slide §25's: Llama-3 7.31 / 4.57 s (7.29 / 4.62 there), Qwen2.5 6.73 / 3.72 (6.73 / 3.71); hits in CPU memory at admission: 97 % and 100 %."), 11, right=1240, fill=MUTED)
-    fit(s, 40, 328 + dy, "The timing choice: three arms per session (the rule, + the plain preload, + the timing choice), two per model; its own rule / preload arms: Llama-3 4.59 / 4.05, Qwen2.5 3.72 / 3.69 s.", 11, right=1240, fill=MUTED)
+    fit(s, 40, 328 + dy, "The gated choice: two arms per session on Llama-2 (its own rule arms 7.72 s), the rows' own sessions beside another job and under the trace; the gate decides from the last 20.", 11, right=1240, fill=MUTED)   # 10-30
     # 10-23 (the user: "move slide 19 to appendix"): its one number the main deck keeps, the reason the timing choice exists
     fit(s, 40, 344 + dy, _resolve("Why the timing choice: on Llama-2 an unfinished preload costs more than none (845.9 against 595.6 us per hit token, appendix §28): the rule starts only preloads the wait can finish."), 11, right=1240, fill=MUTED)
     for k, (name, text, c) in enumerate(WAIT_USED_CARDS):

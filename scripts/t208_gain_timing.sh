@@ -2,10 +2,10 @@
 # T208 -- THE GATED TIMING CHOICE AT UP TO 8 AND UP TO 16 OFFERED, LLAMA-3 (2026-10-30; the user: "for slide 21, some cells are
 # empty. can we fill them before the meeting?"). Slide 21 (the gain follows the wait) has the gated timing choice only at up to 32
 # offered (T196 with a quarter pin, T199 with the plain preload's half); at up to 8 (T185's busy load) and up to 16 (T196) it never
-# ran. T199's arms at the two lower loads, in one session each:
+# ran. T199's rule-alone and timing arms at the two lower loads, in one session each (redesigned 10-30 before any arm ran: the plain
+# preload's cells already exist, T185's and T196's; the user: "maybe they could finish much faster now"):
 #
 #     <sfx>tz_s8b4 / <sfx>tz_s16b4     the rule alone, up to 8 (stoch_a) / up to 16 offered (stoch_a_w16), 1,000 requests
-#     <sfx>tp_s8b4 / <sfx>tp_s16b4     the rule + the plain preload at arrival (T185's env, pin 0.5)
 #     <sfx>tw_s8b4 / <sfx>tw_s16b4     the rule + the gated timing choice with the plain preload's pin (T199's W_ENV)
 #
 # Machinery is scripts/t199_pin_half.sh's VERBATIM except the named lines (tests/test_t208_gain_timing.py diffs it): the two
@@ -100,7 +100,7 @@ say "  LMCache reads min_retrieve_tokens=$KSEEN under the K env (want $K_TOKENS)
 [ "$KSEEN" = "$K_TOKENS" ] && [ "$KDEF" = "0" ] || PRE_OK=0
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
 say "treatment preflight PASSED"
-say "T208 the gated timing choice with the plain preload's pin at up to 8 and 16 offered | phase=$PHASE order=$ORDER | up to 8 (stoch_a) and up to 16 offered (stoch_a_w16), 1,000 requests, at B=4, disk ON, timers ON, RLKV_FUSED_COPY_FIX=1 in every arm; the rule alone, + the plain preload, + the gated timing choice"
+say "T208 the gated timing choice with the plain preload's pin at up to 8 and 16 offered | phase=$PHASE order=$ORDER | up to 8 (stoch_a) and up to 16 offered (stoch_a_w16), 1,000 requests, at B=4, disk ON, timers ON, RLKV_FUSED_COPY_FIX=1 in every arm; the rule alone beside the gated timing choice"
 say "  disk=1 (LM_DISK_GB per phase); requests per arm $LM_REQS; --concurrency is a CAP of $CONC_CAP, the schedule is the load"
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
@@ -213,7 +213,7 @@ run_cell() { MNS=$2; SCHED=$3
 if [ "$PHASE" = llama3 ]; then P=t; else P=l; fi   # T187: the model's arm letter (l Llama-2, t Llama-3)
 if [ "$PHASE" = qwen ]; then RULE_ENV_P="$TIMERS_ENV $MEASURE_ENV_Q $RULE_ENV $FIX_ENV"; else RULE_ENV_P="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $FIX_ENV"; fi
 #     arm            B  schedule      env
-LIST="${LMP}${P}z_s8b4|4|stoch_a|Z ${LMP}${P}p_s8b4|4|stoch_a|P ${LMP}${P}w_s8b4|4|stoch_a|W ${LMP}${P}z_s16b4|4|stoch_a_w16|Z ${LMP}${P}p_s16b4|4|stoch_a_w16|P ${LMP}${P}w_s16b4|4|stoch_a_w16|W"   # T208: up to 8, then up to 16
+LIST="${LMP}${P}z_s8b4|4|stoch_a|Z ${LMP}${P}w_s8b4|4|stoch_a|W ${LMP}${P}z_s16b4|4|stoch_a_w16|Z ${LMP}${P}w_s16b4|4|stoch_a_w16|W"   # T208: up to 8, then up to 16; the rule alone beside the gated choice
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""; RULE_ARMS=""
