@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "acbfdae854"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "d56730d4db"), 49: ("10-30", "9a9d4a6daf")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "acbfdae854"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "4ee28ec974"), 49: ("10-30", "9a9d4a6daf")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -3140,17 +3140,17 @@ def _code(s, x, y, txt, size=13, fill=INK, right=1240):
 # Algorithm 1 and 2: (code, comment) per line; a line's code is indented by its own spaces, "" = a blank line.
 ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave it to admission?",   # 10-30 (the user): "or leave the drive alone sounds weird"
           "Taken once per request as it arrives, by the scheduler, from the measured state; a yes moves bytes between two tiers of our cache and nothing else.",
-          ("Input:  request r at arrival; the scheduler's queue; the workers' record: R_pre, W_S, ahead, outcomes",
-           "Output: a read of r's SSD chunks into CPU memory, running during its wait -- or nothing"),
-          (("if a GPU slot is free and no request waits ahead of r:", "r will not wait: nothing to start"),
+          ("Input:  request req at arrival; the scheduler's queue; the workers' record: R_pre, W_S, ahead, outcomes",
+           "Output: a read of req's SSD chunks into CPU memory, running during its wait -- or nothing"),
+          (("if a GPU slot is free and no request waits ahead of req:", "req will not wait: nothing to start"),
            ("    return nothing", ""),
-           ("wait   = (requests ahead of r + 1) / admissions per second over the last 60 s", "Little's law, from the scheduler's own admissions"),
-           ("chunks = the chunks of r's prompt that are on the SSD", "one LMCache lookup"),
+           ("wait   = (requests ahead of req + 1) / admissions per second over the last 60 s", "Little's law, from the scheduler's own admissions"),
+           ("chunks = the chunks of req's prompt that are on the SSD", "one LMCache lookup"),
            ("if chunks is empty:  return nothing", ""),
            ("T_read = W_S + (ahead + bytes(chunks)) / R_pre", "the drive's wait, the preloads queued first, then this one"),
            ("if T_read > 0.8 x wait:  return nothing", "not done by admission: the whole hit or nothing"),
            ("done   = share of the last 8 started preloads in CPU memory by admission", "measured, not predicted"),
-           ("if done < 0.8 and r is not the one-in-eight explore slot:  return nothing", "the yeses have been wrong; one in eight keeps measuring"),
+           ("if done < 0.8 and req is not the one-in-eight explore slot:  return nothing", "the yeses have been wrong; one in eight keeps measuring"),
            ("start the read of chunks into CPU memory, due at arrival + wait", "a preload whose due time has passed at its turn is skipped"),
            ("return the preload", "decision 2 prices what is left at admission")),
           (("R_pre", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate"),
