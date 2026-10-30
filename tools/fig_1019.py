@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "6b6aba4201"), 49: ("10-30", "4cd0077869")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "1625a5c66e"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "6b6aba4201"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2493,22 +2493,31 @@ def _part_visual_3(s, x0, y0):
             fit(s, xf + 19, y + 14, "first token", 9, right=xf + 100, fill=GREEN, weight="bold")
     fit(s, x0, y0 + 138, "Where loading pays the first tokens come in this order: ours, as shipped, never-load. The gap between ours and as shipped is the part of the load done during the wait; decision 2 prices only what is left (red).",
         10, right=x0 + 1200, fill=MUTED)
-    # 10-23 (the user: "what decides how much of the read ... is very unclear"): one wait, three reads; the bar is the part
-    # of the read that is done before admission, the words beside it say why.
-    label(s, x0, y0 + 156, "THE SAME WAIT, THREE READS: HOW MUCH OF EACH READ IS DONE BEFORE ADMISSION (THE BAR), AND WHY", MUTED, size=9, right=x0 + 1200)
-    bars = (("a short read on a quiet drive", 80, "most of the read", "the read ends inside the wait; at admission the hit is in CPU memory, nothing to pay", GREEN),
-            ("a long read: heavy KV per token", 35, "some of the read", "the wait ends before the read does; the part still on the drive at admission is paid", AMBER),
-            ("any read on a busy drive", 15, "little of the read", "many reads at once, or another job's writes, slow each read: little ends in the wait", RED))
-    for i, (name, w, word, note, c) in enumerate(bars):
-        y = y0 + 164 + i * 24
-        fit(s, x0, y + 14, name, 10, right=x0 + 176, fill=INK, weight="bold")
-        rrect(s, x0 + 180, y + 2, 240, 16, _blend(GRID, 0.3), stroke=GRID, sw=0.8, rx=4)
-        rrect(s, x0 + 180, y + 2, 2.4 * w, 16, _blend(c, 0.45), stroke=c, sw=1.0, rx=4)
-        fit(s, x0 + 430, y + 14, word, 10, right=x0 + 556, fill=c, weight="bold")   # 10-23 (the user: "what does most some little means?")
-        fit(s, x0 + 566, y + 14, note, 10, right=x0 + 1200, fill=MUTED)
+    # 10-30 (the user: "still not clear, what this figure wants to show?" -> "yes, redraw it that way"): three reads started at
+    # arrival on the timeline's own axis, the arrival and admission lines carried down; green is done before admission (free), red is
+    # still on the SSD at admission (paid). Was (10-23): one bar per read, its share done in the wait, and a sentence why.
+    label(s, x0, y0 + 160, "THREE READS STARTED AT ARRIVAL: GREEN IS DONE BEFORE ADMISSION (FREE), RED IS STILL ON THE SSD AT ADMISSION (PAID)",
+          MUTED, size=9, right=x0 + 1200)
+    for x in (XL, XA):
+        s.dashed(x, y0 + 164, x, y0 + 238, _blend(BLUE if x == XA else SLATE, 0.6), 1.0)
+    reads = (("a small hit, a quiet drive", ((XL, XL + 190, GREEN, "the read: done before admission"),), "nothing left to pay", GREEN),
+             ("a large hit (heavy KV per token)", ((XL, XA, GREEN, "done during the wait"), (XA, XA + 170, RED, "the rest: read at admission")), "the request waits for it", RED),
+             ("the small hit, a busy drive", ((XL, XA, GREEN, "the same read, slowed by other reads or another job's writes"),
+                                              (XA, XA + 430, RED, "most of it still on the SSD at admission")), "the request waits", RED))
+    for i, (name, segs, after, ac) in enumerate(reads):
+        y = y0 + 170 + i * 24
+        fit(s, x0, y + 13, name, 10, right=XL - 8, fill=INK, weight="bold")
+        for a, b, c, txt in segs:
+            rrect(s, a, y, b - a, 17, _blend(c, 0.18), stroke=c, sw=1.2, rx=4)
+            fit(s, (a + b) / 2, y + 12, txt, 9, left=a + 3, right=b - 3, anchor="middle", fill=INK)
+        xe = segs[-1][1] + 8
+        fit(s, xe, y + 13, after, 9, right=(XA - 6) if xe < XA else x0 + 1200, fill=ac, weight="bold")
+    fit(s, x0, y0 + 260, "Decision 1 starts the read at arrival only when the whole read is predicted to finish before admission, as in the first row; "
+        "otherwise the hit is left to admission, where decision 2 prices it.", 10, right=x0 + 1200, fill=INK)
 
 
 PART_VISUALS = (_part_visual_1, _part_visual_3)
+VISUAL_H = (250, 286)                                                             # 10-30: part 2's three reads drawn on the time axis need 36 px more
 
 
 def _fig_part(n, out):
@@ -2524,7 +2533,7 @@ def _fig_part(n, out):
     para(s, 62, 166, ev, size=13, lh=21, right=1228)
     y = 112 + h + 30
     PART_VISUALS[k](s, 40, y)
-    yl = y + 250
+    yl = y + VISUAL_H[k]
     label(s, 40, yl, "THE SLIDES THAT FOLLOW", MUTED, size=9, right=400)
     from fig_0903 import _adv
     x, yy = 40, yl + 20
