@@ -737,10 +737,11 @@ class Deck(unittest.TestCase):
         """10-22 (the user): where T185's and T186's results will go -- a slide after the window measured, placeholders now."""
         flat = self.flat[f.SLIDES[39][0]]
         for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits",
-                   "VERDICTS (REGISTERED)", "What the plain preload tests", "What the timing choice tests", "+ FULL RATE", "full rate / gated", "timing / full rate",   # 10-29: no task ids
+                   "VERDICTS (REGISTERED)", "What the plain preload tests", "What the timing choice tests", "end to end / gated", "timing / full rate",   # 10-29: no task ids
                    "Why it is one rule", "0.77 s a request", "Re-priced at the rate a promotion completes", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3",
                    "full rate REFUTES both: +1.38/+1.40 s vs the rule; 0.37/0.31 of its preloads finish", "full rate CONFIRMS both: +0.05/-0.04 s vs the preload; 0.97/0.97 of its preloads finish"):
             self.assertIn(sv, flat, sv)
+        self.assertNotIn("+ FULL RATE", flat)                                              # 10-30 (the user): renamed "+ TIMING, END TO END"
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B", "Llama-3-8B", "Llama-3-8B"])   # 10-26: T197's row (another job on the SSD), T198's (the trace)
         self.assertEqual(f.WAIT_USED_ROWS[4][1:7], ("the Mooncake trace", "2.40", "2.35", "--", "2.39", "--"))
         n198 = _source_text(f.T198R)
