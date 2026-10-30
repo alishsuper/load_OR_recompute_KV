@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "b534120ba4"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "31c78493ce"), 49: ("10-30", "cc15cb77af")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "b534120ba4"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "31c78493ce"), 49: ("10-30", "9a9d4a6daf")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -3174,9 +3174,9 @@ ALGO_2 = ("Decision 2, at admission: load what is cached, or recompute it?",
            ("best = the cut with the least T", ""),
            ("for each other cut whose T is within a tenth of the larger of the two:", "the two prices are a tie"),   # 10-30 (the user): "10 row in slide 6 is not clear"; "the larger of the two" (the code's max)
            ("    if it loads fewer tokens:  best = that cut", "a tie goes to the smaller load"),
-           ("if best reads no SSD chunk and n_S > 0 and the drive's last sample is older than interval:", ""),
-           ("    best = best + one SSD chunk", "a probe: the rate stays measured"),
-           ("    interval = 100 x one chunk's read at the last read's rate, at least 15 s and at most 300 s", ""),   # 10-30 (the user): no "clamp"
+           ("interval = 100 x one chunk's read at the last read's rate, at least 15 s and at most 300 s", ""),   # 10-30 (the user): no "clamp"; computed before it is used
+           ("if best reads nothing from the SSD and the hit has SSD chunks and no SSD read has finished within interval:", "the drive's rate is out of date"),   # 10-30 (the user): "line 12 and 13 not very clear"
+           ("    best = the CPU part + the hit's first SSD chunk (256 tokens)", "a probe: one small read keeps the rate measured"),
            ("return best", "LMCache loads exactly these tokens")),
           (("p", "the recompute price per token, from the batch's own last steps (vLLM's scheduler)"),
            ("R_C", "the CPU-to-GPU rate from the copies that just finished, never above the host link"),
