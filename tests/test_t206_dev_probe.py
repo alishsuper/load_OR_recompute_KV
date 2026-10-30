@@ -94,7 +94,8 @@ class TheReaderTheLauncherTheNote(unittest.TestCase):
             os.makedirs(os.path.join(d, "logs"))
             with open(os.path.join(d, "logs", "serve_lmcache_lm_z6tz_s8b4.log"), "w") as fh:
                 fh.write("(EngineCore pid=1) RLKV-DEV dev=nvme1n1 util=0.13 busy=0\n(EngineCore pid=1) RLKV-DEV dev=nvme1n1 util=0.99 busy=1\n"
-                         "(EngineCore pid=1) RLKV-SCHED sched_probe=4 sched_dev_samples=120 sched_dev_busy_samples=40 sched_dev_transitions=2 sched_probe_dev_held=9 sched_probe_dev_trig=1\n")
+                         "(EngineCore pid=1) RLKV-SCHED sched_probe=4 sched_dev_samples=120 sched_dev_busy_samples=40 sched_dev_transitions=2 sched_probe_dev_held=9 sched_probe_dev_trig=1\n"
+                         "(APIServer pid=2) RLKV-SCHED sched_probe=0 sched_dev_samples=0 sched_dev_busy_samples=0 sched_dev_transitions=0 sched_probe_dev_held=0 sched_probe_dev_trig=0\n")   # 10-31: another process's zeros come last
             c = T.counters("lm_z6tz_s8b4", d)
         self.assertEqual(c["dev_lines"], 2); self.assertEqual(c["counters"]["sched_probe_dev_held"], 9); self.assertEqual(c["counters"]["sched_probe"], 4)
         self.assertIsNone(c["recovery_s"])                                                             # no co-tenant log: no recovery reading

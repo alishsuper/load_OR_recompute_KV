@@ -43,7 +43,9 @@ PRIMARY = {"shared3": ("1", "2", "3"), "sharedl": ("1", "2")}
 
 
 def counters(arm, root=None):
-    """The rule arm's sampler and probe counters (the last value of each) and its recovery after the first writer phase; None when absent."""
+    """The rule arm's sampler and probe counters (the largest value of each: they only grow, and other processes print their own zeros
+    after the deciding one's -- 10-31, z6's first reading said 0 samples beside 129 RLKV-DEV lines) and its recovery after the first
+    writer phase; None when absent."""
     sp = os.path.join(root or os.getcwd(), "logs", f"serve_lmcache_{arm}.log")
     cp = os.path.join(root or os.getcwd(), "logs", f"cotenant_{arm}.log")
     if not os.path.exists(sp):
@@ -52,7 +54,7 @@ def counters(arm, root=None):
     last = {}
     for k in ("sched_dev_samples", "sched_dev_busy_samples", "sched_dev_transitions", "sched_probe_dev_held", "sched_probe_dev_trig", "sched_probe"):
         v = re.findall(r"\b%s=(\d+)" % k, text)
-        last[k] = int(v[-1]) if v else None
+        last[k] = max(int(x) for x in v) if v else None
     out = {"counters": last, "dev_lines": len(re.findall(r"RLKV-DEV dev=\S+ util=", text)), "recovery_s": None, "decisions_in": None}
     if os.path.exists(cp):
         decs, _stats, phases = RR.parse(open(sp, errors="replace"), open(cp))
