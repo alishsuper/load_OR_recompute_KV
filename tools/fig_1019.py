@@ -312,13 +312,13 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", "28e4a1a092"), 4: ("10-29", "889fb4a564"),
            5: ("10-29", "03f84f0aeb"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-29", "ee4b3020f5"),
-           12: ("10-29", "1c37550454"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
+           12: ("10-30", "54840f4205"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-29", "f30706cf46"),
            18: ("10-29", "f611d73258"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
-           27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0b8530bd4a"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "b534120ba4"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-22", "ea0ce2d4ef"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-29", "215dd88b85"), 49: ("10-29", "6a360aa299")}
+           27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "b534120ba4"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-29", "c882c9666f"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "bde5342892"), 49: ("10-30", "f4788fa464")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -979,7 +979,7 @@ def fig_12(out):
     EY = 356
     rrect(s, 40, EY, 1200, 206, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     rows = [("T_CPU(cut)  =  W_C + bytes_C(cut) / R_C", "if cut > zero;  zero otherwise", "wait in line + transfer time", P.AMBER),
-            ("T_SSD(cut)  =  W_S + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + transfer time", RED),
+            ("T_SSD(cut)  =  W_S + t0 + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + a read's fixed cost + transfer time", RED),   # 10-30: t0, as slide 6 and the code price it
             ("T_SSD seen(cut)  =  max(0, T_SSD(cut) \u2212 W_q)", "when decision 1 started the read", "the read time left after the wait; the part inside W_q is free; W_q = 0 at light load", P.PURPLE),
             ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "", "prefill time per token, under the current batch B and GPU memory G", BLUE),
             ("T_GPU  =  (HBM read + attention)  \u00b7  n_GPU", "", "tokens already on the GPU: read their KV, attend over them; same for every cut", P.SLATE),
@@ -1967,7 +1967,7 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
                 + " (SGLang defers on a fixed timeout; ours reads the drive). Every preload variant there "
                 "stays behind never-load (slide §3), so the defer is closed. The preload as the rule's own choice: 0.61 s a request on "
                 "Llama-3, 2.6-3.2 s as the wait grows (slide §47), 0.04 s on Qwen2.5; the timing choice ties it on Llama-3, and on "
-                "Llama-2 a gate on its last 8 preloads ties the rule alone (slide §39). Last: a drive rate a probe read cannot inflate (slide §25).", BLUE),   # 10-29 (the read-through): no task ids; T205 registered
+                "Llama-2 a gate on its last 8 preloads ties the rule alone (slide §39). Last: the drive's rate from a line over whole loads, which a short probe read cannot inflate (slide §25).", BLUE),   # 10-29 (the read-through): no task ids; T205 registered
                ("What we need: hardware beyond this box", ("The tier drive is a consumer NVMe past its rated wear, and the A100 pod has "
                 "no local disk, so the drive-tier experiments cannot be replicated on datacenter hardware.",
                 "A server with a datacenter NVMe, or a GPU with direct storage access, would show the decision moving with the hardware: "
@@ -1992,25 +1992,26 @@ def fig_29(out):
             "still to bank, in order, with the slide each fills), and the one thing we need: hardware beyond this box")
     shead(s, 29, "Where we stand, what runs next, and what we need",
           "The results; the runs decided for this week; the one ask we cannot settle on our side.")
+    ch, fs, lh = (316, 12, 19) if QUEUE_COMING else (540, 14, 22)         # 10-30: no queue, the cards take the room (the user: the empty half)
     for k, (name, text, c) in enumerate(CLOSE_CARDS):
         x0 = 40 + k * 404
-        card(s, x0, 116, 392, 316, c, tint=0.06)
+        card(s, x0, 116, 392, ch, c, tint=0.06)
         fit(s, x0 + 18, 142, name, 14, right=x0 + 380, fill=INK, weight="bold")
         y = 166
         for t in ((text,) if isinstance(text, str) else text):           # the questions: one paragraph each
-            lines = wrap(_resolve(t), 12, 356)
-            para(s, x0 + 18, y, lines, size=12, lh=19, right=x0 + 384)
-            y += 19 * len(lines) + 14
-        assert y - 14 - 19 <= 116 + 316 - 8, (name, y)                      # 10-29: the last baseline stays inside the card (the text ran into the queue once)
+            lines = wrap(_resolve(t), fs, 356)
+            para(s, x0 + 18, y, lines, size=fs, lh=lh, right=x0 + 384)
+            y += lh * len(lines) + 14
+        assert y - 14 - lh <= 116 + ch - 8, (name, y)                       # 10-29: the last baseline stays inside the card (the text ran into the queue once)
+    if not QUEUE_COMING:
+        takeaway(s, "The rule ties the better policy in every row; the defer gives no gain; the preload pays where loading pays. Our ask: hardware.")
+        write(s, out); return
     # 10-22 (the user): the T181 table left the slide (A1 carries it); the queue alone, full width
     label(s, 40, 448, "RESULTS COMING: THE QUEUE, IN ORDER, WITH THE SLIDE EACH FILLS", MUTED, size=10, right=1240)   # 10-21 (the user): the queue on the slides
     s.line(40, 458, 1240, 458, GRID, 1)
     for x, name, r in ((40, "TASK", 116), (120, "WHAT IT RUNS", 996), (1000, "SLIDE", 1076), (1080, "ENDS ABOUT", 1240)):
         label(s, x, 478, name, MUTED, size=9, right=r)
     col_lines(s, [40, 120, 1000, 1080], 468, 484 + (max(len(QUEUE_COMING), 1) - 1) * 24 + 8)
-    if not QUEUE_COMING:                                                    # 10-29: T204 banked, nothing registered is still to run
-        fit(s, 40, 500, "--", 12, right=116, fill=MUTED); fit(s, 120, 500, "none: every registered run has banked, the last on Fri 10-30", 12, right=996, fill=MUTED)
-        s.line(40, 508, 1240, 508, GRID, 0.6)
     for i, (task, what, slide, when) in enumerate(QUEUE_COMING):
         y = 500 + i * 24
         fit(s, 40, y, task, 12, right=116, fill=INK, weight="bold"); fit(s, 120, y, what, 12, right=996, fill=INK)
@@ -2887,7 +2888,7 @@ SETUP_CARDS = (("HARDWARE", SLATE, ("two RTX 3090 GPUs, 24 GB each, PCIe gen4 x8
                                     "1,000 requests per arm; the Mooncake conversation trace, 1,500 requests at its own arrivals, as the open-loop check",
                                     "another job writing to the SSD in two phases of an arm, for the runs where the drive's state changes")))
 SETUP_JUDGED = ("Every comparison runs in two sessions, forward and reverse order, and its bar is registered before the run; the verdict is "
-                "CONFIRMS, REFUTES or INCONCLUSIVE. Every arm is banked with its code and environment. The page cache is evicted, so an SSD "
+                "CONFIRMS, REFUTES or INCONCLUSIVE. Every arm is banked with its code and environment. On the shared-drive runs (slide §27) the page cache is kept evicted, so an SSD "
                 "load reads the device. The metric is the mean time to first token per request, in seconds on the slides.")
 
 
@@ -3135,20 +3136,20 @@ def _code(s, x, y, txt, size=13, fill=INK, right=1240):
 # Algorithm 1 and 2: (code, comment) per line; a line's code is indented by its own spaces, "" = a blank line.
 ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave the drive alone?",
           "Taken once per request as it arrives, by the scheduler, from the measured state; a yes moves bytes between two tiers of our cache and nothing else.",
-          ("Input:  request r at arrival; the scheduler's queue; the workers' record: R, W_S, ahead, outcomes",
+          ("Input:  request r at arrival; the scheduler's queue; the workers' record: R_pre, W_S, ahead, outcomes",
            "Output: a read of r's SSD chunks into CPU memory, running during its wait -- or nothing"),
           (("if a GPU slot is free and no request waits ahead of r:", "r will not wait: nothing to start"),
            ("    return nothing", ""),
            ("wait   = (requests ahead of r + 1) / admissions per second over the last 60 s", "Little's law, from the scheduler's own admissions"),
            ("chunks = the chunks of r's prompt that are on the SSD", "one LMCache lookup"),
            ("if chunks is empty:  return nothing", ""),
-           ("T_read = W_S + (ahead + bytes(chunks)) / R", "the drive's wait, the preloads queued first, then this one"),
+           ("T_read = W_S + (ahead + bytes(chunks)) / R_pre", "the drive's wait, the preloads queued first, then this one"),
            ("if T_read > 0.8 x wait:  return nothing", "not done by admission: the whole hit or nothing"),
            ("done   = share of the last 8 started preloads in CPU memory by admission", "measured, not predicted"),
            ("if done < 0.8 and r is not the one-in-eight explore slot:  return nothing", "the yeses have been wrong; one in eight keeps measuring"),
            ("start the read of chunks into CPU memory, due at arrival + wait", "a preload whose due time has passed at its turn is skipped"),
            ("return the preload", "decision 2 prices what is left at admission")),
-          (("R", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate"),
+          (("R_pre", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate"),
            ("W_S, ahead", "the drive's finished-load wait; the bytes of the preloads already queued on the drive"),
            ("outcomes", "at each admission the worker records whether that request's preload was done"),
            ("the queue", "running set, requests ahead, admissions: vLLM's scheduler; the chunks: LMCache's index")),
@@ -3156,14 +3157,14 @@ ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave the dr
           "Start the read only where the measured wait and the measured drive say it will be done by admission; the gate checks that the yeses were right.")
 ALGO_2 = ("Decision 2, at admission: load what is cached, or recompute it?",
           "Taken once per request at LMCache's lookup, by the scheduler, from the measured state; the final choice, on whatever decision 1 left on each tier.",
-          ("Input:  the hit's chunks per tier beyond the GPU's prefix n_GPU; p; r_C; r_S, W_S, t0 (the workers' record)",
+          ("Input:  the hit's chunks per tier beyond the GPU's prefix n_GPU; p; R_C; R_S, W_S, t0 (the workers' record)",
            "Output: cut, the cached tokens LMCache loads; the rest is prefilled"),
           (("n_C, n_S = the hit's chunks in CPU memory, on the SSD, counting from n_GPU on", "256 tokens a chunk; the GPU's part is never loaded"),
            ("cuts = { 0,  n_C,  n_C + n_S }", "load nothing | the CPU part | all that is cached"),
            ("for each cut in cuts:", ""),
            ("    T_load = 0", ""),
-           ("    if cut > 0:    T_load = T_load + bytes_C / r_C", "the CPU part, at the host link at most"),
-           ("    if cut > n_C:  T_load = T_load + W_S + t0 + bytes_S / r_S", "the SSD part: its wait, a read's fixed cost, the bytes"),
+           ("    if cut > 0:    T_load = T_load + bytes_C / R_C", "the CPU part, at the host link at most"),
+           ("    if cut > n_C:  T_load = T_load + W_S + t0 + bytes_S / R_S", "the SSD part: its wait, a read's fixed cost, the bytes"),
            ("    T_rec  = p x (cached tokens beyond cut)", "what is not loaded is recomputed; tokens past the hit cancel"),
            ("    T(cut) = T_load + T_rec", ""),
            ("best = the cut with the least T", ""),
@@ -3173,8 +3174,8 @@ ALGO_2 = ("Decision 2, at admission: load what is cached, or recompute it?",
            ("    interval = clamp(100 x one chunk's read at the last read's rate,  15 s,  300 s)", ""),
            ("return best", "LMCache loads exactly these tokens")),
           (("p", "the recompute price per token, from the batch's own last steps (vLLM's scheduler)"),
-           ("r_C", "the CPU-to-GPU rate from the copies that just finished, never above the host link"),
-           ("r_S, W_S, t0", "the drive's rate from the reads that just finished, its finished-load wait, a read's fixed cost; stale after 60 s"),
+           ("R_C", "the CPU-to-GPU rate from the copies that just finished, never above the host link"),
+           ("R_S, W_S, t0", "the drive's rate from the reads that just finished, its finished-load wait, a read's fixed cost; stale after 60 s"),
            ("n_GPU", "the prompt's tokens vLLM already holds (its prefix match): counted out first, whichever cut")),
           "LMCache's lookup plus this arithmetic, milliseconds per request (measured on slide §2); no model name, no threshold set in advance.",
           "Three cuts priced from what is measured now; the cheapest wins, a tie loads less, and a probe keeps the drive measured.")
