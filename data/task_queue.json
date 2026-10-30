@@ -4763,6 +4763,26 @@
       "start": "Fri 10-30 22:00",
       "eta_end": "Sat 10-31 06:30",
       "order": 2
+    },
+    {
+      "priority": "P2",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T207",
+      "title": "THE EMPTY CELLS OF THE WAIT-USED TABLE: Qwen2.5 at the full rate (T187's design); T186's timing choice on Llama-3 beside another job writing (T197's) and under the trace (T198's)",
+      "why": "Slide 20's empty cells are arms that never ran: T187 left Qwen2.5 out (nothing to gain), T197 and T198 ran only the gated choice. The user, 10-30, knowing nothing is expected to be gained: \"run it\".",
+      "notes": "REGISTERED 10-30 (docs/notes/t207_fill_2026-10-30.md); no serving-path change; after T206; sessions e7 / f7 (qwen), i7 / j7 (shared3), k7 / m7 (trace). Slide 20's cells fill on the user's release of the deck.",
+      "passes_if": "each cell's base bars: qwen T187's (1) f - z <= +300 ms, (2) resident >= 0.80; shared3 T197's (1) writer on v - z <= +300, (2) quiet v - z < -300; trace T198's (1) v - z <= +300, (2) v - z < -300 -- both sessions",
+      "fails_if": "each REFUTES if the opposite holds in both sessions; else INCONCLUSIVE; no overall bar",
+      "runner": "scripts/gated_t207_launch.sh (after T206; gate) -> scripts/t207_fill_{qwen,shared3,trace}.sh; read: tools/t207_analysis.py --all",
+      "machine_hours": "8.0",
+      "work_hours": "1.5",
+      "status": "registered 10-30; launcher armed, after T206",
+      "start": "Sat 10-31 07:30",
+      "eta_end": "Sat 10-31 16:00",
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
