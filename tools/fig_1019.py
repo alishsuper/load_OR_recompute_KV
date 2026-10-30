@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "acbfdae854"), 36: ("10-30", "5c7ebac0bb"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "4ee28ec974"), 49: ("10-30", "9a9d4a6daf")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "4ee28ec974"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2389,7 +2389,7 @@ def fig_34(out):
 
 # ====================================================================== 35: what is new, and the experiment that shows it (10-21, the user)
 # "we need a slide that list our technical novelty and we should show experiments that they work" -> three parts, prose, no table.
-NEW_PARTS = (("The rule reads the state at the hit and decides per hit, so it follows the state when it changes.",
+NEW_PARTS = (("The rule reads the state at the hit and decides per hit whether to load or recompute, so it follows the drive and the GPU when they change.",   # 10-30 (the user): "use the drive and GPU heading"
               "At every hit the rule reads two things: how fast the drive is delivering right now, measured on the loads that just finished, and what "
               "a token costs to recompute right now, measured on the batch the GPU is serving. It prices the three choices (load nothing, load the CPU "
               "part, load all that is cached) and takes the cheapest. The model's name is not an input: a model matters only through how many bytes its "
@@ -2418,7 +2418,7 @@ def fig_35(out):
         ev = wrap(_resolve(evidence), 14, 1140)
         h = 58 + 23 * len(ev)
         card(s, 40, y, 1200, h, c, tint=0.05)
-        fit(s, 62, y + 32, f"{k + 1}.  " + claim, 17, right=1228, fill=INK, weight="bold")
+        fit(s, 62, y + 32, f"{k + 1}.  " + claim, 15, right=1228, fill=INK, weight="bold")   # 10-30: 15 px (was 17), the part 1 heading longer
         para(s, 62, y + 60, ev, size=14, lh=23, right=1228)
         y += h + 18
     takeaway(s, "One rule, measured in-run: it reads the state at the hit, follows the state when it changes, and uses the wait where that state says loading pays.")
@@ -2520,7 +2520,7 @@ def _fig_part(n, out):
     ev = wrap(_resolve(evidence), 13, 1140)
     h = 62 + 21 * len(ev)
     card(s, 40, 112, 1200, h, c, tint=0.05)
-    fit(s, 62, 140, claim, 16, right=1228, fill=INK, weight="bold")
+    fit(s, 62, 140, claim, 15, right=1228, fill=INK, weight="bold")   # 10-30: 15 px (was 16), as slide 2's
     para(s, 62, 166, ev, size=13, lh=21, right=1228)
     y = 112 + h + 30
     PART_VISUALS[k](s, 40, y)
@@ -3159,11 +3159,11 @@ ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave it to 
            ("the queue", "running set, requests ahead, admissions: vLLM's scheduler; the chunks: LMCache's index")),
           "one lookup per request that will wait (LMCache's own; its time is measured on slide §2); the read runs while the request waits anyway.",
           "Start the read only where the measured wait and the measured drive say it will be done by admission; the gate checks that the yeses were right.")
-ALGO_2 = ("Decision 2, at admission: load what is cached, or recompute it?",
+ALGO_2 = ("Decision 2, at admission: what to load, what to recompute?",   # 10-30 (the user): "use option 1" (was "load what is cached, or recompute it?")
           "Taken once per request at LMCache's lookup, by the scheduler, from the measured state; the final choice, on whatever decision 1 left on each tier.",
           ("Input:  the hit's chunks per tier beyond the GPU's prefix n_GPU; p; R_C; R_S, W_S, t0 (the workers' record)",
            "Output: cut, the cached tokens LMCache loads; the rest is prefilled"),
-          (("n_C, n_S = the hit's chunks in CPU memory, on the SSD, counting from n_GPU on", "256 tokens a chunk; the GPU's part is never loaded"),
+          (("n_C, n_S = the hit's chunks in CPU memory and on the SSD, after the n_GPU tokens already on the GPU", "256 tokens a chunk; the GPU's part is never loaded"),   # 10-30 (the user): "option 1"
            ("cuts = { 0,  n_C,  n_C + n_S }", "load nothing | the CPU part | all that is cached"),
            ("for each cut in cuts:", ""),
            ("    T_load = 0", ""),
