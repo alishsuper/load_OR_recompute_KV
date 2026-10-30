@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "4ee28ec974"), 49: ("10-30", "4cd0077869")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "6cafdb28b0"), 39: ("10-29", "7f32872957"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "2f406a17ea"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -3150,7 +3150,7 @@ ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave it to 
            ("T_read = W_S + (ahead + bytes(chunks)) / R_pre", "the drive's wait, the preloads queued first, then this one"),
            ("if T_read > 0.8 x wait:  return nothing", "not done by admission: the whole hit or nothing"),
            ("done   = share of the last 8 started preloads in CPU memory by admission", "measured, not predicted"),
-           ("if done < 0.8 and req is not the one-in-eight explore slot:  return nothing", "the yeses have been wrong; one in eight keeps measuring"),
+           ("if done < 0.8 and req is not the one-in-eight explore slot:  return nothing", "recent preloads did not finish in time; one request in eight still tries, to keep measuring"),
            ("start the read of chunks into CPU memory, due at arrival + wait", "a preload whose due time has passed at its turn is skipped"),
            ("return the preload", "decision 2 prices what is left at admission")),
           (("R_pre", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate"),
@@ -3186,7 +3186,7 @@ ALGO_2 = ("Decision 2, at admission: what to load, what to recompute?",   # 10-3
           "Three cuts priced from what is measured now; the cheapest wins, a tie loads less, and a probe keeps the drive measured.")
 
 
-def _algo_slide(out, n, spec):
+def _algo_slide(out, n, spec, note_x=760):
     title, sub, head, lines, legend, cost, take = spec
     s = Svg(f"Slide §{n}: {title} -- the decision as pseudocode: numbered lines, if / for / return, a comment per line, the inputs and "
             "where each is measured; the code as it runs, no measured number, no verdict")
@@ -3201,7 +3201,7 @@ def _algo_slide(out, n, spec):
         fit(s, 40, y, f"{k}", 13, right=66, fill=GREEN, weight="bold")
         x_end = _code(s, 70, y, code, 13)
         if note:
-            fit(s, max(760, x_end + 16), y, "-- " + note, 11, right=1240, fill=MUTED)
+            fit(s, max(note_x, x_end + 16), y, "-- " + note, 11, right=1240, fill=MUTED)
         y += 21
     y_code = y
     s.line(40, y_code - 6, 1240, y_code - 6, GRID, 0.8)
@@ -3218,7 +3218,7 @@ def _algo_slide(out, n, spec):
 
 
 def fig_48(out):
-    _algo_slide(out, 48, ALGO_1)
+    _algo_slide(out, 48, ALGO_1, note_x=700)   # 10-30: the comment column further left, line 9's comment is long
 
 
 def fig_49(out):
