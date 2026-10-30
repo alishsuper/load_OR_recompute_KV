@@ -736,14 +736,18 @@ class Deck(unittest.TestCase):
     def test_the_wait_used_slide_holds_t185_and_t186s_cells_until_they_bank(self):
         """10-22 (the user): where T185's and T186's results will go -- a slide after the window measured, placeholders now."""
         flat = self.flat[f.SLIDES[39][0]]
-        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "PRELOADED", "alone, at admission", "every hit, at arrival", "where it fits",
-                   "VERDICTS (REGISTERED)", "What the plain preload tests", "What the timing choice tests", "end to end / gated", "timing / full rate",   # 10-29: no task ids
-                   "Why it is one rule", "0.77 s a request", "Re-priced at the rate a promotion completes", "preloads 0.88/0.89 of hits", "above 0.60 on Llama-3",
-                   "full rate REFUTES both: +1.38/+1.40 s vs the rule; 0.37/0.31 of its preloads finish", "full rate CONFIRMS both: +0.05/-0.04 s vs the preload; 0.97/0.97 of its preloads finish"):
+        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "alone", "every hit", "gated choice",                     # 10-30 (the user): slide 21's three columns, its names
+                   "VERDICTS (REGISTERED)", "What the plain preload tests", "What the timing choice tests",   # 10-29: no task ids
+                   "Why it is one rule", "0.77 s a request", "Re-priced at the rate a promotion completes", "above 0.60 on Llama-3",
+                   "the timing choice before its gate +0.32 to +1.40 s", "end to end +0.05/-0.04 s vs the preload", "gated: not yet measured", "the gate decides from the last 20"):
             self.assertIn(sv, flat, sv)
-        self.assertNotIn("+ FULL RATE", flat)                                              # 10-30 (the user): renamed "+ TIMING, END TO END"
+        for gone in ("+ FULL RATE", "PRELOADED", "end to end / gated", "where it fits", "timing / full rate", "THE CHOICE"):   # 10-30: the timing columns folded into one
+            self.assertNotIn(gone, flat, gone)
+        for sv in ("RULE", "alone", "+ PRELOAD", "every hit", "+ TIMING", "gated choice"):                    # 10-30 (the user): "let's make two slides consistent"
+            self.assertIn(sv, self.flat[f.SLIDES[47][0]], sv)
+        self.assertEqual([len(r) for r in f.WAIT_USED_ROWS], [8] * 5)
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B", "Llama-3-8B", "Llama-3-8B"])   # 10-26: T197's row (another job on the SSD), T198's (the trace)
-        self.assertEqual(f.WAIT_USED_ROWS[4][1:7], ("the Mooncake trace", "2.40", "2.35", "--", "2.39", "--"))
+        self.assertEqual(f.WAIT_USED_ROWS[4][1:5], ("the Mooncake trace", "2.40", "2.35", "2.39"))
         n198 = _source_text(f.T198R)
         for sv in ("2411 2392 -> **2402** ms", "2355 2343 -> **2349** ms", "2411 2366 -> **2389** ms", "**2.40** s", "**2.35** s", "**2.39** s",
                    "**VERDICT (1 the timing choice never hurts under the trace: o - z <= +300 ms in both): CONFIRMS**",
@@ -752,7 +756,7 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, n198, sv)
         for sv in ("the Mooncake trace", "(2) REFUTES, as expected: the wait is 1.2 s", "a short wait leaves little time to load in"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual(f.WAIT_USED_ROWS[3][1:7], ("another job on the SSD", "6.59", "5.74", "--", "6.30", "--"))
+        self.assertEqual(f.WAIT_USED_ROWS[3][1:5], ("another job on the SSD", "6.59", "5.74", "6.30"))
         n197 = _source_text(f.T197R)
         for sv in ("6714 6461 -> **6588** ms = **6.59** s", "5787 5694 -> **5741** ms = **5.74** s", "6211 6396 -> **6304** ms = **6.30** s",
                    "**VERDICT (1 the choice does not preload into a saturated drive: writer on o - z <= +300 ms in both): CONFIRMS**",
@@ -761,14 +765,14 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, n197, sv)
         for sv in ("another job on the SSD", "(1) CONFIRMS", "(2) INCONCLUSIVE; gated on the last 8: -0.90/-0.68 s, CONFIRMS", "-1.88/-1.40 s quiet", "it takes the quiet-drive gain in both runs"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual(f.WAIT_USED_ROWS[0][2:7], ("7.64", "8.44", "8.21", "8.99 / 7.84", "0.88 / 0.34"))     # 10-25 14:03: T193's gated mean beside T187's
+        self.assertEqual(f.WAIT_USED_ROWS[0][2:5], ("7.64", "8.44", "7.84"))     # 10-25 14:03: T193's gated mean; 10-30: its own column
         n193 = _source_text(f.T193R)
         for sv in ("7658 8023 -> **7841** ms = **7.84** s", "-51 / +302 -> **+126** ms = **+0.13** s", "**VERDICT (1 the gated choice never hurts: o - z <= +300 ms in both): INCONCLUSIVE**",
                    "**VERDICT (2 a started preload finishes: done at admission >= 0.80 in both): CONFIRMS**", "73 of 90 = **0.81**", "84 of 104 = **0.81**"):
             self.assertIn(sv, n193, sv)
-        self.assertIn(f.WAIT_USED_ROWS[0][9], flat); self.assertIn("on Llama-2 the gated choice ties the rule alone", flat); self.assertIn("**VERDICT (3 the protection kept", _source_text(f.T202R))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
-        self.assertEqual(f.WAIT_USED_ROWS[1][2:7], ("3.73", "3.69", "3.70", "--", "1.00 / --"))         # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected); T187 not run
-        self.assertEqual(f.WAIT_USED_ROWS[2][2:7], ("4.68", "4.07", "4.06", "4.05", "1.00 / 0.99"))     # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves; 10-24: T187's
+        self.assertIn(f.WAIT_USED_ROWS[0][7], flat); self.assertIn("on Llama-2 the gated choice ties the rule alone", flat); self.assertIn("**VERDICT (3 the protection kept", _source_text(f.T202R))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
+        self.assertEqual(f.WAIT_USED_ROWS[1][2:5], ("3.73", "3.69", "--"))         # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected); T187 not run
+        self.assertEqual(f.WAIT_USED_ROWS[2][2:5], ("4.68", "4.07", "--"))     # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves; 10-24: T187's
         for sv in ("**8.99** s", "**4.05** s", "**+1.38**", "**0.37**", "**0.97**", "**0.34**", "**0.99**"):                 # 10-24 13:19: T187's note
             self.assertIn(sv, _source_text(f.T187R), sv)
         self.assertIn("3723 3732 -> **3728** ms = **3.73** s", _source_text(f.T185R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T185R))
