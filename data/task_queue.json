@@ -4819,9 +4819,9 @@
       "runner": "scripts/gated_t209_launch.sh (after T208; gate) -> RLKV_T167_CELLS=\"tz_s8b4 tw_s8b4\" scripts/t208_gain_timing.sh llama3 p7; read: tools/t209_analysis.py",
       "machine_hours": "2.0",
       "work_hours": "0.5",
-      "status": "registered 10-31; launcher armed (user: go for it)",
-      "start": "Sat 10-31 19:30",
-      "eta_end": "Sat 10-31 21:30",
+      "status": "running since 10-31 19:46 (p7, up to 8)",
+      "start": "Sat 10-31 19:46",
+      "eta_end": "Sat 10-31 21:15",
       "order": 2
     }
   ],
