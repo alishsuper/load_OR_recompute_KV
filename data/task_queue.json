@@ -4803,6 +4803,26 @@
       "start": "Sat 10-31 13:27",
       "eta_end": "Sat 10-31 19:06",
       "order": 2
+    },
+    {
+      "priority": "P2",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T209",
+      "title": "A REPLICATE OF T208'S UP-TO-8 PAIR, LLAMA-3: the rule alone beside the gated timing choice (pin 0.5), T208's runner unchanged on its two up-to-8 cells",
+      "why": "T208's o7 rule-alone arm at up to 8 froze on a 170 MB/s first read (701 recomputes, 7.01 s); the up-to-8 gain needs a second clean pair. The user, 10-31: \"go for it\".",
+      "notes": "REGISTERED 10-31 (docs/notes/t209_up8_replicate_2026-10-31.md); no serving-path change; session p7; slide 21's up-to-8 cells pooled over the clean pairs n7, p7 (stated before the run).",
+      "passes_if": "T199's bar (1) on p7: w - z < -300 ms",
+      "fails_if": "REFUTES if >= -300",
+      "runner": "scripts/gated_t209_launch.sh (after T208; gate) -> RLKV_T167_CELLS=\"tz_s8b4 tw_s8b4\" scripts/t208_gain_timing.sh llama3 p7; read: tools/t209_analysis.py",
+      "machine_hours": "2.0",
+      "work_hours": "0.5",
+      "status": "registered 10-31; launcher armed (user: go for it)",
+      "start": "Sat 10-31 19:30",
+      "eta_end": "Sat 10-31 21:30",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
