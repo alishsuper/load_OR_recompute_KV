@@ -784,6 +784,17 @@ class Deck(unittest.TestCase):
         self.assertIn("845.9 against 595.6 us per hit token, appendix A2", flat)   # 10-23: slide 19's one number kept in the main deck
         self.assertEqual(f.PART_FOLLOWS[38][1], [1, 26, 39, 47]); self.assertEqual(f.PART_FOLLOWS[36][1], [44, 4, 30, 32, 31, 25, 2, 27])
 
+    def test_decision_1_names_each_value_once(self):
+        """10-31 (the user: "a lot of values which are not clear and sometimes not consistent between lines" -> "apply both"): the
+        queue wait is W_q, the bytes queued on the drive B_q (no second "ahead"), the deadline named, the fixed values in one row with
+        the runs' own window."""
+        flat = self.flat[f.SLIDES[48][0]]
+        for sv in ("W_q = (requests ahead of req + 1)", "T_read = W_S + (B_q + bytes(chunks)) / R_pre", "if T_read > 0.8 x W_q", "deadline = arrival + W_q",
+                   "the bytes of the preloads already queued on the drive", "fixed values", "counted the last 20", "one test in 8 requests"):
+            self.assertIn(sv, flat, sv)
+        for gone in ("W_S, ahead", "due at arrival", "x wait", "(ahead +"):
+            self.assertNotIn(gone, flat, gone)
+
     def test_the_problem_slide_opens_the_deck_with_what_current_systems_fix(self):
         """10-22 (the user): slide 1 = the problem with current works (LMCache, Mooncake, MTDS, HiCache ...), slide 2 = what is new."""
         flat = self.flat[f.SLIDES[40][0]]

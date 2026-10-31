@@ -4779,7 +4779,7 @@
       "runner": "scripts/gated_t207_launch.sh (after T206; gate) -> scripts/t207_fill_qwen.sh qwen e7|f7; read: tools/t207_analysis.py lm_e7 lm_f7",
       "machine_hours": "3.0",
       "work_hours": "1.5",
-      "status": "running since 10-31 10:07 (e7 f7)",
+      "status": "done 12:50: CONFIRMS both (-0.07/-0.05 s; 1.00 done)",
       "start": "Sat 10-31 10:07",
       "eta_end": "Sat 10-31 12:50",
       "order": 2
@@ -4802,7 +4802,7 @@
       "status": "registered 10-30; launcher armed, after T207",
       "start": "Sat 10-31 13:20",
       "eta_end": "Sat 10-31 19:00",
-      "order": 3
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
