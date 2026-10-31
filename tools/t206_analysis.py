@@ -68,6 +68,17 @@ def counters(arm, root=None):
     return out
 
 
+def device_banner(arm, root=None):
+    """T206's rule arm on sharedl carries its own probe banner; T192's priced-probe banners were retired from it by design (10-31: T192's
+    reader marked both rule arms INVALID for lacking them)."""
+    p = os.path.join(root or ".", "logs", f"serve_lmcache_{arm}.log")
+    try:
+        with open(p, errors="replace") as fh:
+            return "SCHED PROBE KEYED ON THE DEVICE" in fh.read()
+    except OSError:
+        return False
+
+
 def beside(name, prefixes, root=None, out=print):
     for p in prefixes:
         arm = RULE_ARM[name].format(p)
@@ -88,7 +99,12 @@ def cell(name, prefixes, root=None, out=print):
         v = {"1": T195.verdict(qs, lambda d: d <= BAND, lambda d: d > BAND), "2": T195.verdict(ws, lambda d: d <= BAND, lambda d: d > BAND),
              "3": T195.verdict(ds, lambda d: d < -BAND, lambda d: d >= -BAND)}
     elif name == "sharedl":
-        b1, b2 = T192.report(prefixes, root, out)
+        saved = T192.last_banner                                                   # T192's bars and reader, T206's banner as the validity check
+        T192.last_banner = device_banner
+        try:
+            b1, b2 = T192.report(prefixes, root, out)
+        finally:
+            T192.last_banner = saved
         v = {"1": T7.verdict(b1, lambda x: x <= T192.BAND_HALF, lambda x: x > T192.BAND_HALF),
              "2": T7.verdict(b2, lambda x: x <= T192.BAND_D, lambda x: x > T192.BAND_D)}
     else:

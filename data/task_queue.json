@@ -4759,9 +4759,9 @@
       "runner": "scripts/gated_t206_launch.sh (after T205; gate; on the user's word) -> scripts/t206_dev_probe_shared3.sh llama3 z6|b7, scripts/t206_dev_probe_sharedl.sh llama c7|d7; read: tools/t206_analysis.py --all",
       "machine_hours": "9.0",
       "work_hours": "5.0",
-      "status": "shared3 done: (1) REFUTES, (2)(3) CONFIRM; sharedl runs",
+      "status": "done 09:42: REFUTES (shared3 1); sharedl CONFIRMS",
       "start": "Fri 10-30 23:27",
-      "eta_end": "Sat 10-31 08:30",
+      "eta_end": "Sat 10-31 09:42",
       "order": 2
     },
     {
@@ -4782,7 +4782,7 @@
       "status": "registered 10-30; launcher armed, after T206",
       "start": "Sat 10-31 08:30",
       "eta_end": "Sat 10-31 11:30",
-      "order": 3
+      "order": 2
     },
     {
       "priority": "P2",
@@ -4802,7 +4802,7 @@
       "status": "registered 10-30; launcher armed, after T207",
       "start": "Sat 10-31 11:30",
       "eta_end": "Sat 10-31 17:30",
-      "order": 4
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

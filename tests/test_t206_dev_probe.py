@@ -88,6 +88,25 @@ class TheReaderTheLauncherTheNote(unittest.TestCase):
         v = T.cell("sharedl", ["lm_zq", "lm_zr"], out=out.append)
         self.assertEqual(v, {"1": "PENDING", "2": "PENDING"}); self.assertIsNone(T.counters("lm_zqlz_s8b4"))
 
+    def test_sharedl_is_judged_with_t206s_banner_and_t192_is_restored(self):
+        """10-31: T192's reader requires T192's priced-probe banners, which T206's rule arm retired by design; T206 swaps in its own
+        banner for the call and puts T192's back, whatever happens."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "logs"))
+            with open(os.path.join(d, "logs", "serve_lmcache_lm_q1lz_s8b4.log"), "w") as fh:
+                fh.write("RLKV: SCHED PROBE KEYED ON THE DEVICE dev=nvme1n1 busy>=0.80 quiet<=0.60 period=1s\n")
+            self.assertTrue(T.device_banner("lm_q1lz_s8b4", d)); self.assertFalse(T.device_banner("lm_q2lz_s8b4", d))
+        before = T.T192.last_banner
+        seen = []
+        real = T.T192.report
+        try:
+            T.T192.report = lambda p, r, o: (seen.append(T.T192.last_banner), ([None, None], [None, None]))[1]
+            T.cell("sharedl", ["lm_zq", "lm_zr"], out=lambda *_: None)
+        finally:
+            T.T192.report = real
+        self.assertIs(seen[0], T.device_banner); self.assertIs(T.T192.last_banner, before)
+
     def test_the_counters_are_read(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
