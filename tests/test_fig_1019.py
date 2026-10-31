@@ -130,7 +130,7 @@ class Deck(unittest.TestCase):
             for v in (load, w, z, pv, g, verdict):
                 self.assertIn(v, flat, v)
             for v in (w, z, pv, g) + ((o, go) if o != "--" else ()):
-                self.assertIn(f"**{v}**", note + _source_text(f.T185R) + _source_text(f.T199R) + _source_text(f.T208R), (load, v))   # 10-31: T208
+                self.assertIn(f"**{v}**", note + _source_text(f.T185R) + _source_text(f.T199R) + _source_text(f.T208R) + _source_text(f.T209R), (load, v))   # 10-31: T208, T209
         self.assertEqual(f.GAIN_ROWS[3][:8], ("up to 32", "re-run: the same room", "23.26", "25.08", "21.91", "3.16", "22.01", "3.07"))   # 10-27 03:29: T199
         n199 = _source_text(f.T199R)
         for sv in ("25635 24521 -> **25078** ms", "21877 21952 -> **21915** ms", "21983 22040 -> **22012** ms", "23.79 22.74 -> **23.26** s",
@@ -741,7 +741,7 @@ class Deck(unittest.TestCase):
                    "VERDICTS (REGISTERED)", "What the plain preload tests", "What the timing choice tests",   # 10-29: no task ids
                    "Why it is one rule", "0.77 s a request", "Re-priced at the rate a promotion completes", "above 0.60 on Llama-3",
                    "the timing choice before its gate +0.32 to +1.40 s", "end to end +0.05/-0.04 s vs the preload", "The gate counts the last 20",
-                   "1.00/1.00 of its preloads finish (2) CONFIRMS", "gated (CPU room 0.5): -0.53 s vs the rule alone in run 1", "Qwen2.5 3.77, Llama-3 busy 4.79 s"):   # 10-31: T207, T208
+                   "1.00/1.00 of its preloads finish (2) CONFIRMS", "gated (CPU room 0.5): -0.53/-0.42 s vs the rule alone", "Qwen2.5 3.77, Llama-3 busy 4.77 s"):   # 10-31: T207, T208
             self.assertIn(sv, flat, sv)
         for gone in ("+ FULL RATE", "PRELOADED", "end to end / gated", "where it fits", "timing / full rate", "THE CHOICE"):   # 10-30: the timing columns folded into one
             self.assertNotIn(gone, flat, gone)
@@ -774,11 +774,13 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, n193, sv)
         self.assertIn(f.WAIT_USED_ROWS[0][7], flat); self.assertIn("on Llama-2 the gated choice ties the rule alone", flat); self.assertIn("**VERDICT (3 the protection kept", _source_text(f.T202R))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
         self.assertEqual(f.WAIT_USED_ROWS[1][2:5], ("3.73", "3.69", "3.70"))   # 10-31: T207's gated mean         # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected); T187 not run
-        self.assertEqual(f.WAIT_USED_ROWS[2][2:5], ("4.68", "4.07", "4.24"))   # 10-31: T208's gated mean at up to 8
+        self.assertEqual(f.WAIT_USED_ROWS[2][2:5], ("4.68", "4.07", "4.29"))   # 10-31: the gated mean at up to 8 over the clean runs (T208 n7, T209 p7)
         for sv in ("**3.70**", "**3.77**"):
             self.assertIn(sv, _source_text(f.T207R), sv)                                    # 10-31: the cell and its own rule arms, from T207's note
-        for sv in ("**4.24**", "**0.53**", "**9.92**", "**1.86**"):
-            self.assertIn(sv, _source_text(f.T208R), sv)                                    # 10-31: slides 20 and 21's cells, from T208's note     # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves; 10-24: T187's
+        for sv in ("**9.92**", "**1.86**"):
+            self.assertIn(sv, _source_text(f.T208R), sv)                                    # 10-31: slide 21's up-to-16 cells, from T208's note
+        for sv in ("**4.29**", "**0.48**", "**4.77**", "**CONFIRMS**"):
+            self.assertIn(sv, _source_text(f.T209R), sv)                                    # 10-31: the up-to-8 cells over the clean pairs, from T209's note     # 10-23 00:20 / 15:55: T185's and T186's Llama-3 halves; 10-24: T187's
         for sv in ("**8.99** s", "**4.05** s", "**+1.38**", "**0.37**", "**0.97**", "**0.34**", "**0.99**"):                 # 10-24 13:19: T187's note
             self.assertIn(sv, _source_text(f.T187R), sv)
         self.assertIn("3723 3732 -> **3728** ms = **3.73** s", _source_text(f.T185R)); self.assertIn("**VERDICT: REFUTES**", _source_text(f.T185R))
