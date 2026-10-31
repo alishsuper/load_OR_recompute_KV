@@ -4779,9 +4779,9 @@
       "runner": "scripts/gated_t207_launch.sh (after T206; gate) -> scripts/t207_fill_qwen.sh qwen e7|f7; read: tools/t207_analysis.py lm_e7 lm_f7",
       "machine_hours": "3.0",
       "work_hours": "1.5",
-      "status": "registered 10-30; launcher armed, after T206",
-      "start": "Sat 10-31 08:30",
-      "eta_end": "Sat 10-31 11:30",
+      "status": "running since 10-31 10:07 (e7 f7)",
+      "start": "Sat 10-31 10:07",
+      "eta_end": "Sat 10-31 12:50",
       "order": 2
     },
     {
@@ -4800,8 +4800,8 @@
       "machine_hours": "6.0",
       "work_hours": "1.0",
       "status": "registered 10-30; launcher armed, after T207",
-      "start": "Sat 10-31 11:30",
-      "eta_end": "Sat 10-31 17:30",
+      "start": "Sat 10-31 13:20",
+      "eta_end": "Sat 10-31 19:00",
       "order": 3
     }
   ],
