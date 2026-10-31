@@ -318,7 +318,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
            27: ("10-29", "f1c6c1560b"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "aa68b3f128"), 39: ("10-30", "255379235e"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "6b6aba4201"), 49: ("10-30", "4cd0077869")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "aa68b3f128"), 39: ("10-30", "255379235e"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-29", "33795c1e85"), 48: ("10-30", "e04d956e21"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -3155,24 +3155,26 @@ def _code(s, x, y, txt, size=13, fill=INK, right=1240):
 # Algorithm 1 and 2: (code, comment) per line; a line's code is indented by its own spaces, "" = a blank line.
 ALGO_1 = ("Decision 1, at arrival: start the hit's SSD read now, or leave it to admission?",   # 10-30 (the user): "or leave the drive alone sounds weird"
           "Taken once per request as it arrives, by the scheduler, from the measured state; a yes moves bytes between two tiers of our cache and nothing else.",
-          ("Input:  request req at arrival; the scheduler's queue; the workers' record: R_pre, W_S, ahead, outcomes",
-           "Output: a read of req's SSD chunks into CPU memory, running during its wait -- or nothing"),
-          (("if a GPU slot is free and no request waits ahead of req:", "req will not wait: nothing to start"),
+          ("Input:  request req at arrival; the scheduler's queue; the measured W_S, R_pre, B_q and outcomes",   # 10-31 (the user): one name per value
+           "Output: a read of req's SSD chunks into CPU memory that runs while req waits -- or nothing"),
+          (("if a GPU slot is free and no request waits ahead of req:", "req is admitted at once: no wait to use"),
            ("    return nothing", ""),
-           ("wait   = (requests ahead of req + 1) / admissions per second over the last 60 s", "Little's law, from the scheduler's own admissions"),
+           ("W_q = (requests ahead of req + 1) / admissions per second over the last 60 s", "req's predicted wait in the queue (Little's law)"),   # was "wait"
            ("chunks = the chunks of req's prompt that are on the SSD", "one LMCache lookup"),
            ("if chunks is empty:  return nothing", ""),
-           ("T_read = W_S + (ahead + bytes(chunks)) / R_pre", "the drive's wait, the preloads queued first, then this one"),
-           ("if T_read > 0.8 x wait:  return nothing", "not done by admission: the whole hit or nothing"),
-           ("done   = share of the last 8 started preloads in CPU memory by admission", "measured, not predicted"),
-           ("test = req is one in every 8 requests, picked by its id", "a test request preloads anyway, to see whether preloads finish again"),   # 10-30 (the user): "line 9 is not clear at all"
-           ("if done < 0.8 and req is not a test:  return nothing", "recent preloads did not finish in time: start no new ones"),
-           ("start the read of chunks into CPU memory, due at arrival + wait", "a preload whose due time has passed at its turn is skipped"),
-           ("return the preload", "decision 2 prices what is left at admission")),
-          (("R_pre", "the rate at which recent preloads completed, their bytes over their whole time; before four have, half the drive's read rate"),
-           ("W_S, ahead", "the drive's finished-load wait; the bytes of the preloads already queued on the drive"),
-           ("outcomes", "at each admission the worker records whether that request's preload was done"),
-           ("the queue", "running set, requests ahead, admissions: vLLM's scheduler; the chunks: LMCache's index")),
+           ("T_read = W_S + (B_q + bytes(chunks)) / R_pre", "predicted time until this read is done"),   # was "ahead": the bytes queued, not the requests
+           ("if T_read > 0.8 x W_q:  return nothing", "must finish within 0.8 of the wait: the whole hit or nothing"),
+           ("done = share of the last 8 started reads in CPU memory by their admission", "measured, not predicted"),
+           ("test = req is one of every 8 requests (picked by its id)", "a test always tries, so the measuring never stops"),   # 10-30 (the user): "line 9 is not clear at all"
+           ("if done < 0.8 and req is not a test:  return nothing", "fewer than 0.8 of recent reads finished in time"),
+           ("queue the read of chunks into CPU memory, deadline = arrival + W_q", "if its turn comes after the deadline, it is dropped"),   # was "due at arrival + wait"
+           ("return the read", "at admission, decision 2 prices what is not yet in CPU memory")),
+          (("W_q", "req's predicted wait in the queue (line 3), the W_q of slide §38's timeline"),
+           ("W_S", "how long recent SSD loads waited on the drive before their bytes moved, measured by the workers"),
+           ("R_pre", "how fast recent preloads finished, end to end: their bytes over their whole time; before four have, half the drive's read rate"),
+           ("B_q", "the bytes of the preloads already queued on the drive, ahead of this one"),
+           ("outcomes", "at each admission the worker records whether that request's read was done; the queue: vLLM's scheduler; the chunks: LMCache's index"),
+           ("fixed values", "margin 0.8; done at least 0.8; done counted over the last 8 reads (the runs on slides §39 and §47 counted the last 20); one test in 8 requests")),   # 10-31 (the user): "apply both"
           "one lookup per request that will wait (LMCache's own; its time is measured on slide §2); the read runs while the request waits anyway.",
           "Start the read only where the measured wait and the measured drive say it will be done by admission, and stop when recent preloads have not been.")   # 10-30 (the user)
 ALGO_2 = ("Decision 2, at admission: what to load, what to recompute?",   # 10-30 (the user): "use option 1" (was "load what is cached, or recompute it?")
