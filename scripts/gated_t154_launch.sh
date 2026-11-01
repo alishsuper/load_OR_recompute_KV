@@ -6,7 +6,7 @@
 # sessions i1 (forward) and i2 (reverse). T152's launcher in every other step.
 #
 # NOT NAMED t154_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t154_launch.log
 RUNNER=scripts/t154_prefetch_v3.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t154] $*" >> "$LOG"; }

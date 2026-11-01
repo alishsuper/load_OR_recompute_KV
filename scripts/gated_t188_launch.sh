@@ -4,7 +4,7 @@
 # then two sessions: qwen m0, llama3 m0; one never-load arm each at light_p8. Registered in docs/notes/t188_lookup_alone_2026-10-21.md.
 #
 # NOT NAMED t188_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t188_launch.log
 RUNNER=scripts/t188_lookup_alone.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t188] $*" >> "$LOG"; }

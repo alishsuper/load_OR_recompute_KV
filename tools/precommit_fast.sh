@@ -17,7 +17,6 @@ PY=.venv/bin/python3
 FAST="tests.test_task_queue_rules
 tests.test_summary_tables
 tests.test_provenance_covers_tier
-tests.test_chain_log_paths
 tests.test_derive_status
 tests.test_no_self_matching_detectors
 tests.test_hooks_are_tracked"

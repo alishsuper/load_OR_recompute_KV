@@ -6,7 +6,7 @@
 # sessions. T99's launcher in every other step.
 #
 # NOT NAMED t151_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t151_launch.log
 RUNNER=scripts/t92_externality_blocks.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t151] $*" >> "$LOG"; }

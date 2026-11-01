@@ -7,7 +7,7 @@
 #   2. the report is VERIFIED BY EFFECT -- each sampler's output file must have been written in the last
 #      120 s -- because a live pid that is not writing is the failure mode that matters.
 # Idempotent; safe from an @reboot cron entry and from any session.
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 start() {  # start "<anchored pattern>" cmd...
   local pat=$1; shift
   pgrep -f "$pat" > /dev/null || { setsid nohup "$@" > /dev/null 2>&1 < /dev/null & }

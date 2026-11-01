@@ -13,7 +13,7 @@
 PHASE=${1:?qwen|llama|llama3}; FIX=${2:-}
 case "$FIX" in ""|fix) ;; *) echo "the second argument is fix or nothing"; exit 2;; esac
 SUF=$( [ "$FIX" = fix ] && echo _fix )
-cd /home/alisher/RL_KV || exit 1
+cd "$(dirname "$0")/.." || exit 1
 LOG=logs/t162_${PHASE}${SUF}.log
 say() { echo "$(date '+%m-%d %H:%M:%S') [t162 $PHASE] $*" >> "$LOG"; }
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree

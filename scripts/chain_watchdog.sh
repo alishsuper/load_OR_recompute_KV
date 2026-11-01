@@ -16,7 +16,7 @@
 # It deliberately does NOT auto-restart. Blindly restarting a failing arm is what wedged
 # the box a second time on 08-24; a human (or Claude) decides what to relaunch.
 set -u
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 POLL=${1:-120}
 STRIKES=${2:-3}
 LOG=logs/chain_watchdog.log

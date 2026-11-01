@@ -5,7 +5,7 @@
 # Registered in docs/notes/t170_measured_defer_2026-10-17.md (its 10-18 amendment). The branch was merged by T170's launcher.
 #
 # NOT NAMED t170b_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t170b_launch.log
 RUNNER=scripts/t170_defer_smoke.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t170b] $*" >> "$LOG"; }

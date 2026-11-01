@@ -29,7 +29,7 @@ EXEMPT: set = set()   # (none today — every tier variable is stamped)
 # lmcache_hook/rlkv_lmcache_gate.py -- a second serving path with 13 RLKV variables -- was never inside the guarantee.
 # T54's treatment (RLKV_LMCACHE_ADMIT_MIN_TOUCH) declined 11,934 of 16,354 store offers and check_pairing still asked
 # "configs identical -- is this an A/A pair?". Every file that READS a treatment variable belongs in this list.
-SERVING_PATHS = ("bounded_fs_tier.py", "lmcache_hook/rlkv_lmcache_gate.py")
+SERVING_PATHS = ("outdated/bounded_fs_tier.py", "lmcache_hook/rlkv_lmcache_gate.py")   # 11-01: the old tier moved under outdated/
 
 
 def tier_vars():

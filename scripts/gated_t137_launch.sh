@@ -9,7 +9,7 @@
 # responder for a RED suite (each red module alone, then one more gate), the sessions, the two-session analysis.
 #
 # NOT NAMED t137_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t137_launch.log
 RUNNER=scripts/t137_qwen_coin_sweep.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t137] $*" >> "$LOG"; }

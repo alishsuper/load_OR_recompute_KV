@@ -75,7 +75,7 @@ def feed(path):
     return out
 
 
-def main(root="/home/alisher/RL_KV", out=print):
+def main(root=os.path.dirname(os.path.dirname(os.path.abspath(__file__))), out=print):
     out("arm      | decisions all / rec / cpu / probe | probe read: ms, GB/s | whole loads: priced / realized ms | fixed cost on lines "
         "(ms, lines > 0) | workers at the end: fits / rejects, t0 ms, held rate MB/s | median rS at whole loads")
     for k, name in ARMS.items():

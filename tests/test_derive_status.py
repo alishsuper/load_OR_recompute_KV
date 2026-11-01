@@ -29,8 +29,8 @@ class Derivation(unittest.TestCase):
         self.assertIsNone(ds.derive({"id": "Tzz9", "status": "queued"}, ""))
 
     def test_a_running_runner_is_reported_as_running(self):
-        ps = "bash scripts/t58_mtds_measured.sh x1\n"
-        d = ds.derive({"id": "T58", "status": "queued"}, ps)
+        ps = "bash scripts/t208_gain_timing.sh llama3 x1 forward\n"            # 11-01: a current runner (T58's moved under outdated/)
+        d = ds.derive({"id": "T208", "status": "queued"}, ps)
         self.assertIsNotNone(d)
         self.assertTrue(d.startswith("running"), d)
 

@@ -7,7 +7,7 @@
 # responder, and two sessions: llama3 i4 (forward), j4 (reverse); three arms each. T198's launcher waits for this one's marker.
 #
 # NOT NAMED t197_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t197_launch.log
 RUNNER=scripts/t197_shared_preload.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t197] $*" >> "$LOG"; }

@@ -7,7 +7,7 @@
 # Registered in docs/notes/t158_gpu_hit_after_the_wait_2026-10-13.md.
 #
 # NOT NAMED t158_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t158_launch.log
 RUNNER=scripts/t158_gpu_term_powered.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t158] $*" >> "$LOG"; }

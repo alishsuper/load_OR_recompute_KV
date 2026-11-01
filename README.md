@@ -1,0 +1,168 @@
+# Load or Recompute? A Per-Hit Rule from Measured Tier State
+
+When a request's prompt prefix is already in the KV cache, the server can **load** the cached KV (from GPU, CPU memory or an
+SSD tier) or **recompute** it on the GPU. Which is faster changes with the state of the machine: how busy the SSD is (our own
+loads, or another job writing to it), how loaded the GPU is, how many bytes the model's KV takes per token. Serving systems today
+decide this once, by a fixed policy. This repository implements and measures a **rule that decides per hit, from the state
+measured at that moment**, on vLLM 0.27.1 with LMCache 0.5.4:
+
+* **Decision 1, at arrival** (`lmcache_hook/rlkv_prefetch.py`): while the request waits in the queue, start reading its SSD
+  chunks into CPU memory -- only if the read is predicted to finish before admission, and only while recent reads did.
+* **Decision 2, at admission** (`lmcache_hook/rlkv_sched_rule.py`): price each cut (load nothing / the CPU part / everything
+  cached) as load time + recompute time from the measured rates and waits, and load exactly the cheapest cut.
+
+The slides of the 11-02 meeting (`tools/fig_1019.py`) state the rule as pseudocode (slides 5 and 6) and every result.
+
+## Repository layout
+
+| path | what it holds |
+|---|---|
+| `lmcache_hook/` | **the rule itself**: Python modules loaded into vLLM/LMCache through `sitecustomize.py` when the folder is on `PYTHONPATH` (off unless the `RLKV_*` variables below are set) |
+| `bench_client.py` | the load generator: replays a workload against the server on an arrival schedule, records time to first token per request |
+| `hw_etiquette.py` | the pre-run check of a shared machine (GPU memory, other users' jobs) |
+| `rag_workload.py` | builds the retrieval workloads (`hiloc4800*`) from a Wikipedia corpus |
+| `scripts/` | one runner per experiment (`t<N>_<name>.sh`) and its launcher (`gated_t<N>_launch.sh`); the always-on keepers and watchdogs |
+| `tools/` | per-experiment analysis (`t<N>_analysis.py`), the run infrastructure (gates, cool-down, drive probe, status), workload builders, the deck (`fig_1019.py`, `render_deck.sh`, `svg2pptx.py`) |
+| `tests/` | the unittest suite (`test_t<N>_*.py` per experiment; the hook, the gates, the deck) |
+| `docs/notes/` | experiment **registrations** -- design, bars and expectation, written before the run (`t<N>_<name>_<date>.md`) |
+| `results/notes/` | experiment **results** (`t<N>_result_<date>.md`) |
+| `results/prefetch_ceiling/` | per-arm summaries (`lm_<session><model><arm>_<load>.json`, e.g. `lm_n7tw_s8b4.json`: session n7, Llama-3 (t), the gated choice (w), the busy load at batch 4) |
+| `data/` | arrival schedules (`data/sched/`), workload manifests (`data/workload/<name>/manifest.json`), the task queue (`data/task_queue.json`) |
+| `logs/`, `slides/`, `models/` | gitignored: run logs, rendered decks, model weights |
+| `docs/meetings/`, `docs/proposal/`, `docs/analysis/` | advisor meetings, the proposal, related-work notes |
+| `config/requirements-*.txt` | the exact Python environments (tools / serving) |
+| `outdated/` | earlier work, kept for history (see the end of this file) |
+
+Every experiment `T<N>` follows the same chain: registration `docs/notes/t<N>_*.md` -> runner `scripts/t<N>_*.sh` (+ launcher
+`scripts/gated_t<N>_launch.sh`) -> arm files `results/prefetch_ceiling/lm_*.json` and logs `logs/` -> reader `tools/t<N>_analysis.py`
+-> result `results/notes/t<N>_result_*.md` -> slide. A runner is a copy of an earlier runner except the lines its test names
+(`tests/test_t<N>_*.py` diffs it), so a design's lineage can be followed back.
+
+## Setup
+
+The runs here used one machine: 2 x NVIDIA RTX 3090 (24 GB), 48 cores, 188 GB RAM, Ubuntu with Python 3.12, and an NVMe SSD
+mounted at `/mnt/tier` as the cache's disk tier. The runners check the tier drive's identity (`tools/tier_ident.sh`, by serial)
+and refuse another drive; edit the identity check there if your tier drive differs.
+
+```bash
+git clone https://github.com/alishsuper/load_OR_recompute_KV.git && cd load_OR_recompute_KV
+
+# two environments: tools/analysis/tests, and serving (vLLM 0.27.1 + LMCache 0.5.4)
+python3 -m venv .venv          && .venv/bin/pip install -r config/requirements-tools.txt
+python3 -m venv .venv_lmcache  && .venv_lmcache/bin/pip install -r config/requirements-serving.txt
+
+# models (gitignored): Llama-2-7B and Llama-3-8B as local Hugging Face folders; Qwen2.5-7B-Instruct comes from the Hub
+#   models/llama-2-7b-hf/   models/llama-3-8b-hf/
+
+# git hooks (the pre-commit test gate), the run-log folder (gitignored)
+bash tools/hooks/install.sh
+mkdir -p logs
+
+# the background guards and keepers the runners expect: a memory guard and watchdogs; drive, GPU, power-profile and trim keepers;
+# the temperature and host samplers. Idempotent (each starts only if it is not running); safe from an @reboot cron entry
+bash scripts/guards_up.sh && bash scripts/keepers_up.sh
+```
+
+Workloads are generated, not stored (`requests.jsonl` is gitignored; the manifests are tracked):
+
+```bash
+# the retrieval workload (200 Wikipedia documents, two per request, 4,800 requests), once per tokenizer
+.venv/bin/python3 rag_workload.py --name hiloc4800  --corpus-size 200 --n-requests 4800 --target-repetition-ratio 0.4 \
+    --target-input-tokens 6800 --tokenizer Qwen/Qwen2.5-7B-Instruct          # Qwen2.5
+.venv/bin/python3 rag_workload.py --name hiloc4800L --corpus-size 200 --n-requests 4800 --target-repetition-ratio 0.4 \
+    --target-input-tokens 6800 --tokenizer models/llama-2-7b-hf               # Llama-2
+# Llama-3: the same request sequence as hiloc4800L, each document cut in Llama-3's tokens
+.venv/bin/python3 tools/ctx_workloads.py hiloc4800T3L 6800 --tokenizer models/llama-3-8b-hf
+.venv/bin/python3 tools/ctx_workloads.py --verify hiloc4800T3L             # same sequence as hiloc4800L, token stats
+# the Mooncake conversation trace's structure with our text (needs the trace file, kvcache-ai/Mooncake FAST25-release)
+.venv/bin/python3 tools/trace_workload.py mcconv1500t --trace conversation_trace.jsonl --start 1000 --n 1500 \
+    --max-tokens 8000 --tokenizer models/llama-3-8b-hf
+```
+
+Each manifest records the parameters it was built with (the corpus, the seed, the measured lengths and reuse); compare a
+rebuilt workload's manifest with the tracked one before using it.
+
+## Check that everything works
+
+```bash
+.venv/bin/python3 -m unittest discover -s tests          # the full suite, about 25 minutes, no GPU needed
+bash tools/status_snapshot.sh                            # what runs, what banked, the drive's health
+```
+
+## Run an experiment
+
+Run everything from the repository root. Every runner does its own checks (the drive, free space, an idle GPU, a 5-minute quiet
+period, a cool-down) and verifies each arm while it runs (`tools/effect_gate.py`: the treatment's counters must move, or the arm
+is stopped).
+
+```bash
+# 1. the launch gate: the full test suite, a drive probe if due, an idle GPU
+tools/chain_gate.sh scripts/t208_gain_timing.sh
+
+# 2. one session: the rule alone beside the gated timing choice on Llama-3, at up to 8 and 16 requests offered
+bash scripts/t208_gain_timing.sh llama3 x1 forward       # session suffix x1 (unused names only); reverse runs the cells backwards
+#    a smoke test runs one cell only:
+RLKV_T167_CELLS="tz_s8b4" bash scripts/t208_gain_timing.sh llama3 x2 forward
+
+# 3. read it (the registered bars are printed first)
+.venv/bin/python3 tools/t208_analysis.py lm_x1
+tail -f logs/t208_gain_timing_x1t_chain.log               # the session's own log while it runs
+```
+
+A launcher (`scripts/gated_t<N>_launch.sh`) chains sessions: it waits for the previous task's FINISHED marker, the quiet point
+and the gate, then runs the registered sessions and the reader. `logs/T<N>_HOLD` pauses it.
+
+## Serve with the rule by hand
+
+```bash
+# the server: LMCache with a CPU tier (16 GB) and the SSD tier, the rule on (decision 2 with its probe), the copy fix on
+env PYTHONHASHSEED=0 PYTHONPATH=$PWD/lmcache_hook VLLM_USE_FLASHINFER_SAMPLER=0 \
+    LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=16 \
+    LMCACHE_LOCAL_DISK=file:///mnt/tier/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=200 \
+    RLKV_SCHED_KEY=demo RLKV_TERM_TIMERS=1 RLKV_FUSED_COPY_FIX=1 \
+    RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure RLKV_LMCACHE_PREFILL_US_PER_TOKEN=300 RLKV_LMCACHE_WAIT_FINISHED=1 \
+    RLKV_SCHED_RULE=1 RLKV_SCHED_TIE_FRAC=0.10 RLKV_SCHED_STALE_S=60 RLKV_SCHED_PROBE_S=15 \
+  .venv_lmcache/bin/vllm serve $PWD/models/llama-3-8b-hf --port 8056 --max-model-len 8192 --gpu-memory-utilization 0.90 \
+    --max-num-seqs 4 --kv-cache-memory-bytes 4294967296 --tensor-parallel-size 2 --scheduling-policy priority \
+    --kv-transfer-config '{"kv_connector":"LMCacheConnectorV1","kv_role":"kv_both"}'
+
+# the client: 1,000 requests on the busy arrival schedule; time to first token per request in the feed and the summary json
+env RLKV_SCHED_FILE=$PWD/data/sched/stoch_a.json RLKV_TTFT_FEED=$PWD/logs/ttft_feed_demo.jsonl RLKV_SCHED_KEY=demo \
+    RLKV_SSD_DIR=/mnt/tier/lmcache_disk RLKV_CHECKPOINT_EVERY=200 \
+    MAX_NUM_SEQS=4 TENSOR_PARALLEL=2 CONCURRENCY=64 \
+  .venv/bin/python3 bench_client.py --requests data/workload/hiloc4800T3L/requests.jsonl --base http://localhost:8056 \
+    --model $PWD/models/llama-3-8b-hf --rate 0.10 --burst 1 --concurrency 64 --label lmcache --limit 1000 \
+    --out results/prefetch_ceiling/demo.json
+```
+
+The rule's decisions are in the server log, one `RLKV-DEC` line per hit (the cut, the measured rates and waits, the prices).
+Common switches (unset = off; the runners set exactly the ones their registration names):
+
+| variable | what it turns on |
+|---|---|
+| `RLKV_SCHED_RULE=1` | decision 2: load or recompute each hit at admission, from the measured state |
+| `RLKV_SCHED_PROBE_S=15` | a one-chunk SSD read when the drive's rate is older than 15 s, so the rate stays measured |
+| `RLKV_SCHED_CPU_BEYOND_GPU=1`, `RLKV_SCHED_READ_AFFINE=1` | price the CPU part past the GPU's prefix; price a read as a fixed cost plus bytes |
+| `RLKV_PREFETCH_AT_ARRIVAL=1` (+ `RLKV_PREFETCH_PIN_FRAC`, `_TTL_S`, `_MIN_AHEAD`) | decision 1: the plain preload at arrival |
+| `RLKV_PREFETCH_LEVERS=1 RLKV_PREFETCH_RATE=full RLKV_PREFETCH_WHOLE=1 RLKV_PREFETCH_OUTCOME=0.8 ...` | the gated timing choice (see `scripts/t208_gain_timing.sh` for the full set) |
+| `RLKV_TERM_TIMERS=1` | accounting only: times every term (lookup, CPU and SSD reads, recompute) in any arm, controls included |
+| `RLKV_FUSED_COPY_FIX=1` | the fix for LMCache 0.5.4's copy into vLLM 0.27.1's fused KV layout (without it loaded hits return wrong KV) |
+| `LMCACHE_MIN_RETRIEVE_TOKENS=8192` | LMCache's own threshold above every hit: the never-load baseline |
+
+## Build the slides
+
+```bash
+.venv/bin/python3 tools/fig_1019.py slides/11022026      # svg/ for every slide; slides/ is gitignored
+bash tools/render_deck.sh slides/11022026                 # png/, editable pptx/ and deck.pptx (needs ImageMagick)
+```
+
+Every number on a slide is checked against the result notes it cites (`tests/test_fig_1019.py`).
+
+## `outdated/`
+
+Work that the current rule no longer uses, kept with its history and its original paths under `outdated/`: the reinforcement-
+learning policies and simulators (`rl_env.py`, `rl_agent.py`, `learned_policy.py`, ...), our own vLLM tier before LMCache
+(`bounded_fs_tier.py`, `pcie_hook/`), the experiments before T108 (their runners, readers, tests and notes) and their result
+files, older decks and guides. No current runner uses it: the code outside `outdated/` does not import from it, except two
+optional paths kept for the old arms (`bench_client.py`'s warm-policy option and `tools/treatment_preflight.py` without
+`--lmcache`), which need `outdated/` on `PYTHONPATH`. Its tests are not part of the suite.

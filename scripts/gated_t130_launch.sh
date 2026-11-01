@@ -8,7 +8,7 @@
 # on T128's marker (never on the box being quiet alone -- the 09-25 lesson). No tier writes: T114's cells run disk=0.
 #
 # NOT NAMED t130_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t130_launch.log
 RUNNER=scripts/t114_gpu_load_sweep.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t130] $*" >> "$LOG"; }

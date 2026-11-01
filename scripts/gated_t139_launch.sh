@@ -7,7 +7,7 @@
 # ARM_ALERT / DRIVE_HOLD / dirty-tree checks, ONE chain gate with the one-time responder for a RED suite, then the session.
 #
 # NOT NAMED t139_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t139_launch.log
 RUNNER=scripts/t139_conv_rule.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t139] $*" >> "$LOG"; }

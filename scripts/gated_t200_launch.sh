@@ -6,7 +6,7 @@
 # this one's marker and reads its bar 1. Registered in docs/notes/t200_t0_cap_2026-10-26.md.
 #
 # NOT NAMED t200_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t200_launch.log
 RUNNER=scripts/t200_t0_cap.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t200] $*" >> "$LOG"; }

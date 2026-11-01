@@ -6,7 +6,7 @@
 # test diffs it).
 #
 # NOT NAMED t145_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t145_launch.log
 RUNNER=scripts/t145_llama2_idle_coin.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t145] $*" >> "$LOG"; }

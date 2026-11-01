@@ -5,7 +5,7 @@
 # p9 (forward), q9 (reverse). Registered in docs/notes/t181_defer_pilot_2026-10-19.md.
 #
 # NOT NAMED t181_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t181_launch.log
 RUNNER=scripts/t181_defer_pilot.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t181] $*" >> "$LOG"; }

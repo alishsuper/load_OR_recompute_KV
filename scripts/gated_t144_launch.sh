@@ -7,7 +7,7 @@
 # runner's clean-up line is replaced.
 #
 # NOT NAMED t144_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t144_launch.log
 RUNNER=scripts/t144_llama2_light_coin.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t144] $*" >> "$LOG"; }

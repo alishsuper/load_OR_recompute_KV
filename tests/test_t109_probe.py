@@ -27,6 +27,11 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
 import effect_gate  # noqa: E402
@@ -169,7 +174,7 @@ class EffectGate(unittest.TestCase):
 
 
 def read(*parts):
-    with open(os.path.join(REPO, *parts), encoding="utf-8") as fh:
+    with open(_here_or_outdated(*parts), encoding="utf-8") as fh:
         return fh.read()
 
 

@@ -8,7 +8,7 @@
 # T188's launcher waits for this one's marker. Registered in docs/notes/t192_probe_last_2026-10-24.md.
 #
 # NOT NAMED t192_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t192_launch.log
 RUNNER=scripts/t192_probe_last.sh
 BRANCH=t192-probe-last

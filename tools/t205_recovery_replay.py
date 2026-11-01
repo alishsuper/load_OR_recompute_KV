@@ -82,7 +82,7 @@ def first_whole_load(decs, off, on):
     return None if k is None else ((q[k]["t"] - off).seconds, k)
 
 
-def report(root="/home/alisher/RL_KV", out=print):
+def report(root=os.path.dirname(os.path.dirname(os.path.abspath(__file__))), out=print):
     for tag, arm in ARMS:
         sp, cp = os.path.join(root, "logs", f"serve_lmcache_{arm}.log"), os.path.join(root, "logs", f"cotenant_{arm}.log")
         if not (os.path.exists(sp) and os.path.exists(cp)):

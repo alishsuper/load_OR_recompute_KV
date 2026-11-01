@@ -4,7 +4,7 @@
 # Registered in docs/notes/t177_t179_llama3_2026-10-18.md.
 #
 # NOT NAMED t177_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t177_launch.log
 RUNNER=scripts/t177_llama3_rule.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t177] $*" >> "$LOG"; }

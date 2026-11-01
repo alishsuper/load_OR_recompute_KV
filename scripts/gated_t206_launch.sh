@@ -6,7 +6,7 @@
 # llama3 z6 (forward), b7 (reverse); sharedl llama c7 (forward), d7 (reverse). Started on the user's word.
 #
 # NOT NAMED t206_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t206_launch.log
 RUNNER=scripts/t206_dev_probe_shared3.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t206] $*" >> "$LOG"; }

@@ -5,7 +5,7 @@
 # Registered in docs/notes/t174_qwen_ssd_rest_2026-10-18.md.
 #
 # NOT NAMED t174_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t174_launch.log
 RUNNER=scripts/t174_qwen_ssd.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t174] $*" >> "$LOG"; }

@@ -7,7 +7,7 @@
 # mattered the day the box turned out not to be exclusively ours: a lingering user session's app allocating on
 # gpu1 would have left no trace here at all. Two rows a second is still nothing.
 set -u
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 OUT=${1:-logs/gpu_mem.csv}
 INTERVAL=${2:-1}
 while true; do

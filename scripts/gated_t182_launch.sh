@@ -5,7 +5,7 @@
 # Registered in docs/notes/t182_trace_replay_2026-10-20.md.
 #
 # NOT NAMED t182_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t182_launch.log
 RUNNER=scripts/t182_trace_replay.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t182] $*" >> "$LOG"; }

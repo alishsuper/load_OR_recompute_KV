@@ -5,7 +5,7 @@
 # docs/notes/t185_preload_rule_2026-10-21.md.
 #
 # NOT NAMED t185_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t185_launch.log
 RUNNER=scripts/t185_preload_rule.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t185] $*" >> "$LOG"; }

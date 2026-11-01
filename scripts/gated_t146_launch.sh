@@ -6,7 +6,7 @@
 # responder), with T146's names.
 #
 # NOT NAMED t146_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t146_launch.log
 RUNNER=scripts/t146_never_load.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t146] $*" >> "$LOG"; }

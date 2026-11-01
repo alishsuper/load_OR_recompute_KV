@@ -10,7 +10,7 @@
 # fast invariant that every tier variable is stamped runs HERE, before the commit, not only inside the hook.
 #
 # NOT NAMED t109_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV; WT=/home/alisher/RL_KV_t109
+MAIN=$(cd "$(dirname "$0")/.." && pwd); WT=/home/alisher/RL_KV_t109
 LOG=$MAIN/logs/t109_launch.log
 PREV=$MAIN/logs/t108_length_threshold_chain.log
 PATCH=$WT/.t109.patch; MSG=$WT/.t109_commit_msg

@@ -6,7 +6,7 @@
 # "=== T155a FINISHED" whatever the probe's verdict, so T156 (which waits on that marker) never waits on a probe that failed.
 #
 # NOT NAMED t155a_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t155a_launch.log
 say() { echo "$(date '+%m-%d %H:%M:%S') [t155a] $*" >> "$LOG"; }
 done_mark() { echo "=== T155a FINISHED ($1) ===" >> "$LOG"; }

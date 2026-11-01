@@ -17,6 +17,11 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(REPO, "scripts")
 
 
+def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+
+
 def runners_with_a_preflight():
     out = []
     for name in sorted(os.listdir(SCRIPTS)):
@@ -79,7 +84,7 @@ class PreflightOrdering(unittest.TestCase):
 class T68Specifically(unittest.TestCase):
     """The runner that broke, checked by the property that broke."""
 
-    BODY = open(os.path.join(SCRIPTS, "t68_restricted_policy.sh"), errors="ignore").read()
+    BODY = open(_here_or_outdated("scripts", "t68_restricted_policy.sh"), errors="ignore").read()
 
     def test_pol_env_is_assigned_before_the_preflight_reads_it(self):
         lines = self.BODY.split("\n")

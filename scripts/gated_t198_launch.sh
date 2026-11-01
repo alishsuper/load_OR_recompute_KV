@@ -5,7 +5,7 @@
 # and two sessions: llama3 k4 (forward), m4 (reverse); three arms each. Registered in docs/notes/t198_trace_preload_2026-10-26.md.
 #
 # NOT NAMED t198_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t198_launch.log
 RUNNER=scripts/t198_trace_preload.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t198] $*" >> "$LOG"; }

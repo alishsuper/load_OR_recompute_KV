@@ -26,8 +26,8 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GATE = os.path.join(REPO, "tools", "chain_gate.sh")
-REAL_RUNNER = os.path.join(REPO, "scripts", "t66_write_rl.sh")
-REAL_LAUNCHER = os.path.join(REPO, "scripts", "t66_launch.sh")
+REAL_RUNNER = os.path.join(REPO, "outdated", "scripts", "t66_write_rl.sh")      # 11-01: moved under outdated/
+REAL_LAUNCHER = os.path.join(REPO, "outdated", "scripts", "t66_launch.sh")
 
 CLEARS = 'find "${LM_DISK_DIR:?}" -mindepth 1 -delete 2>/dev/null || true\nfind "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true\n'
 

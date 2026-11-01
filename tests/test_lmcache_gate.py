@@ -151,7 +151,7 @@ class AdaptiveRuleOnLMCache(unittest.TestCase):
 
     def test_helpers_match_the_tier_module(self):
         import importlib.util
-        spec = importlib.util.spec_from_file_location("bounded_fs_tier_src", os.path.join(os.path.dirname(__file__), "..", "bounded_fs_tier.py"))
+        spec = importlib.util.spec_from_file_location("bounded_fs_tier_src", os.path.join(os.path.dirname(__file__), "..", "outdated", "bounded_fs_tier.py"))   # 11-01: moved under outdated/
         src = open(spec.origin).read()
         hook = open(os.path.join(os.path.dirname(__file__), "..", "lmcache_hook", "rlkv_lmcache_gate.py")).read()
         # the rule's two decisions must be textually the ones the tier runs

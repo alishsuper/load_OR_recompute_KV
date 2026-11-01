@@ -6,7 +6,7 @@
 # wait on is T126's launcher verbatim except the names, the runner and the session list (the test diffs it).
 #
 # NOT NAMED t133_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t133_launch.log
 RUNNER=scripts/t118_sched_rule.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t133] $*" >> "$LOG"; }

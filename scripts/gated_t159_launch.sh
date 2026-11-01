@@ -6,7 +6,7 @@
 # Registered in docs/notes/t159_gpu_hit_busy_after_the_wait_2026-10-14.md.
 #
 # NOT NAMED t159_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t159_launch.log
 RUNNER=scripts/t159_gpu_term_busy.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t159] $*" >> "$LOG"; }
