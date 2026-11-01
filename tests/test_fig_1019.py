@@ -129,10 +129,11 @@ class Deck(unittest.TestCase):
         for load, _sub, w, ship, z, pv, g, o, go, verdict in f.GAIN_ROWS:
             for v in (load, w, z, pv, g, verdict):
                 self.assertIn(v, flat, v)
-            for v in (w, z, pv, g) + ((o, go) if o != "--" else ()) + ((ship,) if ship != "--" else ()):
+            for v in [x for x in (w, z, pv, g, o, go, ship) if x != "--"]:                   # 11-01: T211's Llama-2 rows are empty until they bank
                 self.assertIn(f"**{v}**", note + _source_text(f.T185R) + _source_text(f.T199R) + _source_text(f.T208R) + _source_text(f.T209R), (load, v))   # 10-31: T208, T209
-        self.assertEqual(f.GAIN_ROWS[2][:9], ("up to 32", "", "23.26", "--", "25.08", "21.91", "3.16", "22.01", "3.07"))   # 10-27 03:29: T199; 11-01 (the user): the one up-to-32 row
-        self.assertEqual(len(f.GAIN_ROWS), 3); self.assertEqual([r[3] for r in f.GAIN_ROWS], ["4.57", "--", "--"])         # 11-01: LMCache as shipped beside (up to 8 its own; 16, 32 not run)
+        self.assertEqual(f.GAIN_ROWS[2][:9], ("up to 32", "Llama-3-8B", "23.26", "--", "25.08", "21.91", "3.16", "22.01", "3.07"))   # 10-27 03:29: T199; 11-01 (the user): the one up-to-32 row
+        self.assertEqual(len(f.GAIN_ROWS), 5); self.assertEqual([r[3] for r in f.GAIN_ROWS], ["4.57", "--", "--", "--", "--"])   # 11-01: LMCache as shipped beside; T211's Llama-2 rows
+        self.assertEqual([r[1] for r in f.GAIN_ROWS], ["Llama-3-8B"] * 3 + ["Llama-2-7B"] * 2); self.assertIn("two models", flat)
         n199 = _source_text(f.T199R)
         for sv in ("25635 24521 -> **25078** ms", "21877 21952 -> **21915** ms", "21983 22040 -> **22012** ms", "23.79 22.74 -> **23.26** s",
                    "**VERDICT (1 the timing choice takes the gain: w - z < -300 ms in both): CONFIRMS**",
@@ -738,15 +739,15 @@ class Deck(unittest.TestCase):
     def test_the_wait_used_slide_holds_t185_and_t186s_cells_until_they_bank(self):
         """10-22 (the user): where T185's and T186's results will go -- a slide after the window measured, placeholders now."""
         flat = self.flat[f.SLIDES[39][0]]
-        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "alone", "every hit, no check", "gated choice",           # 10-30 (the user): slide 21's columns, its names; 11-01: "no check"
+        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "decision 2 alone", "decision 1, every hit, no check", "decision 1, gated",   # 10-30 (the user): slide 21's columns; 11-01: the decisions' numbers
                    "VERDICTS (REGISTERED)", "What the plain preload tests", "What the timing choice tests",   # 10-29: no task ids
                    "Why it is one rule", "0.77 s a request", "Re-priced at the rate a promotion completes", "above 0.60 on Llama-3",
                    "the timing choice before its gate +0.32 to +1.40 s", "end to end +0.05/-0.04 s vs the preload", "The gate counts the last 20",
-                   "1.00/1.00 of its preloads finish (2) CONFIRMS", "gated (CPU room 0.5): -0.53/-0.42 s vs the rule alone", "Qwen2.5 3.77, Llama-3 busy 4.77 s"):   # 10-31: T207, T208
+                   "1.00/1.00 of its preloads finish (2) CONFIRMS", "gated (CPU room 0.5): -0.53/-0.42 s vs the rule, 0.96/0.95", "Qwen2.5 3.77, Llama-3 busy 4.77 s"):   # 10-31: T207, T208
             self.assertIn(sv, flat, sv)
         for gone in ("+ FULL RATE", "PRELOADED", "end to end / gated", "where it fits", "timing / full rate", "THE CHOICE"):   # 10-30: the timing columns folded into one
             self.assertNotIn(gone, flat, gone)
-        for sv in ("RULE", "alone", "+ PRELOAD", "every hit, no check", "+ TIMING", "gated choice"):          # 10-30 (the user): "let's make two slides consistent"
+        for sv in ("RULE", "decision 2 alone", "+ PRELOAD", "decision 1, every hit, no check", "+ TIMING", "decision 1, gated"):   # 10-30 (the user): "let's make two slides consistent"
             self.assertIn(sv, self.flat[f.SLIDES[47][0]], sv)
         self.assertEqual([len(r) for r in f.WAIT_USED_ROWS], [9] * 5); self.assertEqual([r[2] for r in f.WAIT_USED_ROWS], ["10.93", "3.72", "4.57", "14.14", "2.38"])   # 11-01: as shipped
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B", "Llama-3-8B", "Llama-3-8B"])   # 10-26: T197's row (another job on the SSD), T198's (the trace)

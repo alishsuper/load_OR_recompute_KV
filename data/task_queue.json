@@ -4825,6 +4825,26 @@
       "order": 2
     },
     {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T211",
+      "title": "THE TIMING CHOICE AT LONGER WAITS ON LLAMA-2: the rule alone, the plain preload (up to 16) and the gated choice at up to 16 and 32 offered -- slide 21's Llama-2 rows",
+      "why": "On Llama-2 at up to 8 the plain preload loses 0.80 s and the gated choice ties the rule; at longer waits whole hits start to fit. The user, 11-01: \"do you think at some point timing would be higher than rule?\" -> \"register t211\".",
+      "notes": "REGISTERED 11-01 (docs/notes/t211_llama2_load_2026-11-01.md); no serving-path change; after T209; sessions v7 / w7; T210 behind it; slide 21's Llama-2 rows laid out, filled on banking.",
+      "passes_if": "per load, T199's bar (1): w - z < -300 ms in both sessions (judged at 16 and at 32)",
+      "fails_if": "REFUTES if >= -300 in both; else INCONCLUSIVE; the plain preload at 16 reported beside",
+      "runner": "scripts/gated_t211_launch.sh (after T209; gate) -> scripts/t211_llama2_load.sh llama v7|w7; read: tools/t211_analysis.py lm_v7 lm_w7",
+      "machine_hours": "7.5",
+      "work_hours": "1.5",
+      "status": "registered 11-01; launcher armed (user: register t211)",
+      "start": "Sun 11-01 13:30",
+      "eta_end": "Sun 11-01 21:30",
+      "order": 2
+    },
+    {
       "priority": "P2",
       "risks": [],
       "claims": [
@@ -4833,16 +4853,16 @@
       "id": "T210",
       "title": "LMCACHE AS SHIPPED AT UP TO 16 AND UP TO 32 OFFERED, LLAMA-3: T196's runner, its as-shipped arm only -- slide 21's two empty AS SHIPPED cells",
       "why": "The user, 11-01, on slides 20 and 21: \"we could compare with lmcache too, right? add one more column\"; no as-shipped arm ever ran at those loads. The user: \"yes, run it\".",
-      "notes": "REGISTERED 11-01 (docs/notes/t210_as_shipped_2026-11-01.md); no serving-path change; after T209; sessions r7 / u7; no bar (the cells beside come from other sessions).",
+      "notes": "REGISTERED 11-01 (docs/notes/t210_as_shipped_2026-11-01.md); no serving-path change; after T211 (the user, 11-01: queue it after t211; its 12:49 start stopped in the gate, no engine); sessions r7 / u7; no bar (the cells beside come from other sessions).",
       "passes_if": "no bar: the two cells fill (two-run means); as shipped - the slide's rule-alone cell reported",
       "fails_if": "--",
       "runner": "scripts/gated_t210_launch.sh (after T209; gate) -> scripts/t210_as_shipped.sh llama3 r7|u7; read: tools/t210_analysis.py lm_r7 lm_u7",
       "machine_hours": "3.0",
       "work_hours": "0.5",
-      "status": "registered 11-01; launcher armed (user: yes, run it)",
-      "start": "Sun 11-01 13:15",
-      "eta_end": "Sun 11-01 16:30",
-      "order": 2
+      "status": "registered 11-01; queued behind T211 (user)",
+      "start": "Sun 11-01 22:00",
+      "eta_end": "Mon 11-02 01:00",
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

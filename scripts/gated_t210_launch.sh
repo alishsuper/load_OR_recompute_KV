@@ -1,7 +1,7 @@
 #!/bin/bash
 # T210 LAUNCHER (2026-11-01; the user: "yes, run it") -- LMCache as shipped at up to 16 and up to 32 offered on Llama-3, slide 21's two
 # empty AS SHIPPED cells. T196's runner on its as-shipped arm only (scripts/t210_as_shipped.sh). No serving-path change. Predecessor:
-# T209 (its FINISHED marker). Then the quiet point, the gate with its responder, and two sessions: llama3 r7 (forward), u7 (reverse).
+# T211 (its FINISHED marker; was T209 -- the user, 11-01: "queue it after t211"). Then the quiet point, the gate with its responder, and two sessions: llama3 r7 (forward), u7 (reverse).
 #
 # NOT NAMED t210_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
 MAIN=$(cd "$(dirname "$0")/.." && pwd)
@@ -13,9 +13,9 @@ cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01N9i2BZ7t1cFk7X94aHY28Q"
-say "armed; waiting for T209's FINISHED marker (the user, 11-01: \"yes, run it\")"
-until grep -qE "=== T209 (FINISHED|NOT RUN)" logs/t209_launch.log 2>/dev/null; do sleep 60; done
-say "T209 ended: $(grep -E '=== T209 (FINISHED|NOT RUN)' logs/t209_launch.log | tail -1)"
+say "armed; waiting for T211's FINISHED marker (the user, 11-01: \"yes, run it\"; \"queue it after t211\")"
+until grep -qE "=== T211 (FINISHED|NOT RUN)" logs/t211_launch.log 2>/dev/null; do sleep 60; done   # 11-01: behind T211 (the user)
+say "T211 ended: $(grep -E '=== T211 (FINISHED|NOT RUN)' logs/t211_launch.log | tail -1)"
 HELD=0
 while [ -f logs/T210_HOLD ]; do
   [ "$HELD" = 0 ] && say "logs/T210_HOLD present -- waiting; remove the hold to proceed"
