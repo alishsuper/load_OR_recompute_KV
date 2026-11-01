@@ -4839,9 +4839,9 @@
       "runner": "scripts/gated_t211_launch.sh (after T209; gate) -> scripts/t211_llama2_load.sh llama v7|w7; read: tools/t211_analysis.py lm_v7 lm_w7",
       "machine_hours": "7.5",
       "work_hours": "1.5",
-      "status": "registered 11-01; launcher armed (user: register t211)",
-      "start": "Sun 11-01 13:30",
-      "eta_end": "Sun 11-01 21:30",
+      "status": "running since 11-01 14:01 (v7 w7)",
+      "start": "Sun 11-01 14:01",
+      "eta_end": "Sun 11-01 22:00",
       "order": 2
     },
     {
@@ -4860,8 +4860,8 @@
       "machine_hours": "3.0",
       "work_hours": "0.5",
       "status": "registered 11-01; queued behind T211 (user)",
-      "start": "Sun 11-01 22:00",
-      "eta_end": "Mon 11-02 01:00",
+      "start": "Sun 11-01 22:30",
+      "eta_end": "Mon 11-02 01:30",
       "order": 3
     }
   ],
