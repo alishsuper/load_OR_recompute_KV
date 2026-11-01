@@ -5,7 +5,7 @@
 # timing arm), then two sessions of one arm: u9 (seed 651), v9 (652). Registered in docs/notes/t175_llama3_control_2026-10-18.md.
 #
 # NOT NAMED t175_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t175_launch.log
 RUNNER=scripts/t175_llama3_ssd.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t175] $*" >> "$LOG"; }

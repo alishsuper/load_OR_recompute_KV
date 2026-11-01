@@ -4,7 +4,7 @@
 # then two sessions: llama a0 (forward), b0 (reverse). Registered in docs/notes/t184_cotenant_llama2_2026-10-21.md.
 #
 # NOT NAMED t184_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t184_launch.log
 RUNNER=scripts/t184_llama2_cotenant.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t184] $*" >> "$LOG"; }

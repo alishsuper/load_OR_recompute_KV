@@ -17,7 +17,7 @@
 # health check on this box. In a pgrep that invents a phantom engine; in a pkill it SIGKILLs a stranger.
 # One bracketed character matches the real process and never a command that talks about it.
 set -u
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 FLOOR_GB=${1:-30}
 POLL=${2:-5}
 LOG=logs/mem_guard.log

@@ -6,7 +6,7 @@
 # the gate with its responder, the two sessions.
 #
 # NOT NAMED t150_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t150_launch.log
 RUNNER=scripts/t150_prefetch_pilot.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t150] $*" >> "$LOG"; }

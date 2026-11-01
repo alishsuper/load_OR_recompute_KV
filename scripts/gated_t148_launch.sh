@@ -6,7 +6,7 @@
 # tree, the merge with the task's tests on the merged tree, the gate with its responder, the sessions.
 #
 # NOT NAMED t148_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t148_launch.log
 RUNNER=scripts/t148_cpu_load.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t148] $*" >> "$LOG"; }

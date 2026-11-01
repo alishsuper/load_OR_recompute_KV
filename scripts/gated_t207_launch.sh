@@ -5,7 +5,7 @@
 # and two sessions: qwen e7 (forward), f7 (reverse).
 #
 # NOT NAMED t207_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t207_launch.log
 RUNNER=scripts/t207_fill_qwen.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t207] $*" >> "$LOG"; }

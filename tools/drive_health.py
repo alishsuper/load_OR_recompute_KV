@@ -72,8 +72,11 @@ def arm_device(arm, results_dir=None, registry=None):
     """
     results_dir = results_dir or os.path.join(REPO, "results", "prefetch_ceiling")
     registry = registry or os.path.join(REPO, "data", "arm_substrate.json")
+    p = os.path.join(results_dir, f"{arm}.json")
+    if not os.path.exists(p):                                           # 11-01: the arms before LMCache moved under outdated/
+        p = os.path.join(REPO, "outdated", "results", "prefetch_ceiling", f"{arm}.json")
     try:
-        with open(os.path.join(results_dir, f"{arm}.json")) as fh:
+        with open(p) as fh:
             summary = json.load(fh)["summary"]
     except (OSError, KeyError, TypeError, ValueError):
         return None

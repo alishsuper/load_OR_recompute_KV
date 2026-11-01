@@ -7,7 +7,7 @@ Running >= 1 after 'engine up' (±10 s), cross-checked against the arm's duratio
 import glob, json, os, re, statistics as st, sys
 from datetime import datetime
 
-REPO = "/home/alisher/RL_KV"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 STATS = re.compile(r"INFO (\d\d-\d\d \d\d:\d\d:\d\d) .*Running: (\d+) reqs, Waiting: (\d+) reqs")
 
 def wall(s):

@@ -11,7 +11,7 @@
 # every minute. Everything after the hold is T114's launcher verbatim: quiet box, alerts, clean tree, chain gate ONCE, sessions.
 #
 # NOT NAMED t115_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t115_launch.log
 RUNNER=scripts/t115_ssd_term.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t115] $*" >> "$LOG"; }

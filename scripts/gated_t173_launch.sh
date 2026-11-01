@@ -5,7 +5,7 @@
 # overloaded. Registered in docs/notes/t173_slide4_rest_fixed_copy_2026-10-17.md.
 #
 # NOT NAMED t173_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t173_launch.log
 RUNNER=scripts/t173_ssd_rest.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t173] $*" >> "$LOG"; }

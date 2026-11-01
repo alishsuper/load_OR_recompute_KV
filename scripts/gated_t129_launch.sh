@@ -10,7 +10,7 @@
 # previous launcher's marker (this block), never on the box being quiet alone.
 #
 # NOT NAMED t129_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t129_launch.log
 RUNNER=scripts/t118_sched_rule.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t129] $*" >> "$LOG"; }

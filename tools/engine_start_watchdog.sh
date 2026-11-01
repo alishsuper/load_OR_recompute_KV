@@ -17,7 +17,7 @@
 #
 # Usage: engine_start_watchdog.sh [deadline_s=900] [poll_s=30]
 set -u
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 DEADLINE=${1:-900}; POLL=${2:-30}
 LOG=${ENGINE_WD_LOG:-logs/engine_start_watchdog.log}
 # 09-02: overridable so a TEST cannot write into the production alert file. The first test run did,

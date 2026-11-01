@@ -14,7 +14,7 @@
 # Usage: host_state_sampler.sh [poll_s=10] [out=logs/host_state.csv]
 set -u
 POLL=${1:-10}; OUT=${2:-logs/host_state.csv}
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 psi() { awk -v k="$1" '$1==k {for(i=1;i<=NF;i++) if($i ~ /^total=/){sub("total=","",$i); print $i}}' /proc/pressure/$2 2>/dev/null; }
 tctl() { for h in /sys/class/hwmon/hwmon*; do [ "$(cat $h/name 2>/dev/null)" = "k10temp" ] && { cat $h/temp1_input 2>/dev/null; return; }; done; echo ""; }
 [ -s "$OUT" ] || echo "t,load1,psi_cpu_some,psi_cpu_full,psi_mem_some,psi_mem_full,psi_io_some,psi_io_full,pswpin,pswpout,cpu_mhz_mean,cpu_tctl_c,epp,profile,swap_used_mb" > "$OUT"

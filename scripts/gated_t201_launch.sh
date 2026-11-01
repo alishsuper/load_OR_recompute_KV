@@ -7,7 +7,7 @@
 # reads T200's verdict line from logs/t200_launch.log and exports RLKV_T201_T0MAX. No serving-path change.
 #
 # NOT NAMED t201_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t201_launch.log
 RUNNER=scripts/t201_one_rule_busyq.sh   # the gate's name; each session runs its cell's runner
 say() { echo "$(date '+%m-%d %H:%M:%S') [t201] $*" >> "$LOG"; }

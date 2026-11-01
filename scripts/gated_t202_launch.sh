@@ -6,7 +6,7 @@
 # docs/notes/t202_fast_gate_2026-10-26.md before any arm. No serving-path change (the window is an existing setting).
 #
 # NOT NAMED t202_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t202_launch.log
 RUNNER=scripts/t202_fast_gate_shared3.sh   # the gate's name; each session runs its cell's runner
 say() { echo "$(date '+%m-%d %H:%M:%S') [t202] $*" >> "$LOG"; }

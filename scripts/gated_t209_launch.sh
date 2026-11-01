@@ -5,7 +5,7 @@
 # with its responder, and the one session.
 #
 # NOT NAMED t209_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t209_launch.log
 RUNNER=scripts/t208_gain_timing.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t209] $*" >> "$LOG"; }

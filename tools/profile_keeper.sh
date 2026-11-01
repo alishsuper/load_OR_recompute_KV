@@ -16,7 +16,7 @@
 # Usage: profile_keeper.sh [profile=performance] [poll_s=30]     -> logs/profile_keeper.log
 set -u
 WANT=${1:-performance}; POLL=${2:-30}
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 LOG=logs/profile_keeper.log
 say() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
 say "keeper start: pin=$WANT poll=${POLL}s"

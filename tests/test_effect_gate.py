@@ -4,6 +4,11 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import effect_gate  # noqa: E402
 
@@ -374,7 +379,7 @@ class RunnersCarryTheGate(unittest.TestCase):
 
     def test_vllm_runners(self):
         for n in self.VLLM:
-            b = open(os.path.join(REPO, "scripts", n + ".sh")).read()
+            b = open(_here_or_outdated("scripts", n + ".sh")).read()
             self.assertIn('tools/effect_gate.py "$ARM" --at "$E"', b, n)
             # 09-07: the list repeats past 1,500 (see tests/test_lmcache_runner_effect_gate.py::VllmTierRunnersRepeatToo)
             self.assertIn('for E in 300 1500 $(seq 2100 600 4800); do', b, n)
@@ -384,7 +389,7 @@ class RunnersCarryTheGate(unittest.TestCase):
 
     def test_lmcache_runners_gate_and_capacity(self):
         for n in self.LMC:
-            b = open(os.path.join(REPO, "scripts", n + ".sh")).read()
+            b = open(_here_or_outdated("scripts", n + ".sh")).read()
             # 09-07: the gate REPEATS at every 300-request boundary (T49 c9 died at 892, between the old single check
             # and the arm's end); tests/test_lmcache_runner_effect_gate.py pins the arithmetic.
             self.assertIn('tools/effect_gate.py "$ARM" --at "$EDONE"', b, n); self.assertIn('EFFECT GATE FAILED -- not retried', b, n)

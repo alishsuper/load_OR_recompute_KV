@@ -15,7 +15,7 @@
 # is not clean; or the merged tree fails T113's own tests plus the fast invariants. On any refusal main is left exactly as it was.
 #
 # NOT NAMED t113_*.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t113_merge.log
 BRANCH=t113
 say() { echo "$(date '+%m-%d %H:%M:%S') [t113] $*" >> "$LOG"; }

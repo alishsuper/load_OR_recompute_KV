@@ -8,7 +8,7 @@
 # docs/notes/t194_cpu_beyond_gpu_2026-10-25.md.
 #
 # NOT NAMED t194_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t194_launch.log
 RUNNER=scripts/t194_cpu_beyond_gpu.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t194] $*" >> "$LOG"; }

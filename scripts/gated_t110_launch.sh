@@ -13,7 +13,7 @@
 # runs nothing. Either way the whole patch is committed: in mode B the new flag is simply never set.
 #
 # NOT NAMED t110_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV; WT=/home/alisher/RL_KV_t110
+MAIN=$(cd "$(dirname "$0")/.." && pwd); WT=/home/alisher/RL_KV_t110
 LOG=$MAIN/logs/t110_launch.log
 PREV=$MAIN/logs/t109_gated_probe_llama_chain.log
 PATCH=$WT/.t110.patch; MSG=$WT/.t110_commit_msg

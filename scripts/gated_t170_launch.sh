@@ -6,7 +6,7 @@
 # verdict. Registered in docs/notes/t170_measured_defer_2026-10-17.md.
 #
 # NOT NAMED t170_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t170_launch.log
 RUNNER=scripts/t170_defer_smoke.sh
 BRANCH=t170-defer

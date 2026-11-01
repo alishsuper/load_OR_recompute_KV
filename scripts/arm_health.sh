@@ -21,7 +21,7 @@
 # health check on this box. In a pgrep that invents a phantom engine; in a pkill it SIGKILLs a stranger.
 # One bracketed character matches the real process and never a command that talks about it.
 set -u
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 POLL=${1:-120}; STALL_N=${2:-4}; ERR_PCT=${3:-5}; DISK_GB=${4:-100}; SHM_GB=${5:-20}
 READY_MIN=${6:-25}   # minutes an engine may take to report startup-complete
 LOG=logs/arm_health.log

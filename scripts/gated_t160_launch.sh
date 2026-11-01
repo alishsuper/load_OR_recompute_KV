@@ -7,7 +7,7 @@
 # Registered in docs/notes/t160_batch_of_eight_2026-10-14.md.
 #
 # NOT NAMED t160_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t160_launch.log
 RUNNER=scripts/t160_batch8_terms.sh
 SSD_RUNNER=scripts/t160_ssd_batch8.sh

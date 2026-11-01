@@ -5,7 +5,7 @@
 # (forward), r5 (reverse); three arms each. T200's launcher waits for this one's marker. Registered in docs/notes/t199_pin_half_2026-10-26.md.
 #
 # NOT NAMED t199_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t199_launch.log
 RUNNER=scripts/t199_pin_half.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t199] $*" >> "$LOG"; }

@@ -7,7 +7,7 @@
 # FAIL -> T128); the probe PASSED, and 14:40 the same day this became T114's plain replicate, chained behind T129's marker (T118 s3).
 #
 # NOT NAMED t128_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t128_launch.log
 RUNNER=scripts/t114_gpu_load_sweep.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t128] $*" >> "$LOG"; }

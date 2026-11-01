@@ -13,7 +13,7 @@
 # ARM_ALERT or a DRIVE_HOLD. logs/T123_HOLD runs nothing.
 #
 # NOT NAMED t123_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t123_launch.log
 PREV=$MAIN/logs/t110_finished_wait_f3_chain.log
 RUNNER=scripts/t123_gpu_load_pilot.sh

@@ -10,7 +10,7 @@
 # reason to look before launching and removed by hand; while it exists this waits, logging once, and re-checks every minute.
 #
 # NOT NAMED t118_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t118_launch.log
 RUNNER=scripts/t118_sched_rule.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t118] $*" >> "$LOG"; }

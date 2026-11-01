@@ -28,8 +28,14 @@ RED, BLUE, GREEN = "#b8432f", "#2f6fb8", "#2e8b57"
 
 
 # ----------------------------------------------------------------------------- data
-def _rows(a):
+def _arm_json(a):
+    """The arm's banked json; 11-01: the arms before LMCache moved under outdated/, same paths below it."""
     p = os.path.join(RES, f"{a}.json")
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", "results", "prefetch_ceiling", f"{a}.json")
+
+
+def _rows(a):
+    p = _arm_json(a)
     if not os.path.exists(p):
         return None
     return {r["index"]: r["ttft"] for r in json.load(open(p))["results"]
@@ -37,7 +43,7 @@ def _rows(a):
 
 
 def _summary(a):
-    p = os.path.join(RES, f"{a}.json")
+    p = _arm_json(a)
     return json.load(open(p))["summary"] if os.path.exists(p) else None
 
 

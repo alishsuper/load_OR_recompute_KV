@@ -6,7 +6,7 @@
 # Ensure the protective daemons are running. Idempotent: safe to call any time, and from
 # an @reboot cron entry -- both watchdogs are session-independent but do NOT survive a
 # reboot, and the box rebooted twice on 08-24.
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 pgrep -f '^(/bin/)?bash scripts/mem_guard\.sh [0-9]'      >/dev/null || { setsid nohup scripts/mem_guard.sh 30 5 >/dev/null 2>&1 </dev/null & }
 pgrep -f '^(/bin/)?bash scripts/chain_watchdog\.sh [0-9]' >/dev/null || { setsid nohup scripts/chain_watchdog.sh 120 3 >/dev/null 2>&1 </dev/null & }
 pgrep -f '^(/bin/)?bash scripts/arm_health\.sh [0-9]'      >/dev/null || { setsid nohup scripts/arm_health.sh 120 4 5 100 20 25 >/dev/null 2>&1 </dev/null & }

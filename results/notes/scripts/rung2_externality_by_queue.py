@@ -16,7 +16,7 @@ from datetime import datetime
 os.environ.setdefault("OMP_NUM_THREADS", "4"); os.environ.setdefault("OPENBLAS_NUM_THREADS", "4"); os.environ.setdefault("MKL_NUM_THREADS", "4")
 import numpy as np
 
-REPO = "/home/alisher/RL_KV"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import t136_analysis as A      # noqa: E402
 import t138_externality as X   # noqa: E402

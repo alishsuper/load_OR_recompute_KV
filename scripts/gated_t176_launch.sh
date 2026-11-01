@@ -5,7 +5,7 @@
 # part C (the GPU hit) e9, f9. Registered in docs/notes/t176_llama3_five_terms_2026-10-18.md.
 #
 # NOT NAMED t176_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t176_launch.log
 RUNNER=scripts/t176_llama3_ssd.sh; RUNNER_T=scripts/t176_llama3_terms.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t176] $*" >> "$LOG"; }

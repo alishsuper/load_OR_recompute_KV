@@ -18,7 +18,7 @@ import re
 import statistics as st
 import sys
 
-REPO = "/home/alisher/RL_KV"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import t136_analysis as A  # noqa: E402
 

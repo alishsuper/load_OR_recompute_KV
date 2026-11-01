@@ -5,7 +5,7 @@
 # docs/notes/t180_few_loads_2026-10-19.md.
 #
 # NOT NAMED t180_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t180_launch.log
 RUNNER=scripts/t180_few_loads.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t180] $*" >> "$LOG"; }

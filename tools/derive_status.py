@@ -47,7 +47,11 @@ def stem_for(task_id):
 
 
 def _glob_scripts(prefix):
-    return sorted(glob.glob(os.path.join(REPO, "scripts", f"{prefix}[_.]*.sh")) + glob.glob(os.path.join(REPO, "scripts", f"{prefix}.sh")))
+    for base in (os.path.join(REPO, "scripts"), os.path.join(REPO, "outdated", "scripts")):   # 11-01: the work before T108 moved under outdated/
+        hit = sorted(glob.glob(os.path.join(base, f"{prefix}[_.]*.sh")) + glob.glob(os.path.join(base, f"{prefix}.sh")))
+        if hit:
+            return hit
+    return []
 
 
 def scripts_for(task_id, task=None):
@@ -56,6 +60,8 @@ def scripts_for(task_id, task=None):
     then hid that as the subject's, and T114b was invisible to the drift check while it ran); else scripts/<stem>[_.]*.sh."""
     if task and task.get("runner"):
         p = os.path.join(REPO, task["runner"])
+        if not os.path.exists(p):                                       # 11-01: the work before T108 moved under outdated/, same paths
+            p = os.path.join(REPO, "outdated", task["runner"])
         return [p] if os.path.exists(p) else []
     full = str(task_id).lower()
     if full != stem_for(task_id):

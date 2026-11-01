@@ -5,7 +5,7 @@
 # three arms each. Registered in docs/notes/t190_trace_two_models_2026-10-21.md.
 #
 # NOT NAMED t190_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t190_launch.log
 RUNNER=scripts/t190_trace_two_models.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t190] $*" >> "$LOG"; }

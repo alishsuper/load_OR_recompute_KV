@@ -10,7 +10,7 @@
 # ARM_ALERT or a DRIVE_HOLD: those are read by a human first.
 #
 # NOT NAMED t108_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV; WT=/home/alisher/RL_KV_t108
+MAIN=$(cd "$(dirname "$0")/.." && pwd); WT=/home/alisher/RL_KV_t108
 LOG=$MAIN/logs/t108_launch.log
 PREV=$MAIN/logs/t107_gated_llama_pair_chain.log
 PATCH=$WT/.t108.patch; MSG=$WT/.t108_commit_msg

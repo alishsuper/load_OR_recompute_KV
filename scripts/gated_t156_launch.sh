@@ -7,7 +7,7 @@
 # sessions: Llama-2 k1 (seed 561, forward), k2 (562, reverse), then Qwen2.5 k1, k2. The cpu term only: disk OFF, no SSD writes.
 #
 # NOT NAMED t156_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t156_launch.log
 RUNNER=scripts/t156_cpu_term_powered.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t156] $*" >> "$LOG"; }

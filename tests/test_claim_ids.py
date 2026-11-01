@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-W = (REPO / "docs" / "paper" / "WRITEUP.md").read_text()
+W = (REPO / "outdated" / "docs" / "paper" / "WRITEUP.md").read_text()   # 11-01: moved under outdated/
 CTX = json.loads((REPO / "data" / "claims_context.json").read_text())["claims"]
 Q = json.loads((REPO / "data" / "task_queue.json").read_text())
 PAIRS = json.loads((REPO / "data" / "claim_pairs.json").read_text())

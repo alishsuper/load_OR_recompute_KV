@@ -9,7 +9,7 @@
 # because tools/arm_banked.sh skips a cell whose file exists.
 #
 # NOT NAMED t155b_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t155b_launch.log
 RUNNER=scripts/t155_cotenant_phases.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t155b] $*" >> "$LOG"; }

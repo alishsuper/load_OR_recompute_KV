@@ -6,7 +6,7 @@
 # arm with RLKV_FUSED_COPY_FIX=1. Registered in docs/notes/t168_cotenant_fixed_copy_2026-10-16.md.
 #
 # NOT NAMED t168_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t168_launch.log
 RUNNER=scripts/t168_cotenant_fixed.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t168] $*" >> "$LOG"; }

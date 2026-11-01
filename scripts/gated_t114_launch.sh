@@ -12,7 +12,7 @@
 # logs/T114_HOLD runs nothing. Not past an ARM_ALERT or a DRIVE_HOLD.
 #
 # NOT NAMED t114_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t114_launch.log
 RUNNER=scripts/t114_gpu_load_sweep.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t114] $*" >> "$LOG"; }

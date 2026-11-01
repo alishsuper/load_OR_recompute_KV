@@ -12,7 +12,7 @@
 # WHAT IT DOES NOT DO: start anything. T133's launcher (T118 session 5) waits for THIS launcher's marker.
 #
 # NOT NAMED t132_*.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t132_merge.log
 BRANCH=t132
 WT=/tmp/rlkv_t132

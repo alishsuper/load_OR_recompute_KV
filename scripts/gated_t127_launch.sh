@@ -7,7 +7,7 @@
 # launched, by the probe's verdict: PASS -> T127 (the tier takes writes again); FAIL -> T128 (CPU tier only, no tier writes).
 #
 # NOT NAMED t127_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t127_launch.log
 RUNNER=scripts/t118_sched_rule.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t127] $*" >> "$LOG"; }

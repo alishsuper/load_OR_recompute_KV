@@ -5,7 +5,7 @@
 # its responder, and two sessions: llama3 r6 (forward), s6 (reverse); three arms each. Registered in docs/notes/t203_probe_5s_2026-10-27.md.
 #
 # NOT NAMED t203_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t203_launch.log
 RUNNER=scripts/t203_probe_5s.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t203] $*" >> "$LOG"; }

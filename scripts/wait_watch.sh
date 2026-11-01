@@ -26,7 +26,7 @@
 #             WAIT_WATCH_FLAG, WAIT_WATCH_TIER_SRC (pretend the tier is on this device).
 set -u
 POLL=${1:-120}; WARN=${2:-auto}; MINL=${3:-1200}; PORT=${4:-auto}
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 # The alert threshold follows the SUBSTRATE, not a constant: the Kingston's healthy Llama-2 band is
 # ~8.6 s/lookup, the Crucial's is 11.4-12.8, so one number cannot serve both.
 tier_src() { echo "${WAIT_WATCH_TIER_SRC:-$(findmnt -no SOURCE --target /mnt/tier 2>/dev/null)}"; }

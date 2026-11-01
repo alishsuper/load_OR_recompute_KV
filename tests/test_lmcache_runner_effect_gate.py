@@ -13,11 +13,16 @@ import subprocess
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 RUNNERS = ("t44_lmcache_rule.sh", "t46_lmcache_wait.sh", "t49_capacity_matched.sh", "t34a_crucial_rerun.sh")
 
 
 def body(name):
-    with open(os.path.join(REPO, "scripts", name)) as fh:
+    with open(_here_or_outdated("scripts", name)) as fh:
         return fh.read()
 
 
@@ -39,7 +44,7 @@ class Wiring(unittest.TestCase):
 
     def test_runners_stay_syntactically_valid(self):
         for name in RUNNERS:
-            self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", name)]).returncode, 0, name)
+            self.assertEqual(subprocess.run(["bash", "-n", _here_or_outdated("scripts", name)]).returncode, 0, name)
 
 
 class Arithmetic(unittest.TestCase):

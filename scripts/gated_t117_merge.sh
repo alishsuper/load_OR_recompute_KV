@@ -15,7 +15,7 @@
 # fails the rule's own tests plus the guards that read the hook. On any refusal main is left exactly as it was.
 #
 # NOT NAMED t117_*.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t117_merge.log
 BRANCH=t117
 say() { echo "$(date '+%m-%d %H:%M:%S') [t117] $*" >> "$LOG"; }

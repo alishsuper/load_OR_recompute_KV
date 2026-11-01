@@ -4,7 +4,7 @@
 # No merge (no serving-path change); from the hold on it is T137's launcher (the test diffs it).
 #
 # NOT NAMED t140_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t140_launch.log
 RUNNER=scripts/t140_qwen_short_sweep.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t140] $*" >> "$LOG"; }

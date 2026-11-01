@@ -9,7 +9,7 @@
 # From the hold to the gate it is T142's launcher (the test diffs it).
 #
 # NOT NAMED t142b_launch.sh: tools/mid_run_commit_guard.sh reads `bash scripts/t[0-9]...sh` as a live multi-arm runner.
-MAIN=/home/alisher/RL_KV
+MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t142b_launch.log
 RUNNER=scripts/t142_llama3_coin.sh
 say() { echo "$(date '+%m-%d %H:%M:%S') [t142b] $*" >> "$LOG"; }

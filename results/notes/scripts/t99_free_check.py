@@ -13,7 +13,7 @@ import os
 import re
 import statistics as st
 
-REPO = "/home/alisher/RL_KV"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 START = re.compile(r"=== (lm_\w+) START \(.*?nvme=(\d+),(\d+),(\d+),(\d+),(\d+)")
 # session families: prefix -> (family, workload); the cell is the arm name without the session prefix
 FAMILIES = [

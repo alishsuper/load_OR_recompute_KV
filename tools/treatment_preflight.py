@@ -45,6 +45,9 @@ def _load_tier_bindings():
     global bounded_fs_tier, gate_config_from_env, make_tier
     if bounded_fs_tier is not None:
         return
+    for _d in (os.path.join(_REPO, "outdated"), os.path.join(_REPO, "outdated", "tests")):   # 11-01: the old tier moved
+        if _d not in sys.path:
+            sys.path.append(_d)
     import bounded_fs_tier as _bft
     from bounded_fs_tier import gate_config_from_env as _g
     from test_bounded_fs_tier import make_tier as _m       # the shared fixture; kept honest by

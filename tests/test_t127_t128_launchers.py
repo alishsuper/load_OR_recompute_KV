@@ -85,7 +85,7 @@ class BothLaunchers(unittest.TestCase):
 class TheT95Launcher(unittest.TestCase):
     """09-30: T95 (session-to-session variance) on T81's runner, which takes only a suffix. Launched into an idle box while the T132
     work sits on the t132 branch; up to the session loop it is T126's launcher, as every launcher here is."""
-    REL = "scripts/gated_t95_launch.sh"
+    REL = "outdated/scripts/gated_t95_launch.sh"
 
     def test_it_parses_is_not_named_like_a_runner_and_names_no_engine(self):
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, self.REL)]).returncode, 0)
@@ -112,7 +112,7 @@ class TheT95Launcher(unittest.TestCase):
         self.assertLess(t.index("[ -f logs/T95_HOLD ] && { say", loop), t.index('bash "$RUNNER"'))
         self.assertIn('echo "=== T95 FINISHED (worst runner exit $RC_ALL) ==="', t)
         self.assertIn("while [ -f logs/T95_HOLD ]; do", t)
-        self.assertIn('SUFFIX=${1:-n1}', read("scripts/t81_stock_anchor.sh"), "T81's runner takes the suffix as its only argument")
+        self.assertIn('SUFFIX=${1:-n1}', read("outdated/scripts/t81_stock_anchor.sh"), "T81's runner takes the suffix as its only argument")
 
 
 class TheT132MergeAndT133(unittest.TestCase):

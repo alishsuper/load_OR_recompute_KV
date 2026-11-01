@@ -27,7 +27,7 @@
 set -u
 INTERVAL=${1:-1800}; MNT=${2:-/}; LOG=${3:-logs/trim_keeper.log}
 MIN_ENGINE_AGE=${MIN_ENGINE_AGE:-1500}   # s; 08-28 14:45: a 540 s pass right after a tier delete sat on gated_g10's fill
-cd /home/alisher/RL_KV
+cd "$(dirname "$0")/.."
 engine_age() {  # seconds since the oldest vllm serve started; empty when no engine
   [ -n "${ENGINE_AGE_OVERRIDE:-}" ] && { [ "$ENGINE_AGE_OVERRIDE" = "-" ] && return 0; echo "$ENGINE_AGE_OVERRIDE"; return; }
   local pid; pid=$(pgrep -of 'vll[m] serv[e]' 2>/dev/null) || return 0
