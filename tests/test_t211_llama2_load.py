@@ -57,7 +57,7 @@ class T211(unittest.TestCase):
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
-        self.assertIn('until grep -qE "=== T211 (FINISHED|NOT RUN)" logs/t211_launch.log', _read("scripts/gated_t210_launch.sh"))   # T210 behind T211
+        self.assertIn('until grep -qE "=== T212 (FINISHED|NOT RUN)" logs/t212_launch.log', _read("scripts/gated_t210_launch.sh"))   # T210 behind T212 (was T211; 11-01 evening)
         n = _read(NOTE)
         for s in ('"register t211"', "v7 (forward) and w7 (reverse)", "Expectation, stated before the run", "Fails if", "T210"):
             self.assertIn(s, n, s)

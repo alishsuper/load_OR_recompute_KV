@@ -50,7 +50,7 @@ class T210(unittest.TestCase):
 
     def test_the_launcher_and_the_registration(self):
         t = _read(L)
-        self.assertIn('until grep -qE "=== T211 (FINISHED|NOT RUN)" logs/t211_launch.log', t)   # 11-01: behind T211; self.assertIn("RUNNER=scripts/t210_as_shipped.sh", t)
+        self.assertIn('until grep -qE "=== T212 (FINISHED|NOT RUN)" logs/t212_launch.log', t)   # 11-01 evening: behind T212 (was T211); self.assertIn("RUNNER=scripts/t210_as_shipped.sh", t)
         self.assertIn('for SESSION in "llama3 r7 forward" "llama3 u7 reverse"; do', t); self.assertIn("logs/T210_HOLD", t); self.assertNotIn("git merge", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)

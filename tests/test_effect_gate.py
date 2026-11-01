@@ -218,6 +218,37 @@ class T193OutcomeGate(unittest.TestCase):
         self.assertTrue(self._gate_line(1, 1, 0, 0).startswith("NOTE"))
 
 
+class T212CpuRoom(unittest.TestCase):
+    """T212 (11-01): with the CPU-room banner the counters must be present; a run whose store path never waited passes (nothing refused
+    is the design); a refusal with no wait recorded fails; without the banner nothing is judged."""
+    BASE = T193OutcomeGate.BASE.format(un=10, st=12, dn=9, lt=13)
+    ROOM = "RLKV: PREFETCH CPU ROOM ACTIVE hold_s=30 -- x\n"
+
+    def run_it(self, banner=True, counters=True, s=0, k=0):
+        text = self.BASE + (self.ROOM if banner else "")
+        if counters:
+            text += f"RLKV-PF-STATS pf_cpu_room_on=1 pf_cpu_stalls={s} pf_cpu_stall_ts=0 pf_skip_cpu_room={k}\n"
+        _, lines = effect_gate.judge("lm_x7lc_s16b4", text, 300, lmcache=True)
+        return [l.strip() for l in lines if "CPU tier's room" in l or "CPU-room" in l]
+
+    def test_a_run_with_no_wait_passes(self):
+        hits = self.run_it()
+        self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("PASS"), hits); self.assertIn("0 store-path wait(s)", hits[0])
+
+    def test_waits_and_refusals_pass(self):
+        hits = self.run_it(s=57, k=23)
+        self.assertTrue(hits[0].startswith("PASS"), hits); self.assertIn("57 store-path wait(s) for room counted, 23 preload(s) refused", hits[0])
+
+    def test_refusals_without_a_wait_fail(self):
+        hits = self.run_it(s=0, k=5)
+        self.assertTrue(hits[0].startswith("FAIL"), hits); self.assertIn("refusals with no wait recorded", hits[0])
+
+    def test_missing_counters_fail_and_no_banner_judges_nothing(self):
+        hits = self.run_it(counters=False)
+        self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("FAIL"), hits)
+        self.assertEqual(self.run_it(banner=False), [])
+
+
 class T192ProbePricedFromTheLastRead(NoDiskLoadYetIsNotABrokenReadPath):
     """T192 (10-24): with the banner, the interval must have been priced from a last disk read once two probes have gone out; before
     two probes it is a note; without the banner nothing is judged (T191's arms)."""
