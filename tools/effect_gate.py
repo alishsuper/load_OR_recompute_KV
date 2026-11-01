@@ -545,6 +545,16 @@ def _judge(arm, text, n, lmcache=False):
                         + ("" if done + late > 0 else " -- admissions of started preloads went unrecorded; the arm is T187's, not the gate"))
                 else:
                     note(f"the outcome gate: {adm} admission(s) of started preloads so far -- judged once three have been admitted")
+            if "PREFETCH CPU ROOM ACTIVE" in text and n >= 300:
+                # T212: the CPU tier's room. A run whose store path never waited refuses nothing -- that is the design -- so the counters
+                # must be PRESENT (the worker's wrap installed), not non-zero; a refusal with no wait recorded is the hook misfiring.
+                stalls, skips = _max_counter(text, "pf_cpu_stalls"), _max_counter(text, "pf_skip_cpu_room")
+                if stalls is None or skips is None:
+                    fail("the CPU-room check is named but its counters never appeared: the arm runs the gated choice under the room check's name")
+                else:
+                    misfire = skips > 0 and stalls == 0                    # never shadow the gate's own `bad` list
+                    (fail if misfire else ok)(f"the CPU tier's room: {stalls} store-path wait(s) for room counted, {skips} preload(s) refused for a recent one"
+                                              + (" -- refusals with no wait recorded" if misfire else ""))
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")

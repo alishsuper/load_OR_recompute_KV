@@ -106,6 +106,15 @@ OUTCOME_EXPLORE = max(1, int(os.environ.get("RLKV_PREFETCH_OUTCOME_EXPLORE", "8"
 # unfinished preload (T172: 844-848 us per token against 593-598 with no preload).
 READ_BATCH = max(0, int(os.environ.get("RLKV_PREFETCH_READ_BATCH", "0") or 0))
 STOP_AT_ADMISSION = os.environ.get("RLKV_PREFETCH_STOP_AT_ADMISSION", "0") == "1"
+# T212 (11-01): the CPU tier's room. The CPU tier is also LMCache's store buffer: every request's KV passes through it to the drive,
+# and a pinned preload leaves the stores no room -- LMCache's store path then waits ("No eviction candidates found in local cpu
+# backend ... Waiting") and the engine waits with it. T211's gated arm on Llama-2 at up to 16 offered: 500 such waits, every request
+# 2-3 s longer in the queue, the loaded hits' own service unchanged (+0.07 s); the rule-alone arm 0 waits; every Llama-3 gated arm 0.
+# The worker counts the waits where LMCache counts them (its stats monitor's failed-eviction count, from any thread but our own
+# promoters, whose no-room is pf_no_room), and a preload is refused -- before the fit -- while a wait happened within CPU_ROOM_HOLD_S.
+# 0 = off: every arm before T212 unchanged.
+CPU_ROOM = os.environ.get("RLKV_PREFETCH_CPU_ROOM", "0") == "1"
+CPU_ROOM_HOLD_S = float(os.environ.get("RLKV_PREFETCH_CPU_ROOM_HOLD_S", "30") or 30)
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 SENT_KEEP = 4096
@@ -132,7 +141,11 @@ stats = {"pf_on": int(ON),
          "pf_read_batch": READ_BATCH, "pf_stopped": 0, "pf_stopped_keys": 0,
          # T193, the outcome gate: started preloads done / not done at admission; refused while the share is below the target
          "pf_outcome_on": int(LEVERS and OUTCOME > 0), "pf_outcome_done": 0, "pf_outcome_late": 0, "pf_outcome_pct": -1,
-         "pf_skip_outcome": 0, "pf_outcome_explore": 0}
+         "pf_skip_outcome": 0, "pf_outcome_explore": 0,
+         # T212, the CPU tier's room: the store path's waits for room (LMCache's failed evictions, never our promoters'), the last one's
+         # wall time, and the preloads refused while one was recent
+         "pf_cpu_room_on": int(CPU_ROOM), "pf_cpu_stalls": 0, "pf_cpu_stall_ts": 0, "pf_skip_cpu_room": 0}
+_cpu_stall = {"last": None}                # worker, T212: wall time of the last store-path wait for room (None = never)
 _outcomes = collections.deque(maxlen=OUTCOME_N)   # worker, T193: 1 = a started preload done at admission, 0 = not yet
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
 _pending = {}                              # worker: request id -> {"state", "keys", "bytes", "t"}
@@ -264,6 +277,19 @@ def note_outcome(done):
         stats["pf_outcome_done" if done else "pf_outcome_late"] += 1
         s = outcome_share(_outcomes)
         stats["pf_outcome_pct"] = -1 if s is None else int(round(100 * s))
+
+
+def cpu_room_closed(last_stall, now, hold_s):
+    """T212: True while the CPU tier's store path waited for room within the last hold_s seconds (None = it never has)."""
+    return last_stall is not None and hold_s > 0 and (now - last_stall) < hold_s
+
+
+def note_cpu_stall(now=None):
+    """T212: LMCache's CPU backend found nothing to evict for a store and is waiting for room; recorded by the worker."""
+    now = time.time() if now is None else now
+    with _lock:
+        _cpu_stall["last"] = now
+        stats["pf_cpu_stalls"] += 1; stats["pf_cpu_stall_ts"] = int(now)
 
 
 def note_full(nbytes, seconds):
@@ -464,6 +490,14 @@ def after_prefetch_lookup(engine, lid, hits):
     if not disk_keys:
         _unpin_lookup(engine, lid)
         return 0
+    if CPU_ROOM:                                          # T212: no room in the CPU tier while its store path waits for some
+        with _lock:
+            closed = cpu_room_closed(_cpu_stall["last"], time.time(), CPU_ROOM_HOLD_S)
+            if closed:
+                stats["pf_skip_cpu_room"] += 1
+        if closed:
+            _unpin_lookup(engine, lid)
+            return 0
     if not LEVERS:
         with _lock:
             _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": time.time()}
@@ -848,6 +882,25 @@ def install_prefetch() -> bool:
             wrapped.append("LMCacheEngine.lookup")
     except Exception as exc:  # noqa: BLE001
         _emit("RLKV: PREFETCH could not wrap the worker lookup (%r)" % (exc,))
+    # ---- worker, T212: the CPU tier's store path waiting for room, counted where LMCache counts its failed evictions
+    if CPU_ROOM:
+        try:
+            from lmcache.observability import LMCStatsMonitor
+            if not LMCStatsMonitor.__dict__.get("_rlkv_cpu_room", False):
+                real_failed = LMCStatsMonitor.update_local_cpu_evict_failed_count
+
+                def update_local_cpu_evict_failed_count(self, evict_failed_count, *a, **kw):
+                    try:
+                        if not threading.current_thread().name.startswith("rlkv-prefetch"):   # our promoters' no-room is pf_no_room
+                            note_cpu_stall()
+                    except Exception:  # noqa: BLE001 -- a count must never break a store
+                        pass
+                    return real_failed(self, evict_failed_count, *a, **kw)
+                LMCStatsMonitor.update_local_cpu_evict_failed_count = update_local_cpu_evict_failed_count
+                LMCStatsMonitor._rlkv_cpu_room = True
+            wrapped.append("LMCStatsMonitor.update_local_cpu_evict_failed_count (the store path's waits for room)")
+        except Exception as exc:  # noqa: BLE001
+            _emit("RLKV: PREFETCH CPU ROOM could not wrap the stats monitor (%r)" % (exc,))
     if wrapped:
         _emit("RLKV: PREFETCH AT ARRIVAL ACTIVE -- " + ", ".join(wrapped)
               + " (at arrival, when the running set is full or >= %d wait ahead, the hit is looked up and its disk chunks move into "
@@ -872,6 +925,10 @@ def install_prefetch() -> bool:
             _emit("RLKV: PREFETCH LEVERS ACTIVE -- (a) the hit's disk prefix that fits %.2f of the predicted wait (ahead + 1 over the "
                   "admission rate in the last %.0f s), priced as the rule prices a load (W_S + bytes / R_S); (b) the promotions queued "
                   "ahead charged first; (c) %d promoters by deadline, a late request trimmed or skipped" % (FIT_FRAC, RATE_WINDOW_S, PARALLEL))
+        if CPU_ROOM:
+            _emit("RLKV: PREFETCH CPU ROOM ACTIVE hold_s=%g -- the worker counts the CPU tier's store path waiting for room (LMCache's "
+                  "failed evictions, never our promoters'); a preload is refused, before the fit, while such a wait happened within the "
+                  "last %g s (T212)" % (CPU_ROOM_HOLD_S, CPU_ROOM_HOLD_S))
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,
