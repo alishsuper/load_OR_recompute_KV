@@ -47,6 +47,8 @@ def _clean_env():
 def read_source(rel):
     """The source's text from the tree, else from the newest commit on any ref that carries it; None if neither."""
     path = os.path.join(REPO, rel)
+    if not os.path.exists(path) and os.path.exists(os.path.join(REPO, "outdated", rel)):   # 11-01: the work before T108 moved under outdated/
+        path = os.path.join(REPO, "outdated", rel)
     if rel.endswith(".pdf"):                 # a paper: its existence is checked here, its quotation by the PDF test below
         return "" if os.path.exists(path) else None
     if os.path.exists(path):
