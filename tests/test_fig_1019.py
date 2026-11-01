@@ -119,7 +119,7 @@ class Deck(unittest.TestCase):
         for n, (stem, _) in f.SLIDES.items():
             self.assertIsNone(_re.search(r"\b(hide|hides|hid|hiding|window)\b|\bhidden\b(?! size)", self.flat[stem], _re.I), stem)
         self.assertIn(f"(slide {f.POS[47]})", self.flat[f.SLIDES[35][0]].replace("\n", " ") + self.flat[f.SLIDES[38][0]])   # parts 2: the gain slide named
-        self.assertIn("removes most of that loss", self.flat[f.SLIDES[39][0]])                # 11-01 (the user): the timing choice's benefit in the takeaway
+        self.assertIn("loses with it at longer waits", self.flat[f.SLIDES[39][0]])             # 11-01 (the user): the takeaway; the evening: T211's loss at longer waits
 
     def test_the_gain_follows_the_wait_slide_is_t196s_two_run_means(self):
         """10-26 11:57 (the user: "All three"): T196's slide after the wait used -- Llama-3 at up to 8 (T185), 16 and 32 offered, every cell
@@ -774,7 +774,7 @@ class Deck(unittest.TestCase):
         for sv in ("7658 8023 -> **7841** ms = **7.84** s", "-51 / +302 -> **+126** ms = **+0.13** s", "**VERDICT (1 the gated choice never hurts: o - z <= +300 ms in both): INCONCLUSIVE**",
                    "**VERDICT (2 a started preload finishes: done at admission >= 0.80 in both): CONFIRMS**", "73 of 90 = **0.81**", "84 of 104 = **0.81**"):
             self.assertIn(sv, n193, sv)
-        self.assertIn(f.WAIT_USED_ROWS[0][8], flat); self.assertIn("one setting of the timing choice keeps most of that gain and removes most of that loss", flat); self.assertIn("**VERDICT (3 the protection kept", _source_text(f.T202R))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
+        self.assertIn(f.WAIT_USED_ROWS[0][8], flat); self.assertIn("the timing choice keeps the gain, avoids the loss here, loses with it at longer waits", flat); self.assertIn("**VERDICT (3 the protection kept", _source_text(f.T202R))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
         self.assertEqual(f.WAIT_USED_ROWS[1][2:6], ("3.72", "3.73", "3.69", "3.70"))   # 10-31: T207's gated mean         # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected); T187 not run
         self.assertEqual(f.WAIT_USED_ROWS[2][2:6], ("4.57", "4.68", "4.07", "4.29"))   # 10-31: the gated mean at up to 8 over the clean runs (T208 n7, T209 p7)
         for sv in ("**3.70**", "**3.77**"):

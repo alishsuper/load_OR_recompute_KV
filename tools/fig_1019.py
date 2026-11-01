@@ -41,7 +41,7 @@ RED, BLUE = "#c0392b", "#2a78d6"
 HIGHLIGHT_NEW = True
 NEW_FILL = "#fff0a0"
 GREEN_FILL = "#c4ecc4"                                              # 10-31 (the user, the cells filled that day: "also please highlight with green color")
-GREEN_LEGEND = "highlighted green: filled on Sat 10-31"
+GREEN_LEGEND = "highlighted green: filled or reworded this weekend"   # 11-01 (the user): "highlight in green if you change anything"; no digits: the theory slides carry none
 FILLED_1031 = {}                                                     # slide stem (no number) -> the texts filled on 10-31; set beside each slide's rows
 NEW_LEGEND = "highlighted: changed since Saturday"                 # 10-25: the runs that bank while the user is away join it; 10-29: every change since 10-24 (was "... results banked since Saturday")
 NEW_TASKS = ("T187", "T188", "T189", "T190", "T191", "T192", "T193", "T194", "T195", "T196", "T197", "T198", "T199", "T201", "T202", "T204")   # banked 10-24 to 10-26 (T195 04:45)
@@ -319,13 +319,13 @@ SOURCES = {SLIDES[_ID_OF[k]][0]: v for k, v in SOURCES.items()}
 UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", "28e4a1a092"), 4: ("10-29", "889fb4a564"),
            5: ("10-29", "03f84f0aeb"), 6: ("10-09", "4de80b8860"), 7: ("10-09", "a958b36b4b"), 8: ("10-09", "ca4250da4b"),
            9: ("10-09", "b36cd71f0b"), 10: ("10-09", "b1ada875f4"), 11: ("10-29", "ee4b3020f5"),
-           12: ("10-30", "54840f4205"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
+           12: ("11-01", "0e6c59efd8"), 13: ("10-23", "f456cf2be0"), 14: ("10-23", "eaf6558700"),
            15: ("10-23", "5caf74bbdb"), 16: ("10-12", "12d469615b"), 17: ("10-29", "f30706cf46"),
            18: ("10-29", "f611d73258"), 19: ("10-13", "fbca68ee96"), 20: ("10-13", "89f02a5506"),
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
-           24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("10-29", "d29b2618ca"),
-           27: ("10-31", "5984851060"), 28: ("10-29", "5058222357"), 29: ("10-30", "0178288684"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("10-30", "aa68b3f128"), 39: ("10-31", "d4c3029b03"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("10-31", "49b1189034"), 48: ("10-31", "e04d956e21"), 49: ("10-30", "4cd0077869")}
+           24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("11-01", "ea3ff22f60"),
+           27: ("11-01", "5499f06d82"), 28: ("10-29", "5058222357"), 29: ("11-01", "4bc6a953da"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("11-01", "61672202f5"), 39: ("11-01", "27cfd708ab"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("11-01", "6ba4c89f72"), 48: ("10-31", "e04d956e21"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -387,8 +387,9 @@ NO_HIGHLIGHT = {"decision_1_in_steps", "decision_2_in_steps", "part_2"}   # 10-3
 def mark_changes(s, out):
     """Band every text the slide did not carry on Saturday (SINCE_SAT); on a slide new since then, every text -- except the slides the
     user exempted (NO_HIGHLIGHT, by stem). Returns the count."""
-    if not (HIGHLIGHT_NEW and SINCE_SAT) or _stem(out) in NO_HIGHLIGHT:
+    if not (HIGHLIGHT_NEW and SINCE_SAT) or (_stem(out) in NO_HIGHLIGHT and not FILLED_1031.get(_stem(out))):
         return 0
+    yellow_ok = _stem(out) not in NO_HIGHLIGHT                                      # 11-01: those slides keep yellow off, green on
     from fig_0903 import _adv
     base = SINCE_SAT.get(_stem(out))
     base = set(base) if base is not None else None
@@ -404,8 +405,10 @@ def mark_changes(s, out):
             continue
         if raw == GREEN_LEGEND or raw.startswith(MEETING):
             continue
-        green = html.unescape(raw) in greens                                             # 10-31: filled that day, green
-        if not green and base is not None and _norm(raw) in base:
+        unchanged = base is not None and _norm(raw) in base
+        raw_u = html.unescape(raw)
+        green = raw_u in greens or (not unchanged and len(raw_u) >= 12 and any(raw_u in g for g in greens))   # 10-31: filled, green; 11-01: a reworded paragraph's changed lines
+        if not green and (not yellow_ok or unchanged):
             continue
         x, y, size, anchor, rest = float(m.group(1)), float(m.group(2)), float(m.group(3)), m.group(4), m.group(5)
         txt = html.unescape(raw)
@@ -999,7 +1002,7 @@ def fig_12(out):
     rrect(s, 40, EY, 1200, 206, "#ffffff", stroke=GRID, sw=1.2, rx=8)
     rows = [("T_CPU(cut)  =  W_C + bytes_C(cut) / R_C", "if cut > zero;  zero otherwise", "wait in line + transfer time", P.AMBER),
             ("T_SSD(cut)  =  W_S + t0 + bytes_S(cut) / R_S", "if cut > n_C;  zero otherwise", "wait in line + a read's fixed cost + transfer time", RED),   # 10-30: t0, as slide 6 and the code price it
-            ("T_SSD seen(cut)  =  max(0, T_SSD(cut) \u2212 W_q)", "when decision 1 started the read", "the read time left after the wait; the part inside W_q is free; W_q = 0 at light load", P.PURPLE),
+            ("T_SSD seen(cut)  =  max(0, T_SSD(cut) \u2212 W_q)", "when decision 1 started the read", "the read left after the wait; inside W_q it costs this request nothing; W_q = 0 at light load", P.PURPLE),
             ("T_rec(cut)  =  p(B, G)  \u00b7  (N  \u2212  n_GPU  \u2212  cut)", "", "prefill time per token, under the current batch B and GPU memory G", BLUE),
             ("T_GPU  =  (HBM read + attention)  \u00b7  n_GPU", "", "tokens already on the GPU: read their KV, attend over them; same for every cut", P.SLATE),
             ("t_dec  =  t_lookup + t_price", "", "lookup round trip plus pricing the three cuts; under load the lookup runs inside W_q", GREEN)]
@@ -1739,7 +1742,7 @@ def fig_26(out):
                                    "arrival (the prefetch). Two sessions per model, 487 to 535 requests joined, every arm valid; each cell is the mean of the "
                                    "two sessions (the notes carry both). The SSD load per hit token and the wait behind these shares: appendix §3."), 12, 1196),
          size=12, lh=18, right=1240)
-    takeaway(s, "A fifth of a Llama-2 load done during the wait, half on Qwen2.5, three quarters on Llama-3: it pays only where preloads do not congest the drive.")
+    takeaway(s, "A fifth of a Llama-2 load done during the wait, half on Qwen2.5, three quarters on Llama-3: it pays only where the preloads leave the tiers room.")   # 11-01: T211 (the user: "highlight in green if you change anything")
     write(s, out)
 
 
@@ -1986,7 +1989,8 @@ CLOSE_CARDS = (("Where we stand", "One rule, reading the drive's state at the hi
                 + " (SGLang defers on a fixed timeout; ours reads the drive). Every preload variant there "
                 "stays behind never-load (slide §3), so the defer is closed. The preload as the rule's own choice: 0.61 s a request on "
                 "Llama-3, 2.6-3.2 s as the wait grows (slide §47), 0.04 s on Qwen2.5; the timing choice ties it on Llama-3, and on "
-                "Llama-2 a gate on its last 8 preloads ties the rule alone (slide §39). Last: the drive's rate from a line over whole loads, which a short probe read cannot inflate (slide §25).", BLUE),   # 10-29 (the read-through): no task ids; T205 registered
+                "Llama-2 a gate on its last 8 preloads ties the rule alone at the busy load (slide §39) and loses with the preload at longer waits "
+                "(slide §47): the pinned preloads take the CPU memory the stores need. Last: the drive's rate from a line over whole loads, which a short probe read cannot inflate (slide §25).", BLUE),   # 10-29 (the read-through): no task ids; T205 registered
                ("What we need: hardware beyond this box", ("The tier drive is a consumer NVMe past its rated wear, and the A100 pod has "
                 "no local disk, so the drive-tier experiments cannot be replicated on datacenter hardware.",
                 "A server with a datacenter NVMe, or a GPU with direct storage access, would show the decision moving with the hardware: "
@@ -2495,7 +2499,7 @@ def _part_visual_3(s, x0, y0):
     rows = (("the request", ((XL, XA, AMBER, "waiting in the queue: seconds under load (W_q), the same under every policy"),), None),
             ("never-load: recompute after the wait", ((XA, XA + 340, BLUE, "recompute the cached part and prefill the rest"),), XA + 340),
             ("as shipped: read from admission", ((XA, XA + 240, RED, "the whole read, after the wait"), (XA + 240, XA + 240 + XP, BLUE, "prefill")), XA + 240 + XP),
-            ("ours: read from arrival", ((XL, XA, GREEN, "the hit's SSD read, started by decision 1: inside the wait it costs nothing more"),
+            ("ours: read from arrival", ((XL, XA, GREEN, "the hit's SSD read, started by decision 1: in the wait, no cost to this request"),
                                         (XA, XA + 90, RED, "what is left"), (XA + 90, XA + 90 + XP, BLUE, "prefill")), XA + 90 + XP))   # 10-23 (the user): ours last
     for k, (name, bars_, xf) in enumerate(rows):
         y = y0 + 14 + k * 28
@@ -2608,8 +2612,8 @@ WAIT_USED_CARDS = (("What the plain preload tests", "The preload as the rule's o
                     "both (+1.4 s; 0.31-0.37 finish), as a promotion running nearly alone (2.9-7.7 GB/s with the page cache) never said no. "
                     "Then gated on measured outcomes: 0.81 finish, 0.13 s behind the rule alone (one run of two within the bar); deciding from the last 8, "
                     "within it in both runs.", AMBER),
-                   ("Why it is one rule", "The timing choice reads the same state as the admission decision: the drive's rate, the queue, the bytes. Where "
-                    "the wait pays it says yes, where it does not it says no, with no model name in it. Slide §33 shows the two moments; slide §34 the words; "
+                   ("Why it is one rule", "The timing choice reads the same state as the admission decision: the drive's rate, the queue, the bytes, with no model name in it. "
+                    "What it did not read until now is the CPU tier it pins: on Llama-2 at longer waits it said yes and lost (slide §47). Slide §33 shows the two moments; slide §34 the words; "
                     "slide §26 how much is done during the wait when every hit is preloaded. With another job writing to the SSD (Llama-3) the gated choice costs "
                     "nothing while it writes; deciding from its last 8 preloads instead of 20 it takes the quiet-drive gain in both runs. Under the "
                     "Mooncake trace (Llama-3) the wait is 1.2 s: the gated choice cost nothing and the plain preload gained 0.05 s, as registered -- a "
@@ -2653,7 +2657,7 @@ def fig_39(out):
     fit(s, 40, 312 + dy, "LMCache as shipped loads every hit at admission: Qwen2.5's and Llama-3's busy rows from their own sessions, the other rows from slides 14's and 16's; hits in CPU memory at admission: 97 % and 100 %.", 11, right=1240, fill=MUTED)   # 11-01: was the controls beside slide 14's (now the as-shipped column)
     fit(s, 40, 328 + dy, "The gated choice beside its own rule-alone arms: Llama-2 7.72, Qwen2.5 3.77, Llama-3 busy 4.77 s; another job, the trace: the rows' own runs. The gate counts the last 20.", 11, right=1240, fill=MUTED)   # 10-30; 10-31: T207's and T208's own rule arms
     # 10-23 (the user: "move slide 19 to appendix"): its one number the main deck keeps, the reason the timing choice exists
-    fit(s, 40, 344 + dy, _resolve("The rule is decision 2 (slide §49), the timing choice decision 1 (slide §48). Why the timing choice: on Llama-2 an unfinished preload costs more than none (845.9 against 595.6 us per hit token, appendix §28)."), 11, right=1240, fill=MUTED)   # 11-01
+    fit(s, 40, 344 + dy, _resolve("Why the timing choice: on Llama-2 an unfinished preload costs more than none (845.9 against 595.6 us per hit token, appendix §28); a finished one, pinned, starves the stores (slide §47)."), 11, right=1240, fill=MUTED)   # 11-01
     for k, (name, text, c) in enumerate(WAIT_USED_CARDS):
         x0 = 40 + k * 404
         lines = wrap(_resolve(text), 10, 360)
@@ -2661,7 +2665,7 @@ def fig_39(out):
         card(s, x0, ct, 392, ch, c, tint=0.06)
         fit(s, x0 + 18, ct + 24, name, 14, right=x0 + 380, fill=INK, weight="bold")
         para(s, x0 + 18, ct + 46, lines, size=10, lh=14, right=x0 + 384)
-    takeaway(s, "The preload pays on Llama-3 and loses on Llama-2; one setting of the timing choice keeps most of that gain and removes most of that loss.")   # 11-01 (the user: "we must show some benefit of using it")   # 10-29 (the read-through): Qwen2.5 is where loading pays (slide 12), so not "where it does not"
+    takeaway(s, _resolve("The preload pays on Llama-3 and loses on Llama-2; the timing choice keeps the gain, avoids the loss here, loses with it at longer waits (slide §47)."))   # 11-01: T211 (the user: "ok to 1 and 2")   # 11-01 (the user: "we must show some benefit of using it")   # 10-29 (the read-through): Qwen2.5 is where loading pays (slide 12), so not "where it does not"
     write(s, out)
 
 
@@ -2675,6 +2679,13 @@ GAIN_ROWS = (("up to 8", "Llama-3-8B", "2.82", "4.57", "4.68", "4.07", "0.61", "
              ("up to 32", "Llama-3-8B", "23.26", "--", "25.08", "21.91", "3.16", "22.01", "3.07", "CONFIRMS: -3.65 / -2.48 s the timing choice; +0.11 / +0.09 s vs the preload"),   # 10-27 03:29: T199
              ("up to 16", "Llama-2-7B", "--", "--", "--", "--", "--", "--", "--", "running now; at up to 8 the preload loses, the gated choice ties the rule (slide 20)"),   # 11-01: T211's rows, filled when it banks
              ("up to 32", "Llama-2-7B", "--", "--", "--", "--", "--", "--", "--", "running now"))
+FILLED_1031.setdefault('the_model_with_the_window', set()).add(_resolve('the read left after the wait; inside W_q it costs this request nothing; W_q = 0 at light load'))   # 11-01 (the user): green on every change
+FILLED_1031.setdefault('part_2', set()).add(_resolve("the hit's SSD read, started by decision 1: in the wait, no cost to this request"))   # 11-01 (the user): green on every change
+FILLED_1031.setdefault('the_window_measured', set()).add(_resolve('A fifth of a Llama-2 load done during the wait, half on Qwen2.5, three quarters on Llama-3: it pays only where the preloads leave the tiers room.'))   # 11-01 (the user): green on every change
+FILLED_1031.setdefault('the_wait_used', set()).add(_resolve('The preload pays on Llama-3 and loses on Llama-2; the timing choice keeps the gain, avoids the loss here, loses with it at longer waits (slide §47).'))   # 11-01 (the user): green on every change
+FILLED_1031.setdefault('the_wait_used', set()).add(_resolve('Why the timing choice: on Llama-2 an unfinished preload costs more than none (845.9 against 595.6 us per hit token, appendix §28); a finished one, pinned, starves the stores (slide §47).'))   # 11-01 (the user): green on every change
+FILLED_1031.setdefault("the_wait_used", set()).add(_resolve(next(c[1] for c in WAIT_USED_CARDS if c[0] == "Why it is one rule")))   # 11-01: reworded
+FILLED_1031.setdefault("next_steps_and_questions", set()).add(_resolve(next(c[1] for c in CLOSE_CARDS if c[0] == "Where we stand")))   # 11-01: reworded
 FILLED_1031["the_gain_follows_the_wait"] = {"decision 2 alone", "decision 1, every hit, no check", "decision 1, gated", "4.57", "4.29", "0.48", "9.92", "1.86", "CONFIRMS: the preload; the timing choice -0.53 / -0.42 s (two clean runs)", "CONFIRMS: -2.00 / -1.49 s the preload; -1.64 / -2.08 s the timing choice", "Llama-3-8B on two GPUs, B = 4, 1,000 requests per run, our copy; the wait: the rule-alone runs' mean queue time. Gain = the rule alone minus the arm, in the runs that measured it.", "Bars, both runs: the preload beats the rule alone by more than 300 ms at 16 and 32, so does the timing choice at 8, 16 and 32; the gain at 32 exceeds 16."}   # 10-31 (the user)
 GAIN_CARDS = (("How much the wait covers", "At up to 8 offered, three quarters of a hit's load is done during the wait (2.8 s; slide §26). At up to 16 and "
                "32 it is longer than any load: a preload started at arrival finishes before admission, and 73-77 % of the preloaded requests "
