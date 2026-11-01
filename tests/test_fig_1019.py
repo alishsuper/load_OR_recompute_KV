@@ -130,9 +130,9 @@ class Deck(unittest.TestCase):
             for v in (load, w, z, pv, g, verdict):
                 self.assertIn(v, flat, v)
             for v in [x for x in (w, z, pv, g, o, go, ship) if x != "--"]:                   # 11-01: T211's Llama-2 rows are empty until they bank
-                self.assertIn(f"**{v}**", note + _source_text(f.T185R) + _source_text(f.T199R) + _source_text(f.T208R) + _source_text(f.T209R) + _source_text(f.T211R) + _source_text(f.T212R), (load, v))   # 10-31: T208, T209; 11-01: T211; 11-02: T212
-        self.assertEqual(f.GAIN_ROWS[2][:9], ("up to 32", "Llama-3-8B", "23.26", "--", "25.08", "21.91", "3.16", "22.01", "3.07"))   # 10-27 03:29: T199; 11-01 (the user): the one up-to-32 row
-        self.assertEqual(len(f.GAIN_ROWS), 6); self.assertEqual([r[3] for r in f.GAIN_ROWS], ["4.57", "--", "--", "--", "--", "--"])   # 11-02: T212's row   # 11-01: LMCache as shipped beside; T211's Llama-2 rows
+                self.assertIn(f"**{v}**", note + _source_text(f.T185R) + _source_text(f.T199R) + _source_text(f.T208R) + _source_text(f.T209R) + _source_text(f.T211R) + _source_text(f.T212R) + _source_text(f.T210R), (load, v))   # 10-31: T208, T209; 11-01: T211; 11-02: T212
+        self.assertEqual(f.GAIN_ROWS[2][:9], ("up to 32", "Llama-3-8B", "23.26", "26.26", "25.08", "21.91", "3.16", "22.01", "3.07"))   # 10-27 03:29: T199; 11-01 (the user): the one up-to-32 row
+        self.assertEqual(len(f.GAIN_ROWS), 6); self.assertEqual([r[3] for r in f.GAIN_ROWS], ["4.57", "12.09", "26.26", "--", "--", "--"])   # 11-02: T212's row   # 11-01: LMCache as shipped beside; T211's Llama-2 rows
         self.assertEqual([r[1] for r in f.GAIN_ROWS], ["Llama-3-8B"] * 3 + ["Llama-2-7B", "Llama-2 + room", "Llama-2-7B"]); self.assertIn("two models", flat)   # 11-02: T212
         n199 = _source_text(f.T199R)
         for sv in ("25635 24521 -> **25078** ms", "21877 21952 -> **21915** ms", "21983 22040 -> **22012** ms", "23.79 22.74 -> **23.26** s",
