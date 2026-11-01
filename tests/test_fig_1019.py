@@ -119,26 +119,27 @@ class Deck(unittest.TestCase):
         for n, (stem, _) in f.SLIDES.items():
             self.assertIsNone(_re.search(r"\b(hide|hides|hid|hiding|window)\b|\bhidden\b(?! size)", self.flat[stem], _re.I), stem)
         self.assertIn(f"(slide {f.POS[47]})", self.flat[f.SLIDES[35][0]].replace("\n", " ") + self.flat[f.SLIDES[38][0]])   # parts 2: the gain slide named
-        self.assertIn("gains little on Qwen2.5", self.flat[f.SLIDES[39][0]])                   # Qwen2.5 is where loading pays (slide 12)
+        self.assertIn("removes most of that loss", self.flat[f.SLIDES[39][0]])                # 11-01 (the user): the timing choice's benefit in the takeaway
 
     def test_the_gain_follows_the_wait_slide_is_t196s_two_run_means(self):
         """10-26 11:57 (the user: "All three"): T196's slide after the wait used -- Llama-3 at up to 8 (T185), 16 and 32 offered, every cell
         the note's two-run mean, the four registered verdicts CONFIRMS."""
         flat, note = self.flat[f.SLIDES[47][0]], _source_text(f.T196R)
         self.assertEqual(f.POS[47], "21"); self.assertEqual(f.MAIN[-2:], [47, 29])   # 10-29: 19 -> 21 (the two pseudocode slides)
-        for load, _sub, w, z, pv, g, o, go, verdict in f.GAIN_ROWS:
+        for load, _sub, w, ship, z, pv, g, o, go, verdict in f.GAIN_ROWS:
             for v in (load, w, z, pv, g, verdict):
                 self.assertIn(v, flat, v)
-            for v in (w, z, pv, g) + ((o, go) if o != "--" else ()):
+            for v in (w, z, pv, g) + ((o, go) if o != "--" else ()) + ((ship,) if ship != "--" else ()):
                 self.assertIn(f"**{v}**", note + _source_text(f.T185R) + _source_text(f.T199R) + _source_text(f.T208R) + _source_text(f.T209R), (load, v))   # 10-31: T208, T209
-        self.assertEqual(f.GAIN_ROWS[3][:8], ("up to 32", "re-run: the same room", "23.26", "25.08", "21.91", "3.16", "22.01", "3.07"))   # 10-27 03:29: T199
+        self.assertEqual(f.GAIN_ROWS[2][:9], ("up to 32", "", "23.26", "--", "25.08", "21.91", "3.16", "22.01", "3.07"))   # 10-27 03:29: T199; 11-01 (the user): the one up-to-32 row
+        self.assertEqual(len(f.GAIN_ROWS), 3); self.assertEqual([r[3] for r in f.GAIN_ROWS], ["4.57", "--", "--"])         # 11-01: LMCache as shipped beside (up to 8 its own; 16, 32 not run)
         n199 = _source_text(f.T199R)
         for sv in ("25635 24521 -> **25078** ms", "21877 21952 -> **21915** ms", "21983 22040 -> **22012** ms", "23.79 22.74 -> **23.26** s",
                    "**VERDICT (1 the timing choice takes the gain: w - z < -300 ms in both): CONFIRMS**",
                    "**VERDICT (2 as much as the plain preload given the same room: w - p <= +300 ms in both): CONFIRMS**",
                    "w - z **-3.65** / **-2.48** s; w - p **+0.11** / **+0.09** s"):
             self.assertIn(sv, n199, sv)
-        self.assertIn("Given the same half in a re-run, it took 3.07 of 3.16 s", flat); self.assertNotIn("T199", flat)
+        self.assertIn("it took 3.07 of its 3.16 s at up to 32", flat); self.assertIn("a quarter of that room took 1.58 of 2.56 s", flat); self.assertNotIn("T199", flat)
         for sv in ("11742 11237 -> **11490** ms = **11.49** s", "24038 24505 -> **24272** ms = **24.27** s", "-2240 / -2883 -> **-2562** ms = **2.56** s",
                    "-1287 / -1868 -> **-1578** ms = **1.58** s", "**VERDICT: CONFIRMS**", "**73-77 %**", "RLKV_PREFETCH_PIN_FRAC=0.25"):
             self.assertIn(sv, note, sv)
@@ -747,9 +748,9 @@ class Deck(unittest.TestCase):
             self.assertNotIn(gone, flat, gone)
         for sv in ("RULE", "alone", "+ PRELOAD", "every hit", "+ TIMING", "gated choice"):                    # 10-30 (the user): "let's make two slides consistent"
             self.assertIn(sv, self.flat[f.SLIDES[47][0]], sv)
-        self.assertEqual([len(r) for r in f.WAIT_USED_ROWS], [8] * 5)
+        self.assertEqual([len(r) for r in f.WAIT_USED_ROWS], [9] * 5); self.assertEqual([r[2] for r in f.WAIT_USED_ROWS], ["10.93", "3.72", "4.57", "14.14", "2.38"])   # 11-01: as shipped
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B", "Llama-3-8B", "Llama-3-8B"])   # 10-26: T197's row (another job on the SSD), T198's (the trace)
-        self.assertEqual(f.WAIT_USED_ROWS[4][1:5], ("the Mooncake trace", "2.40", "2.35", "2.39"))
+        self.assertEqual(f.WAIT_USED_ROWS[4][1:6], ("the Mooncake trace", "2.38", "2.40", "2.35", "2.39"))
         n198 = _source_text(f.T198R)
         for sv in ("2411 2392 -> **2402** ms", "2355 2343 -> **2349** ms", "2411 2366 -> **2389** ms", "**2.40** s", "**2.35** s", "**2.39** s",
                    "**VERDICT (1 the timing choice never hurts under the trace: o - z <= +300 ms in both): CONFIRMS**",
@@ -758,7 +759,7 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, n198, sv)
         for sv in ("the Mooncake trace", "(2) REFUTES, as expected: the wait is 1.2 s", "a short wait leaves little time to load in"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual(f.WAIT_USED_ROWS[3][1:5], ("another job on the SSD", "6.59", "5.74", "6.30"))
+        self.assertEqual(f.WAIT_USED_ROWS[3][1:6], ("another job on the SSD", "14.14", "6.59", "5.74", "6.30"))
         n197 = _source_text(f.T197R)
         for sv in ("6714 6461 -> **6588** ms = **6.59** s", "5787 5694 -> **5741** ms = **5.74** s", "6211 6396 -> **6304** ms = **6.30** s",
                    "**VERDICT (1 the choice does not preload into a saturated drive: writer on o - z <= +300 ms in both): CONFIRMS**",
@@ -767,14 +768,14 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, n197, sv)
         for sv in ("another job on the SSD", "(1) CONFIRMS", "(2) INCONCLUSIVE; gated on the last 8: -0.90/-0.68 s, CONFIRMS", "-1.88/-1.40 s quiet", "it takes the quiet-drive gain in both runs"):
             self.assertIn(sv, flat, sv)
-        self.assertEqual(f.WAIT_USED_ROWS[0][2:5], ("7.64", "8.44", "7.84"))     # 10-25 14:03: T193's gated mean; 10-30: its own column
+        self.assertEqual(f.WAIT_USED_ROWS[0][2:6], ("10.93", "7.64", "8.44", "7.84"))     # 10-25 14:03: T193's gated mean; 10-30: its own column
         n193 = _source_text(f.T193R)
         for sv in ("7658 8023 -> **7841** ms = **7.84** s", "-51 / +302 -> **+126** ms = **+0.13** s", "**VERDICT (1 the gated choice never hurts: o - z <= +300 ms in both): INCONCLUSIVE**",
                    "**VERDICT (2 a started preload finishes: done at admission >= 0.80 in both): CONFIRMS**", "73 of 90 = **0.81**", "84 of 104 = **0.81**"):
             self.assertIn(sv, n193, sv)
-        self.assertIn(f.WAIT_USED_ROWS[0][7], flat); self.assertIn("on Llama-2 the gated choice ties the rule alone", flat); self.assertIn("**VERDICT (3 the protection kept", _source_text(f.T202R))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
-        self.assertEqual(f.WAIT_USED_ROWS[1][2:5], ("3.73", "3.69", "3.70"))   # 10-31: T207's gated mean         # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected); T187 not run
-        self.assertEqual(f.WAIT_USED_ROWS[2][2:5], ("4.68", "4.07", "4.29"))   # 10-31: the gated mean at up to 8 over the clean runs (T208 n7, T209 p7)
+        self.assertIn(f.WAIT_USED_ROWS[0][8], flat); self.assertIn("one setting of the timing choice keeps most of that gain and removes most of that loss", flat); self.assertIn("**VERDICT (3 the protection kept", _source_text(f.T202R))     # 10-23 15:55: T186's Llama-2 half (REFUTES, as expected); 10-24: T187's
+        self.assertEqual(f.WAIT_USED_ROWS[1][2:6], ("3.72", "3.73", "3.69", "3.70"))   # 10-31: T207's gated mean         # 10-23 05:20 / 19:50: T185's and T186's Qwen2.5 halves (a tie, as expected); T187 not run
+        self.assertEqual(f.WAIT_USED_ROWS[2][2:6], ("4.57", "4.68", "4.07", "4.29"))   # 10-31: the gated mean at up to 8 over the clean runs (T208 n7, T209 p7)
         for sv in ("**3.70**", "**3.77**"):
             self.assertIn(sv, _source_text(f.T207R), sv)                                    # 10-31: the cell and its own rule arms, from T207's note
         for sv in ("**9.92**", "**1.86**"):
