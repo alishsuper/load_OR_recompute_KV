@@ -48,5 +48,9 @@ slides/
 results/**/serve_*.log
 results/**/*_chain*.log
 
+# 11-01 (the user: "maybe just add results/invalid into gitignore? we don't need track them"): the whole folder of invalid runs
+# stays on disk only, and was removed from the history before the first push (its 09-03 logs, 383 MB and 102 MB, exceed GitHub's limit).
+results/invalid/
+
 # Belt and braces for anything large that slips past a path rule: tools/hooks/pre-commit refuses any staged file
 # over 10 MB outright (user, 09-09), which catches new kinds no pattern anticipated.
