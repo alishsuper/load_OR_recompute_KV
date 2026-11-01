@@ -738,7 +738,7 @@ class Deck(unittest.TestCase):
     def test_the_wait_used_slide_holds_t185_and_t186s_cells_until_they_bank(self):
         """10-22 (the user): where T185's and T186's results will go -- a slide after the window measured, placeholders now."""
         flat = self.flat[f.SLIDES[39][0]]
-        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "alone", "every hit", "gated choice",                     # 10-30 (the user): slide 21's three columns, its names
+        for sv in ("RULE", "+ PRELOAD", "+ TIMING", "alone", "every hit, no check", "gated choice",           # 10-30 (the user): slide 21's columns, its names; 11-01: "no check"
                    "VERDICTS (REGISTERED)", "What the plain preload tests", "What the timing choice tests",   # 10-29: no task ids
                    "Why it is one rule", "0.77 s a request", "Re-priced at the rate a promotion completes", "above 0.60 on Llama-3",
                    "the timing choice before its gate +0.32 to +1.40 s", "end to end +0.05/-0.04 s vs the preload", "The gate counts the last 20",
@@ -746,7 +746,7 @@ class Deck(unittest.TestCase):
             self.assertIn(sv, flat, sv)
         for gone in ("+ FULL RATE", "PRELOADED", "end to end / gated", "where it fits", "timing / full rate", "THE CHOICE"):   # 10-30: the timing columns folded into one
             self.assertNotIn(gone, flat, gone)
-        for sv in ("RULE", "alone", "+ PRELOAD", "every hit", "+ TIMING", "gated choice"):                    # 10-30 (the user): "let's make two slides consistent"
+        for sv in ("RULE", "alone", "+ PRELOAD", "every hit, no check", "+ TIMING", "gated choice"):          # 10-30 (the user): "let's make two slides consistent"
             self.assertIn(sv, self.flat[f.SLIDES[47][0]], sv)
         self.assertEqual([len(r) for r in f.WAIT_USED_ROWS], [9] * 5); self.assertEqual([r[2] for r in f.WAIT_USED_ROWS], ["10.93", "3.72", "4.57", "14.14", "2.38"])   # 11-01: as shipped
         self.assertEqual([r[0] for r in f.WAIT_USED_ROWS], ["Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B", "Llama-3-8B", "Llama-3-8B"])   # 10-26: T197's row (another job on the SSD), T198's (the trace)
