@@ -130,7 +130,7 @@ class Deck(unittest.TestCase):
             for v in (load, w, z, pv, g, verdict):
                 self.assertIn(v, flat, v)
             for v in [x for x in (w, z, pv, g, o, go, ship) if x != "--"]:                   # 11-01: T211's Llama-2 rows are empty until they bank
-                self.assertIn(f"**{v}**", note + _source_text(f.T185R) + _source_text(f.T199R) + _source_text(f.T208R) + _source_text(f.T209R), (load, v))   # 10-31: T208, T209
+                self.assertIn(f"**{v}**", note + _source_text(f.T185R) + _source_text(f.T199R) + _source_text(f.T208R) + _source_text(f.T209R) + _source_text(f.T211R), (load, v))   # 10-31: T208, T209; 11-01: T211
         self.assertEqual(f.GAIN_ROWS[2][:9], ("up to 32", "Llama-3-8B", "23.26", "--", "25.08", "21.91", "3.16", "22.01", "3.07"))   # 10-27 03:29: T199; 11-01 (the user): the one up-to-32 row
         self.assertEqual(len(f.GAIN_ROWS), 5); self.assertEqual([r[3] for r in f.GAIN_ROWS], ["4.57", "--", "--", "--", "--"])   # 11-01: LMCache as shipped beside; T211's Llama-2 rows
         self.assertEqual([r[1] for r in f.GAIN_ROWS], ["Llama-3-8B"] * 3 + ["Llama-2-7B"] * 2); self.assertIn("two models", flat)
