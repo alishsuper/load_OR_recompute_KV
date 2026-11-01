@@ -4883,6 +4883,26 @@
       "start": "Mon 11-02 01:00",
       "eta_end": "Mon 11-02 06:50",
       "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T214",
+      "title": "THE TIGHT CPU TIER ON LLAMA-3: the rule alone, the plain preload and the gated choice with the room check at up to 16, LMCACHE_MAX_LOCAL_CPU_SIZE=4 -- where decision 1 + 2 can beat both fixed policies in one run",
+      "why": "The user, 11-02: \"is there no way to show that decision 1 + decision 2 outperforms both?\" -- only where the preload helps and hurts within one run; a 4 GB tier should make its pins starve the stores on Llama-3 as they did on Llama-2, while the hits still pay to load. \"run (a) first, then (b); the meeting is at 2pm\".",
+      "notes": "REGISTERED 11-02 (docs/notes/t214_tight_tier_2026-11-02.md); no serving-path change; after T210; session b8 before the meeting, c8 after; T213 in between.",
+      "passes_if": "(1) p - z > +300 in both (the preload hurts); (2) c - z < -300 and c - p < -300 in both (beats both)",
+      "fails_if": "(1) REFUTES if <= +300 in both; (2) REFUTES if either difference misses in both; else INCONCLUSIVE",
+      "runner": "scripts/gated_t214_launch.sh (after T210; gate; RLKV_T214_SESSIONS) -> scripts/t214_tight_tier.sh llama3 b8|c8; read: tools/t214_analysis.py lm_b8 lm_c8",
+      "machine_hours": "5.0",
+      "work_hours": "1.5",
+      "status": "registered 11-02 07:40; session b8 armed",
+      "start": "Mon 11-02 07:50",
+      "eta_end": "Mon 11-02 10:30",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
