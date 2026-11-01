@@ -4839,9 +4839,9 @@
       "runner": "scripts/gated_t211_launch.sh (after T209; gate) -> scripts/t211_llama2_load.sh llama v7|w7; read: tools/t211_analysis.py lm_v7 lm_w7",
       "machine_hours": "7.5",
       "work_hours": "1.5",
-      "status": "running since 11-01 14:01 (v7 w7)",
+      "status": "done 11-01 23:21: REFUTES both loads (+3.35 / +8.62 s)",
       "start": "Sun 11-01 14:01",
-      "eta_end": "Sun 11-01 22:00",
+      "eta_end": "Sun 11-01 23:21",
       "order": 2
     },
     {
@@ -4859,9 +4859,9 @@
       "runner": "scripts/gated_t212_launch.sh (after T211; gate) -> scripts/t212_cpu_room.sh llama x7|y7; read: tools/t212_analysis.py lm_x7 lm_y7",
       "machine_hours": "2.6",
       "work_hours": "3.0",
-      "status": "registered 11-01 evening; armed behind T211",
+      "status": "done 11-02 03:30: (1) REFUTES +2.46 s, (2) CONFIRMS",
       "start": "Sun 11-01 22:30",
-      "eta_end": "Mon 11-02 01:00",
+      "eta_end": "Mon 11-02 03:30",
       "order": 3
     },
     {
@@ -4879,9 +4879,9 @@
       "runner": "scripts/gated_t210_launch.sh (after T212; gate) -> scripts/t210_as_shipped.sh llama3 r7|u7; read: tools/t210_analysis.py lm_r7 lm_u7",
       "machine_hours": "3.0",
       "work_hours": "0.5",
-      "status": "registered 11-01; queued behind T212",
+      "status": "done 11-02 06:50: cells 12.09 / 26.26 s filled",
       "start": "Mon 11-02 01:00",
-      "eta_end": "Mon 11-02 04:00",
+      "eta_end": "Mon 11-02 06:50",
       "order": 4
     }
   ],
