@@ -214,6 +214,7 @@ T203R = RN + "t203_result_2026-10-28.md"                                 # 10-28
 T206R = RN + "t206_result_2026-10-31.md"                                 # 10-31 09:42: T206 banked, REFUTES overall (slide 16's Llama-3 line)
 T212R = RN + "t212_result_2026-11-02.md"                                 # 11-02: T212 banked, the CPU tier's room (slide 21's third Llama-2 row)
 T210R = RN + "t210_result_2026-11-02.md"                                 # 11-02: T210 banked, LMCache as shipped at up to 16 and 32 (slide 21)
+T213R = RN + "t213_result_2026-11-02.md"                                 # 11-02: T213 banked, slide 21's Llama-2 as-shipped and preload-at-32 cells
 T211R = RN + "t211_result_2026-11-01.md"                                 # 11-01: T211 banked, Llama-2 at up to 16 and 32 (slide 21's Llama-2 rows)
 T209R = RN + "t209_result_2026-10-31.md"                                 # 10-31 21:12: T209 banked, CONFIRMS (slide 21's up-to-8 cells, the clean pairs)
 T208R = RN + "t208_result_2026-10-31.md"                                 # 10-31 19:06: T208 banked, CONFIRMS both loads (slides 20 and 21's timing cells)
@@ -294,7 +295,7 @@ SOURCES = {"01_the_waiting_queue": [WAIT, WAIT3, PERREQ, T148R, T165R, T169R, T1
            "49_decision_2_in_steps": [SCHED_PY, T191REG, T192REG, T194REG, T195REG],
            "35_what_is_new": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE],
            "36_part_1": [T185R, T184R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R, T173R, FIVE], "38_part_2": [T185R, T167R, T177R, T183R, T175R, SEARCH, SEARCH3, T168R, T178R, T184REG, T165R, T169R, T179R, T181R, T185REG, T186REG, T176R],
-           "47_the_gain_follows_the_wait": [T210R, T212R, T211R, T209R, T208R, T199R, T199REG, T196R, T196REG, T185R, T179R],   # 10-31: T208
+           "47_the_gain_follows_the_wait": [T213R, T210R, T212R, T211R, T209R, T208R, T199R, T199REG, T196R, T196REG, T185R, T179R],   # 10-31: T208
            "39_the_wait_used": [T167R, T190R, T195R, T207R, T208R, T209R, T202R, T202REG, T198R, T198REG, T197R, T197REG, T193R, T187R, T17XR, T185REG, T186REG, T186R, T187REG, T165R, T169R, T179R, T181R, T154R, T150R, T185R, T177R],
            "40_the_problem": [RELATED, LMCACHEN, MOONCAKEN, TEMPOKVN, HOT26N, RW, MTDSN, HICACHE, T167R, T177R, T168R, T181R],
            "41_the_words_request": [T175R], "42_the_words_cache": [T175R],
@@ -328,7 +329,7 @@ UPDATED = {1: ("10-29", "c3278be414"), 2: ("10-29", "517961e2de"), 3: ("10-29", 
            21: ("10-29", "9a03d2994c"), 22: ("10-29", "e841a3ed85"), 23: ("10-29", "431bc31c44"),
            24: ("10-23", "9a81a84a7d"), 25: ("10-30", "e7a0b34220"), 26: ("11-01", "ea3ff22f60"),
            27: ("11-01", "5499f06d82"), 28: ("10-29", "5058222357"), 29: ("11-01", "3ffe4fb8f6"), 30: ("10-29", "932c41e047"), 31: ("10-29", "2f0750e4c6"),
-           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("11-01", "61672202f5"), 39: ("11-01", "46a576cfb7"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("11-01", "082aa2daaf"), 48: ("10-31", "e04d956e21"), 49: ("10-30", "4cd0077869")}
+           32: ("10-29", "022b2dc85a"), 33: ("10-29", "acaad1f70e"), 34: ("10-29", "a8026b0647"), 35: ("10-30", "760f681e2d"), 36: ("10-30", "9e96374a07"), 38: ("11-01", "61672202f5"), 39: ("11-01", "46a576cfb7"), 40: ("10-29", "e2198a2176"), 41: ("10-23", "3612b578e0"), 42: ("10-22", "0e50941fda"), 43: ("10-30", "9d696ec85b"), 44: ("10-22", "646ac53300"), 45: ("10-29", "52c33d5ed5"), 46: ("10-29", "770e6d751f"), 47: ("11-01", "e712ced3c8"), 48: ("10-31", "e04d956e21"), 49: ("10-30", "4cd0077869")}
 THIS_WEEK = (2, 3, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46)    # the copy fix and the runs on the correct copy, 10-15 to 10-17: "NEW THIS WEEK" in the header
 for _n, _stem9 in REUSED.items():
     SOURCES[SLIDES[_n][0]] = list(F9.SOURCES[_stem9])
@@ -2680,9 +2681,9 @@ def fig_39(out):
 GAIN_ROWS = (("up to 8", "Llama-3-8B", "2.82", "4.57", "4.68", "4.07", "0.61", "4.29", "0.48", "CONFIRMS: the preload; the timing choice -0.53 / -0.42 s (two clean runs)"),   # 10-31: T208's timing (n7's own pair; T209 adds a run)
              ("up to 16", "Llama-3-8B", "9.62", "12.09", "11.49", "9.75", "1.74", "9.92", "1.86", "CONFIRMS: -2.00 / -1.49 s the preload; -1.64 / -2.08 s the timing choice"),   # 10-31: T208
              ("up to 32", "Llama-3-8B", "23.26", "26.26", "25.08", "21.91", "3.16", "22.01", "3.07", "CONFIRMS: -3.65 / -2.48 s the timing choice; +0.11 / +0.09 s vs the preload"),   # 10-27 03:29: T199
-             ('up to 16', 'Llama-2-7B', '16.75', '--', '19.33', '23.42', '-4.09', '22.68', '-3.35', 'REFUTES: +2.68 / +4.02 s the timing choice; the preload +3.92 / +4.26 s'),   # 11-01 22:xx: T211 banked (the user: "add t211 results into slide 21 please"; "ok to 1 and 2")
-             ('up to 16', 'Llama-2 + room', '16.80', '--', '19.39', '--', '--', '21.85', '-2.46', 'REFUTES: +2.40 / +2.53 s vs the rule; the store path waited 83 / 99 times'),   # 11-02: T212 (the user: "ok build it"; "the result of t212 must be in slides 20 or 21?" -> here): the CPU-room check beside its own rule-alone run
-             ('up to 32', 'Llama-2-7B', '39.86', '--', '42.48', '--', '--', '51.09', '-8.62', 'REFUTES: +8.46 / +8.78 s the timing choice (the preload not run here)'))   # 11-01: T211; its up-to-32 preload arm was not run (the gated choice preloaded 0.91 of its hits there)
+             ('up to 16', 'Llama-2-7B', '16.75', '29.54', '19.33', '23.42', '-4.09', '22.68', '-3.35', 'REFUTES: +2.68 / +4.02 s the timing choice; the preload +3.92 / +4.26 s'),   # 11-01 22:xx: T211 banked (the user: "add t211 results into slide 21 please"; "ok to 1 and 2")
+             ('up to 16', 'Llama-2 + room', '16.80', '--', '19.39', 'n/a', 'n/a', '21.85', '-2.46', 'REFUTES: +2.40 / +2.53 s vs the rule; the store path waited 83 / 99 times'),   # 11-02: T212 (the user: "ok build it"; "the result of t212 must be in slides 20 or 21?" -> here): the CPU-room check beside its own rule-alone run
+             ('up to 32', 'Llama-2-7B', '39.86', '64.50', '42.48', '49.38', '-6.90', '51.09', '-8.62', 'REFUTES: +8.46 / +8.78 s the timing choice (the preload not run here)'))   # 11-01: T211; its up-to-32 preload arm was not run (the gated choice preloaded 0.91 of its hits there)
 FILLED_1031.setdefault('the_model_with_the_window', set()).add(_resolve('the read left after the wait; inside W_q it costs this request nothing; W_q = 0 at light load'))   # 11-01 (the user): green on every change
 FILLED_1031.setdefault('part_2', set()).add(_resolve("the hit's SSD read, started by decision 1: in the wait, no cost to this request"))   # 11-01 (the user): green on every change
 FILLED_1031.setdefault('the_window_measured', set()).add(_resolve('A fifth of a Llama-2 load done during the wait, half on Qwen2.5, three quarters on Llama-3: it pays only where the preloads leave the tiers room.'))   # 11-01 (the user): green on every change
@@ -2701,6 +2702,20 @@ FILLED_1031.setdefault('the_wait_used', set()).add(_resolve('On Llama-2 an unfin
 FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('12.09')   # 11-02: T210
 FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('26.26')   # 11-02: T210
 FILLED_1031["the_gain_follows_the_wait"] = {'16.75', '19.33', '23.42', '-4.09', '22.68', '-3.35', 'REFUTES: +2.68 / +4.02 s the timing choice; the preload +3.92 / +4.26 s', '39.86', '42.48', '51.09', '-8.62', 'REFUTES: +8.46 / +8.78 s the timing choice (the preload not run here)', 'The longer the wait, the more of the load is done in it: on Llama-3 the gain grows from 0.61 to 3.16 s as the wait grows; on Llama-2 it loses.', 'Bars, both runs: on Llama-3 the preload beats the rule alone by over 300 ms at 16 and 32, the timing choice at 8, 16 and 32; on Llama-2 both lose (the preload at 32 not run; the choice preloaded 0.91).', "Two GPUs, B = 4, 1,000 requests per run, our copy; up to 8 is slide 20's busy load; the wait: the rule-alone runs' mean queue time. Gain = the rule alone minus the arm, in its runs; a loss is red.", "decision 2 alone", "decision 1, every hit, no check", "decision 1, gated", "4.57", "4.29", "0.48", "9.92", "1.86", "CONFIRMS: the preload; the timing choice -0.53 / -0.42 s (two clean runs)", "CONFIRMS: -2.00 / -1.49 s the preload; -1.64 / -2.08 s the timing choice", "Llama-3-8B on two GPUs, B = 4, 1,000 requests per run, our copy; the wait: the rule-alone runs' mean queue time. Gain = the rule alone minus the arm, in the runs that measured it.", "Bars, both runs: the preload beats the rule alone by more than 300 ms at 16 and 32, so does the timing choice at 8, 16 and 32; the gain at 32 exceeds 16."}   # 10-31 (the user)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('29.54')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('64.50')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('49.38')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('-6.90')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('n/a')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('12.09')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('26.26')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('Llama-2 + room')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('16.80')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('19.39')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('21.85')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('-2.46')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add('REFUTES: +2.40 / +2.53 s vs the rule; the store path waited 83 / 99 times')   # 11-02: T213 (after the assignment, or it is wiped)
+FILLED_1031.setdefault("the_gain_follows_the_wait", set()).add("Llama-2 + room: the timing choice with one more line, no preload within 30 s of LMCache's store path waiting for room in the CPU tier; beside its own rule-alone run.")   # 11-02: T213 (after the assignment, or it is wiped)
 GAIN_CARDS = (("How much the wait covers", "At up to 8 offered, three quarters of a hit's load is done during the wait (2.8 s; slide §26). At up to 16 and "
                "32 it is longer than any load: a preload started at arrival finishes before admission, and 73-77 % of the preloaded requests "
                "were admitted with the whole hit already in CPU memory.", GREEN),
@@ -2739,7 +2754,7 @@ def fig_47(out):
                                 (552, g, 608, GREEN, "bold"), (612, o, 708, INK, None), (712, go, 768, GREEN, "bold")):
             if c is GREEN and v.startswith("-"):
                 c = RED                                                                       # 11-01: a loss (T211, Llama-2) is red
-            fit(s, x, y, v, 15, right=r, fill=MUTED if v == "--" else c, weight=None if v == "--" else wgt)
+            fit(s, x, y, v, 15, right=r, fill=MUTED if v in ("--", "n/a") else c, weight=None if v in ("--", "n/a") else wgt)   # 11-02: n/a, the room row has no preload arm
         fit(s, 772, y, verdict, 11 if not verdict.startswith("running") else 10, right=1240, fill=MUTED if verdict.startswith("running") else INK, weight="bold")
         s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
     fit(s, 40, y_end + 24, "Two GPUs, B = 4, 1,000 requests per run, our copy; up to 8 is slide §39's busy load; the wait: the rule-alone runs' mean queue time. Gain = the rule alone minus the arm, in its runs; a loss is red.", 11, right=1240, fill=INK)   # 11-01
