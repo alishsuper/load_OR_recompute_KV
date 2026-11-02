@@ -320,8 +320,43 @@ def fig_00(out):
     footer(s, 694, "The ask is the why behind every number, a decision that beats both fixed policies, and the load range where that shows.", 15)
     write(s, out)
 
+
+# ---------------------------------------------------------------------------------------------- slide 30: possible directions, the plan to Monday
+DIR_1 = ("Direction 1 -- decision 1 stronger against both fixed policies",
+         "Why it ties today: every hit is the same size and the state holds within a run, so one fixed policy per model is near-optimal (the per-request oracle is within 3 % of the rule, slide 14.1). The rule can only beat both where the better policy changes within a run.",
+         (("A. Mixed hit lengths in one run (Llama-3, busy)", "hits of 256 to 6,656 tokens: a small hit loads slower than it prefills (W_S 0.2 s + the read, against 0.13 s), a large one faster; the rule recomputes the small and loads the large. Bar: the rule beats both by > 300 ms in both runs. ~4 h."),
+          ("B. The shared drive, told as the beats-both case", "already banked (11-02 deck slide 16: 1.13 s ahead of the better fixed policy on Llama-3): the better policy flips mid-run when another job writes. Move it from the appendix to the main story; add Llama-2 and the up-to-16 load. ~5 h."),
+          ("C. The load in between (Prof. Du's 16)", "decision 1 against both fixed policies at up to 16 on the three models (we have 8 and 32), with a throughput-against-offered-load curve from every banked load: where the knee is, whether 32 saturates, whether 8 is light. ~12 h.")))
+DIR_2 = ("Direction 2 -- decision 1 + 2 ahead of both the preload and decision 1 alone",
+         "Why it ties today: the preload never hurts on Llama-3 (so the gate can only match it) and never helps on Llama-2 (its promoted bytes slow the whole engine; no per-hit check sees that). It beats both only where the preload helps and hurts within one run, or once the gate reads the cost the preload imposes.",
+         (("D. Llama-3 with a heavier writer on the drive, up to 16", "the writer on for the first half, at twice T197's rate: the preload's reads lose against the writer, pay after it stops; the gate reads the drive (R_pre, W_S) and refuses while it writes. Bars: preload hurts in the writer half; gated beats both over the run. ~5 h."),
+          ("E. A footprint-aware gate (a build)", "pause preloads while the engine's decode step runs slower than its own quiet baseline, or budget the promoted bytes per second against that measured slowdown -- the term T211 / T212 showed was missing. Then Llama-2 and Llama-3 at up to 16 (rule, preload, gated). Expected: ties decision 1 on Llama-2 (beats the preload by 4 s), keeps the gain on Llama-3. 1 day + ~10 h."),
+          ("F. The arrival rate instead of bursts (open loop)", "a rate sweep around the knee on Llama-3 with the three arms: the preload's room shrinks as the wait shrinks; shows where decision 2 stops paying. ~6 h, if time remains.")))
+PLAN = "The box runs about 20 h a day. Tue: D (5 h) and A (4 h). Wed: C (12 h). Thu: build E, run its Llama-2 half. Fri: E's Llama-3 half, B's additions. Sat: F if time; Sun: the slides, every result with its per-decision breakdown (the tools from this folder)."
+
+
+def fig_30(out):
+    s = Svg("Slide 30: possible directions before 11-09 -- making decision 1 stronger against both fixed policies, and decision 1 + decision 2 ahead "
+            "of both the plain preload and decision 1 alone; the experiments, what each would show, its bar and its cost; the plan for the week")
+    head(s, "Possible directions, and the plan to Monday", "Each line: the experiment, what it would show, its registered bar, its box time. Nothing here has run; the user decides the order.")
+    for k, (title, why, items) in enumerate((DIR_1, DIR_2)):
+        x0 = 40 + k * 608; w = 592
+        card(s, x0, 112, w, 470, (BLUE, GREEN)[k], tint=0.05)
+        fit(s, x0 + 18, 136, title, 12, right=x0 + w - 10, fill=INK, weight="bold")
+        y = 150
+        lines = wrap(why, 10, w - 40)
+        para(s, x0 + 18, y, lines, size=10, lh=13, right=x0 + w - 10, fill=MUTED); y += 13 * len(lines) + 12
+        for name, detail in items:
+            fit(s, x0 + 18, y, name, 11, right=x0 + w - 10, fill=INK, weight="bold")
+            lines = wrap(detail, 10, w - 56)
+            para(s, x0 + 34, y + 14, lines, size=10, lh=13, right=x0 + w - 10, fill=INK)
+            y += 16 + 13 * len(lines) + 8
+    para(s, 40, 606, wrap(PLAN, 11, 1200), size=11, lh=15, right=1240, fill=INK)
+    footer(s, 694, "A rule that reads a changing state can beat both fixed policies; the week's runs are chosen to show where it does, or that it cannot.", 15)
+    write(s, out)
+
 FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
-           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1))
+           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30))
 
 
 def main(argv):
