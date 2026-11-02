@@ -249,6 +249,34 @@ class T212CpuRoom(unittest.TestCase):
         self.assertEqual(self.run_it(banner=False), [])
 
 
+class T215OfflineEstimate(unittest.TestCase):
+    """T215 (11-02): with the offline-estimate banner every decision must be priced from the banner's constants (the counter equals the
+    decisions, every line carries the banner's p_us and the off=1 suffix); a line at the live terms fails; without the banner nothing is judged."""
+    BANNER = "RLKV: SCHED RULE ACTIVE\nRLKV: LMCACHE MEASURE MODE ACTIVE\nRLKV: SCHED OFFLINE ESTIMATE ACTIVE p_us=282 rS_mbps=2530 wS_ms=0 t0_ms=60 rC_mbps=0 -- x\n"
+    DEC = ("RLKV-DEC req=rlkv{i} L=5000 gpu=0 hits=4370 hC=0 hS=18 p_us={p} rC_mbps=0 rS_mbps=2530 waitS_ms=0 cut=4370 class=all tie=0 "
+           "t_load_ms=512 t_rec_ms=0 rtt_us=500 rule_us=100{off} admit_ms=1200\n")
+
+    def run_it(self, banner=True, od=3, ps=(282, 282, 282), offs=(True, True, True)):
+        text = ("RLKV: SCHED RULE ACTIVE\nRLKV: LMCACHE MEASURE MODE ACTIVE\n" if not banner else self.BANNER)
+        text += f"RLKV-SCHED sched_decisions=3 sched_offline_on=1 sched_offline_decisions={od} sched_split_missing=0 sched_p_us=282 sched_r_s_mbps=2530 sched_r_c_mbps=0\n"
+        for i, (p, off) in enumerate(zip(ps, offs)):
+            text += self.DEC.format(i=i, p=p, off=" off=1 mp_us=280 mrS_mbps=2500 mwaitS_ms=1300 mt0S_ms=190" if off else "")
+        _, lines = effect_gate.judge("lm_e8le_s8b4", text, 300, lmcache=True)
+        return [l.strip() for l in lines if "offline estimate" in l]
+
+    def test_every_decision_from_the_constants_passes(self):
+        hits = self.run_it()
+        self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("PASS"), hits); self.assertIn("3 of 3 decisions, p_us 282 on 3 of 3 lines, 3 with", hits[0])
+
+    def test_a_decision_at_the_live_terms_fails(self):
+        hits = self.run_it(ps=(282, 290, 282))
+        self.assertTrue(hits[0].startswith("FAIL"), hits); self.assertIn("priced from the live terms", hits[0])
+        self.assertTrue(self.run_it(od=2)[0].startswith("FAIL")); self.assertTrue(self.run_it(offs=(True, False, True))[0].startswith("FAIL"))
+
+    def test_no_banner_judges_nothing(self):
+        self.assertEqual(self.run_it(banner=False), [])
+
+
 class T192ProbePricedFromTheLastRead(NoDiskLoadYetIsNotABrokenReadPath):
     """T192 (10-24): with the banner, the interval must have been priced from a last disk read once two probes have gone out; before
     two probes it is a note; without the banner nothing is judged (T191's arms)."""

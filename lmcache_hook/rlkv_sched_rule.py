@@ -129,6 +129,20 @@ COIN_SEED = os.environ.get("RLKV_SCHED_COIN_SEED", "136")
 # requests 0-49 load with P 0.9, 50-99 with 0.1, 100-149 with 0.9 ... The requests the coin RECOMPUTES then sit among many loads in
 # one block and few in the next: their TTFT difference between blocks is what the others' loads cost them, inside one arm.
 COIN_BLOCKS = os.environ.get("RLKV_SCHED_COIN_BLOCKS", "")
+# T215 (11-02): the OFFLINE-ESTIMATE rule, after Mooncake's Algorithm 1 (the closest named prior rule; the user, 11-02: "put this on
+# slide 30"). Mooncake loads when an estimated transfer time is below an estimated prefill time, both from estimates fitted BEFORE the
+# run (a bandwidth figure; "a polynomial regression model fitted with offline data" for the prefill); nothing is read at the hit. With
+# OFFLINE = 1 the SAME three cuts are priced from constants set before the run -- OFFLINE_P_US for the engine's prefill cost,
+# OFFLINE_RS_MBPS for the drive's read rate, OFFLINE_WS_MS for its queue wait (0: Mooncake's transfer estimate has no queue term),
+# OFFLINE_T0_MS for a read's fixed cost, OFFLINE_RC_MBPS for the CPU tier (0 = the host link) -- and the measured terms the worker
+# publishes are logged beside the decision (mp_us, mrS_mbps, mwaitS_ms, mt0S_ms) but never used. Everything else is the rule's:
+# the tier split, the cut sizes, the tie rule. 0 = every arm before T215 unchanged.
+OFFLINE = os.environ.get("RLKV_SCHED_OFFLINE", "0") == "1"
+OFFLINE_P_US = float(os.environ.get("RLKV_SCHED_OFFLINE_P_US", "0") or 0)
+OFFLINE_RS_MBPS = float(os.environ.get("RLKV_SCHED_OFFLINE_RS_MBPS", "0") or 0)
+OFFLINE_WS_MS = float(os.environ.get("RLKV_SCHED_OFFLINE_WS_MS", "0") or 0)
+OFFLINE_T0_MS = float(os.environ.get("RLKV_SCHED_OFFLINE_T0_MS", "60") or 0)
+OFFLINE_RC_MBPS = float(os.environ.get("RLKV_SCHED_OFFLINE_RC_MBPS", "0") or 0)
 KEEP_LOOKUPS = 512
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 
@@ -149,7 +163,8 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_read_slope_held": 0, "sched_read_slope_mbps": 0, "sched_read_slope_drops": 0,   # T205: reads published at the slope's rate; that rate; slopes dropped by a slow read
          "sched_dev_samples": 0, "sched_dev_busy_samples": 0, "sched_dev_transitions": 0, "sched_dev_util_pct": 0,   # T206: the device sampler
          "sched_probe_dev_held": 0, "sched_probe_dev_trig": 0,   # T206: probes withheld while the device was busy; probes sent because it went quiet
-         "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0}   # T92: per block
+         "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0,   # T92: per block
+         "sched_offline_on": int(ON and OFFLINE), "sched_offline_decisions": 0}   # T215: decisions priced from the offline constants
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
       "small": 0, "sample_last_us": None, "sample_max_us": None}
@@ -316,6 +331,15 @@ def beyond_gpu(h_c, h_s, num_computed, chunk):
     c = max(0, h_c - g)
     d = max(0, h_s - max(0, g - h_c))
     return c, d
+
+
+def offline_terms(p_us, r_c_bps, r_s_bps, wait_s_s, t0_s, consts=None):
+    """T215: the terms the offline-estimate rule prices with, and the suffix that logs the measured ones it set aside.
+    consts = (p_us, r_s_mbps, wait_ms, t0_ms, r_c_mbps), the constants fitted before the run; r_c 0 = the host link (cpu_rate's default).
+    Returns (p_us, r_c_bps, r_s_bps, wait_s_s, t0_s, note)."""
+    c = consts or (OFFLINE_P_US, OFFLINE_RS_MBPS, OFFLINE_WS_MS, OFFLINE_T0_MS, OFFLINE_RC_MBPS)
+    note = " off=1 mp_us=%d mrS_mbps=%d mwaitS_ms=%d mt0S_ms=%d" % (p_us or 0, (r_s_bps or 0) / 1e6, (wait_s_s or 0) * 1e3, (t0_s or 0) * 1e3)
+    return (float(c[0]), float(c[4]) * 1e6, float(c[1]) * 1e6, float(c[2]) / 1e3, float(c[3]) / 1e3, note)
 
 
 def _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps, wait_s_s, h2d_bps=None, t0_s=0.0):
@@ -661,6 +685,12 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
         t0_s = (rates.get("t0_s_s") or 0.0) if READ_AFFINE else 0.0     # T195: the read's fixed cost, published by the worker
         if READ_AFFINE:
             bg += " t0S_ms=%d" % (t0_s * 1e3)
+        if OFFLINE:                                                # T215: the constants decide; the measured terms are logged beside
+            p_us, r_c0, r_s0, wait_s, t0_s, off_note = offline_terms(p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s, t0_s)
+            rates = dict(rates, r_c_bps=r_c0, r_s_bps=r_s0)        # a copy: the side-channel record keeps the measured rates
+            bg += off_note
+            with _lock:
+                stats["sched_offline_decisions"] += 1
         cut, cls, tie, t_load, t_rec = decide(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0,
                                               p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s, t0_s=t0_s)
         decision = cls
@@ -1013,6 +1043,11 @@ def install_sched_rule() -> bool:
     if wrapped and CPU_BEYOND_GPU:
         _emit("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- the chunks vLLM's GPU prefix cache already holds come off the "
               "CPU count, then the disk count, before the cuts are priced: a CPU part the GPU covers is no CPU part (T194)")
+    if wrapped and OFFLINE:
+        _emit("RLKV: SCHED OFFLINE ESTIMATE ACTIVE p_us=%g rS_mbps=%g wS_ms=%g t0_ms=%g rC_mbps=%g -- the three cuts priced from "
+              "constants fitted before the run, after Mooncake's Algorithm 1 (an estimated transfer time against an estimated prefill "
+              "time); the measured terms are logged beside each decision (mp_us, mrS_mbps, mwaitS_ms, mt0S_ms), never used (T215)"
+              % (OFFLINE_P_US, OFFLINE_RS_MBPS, OFFLINE_WS_MS, OFFLINE_T0_MS, OFFLINE_RC_MBPS))
     if wrapped and COIN > 0:
         _emit("RLKV: SCHED COIN MODE ACTIVE p_load=%.2f seed=%s -- each hit is loaded whole or recomputed whole by a coin keyed "
               "on the request; the rule prices every hit and logs what it would have chosen, it does not choose" % (COIN, COIN_SEED))

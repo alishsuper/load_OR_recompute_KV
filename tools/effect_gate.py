@@ -407,6 +407,20 @@ def _judge(arm, text, n, lmcache=False):
                                                    f"median {med:,} ms"
                                                    + ("" if good else " -- the arrival time is not reaching the rule, or the clock is wrong: "
                                                       "T156's after-the-wait reading has nothing to subtract"))
+            if "SCHED OFFLINE ESTIMATE ACTIVE" in text:
+                # T215 (11-02): the offline-estimate rule prices EVERY decision from the constants in its banner, never from the live
+                # terms: the counter must equal the decisions, and every decision line must carry the banner's p_us and the off=1
+                # suffix with the measured terms it set aside. A line priced at the live EMA is the rule under the estimate's name.
+                od = _max_counter(text, "sched_offline_decisions") or 0
+                mb = re.search(r"SCHED OFFLINE ESTIMATE ACTIVE p_us=([0-9.]+)", text)
+                p0 = int(float(mb.group(1))) if mb else None
+                dec_p = [int(x) for x in re.findall(r"RLKV-DEC .* p_us=(\d+) ", text)]
+                offs = len(re.findall(r"RLKV-DEC .* off=1 mp_us=", text))
+                good = n < 300 or (sd > 0 and od == sd and p0 is not None and dec_p and all(x == p0 for x in dec_p) and offs == len(dec_p))
+                (ok if good else fail)(f"the offline estimate prices every decision from its constants: {od} of {sd} decisions, p_us {p0} on "
+                                       f"{sum(1 for x in dec_p if x == p0)} of {len(dec_p)} lines, {offs} with the measured terms logged beside"
+                                       + ("" if good else " -- a decision was priced from the live terms, or the measured terms are not logged: "
+                                          "the arm is not the offline-estimate rule"))
             note(f"decisions: {sr} recompute, {sc} cpu-prefix, {sa} load-all, {st} tie(s); rule arithmetic max {ru / 1000.0:.2f} ms, round trip max {rt / 1000.0:.2f} ms")
             if "SCHED PROBE ACTIVE" in text:
                 # T155b: the one-chunk probe keeps a declining rule measuring the drive; reported, not judged (a quiet drive needs none)

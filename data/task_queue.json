@@ -4923,6 +4923,26 @@
       "start": "Mon 11-02 10:55",
       "eta_end": "Mon 11-02 21:11",
       "order": 2
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T215",
+      "title": "THE OFFLINE-ESTIMATE RULE, after Mooncake's Algorithm 1 -- beside the rule alone on the three models of slide 14 at up to 8 and 32",
+      "why": "Prof. Du, 11-02: what separates our work from Mooncake; the user: \"put this on slide 30\", \"let's go for three models, let's run overnight\".",
+      "notes": "REGISTERED 11-02 (docs/notes/t215_offline_estimate_2026-11-02.md); serving-path change RLKV_SCHED_OFFLINE (off by default); the busy column first (e8, f8), then the overloaded (g8, h8); T215_HOLD between sessions.",
+      "passes_if": "(1) Llama-2: e - z > +300 ms in both sessions at a load; (2) Llama-3, Qwen2.5: |e - z| <= 300 ms in both",
+      "fails_if": "(1) e - z <= +300 in both (the queue wait is not what separates the rules); (2) |e - z| > 300 in both (the constants mis-price a cell)",
+      "runner": "scripts/gated_t215_launch.sh (after T213; gate; RLKV_T215_SESSIONS) -> scripts/t215_offline_estimate.sh <phase> e8|f8|g8|h8 <order> <8|32>; read: tools/t215_analysis.py",
+      "machine_hours": "21.0",
+      "work_hours": "2.0",
+      "status": "registered 11-02 23:50; busy column overnight, then 32",
+      "start": "Tue 11-03 00:30",
+      "eta_end": "Tue 11-03 22:00",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

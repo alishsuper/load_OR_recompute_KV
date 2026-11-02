@@ -47,6 +47,7 @@ else
     "scripts/gated_t129_launch.sh|logs/t129_launch.log|=== T129 FINISHED"
     "scripts/gated_t130_launch.sh|logs/t130_launch.log|=== T130 FINISHED"
     "scripts/gated_t131_launch.sh|logs/t131_launch.log|=== T131 FINISHED"
+    "scripts/gated_t215_launch.sh|logs/t215_launch.log|=== T215 FINISHED"   # 11-02 night: the offline-estimate rule, three models, both loads (the user: "let's run overnight")
   )
 fi
 
