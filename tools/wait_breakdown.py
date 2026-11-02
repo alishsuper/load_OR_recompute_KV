@@ -23,7 +23,7 @@ import t198_analysis as T98  # noqa: E402
 
 CELLS = [
     ("Llama-2-7B", dict(ship=["lm_e6la_s8b4", "lm_f6la_s8b4"], rule=["lm_g0lz_s8b4", "lm_h0lz_s8b4"], preload=["lm_g0lp_s8b4", "lm_h0lp_s8b4"],
-                        gated=["lm_d2lo_s8b4", "lm_e2lo_s8b4"], gated_rule=["lm_d2lz_s8b4", "lm_e2lz_s8b4"])),   # T193: the 7.84 shown on 11-02 (T202's last-8 gate: m6/n6, 7.69)
+                        gated=["lm_m6lg_s8b4", "lm_n6lg_s8b4"], gated_rule=["lm_m6lz_s8b4", "lm_n6lz_s8b4"])),   # T202's last-8 gate, 7.69 (the 11-02 deck showed T193's 7.84: d2/e2 lo; the user, 11-02: "fix it")
     ("Qwen2.5-7B", dict(ship=["lm_e6qa_s8b4", "lm_f6qa_s8b4"], rule=["lm_e0qz_s8b4", "lm_f0qz_s8b4"], preload=["lm_e0qp_s8b4", "lm_f0qp_s8b4"],
                         gated=["lm_e7qo_s8b4", "lm_f7qo_s8b4"], gated_rule=["lm_e7qz_s8b4", "lm_f7qz_s8b4"])),
     ("Llama-3-8B", dict(ship=["lm_c0ta_s8b4", "lm_d0ta_s8b4"], rule=["lm_c0tz_s8b4", "lm_d0tz_s8b4"], preload=["lm_c0tp_s8b4", "lm_d0tp_s8b4"],

@@ -23,6 +23,15 @@ from fig_0903 import fit, label, footer, para, card, arrow_v, arrow_h  # noqa: E
 from fig_1019 import two_row_header, wrap  # noqa: E402
 
 RED, BLUE = "#c0392b", "#2a78d6"
+NEW_FILL = "#fff0a0"                                       # the deck's "changed" band (fig_1019.NEW_FILL)
+
+
+def hl(s, x, y, w, h):
+    """A yellow band behind a corrected cell; drawn before the text it marks."""
+    s.rect(x, y, w, h, NEW_FILL)
+
+
+CORRECTED_20 = {("Llama-2-7B", "gated"): "7.69"}            # 11-02 (the user: "fix it and highlight it"): T202's last-8 gate instead of T193's 7.84
 DECK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11092026")
 
 
@@ -125,6 +134,35 @@ def fig_14_1(out):
     write(s, out)
 
 
+
+# ---------------------------------------------------------------------------------------------- slide 17, as presented, corrected
+PRESENTED_17 = (("up to 8", "2.82", "4.57", "4.68", "4.07", "4.29"), ("up to 16", "9.62", "12.09", "11.49", "9.75", "9.92"), ("up to 32", "23.26", "25.08", "23.26", "21.91", "22.01"))
+CORRECTED_17 = {("up to 32", 0): "26.26", ("up to 32", 1): "25.08"}   # the 11-02 row had slipped one column: 25.08 is the rule alone, 23.26 the wait
+
+
+def fig_17(out):
+    s = Svg("Slide 17 as presented on 11-02 -- the preload on Llama-3-8B at bursts of up to 8, 16 and 32 -- with the up-to-32 row corrected and the "
+            "corrected cells highlighted, and the rule-alone runs' mean queue wait beside each load")
+    head(s, "The preload on Llama-3-8B", "Mean TTFT per request, s, at bursts of up to 8, 16 and 32 requests; two runs each; the wait: the rule-alone runs' mean queue wait.")
+    cols = ((40, 210, "LOAD", "requests offered at once"), (214, 456, "LMCACHE OFFICIAL", "loads every hit at admission; s"), (460, 702, "DECISION 1", "load or recompute, at admission; s"),
+            (706, 968, "DECISION 1 + PRELOAD", "every hit read into CPU memory while it waits; s"), (972, 1240, "DECISION 1 + DECISION 2", "the preload only where the read fits the wait; s"))
+    y_end = 164 + (len(PRESENTED_17) - 1) * 56 + 30
+    two_row_header(s, cols, y_end)
+    for i, (load, wait, *vals) in enumerate(PRESENTED_17):
+        y = 164 + i * 56
+        fit(s, 40, y, load, 15, right=210, fill=INK, weight="bold"); fit(s, 40, y + 20, f"queue wait {wait} s", 10, right=210, fill=MUTED)
+        for j, ((x, _, _, _), v) in enumerate(zip(cols[1:], vals)):
+            if (load, j) in CORRECTED_17:
+                v = CORRECTED_17[(load, j)]; hl(s, x - 4, y - 18, 236, 30)
+            fit(s, x, y, v, 17, right=x + 200, fill=INK, weight="bold")
+        s.line(40, y + 30, 1240, y + 30, GRID, 0.8)
+    hl(s, 36, y_end + 12, 1208, 36)
+    fit(s, 40, y_end + 26, "Corrected: on 11-02 the up-to-32 row read 25.08 / 23.26 in its first two cells -- decision 1's own TTFT and the mean queue wait had slipped one column to the left.", 11, right=1240, fill=INK)
+    fit(s, 40, y_end + 41, "LMCache official at up to 32 is 26.26 s (its own two runs, T210); decision 1 alone 25.08 s; the preload and the gated choice were right.", 11, right=1240, fill=INK)
+    fit(s, 40, y_end + 66, "Each cell the mean of two runs; the preload cells at 8, 16 and 32 and the gated cells come from sessions of their own (slide 21 of the 11-02 deck names them).", 12, right=1240, fill=MUTED)
+    footer(s, 694, "On Llama-3 the preload's gain grows with the wait, 0.61 to 3.16 s a request; decision 2 keeps most of it at every load.", 15)
+    write(s, out)
+
 # ---------------------------------------------------------------------------------------------- slide 20, as presented, plus the wait
 PRESENTED_20 = (("Llama-2-7B", "10.93", "7.64", "8.44", "7.84"), ("Qwen2.5-7B", "3.72", "3.73", "3.69", "3.70"), ("Llama-3-8B", "4.57", "4.68", "4.07", "4.29"))
 ARMS_20 = ("ship", "rule", "preload", "gated")
@@ -143,6 +181,8 @@ def fig_20(out):
         y = 164 + i * 56
         fit(s, 40, y, model, 15, right=210, fill=INK, weight="bold")
         for (x, _, _, _), v, k in zip(cols[1:], vals, ARMS_20):
+            if (model, k) in CORRECTED_20:
+                v = CORRECTED_20[(model, k)]; hl(s, x - 4, y - 18, 236, 48)
             fit(s, x, y, v, 17, right=x + 200, fill=INK, weight="bold")
             w = d[model][k]["wait_s"]
             fit(s, x, y + 20, f"queue wait {w:.2f} s  |  after admission {float(v) - w:.2f} s", 10, right=x + 240, fill=MUTED)
@@ -150,6 +190,9 @@ def fig_20(out):
     fit(s, 40, y_end + 26, "decision 1 -- how many cached tokens to load at admission: none, the CPU part, or all, priced from the measured state (previous slides).", 12, right=1240, fill=INK)
     fit(s, 40, y_end + 46, "decision 2 -- at arrival, start reading the hit's SSD chunks into CPU memory while the request waits, only if the read fits the expected wait and recent reads have been finishing.", 12, right=1240, fill=INK)
     fit(s, 40, y_end + 66, "The queue wait is most of the time to first token at this load: 5-7 s of 8-11 on Llama-2, 2.5-2.8 of 4.1-4.7 on Llama-3, 2.3 of 3.7 on Qwen2.5. Where the time goes: next slide.", 12, right=1240, fill=MUTED)
+    hl(s, 36, y_end + 76, 1208, 36)
+    fit(s, 40, y_end + 90, "Corrected: the Llama-2 cell under decision 1 + decision 2 read 7.84 on 11-02 (the gate over the last 20 reads, T193); 7.69 is the same choice with the gate over the", 11, right=1240, fill=INK)
+    fit(s, 40, y_end + 105, "last 8 reads, the version run since 10-28 (T202) -- its preloads each pay 0.7 s (next slide). Both are two-run means beside their own rule-alone runs.", 11, right=1240, fill=INK)
     footer(s, 694, "The preload pays on Llama-3 and costs on Llama-2; decision 2 keeps most of the gain and avoids most of the loss, at this load.", 15)
     write(s, out)
 
@@ -224,18 +267,18 @@ def fig_20_1(out):
 
 
 # ---------------------------------------------------------------------------------------------- slide 00: Prof. Du's feedback, 11-02
-ASKED = (("1", "Explain the why, per decision", "For each run: which hits were loaded, which recomputed, and why; \"why is more important than the data itself\" (16:03-20:30, 25:50; rec. 2 00:29)."),
-         ("2", "Why does recompute win on Llama-2 at all?", "\"If recompute is always better, there's no point of doing cache\" -- the mechanism, with numbers (13:00-14:00)."),
-         ("3", "Characterize the load", "What busy / overloaded mean; the arrival rate; whether 32 saturates or 8 is light; the range in between -- \"maybe B equal to 16\" (23:03-25:30; rec. 2)."),
-         ("4", "Profile the workload", "Prompt-length and hit-length distributions; real trace or synthetic; \"1,000 requests seems to be too small\" (14:39-15:42)."),
-         ("5", "Show the GPU's computing load in the decision", "\"Consider what is the computing load at this moment\" (12:01) -- we do (p from the batch); make it visible beside the results."),
-         ("6", "Prefill-only or mixed prefill / decode?", "Prefill is compute-bound; vLLM has disaggregated prefill / decode; \"try out both and see\" (08:33-10:40)."),
-         ("7", "The three tiers as one managed capacity", "Reserve GPU memory for the preload too, from storage or from CPU memory; \"a management issue of the three layers\" (00:25-02:00)."))
+ASKED = (("1", "Explain the why, per decision", "For each run: which hits were loaded, which recomputed, and why; “why is more important than the data itself” (16:03-20:30, 25:50; rec. 2 00:29)."),
+         ("2", "Why does recompute win on Llama-2 at all?", "“If recompute is always better, there's no point of doing cache” -- the mechanism, with numbers (13:00-14:00)."),
+         ("3", "Characterize the load", "What busy / overloaded mean; the arrival rate; whether 32 saturates or 8 is light; the range in between -- “maybe B equal to 16” (23:03-25:30; rec. 2)."),
+         ("4", "Profile the workload", "Prompt-length and hit-length distributions; real trace or synthetic; “1,000 requests seems to be too small” (14:39-15:42)."),
+         ("5", "Show the GPU's computing load in the decision", "“Consider what is the computing load at this moment” (12:01) -- we do (p from the batch); make it visible beside the results."),
+         ("6", "Prefill-only or mixed prefill / decode?", "Prefill is compute-bound; vLLM has disaggregated prefill / decode; “try out both and see” (08:33-10:40)."),
+         ("7", "The three tiers as one managed capacity", "Reserve GPU memory for the preload too, from storage or from CPU memory; “a management issue of the three layers” (00:25-02:00)."))
 CLARIFY = (("The unit of every number", "Per-request mean time to first token over 1,000 requests -- not the time to run the set (12:13-12:56)."),
            ("Batch and load, next to the numbers", "B = 4; busy = bursts of up to 8; overloaded = up to 32; and how the requests arrive (10:40-11:40)."),
            ("Decision numbering", "In the talk: decision 1 = load or recompute, decision 2 = the preload (05:23, 27:39); this folder follows the talk."))
-QUOTES = (("\"Keep on going.\" (00:20)", ""), ("\"You should come up with a decision better than both of them.\" (19:59)", ""),
-          ("\"Why is more important than the data itself.\" (rec. 2, 00:29)", ""), ("\"I hope you align with my direction ... OK, good.\" (30:20-30:31)", ""))
+QUOTES = (("“Keep on going.” (00:20)", ""), ("“You should come up with a decision better than both of them.” (19:59)", ""),
+          ("“Why is more important than the data itself.” (rec. 2, 00:29)", ""), ("“I hope you align with my direction ... OK, good.” (30:20-30:31)", ""))
 ANSWERS = ("This folder answers 1, 2 and 5 (slides 14.1 and 20.1) and clarifies the unit, the load and the numbering. "
            "Planned next: the load sweep in between (3) and the workload profile (4). To discuss before building: 6 and 7.")
 
@@ -277,7 +320,8 @@ def fig_00(out):
     footer(s, 694, "The ask is the why behind every number, a decision that beats both fixed policies, and the load range where that shows.", 15)
     write(s, out)
 
-FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1))
+FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
+           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1))
 
 
 def main(argv):

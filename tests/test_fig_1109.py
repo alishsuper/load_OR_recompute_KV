@@ -27,7 +27,7 @@ class ThePresentedTables(unittest.TestCase):
         self.assertEqual(F.PRESENTED_14[1][2:], ("42.25", "42.60", "64.02")); self.assertEqual(F.PRESENTED_14[4][2:], ("7.29", "4.67", "4.62"))
         self.assertEqual(F.PRESENTED_20, (("Llama-2-7B", "10.93", "7.64", "8.44", "7.84"), ("Qwen2.5-7B", "3.72", "3.73", "3.69", "3.70"), ("Llama-3-8B", "4.57", "4.68", "4.07", "4.29")))
         self.assertEqual(DB.KB_PER_TOKEN_RANK, {"Llama-2-7B": 256, "Llama-3-8B": 64, "Qwen2.5-7B": 57})
-        self.assertEqual(WB.CELLS[0][1]["gated"], ["lm_d2lo_s8b4", "lm_e2lo_s8b4"])                      # the 7.84 shown on 11-02 is T193's
+        self.assertEqual(WB.CELLS[0][1]["gated"], ["lm_m6lg_s8b4", "lm_n6lg_s8b4"])                      # T202's last-8 gate (7.69); the 7.84 shown on 11-02 was T193's (the user: "fix it")
 
 
 @unittest.skipUnless(HAVE_ARMS, "the banked arms are not on this tree")
@@ -69,9 +69,16 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
                 self.assertIn(f">{v}<", svg14, v)
         svg20 = open(os.path.join(self.tmp, "svg", "20_decision_1_and_2_vs_lmcache.svg")).read()
         for row in F.PRESENTED_20:
-            for v in row[1:]:
+            for k, v in zip(F.ARMS_20, row[1:]):
+                v = F.CORRECTED_20.get((row[0], k), v)
                 self.assertIn(f">{v}<", svg20, v)
             self.assertIn("queue wait", svg20)
+        self.assertIn("read 7.84 on 11-02", svg20); self.assertIn(F.NEW_FILL, svg20)                  # the corrected cell, highlighted, the old value named
+        svg17 = open(os.path.join(self.tmp, "svg", "17_the_preload_on_llama3.svg")).read()
+        self.assertEqual(F.PRESENTED_17[2], ("up to 32", "23.26", "25.08", "23.26", "21.91", "22.01")); self.assertEqual(F.CORRECTED_17, {("up to 32", 0): "26.26", ("up to 32", 1): "25.08"})
+        for v in ("26.26", "25.08", "21.91", "22.01", "12.09", "11.49", "9.75", "9.92", "4.57", "4.68", "4.07", "4.29"):
+            self.assertIn(f">{v}<", svg17, v)
+        self.assertIn("read 25.08 / 23.26", svg17); self.assertIn(F.NEW_FILL, svg17)
         self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "svg"))), sorted(n + ".svg" for n, _ in F.FIGURES))
 
 
