@@ -42,7 +42,7 @@ LMV=$(.venv_lmcache/bin/pip show lmcache 2>/dev/null | awk '/^Version:/{print $2
 say "lmcache version asserted: $LMV (vllm $(.venv_lmcache/bin/pip show vllm 2>/dev/null | awk '/^Version:/{print $2}') in .venv_lmcache); page cache NOT dropped between arms -- device_reads records block-layer bytes per arm"
 if [ -n "$PROFILE" ]; then sudo -n powerprofilesctl set "$PROFILE" 2>>$LOG && say "profile set: $(powerprofilesctl get)"; fi
 PORT=8070
-LM_CPU_GB=4; LM_REQS=1000;   # T214: the tight tier, 4 GB per rank (every arm before T214: 16) LM_MEM_MAX=120G; LM_PORT=8056; SERVE_CMD=serve
+LM_CPU_GB=4; LM_REQS=1000; LM_MEM_MAX=120G; LM_PORT=8056; SERVE_CMD=serve   # T214: the tight tier, 4 GB per rank (every arm before T214: 16)
 PREFILL_US_L=300           # Llama-2: T46/T49c11/T54/T76's measured constant, kept so the Llama half REPLICATES them
 PREFILL_US_Q=240           # Qwen2.5: MEASURED (wait_g7q 228-257, flip_w7q 198-247), T53's constant
 K_TOKENS=8192              # NEVER LOAD: the context (--max-model-len 8192); no hit reaches it (T110's never-load bound)
