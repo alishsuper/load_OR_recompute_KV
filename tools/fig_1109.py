@@ -222,7 +222,62 @@ def fig_20_1(out):
     write(s, out)
 
 
-FIGURES = (("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1))
+
+# ---------------------------------------------------------------------------------------------- slide 00: Prof. Du's feedback, 11-02
+ASKED = (("1", "Explain the why, per decision", "For each run: which hits were loaded, which recomputed, and why; \"why is more important than the data itself\" (16:03-20:30, 25:50; rec. 2 00:29)."),
+         ("2", "Why does recompute win on Llama-2 at all?", "\"If recompute is always better, there's no point of doing cache\" -- the mechanism, with numbers (13:00-14:00)."),
+         ("3", "Characterize the load", "What busy / overloaded mean; the arrival rate; whether 32 saturates or 8 is light; the range in between -- \"maybe B equal to 16\" (23:03-25:30; rec. 2)."),
+         ("4", "Profile the workload", "Prompt-length and hit-length distributions; real trace or synthetic; \"1,000 requests seems to be too small\" (14:39-15:42)."),
+         ("5", "Show the GPU's computing load in the decision", "\"Consider what is the computing load at this moment\" (12:01) -- we do (p from the batch); make it visible beside the results."),
+         ("6", "Prefill-only or mixed prefill / decode?", "Prefill is compute-bound; vLLM has disaggregated prefill / decode; \"try out both and see\" (08:33-10:40)."),
+         ("7", "The three tiers as one managed capacity", "Reserve GPU memory for the preload too, from storage or from CPU memory; \"a management issue of the three layers\" (00:25-02:00)."))
+CLARIFY = (("The unit of every number", "Per-request mean time to first token over 1,000 requests -- not the time to run the set (12:13-12:56)."),
+           ("Batch and load, next to the numbers", "B = 4; busy = bursts of up to 8; overloaded = up to 32; and how the requests arrive (10:40-11:40)."),
+           ("Decision numbering", "In the talk: decision 1 = load or recompute, decision 2 = the preload (05:23, 27:39); this folder follows the talk."))
+QUOTES = (("\"Keep on going.\" (00:20)", ""), ("\"You should come up with a decision better than both of them.\" (19:59)", ""),
+          ("\"Why is more important than the data itself.\" (rec. 2, 00:29)", ""), ("\"I hope you align with my direction ... OK, good.\" (30:20-30:31)", ""))
+ANSWERS = ("This folder answers 1, 2 and 5 (slides 14.1 and 20.1) and clarifies the unit, the load and the numbering. "
+           "Planned next: the load sweep in between (3) and the workload profile (4). To discuss before building: 6 and 7.")
+
+
+def fig_00(out):
+    s = Svg("Slide 0: Prof. Du's feedback on 11-02, from the user's recordings (31 min and 4 min, transcribed): what he asked to see, what to clarify "
+            "on the slides, where he agreed; and what this folder answers")
+    head(s, "Prof. Du's feedback, 11-02", "From the two recordings of the meeting (31 and 4 minutes, transcribed); timestamps in the long one unless marked rec. 2.")
+    # left: what he asked for
+    x0, y0, wdt = 40, 112, 620
+    card(s, x0, y0, wdt, 470, BLUE, tint=0.05)
+    fit(s, x0 + 18, y0 + 24, "What he asked to see", 14, right=x0 + wdt - 10, fill=INK, weight="bold")
+    y = y0 + 48
+    for n, title, detail in ASKED:
+        fit(s, x0 + 18, y, f"{n}.  {title}", 11, right=x0 + wdt - 10, fill=INK, weight="bold")
+        lines = wrap(detail, 10, wdt - 60)
+        para(s, x0 + 36, y + 14, lines, size=10, lh=13, right=x0 + wdt - 10, fill=INK)
+        y += 16 + 13 * len(lines) + 8
+    # right top: clarify
+    x1, w1 = 680, 560
+    card(s, x1, y0, w1, 212, AMBER, tint=0.05)
+    fit(s, x1 + 18, y0 + 24, "What to make clear on the slides", 14, right=x1 + w1 - 10, fill=INK, weight="bold")
+    y = y0 + 48
+    for title, detail in CLARIFY:
+        fit(s, x1 + 18, y, title, 11, right=x1 + w1 - 10, fill=INK, weight="bold")
+        lines = wrap(detail, 10, w1 - 50)
+        para(s, x1 + 36, y + 14, lines, size=10, lh=13, right=x1 + w1 - 10, fill=INK)
+        y += 16 + 13 * len(lines) + 6
+    # right bottom: direction, in his words
+    y2 = y0 + 230
+    card(s, x1, y2, w1, 240, GREEN, tint=0.05)
+    fit(s, x1 + 18, y2 + 24, "Direction, in his words", 14, right=x1 + w1 - 10, fill=INK, weight="bold")
+    y = y2 + 50
+    for q, _ in QUOTES:
+        lines = wrap(q, 11, w1 - 50)
+        para(s, x1 + 18, y, lines, size=11, lh=15, right=x1 + w1 - 10, fill=INK)
+        y += 15 * len(lines) + 12
+    para(s, 40, 612, wrap(ANSWERS, 11, 1200), size=11, lh=15, right=1240, fill=MUTED)
+    footer(s, 694, "The ask is the why behind every number, a decision that beats both fixed policies, and the load range where that shows.", 15)
+    write(s, out)
+
+FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1))
 
 
 def main(argv):
