@@ -39,7 +39,7 @@ LOADS = (("s8b4", "up to 8 offered", ("lm_e8", "lm_f8")), ("s32b4", "up to 32 of
 NAME = {"z": "the rule alone", "e": "the offline-estimate rule"}
 BAND = T7.BAND
 BANNERS = {"z": ("SCHED RULE ACTIVE",), "e": ("SCHED RULE ACTIVE", "SCHED OFFLINE ESTIMATE ACTIVE")}
-_DEC = re.compile(r"^RLKV-DEC .* waitS_ms=(-?\d+) .* class=(\w+) .* t_load_ms=(\d+) t_rec_ms=(\d+) ", re.M)
+_DEC = re.compile(r"RLKV-DEC .* waitS_ms=(-?\d+) .* class=(\w+) .* t_load_ms=(\d+) t_rec_ms=(\d+) ")   # the serve log prefixes each line "(EngineCore pid=N) "
 _OFF = re.compile(r" off=1 mp_us=\d+ mrS_mbps=\d+ mwaitS_ms=(\d+) mt0S_ms=\d+")
 
 
@@ -47,7 +47,7 @@ def decisions(text):
     """Per arm: decisions by class; the mean priced load time of the loads; the mean measured queue wait beside them (off=1 lines)."""
     cls, loads, mwait = {}, [], []
     for line in text.splitlines():
-        m = _DEC.match(line)
+        m = _DEC.search(line)
         if m is None:
             continue
         c = m.group(2); cls[c] = cls.get(c, 0) + 1
