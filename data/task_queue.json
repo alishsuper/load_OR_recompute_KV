@@ -4919,7 +4919,7 @@
       "runner": "scripts/gated_t213_launch.sh (after T214; gate; RLKV_T213_SESSIONS) -> scripts/t213_llama2_cells.sh llama z7|d8; read: tools/t213_analysis.py lm_z7 lm_d8",
       "machine_hours": "5.0",
       "work_hours": "1.0",
-      "status": "z7 done; d8 running since 17:54, cells ~20:30",
+      "status": "d8: 1 of 3 arms banked (p32 49.5 s); cells ~20:30",
       "start": "Mon 11-02 10:55",
       "eta_end": "Mon 11-02 20:30",
       "order": 2
