@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""The 11-09 meeting folder (the user, 11-02 after the 11-02 meeting): the two tables shown on 11-02 -- slide 13 of the presented deck
+(TTFT: comparison with LMCache) and slide 16 (decision 1 + decision 2 with LMCache) -- each followed by a companion slide with what
+Prof. Du asked for: the flow of the decision, its inputs, and the per-decision breakdown behind every cell (how many hits were loaded or
+recomputed and why; the queue wait the slides did not show; where the time goes; where the bottleneck is).
+
+    .venv/bin/python3 tools/fig_1109.py slides/11092026 && bash tools/render_deck.sh slides/11092026
+
+Numbers: slides/11092026/data/breakdown14.json and breakdown20.json, written by tools/decision_breakdown.py and tools/wait_breakdown.py
+from the banked arms (the arm names are in those tools); the tables shown on 11-02 are transcribed from
+slides/11022026/KV_report_Alisher_11022026.pptx. Decision numbering as presented on 11-02: decision 1 = load or recompute (at admission),
+decision 2 = the conditional preload (at arrival).
+"""
+import json
+import os
+import statistics as st
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fig_1on1 import INK, MUTED, GRID, GREEN, Svg, _blend  # noqa: E402
+from fig_0831 import rrect, head, rule, write, AMBER, SLATE, PURPLE  # noqa: E402
+from fig_0903 import fit, label, footer, para, card, arrow_v, arrow_h  # noqa: E402
+from fig_1019 import two_row_header, wrap  # noqa: E402
+
+RED, BLUE = "#c0392b", "#2a78d6"
+DECK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11092026")
+
+
+def data(name):
+    return json.load(open(os.path.join(DECK, "data", name)))
+
+
+# ---------------------------------------------------------------------------------------------- slide 14, as presented on 11-02
+PRESENTED_14 = (("Llama-2-7B", "busy, 8 requests", "7.74", "7.76", "10.93"),
+                ("Llama-2-7B", "overloaded, 32 requests", "42.25", "42.60", "64.02"),
+                ("Qwen2.5-7B", "busy", "6.73", "3.72", "3.71"),
+                ("Qwen2.5-7B", "overloaded", "38.09", "21.14", "21.10"),
+                ("Llama-3-8B", "busy", "7.29", "4.67", "4.62"),
+                ("Llama-3-8B", "overloaded", "40.13", "25.41", "25.46"))
+KEYS_14 = ("Llama-2-7B | busy (up to 8)", "Llama-2-7B | overloaded (up to 32)", "Qwen2.5-7B | busy (up to 8)", "Qwen2.5-7B | overloaded (up to 32)",
+           "Llama-3-8B | busy (up to 8)", "Llama-3-8B | overloaded (up to 32)")
+
+
+def fig_14(out):
+    s = Svg("Slide 14 as presented on 11-02: mean time to first token, LMCache always recompute, decision 1 (load or recompute), LMCache "
+            "always load; three models at the busy and the overloaded load")
+    head(s, "TTFT: comparison with LMCache", "Mean time to first token per request, seconds; 1,000 requests per run, each cell the mean of two runs.")
+    cols = ((40, 190, "MODEL", ""), (194, 400, "WORKLOAD", "requests offered at once"), (404, 660, "ALWAYS RECOMPUTE", "LMCache official code, loading off; s"),
+            (664, 920, "DECISION 1", "load or recompute, our rule at admission; s"), (924, 1240, "ALWAYS LOAD", "LMCache official code, as shipped; s"))
+    y_end = 164 + (len(PRESENTED_14) - 1) * 44 + 16
+    two_row_header(s, cols, y_end)
+    for i, (model, load, never, rule_, ship) in enumerate(PRESENTED_14):
+        y = 164 + i * 44
+        fit(s, 40, y, model, 15, right=190, fill=INK, weight="bold"); fit(s, 194, y, load, 13, right=400, fill=MUTED)
+        for x, v, r, c in ((404, never, 660, INK), (664, rule_, 920, INK), (924, ship, 1240, INK)):
+            fit(s, x, y, v, 17, right=r, fill=c, weight="bold")
+        s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
+    fit(s, 40, y_end + 26, "Cached hits of 6,656 tokens (Llama) and 3,328 (Qwen); the GPU batch B = 4; busy = bursts of up to 8 requests, overloaded = up to 32; 1,000 requests per run.", 12, right=1240, fill=INK)
+    fit(s, 40, y_end + 46, "Our rule at admission prices, from the state measured at that moment, three ways to serve a hit (recompute all, load the CPU part, load all) and takes the cheapest.", 12, right=1240, fill=MUTED)
+    fit(s, 40, y_end + 66, "What each cell hides -- how many hits the rule loaded or recomputed, and why -- is on the next slide.", 12, right=1240, fill=MUTED)
+    footer(s, 694, "On Llama-2 recomputing is faster, on Qwen2.5 and Llama-3 loading is; the rule ties the better policy on each without being told which.", 15)
+    write(s, out)
+
+
+# ---------------------------------------------------------------------------------------------- slide 14_1: what the rule did, and why
+FLOW_1 = (("A request arrives and waits in the queue", "seconds under load; the running set is full"),
+          ("At admission: LMCache's lookup -- the hit's chunks per tier", "on the GPU (its prefix cache) | in CPU memory | on the SSD; 256 tokens a chunk"),
+          ("Measured at that moment, by the workers and the scheduler", "p: us per token from the batch's last prefills; R_S: MB/s from the last SSD reads; W_S: how long the last loads waited on the drive; t0: a read's fixed cost; R_C: the CPU copy, at most the host link"),
+          ("Three prices", "recompute all = p x tokens | the CPU part = bytes_C / R_C + p x the rest | load all = W_S + t0 + bytes_S / R_S + bytes_C / R_C"),
+          ("The cheapest wins; a tie loads less; a probe keeps R_S measured", "LMCache loads the chosen chunks, vLLM prefills the rest; milliseconds per decision"))
+
+
+def fig_14_1(out):
+    d = data("breakdown14.json")
+    s = Svg("Slide 14.1: the flow of decision 1 with its measured inputs, and the per-decision breakdown behind every cell of slide 14 -- hits, "
+            "how many loaded or recomputed, the two prices at the hit, and the rule against the per-request oracle")
+    head(s, "What the rule did, and why: every hit priced at admission",
+         "Left: the flow and its measured inputs. Right: per cell of the previous slide, what the rule chose, the prices it saw, the per-request oracle.")
+    # ---- the flow
+    x0, w, y = 40, 460, 112
+    for k, (title, detail) in enumerate(FLOW_1):
+        lines = wrap(detail, 10, w - 36)
+        h = 34 + 13 * len(lines)
+        col = (SLATE, BLUE, AMBER, PURPLE, GREEN)[k]
+        rrect(s, x0, y, w, h, _blend(col, 0.08), stroke=col, sw=1.4, rx=6)
+        fit(s, x0 + 14, y + 18, f"{k + 1}  {title}", 11, right=x0 + w - 8, fill=INK, weight="bold")
+        para(s, x0 + 14, y + 33, lines, size=10, lh=13, right=x0 + w - 8, fill=INK)
+        if k < len(FLOW_1) - 1:
+            arrow_v(s, x0 + 40, y + h + 2, y + h + 14, MUTED, width=1.4, size=5)
+        y += h + 18
+    # ---- the table
+    X = 530
+    cols = ((X, X + 110, "CELL", ""), (X + 114, X + 158, "HITS", "of 1,000"), (X + 162, X + 230, "LOADED", "whole+CPU"), (X + 234, X + 302, "RECOMP", "hits"),
+            (X + 306, X + 346, "p", "us/token"), (X + 350, X + 400, "R_S", "MB/s"), (X + 404, X + 458, "W_S", "ms, p50"),
+            (X + 462, X + 562, "PRICED", "load vs recomp, ms"), (X + 566, 1240, "RULE / ORACLE", "mean TTFT, ms"))
+    y_end = 164 + (len(KEYS_14) - 1) * 36 + 16
+    for xx, right, name, unit in cols:
+        label(s, xx, 116, name, MUTED, size=9, right=right)
+        if unit:
+            fit(s, xx, 129, unit, 9, right=right, fill=MUTED)
+    s.line(X, 136, 1240, 136, GRID, 1)
+    for i, key in enumerate(KEYS_14):
+        rows = d[key]; y = 164 + i * 36
+        model, load = key.split(" | ")
+        fit(s, X, y, model, 11, right=X + 110, fill=INK, weight="bold"); fit(s, X, y + 12, load, 9, right=X + 110, fill=MUTED)
+        mean = lambda f: st.mean(f(r) for r in rows)  # noqa: E731
+        loaded = mean(lambda r: r["classes"].get("all", 0) + r["classes"].get("cpu", 0) + r["classes"].get("probe", 0))
+        cells = ((X + 114, f"{mean(lambda r: r['n_hit']):.0f}", X + 158), (X + 162, f"{loaded:.0f}", X + 230), (X + 234, f"{mean(lambda r: r['classes'].get('recompute', 0)):.0f}", X + 302),
+                 (X + 306, f"{mean(lambda r: r['p_us']):.0f}", X + 346), (X + 350, f"{mean(lambda r: r['rS_mbps'] or 0):,.0f}", X + 400), (X + 404, f"{mean(lambda r: r['wS_ms_p50']):,.0f}", X + 458),
+                 (X + 462, f"{mean(lambda r: r['t_load_ms']):,.0f} vs {mean(lambda r: r['t_rec_ms']):,.0f}", X + 562),
+                 (X + 566, f"{mean(lambda r: r['mean']['rule']):,.0f} vs {mean(lambda r: r['oracle']):,.0f}", 1240))
+        for xx, v, r in cells:
+            fit(s, xx, y, v, 11, right=r, fill=INK)
+        better = mean(lambda r: r["load_better_share"])
+        fit(s, X + 566, y + 12, f"load better for {better:.2f} of hits", 9, right=1240, fill=MUTED)
+        s.line(X, y + 16, 1240, y + 16, GRID, 0.8)
+    yb = y_end + 20
+    notes = ("Two-run means; loaded = loaded whole + the CPU part only. The oracle: for each request the better of LMCache's two fixed runs, paired by request id -- the bound no per-hit choice can beat.",
+             "Why Llama-2 recomputes: the run writes 2.2 TB of KV to the drive, so a load waits 1.3-1.8 s in the drive's queue (W_S) and reads 0.85 GB per rank; 3,328 tokens prefill in 0.9-1.1 s. Qwen2.5 and Llama-3: W_S at most 0.35 s, reads of 0.05-0.25 s.",
+             "What it says to 'better than both': the rule sits within 30-200 ms of the oracle in every cell -- at most 2-3 % is left to any per-hit choice at these loads. The gains must come from elsewhere: the wait before admission (slide 20).")
+    for k, t in enumerate(notes):
+        lines = wrap(t, 10, 690)
+        para(s, X, yb + k * 44, lines, size=10, lh=12, right=1240, fill=INK if k else MUTED)
+    footer(s, 694, "Llama-2 recomputes because the drive's queue wait alone exceeds the prefill; the others load; the rule is within 3 % of the per-request oracle.", 15)
+    write(s, out)
+
+
+# ---------------------------------------------------------------------------------------------- slide 20, as presented, plus the wait
+PRESENTED_20 = (("Llama-2-7B", "10.93", "7.64", "8.44", "7.84"), ("Qwen2.5-7B", "3.72", "3.73", "3.69", "3.70"), ("Llama-3-8B", "4.57", "4.68", "4.07", "4.29"))
+ARMS_20 = ("ship", "rule", "preload", "gated")
+
+
+def fig_20(out):
+    d = data("breakdown20.json")
+    s = Svg("Slide 20 as presented on 11-02, with the queue wait added under every cell: LMCache as shipped, decision 1 alone, decision 1 + the "
+            "preload of every hit, decision 1 + decision 2 (the conditional preload); three models at the busy load")
+    head(s, "Comparing <decision 1 + decision 2> with LMCache", "Mean TTFT per request, s, at the busy load (bursts of up to 8), B = 4, 1,000 requests, two runs; under each cell the mean queue wait.")
+    cols = ((40, 210, "MODEL", ""), (214, 456, "LMCACHE OFFICIAL", "loads every hit at admission; s"), (460, 702, "DECISION 1", "load or recompute, at admission; s"),
+            (706, 968, "DECISION 1 + PRELOAD", "every hit read into CPU memory while it waits; s"), (972, 1240, "DECISION 1 + DECISION 2", "the preload only where the read fits the wait; s"))
+    y_end = 164 + (len(PRESENTED_20) - 1) * 56 + 30
+    two_row_header(s, cols, y_end)
+    for i, (model, *vals) in enumerate(PRESENTED_20):
+        y = 164 + i * 56
+        fit(s, 40, y, model, 15, right=210, fill=INK, weight="bold")
+        for (x, _, _, _), v, k in zip(cols[1:], vals, ARMS_20):
+            fit(s, x, y, v, 17, right=x + 200, fill=INK, weight="bold")
+            w = d[model][k]["wait_s"]
+            fit(s, x, y + 20, f"queue wait {w:.2f} s  |  after admission {float(v) - w:.2f} s", 10, right=x + 240, fill=MUTED)
+        s.line(40, y + 30, 1240, y + 30, GRID, 0.8)
+    fit(s, 40, y_end + 26, "decision 1 -- how many cached tokens to load at admission: none, the CPU part, or all, priced from the measured state (previous slides).", 12, right=1240, fill=INK)
+    fit(s, 40, y_end + 46, "decision 2 -- at arrival, start reading the hit's SSD chunks into CPU memory while the request waits, only if the read fits the expected wait and recent reads have been finishing.", 12, right=1240, fill=INK)
+    fit(s, 40, y_end + 66, "The queue wait is most of the time to first token at this load: 5-7 s of 8-11 on Llama-2, 2.5-2.8 of 4.1-4.7 on Llama-3, 2.3 of 3.7 on Qwen2.5. Where the time goes: next slide.", 12, right=1240, fill=MUTED)
+    footer(s, 694, "The preload pays on Llama-3 and costs on Llama-2; decision 2 keeps most of the gain and avoids most of the loss, at this load.", 15)
+    write(s, out)
+
+
+# ---------------------------------------------------------------------------------------------- slide 20_1: where the time goes
+FLOW_2 = (("At arrival: will this request wait?", "the running set is full, or others wait ahead; otherwise nothing to do"),
+          ("LMCache's lookup: the hit's chunks on the SSD", "the predicted wait W_q = (ahead + 1) / the admission rate over the last 60 s"),
+          ("The fit: W_S + (B_q + bytes) / R_pre <= 0.8 x W_q", "B_q: the preloads already queued; R_pre: how fast recent preloads completed; the whole hit or nothing"),
+          ("Outcome gate: 0.8 of the last 8 reads done by admission", "else no preload; one request in 8 always tries, so the measuring never stops"),
+          ("Read into CPU memory, pinned until admission", "dropped if its turn comes after the deadline; at admission decision 1 prices what is there"))
+CLASSES = (("no hit", "misses"), ("hit, recomputed", "hits recomputed"), ("whole hit in CPU memory, loaded", "hits preloaded whole"), ("hit, part loaded", "hits part loaded"))
+
+
+def fig_20_1(out):
+    d = data("breakdown20.json")
+    s = Svg("Slide 20.1: the flow of decision 2 with its inputs, and where the time goes behind every cell of slide 20 -- the queue wait and the "
+            "service after admission, what the preload moved and what it cost the drive, the store path and the decode steps, per model and arm")
+    head(s, "Where the time goes, and where the bottleneck is",
+         "Left: the flow of decision 2 and its inputs. Right: per arm, the wait and the service, the drive, the CPU tier's waits, the decode speed.")
+    x0, w, y = 40, 430, 112
+    for k, (title, detail) in enumerate(FLOW_2):
+        lines = wrap(detail, 10, w - 36)
+        h = 34 + 13 * len(lines)
+        col = (SLATE, BLUE, AMBER, PURPLE, GREEN)[k]
+        rrect(s, x0, y, w, h, _blend(col, 0.08), stroke=col, sw=1.4, rx=6)
+        fit(s, x0 + 14, y + 18, f"{k + 1}  {title}", 11, right=x0 + w - 8, fill=INK, weight="bold")
+        para(s, x0 + 14, y + 33, lines, size=10, lh=13, right=x0 + w - 8, fill=INK)
+        if k < len(FLOW_2) - 1:
+            arrow_v(s, x0 + 40, y + h + 2, y + h + 14, MUTED, width=1.4, size=5)
+        y += h + 18
+    X = 500
+    cols = ((X, X + 92, "ARM", ""), (X + 96, X + 150, "TTFT", "s"), (X + 154, X + 206, "WAIT", "queue, s"), (X + 210, X + 272, "AFTER", "admission"),
+            (X + 276, X + 338, "DRIVE", "read, GB"), (X + 342, X + 404, "STORE", "waits"), (X + 408, X + 462, "STEP", "decode ms"), (X + 466, 1240, "PRELOADS AT ADMISSION", "whole in CPU | part | still on disk"))
+    for xx, right, name, unit in cols:
+        label(s, xx, 116, name, MUTED, size=9, right=right)
+        if unit:
+            fit(s, xx, 129, unit, 9, right=right, fill=MUTED)
+    s.line(X, 136, 1240, 136, GRID, 1)
+    y = 158
+    NAMES = {"ship": "as shipped", "rule": "decision 1", "preload": "+ preload", "gated": "+ decision 2"}
+    for model in ("Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"):
+        fit(s, X, y, model, 11, right=X + 200, fill=INK, weight="bold"); y += 15
+        for k in ARMS_20:
+            r = d[model][k]; w_ = r["wait_s"]
+            pf = r["pf"]
+            pre = f"{pf['pf_admit_cpu_only']} | {pf['pf_admit_mixed']} | {pf['pf_admit_disk_only']}" if pf else "--"
+            vals = ((X, NAMES[k], X + 92, INK), (X + 96, f"{r['ttft_ms'] / 1e3:.2f}", X + 150, INK), (X + 154, f"{w_:.2f}", X + 206, INK), (X + 210, f"{r['ttft_ms'] / 1e3 - w_:.2f}", X + 272, INK),
+                    (X + 276, f"{r['read_gb']:,.0f}", X + 338, RED if r["read_gb"] > 300 else INK), (X + 342, "/".join(str(x) for x in r["waits"]), X + 404, RED if max(r["waits"]) > 0 else INK),
+                    (X + 408, f"{r['decode_ms']:.0f}", X + 462, INK), (X + 466, pre, 1240, INK))
+            for xx, v, rr, c in vals:
+                fit(s, xx, y, v, 10, right=rr, fill=c)
+            y += 14
+        y += 6
+    s.line(X, y - 2, 1240, y - 2, GRID, 0.8)
+    # the paired differences by class
+    label(s, X, y + 12, "PAIRED WITH DECISION 1 ALONE: MEAN CHANGE IN TTFT BY CLASS, MS", MUTED, size=9, right=1240)
+    y += 26
+    for model in ("Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"):
+        for arm, key in (("+ preload", "preload_by_class"), ("+ decision 2", "gated_by_class")):
+            parts = []
+            for cls, name in CLASSES:
+                v = d[model].get(key, {}).get(cls)
+                if v:
+                    n = sum(x[0] for x in v) / len(v); dm = sum(x[1] for x in v) / len(v)
+                    parts.append(f"{name} (n {n:.0f}) {dm:+,.0f}")
+            fit(s, X, y, f"{model}, {arm}:", 9, right=X + 150, fill=INK, weight="bold")
+            fit(s, X + 152, y, "; ".join(parts), 9, right=1240, fill=INK)
+            y += 12
+    footer(s, 694, "Llama-2: the preload's reads starve the drive the stores need and cost every request; Llama-3: the preload drains the queue for everyone.", 15)
+    write(s, out)
+
+
+FIGURES = (("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1))
+
+
+def main(argv):
+    deck = argv[1] if len(argv) > 1 else DECK
+    os.makedirs(os.path.join(deck, "svg"), exist_ok=True)
+    for name, fn in FIGURES:
+        fn(os.path.join(deck, "svg", name + ".svg"))
+        print("wrote", os.path.join(deck, "svg", name + ".svg"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
