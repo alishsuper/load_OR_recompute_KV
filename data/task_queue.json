@@ -4939,8 +4939,8 @@
       "runner": "scripts/gated_t215_launch.sh (after T213; gate; RLKV_T215_SESSIONS) -> scripts/t215_offline_estimate.sh <phase> e8|f8|g8|h8 <order> <8|32>; read: tools/t215_analysis.py",
       "machine_hours": "21.0",
       "work_hours": "2.0",
-      "status": "registered 11-02 23:50; busy column overnight, then 32",
-      "start": "Tue 11-03 00:30",
+      "status": "running from 02:03: e8 Llama-2 rule 7.6 s banked; e next",
+      "start": "Tue 11-03 02:03",
       "eta_end": "Tue 11-03 22:00",
       "order": 2
     }
