@@ -4899,9 +4899,9 @@
       "runner": "scripts/gated_t214_launch.sh (after T210; gate; RLKV_T214_SESSIONS) -> scripts/t214_tight_tier.sh llama3 b8|c8; read: tools/t214_analysis.py lm_b8 lm_c8",
       "machine_hours": "5.0",
       "work_hours": "1.5",
-      "status": "b8 done 11:24 (preload pays at 4 GB); c8 relaunched",
+      "status": "done 17:24: (1)(2) REFUTES; cells 11.41/10.73/10.66 s",
       "start": "Mon 11-02 07:50",
-      "eta_end": "Mon 11-02 10:30",
+      "eta_end": "Mon 11-02 17:24",
       "order": 2
     },
     {
@@ -4919,10 +4919,10 @@
       "runner": "scripts/gated_t213_launch.sh (after T214; gate; RLKV_T213_SESSIONS) -> scripts/t213_llama2_cells.sh llama z7|d8; read: tools/t213_analysis.py lm_z7 lm_d8",
       "machine_hours": "5.0",
       "work_hours": "1.0",
-      "status": "z7 done 14:58: ship 29.4/64.8, preload 49.2 s; d8 tonight",
+      "status": "z7 done; d8 running since 17:54, cells ~20:30",
       "start": "Mon 11-02 10:55",
-      "eta_end": "Mon 11-02 13:25",
-      "order": 3
+      "eta_end": "Mon 11-02 20:30",
+      "order": 2
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
