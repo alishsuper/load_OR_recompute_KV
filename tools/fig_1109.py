@@ -259,6 +259,77 @@ def fig_17(out):
     footer(s, 694, "On Llama-3 the preload's gain grows with the wait, 0.61 to 3.16 s a request; decision 2 keeps most of it at every load.", 15)
     write(s, out)
 
+# ---------------------------------------------------------------------------------------------- slide 17_1: where the time goes as the wait grows
+LOADS_17 = ("up to 8", "up to 16", "up to 32")
+
+
+def fig_17_1(out):
+    d = data("loads.json")
+    s = Svg("Slide 17.1: the preload-at-longer-waits experiment explained -- the flow of decision 2 and its inputs; per load (up to 8, 16, 32) and arm on "
+            "Llama-3, the queue wait and the service after admission, the drive's reads, the store path, the decode speed, the preloads at admission, and the "
+            "paired change in TTFT by request class")
+    head(s, "Where the time goes as the wait grows: Llama-3 at up to 8, 16 and 32",
+         "Left: the flow of decision 2 and its inputs. Right: per load and arm, the wait and the service, the drive, the preloads, the decode speed.")
+    x0, w, y = 40, 430, 112
+    for k, (title, detail) in enumerate(FLOW_2):
+        lines = wrap(detail, 10, w - 36)
+        h = 34 + 13 * len(lines)
+        col = (SLATE, BLUE, AMBER, PURPLE, GREEN)[k]
+        rrect(s, x0, y, w, h, _blend(col, 0.08), stroke=col, sw=1.4, rx=6)
+        fit(s, x0 + 14, y + 18, f"{k + 1}  {title}", 11, right=x0 + w - 8, fill=INK, weight="bold")
+        para(s, x0 + 14, y + 33, lines, size=10, lh=13, right=x0 + w - 8, fill=INK)
+        if k < len(FLOW_2) - 1:
+            arrow_v(s, x0 + 40, y + h + 2, y + h + 14, MUTED, width=1.4, size=5)
+        y += h + 18
+    X = 500
+    cols = ((X, X + 92, "ARM", ""), (X + 96, X + 150, "TTFT", "s"), (X + 154, X + 206, "WAIT", "queue, s"), (X + 210, X + 272, "AFTER", "admission"),
+            (X + 276, X + 338, "DRIVE", "read, GB"), (X + 342, X + 404, "STORE", "waits"), (X + 408, X + 462, "STEP", "decode ms"), (X + 466, 1240, "PRELOADS AT ADMISSION", "whole in CPU | part | still on disk"))
+    for xx, right, name, unit in cols:
+        label(s, xx, 116, name, MUTED, size=9, right=right)
+        if unit:
+            fit(s, xx, 129, unit, 9, right=right, fill=MUTED)
+    s.line(X, 136, 1240, 136, GRID, 1)
+    y = 158
+    NAMES = {"ship": "as shipped", "rule": "decision 1", "preload": "+ preload", "gated": "+ decision 2"}
+    for load in LOADS_17:
+        fit(s, X, y, f"Llama-3-8B, {load}", 11, right=X + 200, fill=INK, weight="bold"); y += 15
+        for k in ARMS_20:
+            r = d[load][k]; w_ = r["wait_s"]
+            pf = r["pf"]
+            pre = f"{pf['pf_admit_cpu_only']} | {pf['pf_admit_mixed']} | {pf['pf_admit_disk_only']}" if pf else "--"
+            vals = ((X, NAMES[k], X + 92, INK), (X + 96, f"{r['ttft_ms'] / 1e3:.2f}", X + 150, INK), (X + 154, f"{w_:.2f}", X + 206, INK), (X + 210, f"{r['ttft_ms'] / 1e3 - w_:.2f}", X + 272, INK),
+                    (X + 276, f"{r['read_gb']:,.0f}", X + 338, RED if r["read_gb"] > 300 else INK), (X + 342, "/".join(str(x) for x in r["waits"]), X + 404, RED if max(r["waits"]) > 0 else INK),
+                    (X + 408, f"{r['decode_ms']:.0f}", X + 462, INK), (X + 466, pre, 1240, INK))
+            for xx, v, rr, c in vals:
+                fit(s, xx, y, v, 10, right=rr, fill=c)
+            y += 14
+        y += 6
+    s.line(X, y - 2, 1240, y - 2, GRID, 0.8)
+    label(s, X, y + 12, "PAIRED WITH DECISION 1 ALONE: MEAN CHANGE IN TTFT BY CLASS, MS", MUTED, size=9, right=1240)
+    y += 26
+    for load in LOADS_17:
+        for arm, key in (("+ preload", "preload_by_class"), ("+ decision 2", "gated_by_class")):
+            parts = []
+            for cls, name in CLASSES:
+                v = d[load].get(key, {}).get(cls)
+                if v:
+                    n = sum(x[0] for x in v) / len(v); dm = sum(x[1] for x in v) / len(v)
+                    parts.append(f"{name} (n {n:.0f}) {dm:+,.0f}")
+            fit(s, X, y, f"{load}, {arm}:", 9, right=X + 150, fill=INK, weight="bold")
+            fit(s, X + 152, y, "; ".join(parts), 9, right=1240, fill=INK)
+            y += 12
+    notes = ("Two runs per cell; the preload arms and the gated arms come from sessions of their own, each paired with the rule-alone arm of its session (slide 21 of the 11-02 deck names them).",
+             "The wait is where the time is: 2.8 of 4.7 s at up to 8, 9.6 of 11.5 at 16, 23.3 of 25.1 at 32. A preload moves the hit's read into that wait, so the request admits with the hit in CPU memory and the engine spends no step on the read; the queue drains faster for everyone, misses included (-0.24 / -0.75 / -1.40 s).",
+             "The drive reads the same bytes in every arm (about 210 GB): the preload moves the read, it does not add one; the CPU tier never ran short (no store waits); decode steps are 10-15 % faster with the engine unblocked. Decision 2 admits most preloads on Llama-3 (541 / 740 / 730 whole at admission) and keeps 0.48 / 1.86 / 3.07 of the 0.61 / 1.74 / 3.16 s.")
+    y += 10
+    for k, t in enumerate(notes):
+        lines = wrap(t, 10, 730)
+        para(s, X, y, lines, size=10, lh=12, right=1240, fill=INK if k else MUTED)
+        y += 12 * len(lines) + 8
+    footer(s, 694, "The queue wait is 60 to 93 % of TTFT; a preload hides the read in it and frees engine time, so the gain grows with the wait, for everyone.", 15)
+    write(s, out)
+
+
 # ---------------------------------------------------------------------------------------------- slide 20, as presented, plus the wait
 PRESENTED_20 = (("Llama-2-7B", "10.93", "7.64", "8.44", "7.84"), ("Qwen2.5-7B", "3.72", "3.73", "3.69", "3.70"), ("Llama-3-8B", "4.57", "4.68", "4.07", "4.29"))
 ARMS_20 = ("ship", "rule", "preload", "gated")
@@ -515,7 +586,8 @@ def fig_decision_1_G(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("decision_1_G", fig_decision_1_G),
-           ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1))
+           ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1),
+           ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
 
 def main(argv):

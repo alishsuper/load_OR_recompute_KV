@@ -44,6 +44,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "breakdown20.json"))
         T215.dump(os.path.join(cls.tmp, "data", "t215.json"))                                       # decision_1_G (11-03): the cells fill as T215 banks
         SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
+        WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "loads.json"), cells=WB.CELLS_17, what="Llama-3-8B")   # 17_1 (11-03): the three loads
         F.DECK = cls.tmp
         F.main(["fig_1109.py", cls.tmp])
 
@@ -86,6 +87,16 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertIn(f">{v}<", svg17, v)
         self.assertIn("read 25.08 / 23.26", svg17); self.assertIn(F.NEW_FILL, svg17)
         self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "svg"))), sorted(n + ".svg" for n, _ in F.FIGURES))
+
+    def test_slide_17_1_reproduces_slide_17s_cells(self):
+        d = json.load(open(os.path.join(self.tmp, "data", "loads.json")))
+        for load, _, *vals in F.PRESENTED_17:
+            for j, (k, v) in enumerate(zip(F.ARMS_20, vals)):
+                v = F.CORRECTED_17.get((load, j), v)
+                self.assertAlmostEqual(float(v), d[load][k]["ttft_ms"] / 1e3, delta=0.011, msg=(load, k, v))   # the arms behind slide 17, two-run means
+            self.assertGreater(d[load]["preload"]["pf"]["pf_admit_cpu_only"], 100)                             # preloads reached admission whole
+        svg = open(os.path.join(self.tmp, "svg", "17_1_where_the_time_goes_as_the_wait_grows.svg")).read()
+        self.assertIn("Llama-3-8B, up to 32", svg)
 
     def test_slide_16_1_reproduces_the_presented_whole_run_cells(self):
         d = json.load(open(os.path.join(self.tmp, "data", "shared.json")))

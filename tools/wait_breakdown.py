@@ -29,6 +29,18 @@ CELLS = [
     ("Llama-3-8B", dict(ship=["lm_c0ta_s8b4", "lm_d0ta_s8b4"], rule=["lm_c0tz_s8b4", "lm_d0tz_s8b4"], preload=["lm_c0tp_s8b4", "lm_d0tp_s8b4"],
                         gated=["lm_n7tw_s8b4", "lm_p7tw_s8b4"], gated_rule=["lm_n7tz_s8b4", "lm_p7tz_s8b4"])),
 ]
+# slide 17's cells (the preload on Llama-3 at bursts of up to 8, 16 and 32; the user, 11-03: "create slide 17_1"): per load, the arms behind
+# the presented cells -- as shipped (T185 c0/d0; T210 r7/u7), the rule alone and the plain preload (T185 c0/d0; T196 g4/h4 at 16; T199 q5/r5
+# at 32), the gated choice with its own rule-alone arm (T208/T209 n7/p7 at 8; T208 n7/o7 at 16; T199 q5/r5 at 32). Two-run means reproduce
+# the slide: 4.57/4.68/4.07/4.29, 12.09/11.49/9.75/9.92, 26.26/25.08/21.91/22.01.
+CELLS_17 = [
+    ("up to 8", dict(ship=["lm_c0ta_s8b4", "lm_d0ta_s8b4"], rule=["lm_c0tz_s8b4", "lm_d0tz_s8b4"], preload=["lm_c0tp_s8b4", "lm_d0tp_s8b4"],
+                     gated=["lm_n7tw_s8b4", "lm_p7tw_s8b4"], gated_rule=["lm_n7tz_s8b4", "lm_p7tz_s8b4"])),
+    ("up to 16", dict(ship=["lm_r7ta_s16b4", "lm_u7ta_s16b4"], rule=["lm_g4tz_s16b4", "lm_h4tz_s16b4"], preload=["lm_g4tp_s16b4", "lm_h4tp_s16b4"],
+                      gated=["lm_n7tw_s16b4", "lm_o7tw_s16b4"], gated_rule=["lm_n7tz_s16b4", "lm_o7tz_s16b4"])),
+    ("up to 32", dict(ship=["lm_r7ta_s32b4", "lm_u7ta_s32b4"], rule=["lm_q5tz_s32b4", "lm_r5tz_s32b4"], preload=["lm_q5tp_s32b4", "lm_r5tp_s32b4"],
+                      gated=["lm_q5tw_s32b4", "lm_r5tw_s32b4"], gated_rule=["lm_q5tz_s32b4", "lm_r5tz_s32b4"])),
+]
 PF = ("pf_sent", "pf_promoted_keys", "pf_promote_bytes", "pf_admit_cpu_only", "pf_admit_mixed", "pf_admit_disk_only", "pf_no_room",
       "pf_fit_checked", "pf_skip_no_fit", "pf_skip_outcome", "pf_outcome_done", "pf_outcome_late")
 
@@ -75,10 +87,10 @@ def classes(dec, tt_arm, tt_ref):
     return {k: (len(v), st.mean(v)) for k, v in out.items()}
 
 
-def report(out=print, json_path=None):
+def report(out=print, json_path=None, cells=None, what="the busy load (up to 8)"):
     res = {}
-    for model, arms in CELLS:
-        out(f"\n######## {model}, the busy load (up to 8)")
+    for model, arms in (cells or CELLS):
+        out(f"\n######## {model}, {what}")
         facts = {k: [arm_facts(a) for a in v] for k, v in arms.items()}
         res[model] = {}
         for k in ("ship", "rule", "preload", "gated"):
@@ -122,8 +134,12 @@ def report(out=print, json_path=None):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", default=None)
+    ap.add_argument("--loads", action="store_true", help="slide 17's cells: Llama-3 at up to 8, 16 and 32 (CELLS_17) instead of the three models at up to 8")
     a = ap.parse_args(argv)
-    report(json_path=a.json)
+    if a.loads:
+        report(json_path=a.json, cells=CELLS_17, what="Llama-3-8B")
+    else:
+        report(json_path=a.json)
     return 0
 
 
