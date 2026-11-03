@@ -4939,9 +4939,9 @@
       "runner": "scripts/gated_t215_launch.sh (after T213; gate; RLKV_T215_SESSIONS) -> scripts/t215_offline_estimate.sh <phase> e8|f8|g8|h8 <order> <8|32>; read: tools/t215_analysis.py",
       "machine_hours": "21.0",
       "work_hours": "2.0",
-      "status": "busy column done: 3/3 CONFIRM (L2 +4.1 s); 32 running",
+      "status": "done 21:34: Llama-2 pays +4.1 / +22.6 s; the rest tie",
       "start": "Tue 11-03 02:03",
-      "eta_end": "Tue 11-03 22:00",
+      "eta_end": "Tue 11-03 21:34",
       "order": 2
     },
     {
@@ -4959,10 +4959,10 @@
       "runner": "scripts/gated_t216_launch.sh (after T215; gate; RLKV_T216_SESSIONS) -> scripts/t216_shared_up16.sh llama3 i8|j8 <order>; read: tools/t216_analysis.py lm_i8 lm_j8",
       "machine_hours": "10.5",
       "work_hours": "2.0",
-      "status": "armed: L3 after T215 (~23:00); Qwen after A; L2 dropped",
-      "start": "Tue 11-03 23:00",
-      "eta_end": "Wed 11-04 15:00",
-      "order": 3
+      "status": "held 21:38 before any arm: add 3 baselines; user's call",
+      "start": "Wed 11-04 22:30",
+      "eta_end": "Thu 11-05 18:00",
+      "order": 4
     },
     {
       "priority": "P1",
@@ -4979,11 +4979,10 @@
       "runner": "scripts/gated_t217_launch.sh (after T216; gate; RLKV_T217_SESSIONS) -> scripts/t217_mixed_hits.sh llama3m k8|m8 <order> 8; read: tools/t217_analysis.py lm_k8 lm_m8",
       "machine_hours": "5.5",
       "work_hours": "1.5",
-      "status": "armed: after D's Llama-3 (~04:30); n / z / a / e arms",
-      "start": "Wed 11-04 04:30",
-      "eta_end": "Wed 11-04 10:00",
-      "order": 4,
-      "shares_session_with": "T216"
+      "status": "held 21:55: ~2 % of hits below break-even; redesign",
+      "start": "Thu 11-05 18:00",
+      "eta_end": "Thu 11-05 23:30",
+      "order": 5
     },
     {
       "priority": "P2",
@@ -5000,10 +4999,49 @@
       "runner": "scripts/gated_t218_launch.sh (after T216's second marker; gate; RLKV_T218_SESSIONS) -> scripts/t218_l3_up16.sh llama3 p8|q8 <order> 16; read: tools/t218_analysis.py lm_p8 lm_q8",
       "machine_hours": "4.0",
       "work_hours": "1.0",
-      "status": "armed: after D's Qwen batch (~15:00 Wed); n / z / e at 16",
+      "status": "descoped 22:00: slide 12 shows load wins at every load",
       "start": "Wed 11-04 15:00",
-      "eta_end": "Wed 11-04 19:00",
-      "order": 5
+      "eta_end": "Wed 11-04 19:00"
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T220",
+      "title": "P: DECISION 1 + DECISION 2 AGAINST EVERY BASELINE ON A SHARED HOST -- Llama-3 at up to 16, CPU tier 4 GB, another job on the SSD half the run; n / a / e / z / p / g",
+      "why": "The user, 11-03: decision 1 + decision 2 must beat all baselines incl. decision 1 and decision 1 + preload; the preload must hurt somewhere for that.",
+      "notes": "REGISTERED 11-03 (docs/notes/t220_shared_tight_2026-11-03.md); no serving-path change; session s8 tonight = the pilot and the main run's first; t8 on the user's word.",
+      "passes_if": "(1) p - z > +300 ms while the job writes, both sessions; (2) g - x < -300 ms for every x in n, a, e, z, p over the run, both",
+      "fails_if": "(1) p - z <= +300 in both (the preload costs nothing under the writer even with a small tier); (2) some x within 300 ms of g in both",
+      "runner": "scripts/gated_t220_launch.sh (after T216's marker; gate) -> scripts/t220_shared_tight.sh llama3 s8 forward; read: tools/t220_analysis.py lm_s8",
+      "machine_hours": "5.8",
+      "work_hours": "2.0",
+      "status": "armed: pilot session s8 from ~22:45; six arms at 16, 4 GB",
+      "start": "Tue 11-03 22:45",
+      "eta_end": "Wed 11-04 04:45",
+      "order": 2
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T219",
+      "title": "DECISION 1 AGAINST ALL THREE BASELINES ON A SHARED DRIVE -- slide 16's setting + the offline estimate, n / a / e / z in the same sessions, Llama-3 and Qwen2.5 at up to 8",
+      "why": "The user, 11-03: always keep three baselines; slide 16 lacks the estimate on the shared drive.",
+      "notes": "REGISTERED 11-03 (docs/notes/t219_shared_all_2026-11-03.md); no serving-path change; after T220; sessions u8 forward, v8 reverse per model; Llama-2 not run (ties never-load there).",
+      "passes_if": "z - x < -300 ms for every x in n, a, e over the run in both sessions (per model)",
+      "fails_if": "in both sessions some x within 300 ms of z",
+      "runner": "scripts/gated_t219_launch.sh (after T220; gate) -> scripts/t219_shared_all.sh llama3|qwen u8|v8 <order>; read: tools/t219_analysis.py lm_u8 lm_v8",
+      "machine_hours": "16.5",
+      "work_hours": "1.5",
+      "status": "armed: after T220 (~04:45 Wed); n / a / e / z, two models",
+      "start": "Wed 11-04 04:45",
+      "eta_end": "Wed 11-04 22:30",
+      "order": 3
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
