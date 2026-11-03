@@ -61,22 +61,29 @@ def make_prompt(doc_texts, query):
     return prompt + f"Question: {query}\nAnswer:"
 
 
-def derive(name, target, limit=None, out_root=WL, tokenizer_path=None):
+def derive(name, target, limit=None, out_root=WL, tokenizer_path=None, mixed=None, seed=0):
+    """mixed = (lo, hi): A (11-03, slide 30's direction 1) -- each DOCUMENT is cut to its own budget drawn once, uniformly in [lo, hi]
+    tokens (seeded), so the cached prefix a request hits is 2 x lo .. 2 x hi tokens long and the break-even hit length falls inside the
+    run; `target` then only names the budget in the manifest. None = every document cut at (target - 64) / TOP_K, as before."""
     from transformers import AutoTokenizer
     rows, man = load_base(out_root if os.path.exists(os.path.join(out_root, BASE)) else WL)
     tok = AutoTokenizer.from_pretrained(tokenizer_path or os.path.join(REPO, man["serving_model_tokenizer"]))
     corpus = load_corpus(man["corpus_size"], WL)
     per_doc = (target - 64) // TOP_K
-    cut = {}  # doc_id -> text cut at per_doc tokens (tokenize each doc once)
+    import random
+    rnd = random.Random(seed)
+    budget = {}  # doc_id -> its token budget (mixed: drawn once per document; otherwise per_doc)
+    cut = {}  # doc_id -> text cut at its budget (tokenize each doc once)
     out, lens, short_docs = [], [], 0
     for r in rows[:limit] if limit else rows:
         parts = []
         for did in r["doc_ids"]:
             if did not in cut:
+                budget[did] = rnd.randint(mixed[0], mixed[1]) if mixed else per_doc
                 ids = tok.encode(corpus[did]["text"], add_special_tokens=False)
-                if len(ids) < per_doc:
+                if len(ids) < budget[did]:
                     short_docs += 1
-                cut[did] = tok.decode(ids[:per_doc])
+                cut[did] = tok.decode(ids[:budget[did]])
             parts.append(cut[did])
         prompt = make_prompt(parts, r["query"])
         lens.append(len(tok(prompt, add_special_tokens=True)["input_ids"]))
@@ -93,6 +100,11 @@ def derive(name, target, limit=None, out_root=WL, tokenizer_path=None):
               "measured_mean_input_tokens": st.mean(lens), "measured_max_input_tokens": max(lens),
               "derived_from": BASE, "docs_shorter_than_budget": short_docs,
               "note": "same request sequence as hiloc4800L; only the per-document token cut differs"})
+    if mixed:
+        bs = sorted(budget.values())
+        m.update({"mixed_doc_budget": list(mixed), "mixed_seed": seed, "doc_budget_min": bs[0], "doc_budget_max": bs[-1],
+                  "doc_budget_median": bs[len(bs) // 2], "measured_min_input_tokens": min(lens),
+                  "note": "same request sequence as hiloc4800L; each document cut to its own seeded budget in [lo, hi] tokens (A: mixed hit lengths)"})
     json.dump(m, open(os.path.join(od, "manifest.json"), "w"), indent=1)
     return m
 
@@ -171,6 +183,7 @@ def main(argv):
     ap.add_argument("--base", default=BASE, help="T149: the base workload the twins derive from (hiloc4800L, or hiloc4800 for Qwen2.5)")
     ap.add_argument("--hit-share", type=float, default=1.0, help="T149: the share of twins that HIT (exact prefix); the rest carry MISS_PREFACE")
     ap.add_argument("--seed", type=int, default=0, help="T149: the twin coin's seed")
+    ap.add_argument("--mixed", help="A (11-03): cut each document to its own seeded budget in LO:HI tokens (the hit lengths then span 2xLO..2xHI)")
     a = ap.parse_args(argv)
     if a.verify:
         print(json.dumps(verify(a.verify, a.out_root)))
@@ -185,7 +198,8 @@ def main(argv):
         return 0
     if not a.name or not a.target:
         ap.error("name and target required")
-    m = derive(a.name, a.target, a.limit, a.out_root, a.tokenizer)
+    mixed = tuple(int(x) for x in a.mixed.split(":")) if a.mixed else None
+    m = derive(a.name, a.target, a.limit, a.out_root, a.tokenizer, mixed=mixed, seed=a.seed)
     print(f"{m['name']}: n={m['n_requests']} target={m['target_input_tokens']} mean={m['measured_mean_input_tokens']:.0f} "
           f"max={m['measured_max_input_tokens']} short_docs={m['docs_shorter_than_budget']}")
     return 0

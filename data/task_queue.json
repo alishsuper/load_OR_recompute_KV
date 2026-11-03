@@ -4943,6 +4943,47 @@
       "start": "Tue 11-03 02:03",
       "eta_end": "Tue 11-03 22:00",
       "order": 2
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T216",
+      "title": "D: ANOTHER JOB ON THE SSD AT UP TO 16, THREE MODELS -- the rule alone, the plain preload, the gated timing choice (window 8); T202's runner at 16",
+      "why": "Slide 30's direction 2 (decision 1 + 2 ahead of both the plain preload and decision 1 alone where the drive's state changes); the user, 11-03: D first for the night run.",
+      "notes": "REGISTERED 11-03 (docs/notes/t216_shared_up16_2026-11-03.md); no serving-path change; order 1: Llama-3 (i8, j8) after T215's marker, then T217 (A), then Llama-2 and Qwen2.5 (i8, j8) after T217's marker (RLKV_T216_AFTER=T217, T216_RESUME); T216_HOLD between sessions.",
+      "passes_if": "(1) p - z > +300 ms over the writer's phases in both sessions; (2) g - z < -300 and g - p < -300 over the run in both",
+      "fails_if": "(1) p - z <= +300 in both (nothing to refuse); (2) g - z >= -300 or g - p >= -300 in both",
+      "runner": "scripts/gated_t216_launch.sh (after T215; gate; RLKV_T216_SESSIONS) -> scripts/t216_shared_up16.sh llama3 i8|j8 <order>; read: tools/t216_analysis.py lm_i8 lm_j8",
+      "machine_hours": "18.5",
+      "work_hours": "2.0",
+      "status": "registered 11-03; L3 after T215 (~23:00), L2+Qwen after A",
+      "start": "Tue 11-03 23:00",
+      "eta_end": "Wed 11-04 21:30",
+      "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T217",
+      "title": "A: MIXED HIT LENGTHS IN ONE RUN, LLAMA-3 AT UP TO 8 -- never-load, the rule alone, LMCache as shipped on hiloc4800T3M (documents cut to 128-3,328 tokens each)",
+      "why": "Slide 30's direction 1 (decision 1 beats both fixed policies where the better policy changes within the run); the user, 11-03: A after D for the night run.",
+      "notes": "REGISTERED 11-03 (docs/notes/t217_mixed_hits_2026-11-03.md); no serving-path change; the generator's --mixed option; after T216's marker; sessions k8 forward, m8 reverse; T217_HOLD between sessions.",
+      "passes_if": "z - n < -300 ms and z - a < -300 ms in both sessions",
+      "fails_if": "z - n >= -300 or z - a >= -300 in both sessions",
+      "runner": "scripts/gated_t217_launch.sh (after T216; gate; RLKV_T217_SESSIONS) -> scripts/t217_mixed_hits.sh llama3m k8|m8 <order> 8; read: tools/t217_analysis.py lm_k8 lm_m8",
+      "machine_hours": "4.0",
+      "work_hours": "1.5",
+      "status": "registered 11-03; after D's Llama-3 sessions (~04:30)",
+      "start": "Wed 11-04 04:30",
+      "eta_end": "Wed 11-04 08:30",
+      "order": 4,
+      "shares_session_with": "T216"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
