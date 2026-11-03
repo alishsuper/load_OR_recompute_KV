@@ -4957,11 +4957,11 @@
       "passes_if": "(1) p - z > +300 ms over the writer's phases in both sessions; (2) g - z < -300 and g - p < -300 over the run in both",
       "fails_if": "(1) p - z <= +300 in both (nothing to refuse); (2) g - z >= -300 or g - p >= -300 in both",
       "runner": "scripts/gated_t216_launch.sh (after T215; gate; RLKV_T216_SESSIONS) -> scripts/t216_shared_up16.sh llama3 i8|j8 <order>; read: tools/t216_analysis.py lm_i8 lm_j8",
-      "machine_hours": "18.5",
+      "machine_hours": "10.5",
       "work_hours": "2.0",
-      "status": "registered 11-03; L3 after T215 (~23:00), L2+Qwen after A",
+      "status": "armed: L3 after T215 (~23:00); Qwen after A; L2 dropped",
       "start": "Tue 11-03 23:00",
-      "eta_end": "Wed 11-04 21:30",
+      "eta_end": "Wed 11-04 15:00",
       "order": 3
     },
     {
@@ -4977,13 +4977,33 @@
       "passes_if": "z - n < -300 ms and z - a < -300 ms in both sessions",
       "fails_if": "z - n >= -300 or z - a >= -300 in both sessions",
       "runner": "scripts/gated_t217_launch.sh (after T216; gate; RLKV_T217_SESSIONS) -> scripts/t217_mixed_hits.sh llama3m k8|m8 <order> 8; read: tools/t217_analysis.py lm_k8 lm_m8",
-      "machine_hours": "4.0",
+      "machine_hours": "5.5",
       "work_hours": "1.5",
-      "status": "registered 11-03; after D's Llama-3 sessions (~04:30)",
+      "status": "armed: after D's Llama-3 (~04:30); n / z / a / e arms",
       "start": "Wed 11-04 04:30",
-      "eta_end": "Wed 11-04 08:30",
+      "eta_end": "Wed 11-04 10:00",
       "order": 4,
       "shares_session_with": "T216"
+    },
+    {
+      "priority": "P2",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T218",
+      "title": "SLIDE 17'S COMPARATORS AT UP TO 16 -- LMCache always-recompute and the offline-estimate rule (after Mooncake) on Llama-3, beside the rule alone",
+      "why": "The user, 11-03: new slides carry LMCache's two fixed policies and the estimate after Mooncake; \"plan the slide 17 item after the night runs\".",
+      "notes": "REGISTERED 11-03 (docs/notes/t218_l3_up16_2026-11-03.md); no serving-path change; after the SECOND T216 FINISHED marker (D's Qwen batch); sessions p8 forward, q8 reverse; no bar.",
+      "passes_if": "no bar: the cells fill (never-load, the rule, the estimate at up to 16; two-run means)",
+      "fails_if": "--",
+      "runner": "scripts/gated_t218_launch.sh (after T216's second marker; gate; RLKV_T218_SESSIONS) -> scripts/t218_l3_up16.sh llama3 p8|q8 <order> 16; read: tools/t218_analysis.py lm_p8 lm_q8",
+      "machine_hours": "4.0",
+      "work_hours": "1.0",
+      "status": "armed: after D's Qwen batch (~15:00 Wed); n / z / e at 16",
+      "start": "Wed 11-04 15:00",
+      "eta_end": "Wed 11-04 19:00",
+      "order": 5
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

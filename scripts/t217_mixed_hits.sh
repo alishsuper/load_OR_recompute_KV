@@ -9,6 +9,8 @@
 #     <sfx>tn_s8b4     never-load (LMCache's own threshold above the context; no hook decides)
 #     <sfx>tz_s8b4     the rule alone (every term measured at the hit)
 #     <sfx>ta_s8b4     LMCache as shipped (loads every hit at admission; our copy fix)
+#     <sfx>te_s8b4     the offline-estimate rule, after Mooncake's Algorithm 1 (T215's mode; Llama-3's constants at up to 8) -- added
+#                      11-03 before any arm ran (the user: new slides include LMCache's two fixed policies and Mooncake)
 #
 # PRE-REGISTERED in docs/notes/t217_mixed_hits_2026-11-03.md.
 #
@@ -64,8 +66,18 @@ F_ENV="RLKV_PREFETCH_AT_ARRIVAL=1 RLKV_PREFETCH_PIN_FRAC=0.25 RLKV_PREFETCH_TTL_
 O_ENV="$F_ENV RLKV_PREFETCH_OUTCOME=0.8 RLKV_PREFETCH_OUTCOME_N=20 RLKV_PREFETCH_OUTCOME_EXPLORE=8"   # T193: T187's timing choice + the outcome gate
 W_ENV="${O_ENV/RLKV_PREFETCH_PIN_FRAC=0.25/RLKV_PREFETCH_PIN_FRAC=0.5}"   # T199: T193's timing choice with the plain preload's pin
 case "$W_ENV" in *RLKV_PREFETCH_PIN_FRAC=0.5*) ;; *) echo "T199: the wide pin did not land in W_ENV"; exit 2;; esac   # T193: T187's timing choice + the outcome gate
+case "$PHASE-$LOAD" in   # T215: fitted BEFORE the run from the banked rule runs of the same cell (slides/11092026/data/breakdown14.json, two-run means of p and R_S)
+  llama-8)   OFF_C="RLKV_SCHED_OFFLINE_P_US=282 RLKV_SCHED_OFFLINE_RS_MBPS=2530";;
+  llama-32)  OFF_C="RLKV_SCHED_OFFLINE_P_US=277 RLKV_SCHED_OFFLINE_RS_MBPS=3307";;
+  qwen-8)    OFF_C="RLKV_SCHED_OFFLINE_P_US=268 RLKV_SCHED_OFFLINE_RS_MBPS=11786";;
+  qwen-32)   OFF_C="RLKV_SCHED_OFFLINE_P_US=271 RLKV_SCHED_OFFLINE_RS_MBPS=9458";;
+  llama3-8)  OFF_C="RLKV_SCHED_OFFLINE_P_US=251 RLKV_SCHED_OFFLINE_RS_MBPS=3503";;
+  llama3-32) OFF_C="RLKV_SCHED_OFFLINE_P_US=238 RLKV_SCHED_OFFLINE_RS_MBPS=3461";;
+  llama3m-8) OFF_C="RLKV_SCHED_OFFLINE_P_US=251 RLKV_SCHED_OFFLINE_RS_MBPS=3503";;   # T217: Llama-3 at up to 8, fitted on the uniform workload (the estimate knows nothing of the mix)
+esac
+OFF_ENV="RLKV_SCHED_OFFLINE=1 $OFF_C RLKV_SCHED_OFFLINE_WS_MS=0 RLKV_SCHED_OFFLINE_T0_MS=60 RLKV_SCHED_OFFLINE_RC_MBPS=0"   # T215: no queue term (Mooncake's transfer estimate has none); T195's quiet fixed cost 60 ms; the CPU part at the host link
 CONC_CAP=64                       # a CAP, never the load: the schedule sets the in-flight count per request index
-for S in stoch_a; do   # T217: up to 8 offered
+for S in stoch_a stoch_a_w32; do   # T215: up to 8 and up to 32 offered (slide 14's two rows)
   [ -f "data/sched/$S.json" ] || { say "ABORT: data/sched/$S.json is missing -- T113's merge carries the higher levels"; exit 1; }
 done
 .venv/bin/python3 -c "import sys; sys.path.insert(0,'lmcache_hook'); import rlkv_lmcache_gate as G; sys.exit(0 if hasattr(G,'install_term_timers') else 1)" \
@@ -80,6 +92,9 @@ kread() { env $1 LMCACHE_LOCAL_CPU=True .venv_lmcache/bin/python -c "import logg
   --expect wait_decisions --name "${LMP}lz worker (measure mode must NOT decide)" >> $LOG 2>&1 && PRE_OK=0
 SCHED_BANNER=$(env $RULE_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "SCHED RULE ACTIVE")
 [ "${SCHED_BANNER:-0}" -ge 1 ] || { say "  scheduler-side install did not announce itself under the rule env (banner count ${SCHED_BANNER:-0})"; PRE_OK=0; }
+OFF_BANNER=$(env $RULE_ENV $OFF_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "SCHED OFFLINE ESTIMATE ACTIVE")
+NOOFF=$(env $RULE_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "OFFLINE ESTIMATE")
+say "  T215: offline-estimate banner under its env $OFF_BANNER (want >= 1), under the rule alone $NOOFF (want 0); constants: $OFF_C"; [ "${OFF_BANNER:-0}" -ge 1 ] && [ "${NOOFF:-0}" = 0 ] || PRE_OK=0
 PF_BANNER=$(env $RULE_ENV $PREFETCH_ENV RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=${LM_CPU_GB:-24} PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "PREFETCH AT ARRIVAL ACTIVE")
 NOPF=$(env $RULE_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "PREFETCH AT ARRIVAL")
 INERT=$(env $PREFETCH_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "PREFETCH AT ARRIVAL INERT")
@@ -103,7 +118,7 @@ say "  LMCache reads min_retrieve_tokens=$KSEEN under the K env (want $K_TOKENS)
 [ "$KSEEN" = "$K_TOKENS" ] && [ "$KDEF" = "0" ] || PRE_OK=0
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
 say "treatment preflight PASSED"
-say "T217 mixed hit lengths in one run | phase=$PHASE order=$ORDER load=$LOAD | up to 8 offered (stoch_a), hiloc4800T3M (documents cut to 132-3,232 tokens each), 1,000 requests, at B=4, disk ON, timers ON, RLKV_FUSED_COPY_FIX=1 in every arm; never-load (n), the rule alone (z), LMCache as shipped (a); registered before any arm (docs/notes/t217_mixed_hits_2026-11-03.md)"
+say "T217 mixed hit lengths in one run | phase=$PHASE order=$ORDER load=$LOAD | up to 8 offered (stoch_a), hiloc4800T3M (documents cut to 132-3,232 tokens each), 1,000 requests, at B=4, disk ON, timers ON, RLKV_FUSED_COPY_FIX=1 in every arm; never-load (n), the rule alone (z), LMCache as shipped (a), the offline-estimate rule after Mooncake (e: $OFF_C); registered before any arm (docs/notes/t217_mixed_hits_2026-11-03.md)"
 say "  disk=1 (LM_DISK_GB per phase); requests per arm $LM_REQS; --concurrency is a CAP of $CONC_CAP, the schedule is the load"
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
@@ -217,7 +232,7 @@ P=t   # T217: Llama-3's arm letter
 RULE_ENV_P="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $FIX_ENV"   # T217: Llama-3 (the Llama measure env, as T215's llama3 sessions)
 #     arm            B  schedule      env
 SCHED=stoch_a; [ "$LOAD" = 32 ] && SCHED=stoch_a_w32   # T215: slide 14's busy (up to 8) and overloaded (up to 32) schedules
-LIST="${LMP}${P}n_s${LOAD}b4|4|${SCHED}|N ${LMP}${P}z_s${LOAD}b4|4|${SCHED}|Z ${LMP}${P}a_s${LOAD}b4|4|${SCHED}|A"   # T217: never-load, the rule, as shipped
+LIST="${LMP}${P}n_s${LOAD}b4|4|${SCHED}|N ${LMP}${P}z_s${LOAD}b4|4|${SCHED}|Z ${LMP}${P}a_s${LOAD}b4|4|${SCHED}|A ${LMP}${P}e_s${LOAD}b4|4|${SCHED}|E"   # T217: never-load, the rule, as shipped, the offline estimate
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""; RULE_ARMS=""
@@ -230,6 +245,7 @@ for C in $LIST; do
     F) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $F_ENV"; RULE_ARMS="$RULE_ARMS $ARM";;
     O) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $O_ENV"; RULE_ARMS="$RULE_ARMS $ARM";;
     W) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $W_ENV"; RULE_ARMS="$RULE_ARMS $ARM";;   # T199
+    E) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $OFF_ENV"; RULE_ARMS="$RULE_ARMS $ARM";;   # T215: the offline-estimate rule
     *) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P"; RULE_ARMS="$RULE_ARMS $ARM";;
   esac
   ARMS="$ARMS $ARM"
@@ -246,6 +262,7 @@ for ARM in $ARMS; do
     *o_*) say "    RULE + THE GATED TIMING CHOICE (T193): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) outcome banner=$(grep -c 'PREFETCH OUTCOME GATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) full-rate banner=$(grep -c 'PREFETCH FULL RATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) done=$(wstat pf_outcome_done "$SL") late=$(wstat pf_outcome_late "$SL") refused=$(wstat pf_skip_outcome "$SL") explored=$(wstat pf_outcome_explore "$SL")";;
     *f_*) say "    RULE + THE TIMING CHOICE AT THE FULL RATE (T187): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) prefetch banner=$(grep -c 'PREFETCH AT ARRIVAL ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) levers banner=$(grep -c 'PREFETCH LEVERS ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) full-rate banner=$(grep -c 'PREFETCH FULL RATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) whole-hit banner=$(grep -c 'PREFETCH WHOLE HIT ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) weighed=$(wstat pf_fit_checked "$SL") refused=$(wstat pf_skip_no_fit "$SL") partial=$(wstat pf_skip_partial "$SL") late=$(wstat pf_skip_late "$SL") full_samples=$(wstat pf_full_samples "$SL") full_mbps=$(wstat pf_full_mbps "$SL") promoted=$(wstat pf_promoted_keys "$SL")";;
     *p_*) say "    RULE + PRELOAD: sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) prefetch banner=$(grep -c 'PREFETCH AT ARRIVAL ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) promoted=$(wstat pf_promoted_keys "$SL") admitted CPU-resident=$(wstat pf_admit_cpu_only "$SL") decisions=$(wstat sched_decisions "$SL")";;
+    *e_*) say "    OFFLINE-ESTIMATE RULE (T215): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) offline banner=$(grep -c 'SCHED OFFLINE ESTIMATE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) decisions=$(wstat sched_decisions "$SL") offline=$(wstat sched_offline_decisions "$SL") (MUST equal decisions) recompute=$(wstat sched_recompute "$SL") cpu=$(wstat sched_cut_cpu "$SL") all=$(wstat sched_load_all "$SL") split_missing=$(wstat sched_split_missing "$SL") live p_us=$(wstat sched_p_us "$SL") (measured, unused) per-lookup lines=$(grep -c '^RLKV-DEC ' "$SL" 2>/dev/null) with the measured terms beside=$(grep -c '^RLKV-DEC .* off=1 ' "$SL" 2>/dev/null) (MUST equal the lines)";;
     *z_*) say "    RULE: sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1: the scheduler process) measure banner=$(grep -c 'MEASURE MODE ACTIVE' "$SL" 2>/dev/null) (MUST be > 0: the workers) decisions=$(wstat sched_decisions "$SL") recompute=$(wstat sched_recompute "$SL") cpu=$(wstat sched_cut_cpu "$SL") all=$(wstat sched_load_all "$SL") ties=$(wstat sched_tie "$SL") split_missing=$(wstat sched_split_missing "$SL") p_us=$(wstat sched_p_us "$SL") rule_us_max=$(wstat sched_rule_us_max "$SL") worker_decisions=$(wstat wait_decisions "$SL") (MUST be 0) fin_samples=$(wstat wait_fin_samples "$SL") (MUST be > 0) per-lookup lines=$(grep -c '^RLKV-DEC ' "$SL" 2>/dev/null)";;
     *n_*) say "    NEVER-LOAD arm: min_retrieve_tokens=$(kconf "$SL") (MUST be $K_TOKENS), rule banners=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 0), sched_decisions=$(wstat sched_decisions "$SL") (MUST be 0 or absent)";;
     *a_*) say "    LMCACHE AS SHIPPED: rule banners=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 0), sched_decisions=$(wstat sched_decisions "$SL") (MUST be 0 or absent), min_retrieve_tokens=$(kconf "$SL") (MUST be 0), fix banner=$(grep -c 'RLKV FUSED COPY FIX ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1)";;

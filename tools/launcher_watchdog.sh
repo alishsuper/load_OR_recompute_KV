@@ -50,6 +50,7 @@ else
     "scripts/gated_t215_launch.sh|logs/t215_launch.log|=== T215 FINISHED"   # 11-02 night: the offline-estimate rule, three models, both loads (the user: "let's run overnight")
     "scripts/gated_t216_launch.sh|logs/t216_launch.log|=== T216 FINISHED"   # 11-03 night: D, the shared drive at up to 16
     "scripts/gated_t217_launch.sh|logs/t217_launch.log|=== T217 FINISHED"   # 11-04 morning: A, mixed hit lengths
+    "scripts/gated_t218_launch.sh|logs/t218_launch.log|=== T218 FINISHED"   # 11-04 afternoon: slide 17's comparators at 16
   )
 fi
 
