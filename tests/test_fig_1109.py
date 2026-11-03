@@ -15,6 +15,7 @@ import decision_breakdown as DB  # noqa: E402
 import wait_breakdown as WB  # noqa: E402
 import fig_1109 as F  # noqa: E402
 import t215_analysis as T215  # noqa: E402
+import shared_breakdown as SB  # noqa: E402
 
 PY = os.path.join(REPO, ".venv", "bin", "python3")
 HAVE_ARMS = all(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", f"{a}.json"))
@@ -28,6 +29,8 @@ class ThePresentedTables(unittest.TestCase):
         self.assertEqual(F.PRESENTED_14[1][2:], ("42.25", "42.60", "64.02")); self.assertEqual(F.PRESENTED_14[4][2:], ("7.29", "4.67", "4.62"))
         self.assertEqual(F.PRESENTED_20, (("Llama-2-7B", "10.93", "7.64", "8.44", "7.84"), ("Qwen2.5-7B", "3.72", "3.73", "3.69", "3.70"), ("Llama-3-8B", "4.57", "4.68", "4.07", "4.29")))
         self.assertEqual(DB.KB_PER_TOKEN_RANK, {"Llama-2-7B": 256, "Llama-3-8B": 64, "Qwen2.5-7B": 57})
+        self.assertEqual(F.PRESENTED_16[2], ("Qwen2.5-7B", "Whole Run", "6.73", "5.41", "11.89")); self.assertEqual(F.PRESENTED_16[8], ("Llama-2-7B", "Whole Run", "7.71", "7.87", "26.6"))
+        self.assertEqual(len(F.PRESENTED_16), 9); self.assertEqual(F.PHASES_16[1], ("250-499", "job writing"))   # the deck's slide 23, as presented
         self.assertEqual(WB.CELLS[0][1]["gated"], ["lm_m6lg_s8b4", "lm_n6lg_s8b4"])                      # T202's last-8 gate (7.69); the 7.84 shown on 11-02 was T193's (the user: "fix it")
 
 
@@ -40,6 +43,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         DB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "breakdown14.json"))
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "breakdown20.json"))
         T215.dump(os.path.join(cls.tmp, "data", "t215.json"))                                       # decision_1_G (11-03): the cells fill as T215 banks
+        SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
         F.DECK = cls.tmp
         F.main(["fig_1109.py", cls.tmp])
 
@@ -82,6 +86,18 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertIn(f">{v}<", svg17, v)
         self.assertIn("read 25.08 / 23.26", svg17); self.assertIn(F.NEW_FILL, svg17)
         self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "svg"))), sorted(n + ".svg" for n, _ in F.FIGURES))
+
+    def test_slide_16_1_reproduces_the_presented_whole_run_cells(self):
+        d = json.load(open(os.path.join(self.tmp, "data", "shared.json")))
+        for model, _, never, rule_, ship in [r for r in F.PRESENTED_16 if r[1] == "Whole Run"]:
+            w = d[model]["phases"]["whole"]
+            for v, got in ((never, w["never"]), (rule_, w["rule"]), (ship, w["ship"])):
+                self.assertAlmostEqual(float(v), got / 1e3, delta=0.05, msg=(model, v, got))       # the breakdown's two-run means are the presented cells (within 50 ms: the joins differ by a few requests)
+            self.assertGreater(d[model]["phases"]["writing"]["wS_ms_p50"], d[model]["phases"]["quiet"]["wS_ms_p50"])       # the writer is seen: W_S rises (Llama-2's own stores keep its quiet W_S near 1 s)
+        svg = open(os.path.join(self.tmp, "svg", "16_another_job_on_the_ssd.svg")).read()
+        for row in F.PRESENTED_16:
+            for v in row[2:]:
+                self.assertIn(f">{v}<", svg, v)
 
     def test_decision_1_g_reads_t215(self):
         svg = open(os.path.join(self.tmp, "svg", "decision_1_G.svg")).read()
