@@ -117,6 +117,16 @@ class VoidedProbes(unittest.TestCase):
         state, why, _ = dc.verdict([smart_row()], [probe(NOW - 30 * HOUR, False), bad, probe(NOW, False)], [], 600)
         self.assertEqual(state, "REPLACE", why)
 
+    def test_a_failure_the_drive_recovered_from_is_not_the_first_of_two(self):
+        # 11-03: 09-24 FAIL, passes, 10-30 FAIL, PASS 12 minutes later, passes -- the page printed FIRED; the drive was working
+        probes = [probe(NOW - 900 * HOUR, False), probe(NOW - 800 * HOUR, True), probe(NOW - 100 * HOUR, False), probe(NOW - 99.8 * HOUR, True), probe(NOW, True)]
+        state, why, f = dc.verdict([smart_row()], probes, [], 600)
+        self.assertFalse(f["performance"][0], f["performance"][1]); self.assertIn("each passed again afterwards", f["performance"][1])
+
+    def test_two_failures_in_a_row_fire_the_tier(self):
+        state, why, f = dc.verdict([smart_row()], [probe(NOW - 40 * HOUR, True), probe(NOW - 20 * HOUR, False), probe(NOW, False)], [], 600)
+        self.assertTrue(f["performance"][0]); self.assertEqual(state, "REPLACE", why)
+
     def test_a_voided_probe_stays_on_the_page_with_its_reason(self):
         rec = {"serial": "TESTSERIAL", "model": "CT1000P5PSSD8", "tbw": 600, "device": "/dev/nvme1n1"}
         probes = [probe(NOW - 251 * HOUR, False), dict(probe(NOW - 13 * HOUR, False), void="ran at 85 % fill"), probe(NOW, True)]

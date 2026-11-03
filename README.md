@@ -6,12 +6,18 @@ loads, or another job writing to it), how loaded the GPU is, how many bytes the 
 decide this once, by a fixed policy. This repository implements and measures a **rule that decides per hit, from the state
 measured at that moment**, on vLLM 0.27.1 with LMCache 0.5.4:
 
-* **Decision 1, at arrival** (`lmcache_hook/rlkv_prefetch.py`): while the request waits in the queue, start reading its SSD
-  chunks into CPU memory -- only if the read is predicted to finish before admission, and only while recent reads did.
-* **Decision 2, at admission** (`lmcache_hook/rlkv_sched_rule.py`): price each cut (load nothing / the CPU part / everything
+* **Decision 1, at admission** (`lmcache_hook/rlkv_sched_rule.py`): price each cut (load nothing / the CPU part / everything
   cached) as load time + recompute time from the measured rates and waits, and load exactly the cheapest cut.
+* **Decision 2, at arrival** (`lmcache_hook/rlkv_prefetch.py`): while the request waits in the queue, start reading its SSD
+  chunks into CPU memory -- only if the read is predicted to finish before admission, and only while recent reads did.
 
-The slides of the 11-02 meeting (`tools/fig_1019.py`) state the rule as pseudocode (slides 5 and 6) and every result.
+The numbering follows the 11-02 talk (decision 1 = load or recompute, decision 2 = the preload); the 11-02 deck's own slides 5 and 6
+(`tools/fig_1019.py`) still carry the earlier, reversed numbering. The 11-09 folder (`tools/fig_1109.py`) uses the talk's.
+
+Every comparison keeps **three baselines** in the same session (the user, 11-03): LMCache **always-recompute** (loading off,
+`LMCACHE_MIN_RETRIEVE_TOKENS=8192`), LMCache **always-load** (as shipped), and an **offline-estimate rule after Mooncake's
+Algorithm 1** (`RLKV_SCHED_OFFLINE=1`: the same cuts priced from constants fitted before the run, nothing read at the hit). The
+plan and each task's status are on slide 30 of the 11-09 folder, which reads `data/task_queue.json` at every render.
 
 ## Repository layout
 
@@ -115,7 +121,7 @@ and the gate, then runs the registered sessions and the reader. `logs/T<N>_HOLD`
 ## Serve with the rule by hand
 
 ```bash
-# the server: LMCache with a CPU tier (16 GB) and the SSD tier, the rule on (decision 2 with its probe), the copy fix on
+# the server: LMCache with a CPU tier (16 GB) and the SSD tier, the rule on (decision 1 with its probe), the copy fix on
 env PYTHONHASHSEED=0 PYTHONPATH=$PWD/lmcache_hook VLLM_USE_FLASHINFER_SAMPLER=0 \
     LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=16 \
     LMCACHE_LOCAL_DISK=file:///mnt/tier/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=200 \
@@ -140,23 +146,34 @@ Common switches (unset = off; the runners set exactly the ones their registratio
 
 | variable | what it turns on |
 |---|---|
-| `RLKV_SCHED_RULE=1` | decision 2: load or recompute each hit at admission, from the measured state |
+| `RLKV_SCHED_RULE=1` | decision 1: load or recompute each hit at admission, from the measured state |
 | `RLKV_SCHED_PROBE_S=15` | a one-chunk SSD read when the drive's rate is older than 15 s, so the rate stays measured |
 | `RLKV_SCHED_CPU_BEYOND_GPU=1`, `RLKV_SCHED_READ_AFFINE=1` | price the CPU part past the GPU's prefix; price a read as a fixed cost plus bytes |
-| `RLKV_PREFETCH_AT_ARRIVAL=1` (+ `RLKV_PREFETCH_PIN_FRAC`, `_TTL_S`, `_MIN_AHEAD`) | decision 1: the plain preload at arrival |
-| `RLKV_PREFETCH_LEVERS=1 RLKV_PREFETCH_RATE=full RLKV_PREFETCH_WHOLE=1 RLKV_PREFETCH_OUTCOME=0.8 ...` | the gated timing choice (see `scripts/t208_gain_timing.sh` for the full set) |
+| `RLKV_PREFETCH_AT_ARRIVAL=1` (+ `RLKV_PREFETCH_PIN_FRAC`, `_TTL_S`, `_MIN_AHEAD`) | the plain preload at arrival (every hit, no check) |
+| `RLKV_PREFETCH_LEVERS=1 RLKV_PREFETCH_RATE=full RLKV_PREFETCH_WHOLE=1 RLKV_PREFETCH_OUTCOME=0.8 ...` | decision 2: the gated preload (see `scripts/t208_gain_timing.sh` for the full set) |
 | `RLKV_TERM_TIMERS=1` | accounting only: times every term (lookup, CPU and SSD reads, recompute) in any arm, controls included |
 | `RLKV_FUSED_COPY_FIX=1` | the fix for LMCache 0.5.4's copy into vLLM 0.27.1's fused KV layout (without it loaded hits return wrong KV) |
-| `LMCACHE_MIN_RETRIEVE_TOKENS=8192` | LMCache's own threshold above every hit: the never-load baseline |
+| `LMCACHE_MIN_RETRIEVE_TOKENS=8192` | LMCache's own threshold above every hit: the never-load (always-recompute) baseline |
+| `RLKV_SCHED_OFFLINE=1` (+ `_P_US`, `_RS_MBPS`, `_WS_MS`, `_T0_MS`, `_RC_MBPS`) | the offline-estimate baseline after Mooncake: decision 1's cuts priced from constants, the measured terms logged beside each decision but never used |
 
 ## Build the slides
 
 ```bash
+# the 11-09 meeting: the slides as presented on 11-02 with their companions (14_1, 16_1, 17_1, 20_1), decision_1_G, the plan (30)
+bash slides/11092026/render.sh                            # the breakdowns from the banked arms, svg/, png/, pptx/, deck.pptx
+
+# the 11-02 deck
 .venv/bin/python3 tools/fig_1019.py slides/11022026      # svg/ for every slide; slides/ is gitignored
 bash tools/render_deck.sh slides/11022026                 # png/, editable pptx/ and deck.pptx (needs ImageMagick)
 ```
 
-Every number on a slide is checked against the result notes it cites (`tests/test_fig_1019.py`).
+Every number on a slide is checked against the result notes or the arms it cites (`tests/test_fig_1019.py`, `tests/test_fig_1109.py`).
+
+## The tier drive
+
+The SSD tier is a consumer drive spent on purpose. `tools/drive_case.py` generates a one-page case from the logs -- the drive's own
+counters (archived every 6 h in `logs/nvme_smart/`), the 400 GB working-footprint read test since installation, and the stop rule
+agreed in advance -- for the decision to replace it. The latest page: `docs/notes/drive_case_2026-11-03.md`.
 
 ## `outdated/`
 

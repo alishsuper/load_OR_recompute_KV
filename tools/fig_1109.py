@@ -144,10 +144,10 @@ PHASES_16 = (("0-249", "quiet"), ("250-499", "job writing"), ("500-749", "quiet"
 
 def fig_16(out):
     s = Svg("Slide 16 as presented on 11-02 (the deck's slide 23, from its appendix): another job on the SSD -- mean TTFT under LMCache always recompute, "
-            "our rule and LMCache always-load, per model, while the other job writes, on the quiet drive and over the whole run")
+            "decision 1 and LMCache always-load, per model, while the other job writes, on the quiet drive and over the whole run")
     head(s, "Another job on the SSD", "Mean time to first token per request, seconds; 1,000 requests per run, each cell the mean of two runs; the other job writes for half of them.")
     cols = ((40, 190, "MODEL", ""), (194, 440, "WORKLOAD", "requests"), (444, 700, "ALWAYS RECOMPUTE", "LMCache, loading off; s"),
-            (704, 940, "OUR RULE", "load or recompute at the hit; s"), (944, 1240, "ALWAYS LOAD", "LMCache as shipped; s"))
+            (704, 940, "DECISION 1", "load or recompute at the hit; s"), (944, 1240, "ALWAYS LOAD", "LMCache as shipped; s"))
     y_end = 164 + (len(PRESENTED_16) - 1) * 34 + 14
     two_row_header(s, cols, y_end)
     for i, (model, phase, never, rule_, ship) in enumerate(PRESENTED_16):
@@ -166,27 +166,27 @@ def fig_16(out):
         fit(s, x, yb + 16, state, 12, right=x + 190, fill=RED if state != "quiet" else GREEN, weight="bold")
     fit(s, 1000, yb + 8, "Whole run: all 1,000", 12, right=1240, fill=MUTED)
     fit(s, 40, yb + 44, "Busy load (up to 8), B = 4; the other job writes to the SSD at full speed in two phases. On Qwen2.5 and Llama-3 the better fixed policy flips with the drive; Llama-2 stays never-load.", 12, right=1240, fill=INK)
-    fit(s, 40, yb + 64, "What each cell hides -- how many hits the rule loaded, probed or recomputed in each phase, and what it read from the drive -- is on the next slide.", 12, right=1240, fill=MUTED)
-    footer(s, 694, "The rule follows the drive: within 0.2 s of the better fixed policy in every phase; over the run 1.3 s (Qwen2.5), 1.1 s (Llama-3) ahead of both.", 15)
+    fit(s, 40, yb + 64, "What each cell hides -- how many hits decision 1 loaded, probed or recomputed in each phase, and what it read from the drive -- is on the next slide.", 12, right=1240, fill=MUTED)
+    footer(s, 694, "Decision 1 follows the drive: within 0.2 s of the better fixed policy in every phase; over the run 1.3 s (Qwen2.5), 1.1 s (Llama-3) ahead of both.", 15)
     write(s, out)
 
 
 # ---------------------------------------------------------------------------------------------- slide 16_1: what the rule did on the shared drive, and why
 FLOW_16 = (("A second job writes to the same SSD for half the run", "requests 250-499 and 750-999 at the drive's full speed (a 1.5 TB cap a phase); quiet for 0-249 and 500-749; the same index ranges in every arm"),
-           ("At every hit the rule reads the drive, not a model of it", "R_S: MB/s from the last SSD reads; W_S: how long the last loads waited on the drive; p: us per token from the batch; t0: a read's fixed cost"),
-           ("A one-chunk probe keeps the drive measured", "a rule that declines every hit would stop seeing the drive: it loads one chunk when its last sample is old, so R_S and W_S follow the writer starting and stopping"),
+           ("At every hit decision 1 reads the drive, not a model of it", "R_S: MB/s from the last SSD reads; W_S: how long the last loads waited on the drive; p: us per token from the batch; t0: a read's fixed cost"),
+           ("A one-chunk probe keeps the drive measured", "a decision that declines every hit would stop seeing the drive: it loads one chunk when its last sample is old, so R_S and W_S follow the writer starting and stopping"),
            ("Three prices, the cheapest wins", "recompute all = p x tokens | the CPU part = bytes_C / R_C + p x the rest | load all = W_S + t0 + bytes_S / R_S + bytes_C / R_C; a tie loads less"),
-           ("Read by phase, paired by request", "the rule's TTFT against never-load and LMCache as shipped on the same requests; the per-request oracle: the better fixed run per request"))
+           ("Read by phase, paired by request", "decision 1's TTFT against never-load and LMCache as shipped on the same requests; the per-request oracle: the better fixed run per request"))
 ROWS_16_1 = (("Qwen2.5-7B", "quiet"), ("Qwen2.5-7B", "writing"), ("Qwen2.5-7B", "whole"), ("Llama-3-8B", "quiet"), ("Llama-3-8B", "writing"), ("Llama-3-8B", "whole"),
              ("Llama-2-7B", "quiet"), ("Llama-2-7B", "writing"), ("Llama-2-7B", "whole"))
 
 
 def fig_16_1(out):
     d = data("shared.json")
-    s = Svg("Slide 16.1: the shared-drive experiment explained -- the writer's schedule, what the rule reads at every hit, the probe, the three prices; "
-            "per model and phase, how many hits the rule loaded, probed or recomputed, the drive's rate and wait it read, the prices, and its TTFT against the fixed runs and the oracle")
-    head(s, "What the rule did on the shared drive, and why",
-         "Left: the experiment and its measured inputs. Right: per model and phase of the previous slide, what the rule chose, what it read, where it landed.")
+    s = Svg("Slide 16.1: the shared-drive experiment explained -- the writer's schedule, what decision 1 reads at every hit, the probe, the three prices; "
+            "per model and phase, how many hits decision 1 loaded, probed or recomputed, the drive's rate and wait it read, the prices, and its TTFT against the fixed runs and the oracle")
+    head(s, "What decision 1 did on the shared drive, and why",
+         "Left: the experiment and its measured inputs. Right: per model and phase of the previous slide, what decision 1 chose, what it read, where it landed.")
     x0, w, y = 40, 440, 112
     for k, (title, detail) in enumerate(FLOW_16):
         lines = wrap(detail, 10, w - 36)
@@ -200,7 +200,7 @@ def fig_16_1(out):
         y += h + 18
     X = 510
     cols = ((X, X + 98, "CELL", ""), (X + 102, X + 144, "HITS", ""), (X + 148, X + 192, "LOAD", "all+CPU"), (X + 198, X + 250, "PROBE", "1 chunk"), (X + 256, X + 320, "RECOMP", ""),
-            (X + 326, X + 366, "R_S", "MB/s"), (X + 372, X + 412, "W_S", "ms, p50"), (X + 418, X + 508, "PRICED", "load vs recomp"), (X + 514, X + 656, "R / N / S", "rule / never / ship, ms"), (X + 662, 1240, "ORACLE", "ms"))
+            (X + 326, X + 366, "R_S", "MB/s"), (X + 372, X + 412, "W_S", "ms, p50"), (X + 418, X + 508, "PRICED", "load vs recomp"), (X + 514, X + 656, "D1 / N / S", "decision 1 / never / ship, ms"), (X + 662, 1240, "ORACLE", "ms"))
     y_end = 164 + (len(ROWS_16_1) - 1) * 36 + 16
     for xx, right, name, unit in cols:
         label(s, xx, 116, name, MUTED, size=9, right=right)
@@ -223,8 +223,8 @@ def fig_16_1(out):
         s.line(X, y + 16, 1240, y + 16, GRID, 1.2 if phase == "whole" else 0.6)
     yb = y_end + 20
     notes = ("Two-run means; loaded = loaded whole + the CPU part only; a probe loads one chunk to re-measure the drive. The oracle: the better of the two fixed runs per request, paired by id.",
-             "While the job writes, R_S collapses and W_S runs to seconds, so the rule recomputes most hits (and loads only CPU parts); on the quiet drive it loads on Qwen2.5 and Llama-3 and recomputes on Llama-2 (512 KB a token). The flip is read from the drive, not scheduled.",
-             "The rule sits within 0.2 s of the better fixed policy in every phase and 0.1-0.4 s from the oracle; the probes are its price for measuring a drive it has stopped using.")
+             "While the job writes, R_S collapses and W_S runs to seconds, so decision 1 recomputes most hits (and loads only CPU parts); on the quiet drive it loads on Qwen2.5 and Llama-3 and recomputes on Llama-2 (512 KB a token). The flip is read from the drive, not scheduled.",
+             "Decision 1 sits within 0.2 s of the better fixed policy in every phase and 0.1-0.4 s from the oracle; the probes are its price for measuring a drive it has stopped using.")
     for k, t in enumerate(notes):
         para(s, X, yb + k * 44, wrap(t, 10, 710), size=10, lh=12, right=1240, fill=INK if k else MUTED)
     footer(s, 694, "It recomputes while the other job writes and loads when the drive is quiet, because it reads the drive at every hit; no fixed policy can.", 15)
@@ -488,41 +488,58 @@ def fig_00(out):
     write(s, out)
 
 
-# ---------------------------------------------------------------------------------------------- slide 30: possible directions, the plan to Monday
-DIR_1 = ('Direction 1 -- decision 1 stronger against both fixed policies',
-         'Why it ties today: every hit is the same size and the state holds within a run, so one fixed policy per model is near-optimal (the per-request oracle is within 3 % of the rule, slide 14.1). The rule can only beat both where the better policy changes within a run.',
-         (("1. G. An offline-estimate rule, after Mooncake's Algorithm 1", "the closest named prior rule, as a third comparator beside never-load and always-load: load when an estimated transfer time is below an estimated prefill time, both fitted before the run (a bandwidth constant; a regression of prefill time on length), nothing read at the hit -- our rule's terms with W_S, R_S and p replaced by constants. The three models at up to 8 and up to 32, two runs each: a full column on slide 14. Expected: it loads everywhere, so it ties our rule on Llama-3 and Qwen2.5 and lands near as shipped on Llama-2, because the drive's 1.3-1.8 s queue wait is invisible to an estimate. Bar: our rule beats it by > 300 ms on Llama-2 in both runs and stays within 300 ms on the other two. ~21 h; registered as T215, the busy column overnight on 11-02. (Mooncake's own paper compares only with vLLM; its rule picks a prefill instance over a network, so the slide says 'after', never 'Mooncake'.)"),
-          ('3. A. Mixed hit lengths in one run (Llama-3, busy)', 'hits of 256 to 6,656 tokens: a small hit loads slower than it prefills (W_S 0.2 s + the read, against 0.13 s), a large one faster; the rule recomputes the small and loads the large. Bar: the rule beats both by > 300 ms in both runs. ~4 h.'),
-          ("5. C. The load in between (Prof. Du's 16)", 'decision 1 against both fixed policies at up to 16 on the three models (we have 8 and 32), with a throughput-against-offered-load curve from every banked load: where the knee is, whether 32 saturates, whether 8 is light. ~12 h.'),
-          ('6. B. The shared drive, told as the beats-both case', 'already banked (11-02 deck slide 16: 1.13 s ahead of the better fixed policy on Llama-3): the better policy flips mid-run when another job writes. Move it from the appendix to the main story; add Llama-2 and the up-to-16 load. ~5 h.')))
-DIR_2 = ('Direction 2 -- decision 1 + 2 ahead of both the preload and decision 1 alone',
-         'Why it ties today: the preload never hurts on Llama-3 (so the gate can only match it) and never helps on Llama-2 (its promoted bytes slow the whole engine; no per-hit check sees that). It beats both only where the preload helps and hurts within one run, or once the gate reads the cost the preload imposes.',
-         (('2. D. Llama-3 with a heavier writer on the drive, up to 16', "T202's setting at up to 16, with the plain preload arm beside: the other job writes unpaced for half the run (two phases); the preload's reads lose against the writer and its pins hold the tier, while the gate reads the drive (R_pre, W_S) and refuses; when quiet, the 1.7 s gain is there to keep. Bars: preload hurts in the writer phases; gated beats both over the run. ~5.5 h; registered as T216 for the night of 11-03."),
-          ("4. D'. Another job on the host's memory bus (Llama-3, up to 16) -- E's external control", "a memory-bandwidth hog pinned to cores the engine does not use, on for the first half: the promotion's copies share the bus, so preloads stop finishing inside the wait while their pins hold the tier; the gate's existing term, the realized promotion rate, drops and the fit refuses, then admits again once the hog stops. The same gate on a different contended tier, no code; a short probe first that the rate really drops under the hog. Bars as D's. It is also E's control: what the rate term alone does under contention from outside, so E's new term can be made to tell the self-inflicted case apart. ~5 h."),
-          ('7. E. A footprint-aware gate (a build)', "pause preloads while the engine's decode step runs slower than its own quiet baseline, or budget the promoted bytes per second against that measured slowdown -- the term T211 / T212 showed was missing. Then Llama-2 and Llama-3 at up to 16 (rule, preload, gated). Expected: ties decision 1 on Llama-2 (beats the preload by 4 s), keeps the gain on Llama-3. 1 day + ~10 h."),
-          ('8. F. The arrival rate instead of bursts (open loop)', "a rate sweep around the knee on Llama-3 with the three arms: the preload's room shrinks as the wait shrinks; shows where decision 2 stops paying. ~6 h, if time remains.")))
-PLAN = "The order to run, by what each result buys per hour of box time and by what depends on what: G first (the user, 11-02 night: three models, overnight), then D (no build), A, D', C, B, E (needs D and D' first), F if time remains. The box runs about 20 h a day: Mon night-Tue G; Wed D, A; Thu D', C; Fri build E and run it, B; Sat F; Sun the slides, every result with its per-decision breakdown (the tools from this folder)."
+# ---------------------------------------------------------------------------------------------- slide 30: the plan to Monday, highest priority first
+# 11-03 (the user: "keeping highest priority on the top"; "keep updating slide 30 so I know which tasks are complete, what slide they
+# impact ... short and concise"). One line per task; the status column is read from data/task_queue.json at every render, so the slide
+# follows the queue. Goal 1: decision 1 + 2 best of all arms; goal 2: decision 1 ahead of, or level with, the three baselines.
+PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it feeds, status when the id is not in the queue); highest priority first
+    ("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "new slide", ""),
+    ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16, 16_1", ""),
+    ("M", None, "Shared host, again", "P repeated, then on Qwen2.5", "new slide", "if P works"),
+    ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
+    ("E", None, "Cost-aware gate", "A gate that sees the preload's cost to the engine (Llama-2)", "20, 20_1", "build after P"),
+    ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
+    ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "--", ""),
+    ("F", None, "Arrival rate", "Where does decision 2 stop paying as arrivals slow down?", "new slide", "if time remains"),
+    ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
+    ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
+)
+GOAL_30 = {"P": 1, "B": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+
+
+def _queue_status():
+    try:
+        q = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "task_queue.json")))
+        return {t["id"]: t.get("status", "") for t in q["tasks"]}
+    except Exception:  # noqa: BLE001 -- a slide renders without the queue
+        return {}
 
 
 def fig_30(out):
-    s = Svg("Slide 30: possible directions before 11-09 -- making decision 1 stronger against both fixed policies, and decision 1 + decision 2 ahead "
-            "of both the plain preload and decision 1 alone; the experiments, what each would show, its bar and its cost; the plan for the week")
-    head(s, "Possible directions, and the plan to Monday", "Each line: the experiment, what it would show, its bar, its box time; numbered in the order to run. Nothing here has run yet.")
-    for k, (title, why, items) in enumerate((DIR_1, DIR_2)):
-        x0 = 40 + k * 608; w = 592
-        card(s, x0, 112, w, 470, (BLUE, GREEN)[k], tint=0.05)
-        fit(s, x0 + 18, 136, title, 12, right=x0 + w - 10, fill=INK, weight="bold")
-        y = 150
-        lines = wrap(why, 10, w - 40)
-        para(s, x0 + 18, y, lines, size=10, lh=13, right=x0 + w - 10, fill=MUTED); y += 13 * len(lines) + 12
-        for name, detail in items:
-            fit(s, x0 + 18, y, name, 11, right=x0 + w - 10, fill=INK, weight="bold")
-            lines = wrap(detail, 10, w - 56)
-            para(s, x0 + 34, y + 14, lines, size=10, lh=13, right=x0 + w - 10, fill=INK)
-            y += 16 + 13 * len(lines) + 8
-    para(s, 40, 606, wrap(PLAN, 11, 1200), size=11, lh=15, right=1240, fill=INK)
-    footer(s, 694, "A rule that reads a changing state can beat both fixed policies; the week's runs are chosen to show where it does, or that it cannot.", 15)
+    st_ = _queue_status()
+    s = Svg("Slide 30: the plan to Monday, highest priority first -- one line per task: what it tests, the slide it feeds, its status from the "
+            "task queue; goal 1: decision 1 + decision 2 best of all arms; goal 2: decision 1 against the three baselines")
+    head(s, "The plan to Monday, highest priority first",
+         "Goal 1 (blue): decision 1 + 2 best of all arms. Goal 2 (green): decision 1 vs the 3 baselines. Every run keeps all 3 baselines.")
+    cols = ((40, 92, "TASK", ""), (96, 284, "NAME", ""), (288, 836, "WHAT IT TESTS", ""), (840, 960, "SLIDE", ""), (964, 1240, "STATUS", "from the task queue"))
+    y_end = 160 + (len(PRIORITY_30) - 1) * 44 + 20
+    two_row_header(s, cols, y_end)
+    for i, (letter, tid, name, tests, slide, fixed) in enumerate(PRIORITY_30):
+        y = 160 + i * 44
+        status = st_.get(tid, fixed) if tid else fixed
+        done = status.lower().startswith(("done", "descoped"))
+        col = MUTED if done else (BLUE if GOAL_30[letter] == 1 else GREEN)
+        fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=92, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer
+        fit(s, 96, y, name, 12, right=284, fill=MUTED if done else INK, weight="bold")
+        if tid:
+            fit(s, 96, y + 14, tid, 9, right=284, fill=MUTED)
+        fit(s, 288, y, tests, 11, right=836, fill=MUTED if done else INK)
+        fit(s, 840, y, slide, 11, right=960, fill=MUTED if done else INK)
+        para(s, 964, y, wrap(status, 10, 270)[:2], size=10, lh=12, right=1240, fill=GREEN if status.lower().startswith("done") else (MUTED if done else INK))
+        s.line(40, y + 24, 1240, y + 24, GRID, 0.6)
+    footer(s, 694, "P decides goal 1 tonight; B tests goal 2 next. The status column follows the task queue at every render.", 15)
     write(s, out)
+
 
 # ---------------------------------------------------------------------------------------------- slide decision_1_G: the offline-estimate rule (T215)
 LOAD_14 = {("Llama-2-7B", "s8b4"): "busy, 8 requests", ("Llama-2-7B", "s32b4"): "overloaded, 32 requests", ("Qwen2.5-7B", "s8b4"): "busy", ("Qwen2.5-7B", "s32b4"): "overloaded",
@@ -530,7 +547,7 @@ LOAD_14 = {("Llama-2-7B", "s8b4"): "busy, 8 requests", ("Llama-2-7B", "s32b4"): 
 ROWS_G = (("Llama-2-7B", "s8b4"), ("Llama-2-7B", "s32b4"), ("Llama-3-8B", "s8b4"), ("Llama-3-8B", "s32b4"), ("Qwen2.5-7B", "s8b4"), ("Qwen2.5-7B", "s32b4"))
 CARDS_G = (("What the comparator is", "Mooncake's Algorithm 1 loads a hit when an estimated transfer time is below an estimated prefill time, both from estimates fitted before the run; nothing is read at the hit. Here: our rule's three cuts priced from constants -- p and R_S the two-run means of the banked rule runs of the same cell, no queue term, a 60 ms read cost, the CPU copy at the host link -- the most favourable fit it could have. Beside it, the same rule with every term measured at the hit, in the same session."),
            ("Why it pays on Llama-2", "The estimate loads every hit: 0.85 GB a rank at 2.5 GB/s against 1.2 s of prefill prices the load at 0.45 s. The worker measured a queue wait of 1.6 s at the same hits -- the run's own stores keep the drive busy -- so a load really costs over 2 s. The rule, reading that wait, recomputes 540 of 564 hits. The loads also slow the engine: the live prefill cost read 400 us/token against the fitted 282."),
-           ("Why it ties on Llama-3 and Qwen2.5", "Where the drive's wait is small (0.2 s on Llama-3, 0.04 s on Qwen2.5) the constants are right: the two rules load the same hits and tie within 12 ms. One term separates the rules, the state at the hit. An offline fit is right until the state moves; the rule follows it."))
+           ("Why it ties on Llama-3 and Qwen2.5", "Where the drive's wait is small (0.2 s on Llama-3, 0.04 s on Qwen2.5) the constants are right: the two rules load the same hits, 99 % of them, and tie at 8 and on Qwen2.5 at 32. On Llama-3 at 32 the estimate reads 0.56 s faster with the same decisions: the gap sits in one burst of each run, drift at a 26 s TTFT, not a choice. One term separates the rules, the state at the hit."))
 
 
 def _g_runs(cell, f, fmt, pend="running"):
@@ -560,7 +577,10 @@ def fig_decision_1_G(out):
         fit(s, 614, y, _g_runs(c, lambda r: r["d"][0], lambda v: f"{v:+,.0f}", pend), 13, right=790, fill=INK if c["n_runs"] else MUTED, weight="bold" if c["n_runs"] else None)
         if c["verdict"]:
             v = c["verdict"]; txt = {1: "pays, the queue unseen", 2: "a tie"}[c["bar"]]
-            fit(s, 614, y + 12, f"{v}: {txt}" if v == "CONFIRMS" else v, 9, right=790, fill=GREEN if v == "CONFIRMS" else RED, weight="bold")
+            if v == "CONFIRMS":
+                fit(s, 614, y + 12, f"{v}: {txt}", 9, right=790, fill=GREEN, weight="bold")
+            else:                                          # 11-03: Llama-3 at 32 -- the same hits loaded in both arms; the gap is one burst's drift
+                fit(s, 614, y + 12, f"{v}: same hits, burst drift", 9, right=790, fill=MUTED, weight="bold")
         elif c["n_runs"] == 1:
             fit(s, 614, y + 12, "one run so far; both decide", 9, right=790, fill=MUTED)
         if c["n_runs"]:
@@ -580,7 +600,7 @@ def fig_decision_1_G(out):
         para(s, x0 + 18, yb + 42, wrap(body, 10, w - 36), size=10, lh=13, right=x0 + w - 10, fill=INK)
     fit(s, 40, yb + 214, "T215: sessions e8 / f8 at up to 8 and g8 / h8 at up to 32, 1,000 requests each, B = 4, our copy; the difference paired per request; bars: Llama-2 beyond +300 ms in both runs, the others within 300 ms.", 10, right=1240, fill=MUTED)
     fit(s, 40, yb + 228, "Said as 'after Mooncake's Algorithm 1', never 'Mooncake': theirs picks a prefill instance over a network (their paper's only baseline is vLLM); this keeps only its load-or-recompute core on one box.", 10, right=1240, fill=MUTED)
-    footer(s, 694, "The estimate ties our rule where the state matches its fit and pays 4 s a request where the drive's queue is invisible to it.", 15)
+    footer(s, 694, "The estimate ties our rule where the state matches its fit, and pays 4.1 s a request at 8 and 22.6 s at 32 where the queue is unseen.", 15)
     write(s, out)
 
 

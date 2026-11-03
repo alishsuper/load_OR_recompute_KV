@@ -168,11 +168,16 @@ def verdict(smart, probes, voids, rating_tb):
 
     # a VOIDED probe did not measure the registered condition (data/drive_probe_voided.json): on record, never counted
     fails = [p for p in probes if p.get("passed") is False and not p.get("void")]
-    if len(fails) >= PERF_FAILS_NEEDED and (fails[-1]["t"] - fails[-2]["t"]) >= PERF_GAP_S:
-        f["performance"] = (True, "%d probe failures, the last two %.1f h apart"
-                            % (len(fails), (fails[-1]["t"] - fails[-2]["t"]) / 3600.0))
+    # 11-03: the rule is "fails twice ... the second after TRIM and an idle period" -- a failure the drive recovered from (a PASS
+    # after it) is a transient, not the first of two. The tier fires only when the LAST two counted probes both failed, >= 12 h apart.
+    # (Before 11-03 any two failures counted: 09-24 and 10-30 each passed again within hours, and the page printed FIRED.)
+    counted = [p for p in probes if not p.get("void") and p.get("passed") is not None]
+    last_two = counted[-2:]
+    if (len(last_two) == 2 and all(p.get("passed") is False for p in last_two)
+            and (last_two[-1]["t"] - last_two[-2]["t"]) >= PERF_GAP_S):
+        f["performance"] = (True, "the last two probes both failed, %.1f h apart" % ((last_two[-1]["t"] - last_two[-2]["t"]) / 3600.0))
     elif fails:
-        f["performance"] = (False, "%d probe failure(s) -- the rule needs %d, >= 12 h apart, the second after TRIM and idle"
+        f["performance"] = (False, "%d probe failure(s), each passed again afterwards -- the rule needs the last %d to fail, >= 12 h apart, the second after TRIM and idle"
                             % (len(fails), PERF_FAILS_NEEDED))
     else:
         ok = [p for p in probes if p.get("passed") is not False and "error" not in p]
