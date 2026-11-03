@@ -357,8 +357,68 @@ def fig_30(out):
     footer(s, 694, "A rule that reads a changing state can beat both fixed policies; the week's runs are chosen to show where it does, or that it cannot.", 15)
     write(s, out)
 
+# ---------------------------------------------------------------------------------------------- slide decision_1_G: the offline-estimate rule (T215)
+LOAD_14 = {("Llama-2-7B", "s8b4"): "busy, 8 requests", ("Llama-2-7B", "s32b4"): "overloaded, 32 requests", ("Qwen2.5-7B", "s8b4"): "busy", ("Qwen2.5-7B", "s32b4"): "overloaded",
+           ("Llama-3-8B", "s8b4"): "busy", ("Llama-3-8B", "s32b4"): "overloaded"}
+ROWS_G = (("Llama-2-7B", "s8b4"), ("Llama-2-7B", "s32b4"), ("Llama-3-8B", "s8b4"), ("Llama-3-8B", "s32b4"), ("Qwen2.5-7B", "s8b4"), ("Qwen2.5-7B", "s32b4"))
+CARDS_G = (("What the comparator is", "Mooncake's Algorithm 1 loads a hit when an estimated transfer time is below an estimated prefill time, both from estimates fitted before the run; nothing is read at the hit. Here: our rule's three cuts priced from constants -- p and R_S the two-run means of the banked rule runs of the same cell, no queue term, a 60 ms read cost, the CPU copy at the host link -- the most favourable fit it could have. Beside it, the same rule with every term measured at the hit, in the same session."),
+           ("Why it pays on Llama-2", "The estimate loads every hit: 0.85 GB a rank at 2.5 GB/s against 1.2 s of prefill prices the load at 0.45 s. The worker measured a queue wait of 1.6 s at the same hits -- the run's own stores keep the drive busy -- so a load really costs over 2 s. The rule, reading that wait, recomputes 540 of 564 hits. The loads also slow the engine: the live prefill cost read 400 us/token against the fitted 282."),
+           ("Why it ties on Llama-3 and Qwen2.5", "Where the drive's wait is small (0.2 s on Llama-3, 0.04 s on Qwen2.5) the constants are right: the two rules load the same hits and tie within 12 ms. One term separates the rules, the state at the hit. An offline fit is right until the state moves; the rule follows it."))
+
+
+def _g_runs(cell, f, fmt, pend="running"):
+    return " / ".join(fmt(f(r)) if r else pend for r in cell["runs"])
+
+
+def fig_decision_1_G(out):
+    d = data("t215.json")
+    s = Svg("Slide decision_1_G: decision 1 (load or recompute, every term measured at the hit) against an offline-estimate rule after Mooncake's "
+            "Algorithm 1 (the same cuts priced from constants fitted before the run) on three models at two loads; what each did and the term the estimate cannot see")
+    head(s, "Decision 1 against an offline-estimate rule, after Mooncake's Algorithm 1",
+         "Three cuts priced from constants fitted before the run, nothing read at the hit; beside the rule, same session, two runs; mean TTFT, s.")
+    cols = ((40, 140, "MODEL", ""), (144, 234, "LOAD", "requests offered"), (238, 380, "FIXED RUNS", "slide 14's two; s"), (384, 500, "DECISION 1", "the rule; s"),
+            (504, 610, "ESTIMATE", "constants; s"), (614, 790, "ESTIMATE - RULE", "per request, run 1 / run 2; ms"), (794, 1000, "WHAT IT DID", "hits loaded; the rule's"),
+            (1004, 1240, "WHAT IT CANNOT SEE", "priced load vs measured wait; ms"))
+    y_end = 164 + (len(ROWS_G) - 1) * 44 + 16
+    two_row_header(s, cols, y_end)
+    for i, (model, state) in enumerate(ROWS_G):
+        c = d[f"{model} | {state}"]; y = 164 + i * 44
+        fixed = next(r for r in PRESENTED_14 if r[0] == model and r[1] == LOAD_14[(model, state)])
+        fit(s, 40, y, model, 13, right=140, fill=INK, weight="bold"); fit(s, 144, y, "up to " + state[1:-2], 12, right=234, fill=MUTED)
+        fit(s, 238, y, f"{fixed[2]} / {fixed[4]}", 13, right=380, fill=INK)
+        pend = "running" if state == "s8b4" or c["n_runs"] else "tonight"
+        fit(s, 384, y, f"{c['z_s']:.2f}" if c["z_s"] else pend, 15, right=500, fill=INK if c["z_s"] else MUTED, weight="bold" if c["z_s"] else None)
+        worse = c["e_s"] and c["z_s"] and c["e_s"] - c["z_s"] > 0.3
+        fit(s, 504, y, f"{c['e_s']:.2f}" if c["e_s"] else pend, 15, right=610, fill=(RED if worse else INK) if c["e_s"] else MUTED, weight="bold" if c["e_s"] else None)
+        fit(s, 614, y, _g_runs(c, lambda r: r["d"][0], lambda v: f"{v:+,.0f}", pend), 13, right=790, fill=INK if c["n_runs"] else MUTED, weight="bold" if c["n_runs"] else None)
+        if c["verdict"]:
+            v = c["verdict"]; txt = {1: "pays, the queue unseen", 2: "a tie"}[c["bar"]]
+            fit(s, 614, y + 12, f"{v}: {txt}" if v == "CONFIRMS" else v, 9, right=790, fill=GREEN if v == "CONFIRMS" else RED, weight="bold")
+        elif c["n_runs"] == 1:
+            fit(s, 614, y + 12, "one run so far; both decide", 9, right=790, fill=MUTED)
+        if c["n_runs"]:
+            runs = [r for r in c["runs"] if r]
+            ld = lambda cl: cl.get("all", 0) + cl.get("cpu", 0)  # noqa: E731
+            e_l = st.mean(ld(r["e_classes"]) for r in runs); e_n = st.mean(sum(r["e_classes"].values()) for r in runs); z_l = st.mean(ld(r["z_classes"]) for r in runs)
+            fit(s, 794, y, f"loaded {e_l:.0f} of {e_n:.0f}; the rule {z_l:.0f}", 11, right=1000, fill=INK)
+            pl = st.mean(r["e_load_ms"] or 0 for r in runs); mw = st.mean(r["e_mwait_ms"] or 0 for r in runs)
+            fit(s, 1004, y, f"priced {pl:,.0f}, waited {mw:,.0f}", 11, right=1240, fill=RED if mw > 2 * pl else INK)
+            fit(s, 1004, y + 12, "the queue wait it never prices" if mw > 2 * pl else "right where the state matches the fit", 9, right=1240, fill=MUTED)
+        s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
+    yb = y_end + 22
+    for k, (title, body) in enumerate(CARDS_G):
+        x0 = 40 + k * 400; w = 380
+        card(s, x0, yb, w, 196, (SLATE, RED, GREEN)[k], tint=0.05)
+        fit(s, x0 + 18, yb + 24, title, 12, right=x0 + w - 10, fill=INK, weight="bold")
+        para(s, x0 + 18, yb + 42, wrap(body, 10, w - 36), size=10, lh=13, right=x0 + w - 10, fill=INK)
+    fit(s, 40, yb + 214, "T215: sessions e8 / f8 at up to 8 and g8 / h8 at up to 32, 1,000 requests each, B = 4, our copy; the difference paired per request; bars: Llama-2 beyond +300 ms in both runs, the others within 300 ms.", 10, right=1240, fill=MUTED)
+    fit(s, 40, yb + 228, "Said as 'after Mooncake's Algorithm 1', never 'Mooncake': theirs picks a prefill instance over a network (their paper's only baseline is vLLM); this keeps only its load-or-recompute core on one box.", 10, right=1240, fill=MUTED)
+    footer(s, 694, "The estimate ties our rule where the state matches its fit and pays 4 s a request where the drive's queue is invisible to it.", 15)
+    write(s, out)
+
+
 FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
-           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30))
+           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("decision_1_G", fig_decision_1_G))
 
 
 def main(argv):

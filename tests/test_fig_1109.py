@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 import decision_breakdown as DB  # noqa: E402
 import wait_breakdown as WB  # noqa: E402
 import fig_1109 as F  # noqa: E402
+import t215_analysis as T215  # noqa: E402
 
 PY = os.path.join(REPO, ".venv", "bin", "python3")
 HAVE_ARMS = all(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", f"{a}.json"))
@@ -38,6 +39,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         os.makedirs(os.path.join(cls.tmp, "data"))
         DB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "breakdown14.json"))
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "breakdown20.json"))
+        T215.dump(os.path.join(cls.tmp, "data", "t215.json"))                                       # decision_1_G (11-03): the cells fill as T215 banks
         F.DECK = cls.tmp
         F.main(["fig_1109.py", cls.tmp])
 
@@ -80,6 +82,16 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertIn(f">{v}<", svg17, v)
         self.assertIn("read 25.08 / 23.26", svg17); self.assertIn(F.NEW_FILL, svg17)
         self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "svg"))), sorted(n + ".svg" for n, _ in F.FIGURES))
+
+    def test_decision_1_g_reads_t215(self):
+        svg = open(os.path.join(self.tmp, "svg", "decision_1_G.svg")).read()
+        self.assertIn("after Mooncake", svg); self.assertIn("WHAT IT CANNOT SEE", svg)
+        d = json.load(open(os.path.join(self.tmp, "data", "t215.json")))
+        self.assertEqual(sorted(d), sorted(f"{m} | {st}" for m, st in F.ROWS_G))
+        for c in d.values():
+            self.assertEqual(len(c["runs"]), 2); self.assertIn(c["bar"], (1, 2))
+            if c["n_runs"] == 2:
+                self.assertIn(c["verdict"], ("CONFIRMS", "REFUTES", "INCONCLUSIVE"))
 
 
 if __name__ == "__main__":

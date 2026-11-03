@@ -120,11 +120,51 @@ def report(prefixes=None, root=None, out=print):
     return verdicts
 
 
+def cells(root=None):
+    """The slide's data (decision_1_G, 11-03; the user: "option 2 and create a new slide out of it"): per model and load, every session's
+    reading (means, the paired difference, decisions by class, the estimate's priced load against the measured queue wait) and, with both
+    sessions banked, the two-run means and the verdict. Sessions not banked read as None."""
+    out = {}
+    for state, lname, sessions in LOADS:
+        for letter, model in MODELS:
+            runs = []
+            for pfx in sessions:
+                s = load_session(pfx, state, letter, root)
+                if s["bad"]:
+                    runs.append(None); continue
+                a = s["arms"]
+                runs.append({"session": pfx, "z_ms": s["means"]["z"], "e_ms": s["means"]["e"], "d": list(s["d"]),
+                             "z_classes": a["z"]["dec"]["classes"], "e_classes": a["e"]["dec"]["classes"],
+                             "e_load_ms": a["e"]["dec"]["load_ms"], "e_mwait_ms": a["e"]["dec"]["mwait_ms"],
+                             "z_wait_s": a["z"]["wait_s"], "e_wait_s": a["e"]["wait_s"]})
+            done = [r for r in runs if r]
+            ds = [r["d"][0] if r else None for r in runs]
+            if letter == "l":
+                v = T7.verdict(ds, lambda d: d > BAND, lambda d: d <= BAND) if len(done) == 2 else None
+            else:
+                v = T7.verdict(ds, lambda d: abs(d) <= BAND, lambda d: abs(d) > BAND) if len(done) == 2 else None
+            out[f"{model} | {state}"] = {"model": model, "state": state, "load": lname, "runs": runs,
+                                         "z_s": (sum(r["z_ms"] for r in done) / len(done) / 1e3) if done else None,
+                                         "e_s": (sum(r["e_ms"] for r in done) / len(done) / 1e3) if done else None,
+                                         "n_runs": len(done), "verdict": v, "bar": 1 if letter == "l" else 2}
+    return out
+
+
+def dump(path, root=None):
+    import json
+    with open(path, "w") as fh:
+        json.dump(cells(root), fh, indent=1)
+    return path
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefixes", nargs="*")
     ap.add_argument("--root", default=None)
+    ap.add_argument("--json", default=None, help="write the slide's data (cells) here instead of printing the report")
     a = ap.parse_args(argv)
+    if a.json:
+        dump(a.json, a.root); print("wrote", a.json); return 0
     report(tuple(a.prefixes) or None, a.root)
     return 0
 
