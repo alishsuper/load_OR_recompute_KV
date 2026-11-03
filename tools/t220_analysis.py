@@ -3,6 +3,7 @@
 writing to the SSD for half the run; six arms in one session.
 
     tools/t220_analysis.py lm_s8 [lm_t8]
+    tools/t220_analysis.py --json slides/11092026/data/t220.json      # the slide's data (decision_2_P)
 
 REGISTERED 2026-11-03, before any arm ran (docs/notes/t220_shared_tight_2026-11-03.md).
 
@@ -108,11 +109,65 @@ def report(prefixes=PREFIXES, root=None, out=print):
     return verdicts
 
 
+def _decode_ms(arm, root=None):
+    """Mean decode time per output token (ms) per phase, from the arm's banked result file; the engine's speed while the job writes."""
+    import json
+    p = os.path.join(root or T7.K.REPO, "results", "prefetch_ceiling", f"{arm}.json")
+    if not os.path.exists(p):
+        return None
+    out = {}
+    for x in json.load(open(p))["results"]:
+        if x.get("ttft") and x.get("e2el") and x.get("output_tokens") and not x.get("error"):
+            v = (x["e2el"] - x["ttft"]) / max(x["output_tokens"], 1) * 1e3
+            for ph in ("whole", T16.phase_of(f"rlkv{x['index']:06d}")):
+                out.setdefault(ph, []).append(v)
+    return {ph: sum(v) / len(v) for ph, v in out.items() if ph in ("whole", "writing", "quiet")}
+
+
+def _phase_mean_s(a, phase):
+    v = [x for r, x in a["feed"].items() if phase == "whole" or T16.phase_of(r) == phase]
+    return sum(v) / len(v) if v else None
+
+
+def cells(prefixes=PREFIXES, root=None):
+    """The slide's data (decision_2_P, 11-04): per model, per session, every arm's mean TTFT over the run and per phase (s), its store-path
+    waits, mean queue wait and the writer's bytes; the paired differences (ms) and the gate's counters; the two verdicts as report() reads them."""
+    verdicts = report(prefixes, root, out=lambda *_: None)
+    d = {}
+    for letter, model in MODELS:
+        runs = []
+        for pfx in prefixes:
+            s = load_session(pfx, letter, root)
+            if s["bad"]:
+                runs.append(None); continue
+            a = s["arms"]
+            runs.append(dict(prefix=pfx,
+                             ttft_s={k: {ph: _phase_mean_s(a[k], ph) for ph in ("whole", "writing", "quiet")} for k in KINDS},
+                             store_waits={k: a[k]["waits"] for k in KINDS}, queue_wait_s={k: a[k]["wait_s"] for k in KINDS},
+                             writer_gb={k: a[k]["writer_gb"] for k in KINDS}, decode_ms={k: _decode_ms(a[k]["arm"], root) for k in KINDS},
+                             promote_gb={k: (EG._max_counter(T7.K._text(a[k]["arm"], root), "pf_promote_bytes") or 0) / 1e9 for k in KINDS},
+                             d={ph: {key: list(v[:3]) for key, v in x.items()} for ph, x in s["d"].items()},
+                             gate=dict(refused=a["g"]["pf"]["pf_skip_outcome"], done=a["g"]["pf"]["pf_outcome_done"],
+                                       late=a["g"]["pf"]["pf_outcome_late"])))
+        d[model] = dict(runs=runs, n_runs=sum(r is not None for r in runs), **verdicts[model])
+    return d
+
+
+def dump(path, prefixes=PREFIXES, root=None):
+    import json
+    with open(path, "w") as fh:
+        json.dump(cells(prefixes, root), fh, indent=1)
+    return path
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefixes", nargs="*")
     ap.add_argument("--root", default=None)
+    ap.add_argument("--json", default=None, help="write the slide's data (decision_2_P) here instead of printing the report")
     a = ap.parse_args(argv)
+    if a.json:
+        dump(a.json, tuple(a.prefixes) or PREFIXES, a.root); print("wrote", a.json); return 0
     report(tuple(a.prefixes) or PREFIXES, a.root)
     return 0
 

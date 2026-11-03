@@ -53,6 +53,21 @@ class T220(unittest.TestCase):
         self.assertEqual(sorted(v), ["Llama-3-8B", "Qwen2.5-7B"])
         self.assertEqual(sum("PENDING --" in l for l in out), 4)
 
+    def test_the_slide_data(self):
+        """decision_2_P (11-04) reads cells(): per model the runs, the verdicts; a banked session carries every field the slide reads."""
+        d = T.cells(("lm_zq", "lm_zr"))
+        self.assertEqual(sorted(d), ["Llama-3-8B", "Qwen2.5-7B"])
+        for c in d.values():
+            self.assertEqual((c["runs"], c["n_runs"], c["preload_hurts_writing"], c["gated_best_of_six"]), ([None, None], 0, "PENDING", "PENDING"))
+        if not os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", "lm_s8tg_s16b4.json")):
+            return
+        r = T.cells(("lm_s8",))["Llama-3-8B"]["runs"][0]
+        for f in ("ttft_s", "store_waits", "queue_wait_s", "writer_gb", "decode_ms", "promote_gb", "d", "gate"):
+            self.assertIn(f, r, f)
+        self.assertAlmostEqual(r["ttft_s"]["z"]["whole"], 16.66, delta=0.01); self.assertEqual(r["store_waits"]["p"], 2661)   # the pilot as reported 11-04
+        self.assertGreater(r["decode_ms"]["p"]["writing"], r["decode_ms"]["z"]["writing"]); self.assertGreater(r["promote_gb"]["p"], r["promote_gb"]["g"])
+        self.assertEqual(sorted(r["d"]), ["quiet", "whole", "writing"]); self.assertEqual(len(r["d"]["whole"]["gz"]), 3)
+
     def test_the_launcher_and_the_registration(self):
         t = _read(L)
         self.assertIn("PRED=T216; PREDLOG=logs/t216_launch.log", t); self.assertIn('until grep -qE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG"', t)

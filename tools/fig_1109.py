@@ -493,7 +493,7 @@ def fig_00(out):
 # impact ... short and concise"). One line per task; the status column is read from data/task_queue.json at every render, so the slide
 # follows the queue. Goal 1: decision 1 + 2 best of all arms; goal 2: decision 1 ahead of, or level with, the three baselines.
 PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it feeds, status when the id is not in the queue); highest priority first
-    ("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "new slide", ""),
+    ("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""),
     ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16, 16_1", ""),
     ("M", None, "Shared host, again", "P repeated, then on Qwen2.5", "new slide", "if P works"),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
@@ -537,7 +537,7 @@ def fig_30(out):
         fit(s, 840, y, slide, 11, right=960, fill=MUTED if done else INK)
         para(s, 964, y, wrap(status, 10, 270)[:2], size=10, lh=12, right=1240, fill=GREEN if status.lower().startswith("done") else (MUTED if done else INK))
         s.line(40, y + 24, 1240, y + 24, GRID, 0.6)
-    footer(s, 694, "P decides goal 1 tonight; B tests goal 2 next. The status column follows the task queue at every render.", 15)
+    footer(s, 694, "P's first run: the preload hurts on a shared host, decision 2 trails decision 1 by 0.6 s. B runs now; the status follows the queue.", 15)
     write(s, out)
 
 
@@ -604,8 +604,86 @@ def fig_decision_1_G(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide decision_2_P: the shared host (T220)
+ARMS_P = (("n", "Always-recompute", "LMCache, never loads a hit"), ("a", "Always-load", "LMCache as shipped"),
+          ("e", "The estimate", "after Mooncake's Algorithm 1"), ("z", "Decision 1", "load or recompute, read at the hit"),
+          ("p", "Decision 1 + preload", "every hit preloaded at arrival"), ("g", "Decision 1 + decision 2", "the preload when the gate allows"))
+CARDS_P = (("The setting", "A shared host: another job writes to the SSD, unpaced, on requests 250-499 and 750-999, and the CPU tier holds 4 GB a rank "
+            "(16 GB on slide 17), so a preload that cannot finish holds room the stores need. Llama-3-8B on two GPUs, up to 16 requests offered, "
+            "B = 4, 1,000 requests, the page cache evicted; all six arms in one session, every request paired by id."),
+           ("Why the plain preload hurts", "While the job writes, the preloads' reads meet the writer and LMCache's own stores on the drive: "
+            "{pgb:.0f} GB promoted, the stores waited for room {pw:,} times (none without the preload), and decoding slowed to {pdw:.0f} ms a token "
+            "against decision 1's {zdw:.0f}. The plain preload costs {pz_w:.2f} s a request against decision 1 while the job writes; on the quiet "
+            "drive it still helps, by {pz_q:.2f} s."),
+           ("What decision 2 did, and what it missed", "The gate refused {ref} preloads: half the bytes promoted ({ggb:.0f} GB), {gw} store waits, "
+            "decoding at {gdw:.0f} ms a token while the job writes, and the quiet-drive gain kept ({gz_q:.2f} s ahead of decision 1). It refuses "
+            "only after preloads come back late, so each writer phase began with preloads already let through: {gz_w:.2f} s behind decision 1 "
+            "while the job writes, {gz:.2f} s over the run."))
+
+
+def _p_mean(runs, f):
+    v = [f(r) for r in runs if r]
+    return sum(v) / len(v) if v else None
+
+
+def fig_decision_2_P(out):
+    c = data("t220.json")["Llama-3-8B"]; runs = [r for r in c["runs"] if r]; nr = len(runs)
+    s = Svg("Slide decision_2_P: decision 1 + decision 2 against decision 1, decision 1 + the plain preload and the three baselines on a shared host "
+            "(another job writing to the SSD half the run, a 4 GB CPU tier), Llama-3-8B at up to 16; mean TTFT over the run and per phase, the "
+            "store-path waits, the queue wait, and decision 1 + 2 paired per request against each arm")
+    head(s, "Decision 1 + decision 2 on a shared host: another job on the SSD, a small CPU tier",
+         "Llama-3-8B, up to 16 requests offered, CPU tier 4 GB a rank, the other job writing on half the requests; six arms in one session; mean TTFT, s.")
+    cols = ((40, 280, "ARM", ""), (284, 390, "WHOLE RUN", "mean TTFT; s"), (394, 520, "JOB WRITING", "250-499, 750-999; s"), (524, 630, "SSD QUIET", "the other half; s"),
+            (634, 764, "STORE WAITS", "no room in the tier"), (768, 884, "QUEUE WAIT", "mean; s"), (888, 1240, "DECISION 1 + 2 MINUS ARM", "per request: run / writing / quiet; ms"))
+    y_end = 164 + (len(ARMS_P) - 1) * 44 + 16
+    two_row_header(s, cols, y_end)
+    m = {k: {ph: _p_mean(runs, lambda r: r["ttft_s"][k][ph]) for ph in ("whole", "writing", "quiet")} for k, *_ in ARMS_P}
+    best = {ph: min(m, key=lambda k: m[k][ph]) for ph in ("whole", "writing", "quiet")} if nr else {}
+    for i, (k, name, sub) in enumerate(ARMS_P):
+        y = 164 + i * 44
+        fit(s, 40, y, name, 13, right=280, fill=BLUE if k == "g" else INK, weight="bold"); fit(s, 40, y + 13, sub, 9, right=280, fill=MUTED)
+        for (x0, x1), ph in zip(((284, 390), (394, 520), (524, 630)), ("whole", "writing", "quiet")):
+            v = m[k][ph]
+            fit(s, x0, y, f"{v:.2f}" if v is not None else "running", 15, right=x1, fill=(GREEN if best.get(ph) == k else INK) if v is not None else MUTED,
+                weight="bold" if v is not None and best.get(ph) == k else None)
+        if nr:
+            w = _p_mean(runs, lambda r: r["store_waits"][k]); q = _p_mean(runs, lambda r: r["queue_wait_s"][k])
+            fit(s, 634, y, f"{w:,.0f}", 13, right=764, fill=RED if w > 1000 else INK); fit(s, 768, y, f"{q:.2f}", 13, right=884, fill=INK)
+            if k != "g":
+                txt = " / ".join(f"{r['d']['whole']['g' + k][0]:+,.0f}" for r in runs)
+                ph = f"writing {_p_mean(runs, lambda r: r['d']['writing']['g' + k][0]):+,.0f}, quiet {_p_mean(runs, lambda r: r['d']['quiet']['g' + k][0]):+,.0f}"
+                ahead = all(r["d"]["whole"]["g" + k][0] < -300 for r in runs)
+                fit(s, 888, y, txt, 14, right=1040, fill=GREEN if ahead else RED, weight="bold"); fit(s, 1044, y, ph, 10, right=1240, fill=MUTED)
+            else:
+                fit(s, 888, y, f"the gate refused {_p_mean(runs, lambda r: r['gate']['refused']):,.0f}; done at admission "
+                    f"{_p_mean(runs, lambda r: r['gate']['done']):,.0f} of {_p_mean(runs, lambda r: r['gate']['done'] + r['gate']['late']):,.0f}", 11, right=1240, fill=INK)
+        s.line(40, y + 22, 1240, y + 22, GRID, 0.8)
+    yb = y_end + 22
+    if nr:
+        dm = lambda ph, key: _p_mean(runs, lambda r: r["d"][ph][key][0]) / 1e3  # noqa: E731
+        vals = dict(pw=round(_p_mean(runs, lambda r: r["store_waits"]["p"])), pz_w=dm("writing", "pz"), pz_q=-dm("quiet", "pz"),
+                    ref=round(_p_mean(runs, lambda r: r["gate"]["refused"])), gw=round(_p_mean(runs, lambda r: r["store_waits"]["g"])),
+                    gz_q=-dm("quiet", "gz"), gz_w=dm("writing", "gz"), gz=dm("whole", "gz"),
+                    pgb=_p_mean(runs, lambda r: r["promote_gb"]["p"]), ggb=_p_mean(runs, lambda r: r["promote_gb"]["g"]),
+                    pdw=_p_mean(runs, lambda r: r["decode_ms"]["p"]["writing"]), zdw=_p_mean(runs, lambda r: r["decode_ms"]["z"]["writing"]),
+                    gdw=_p_mean(runs, lambda r: r["decode_ms"]["g"]["writing"]))
+    for j, (title, body) in enumerate(CARDS_P):
+        x0 = 40 + j * 400; w = 380
+        card(s, x0, yb, w, 196, (SLATE, RED, BLUE)[j], tint=0.05)
+        fit(s, x0 + 18, yb + 24, title, 12, right=x0 + w - 10, fill=INK, weight="bold")
+        para(s, x0 + 18, yb + 42, wrap(body if j == 0 else (body.format(**vals) if nr else "Fills when the first run banks."), 10, w - 36), size=10, lh=13, right=x0 + w - 10, fill=INK)
+    runs_txt = {0: "no run banked yet", 1: "one run of the two registered (session s8, 11-03 22:55 to 11-04 04:45), so the bars still read pending",
+                2: f"two runs (s8, t8); the bars: {c['preload_hurts_writing']} / {c['gated_best_of_six']}"}[nr]
+    fit(s, 40, yb + 214, f"T220: {runs_txt}. Bars: the preload hurts while the job writes (beyond +300 ms); decision 1 + 2 ahead of all five by 300 ms.", 10, right=1240, fill=MUTED)
+    if nr:
+        fit(s, 40, yb + 228, f"Decision 1 against the three baselines over the run: {-dm('whole', 'zn'):.1f} s ahead of always-recompute, {-dm('whole', 'za'):.1f} s of always-load, "
+            f"{-dm('whole', 'ze'):.1f} s of the estimate; within each phase the better fixed policy is ahead of it.", 10, right=1240, fill=MUTED)
+    footer(s, 694, "On a shared host the plain preload hurts by 3 s while the job writes; decision 2 saves most of that but still trails decision 1 by 0.6 s.", 15)
+    write(s, out)
+
+
 FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
-           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("decision_1_G", fig_decision_1_G),
+           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P),
            ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1),
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 

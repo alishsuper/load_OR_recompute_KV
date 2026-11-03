@@ -16,6 +16,7 @@ import wait_breakdown as WB  # noqa: E402
 import fig_1109 as F  # noqa: E402
 import t215_analysis as T215  # noqa: E402
 import shared_breakdown as SB  # noqa: E402
+import t220_analysis as T220  # noqa: E402
 
 PY = os.path.join(REPO, ".venv", "bin", "python3")
 HAVE_ARMS = all(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", f"{a}.json"))
@@ -43,6 +44,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         DB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "breakdown14.json"))
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "breakdown20.json"))
         T215.dump(os.path.join(cls.tmp, "data", "t215.json"))                                       # decision_1_G (11-03): the cells fill as T215 banks
+        T220.dump(os.path.join(cls.tmp, "data", "t220.json"))                                       # decision_2_P (11-04): the shared host
         SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "loads.json"), cells=WB.CELLS_17, what="Llama-3-8B")   # 17_1 (11-03): the three loads
         F.DECK = cls.tmp
@@ -119,6 +121,16 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertEqual(len(c["runs"]), 2); self.assertIn(c["bar"], (1, 2))
             if c["n_runs"] == 2:
                 self.assertIn(c["verdict"], ("CONFIRMS", "REFUTES", "INCONCLUSIVE"))
+
+    def test_decision_2_p_reads_t220(self):
+        svg = open(os.path.join(self.tmp, "svg", "decision_2_P.svg")).read()
+        for t in ("DECISION 1 + 2 MINUS ARM", "STORE WAITS", "Always-recompute", "Always-load", "The estimate", "Decision 1 + preload", "Decision 1 + decision 2"):
+            self.assertIn(t, svg, t)
+        c = json.load(open(os.path.join(self.tmp, "data", "t220.json")))["Llama-3-8B"]
+        if c["n_runs"]:
+            r = [x for x in c["runs"] if x][0]
+            self.assertIn(f">{r['ttft_s']['z']['whole']:.2f}<", svg); self.assertIn(f">{r['store_waits']['p']:,}<", svg)
+        self.assertIn(("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""), F.PRIORITY_30)
 
 
 if __name__ == "__main__":
