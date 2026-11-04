@@ -607,7 +607,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("P'", "T221", "Shared host + room check", "P again, plus decision 2 that skips preloads for 30 s after a store wait", "decision_2_P", ""),
     ("H", "T222", "Shared host at 32", "P at up to 32, where the preload gains more; a pilot picks the CPU tier", "decision_2_P", ""),
     ("L", "T223", "Shared SSD, Llama-2", "Decision 1 vs the 3 baselines on Llama-2, same sessions as B (fills 16_2)", "16_2", "held: built, not queued; waits for your word"),
-    ("M", None, "Shared host, Qwen2.5", "P's six arms (and the room check) on Qwen2.5", "new slide", "if P' works"),
+    ("Q", "T225", "Shared host, Qwen2.5 long", "H's design on Qwen2.5 with 7-16K-token hits (long documents), where its preload can matter", "decision_2_P", ""),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
     ("E", "T224", "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; H's 8th arm", "decision_2_P", "built 11-04; runs as H's 8th arm (d)"),
     ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
@@ -616,7 +616,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
 )
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "L": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "Q": 1, "L": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():

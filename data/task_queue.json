@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Fri 11-06 04:30",
-      "eta_end": "Sat 11-07 00:00",
-      "order": 5
+      "start": "Sat 11-07 06:30",
+      "eta_end": "Sun 11-08 02:00",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sat 11-07 00:00",
-      "eta_end": "Sat 11-07 05:30",
-      "order": 6
+      "start": "Sun 11-08 02:00",
+      "eta_end": "Sun 11-08 07:30",
+      "order": 7
     },
     {
       "priority": "P2",
@@ -5082,6 +5082,26 @@
       "start": "Thu 11-05 06:50",
       "eta_end": "Fri 11-06 04:30",
       "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T225",
+      "title": "Q: H ON QWEN2.5 WITH LONG HITS -- hiloc4800Q16 (8,000-token documents), up to 16, the writer, a pilot picks the tier; n/a/e/z/p/g/c/d twice",
+      "why": "The user, 11-04: a realistic setting where decision 1 + decision 2 can win on Qwen2.5 -- its hits were too short for the preload to matter.",
+      "notes": "REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4.",
+      "passes_if": "H's bars on Qwen2.5: (1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
+      "fails_if": "the pilot gate closes (no tier: p - z > +300 writing and < -600 quiet even with 16,000-token hits)",
+      "runner": "scripts/gated_t225_launch.sh (after T222; gate; pilot; tier gate; fitted estimate) -> scripts/t225_qwen_long.sh qwen k5|m5|x4|y4; read: tools/t225_analysis.py",
+      "machine_hours": "26.0",
+      "work_hours": "2.0",
+      "status": "armed: after H (~04:30 Fri); Qwen2.5 long hits, pilot first",
+      "start": "Fri 11-06 04:30",
+      "eta_end": "Sat 11-07 06:30",
+      "order": 5
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
