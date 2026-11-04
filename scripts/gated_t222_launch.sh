@@ -96,7 +96,17 @@ case "$TIER" in
   *) say "no tier passes the pilot gate -- the full run is NOT started; the user decides"
      echo "=== T222 FINISHED (the pilot gate closed: no tier passes; worst runner exit $RC_ALL) ===" >> "$LOG"; exit $RC_ALL;;
 esac
-run_session x3 forward "$TIER" && run_session y3 reverse "$TIER"
+if run_session x3 forward "$TIER"; then
+  # the FUTILITY CHECK (registered 11-04, before any T222 arm; the user: "yes, add the futility check"): every goal-1 bar needs both
+  # sessions, so if no decision-2 variant (g, c, d) beat every other arm by 300 ms in x3, y3 cannot make one CONFIRM -- it is not run
+  FUT=$(.venv/bin/python3 tools/t222_analysis.py --futility lm_x3 2>> "$LOG" | tail -1)
+  .venv/bin/python3 tools/t222_analysis.py --futility --verbose lm_x3 >> "$LOG" 2>&1
+  say "the futility check after x3 (registered): $FUT"
+  case "$FUT" in
+    STOP) say "no decision-2 variant beat every other arm in x3 -- y3 is NOT run (about 8.5 h saved); the user decides what next";;
+    *) run_session y3 reverse "$TIER";;
+  esac
+fi
 say "the reading: tools/t222_analysis.py lm_x3 lm_y3"
 .venv/bin/python3 tools/t222_analysis.py lm_x3 lm_y3 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T222 FINISHED (tier ${TIER} GB; worst runner exit $RC_ALL) ===" >> "$LOG"

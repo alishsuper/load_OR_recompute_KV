@@ -156,6 +156,7 @@ Common switches (unset = off; the runners set exactly the ones their registratio
 | `LMCACHE_MIN_RETRIEVE_TOKENS=8192` | LMCache's own threshold above every hit: the never-load (always-recompute) baseline |
 | `RLKV_SCHED_OFFLINE=1` (+ `_P_US`, `_RS_MBPS`, `_WS_MS`, `_T0_MS`, `_RC_MBPS`) | the offline-estimate baseline after Mooncake: decision 1's cuts priced from constants, the measured terms logged beside each decision but never used |
 | `RLKV_PREFETCH_CPU_ROOM=1` (+ `_HOLD_S`, default 30) | with decision 2: no preload within HOLD_S seconds of the CPU tier's store path waiting for room (T212; T221 runs it on Llama-3 as P') |
+| `RLKV_PREFETCH_DRIVE_MS=500` | with decision 2: no preload while decision 1's measured drive wait W_S exceeds the limit; a queued preload not yet started is dropped at dequeue (T224, E; H's arm d) |
 
 ## Build the slides
 

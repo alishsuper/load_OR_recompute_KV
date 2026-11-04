@@ -609,7 +609,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("L", "T223", "Shared SSD, Llama-2", "Decision 1 vs the 3 baselines on Llama-2, same sessions as B (fills 16_2)", "16_2", "held: built, not queued; waits for your word"),
     ("M", None, "Shared host, Qwen2.5", "P's six arms (and the room check) on Qwen2.5", "new slide", "if P' works"),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
-    ("E", None, "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; an 8th arm for H", "decision_2_P", "proposed: build now? (your call)"),
+    ("E", "T224", "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; H's 8th arm", "decision_2_P", "built 11-04; runs as H's 8th arm (d)"),
     ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
     ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "--", ""),
     ("F", None, "Arrival rate", "Where does decision 2 stop paying as arrivals slow down?", "new slide", "if time remains"),
