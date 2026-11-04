@@ -5038,7 +5038,7 @@
       "runner": "scripts/gated_t219_launch.sh (after T220; gate) -> scripts/t219_shared_all.sh llama3|qwen u8|v8 <order>; read: tools/t219_analysis.py lm_u8 lm_v8",
       "machine_hours": "16.5",
       "work_hours": "1.5",
-      "status": "running from 05:14: n/a/e/z, Llama-3 then Qwen",
+      "status": "u8 done: d1 ahead of all 3 by 0.9-7.9 s; v8 running",
       "start": "Wed 11-04 04:45",
       "eta_end": "Wed 11-04 22:30",
       "order": 3
