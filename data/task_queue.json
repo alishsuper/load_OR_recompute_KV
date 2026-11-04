@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Wed 11-04 22:30",
-      "eta_end": "Thu 11-05 18:00",
-      "order": 4
+      "start": "Thu 11-05 06:00",
+      "eta_end": "Fri 11-06 01:30",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Thu 11-05 18:00",
-      "eta_end": "Thu 11-05 23:30",
-      "order": 5
+      "start": "Fri 11-06 01:30",
+      "eta_end": "Fri 11-06 07:00",
+      "order": 6
     },
     {
       "priority": "P2",
@@ -5012,7 +5012,7 @@
       "id": "T220",
       "title": "P: DECISION 1 + DECISION 2 AGAINST EVERY BASELINE ON A SHARED HOST -- Llama-3 at up to 16, CPU tier 4 GB, another job on the SSD half the run; n / a / e / z / p / g",
       "why": "The user, 11-03: decision 1 + decision 2 must beat all baselines incl. decision 1 and decision 1 + preload; the preload must hurt somewhere for that.",
-      "notes": "REGISTERED 11-03 (docs/notes/t220_shared_tight_2026-11-03.md); no serving-path change; session s8 tonight = the pilot and the main run's first; t8 on the user's word.",
+      "notes": "REGISTERED 11-03 (docs/notes/t220_shared_tight_2026-11-03.md); no serving-path change; session s8 tonight = the pilot and the main run's first; t8 runs inside T221 (the user, 11-04: the seven-arm run).",
       "passes_if": "(1) p - z > +300 ms while the job writes, both sessions; (2) g - x < -300 ms for every x in n, a, e, z, p over the run, both",
       "fails_if": "(1) p - z <= +300 in both (the preload costs nothing under the writer even with a small tier); (2) some x within 300 ms of g in both",
       "runner": "scripts/gated_t220_launch.sh (after T216's marker; gate) -> scripts/t220_shared_tight.sh llama3 s8 forward; read: tools/t220_analysis.py lm_s8",
@@ -5042,6 +5042,26 @@
       "start": "Wed 11-04 04:45",
       "eta_end": "Wed 11-04 22:30",
       "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T221",
+      "title": "P': P'S SECOND RUN + DECISION 2 WITH THE CPU-ROOM CHECK -- T220's t8 (six arms) + c = g + RLKV_PREFETCH_CPU_ROOM=1, Llama-3 at up to 16, 4 GB tier, the writer",
+      "why": "The user, 11-04: \"yes, register the seven-arm run after B\". P's pilot: d1+d2 0.61 s behind d1 (late at each writer phase); P needs its second run.",
+      "notes": "REGISTERED 11-04 (docs/notes/t221_shared_room_2026-11-04.md); no serving-path change; after T219; session t8 reverse (also T220's second run); the reachable lead over d1 (~0.15 s) is inside the 300 ms band -- said on every slide.",
+      "passes_if": "(1) c - z < +300 ms while the job writes; (2) c - x < -300 for n, a, e, p and < 0 for z, g over the run",
+      "fails_if": "(1) c - z >= +1,000 ms while the job writes (the bytes, not the waits, carry the loss, as on Llama-2)",
+      "runner": "scripts/gated_t221_launch.sh (after T219; gate) -> scripts/t221_shared_room.sh llama3 t8 reverse; read: tools/t221_analysis.py lm_t8",
+      "machine_hours": "7.2",
+      "work_hours": "1.5",
+      "status": "armed: after B (~22:30); 7 arms, Llama-3, t8",
+      "start": "Wed 11-04 22:50",
+      "eta_end": "Thu 11-05 06:00",
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

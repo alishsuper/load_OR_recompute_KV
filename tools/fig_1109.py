@@ -495,16 +495,17 @@ def fig_00(out):
 PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it feeds, status when the id is not in the queue); highest priority first
     ("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""),
     ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16, 16_1", ""),
-    ("M", None, "Shared host, again", "P repeated, then on Qwen2.5", "new slide", "if P works"),
+    ("P'", "T221", "Shared host + room check", "P again, plus decision 2 that skips preloads for 30 s after a store wait", "decision_2_P", ""),
+    ("M", None, "Shared host, Qwen2.5", "P's six arms (and the room check) on Qwen2.5", "new slide", "if P' works"),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
-    ("E", None, "Cost-aware gate", "A gate that sees the preload's cost to the engine (Llama-2)", "20, 20_1", "build after P"),
+    ("E", None, "Cost-aware gate", "A gate that reads the drive's measured wait before a preload", "20, 20_1", "build if P' fails"),
     ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
     ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "--", ""),
     ("F", None, "Arrival rate", "Where does decision 2 stop paying as arrivals slow down?", "new slide", "if time remains"),
     ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
 )
-GOAL_30 = {"P": 1, "B": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -537,7 +538,7 @@ def fig_30(out):
         fit(s, 840, y, slide, 11, right=960, fill=MUTED if done else INK)
         para(s, 964, y, wrap(status, 10, 270)[:2], size=10, lh=12, right=1240, fill=GREEN if status.lower().startswith("done") else (MUTED if done else INK))
         s.line(40, y + 24, 1240, y + 24, GRID, 0.6)
-    footer(s, 694, "P's first run: the preload hurts on a shared host, decision 2 trails decision 1 by 0.6 s. B runs now; the status follows the queue.", 15)
+    footer(s, 694, "P's first run: the preload hurts on a shared host; decision 2 trails decision 1 by 0.6 s. B runs now, then P'.", 15)
     write(s, out)
 
 

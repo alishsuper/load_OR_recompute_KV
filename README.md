@@ -155,6 +155,7 @@ Common switches (unset = off; the runners set exactly the ones their registratio
 | `RLKV_FUSED_COPY_FIX=1` | the fix for LMCache 0.5.4's copy into vLLM 0.27.1's fused KV layout (without it loaded hits return wrong KV) |
 | `LMCACHE_MIN_RETRIEVE_TOKENS=8192` | LMCache's own threshold above every hit: the never-load (always-recompute) baseline |
 | `RLKV_SCHED_OFFLINE=1` (+ `_P_US`, `_RS_MBPS`, `_WS_MS`, `_T0_MS`, `_RC_MBPS`) | the offline-estimate baseline after Mooncake: decision 1's cuts priced from constants, the measured terms logged beside each decision but never used |
+| `RLKV_PREFETCH_CPU_ROOM=1` (+ `_HOLD_S`, default 30) | with decision 2: no preload within HOLD_S seconds of the CPU tier's store path waiting for room (T212; T221 runs it on Llama-3 as P') |
 
 ## Build the slides
 
