@@ -569,6 +569,16 @@ def _judge(arm, text, n, lmcache=False):
                     misfire = skips > 0 and stalls == 0                    # never shadow the gate's own `bad` list
                     (fail if misfire else ok)(f"the CPU tier's room: {stalls} store-path wait(s) for room counted, {skips} preload(s) refused for a recent one"
                                               + (" -- refusals with no wait recorded" if misfire else ""))
+            if "PREFETCH DRIVE GATE ACTIVE" in text and n >= 300:
+                # T224: the drive gate. A run whose drive never got busy refuses nothing -- the design -- so its counters must be PRESENT
+                # and it must have LOOKED (pf_drive_checks > 0 once preloads were weighed); a refusal with no look is the hook misfiring.
+                looks, skips, drops = (_max_counter(text, c) for c in ("pf_drive_checks", "pf_skip_drive", "pf_drop_drive"))
+                if looks is None or skips is None or drops is None:
+                    fail("the drive gate is named but its counters never appeared: the arm runs the gated choice under the drive gate's name")
+                else:
+                    misfire = (skips + drops) > 0 and looks == 0
+                    (fail if misfire else ok)(f"the drive gate: {looks} look(s) at the drive, {skips} preload(s) refused, {drops} dropped at dequeue"
+                                              + (" -- refusals with no look recorded" if misfire else ""))
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")

@@ -115,6 +115,13 @@ STOP_AT_ADMISSION = os.environ.get("RLKV_PREFETCH_STOP_AT_ADMISSION", "0") == "1
 # 0 = off: every arm before T212 unchanged.
 CPU_ROOM = os.environ.get("RLKV_PREFETCH_CPU_ROOM", "0") == "1"
 CPU_ROOM_HOLD_S = float(os.environ.get("RLKV_PREFETCH_CPU_ROOM_HOLD_S", "30") or 30)
+# T224 (11-04): E, the DRIVE gate. On a shared host (T220, P) the outcome gate let preloads through for the first part of every writer
+# phase -- it learns only from its own preloads coming back late -- and decision 2 lost 1.52 s a request there against decision 1. The
+# drive's state is already measured: decision 1's W_S (the wait of the last loads in the drive's queue, refreshed by its probe) jumped
+# from 20-200 ms to over 1,000 ms within 3-5 requests of the writer starting in both of P's rule arms. With DRIVE_MS > 0 a preload is
+# refused, before the fit, while W_S exceeds DRIVE_MS (pf_skip_drive), and a queued preload not yet started is dropped at dequeue
+# for the same reason (pf_drop_drive). 0 = off: every arm before T224 unchanged.
+DRIVE_MS = float(os.environ.get("RLKV_PREFETCH_DRIVE_MS", "0") or 0)
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 SENT_KEEP = 4096
@@ -144,7 +151,8 @@ stats = {"pf_on": int(ON),
          "pf_skip_outcome": 0, "pf_outcome_explore": 0,
          # T212, the CPU tier's room: the store path's waits for room (LMCache's failed evictions, never our promoters'), the last one's
          # wall time, and the preloads refused while one was recent
-         "pf_cpu_room_on": int(CPU_ROOM), "pf_cpu_stalls": 0, "pf_cpu_stall_ts": 0, "pf_skip_cpu_room": 0}
+         "pf_cpu_room_on": int(CPU_ROOM), "pf_cpu_stalls": 0, "pf_cpu_stall_ts": 0, "pf_skip_cpu_room": 0,
+         "pf_drive_on": int(DRIVE_MS > 0), "pf_drive_checks": 0, "pf_skip_drive": 0, "pf_drop_drive": 0, "pf_drive_ws_ms": -1}
 _cpu_stall = {"last": None}                # worker, T212: wall time of the last store-path wait for room (None = never)
 _outcomes = collections.deque(maxlen=OUTCOME_N)   # worker, T193: 1 = a started preload done at admission, 0 = not yet
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
@@ -282,6 +290,19 @@ def note_outcome(done):
 def cpu_room_closed(last_stall, now, hold_s):
     """T212: True while the CPU tier's store path waited for room within the last hold_s seconds (None = it never has)."""
     return last_stall is not None and hold_s > 0 and (now - last_stall) < hold_s
+
+
+def drive_closed(w_s, limit_ms):
+    """T224: True while the drive's measured wait W_S (s) exceeds limit_ms; a zero limit never closes."""
+    return limit_ms > 0 and w_s is not None and w_s * 1e3 > limit_ms
+
+
+def _drive_check():
+    """T224: one look at the drive's state for the drive gate; counts the look and the W_S it saw. True = closed (refuse)."""
+    _, w_s = _drive_state()
+    with _lock:
+        stats["pf_drive_checks"] += 1; stats["pf_drive_ws_ms"] = int((w_s or 0.0) * 1e3)
+    return drive_closed(w_s, DRIVE_MS)
 
 
 def note_cpu_stall(now=None):
@@ -498,6 +519,11 @@ def after_prefetch_lookup(engine, lid, hits):
         if closed:
             _unpin_lookup(engine, lid)
             return 0
+    if DRIVE_MS > 0 and _drive_check():                  # T224: the drive is busy (another job, or our own stores): no preload now
+        with _lock:
+            stats["pf_skip_drive"] += 1
+        _unpin_lookup(engine, lid)
+        return 0
     if not LEVERS:
         with _lock:
             _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": time.time()}
@@ -728,6 +754,12 @@ def serve_one(item, now=None):
                 _pending.pop(rid, None)
                 _unpin_lookup(engine, lid)
                 return []
+        if DRIVE_MS > 0 and _drive_check():              # T224: queued before the drive got busy, not started yet -- drop it
+            with _lock:
+                stats["pf_drop_drive"] += 1
+                _pending.pop(rid, None)
+            _unpin_lookup(engine, lid)
+            return []
         r_s, w_s = _drive_state()
         r_s = fit_rate(r_s)
         n = fit_prefix(_sizes(engine, keys), max(0.0, deadline - now), r_s, w_s, 0, frac=1.0) if r_s else len(keys)
@@ -929,6 +961,10 @@ def install_prefetch() -> bool:
             _emit("RLKV: PREFETCH CPU ROOM ACTIVE hold_s=%g -- the worker counts the CPU tier's store path waiting for room (LMCache's "
                   "failed evictions, never our promoters'); a preload is refused, before the fit, while such a wait happened within the "
                   "last %g s (T212)" % (CPU_ROOM_HOLD_S, CPU_ROOM_HOLD_S))
+        if DRIVE_MS > 0:
+            _emit("RLKV: PREFETCH DRIVE GATE ACTIVE limit_ms=%g -- a preload is refused, before the fit, while the drive's measured wait "
+                  "(decision 1's W_S, the last loads' wait in the drive's queue) exceeds %g ms; a queued preload not yet started is dropped "
+                  "at dequeue for the same reason (T224)" % (DRIVE_MS, DRIVE_MS))
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,

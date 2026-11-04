@@ -249,6 +249,36 @@ class T212CpuRoom(unittest.TestCase):
         self.assertEqual(self.run_it(banner=False), [])
 
 
+class T224DriveGate(unittest.TestCase):
+    """T224 (11-04): with the drive-gate banner the counters must be present; a run whose drive never got busy passes; a refusal with no
+    look at the drive fails; without the banner nothing is judged."""
+    BASE = T193OutcomeGate.BASE.format(un=10, st=12, dn=9, lt=13)
+    GATE = "RLKV: PREFETCH DRIVE GATE ACTIVE limit_ms=500 -- x\n"
+
+    def run_it(self, banner=True, counters=True, looks=40, skips=0, drops=0):
+        text = self.BASE + (self.GATE if banner else "")
+        if counters:
+            text += f"RLKV-PF-STATS pf_drive_on=1 pf_drive_checks={looks} pf_skip_drive={skips} pf_drop_drive={drops} pf_drive_ws_ms=120\n"
+        _, lines = effect_gate.judge("lm_x3td_s32b4", text, 300, lmcache=True)
+        return [l.strip() for l in lines if "drive gate" in l]
+
+    def test_a_quiet_drive_passes(self):
+        hits = self.run_it()
+        self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("PASS"), hits); self.assertIn("40 look(s) at the drive", hits[0])
+
+    def test_refusals_and_drops_pass(self):
+        hits = self.run_it(skips=120, drops=7)
+        self.assertTrue(hits[0].startswith("PASS"), hits); self.assertIn("120 preload(s) refused, 7 dropped at dequeue", hits[0])
+
+    def test_refusals_without_a_look_fail(self):
+        hits = self.run_it(looks=0, skips=3)
+        self.assertTrue(hits[0].startswith("FAIL"), hits); self.assertIn("refusals with no look recorded", hits[0])
+
+    def test_missing_counters_fail_and_no_banner_judges_nothing(self):
+        hits = self.run_it(counters=False)
+        self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("FAIL"), hits)
+        self.assertEqual(self.run_it(banner=False), [])
+
 class T215OfflineEstimate(unittest.TestCase):
     """T215 (11-02): with the offline-estimate banner every decision must be priced from the banner's constants (the counter equals the
     decisions, every line carries the banner's p_us and the off=1 suffix); a line at the live terms fails; without the banner nothing is judged."""
