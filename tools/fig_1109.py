@@ -231,6 +231,77 @@ def fig_16_1(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide 16_2: the three baselines in the same sessions (T219, B)
+MODELS_16_2 = ("Llama-3-8B", "Qwen2.5-7B")
+PHASE_NAMES_16_2 = (("writing", "Other job writing to SSD"), ("quiet", "SSD quiet"), ("whole", "Whole Run"))
+BASE_16_2 = (("n", "always recompute"), ("a", "always load"), ("e", "the estimate"))
+
+
+def fig_16_2(out):
+    d = data("t219.json")
+    s = Svg("Slide 16.2: decision 1 against all three baselines on the shared drive, in the same sessions -- LMCache always recompute, LMCache always "
+            "load and the offline estimate after Mooncake's Algorithm 1 -- per model, while the other job writes, on the quiet drive and over the run")
+    head(s, "Another job on the SSD: decision 1 against all three baselines, same sessions",
+         "Mean TTFT per request, s; all four arms in each session, 1,000 requests each; each cell the mean of two runs.")
+    cols = ((40, 170, "MODEL", ""), (174, 350, "WORKLOAD", "requests"), (354, 540, "ALWAYS RECOMPUTE", "LMCache, loading off; s"), (544, 690, "ALWAYS LOAD", "LMCache as shipped; s"),
+            (694, 840, "THE ESTIMATE", "after Mooncake; s"), (844, 980, "DECISION 1", "read at the hit; s"), (984, 1240, "D1 MINUS BEST", "per request, run 1 / run 2; ms"))
+    rows = [(m, ph, name) for m in MODELS_16_2 for ph, name in PHASE_NAMES_16_2]
+    y_end = 164 + (len(rows) - 1) * 38 + 18
+    two_row_header(s, cols, y_end)
+    for i, (model, ph, name) in enumerate(rows):
+        c = d[model]; runs = [r for r in c["runs"] if r]; y = 164 + i * 38
+        if ph == "writing":
+            fit(s, 40, y, model, 14, right=170, fill=INK, weight="bold")
+            if c["n_runs"] == 2:
+                fit(s, 40, y + 14, c["verdict"], 9, right=170, fill=GREEN if c["verdict"] == "CONFIRMS" else RED, weight="bold")
+        fit(s, 174, y, name, 12, right=350, fill=INK if ph == "whole" else MUTED, weight="bold" if ph == "whole" else None)
+        if not runs:
+            fit(s, 354, y, "runs tonight (sessions u8 / v8)", 12, right=980, fill=MUTED)
+            s.line(40, y + 18, 1240, y + 18, GRID, 1.2 if ph == "whole" else 0.6); continue
+        m = {k: sum(r["ttft_s"][k][ph] for r in runs) / len(runs) for k in ("n", "a", "e", "z")}
+        best = min(m, key=m.get)
+        for (x0, x1), k in zip(((354, 540), (544, 690), (694, 840), (844, 980)), ("n", "a", "e", "z")):
+            fit(s, x0, y, f"{m[k]:.2f}", 15, right=x1, fill=GREEN if k == best else INK, weight="bold")
+        bx = min(("n", "a", "e"), key=m.get)
+        dd = [r["d"][ph][bx][0] for r in runs]
+        col = GREEN if all(v < -300 for v in dd) else (RED if all(v > 300 for v in dd) else INK)
+        fit(s, 984, y, " / ".join(f"{v:+,.0f}" for v in dd) + ("" if len(runs) == 2 else " / running"), 14, right=1240, fill=col, weight="bold")
+        fit(s, 984, y + 13, "against " + dict(BASE_16_2)[bx], 9, right=1240, fill=MUTED)
+        s.line(40, y + 18, 1240, y + 18, GRID, 1.2 if ph == "whole" else 0.6)
+    yb = y_end + 24
+    label(s, 40, yb, "REQUESTS", MUTED, size=10, right=170); label(s, 40, yb + 16, "SSD", MUTED, size=10, right=170)
+    for k, (rng, state) in enumerate(PHASES_16):
+        x = 174 + k * 200
+        fit(s, x, yb, rng, 12, right=x + 190, fill=INK, weight="bold")
+        fit(s, x, yb + 16, state, 12, right=x + 190, fill=RED if state != "quiet" else GREEN, weight="bold")
+    fit(s, 1000, yb + 8, "Whole run: all 1,000", 12, right=1240, fill=MUTED)
+    l3 = [r for r in d["Llama-3-8B"]["runs"] if r]
+    if l3:
+        ld = lambda cl: cl.get("all", 0) + cl.get("cpu", 0)  # noqa: E731
+        e_l = sum(ld(r["classes"]["e"]) for r in l3) / len(l3); e_n = sum(sum(r["classes"]["e"].values()) for r in l3) / len(l3)
+        z_l = sum(ld(r["classes"]["z"]) for r in l3) / len(l3)
+        notes = ("All four arms in the same sessions (u8 forward, v8 reverse), up to 8 offered, B = 4; the other job writes to the SSD at full speed on requests "
+                 "250-499 and 750-999. Slide 16 (other sessions) had Llama-3 at 7.25 / 6.12 / 14.14 s for always recompute / decision 1 / always load.",
+                 f"The estimate prices a load from constants fitted on the quiet drive: on Llama-3 it loads {'every hit' if e_l >= e_n - 0.5 else f'{e_l:.0f} of {e_n:.0f} hits'} ({e_n:.0f}; decision 1 loads {z_l:.0f}). "
+                 "It cannot see the writer, so while the job writes it pays what always load pays; on the quiet drive it is as good as always load.",
+                 "Decision 1 recomputes while the job writes and loads on the quiet drive: within each phase the better fixed policy is a little ahead of it, "
+                 "but no fixed policy is ahead in both, so over the run it is first.")
+        for k, t in enumerate(notes):
+            para(s, 40, yb + 50 + k * 40, wrap(t, 11, 1180), size=11, lh=14, right=1240, fill=INK if k else MUTED)
+    done = [m for m in MODELS_16_2 if d[m]["n_runs"] == 2]
+    if len(done) == 2:
+        txt = "Decision 1 beats all three baselines over the run on both models, in both runs: " + "; ".join(
+            f"{m.split('-')[0]} {d[m]['verdict']}" for m in done) + "."
+    elif done:
+        r = [x for x in d[done[0]]["runs"] if x]
+        g = {x: -sum(rr["d"]["whole"][x][0] for rr in r) / len(r) / 1e3 for x in ("n", "a", "e")}
+        txt = (f"{done[0]}: decision 1 ahead of all three in both runs, by {g['n']:.1f}, {g['a']:.1f} and {g['e']:.1f} s over the run; Qwen2.5 runs tonight.")
+    else:
+        txt = "Decision 1 against all three baselines in the same sessions: the cells fill as the runs bank."
+    footer(s, 694, txt, 15)
+    write(s, out)
+
+
 # ---------------------------------------------------------------------------------------------- slide 17, as presented, corrected
 PRESENTED_17 = (("up to 8", "2.82", "4.57", "4.68", "4.07", "4.29"), ("up to 16", "9.62", "12.09", "11.49", "9.75", "9.92"), ("up to 32", "23.26", "25.08", "23.26", "21.91", "22.01"))
 CORRECTED_17 = {("up to 32", 0): "26.26", ("up to 32", 1): "25.08"}   # the 11-02 row had slipped one column: 25.08 is the rule alone, 23.26 the wait
@@ -494,7 +565,7 @@ def fig_00(out):
 # follows the queue. Goal 1: decision 1 + 2 best of all arms; goal 2: decision 1 ahead of, or level with, the three baselines.
 PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it feeds, status when the id is not in the queue); highest priority first
     ("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""),
-    ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16, 16_1", ""),
+    ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16_2", ""),
     ("P'", "T221", "Shared host + room check", "P again, plus decision 2 that skips preloads for 30 s after a store wait", "decision_2_P", ""),
     ("M", None, "Shared host, Qwen2.5", "P's six arms (and the room check) on Qwen2.5", "new slide", "if P' works"),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
@@ -685,7 +756,7 @@ def fig_decision_2_P(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P),
-           ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1),
+           ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_2_all_three_baselines_on_the_shared_drive", fig_16_2),
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
 

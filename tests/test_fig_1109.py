@@ -17,6 +17,7 @@ import fig_1109 as F  # noqa: E402
 import t215_analysis as T215  # noqa: E402
 import shared_breakdown as SB  # noqa: E402
 import t220_analysis as T220  # noqa: E402
+import t219_analysis as T219  # noqa: E402
 
 PY = os.path.join(REPO, ".venv", "bin", "python3")
 HAVE_ARMS = all(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", f"{a}.json"))
@@ -45,6 +46,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "breakdown20.json"))
         T215.dump(os.path.join(cls.tmp, "data", "t215.json"))                                       # decision_1_G (11-03): the cells fill as T215 banks
         T220.dump(os.path.join(cls.tmp, "data", "t220.json"))                                       # decision_2_P (11-04): the shared host
+        T219.dump(os.path.join(cls.tmp, "data", "t219.json"))                                       # 16_2 (11-04): the three baselines on the shared drive
         SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "loads.json"), cells=WB.CELLS_17, what="Llama-3-8B")   # 17_1 (11-03): the three loads
         F.DECK = cls.tmp
@@ -131,6 +133,19 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             r = [x for x in c["runs"] if x][0]
             self.assertIn(f">{r['ttft_s']['z']['whole']:.2f}<", svg); self.assertIn(f">{r['store_waits']['p']:,}<", svg)
         self.assertIn(("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""), F.PRIORITY_30)
+
+    def test_slide_16_2_reads_t219(self):
+        svg = open(os.path.join(self.tmp, "svg", "16_2_all_three_baselines_on_the_shared_drive.svg")).read()
+        for t in ("ALWAYS RECOMPUTE", "ALWAYS LOAD", "THE ESTIMATE", "DECISION 1", "D1 MINUS BEST", "Llama-3-8B", "Qwen2.5-7B"):
+            self.assertIn(t, svg, t)
+        d = json.load(open(os.path.join(self.tmp, "data", "t219.json")))
+        self.assertEqual(sorted(d), ["Llama-3-8B", "Qwen2.5-7B"])
+        c = d["Llama-3-8B"]
+        if c["n_runs"] == 2:                                   # banked 11-04 13:52: the verdict and the whole-run cells as reported
+            self.assertEqual(c["verdict"], "CONFIRMS")
+            z = sum(r["ttft_s"]["z"]["whole"] for r in c["runs"]) / 2
+            self.assertAlmostEqual(z, 6.38, delta=0.01); self.assertIn(">6.38<", svg)
+        self.assertIn(("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16_2", ""), F.PRIORITY_30)
 
 
 if __name__ == "__main__":

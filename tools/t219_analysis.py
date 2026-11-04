@@ -3,6 +3,7 @@
 the same sessions, Llama-3 and Qwen2.5 at up to 8.
 
     tools/t219_analysis.py lm_u8 lm_v8
+    tools/t219_analysis.py --json slides/11092026/data/t219.json      # the slide's data (16_2)
 
 REGISTERED 2026-11-03, before any arm ran (docs/notes/t219_shared_all_2026-11-03.md).
 
@@ -88,11 +89,47 @@ def report(prefixes=PREFIXES, root=None, out=print):
     return verdicts
 
 
+def _phase_mean_s(a, phase):
+    v = [x for r, x in a["feed"].items() if phase == "whole" or T16.phase_of(r) == phase]
+    return sum(v) / len(v) if v else None
+
+
+def cells(prefixes=PREFIXES, root=None):
+    """The slide's data (16_2, 11-04): per model, per session, every arm's mean TTFT over the run and per phase (s), decision 1 paired per
+    request against each baseline per phase (ms: mean, low, high), the decisions of the rule and the estimate by class, the writer's
+    bytes and the queue wait per arm; the verdict as report() reads it."""
+    verdicts = report(prefixes, root, out=lambda *_: None)
+    d = {}
+    for letter, model in MODELS:
+        runs = []
+        for pfx in prefixes:
+            s = load_session(pfx, letter, root)
+            if s["bad"]:
+                runs.append(None); continue
+            a = s["arms"]
+            runs.append(dict(prefix=pfx, ttft_s={k: {ph: _phase_mean_s(a[k], ph) for ph in ("whole", "writing", "quiet")} for k in KINDS},
+                             d={ph: {x: list(v[:3]) for x, v in xs.items()} for ph, xs in s["d"].items()},
+                             classes={k: dict(a[k]["dec"]["classes"]) for k in ("z", "e")},
+                             writer_gb={k: a[k]["writer_gb"] for k in KINDS}, queue_wait_s={k: a[k]["wait_s"] for k in KINDS}))
+        d[model] = dict(runs=runs, n_runs=sum(r is not None for r in runs), verdict=verdicts[model])
+    return d
+
+
+def dump(path, prefixes=PREFIXES, root=None):
+    import json
+    with open(path, "w") as fh:
+        json.dump(cells(prefixes, root), fh, indent=1)
+    return path
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefixes", nargs="*")
     ap.add_argument("--root", default=None)
+    ap.add_argument("--json", default=None, help="write the slide's data (16_2) here instead of printing the report")
     a = ap.parse_args(argv)
+    if a.json:
+        dump(a.json, tuple(a.prefixes) or PREFIXES, a.root); print("wrote", a.json); return 0
     report(tuple(a.prefixes) or PREFIXES, a.root)
     return 0
 

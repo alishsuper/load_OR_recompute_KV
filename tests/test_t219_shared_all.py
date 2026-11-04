@@ -53,6 +53,22 @@ class T219(unittest.TestCase):
         self.assertEqual(sorted(v), ["Llama-3-8B", "Qwen2.5-7B"])
         self.assertEqual(sum("PENDING --" in l for l in out), 4)
 
+    def test_the_slide_data(self):
+        """16_2 (11-04) reads cells(): per model the runs and the verdict; a banked pair carries every field the slide reads."""
+        d = T.cells(("lm_zq", "lm_zr"))
+        self.assertEqual(sorted(d), ["Llama-3-8B", "Qwen2.5-7B"])
+        for c in d.values():
+            self.assertEqual((c["runs"], c["n_runs"], c["verdict"]), ([None, None], 0, "PENDING"))
+        if not os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", "lm_v8tn_s8b4.json")):
+            return
+        c = T.cells()["Llama-3-8B"]
+        self.assertEqual((c["n_runs"], c["verdict"]), (2, "CONFIRMS"))                                   # banked 11-04 13:52
+        for r in c["runs"]:
+            for f in ("ttft_s", "d", "classes", "writer_gb", "queue_wait_s"):
+                self.assertIn(f, r, f)
+            self.assertLess(r["d"]["whole"]["n"][0], -300); self.assertEqual(sorted(r["d"]), ["quiet", "whole", "writing"])
+            self.assertEqual(r["classes"]["e"].get("recompute", 0), 0)                                    # the estimate loads every hit
+
     def test_the_launcher_and_the_registration(self):
         t = _read(L)
         self.assertIn("PRED=T220; PREDLOG=logs/t220_launch.log", t); self.assertIn('until grep -qE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG"', t)
