@@ -19,11 +19,28 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fig_1on1 import INK, MUTED, GRID, GREEN, Svg, _blend  # noqa: E402
 from fig_0831 import rrect, head, rule, write, AMBER, SLATE, PURPLE  # noqa: E402
-from fig_0903 import fit, label, footer, para, card, arrow_v, arrow_h  # noqa: E402
+from fig_0903 import fit, label, footer, para, card, arrow_v, arrow_h, _adv  # noqa: E402
 from fig_1019 import two_row_header, wrap  # noqa: E402
 
 RED, BLUE = "#c0392b", "#2a78d6"
 NEW_FILL = "#fff0a0"                                       # the deck's "changed" band (fig_1019.NEW_FILL)
+
+
+def best_legend(s, what="the lowest TTFT of each row"):
+    """The user, 11-04: "on every slide can you point out which numbers is the best among all baselines and runs?" -- the best cell of
+    each comparison is green and bold on every table slide; this line, top right, says so."""
+    fit(s, 1240, 22, f"green: {what}", 10, left=600, anchor="end", fill=GREEN, weight="bold")
+
+
+def is_best(v, vals):
+    """v is (one of) the lowest of vals -- ties all marked."""
+    return float(v) <= min(float(x) for x in vals) + 1e-9
+
+
+def slash(s, x, y, size, right):
+    """A muted '/' between two values drawn separately (an SVG text drops its edge spaces); returns where the next value starts."""
+    fit(s, x + 0.3 * size, y, "/", size, right=right, fill=MUTED)
+    return x + 0.3 * size + _adv("/", size, False) + 0.3 * size
 
 
 def hl(s, x, y, w, h):
@@ -61,12 +78,13 @@ def fig_14(out):
     for i, (model, load, never, rule_, ship) in enumerate(PRESENTED_14):
         y = 164 + i * 44
         fit(s, 40, y, model, 15, right=190, fill=INK, weight="bold"); fit(s, 194, y, load, 13, right=400, fill=MUTED)
-        for x, v, r, c in ((404, never, 660, INK), (664, rule_, 920, INK), (924, ship, 1240, INK)):
-            fit(s, x, y, v, 17, right=r, fill=c, weight="bold")
+        for x, v, r in ((404, never, 660), (664, rule_, 920), (924, ship, 1240)):
+            fit(s, x, y, v, 17, right=r, fill=GREEN if is_best(v, (never, rule_, ship)) else INK, weight="bold")
         s.line(40, y + 16, 1240, y + 16, GRID, 0.8)
     fit(s, 40, y_end + 26, "Cached hits of 6,656 tokens (Llama) and 3,328 (Qwen); the GPU batch B = 4; busy = bursts of up to 8 requests, overloaded = up to 32; 1,000 requests per run.", 12, right=1240, fill=INK)
     fit(s, 40, y_end + 46, "Our rule at admission prices, from the state measured at that moment, three ways to serve a hit (recompute all, load the CPU part, load all) and takes the cheapest.", 12, right=1240, fill=MUTED)
     fit(s, 40, y_end + 66, "What each cell hides -- how many hits the rule loaded or recomputed, and why -- is on the next slide.", 12, right=1240, fill=MUTED)
+    best_legend(s)
     footer(s, 694, "On Llama-2 recomputing is faster, on Qwen2.5 and Llama-3 loading is; the rule ties the better policy on each without being told which.", 15)
     write(s, out)
 
@@ -156,7 +174,7 @@ def fig_16(out):
             fit(s, 40, y, model, 14, right=190, fill=INK, weight="bold")
         fit(s, 194, y, phase, 12, right=440, fill=INK if phase == "Whole Run" else MUTED, weight="bold" if phase == "Whole Run" else None)
         for x, v, r in ((444, never, 700), (704, rule_, 940), (944, ship, 1240)):
-            fit(s, x, y, v, 15, right=r, fill=INK, weight="bold")
+            fit(s, x, y, v, 15, right=r, fill=GREEN if is_best(v, (never, rule_, ship)) else INK, weight="bold")
         s.line(40, y + 14, 1240, y + 14, GRID, 1.2 if i % 3 == 2 else 0.6)
     yb = y_end + 26
     label(s, 40, yb, "REQUESTS", MUTED, size=10, right=190); label(s, 40, yb + 16, "SSD", MUTED, size=10, right=190)
@@ -167,6 +185,7 @@ def fig_16(out):
     fit(s, 1000, yb + 8, "Whole run: all 1,000", 12, right=1240, fill=MUTED)
     fit(s, 40, yb + 44, "Busy load (up to 8), B = 4; the other job writes to the SSD at full speed in two phases. On Qwen2.5 and Llama-3 the better fixed policy flips with the drive; Llama-2 stays never-load.", 12, right=1240, fill=INK)
     fit(s, 40, yb + 64, "What each cell hides -- how many hits decision 1 loaded, probed or recomputed in each phase, and what it read from the drive -- is on the next slide.", 12, right=1240, fill=MUTED)
+    best_legend(s)
     footer(s, 694, "Decision 1 follows the drive: within 0.2 s of the better fixed policy in every phase; over the run 1.3 s (Qwen2.5), 1.1 s (Llama-3) ahead of both.", 15)
     write(s, out)
 
@@ -215,9 +234,16 @@ def fig_16_1(out):
         vals = ((X + 102, f"{p['n_hit']:.0f}", X + 144), (X + 148, f"{loaded:.0f}", X + 192), (X + 198, f"{c.get('probe', 0):.0f}", X + 250), (X + 256, f"{c.get('recompute', 0):.0f}", X + 320),
                 (X + 326, f"{p['rS_mbps']:,.0f}" if p["rS_mbps"] else "--", X + 366), (X + 372, f"{p['wS_ms_p50']:,.0f}" if p["wS_ms_p50"] is not None else "--", X + 412),
                 (X + 418, f"{p['t_load_ms']:,.0f} vs {p['t_rec_ms']:,.0f}" if p["t_load_ms"] else "--", X + 508),
-                (X + 514, f"{p['rule']:,.0f} / {p['never']:,.0f} / {p['ship']:,.0f}", X + 656), (X + 662, f"{p['oracle']:,.0f}", 1240))
+                (X + 662, f"{p['oracle']:,.0f}", 1240))
         for xx, v, r in vals:
             fit(s, xx, y, v, 10, right=r, fill=INK, weight="bold" if phase == "whole" else None)
+        trio = (p["rule"], p["never"], p["ship"]); xx = X + 514; bold = phase == "whole"
+        for j, v in enumerate(trio):
+            txt = f"{v:,.0f}"
+            fit(s, xx, y, txt, 10, right=X + 656, fill=GREEN if is_best(v, trio) else INK, weight="bold" if (bold or is_best(v, trio)) else None)
+            xx += _adv(txt, 10, bold or is_best(v, trio))
+            if j < 2:
+                xx = slash(s, xx, y, 10, X + 656)
         if p["load_better_share"] is not None:
             fit(s, X + 514, y + 12, f"load better for {p['load_better_share']:.2f} of hits", 9, right=X + 656, fill=MUTED)
         s.line(X, y + 16, 1240, y + 16, GRID, 1.2 if phase == "whole" else 0.6)
@@ -227,6 +253,7 @@ def fig_16_1(out):
              "Decision 1 sits within 0.2 s of the better fixed policy in every phase and 0.1-0.4 s from the oracle; the probes are its price for measuring a drive it has stopped using.")
     for k, t in enumerate(notes):
         para(s, X, yb + k * 44, wrap(t, 10, 710), size=10, lh=12, right=1240, fill=INK if k else MUTED)
+    best_legend(s, "the lowest of decision 1 / never / ship in each row (the oracle is a bound, not a run)")
     footer(s, 694, "It recomputes while the other job writes and loads when the drive is quiet, because it reads the drive at every hit; no fixed policy can.", 15)
     write(s, out)
 
@@ -298,6 +325,7 @@ def fig_16_2(out):
         txt = (f"{done[0]}: decision 1 ahead of all three in both runs, by {g['n']:.1f}, {g['a']:.1f} and {g['e']:.1f} s over the run; Qwen2.5 runs tonight.")
     else:
         txt = "Decision 1 against all three baselines in the same sessions: the cells fill as the runs bank."
+    best_legend(s)
     footer(s, 694, txt, 15)
     write(s, out)
 
@@ -318,15 +346,17 @@ def fig_17(out):
     for i, (load, wait, *vals) in enumerate(PRESENTED_17):
         y = 164 + i * 56
         fit(s, 40, y, load, 15, right=210, fill=INK, weight="bold"); fit(s, 40, y + 20, f"queue wait {wait} s", 10, right=210, fill=MUTED)
+        now = [CORRECTED_17.get((load, j), v) for j, v in enumerate(vals)]
         for j, ((x, _, _, _), v) in enumerate(zip(cols[1:], vals)):
             if (load, j) in CORRECTED_17:
                 v = CORRECTED_17[(load, j)]; hl(s, x - 4, y - 18, 236, 30)
-            fit(s, x, y, v, 17, right=x + 200, fill=INK, weight="bold")
+            fit(s, x, y, v, 17, right=x + 200, fill=GREEN if is_best(v, now) else INK, weight="bold")
         s.line(40, y + 30, 1240, y + 30, GRID, 0.8)
     hl(s, 36, y_end + 12, 1208, 36)
     fit(s, 40, y_end + 26, "Corrected: on 11-02 the up-to-32 row read 25.08 / 23.26 in its first two cells -- decision 1's own TTFT and the mean queue wait had slipped one column to the left.", 11, right=1240, fill=INK)
     fit(s, 40, y_end + 41, "LMCache official at up to 32 is 26.26 s (its own two runs, T210); decision 1 alone 25.08 s; the preload and the gated choice were right.", 11, right=1240, fill=INK)
     fit(s, 40, y_end + 66, "Each cell the mean of two runs; the preload cells at 8, 16 and 32 and the gated cells come from sessions of their own (slide 21 of the 11-02 deck names them).", 12, right=1240, fill=MUTED)
+    best_legend(s)
     footer(s, 694, "On Llama-3 the preload's gain grows with the wait, 0.61 to 3.16 s a request; decision 2 keeps most of it at every load.", 15)
     write(s, out)
 
@@ -364,15 +394,17 @@ def fig_17_1(out):
     NAMES = {"ship": "as shipped", "rule": "decision 1", "preload": "+ preload", "gated": "+ decision 2"}
     for load in LOADS_17:
         fit(s, X, y, f"Llama-3-8B, {load}", 11, right=X + 200, fill=INK, weight="bold"); y += 15
+        blk = load
         for k in ARMS_20:
             r = d[load][k]; w_ = r["wait_s"]
             pf = r["pf"]
             pre = f"{pf['pf_admit_cpu_only']} | {pf['pf_admit_mixed']} | {pf['pf_admit_disk_only']}" if pf else "--"
-            vals = ((X, NAMES[k], X + 92, INK), (X + 96, f"{r['ttft_ms'] / 1e3:.2f}", X + 150, INK), (X + 154, f"{w_:.2f}", X + 206, INK), (X + 210, f"{r['ttft_ms'] / 1e3 - w_:.2f}", X + 272, INK),
+            tt = [d[blk][kk]["ttft_ms"] for kk in ARMS_20]
+            vals = ((X, NAMES[k], X + 92, INK), (X + 96, f"{r['ttft_ms'] / 1e3:.2f}", X + 150, GREEN if is_best(r["ttft_ms"], tt) else INK), (X + 154, f"{w_:.2f}", X + 206, INK), (X + 210, f"{r['ttft_ms'] / 1e3 - w_:.2f}", X + 272, INK),
                     (X + 276, f"{r['read_gb']:,.0f}", X + 338, RED if r["read_gb"] > 300 else INK), (X + 342, "/".join(str(x) for x in r["waits"]), X + 404, RED if max(r["waits"]) > 0 else INK),
                     (X + 408, f"{r['decode_ms']:.0f}", X + 462, INK), (X + 466, pre, 1240, INK))
             for xx, v, rr, c in vals:
-                fit(s, xx, y, v, 10, right=rr, fill=c)
+                fit(s, xx, y, v, 10, right=rr, fill=c, weight="bold" if c == GREEN else "normal")
             y += 14
         y += 6
     s.line(X, y - 2, 1240, y - 2, GRID, 0.8)
@@ -397,6 +429,7 @@ def fig_17_1(out):
         lines = wrap(t, 10, 730)
         para(s, X, y, lines, size=10, lh=12, right=1240, fill=INK if k else MUTED)
         y += 12 * len(lines) + 8
+    best_legend(s, "the lowest TTFT of each load")
     footer(s, 694, "The queue wait is 60 to 93 % of TTFT; a preload hides the read in it and frees engine time, so the gain grows with the wait, for everyone.", 15)
     write(s, out)
 
@@ -418,10 +451,11 @@ def fig_20(out):
     for i, (model, *vals) in enumerate(PRESENTED_20):
         y = 164 + i * 56
         fit(s, 40, y, model, 15, right=210, fill=INK, weight="bold")
+        now = [CORRECTED_20.get((model, k), v) for v, k in zip(vals, ARMS_20)]
         for (x, _, _, _), v, k in zip(cols[1:], vals, ARMS_20):
             if (model, k) in CORRECTED_20:
                 v = CORRECTED_20[(model, k)]; hl(s, x - 4, y - 18, 236, 48)
-            fit(s, x, y, v, 17, right=x + 200, fill=INK, weight="bold")
+            fit(s, x, y, v, 17, right=x + 200, fill=GREEN if is_best(v, now) else INK, weight="bold")
             w = d[model][k]["wait_s"]
             fit(s, x, y + 20, f"queue wait {w:.2f} s  |  after admission {float(v) - w:.2f} s", 10, right=x + 240, fill=MUTED)
         s.line(40, y + 30, 1240, y + 30, GRID, 0.8)
@@ -431,6 +465,7 @@ def fig_20(out):
     hl(s, 36, y_end + 76, 1208, 36)
     fit(s, 40, y_end + 90, "Corrected: the Llama-2 cell under decision 1 + decision 2 read 7.84 on 11-02 (the gate over the last 20 reads, T193); 7.69 is the same choice with the gate over the", 11, right=1240, fill=INK)
     fit(s, 40, y_end + 105, "last 8 reads, the version run since 10-28 (T202) -- its preloads each pay 0.7 s (next slide). Both are two-run means beside their own rule-alone runs.", 11, right=1240, fill=INK)
+    best_legend(s)
     footer(s, 694, "The preload pays on Llama-3 and costs on Llama-2; decision 2 keeps most of the gain and avoids most of the loss, at this load.", 15)
     write(s, out)
 
@@ -473,15 +508,17 @@ def fig_20_1(out):
     NAMES = {"ship": "as shipped", "rule": "decision 1", "preload": "+ preload", "gated": "+ decision 2"}
     for model in ("Llama-2-7B", "Qwen2.5-7B", "Llama-3-8B"):
         fit(s, X, y, model, 11, right=X + 200, fill=INK, weight="bold"); y += 15
+        blk = model
         for k in ARMS_20:
             r = d[model][k]; w_ = r["wait_s"]
             pf = r["pf"]
             pre = f"{pf['pf_admit_cpu_only']} | {pf['pf_admit_mixed']} | {pf['pf_admit_disk_only']}" if pf else "--"
-            vals = ((X, NAMES[k], X + 92, INK), (X + 96, f"{r['ttft_ms'] / 1e3:.2f}", X + 150, INK), (X + 154, f"{w_:.2f}", X + 206, INK), (X + 210, f"{r['ttft_ms'] / 1e3 - w_:.2f}", X + 272, INK),
+            tt = [d[blk][kk]["ttft_ms"] for kk in ARMS_20]
+            vals = ((X, NAMES[k], X + 92, INK), (X + 96, f"{r['ttft_ms'] / 1e3:.2f}", X + 150, GREEN if is_best(r["ttft_ms"], tt) else INK), (X + 154, f"{w_:.2f}", X + 206, INK), (X + 210, f"{r['ttft_ms'] / 1e3 - w_:.2f}", X + 272, INK),
                     (X + 276, f"{r['read_gb']:,.0f}", X + 338, RED if r["read_gb"] > 300 else INK), (X + 342, "/".join(str(x) for x in r["waits"]), X + 404, RED if max(r["waits"]) > 0 else INK),
                     (X + 408, f"{r['decode_ms']:.0f}", X + 462, INK), (X + 466, pre, 1240, INK))
             for xx, v, rr, c in vals:
-                fit(s, xx, y, v, 10, right=rr, fill=c)
+                fit(s, xx, y, v, 10, right=rr, fill=c, weight="bold" if c == GREEN else "normal")
             y += 14
         y += 6
     s.line(X, y - 2, 1240, y - 2, GRID, 0.8)
@@ -499,6 +536,7 @@ def fig_20_1(out):
             fit(s, X, y, f"{model}, {arm}:", 9, right=X + 150, fill=INK, weight="bold")
             fit(s, X + 152, y, "; ".join(parts), 9, right=1240, fill=INK)
             y += 12
+    best_legend(s, "the lowest TTFT of each model")
     footer(s, 694, "Llama-2: the preload's reads starve the drive the stores need and cost every request; Llama-3: the preload drains the queue for everyone.", 15)
     write(s, out)
 
@@ -642,11 +680,17 @@ def fig_decision_1_G(out):
         c = d[f"{model} | {state}"]; y = 164 + i * 44
         fixed = next(r for r in PRESENTED_14 if r[0] == model and r[1] == LOAD_14[(model, state)])
         fit(s, 40, y, model, 13, right=140, fill=INK, weight="bold"); fit(s, 144, y, "up to " + state[1:-2], 12, right=234, fill=MUTED)
-        fit(s, 238, y, f"{fixed[2]} / {fixed[4]}", 13, right=380, fill=INK)
+        four = [float(fixed[2]), float(fixed[4])] + [v for v in (c["z_s"], c["e_s"]) if v]
+        xx = 238
+        for j, v in enumerate((fixed[2], fixed[4])):
+            b = is_best(v, four)
+            fit(s, xx, y, v, 13, right=380, fill=GREEN if b else INK, weight="bold" if b else None); xx += _adv(v, 13, b)
+            if j == 0:
+                xx = slash(s, xx, y, 13, 380)
         pend = "running" if state == "s8b4" or c["n_runs"] else "tonight"
-        fit(s, 384, y, f"{c['z_s']:.2f}" if c["z_s"] else pend, 15, right=500, fill=INK if c["z_s"] else MUTED, weight="bold" if c["z_s"] else None)
+        fit(s, 384, y, f"{c['z_s']:.2f}" if c["z_s"] else pend, 15, right=500, fill=(GREEN if is_best(c["z_s"], four) else INK) if c["z_s"] else MUTED, weight="bold" if c["z_s"] else None)
         worse = c["e_s"] and c["z_s"] and c["e_s"] - c["z_s"] > 0.3
-        fit(s, 504, y, f"{c['e_s']:.2f}" if c["e_s"] else pend, 15, right=610, fill=(RED if worse else INK) if c["e_s"] else MUTED, weight="bold" if c["e_s"] else None)
+        fit(s, 504, y, f"{c['e_s']:.2f}" if c["e_s"] else pend, 15, right=610, fill=(GREEN if is_best(c["e_s"], four) else RED if worse else INK) if c["e_s"] else MUTED, weight="bold" if c["e_s"] else None)
         fit(s, 614, y, _g_runs(c, lambda r: r["d"][0], lambda v: f"{v:+,.0f}", pend), 13, right=790, fill=INK if c["n_runs"] else MUTED, weight="bold" if c["n_runs"] else None)
         if c["verdict"]:
             v = c["verdict"]; txt = {1: "pays, the queue unseen", 2: "a tie"}[c["bar"]]
@@ -673,6 +717,7 @@ def fig_decision_1_G(out):
         para(s, x0 + 18, yb + 42, wrap(body, 10, w - 36), size=10, lh=13, right=x0 + w - 10, fill=INK)
     fit(s, 40, yb + 214, "T215: sessions e8 / f8 at up to 8 and g8 / h8 at up to 32, 1,000 requests each, B = 4, our copy; the difference paired per request; bars: Llama-2 beyond +300 ms in both runs, the others within 300 ms.", 10, right=1240, fill=MUTED)
     fit(s, 40, yb + 228, "Said as 'after Mooncake's Algorithm 1', never 'Mooncake': theirs picks a prefill instance over a network (their paper's only baseline is vLLM); this keeps only its load-or-recompute core on one box.", 10, right=1240, fill=MUTED)
+    best_legend(s, "the lowest TTFT of each row, fixed runs included")
     footer(s, 694, "The estimate ties our rule where the state matches its fit, and pays 4.1 s a request at 8 and 22.6 s at 32 where the queue is unseen.", 15)
     write(s, out)
 
@@ -751,6 +796,7 @@ def fig_decision_2_P(out):
     if nr:
         fit(s, 40, yb + 228, f"Decision 1 against the three baselines over the run: {-dm('whole', 'zn'):.1f} s ahead of always-recompute, {-dm('whole', 'za'):.1f} s of always-load, "
             f"{-dm('whole', 'ze'):.1f} s of the estimate; within each phase the better fixed policy is ahead of it.", 10, right=1240, fill=MUTED)
+    best_legend(s, "the lowest TTFT of each column")
     footer(s, 694, "On a shared host the plain preload hurts by 3 s while the job writes; decision 2 saves most of that but still trails decision 1 by 0.6 s.", 15)
     write(s, out)
 

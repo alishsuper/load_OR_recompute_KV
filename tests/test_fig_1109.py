@@ -147,6 +147,34 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertAlmostEqual(z, 6.38, delta=0.01); self.assertIn(">6.38<", svg)
         self.assertIn(("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16_2", ""), F.PRIORITY_30)
 
+    def test_the_best_of_each_row_is_green(self):
+        """The user, 11-04: "on every slide can you point out which numbers is the best among all baselines and runs?" -- every table slide
+        carries the legend, and on the presented tables the lowest cell of each row is green and bold (ties all marked)."""
+        mark = lambda v: f'fill="{F.GREEN}" font-weight="bold">{v}<'  # noqa: E731
+        for name in ("14_ttft_vs_lmcache", "16_another_job_on_the_ssd", "16_1_what_the_rule_did_on_the_shared_drive", "16_2_all_three_baselines_on_the_shared_drive",
+                     "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes",
+                     "decision_1_G", "decision_2_P"):
+            svg = open(os.path.join(self.tmp, "svg", name + ".svg")).read()
+            self.assertIn(">green: the lowest", svg, name)
+        svg = open(os.path.join(self.tmp, "svg", "14_ttft_vs_lmcache.svg")).read()
+        for row in F.PRESENTED_14:
+            best = min(row[2:], key=float)
+            self.assertIn(mark(best), svg, row)
+            for v in row[2:]:
+                if float(v) > float(best):
+                    self.assertNotIn(mark(v), svg, (row, v))
+        svg = open(os.path.join(self.tmp, "svg", "16_another_job_on_the_ssd.svg")).read()
+        for row in F.PRESENTED_16:
+            self.assertIn(mark(min(row[2:], key=float)), svg, row)
+        svg = open(os.path.join(self.tmp, "svg", "20_decision_1_and_2_vs_lmcache.svg")).read()
+        for model, *vals in F.PRESENTED_20:
+            now = [F.CORRECTED_20.get((model, k), v) for v, k in zip(vals, F.ARMS_20)]
+            self.assertIn(mark(min(now, key=float)), svg, model)
+        svg = open(os.path.join(self.tmp, "svg", "17_the_preload_on_llama3.svg")).read()
+        for load, _, *vals in F.PRESENTED_17:
+            now = [F.CORRECTED_17.get((load, j), v) for j, v in enumerate(vals)]
+            self.assertIn(mark(min(now, key=float)), svg, load)
+
 
 if __name__ == "__main__":
     unittest.main()
