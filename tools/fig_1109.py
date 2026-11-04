@@ -567,6 +567,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""),
     ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16_2", ""),
     ("P'", "T221", "Shared host + room check", "P again, plus decision 2 that skips preloads for 30 s after a store wait", "decision_2_P", ""),
+    ("H", "T222", "Shared host at 32", "P at up to 32, where the preload gains more; a pilot picks the CPU tier", "decision_2_P", ""),
     ("M", None, "Shared host, Qwen2.5", "P's six arms (and the room check) on Qwen2.5", "new slide", "if P' works"),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
     ("E", None, "Cost-aware gate", "A gate that reads the drive's measured wait before a preload", "20, 20_1", "build if P' fails"),
@@ -576,7 +577,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
 )
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -594,10 +595,10 @@ def fig_30(out):
     head(s, "The plan to Monday, highest priority first",
          "Goal 1 (blue): decision 1 + 2 best of all arms. Goal 2 (green): decision 1 vs the 3 baselines. Every run keeps all 3 baselines.")
     cols = ((40, 92, "TASK", ""), (96, 284, "NAME", ""), (288, 836, "WHAT IT TESTS", ""), (840, 960, "SLIDE", ""), (964, 1240, "STATUS", "from the task queue"))
-    y_end = 160 + (len(PRIORITY_30) - 1) * 44 + 20
+    y_end = 160 + (len(PRIORITY_30) - 1) * 40 + 20
     two_row_header(s, cols, y_end)
     for i, (letter, tid, name, tests, slide, fixed) in enumerate(PRIORITY_30):
-        y = 160 + i * 44
+        y = 160 + i * 40
         status = st_.get(tid, fixed) if tid else fixed
         done = status.lower().startswith(("done", "descoped"))
         col = MUTED if done else (BLUE if GOAL_30[letter] == 1 else GREEN)
@@ -609,7 +610,7 @@ def fig_30(out):
         fit(s, 840, y, slide, 11, right=960, fill=MUTED if done else INK)
         para(s, 964, y, wrap(status, 10, 270)[:2], size=10, lh=12, right=1240, fill=GREEN if status.lower().startswith("done") else (MUTED if done else INK))
         s.line(40, y + 24, 1240, y + 24, GRID, 0.6)
-    footer(s, 694, "P's first run: the preload hurts on a shared host; decision 2 trails decision 1 by 0.6 s. B runs now, then P'.", 15)
+    footer(s, 694, "P's first run: the preload hurts on a shared host; decision 2 trails decision 1 by 0.6 s. B runs now, then P' and H.", 15)
     write(s, out)
 
 

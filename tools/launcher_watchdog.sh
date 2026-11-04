@@ -53,6 +53,7 @@ else
     "scripts/gated_t220_launch.sh|logs/t220_launch.log|=== T220 FINISHED"   # 11-03 night: P, the shared host pilot (six arms)
     "scripts/gated_t219_launch.sh|logs/t219_launch.log|=== T219 FINISHED"   # 11-04: decision 1 against the three baselines on the shared drive
     "scripts/gated_t221_launch.sh|logs/t221_launch.log|=== T221 FINISHED"   # 11-04: P', P's second run + decision 2 with the CPU-room check (after B)
+    "scripts/gated_t222_launch.sh|logs/t222_launch.log|=== T222 FINISHED"   # 11-04: H, P at up to 32 (pilot picks the tier; after T221)
   )
 fi
 
