@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-06 02:00",
       "eta_end": "Fri 11-06 21:30",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-06 21:30",
       "eta_end": "Sat 11-07 03:00",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P2",
@@ -5038,7 +5038,7 @@
       "runner": "scripts/gated_t219_launch.sh (after T220; gate) -> scripts/t219_shared_all.sh llama3|qwen u8|v8 <order>; read: tools/t219_analysis.py lm_u8 lm_v8",
       "machine_hours": "16.5",
       "work_hours": "1.5",
-      "status": "Llama-3 CONFIRMS: d1 6.38 vs 7.25/14.19/14.04 s; Qwen next",
+      "status": "done: Llama-3 CONFIRMS, Qwen2.5 CONFIRMS",
       "start": "Wed 11-04 04:45",
       "eta_end": "Wed 11-04 22:30",
       "order": 3
@@ -5061,7 +5061,7 @@
       "status": "armed: after B (~22:30); 7 arms, Llama-3, t8",
       "start": "Wed 11-04 22:50",
       "eta_end": "Thu 11-05 06:00",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -5081,7 +5081,7 @@
       "status": "armed: after T221 (~06:00 Thu); pilot 4 / 8 GB, then 7 arms",
       "start": "Thu 11-05 06:20",
       "eta_end": "Fri 11-06 02:00",
-      "order": 5
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
