@@ -143,7 +143,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
 
     def test_slide_16_2_reads_t219(self):
         svg = open(os.path.join(self.tmp, "svg", "16_2_all_three_baselines_on_the_shared_drive.svg")).read()
-        for t in ("ALWAYS RECOMPUTE", "ALWAYS LOAD", "THE ESTIMATE", "DECISION 1", "D1 MINUS BEST", "Llama-3-8B", "Qwen2.5-7B"):
+        for t in ("ALWAYS RECOMPUTE", "ALWAYS LOAD", "THE ESTIMATE", "DECISION 1", "D1 MINUS BEST", "Llama-3-8B", "Qwen2.5-7B", "Llama-2-7B"):   # 11-05: Llama-2 rows (L)
             self.assertIn(t, svg, t)
         d = json.load(open(os.path.join(self.tmp, "data", "t219.json")))
         self.assertEqual(sorted(d), ["Llama-2-7B", "Llama-3-8B", "Qwen2.5-7B"])                   # 11-05: Llama-2 via T223 (L), PENDING until it banks

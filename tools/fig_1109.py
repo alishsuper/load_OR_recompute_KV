@@ -259,7 +259,8 @@ def fig_16_1(out):
 
 
 # ---------------------------------------------------------------------------------------------- slide 16_2: the three baselines in the same sessions (T219, B)
-MODELS_16_2 = ("Llama-3-8B", "Qwen2.5-7B")
+MODELS_16_2 = ("Llama-3-8B", "Qwen2.5-7B", "Llama-2-7B")      # 11-05: Llama-2 via L (T223), its own bars: a tie with the best is the registered expectation
+SHORT_16_2 = {"Llama-3-8B": "Llama-3", "Qwen2.5-7B": "Qwen2.5", "Llama-2-7B": "Llama-2"}
 PHASE_NAMES_16_2 = (("writing", "Other job writing to SSD"), ("quiet", "SSD quiet"), ("whole", "Whole Run"))
 BASE_16_2 = (("n", "always recompute"), ("a", "always load"), ("e", "the estimate"))
 
@@ -280,7 +281,7 @@ def fig_16_2(out):
         if ph == "writing":
             fit(s, 40, y, model, 14, right=170, fill=INK, weight="bold")
             if c["n_runs"] == 2:
-                fit(s, 40, y + 14, c["verdict"], 9, right=170, fill=GREEN if c["verdict"] == "CONFIRMS" else RED, weight="bold")
+                fit(s, 40, y + 14, c["verdict"], 9, right=170, fill=GREEN if c["verdict"] in ("CONFIRMS", "TIES THE BEST") else RED, weight="bold")
         fit(s, 174, y, name, 12, right=350, fill=INK if ph == "whole" else MUTED, weight="bold" if ph == "whole" else None)
         if not runs:
             fit(s, 354, y, "runs tonight (sessions u8 / v8)", 12, right=980, fill=MUTED)
@@ -316,13 +317,11 @@ def fig_16_2(out):
         for k, t in enumerate(notes):
             para(s, 40, yb + 50 + k * 40, wrap(t, 11, 1180), size=11, lh=14, right=1240, fill=INK if k else MUTED)
     done = [m for m in MODELS_16_2 if d[m]["n_runs"] == 2]
-    if len(done) == 2:
-        txt = "Decision 1 beats all three baselines over the run on both models, in both runs: " + "; ".join(
-            f"{m.split('-')[0]} {d[m]['verdict']}" for m in done) + "."
-    elif done:
-        r = [x for x in d[done[0]]["runs"] if x]
-        g = {x: -sum(rr["d"]["whole"][x][0] for rr in r) / len(r) / 1e3 for x in ("n", "a", "e")}
-        txt = (f"{done[0]}: decision 1 ahead of all three in both runs, by {g['n']:.1f}, {g['a']:.1f} and {g['e']:.1f} s over the run; Qwen2.5 runs tonight.")
+    word = {"CONFIRMS": "beats all three", "TIES THE BEST": "ties the best, beats the other two"}
+    if done:
+        txt = "Over the run, in both runs, decision 1 " + "; ".join(f"{word.get(d[m]['verdict'], d[m]['verdict'])} on {SHORT_16_2[m]}" for m in done)
+        left = [SHORT_16_2[m] for m in MODELS_16_2 if m not in done]
+        txt += f"; {', '.join(left)} runs tonight (L)." if left else "."
     else:
         txt = "Decision 1 against all three baselines in the same sessions: the cells fill as the runs bank."
     best_legend(s)

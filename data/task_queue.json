@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Sat 11-07 20:30",
       "eta_end": "Sun 11-08 16:00",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Sun 11-08 16:00",
       "eta_end": "Sun 11-08 21:30",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P2",
@@ -5018,7 +5018,7 @@
       "runner": "scripts/gated_t220_launch.sh (after T216's marker; gate) -> scripts/t220_shared_tight.sh llama3 s8 forward; read: tools/t220_analysis.py lm_s8",
       "machine_hours": "5.8",
       "work_hours": "2.0",
-      "status": "t8's gated arm lost to the gate; re-run as T226",
+      "status": "done: both runs; t8's gated arm re-run inside P2 (T228)",
       "start": "Tue 11-03 22:45",
       "eta_end": "Wed 11-04 04:45",
       "order": 2
@@ -5121,7 +5121,7 @@
       "status": "running from 22:45: u8 forward, then v8 reverse",
       "start": "Thu 11-05 22:45",
       "eta_end": "Fri 11-06 08:00",
-      "order": 3
+      "order": 2
     },
     {
       "priority": "P1",
@@ -5141,7 +5141,7 @@
       "status": "armed: after L (~08:00 Fri); a4, futility, then b4",
       "start": "Fri 11-06 08:00",
       "eta_end": "Fri 11-06 18:30",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -5161,7 +5161,7 @@
       "status": "armed: after P2 (T228); Qwen2.5 long hits, pilot first",
       "start": "Fri 11-06 18:30",
       "eta_end": "Sat 11-07 20:30",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P1",
