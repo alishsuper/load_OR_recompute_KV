@@ -5078,7 +5078,7 @@
       "runner": "scripts/gated_t222_launch.sh (after T221; gate; pilot; tier gate) -> scripts/t222_shared_up32.sh llama3 k7|m7|x3|y3; read: tools/t222_analysis.py",
       "machine_hours": "21.5",
       "work_hours": "2.0",
-      "status": "x3 done; g, d voided (foreign GPU job); y3 via T227",
+      "status": "x3 done but d; g re-run OK; y3 via T227 (paused)",
       "start": "Thu 11-05 06:50",
       "eta_end": "Thu 11-05 17:48",
       "order": 3
@@ -5098,7 +5098,7 @@
       "runner": "scripts/gated_t227_launch.sh (gate) -> scripts/t222_shared_up32.sh llama3 x3 forward (tg, td at 8 GB); futility; llama3 y3 reverse",
       "machine_hours": "12.5",
       "work_hours": "0.5",
-      "status": "running from ~18:30: x3's g and d again, futility, then y3",
+      "status": "paused 20:15: other account's GPU jobs; auto-resume",
       "start": "Thu 11-05 18:30",
       "eta_end": "Fri 11-06 07:00",
       "order": 4
