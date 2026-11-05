@@ -18,6 +18,7 @@ import t215_analysis as T215  # noqa: E402
 import shared_breakdown as SB  # noqa: E402
 import t220_analysis as T220  # noqa: E402
 import t219_analysis as T219  # noqa: E402
+import t222_analysis as T222  # noqa: E402
 import attainment as ATT  # noqa: E402
 import fig_1109_attainment as FA  # noqa: E402
 
@@ -49,6 +50,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         T215.dump(os.path.join(cls.tmp, "data", "t215.json"))                                       # decision_1_G (11-03): the cells fill as T215 banks
         T220.dump(os.path.join(cls.tmp, "data", "t220.json"))                                       # decision_2_P (11-04): the shared host
         T219.dump(os.path.join(cls.tmp, "data", "t219.json"))                                       # 16_2 (11-04): the three baselines on the shared drive
+        T222.dump(os.path.join(cls.tmp, "data", "t222.json"))                                       # decision_2_H (11-05): the shared host at up to 32
         json.dump(ATT.cells(cache_dir=os.path.join(ATT.DECK, "data")), open(os.path.join(cls.tmp, "data", "attainment.json"), "w"))   # 16_3, decision_2_P_1 (11-05)
         SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "loads.json"), cells=WB.CELLS_17, what="Llama-3-8B")   # 17_1 (11-03): the three loads
@@ -136,6 +138,8 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             r = [x for x in c["runs"] if x][0]
             self.assertIn(f">{r['ttft_s']['z']['whole']:.2f}<", svg); self.assertIn(f">{r['store_waits']['p']:,}<", svg)
         self.assertIn(("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""), F.PRIORITY_30)
+        self.assertIn(("decision_2_H", F.fig_decision_2_H), F.FIGURES)                                 # 11-05: one goal-1 slide per setting
+        self.assertIn(">decision_2_H<", open(os.path.join(self.tmp, "svg", "30_directions_and_plan.svg")).read())
 
     def test_slide_16_2_reads_t219(self):
         svg = open(os.path.join(self.tmp, "svg", "16_2_all_three_baselines_on_the_shared_drive.svg")).read()

@@ -179,12 +179,48 @@ def report(prefixes=PREFIXES, root=None, out=print):
     return v
 
 
+def _phase_mean_s(a, phase):
+    v = [x for r, x in a["feed"].items() if phase == "whole" or T16.phase_of(r) == phase]
+    return sum(v) / len(v) if v else None
+
+
+def cells(prefixes=PREFIXES, root=None):
+    """The slide's data (decision_2_H, 11-05): per session, every arm's mean TTFT over the run and per phase (s), store-path waits,
+    decode ms/token per phase, bytes promoted, the gate's / room check's / drive gate's counters, the paired differences (ms); the
+    verdicts as report() reads them; the pilot's gate lines."""
+    verdicts = report(prefixes, root, out=lambda *_: None)
+    runs = []
+    for pfx in prefixes:
+        s = load_session(pfx, root)
+        if s["bad"]:
+            runs.append(None); continue
+        a = s["arms"]
+        runs.append(dict(prefix=pfx, tier=s["tier"],
+                         ttft_s={k: {ph: _phase_mean_s(a[k], ph) for ph in ("whole", "writing", "quiet")} for k in KINDS},
+                         store_waits={k: a[k]["waits"] for k in KINDS}, decode_ms={k: s["dec"][k] for k in KINDS},
+                         ctr={k: a[k]["ctr"] for k in KINDS},
+                         d={ph: {key: list(v[:3]) for key, v in x.items()} for ph, x in s["d"].items()}))
+    pilot_lines = []
+    tier = pilot(root, out=pilot_lines.append)
+    return dict(runs=runs, n_runs=sum(r is not None for r in runs), verdicts=verdicts, pilot=dict(tier=tier, lines=pilot_lines),
+                partial={pfx: {k: _phase_mean_s(T7.arm(pfx, k, STATE, root, LETTER), "whole") for k in KINDS if T7.arm(pfx, k, STATE, root, LETTER)["summary"]}
+                         for pfx in prefixes})
+
+
+def dump(path, prefixes=PREFIXES, root=None):
+    import json
+    with open(path, "w") as fh:
+        json.dump(cells(prefixes, root), fh, indent=1)
+    return path
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("prefixes", nargs="*")
     ap.add_argument("--root", default=None)
     ap.add_argument("--pilot", action="store_true", help="the registered gate: the last line printed is 4, 8 or NONE")
     ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--json", default=None, help="write the slide's data (decision_2_H) here instead of printing the report")
     ap.add_argument("--futility", action="store_true", help="the registered check after x3: the last line printed is STOP, CONTINUE or PENDING")
     a = ap.parse_args(argv)
     if a.futility:
@@ -194,6 +230,8 @@ def main(argv=None):
             print("T222 FUTILITY CHECK (registered before any arm)"); print("\n".join(lines))
         print(v)
         return 0
+    if a.json:
+        dump(a.json, tuple(a.prefixes) or PREFIXES, a.root); print("wrote", a.json); return 0
     if a.pilot:
         lines = []
         tier = pilot(a.root, out=lines.append)

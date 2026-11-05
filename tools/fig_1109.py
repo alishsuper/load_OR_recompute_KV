@@ -605,15 +605,15 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""),
     ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16_2", ""),
     ("P'", "T221", "Shared host + room check", "P again, plus decision 2 that skips preloads for 30 s after a store wait", "decision_2_P", ""),
-    ("H", "T222", "Shared host at 32", "P at up to 32, where the preload gains more; a pilot picks the CPU tier", "decision_2_P", ""),
+    ("H", "T222", "Shared host at 32", "P at up to 32, where the preload gains more; a pilot picks the CPU tier", "decision_2_H", ""),
     ("L", "T223", "Shared SSD, Llama-2", "Decision 1 vs the 3 baselines on Llama-2, same sessions as B (fills 16_2)", "16_2", "held: built, not queued; waits for your word"),
-    ("H*", "T227", "Finish H", "Re-run H's 2 decision-2 arms (voided by another user's GPU job), the futility check, then H's run 2", "decision_2_P", ""),
-    ("Q", "T225", "Shared host, Qwen2.5 long", "H's design on Qwen2.5 with 7-16K-token hits (long documents), where its preload can matter", "decision_2_P", ""),
+    ("H*", "T227", "Finish H", "Re-run H's 2 decision-2 arms (voided by another user's GPU job), the futility check, then H's run 2", "decision_2_H", ""),
+    ("Q", "T225", "Shared host, Qwen2.5 long", "H's design on Qwen2.5 with 7-16K-token hits (long documents), where its preload can matter", "decision_2_Q", ""),
     ("P'*", "T226", "P''s lost arm", "Re-run of decision 1 + 2 at 16 (the gate's old 1,000 ceiling ended it at 900 requests)", "decision_2_P", ""),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
-    ("E", "T224", "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; H's 8th arm", "decision_2_P", "built 11-04; runs as H's 8th arm (d)"),
+    ("E", "T224", "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; H's 8th arm", "decision_2_H, Q", "built 11-04; runs as H's and Q's arm d"),
     ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
-    ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "decision_2_P", ""),
+    ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "new slide if run", ""),
     ("F", None, "Arrival rate", "Where does decision 2 stop paying as arrivals slow down?", "new slide", "if time remains"),
     ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
@@ -629,13 +629,28 @@ def _queue_status():
         return {}
 
 
+def _queue_eta():
+    """id -> 'Fri 09:00' from the queue's eta_end ('Fri 11-06 09:00'); shown on slide 30 for running / armed / paused tasks (11-05)."""
+    try:
+        q = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "task_queue.json")))
+        out = {}
+        for t in q["tasks"]:
+            parts = str(t.get("eta_end", "")).split()
+            if len(parts) == 3:
+                out[t["id"]] = f"{parts[0]} {parts[2]}"
+        return out
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def _rows_30():
     """The plan's rows with their status from the queue: (letter, tid, name, tests, slide, status, done)."""
-    st_ = _queue_status()
+    st_ = _queue_status(); eta = _queue_eta()
     out = []
     for letter, tid, name, tests, slide, fixed in PRIORITY_30:
         status = st_.get(tid, fixed) if tid else fixed
-        out.append((letter, tid, name, tests, slide, status, status.lower().startswith(("done", "descoped"))))
+        live = status.lower().startswith(("running", "armed", "paused"))
+        out.append((letter, tid, name, tests, slide, status, status.lower().startswith(("done", "descoped")), eta.get(tid) if (tid and live) else None))
     return out
 
 
@@ -644,13 +659,13 @@ def _table_30(s, rows, status_col):
     row_h = 38 if len(rows) <= 13 else 34
     y_end = 160 + (max(len(rows), 1) - 1) * row_h + 20
     two_row_header(s, cols, y_end)
-    for i, (letter, tid, name, tests, slide, status, done) in enumerate(rows):
+    for i, (letter, tid, name, tests, slide, status, done, eta) in enumerate(rows):
         y = 160 + i * row_h
         col = BLUE if GOAL_30[letter] == 1 else GREEN
         fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=92, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer; * = a re-run of one arm
         fit(s, 96, y, name, 12, right=284, fill=INK, weight="bold")
         if tid:
-            fit(s, 96, y + 14, tid, 9, right=284, fill=MUTED)
+            fit(s, 96, y + 14, tid + (f"  \u00b7  ends ~{eta}" if eta else ""), 9, right=284, fill=MUTED)
         fit(s, 288, y, tests, 11, right=836, fill=INK)
         fit(s, 840, y, slide, 11, right=960, fill=INK)
         para(s, 964, y, wrap(status, 10, 270)[:2], size=10, lh=12, right=1240, fill=status_col(status))
@@ -834,8 +849,90 @@ def fig_decision_2_P(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide decision_2_H: the shared host at up to 32 (T222 / T227)
+ARMS_H = (("n", "Always-recompute", "LMCache, never loads a hit"), ("a", "Always-load", "LMCache as shipped"), ("e", "The estimate", "after Mooncake's Algorithm 1"),
+          ("z", "Decision 1", "load or recompute, read at the hit"), ("p", "Decision 1 + preload", "every hit preloaded at arrival"),
+          ("g", "Decision 1 + decision 2", "the outcome gate, window 8"), ("c", "+ decision 2, room check", "no preload within 30 s of a store wait"),
+          ("d", "+ decision 2, drive gate", "no preload while the drive's wait > 0.5 s (E)"))
+
+
+def _h_mean(runs, f):
+    v = [f(r) for r in runs if r]
+    return sum(v) / len(v) if v else None
+
+
+def fig_decision_2_H(out):
+    d = data("t222.json"); runs = [r for r in d["runs"] if r]; nr = len(runs)
+    part = d.get("partial", {})
+    s = Svg("Slide decision_2_H: H -- decision 1 + decision 2 against every other arm on a shared host at up to 32 (Llama-3-8B, the CPU tier the "
+            "pilot chose, another job writing to the SSD half the run): eight arms, mean TTFT over the run and per phase, store-path waits, bytes "
+            "promoted, and each decision-2 version paired per request against decision 1 and the plain preload")
+    tier = d["pilot"]["tier"] or 8
+    head(s, "Decision 1 + decision 2 on a shared host at up to 32: Llama-3, the pilot's tier",
+         f"Llama-3-8B, up to 32 requests offered, CPU tier {tier} GB a rank, the other job writing on half the requests; eight arms a session; mean TTFT, s.")
+    cols = ((40, 290, "ARM", ""), (294, 394, "WHOLE RUN", "mean TTFT; s"), (398, 518, "JOB WRITING", "250-499, 750-999; s"), (522, 622, "SSD QUIET", "the other half; s"),
+            (626, 750, "STORE WAITS", "no room in the tier"), (754, 846, "PROMOTED", "GB"), (850, 1240, "MINUS DECISION 1 / MINUS PRELOAD", "per request, whole run; ms"))
+    y_end = 164 + (len(ARMS_H) - 1) * 36 + 16
+    two_row_header(s, cols, y_end)
+    m = {k: {ph: _h_mean(runs, lambda r: r["ttft_s"][k][ph]) for ph in ("whole", "writing", "quiet")} for k, *_ in ARMS_H}
+    if not nr:                                                             # the first session still banking: its whole-run means so far
+        for k, *_ in ARMS_H:
+            v = [x[k] for x in part.values() if k in x and x[k] is not None]
+            m[k]["whole"] = sum(v) / len(v) if v else None
+    best = {ph: min((k for k, *_ in ARMS_H if m[k][ph] is not None), key=lambda k: m[k][ph], default=None) for ph in ("whole", "writing", "quiet")}
+    for i, (k, name, sub) in enumerate(ARMS_H):
+        y = 164 + i * 36
+        fit(s, 40, y, name, 12, right=290, fill=BLUE if k in "gcd" else INK, weight="bold"); fit(s, 40, y + 12, sub, 8, right=290, fill=MUTED)
+        for (x0, x1), ph in zip(((294, 394), (398, 518), (522, 622)), ("whole", "writing", "quiet")):
+            v = m[k][ph]
+            fit(s, x0, y, f"{v:.2f}" if v is not None else ("running" if ph == "whole" else "--"), 14, right=x1, fill=(GREEN if best.get(ph) == k else INK) if v is not None else MUTED,
+                weight="bold" if v is not None and best.get(ph) == k else None)
+        if nr:
+            w = _h_mean(runs, lambda r: r["store_waits"][k]); pb = _h_mean(runs, lambda r: (r["ctr"][k]["pf_promote_bytes"] or 0) / 1e9)
+            fit(s, 626, y, f"{w:,.0f}", 12, right=750, fill=RED if w > 1000 else INK); fit(s, 754, y, f"{pb:.0f}" if k in "pgcd" else "--", 12, right=846, fill=INK)
+            if k in "gcd":
+                dz = _h_mean(runs, lambda r: r["d"]["whole"][k + "z"][0]); dp = _h_mean(runs, lambda r: r["d"]["whole"][k + "p"][0])
+                fit(s, 850, y, f"{dz:+,.0f} / {dp:+,.0f}", 13, right=1040, fill=GREEN if dz < -300 and dp < -300 else RED, weight="bold")
+                fit(s, 1044, y, f"writing {_h_mean(runs, lambda r: r['d']['writing'][k + 'z'][0]):+,.0f}, quiet {_h_mean(runs, lambda r: r['d']['quiet'][k + 'z'][0]):+,.0f} vs d1", 9, right=1240, fill=MUTED)
+            elif k == "p":
+                dz = _h_mean(runs, lambda r: r["d"]["whole"]["pz"][0])
+                fit(s, 850, y, f"{dz:+,.0f} / --", 13, right=1040, fill=GREEN if dz < -300 else INK, weight="bold")
+                fit(s, 1044, y, f"writing {_h_mean(runs, lambda r: r['d']['writing']['pz'][0]):+,.0f}, quiet {_h_mean(runs, lambda r: r['d']['quiet']['pz'][0]):+,.0f} vs d1", 9, right=1240, fill=MUTED)
+        s.line(40, y + 18, 1240, y + 18, GRID, 0.8)
+    yb = y_end + 18
+    pl = d["pilot"]["lines"]
+    import re as _re
+    pil = []
+    for l in pl:
+        mm = _re.search(r"\((\d) GB\).*?writing ([+-][\d,]+).*?quiet ([+-][\d,]+).*?-> (PASSES|fails)", l)
+        if mm:
+            pil.append(f"{mm.group(1)} GB: the preload {float(mm.group(2).replace(',', '')) / 1e3:+.1f} s while the job writes, {float(mm.group(3).replace(',', '')) / 1e3:+.1f} s quiet ({mm.group(4).lower()})")
+    cards = (("The pilot picked the tier", "Decision 1 and the plain preload at 4 GB and at 8 GB; a tier passes when the preload costs over 0.3 s while the job writes and gains over "
+              "0.6 s on the quiet drive; the larger quiet gain wins. " + ("; ".join(pil) + f". Chosen: {tier} GB." if pil else "Pending.")),
+             ("What goal 1 needs here", "Decision 2 must keep the preload's quiet-drive gain and avoid its loss under the writer, by more than 0.3 s against every arm, in both sessions. "
+              "The plain preload's writing loss varies between runs (12.3 s in both pilot sessions, 2.6 s in x3), so one session is a weak basis for that phase."),
+             ("Where it stands", "Fills as the sessions bank: x3 (forward) first, then y3 (reverse) if the futility check after x3 finds one decision-2 version ahead of every arm."))
+    for j, (title, body) in enumerate(cards):
+        x0 = 40 + j * 400; w = 380
+        card(s, x0, yb, w, 150, (SLATE, AMBER, BLUE)[j], tint=0.05)
+        fit(s, x0 + 18, yb + 22, title, 11, right=x0 + w - 10, fill=INK, weight="bold")
+        para(s, x0 + 18, yb + 38, wrap(body, 9, w - 36), size=9, lh=12, right=x0 + w - 10, fill=INK)
+    v = d["verdicts"]
+    fit(s, 40, yb + 166, f"T222 (H) with T227's re-runs: sessions x3 / y3 at the pilot's tier; bars (both sessions, 300 ms): preload hurts {v['preload_hurts_writing']}; "
+        f"best of all: decision 2 {v['gated_best']}, room check {v['room_best']}, drive gate {v['drive_best']}; decision 1 vs baselines {v['d1_beats_baselines']}.", 9, right=1240, fill=MUTED)
+    best_legend(s, "the lowest TTFT of each column")
+    txt = "Fills as H's sessions bank."
+    if nr:
+        gz = _h_mean(runs, lambda r: r["d"]["whole"]["gz"][0]) / 1e3; dz = _h_mean(runs, lambda r: r["d"]["whole"]["dz"][0]) / 1e3
+        txt = f"At up to 32 decision 2 trails decision 1 by {gz:.1f} s over the run; with the drive gate (E) by {dz:+.1f} s." if dz is not None else txt
+    elif part.get("lm_x3", {}).get("g") is not None:
+        txt = f"First session so far: decision 2 {part['lm_x3']['g']:.2f} s against decision 1 {part['lm_x3']['z']:.2f} s and the plain preload {part['lm_x3']['p']:.2f} s; E's arm pending."
+    footer(s, 694, txt, 15)
+    write(s, out)
+
+
 FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
-           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P),
+           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
            ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_2_all_three_baselines_on_the_shared_drive", fig_16_2),
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
