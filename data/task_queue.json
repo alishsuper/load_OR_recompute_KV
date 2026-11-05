@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sat 11-07 07:45",
-      "eta_end": "Sun 11-08 03:15",
-      "order": 6
+      "start": "Sat 11-07 10:15",
+      "eta_end": "Sun 11-08 05:45",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sun 11-08 03:15",
-      "eta_end": "Sun 11-08 08:45",
-      "order": 7
+      "start": "Sun 11-08 05:45",
+      "eta_end": "Sun 11-08 11:15",
+      "order": 8
     },
     {
       "priority": "P2",
@@ -5078,10 +5078,30 @@
       "runner": "scripts/gated_t222_launch.sh (after T221; gate; pilot; tier gate) -> scripts/t222_shared_up32.sh llama3 k7|m7|x3|y3; read: tools/t222_analysis.py",
       "machine_hours": "21.5",
       "work_hours": "2.0",
-      "status": "running x3; pilot 8 GB: preload +12.3 s writing, -4.4 quiet",
+      "status": "x3 done; g, d voided (foreign GPU job); y3 via T227",
       "start": "Thu 11-05 06:50",
-      "eta_end": "Fri 11-06 04:30",
+      "eta_end": "Thu 11-05 17:48",
       "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T227",
+      "title": "FINISH H: re-run its two decision-2 arms of x3 (voided by another user's GPU process at 16:18 and 17:45), the futility check, then session y3",
+      "why": "VOID BY SUBSTRATE (gpu_keeper) twice; the second alert stopped H's launcher before y3. H's bars need x3's g and d and y3.",
+      "notes": "REGISTERED 11-05 (docs/notes/t227_x3tg_rerun_2026-11-05.md); after T222 (already FINISHED), before Q (Q waits on logs/T225_HOLD); H's runner at 8 GB; the voided runs' logs kept as .void1.",
+      "passes_if": "the two cells bank, the futility check reads, y3 banks whole (H's bars then read)",
+      "fails_if": "a cell is voided or ended again, or does not bank",
+      "runner": "scripts/gated_t227_launch.sh (gate) -> scripts/t222_shared_up32.sh llama3 x3 forward (tg, td at 8 GB); futility; llama3 y3 reverse",
+      "machine_hours": "12.5",
+      "work_hours": "0.5",
+      "status": "running from ~18:30: x3's g and d again, futility, then y3",
+      "start": "Thu 11-05 18:30",
+      "eta_end": "Fri 11-06 07:00",
+      "order": 4
     },
     {
       "priority": "P1",
@@ -5092,16 +5112,16 @@
       "id": "T225",
       "title": "Q: H ON QWEN2.5 WITH LONG HITS -- hiloc4800Q16 (8,000-token documents), up to 16, the writer, a pilot picks the tier; n/a/e/z/p/g/c/d twice",
       "why": "The user, 11-04: a realistic setting where decision 1 + decision 2 can win on Qwen2.5 -- its hits were too short for the preload to matter.",
-      "notes": "REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4.",
+      "notes": "REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4. Waits on logs/T225_HOLD for T227 (11-05).",
       "passes_if": "H's bars on Qwen2.5: (1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
       "fails_if": "the pilot gate closes (no tier: p - z > +300 writing and < -600 quiet even with 16,000-token hits)",
       "runner": "scripts/gated_t225_launch.sh (after T222; gate; pilot; tier gate; fitted estimate) -> scripts/t225_qwen_long.sh qwen k5|m5|x4|y4; read: tools/t225_analysis.py",
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "armed: after H (~04:30 Fri); Qwen2.5 long hits, pilot first",
-      "start": "Fri 11-06 04:30",
-      "eta_end": "Sat 11-07 06:30",
-      "order": 4
+      "start": "Fri 11-06 07:00",
+      "eta_end": "Sat 11-07 09:00",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5119,9 +5139,9 @@
       "machine_hours": "1.2",
       "work_hours": "0.3",
       "status": "armed: after Q; one cell (P's lost gated arm)",
-      "start": "Sat 11-07 06:30",
-      "eta_end": "Sat 11-07 07:45",
-      "order": 5
+      "start": "Sat 11-07 09:00",
+      "eta_end": "Sat 11-07 10:15",
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

@@ -607,16 +607,18 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("P'", "T221", "Shared host + room check", "P again, plus decision 2 that skips preloads for 30 s after a store wait", "decision_2_P", ""),
     ("H", "T222", "Shared host at 32", "P at up to 32, where the preload gains more; a pilot picks the CPU tier", "decision_2_P", ""),
     ("L", "T223", "Shared SSD, Llama-2", "Decision 1 vs the 3 baselines on Llama-2, same sessions as B (fills 16_2)", "16_2", "held: built, not queued; waits for your word"),
+    ("H*", "T227", "Finish H", "Re-run H's 2 decision-2 arms (voided by another user's GPU job), the futility check, then H's run 2", "decision_2_P", ""),
     ("Q", "T225", "Shared host, Qwen2.5 long", "H's design on Qwen2.5 with 7-16K-token hits (long documents), where its preload can matter", "decision_2_P", ""),
+    ("P'*", "T226", "P''s lost arm", "Re-run of decision 1 + 2 at 16 (the gate's old 1,000 ceiling ended it at 900 requests)", "decision_2_P", ""),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
     ("E", "T224", "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; H's 8th arm", "decision_2_P", "built 11-04; runs as H's 8th arm (d)"),
     ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
-    ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "--", ""),
+    ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "decision_2_P", ""),
     ("F", None, "Arrival rate", "Where does decision 2 stop paying as arrivals slow down?", "new slide", "if time remains"),
     ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
 )
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "Q": 1, "L": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "H*": 1, "Q": 1, "P'*": 1, "L": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -627,32 +629,59 @@ def _queue_status():
         return {}
 
 
-def fig_30(out):
+def _rows_30():
+    """The plan's rows with their status from the queue: (letter, tid, name, tests, slide, status, done)."""
     st_ = _queue_status()
-    s = Svg("Slide 30: the plan to Monday, highest priority first -- one line per task: what it tests, the slide it feeds, its status from the "
-            "task queue; goal 1: decision 1 + decision 2 best of all arms; goal 2: decision 1 against the three baselines")
-    head(s, "The plan to Monday, highest priority first",
-         "Goal 1 (blue): decision 1 + 2 best of all arms. Goal 2 (green): decision 1 vs the 3 baselines. Every run keeps all 3 baselines.")
-    cols = ((40, 92, "TASK", ""), (96, 284, "NAME", ""), (288, 836, "WHAT IT TESTS", ""), (840, 960, "SLIDE", ""), (964, 1240, "STATUS", "from the task queue"))
-    y_end = 160 + (len(PRIORITY_30) - 1) * 38 + 20
-    two_row_header(s, cols, y_end)
-    for i, (letter, tid, name, tests, slide, fixed) in enumerate(PRIORITY_30):
-        y = 160 + i * 38
+    out = []
+    for letter, tid, name, tests, slide, fixed in PRIORITY_30:
         status = st_.get(tid, fixed) if tid else fixed
-        done = status.lower().startswith(("done", "descoped"))
-        col = MUTED if done else (BLUE if GOAL_30[letter] == 1 else GREEN)
-        fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=92, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer
-        fit(s, 96, y, name, 12, right=284, fill=MUTED if done else INK, weight="bold")
+        out.append((letter, tid, name, tests, slide, status, status.lower().startswith(("done", "descoped"))))
+    return out
+
+
+def _table_30(s, rows, status_col):
+    cols = ((40, 92, "TASK", ""), (96, 284, "NAME", ""), (288, 836, "WHAT IT TESTS", ""), (840, 960, "SLIDE", ""), (964, 1240, "STATUS", "from the task queue"))
+    row_h = 38 if len(rows) <= 13 else 34
+    y_end = 160 + (max(len(rows), 1) - 1) * row_h + 20
+    two_row_header(s, cols, y_end)
+    for i, (letter, tid, name, tests, slide, status, done) in enumerate(rows):
+        y = 160 + i * row_h
+        col = BLUE if GOAL_30[letter] == 1 else GREEN
+        fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=92, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer; * = a re-run of one arm
+        fit(s, 96, y, name, 12, right=284, fill=INK, weight="bold")
         if tid:
             fit(s, 96, y + 14, tid, 9, right=284, fill=MUTED)
-        fit(s, 288, y, tests, 11, right=836, fill=MUTED if done else INK)
-        fit(s, 840, y, slide, 11, right=960, fill=MUTED if done else INK)
-        para(s, 964, y, wrap(status, 10, 270)[:2], size=10, lh=12, right=1240, fill=GREEN if status.lower().startswith("done") else (MUTED if done else INK))
+        fit(s, 288, y, tests, 11, right=836, fill=INK)
+        fit(s, 840, y, slide, 11, right=960, fill=INK)
+        para(s, 964, y, wrap(status, 10, 270)[:2], size=10, lh=12, right=1240, fill=status_col(status))
         s.line(40, y + 24, 1240, y + 24, GRID, 0.6)
+    return y_end
+
+
+def fig_30(out):
+    rows = [r for r in _rows_30() if not r[6]]
+    s = Svg("Slide 30: the plan to Monday, highest priority first -- the tasks still to run or running: what each tests, the slide it feeds, "
+            "its status from the task queue; goal 1: decision 1 + decision 2 best of all arms; goal 2: decision 1 against the three baselines; "
+            "finished tasks are on slide 30.1")
+    head(s, "The plan to Monday, highest priority first",
+         "Goal 1 (blue): decision 1 + 2 best of all arms. Goal 2 (green): decision 1 vs the 3 baselines. Every run keeps all 3 baselines. Done: slide 30.1.")
+    _table_30(s, rows, lambda st: INK)
+    st_ = _queue_status()
     now = [l for l, tid, *_ in PRIORITY_30 if tid and st_.get(tid, "").lower().startswith("running")]
     nxt = [l for l, tid, *_ in PRIORITY_30 if tid and st_.get(tid, "").lower().startswith("armed")]
     footer(s, 694, "Goal 1: decision 2 must lead decision 1 by more than 0.3 s. Running now: " + (", ".join(now) or "none")
            + ("; then " + ", ".join(nxt) if nxt else "") + " (from the task queue).", 15)
+    write(s, out)
+
+
+def fig_30_1(out):
+    rows = [r for r in _rows_30() if r[6]]
+    s = Svg("Slide 30.1: the plan's finished tasks -- what each tested, the slide it fed, its result from the task queue; goal 1 blue, goal 2 "
+            "green, as on slide 30")
+    head(s, "Done so far", "The plan's finished tasks, in their goal colours (blue: goal 1; green: goal 2); the result line is the task queue's.")
+    _table_30(s, rows, lambda st: GREEN if st.lower().startswith("done") else MUTED)
+    n_done = sum(1 for r in rows if r[5].lower().startswith("done")); n_desc = len(rows) - n_done
+    footer(s, 694, f"{n_done} task(s) done" + (f", {n_desc} descoped" if n_desc else "") + "; each moves here from slide 30 when its queue status says so.", 15)
     write(s, out)
 
 
@@ -806,7 +835,7 @@ def fig_decision_2_P(out):
 
 
 FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
-           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P),
+           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P),
            ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_2_all_three_baselines_on_the_shared_drive", fig_16_2),
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 

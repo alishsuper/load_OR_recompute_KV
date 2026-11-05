@@ -56,6 +56,7 @@ else
     "scripts/gated_t222_launch.sh|logs/t222_launch.log|=== T222 FINISHED"   # 11-04: H, P at up to 32 (pilot picks the tier; after T221)
     "scripts/gated_t225_launch.sh|logs/t225_launch.log|=== T225 FINISHED"   # 11-04: Q, H on Qwen2.5 with long hits (after H)
     "scripts/gated_t226_launch.sh|logs/t226_launch.log|=== T226 FINISHED"   # 11-05: the re-run of T221's gated arm (after Q)
+    "scripts/gated_t227_launch.sh|logs/t227_launch.log|=== T227 FINISHED"   # 11-05: the re-run of H's voided gated arm (after H, before Q)
   )
 fi
 

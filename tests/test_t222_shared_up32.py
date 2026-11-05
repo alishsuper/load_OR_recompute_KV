@@ -72,7 +72,8 @@ class T222(unittest.TestCase):
         import t177_analysis as T7
         orig = T7.arm
         try:
-            T7.arm = lambda p, k, st, root, l: orig("lm_s8" if p == "lm_k7" else p, k, "s16b4" if p == "lm_k7" else st, root, l)
+            # k7 -> P's s8 (the gate must close on it); m7 -> an unbanked prefix (11-05: the real m7 banked and passes, which this test is not about)
+            T7.arm = lambda p, k, st, root, l: orig({"lm_k7": "lm_s8", "lm_m7": "lm_zq"}.get(p, p), k, "s16b4" if p == "lm_k7" else st, root, l)
             out = []
             self.assertIsNone(T.pilot(out=out.append))
             self.assertTrue(any("fails" in l and "+3,049" in l for l in out), out)
