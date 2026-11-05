@@ -520,6 +520,26 @@ class TheEffectGate(unittest.TestCase):
         v, lines = self.judge(self.line(sched_p_us=1500))
         self.assertTrue(self._has(lines, "outside 100-1,000 us/token"), lines)
 
+    def test_a_shared_host_arm_gets_the_shared_ceiling_and_nothing_else_does(self):
+        """11-05 (the user's go): with another job writing beside the arm (logs/cotenant_<arm>.log) the ceiling is 2,000 -- T221's gated
+        arm read 1,047 in the writer's phase; every broken estimate seen (2,346, 8,642) stays outside; the lab band is unchanged."""
+        import tempfile
+        self.assertEqual((self.eg.P_BAND, self.eg.P_BAND_SHARED), ((100, 1000), (100, 2000)))
+        here = os.getcwd(); tmp = tempfile.mkdtemp()
+        try:
+            os.chdir(tmp)
+            self.assertFalse(self.eg.shared_host("arm"))
+            v, lines = self.judge(self.line(sched_p_us=1047))
+            self.assertTrue(self._has(lines, "outside 100-1,000 us/token"), lines)          # no co-tenant: the lab band
+            os.makedirs("logs"); open(os.path.join("logs", "cotenant_arm.log"), "w").write("DONE 1 x\n")
+            self.assertTrue(self.eg.shared_host("arm"))
+            for p, want_fail in ((1047, False), (2000, False), (2001, True), (2346, True), (8642, True), (99, True)):
+                v, lines = self.judge(self.line(sched_p_us=p))
+                self.assertEqual(self._has(lines, "FAIL  the engine's prefill cost"), want_fail, (p, lines))
+            self.assertTrue(self._has(lines, "(shared host)"), lines)
+        finally:
+            os.chdir(here)
+
     def test_the_rule_without_the_workers_measure_mode_fails(self):
         v, lines = self.judge(self.line(), measure=False)
         self.assertEqual(v, "FAIL"); self.assertTrue(self._has(lines, "T108's form"), lines)

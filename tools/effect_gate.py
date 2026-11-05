@@ -43,6 +43,7 @@ import time
 _RLKV_ID = re.compile(r"rlkv\d{6}")
 
 
+P_BAND_SHARED = (100, 2000)   # 11-05 (the user's go): an arm with another job writing beside it (logs/cotenant_<arm>.log), see shared_host()
 P_BAND = (100, 1000)     # us/token: the band a rule arm's prefill-cost estimate must sit in (floor 150 until 10-01; ceiling 700 until 10-04)
 
 
@@ -140,6 +141,12 @@ def host_profile_by_effect(arm, marker=None, csv_path=None, now=None, grace_s=60
         out.append(("note", f"cpu_mhz_mean over the arm: mean {sum(mhz) / len(mhz):,.0f}, min {min(mhz):,.0f}, max {max(mhz):,.0f} "
                             f"({len(mhz)} samples)"))
     return out
+
+
+def shared_host(arm):
+    """True when another job writes to the SSD beside this arm (its co-tenant driver's log exists) -- the property the shared-host
+    ceiling keys on, never the arm's name (T220/T221's runners and their successors write it)."""
+    return os.path.exists(os.path.join("logs", f"cotenant_{arm}.log"))
 
 
 def judge(arm, text, n, lmcache=False):
@@ -359,8 +366,12 @@ def _judge(arm, text, n, lmcache=False):
                     # per-step overhead weighs more per token) the estimate sits at 620-760 -- 637 and 659 in the two rule arms that banked,
                     # 745 and 759 in the two the gate ended -- and T139's conversation arms had already read 435-569. A true price of a
                     # workload class, not a broken estimator: every broken value above is still outside 100-1,000.
-                    (ok if P_BAND[0] <= sp <= P_BAND[1] else fail)(f"the engine's prefill cost is being read: sched_p_us={sp}"
-                                                        + ("" if P_BAND[0] <= sp <= P_BAND[1] else f" -- outside {P_BAND[0]}-{P_BAND[1]:,} us/token; the step-loop estimate is not the cost T114 measured (341-427 on Llama)"))
+                    # 11-05 (the user's go): with another job writing beside the arm the ceiling is 2,000. T221's gated arm read 1,047 at
+                    # 900 requests in the writer's phase on a 4 GB tier (P's first run 287-329): the engine's steps stall under the writer
+                    # and the step-loop estimate carries the stalls -- the price a prefill has right then. 2,346 and 8,642 stay outside.
+                    band = P_BAND_SHARED if shared_host(arm) else P_BAND
+                    (ok if band[0] <= sp <= band[1] else fail)(f"the engine's prefill cost is being read: sched_p_us={sp}" + (" (shared host)" if band is P_BAND_SHARED else "")
+                                                        + ("" if band[0] <= sp <= band[1] else f" -- outside {band[0]}-{band[1]:,} us/token; the step-loop estimate is not the cost T114 measured (341-427 on Llama)"))
                     (ok if "LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text else fail)(
                         "the worker measures the finished-load wait under the rule (measure mode)"
                         + ("" if ("LMCACHE MEASURE MODE ACTIVE" in text or "LMCACHE WAIT RULE ACTIVE" in text)
