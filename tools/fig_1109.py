@@ -811,6 +811,10 @@ FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
 
+from fig_1109_papers import PAPER_FIGURES  # noqa: E402  (11-05: the papers Prof. Du shared, slides 40-44)
+FIGURES = FIGURES + PAPER_FIGURES
+
+
 def main(argv):
     deck = argv[1] if len(argv) > 1 else DECK
     os.makedirs(os.path.join(deck, "svg"), exist_ok=True)
