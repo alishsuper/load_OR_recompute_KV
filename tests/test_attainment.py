@@ -1,0 +1,67 @@
+"""The attainment view (11-05): tools/attainment.py reads every request's TTFT from the banked arms and the prompt tokens from the workload;
+attainment is monotone in M, the tail is ordered, the reference is the registered constant; the two slides build from a fresh dump and
+sit in the folder's FIGURES."""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "tools"))
+import attainment as A  # noqa: E402
+import fig_1109_attainment as FA  # noqa: E402
+import fig_1109 as F  # noqa: E402
+
+HAVE = os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", "lm_u8tz_s8b4.json")) and os.path.exists(os.path.join(REPO, "data", "workload", "hiloc4800T3L", "requests.jsonl"))
+
+
+class ThePureParts(unittest.TestCase):
+    def test_the_reference_and_the_classes(self):
+        self.assertEqual(A.P_REF, {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288}); self.assertEqual(A.MS, (2, 4, 6))
+        self.assertEqual(sorted(A.CELLS), ["16_2", "decision_2_P"])
+        self.assertTrue(set(FA.ATTAINMENT_FIGURES) <= set(F.FIGURES))
+
+    def test_stats_attainment_is_monotone_and_the_tail_ordered(self):
+        reqs = [(i, 0.5 + i * 0.01) for i in range(1000)]          # TTFT 0.5 .. 10.5 s
+        toks = [6760] * 1000
+        s = A.stats(reqs, toks, 250)                                 # R(P) = 1.69 s: deadlines 3.4 / 6.8 / 10.1 s
+        self.assertLessEqual(s["att"]["2"], s["att"]["4"]); self.assertLessEqual(s["att"]["4"], s["att"]["6"])
+        self.assertLessEqual(s["p50"], s["p95"]); self.assertLessEqual(s["p95"], s["p99"])
+        self.assertAlmostEqual(s["att"]["2"], sum(1 for _, t in reqs if t <= 2 * 250e-6 * 6760) / 1000)
+        self.assertEqual(s["n"], 1000)
+
+
+@unittest.skipUnless(HAVE, "the banked arms and the workload are not on this tree")
+class TheSlidesBuildFromAFreshDump(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(); os.makedirs(os.path.join(cls.tmp, "data"))
+        cls.d = A.cells(cache_dir=os.path.join(A.DECK, "data"))
+        json.dump(cls.d, open(os.path.join(cls.tmp, "data", "attainment.json"), "w"))
+        cls.deck0 = FA.DECK; FA.DECK = cls.tmp
+        FA.main(["x", cls.tmp])
+
+    @classmethod
+    def tearDownClass(cls):
+        FA.DECK = cls.deck0
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_the_data(self):
+        g = self.d["16_2"][0]
+        self.assertEqual((g["model"], g["workload"], g["p_ref_us"]), ("Llama-3-8B", "hiloc4800T3L", 250))
+        self.assertTrue(1.6 < g["r_ref_s"] < 1.8, g["r_ref_s"])
+        for k, a in g["arms"].items():
+            self.assertIn("mean", a, k); self.assertGreaterEqual(a["n"], 1900)
+            self.assertLessEqual(a["att"]["2"], a["att"]["4"]); self.assertLessEqual(a["att"]["4"], a["att"]["6"])
+        self.assertLess(g["arms"]["z"]["mean"], g["arms"]["n"]["mean"])                    # B: decision 1 ahead of every baseline (11-04)
+
+    def test_the_slides(self):
+        for name, _ in FA.ATTAINMENT_FIGURES:
+            svg = open(os.path.join(self.tmp, "svg", name + ".svg")).read()
+            self.assertIn("WITHIN 4 x R(P)", svg); self.assertIn("decision 1", svg)
+
+
+if __name__ == "__main__":
+    unittest.main()

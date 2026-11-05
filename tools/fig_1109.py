@@ -812,7 +812,8 @@ FIGURES = (("00_feedback_1102", fig_00), ("14_ttft_vs_lmcache", fig_14), ("14_1_
 
 
 from fig_1109_papers import PAPER_FIGURES  # noqa: E402  (11-05: the papers Prof. Du shared, slides 40-44)
-FIGURES = FIGURES + PAPER_FIGURES
+from fig_1109_attainment import ATTAINMENT_FIGURES  # noqa: E402  (11-05: SLO attainment and tail beside 16_2 and decision_2_P)
+FIGURES = FIGURES + PAPER_FIGURES + ATTAINMENT_FIGURES
 
 
 def main(argv):

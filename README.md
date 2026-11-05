@@ -161,7 +161,7 @@ Common switches (unset = off; the runners set exactly the ones their registratio
 ## Build the slides
 
 ```bash
-# the 11-09 meeting: the slides as presented on 11-02 with their companions (14_1, 16_1, 16_2, 17_1, 20_1), decision_1_G, decision_2_P, the plan (30), the papers Prof. Du shared (40-44)
+# the 11-09 meeting: the slides as presented on 11-02 with their companions (14_1, 16_1, 16_2, 17_1, 20_1), decision_1_G, decision_2_P, the plan (30), the papers Prof. Du shared (40-44), SLO attainment and tail beside the tables (16_3, decision_2_P_1)
 bash slides/11092026/render.sh                            # the breakdowns from the banked arms, svg/, png/, pptx/, deck.pptx
 
 # the 11-02 deck

@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""The 11-09 folder's attainment slides (11-05; the user: "yes, start the attainment analysis now"): beside the mean-TTFT tables, the
+tail (p95, p99) and SLO attainment at M x R(P), the way Prof. Du's group reports results (SlackServe). Data: slides/11092026/data/
+attainment.json from tools/attainment.py. One slide beside 16_2 (B) and one beside decision_2_P (P, P', H).
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fig_1on1 import INK, MUTED, GRID, GREEN, Svg  # noqa: E402
+from fig_0831 import head, write, AMBER  # noqa: E402
+from fig_0903 import fit, footer, para, card  # noqa: E402
+from fig_1019 import two_row_header, wrap  # noqa: E402
+
+RED, BLUE = "#c0392b", "#2a78d6"
+DECK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11092026")
+MS = (2, 4, 6)
+COLS = ((40, 300, "ARM", ""), (304, 384, "MEAN", "TTFT, s"), (388, 468, "P50", "s"), (472, 552, "P95", "s"), (556, 636, "P99", "s"),
+        (640, 830, "WITHIN 2 x R(P)", "attainment"), (834, 1024, "WITHIN 4 x R(P)", "attainment"), (1028, 1240, "WITHIN 6 x R(P)", "attainment"))
+NOTE = ("R(P): the model's prefill cost per token on the quiet drive at the busy load (the offline estimate's constant) times the request's "
+        "prompt tokens -- the first-token time with no wait, about 1.7-1.9 s here. A request attains an SLO when its TTFT is within M x R(P), "
+        "M = 2, 4, 6 (SlackServe's SLO classes use the same three multipliers). Green: the best of each column within a group.")
+
+
+def data(name):
+    return json.load(open(os.path.join(DECK, "data", name)))
+
+
+def _y_end(groups, y0, row_h, gap):
+    """Where the column lines end: the last row's rule."""
+    return y0 + sum(22 + len(g["arms"]) * row_h for g in groups) + (len(groups) - 1) * (gap - row_h) - row_h + 12
+
+
+def _table(s, groups, y0, row_h=30, gap=38, size=12):
+    y = y0
+    for g in groups:
+        fit(s, 40, y, g["title"] + f" (R(P) = {g['r_ref_s']:.2f} s: deadlines " + " / ".join(f"{m * g['r_ref_s']:.1f}" for m in MS) + " s)", size, right=1240, fill=INK, weight="bold")
+        y += 22
+        banked = {k: a for k, a in g["arms"].items() if "mean" in a}
+        best = {}
+        if banked:
+            for col in ("mean", "p50", "p95", "p99"):
+                best[col] = min(a[col] for a in banked.values())
+            for m in MS:
+                best[str(m)] = max(a["att"][str(m)] for a in banked.values())
+        for k, a in g["arms"].items():
+            fit(s, 40, y, a["name"], size, right=300, fill=BLUE if k in "gcd" else INK, weight="bold" if k in "gcd" else None)
+            if "mean" not in a:
+                fit(s, 304, y, "not banked yet" if a["missing"] else "--", size - 1, right=636, fill=MUTED)
+            else:
+                for (x0, x1), col in zip(((304, 384), (388, 468), (472, 552), (556, 636)), ("mean", "p50", "p95", "p99")):
+                    b = abs(a[col] - best[col]) < 1e-9
+                    fit(s, x0, y, f"{a[col]:.2f}", size + 1, right=x1, fill=GREEN if b else INK, weight="bold" if b else None)
+                for (x0, x1), m in zip(((640, 830), (834, 1024), (1028, 1240)), MS):
+                    v = a["att"][str(m)]; b = abs(v - best[str(m)]) < 1e-9
+                    fit(s, x0, y, f"{100 * v:.1f} %", size + 1, right=x1, fill=GREEN if b else INK, weight="bold" if b else None)
+            s.line(40, y + 10, 1240, y + 10, GRID, 0.5)
+            y += row_h
+        y += gap - row_h
+    return y
+
+
+def fig_16_3(out):
+    d = data("attainment.json")["16_2"]
+    s = Svg("Slide 16.3: the shared-drive runs of slide 16.2 read as Prof. Du's group reads results -- tail TTFT (p95, p99) and SLO "
+            "attainment at 2, 4 and 6 times the low-load first-token time, per arm and model, requests pooled over both runs")
+    head(s, "The shared drive, read as SLO attainment and tail", "Slide 16.2's arms (B): both runs pooled, 1,000 requests each; mean, tail and the share within M x R(P).")
+    two_row_header(s, COLS, _y_end(d, 164, 30, 38))
+    y = _table(s, d, 164)
+    card(s, 40, y + 4, 1200, 70, AMBER, tint=0.06)
+    para(s, 58, y + 26, wrap(NOTE, 11, 1160), size=11, lh=14, right=1230, fill=INK)
+    g3, gq = d[0]["arms"], d[1]["arms"]
+    txt = "The cells fill as the runs bank."
+    if "mean" in g3.get("z", {}) and "mean" in gq.get("z", {}):
+        txt = (f"At 4 x R(P), decision 1 attains {100 * g3['z']['att']['4']:.0f} % on Llama-3 and {100 * gq['z']['att']['4']:.0f} % on Qwen2.5, against "
+               f"{100 * g3['n']['att']['4']:.0f} / {100 * gq['n']['att']['4']:.0f} % for always-recompute and {100 * g3['a']['att']['4']:.0f} / {100 * gq['a']['att']['4']:.0f} % for always-load.")
+    footer(s, 694, txt, 15)
+    write(s, out)
+
+
+def fig_decision_2_P_1(out):
+    d = data("attainment.json")["decision_2_P"]
+    s = Svg("Slide decision_2_P.1: the shared-host runs read as SLO attainment and tail -- P, P' and H, per arm: mean, p50, p95, p99 TTFT "
+            "and the share of requests within 2, 4 and 6 times the low-load first-token time")
+    head(s, "The shared host, read as SLO attainment and tail", "P, P' and H (Llama-3, another job writing half the run): per arm, mean, tail and the share within M x R(P).")
+    two_row_header(s, COLS, _y_end(d, 164, 20, 26))
+    y = _table(s, d, 164, row_h=20, gap=26, size=11)
+    para(s, 40, y + 4, wrap(NOTE, 9, 1200), size=9, lh=11, right=1240, fill=MUTED)
+    footer(s, 694, "Under the writer, always-load and the preload lose the tail (p99 2-4x decision 1's); always-recompute keeps the flattest tail at these loads.", 15)
+    write(s, out)
+
+
+ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("decision_2_P_1_attainment", fig_decision_2_P_1))
+
+
+def main(argv):
+    deck = argv[1] if len(argv) > 1 else DECK
+    os.makedirs(os.path.join(deck, "svg"), exist_ok=True)
+    for name, fn in ATTAINMENT_FIGURES:
+        fn(os.path.join(deck, "svg", name + ".svg")); print("wrote", name)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
