@@ -55,6 +55,7 @@ else
     "scripts/gated_t221_launch.sh|logs/t221_launch.log|=== T221 FINISHED"   # 11-04: P', P's second run + decision 2 with the CPU-room check (after B)
     "scripts/gated_t222_launch.sh|logs/t222_launch.log|=== T222 FINISHED"   # 11-04: H, P at up to 32 (pilot picks the tier; after T221)
     "scripts/gated_t225_launch.sh|logs/t225_launch.log|=== T225 FINISHED"   # 11-04: Q, H on Qwen2.5 with long hits (after H)
+    "scripts/gated_t226_launch.sh|logs/t226_launch.log|=== T226 FINISHED"   # 11-05: the re-run of T221's gated arm (after Q)
   )
 fi
 
