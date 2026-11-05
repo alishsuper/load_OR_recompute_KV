@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sat 11-07 12:45",
-      "eta_end": "Sun 11-08 08:15",
-      "order": 7
+      "start": "Sat 11-07 20:30",
+      "eta_end": "Sun 11-08 16:00",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sun 11-08 08:15",
-      "eta_end": "Sun 11-08 13:45",
-      "order": 8
+      "start": "Sun 11-08 16:00",
+      "eta_end": "Sun 11-08 21:30",
+      "order": 7
     },
     {
       "priority": "P2",
@@ -5072,13 +5072,13 @@
       "id": "T222",
       "title": "H: P AT UP TO 32 -- a pilot picks the CPU tier (4 or 8 GB: the preload hurts while the job writes AND gains > 0.6 s quiet), then n/a/e/z/p/g/c twice + d (the drive gate, T224)",
       "why": "The user, 11-04: \"plan the up-to-32 version after T221\". At 16 the preload gains 0.3 s quiet, so d2 can lead d1 by ~0.15 s only.",
-      "notes": "REGISTERED 11-04 (docs/notes/t222_shared_up32_2026-11-04.md); no serving-path change; after T221; pilot k7 (4 GB) / m7 (8 GB), full x3 / y3 at the tier the gate picks; gate closed -> the user decides. Addendum 11-04 before any arm: arm d = g + the drive gate (RLKV_PREFETCH_DRIVE_MS=500), bar (5); futility check after x3 (no variant beats all -> y3 not run).",
+      "notes": "REGISTERED 11-04 (docs/notes/t222_shared_up32_2026-11-04.md); no serving-path change; after T221; pilot k7 (4 GB) / m7 (8 GB), full x3 / y3 at the tier the gate picks; gate closed -> the user decides. Addendum 11-04 before any arm: arm d = g + the drive gate (RLKV_PREFETCH_DRIVE_MS=500), bar (5); futility check after x3 (no variant beats all -> y3 not run). Result: results/notes/t222_result_2026-11-05.md (x3 at 8 GB; y3 skipped by the futility check).",
       "passes_if": "(1) p - z > +300 writing; (2) g - x < -300 for n, a, e, z, p; (3) same for c; (4) z - x < -300 for n, a, e -- both sessions",
       "fails_if": "the pilot gate closes (no tier: p - z > +300 writing and < -600 quiet); or (2) some x within 300 ms of g in both",
       "runner": "scripts/gated_t222_launch.sh (after T221; gate; pilot; tier gate) -> scripts/t222_shared_up32.sh llama3 k7|m7|x3|y3; read: tools/t222_analysis.py",
       "machine_hours": "21.5",
       "work_hours": "2.0",
-      "status": "x3 done but d; g re-run OK; y3 via T227",
+      "status": "done 21:57: no d2 version best at 32; E fixes writing",
       "start": "Thu 11-05 06:50",
       "eta_end": "Thu 11-05 17:48",
       "order": 3
@@ -5098,9 +5098,49 @@
       "runner": "scripts/gated_t227_launch.sh (gate) -> scripts/t222_shared_up32.sh llama3 x3 forward (tg, td at 8 GB); futility; llama3 y3 reverse",
       "machine_hours": "12.5",
       "work_hours": "0.5",
-      "status": "running again from 20:39: E's arm, futility, then y3",
+      "status": "done 21:57: g, d re-run; futility STOP, y3 skipped",
       "start": "Thu 11-05 18:30",
       "eta_end": "Fri 11-06 09:00",
+      "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T223",
+      "title": "L: B ON LLAMA-2 -- decision 1 against all three baselines on the shared drive, same sessions (T219's runner), so slide 16_2 covers all three models",
+      "why": "The user, 11-04: \"yes, queue llama-2 after H\"; 11-05: \"running L to complete goal 2 and focus only on goal 1\" -- with Llama-2, slide 16_2 can replace slide 16.",
+      "notes": "REGISTERED 11-04 (docs/notes/t223_shared_llama2_2026-11-04.md); no serving-path change; after T222; sessions llama u8 forward, v8 reverse; expected a TIE with always-recompute (said before the run). Started 11-05 22:45 on the user's word.",
+      "passes_if": "(1) z - x* < +300 ms over the run (x* the best baseline), both; (2) z - x < -300 for the other two, both",
+      "fails_if": "(1) z - x* >= +300 in both: decision 1's probes and loads cost more than 300 ms on Llama-2",
+      "runner": "scripts/gated_t223_launch.sh (after T222; gate) -> scripts/t219_shared_all.sh llama u8|v8 <order>; read: tools/t223_analysis.py lm_u8 lm_v8",
+      "machine_hours": "9.0",
+      "work_hours": "1.0",
+      "status": "running from 22:45: u8 forward, then v8 reverse",
+      "start": "Thu 11-05 22:45",
+      "eta_end": "Fri 11-06 08:00",
+      "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T228",
+      "title": "P2: E AT UP TO 16 -- H's eight arms at P's setting (Llama-3, 4 GB tier, the writer half the run), two sessions, the futility check after the first",
+      "why": "The user, 11-05: run the task with the higher chance. P' had decision 2 fastest here (0.26 s ahead); E's 0.5 s limit fits this load; quiet gain 2.0 s.",
+      "notes": "REGISTERED 11-05 (docs/notes/t228_e_at16_2026-11-05.md); no serving-path change; after L (T223), before Q (Q waits on logs/T225_HOLD, released by this launcher); sessions a4 forward, b4 reverse; supersedes T226.",
+      "passes_if": "(1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
+      "fails_if": "no decision-2 variant beats every arm in a4 (the futility check stops b4), or (5) REFUTES in both",
+      "runner": "scripts/gated_t228_launch.sh (after T223; gate) -> scripts/t228_e_at16.sh llama3 a4 forward | b4 reverse; read: tools/t228_analysis.py lm_a4 lm_b4",
+      "machine_hours": "10.5",
+      "work_hours": "1.5",
+      "status": "armed: after L (~08:00 Fri); a4, futility, then b4",
+      "start": "Fri 11-06 08:00",
+      "eta_end": "Fri 11-06 18:30",
       "order": 4
     },
     {
@@ -5112,15 +5152,15 @@
       "id": "T225",
       "title": "Q: H ON QWEN2.5 WITH LONG HITS -- hiloc4800Q16 (8,000-token documents), up to 16, the writer, a pilot picks the tier; n/a/e/z/p/g/c/d twice",
       "why": "The user, 11-04: a realistic setting where decision 1 + decision 2 can win on Qwen2.5 -- its hits were too short for the preload to matter.",
-      "notes": "REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4. Waits on logs/T225_HOLD for T227 (11-05).",
+      "notes": "REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4. Waits on logs/T225_HOLD for T227 (11-05). Waits on logs/T225_HOLD for T228 (11-05).",
       "passes_if": "H's bars on Qwen2.5: (1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
       "fails_if": "the pilot gate closes (no tier: p - z > +300 writing and < -600 quiet even with 16,000-token hits)",
       "runner": "scripts/gated_t225_launch.sh (after T222; gate; pilot; tier gate; fitted estimate) -> scripts/t225_qwen_long.sh qwen k5|m5|x4|y4; read: tools/t225_analysis.py",
       "machine_hours": "26.0",
       "work_hours": "2.0",
-      "status": "armed: after H*; Qwen2.5 long hits, pilot first",
-      "start": "Fri 11-06 09:00",
-      "eta_end": "Sat 11-07 11:30",
+      "status": "armed: after P2 (T228); Qwen2.5 long hits, pilot first",
+      "start": "Fri 11-06 18:30",
+      "eta_end": "Sat 11-07 20:30",
       "order": 5
     },
     {
@@ -5138,10 +5178,9 @@
       "runner": "scripts/gated_t226_launch.sh (after T225; gate) -> scripts/t221_shared_room.sh llama3 t8 reverse (cell tg_s16b4)",
       "machine_hours": "1.2",
       "work_hours": "0.3",
-      "status": "armed: after Q; one cell (P's lost gated arm)",
+      "status": "descoped 22:15: superseded by T228 (its arms run there)",
       "start": "Sat 11-07 11:30",
-      "eta_end": "Sat 11-07 12:45",
-      "order": 6
+      "eta_end": "Sat 11-07 12:45"
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

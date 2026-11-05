@@ -139,14 +139,15 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertIn(f">{r['ttft_s']['z']['whole']:.2f}<", svg); self.assertIn(f">{r['store_waits']['p']:,}<", svg)
         self.assertIn(("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""), F.PRIORITY_30)
         self.assertIn(("decision_2_H", F.fig_decision_2_H), F.FIGURES)                                 # 11-05: one goal-1 slide per setting
-        self.assertIn(">decision_2_H<", open(os.path.join(self.tmp, "svg", "30_directions_and_plan.svg")).read())
+        self.assertIn(">decision_2_H<", open(os.path.join(self.tmp, "svg", "30_1_done.svg")).read())      # 11-05 21:57: H done -> slide 30_1
 
     def test_slide_16_2_reads_t219(self):
         svg = open(os.path.join(self.tmp, "svg", "16_2_all_three_baselines_on_the_shared_drive.svg")).read()
         for t in ("ALWAYS RECOMPUTE", "ALWAYS LOAD", "THE ESTIMATE", "DECISION 1", "D1 MINUS BEST", "Llama-3-8B", "Qwen2.5-7B"):
             self.assertIn(t, svg, t)
         d = json.load(open(os.path.join(self.tmp, "data", "t219.json")))
-        self.assertEqual(sorted(d), ["Llama-3-8B", "Qwen2.5-7B"])
+        self.assertEqual(sorted(d), ["Llama-2-7B", "Llama-3-8B", "Qwen2.5-7B"])                   # 11-05: Llama-2 via T223 (L), PENDING until it banks
+        self.assertIn(d["Llama-2-7B"]["verdict"], ("PENDING", "TIES THE BEST", "CONFIRMS", "INCONCLUSIVE", "REFUTES") + tuple(f"{x} / {y}" for x in ("CONFIRMS", "INCONCLUSIVE", "REFUTES") for y in ("CONFIRMS", "INCONCLUSIVE", "REFUTES")))
         c = d["Llama-3-8B"]
         if c["n_runs"] == 2:                                   # banked 11-04 13:52: the verdict and the whole-run cells as reported
             self.assertEqual(c["verdict"], "CONFIRMS")

@@ -31,6 +31,7 @@ import t216_analysis as T16  # noqa: E402  (phase_of, paired_phase, writer_gb)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 MODELS = (("t", "Llama-3-8B"), ("q", "Qwen2.5-7B"))
+SLIDE_MODELS = MODELS + (("l", "Llama-2-7B"),)   # 11-04: T223 runs Llama-2 with this runner (its own registration and bars) for slide 16_2
 STATE = "s8b4"
 PREFIXES = ("lm_u8", "lm_v8")
 KINDS = ("n", "a", "e", "z")
@@ -94,13 +95,18 @@ def _phase_mean_s(a, phase):
     return sum(v) / len(v) if v else None
 
 
-def cells(prefixes=PREFIXES, root=None):
+def cells(prefixes=PREFIXES, root=None, models=MODELS):
     """The slide's data (16_2, 11-04): per model, per session, every arm's mean TTFT over the run and per phase (s), decision 1 paired per
     request against each baseline per phase (ms: mean, low, high), the decisions of the rule and the estimate by class, the writer's
     bytes and the queue wait per arm; the verdict as report() reads it."""
     verdicts = report(prefixes, root, out=lambda *_: None)
+    if any(m == "Llama-2-7B" for _, m in models):
+        import t223_analysis as T23                   # T223's own bars for Llama-2: a tie with the best baseline, a beat of the other two
+        v = T23.verdicts(prefixes, root)
+        verdicts["Llama-2-7B"] = ("PENDING" if v["tie"] == "PENDING" else
+                                  "TIES THE BEST" if (v["tie"], v["beats_other_two"]) == ("CONFIRMS", "CONFIRMS") else f"{v['tie']} / {v['beats_other_two']}")
     d = {}
-    for letter, model in MODELS:
+    for letter, model in models:
         runs = []
         for pfx in prefixes:
             s = load_session(pfx, letter, root)
@@ -118,7 +124,7 @@ def cells(prefixes=PREFIXES, root=None):
 def dump(path, prefixes=PREFIXES, root=None):
     import json
     with open(path, "w") as fh:
-        json.dump(cells(prefixes, root), fh, indent=1)
+        json.dump(cells(prefixes, root, SLIDE_MODELS), fh, indent=1)
     return path
 
 

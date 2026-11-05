@@ -57,6 +57,8 @@ else
     "scripts/gated_t225_launch.sh|logs/t225_launch.log|=== T225 FINISHED"   # 11-04: Q, H on Qwen2.5 with long hits (after H)
     "scripts/gated_t226_launch.sh|logs/t226_launch.log|=== T226 FINISHED"   # 11-05: the re-run of T221's gated arm (after Q)
     "scripts/gated_t227_launch.sh|logs/t227_launch.log|=== T227 FINISHED"   # 11-05: the re-run of H's voided gated arm (after H, before Q)
+    "scripts/gated_t223_launch.sh|logs/t223_launch.log|=== T223 FINISHED"   # 11-05: L, B on Llama-2 for slide 16_2 (the user: to complete goal 2)
+    "scripts/gated_t228_launch.sh|logs/t228_launch.log|=== T228 FINISHED"   # 11-05: P2, E at up to 16 (after L, before Q)
   )
 fi
 
