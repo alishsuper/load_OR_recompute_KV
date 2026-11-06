@@ -683,8 +683,15 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("H*", "T227", "Finish H", "Re-run H's 2 voided decision-2 arms (another user's GPU job), then the futility check", "decision_2_H", ""),
     ("P2", "T228", "E at 16", "H's 8 arms at P's setting (up to 16, 4 GB tier, the writer), where decision 2 already led", "decision_2_P", ""),
     ("Q", "T225", "Shared host, Qwen2.5 long", "H's design on Qwen2.5 with 7-16K-token hits (long documents), where its preload can matter", "decision_2_Q", ""),
-    ("Q3", None, "Shared host, Qwen3-8B", "P2's 8 arms on Qwen3-8B (KV like Llama-3's): goal 1 on one of Prof. Du's models", "new slide", "not queued (user 11-06): deciding vs Q"),
+    ("C'", "T230", "Never-load at 16, 32", "Slide 17_2's missing always-recompute cells on Llama-3, the quiet drive (one arm each)", "17_2", ""),
+    ("Q3", "T229", "Shared host, Qwen3-8B", "P2's 8 arms on Qwen3-8B (KV like Llama-3's): goal 1 on one of Prof. Du's models", "decision_2_Q3", ""),
+    ("L31", "T231", "Shared host, Llama-3.1-8B", "P2's 8 arms on Prof. Du's model (Llama-3's architecture): the second goal-1 check", "decision_2_L31", ""),
+    ("Q14", "T232", "Shared host, Qwen3-14B", "P2's 8 arms on the model with the most room for decision 2 (1.1 GB hits)", "decision_2_Q14", ""),
     ("P'*", "T226", "P''s lost arm", "Re-run of decision 1 + 2 at 16 (the gate's old 1,000 ceiling ended it at 900 requests)", "decision_2_P", ""),
+    ("S", None, "Deck in Prof. Du's style", "Questions framing, Llama-3 headline + repeat tables, claims vs the best baseline, SLO views", "01, 14-20", "part 1 landed 11-06; part 2 (repeat tables) in progress"),
+    ("G3", None, "Gemma-3-4B, B's design", "Decision 1 vs the 3 baselines on his third model (goal 2); too little KV for goal 1", "16_2 repeat table", "planned: after the goal-1 runs, if the chain is early"),
+    ("SG", None, "ShareGPT multi-turn", "Decision 1 vs the 3 baselines on their dataset (the long conversations); goal 2", "new slide", "planned: next week (generator, then 2 sessions)"),
+    ("R", None, "Offered-rate sweep", "Attainment and p99 vs the offered rate, open-loop arrivals (SlackServe's x-axis)", "17_3", "planned: next week"),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
     ("E", "T224", "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; H's 8th arm", "decision_2_H, Q", "built 11-04; runs as H's and Q's arm d"),
     ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
@@ -695,8 +702,8 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
 )
 MODELS_30 = {"P": "Llama-3", "B": "Llama-3, Qwen2.5", "P'": "Llama-3", "H": "Llama-3", "L": "Llama-2", "L'": "Llama-2", "H*": "Llama-3", "P2": "Llama-3",
-             "Q": "Qwen2.5", "Q3": "Qwen3-8B", "P'*": "Llama-3", "D'": "Llama-3", "E": "Llama-3, Qwen2.5", "A": "Llama-3", "D": "all three", "F": "Llama-3", "G": "all three", "C": "Llama-3"}
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+             "Q": "Qwen2.5", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "C'": "Llama-3", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3", "R": "Llama-3", "P'*": "Llama-3", "D'": "Llama-3", "E": "Llama-3, Qwen2.5", "A": "Llama-3", "D": "all three", "F": "Llama-3", "G": "all three", "C": "Llama-3"}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -728,7 +735,7 @@ def _rows_30():
     for letter, tid, name, tests, slide, fixed in PRIORITY_30:
         status = st_.get(tid, fixed) if tid else fixed
         live = status.lower().startswith(("running", "armed", "paused"))
-        out.append((letter, tid, name, tests, slide, status, status.lower().startswith(("done", "descoped")), eta.get(tid) if (tid and live) else None))
+        out.append((letter, tid, name, tests, slide, status, status.lower().startswith(("done", "descoped")), eta.get(tid) if (tid and live) else None, live))
     return out
 
 
@@ -737,9 +744,9 @@ def _table_30(s, rows, status_col):
     row_h = 38 if len(rows) <= 13 else 34
     y_end = 160 + (max(len(rows), 1) - 1) * row_h + 20
     two_row_header(s, cols, y_end)
-    for i, (letter, tid, name, tests, slide, status, done, eta) in enumerate(rows):
+    for i, (letter, tid, name, tests, slide, status, done, eta, _live) in enumerate(rows):
         y = 160 + i * row_h
-        col = BLUE if GOAL_30[letter] == 1 else GREEN
+        col = {1: BLUE, 2: GREEN}.get(GOAL_30[letter], SLATE)                        # 11-06: 0 = the deck itself (grey)
         if status.lower().startswith("running"):
             s.rect(40, y - 15, 1200, row_h, "#fff1a8")                   # 11-06: the running task stands out (a solid colour: the pptx converter keeps no opacity)
         fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=88, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer; * = a re-run of one arm
@@ -755,18 +762,29 @@ def _table_30(s, rows, status_col):
 
 
 def fig_30(out):
-    rows = [r for r in _rows_30() if not r[6]]
-    s = Svg("Slide 30: the plan to Monday, highest priority first -- the tasks still to run or running: what each tests, the slide it feeds, "
-            "its status from the task queue; goal 1: decision 1 + decision 2 best of all arms; goal 2: decision 1 against the three baselines; "
-            "finished tasks are on slide 30.1")
-    head(s, "The plan to Monday, highest priority first",
-         "Blue: goal 1, decision 1 + 2 best of all arms. Green: goal 2, decision 1 vs the 3 baselines. Yellow row: running now. Done: slide 30.1.")
+    rows = [r for r in _rows_30() if r[8]]                                  # 11-06: running and queued only; done -> 30.1, planned -> 30.2
+    s = Svg("Slide 30: the plan -- the tasks running or queued, in run order: what each tests, the slide it feeds, its status from the task "
+            "queue; goal 1: decision 1 + decision 2 best of all arms; goal 2: decision 1 against the three baselines; finished tasks are on "
+            "slide 30.1, planned ones on 30.2")
+    head(s, "The plan: running and queued",
+         "Blue: goal 1 (d1 + d2 best of all arms). Green: goal 2 (d1 vs the 3 baselines). Yellow row: running now. Done: 30.1; planned, not queued: 30.2.")
     _table_30(s, rows, lambda st: INK)
     st_ = _queue_status()
     now = [l for l, tid, *_ in PRIORITY_30 if tid and st_.get(tid, "").lower().startswith("running")]
     nxt = [l for l, tid, *_ in PRIORITY_30 if tid and st_.get(tid, "").lower().startswith("armed")]
     footer(s, 694, "Goal 1: decision 2 must lead decision 1 by more than 0.3 s. Running now: " + (", ".join(now) or "none")
            + ("; then " + ", ".join(nxt) if nxt else "") + " (from the task queue).", 15)
+    write(s, out)
+
+
+def fig_30_2(out):
+    """11-06 (the user): the tasks planned or built but not queued -- slide 30 keeps only what runs or is queued."""
+    rows = [r for r in _rows_30() if not r[6] and not r[8]]
+    s = Svg("Slide 30.2: the plan's tasks that are planned or built but not queued -- what each would test, the slide it would feed, its state; "
+            "goal 1 blue, goal 2 green, the deck grey, as on slide 30")
+    head(s, "Planned or built, not queued", "Each row moves to slide 30 when it is queued (the queue's status says so); blue: goal 1, green: goal 2, grey: the deck.")
+    _table_30(s, rows, lambda st: INK)
+    footer(s, 694, f"{len(rows)} task(s) waiting for a decision or for time; none of them holds the GPU.", 15)
     write(s, out)
 
 
@@ -1013,7 +1031,7 @@ def fig_decision_2_H(out):
 
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
-           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
+           ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
            ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_2_all_three_baselines_on_the_shared_drive", fig_16_2),
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 

@@ -59,6 +59,10 @@ else
     "scripts/gated_t227_launch.sh|logs/t227_launch.log|=== T227 FINISHED"   # 11-05: the re-run of H's voided gated arm (after H, before Q)
     "scripts/gated_t223_launch.sh|logs/t223_launch.log|=== T223 FINISHED"   # 11-05: L, B on Llama-2 for slide 16_2 (the user: to complete goal 2)
     "scripts/gated_t228_launch.sh|logs/t228_launch.log|=== T228 FINISHED"   # 11-05: P2, E at up to 16 (after L, before Q)
+    "scripts/gated_t230_launch.sh|logs/t230_launch.log|=== T230 FINISHED"   # 11-06: C', never-load at 16 and 32 for slide 17_2 (after P2)
+    "scripts/gated_t229_launch.sh|logs/t229_launch.log|=== T229 FINISHED"   # 11-06: Q3, P2's design on Qwen3-8B (after T232, last in the chain)
+    "scripts/gated_t231_launch.sh|logs/t231_launch.log|=== T231 FINISHED"   # 11-06: L31, P2's design on Llama-3.1-8B (after T230)
+    "scripts/gated_t232_launch.sh|logs/t232_launch.log|=== T232 FINISHED"   # 11-06: Q14, P2's design on Qwen3-14B (after T231)
   )
 fi
 

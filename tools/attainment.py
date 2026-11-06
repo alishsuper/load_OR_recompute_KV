@@ -33,10 +33,10 @@ CELLS = {
     # 11-06: slide 17's arms (tools/wait_breakdown.CELLS_17: the quiet drive, Llama-3, two sessions a cell) by load -- the arms named per policy
     "17_2": [("Llama-3-8B, up to 8", "Llama-3-8B", "hiloc4800T3L", {"n": ["lm_c0tn_s8b4", "lm_d0tn_s8b4"], "a": ["lm_c0ta_s8b4", "lm_d0ta_s8b4"], "z": ["lm_c0tz_s8b4", "lm_d0tz_s8b4"],
                                                                    "p": ["lm_c0tp_s8b4", "lm_d0tp_s8b4"], "w": ["lm_n7tw_s8b4", "lm_p7tw_s8b4"]}, "t", "nazpw"),
-             ("Llama-3-8B, up to 16", "Llama-3-8B", "hiloc4800T3L", {"a": ["lm_r7ta_s16b4", "lm_u7ta_s16b4"], "z": ["lm_g4tz_s16b4", "lm_h4tz_s16b4"],
-                                                                    "p": ["lm_g4tp_s16b4", "lm_h4tp_s16b4"], "w": ["lm_n7tw_s16b4", "lm_o7tw_s16b4"]}, "t", "azpw"),
-             ("Llama-3-8B, up to 32", "Llama-3-8B", "hiloc4800T3L", {"a": ["lm_r7ta_s32b4", "lm_u7ta_s32b4"], "z": ["lm_q5tz_s32b4", "lm_r5tz_s32b4"],
-                                                                    "p": ["lm_q5tp_s32b4", "lm_r5tp_s32b4"], "w": ["lm_q5tw_s32b4", "lm_r5tw_s32b4"]}, "t", "azpw")],
+             ("Llama-3-8B, up to 16", "Llama-3-8B", "hiloc4800T3L", {"n": ["lm_r8tn_s16b4"], "a": ["lm_r7ta_s16b4", "lm_u7ta_s16b4"], "z": ["lm_g4tz_s16b4", "lm_h4tz_s16b4"],
+                                                                    "p": ["lm_g4tp_s16b4", "lm_h4tp_s16b4"], "w": ["lm_n7tw_s16b4", "lm_o7tw_s16b4"]}, "t", "nazpw"),   # T230 (11-06): n at 16 / 32, one session each
+             ("Llama-3-8B, up to 32", "Llama-3-8B", "hiloc4800T3L", {"n": ["lm_t5tn_s32b4"], "a": ["lm_r7ta_s32b4", "lm_u7ta_s32b4"], "z": ["lm_q5tz_s32b4", "lm_r5tz_s32b4"],
+                                                                    "p": ["lm_q5tp_s32b4", "lm_r5tp_s32b4"], "w": ["lm_q5tw_s32b4", "lm_r5tw_s32b4"]}, "t", "nazpw")],
     "decision_2_P": [("P2, run 1 (a4): Llama-3 at up to 16, 4 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_a4", "s16b4")], "t", "naezpgcd"),   # 11-06: P2 replaces P / P'
                      ("P2, run 2 (b4): the same, reverse order", "Llama-3-8B", "hiloc4800T3L", [("lm_b4", "s16b4")], "t", "naezpgcd"),
                      ("H, run 1 (x3): Llama-3 at up to 32, 8 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_x3", "s32b4")], "t", "naezpgcd")],

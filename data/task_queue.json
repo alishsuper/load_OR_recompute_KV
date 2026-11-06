@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sun 11-08 00:30",
-      "eta_end": "Sun 11-08 11:00",
-      "order": 4
+      "start": "Mon 11-09 12:30",
+      "eta_end": "Mon 11-09 23:00",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sun 11-08 11:00",
-      "eta_end": "Sun 11-08 16:30",
-      "order": 5
+      "start": "Mon 11-09 23:00",
+      "eta_end": "Tue 11-10 04:30",
+      "order": 9
     },
     {
       "priority": "P2",
@@ -5144,6 +5144,86 @@
       "order": 2
     },
     {
+      "priority": "P2",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T230",
+      "title": "C': SLIDE 17_2'S MISSING ALWAYS-RECOMPUTE CELLS -- never-load on Llama-3 at up to 16 and at up to 32, the quiet drive, one arm each",
+      "why": "The user, 11-06: \"queue the two never-load cells after P2\" -- slide 17_2's always-recompute row had cells only at up to 8.",
+      "notes": "REGISTERED 11-06 (docs/notes/t230_never_load_16_32_2026-11-06.md); T218's runner, never-load alone; no serving-path change; after T228; sessions r8 (16), t5 (32); T229 follows its marker.",
+      "passes_if": "both arms bank; slide 17_2's always-recompute row fills at 16 and 32 (one session each)",
+      "fails_if": "an arm does not bank (the chain gate or the effect gate ends it)",
+      "runner": "scripts/gated_t230_launch.sh (after T228; gate) -> scripts/t230_never_load.sh llama3 r8 forward 16 | t5 forward 32; read: tools/attainment.py",
+      "machine_hours": "2.0",
+      "work_hours": "0.5",
+      "status": "armed: after P2 (~00:30 Sat); r8 at 16, t5 at 32",
+      "start": "Sat 11-07 00:30",
+      "eta_end": "Sat 11-07 02:30",
+      "order": 3
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T229",
+      "title": "Q3: P2'S DESIGN ON QWEN3-8B -- the shared host at up to 16 (4 GB tier, the writer half the run), eight arms, two sessions, a pilot that fits the estimate",
+      "why": "The user, 11-06: Prof. Du's group evaluates Qwen3-8B; its KV is 144 KB a token (Llama-3's economics), so decision 2 has something to gain where Qwen2.5 had not.",
+      "notes": "The user, 11-06 18:25: Go (the three-day plan). REGISTERED 11-06 (docs/notes/t229_qwen3_at16_2026-11-06.md); a new runner (P2's with a qwen3 phase), no change to the serving path's code; after T232 (last in the chain, the user 22:15); waits on logs/T229_HOLD for the user's word (Q or this); pilot p5 (decision 1 alone = the engine smoke), sessions f5 forward, j5 reverse.",
+      "passes_if": "(1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
+      "fails_if": "the pilot does not bank (engine / LMCache / the rule on Qwen3-8B), or no decision-2 variant beats every arm in f5 (futility), or (5) REFUTES in both",
+      "runner": "scripts/gated_t229_launch.sh (after T232; T229_HOLD; gate; pilot; --offc) -> scripts/t229_qwen3_at16.sh qwen3 p5|f5|j5; read: tools/t229_analysis.py lm_f5 lm_j5",
+      "machine_hours": "11.0",
+      "work_hours": "2.0",
+      "status": "armed: last, after Qwen3-14B (~18:30 Sun); pilot, f5, j5",
+      "start": "Sun 11-08 18:30",
+      "eta_end": "Mon 11-09 12:00",
+      "order": 6
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T231",
+      "title": "L31: P2'S DESIGN ON LLAMA-3.1-8B -- the shared host at up to 16 on Prof. Du's model, eight arms, two sessions",
+      "why": "The user, 11-06: the three most promising models for goal 1. Llama-3's architecture, KV and tokenizer -> P2's economics on his model.",
+      "notes": "REGISTERED 11-06 (docs/notes/t231_llama31_at16_2026-11-06.md); P2's runner with a llama31 phase; no serving-path change; after T230; no pilot (Llama-3's constants); sessions g6 forward, h6 reverse; the user's Go 19:20.",
+      "passes_if": "(1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
+      "fails_if": "the first arm does not bank (engine / LMCache), or no decision-2 variant beats every arm in g6 (futility), or (5) REFUTES in both",
+      "runner": "scripts/gated_t231_launch.sh (after T230; gate) -> scripts/t231_llama31_at16.sh llama31 g6|h6; read: tools/t231_analysis.py lm_g6 lm_h6",
+      "machine_hours": "16.5",
+      "work_hours": "1.0",
+      "status": "armed: after T230 (~04:10 Sat); g6, futility, h6",
+      "start": "Sat 11-07 04:10",
+      "eta_end": "Sat 11-07 21:00",
+      "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T232",
+      "title": "Q14: P2'S DESIGN ON QWEN3-14B -- the model with the most room for decision 2 (160 KB a token, 2x prefill), eight arms, two sessions, a pilot",
+      "why": "The user, 11-06: the three most promising models for goal 1. 1.1 GB hits, slower decode: a load worth ~0.5 s to hide, longer waits.",
+      "notes": "REGISTERED 11-06 (docs/notes/t232_qwen314_at16_2026-11-06.md); P2's runner with a qwen314 phase (TP=2, 14.8 GB a rank); no serving-path change; after T231; pilot i6 (decision 1 alone = the smoke, fits the estimate); sessions p6 forward, q6 reverse; the user's Go 19:20.",
+      "passes_if": "(1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
+      "fails_if": "the pilot does not bank (the memory budget at TP=2), or no decision-2 variant beats every arm in p6 (futility), or (5) REFUTES in both",
+      "runner": "scripts/gated_t232_launch.sh (after T231; gate; pilot; --offc) -> scripts/t232_qwen314_at16.sh qwen314 i6|p6|q6; read: tools/t232_analysis.py lm_p6 lm_q6",
+      "machine_hours": "20.0",
+      "work_hours": "1.0",
+      "status": "armed: after Llama-3.1 (~21:30 Sat); pilot, p6, futility, q6",
+      "start": "Sat 11-07 21:30",
+      "eta_end": "Sun 11-08 18:00",
+      "order": 5
+    },
+    {
       "priority": "P1",
       "risks": [],
       "claims": [
@@ -5152,16 +5232,16 @@
       "id": "T225",
       "title": "Q: H ON QWEN2.5 WITH LONG HITS -- hiloc4800Q16 (8,000-token documents), up to 16, the writer, a pilot picks the tier; n/a/e/z/p/g/c/d twice",
       "why": "The user, 11-04: a realistic setting where decision 1 + decision 2 can win on Qwen2.5 -- its hits were too short for the preload to matter.",
-      "notes": "REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4. Waits on logs/T225_HOLD for T227 (11-05). Waits on logs/T225_HOLD for T228 (11-05). Parked 11-06 15:50 (launcher stopped, NOT RUN line in its log): the user decides between Q and P2's design on Qwen3-8B.",
+      "notes": "REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4. Waits on logs/T225_HOLD for T227 (11-05). Waits on logs/T225_HOLD for T228 (11-05). Parked 11-06 15:50 (launcher stopped, NOT RUN line in its log): the user decides between Q and P2's design on Qwen3-8B. Parked: not in the three-day plan (11-06); Qwen3-8B covers Qwen with better odds.",
       "passes_if": "H's bars on Qwen2.5: (1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
       "fails_if": "the pilot gate closes (no tier: p - z > +300 writing and < -600 quiet even with 16,000-token hits)",
       "runner": "scripts/gated_t225_launch.sh (after T222; gate; pilot; tier gate; fitted estimate) -> scripts/t225_qwen_long.sh qwen k5|m5|x4|y4; read: tools/t225_analysis.py",
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Fri 11-06 22:30",
-      "eta_end": "Sun 11-08 00:30",
-      "order": 3
+      "start": "Mon 11-09 20:00",
+      "eta_end": "TBD",
+      "order": 8
     },
     {
       "priority": "P1",

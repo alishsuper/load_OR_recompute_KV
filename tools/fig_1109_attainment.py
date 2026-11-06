@@ -141,7 +141,7 @@ def fig_17_2(out):
     y = y0 + len(kinds) * row_h + 10
     r = d[0]["r_ref_s"]
     para(s, 40, y + 8, wrap(f"R(P) = {d[0]['p_ref_us']} us/token x the prompt's tokens (mean {d[0]['tokens_mean']:,.0f}: {r:.2f} s); a request attains the SLO when its TTFT is within 4 x R(P). "
-                            "Each cell pools the two sessions of a cell (2,000 requests). Always-recompute is banked beside the others only at up to 8. "
+                            "Each cell pools the two sessions of a cell (2,000 requests); always-recompute at 16 and 32 is one session each (T230). "
                             "The decision-2 arm is the gated timing choice of slides 20-21 (T208 / T209 at 8 and 16, T213's sessions at 32).", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
     para(s, 40, y + 56, wrap("Read with care: up to 16 and up to 32 are closed-loop loads beyond the engine's capacity (mean TTFT 10-45 s against a 6.8 s deadline), so every "
                              "policy misses most deadlines there and the policies separate only in the tail. SlackServe's view is attainment against the OFFERED RATE "
