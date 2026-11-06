@@ -667,6 +667,8 @@ def _table_30(s, rows, status_col):
     for i, (letter, tid, name, tests, slide, status, done, eta) in enumerate(rows):
         y = 160 + i * row_h
         col = BLUE if GOAL_30[letter] == 1 else GREEN
+        if status.lower().startswith("running"):
+            s.rect(40, y - 15, 1200, row_h, "#fff1a8")                   # 11-06: the running task stands out (a solid colour: the pptx converter keeps no opacity)
         fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=88, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer; * = a re-run of one arm
         fit(s, 92, y, name, 12, right=262, fill=INK, weight="bold")
         if tid:
@@ -685,7 +687,7 @@ def fig_30(out):
             "its status from the task queue; goal 1: decision 1 + decision 2 best of all arms; goal 2: decision 1 against the three baselines; "
             "finished tasks are on slide 30.1")
     head(s, "The plan to Monday, highest priority first",
-         "Goal 1 (blue): decision 1 + 2 best of all arms. Goal 2 (green): decision 1 vs the 3 baselines. Every run keeps all 3 baselines. Done: slide 30.1.")
+         "Blue: goal 1, decision 1 + 2 best of all arms. Green: goal 2, decision 1 vs the 3 baselines. Yellow row: running now. Done: slide 30.1.")
     _table_30(s, rows, lambda st: INK)
     st_ = _queue_status()
     now = [l for l, tid, *_ in PRIORITY_30 if tid and st_.get(tid, "").lower().startswith("running")]
