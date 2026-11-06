@@ -317,7 +317,8 @@ def fig_16_2(out):
         for k, t in enumerate(notes):
             para(s, 40, yb + 50 + k * 40, wrap(t, 11, 1180), size=11, lh=14, right=1240, fill=INK if k else MUTED)
     done = [m for m in MODELS_16_2 if d[m]["n_runs"] == 2]
-    word = {"CONFIRMS": "beats all three", "TIES THE BEST": "ties the best, beats the other two"}
+    word = {"CONFIRMS": "beats all three", "TIES THE BEST": "ties the best, beats the other two",
+            "REFUTES / CONFIRMS": "trails the best, beats always load", "INCONCLUSIVE / CONFIRMS": "near the best, beats always load"}   # Llama-2 (L)
     if done:
         txt = "Over the run, in both runs, decision 1 " + "; ".join(f"{word.get(d[m]['verdict'], d[m]['verdict'])} on {SHORT_16_2[m]}" for m in done)
         left = [SHORT_16_2[m] for m in MODELS_16_2 if m not in done]
