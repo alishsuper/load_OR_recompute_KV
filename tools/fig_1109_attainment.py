@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fig_1on1 import INK, MUTED, GRID, GREEN, Svg  # noqa: E402
 from fig_0831 import head, write, AMBER  # noqa: E402
-from fig_0903 import fit, footer, para, card  # noqa: E402
+from fig_0903 import fit, footer, para, card, qline  # noqa: E402
 from fig_1019 import two_row_header, wrap  # noqa: E402
 
 RED, BLUE = "#c0392b", "#2a78d6"
@@ -65,6 +65,7 @@ def fig_16_3(out):
     d = data("attainment.json")["16_2"]
     s = Svg("Slide 16.3: the shared-drive runs of slide 16.2 read as Prof. Du's group reads results -- tail TTFT (p95, p99) and SLO "
             "attainment at 2, 4 and 6 times the low-load first-token time, per arm and model, requests pooled over both runs")
+    qline(s, "SLO")
     head(s, "The shared drive, read as SLO attainment and tail", "Slide 16.2's arms (B): both runs pooled, 1,000 requests each; mean, tail and the share within M x R(P).")
     two_row_header(s, COLS, _y_end(d, 164, 30, 38))
     y = _table(s, d, 164)
@@ -83,6 +84,7 @@ def fig_decision_2_P_1(out):
     d = data("attainment.json")["decision_2_P"]
     s = Svg("Slide decision_2_P.1: the shared-host runs read as SLO attainment and tail -- P2 (both sessions) and H, per arm: mean, p50, p95, p99 TTFT "
             "and the share of requests within 2, 4 and 6 times the low-load first-token time")
+    qline(s, "SLO")
     head(s, "The shared host, read as SLO attainment and tail", "P2 (both sessions) and H (Llama-3, another job writing half the run): per arm, mean, tail and the share within M x R(P).")
     two_row_header(s, COLS, _y_end(d, 164, 18, 24))                        # 11-06: 24 rows (P2 a4 / b4 + H) -- tighter rows, the note is on slide 16.3
     y = _table(s, d, 164, row_h=18, gap=24, size=10)
@@ -97,6 +99,7 @@ def fig_17_2(out):
     d = data("attainment.json")["17_2"]
     s = Svg("Slide 17.2: Llama-3 at up to 8, 16 and 32 on the quiet drive (slide 17's arms) read as SLO attainment and tail -- per policy, the share "
             "of requests within 4 x R(P) and the p99 TTFT at each load, and the average across loads, the way SlackServe's Table 5 reads results")
+    qline(s, "SLO")
     head(s, "Llama-3 by load, read as SLO attainment and tail", "Slide 17's arms (the quiet drive, two sessions a cell): per policy, attainment at 4 x R(P) and p99 TTFT at each load; the average across loads.")
     loads = [g["title"].split(", ")[1] for g in d]
     kinds = [k for k in ("n", "a", "z", "p", "w") if any(k in g["arms"] for g in d)]

@@ -30,10 +30,10 @@ HAVE_ARMS = all(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling",
 
 class ThePresentedTables(unittest.TestCase):
     def test_slide_13_and_16_of_the_presented_deck_are_transcribed(self):
-        self.assertEqual([r[:2] for r in F.PRESENTED_14], [("Llama-2-7B", "busy, 8 requests"), ("Llama-2-7B", "overloaded, 32 requests"), ("Qwen2.5-7B", "busy"),
-                                                             ("Qwen2.5-7B", "overloaded"), ("Llama-3-8B", "busy"), ("Llama-3-8B", "overloaded")])
-        self.assertEqual(F.PRESENTED_14[1][2:], ("42.25", "42.60", "64.02")); self.assertEqual(F.PRESENTED_14[4][2:], ("7.29", "4.67", "4.62"))
-        self.assertEqual(F.PRESENTED_20, (("Llama-2-7B", "10.93", "7.64", "8.44", "7.84"), ("Qwen2.5-7B", "3.72", "3.73", "3.69", "3.70"), ("Llama-3-8B", "4.57", "4.68", "4.07", "4.29")))
+        self.assertEqual([r[:2] for r in F.PRESENTED_14], [("Llama-3-8B", "busy, 8 requests"), ("Llama-3-8B", "overloaded, 32 requests"), ("Qwen2.5-7B", "busy"),
+                                                             ("Qwen2.5-7B", "overloaded"), ("Llama-2-7B", "busy"), ("Llama-2-7B", "overloaded")])
+        self.assertEqual(F.PRESENTED_14[5][2:], ("42.25", "42.60", "64.02")); self.assertEqual(F.PRESENTED_14[0][2:], ("7.29", "4.67", "4.62"))   # 11-06: Llama-3 first
+        self.assertEqual(F.PRESENTED_20, (("Llama-3-8B", "4.57", "4.68", "4.07", "4.29"), ("Qwen2.5-7B", "3.72", "3.73", "3.69", "3.70"), ("Llama-2-7B", "10.93", "7.64", "8.44", "7.84")))
         self.assertEqual(DB.KB_PER_TOKEN_RANK, {"Llama-2-7B": 256, "Llama-3-8B": 64, "Qwen2.5-7B": 57})
         self.assertEqual(F.PRESENTED_16[2], ("Qwen2.5-7B", "Whole Run", "6.73", "5.41", "11.89")); self.assertEqual(F.PRESENTED_16[8], ("Llama-2-7B", "Whole Run", "7.71", "7.87", "26.6"))
         self.assertEqual(len(F.PRESENTED_16), 9); self.assertEqual(F.PHASES_16[1], ("250-499", "job writing"))   # the deck's slide 23, as presented
@@ -65,7 +65,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
 
     def test_the_breakdown_carries_what_the_figures_read(self):
         d14 = json.load(open(os.path.join(self.tmp, "data", "breakdown14.json")))
-        self.assertEqual(list(d14), list(F.KEYS_14))
+        self.assertEqual(sorted(d14), sorted(F.KEYS_14))                                           # 11-06: the slide orders its rows (Llama-3 first)
         for key, rows in d14.items():
             self.assertEqual(len(rows), 2, key)
             for r in rows:

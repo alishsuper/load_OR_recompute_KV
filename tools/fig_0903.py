@@ -197,6 +197,18 @@ def badge(s, x, y, n, col=INK, r=13):
     s.text(x, y + 5, str(n), 14, "middle", "#ffffff", "bold")
 
 
+QUESTIONS = {"Q1": "Does decision 1 beat always-recompute, always-load and the estimate?  (goal 2)",
+             "Q2": "Does decision 2, the gated preload, beat decision 1 and the plain preload?  (goal 1)",
+             "Q3": "Where does it fail, and why?",
+             "SLO": "The same arms read as SLO attainment and tail, the way SlackServe reports results"}
+Q_COL = {"Q1": "#2e8b57", "Q2": "#2a78d6", "Q3": "#b45309", "SLO": "#4a5a63"}
+
+
+def qline(s, tag, extra=None):
+    """11-06 (the deck in the lab's style): the question a result slide answers, above its title."""
+    s.text(40, 22, f"{tag}  \u00b7  {QUESTIONS[tag]}" + (f"  \u00b7  {extra}" if extra else ""), 11, fill=Q_COL[tag], weight="bold")
+
+
 def footer(s, y, txt, size=17, weight="bold", fill=INK):
     rule(s, y - 26)
     fit(s, 40, y, txt, size, right=1240, fill=fill, weight=weight)
