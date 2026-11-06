@@ -632,6 +632,62 @@ def fig_01(out):
 Q_COL_1 = {"Q1": GREEN, "Q2": BLUE, "Q3": AMBER}
 
 
+# ---------------------------------------------------------------------------------------------- slide 02: the models (11-07)
+# (name, params / bf16 size, attention geometry, KV a token, a 6.7k-token hit, fits our two 3090s, what is interesting, goal 1, goal 2, status)
+MODELS_02 = (
+    ("Llama-3-8B", "8.0 B, 16 GB", "32 x 8 x 128", "128 KB", "0.86 GB", "TP=2", "GQA: a load costs about what a recompute costs -- the live trade-off; the headline model",
+     "middle chance: decision 2 best in each P2 session, a different version each time", "CONFIRMS (16.2)", "used"),
+    ("Qwen2.5-7B", "7.6 B, 15 GB", "28 x 4 x 128", "57 KB", "0.38 GB", "TP=1", "the smallest KV: loads are almost free, so always-load is hard to beat",
+     "low chance: a hit reads in 0.1 s, nothing to hide", "CONFIRMS (16.2)", "used"),
+    ("Llama-2-7B", "6.7 B, 13 GB", "32 x 32 x 128 (MHA)", "512 KB", "3.4 GB", "TP=2", "the heaviest KV a token: recomputing is right nearly everywhere",
+     "low chance: nothing should be preloaded", "low chance: trails the best by 1.4 s (the probe); a tie at best", "used"),
+    ("Llama-3.1-8B", "8.0 B, 16 GB", "32 x 8 x 128", "128 KB", "0.86 GB", "TP=2", "Floodgate's headline model; Llama-3's architecture, KV and tokenizer",
+     "middle chance: Llama-3's economics (the second check)", "high chance", "queued (T231)"),
+    ("Qwen3-14B", "14.8 B, 29.5 GB", "40 x 8 x 128", "160 KB", "1.07 GB", "TP=2 (14.8 GB a rank)", "the most room for decision 2: 2x the prefill, slower decode, 1.1 GB hits",
+     "middle chance, the best odds: ~0.5 s of load to hide, longer waits", "high chance", "queued (T232)"),
+    ("Qwen3-8B", "8.2 B, 16.4 GB", "36 x 8 x 128", "144 KB", "0.96 GB", "TP=2", "Floodgate's second model; Llama-3's economics; the Qwen workload tokenizes identically",
+     "middle chance: a little less room than Llama-3.1", "high chance", "queued (T229)"),
+    ("Gemma-3-4B", "4.3 B, 8.6 GB", "34 x 4 x 256, 5 global layers, window 1,024", "136 KB nominal, ~37 reusable", "~0.26 GB", "TP=2", "Floodgate's third model; hybrid local / global attention (LMCache's sliding-window path)",
+     "low chance: little to hide", "middle chance: a tie with always-load is likely", "downloaded, planned"),
+    ("Qwen2.5-14B", "14.8 B, 29.5 GB", "48 x 8 x 128", "192 KB", "1.3 GB", "TP=2", "the heaviest standard-attention KV that fits our GPUs",
+     "middle chance: as Qwen3-14B", "high chance", "candidate"),
+    ("Phi-4", "14.7 B, 29.3 GB", "40 x 10 x 128", "200 KB", "1.3 GB", "TP=2", "a dense 14 B with 10 KV heads; MIT licence",
+     "middle chance: as Qwen3-14B", "high chance", "candidate"),
+    ("Mistral-7B-v0.3", "7.2 B, 14.5 GB", "32 x 8 x 128", "128 KB", "0.86 GB", "TP=2", "a Llama-3 twin by geometry -- another name, not a new regime",
+     "middle chance: Llama-3's economics", "high chance", "candidate"),
+    ("Gemma-3-12B", "12.2 B, 24.4 GB", "48 x 8 x 240, 8 global layers, window 1,024", "360 KB nominal, ~60 reusable", "~0.4 GB", "TP=2", "the larger Gemma; the same windowed layers",
+     "low chance: little to hide", "middle chance", "candidate"),
+)
+
+
+def fig_02(out):
+    """11-07 (the user): one slide on every model used, queued or considered -- size, attention, KV, the hit, our GPUs, the interest, the fit."""
+    s = Svg("Slide 02: the models used, queued and considered -- parameters and bf16 size, attention geometry (layers x KV heads x head dimension), "
+            "KV bytes a token, the bytes of a 6.7k-token hit, whether the model fits our two 24 GB GPUs, what is interesting about it, and how it fits "
+            "goal 1 (decision 2 best of all) and goal 2 (decision 1 against the three baselines)")
+    head(s, "The models: used, queued, considered", "KV a token decides the game: a hit must be worth hiding (goal 1) while recompute still competes (goal 2). Two RTX 3090 (24 GB each).")
+    cols = ((40, 176, "MODEL", "params, bf16"), (180, 340, "ATTENTION", "layers x KV heads x dim"), (344, 440, "KV", "per token"), (444, 506, "HIT", "6.7k tokens"),
+            (510, 562, "FITS", ""), (566, 840, "WHAT IS INTERESTING", ""), (844, 1024, "GOAL 1", "d2 best of all; chance"), (1028, 1176, "GOAL 2", "d1 vs 3 baselines; chance"), (1180, 1240, "STATE", ""))
+    row_h = 44; y0 = 168
+    two_row_header(s, cols, y0 + (len(MODELS_02) - 1) * row_h + 24)
+    for i, (name, size, att, kv, hit, fits, why, g1, g2, st) in enumerate(MODELS_02):
+        y = y0 + i * row_h
+        used = st.startswith("used"); queued = st.startswith("queued")
+        fit(s, 40, y, name, 12, right=176, fill=INK, weight="bold"); fit(s, 40, y + 12, size, 8, right=176, fill=MUTED)
+        para(s, 180, y, wrap(att, 9, 156), size=9, lh=11, right=340, fill=INK)
+        para(s, 344, y, wrap(kv, 9, 92), size=9, lh=11, right=440, fill=INK, weight="bold")
+        fit(s, 444, y, hit, 10, right=506, fill=INK); fit(s, 510, y, fits.split(" (")[0], 9, right=562, fill=INK)
+        para(s, 566, y, wrap(why, 9, 270)[:3], size=9, lh=11, right=840, fill=INK)
+        chance = lambda t: GREEN if t.startswith(("high", "CONFIRMS")) else (AMBER if t.startswith("middle") else (RED if t.startswith("low") else INK))  # noqa: E731
+        g1c = chance(g1); g2c = chance(g2)
+        para(s, 844, y, wrap(g1, 9, 176)[:3], size=9, lh=11, right=1024, fill=g1c); para(s, 1028, y, wrap(g2, 9, 144)[:3], size=9, lh=11, right=1176, fill=g2c)
+        para(s, 1180, y, wrap(st, 9, 58)[:3], size=9, lh=11, right=1240, fill=BLUE if queued else (INK if used else MUTED), weight="bold" if (used or queued) else None)
+        s.line(40, y + 32, 1240, y + 32, GRID, 0.6)
+    fit(s, 40, 660, "Chance: high = above 50 %, middle = about 50 / 50, low = below 50 % -- said before the run, from the model's KV a token against its prefill cost.", 10, right=1240, fill=MUTED)
+    footer(s, 694, "Goal 1 needs a hit worth hiding: 8 B GQA models (128-160 KB a token) and the 14 B class; the small-KV models (Qwen2.5, Gemma) serve goal 2 only.", 15)
+    write(s, out)
+
+
 def fig_00(out):
     s = Svg("Slide 0: Prof. Du's feedback on 11-02, from the user's recordings (31 min and 4 min, transcribed): what he asked to see, what to clarify "
             "on the slides, where he agreed; and what this folder answers")
@@ -878,15 +934,108 @@ FIRST_RUNS_P = ("P (s8, 11-03): decision 1 16.66, + preload 18.01, + decision 2 
 D2_NAMES = {"g": "decision 2", "c": "the room check", "d": "the drive gate"}
 
 
+# one slide per model in this format (11-07): (json, the model, the task, its two sessions, the third card's title and text, the aria text)
+D2_SLIDES = {
+    "decision_2_P": ("t228.json", "Llama-3-8B", "Llama-3", "T228 (P2)", ("a4", "b4"),
+                     ("The first runs, one session each", "; ".join(FIRST_RUNS_P) + ". P2 runs the same arms twice: a4 (forward) first, then b4 (reverse) if the futility "
+                      "check after a4 finds one decision-2 version ahead of every arm."),
+                     "P2 -- decision 1 + decision 2 against every other arm on a shared host at up to 16 (Llama-3-8B, a 4 GB CPU tier, another job writing to the "
+                     "SSD half the run): eight arms in two sessions; the first runs P and P' in the footnote"),
+    "decision_2_L31": ("t231.json", "Llama-3.1-8B", "Llama-3.1", "T231 (L31)", ("g6", "h6"),
+                       ("Why this model", "Prof. Du's model (Floodgate's headline): Llama-3's architecture, KV geometry (128 KB a token) and tokenizer, so P2's economics on his "
+                        "model -- the second goal-1 check. No pilot: the estimate keeps Llama-3's constants; the first arm is the engine smoke. Sessions g6 (forward), h6 (reverse)."),
+                       "T231 -- P2's design on Llama-3.1-8B: eight arms in two sessions on the shared host at up to 16"),
+    "decision_2_Q14": ("t232.json", "Qwen3-14B", "Qwen3-14B", "T232 (Q14)", ("p6", "q6"),
+                       ("Why this model", "The most room for decision 2: 160 KB of KV a token (a 6.7k-token hit is 1.1 GB), a prefill about twice Llama-3's and slower decode "
+                        "-- about 0.5 s of load to hide and longer waits to hide it in. TP=2 (14.8 GB a rank); the pilot i6 (decision 1 alone) is the engine smoke and "
+                        "fits the estimate's constants. Sessions p6 (forward), q6 (reverse)."),
+                       "T232 -- P2's design on Qwen3-14B: a pilot, then eight arms in two sessions on the shared host at up to 16"),
+    "decision_2_Q3": ("t229.json", "Qwen3-8B", "Qwen3-8B", "T229 (Q3)", ("f5", "j5"),
+                      ("Why this model", "Floodgate's second model: 144 KB of KV a token (2.6x Qwen2.5-7B's, 1.1x Llama-3's), standard attention; its tokenizer gives the Qwen "
+                       "workload the same ids as Qwen2.5's. The pilot p5 (decision 1 alone) is the engine smoke and fits the estimate. Sessions f5 (forward), j5 (reverse); "
+                       "last in the chain."),
+                      "T229 -- P2's design on Qwen3-8B: a pilot, then eight arms in two sessions on the shared host at up to 16"),
+}
+
+
 def fig_decision_2_P(out):
-    d = data("t228.json"); runs = [r for r in d["runs"] if r]; nr = len(runs)
-    part = d.get("partial", {})
-    s = Svg("Slide decision_2_P: P2 -- decision 1 + decision 2 against every other arm on a shared host at up to 16 (Llama-3-8B, a 4 GB CPU tier, "
-            "another job writing to the SSD half the run): eight arms in two sessions, mean TTFT over the run and per phase, store-path waits, bytes "
-            "promoted, and each decision-2 version paired per request against decision 1 and the plain preload; the first runs P and P' in the footnote")
+    _fig_shared_host_16(out, "decision_2_P")
+
+
+def fig_decision_2_L31(out):
+    _fig_shared_host_16(out, "decision_2_L31")
+
+
+def fig_decision_2_Q14(out):
+    _fig_shared_host_16(out, "decision_2_Q14")
+
+
+def fig_decision_2_Q3(out):
+    _fig_shared_host_16(out, "decision_2_Q3")
+
+
+REPEAT_D2 = (("decision_2_P", "Llama-3-8B"), ("decision_2_L31", "Llama-3.1-8B"), ("decision_2_Q14", "Qwen3-14B"), ("decision_2_Q3", "Qwen3-8B"))
+
+
+def fig_decision_2_models(out):
+    """11-07 (the lab's style): the goal-1 comparison repeated across the models, one row each, from the same data as their own slides."""
+    s = Svg("Slide decision_2_P.2: decision 1 + decision 2 against decision 1 and the plain preload, repeated across the models on the shared host "
+            "at up to 16 -- per model the mean TTFT of decision 1, of decision 1 + the plain preload and of the best decision-2 version, its margins "
+            "per request against both, and the verdict over both sessions; rows fill as each task banks")
     qline(s, "Q2")
-    head(s, "Decision 1 + decision 2 on a shared host at up to 16: Llama-3, a 4 GB tier",
-         "Llama-3-8B, up to 16 requests offered, CPU tier 4 GB a rank, the other job writing on half the requests; eight arms, two sessions; mean TTFT, s.")
+    head(s, "Decision 1 + decision 2 across the models: the shared host at up to 16",
+         "Mean TTFT, s, over both sessions; the best decision-2 version per model named; margins per request against decision 1 / the plain preload, ms.")
+    cols = ((40, 210, "MODEL", "task"), (214, 344, "DECISION 1", "s"), (348, 520, "+ PLAIN PRELOAD", "s"), (524, 740, "+ DECISION 2", "best version; s"),
+            (744, 920, "MARGIN", "vs d1 / vs preload; ms"), (924, 1240, "VERDICT", "both sessions, 300 ms"))
+    y0 = 170; row_h = 48
+    two_row_header(s, cols, y0 + (len(REPEAT_D2) - 1) * row_h + 24)
+    for i, (key, model) in enumerate(REPEAT_D2):
+        y = y0 + i * row_h; json_name, _, _, task, sessions, *_ = D2_SLIDES[key]
+        fit(s, 40, y, model, 13, right=210, fill=INK, weight="bold"); fit(s, 40, y + 13, task, 9, right=210, fill=MUTED)
+        try:
+            d = data(json_name)
+        except FileNotFoundError:
+            d = None
+        runs = [r for r in d["runs"] if r] if d else []; part = (d or {}).get("partial", {})
+        if not runs:
+            pa = part.get(f"lm_{sessions[0]}", {}) if d else {}
+            state = "running" if pa else "queued"
+            for (x0, x1, k) in ((214, 344, "z"), (348, 520, "p"), (524, 740, "g")):
+                fit(s, x0, y, f"{pa[k]:.2f}" if pa.get(k) is not None else state, 13, right=x1, fill=MUTED)
+            fit(s, 744, y, "--", 12, right=920, fill=MUTED); fit(s, 924, y, "fills as the task banks" if state == "running" else "not started", 11, right=1240, fill=MUTED)
+        else:
+            m = lambda k: _h_mean(runs, lambda r: r["ttft_s"][k]["whole"])  # noqa: E731
+            dz = {k: _h_mean(runs, lambda r, k=k: r["d"]["whole"][k + "z"][0]) for k in "gcd"}; dp = {k: _h_mean(runs, lambda r, k=k: r["d"]["whole"][k + "p"][0]) for k in "gcd"}
+            best = min(dz, key=dz.get); z, p, g = m("z"), m("p"), m(best)
+            fit(s, 214, y, f"{z:.2f}", 15, right=344, fill=INK, weight="bold"); fit(s, 348, y, f"{p:.2f}", 15, right=520, fill=INK, weight="bold")
+            fit(s, 524, y, f"{g:.2f}", 15, right=620, fill=GREEN if g < min(z, p) else INK, weight="bold"); fit(s, 624, y, D2_NAMES[best], 10, right=740, fill=MUTED)
+            fit(s, 744, y, f"{dz[best]:+,.0f} / {dp[best]:+,.0f}", 14, right=920, fill=GREEN if dz[best] < -300 and dp[best] < -300 else (RED if dz[best] > 300 else INK), weight="bold")
+            v = d["verdicts"]; vb = {"g": v["gated_best"], "c": v["room_best"], "d": v["drive_best"]}[best]
+            fit(s, 924, y, f"{D2_NAMES[best]} best of all: {vb}" + (f" ({len(runs)} of 2 sessions)" if len(runs) < 2 else ""), 10, right=1240,
+                fill=GREEN if vb == "CONFIRMS" else (RED if vb == "REFUTES" else INK))
+        s.line(40, y + 22, 1240, y + 22, GRID, 0.8)
+    yb = y0 + len(REPEAT_D2) * row_h + 12
+    para(s, 40, yb, wrap("The setting of slide decision_2_P on every model: up to 16 requests offered, the CPU tier 4 GB a rank, another job writing to the SSD on "
+                          "requests 250-499 and 750-999, eight arms a session, two sessions (forward, reverse). The best decision-2 version is the one with the "
+                          "largest per-request lead over decision 1 across the sessions; its own slide carries the other versions and the phases.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    best_legend(s, "the best decision-2 version below both decision 1 and the plain preload")
+    footer(s, 694, "One row per model, the same eight arms: where decision 2 leads decision 1 and the plain preload by more than 0.3 s in both sessions, goal 1 holds.", 15)
+    write(s, out)
+
+
+def _fig_shared_host_16(out, key):
+    json_name, model, short, task, sessions, third, aria = D2_SLIDES[key]
+    try:
+        d = data(json_name)
+    except FileNotFoundError:                                              # the task has not started: the slide exists with empty cells
+        d = {"runs": [None, None], "n_runs": 0, "verdicts": {k: "PENDING" for k in ("preload_hurts_writing", "gated_best", "room_best", "drive_best", "d1_beats_baselines")}, "partial": {}}
+    runs = [r for r in d["runs"] if r]; nr = len(runs)
+    part = d.get("partial", {})
+    s = Svg(f"Slide {key}: {aria}; mean TTFT over the run and per phase, store-path waits, bytes promoted, and each decision-2 version paired per request "
+            "against decision 1 and the plain preload")
+    qline(s, "Q2")
+    head(s, f"Decision 1 + decision 2 on a shared host at up to 16: {short}, a 4 GB tier",
+         f"{model}, up to 16 requests offered, CPU tier 4 GB a rank, the other job writing on half the requests; eight arms, two sessions; mean TTFT, s.")
     cols = ((40, 290, "ARM", ""), (294, 394, "WHOLE RUN", "mean TTFT; s"), (398, 518, "JOB WRITING", "250-499, 750-999; s"), (522, 622, "SSD QUIET", "the other half; s"),
             (626, 750, "STORE WAITS", "no room in the tier"), (754, 846, "PROMOTED", "GB"), (850, 1240, "MINUS DECISION 1 / MINUS PRELOAD", "per request, whole run; ms"))
     y_end = 164 + (len(ARMS_H) - 1) * 36 + 16
@@ -902,11 +1051,12 @@ def fig_decision_2_P(out):
         fit(s, 40, y, name, 12, right=290, fill=BLUE if k in "gcd" else INK, weight="bold"); fit(s, 40, y + 12, sub, 8, right=290, fill=MUTED)
         for (x0, x1), ph in zip(((294, 394), (398, 518), (522, 622)), ("whole", "writing", "quiet")):
             v = m[k][ph]
-            fit(s, x0, y, f"{v:.2f}" if v is not None else ("running" if ph == "whole" else "--"), 14, right=x1, fill=(GREEN if best.get(ph) == k else INK) if v is not None else MUTED,
+            started = nr or any(part.get(f"lm_{sx}") for sx in sessions)
+            fit(s, x0, y, f"{v:.2f}" if v is not None else (("running" if started else "queued") if ph == "whole" else "--"), 14, right=x1, fill=(GREEN if best.get(ph) == k else INK) if v is not None else MUTED,
                 weight="bold" if v is not None and best.get(ph) == k else None)
         if nr:
             w = _h_mean(runs, lambda r: r["store_waits"][k]); pb = _h_mean(runs, lambda r: (r["ctr"][k]["pf_promote_bytes"] or 0) / 1e9)
-            fit(s, 626, y, f"{w:,.0f}", 12, right=750, fill=RED if w > 1000 else INK); fit(s, 754, y, f"{pb:.0f}" if k in "pgcd" else "--", 12, right=846, fill=INK)
+            fit(s, 626, y, f"{w:,.0f}", 12, right=750, fill=RED if w > 1000 else INK); fit(s, 754, y, f"{pb:.0f}" if k in "pgcd" else "n/a", 12, right=846, fill=INK)
             if k in "gcd":
                 dz = _h_mean(runs, lambda r: r["d"]["whole"][k + "z"][0]); dp = _h_mean(runs, lambda r: r["d"]["whole"][k + "p"][0])
                 fit(s, 850, y, f"{dz:+,.0f} / {dp:+,.0f}", 13, right=1040, fill=GREEN if dz < -300 and dp < -300 else RED, weight="bold")
@@ -918,30 +1068,29 @@ def fig_decision_2_P(out):
         s.line(40, y + 18, 1240, y + 18, GRID, 0.8)
     yb = y_end + 18
     cards = (("The setting", "A shared host: another job writes to the SSD, unpaced, on requests 250-499 and 750-999, and the CPU tier holds 4 GB a rank, so a preload "
-              "that cannot finish holds room the stores need. Llama-3-8B on two GPUs, up to 16 requests offered, B = 4, 1,000 requests, the page cache evicted; "
-              "eight arms a session, sessions a4 (forward) and b4 (reverse), every request paired by id."),
+              f"that cannot finish holds room the stores need. {model} on two GPUs, up to 16 requests offered, B = 4, 1,000 requests, the page cache evicted; "
+              f"eight arms a session, sessions {sessions[0]} (forward) and {sessions[1]} (reverse), every request paired by id."),
              ("What goal 1 needs here", "A decision-2 version (the gate, the room check or the drive gate E) must beat every other arm by more than 0.3 s over the run in both "
               "sessions. P' had the room check fastest here (16.93 against decision 1's 17.19 s, inside the band); E's 0.5 s limit fits this load's quiet-drive "
               "wait (at up to 32 it over-refused)."),
-             ("The first runs, one session each", "; ".join(FIRST_RUNS_P) + ". P2 runs the same arms twice: a4 (forward) first, then b4 (reverse) if the futility "
-              "check after a4 finds one decision-2 version ahead of every arm."))
+             third)
     for j, (title, body) in enumerate(cards):
         x0 = 40 + j * 400; w = 380
         card(s, x0, yb, w, 150, (SLATE, AMBER, BLUE)[j], tint=0.05)
         fit(s, x0 + 18, yb + 22, title, 11, right=x0 + w - 10, fill=INK, weight="bold")
         para(s, x0 + 18, yb + 38, wrap(body, 9, w - 36), size=9, lh=12, right=x0 + w - 10, fill=INK)
     v = d["verdicts"]
-    fit(s, 40, yb + 166, f"T228 (P2): sessions a4 / b4; bars (both sessions, 300 ms): preload hurts {v['preload_hurts_writing']}; best of all: decision 2 {v['gated_best']}, "
-        f"room check {v['room_best']}, drive gate {v['drive_best']}; decision 1 vs baselines {v['d1_beats_baselines']}. P, P': one session each, superseded.", 9, right=1240, fill=MUTED)
+    fit(s, 40, yb + 166, f"{task}: sessions {sessions[0]} / {sessions[1]}; bars (both sessions, 300 ms): preload hurts {v['preload_hurts_writing']}; best of all: decision 2 {v['gated_best']}, "
+        f"room check {v['room_best']}, drive gate {v['drive_best']}; decision 1 vs baselines {v['d1_beats_baselines']}." + (" P, P': one session each, superseded." if key == "decision_2_P" else ""), 9, right=1240, fill=MUTED)
     best_legend(s, "the lowest TTFT of each column")
-    txt = "Fills as P2's sessions bank (a4 forward, then b4 reverse)."
+    txt = f"Fills as {task.split()[0]}'s sessions bank ({sessions[0]} forward, then {sessions[1]} reverse)." if nr or part.get(f"lm_{sessions[0]}") else f"Queued: {task.split()[0]} has not started; the cells fill from its first banked arm."
     if nr:
         dd = {k: _h_mean(runs, lambda r, k=k: r["d"]["whole"][k + "z"][0]) / 1e3 for k in "gcd"}
         bk = min(dd, key=dd.get)
         txt = (f"At up to 16 the best decision-2 version ({D2_NAMES[bk]}) is {dd[bk]:+.2f} s against decision 1 over the run; "
                f"gate {dd['g']:+.2f}, room check {dd['c']:+.2f}, drive gate {dd['d']:+.2f} s.")
-    elif part.get("lm_a4", {}).get("z") is not None:
-        pa = part["lm_a4"]
+    elif part.get(f"lm_{sessions[0]}", {}).get("z") is not None:
+        pa = part[f"lm_{sessions[0]}"]
         txt = f"First session so far: decision 1 {pa['z']:.2f} s" + "".join(f", {D2_NAMES[k]} {pa[k]:.2f}" for k in "gcd" if pa.get(k) is not None) + "; the rest pending."
     footer(s, 694, txt, 15)
     write(s, out)
@@ -988,7 +1137,7 @@ def fig_decision_2_H(out):
                 weight="bold" if v is not None and best.get(ph) == k else None)
         if nr:
             w = _h_mean(runs, lambda r: r["store_waits"][k]); pb = _h_mean(runs, lambda r: (r["ctr"][k]["pf_promote_bytes"] or 0) / 1e9)
-            fit(s, 626, y, f"{w:,.0f}", 12, right=750, fill=RED if w > 1000 else INK); fit(s, 754, y, f"{pb:.0f}" if k in "pgcd" else "--", 12, right=846, fill=INK)
+            fit(s, 626, y, f"{w:,.0f}", 12, right=750, fill=RED if w > 1000 else INK); fit(s, 754, y, f"{pb:.0f}" if k in "pgcd" else "n/a", 12, right=846, fill=INK)
             if k in "gcd":
                 dz = _h_mean(runs, lambda r: r["d"]["whole"][k + "z"][0]); dp = _h_mean(runs, lambda r: r["d"]["whole"][k + "p"][0])
                 fit(s, 850, y, f"{dz:+,.0f} / {dp:+,.0f}", 13, right=1040, fill=GREEN if dz < -300 and dp < -300 else RED, weight="bold")
@@ -1030,8 +1179,9 @@ def fig_decision_2_H(out):
     write(s, out)
 
 
-FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
+FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models),
            ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_2_all_three_baselines_on_the_shared_drive", fig_16_2),
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 

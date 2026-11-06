@@ -20,6 +20,9 @@ import t220_analysis as T220  # noqa: E402
 import t219_analysis as T219  # noqa: E402
 import t222_analysis as T222  # noqa: E402
 import t228_analysis as T228  # noqa: E402
+import t229_analysis as T229  # noqa: E402
+import t231_analysis as T231  # noqa: E402
+import t232_analysis as T232  # noqa: E402
 import attainment as ATT  # noqa: E402
 import fig_1109_attainment as FA  # noqa: E402
 
@@ -53,6 +56,8 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         T219.dump(os.path.join(cls.tmp, "data", "t219.json"))                                       # 16_2 (11-04): the three baselines on the shared drive
         T222.dump(os.path.join(cls.tmp, "data", "t222.json"))                                       # decision_2_H (11-05): the shared host at up to 32
         T228.dump(os.path.join(cls.tmp, "data", "t228.json"))                                       # decision_2_P (11-06): P2, the shared host at up to 16
+        for mod, name in ((T231, "t231.json"), (T232, "t232.json"), (T229, "t229.json")):           # decision_2_L31 / Q14 / Q3 (11-07): the slides exist from the start
+            mod.dump(os.path.join(cls.tmp, "data", name))
         json.dump(ATT.cells(cache_dir=os.path.join(ATT.DECK, "data")), open(os.path.join(cls.tmp, "data", "attainment.json"), "w"))   # 16_3, decision_2_P_1 (11-05)
         SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "loads.json"), cells=WB.CELLS_17, what="Llama-3-8B")   # 17_1 (11-03): the three loads
