@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The 11-09 meeting folder (the user, 11-02 after the 11-02 meeting): the two tables shown on 11-02 -- slide 13 of the presented deck
+"""The 11-16 meeting folder (moved from 11-09 on 11-06; the user, 11-02 after the 11-02 meeting): the two tables shown on 11-02 -- slide 13 of the presented deck
 (TTFT: comparison with LMCache) and slide 16 (decision 1 + decision 2 with LMCache) -- each followed by a companion slide with what
 Prof. Du asked for: the flow of the decision, its inputs, and the per-decision breakdown behind every cell (how many hits were loaded or
 recomputed and why; the queue wait the slides did not show; where the time goes; where the bottleneck is).
 
-    .venv/bin/python3 tools/fig_1109.py slides/11092026 && bash tools/render_deck.sh slides/11092026
+    .venv/bin/python3 tools/fig_1109.py slides/11162026 && bash tools/render_deck.sh slides/11162026
 
-Numbers: slides/11092026/data/breakdown14.json and breakdown20.json, written by tools/decision_breakdown.py and tools/wait_breakdown.py
+Numbers: slides/11162026/data/breakdown14.json and breakdown20.json, written by tools/decision_breakdown.py and tools/wait_breakdown.py
 from the banked arms (the arm names are in those tools); the tables shown on 11-02 are transcribed from
 slides/11022026/KV_report_Alisher_11022026.pptx. Decision numbering as presented on 11-02: decision 1 = load or recompute (at admission),
 decision 2 = the conditional preload (at arrival).
@@ -49,7 +49,7 @@ def hl(s, x, y, w, h):
 
 
 CORRECTED_20 = {("Llama-2-7B", "gated"): "7.69"}            # 11-02 (the user: "fix it and highlight it"): T202's last-8 gate instead of T193's 7.84
-DECK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11092026")
+DECK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11162026")
 
 
 def data(name):

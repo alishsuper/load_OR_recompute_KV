@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The 11-09 folder's papers section: the three papers Prof. Du shared on 11-05 (reference_papers/profDushare/) -- WaferLLM, which he asked
+"""The 11-16 folder's papers section: the three papers Prof. Du shared on 11-05 (reference_papers/profDushare/) -- WaferLLM, which he asked
 the group to discuss at the next meeting, and two papers of his group in their submission form (Floodgate, SlackServe). One overview
 slide, two on WaferLLM, one each on the group's papers; each says what the paper does, its own headline numbers, and where it sits next
 to our load-or-recompute rule (decision 1) and our conditional preload (decision 2).
@@ -256,7 +256,7 @@ PAPER_FIGURES = (("40_papers_prof_du_shared", fig_40), ("41_waferllm", fig_41), 
 
 
 def main(argv):
-    deck = argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11092026")
+    deck = argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11162026")
     os.makedirs(os.path.join(deck, "svg"), exist_ok=True)
     for name, fn in PAPER_FIGURES:
         fn(os.path.join(deck, "svg", name + ".svg")); print("wrote", name)

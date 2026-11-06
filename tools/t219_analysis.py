@@ -3,7 +3,7 @@
 the same sessions, Llama-3 and Qwen2.5 at up to 8.
 
     tools/t219_analysis.py lm_u8 lm_v8
-    tools/t219_analysis.py --json slides/11092026/data/t219.json      # the slide's data (16_2)
+    tools/t219_analysis.py --json slides/11162026/data/t219.json      # the slide's data (16_2)
 
 REGISTERED 2026-11-03, before any arm ran (docs/notes/t219_shared_all_2026-11-03.md).
 

@@ -19,7 +19,7 @@ import os
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECK = os.path.join(REPO, "slides", "11092026")
+DECK = os.path.join(REPO, "slides", "11162026")
 MS = (2, 4, 6)
 P_REF = {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288}     # us/token: scripts/t219_shared_all.sh / t222's OFF_C constants
 TOKENIZER = {"hiloc4800T3L": "models/llama-3-8b-hf", "hiloc4800": "Qwen/Qwen2.5-7B-Instruct", "hiloc4800L": "models/llama-2-7b-hf",

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The 11-09 folder's attainment slides (11-05; the user: "yes, start the attainment analysis now"): beside the mean-TTFT tables, the
-tail (p95, p99) and SLO attainment at M x R(P), the way Prof. Du's group reports results (SlackServe). Data: slides/11092026/data/
+"""The 11-16 folder's attainment slides (11-05; the user: "yes, start the attainment analysis now"): beside the mean-TTFT tables, the
+tail (p95, p99) and SLO attainment at M x R(P), the way Prof. Du's group reports results (SlackServe). Data: slides/11162026/data/
 attainment.json from tools/attainment.py. One slide beside 16_2 (B) and one beside decision_2_P (P2's two sessions, H).
 """
 import json
@@ -14,7 +14,7 @@ from fig_0903 import fit, footer, para, card  # noqa: E402
 from fig_1019 import two_row_header, wrap  # noqa: E402
 
 RED, BLUE = "#c0392b", "#2a78d6"
-DECK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11092026")
+DECK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "slides", "11162026")
 MS = (2, 4, 6)
 COLS = ((40, 300, "ARM", ""), (304, 384, "MEAN", "TTFT, s"), (388, 468, "P50", "s"), (472, 552, "P95", "s"), (556, 636, "P99", "s"),
         (640, 830, "WITHIN 2 x R(P)", "attainment"), (834, 1024, "WITHIN 4 x R(P)", "attainment"), (1028, 1240, "WITHIN 6 x R(P)", "attainment"))

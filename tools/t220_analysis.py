@@ -3,7 +3,7 @@
 writing to the SSD for half the run; six arms in one session.
 
     tools/t220_analysis.py lm_s8 [lm_t8]
-    tools/t220_analysis.py --json slides/11092026/data/t220.json      # the slide's data (decision_2_P)
+    tools/t220_analysis.py --json slides/11162026/data/t220.json      # the slide's data (decision_2_P)
 
 REGISTERED 2026-11-03, before any arm ran (docs/notes/t220_shared_tight_2026-11-03.md).
 
