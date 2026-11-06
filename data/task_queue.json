@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Mon 11-09 12:30",
       "eta_end": "Mon 11-09 23:00",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Mon 11-09 23:00",
       "eta_end": "Tue 11-10 04:30",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P2",
@@ -5132,13 +5132,13 @@
       "id": "T228",
       "title": "P2: E AT UP TO 16 -- H's eight arms at P's setting (Llama-3, 4 GB tier, the writer half the run), two sessions, the futility check after the first",
       "why": "The user, 11-05: run the task with the higher chance. P' had decision 2 fastest here (0.26 s ahead); E's 0.5 s limit fits this load; quiet gain 2.0 s.",
-      "notes": "REGISTERED 11-05 (docs/notes/t228_e_at16_2026-11-05.md); no serving-path change; after L (T223), before Q (Q waits on logs/T225_HOLD, released by this launcher); sessions a4 forward, b4 reverse; supersedes T226.",
+      "notes": "REGISTERED 11-05 (docs/notes/t228_e_at16_2026-11-05.md); no serving-path change; after L (T223), before Q (Q waits on logs/T225_HOLD, released by this launcher); sessions a4 forward, b4 reverse; supersedes T226. Result: results/notes/t228_result_2026-11-07.md (goal 2 CONFIRMS; bars 2/3/5 INCONCLUSIVE: an 8-9 s writer-phase hit on one decision-2 arm per session).",
       "passes_if": "(1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
       "fails_if": "no decision-2 variant beats every arm in a4 (the futility check stops b4), or (5) REFUTES in both",
       "runner": "scripts/gated_t228_launch.sh (after T223; gate) -> scripts/t228_e_at16.sh llama3 a4 forward | b4 reverse; read: tools/t228_analysis.py lm_a4 lm_b4",
       "machine_hours": "10.5",
       "work_hours": "1.5",
-      "status": "running from 09:42: a4 forward, futility check, then b4",
+      "status": "done 01:40: a d2 version best in each session; INCONCLUSIVE",
       "start": "Fri 11-06 09:42",
       "eta_end": "Fri 11-06 22:30",
       "order": 2
@@ -5158,10 +5158,10 @@
       "runner": "scripts/gated_t230_launch.sh (after T228; gate) -> scripts/t230_never_load.sh llama3 r8 forward 16 | t5 forward 32; read: tools/attainment.py",
       "machine_hours": "2.0",
       "work_hours": "0.5",
-      "status": "armed: after P2 (~00:30 Sat); r8 at 16, t5 at 32",
-      "start": "Sat 11-07 00:30",
-      "eta_end": "Sat 11-07 02:30",
-      "order": 3
+      "status": "running from 01:52: r8 at 16, then t5 at 32",
+      "start": "Sat 11-07 01:52",
+      "eta_end": "Sat 11-07 03:50",
+      "order": 2
     },
     {
       "priority": "P1",
@@ -5181,7 +5181,7 @@
       "status": "armed: last, after Qwen3-14B (~18:30 Sun); pilot, f5, j5",
       "start": "Sun 11-08 18:30",
       "eta_end": "Mon 11-09 12:00",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5201,7 +5201,7 @@
       "status": "armed: after T230 (~04:10 Sat); g6, futility, h6",
       "start": "Sat 11-07 04:10",
       "eta_end": "Sat 11-07 21:00",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -5221,7 +5221,7 @@
       "status": "armed: after Llama-3.1 (~21:30 Sat); pilot, p6, futility, q6",
       "start": "Sat 11-07 21:30",
       "eta_end": "Sun 11-08 18:00",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P1",
@@ -5241,7 +5241,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Mon 11-09 20:00",
       "eta_end": "TBD",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
