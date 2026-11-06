@@ -4960,8 +4960,8 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sat 11-07 20:30",
-      "eta_end": "Sun 11-08 16:00",
+      "start": "Sun 11-08 00:30",
+      "eta_end": "Sun 11-08 11:00",
       "order": 4
     },
     {
@@ -4980,8 +4980,8 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sun 11-08 16:00",
-      "eta_end": "Sun 11-08 21:30",
+      "start": "Sun 11-08 11:00",
+      "eta_end": "Sun 11-08 16:30",
       "order": 5
     },
     {
@@ -5138,9 +5138,9 @@
       "runner": "scripts/gated_t228_launch.sh (after T223; gate) -> scripts/t228_e_at16.sh llama3 a4 forward | b4 reverse; read: tools/t228_analysis.py lm_a4 lm_b4",
       "machine_hours": "10.5",
       "work_hours": "1.5",
-      "status": "armed: after L (~08:00 Fri); a4, futility, then b4",
-      "start": "Fri 11-06 08:00",
-      "eta_end": "Fri 11-06 18:30",
+      "status": "running from 09:42: a4 forward, futility check, then b4",
+      "start": "Fri 11-06 09:42",
+      "eta_end": "Fri 11-06 22:30",
       "order": 2
     },
     {
@@ -5159,8 +5159,8 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "armed: after P2 (T228); Qwen2.5 long hits, pilot first",
-      "start": "Fri 11-06 18:30",
-      "eta_end": "Sat 11-07 20:30",
+      "start": "Fri 11-06 22:30",
+      "eta_end": "Sun 11-08 00:30",
       "order": 3
     },
     {

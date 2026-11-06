@@ -318,7 +318,8 @@ def fig_16_2(out):
             para(s, 40, yb + 50 + k * 40, wrap(t, 11, 1180), size=11, lh=14, right=1240, fill=INK if k else MUTED)
     done = [m for m in MODELS_16_2 if d[m]["n_runs"] == 2]
     word = {"CONFIRMS": "beats all three", "TIES THE BEST": "ties the best, beats the other two",
-            "REFUTES / CONFIRMS": "trails the best, beats always load", "INCONCLUSIVE / CONFIRMS": "near the best, beats always load"}   # Llama-2 (L)
+            "REFUTES / CONFIRMS": "trails the best, beats always load", "INCONCLUSIVE / CONFIRMS": "near the best, beats always load",
+            "REFUTES / REFUTES": "trails always recompute, beats always load"}   # Llama-2 (L, 11-06): the probe's reads in the writer's queue
     if done:
         txt = "Over the run, in both runs, decision 1 " + "; ".join(f"{word.get(d[m]['verdict'], d[m]['verdict'])} on {SHORT_16_2[m]}" for m in done)
         left = [SHORT_16_2[m] for m in MODELS_16_2 if m not in done]
@@ -607,7 +608,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("P'", "T221", "Shared host + room check", "P again, plus decision 2 that skips preloads for 30 s after a store wait", "decision_2_P", ""),
     ("H", "T222", "Shared host at 32", "P at up to 32, where the preload gains more; a pilot picks the CPU tier", "decision_2_H", ""),
     ("L", "T223", "Shared SSD, Llama-2", "Decision 1 vs the 3 baselines on Llama-2, same sessions as B (fills 16_2)", "16_2", "held: built, not queued; waits for your word"),
-    ("H*", "T227", "Finish H", "Re-run H's 2 decision-2 arms (voided by another user's GPU job), the futility check, then H's run 2", "decision_2_H", ""),
+    ("H*", "T227", "Finish H", "Re-run H's 2 voided decision-2 arms (another user's GPU job), then the futility check", "decision_2_H", ""),
     ("P2", "T228", "E at 16", "H's 8 arms at P's setting (up to 16, 4 GB tier, the writer), where decision 2 already led", "decision_2_P", ""),
     ("Q", "T225", "Shared host, Qwen2.5 long", "H's design on Qwen2.5 with 7-16K-token hits (long documents), where its preload can matter", "decision_2_Q", ""),
     ("P'*", "T226", "P''s lost arm", "Re-run of decision 1 + 2 at 16 (the gate's old 1,000 ceiling ended it at 900 requests)", "decision_2_P", ""),
@@ -615,11 +616,14 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("E", "T224", "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; H's 8th arm", "decision_2_H, Q", "built 11-04; runs as H's and Q's arm d"),
     ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
     ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "new slide if run", ""),
+    ("L'", None, "Llama-2, no probe", "L again with the probe off (T204's setting): the tie with always recompute on Llama-2", "16_2", "not queued (user 11-06): later, on your word"),
     ("F", None, "Arrival rate", "Where does decision 2 stop paying as arrivals slow down?", "new slide", "if time remains"),
     ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
 )
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "P'*": 1, "L": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+MODELS_30 = {"P": "Llama-3", "B": "Llama-3, Qwen2.5", "P'": "Llama-3", "H": "Llama-3", "L": "Llama-2", "L'": "Llama-2", "H*": "Llama-3", "P2": "Llama-3",
+             "Q": "Qwen2.5", "P'*": "Llama-3", "D'": "Llama-3", "E": "Llama-3, Qwen2.5", "A": "Llama-3", "D": "all three", "F": "Llama-3", "G": "all three", "C": "Llama-3"}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -656,20 +660,21 @@ def _rows_30():
 
 
 def _table_30(s, rows, status_col):
-    cols = ((40, 92, "TASK", ""), (96, 284, "NAME", ""), (288, 836, "WHAT IT TESTS", ""), (840, 960, "SLIDE", ""), (964, 1240, "STATUS", "from the task queue"))
+    cols = ((40, 88, "TASK", ""), (92, 262, "NAME", ""), (266, 372, "MODELS", ""), (376, 876, "WHAT IT TESTS", ""), (880, 984, "SLIDE", ""), (988, 1240, "STATUS", "from the task queue"))
     row_h = 38 if len(rows) <= 13 else 34
     y_end = 160 + (max(len(rows), 1) - 1) * row_h + 20
     two_row_header(s, cols, y_end)
     for i, (letter, tid, name, tests, slide, status, done, eta) in enumerate(rows):
         y = 160 + i * row_h
         col = BLUE if GOAL_30[letter] == 1 else GREEN
-        fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=92, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer; * = a re-run of one arm
-        fit(s, 96, y, name, 12, right=284, fill=INK, weight="bold")
+        fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=88, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer; * = a re-run of one arm
+        fit(s, 92, y, name, 12, right=262, fill=INK, weight="bold")
         if tid:
-            fit(s, 96, y + 14, tid + (f"  \u00b7  ends ~{eta}" if eta else ""), 9, right=284, fill=MUTED)
-        fit(s, 288, y, tests, 11, right=836, fill=INK)
-        fit(s, 840, y, slide, 11, right=960, fill=INK)
-        para(s, 964, y, wrap(status, 10, 270)[:2], size=10, lh=12, right=1240, fill=status_col(status))
+            fit(s, 92, y + 14, tid + (f"  \u00b7  ends ~{eta}" if eta else ""), 9, right=262, fill=MUTED)
+        fit(s, 266, y, MODELS_30.get(letter, "--"), 11, right=372, fill=INK)                                            # 11-06: the models a task runs on
+        fit(s, 376, y, tests, 11, right=876, fill=INK)
+        fit(s, 880, y, slide, 11, right=984, fill=INK)
+        para(s, 988, y, wrap(status, 10, 248)[:2], size=10, lh=12, right=1240, fill=status_col(status))
         s.line(40, y + 24, 1240, y + 24, GRID, 0.6)
     return y_end
 
