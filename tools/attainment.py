@@ -25,11 +25,18 @@ P_REF = {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288}     # us/token
 TOKENIZER = {"hiloc4800T3L": "models/llama-3-8b-hf", "hiloc4800": "Qwen/Qwen2.5-7B-Instruct", "hiloc4800L": "models/llama-2-7b-hf",
              "hiloc4800Q16": "Qwen/Qwen2.5-7B-Instruct"}
 NAME = {"n": "always-recompute", "a": "always-load", "e": "the estimate", "z": "decision 1", "p": "decision 1 + preload",
-        "g": "decision 1 + decision 2", "c": "+ decision 2, room check", "d": "+ decision 2, drive gate"}
+        "g": "decision 1 + decision 2", "c": "+ decision 2, room check", "d": "+ decision 2, drive gate", "w": "decision 1 + decision 2 (timing choice)"}
 # slide -> groups: (title, model, workload, [(prefix, state)], model letter, arm kinds)
 CELLS = {
     "16_2": [("Llama-3-8B, up to 8, the writer half the run", "Llama-3-8B", "hiloc4800T3L", [("lm_u8", "s8b4"), ("lm_v8", "s8b4")], "t", "naez"),
              ("Qwen2.5-7B, up to 8, the writer half the run", "Qwen2.5-7B", "hiloc4800", [("lm_u8", "s8b4"), ("lm_v8", "s8b4")], "q", "naez")],
+    # 11-06: slide 17's arms (tools/wait_breakdown.CELLS_17: the quiet drive, Llama-3, two sessions a cell) by load -- the arms named per policy
+    "17_2": [("Llama-3-8B, up to 8", "Llama-3-8B", "hiloc4800T3L", {"n": ["lm_c0tn_s8b4", "lm_d0tn_s8b4"], "a": ["lm_c0ta_s8b4", "lm_d0ta_s8b4"], "z": ["lm_c0tz_s8b4", "lm_d0tz_s8b4"],
+                                                                   "p": ["lm_c0tp_s8b4", "lm_d0tp_s8b4"], "w": ["lm_n7tw_s8b4", "lm_p7tw_s8b4"]}, "t", "nazpw"),
+             ("Llama-3-8B, up to 16", "Llama-3-8B", "hiloc4800T3L", {"a": ["lm_r7ta_s16b4", "lm_u7ta_s16b4"], "z": ["lm_g4tz_s16b4", "lm_h4tz_s16b4"],
+                                                                    "p": ["lm_g4tp_s16b4", "lm_h4tp_s16b4"], "w": ["lm_n7tw_s16b4", "lm_o7tw_s16b4"]}, "t", "azpw"),
+             ("Llama-3-8B, up to 32", "Llama-3-8B", "hiloc4800T3L", {"a": ["lm_r7ta_s32b4", "lm_u7ta_s32b4"], "z": ["lm_q5tz_s32b4", "lm_r5tz_s32b4"],
+                                                                    "p": ["lm_q5tp_s32b4", "lm_r5tp_s32b4"], "w": ["lm_q5tw_s32b4", "lm_r5tw_s32b4"]}, "t", "azpw")],
     "decision_2_P": [("P2, run 1 (a4): Llama-3 at up to 16, 4 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_a4", "s16b4")], "t", "naezpgcd"),   # 11-06: P2 replaces P / P'
                      ("P2, run 2 (b4): the same, reverse order", "Llama-3-8B", "hiloc4800T3L", [("lm_b4", "s16b4")], "t", "naezpgcd"),
                      ("H, run 1 (x3): Llama-3 at up to 32, 8 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_x3", "s32b4")], "t", "naezpgcd")],
@@ -90,15 +97,15 @@ def cells(root=REPO, cache_dir=None):
             arms = {}
             for k in kinds:
                 pooled, names, missing = [], [], []
-                for pfx, state in sessions:
-                    arm = f"{pfx}{letter}{k}_{state}"
+                named = sessions[k] if isinstance(sessions, dict) else [f"{pfx}{letter}{k}_{state}" for pfx, state in sessions]   # 11-06: arms named per policy (17_2)
+                for arm in named:
                     rq = requests_of(arm, root)
                     (names if rq is not None else missing).append(arm)
                     if rq is not None:
                         pooled += rq
                 arms[k] = dict(name=NAME[k], arms=names, missing=missing, **(stats(pooled, toks, P_REF[model]) if pooled else {}))
-            out[slide].append(dict(title=title, model=model, workload=workload, p_ref_us=P_REF[model], r_ref_s=r_ref,
-                                   tokens_mean=sum(toks) / len(toks), sessions=[f"{p}{letter}?_{s}" for p, s in sessions], arms=arms))
+            out[slide].append(dict(title=title, model=model, workload=workload, p_ref_us=P_REF[model], r_ref_s=r_ref, tokens_mean=sum(toks) / len(toks),
+                                   sessions=(sorted(set(sum(sessions.values(), []))) if isinstance(sessions, dict) else [f"{p}{letter}?_{s}" for p, s in sessions]), arms=arms))
     return out
 
 

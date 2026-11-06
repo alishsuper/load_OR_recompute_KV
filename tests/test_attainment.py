@@ -20,7 +20,7 @@ HAVE = os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", "lm_u8tz
 class ThePureParts(unittest.TestCase):
     def test_the_reference_and_the_classes(self):
         self.assertEqual(A.P_REF, {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288}); self.assertEqual(A.MS, (2, 4, 6))
-        self.assertEqual(sorted(A.CELLS), ["16_2", "decision_2_P"])
+        self.assertEqual(sorted(A.CELLS), ["16_2", "17_2", "decision_2_P"])
         self.assertTrue(set(FA.ATTAINMENT_FIGURES) <= set(F.FIGURES))
 
     def test_stats_attainment_is_monotone_and_the_tail_ordered(self):
@@ -60,7 +60,7 @@ class TheSlidesBuildFromAFreshDump(unittest.TestCase):
     def test_the_slides(self):
         for name, _ in FA.ATTAINMENT_FIGURES:
             svg = open(os.path.join(self.tmp, "svg", name + ".svg")).read()
-            self.assertIn("WITHIN 4 x R(P)", svg); self.assertIn("decision 1", svg)
+            self.assertTrue("WITHIN 4 x R(P)" in svg or "within 4 x R(P)" in svg, name); self.assertTrue("decision 1" in svg or "Decision 1" in svg, name)   # 17_2 (11-06): the load heads the column
 
 
 if __name__ == "__main__":

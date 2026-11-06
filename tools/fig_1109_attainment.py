@@ -91,7 +91,68 @@ def fig_decision_2_P_1(out):
     write(s, out)
 
 
-ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("decision_2_P_1_attainment", fig_decision_2_P_1))
+def fig_17_2(out):
+    """11-06 (the user: results closer to Prof. Du's lab's style): slide 17's arms by load, in SlackServe's Table-5 shape -- per policy, the
+    attainment at 4 x R(P) and the p99 TTFT at each load, and the average across loads; the best of each column green."""
+    d = data("attainment.json")["17_2"]
+    s = Svg("Slide 17.2: Llama-3 at up to 8, 16 and 32 on the quiet drive (slide 17's arms) read as SLO attainment and tail -- per policy, the share "
+            "of requests within 4 x R(P) and the p99 TTFT at each load, and the average across loads, the way SlackServe's Table 5 reads results")
+    head(s, "Llama-3 by load, read as SLO attainment and tail", "Slide 17's arms (the quiet drive, two sessions a cell): per policy, attainment at 4 x R(P) and p99 TTFT at each load; the average across loads.")
+    loads = [g["title"].split(", ")[1] for g in d]
+    kinds = [k for k in ("n", "a", "z", "p", "w") if any(k in g["arms"] for g in d)]
+    cols = [(40, 330, "POLICY", "")]
+    x = 334
+    for ld in loads:
+        cols.append((x, x + 120, ld.upper(), "within 4 x R(P)")); cols.append((x + 124, x + 214, "P99", "TTFT, s")); x += 218
+    cols.append((x, x + 120, "AVERAGE", "attainment")); cols.append((x + 124, 1240, "AVG P99", "s"))
+    cols = tuple(cols)
+    y0 = 170; row_h = 40
+    two_row_header(s, cols, y0 + (len(kinds) - 1) * row_h + 20)
+    att = {k: [g["arms"][k]["att"]["4"] if k in g["arms"] and "att" in g["arms"][k] else None for g in d] for k in kinds}
+    p99 = {k: [g["arms"][k]["p99"] if k in g["arms"] and "p99" in g["arms"][k] else None for g in d] for k in kinds}
+    avg = lambda v: (sum(x for x in v if x is not None) / sum(1 for x in v if x is not None)) if any(x is not None for x in v) else None  # noqa: E731
+    best_att = [max((att[k][i] for k in kinds if att[k][i] is not None), default=None) for i in range(len(d))]
+    best_p99 = [min((p99[k][i] for k in kinds if p99[k][i] is not None), default=None) for i in range(len(d))]
+    full = [k for k in kinds if all(v is not None for v in att[k])]                     # the average compares policies run at every load
+    best_avg_att = max((avg(att[k]) for k in full), default=None); best_avg_p99 = min((avg(p99[k]) for k in full), default=None)
+    for i, k in enumerate(kinds):
+        y = y0 + i * row_h
+        fit(s, 40, y, NAME_17_2.get(k, k), 12, right=330, fill=BLUE if k == "w" else INK, weight="bold" if k in "zw" else None)
+        x = 334
+        for j in range(len(d)):
+            a, p = att[k][j], p99[k][j]
+            if a is None:
+                fit(s, x, y, "--", 12, right=x + 120, fill=MUTED); fit(s, x + 124, y, "--", 12, right=x + 214, fill=MUTED)
+            else:
+                ba = abs(a - best_att[j]) < 1e-9; bp = abs(p - best_p99[j]) < 1e-9
+                fit(s, x, y, f"{100 * a:.1f} %", 14, right=x + 120, fill=GREEN if ba else INK, weight="bold" if ba else None)
+                fit(s, x + 124, y, f"{p:.2f}", 14, right=x + 214, fill=GREEN if bp else INK, weight="bold" if bp else None)
+            x += 218
+        if k in full:
+            aa, pp = avg(att[k]), avg(p99[k]); ba = abs(aa - best_avg_att) < 1e-9; bp = abs(pp - best_avg_p99) < 1e-9
+            fit(s, x, y, f"{100 * aa:.1f} %", 14, right=x + 120, fill=GREEN if ba else INK, weight="bold" if ba else None)
+            fit(s, x + 124, y, f"{pp:.2f}", 14, right=1240, fill=GREEN if bp else INK, weight="bold" if bp else None)
+        else:
+            fit(s, x, y, "not at every load", 10, right=1240, fill=MUTED)
+        s.line(40, y + 14, 1240, y + 14, GRID, 0.5)
+    y = y0 + len(kinds) * row_h + 10
+    r = d[0]["r_ref_s"]
+    para(s, 40, y + 8, wrap(f"R(P) = {d[0]['p_ref_us']} us/token x the prompt's tokens (mean {d[0]['tokens_mean']:,.0f}: {r:.2f} s); a request attains the SLO when its TTFT is within 4 x R(P). "
+                            "Each cell pools the two sessions of a cell (2,000 requests). Always-recompute is banked beside the others only at up to 8. "
+                            "The decision-2 arm is the gated timing choice of slides 20-21 (T208 / T209 at 8 and 16, T213's sessions at 32).", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    para(s, 40, y + 56, wrap("Read with care: up to 16 and up to 32 are closed-loop loads beyond the engine's capacity (mean TTFT 10-45 s against a 6.8 s deadline), so every "
+                             "policy misses most deadlines there and the policies separate only in the tail. SlackServe's view is attainment against the OFFERED RATE "
+                             "with open-loop arrivals; that sweep is planned after P2 (the user, 11-06).", 10, 1200), size=10, lh=13, right=1240, fill=INK)
+    txt = "The cells fill as the arms bank."
+    if "z" in full and "w" in full:
+        txt = (f"Averaged across loads, decision 1 attains {100 * avg(att['z']):.0f} % within 4 x R(P) and decision 1 + 2 {100 * avg(att['w']):.0f} %, "
+               f"against {100 * avg(att['a']):.0f} % for always-load; p99 {avg(p99['z']):.1f} / {avg(p99['w']):.1f} / {avg(p99['a']):.1f} s.")
+    footer(s, 694, txt, 15)
+    write(s, out)
+
+
+NAME_17_2 = {"n": "Always-recompute", "a": "Always-load (LMCache as shipped)", "z": "Decision 1", "p": "Decision 1 + plain preload", "w": "Decision 1 + decision 2"}
+ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("17_2_attainment_by_load", fig_17_2), ("decision_2_P_1_attainment", fig_decision_2_P_1))
 
 
 def main(argv):
