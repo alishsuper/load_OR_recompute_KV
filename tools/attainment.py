@@ -30,8 +30,8 @@ NAME = {"n": "always-recompute", "a": "always-load", "e": "the estimate", "z": "
 CELLS = {
     "16_2": [("Llama-3-8B, up to 8, the writer half the run", "Llama-3-8B", "hiloc4800T3L", [("lm_u8", "s8b4"), ("lm_v8", "s8b4")], "t", "naez"),
              ("Qwen2.5-7B, up to 8, the writer half the run", "Qwen2.5-7B", "hiloc4800", [("lm_u8", "s8b4"), ("lm_v8", "s8b4")], "q", "naez")],
-    "decision_2_P": [("P, run 1 (s8): Llama-3 at up to 16, 4 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_s8", "s16b4")], "t", "naezpg"),
-                     ("P', run 2 (t8): the same, with the room check", "Llama-3-8B", "hiloc4800T3L", [("lm_t8", "s16b4")], "t", "naezpc"),
+    "decision_2_P": [("P2, run 1 (a4): Llama-3 at up to 16, 4 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_a4", "s16b4")], "t", "naezpgcd"),   # 11-06: P2 replaces P / P'
+                     ("P2, run 2 (b4): the same, reverse order", "Llama-3-8B", "hiloc4800T3L", [("lm_b4", "s16b4")], "t", "naezpgcd"),
                      ("H, run 1 (x3): Llama-3 at up to 32, 8 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_x3", "s32b4")], "t", "naezpgcd")],
 }
 

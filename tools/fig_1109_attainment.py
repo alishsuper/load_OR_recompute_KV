@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The 11-09 folder's attainment slides (11-05; the user: "yes, start the attainment analysis now"): beside the mean-TTFT tables, the
 tail (p95, p99) and SLO attainment at M x R(P), the way Prof. Du's group reports results (SlackServe). Data: slides/11092026/data/
-attainment.json from tools/attainment.py. One slide beside 16_2 (B) and one beside decision_2_P (P, P', H).
+attainment.json from tools/attainment.py. One slide beside 16_2 (B) and one beside decision_2_P (P2's two sessions, H).
 """
 import json
 import os
@@ -81,12 +81,12 @@ def fig_16_3(out):
 
 def fig_decision_2_P_1(out):
     d = data("attainment.json")["decision_2_P"]
-    s = Svg("Slide decision_2_P.1: the shared-host runs read as SLO attainment and tail -- P, P' and H, per arm: mean, p50, p95, p99 TTFT "
+    s = Svg("Slide decision_2_P.1: the shared-host runs read as SLO attainment and tail -- P2 (both sessions) and H, per arm: mean, p50, p95, p99 TTFT "
             "and the share of requests within 2, 4 and 6 times the low-load first-token time")
-    head(s, "The shared host, read as SLO attainment and tail", "P, P' and H (Llama-3, another job writing half the run): per arm, mean, tail and the share within M x R(P).")
-    two_row_header(s, COLS, _y_end(d, 164, 20, 26))
-    y = _table(s, d, 164, row_h=20, gap=26, size=11)
-    para(s, 40, y + 4, wrap(NOTE, 9, 1200), size=9, lh=11, right=1240, fill=MUTED)
+    head(s, "The shared host, read as SLO attainment and tail", "P2 (both sessions) and H (Llama-3, another job writing half the run): per arm, mean, tail and the share within M x R(P).")
+    two_row_header(s, COLS, _y_end(d, 164, 18, 24))                        # 11-06: 24 rows (P2 a4 / b4 + H) -- tighter rows, the note is on slide 16.3
+    y = _table(s, d, 164, row_h=18, gap=24, size=10)
+    fit(s, 40, y + 4, "R(P), M and the attainment rule as on slide 16.3. Green: the best of each column within a group.", 9, right=1240, fill=MUTED)
     footer(s, 694, "Under the writer, always-load and the preload lose the tail (p99 2-4x decision 1's); always-recompute keeps the flattest tail at these loads.", 15)
     write(s, out)
 

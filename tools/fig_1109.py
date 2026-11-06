@@ -778,82 +778,79 @@ def fig_decision_1_G(out):
     write(s, out)
 
 
-# ---------------------------------------------------------------------------------------------- slide decision_2_P: the shared host (T220)
-ARMS_P = (("n", "Always-recompute", "LMCache, never loads a hit"), ("a", "Always-load", "LMCache as shipped"),
-          ("e", "The estimate", "after Mooncake's Algorithm 1"), ("z", "Decision 1", "load or recompute, read at the hit"),
-          ("p", "Decision 1 + preload", "every hit preloaded at arrival"), ("g", "Decision 1 + decision 2", "the preload when the gate allows"))
-CARDS_P = (("The setting", "A shared host: another job writes to the SSD, unpaced, on requests 250-499 and 750-999, and the CPU tier holds 4 GB a rank "
-            "(16 GB on slide 17), so a preload that cannot finish holds room the stores need. Llama-3-8B on two GPUs, up to 16 requests offered, "
-            "B = 4, 1,000 requests, the page cache evicted; all six arms in one session, every request paired by id."),
-           ("Why the plain preload hurts", "While the job writes, the preloads' reads meet the writer and LMCache's own stores on the drive: "
-            "{pgb:.0f} GB promoted, the stores waited for room {pw:,} times (none without the preload), and decoding slowed to {pdw:.0f} ms a token "
-            "against decision 1's {zdw:.0f}. The plain preload costs {pz_w:.2f} s a request against decision 1 while the job writes; on the quiet "
-            "drive it still helps, by {pz_q:.2f} s."),
-           ("What decision 2 did, and what it missed", "The gate refused {ref} preloads: half the bytes promoted ({ggb:.0f} GB), {gw} store waits, "
-            "decoding at {gdw:.0f} ms a token while the job writes, and the quiet-drive gain kept ({gz_q:.2f} s ahead of decision 1). It refuses "
-            "only after preloads come back late, so each writer phase began with preloads already let through: {gz_w:.2f} s behind decision 1 "
-            "while the job writes, {gz:.2f} s over the run."))
-
-
-def _p_mean(runs, f):
-    v = [f(r) for r in runs if r]
-    return sum(v) / len(v) if v else None
+# ---------------------------------------------------------------------------------------------- slide decision_2_P: the shared host at up to 16 (P2 = T228)
+# 11-06 (the user: "that slide already has a table"): P2's two-session, eight-arm table REPLACES P's one-session table of six arms; P and P'
+# (one session each, P's gated arm lost to the gate's old ceiling) are the footnote and the third card. Same format as decision_2_H.
+FIRST_RUNS_P = ("P (s8, 11-03): decision 1 16.66, + preload 18.01, + decision 2 17.27 s",            # results/notes/t220_result_2026-11-04.md
+                "P' (t8, 11-04): decision 1 17.19, + preload 20.08, + room check 16.93 s")            # results/notes/t221_result_2026-11-05.md
+D2_NAMES = {"g": "decision 2", "c": "the room check", "d": "the drive gate"}
 
 
 def fig_decision_2_P(out):
-    c = data("t220.json")["Llama-3-8B"]; runs = [r for r in c["runs"] if r]; nr = len(runs)
-    s = Svg("Slide decision_2_P: decision 1 + decision 2 against decision 1, decision 1 + the plain preload and the three baselines on a shared host "
-            "(another job writing to the SSD half the run, a 4 GB CPU tier), Llama-3-8B at up to 16; mean TTFT over the run and per phase, the "
-            "store-path waits, the queue wait, and decision 1 + 2 paired per request against each arm")
-    head(s, "Decision 1 + decision 2 on a shared host: another job on the SSD, a small CPU tier",
-         "Llama-3-8B, up to 16 requests offered, CPU tier 4 GB a rank, the other job writing on half the requests; six arms in one session; mean TTFT, s.")
-    cols = ((40, 280, "ARM", ""), (284, 390, "WHOLE RUN", "mean TTFT; s"), (394, 520, "JOB WRITING", "250-499, 750-999; s"), (524, 630, "SSD QUIET", "the other half; s"),
-            (634, 764, "STORE WAITS", "no room in the tier"), (768, 884, "QUEUE WAIT", "mean; s"), (888, 1240, "DECISION 1 + 2 MINUS ARM", "per request: run / writing / quiet; ms"))
-    y_end = 164 + (len(ARMS_P) - 1) * 44 + 16
+    d = data("t228.json"); runs = [r for r in d["runs"] if r]; nr = len(runs)
+    part = d.get("partial", {})
+    s = Svg("Slide decision_2_P: P2 -- decision 1 + decision 2 against every other arm on a shared host at up to 16 (Llama-3-8B, a 4 GB CPU tier, "
+            "another job writing to the SSD half the run): eight arms in two sessions, mean TTFT over the run and per phase, store-path waits, bytes "
+            "promoted, and each decision-2 version paired per request against decision 1 and the plain preload; the first runs P and P' in the footnote")
+    head(s, "Decision 1 + decision 2 on a shared host at up to 16: Llama-3, a 4 GB tier",
+         "Llama-3-8B, up to 16 requests offered, CPU tier 4 GB a rank, the other job writing on half the requests; eight arms, two sessions; mean TTFT, s.")
+    cols = ((40, 290, "ARM", ""), (294, 394, "WHOLE RUN", "mean TTFT; s"), (398, 518, "JOB WRITING", "250-499, 750-999; s"), (522, 622, "SSD QUIET", "the other half; s"),
+            (626, 750, "STORE WAITS", "no room in the tier"), (754, 846, "PROMOTED", "GB"), (850, 1240, "MINUS DECISION 1 / MINUS PRELOAD", "per request, whole run; ms"))
+    y_end = 164 + (len(ARMS_H) - 1) * 36 + 16
     two_row_header(s, cols, y_end)
-    m = {k: {ph: _p_mean(runs, lambda r: r["ttft_s"][k][ph]) for ph in ("whole", "writing", "quiet")} for k, *_ in ARMS_P}
-    best = {ph: min(m, key=lambda k: m[k][ph]) for ph in ("whole", "writing", "quiet")} if nr else {}
-    for i, (k, name, sub) in enumerate(ARMS_P):
-        y = 164 + i * 44
-        fit(s, 40, y, name, 13, right=280, fill=BLUE if k == "g" else INK, weight="bold"); fit(s, 40, y + 13, sub, 9, right=280, fill=MUTED)
-        for (x0, x1), ph in zip(((284, 390), (394, 520), (524, 630)), ("whole", "writing", "quiet")):
+    m = {k: {ph: _h_mean(runs, lambda r: r["ttft_s"][k][ph]) for ph in ("whole", "writing", "quiet")} for k, *_ in ARMS_H}
+    if not nr:                                                             # the first session still banking: its whole-run means so far
+        for k, *_ in ARMS_H:
+            v = [x[k] for x in part.values() if k in x and x[k] is not None]
+            m[k]["whole"] = sum(v) / len(v) if v else None
+    best = {ph: min((k for k, *_ in ARMS_H if m[k][ph] is not None), key=lambda k: m[k][ph], default=None) for ph in ("whole", "writing", "quiet")}
+    for i, (k, name, sub) in enumerate(ARMS_H):
+        y = 164 + i * 36
+        fit(s, 40, y, name, 12, right=290, fill=BLUE if k in "gcd" else INK, weight="bold"); fit(s, 40, y + 12, sub, 8, right=290, fill=MUTED)
+        for (x0, x1), ph in zip(((294, 394), (398, 518), (522, 622)), ("whole", "writing", "quiet")):
             v = m[k][ph]
-            fit(s, x0, y, f"{v:.2f}" if v is not None else "running", 15, right=x1, fill=(GREEN if best.get(ph) == k else INK) if v is not None else MUTED,
+            fit(s, x0, y, f"{v:.2f}" if v is not None else ("running" if ph == "whole" else "--"), 14, right=x1, fill=(GREEN if best.get(ph) == k else INK) if v is not None else MUTED,
                 weight="bold" if v is not None and best.get(ph) == k else None)
         if nr:
-            w = _p_mean(runs, lambda r: r["store_waits"][k]); q = _p_mean(runs, lambda r: r["queue_wait_s"][k])
-            fit(s, 634, y, f"{w:,.0f}", 13, right=764, fill=RED if w > 1000 else INK); fit(s, 768, y, f"{q:.2f}", 13, right=884, fill=INK)
-            if k != "g":
-                txt = " / ".join(f"{r['d']['whole']['g' + k][0]:+,.0f}" for r in runs)
-                ph = f"writing {_p_mean(runs, lambda r: r['d']['writing']['g' + k][0]):+,.0f}, quiet {_p_mean(runs, lambda r: r['d']['quiet']['g' + k][0]):+,.0f}"
-                ahead = all(r["d"]["whole"]["g" + k][0] < -300 for r in runs)
-                fit(s, 888, y, txt, 14, right=1040, fill=GREEN if ahead else RED, weight="bold"); fit(s, 1044, y, ph, 10, right=1240, fill=MUTED)
-            else:
-                fit(s, 888, y, f"the gate refused {_p_mean(runs, lambda r: r['gate']['refused']):,.0f}; done at admission "
-                    f"{_p_mean(runs, lambda r: r['gate']['done']):,.0f} of {_p_mean(runs, lambda r: r['gate']['done'] + r['gate']['late']):,.0f}", 11, right=1240, fill=INK)
-        s.line(40, y + 22, 1240, y + 22, GRID, 0.8)
-    yb = y_end + 22
-    if nr:
-        dm = lambda ph, key: _p_mean(runs, lambda r: r["d"][ph][key][0]) / 1e3  # noqa: E731
-        vals = dict(pw=round(_p_mean(runs, lambda r: r["store_waits"]["p"])), pz_w=dm("writing", "pz"), pz_q=-dm("quiet", "pz"),
-                    ref=round(_p_mean(runs, lambda r: r["gate"]["refused"])), gw=round(_p_mean(runs, lambda r: r["store_waits"]["g"])),
-                    gz_q=-dm("quiet", "gz"), gz_w=dm("writing", "gz"), gz=dm("whole", "gz"),
-                    pgb=_p_mean(runs, lambda r: r["promote_gb"]["p"]), ggb=_p_mean(runs, lambda r: r["promote_gb"]["g"]),
-                    pdw=_p_mean(runs, lambda r: r["decode_ms"]["p"]["writing"]), zdw=_p_mean(runs, lambda r: r["decode_ms"]["z"]["writing"]),
-                    gdw=_p_mean(runs, lambda r: r["decode_ms"]["g"]["writing"]))
-    for j, (title, body) in enumerate(CARDS_P):
+            w = _h_mean(runs, lambda r: r["store_waits"][k]); pb = _h_mean(runs, lambda r: (r["ctr"][k]["pf_promote_bytes"] or 0) / 1e9)
+            fit(s, 626, y, f"{w:,.0f}", 12, right=750, fill=RED if w > 1000 else INK); fit(s, 754, y, f"{pb:.0f}" if k in "pgcd" else "--", 12, right=846, fill=INK)
+            if k in "gcd":
+                dz = _h_mean(runs, lambda r: r["d"]["whole"][k + "z"][0]); dp = _h_mean(runs, lambda r: r["d"]["whole"][k + "p"][0])
+                fit(s, 850, y, f"{dz:+,.0f} / {dp:+,.0f}", 13, right=1040, fill=GREEN if dz < -300 and dp < -300 else RED, weight="bold")
+                fit(s, 1044, y, f"writing {_h_mean(runs, lambda r: r['d']['writing'][k + 'z'][0]):+,.0f}, quiet {_h_mean(runs, lambda r: r['d']['quiet'][k + 'z'][0]):+,.0f} vs d1", 9, right=1240, fill=MUTED)
+            elif k == "p":
+                dz = _h_mean(runs, lambda r: r["d"]["whole"]["pz"][0])
+                fit(s, 850, y, f"{dz:+,.0f} / --", 13, right=1040, fill=GREEN if dz < -300 else INK, weight="bold")
+                fit(s, 1044, y, f"writing {_h_mean(runs, lambda r: r['d']['writing']['pz'][0]):+,.0f}, quiet {_h_mean(runs, lambda r: r['d']['quiet']['pz'][0]):+,.0f} vs d1", 9, right=1240, fill=MUTED)
+        s.line(40, y + 18, 1240, y + 18, GRID, 0.8)
+    yb = y_end + 18
+    cards = (("The setting", "A shared host: another job writes to the SSD, unpaced, on requests 250-499 and 750-999, and the CPU tier holds 4 GB a rank, so a preload "
+              "that cannot finish holds room the stores need. Llama-3-8B on two GPUs, up to 16 requests offered, B = 4, 1,000 requests, the page cache evicted; "
+              "eight arms a session, sessions a4 (forward) and b4 (reverse), every request paired by id."),
+             ("What goal 1 needs here", "A decision-2 version (the gate, the room check or the drive gate E) must beat every other arm by more than 0.3 s over the run in both "
+              "sessions. P' had the room check fastest here (16.93 against decision 1's 17.19 s, inside the band); E's 0.5 s limit fits this load's quiet-drive "
+              "wait (at up to 32 it over-refused)."),
+             ("The first runs, one session each", "; ".join(FIRST_RUNS_P) + ". P2 runs the same arms twice: a4 (forward) first, then b4 (reverse) if the futility "
+              "check after a4 finds one decision-2 version ahead of every arm."))
+    for j, (title, body) in enumerate(cards):
         x0 = 40 + j * 400; w = 380
-        card(s, x0, yb, w, 196, (SLATE, RED, BLUE)[j], tint=0.05)
-        fit(s, x0 + 18, yb + 24, title, 12, right=x0 + w - 10, fill=INK, weight="bold")
-        para(s, x0 + 18, yb + 42, wrap(body if j == 0 else (body.format(**vals) if nr else "Fills when the first run banks."), 10, w - 36), size=10, lh=13, right=x0 + w - 10, fill=INK)
-    runs_txt = {0: "no run banked yet", 1: "one run of the two registered (session s8, 11-03 22:55 to 11-04 04:45), so the bars still read pending",
-                2: f"two runs (s8, t8); the bars: {c['preload_hurts_writing']} / {c['gated_best_of_six']}"}[nr]
-    fit(s, 40, yb + 214, f"T220: {runs_txt}. Bars: the preload hurts while the job writes (beyond +300 ms); decision 1 + 2 ahead of all five by 300 ms.", 10, right=1240, fill=MUTED)
-    if nr:
-        fit(s, 40, yb + 228, f"Decision 1 against the three baselines over the run: {-dm('whole', 'zn'):.1f} s ahead of always-recompute, {-dm('whole', 'za'):.1f} s of always-load, "
-            f"{-dm('whole', 'ze'):.1f} s of the estimate; within each phase the better fixed policy is ahead of it.", 10, right=1240, fill=MUTED)
+        card(s, x0, yb, w, 150, (SLATE, AMBER, BLUE)[j], tint=0.05)
+        fit(s, x0 + 18, yb + 22, title, 11, right=x0 + w - 10, fill=INK, weight="bold")
+        para(s, x0 + 18, yb + 38, wrap(body, 9, w - 36), size=9, lh=12, right=x0 + w - 10, fill=INK)
+    v = d["verdicts"]
+    fit(s, 40, yb + 166, f"T228 (P2): sessions a4 / b4; bars (both sessions, 300 ms): preload hurts {v['preload_hurts_writing']}; best of all: decision 2 {v['gated_best']}, "
+        f"room check {v['room_best']}, drive gate {v['drive_best']}; decision 1 vs baselines {v['d1_beats_baselines']}. P, P': one session each, superseded.", 9, right=1240, fill=MUTED)
     best_legend(s, "the lowest TTFT of each column")
-    footer(s, 694, "On a shared host the plain preload hurts by 3 s while the job writes; decision 2 saves most of that but still trails decision 1 by 0.6 s.", 15)
+    txt = "Fills as P2's sessions bank (a4 forward, then b4 reverse)."
+    if nr:
+        dd = {k: _h_mean(runs, lambda r, k=k: r["d"]["whole"][k + "z"][0]) / 1e3 for k in "gcd"}
+        bk = min(dd, key=dd.get)
+        txt = (f"At up to 16 the best decision-2 version ({D2_NAMES[bk]}) is {dd[bk]:+.2f} s against decision 1 over the run; "
+               f"gate {dd['g']:+.2f}, room check {dd['c']:+.2f}, drive gate {dd['d']:+.2f} s.")
+    elif part.get("lm_a4", {}).get("z") is not None:
+        pa = part["lm_a4"]
+        txt = f"First session so far: decision 1 {pa['z']:.2f} s" + "".join(f", {D2_NAMES[k]} {pa[k]:.2f}" for k in "gcd" if pa.get(k) is not None) + "; the rest pending."
+    footer(s, 694, txt, 15)
     write(s, out)
 
 
