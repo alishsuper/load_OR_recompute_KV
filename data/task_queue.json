@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Tue 11-10 10:30",
       "eta_end": "Tue 11-10 21:00",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Tue 11-10 21:00",
       "eta_end": "Wed 11-11 02:30",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P2",
@@ -5181,7 +5181,7 @@
       "status": "armed: last, after E2 on Llama-3 (~11:30 Mon); pilot, f5, j5",
       "start": "Mon 11-09 12:00",
       "eta_end": "Tue 11-10 04:00",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P2",
@@ -5201,7 +5201,7 @@
       "status": "armed: fallback after Qwen3-8B; only before Mon 14:00",
       "start": "Tue 11-10 04:00",
       "eta_end": "Tue 11-10 10:30",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5212,15 +5212,15 @@
       "id": "T231",
       "title": "L31: P2'S DESIGN ON LLAMA-3.1-8B -- the shared host at up to 16 on Prof. Du's model, eight arms, two sessions",
       "why": "The user, 11-06: the three most promising models for goal 1. Llama-3's architecture, KV and tokenizer -> P2's economics on his model.",
-      "notes": "REGISTERED 11-06 (docs/notes/t231_llama31_at16_2026-11-06.md); P2's runner with a llama31 phase; no serving-path change; after T230; no pilot (Llama-3's constants); sessions g6 forward, h6 reverse; the user's Go 19:20.",
+      "notes": "REGISTERED 11-06 (docs/notes/t231_llama31_at16_2026-11-06.md); P2's runner with a llama31 phase; no serving-path change; after T230; no pilot (Llama-3's constants); sessions g6 forward, h6 reverse; the user's Go 19:20. Result: results/notes/t231_result_2026-11-07.md (d best of all in both sessions, -1,319 / -1,023 ms vs decision 1; g INCONCLUSIVE, c REFUTES; the preload hurts writing).",
       "passes_if": "(1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
       "fails_if": "the first arm does not bank (engine / LMCache), or no decision-2 variant beats every arm in g6 (futility), or (5) REFUTES in both",
       "runner": "scripts/gated_t231_launch.sh (after T230; gate) -> scripts/t231_llama31_at16.sh llama31 g6|h6; read: tools/t231_analysis.py lm_g6 lm_h6",
       "machine_hours": "16.5",
       "work_hours": "1.0",
-      "status": "armed: after T230 (~04:10 Sat); g6, futility, h6",
+      "status": "done 20:40: goal 1 CONFIRMS (drive gate E); goal 2 too",
       "start": "Sat 11-07 04:10",
-      "eta_end": "Sat 11-07 21:00",
+      "eta_end": "Sat 11-07 20:40",
       "order": 2
     },
     {
@@ -5241,7 +5241,7 @@
       "status": "armed: after Llama-3.1 (~21:30 Sat); pilot, p6, futility, q6",
       "start": "Sat 11-07 21:30",
       "eta_end": "Sun 11-08 18:00",
-      "order": 3
+      "order": 2
     },
     {
       "priority": "P1",
@@ -5261,7 +5261,7 @@
       "status": "armed: after Qwen3-14B (~18:30 Sun); q7, futility, q8",
       "start": "Sun 11-08 18:30",
       "eta_end": "Mon 11-09 02:30",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -5281,7 +5281,7 @@
       "status": "armed: after E2 on Llama-3.1 (~02:30 Mon); i7, futility, j7",
       "start": "Mon 11-09 02:30",
       "eta_end": "Mon 11-09 11:30",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P1",
@@ -5301,7 +5301,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Wed 11-11 02:30",
       "eta_end": "TBD",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",

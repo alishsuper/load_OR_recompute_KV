@@ -121,7 +121,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertIn(f">{v}<", svg17, v)
         self.assertIn("read 25.08 / 23.26", svg17); self.assertIn(F.NEW_FILL, svg17)
         self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "svg"))), sorted(n + ".svg" for n, _ in F.FIGURES if n not in F.SKIPPED_NOT_STARTED))
-        self.assertTrue(all(n.startswith(("decision_2_", "16_2_G3")) for n in F.SKIPPED_NOT_STARTED), F.SKIPPED_NOT_STARTED)   # only per-task slides are ever skipped
+        self.assertTrue(all(n.startswith(("decision_2_", "16_4_")) for n in F.SKIPPED_NOT_STARTED), F.SKIPPED_NOT_STARTED)   # only per-task slides are ever skipped
 
     def test_slide_17_1_reproduces_slide_17s_cells(self):
         d = json.load(open(os.path.join(self.tmp, "data", "loads.json")))
@@ -140,10 +140,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             for v, got in ((never, w["never"]), (rule_, w["rule"]), (ship, w["ship"])):
                 self.assertAlmostEqual(float(v), got / 1e3, delta=0.05, msg=(model, v, got))       # the breakdown's two-run means are the presented cells (within 50 ms: the joins differ by a few requests)
             self.assertGreater(d[model]["phases"]["writing"]["wS_ms_p50"], d[model]["phases"]["quiet"]["wS_ms_p50"])       # the writer is seen: W_S rises (Llama-2's own stores keep its quiet W_S near 1 s)
-        svg = open(os.path.join(self.tmp, "svg", "16_another_job_on_the_ssd.svg")).read()
-        for row in F.PRESENTED_16:
-            for v in row[2:]:
-                self.assertIn(f">{v}<", svg, v)
+        # the 11-02 table (fig_16) is retired from the deck (11-07): its presented numbers stay in PRESENTED_16 and the breakdown above reproduces them
 
     def test_decision_1_g_reads_t215(self):
         svg = open(os.path.join(self.tmp, "svg", "decision_1_G.svg")).read()
@@ -172,7 +169,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         self.assertIn(">decision_2_H<", open(os.path.join(self.tmp, "svg", "30_1_done.svg")).read())      # 11-05 21:57: H done -> slide 30_1
 
     def test_slide_16_2_reads_t219(self):
-        svg = open(os.path.join(self.tmp, "svg", "16_2_all_three_baselines_on_the_shared_drive.svg")).read()
+        svg = open(os.path.join(self.tmp, "svg", "16_all_three_baselines_on_the_shared_drive.svg")).read()
         for t in ("ALWAYS RECOMPUTE", "ALWAYS LOAD", "THE ESTIMATE", "DECISION 1", "D1 MINUS BEST", "Llama-3-8B", "Qwen2.5-7B", "Llama-2-7B"):   # 11-05: Llama-2 rows (L)
             self.assertIn(t, svg, t)
         d = json.load(open(os.path.join(self.tmp, "data", "t219.json")))
@@ -183,13 +180,13 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertEqual(c["verdict"], "CONFIRMS")
             z = sum(r["ttft_s"]["z"]["whole"] for r in c["runs"]) / 2
             self.assertAlmostEqual(z, 6.38, delta=0.01); self.assertIn(">6.38<", svg)
-        self.assertIn(("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16_2", ""), F.PRIORITY_30)
+        self.assertIn(("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16", ""), F.PRIORITY_30)
 
     def test_the_best_of_each_row_is_green(self):
         """The user, 11-04: "on every slide can you point out which numbers is the best among all baselines and runs?" -- every table slide
         carries the legend, and on the presented tables the lowest cell of each row is green and bold (ties all marked)."""
         mark = lambda v: f'fill="{F.GREEN}" font-weight="bold">{v}<'  # noqa: E731
-        for name in ("14_ttft_vs_lmcache", "16_another_job_on_the_ssd", "16_1_what_the_rule_did_on_the_shared_drive", "16_2_all_three_baselines_on_the_shared_drive",
+        for name in ("14_ttft_vs_lmcache", "16_1_what_the_rule_did_on_the_shared_drive", "16_all_three_baselines_on_the_shared_drive",
                      "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes",
                      "decision_1_G", "decision_2_P"):
             svg = open(os.path.join(self.tmp, "svg", name + ".svg")).read()
@@ -201,9 +198,6 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             for v in row[2:]:
                 if float(v) > float(best):
                     self.assertNotIn(mark(v), svg, (row, v))
-        svg = open(os.path.join(self.tmp, "svg", "16_another_job_on_the_ssd.svg")).read()
-        for row in F.PRESENTED_16:
-            self.assertIn(mark(min(row[2:], key=float)), svg, row)
         svg = open(os.path.join(self.tmp, "svg", "20_decision_1_and_2_vs_lmcache.svg")).read()
         for model, *vals in F.PRESENTED_20:
             now = [F.CORRECTED_20.get((model, k), v) for v, k in zip(vals, F.ARMS_20)]

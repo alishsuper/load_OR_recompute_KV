@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The 11-16 folder's attainment slides (11-05; the user: "yes, start the attainment analysis now"): beside the mean-TTFT tables, the
 tail (p95, p99) and SLO attainment at M x R(P), the way Prof. Du's group reports results (SlackServe). Data: slides/11162026/data/
-attainment.json from tools/attainment.py. One slide beside 16_2 (B) and one beside decision_2_P (P2's two sessions, H).
+attainment.json from tools/attainment.py. One slide beside 16 (B) and one beside decision_2_P (P2's two sessions, H).
 """
 import json
 import os

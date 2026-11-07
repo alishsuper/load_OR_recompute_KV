@@ -167,7 +167,7 @@ PRESENTED_16 = (("Qwen2.5-7B", "Other job writing to SSD", "6.14", "6.16", "19.2
 PHASES_16 = (("0-249", "quiet"), ("250-499", "job writing"), ("500-749", "quiet"), ("750-999", "job writing"))
 
 
-def fig_16(out):
+def fig_16(out):   # RETIRED from the deck 11-07 (the user: 16_2 supersedes it); kept with its presented numbers for the record
     s = Svg("Slide 16 as presented on 11-02 (the deck's slide 23, from its appendix): another job on the SSD -- mean TTFT under LMCache always recompute, "
             "decision 1 and LMCache always-load, per model, while the other job writes, on the quiet drive and over the whole run")
     qline(s, "Q1")
@@ -289,7 +289,7 @@ def _fig_16_2(out, models, json_name="t219.json"):
     d = data(json_name)
     if json_name != "t219.json" and not any(r for m in models for r in d[m]["runs"] if r):   # 11-07 (the user): a per-task slide exists only once it runs
         return False
-    s = Svg("Slide 16.2: decision 1 against all three baselines on the shared drive, in the same sessions -- LMCache always recompute, LMCache always "
+    s = Svg("Slide 16: decision 1 against all three baselines on the shared drive, in the same sessions -- LMCache always recompute, LMCache always "
             "load and the offline estimate after Mooncake's Algorithm 1 -- per model, while the other job writes, on the quiet drive and over the run")
     qline(s, "Q1")
     head(s, "Another job on the SSD: decision 1 against all three baselines, same sessions",
@@ -754,10 +754,10 @@ def fig_00(out):
 # follows the queue. Goal 1: decision 1 + 2 best of all arms; goal 2: decision 1 ahead of, or level with, the three baselines.
 PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it feeds, status when the id is not in the queue); highest priority first
     ("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""),
-    ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16_2", ""),
+    ("B", "T219", "Shared SSD, 3 baselines", "Does decision 1 beat always-recompute, always-load and the estimate on a shared SSD?", "16", ""),
     ("P'", "T221", "Shared host + room check", "P again, plus decision 2 that skips preloads for 30 s after a store wait", "decision_2_P", ""),
     ("H", "T222", "Shared host at 32", "P at up to 32, where the preload gains more; a pilot picks the CPU tier", "decision_2_H", ""),
-    ("L", "T223", "Shared SSD, Llama-2", "Decision 1 vs the 3 baselines on Llama-2, same sessions as B (fills 16_2)", "16_2", "held: built, not queued; waits for your word"),
+    ("L", "T223", "Shared SSD, Llama-2", "Decision 1 vs the 3 baselines on Llama-2, same sessions as B (fills 16)", "16", "held: built, not queued; waits for your word"),
     ("H*", "T227", "Finish H", "Re-run H's 2 voided decision-2 arms (another user's GPU job), then the futility check", "decision_2_H", ""),
     ("P2", "T228", "E at 16", "H's 8 arms at P's setting (up to 16, 4 GB tier, the writer), where decision 2 already led", "decision_2_P", ""),
     ("Q", "T225", "Shared host, Qwen2.5 long", "H's design on Qwen2.5 with 7-16K-token hits (long documents), where its preload can matter", "decision_2_Q", ""),
@@ -771,14 +771,14 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
      "built 11-07; lands at Llama-3.1's end, then runs after E2 on Llama-3.1"),
     ("P'*", "T226", "P''s lost arm", "Re-run of decision 1 + 2 at 16 (the gate's old 1,000 ceiling ended it at 900 requests)", "decision_2_P", ""),
     ("S", None, "Deck in Prof. Du's style", "Questions framing, Llama-3 headline + repeat tables, claims vs the best baseline, SLO views", "01, 14-20", "done 11-07: questions, models, repeat tables, SLO view per model"),
-    ("G3", "T234", "Gemma-3-4B, B's design", "Decision 1 vs the 3 baselines on his third model (goal 2); too little KV for goal 1", "16_2_G3", "built 11-07: the chain's fallback, lands with E2"),
+    ("G3", "T234", "Gemma-3-4B, B's design", "Decision 1 vs the 3 baselines on his third model (goal 2); too little KV for goal 1", "16_4", "built 11-07: the chain's fallback, lands with E2"),
     ("SG", None, "ShareGPT multi-turn", "Decision 1 vs the 3 baselines on their dataset (the long conversations); goal 2", "new slide", "planned: next week (generator, then 2 sessions)"),
     ("R", None, "Offered-rate sweep", "Attainment and p99 vs the offered rate, open-loop arrivals (SlackServe's x-axis)", "17_3", "planned: next week"),
     ("D'", None, "CPU-memory tenant", "P with another job on the CPU's memory instead of the SSD", "new slide", "if P fails"),
     ("E", "T224", "Drive-aware gate", "Decision 2 that refuses a preload while the drive's measured wait is high; H's 8th arm", "decision_2_H, Q", "built 11-04; runs as H's and Q's arm d"),
     ("A", "T217", "Mixed hit lengths", "Decision 1 vs the 3 baselines with short and long hits in one run", "14, 14_1", ""),
     ("D", "T216", "Shared SSD at 16", "Decision 1 + 2 at 16 on a shared SSD with full DRAM", "new slide if run", ""),
-    ("L'", None, "Llama-2, no probe", "L again with the probe off (T204's setting): the tie with always recompute on Llama-2", "16_2", "not queued (user 11-06): later, on your word"),
+    ("L'", None, "Llama-2, no probe", "L again with the probe off (T204's setting): the tie with always recompute on Llama-2", "16", "not queued (user 11-06): later, on your word"),
     ("F", None, "Arrival rate", "Where does decision 2 stop paying as arrivals slow down?", "new slide", "if time remains"),
     ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
@@ -789,11 +789,27 @@ GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "
 
 
 def _queue_status():
+    """id -> status: the queue's text, except that an armed / running / paused task whose logs and processes show it running (11-07, the
+    user: the yellow row must follow what runs NOW, not the stored text, which moves only at a cool-down commit) reads
+    "running: arm k of n" (tools/derive_status.py's evidence)."""
     try:
         q = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "task_queue.json")))
-        return {t["id"]: t.get("status", "") for t in q["tasks"]}
+        st = {t["id"]: t.get("status", "") for t in q["tasks"]}
     except Exception:  # noqa: BLE001 -- a slide renders without the queue
         return {}
+    try:
+        import derive_status as DS
+        ps = DS._ps()
+        for t in q["tasks"]:
+            s = str(t.get("status", ""))
+            if not s.lower().startswith(("armed", "running", "paused")):
+                continue
+            ev = DS.derive(t, ps)
+            if ev and ev.startswith(("running", "started")):
+                st[t["id"]] = "running: " + (ev[len("running, "):] if ev.startswith("running, ") else ev if ev != "running" else "an arm is up")
+    except Exception:  # noqa: BLE001 -- the evidence is a bonus; the stored text stands
+        pass
+    return st
 
 
 def _queue_eta():
@@ -1253,7 +1269,7 @@ def fig_decision_2_H(out):
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
            ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_E2_L31", fig_decision_2_E2_L31),
-           ("16_another_job_on_the_ssd", fig_16), ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_2_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_2_G3_gemma_on_the_shared_drive", fig_16_2_G3),
+           ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
 
