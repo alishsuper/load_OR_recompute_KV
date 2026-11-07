@@ -63,6 +63,9 @@ else
     "scripts/gated_t229_launch.sh|logs/t229_launch.log|=== T229 FINISHED"   # 11-06: Q3, P2's design on Qwen3-8B (after T232, last in the chain)
     "scripts/gated_t231_launch.sh|logs/t231_launch.log|=== T231 FINISHED"   # 11-06: L31, P2's design on Llama-3.1-8B (after T230)
     "scripts/gated_t232_launch.sh|logs/t232_launch.log|=== T232 FINISHED"   # 11-06: Q14, P2's design on Qwen3-14B (after T231)
+    "scripts/gated_t235_launch.sh|logs/t235_launch.log|=== T235 FINISHED"   # 11-07: E2 on Llama-3.1, six arms (after T232; the user: "I like this plan")
+    "scripts/gated_t233_launch.sh|logs/t233_launch.log|=== T233 FINISHED"   # 11-07: E2, the drive gate v2 on Llama-3, six arms (after T235, before T229)
+    "scripts/gated_t234_launch.sh|logs/t234_launch.log|=== T234 FINISHED"   # 11-07: G3, B's design on Gemma-3-4B (after T229; only before Mon 11-09 14:00)
   )
 fi
 

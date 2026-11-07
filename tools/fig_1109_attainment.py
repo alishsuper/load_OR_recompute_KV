@@ -93,6 +93,36 @@ def fig_decision_2_P_1(out):
     write(s, out)
 
 
+# 11-07 (task S, part 3): the per-model goal-1 slides read the same way; one figure per model, the key names the slide and the CELLS group
+D2_ATT = {"decision_2_L31": ("T231", "Llama-3.1-8B", "Llama-3.1", "g6 / h6")}
+
+
+def _fig_d2_attainment(out, key):
+    task, model, short, sessions = D2_ATT[key]
+    d = data("attainment.json")[key]
+    if not any("mean" in a for g in d for a in g["arms"].values()):      # 11-07 (the user): a slide exists only once its task runs
+        return False
+    s = Svg(f"Slide {key}.1: {task}'s shared-host runs on {model} read as SLO attainment and tail -- both sessions, per arm: mean, p50, p95, p99 TTFT "
+            "and the share of requests within 2, 4 and 6 times the low-load first-token time")
+    qline(s, "SLO")
+    head(s, f"The shared host on {short}, read as SLO attainment and tail", f"{task} (sessions {sessions}; {model}, up to 16, a 4 GB tier, another job writing half the run): per arm, mean, tail and the share within M x R(P).")
+    two_row_header(s, COLS, _y_end(d, 164, 18, 24))
+    y = _table(s, d, 164, row_h=18, gap=24, size=10)
+    fit(s, 40, y + 4, "R(P), M and the attainment rule as on slide 16.3. Green: the best of each column within a group. Cells fill as the arms bank.", 9, right=1240, fill=MUTED)
+    banked = [g for g in d if any("mean" in a for a in g["arms"].values())]
+    if banked:
+        best = {g["title"].split(":")[0]: min((a for a in g["arms"].values() if "mean" in a), key=lambda a: a["p99"])["name"] for g in banked}
+        txt = "Flattest tail (p99) so far: " + "; ".join(f"{k}: {v}" for k, v in best.items()) + "."
+    else:
+        txt = f"{task} has not banked an arm yet; the cells fill as its sessions run."
+    footer(s, 694, txt, 15)
+    write(s, out)
+
+
+def fig_decision_2_L31_1(out):
+    return _fig_d2_attainment(out, "decision_2_L31")
+
+
 def fig_17_2(out):
     """11-06 (the user: results closer to Prof. Du's lab's style): slide 17's arms by load, in SlackServe's Table-5 shape -- per policy, the
     attainment at 4 x R(P) and the p99 TTFT at each load, and the average across loads; the best of each column green."""
@@ -155,14 +185,16 @@ def fig_17_2(out):
 
 
 NAME_17_2 = {"n": "Always-recompute", "a": "Always-load (LMCache as shipped)", "z": "Decision 1", "p": "Decision 1 + plain preload", "w": "Decision 1 + decision 2"}
-ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("17_2_attainment_by_load", fig_17_2), ("decision_2_P_1_attainment", fig_decision_2_P_1))
+ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("17_2_attainment_by_load", fig_17_2), ("decision_2_P_1_attainment", fig_decision_2_P_1), ("decision_2_L31_1_attainment", fig_decision_2_L31_1))
 
 
 def main(argv):
     deck = argv[1] if len(argv) > 1 else DECK
     os.makedirs(os.path.join(deck, "svg"), exist_ok=True)
     for name, fn in ATTAINMENT_FIGURES:
-        fn(os.path.join(deck, "svg", name + ".svg")); print("wrote", name)
+        if fn(os.path.join(deck, "svg", name + ".svg")) is False:
+            print("skipped (its task has not started):", name); continue
+        print("wrote", name)
     return 0
 
 

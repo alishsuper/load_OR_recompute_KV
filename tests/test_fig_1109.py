@@ -23,6 +23,9 @@ import t228_analysis as T228  # noqa: E402
 import t229_analysis as T229  # noqa: E402
 import t231_analysis as T231  # noqa: E402
 import t232_analysis as T232  # noqa: E402
+import t233_analysis as T233  # noqa: E402
+import t234_analysis as T234  # noqa: E402
+import t235_analysis as T235  # noqa: E402
 import attainment as ATT  # noqa: E402
 import fig_1109_attainment as FA  # noqa: E402
 
@@ -50,7 +53,7 @@ class Slide30IsInRunOrder(unittest.TestCase):
         import re, tempfile
         out = os.path.join(tempfile.mkdtemp(), "30.svg"); F.fig_30(out)
         svg = open(out).read()
-        tids = re.findall(r">(T\d+)(?:\s|&#160;|\u00a0|  )", svg) or re.findall(r">(T\d+)", svg)
+        tids = re.findall(r">(T\d+)(?:\s+(?:\u00b7|&#183;|&#xb7;)\s+ends[^<]*)?<", svg)
         self.assertGreaterEqual(len(tids), 1, "slide 30 names its tasks")
         order = F._queue_order(); st = F._queue_status()
         running = [t for t in tids if st.get(t, "").lower().startswith("running")]
@@ -71,7 +74,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         T219.dump(os.path.join(cls.tmp, "data", "t219.json"))                                       # 16_2 (11-04): the three baselines on the shared drive
         T222.dump(os.path.join(cls.tmp, "data", "t222.json"))                                       # decision_2_H (11-05): the shared host at up to 32
         T228.dump(os.path.join(cls.tmp, "data", "t228.json"))                                       # decision_2_P (11-06): P2, the shared host at up to 16
-        for mod, name in ((T231, "t231.json"), (T232, "t232.json"), (T229, "t229.json")):           # decision_2_L31 / Q14 / Q3 (11-07): the slides exist from the start
+        for mod, name in ((T231, "t231.json"), (T232, "t232.json"), (T229, "t229.json"), (T233, "t233.json"), (T235, "t235.json"), (T234, "t234.json")):           # the per-model data; a slide is written only once its task has started (11-07)
             mod.dump(os.path.join(cls.tmp, "data", name))
         json.dump(ATT.cells(cache_dir=os.path.join(ATT.DECK, "data")), open(os.path.join(cls.tmp, "data", "attainment.json"), "w"))   # 16_3, decision_2_P_1 (11-05)
         SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
@@ -117,7 +120,8 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         for v in ("26.26", "25.08", "21.91", "22.01", "12.09", "11.49", "9.75", "9.92", "4.57", "4.68", "4.07", "4.29"):
             self.assertIn(f">{v}<", svg17, v)
         self.assertIn("read 25.08 / 23.26", svg17); self.assertIn(F.NEW_FILL, svg17)
-        self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "svg"))), sorted(n + ".svg" for n, _ in F.FIGURES))
+        self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "svg"))), sorted(n + ".svg" for n, _ in F.FIGURES if n not in F.SKIPPED_NOT_STARTED))
+        self.assertTrue(all(n.startswith(("decision_2_", "16_2_G3")) for n in F.SKIPPED_NOT_STARTED), F.SKIPPED_NOT_STARTED)   # only per-task slides are ever skipped
 
     def test_slide_17_1_reproduces_slide_17s_cells(self):
         d = json.load(open(os.path.join(self.tmp, "data", "loads.json")))

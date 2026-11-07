@@ -110,6 +110,80 @@ class TheCheckBeforeTheFit(unittest.TestCase):
         self.assertLess(one.index('stats["pf_drop_drive"] += 1'), one.index("r_s, w_s = _drive_state()"))
 
 
+class E2(unittest.TestCase):
+    """E2 (T233, 11-07): the recent-N wait, the in-flight cap, the abandon at a batch boundary; all off by default."""
+
+    def test_off_by_default_and_the_counters_exist(self):
+        self.assertEqual((P.DRIVE_RECENT_N, P.ABANDON, P.INFLIGHT_MB), (0, False, 0.0))
+        for k in ("pf_drive_v2", "pf_drive_recent_n", "pf_abandon_drive", "pf_abandon_keys", "pf_skip_inflight"):
+            self.assertIn(k, P.stats)
+        self.assertEqual(P.stats["pf_drive_v2"], 0)
+
+    def test_the_recent_wait_re_opens_while_the_ema_is_still_high(self):
+        import rlkv_lmcache_gate as G
+        saved = list(G._fin_wait_recent); G._fin_wait_recent.clear()
+        try:
+            for w in (2.0, 1.8, 1.9, 0.05, 0.03):
+                G._fin_wait_recent.append(w)
+            self.assertEqual(G.fin_wait_recent(2), 0.05); self.assertEqual(G.fin_wait_recent(5), 2.0); self.assertEqual(G.fin_wait_recent(1), 0.03)
+            self.assertFalse(P.drive_closed(G.fin_wait_recent(2), 500)); self.assertTrue(P.drive_closed(G.fin_wait_recent(5), 500))
+            G._fin_wait_recent.clear(); self.assertEqual(G.fin_wait_recent(3), 0.0)
+        finally:
+            G._fin_wait_recent.clear(); G._fin_wait_recent.extend(saved)
+
+    def test_the_inflight_cap(self):
+        self.assertFalse(P.inflight_closed(10 * MB, 0)); self.assertFalse(P.inflight_closed(512 * MB, 512)); self.assertTrue(P.inflight_closed(513 * MB, 512))
+
+    def test_the_cap_refuses_before_the_fit(self):
+        T.reset(); F._clear_rates(); _clear()
+        saved = (P.LEVERS, P.RATE_MODE, P.WHOLE, P._drive_state, P.OUTCOME, P.CPU_ROOM, P.DRIVE_MS, P.INFLIGHT_MB, P._inflight_alloc[0])
+        try:
+            P.LEVERS, P.RATE_MODE, P.WHOLE, P.OUTCOME, P.CPU_ROOM, P.DRIVE_MS, P.INFLIGHT_MB = True, "full", True, 0.0, False, 500.0, 256.0
+            for _ in range(P.REAL_MIN):
+                P.note_full(100 * MB, 1.0)
+            P._drive_state = lambda: (2000 * MB, 0.05)
+            eng, cpu, disk, keys = T.world(n=4, size=100 * MB)
+            with P._lock:
+                P._inflight_alloc[0] = 300 * MB                                  # promoters already hold more than the cap
+            lid = P.make_lid("cmpl-e2", 10.0); eng.lookup_pins[lid] = {"LocalCPUBackend": [], "LocalDiskBackend": list(keys)}
+            self.assertEqual(P.after_prefetch_lookup(eng, lid, None), 0); self.assertEqual(P.stats["pf_skip_inflight"], 1)
+            self.assertIn(lid, eng.unpinned); self.assertEqual(P.stats["pf_fit_checked"], 0)
+            with P._lock:
+                P._inflight_alloc[0] = 100 * MB                                  # under the cap: the fit decides as before
+            lid = P.make_lid("cmpl-e2b", 10.0); eng.lookup_pins[lid] = {"LocalCPUBackend": [], "LocalDiskBackend": list(keys)}
+            self.assertEqual(P.after_prefetch_lookup(eng, lid, None), 4); self.assertEqual(P.stats["pf_skip_inflight"], 1)
+        finally:
+            P.LEVERS, P.RATE_MODE, P.WHOLE, P._drive_state, P.OUTCOME, P.CPU_ROOM, P.DRIVE_MS, P.INFLIGHT_MB, P._inflight_alloc[0] = saved
+
+    def test_a_promotion_in_flight_stops_at_the_batch_once_the_gate_closes(self):
+        T.reset(); _clear()
+        saved = (P.ABANDON, P.DRIVE_MS, P._drive_wait_s, P.READ_BATCH)
+        try:
+            P.ABANDON, P.DRIVE_MS, P.READ_BATCH = True, 500.0, 2
+            ws = [0.05]; P._drive_wait_s = lambda: ws[0]
+            eng, cpu, disk, keys = T.world(n=6, size=10 * MB)
+            with P._lock:
+                P._pending["r-ab"] = {"state": "loading", "keys": [], "bytes": 0, "t": time.time()}
+            objs = [cpu.allocate(10 * MB, None, None, busy_loop=False) for _ in keys]
+            reads = []
+            disk._load_chunk_into_memory = lambda k, p, o: reads.append(k) or o
+            closed_after = [2]                                                    # the writer starts after the first batch
+
+            def wait_s():
+                return 1.8 if len(reads) >= closed_after[0] else 0.05
+            P._drive_wait_s = wait_s
+            out = P.read_batches(disk, "r-ab", list(keys), [f"/t/{k}" for k in keys], objs, [10 * MB] * 6, batch=2, stop=False)
+            self.assertEqual(len(out), 2, "the first batch was read, the rest abandoned"); self.assertEqual(reads, list(keys)[:2])
+            self.assertEqual(P.stats["pf_abandon_drive"], 1); self.assertEqual(P.stats["pf_abandon_keys"], 4)
+            P.ABANDON = False; reads.clear(); P.stats["pf_abandon_drive"] = 0
+            out = P.read_batches(disk, "r-ab", list(keys), [f"/t/{k}" for k in keys], objs, [10 * MB] * 6, batch=2, stop=False)
+            self.assertEqual(len(out), 6, "off: every batch read whatever the drive does"); self.assertEqual(P.stats["pf_abandon_drive"], 0)
+        finally:
+            P.ABANDON, P.DRIVE_MS, P._drive_wait_s, P.READ_BATCH = saved
+            with P._lock:
+                P._pending.pop("r-ab", None)
+
+
 BANNER_CODE = """
 import sys
 sys.path.insert(0, %r)
@@ -129,10 +203,15 @@ class TheBannerOnTheRealClasses(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
         self.assertIn("RLKV: PREFETCH DRIVE GATE ACTIVE limit_ms=500", r.stdout); self.assertIn("on 1 limit 500.0", r.stdout)
 
+    def test_the_v2_banner_under_its_variables(self):
+        r = T._run_lm(BANNER_CODE, dict(self.BASE, RLKV_PREFETCH_DRIVE_MS="500", RLKV_PREFETCH_DRIVE_RECENT_N="3", RLKV_PREFETCH_ABANDON="1", RLKV_PREFETCH_INFLIGHT_MB="512"))
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.assertIn("RLKV: PREFETCH DRIVE GATE ACTIVE limit_ms=500", r.stdout); self.assertIn("RLKV: PREFETCH DRIVE GATE v2 ACTIVE recent_n=3 abandon=1 inflight_mb=512", r.stdout)
+
     def test_without_the_variable_no_banner(self):
         r = T._run_lm(BANNER_CODE, dict(self.BASE))
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
-        self.assertNotIn("DRIVE GATE", r.stdout); self.assertIn("on 0 limit 0.0", r.stdout)
+        self.assertNotIn("DRIVE GATE", r.stdout); self.assertIn("on 0 limit 0.0", r.stdout)   # neither E nor E2
         self.assertIn("RLKV: PREFETCH OUTCOME GATE ACTIVE", r.stdout)
 
 

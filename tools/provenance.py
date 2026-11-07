@@ -204,6 +204,7 @@ def stamp(extra_env=()):
                 "RLKV_PREFETCH_RATE", "RLKV_PREFETCH_WHOLE",   # 10-24 T187: the full rate and the whole-hit fit, stamped (they were not)
                 "RLKV_PREFETCH_OUTCOME", "RLKV_PREFETCH_OUTCOME_N", "RLKV_PREFETCH_OUTCOME_EXPLORE",   # 10-24 T193: the outcome gate
                 "RLKV_PREFETCH_CPU_ROOM", "RLKV_PREFETCH_CPU_ROOM_HOLD_S", "RLKV_PREFETCH_DRIVE_MS",   # 11-04 T212 / T224: the room check, the drive gate
+                "RLKV_PREFETCH_DRIVE_RECENT_N", "RLKV_PREFETCH_ABANDON", "RLKV_PREFETCH_INFLIGHT_MB",   # 11-07 T233: E2
                 "RLKV_DECISION_LOG") + tuple(extra_env)
         p["config"] = {k: os.environ[k] for k in keys if k in os.environ}
         # The path alone is not the substrate: resolve it to a device and a model string, so an

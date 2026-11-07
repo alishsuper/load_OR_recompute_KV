@@ -122,6 +122,15 @@ CPU_ROOM_HOLD_S = float(os.environ.get("RLKV_PREFETCH_CPU_ROOM_HOLD_S", "30") or
 # refused, before the fit, while W_S exceeds DRIVE_MS (pf_skip_drive), and a queued preload not yet started is dropped at dequeue
 # for the same reason (pf_drop_drive). 0 = off: every arm before T224 unchanged.
 DRIVE_MS = float(os.environ.get("RLKV_PREFETCH_DRIVE_MS", "0") or 0)
+# E2 (T233, 11-07). P2 (Llama-3, the shared host at 16): one decision-2 arm a session took an 8-9 s writer-phase hit (the host slowed:
+# promotions and stores under the writer) while E took none -- but E gave back the quiet half (-0.3 s vs decision 1 against the gate's
+# -1.3 / -2.2 s), because its W_S is an EMA that decays over minutes after the writer stops. DRIVE_RECENT_N > 0 judges the max of the last
+# N finished-load waits instead (the rule's probe refreshes them every 15 s: the gate re-opens within a probe or two of the drive going
+# quiet); ABANDON stops a promotion in flight at its next batch once the gate closes and releases its unread buffers (pf_abandon_drive);
+# INFLIGHT_MB refuses a new preload while promoters hold more than that in flight (pf_skip_inflight). All off: arm d (E) unchanged.
+DRIVE_RECENT_N = int(os.environ.get("RLKV_PREFETCH_DRIVE_RECENT_N", "0") or 0)
+ABANDON = os.environ.get("RLKV_PREFETCH_ABANDON", "0") == "1"
+INFLIGHT_MB = float(os.environ.get("RLKV_PREFETCH_INFLIGHT_MB", "0") or 0)
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 SENT_KEEP = 4096
@@ -152,7 +161,9 @@ stats = {"pf_on": int(ON),
          # T212, the CPU tier's room: the store path's waits for room (LMCache's failed evictions, never our promoters'), the last one's
          # wall time, and the preloads refused while one was recent
          "pf_cpu_room_on": int(CPU_ROOM), "pf_cpu_stalls": 0, "pf_cpu_stall_ts": 0, "pf_skip_cpu_room": 0,
-         "pf_drive_on": int(DRIVE_MS > 0), "pf_drive_checks": 0, "pf_skip_drive": 0, "pf_drop_drive": 0, "pf_drive_ws_ms": -1}
+         "pf_drive_on": int(DRIVE_MS > 0), "pf_drive_checks": 0, "pf_skip_drive": 0, "pf_drop_drive": 0, "pf_drive_ws_ms": -1,
+         "pf_drive_v2": int(DRIVE_RECENT_N > 0 or ABANDON or INFLIGHT_MB > 0), "pf_drive_recent_n": DRIVE_RECENT_N, "pf_abandon_drive": 0,
+         "pf_abandon_keys": 0, "pf_skip_inflight": 0}
 _cpu_stall = {"last": None}                # worker, T212: wall time of the last store-path wait for room (None = never)
 _outcomes = collections.deque(maxlen=OUTCOME_N)   # worker, T193: 1 = a started preload done at admission, 0 = not yet
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
@@ -297,9 +308,25 @@ def drive_closed(w_s, limit_ms):
     return limit_ms > 0 and w_s is not None and w_s * 1e3 > limit_ms
 
 
+def _drive_wait_s():
+    """The wait the drive gate judges: E2's max of the last N finished-load waits (DRIVE_RECENT_N > 0), else decision 1's W_S EMA."""
+    if DRIVE_RECENT_N > 0:
+        try:
+            import rlkv_lmcache_gate as G
+            return float(G.fin_wait_recent(DRIVE_RECENT_N))
+        except Exception:  # noqa: BLE001
+            return 0.0
+    return _drive_state()[1]
+
+
+def inflight_closed(inflight_bytes, cap_mb):
+    """E2: True while promoters hold more than cap_mb in flight; a zero cap never closes."""
+    return cap_mb > 0 and inflight_bytes > cap_mb * 2 ** 20
+
+
 def _drive_check():
     """T224: one look at the drive's state for the drive gate; counts the look and the W_S it saw. True = closed (refuse)."""
-    _, w_s = _drive_state()
+    w_s = _drive_wait_s()
     with _lock:
         stats["pf_drive_checks"] += 1; stats["pf_drive_ws_ms"] = int((w_s or 0.0) * 1e3)
     return drive_closed(w_s, DRIVE_MS)
@@ -524,6 +551,14 @@ def after_prefetch_lookup(engine, lid, hits):
             stats["pf_skip_drive"] += 1
         _unpin_lookup(engine, lid)
         return 0
+    if INFLIGHT_MB > 0:                                   # E2: bound what promoters hold in flight when the writer starts
+        with _lock:
+            over = inflight_closed(_inflight_alloc[0], INFLIGHT_MB)
+            if over:
+                stats["pf_skip_inflight"] += 1
+        if over:
+            _unpin_lookup(engine, lid)
+            return 0
     if not LEVERS:
         with _lock:
             _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": time.time()}
@@ -598,6 +633,15 @@ def read_batches(disk, rid, keys, paths, objs, sizes, batch=None, stop=None):
                     except Exception:  # noqa: BLE001
                         pass
                 break
+        if ABANDON and i > 0 and DRIVE_MS > 0 and _drive_check():   # E2: the writer started under this promotion -- stop at the batch boundary
+            with _lock:
+                stats["pf_abandon_drive"] += 1; stats["pf_abandon_keys"] += len(keys) - i
+            for obj in objs[i:]:
+                try:
+                    obj.ref_count_down()
+                except Exception:  # noqa: BLE001
+                    pass
+            break
         results += list(disk._read_thread_pool.map(disk._load_chunk_into_memory, keys[i:i + batch], paths[i:i + batch], objs[i:i + batch]))
         with _lock:
             ent = _pending.get(rid)
@@ -965,6 +1009,11 @@ def install_prefetch() -> bool:
             _emit("RLKV: PREFETCH DRIVE GATE ACTIVE limit_ms=%g -- a preload is refused, before the fit, while the drive's measured wait "
                   "(decision 1's W_S, the last loads' wait in the drive's queue) exceeds %g ms; a queued preload not yet started is dropped "
                   "at dequeue for the same reason (T224)" % (DRIVE_MS, DRIVE_MS))
+        if DRIVE_RECENT_N > 0 or ABANDON or INFLIGHT_MB > 0:
+            _emit("RLKV: PREFETCH DRIVE GATE v2 ACTIVE recent_n=%d abandon=%d inflight_mb=%g -- the gate judges the max of the last %d finished-load "
+                  "waits (it re-opens as soon as the drive is quiet); a promotion in flight stops at its next batch once the gate closes, its unread "
+                  "buffers released; a new preload is refused while promoters hold more than %g MB in flight (T233, E2)"
+                  % (DRIVE_RECENT_N, int(ABANDON), INFLIGHT_MB, DRIVE_RECENT_N, INFLIGHT_MB))
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,

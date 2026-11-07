@@ -40,16 +40,17 @@ REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 LETTER, MODEL, STATE = "w", "Qwen3-8B", "s16b4"
 PILOT = (("lm_p5", 4),)                 # the pilot: decision 1 alone at 4 GB, for the estimate's constants (and the engine smoke)
 PREFIXES = ("lm_f5", "lm_j5")
-KINDS = ("n", "a", "e", "z", "p", "g", "c", "d")
+KINDS = ("n", "a", "e", "z", "p", "g", "c", "d", "f")   # f = E2 (T233)
 BAND = T7.BAND
+VARIANTS = "gcdf"                                  # the decision-2 versions (f = E2)
+OTHERS = "naezp"                                   # what each must beat
 QUIET_GAIN = 600
 BANNERS = {"n": (), "a": (), "e": ("SCHED RULE ACTIVE", "SCHED OFFLINE ESTIMATE ACTIVE"), "z": ("SCHED RULE ACTIVE", "SCHED PROBE ACTIVE"),
            "p": ("SCHED RULE ACTIVE", "PREFETCH AT ARRIVAL ACTIVE"),
            "g": ("SCHED RULE ACTIVE", "PREFETCH AT ARRIVAL ACTIVE", "PREFETCH OUTCOME GATE ACTIVE target=0.80 window=8"),
            "c": ("SCHED RULE ACTIVE", "PREFETCH AT ARRIVAL ACTIVE", "PREFETCH OUTCOME GATE ACTIVE target=0.80 window=8", "PREFETCH CPU ROOM ACTIVE hold_s=30"),
-           "d": ("SCHED RULE ACTIVE", "PREFETCH AT ARRIVAL ACTIVE", "PREFETCH OUTCOME GATE ACTIVE target=0.80 window=8", "PREFETCH DRIVE GATE ACTIVE limit_ms=500")}
-
-
+           "d": ("SCHED RULE ACTIVE", "PREFETCH AT ARRIVAL ACTIVE", "PREFETCH OUTCOME GATE ACTIVE target=0.80 window=8", "PREFETCH DRIVE GATE ACTIVE limit_ms=500"),
+           "f": ("SCHED RULE ACTIVE", "PREFETCH OUTCOME GATE ACTIVE", "PREFETCH DRIVE GATE ACTIVE", "PREFETCH DRIVE GATE v2 ACTIVE")}   # E2
 def _arm(prefix, k, tier, root=None):
     a = T7.arm(prefix, k, STATE, root, LETTER)
     if a["summary"] is None:
@@ -64,7 +65,7 @@ def _arm(prefix, k, tier, root=None):
     if a["tier"] != 4:
         a["bad"].append("the CPU tier is not 4 GB")
     a["waits"], a["cuts"] = T12.lmcache_waits(a["arm"], root)
-    a["ctr"] = {c: EG._max_counter(t, c) for c in ("pf_promote_bytes", "pf_skip_outcome", "pf_cpu_stalls", "pf_skip_cpu_room", "pf_drive_checks", "pf_skip_drive", "pf_drop_drive")}
+    a["ctr"] = {c: EG._max_counter(t, c) for c in ("pf_abandon_drive", "pf_skip_inflight", "pf_promote_bytes", "pf_skip_outcome", "pf_cpu_stalls", "pf_skip_cpu_room", "pf_drive_checks", "pf_skip_drive", "pf_drop_drive")}
     return a
 
 
@@ -123,7 +124,7 @@ def load_session(prefix, root=None):
 
 def futile(whole):
     """The futility rule on one session's whole-run pairs {"gn": ms, ...}: True when no decision-2 variant beat every other arm by BAND."""
-    return not any(all(whole[v + x] < -BAND for x in "naezp") for v in "gcd")
+    return not any(all(whole[v + x] < -BAND for x in OTHERS) for v in VARIANTS)
 
 
 def futility(prefix="lm_f5", root=None, out=None):
@@ -135,21 +136,21 @@ def futility(prefix="lm_f5", root=None, out=None):
         return "PENDING"
     whole = {k: v[0] for k, v in s["d"]["whole"].items()}
     if out:
-        for v in "gcd":
-            out(f"  {prefix}: {v} - x over the run: " + ", ".join(f"{x} {whole[v + x]:+,.0f}" for x in "naezp")
-                + f" -> {'beats every other arm' if all(whole[v + x] < -BAND for x in 'naezp') else 'does not'}")
+        for v in VARIANTS:
+            out(f"  {prefix}: {v} - x over the run: " + ", ".join(f"{x} {whole[v + x]:+,.0f}" for x in OTHERS)
+                + f" -> {'beats every other arm' if all(whole[v + x] < -BAND for x in OTHERS) else 'does not'}")
     return "STOP" if futile(whole) else "CONTINUE"
 
 
 def report(prefixes=PREFIXES, root=None, out=print):
     out(f"T229 REGISTRATION: {REGISTRATION.splitlines()[0]}")
     out(f"\n######## {MODEL}, up to 16 offered, the 4 GB tier, the writer on for requests 250-499 and 750-999 (Qwen3-8B, TP=2)")
-    b1, b2, b3, b4, b5 = [], [], [], [], []
+    b1, b2, b3, b4, b5, b6 = [], [], [], [], [], []
     for pfx in prefixes:
         s = load_session(pfx, root)
         if s["bad"]:
             out(f"  {pfx}: PENDING -- {'; '.join(s['bad'])}")
-            for b in (b1, b2, b3, b4, b5):
+            for b in (b1, b2, b3, b4, b5, b6):
                 b.append(None)
             continue
         m, a, d, dec = s["means"], s["arms"], s["d"], s["dec"]
@@ -159,21 +160,23 @@ def report(prefixes=PREFIXES, root=None, out=print):
         out("    promoted GB: " + ", ".join(f"{k} {(a[k]['ctr']['pf_promote_bytes'] or 0) / 1e9:.0f}" for k in ("p", "g", "c", "d"))
             + f"; the gate refused g {a['g']['ctr']['pf_skip_outcome']}, c {a['c']['ctr']['pf_skip_outcome']}; the room check (c): waits counted "
             f"{a['c']['ctr']['pf_cpu_stalls']}, refused {a['c']['ctr']['pf_skip_cpu_room']}; the drive gate (d): looks {a['d']['ctr']['pf_drive_checks']}, "
-            f"refused {a['d']['ctr']['pf_skip_drive']}, dropped {a['d']['ctr']['pf_drop_drive']}")
+            f"refused {a['d']['ctr']['pf_skip_drive']}, dropped {a['d']['ctr']['pf_drop_drive']}; E2 (f): looks {a['f']['ctr']['pf_drive_checks']}, "
+            f"refused {a['f']['ctr']['pf_skip_drive']}, abandoned {a['f']['ctr']['pf_abandon_drive']}, in-flight refusals {a['f']['ctr']['pf_skip_inflight']}")
         for ph in ("quiet", "writing", "whole"):
             out(f"    {ph:8s}: " + "; ".join(f"{k[0]} - {k[1]} {v[0]:+,.0f}" for k, v in d[ph].items()))
         b1.append(d["writing"]["pz"][0]); b2.append([d["whole"]["g" + x][0] for x in "naezp"])
         b3.append([d["whole"]["c" + x][0] for x in "naezp"]); b4.append([d["whole"]["z" + x][0] for x in "nae"])
-        b5.append([d["whole"]["d" + x][0] for x in "naezp"])
+        b5.append([d["whole"]["d" + x][0] for x in "naezp"]); b6.append([d["whole"]["f" + x][0] for x in "naezp"])
     best = (lambda v: all(x < -BAND for x in v), lambda v: any(x >= -BAND for x in v))
     v = dict(preload_hurts_writing=T7.verdict(b1, lambda h: h > BAND, lambda h: h <= BAND),
              gated_best=T7.verdict(b2, *best), room_best=T7.verdict(b3, *best), d1_beats_baselines=T7.verdict(b4, *best),
-             drive_best=T7.verdict(b5, *best))
+             drive_best=T7.verdict(b5, *best), e2_best=T7.verdict(b6, *best))
     out(f"VERDICT (1) the plain preload hurts while the job writes (p - z > +{BAND:.0f}, both): {v['preload_hurts_writing']}")
     out(f"VERDICT (2) decision 1 + decision 2 best of all (g - x < -{BAND:.0f} for n, a, e, z, p, both): {v['gated_best']}")
     out(f"VERDICT (3) the same with the room check (c - x < -{BAND:.0f}, both): {v['room_best']}")
     out(f"VERDICT (4) decision 1 beats the three baselines (z - x < -{BAND:.0f} for n, a, e, both): {v['d1_beats_baselines']}")
     out(f"VERDICT (5) decision 1 + decision 2 with the drive gate best of all (d - x < -{BAND:.0f} for n, a, e, z, p, both): {v['drive_best']}")
+    out(f"VERDICT (6) decision 1 + decision 2 with E2 best of all (f - x < -{BAND:.0f} for {', '.join(OTHERS)}, both): {v['e2_best']}")
     return v
 
 

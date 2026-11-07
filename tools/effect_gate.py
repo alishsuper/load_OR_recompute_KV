@@ -590,6 +590,15 @@ def _judge(arm, text, n, lmcache=False):
                     misfire = (skips + drops) > 0 and looks == 0
                     (fail if misfire else ok)(f"the drive gate: {looks} look(s) at the drive, {skips} preload(s) refused, {drops} dropped at dequeue"
                                               + (" -- refusals with no look recorded" if misfire else ""))
+            if "PREFETCH DRIVE GATE v2 ACTIVE" in text and n >= 300:
+                # E2 (T233): the counters must be PRESENT; an abandon with no look is the hook misfiring
+                ab, inf, looks = (_max_counter(text, c) for c in ("pf_abandon_drive", "pf_skip_inflight", "pf_drive_checks"))
+                if ab is None or inf is None:
+                    fail("the drive gate v2 is named but its counters never appeared: the arm runs E under E2's name")
+                else:
+                    misfire = ab > 0 and (looks or 0) == 0
+                    (fail if misfire else ok)(f"the drive gate v2: {ab} promotion(s) abandoned at a batch, {inf} preload(s) refused for bytes in flight"
+                                              + (" -- abandons with no look recorded" if misfire else ""))
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")

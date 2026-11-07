@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Mon 11-09 12:30",
-      "eta_end": "Mon 11-09 23:00",
-      "order": 5
+      "start": "Tue 11-10 10:30",
+      "eta_end": "Tue 11-10 21:00",
+      "order": 8
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Mon 11-09 23:00",
-      "eta_end": "Tue 11-10 04:30",
-      "order": 7
+      "start": "Tue 11-10 21:00",
+      "eta_end": "Wed 11-11 02:30",
+      "order": 9
     },
     {
       "priority": "P2",
@@ -5172,16 +5172,36 @@
       "id": "T229",
       "title": "Q3: P2'S DESIGN ON QWEN3-8B -- the shared host at up to 16 (4 GB tier, the writer half the run), eight arms, two sessions, a pilot that fits the estimate",
       "why": "The user, 11-06: Prof. Du's group evaluates Qwen3-8B; its KV is 144 KB a token (Llama-3's economics), so decision 2 has something to gain where Qwen2.5 had not.",
-      "notes": "The user, 11-06 18:25: Go (the three-day plan). REGISTERED 11-06 (docs/notes/t229_qwen3_at16_2026-11-06.md); a new runner (P2's with a qwen3 phase), no change to the serving path's code; after T232 (last in the chain, the user 22:15); waits on logs/T229_HOLD for the user's word (Q or this); pilot p5 (decision 1 alone = the engine smoke), sessions f5 forward, j5 reverse.",
+      "notes": "The user, 11-06 18:25: Go (the three-day plan). REGISTERED 11-06 (docs/notes/t229_qwen3_at16_2026-11-06.md); a new runner (P2's with a qwen3 phase), no change to the serving path's code; after T233 (last in the chain, the user 22:15; E2 before it, 11-07); waits on logs/T229_HOLD for the user's word (Q or this); pilot p5 (decision 1 alone = the engine smoke), sessions f5 forward, j5 reverse.",
       "passes_if": "(1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
       "fails_if": "the pilot does not bank (engine / LMCache / the rule on Qwen3-8B), or no decision-2 variant beats every arm in f5 (futility), or (5) REFUTES in both",
-      "runner": "scripts/gated_t229_launch.sh (after T232; T229_HOLD; gate; pilot; --offc) -> scripts/t229_qwen3_at16.sh qwen3 p5|f5|j5; read: tools/t229_analysis.py lm_f5 lm_j5",
+      "runner": "scripts/gated_t229_launch.sh (after T233; T229_HOLD; gate; pilot; --offc) -> scripts/t229_qwen3_at16.sh qwen3 p5|f5|j5; read: tools/t229_analysis.py lm_f5 lm_j5",
       "machine_hours": "11.0",
       "work_hours": "2.0",
-      "status": "armed: last, after Qwen3-14B (~18:30 Sun); pilot, f5, j5",
-      "start": "Sun 11-08 18:30",
-      "eta_end": "Mon 11-09 12:00",
-      "order": 4
+      "status": "armed: last, after E2 on Llama-3 (~11:30 Mon); pilot, f5, j5",
+      "start": "Mon 11-09 12:00",
+      "eta_end": "Tue 11-10 04:00",
+      "order": 6
+    },
+    {
+      "priority": "P2",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T234",
+      "title": "G3: B'S DESIGN ON GEMMA-3-4B -- decision 1 against all three baselines on the shared drive, Prof. Du's third model; a pilot for the estimate's constants",
+      "why": "The user's three-day plan (11-06): Gemma-3-4B only if the chain is early. Floodgate's third model; 5 of 6 layers sliding-window, so a hit is small and a recompute cheap: goal 2's tie is the expectation.",
+      "notes": "REGISTERED 11-07 (docs/notes/t234_gemma3_b_2026-11-07.md); T219's runner with a gemma3 phase (TP=1); the chain's FALLBACK: after T229, started only before Mon 11-09 14:00 (past it: NOT RUN, no alert); pilot k8 (decision 1 alone = the engine smoke, fits the estimate); sessions u8 forward, v8 reverse (letter m); landed with E2 after T231.",
+      "passes_if": "(1) z - x* < +300 over the run in both sessions (x* = the best baseline); (2) z - x < -300 for the other two, both sessions",
+      "fails_if": "the pilot does not bank (the engine or LMCache on Gemma-3's sliding-window KV), or (1) REFUTES in both (the probe and the few loads cost more than 300 ms where nothing is worth loading)",
+      "runner": "scripts/gated_t234_launch.sh (after T229; deadline; gate; pilot; --offc) -> scripts/t234_gemma3_b.sh gemma3 k8|u8|v8; read: tools/t234_analysis.py lm_u8 lm_v8",
+      "machine_hours": "6.5",
+      "work_hours": "3.0",
+      "status": "armed: fallback after Qwen3-8B; only before Mon 14:00",
+      "start": "Tue 11-10 04:00",
+      "eta_end": "Tue 11-10 10:30",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5229,6 +5249,46 @@
       "claims": [
         "C10"
       ],
+      "id": "T235",
+      "title": "E2L: THE DRIVE GATE v2 ON LLAMA-3.1 -- T231's setting (the shared host at up to 16, 4 GB tier, the writer half the run), six arms (n z p g d f), two sessions",
+      "why": "The user, 11-07 18:40: \"I like this plan\". T231 had the drive gate E best of all in g6 (-1,319 ms vs decision 1) and leading h6: replicate it on his model and test whether E2 recovers the quiet half on top.",
+      "notes": "REGISTERED 11-07 (docs/notes/t235_e2_llama31_2026-11-07.md); T231's runner with six arms; E2 landed at the quiet point after T231; after T232; sessions q7 forward, q8 reverse; the futility check after q7; T233 (E2 on Llama-3) then T229 follow this marker.",
+      "passes_if": "(5) d beats n, z, p by 300 ms in both sessions; (6) f beats n, z, p by 300 ms in both; also (1) p - z > +300 writing, (2) g best of all, (4) z beats n",
+      "fails_if": "no decision-2 variant beats every arm in q7 (futility), or (5) short of the bar (E's T231 lead was an accident), or (6) with f behind d (E2's changes cost the quiet half)",
+      "runner": "scripts/gated_t235_launch.sh (after T232; gate; q7; futility; q8) -> scripts/t235_e2_llama31.sh llama31 q7|q8; read: tools/t235_analysis.py lm_q7 lm_q8",
+      "machine_hours": "8.0",
+      "work_hours": "2.0",
+      "status": "armed: after Qwen3-14B (~18:30 Sun); q7, futility, q8",
+      "start": "Sun 11-08 18:30",
+      "eta_end": "Mon 11-09 02:30",
+      "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T233",
+      "title": "E2: THE DRIVE GATE v2 ON LLAMA-3 -- P2's setting (the shared host at up to 16, 4 GB tier, the writer half the run), six arms (n z p g d f), two sessions",
+      "why": "The user, 11-07: \"Build E2\". P2: a decision-2 version best in each session but a different one each time -- one arm a session took an 8-9 s writer-phase hit; the drive gate E took none but gave back the quiet half.",
+      "notes": "REGISTERED 11-07 (docs/notes/t233_e2_2026-11-07.md); a serving-path change (lmcache_hook/rlkv_prefetch.py: RLKV_PREFETCH_DRIVE_RECENT_N=3, _ABANDON=1, _INFLIGHT_MB=512; arm f) landed at the quiet point after T231; T232 and T229 run arm f too; after T235 (E2 on Llama-3.1 first, the user 11-07 18:40); sessions i7 forward, j7 reverse; the futility check after i7; T229 follows this marker.",
+      "passes_if": "(6) f beats n, z, p by 300 ms in both sessions (the main bar); (1) p - z > +300 writing; (2)/(5) g / d best of all; (4) z beats n",
+      "fails_if": "no decision-2 variant beats every arm in i7 (futility), or (6) REFUTES in both: the writer-phase hit is not tied to promotions in flight, or the recent-N wait re-opens too early under the writer",
+      "runner": "scripts/gated_t233_launch.sh (after T235; gate; i7; futility; j7) -> scripts/t233_e2_at16.sh llama3 i7|j7; read: tools/t233_analysis.py lm_i7 lm_j7",
+      "machine_hours": "9.0",
+      "work_hours": "3.0",
+      "status": "armed: after E2 on Llama-3.1 (~02:30 Mon); i7, futility, j7",
+      "start": "Mon 11-09 02:30",
+      "eta_end": "Mon 11-09 11:30",
+      "order": 5
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T225",
       "title": "Q: H ON QWEN2.5 WITH LONG HITS -- hiloc4800Q16 (8,000-token documents), up to 16, the writer, a pilot picks the tier; n/a/e/z/p/g/c/d twice",
       "why": "The user, 11-04: a realistic setting where decision 1 + decision 2 can win on Qwen2.5 -- its hits were too short for the preload to matter.",
@@ -5239,9 +5299,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Mon 11-09 20:00",
+      "start": "Wed 11-11 02:30",
       "eta_end": "TBD",
-      "order": 6
+      "order": 10
     },
     {
       "priority": "P1",

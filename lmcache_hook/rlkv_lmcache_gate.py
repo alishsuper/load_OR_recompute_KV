@@ -44,6 +44,7 @@ arm can be verified by effect (cap moved, fallback share) from the serve log alo
 """
 from __future__ import annotations
 
+import collections
 import os
 import threading
 import time
@@ -100,6 +101,14 @@ SKIP_EXISTING_PUT = os.environ.get("RLKV_LMCACHE_SKIP_EXISTING_PUT", "0") == "1"
 # that wait + own bytes / rate wherever that is the larger price. Off by default: every banked arm stays reproducible.
 WAIT_FINISHED = os.environ.get("RLKV_LMCACHE_WAIT_FINISHED", "0") == "1"
 _fin_wait_s = None                                # EMA of (a finished load's wall time - its disk bytes / service rate), seconds
+_fin_wait_recent = collections.deque(maxlen=32)   # E2 (T233): the last finished-load waits, newest last -- a gate that re-opens at once
+
+
+def fin_wait_recent(n):
+    """E2: the largest of the last n finished-load waits (s), 0.0 before any. The EMA decays over minutes after a writer stops;
+    the last few loads (the rule's probe refreshes them every 15 s) say whether the drive is quiet NOW."""
+    r = list(_fin_wait_recent)[-max(1, int(n)):]
+    return max(r) if r else 0.0
 _fin = {"depth": 0, "bytes": 0, "cpu_bytes": 0, "overlap": False}  # the load in progress on this rank; overlapping loads are counted, not sampled
 _fin_installed = False                            # True once LMCacheEngine.retrieve is timed
 # T113 (2026-09-22): TIMERS FOR THE FIVE TERMS, and the first of them that a CONTROL arm can carry.
@@ -466,6 +475,7 @@ def _fin_end(wall_s: float) -> None:
             return
         w = max(0.0, wall_s - nbytes / _svc_bps)
         _fin_wait_s = w if _fin_wait_s is None else 0.9 * _fin_wait_s + 0.1 * w
+        _fin_wait_recent.append(w)
         stats["wait_fin_samples"] += 1
         stats["wait_fin_wait_ms"] = int(_fin_wait_s * 1000); stats["wait_fin_last_wall_ms"] = int(wall_s * 1000)
 

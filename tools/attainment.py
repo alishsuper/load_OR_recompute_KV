@@ -21,7 +21,8 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "11162026")
 MS = (2, 4, 6)
-P_REF = {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288}     # us/token: scripts/t219_shared_all.sh / t222's OFF_C constants
+P_REF = {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288,     # us/token: scripts/t219_shared_all.sh / t222's OFF_C constants
+         "Llama-3.1-8B": 250}                                           # 11-07: T231 runs Llama-3.1 with Llama-3's constants (the same architecture); its workload is hiloc4800T3L
 TOKENIZER = {"hiloc4800T3L": "models/llama-3-8b-hf", "hiloc4800": "Qwen/Qwen2.5-7B-Instruct", "hiloc4800L": "models/llama-2-7b-hf",
              "hiloc4800Q16": "Qwen/Qwen2.5-7B-Instruct"}
 NAME = {"n": "always-recompute", "a": "always-load", "e": "the estimate", "z": "decision 1", "p": "decision 1 + preload",
@@ -40,6 +41,9 @@ CELLS = {
     "decision_2_P": [("P2, run 1 (a4): Llama-3 at up to 16, 4 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_a4", "s16b4")], "t", "naezpgcd"),   # 11-06: P2 replaces P / P'
                      ("P2, run 2 (b4): the same, reverse order", "Llama-3-8B", "hiloc4800T3L", [("lm_b4", "s16b4")], "t", "naezpgcd"),
                      ("H, run 1 (x3): Llama-3 at up to 32, 8 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_x3", "s32b4")], "t", "naezpgcd")],
+    # 11-07: the same view for each per-model goal-1 slide (task S, part 3); a model joins when its task starts
+    "decision_2_L31": [("T231, run 1 (g6): Llama-3.1 at up to 16, 4 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_g6", "s16b4")], "v", "naezpgcd"),
+                       ("T231, run 2 (h6): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_h6", "s16b4")], "v", "naezpgcd")],
 }
 
 

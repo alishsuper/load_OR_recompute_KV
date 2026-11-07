@@ -16,7 +16,7 @@ import registration_order as RO  # noqa: E402
 
 R, L, NOTE = "scripts/t232_qwen314_at16.sh", "scripts/gated_t232_launch.sh", "docs/notes/t232_qwen314_at16_2026-11-06.md"
 ARMS = ["results/prefetch_ceiling/lm_i6wz_s16b4.json".replace("w", "y")] + [f"results/prefetch_ceiling/lm_{s}y{k}_s16b4.json" for s in ("p6", "q6") for k in "naezpgcd"]
-NAMED = ('case "$PHASE" in llama|qwen|llama3|qwen314) ;; *) echo "phase must be llama, qwen, llama3 or qwen314 (T232', 'LOG=logs/t232_qwen314_at16_', 'mkdir "$LOCK"', 'phase_qwen314() {', '[ -s "data/workload/hiloc4800/requests.jsonl" ]', 'case "$PHASE" in llama3) OFF_C=', 'say "T232 ', '    nohup systemd-run --user --scope --quiet --unit=rlkv-t232-', 'case "$PHASE" in llama) P=l; WL=hiloc4800L;;', '.venv/bin/python3 tools/t232_analysis.py', 'echo "=== T232 COMPLETE')
+NAMED = ('case "$PHASE" in llama|qwen|llama3|qwen314) ;; *) echo "phase must be llama, qwen, llama3 or qwen314 (T232', 'LOG=logs/t232_qwen314_at16_', 'mkdir "$LOCK"', 'phase_qwen314() {', '[ -s "data/workload/hiloc4800/requests.jsonl" ]', 'case "$PHASE" in llama3) OFF_C=', 'say "T232 ', '    nohup systemd-run --user --scope --quiet --unit=rlkv-t232-', 'case "$PHASE" in llama) P=l; WL=hiloc4800L;;', '.venv/bin/python3 tools/t232_analysis.py', 'echo "=== T232 COMPLETE', "ENV_F=", '  case "$KIND" in', "    *f_s16b4) say", 'LIST="')
 
 
 def _read(p):
@@ -36,17 +36,17 @@ class T232(unittest.TestCase):
         hit = [next((i for i, n in enumerate(NAMED) if l.startswith(n)), None) for l in added]
         self.assertNotIn(None, hit, [l for l, h in zip(added, hit) if h is None])
         self.assertEqual(sorted(set(hit)), list(range(len(NAMED))))
-        self.assertEqual(len([l for l in diff if l.startswith("- ")]), len(added) - 1, "every named line replaces one of P2's, plus the new phase line")
+        self.assertEqual(len([l for l in diff if l.startswith("- ")]), len(added) - 3, "every named line replaces one of P2's, plus the new lines (the phase, ENV_F, the f check)")
         t = _read(R)
         self.assertIn('phase_qwen314() { MODEL=Qwen/Qwen3-14B;            TP=2; KV_BYTES=4294967296; LM_DISK_GB=200; }', t)
         self.assertIn("qwen314) P=y; WL=hiloc4800;;", t); self.assertIn('qwen314) OFF_C="${RLKV_T232_OFF_C:-RLKV_', t)
-        self.assertEqual(t.count("_s16b4|4|stoch_a_w16|"), 8); self.assertIn("COTENANT_PH=250; COTENANT_MAX_GB=1500", t)
+        self.assertEqual(t.count("_s16b4|4|stoch_a_w16|"), 9); self.assertIn("COTENANT_PH=250; COTENANT_MAX_GB=1500", t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, R)]).returncode, 0)
         self.assertTrue(os.access(os.path.join(REPO, R), os.X_OK))
 
     def test_the_reading(self):
         self.assertTrue(T.REGISTRATION.startswith("2026-11-06, before any arm ran"))
-        self.assertEqual((T.LETTER, T.MODEL, T.STATE, T.PILOT, T.PREFIXES, T.KINDS, T.BAND), ("y", "Qwen3-14B", "s16b4", (("lm_i6", 4),), ("lm_p6", "lm_q6"), ("n", "a", "e", "z", "p", "g", "c", "d"), 300))
+        self.assertEqual((T.LETTER, T.MODEL, T.STATE, T.PILOT, T.PREFIXES, T.KINDS, T.BAND), ("y", "Qwen3-14B", "s16b4", (("lm_i6", 4),), ("lm_p6", "lm_q6"), ("n", "a", "e", "z", "p", "g", "c", "d", "f"), 300))
         out = []
         v = T.report(("lm_zq", "lm_zr"), out=out.append)
         self.assertEqual(set(v.values()), {"PENDING"}); self.assertEqual(T.futility("lm_zq"), "PENDING")

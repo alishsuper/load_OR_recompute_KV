@@ -105,6 +105,11 @@ def cells(prefixes=PREFIXES, root=None, models=MODELS):
         v = T23.verdicts(prefixes, root)
         verdicts["Llama-2-7B"] = ("PENDING" if v["tie"] == "PENDING" else
                                   "TIES THE BEST" if (v["tie"], v["beats_other_two"]) == ("CONFIRMS", "CONFIRMS") else f"{v['tie']} / {v['beats_other_two']}")
+    if any(m == "Gemma-3-4B" for _, m in models):
+        import t234_analysis as T34                   # T234's bars for Gemma-3-4B (11-07): the same two as T223's
+        v = T34.verdicts(prefixes, root)
+        verdicts["Gemma-3-4B"] = ("PENDING" if v["tie"] == "PENDING" else
+                                  "TIES THE BEST" if (v["tie"], v["beats_other_two"]) == ("CONFIRMS", "CONFIRMS") else f"{v['tie']} / {v['beats_other_two']}")
     d = {}
     for letter, model in models:
         runs = []

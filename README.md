@@ -157,6 +157,7 @@ Common switches (unset = off; the runners set exactly the ones their registratio
 | `RLKV_SCHED_OFFLINE=1` (+ `_P_US`, `_RS_MBPS`, `_WS_MS`, `_T0_MS`, `_RC_MBPS`) | the offline-estimate baseline after Mooncake: decision 1's cuts priced from constants, the measured terms logged beside each decision but never used |
 | `RLKV_PREFETCH_CPU_ROOM=1` (+ `_HOLD_S`, default 30) | with decision 2: no preload within HOLD_S seconds of the CPU tier's store path waiting for room (T212; T221 runs it on Llama-3 as P') |
 | `RLKV_PREFETCH_DRIVE_MS=500` | with decision 2: no preload while decision 1's measured drive wait W_S exceeds the limit; a queued preload not yet started is dropped at dequeue (T224, E; H's arm d) |
+| `RLKV_PREFETCH_DRIVE_RECENT_N=3` (+ `RLKV_PREFETCH_ABANDON=1`, `RLKV_PREFETCH_INFLIGHT_MB=512`) | the drive gate v2 (E2, T233; arm f): the gate judges the max of the last N finished-load waits instead of the slow average, a promotion in flight stops at its next batch once the gate closes, and no new preload starts while more than INFLIGHT_MB are in flight |
 
 ## Build the slides
 

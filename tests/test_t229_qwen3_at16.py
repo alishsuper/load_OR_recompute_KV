@@ -16,7 +16,7 @@ import registration_order as RO  # noqa: E402
 
 R, L, NOTE = "scripts/t229_qwen3_at16.sh", "scripts/gated_t229_launch.sh", "docs/notes/t229_qwen3_at16_2026-11-06.md"
 ARMS = ["results/prefetch_ceiling/lm_p5wz_s16b4.json"] + [f"results/prefetch_ceiling/lm_{s}w{k}_s16b4.json" for s in ("f5", "j5") for k in "naezpgcd"]
-NAMED = ('case "$PHASE" in llama|qwen|llama3|qwen3) ;; *) echo "phase must be llama, qwen, llama3 or qwen3 (T229', 'LOG=logs/t229_qwen3_at16_', 'mkdir "$LOCK"', 'phase_qwen3() {', '[ -s "data/workload/hiloc4800/requests.jsonl" ]', 'case "$PHASE" in llama3) OFF_C=', 'say "T229 ', '    nohup systemd-run --user --scope --quiet --unit=rlkv-t229-', 'case "$PHASE" in llama) P=l; WL=hiloc4800L;;', '.venv/bin/python3 tools/t229_analysis.py', 'echo "=== T229 COMPLETE')
+NAMED = ('case "$PHASE" in llama|qwen|llama3|qwen3) ;; *) echo "phase must be llama, qwen, llama3 or qwen3 (T229', 'LOG=logs/t229_qwen3_at16_', 'mkdir "$LOCK"', 'phase_qwen3() {', '[ -s "data/workload/hiloc4800/requests.jsonl" ]', 'case "$PHASE" in llama3) OFF_C=', 'say "T229 ', '    nohup systemd-run --user --scope --quiet --unit=rlkv-t229-', 'case "$PHASE" in llama) P=l; WL=hiloc4800L;;', '.venv/bin/python3 tools/t229_analysis.py', 'echo "=== T229 COMPLETE', "ENV_F=", '  case "$KIND" in', "    *f_s16b4) say", 'LIST="')
 
 
 def _read(p):
@@ -36,17 +36,17 @@ class T229(unittest.TestCase):
         hit = [next((i for i, n in enumerate(NAMED) if l.startswith(n)), None) for l in added]
         self.assertNotIn(None, hit, [l for l, h in zip(added, hit) if h is None])
         self.assertEqual(sorted(set(hit)), list(range(len(NAMED))))
-        self.assertEqual(len([l for l in diff if l.startswith("- ")]), len(added) - 1, "every named line replaces one of P2's, plus the new phase line")
+        self.assertEqual(len([l for l in diff if l.startswith("- ")]), len(added) - 3, "every named line replaces one of P2's, plus the new lines (the phase, ENV_F, the f check)")
         t = _read(R)
         self.assertIn("phase_qwen3() { MODEL=Qwen/Qwen3-8B;              TP=2; KV_BYTES=4294967296;  LM_DISK_GB=200; }", t)
         self.assertIn("qwen3) P=w; WL=hiloc4800;;", t); self.assertIn('qwen3) OFF_C="${RLKV_T229_OFF_C:-', t)
-        self.assertEqual(t.count("_s16b4|4|stoch_a_w16|"), 8); self.assertIn("COTENANT_PH=250; COTENANT_MAX_GB=1500", t)
+        self.assertEqual(t.count("_s16b4|4|stoch_a_w16|"), 9); self.assertIn("COTENANT_PH=250; COTENANT_MAX_GB=1500", t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, R)]).returncode, 0)
         self.assertTrue(os.access(os.path.join(REPO, R), os.X_OK))
 
     def test_the_reading(self):
         self.assertTrue(T.REGISTRATION.startswith("2026-11-06, before any arm ran"))
-        self.assertEqual((T.LETTER, T.MODEL, T.STATE, T.PILOT, T.PREFIXES, T.KINDS, T.BAND), ("w", "Qwen3-8B", "s16b4", (("lm_p5", 4),), ("lm_f5", "lm_j5"), ("n", "a", "e", "z", "p", "g", "c", "d"), 300))
+        self.assertEqual((T.LETTER, T.MODEL, T.STATE, T.PILOT, T.PREFIXES, T.KINDS, T.BAND), ("w", "Qwen3-8B", "s16b4", (("lm_p5", 4),), ("lm_f5", "lm_j5"), ("n", "a", "e", "z", "p", "g", "c", "d", "f"), 300))
         out = []
         v = T.report(("lm_zq", "lm_zr"), out=out.append)
         self.assertEqual(set(v.values()), {"PENDING"}); self.assertEqual(T.futility("lm_zq"), "PENDING")
@@ -54,7 +54,7 @@ class T229(unittest.TestCase):
 
     def test_the_launcher_and_the_registration(self):
         t = _read(L)
-        self.assertIn("PRED=T232; PREDLOG=logs/t232_launch.log", t); self.assertIn("RUNNER=scripts/t229_qwen3_at16.sh", t)
+        self.assertIn("PRED=T233; PREDLOG=logs/t233_launch.log", t); self.assertIn("RUNNER=scripts/t229_qwen3_at16.sh", t)
         self.assertIn("logs/T229_HOLD", t); self.assertIn('RLKV_T155_CELLS="wz_s16b4" bash "$RUNNER" qwen3 p5 forward', t)
         self.assertIn('OFFC=$(.venv/bin/python3 tools/t229_analysis.py --offc 4', t); self.assertIn('export RLKV_T229_OFF_C="$OFFC"', t)
         self.assertIn("RLKV_T229_SESSIONS:-qwen3 f5 forward|qwen3 j5 reverse", t); self.assertIn('FUT=$(.venv/bin/python3 tools/t229_analysis.py --futility lm_f5', t)

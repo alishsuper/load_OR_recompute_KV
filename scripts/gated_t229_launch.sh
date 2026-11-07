@@ -15,7 +15,7 @@ cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01N9i2BZ7t1cFk7X94aHY28Q"
-PRED=T232; PREDLOG=logs/t232_launch.log
+PRED=T233; PREDLOG=logs/t233_launch.log
 say "armed; waiting for $PRED's FINISHED marker, then the user's word (logs/T229_HOLD); pilot p5, sessions ${RLKV_T229_SESSIONS:-the default}"
 until grep -qE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null; do sleep 60; done
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"
