@@ -44,6 +44,21 @@ class ThePresentedTables(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_ARMS, "the banked arms are not on this tree")
+class Slide30IsInRunOrder(unittest.TestCase):
+    """11-07 (the user): slide 30 lists the running task first, then the queued ones in the order the chain will run them."""
+    def test_the_rows_follow_the_queue(self):
+        import re, tempfile
+        out = os.path.join(tempfile.mkdtemp(), "30.svg"); F.fig_30(out)
+        svg = open(out).read()
+        tids = re.findall(r">(T\d+)(?:\s|&#160;|\u00a0|  )", svg) or re.findall(r">(T\d+)", svg)
+        self.assertGreaterEqual(len(tids), 1, "slide 30 names its tasks")
+        order = F._queue_order(); st = F._queue_status()
+        running = [t for t in tids if st.get(t, "").lower().startswith("running")]
+        self.assertEqual(tids[:len(running)], running, "the running task(s) come first")
+        queued = [order.get(t, (999, ""))[0] for t in tids[len(running):]]
+        self.assertEqual(queued, sorted(queued), f"queued tasks in the queue's order: {tids}")
+
+
 class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

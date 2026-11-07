@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Mon 11-09 12:30",
       "eta_end": "Mon 11-09 23:00",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Mon 11-09 23:00",
       "eta_end": "Tue 11-10 04:30",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P2",
@@ -5152,15 +5152,15 @@
       "id": "T230",
       "title": "C': SLIDE 17_2'S MISSING ALWAYS-RECOMPUTE CELLS -- never-load on Llama-3 at up to 16 and at up to 32, the quiet drive, one arm each",
       "why": "The user, 11-06: \"queue the two never-load cells after P2\" -- slide 17_2's always-recompute row had cells only at up to 8.",
-      "notes": "REGISTERED 11-06 (docs/notes/t230_never_load_16_32_2026-11-06.md); T218's runner, never-load alone; no serving-path change; after T228; sessions r8 (16), t5 (32); T229 follows its marker.",
+      "notes": "REGISTERED 11-06 (docs/notes/t230_never_load_16_32_2026-11-06.md); T218's runner, never-load alone; no serving-path change; after T228; sessions r8 (16), t5 (32); T229 follows its marker. Result: results/notes/t230_result_2026-11-07.md (both arms banked clean; slide 17_2's always-recompute row complete at 8 / 16 / 32).",
       "passes_if": "both arms bank; slide 17_2's always-recompute row fills at 16 and 32 (one session each)",
       "fails_if": "an arm does not bank (the chain gate or the effect gate ends it)",
       "runner": "scripts/gated_t230_launch.sh (after T228; gate) -> scripts/t230_never_load.sh llama3 r8 forward 16 | t5 forward 32; read: tools/attainment.py",
       "machine_hours": "2.0",
       "work_hours": "0.5",
-      "status": "running from 01:52: r8 at 16, then t5 at 32",
+      "status": "done 04:18: never-load 18.20 s at 16, 39.99 s at 32 (17_2)",
       "start": "Sat 11-07 01:52",
-      "eta_end": "Sat 11-07 03:50",
+      "eta_end": "Sat 11-07 04:18",
       "order": 2
     },
     {
@@ -5181,7 +5181,7 @@
       "status": "armed: last, after Qwen3-14B (~18:30 Sun); pilot, f5, j5",
       "start": "Sun 11-08 18:30",
       "eta_end": "Mon 11-09 12:00",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P1",
@@ -5201,7 +5201,7 @@
       "status": "armed: after T230 (~04:10 Sat); g6, futility, h6",
       "start": "Sat 11-07 04:10",
       "eta_end": "Sat 11-07 21:00",
-      "order": 3
+      "order": 2
     },
     {
       "priority": "P1",
@@ -5221,7 +5221,7 @@
       "status": "armed: after Llama-3.1 (~21:30 Sat); pilot, p6, futility, q6",
       "start": "Sat 11-07 21:30",
       "eta_end": "Sun 11-08 18:00",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -5241,7 +5241,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Mon 11-09 20:00",
       "eta_end": "TBD",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",

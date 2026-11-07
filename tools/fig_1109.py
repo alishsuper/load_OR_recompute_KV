@@ -784,6 +784,16 @@ def _queue_eta():
         return {}
 
 
+def _queue_order():
+    """id -> (the queue's run order, its start): slide 30 lists the running task first, then the queued ones in the order they will run
+    (11-07, the user: "the list is not sorted" -- PRIORITY_30's order is the plan's priority, not the chain's)."""
+    try:
+        q = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "task_queue.json")))
+        return {t["id"]: (t.get("order", 999), str(t.get("start", ""))) for t in q["tasks"]}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def _rows_30():
     """The plan's rows with their status from the queue: (letter, tid, name, tests, slide, status, done)."""
     st_ = _queue_status(); eta = _queue_eta()
@@ -818,7 +828,8 @@ def _table_30(s, rows, status_col):
 
 
 def fig_30(out):
-    rows = [r for r in _rows_30() if r[8]]                                  # 11-06: running and queued only; done -> 30.1, planned -> 30.2
+    order = _queue_order()                                                  # 11-07: in run order -- the running task first, then the queue's order
+    rows = sorted((r for r in _rows_30() if r[8]), key=lambda r: (0 if r[5].lower().startswith("running") else 1, order.get(r[1], (999, ""))))   # 11-06: running and queued only
     s = Svg("Slide 30: the plan -- the tasks running or queued, in run order: what each tests, the slide it feeds, its status from the task "
             "queue; goal 1: decision 1 + decision 2 best of all arms; goal 2: decision 1 against the three baselines; finished tasks are on "
             "slide 30.1, planned ones on 30.2")
@@ -827,7 +838,7 @@ def fig_30(out):
     _table_30(s, rows, lambda st: INK)
     st_ = _queue_status()
     now = [l for l, tid, *_ in PRIORITY_30 if tid and st_.get(tid, "").lower().startswith("running")]
-    nxt = [l for l, tid, *_ in PRIORITY_30 if tid and st_.get(tid, "").lower().startswith("armed")]
+    nxt = [r[0] for r in rows if r[5].lower().startswith("armed")]
     footer(s, 694, "Goal 1: decision 2 must lead decision 1 by more than 0.3 s. Running now: " + (", ".join(now) or "none")
            + ("; then " + ", ".join(nxt) if nxt else "") + " (from the task queue).", 15)
     write(s, out)
