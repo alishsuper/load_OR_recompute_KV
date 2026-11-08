@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Tue 11-10 10:30",
-      "eta_end": "Tue 11-10 21:00",
-      "order": 6
+      "start": "Tue 11-10 13:30",
+      "eta_end": "Wed 11-11 00:00",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Tue 11-10 21:00",
-      "eta_end": "Wed 11-11 02:30",
-      "order": 7
+      "start": "Wed 11-11 00:00",
+      "eta_end": "Wed 11-11 05:30",
+      "order": 8
     },
     {
       "priority": "P2",
@@ -5184,6 +5184,26 @@
       "order": 4
     },
     {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T236",
+      "title": "Q14*: QWEN3-14B'S SECOND SESSION (q6) -- is 'decision 1 + decision 2 best of all arms by 0.2-0.3 s' repeatable?",
+      "why": "The user, 11-08 20:45: go. T232's p6 had the gate -271 and E2 -218 ms vs decision 1, best of all nine arms but under the 300 ms bar (futility STOP).",
+      "notes": "REGISTERED 11-08 (docs/notes/t236_qwen314_q6_2026-11-08.md); T232's runner, session q6 reverse, no pilot (T232's constants p 404 / R_S 805); after T229; read with T232's reader on both sessions (tools/t232_analysis.py lm_p6 lm_q6).",
+      "passes_if": "(4) CONFIRMS (goal 2 both sessions); the gate / E2 first among all arms again (any margin); else the p6 result was a draw",
+      "fails_if": "q6 puts decision 1 ahead of every decision-2 version, or the writer-phase hit moves onto the gate",
+      "runner": "scripts/gated_t236_launch.sh (after T229; gate; q6) -> scripts/t232_qwen314_at16.sh qwen314 q6 reverse; read: tools/t232_analysis.py lm_p6 lm_q6",
+      "machine_hours": "9.0",
+      "work_hours": "1.0",
+      "status": "armed: after Qwen3-8B (~01:00 Tue); q6 reverse, 9 arms",
+      "start": "Tue 11-10 04:30",
+      "eta_end": "Tue 11-10 13:30",
+      "order": 5
+    },
+    {
       "priority": "P2",
       "risks": [],
       "claims": [
@@ -5192,16 +5212,16 @@
       "id": "T234",
       "title": "G3: B'S DESIGN ON GEMMA-3-4B -- decision 1 against all three baselines on the shared drive, Prof. Du's third model; a pilot for the estimate's constants",
       "why": "The user's three-day plan (11-06): Gemma-3-4B only if the chain is early. Floodgate's third model; 5 of 6 layers sliding-window, so a hit is small and a recompute cheap: goal 2's tie is the expectation.",
-      "notes": "REGISTERED 11-07 (docs/notes/t234_gemma3_b_2026-11-07.md); T219's runner with a gemma3 phase (TP=1); the chain's FALLBACK: after T229, started only before Mon 11-09 14:00 (past it: NOT RUN, no alert); pilot k8 (decision 1 alone = the engine smoke, fits the estimate); sessions u8 forward, v8 reverse (letter m); landed with E2 after T231.",
+      "notes": "REGISTERED 11-07 (docs/notes/t234_gemma3_b_2026-11-07.md); T219's runner with a gemma3 phase (TP=1); the chain's FALLBACK: after T229, started only before Mon 11-09 14:00 (past it: NOT RUN, no alert); pilot k8 (decision 1 alone = the engine smoke, fits the estimate); sessions u8 forward, v8 reverse (letter m); landed with E2 after T231. The user, 11-08 20:45: not queued (low chance for both goals); keep it on slide 30_2 as planned; its launcher stopped (NOT RUN marker).",
       "passes_if": "(1) z - x* < +300 over the run in both sessions (x* = the best baseline); (2) z - x < -300 for the other two, both sessions",
       "fails_if": "the pilot does not bank (the engine or LMCache on Gemma-3's sliding-window KV), or (1) REFUTES in both (the probe and the few loads cost more than 300 ms where nothing is worth loading)",
       "runner": "scripts/gated_t234_launch.sh (after T229; deadline; gate; pilot; --offc) -> scripts/t234_gemma3_b.sh gemma3 k8|u8|v8; read: tools/t234_analysis.py lm_u8 lm_v8",
       "machine_hours": "6.5",
       "work_hours": "3.0",
-      "status": "armed: fallback after Qwen3-8B; only before Mon 14:00",
-      "start": "Tue 11-10 04:00",
-      "eta_end": "Tue 11-10 10:30",
-      "order": 5
+      "status": "planned 11-08 (user): low chance; not queued",
+      "start": "Tue 11-10 13:30",
+      "eta_end": "TBD",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5299,9 +5319,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Wed 11-11 02:30",
+      "start": "Wed 11-11 05:30",
       "eta_end": "TBD",
-      "order": 8
+      "order": 9
     },
     {
       "priority": "P1",

@@ -47,13 +47,35 @@ class ThePresentedTables(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_ARMS, "the banked arms are not on this tree")
+class TheDeckOrder(unittest.TestCase):
+    """11-08 (the user): the earlier models' result slides are an appendix; the main part leads with the goal-1 models."""
+    def test_every_figure_is_placed_once_and_the_appendix_follows_the_main_part(self):
+        names = [n for n, _ in F.FIGURES]
+        order = list(F.MAIN_ORDER) + list(F.APPENDIX_ORDER)
+        self.assertEqual(len(order), len(set(order)), "a slide is placed once")
+        for n in order:
+            self.assertIn(n, names, n)
+        for n in ("decision_2_L31", "decision_2_Q14", "02_the_models", "30_directions_and_plan"):
+            self.assertIn(n, F.MAIN_ORDER)
+        for n in ("14_ttft_vs_lmcache", "16_all_three_baselines_on_the_shared_drive", "20_decision_1_and_2_vs_lmcache", "decision_2_P", "decision_2_H"):
+            self.assertIn(n, F.APPENDIX_ORDER)
+        import tempfile
+        tmp = tempfile.mkdtemp(); os.makedirs(os.path.join(tmp, "svg"))
+        for n in ("02_the_models", "decision_2_P", "A0_appendix", "41_waferllm"):
+            open(os.path.join(tmp, "svg", n + ".svg"), "w").write("<svg/>")
+        got = [os.path.basename(p)[:-4] for p in F.deck_order(tmp)]
+        self.assertEqual(got, ["02_the_models", "41_waferllm", "A0_appendix", "decision_2_P"])   # main, papers, the divider, the appendix; missing slides skipped
+
+
 class Slide30IsInRunOrder(unittest.TestCase):
     """11-07 (the user): slide 30 lists the running task first, then the queued ones in the order the chain will run them."""
     def test_the_rows_follow_the_queue(self):
         import re, tempfile
         out = os.path.join(tempfile.mkdtemp(), "30.svg"); F.fig_30(out)
         svg = open(out).read()
-        tids = re.findall(r">(T\d+)(?:\s+(?:\u00b7|&#183;|&#xb7;)\s+ends[^<]*)?<", svg)
+        letters = {l: tid for l, tid, *_ in F.PRIORITY_30 if tid}
+        texts = [re.sub(r"<[^>]+>", "", t).replace(" ", "").replace("&#160;", "") for t in re.findall(r"<text[^>]*>.*?</text>", svg, re.S)]
+        tids = [letters[t] for t in texts if t in letters]                                 # 11-08: the rows name a task by its letter only
         self.assertGreaterEqual(len(tids), 1, "slide 30 names its tasks")
         order = F._queue_order(); st = F._queue_status()
         running = [t for t in tids if st.get(t, "").lower().startswith("running")]
@@ -156,7 +178,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         """11-06: P2's two-session table replaces P's one-session table; P and P' are the footnote / the third card."""
         svg = open(os.path.join(self.tmp, "svg", "decision_2_P.svg")).read()
         for t in ("MINUS DECISION 1 / MINUS PRELOAD", "STORE WAITS", "PROMOTED", "Always-recompute", "Always-load", "The estimate", "Decision 1 + preload",
-                  "Decision 1 + decision 2", "+ decision 2, room check", "+ decision 2, drive gate", "16.93", "T228 (P2)"):
+                  "Decision 1 + decision 2", "+ decision 2, room check", "+ decision 2, drive gate", "16.93", "P2"):
             self.assertIn(t, svg, t)
         c = json.load(open(os.path.join(self.tmp, "data", "t228.json")))
         if c["n_runs"]:

@@ -94,7 +94,7 @@ def fig_decision_2_P_1(out):
 
 
 # 11-07 (task S, part 3): the per-model goal-1 slides read the same way; one figure per model, the key names the slide and the CELLS group
-D2_ATT = {"decision_2_L31": ("T231", "Llama-3.1-8B", "Llama-3.1", "g6 / h6")}
+D2_ATT = {"decision_2_L31": ("L31", "Llama-3.1-8B", "Llama-3.1", "g6 / h6")}
 
 
 def _fig_d2_attainment(out, key):

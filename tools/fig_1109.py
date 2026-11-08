@@ -658,9 +658,9 @@ Q_COL_1 = {"Q1": GREEN, "Q2": BLUE, "Q3": AMBER}
 # (name, params / bf16 size, attention geometry, KV a token, a 6.7k-token hit, fits our two 3090s, what is interesting, goal 1, goal 2, status)
 MODELS_02 = (
     ("Llama-3-8B", "8.0 B, 16 GB", "32 x 8 x 128", "128 KB", "0.86 GB", "TP=2", "GQA: a load costs about what a recompute costs -- the live trade-off; the headline model",
-     "middle chance: decision 2 best in each P2 session, a different version each time", "CONFIRMS (16.2)", "used"),
+     "middle chance: decision 2 best in each P2 session, a different version each time", "high chance: the live trade-off", "used"),
     ("Qwen2.5-7B", "7.6 B, 15 GB", "28 x 4 x 128", "57 KB", "0.38 GB", "TP=1", "the smallest KV: loads are almost free, so always-load is hard to beat",
-     "low chance: a hit reads in 0.1 s, nothing to hide", "CONFIRMS (16.2)", "used"),
+     "low chance: a hit reads in 0.1 s, nothing to hide", "high chance: loads are cheap, the writer makes them wait", "used"),
     ("Llama-2-7B", "6.7 B, 13 GB", "32 x 32 x 128 (MHA)", "512 KB", "3.4 GB", "TP=2", "the heaviest KV a token: recomputing is right nearly everywhere",
      "low chance: nothing should be preloaded", "low chance: trails the best by 1.4 s (the probe); a tie at best", "used"),
     ("Llama-3.1-8B", "8.0 B, 16 GB", "32 x 8 x 128", "128 KB", "0.86 GB", "TP=2", "Floodgate's headline model; Llama-3's architecture, KV and tokenizer",
@@ -682,14 +682,78 @@ MODELS_02 = (
 )
 
 
+D2_TASKS_02 = (("t228.json", "P2", "Llama-3-8B", False), ("t231.json", "L31", "Llama-3.1-8B", False), ("t232.json", "Q14", "Qwen3-14B", False),
+               ("t229.json", "Q3", "Qwen3-8B", False), ("t233.json", "E2", "Llama-3-8B", True), ("t235.json", "E2L", "Llama-3.1-8B", True))   # (data, letter, model, compact: no a / e arms)
+B_TASKS_02 = {"Llama-3-8B": "B", "Qwen2.5-7B": "B", "Llama-2-7B": "L", "Gemma-3-4B": "G3"}
+MODEL_30_TO_02 = {"Llama-3": "Llama-3-8B", "Llama-2": "Llama-2-7B", "Qwen2.5": "Qwen2.5-7B"}
+
+
+def _model_results():
+    """11-08 (the user): per model, the goals confirmed so far and by which task (letters), from the tasks' own data; and the model's tasks' state.
+    goal 2 = decision 1 vs the three baselines (a P2-design task's bar (4), or the 16_2 table's verdict); goal 1 = decision 1 + decision 2 best of
+    all arms (any version's bar). One finished session reads 'holds' / 'best of all by ...' and is not a CONFIRMS."""
+    g1, g2 = {}, {}
+    for name, letter, model, compact in D2_TASKS_02:
+        try:
+            d = data(name)
+        except FileNotFoundError:
+            continue
+        runs = [r for r in d["runs"] if r]
+        if not runs:
+            continue
+        v = d["verdicts"]
+        if not compact:
+            if v["d1_beats_baselines"] == "CONFIRMS":
+                g2.setdefault(model, []).append(f"CONFIRMS ({letter})")
+            elif len(runs) == 1:
+                m = runs[0]["ttft_s"]; z = m["z"]["whole"]; best = min(m[k]["whole"] for k in ("n", "a", "e"))
+                g2.setdefault(model, []).append(f"holds by {best - z:.1f} s, 1 session ({letter})" if z < best - 0.3 else f"not ahead, 1 session ({letter})")
+            else:
+                g2.setdefault(model, []).append(f"{v['d1_beats_baselines']} ({letter})")
+        wins = [D2_SHORT[k] for k in "gcdf" if v.get(D2_BAR[k]) == "CONFIRMS"]
+        if wins:
+            g1.setdefault(model, []).append(f"CONFIRMS: {', '.join(wins)} ({letter})")
+        elif len(runs) == 1:
+            arms = runs[0]["d"]["whole"]; vs = [k for k in "gcdf" if (k + "z") in arms]
+            others = [x for x in ("n", "a", "e", "z", "p") if any((k + x) in arms for k in vs)]
+            best = min(vs, key=lambda k: arms[k + "z"][0])
+            if all(arms[best + x][0] < 0 for x in others if (best + x) in arms):
+                g1.setdefault(model, []).append(f"1 session ({letter}): {D2_SHORT[best]} best of all, {arms[best + 'z'][0]:+,.0f} ms vs d1")
+            else:
+                g1.setdefault(model, []).append(f"1 session ({letter}): no version best of all")
+        else:
+            worst = "REFUTES" if all(v.get(D2_BAR[k]) == "REFUTES" for k in "gcdf" if D2_BAR[k] in v) else "INCONCLUSIVE"
+            g1.setdefault(model, []).append(f"{worst} ({letter})")
+    try:
+        b = data("t219.json")
+        for model, letter in B_TASKS_02.items():
+            if model in b and b[model]["n_runs"] == 2:
+                g2.setdefault(model, []).append(f"{b[model]['verdict']} ({letter})")
+    except FileNotFoundError:
+        pass
+    st = _queue_status(); state = {}
+    for letter, tid, *_ in PRIORITY_30:
+        if not tid or letter not in MODELS_30:
+            continue
+        for m in [x.strip() for x in MODELS_30[letter].split(",")]:
+            m02 = MODEL_30_TO_02.get(m, m)
+            s = st.get(tid, "").lower()
+            kind = "running" if s.startswith("running") else "queued" if s.startswith(("armed", "paused")) else "done" if s.startswith("done") else None
+            if kind:
+                state.setdefault(m02, {}).setdefault(kind, []).append(letter)
+    return g1, g2, state
+
+
 def fig_02(out):
-    """11-07 (the user): one slide on every model used, queued or considered -- size, attention, KV, the hit, our GPUs, the interest, the fit."""
+    """11-07 (the user): one slide on every model used, queued or considered -- size, attention, KV, the hit, our GPUs, the interest, the fit.
+    11-08 (the user): the goals each model has confirmed, by which task, from the data; kept current as results bank."""
+    g1r, g2r, state = _model_results()
     s = Svg("Slide 02: the models used, queued and considered -- parameters and bf16 size, attention geometry (layers x KV heads x head dimension), "
             "KV bytes a token, the bytes of a 6.7k-token hit, whether the model fits our two 24 GB GPUs, what is interesting about it, and how it fits "
             "goal 1 (decision 2 best of all) and goal 2 (decision 1 against the three baselines)")
     head(s, "The models: used, queued, considered", "KV a token decides the game: a hit must be worth hiding (goal 1) while recompute still competes (goal 2). Two RTX 3090 (24 GB each).")
     cols = ((40, 176, "MODEL", "params, bf16"), (180, 340, "ATTENTION", "layers x KV heads x dim"), (344, 440, "KV", "per token"), (444, 506, "HIT", "6.7k tokens"),
-            (510, 562, "FITS", ""), (566, 840, "WHAT IS INTERESTING", ""), (844, 1024, "GOAL 1", "d2 best of all; chance"), (1028, 1176, "GOAL 2", "d1 vs 3 baselines; chance"), (1180, 1240, "STATE", ""))
+            (510, 562, "FITS", ""), (566, 790, "WHAT IS INTERESTING", ""), (794, 964, "GOAL 1", "d2 best of all; result (task)"), (968, 1120, "GOAL 2", "d1 vs baselines; result"), (1124, 1240, "STATE", "tasks by letter"))
     row_h = 44; y0 = 168
     two_row_header(s, cols, y0 + (len(MODELS_02) - 1) * row_h + 24)
     for i, (name, size, att, kv, hit, fits, why, g1, g2, st) in enumerate(MODELS_02):
@@ -699,13 +763,27 @@ def fig_02(out):
         para(s, 180, y, wrap(att, 9, 156), size=9, lh=11, right=340, fill=INK)
         para(s, 344, y, wrap(kv, 9, 92), size=9, lh=11, right=440, fill=INK, weight="bold")
         fit(s, 444, y, hit, 10, right=506, fill=INK); fit(s, 510, y, fits.split(" (")[0], 9, right=562, fill=INK)
-        para(s, 566, y, wrap(why, 9, 270)[:3], size=9, lh=11, right=840, fill=INK)
-        chance = lambda t: GREEN if t.startswith(("high", "CONFIRMS")) else (AMBER if t.startswith("middle") else (RED if t.startswith("low") else INK))  # noqa: E731
-        g1c = chance(g1); g2c = chance(g2)
-        para(s, 844, y, wrap(g1, 9, 176)[:3], size=9, lh=11, right=1024, fill=g1c); para(s, 1028, y, wrap(g2, 9, 144)[:3], size=9, lh=11, right=1176, fill=g2c)
-        para(s, 1180, y, wrap(st, 9, 58)[:3], size=9, lh=11, right=1240, fill=BLUE if queued else (INK if used else MUTED), weight="bold" if (used or queued) else None)
+        para(s, 566, y, wrap(why, 9, 220)[:3], size=9, lh=11, right=790, fill=INK)
+        chance = lambda t: GREEN if t.startswith(("high", "CONFIRMS", "holds", "TIES")) else (AMBER if t.startswith(("middle", "1 session", "INCONCLUSIVE")) else (RED if t.startswith(("low", "REFUTES", "not ahead")) else INK))  # noqa: E731
+        res1, res2 = g1r.get(name, []), g2r.get(name, [])                                 # 11-08: the results first (bold), the chance said before the run beneath
+        for x0, x1, w, res, chance_txt in ((794, 964, 166, res1, g1), (968, 1120, 148, res2, g2)):
+            lines = []
+            for r in res:
+                lines += [(l, chance(r), "bold") for l in wrap(r, 9, w)]
+            lines = lines[:3]
+            for l in wrap(chance_txt, 9, w):
+                if len(lines) >= 3:
+                    break
+                lines.append((l, MUTED if res else chance(chance_txt), None))
+            for j, (l, col, wt) in enumerate(lines):
+                fit(s, x0, y + 11 * j, l, 9, right=x1, fill=col, weight=wt)
+        stt = state.get(name, {})
+        st_lines = ([f"running: {' '.join(stt['running'])}"] if stt.get("running") else []) + ([f"queued: {' '.join(stt['queued'])}"] if stt.get("queued") else []) \
+                   + ([f"used: {' '.join(stt['done'])}"] if stt.get("done") else []) or [st]
+        st_col = BLUE if stt.get("running") or stt.get("queued") else (INK if stt.get("done") or used else MUTED)
+        para(s, 1124, y, sum((wrap(l, 9, 112) for l in st_lines), [])[:3], size=9, lh=11, right=1240, fill=st_col, weight="bold" if (stt or used or queued) else None)
         s.line(40, y + 32, 1240, y + 32, GRID, 0.6)
-    fit(s, 40, 660, "Chance: high = above 50 %, middle = about 50 / 50, low = below 50 % -- said before the run, from the model's KV a token against its prefill cost.", 10, right=1240, fill=MUTED)
+    fit(s, 40, 660, "Bold: the result so far and the task (its letter) that produced it; one finished session reads 'holds' or 'best of all by', two sessions CONFIRMS. Grey: the chance said before the run.", 10, right=1240, fill=MUTED)
     footer(s, 694, "Goal 1 needs a hit worth hiding: 8 B GQA models (128-160 KB a token) and the 14 B class; the small-KV models (Qwen2.5, Gemma) serve goal 2 only.", 15)
     write(s, out)
 
@@ -765,7 +843,8 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("Q3", "T229", "Shared host, Qwen3-8B", "P2's 8 arms on Qwen3-8B (KV like Llama-3's): goal 1 on one of Prof. Du's models", "decision_2_Q3", ""),
     ("L31", "T231", "Shared host, Llama-3.1-8B", "P2's 8 arms on Prof. Du's model (Llama-3's architecture): the second goal-1 check", "decision_2_L31", ""),
     ("Q14", "T232", "Shared host, Qwen3-14B", "P2's 8 arms on the model with the most room for decision 2 (1.1 GB hits)", "decision_2_Q14", ""),
-    ("E2L", "T235", "E2 on Llama-3.1", "T231 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
+    ("Q14*", "T236", "Qwen3-14B, session 2", "P2's design on Qwen3-14B again (q6): is 'best of all by 0.27 s' repeatable?", "decision_2_Q14", ""),
+    ("E2L", "T235", "E2 on Llama-3.1", "L31 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
      "built 11-07; lands at Llama-3.1's end, then runs after Qwen3-14B"),
     ("E2", "T233", "Shared host, E2 on Llama-3", "P2 again with the drive gate v2: re-opens at once, abandons in flight, caps bytes; 6 arms", "decision_2_E2",
      "built 11-07; lands at Llama-3.1's end, then runs after E2 on Llama-3.1"),
@@ -783,9 +862,10 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("G", "T215", "Mooncake comparison", "Decision 1 vs the estimate after Mooncake, 3 models x 2 loads", "decision_1_G", ""),
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
 )
+TASK_LETTER = {tid: letter for letter, tid, *_ in PRIORITY_30 if tid}      # 11-08 (the user): a task is named by its letter on every slide, never by its T-number
 MODELS_30 = {"P": "Llama-3", "B": "Llama-3, Qwen2.5", "P'": "Llama-3", "H": "Llama-3", "L": "Llama-2", "L'": "Llama-2", "H*": "Llama-3", "P2": "Llama-3",
-             "Q": "Qwen2.5", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "E2": "Llama-3", "E2L": "Llama-3.1-8B", "C'": "Llama-3", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3", "R": "Llama-3", "P'*": "Llama-3", "D'": "Llama-3", "E": "Llama-3, Qwen2.5", "A": "Llama-3", "D": "all three", "F": "Llama-3", "G": "all three", "C": "Llama-3"}
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+             "Q": "Qwen2.5", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "E2": "Llama-3", "E2L": "Llama-3.1-8B", "C'": "Llama-3", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3", "R": "Llama-3", "P'*": "Llama-3", "D'": "Llama-3", "E": "Llama-3, Qwen2.5", "A": "Llama-3", "D": "all three", "F": "Llama-3", "G": "all three", "C": "Llama-3"}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -806,7 +886,7 @@ def _queue_status():
                 continue
             ev = DS.derive(t, ps)
             if ev and ev.startswith(("running", "started")):
-                st[t["id"]] = "running: " + (ev[len("running, "):] if ev.startswith("running, ") else ev if ev != "running" else "an arm is up")
+                st[t["id"]] = "running: " + (ev[len("running, "):] if ev.startswith("running, ") else ev.replace("started, ", "").replace(" banked, no marker yet", " banked") if ev != "running" else "an arm is up")
     except Exception:  # noqa: BLE001 -- the evidence is a bonus; the stored text stands
         pass
     return st
@@ -859,8 +939,8 @@ def _table_30(s, rows, status_col):
             s.rect(40, y - 15, 1200, row_h, "#fff1a8")                   # 11-06: the running task stands out (a solid colour: the pptx converter keeps no opacity)
         fit(s, 40, y, letter + ("\u00a0" if letter.endswith("'") else ""), 14, right=88, fill=col, weight="bold")   # a trailing apostrophe is dropped by the rasterizer; * = a re-run of one arm
         fit(s, 92, y, name, 12, right=262, fill=INK, weight="bold")
-        if tid:
-            fit(s, 92, y + 14, tid + (f"  \u00b7  ends ~{eta}" if eta else ""), 9, right=262, fill=MUTED)
+        if tid and eta:
+            fit(s, 92, y + 14, f"ends ~{eta}", 9, right=262, fill=MUTED)                      # 11-08: the letter in the first column names the task; no T-number
         fit(s, 266, y, MODELS_30.get(letter, "--"), 11, right=372, fill=INK)                                            # 11-06: the models a task runs on
         fit(s, 376, y, tests, 11, right=876, fill=INK)
         fit(s, 880, y, slide, 11, right=984, fill=INK)
@@ -972,7 +1052,7 @@ def fig_decision_1_G(out):
         card(s, x0, yb, w, 196, (SLATE, RED, GREEN)[k], tint=0.05)
         fit(s, x0 + 18, yb + 24, title, 12, right=x0 + w - 10, fill=INK, weight="bold")
         para(s, x0 + 18, yb + 42, wrap(body, 10, w - 36), size=10, lh=13, right=x0 + w - 10, fill=INK)
-    fit(s, 40, yb + 214, "T215: sessions e8 / f8 at up to 8 and g8 / h8 at up to 32, 1,000 requests each, B = 4, our copy; the difference paired per request; bars: Llama-2 beyond +300 ms in both runs, the others within 300 ms.", 10, right=1240, fill=MUTED)
+    fit(s, 40, yb + 214, "G: sessions e8 / f8 at up to 8 and g8 / h8 at up to 32, 1,000 requests each, B = 4, our copy; the difference paired per request; bars: Llama-2 beyond +300 ms in both runs, the others within 300 ms.", 10, right=1240, fill=MUTED)
     fit(s, 40, yb + 228, "Said as 'after Mooncake's Algorithm 1', never 'Mooncake': theirs picks a prefill instance over a network (their paper's only baseline is vLLM); this keeps only its load-or-recompute core on one box.", 10, right=1240, fill=MUTED)
     best_legend(s, "the lowest TTFT of each row, fixed runs included")
     footer(s, 694, "The estimate ties our rule where the state matches its fit, and pays 4.1 s a request at 8 and 22.6 s at 32 where the queue is unseen.", 15)
@@ -991,32 +1071,32 @@ D2_SHORT = {"g": "gate", "c": "room check", "d": "drive gate", "f": "E2"}
 
 # one slide per model in this format (11-07): (json, the model, the task, its two sessions, the third card's title and text, the aria text)
 D2_SLIDES = {
-    "decision_2_P": ("t228.json", "Llama-3-8B", "Llama-3", "T228 (P2)", ("a4", "b4"),
+    "decision_2_P": ("t228.json", "Llama-3-8B", "Llama-3", "P2", ("a4", "b4"),
                      ("The first runs, one session each", "; ".join(FIRST_RUNS_P) + ". P2 runs the same arms twice: a4 (forward) first, then b4 (reverse) if the futility "
                       "check after a4 finds one decision-2 version ahead of every arm."),
                      "P2 -- decision 1 + decision 2 against every other arm on a shared host at up to 16 (Llama-3-8B, a 4 GB CPU tier, another job writing to the "
                      "SSD half the run): eight arms in two sessions; the first runs P and P' in the footnote"),
-    "decision_2_L31": ("t231.json", "Llama-3.1-8B", "Llama-3.1", "T231 (L31)", ("g6", "h6"),
+    "decision_2_L31": ("t231.json", "Llama-3.1-8B", "Llama-3.1", "L31", ("g6", "h6"),
                        ("Why this model", "Prof. Du's model (Floodgate's headline): Llama-3's architecture, KV geometry (128 KB a token) and tokenizer, so P2's economics on his "
                         "model -- the second goal-1 check. No pilot: the estimate keeps Llama-3's constants; the first arm is the engine smoke. Sessions g6 (forward), h6 (reverse)."),
                        "T231 -- P2's design on Llama-3.1-8B: eight arms in two sessions on the shared host at up to 16"),
-    "decision_2_Q14": ("t232.json", "Qwen3-14B", "Qwen3-14B", "T232 (Q14)", ("p6", "q6"),
+    "decision_2_Q14": ("t232.json", "Qwen3-14B", "Qwen3-14B", "Q14", ("p6", "q6"),
                        ("Why this model", "The most room for decision 2: 160 KB of KV a token (a 6.7k-token hit is 1.1 GB), a prefill about twice Llama-3's and slower decode "
                         "-- about 0.5 s of load to hide and longer waits to hide it in. TP=2 (14.8 GB a rank); the pilot i6 (decision 1 alone) is the engine smoke and "
                         "fits the estimate's constants. Sessions p6 (forward), q6 (reverse)."),
                        "T232 -- P2's design on Qwen3-14B: a pilot, then eight arms in two sessions on the shared host at up to 16"),
-    "decision_2_Q3": ("t229.json", "Qwen3-8B", "Qwen3-8B", "T229 (Q3)", ("f5", "j5"),
+    "decision_2_Q3": ("t229.json", "Qwen3-8B", "Qwen3-8B", "Q3", ("f5", "j5"),
                       ("Why this model", "Floodgate's second model: 144 KB of KV a token (2.6x Qwen2.5-7B's, 1.1x Llama-3's), standard attention; its tokenizer gives the Qwen "
                        "workload the same ids as Qwen2.5's. The pilot p5 (decision 1 alone) is the engine smoke and fits the estimate. Sessions f5 (forward), j5 (reverse); "
                        "last in the chain."),
                       "T229 -- P2's design on Qwen3-8B: a pilot, then eight arms in two sessions on the shared host at up to 16"),
-    "decision_2_E2": ("t233.json", "Llama-3-8B", "Llama-3, E2", "T233 (E2)", ("i7", "j7"),
+    "decision_2_E2": ("t233.json", "Llama-3-8B", "Llama-3, E2", "E2", ("i7", "j7"),
                       ("Why E2", "P2 ended with a decision-2 version best in each session but a different one each time: one of them took an 8-9 s hit in a writer "
                        "phase (the host slowed under promotions and stores), while the drive gate E took none but gave back the quiet half. E2 = E that re-opens "
                        "from the last three loads' waits instead of a slow average, abandons a promotion in flight at its next batch once the writer starts, and "
                        "caps the bytes in flight at 512 MB. Six arms (always-load and the estimate omitted: 22 s behind in both P2 sessions); sessions i7, j7."),
                       "T233 -- E2 on Llama-3-8B: P2's setting with the drive gate v2 as the sixth arm, two sessions on the shared host at up to 16"),
-    "decision_2_E2_L31": ("t235.json", "Llama-3.1-8B", "Llama-3.1, E2", "T235 (E2L)", ("q7", "q8"),
+    "decision_2_E2_L31": ("t235.json", "Llama-3.1-8B", "Llama-3.1, E2", "E2L", ("q7", "q8"),
                           ("Why E2 here", "T231 had the drive gate E best of all in its first session (-1.3 s against decision 1 per request) and leading the second: the "
                            "first goal-1 result on Prof. Du's model. Two more sessions on the same setting replicate E's lead, and the sixth arm asks whether E2 -- E "
                            "that re-opens from the last three loads' waits, abandons a promotion in flight once the writer starts, and caps bytes in flight -- "
@@ -1275,13 +1355,56 @@ FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_
 
 from fig_1109_papers import PAPER_FIGURES  # noqa: E402  (11-05: the papers Prof. Du shared, slides 40-44)
 from fig_1109_attainment import ATTAINMENT_FIGURES  # noqa: E402  (11-05: SLO attainment and tail beside 16_2 and decision_2_P)
-FIGURES = FIGURES + PAPER_FIGURES + ATTAINMENT_FIGURES
+FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" not in dict(FIGURES) else ()) + PAPER_FIGURES + ATTAINMENT_FIGURES   # 11-08: the E2 (Llama-3) slide was never registered
+
+
+# ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
+MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_Q14", "decision_2_Q3", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models",
+              "30_directions_and_plan", "30_1_done", "30_2_planned")
+APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
+                  "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
+                  "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes", "decision_1_G", "decision_2_P", "decision_2_P_1_attainment", "decision_2_H", "decision_2_E2")
+# the papers (40-44) follow the main part; anything registered later and not placed goes to the appendix
+
+
+def fig_appendix(out):
+    """The divider: what the appendix holds and why (the user, 11-08: the earlier models' result slides move behind the goal-1 models)."""
+    s = Svg("Appendix divider: the result slides on Llama-3-8B, Qwen2.5-7B and Llama-2-7B -- the models where decision 1 wins goal 2 but decision 2 "
+            "did not reach the goal-1 bar -- follow; the main part keeps Llama-3.1-8B, Qwen3-14B and the models still running")
+    head(s, "Appendix: the earlier models", "Llama-3-8B, Qwen2.5-7B and Llama-2-7B: decision 1 against the baselines (goal 2) and the first decision-2 runs, kept for the record.")
+    y = 190
+    for t in ("Goal 2 held on all three (decision 1 beats or ties the best baseline on a shared drive), so these slides carry the method's first evidence.",
+              "Goal 1 did not reach the bar here: on Llama-3 a decision-2 version was best in each P2 session but a different one each time; Qwen2.5's loads are "
+              "too cheap to hide and Llama-2's too dear to take.",
+              "The main part therefore leads with Llama-3.1-8B (the drive gate E best of all arms, both sessions) and Qwen3-14B (decision 1 ahead by 3 s; "
+              "decision 1 + decision 2 best of all by 0.2-0.3 s)."):
+        para(s, 60, y, wrap(t, 14, 1160), size=14, lh=20, right=1240, fill=INK); y += 20 * len(wrap(t, 14, 1160)) + 18
+    footer(s, 694, "Slide numbers are kept from the earlier decks (14, 16, 17, 20, decision_1_G, decision_2_P / H / E2); the same data and tests build them.", 15)
+    write(s, out)
+
+
+FIGURES = FIGURES + (("A0_appendix", fig_appendix),)
+
+
+def deck_order(deck):
+    """The svg paths to build deck.pptx from, in the deck's order: the main part, the papers, the divider, the appendix; a slide not yet written
+    (its task has not started) is skipped; a figure registered but placed nowhere goes to the appendix."""
+    names = [n for n, _ in FIGURES]
+    papers = [n for n in names if n[:2].isdigit() and 40 <= int(n[:2]) < 50]
+    placed = set(MAIN_ORDER) | set(papers) | set(APPENDIX_ORDER) | {"A0_appendix"}
+    rest = [n for n in names if n not in placed]
+    order = list(MAIN_ORDER) + papers + ["A0_appendix"] + list(APPENDIX_ORDER) + rest
+    paths = [os.path.join(deck, "svg", n + ".svg") for n in order]
+    return [p for p in paths if os.path.exists(p)]
 
 
 SKIPPED_NOT_STARTED = []        # the slides main() did not write because their task has not started (the user's rule of 11-07)
 
 
 def main(argv):
+    if len(argv) > 1 and argv[1] == "--order":                             # 11-08: tools/deck_pptx.sh asks for the deck's slide order
+        print("\n".join(deck_order(argv[2] if len(argv) > 2 else DECK))); return 0
     deck = argv[1] if len(argv) > 1 else DECK
     os.makedirs(os.path.join(deck, "svg"), exist_ok=True)
     del SKIPPED_NOT_STARTED[:]

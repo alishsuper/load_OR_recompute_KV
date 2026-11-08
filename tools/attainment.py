@@ -42,8 +42,8 @@ CELLS = {
                      ("P2, run 2 (b4): the same, reverse order", "Llama-3-8B", "hiloc4800T3L", [("lm_b4", "s16b4")], "t", "naezpgcd"),
                      ("H, run 1 (x3): Llama-3 at up to 32, 8 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_x3", "s32b4")], "t", "naezpgcd")],
     # 11-07: the same view for each per-model goal-1 slide (task S, part 3); a model joins when its task starts
-    "decision_2_L31": [("T231, run 1 (g6): Llama-3.1 at up to 16, 4 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_g6", "s16b4")], "v", "naezpgcd"),
-                       ("T231, run 2 (h6): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_h6", "s16b4")], "v", "naezpgcd")],
+    "decision_2_L31": [("L31, run 1 (g6): Llama-3.1 at up to 16, 4 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_g6", "s16b4")], "v", "naezpgcd"),
+                       ("L31, run 2 (h6): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_h6", "s16b4")], "v", "naezpgcd")],
 }
 
 
