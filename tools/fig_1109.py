@@ -685,7 +685,7 @@ MODELS_02 = (
 D2_TASKS_02 = (("t228.json", "P2", "Llama-3-8B", False), ("t231.json", "L31", "Llama-3.1-8B", False), ("t232.json", "Q14", "Qwen3-14B", False),
                ("t229.json", "Q3", "Qwen3-8B", False), ("t233.json", "E2", "Llama-3-8B", True), ("t235.json", "E2L", "Llama-3.1-8B", True))   # (data, letter, model, compact: no a / e arms)
 B_TASKS_02 = {"Llama-3-8B": "B", "Qwen2.5-7B": "B", "Llama-2-7B": "L", "Gemma-3-4B": "G3"}
-MODEL_30_TO_02 = {"Llama-3": "Llama-3-8B", "Llama-2": "Llama-2-7B", "Qwen2.5": "Qwen2.5-7B"}
+MODEL_30_TO_02 = {}                                                     # 11-08: MODELS_30 names the models in full now
 
 
 def _model_results():
@@ -863,8 +863,8 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("C", "T218", "Load 16, Llama-3", "Always-recompute and the estimate at 16 for slide 17", "17", ""),
 )
 TASK_LETTER = {tid: letter for letter, tid, *_ in PRIORITY_30 if tid}      # 11-08 (the user): a task is named by its letter on every slide, never by its T-number
-MODELS_30 = {"P": "Llama-3", "B": "Llama-3, Qwen2.5", "P'": "Llama-3", "H": "Llama-3", "L": "Llama-2", "L'": "Llama-2", "H*": "Llama-3", "P2": "Llama-3",
-             "Q": "Qwen2.5", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "E2": "Llama-3", "E2L": "Llama-3.1-8B", "C'": "Llama-3", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3", "R": "Llama-3", "P'*": "Llama-3", "D'": "Llama-3", "E": "Llama-3, Qwen2.5", "A": "Llama-3", "D": "all three", "F": "Llama-3", "G": "all three", "C": "Llama-3"}
+MODELS_30 = {"P": "Llama-3-8B", "B": "Llama-3-8B, Qwen2.5-7B", "P'": "Llama-3-8B", "H": "Llama-3-8B", "L": "Llama-2-7B", "L'": "Llama-2-7B", "H*": "Llama-3-8B", "P2": "Llama-3-8B",
+             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
 GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
@@ -941,7 +941,7 @@ def _table_30(s, rows, status_col):
         fit(s, 92, y, name, 12, right=262, fill=INK, weight="bold")
         if tid and eta:
             fit(s, 92, y + 14, f"ends ~{eta}", 9, right=262, fill=MUTED)                      # 11-08: the letter in the first column names the task; no T-number
-        fit(s, 266, y, MODELS_30.get(letter, "--"), 11, right=372, fill=INK)                                            # 11-06: the models a task runs on
+        para(s, 266, y, wrap(MODELS_30.get(letter, "--"), 9, 102)[:2], size=9, lh=11, right=372, fill=INK)                 # 11-06: the models a task runs on; 11-08: full names, two lines when a task spans models
         fit(s, 376, y, tests, 11, right=876, fill=INK)
         fit(s, 880, y, slide, 11, right=984, fill=INK)
         para(s, 988, y, wrap(status, 10, 248)[:2], size=10, lh=12, right=1240, fill=status_col(status))
