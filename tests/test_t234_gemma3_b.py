@@ -65,7 +65,7 @@ class T234(unittest.TestCase):
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
-        self.assertIn('"scripts/gated_t234_launch.sh|logs/t234_launch.log|=== T234 FINISHED"', _read("tools/launcher_watchdog.sh"))
+        self.assertNotIn('"scripts/gated_t234_launch.sh|', _read("tools/launcher_watchdog.sh"))   # 11-08 (the user): planned, not queued -- out of the watchdog's list
         n = _read(NOTE)
         for s in ("u8 (forward)", "v8 (reverse)", "k8", "ties", "+300", "-300", "Fails if", "sliding window", "Mon 11-09 14:00"):
             self.assertIn(s, n, s)
