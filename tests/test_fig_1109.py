@@ -26,6 +26,7 @@ import t232_analysis as T232  # noqa: E402
 import t233_analysis as T233  # noqa: E402
 import t234_analysis as T234  # noqa: E402
 import t235_analysis as T235  # noqa: E402
+import t237_analysis as T237  # noqa: E402
 import attainment as ATT  # noqa: E402
 import fig_1109_attainment as FA  # noqa: E402
 
@@ -96,7 +97,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         T219.dump(os.path.join(cls.tmp, "data", "t219.json"))                                       # 16_2 (11-04): the three baselines on the shared drive
         T222.dump(os.path.join(cls.tmp, "data", "t222.json"))                                       # decision_2_H (11-05): the shared host at up to 32
         T228.dump(os.path.join(cls.tmp, "data", "t228.json"))                                       # decision_2_P (11-06): P2, the shared host at up to 16
-        for mod, name in ((T231, "t231.json"), (T232, "t232.json"), (T229, "t229.json"), (T233, "t233.json"), (T235, "t235.json"), (T234, "t234.json")):           # the per-model data; a slide is written only once its task has started (11-07)
+        for mod, name in ((T231, "t231.json"), (T232, "t232.json"), (T229, "t229.json"), (T233, "t233.json"), (T235, "t235.json"), (T234, "t234.json"), (T237, "t237.json")):           # the per-model data; a slide is written only once its task has started (11-07)
             mod.dump(os.path.join(cls.tmp, "data", name))
         json.dump(ATT.cells(cache_dir=os.path.join(ATT.DECK, "data")), open(os.path.join(cls.tmp, "data", "attainment.json"), "w"))   # 16_3, decision_2_P_1 (11-05)
         SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
@@ -183,7 +184,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         c = json.load(open(os.path.join(self.tmp, "data", "t228.json")))
         if c["n_runs"]:
             r = [x for x in c["runs"] if x][0]
-            self.assertIn(f">{r['ttft_s']['z']['whole']:.2f}<" if c["n_runs"] == 1 else "At up to 16 the best decision-2 version", svg)
+            self.assertIn(f">{r['ttft_s']['z']['whole']:.2f}<" if c["n_runs"] == 1 else "Up to 16: the best decision-2 version", svg)
         elif c.get("partial", {}).get("lm_a4", {}).get("n") is not None:
             self.assertIn(f">{c['partial']['lm_a4']['n']:.2f}<", svg)
         self.assertIn(("P", "T220", "Shared host", "Does decision 1 + 2 beat all 5 other arms when the SSD is shared and DRAM is small?", "decision_2_P", ""), F.PRIORITY_30)

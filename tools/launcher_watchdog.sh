@@ -65,6 +65,7 @@ else
     "scripts/gated_t232_launch.sh|logs/t232_launch.log|=== T232 FINISHED"   # 11-06: Q14, P2's design on Qwen3-14B (after T231)
     "scripts/gated_t235_launch.sh|logs/t235_launch.log|=== T235 FINISHED"   # 11-07: E2 on Llama-3.1, six arms (after T232; the user: "I like this plan")
     "scripts/gated_t233_launch.sh|logs/t233_launch.log|=== T233 FINISHED"   # 11-07: E2, the drive gate v2 on Llama-3, six arms (after T235, before T229)
+    "scripts/gated_t237_launch.sh|logs/t237_launch.log|=== T237 FINISHED"   # 11-08: H31, P2's nine arms on Llama-3.1-8B at up to 32 (after T236; the user: "yes to llama-3.1 at 32")
     "scripts/gated_t236_launch.sh|logs/t236_launch.log|=== T236 FINISHED"   # 11-08: Q14*, Qwen3-14B's second session (after T229; the user: "go"); G3 (T234) left the chain, planned
   )
 fi

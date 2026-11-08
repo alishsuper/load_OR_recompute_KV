@@ -22,11 +22,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "11162026")
 MS = (2, 4, 6)
 P_REF = {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288,     # us/token: scripts/t219_shared_all.sh / t222's OFF_C constants
-         "Llama-3.1-8B": 250}                                           # 11-07: T231 runs Llama-3.1 with Llama-3's constants (the same architecture); its workload is hiloc4800T3L
+         "Llama-3.1-8B": 250,                                           # 11-07: T231 runs Llama-3.1 with Llama-3's constants (the same architecture); its workload is hiloc4800T3L
+         "Qwen3-14B": 404}                                              # 11-08: Q14's pilot fit (lm_i6yz_s16b4, the quiet half); hiloc4800 tokenizes as Qwen2.5
 TOKENIZER = {"hiloc4800T3L": "models/llama-3-8b-hf", "hiloc4800": "Qwen/Qwen2.5-7B-Instruct", "hiloc4800L": "models/llama-2-7b-hf",
              "hiloc4800Q16": "Qwen/Qwen2.5-7B-Instruct"}
 NAME = {"n": "always-recompute", "a": "always-load", "e": "the estimate", "z": "decision 1", "p": "decision 1 + preload",
-        "g": "decision 1 + decision 2", "c": "+ decision 2, room check", "d": "+ decision 2, drive gate", "w": "decision 1 + decision 2 (timing choice)"}
+        "g": "decision 1 + decision 2", "c": "+ decision 2, room check", "d": "+ decision 2, drive gate", "f": "+ decision 2, E2", "w": "decision 1 + decision 2 (timing choice)"}
 # slide -> groups: (title, model, workload, [(prefix, state)], model letter, arm kinds)
 CELLS = {
     "16_2": [("Llama-3-8B, up to 8, the writer half the run", "Llama-3-8B", "hiloc4800T3L", [("lm_u8", "s8b4"), ("lm_v8", "s8b4")], "t", "naez"),
@@ -44,6 +45,11 @@ CELLS = {
     # 11-07: the same view for each per-model goal-1 slide (task S, part 3); a model joins when its task starts
     "decision_2_L31": [("L31, run 1 (g6): Llama-3.1 at up to 16, 4 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_g6", "s16b4")], "v", "naezpgcd"),
                        ("L31, run 2 (h6): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_h6", "s16b4")], "v", "naezpgcd")],
+    # 11-08 (the user): every goal-1 model slide has its SLO view; a group whose task has not run reads "not banked yet", a slide with none is not written
+    "decision_2_Q14": [("Q14, run 1 (p6): Qwen3-14B at up to 16, 4 GB tier, the writer", "Qwen3-14B", "hiloc4800", [("lm_p6", "s16b4")], "y", "naezpgcdf"),
+                       ("Q14*, run 2 (q6): the same, reverse order", "Qwen3-14B", "hiloc4800", [("lm_q6", "s16b4")], "y", "naezpgcdf")],
+    "decision_2_H31": [("H31, run 1 (m8): Llama-3.1 at up to 32, 8 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_m8", "s32b4")], "v", "naezpgcdf"),
+                       ("H31, run 2 (p8): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_p8", "s32b4")], "v", "naezpgcdf")],
 }
 
 

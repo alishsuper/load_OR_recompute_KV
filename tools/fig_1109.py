@@ -683,7 +683,7 @@ MODELS_02 = (
 
 
 D2_TASKS_02 = (("t228.json", "P2", "Llama-3-8B", False), ("t231.json", "L31", "Llama-3.1-8B", False), ("t232.json", "Q14", "Qwen3-14B", False),
-               ("t229.json", "Q3", "Qwen3-8B", False), ("t233.json", "E2", "Llama-3-8B", True), ("t235.json", "E2L", "Llama-3.1-8B", True))   # (data, letter, model, compact: no a / e arms)
+               ("t229.json", "Q3", "Qwen3-8B", False), ("t233.json", "E2", "Llama-3-8B", True), ("t235.json", "E2L", "Llama-3.1-8B", True), ("t237.json", "H31", "Llama-3.1-8B", False))   # (data, letter, model, compact: no a / e arms)
 B_TASKS_02 = {"Llama-3-8B": "B", "Qwen2.5-7B": "B", "Llama-2-7B": "L", "Gemma-3-4B": "G3"}
 MODEL_30_TO_02 = {}                                                     # 11-08: MODELS_30 names the models in full now
 
@@ -844,6 +844,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("L31", "T231", "Shared host, Llama-3.1-8B", "P2's 8 arms on Prof. Du's model (Llama-3's architecture): the second goal-1 check", "decision_2_L31", ""),
     ("Q14", "T232", "Shared host, Qwen3-14B", "P2's 8 arms on the model with the most room for decision 2 (1.1 GB hits)", "decision_2_Q14", ""),
     ("Q14*", "T236", "Qwen3-14B, session 2", "P2's design on Qwen3-14B again (q6): is 'best of all by 0.27 s' repeatable?", "decision_2_Q14", ""),
+    ("H31", "T237", "Llama-3.1-8B at 32", "P2's nine arms at up to 32, 8 GB tier: longer waits to hide a load in; E2 against E", "decision_2_H31", ""),
     ("E2L", "T235", "E2 on Llama-3.1", "L31 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
      "built 11-07; lands at Llama-3.1's end, then runs after Qwen3-14B"),
     ("E2", "T233", "Shared host, E2 on Llama-3", "P2 again with the drive gate v2: re-opens at once, abandons in flight, caps bytes; 6 arms", "decision_2_E2",
@@ -864,8 +865,8 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
 )
 TASK_LETTER = {tid: letter for letter, tid, *_ in PRIORITY_30 if tid}      # 11-08 (the user): a task is named by its letter on every slide, never by its T-number
 MODELS_30 = {"P": "Llama-3-8B", "B": "Llama-3-8B, Qwen2.5-7B", "P'": "Llama-3-8B", "H": "Llama-3-8B", "L": "Llama-2-7B", "L'": "Llama-2-7B", "H*": "Llama-3-8B", "P2": "Llama-3-8B",
-             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "H31": "Llama-3.1-8B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "H31": 1, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -1103,7 +1104,16 @@ D2_SLIDES = {
                            "recovers the quiet half on top of it. Always-load, the estimate and the room check omitted; sessions q7, q8."),
                           "T235 -- E2 on Llama-3.1-8B: T231's setting with the drive gate v2 as the sixth arm, two sessions on the shared host at up to 16"),
 }
-D2_ARMS = {"decision_2_E2": "nzpgdf", "decision_2_E2_L31": "nzpgdf"}                                      # the arm letters a slide shows; P2's eight (ARMS_H) by default
+D2_SLIDES["decision_2_H31"] = ("t237.json", "Llama-3.1-8B", "Llama-3.1-8B", "H31", ("m8", "p8"),
+                               ("Why at up to 32", "L31 confirmed goal 1 on Llama-3.1 at up to 16 with the drive gate E (best of all eight arms in both sessions). At "
+                                "up to 32 the queue waits are longer, so a load has more time to hide in, and the by-load view is the one SlackServe's tables use. "
+                                "The same nine arms as Q14; the CPU tier 8 GB (H's pilot choice at 32); sessions m8 (forward), p8 (reverse)."),
+                               "H31 -- P2's nine arms on Llama-3.1-8B at up to 32 with an 8 GB tier, two sessions on the shared host")
+D2_ARMS = {"decision_2_E2": "nzpgdf", "decision_2_E2_L31": "nzpgdf", "decision_2_Q14": "naezpgcdf", "decision_2_Q3": "naezpgcdf", "decision_2_H31": "naezpgcdf"}   # 11-08: the Qwen3 tasks run E2 too
+D2_SETTING = {"decision_2_H31": (32, 8)}                                  # 11-08: (the load, the CPU tier GB) where a task differs from P2's (16, 4)
+D2_CARD2 = {"decision_2_H31": ("What goal 1 needs here", "A decision-2 version must beat every other arm by more than 0.3 s over the run in both sessions. At up to 32 on "
+                               "Llama-3-8B (H) E over-refused on the quiet drive -- the run's own stores kept the load wait near its 0.5 s limit -- and the plain "
+                               "preload ended best; E2 judges the last three loads, so it can re-open there and still refuse under the writer.")}                                      # the arm letters a slide shows; P2's eight (ARMS_H) by default
 ARM_F = ("f", "+ the drive gate v2", "E2: re-opens at once, abandons in flight, caps bytes")
 _WORDS = {6: "six", 8: "eight", 9: "nine"}
 
@@ -1132,7 +1142,11 @@ def fig_decision_2_E2_L31(out):
     return _fig_shared_host_16(out, "decision_2_E2_L31")
 
 
-REPEAT_D2 = (("decision_2_P", "Llama-3-8B"), ("decision_2_L31", "Llama-3.1-8B"), ("decision_2_Q14", "Qwen3-14B"), ("decision_2_Q3", "Qwen3-8B"), ("decision_2_E2", "Llama-3-8B, E2"), ("decision_2_E2_L31", "Llama-3.1-8B, E2"))
+def fig_decision_2_H31(out):
+    return _fig_shared_host_16(out, "decision_2_H31")
+
+
+REPEAT_D2 = (("decision_2_P", "Llama-3-8B"), ("decision_2_L31", "Llama-3.1-8B"), ("decision_2_Q14", "Qwen3-14B"), ("decision_2_Q3", "Qwen3-8B"), ("decision_2_E2", "Llama-3-8B, E2"), ("decision_2_E2_L31", "Llama-3.1-8B, E2"), ("decision_2_H31", "Llama-3.1-8B, up to 32"))
 
 
 def fig_decision_2_models(out):
@@ -1189,6 +1203,7 @@ def fig_decision_2_models(out):
 
 def _fig_shared_host_16(out, key):
     json_name, model, short, task, sessions, third, aria = D2_SLIDES[key]
+    load, tier = D2_SETTING.get(key, (16, 4))
     letters = D2_ARMS.get(key, "naezpgcd"); arms = [a for a in ARMS_H + (ARM_F,) if a[0] in letters]; vs = "".join(k for k in "gcdf" if k in letters)
     try:
         d = data(json_name)
@@ -1201,8 +1216,8 @@ def _fig_shared_host_16(out, key):
     s = Svg(f"Slide {key}: {aria}; mean TTFT over the run and per phase, store-path waits, bytes promoted, and each decision-2 version paired per request "
             "against decision 1 and the plain preload")
     qline(s, "Q2")
-    head(s, f"Decision 1 + decision 2 on a shared host at up to 16: {short}, a 4 GB tier",
-         f"{model}, up to 16 requests offered, CPU tier 4 GB a rank, the other job writing on half the requests; {_WORDS[len(arms)]} arms, two sessions; mean TTFT, s.")
+    head(s, f"Decision 1 + decision 2 on a shared host at up to {load}: {short}, a {tier} GB tier",
+         f"{model}, up to {load} requests offered, CPU tier {tier} GB a rank, the other job writing on half the requests; {_WORDS[len(arms)]} arms, two sessions; mean TTFT, s.")
     cols = ((40, 290, "ARM", ""), (294, 394, "WHOLE RUN", "mean TTFT; s"), (398, 518, "JOB WRITING", "250-499, 750-999; s"), (522, 622, "SSD QUIET", "the other half; s"),
             (626, 750, "STORE WAITS", "no room in the tier"), (754, 846, "PROMOTED", "GB"), (850, 1240, "MINUS DECISION 1 / MINUS PRELOAD", "per request, whole run; ms"))
     y_end = 164 + (len(arms) - 1) * 36 + 16
@@ -1234,13 +1249,15 @@ def _fig_shared_host_16(out, key):
                 fit(s, 1044, y, f"writing {_h_mean(runs, lambda r: r['d']['writing']['pz'][0]):+,.0f}, quiet {_h_mean(runs, lambda r: r['d']['quiet']['pz'][0]):+,.0f} vs d1", 9, right=1240, fill=MUTED)
         s.line(40, y + 18, 1240, y + 18, GRID, 0.8)
     yb = y_end + 18
-    cards = (("The setting", "A shared host: another job writes to the SSD, unpaced, on requests 250-499 and 750-999, and the CPU tier holds 4 GB a rank, so a preload "
-              f"that cannot finish holds room the stores need. {model} on two GPUs, up to 16 requests offered, B = 4, 1,000 requests, the page cache evicted; "
+    cards = (("The setting", f"A shared host: another job writes to the SSD, unpaced, on requests 250-499 and 750-999, and the CPU tier holds {tier} GB a rank, so a preload "
+              f"that cannot finish holds room the stores need. {model} on two GPUs, up to {load} requests offered, B = 4, 1,000 requests, the page cache evicted; "
               f"{_WORDS[len(arms)]} arms a session, sessions {sessions[0]} (forward) and {sessions[1]} (reverse), every request paired by id."),
              ("What goal 1 needs here", "A decision-2 version (the gate, the room check, the drive gate E or E2) must beat every other arm by more than 0.3 s over the run in both "
               "sessions. P' had the room check fastest here (16.93 against decision 1's 17.19 s, inside the band); E's 0.5 s limit fits this load's quiet-drive "
               "wait (at up to 32 it over-refused)."),
              third)
+    if key in D2_CARD2:
+        cards = (cards[0], D2_CARD2[key], cards[2])
     for j, (title, body) in enumerate(cards):
         x0 = 40 + j * 400; w = 380
         card(s, x0, yb, w, 150, (SLATE, AMBER, BLUE)[j], tint=0.05)
@@ -1254,7 +1271,7 @@ def _fig_shared_host_16(out, key):
     if nr:
         dd = {k: _h_mean(runs, lambda r, k=k: r["d"]["whole"][k + "z"][0]) / 1e3 for k in vs}
         bk = min(dd, key=dd.get)
-        txt = (f"At up to 16 the best decision-2 version ({D2_NAMES[bk]}) is {dd[bk]:+.2f} s against decision 1 over the run; "
+        txt = (f"Up to {load}: the best decision-2 version ({D2_SHORT[bk]}) {dd[bk]:+.2f} s vs decision 1 over the run; "
                + ", ".join(f"{D2_SHORT[k]} {dd[k]:+.2f}" for k in vs) + " s.")
     elif part.get(f"lm_{sessions[0]}", {}).get("z") is not None:
         pa = part[f"lm_{sessions[0]}"]
@@ -1348,7 +1365,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_E2_L31", fig_decision_2_E2_L31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -1360,7 +1377,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_Q14", "decision_2_Q3", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",

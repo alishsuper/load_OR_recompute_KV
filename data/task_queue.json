@@ -4960,8 +4960,8 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Tue 11-10 13:30",
-      "eta_end": "Wed 11-11 00:00",
+      "start": "Tue 11-10 17:45",
+      "eta_end": "Wed 11-11 04:15",
       "order": 7
     },
     {
@@ -4980,8 +4980,8 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Wed 11-11 00:00",
-      "eta_end": "Wed 11-11 05:30",
+      "start": "Wed 11-11 04:15",
+      "eta_end": "Wed 11-11 09:45",
       "order": 8
     },
     {
@@ -5181,7 +5181,7 @@
       "status": "armed: after E2 on Llama-3.1 (~23:15 Sun); pilot, f5, j5",
       "start": "Sun 11-08 23:15",
       "eta_end": "Mon 11-09 15:45",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -5201,6 +5201,26 @@
       "status": "armed: after Qwen3-8B (~Mon 16:00); q6 reverse, 9 arms",
       "start": "Mon 11-09 16:15",
       "eta_end": "Tue 11-10 01:15",
+      "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T237",
+      "title": "H31: P2'S NINE ARMS ON LLAMA-3.1-8B AT UP TO 32 -- the 8 GB tier, the writer half the run; does decision 2 gain more where the waits are longer?",
+      "why": "The user, 11-08 21:50: yes to Llama-3.1 at 32. L31 confirmed goal 1 at up to 16 with the drive gate E; at 32 E over-refused on Llama-3-8B (H), the failure E2 was built for.",
+      "notes": "REGISTERED 11-08 (docs/notes/t237_llama31_at32_2026-11-08.md); T231's runner at up to 32 (stoch_a_w32), 8 GB tier, arm f = E2; no pilot (Llama-3's constants); after T236; sessions m8 forward, p8 reverse; the futility check after m8; read with tools/t237_analysis.py (T232's nine-arm reader).",
+      "passes_if": "(6) f best of all (f - x < -300 for n, a, e, z, p, both sessions); (4) z beats the three baselines; also (1), (2), (3), (5)",
+      "fails_if": "no variant beats every arm in m8 (futility), or E2 re-opens into the writer, or the plain preload wins outright (as in H)",
+      "runner": "scripts/gated_t237_launch.sh (after T236; gate; m8; futility; p8) -> scripts/t237_llama31_at32.sh llama31 m8|p8; read: tools/t237_analysis.py lm_m8 lm_p8",
+      "machine_hours": "16.0",
+      "work_hours": "2.0",
+      "status": "armed: after Qwen3-14B session 2 (~Tue 01:45); m8, p8",
+      "start": "Tue 11-10 01:45",
+      "eta_end": "Tue 11-10 17:45",
       "order": 5
     },
     {
@@ -5272,15 +5292,15 @@
       "id": "T235",
       "title": "E2L: THE DRIVE GATE v2 ON LLAMA-3.1 -- T231's setting (the shared host at up to 16, 4 GB tier, the writer half the run), six arms (n z p g d f), two sessions",
       "why": "The user, 11-07 18:40: \"I like this plan\". T231 had the drive gate E best of all in g6 (-1,319 ms vs decision 1) and leading h6: replicate it on his model and test whether E2 recovers the quiet half on top.",
-      "notes": "REGISTERED 11-07 (docs/notes/t235_e2_llama31_2026-11-07.md); T231's runner with six arms; E2 landed at the quiet point after T231; after T232; sessions q7 forward, q8 reverse; the futility check after q7; T233 (E2 on Llama-3) then T229 follow this marker.",
+      "notes": "REGISTERED 11-07 (docs/notes/t235_e2_llama31_2026-11-07.md); T231's runner with six arms; E2 landed at the quiet point after T231; after T232; sessions q7 forward, q8 reverse; the futility check after q7; T233 (E2 on Llama-3) then T229 follow this marker. Result: results/notes/t235_result_2026-11-08.md (E the fastest arm in both sessions: -700 / -190 ms vs decision 1, q8 under the bar; E2 behind E by 0.40 / 0.54 s, never abandoned a promotion; across L31 + E2L, E is best of all arms in 4 of 4 sessions, 3 over the bar).",
       "passes_if": "(5) d beats n, z, p by 300 ms in both sessions; (6) f beats n, z, p by 300 ms in both; also (1) p - z > +300 writing, (2) g best of all, (4) z beats n",
       "fails_if": "no decision-2 variant beats every arm in q7 (futility), or (5) short of the bar (E's T231 lead was an accident), or (6) with f behind d (E2's changes cost the quiet half)",
       "runner": "scripts/gated_t235_launch.sh (after T232; gate; q7; futility; q8) -> scripts/t235_e2_llama31.sh llama31 q7|q8; read: tools/t235_analysis.py lm_q7 lm_q8",
       "machine_hours": "8.0",
       "work_hours": "2.0",
-      "status": "running from 12:46: q7 done (CONTINUE), q8 reverse",
+      "status": "done 23:05: E best of all again (5 INCONCL.); E2 REFUTES",
       "start": "Sun 11-08 12:46",
-      "eta_end": "Sun 11-08 23:00",
+      "eta_end": "Sun 11-08 23:05",
       "order": 2
     },
     {
@@ -5301,7 +5321,7 @@
       "status": "planned 11-08 (user): deprioritized; not queued",
       "start": "Sun 11-08 23:15",
       "eta_end": "TBD",
-      "order": 3
+      "order": 2
     },
     {
       "priority": "P1",
@@ -5319,7 +5339,7 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Wed 11-11 05:30",
+      "start": "Wed 11-11 09:45",
       "eta_end": "TBD",
       "order": 9
     },
