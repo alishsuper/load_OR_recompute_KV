@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Tue 11-10 10:30",
       "eta_end": "Tue 11-10 21:00",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Tue 11-10 21:00",
       "eta_end": "Wed 11-11 02:30",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P2",
@@ -5181,7 +5181,7 @@
       "status": "armed: last, after E2 on Llama-3 (~11:30 Mon); pilot, f5, j5",
       "start": "Mon 11-09 12:00",
       "eta_end": "Tue 11-10 04:00",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P2",
@@ -5201,7 +5201,7 @@
       "status": "armed: fallback after Qwen3-8B; only before Mon 14:00",
       "start": "Tue 11-10 04:00",
       "eta_end": "Tue 11-10 10:30",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5232,15 +5232,15 @@
       "id": "T232",
       "title": "Q14: P2'S DESIGN ON QWEN3-14B -- the model with the most room for decision 2 (160 KB a token, 2x prefill), eight arms, two sessions, a pilot",
       "why": "The user, 11-06: the three most promising models for goal 1. 1.1 GB hits, slower decode: a load worth ~0.5 s to hide, longer waits.",
-      "notes": "REGISTERED 11-06 (docs/notes/t232_qwen314_at16_2026-11-06.md); P2's runner with a qwen314 phase (TP=2, 14.8 GB a rank); no serving-path change; after T231; pilot i6 (decision 1 alone = the smoke, fits the estimate); sessions p6 forward, q6 reverse; the user's Go 19:20.",
+      "notes": "REGISTERED 11-06 (docs/notes/t232_qwen314_at16_2026-11-06.md); P2's runner with a qwen314 phase (TP=2, 14.8 GB a rank); no serving-path change; after T231; pilot i6 (decision 1 alone = the smoke, fits the estimate); sessions p6 forward, q6 reverse; the user's Go 19:20. Result: results/notes/t232_result_2026-11-08.md (p6 only: decision 1 3.2 s ahead of never-load; the gate -271 and E2 -218 ms vs decision 1, under the 300 ms bar -> futility STOP; q6 stopped at its first arm after the launcher's check crashed on a reader bug, fixed in 70b3d01a).",
       "passes_if": "(1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
       "fails_if": "the pilot does not bank (the memory budget at TP=2), or no decision-2 variant beats every arm in p6 (futility), or (5) REFUTES in both",
       "runner": "scripts/gated_t232_launch.sh (after T231; gate; pilot; --offc) -> scripts/t232_qwen314_at16.sh qwen314 i6|p6|q6; read: tools/t232_analysis.py lm_p6 lm_q6",
       "machine_hours": "20.0",
       "work_hours": "1.0",
-      "status": "armed: after Llama-3.1 (~21:30 Sat); pilot, p6, futility, q6",
+      "status": "done 12:04: STOP after p6; d1+d2 best by 0.27 s, under 0.3",
       "start": "Sat 11-07 21:30",
-      "eta_end": "Sun 11-08 18:00",
+      "eta_end": "Sun 11-08 12:04",
       "order": 2
     },
     {
@@ -5261,7 +5261,7 @@
       "status": "armed: after Qwen3-14B (~18:30 Sun); q7, futility, q8",
       "start": "Sun 11-08 18:30",
       "eta_end": "Mon 11-09 02:30",
-      "order": 3
+      "order": 2
     },
     {
       "priority": "P1",
@@ -5281,7 +5281,7 @@
       "status": "armed: after E2 on Llama-3.1 (~02:30 Mon); i7, futility, j7",
       "start": "Mon 11-09 02:30",
       "eta_end": "Mon 11-09 11:30",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P1",
@@ -5301,7 +5301,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Wed 11-11 02:30",
       "eta_end": "TBD",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
