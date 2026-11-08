@@ -110,10 +110,9 @@ def load_session(prefix, root=None):
         return {"bad": bad}
     d = {}
     for ph in ("quiet", "writing", "whole"):
-        d[ph] = {f"{a}{b}": T16.paired_phase(arms[a], arms[b], ph) for a, b in (("p", "z"), ("g", "n"), ("g", "a"), ("g", "e"), ("g", "z"), ("g", "p"),
-                                                                                  ("c", "n"), ("c", "a"), ("c", "e"), ("c", "z"), ("c", "p"), ("c", "g"),
-                                                                                  ("d", "n"), ("d", "a"), ("d", "e"), ("d", "z"), ("d", "p"), ("d", "g"), ("d", "c"),
-                                                                                  ("z", "n"), ("z", "a"), ("z", "e"))}
+        pairs = ([("p", "z")] + [(v, x) for v in VARIANTS for x in OTHERS] + [(w, v) for i, v in enumerate(VARIANTS) for w in VARIANTS[i + 1:]]
+                 + [("z", x) for x in ("n", "a", "e") if x in KINDS])          # 11-08: from KINDS / VARIANTS / OTHERS -- arm f had no pairs (T232's futility check crashed)
+        d[ph] = {f"{a}{b}": T16.paired_phase(arms[a], arms[b], ph) for a, b in pairs}
         if any(v is None for v in d[ph].values()):
             return {"bad": [f"fewer than 30 requests joined in the {ph} phase"]}
     dec = {k: T20._decode_ms(arms[k]["arm"], root) for k in KINDS}

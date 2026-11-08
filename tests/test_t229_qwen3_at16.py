@@ -50,7 +50,8 @@ class T229(unittest.TestCase):
         out = []
         v = T.report(("lm_zq", "lm_zr"), out=out.append)
         self.assertEqual(set(v.values()), {"PENDING"}); self.assertEqual(T.futility("lm_zq"), "PENDING")
-        self.assertIsNone(T.pilot(out=lambda *_: None)); self.assertEqual(T.offc(4), "NONE"); self.assertEqual(T.offc(8), "NONE")
+        self.assertIn(T.pilot(out=lambda *_: None), (None, 4)); self.assertRegex(T.offc(4), r"^(NONE|RLKV_SCHED_OFFLINE_P_US=\d+ RLKV_SCHED_OFFLINE_RS_MBPS=\d+)$")
+        self.assertEqual(T.offc(8), "NONE")   # 11-08: the pilot may have run (T232's did): the test survives its own run
 
     def test_the_launcher_and_the_registration(self):
         t = _read(L)
