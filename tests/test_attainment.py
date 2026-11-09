@@ -68,11 +68,16 @@ class TheSlidesBuildFromAFreshDump(unittest.TestCase):
         self.assertLess(g["arms"]["z"]["mean"], g["arms"]["n"]["mean"])                    # B: decision 1 ahead of every baseline (11-04)
 
     def test_the_slides(self):
+        e2 = 0
         for name, _ in FA.ATTAINMENT_FIGURES:
             if not os.path.exists(os.path.join(self.tmp, "svg", name + ".svg")):
                 continue                                                                   # 11-07: a per-task view is written only once its task has started
             svg = open(os.path.join(self.tmp, "svg", name + ".svg")).read()
             self.assertTrue("WITHIN 4 x R(P)" in svg or "within 4 x R(P)" in svg, name); self.assertTrue("decision 1" in svg or "Decision 1" in svg, name)   # 17_2 (11-06): the load heads the column
+            if ">+ decision 2, E2<" in svg:                                                      # 11-09 (the user): the E2 row blue, as g / c / d
+                self.assertIn(f'fill="{F.BLUE}" font-weight="bold">+ decision 2, E2<', svg, name); e2 += 1
+        if os.path.exists(os.path.join(self.tmp, "svg", "decision_2_Q14_1_attainment.svg")):
+            self.assertGreater(e2, 0, "no SLO view drew an E2 row")
 
 
 if __name__ == "__main__":

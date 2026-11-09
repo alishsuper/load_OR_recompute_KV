@@ -1226,6 +1226,116 @@ def fig_decision_2_models(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide decision_2_P.3: every arm on every model
+# 11-09 (the user): "one slide where you show all the models + baselines and only whole run comparison ... rows are the models and columns are
+# baselines and decisions" -- the whole-run column of each model's own slide (decision_2_P, _L31, _Q14, _Q3, _E2_L31, _H31) turned on its side
+EVERY_ARM_COLS = (("n", "Always-recompute", "LMCache, never loads"), ("a", "Always-load", "LMCache as shipped"), ("e", "The estimate", "after Mooncake"),
+                  ("z", "Decision 1", "load or recompute"), ("p", "+ plain preload", "every hit at arrival"), ("g", "+ decision 2", "the outcome gate"),
+                  ("c", "+ room check", "decision 2, CPU room"), ("d", "+ drive gate", "decision 2, E"), ("f", "+ drive gate v2", "decision 2, E2"))
+EVERY_ARM_GROUPS = (("BASELINES", "nae", MUTED), ("DECISION 1", "zp", MUTED), ("DECISION 1 + DECISION 2: FOUR VERSIONS", "gcdf", BLUE))
+EVERY_ARM_SHORT = {"n": "always-recompute", "a": "always-load", "e": "the estimate", "z": "decision 1", "p": "the plain preload", **D2_SHORT}
+
+
+def every_arm_rows():
+    """One row per model and setting, in REPEAT_D2's order: (model, its tasks and sessions, the setting when it is not P2's or None,
+    {arm: mean whole-run TTFT, s}, completed sessions, {arm: the sessions behind its mean}). 11-09 (the user: "merge the two Llama-3.1 rows
+    into one"): a model's tasks at the same setting share the row (Llama-3.1-8B: L31 and E2L), and each arm's mean is over the COMPLETED
+    sessions that ran it -- a cell from fewer than the row's sessions says how many. A row with no completed session shows its running
+    session's banked arms (muted, no green)."""
+    groups = {}
+    for key, model in REPEAT_D2:
+        json_name, _, _, task, sessions, *_ = D2_SLIDES[key]
+        try:
+            d = data(json_name)
+        except FileNotFoundError:
+            continue
+        runs = [r for r in d["runs"] if r]; part = d.get("partial", {}); letters = D2_ARMS.get(key, "naezpgcd")
+        pa = next((part[f"lm_{sx}"] for sx in sessions if part.get(f"lm_{sx}")), None)
+        if not runs and not pa:
+            continue                                                       # a task that has not started has no place on the slide
+        g = groups.setdefault((model.split(", ")[0], D2_SETTING.get(key, (16, 4))), {"tasks": [], "planned": 0, "runs": [], "pa": None})
+        g["tasks"].append(task); g["planned"] += len(sessions); g["runs"] += [(r, letters) for r in runs]
+        if g["pa"] is None and pa:
+            g["pa"] = {k: v for k, v in pa.items() if k in letters and v is not None}
+    rows = []
+    for (name, (load, tier)), g in groups.items():
+        runs = g["runs"]
+        if runs:
+            cnt = {k: sum(1 for r, L in runs if k in L and k in r["ttft_s"]) for k, _, _ in EVERY_ARM_COLS}
+            cnt = {k: c for k, c in cnt.items() if c}
+            vals = {k: sum(r["ttft_s"][k]["whole"] for r, L in runs if k in L and k in r["ttft_s"]) / c for k, c in cnt.items()}
+        else:
+            vals, cnt = g["pa"], {}
+        rows.append((name, " + ".join(g["tasks"]) + ": " + (f"{len(runs)} of {g['planned']} sessions" if runs else "running"),
+                     f"up to {load}, a {tier} GB tier" if (load, tier) != (16, 4) else None, vals, len(runs), cnt))
+    return rows
+
+
+def fig_decision_2_every_arm(out):
+    s = Svg("Slide decision_2_P.3: every arm on every model over the whole run -- one row per model and setting (its tasks' sessions pooled per arm), one column per arm: "
+            "the three baselines, decision 1, decision 1 + the plain preload and the four decision-2 versions; the mean TTFT over the task's completed "
+            "sessions, the whole-run column of each model's own slide; the fastest arm of each row green")
+    qline(s, "Q2", "and Q1 (goal 2)")
+    head(s, "Every arm on every model: mean TTFT over the whole run",
+         "Mean TTFT over the whole run, s, averaged over each model's completed sessions -- the whole-run column of each model's slide.")
+    X0, W = 196, 116
+    col = {k: (X0 + i * W, X0 + (i + 1) * W - 8) for i, (k, _, _) in enumerate(EVERY_ARM_COLS)}
+    rows = every_arm_rows()
+    y0, row_h = 196, 52
+    y_end = y0 + max(len(rows), 1) * row_h - 18
+    label(s, 40, 118, "MODEL", MUTED, size=10, right=186); fit(s, 40, 151, "its tasks and sessions", 9, right=186, fill=MUTED)
+    for txt, ks, c in EVERY_ARM_GROUPS:
+        label(s, col[ks[0]][0], 118, txt, c, size=10, right=col[ks[-1]][1])
+    for k, name, sub in EVERY_ARM_COLS:
+        x, right = col[k]
+        fit(s, x, 137, name, 11, right=right, fill=BLUE if k in "gcdf" else INK, weight="bold"); fit(s, x, 151, sub, 9, right=right, fill=MUTED)
+    s.line(40, 160, 1240, 160, GRID, 1)
+    starts = {ks[0] for _, ks, _ in EVERY_ARM_GROUPS}
+    for k, _, _ in EVERY_ARM_COLS:
+        s.line(col[k][0] - 6, 106 if k in starts else 126, col[k][0] - 6, y_end, GRID, 1.6 if k in starts else 0.8)   # inner lines start under the group labels
+    for i, (name, sub, setting, vals, nr, cnt) in enumerate(rows):
+        y = y0 + i * row_h
+        fit(s, 40, y, name, 13, right=186, fill=INK, weight="bold"); fit(s, 40, y + 14, sub, 9, right=186, fill=MUTED)
+        if setting:
+            fit(s, 40, y + 26, setting, 9, right=186, fill=MUTED)
+        lo = min(vals.values()) if vals else None
+        for k, _, _ in EVERY_ARM_COLS:
+            x, right = col[k]
+            if k not in vals:
+                fit(s, x, y, "not run", 10, right=right, fill=MUTED)
+            elif nr and is_best(vals[k], vals.values()):
+                fit(s, x, y, f"{vals[k]:.2f}", 15, right=right, fill=GREEN, weight="bold")
+            else:
+                fit(s, x, y, f"{vals[k]:.2f}", 15, right=right, fill=INK if nr else MUTED)
+            if nr and k in vals and cnt.get(k, nr) < nr:
+                fit(s, x, y + 14, f"{cnt[k]} of {nr} sessions", 8, right=right, fill=MUTED)
+        if not nr:
+            fit(s, col["z"][0], y + 14, "the running session's banked arms; no mean yet", 9, right=1240, fill=MUTED)
+        s.line(40, y + 34, 1240, y + 34, GRID, 0.8)
+    if not rows:
+        fit(s, 40, y0, "No task has banked an arm yet.", 13, right=1240, fill=MUTED)
+    para(s, 40, y_end + 30, wrap("Each row is one model on the shared host of slide decision_2_P: up to 16 requests offered and a 4 GB CPU tier a rank unless the row "
+                                 "says otherwise, another job writing to the SSD on requests 250-499 and 750-999, each session one pass over the arms (forward, "
+                                 "then reverse). A model's tasks at one setting share a row (Llama-3.1-8B: L31 and E2L); a cell is the "
+                                 "mean over the completed sessions that ran its arm, and says so when they are fewer than the row's; 'not run': no task "
+                                 "of the row had the arm. Qwen2.5-7B and Llama-2-7B ran an earlier design (the appendix).", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    best_legend(s, "the fastest arm of each row")
+    done = [r[3] for r in rows if r[4]]
+    if done:
+        fast = [min(v, key=v.get) for v in done]
+        d1 = all(v["z"] < min(v[b] for b in "nae" if b in v) for v in done if "z" in v and any(b in v for b in "nae"))
+        t1 = "Decision 1 beats the three baselines in every row" if d1 else "Decision 1 does not beat the three baselines in every row"
+        if all(k in "gcdf" for k in fast):
+            t2 = "the fastest arm is always a decision-2 version" + (", but not the same one" if len(set(fast)) > 1 else f" ({EVERY_ARM_SHORT[fast[0]]})")
+        else:
+            t2 = "the fastest arms: " + ", ".join(sorted({EVERY_ARM_SHORT[k] for k in fast}))
+        txt = f"{t1}; {t2}."
+    else:
+        txt = "The rows fill as each model's sessions complete."
+    footer(s, 694, txt, 15)
+    write(s, out)
+
+
 def _fig_shared_host_16(out, key):
     json_name, model, short, task, sessions, third, aria = D2_SLIDES[key]
     load, tier = D2_SETTING.get(key, (16, 4))
@@ -1390,7 +1500,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -1402,7 +1512,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",

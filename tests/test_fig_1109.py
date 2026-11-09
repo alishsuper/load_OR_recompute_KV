@@ -191,6 +191,33 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         self.assertIn(("decision_2_H", F.fig_decision_2_H), F.FIGURES)                                 # 11-05: one goal-1 slide per setting
         self.assertIn(">decision_2_H<", open(os.path.join(self.tmp, "svg", "30_1_done.svg")).read())      # 11-05 21:57: H done -> slide 30_1
 
+    def test_the_every_arm_slide_carries_each_tasks_whole_run_means(self):
+        """11-09 (the user): one slide, rows the models, columns the baselines and the decisions, the whole run only -- each cell the mean of the
+        task's completed sessions, recomputed here from the task's own data; the fastest arm of each row green; placed after the repeat table."""
+        svg = open(os.path.join(self.tmp, "svg", "decision_2_P_3_every_arm.svg")).read()
+        for _, name, _ in F.EVERY_ARM_COLS:
+            self.assertIn(f">{name}<", svg, name)
+        mark = lambda v: f'fill="{F.GREEN}" font-weight="bold">{v}<'  # noqa: E731
+        rows = F.every_arm_rows()
+        for name, sub, _, vals, nr, cnt in rows:
+            self.assertIn(f">{name}<", svg); self.assertIn(f">{sub}<", svg)
+            for k, v in vals.items():
+                self.assertIn(f">{v:.2f}<", svg, (sub, k))
+            if nr:
+                self.assertIn(mark(f"{min(vals.values()):.2f}"), svg, sub)
+        runs = [(r, F.D2_ARMS.get(key, "naezpgcd")) for js, key in (("t231.json", "decision_2_L31"), ("t235.json", "decision_2_E2_L31"))
+                for r in json.load(open(os.path.join(self.tmp, "data", js)))["runs"] if r]
+        llama31 = [r for r in rows if r[0] == "Llama-3.1-8B" and r[2] is None]
+        if runs:                                                                                     # 11-09 (the user): L31 and E2L share one row
+            self.assertEqual(len(llama31), 1); row = llama31[0]
+            for k in "naezpgcdf":
+                rs = [r for r, L in runs if k in L]
+                self.assertAlmostEqual(row[3][k], sum(r["ttft_s"][k]["whole"] for r in rs) / len(rs), places=9); self.assertEqual(row[5][k], len(rs), k)
+                if len(rs) < len(runs):
+                    self.assertIn(f">{len(rs)} of {len(runs)} sessions<", svg, k)
+        i = F.MAIN_ORDER.index("decision_2_P_2_models"); self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_3_every_arm")
+        self.assertIn(("decision_2_P_3_every_arm", F.fig_decision_2_every_arm), F.FIGURES)
+
     def test_slide_16_2_reads_t219(self):
         svg = open(os.path.join(self.tmp, "svg", "16_all_three_baselines_on_the_shared_drive.svg")).read()
         for t in ("ALWAYS RECOMPUTE", "ALWAYS LOAD", "THE ESTIMATE", "DECISION 1", "D1 MINUS BEST", "Llama-3-8B", "Qwen2.5-7B", "Llama-2-7B"):   # 11-05: Llama-2 rows (L)

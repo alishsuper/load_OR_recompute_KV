@@ -45,7 +45,7 @@ def _table(s, groups, y0, row_h=30, gap=38, size=12):
             for m in MS:
                 best[str(m)] = max(a["att"][str(m)] for a in banked.values())
         for k, a in g["arms"].items():
-            fit(s, 40, y, a["name"], size, right=300, fill=BLUE if k in "gcd" else INK, weight="bold" if k in "gcd" else None)
+            fit(s, 40, y, a["name"], size, right=300, fill=BLUE if k in "gcdf" else INK, weight="bold" if k in "gcdf" else None)   # 11-09 (the user): E2 (f) is a decision-2 version too
             if "mean" not in a:
                 fit(s, 304, y, "not banked yet" if a["missing"] else "--", size - 1, right=636, fill=MUTED)
             else:
