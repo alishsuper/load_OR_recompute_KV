@@ -52,6 +52,14 @@ class T237(unittest.TestCase):
         out = []
         v = T.report(("lm_zq", "lm_zr"), out=out.append)
         self.assertEqual(set(v.values()), {"PENDING"}); self.assertEqual(T.futility("lm_zq"), "PENDING"); self.assertIsNone(T.pilot(out=lambda *_: None))
+        self.assertIn("pooled_e2", v); self.assertTrue(any(l.startswith("POOLED (registered 11-09") for l in out))
+
+    def test_the_pooled_reading(self):
+        """11-09 (registered before any arm): the fastest arm in every session AND the mean margin under -300 against every other arm."""
+        self.assertEqual(T.pooled([[-700, -500], [-190, -400]]), "CONFIRMS")   # a split per-session bar, the pooled mean clears it
+        self.assertEqual(T.pooled([[-700, -500], [-150, -100]]), "REFUTES")    # the mean against the second arm is -300: not under
+        self.assertEqual(T.pooled([[-900, -900], [+50, -900]]), "REFUTES")     # not the fastest in the second session
+        self.assertEqual(T.pooled([[-900, -900], None]), "PENDING"); self.assertEqual(T.pooled([[-900, -900]]), "PENDING")
 
     def test_the_launcher_and_the_registration(self):
         t = _read(L)

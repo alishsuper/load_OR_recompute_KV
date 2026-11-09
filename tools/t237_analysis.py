@@ -138,6 +138,17 @@ def futility(prefix="lm_m8", root=None, out=None):
     return "STOP" if futile(whole) else "CONTINUE"
 
 
+def pooled(bs, band=BAND):
+    """11-09 (registered before any H31 arm ran): the sessions read together. bs = per session the list of (v - x) over the run, ms, for x
+    in OTHERS (None for a session not banked). CONFIRMS when v is the fastest arm in every session and its mean margin over the sessions is
+    under -band against every x; REFUTES otherwise; PENDING until two sessions are banked."""
+    if len(bs) < 2 or any(b is None for b in bs):
+        return "PENDING"
+    fastest = all(all(x < 0 for x in b) for b in bs)
+    means = [sum(b[i] for b in bs) / len(bs) for i in range(len(bs[0]))]
+    return "CONFIRMS" if fastest and all(m < -band for m in means) else "REFUTES"
+
+
 def report(prefixes=PREFIXES, root=None, out=print):
     out(f"T237 REGISTRATION: {REGISTRATION.splitlines()[0]}")
     out(f"\n######## {MODEL}, up to 32 offered, the 8 GB tier, the writer on for requests 250-499 and 750-999 (Llama-3.1-8B, TP=2)")
@@ -166,13 +177,16 @@ def report(prefixes=PREFIXES, root=None, out=print):
     best = (lambda v: all(x < -BAND for x in v), lambda v: any(x >= -BAND for x in v))
     v = dict(preload_hurts_writing=T7.verdict(b1, lambda h: h > BAND, lambda h: h <= BAND),
              gated_best=T7.verdict(b2, *best), room_best=T7.verdict(b3, *best), d1_beats_baselines=T7.verdict(b4, *best),
-             drive_best=T7.verdict(b5, *best), e2_best=T7.verdict(b6, *best))
+             drive_best=T7.verdict(b5, *best), e2_best=T7.verdict(b6, *best),
+             pooled_gated=pooled(b2), pooled_room=pooled(b3), pooled_drive=pooled(b5), pooled_e2=pooled(b6))
     out(f"VERDICT (1) the plain preload hurts while the job writes (p - z > +{BAND:.0f}, both): {v['preload_hurts_writing']}")
     out(f"VERDICT (2) decision 1 + decision 2 best of all (g - x < -{BAND:.0f} for n, a, e, z, p, both): {v['gated_best']}")
     out(f"VERDICT (3) the same with the room check (c - x < -{BAND:.0f}, both): {v['room_best']}")
     out(f"VERDICT (4) decision 1 beats the three baselines (z - x < -{BAND:.0f} for n, a, e, both): {v['d1_beats_baselines']}")
     out(f"VERDICT (5) decision 1 + decision 2 with the drive gate best of all (d - x < -{BAND:.0f} for n, a, e, z, p, both): {v['drive_best']}")
     out(f"VERDICT (6) decision 1 + decision 2 with E2 best of all (f - x < -{BAND:.0f} for {', '.join(OTHERS)}, both): {v['e2_best']}")
+    out(f"POOLED (registered 11-09: the fastest arm in every session and the mean margin over the sessions < -{BAND:.0f} against every other arm): "
+        f"the gate {v['pooled_gated']}, the room check {v['pooled_room']}, the drive gate {v['pooled_drive']}, E2 {v['pooled_e2']}")
     return v
 
 

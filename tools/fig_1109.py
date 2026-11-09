@@ -1196,6 +1196,31 @@ def fig_decision_2_models(out):
     para(s, 40, yb, wrap("The setting of slide decision_2_P on every model: up to 16 requests offered, the CPU tier 4 GB a rank, another job writing to the SSD on "
                           "requests 250-499 and 750-999, eight arms a session, two sessions (forward, reverse). The best decision-2 version is the one with the "
                           "largest per-request lead over decision 1 across the sessions; its own slide carries the other versions and the phases.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    pool = {}                                                              # 11-09 (descriptive, not a verdict): every banked session of a model, per version
+    for key, model in REPEAT_D2:
+        json_name, *_ = D2_SLIDES[key]
+        try:
+            runs = [r for r in data(json_name)["runs"] if r]
+        except FileNotFoundError:
+            continue
+        mname = model.split(",")[0]
+        for r in runs:
+            for k in "gcdf":
+                if (k + "z") in r["d"]["whole"]:
+                    others = [x for x in "naezp" if (k + x) in r["d"]["whole"]]
+                    pool.setdefault((mname, k), []).append((r["d"]["whole"][k + "z"][0], all(r["d"]["whole"][k + x][0] < 0 for x in others)))
+    lines = []
+    for (mname, k), v in sorted(pool.items()):
+        if len(v) >= 2:
+            lines.append(f"{mname} {D2_SHORT[k]}: {sum(x for x, _ in v) / len(v) / 1e3:+.2f} s vs d1 over {len(v)} sessions, fastest in {sum(f for _, f in v)}/{len(v)}")
+    best_by_model = {}
+    for l in lines:
+        m = l.split(" ")[0]; val = float(l.split(": ")[1].split(" s")[0])
+        if m not in best_by_model or val < best_by_model[m][0]:
+            best_by_model[m] = (val, l)
+    if best_by_model:
+        para(s, 40, yb + 44, wrap("Pooled, descriptive (every banked session of the model, the best version): " + "; ".join(v[1] for v in best_by_model.values()) + ".", 10, 1200),
+             size=10, lh=13, right=1240, fill=INK)
     best_legend(s, "the best decision-2 version below both decision 1 and the plain preload")
     footer(s, 694, "One row per model, the same setting: where decision 2 leads decision 1 and the plain preload by more than 0.3 s in both sessions, goal 1 holds.", 15)
     write(s, out)
