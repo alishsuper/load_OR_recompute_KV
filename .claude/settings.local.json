@@ -6,5 +6,8 @@
       "Bash(.venv/bin/python -c \"import sentencepiece, google.protobuf; print\\('sentencepiece+protobuf ok'\\)\")",
       "WebFetch(domain:arxiv.org)"
     ]
+  },
+  "skillOverrides": {
+    "anthropic-skills:built-in-browser": "user-invocable-only"
   }
 }
