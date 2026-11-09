@@ -29,6 +29,7 @@ import t235_analysis as T235  # noqa: E402
 import t237_analysis as T237  # noqa: E402
 import attainment as ATT  # noqa: E402
 import fig_1109_attainment as FA  # noqa: E402
+import writer_slowdown as WS  # noqa: E402
 
 PY = os.path.join(REPO, ".venv", "bin", "python3")
 HAVE_ARMS = all(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", f"{a}.json"))
@@ -100,6 +101,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         for mod, name in ((T231, "t231.json"), (T232, "t232.json"), (T229, "t229.json"), (T233, "t233.json"), (T235, "t235.json"), (T234, "t234.json"), (T237, "t237.json")):           # the per-model data; a slide is written only once its task has started (11-07)
             mod.dump(os.path.join(cls.tmp, "data", name))
         json.dump(ATT.cells(cache_dir=os.path.join(ATT.DECK, "data")), open(os.path.join(cls.tmp, "data", "attainment.json"), "w"))   # 16_3, decision_2_P_1 (11-05)
+        WS.dump(os.path.join(cls.tmp, "data", "writer_slowdown.json"))                             # decision_2_P.4 (11-09): the drive under the writer
         SB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "shared.json"))      # 16_1 (11-03): the shared drive by phase
         WB.report(out=lambda *_: None, json_path=os.path.join(cls.tmp, "data", "loads.json"), cells=WB.CELLS_17, what="Llama-3-8B")   # 17_1 (11-03): the three loads
         F.DECK = cls.tmp; FA.DECK = cls.tmp                                                         # the attainment slides read their own DECK
@@ -227,6 +229,20 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
             self.assertIn(title.split(" -- ")[0], svg, title)
             for n in g:
                 self.assertIn(f">{n}<", svg, n)
+
+    def test_the_writer_slide_carries_each_models_rates(self):
+        """11-09 (the user): the writer slowdown on a slide -- each model's quiet and writing rates, the slowdown and the gates' waits from
+        tools/writer_slowdown.py, placed right after the every-arm slide."""
+        d = json.load(open(os.path.join(self.tmp, "data", "writer_slowdown.json")))["rows"]
+        path = os.path.join(self.tmp, "svg", "decision_2_P_4_the_drive_under_the_writer.svg")
+        if not d:
+            self.assertFalse(os.path.exists(path)); return
+        svg = open(path).read()
+        for r in d:
+            self.assertIn(f">{r['model']}<", svg)
+            if r["slowdown"]:
+                self.assertIn(f">{r['slowdown']:.0f}x slower<", svg); self.assertIn(f">{r['quiet_mbps']:,.0f}<", svg)
+        i = F.MAIN_ORDER.index("decision_2_P_3_every_arm"); self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_4_the_drive_under_the_writer")
 
     def test_slide_16_2_reads_t219(self):
         svg = open(os.path.join(self.tmp, "svg", "16_all_three_baselines_on_the_shared_drive.svg")).read()

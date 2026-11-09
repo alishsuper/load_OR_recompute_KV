@@ -177,6 +177,9 @@ Every number on a slide is checked against the result notes or the arms it cites
 The SSD tier is a consumer drive spent on purpose. `tools/drive_case.py` generates a one-page case from the logs -- the drive's own
 counters (archived every 6 h in `logs/nvme_smart/`), the 400 GB working-footprint read test since installation, and the stop rule
 agreed in advance -- for the decision to replace it. The latest page: `docs/notes/drive_case_2026-11-03.md`.
+`tools/writer_slowdown.py` measures what a preload gets from this drive, quiet and while the co-tenant writes (the hook's own counters
+split at the co-tenant's phases; slide decision_2_P.4): about 30x slower while it writes, on every model. The kernel's read-time counter
+(`rd_ticks` in /proc/diskstats) is not monotonic on this drive and is not used.
 
 ## `outdated/`
 

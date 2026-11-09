@@ -1357,6 +1357,55 @@ def fig_decision_2_every_arm(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide decision_2_P.4: the drive under the writer
+# 11-09 (the user): "add the writer slowdown numbers to a slide" -- what a preload gets from the drive, quiet vs the other job writing, per model
+def fig_decision_2_writer(out):
+    try:
+        rows = [r for r in data("writer_slowdown.json")["rows"] if r.get("slowdown")]
+    except FileNotFoundError:
+        rows = []
+    if not rows:
+        return False
+    s = Svg("Slide decision_2_P.4: what a preload gets from the drive, quiet and while the other job writes -- per model, the arms that preload "
+            "(the plain preload and the decision-2 versions) over every banked session: the rate a GPU worker moved KV from the SSD into the CPU "
+            "tier, the slowdown, the gigabytes preloaded in each phase and the drive wait the drive gate and E2 measured")
+    qline(s, "Q2", "the why")
+    head(s, "What a preload gets from the drive: quiet, and while the other job writes",
+         "Per model: the arms that preload, every banked session; the hook's own counters, split at the other job's phases.")
+    cols = ((40, 220, "MODEL", "its tasks, sessions"), (224, 380, "QUIET DRIVE", "MB/s a preload moved at"), (384, 540, "JOB WRITING", "MB/s a preload moved at"),
+            (544, 680, "SLOWDOWN", "quiet / writing"), (684, 860, "PRELOADED", "GB, quiet / writing"), (864, 1080, "DRIVE WAIT", "ms the gates measured, q / w"),
+            (1084, 1240, "ARMS", "that preload"))
+    y0, row_h = 176, 56
+    two_row_header(s, cols, y0 + (len(rows) - 1) * row_h + 26)
+    f0 = lambda v, sfx="": "--" if v is None else f"{v:,.0f}{sfx}"  # noqa: E731
+    for i, r in enumerate(rows):
+        y = y0 + i * row_h
+        fit(s, 40, y, r["model"], 13, right=220, fill=INK, weight="bold")
+        fit(s, 40, y + 14, f"{r['tasks']}: {r['sessions']} session" + ("s" if r["sessions"] != 1 else ""), 9, right=220, fill=MUTED)
+        fit(s, 224, y, f0(r["quiet_mbps"]), 16, right=380, fill=INK, weight="bold")
+        fit(s, 384, y, f0(r["writing_mbps"]), 16, right=540, fill=RED, weight="bold")
+        fit(s, 544, y, f"{r['slowdown']:.0f}x slower", 16, right=680, fill=RED, weight="bold")
+        fit(s, 684, y, f"{r['quiet_gb']:,.0f} / {r['writing_gb']:,.0f}", 14, right=860, fill=INK)
+        fit(s, 864, y, f"{f0(r['ws_quiet_ms'])} / {f0(r['ws_writing_ms'])}", 14, right=1080, fill=INK)
+        fit(s, 1084, y, f"{r['arms']}", 14, right=1240, fill=INK)
+        s.line(40, y + 26, 1240, y + 26, GRID, 0.6)
+    yb = y0 + len(rows) * row_h
+    para(s, 40, yb, wrap("MB/s: the bytes a GPU worker promoted from the SSD into the CPU tier over the time it spent promoting (the hook's own "
+                          "counters, per process), pooled over the arms that preload -- the plain preload and the decision-2 versions -- and the "
+                          "model's banked sessions; the phases are the co-tenant driver's ON / OFF marks (it writes, unpaced, on requests 250-499 and "
+                          "750-999). Drive wait: the median finished-load wait the drive gate and E2 measure. The kernel's own read-time counter is "
+                          "not used: on this drive it is not monotonic.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    para(s, 40, yb + 72, wrap("Why it matters: a preload started while the other job writes moves at a few percent of its quiet speed, so it costs "
+                               "more than it saves -- the reason the plain preload loses the writing half on every model, and why decision 2 has to "
+                               "refuse then (the drive gate, E2) while still preloading on the quiet drive.", 11, 1200), size=11, lh=14, right=1240, fill=INK)
+    sl = [r["slowdown"] for r in rows]; wq = [r["writing_mbps"] for r in rows]; qq = [r["quiet_mbps"] for r in rows]
+    ww = [r["ws_writing_ms"] for r in rows if r["ws_writing_ms"]]
+    txt = (f"While the other job writes, a preload moves {min(sl):.0f}-{max(sl):.0f}x slower on every model ({min(wq):.0f}-{max(wq):.0f} "
+           f"against {min(qq):,.0f}-{max(qq):,.0f} MB/s)" + (f"; the gates measure {min(ww) / 1e3:.1f}-{max(ww) / 1e3:.1f} s waits." if ww else "."))
+    footer(s, 694, txt, 15)
+    write(s, out)
+
+
 def _fig_shared_host_16(out, key):
     json_name, model, short, task, sessions, third, aria = D2_SLIDES[key]
     load, tier = D2_SETTING.get(key, (16, 4))
@@ -1521,7 +1570,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -1533,7 +1582,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
