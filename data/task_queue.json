@@ -5178,9 +5178,9 @@
       "runner": "scripts/gated_t229_launch.sh (after T233; T229_HOLD; gate; pilot; --offc) -> scripts/t229_qwen3_at16.sh qwen3 p5|f5|j5; read: tools/t229_analysis.py lm_f5 lm_j5",
       "machine_hours": "11.0",
       "work_hours": "2.0",
-      "status": "running, j5 reverse; f5 CONTINUE (E2 -436 ms); ends ~17:00",
+      "status": "running, j5 reverse; f5 CONTINUE (E2 -436 ms); ends ~18:15",
       "start": "Sun 11-08 23:15",
-      "eta_end": "Mon 11-09 15:45",
+      "eta_end": "Mon 11-09 18:15",
       "order": 3
     },
     {
@@ -5198,9 +5198,9 @@
       "runner": "scripts/gated_t236_launch.sh (after T229; gate; q6) -> scripts/t232_qwen314_at16.sh qwen314 q6 reverse; read: tools/t232_analysis.py lm_p6 lm_q6",
       "machine_hours": "9.0",
       "work_hours": "1.0",
-      "status": "armed, after Qwen3-8B (~Mon 17:30); q6 reverse, 9 arms",
-      "start": "Mon 11-09 16:15",
-      "eta_end": "Tue 11-10 01:15",
+      "status": "armed, after Qwen3-8B (~Mon 18:45); q6 reverse, 9 arms",
+      "start": "Mon 11-09 18:45",
+      "eta_end": "Tue 11-10 05:30",
       "order": 4
     },
     {
@@ -5212,15 +5212,15 @@
       "id": "T237",
       "title": "H31: P2'S NINE ARMS ON LLAMA-3.1-8B AT UP TO 32 -- the 8 GB tier, the writer half the run; does decision 2 gain more where the waits are longer?",
       "why": "The user, 11-08 21:50: yes to Llama-3.1 at 32. L31 confirmed goal 1 at up to 16 with the drive gate E; at 32 E over-refused on Llama-3-8B (H), the failure E2 was built for.",
-      "notes": "REGISTERED 11-08 (docs/notes/t237_llama31_at32_2026-11-08.md); T231's runner at up to 32 (stoch_a_w32), 8 GB tier, arm f = E2; no pilot (Llama-3's constants); after T236; sessions m8 forward, p8 reverse; the futility check after m8; read with tools/t237_analysis.py (T232's nine-arm reader).",
+      "notes": "REGISTERED 11-08 (docs/notes/t237_llama31_at32_2026-11-08.md); T231's runner at up to 32 (stoch_a_w32), 8 GB tier, arm f = E2; no pilot (Llama-3's constants); after T236; sessions m8 forward, p8 reverse; the futility check after m8; read with tools/t237_analysis.py (T232's nine-arm reader). 11-09 14:55 (the user): \"hold h31 before I say 'go', don't run anything after q14 complete. I will make a decision tomorrow morning\" -- logs/T237_HOLD (the launcher waits on it); the choice Tue morning: H31 as registered, or a fresh registered Qwen3-14B pair if Q14*'s q6 clears the bar comfortably.",
       "passes_if": "(6) f best of all (f - x < -300 for n, a, e, z, p, both sessions); (4) z beats the three baselines; also (1), (2), (3), (5)",
       "fails_if": "no variant beats every arm in m8 (futility), or E2 re-opens into the writer, or the plain preload wins outright (as in H)",
       "runner": "scripts/gated_t237_launch.sh (after T236; gate; m8; futility; p8) -> scripts/t237_llama31_at32.sh llama31 m8|p8; read: tools/t237_analysis.py lm_m8 lm_p8",
       "machine_hours": "16.0",
       "work_hours": "2.0",
-      "status": "armed, after Qwen3-14B session 2 (~Tue 03:00); m8, p8",
-      "start": "Tue 11-10 01:45",
-      "eta_end": "Tue 11-10 17:45",
+      "status": "held: the user decides Tue morning (H31 or a Qwen3-14B pair)",
+      "start": "Tue 11-10 09:00",
+      "eta_end": "TBD",
       "order": 5
     },
     {
