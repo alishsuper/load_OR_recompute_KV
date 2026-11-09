@@ -218,6 +218,16 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         i = F.MAIN_ORDER.index("decision_2_P_2_models"); self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_3_every_arm")
         self.assertIn(("decision_2_P_3_every_arm", F.fig_decision_2_every_arm), F.FIGURES)
 
+    def test_slide_02_groups_every_model_once(self):
+        """11-09 (the user): slide 02 groups the models by similarity -- every model of the table in exactly one group, each group named on the slide."""
+        names = [m[0] for m in F.MODELS_02]; grouped = [n for _, g in F.MODEL_GROUPS_02 for n in g]
+        self.assertEqual(sorted(grouped), sorted(names)); self.assertEqual(len(grouped), len(set(grouped)))
+        svg = open(os.path.join(self.tmp, "svg", "02_the_models.svg")).read()
+        for title, g in F.MODEL_GROUPS_02:
+            self.assertIn(title.split(" -- ")[0], svg, title)
+            for n in g:
+                self.assertIn(f">{n}<", svg, n)
+
     def test_slide_16_2_reads_t219(self):
         svg = open(os.path.join(self.tmp, "svg", "16_all_three_baselines_on_the_shared_drive.svg")).read()
         for t in ("ALWAYS RECOMPUTE", "ALWAYS LOAD", "THE ESTIMATE", "DECISION 1", "D1 MINUS BEST", "Llama-3-8B", "Qwen2.5-7B", "Llama-2-7B"):   # 11-05: Llama-2 rows (L)

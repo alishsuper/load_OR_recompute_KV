@@ -682,6 +682,17 @@ MODELS_02 = (
 )
 
 
+# 11-09 (the user): the models grouped by similarity -- KV a token and the attention design decide the game; the goal-1 groups first
+MODEL_GROUPS_02 = (
+    ("Llama-3 geometry -- GQA, 32 x 8 x 128, 128 KB a token: a load costs about what a recompute costs", ("Llama-3.1-8B", "Llama-3-8B", "Mistral-7B-v0.3")),
+    ("Larger GQA KV -- 144-200 KB a token: more bytes to hide, and a longer prefill to save", ("Qwen3-8B", "Qwen3-14B", "Qwen2.5-14B", "Phi-4")),
+    ("Small KV -- 57 KB a token: loads are almost free", ("Qwen2.5-7B",)),
+    ("Sliding-window attention -- little KV to reuse beyond the window", ("Gemma-3-4B", "Gemma-3-12B")),
+    ("Full multi-head attention -- 512 KB a token: recompute is right nearly everywhere", ("Llama-2-7B",)),
+)
+BAND_FILL = "#eef2f6"
+
+
 D2_TASKS_02 = (("t228.json", "P2", "Llama-3-8B", False), ("t231.json", "L31", "Llama-3.1-8B", False), ("t232.json", "Q14", "Qwen3-14B", False),
                ("t229.json", "Q3", "Qwen3-8B", False), ("t233.json", "E2", "Llama-3-8B", True), ("t235.json", "E2L", "Llama-3.1-8B", True), ("t237.json", "H31", "Llama-3.1-8B", False))   # (data, letter, model, compact: no a / e arms)
 B_TASKS_02 = {"Llama-3-8B": "B", "Qwen2.5-7B": "B", "Llama-2-7B": "L", "Gemma-3-4B": "G3"}
@@ -754,10 +765,20 @@ def fig_02(out):
     head(s, "The models: used, queued, considered", "KV a token decides the game: a hit must be worth hiding (goal 1) while recompute still competes (goal 2). Two RTX 3090 (24 GB each).")
     cols = ((40, 176, "MODEL", "params, bf16"), (180, 340, "ATTENTION", "layers x KV heads x dim"), (344, 440, "KV", "per token"), (444, 506, "HIT", "6.7k tokens"),
             (510, 562, "FITS", ""), (566, 790, "WHAT IS INTERESTING", ""), (794, 964, "GOAL 1", "d2 best of all; result (task)"), (968, 1120, "GOAL 2", "d1 vs baselines; result"), (1124, 1240, "STATE", "tasks by letter"))
-    row_h = 44; y0 = 168
-    two_row_header(s, cols, y0 + (len(MODELS_02) - 1) * row_h + 24)
-    for i, (name, size, att, kv, hit, fits, why, g1, g2, st) in enumerate(MODELS_02):
-        y = y0 + i * row_h
+    row_h = 38; band_h = 17; y0 = 158                                       # 11-09: grouped -- a band per group, rows 44 -> 38 px to fit
+    by_name = {m[0]: m for m in MODELS_02}
+    layout, y = [], y0
+    for gtitle, names in MODEL_GROUPS_02:
+        layout.append(("band", gtitle, y)); y += band_h
+        for nm in names:
+            layout.append(("row", by_name[nm], y)); y += row_h
+    two_row_header(s, cols, y - row_h + 24)
+    for kind, payload, y in layout:
+        if kind == "band":
+            s.rect(40, y - 12, 1200, 16, BAND_FILL)                           # drawn over the column lines, so the group's name reads whole
+            fit(s, 44, y, payload, 9, right=1236, fill=INK, weight="bold")
+            continue
+        name, size, att, kv, hit, fits, why, g1, g2, st = payload
         used = st.startswith("used"); queued = st.startswith("queued")
         fit(s, 40, y, name, 12, right=176, fill=INK, weight="bold"); fit(s, 40, y + 12, size, 8, right=176, fill=MUTED)
         para(s, 180, y, wrap(att, 9, 156), size=9, lh=11, right=340, fill=INK)
@@ -782,7 +803,7 @@ def fig_02(out):
                    + ([f"used: {' '.join(stt['done'])}"] if stt.get("done") else []) or [st]
         st_col = BLUE if stt.get("running") or stt.get("queued") else (INK if stt.get("done") or used else MUTED)
         para(s, 1124, y, sum((wrap(l, 9, 112) for l in st_lines), [])[:3], size=9, lh=11, right=1240, fill=st_col, weight="bold" if (stt or used or queued) else None)
-        s.line(40, y + 32, 1240, y + 32, GRID, 0.6)
+        s.line(40, y + 28, 1240, y + 28, GRID, 0.6)
     fit(s, 40, 660, "Bold: the result so far and the task (its letter) that produced it; one finished session reads 'holds' or 'best of all by', two sessions CONFIRMS. Grey: the chance said before the run.", 10, right=1240, fill=MUTED)
     footer(s, 694, "Goal 1 needs a hit worth hiding: 8 B GQA models (128-160 KB a token) and the 14 B class; the small-KV models (Qwen2.5, Gemma) serve goal 2 only.", 15)
     write(s, out)
