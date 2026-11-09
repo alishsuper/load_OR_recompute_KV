@@ -1402,7 +1402,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",

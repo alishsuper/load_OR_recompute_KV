@@ -23,7 +23,8 @@ DECK = os.path.join(REPO, "slides", "11162026")
 MS = (2, 4, 6)
 P_REF = {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288,     # us/token: scripts/t219_shared_all.sh / t222's OFF_C constants
          "Llama-3.1-8B": 250,                                           # 11-07: T231 runs Llama-3.1 with Llama-3's constants (the same architecture); its workload is hiloc4800T3L
-         "Qwen3-14B": 404}                                              # 11-08: Q14's pilot fit (lm_i6yz_s16b4, the quiet half); hiloc4800 tokenizes as Qwen2.5
+         "Qwen3-14B": 404,                                              # 11-08: Q14's pilot fit (lm_i6yz_s16b4, the quiet half); hiloc4800 tokenizes as Qwen2.5
+         "Qwen3-8B": 286}                                               # 11-09: Q3's pilot fit (lm_p5wz_s16b4, RLKV_SCHED_OFFLINE_P_US=286); hiloc4800 tokenizes as Qwen2.5
 TOKENIZER = {"hiloc4800T3L": "models/llama-3-8b-hf", "hiloc4800": "Qwen/Qwen2.5-7B-Instruct", "hiloc4800L": "models/llama-2-7b-hf",
              "hiloc4800Q16": "Qwen/Qwen2.5-7B-Instruct"}
 NAME = {"n": "always-recompute", "a": "always-load", "e": "the estimate", "z": "decision 1", "p": "decision 1 + preload",
@@ -48,6 +49,9 @@ CELLS = {
     # 11-08 (the user): every goal-1 model slide has its SLO view; a group whose task has not run reads "not banked yet", a slide with none is not written
     "decision_2_Q14": [("Q14, run 1 (p6): Qwen3-14B at up to 16, 4 GB tier, the writer", "Qwen3-14B", "hiloc4800", [("lm_p6", "s16b4")], "y", "naezpgcdf"),
                        ("Q14*, run 2 (q6): the same, reverse order", "Qwen3-14B", "hiloc4800", [("lm_q6", "s16b4")], "y", "naezpgcdf")],
+    # 11-09: Q3 (T229) joins once its pilot gave the reference cost (the old session held it until then)
+    "decision_2_Q3": [("Q3, run 1 (f5): Qwen3-8B at up to 16, 4 GB tier, the writer", "Qwen3-8B", "hiloc4800", [("lm_f5", "s16b4")], "w", "naezpgcdf"),
+                      ("Q3, run 2 (j5): the same, reverse order", "Qwen3-8B", "hiloc4800", [("lm_j5", "s16b4")], "w", "naezpgcdf")],
     "decision_2_H31": [("H31, run 1 (m8): Llama-3.1 at up to 32, 8 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_m8", "s32b4")], "v", "naezpgcdf"),
                        ("H31, run 2 (p8): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_p8", "s32b4")], "v", "naezpgcdf")],
 }

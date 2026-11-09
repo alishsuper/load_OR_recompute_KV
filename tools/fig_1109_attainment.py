@@ -95,7 +95,8 @@ def fig_decision_2_P_1(out):
 
 # 11-07 (task S, part 3): the per-model goal-1 slides read the same way; one figure per model, the key names the slide and the CELLS group
 D2_ATT = {"decision_2_L31": ("L31", "Llama-3.1-8B", "Llama-3.1", "g6 / h6", 16, 4), "decision_2_Q14": ("Q14", "Qwen3-14B", "Qwen3-14B", "p6 / q6", 16, 4),
-          "decision_2_H31": ("H31", "Llama-3.1-8B", "Llama-3.1 at up to 32", "m8 / p8", 32, 8)}   # 11-08: (task, model, short, sessions, load, tier)
+          "decision_2_H31": ("H31", "Llama-3.1-8B", "Llama-3.1 at up to 32", "m8 / p8", 32, 8),   # 11-08: (task, model, short, sessions, load, tier)
+          "decision_2_Q3": ("Q3", "Qwen3-8B", "Qwen3-8B", "f5 / j5", 16, 4)}                         # 11-09
 
 
 def _fig_d2_attainment(out, key):
@@ -122,6 +123,10 @@ def _fig_d2_attainment(out, key):
 
 def fig_decision_2_Q14_1(out):
     return _fig_d2_attainment(out, "decision_2_Q14")
+
+
+def fig_decision_2_Q3_1(out):
+    return _fig_d2_attainment(out, "decision_2_Q3")
 
 
 def fig_decision_2_H31_1(out):
@@ -194,7 +199,7 @@ def fig_17_2(out):
 
 
 NAME_17_2 = {"n": "Always-recompute", "a": "Always-load (LMCache as shipped)", "z": "Decision 1", "p": "Decision 1 + plain preload", "w": "Decision 1 + decision 2"}
-ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("17_2_attainment_by_load", fig_17_2), ("decision_2_P_1_attainment", fig_decision_2_P_1), ("decision_2_L31_1_attainment", fig_decision_2_L31_1), ("decision_2_Q14_1_attainment", fig_decision_2_Q14_1), ("decision_2_H31_1_attainment", fig_decision_2_H31_1))
+ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("17_2_attainment_by_load", fig_17_2), ("decision_2_P_1_attainment", fig_decision_2_P_1), ("decision_2_L31_1_attainment", fig_decision_2_L31_1), ("decision_2_Q14_1_attainment", fig_decision_2_Q14_1), ("decision_2_H31_1_attainment", fig_decision_2_H31_1), ("decision_2_Q3_1_attainment", fig_decision_2_Q3_1))
 
 
 def main(argv):
