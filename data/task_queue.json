@@ -5178,7 +5178,7 @@
       "runner": "scripts/gated_t229_launch.sh (after T233; T229_HOLD; gate; pilot; --offc) -> scripts/t229_qwen3_at16.sh qwen3 p5|f5|j5; read: tools/t229_analysis.py lm_f5 lm_j5",
       "machine_hours": "11.0",
       "work_hours": "2.0",
-      "status": "armed: after E2 on Llama-3.1 (~23:15 Sun); pilot, f5, j5",
+      "status": "running, j5 reverse; f5 CONTINUE (E2 -436 ms); ends ~17:00",
       "start": "Sun 11-08 23:15",
       "eta_end": "Mon 11-09 15:45",
       "order": 3
@@ -5198,7 +5198,7 @@
       "runner": "scripts/gated_t236_launch.sh (after T229; gate; q6) -> scripts/t232_qwen314_at16.sh qwen314 q6 reverse; read: tools/t232_analysis.py lm_p6 lm_q6",
       "machine_hours": "9.0",
       "work_hours": "1.0",
-      "status": "armed: after Qwen3-8B (~Mon 16:00); q6 reverse, 9 arms",
+      "status": "armed, after Qwen3-8B (~Mon 17:30); q6 reverse, 9 arms",
       "start": "Mon 11-09 16:15",
       "eta_end": "Tue 11-10 01:15",
       "order": 4
@@ -5218,7 +5218,7 @@
       "runner": "scripts/gated_t237_launch.sh (after T236; gate; m8; futility; p8) -> scripts/t237_llama31_at32.sh llama31 m8|p8; read: tools/t237_analysis.py lm_m8 lm_p8",
       "machine_hours": "16.0",
       "work_hours": "2.0",
-      "status": "armed: after Qwen3-14B session 2 (~Tue 01:45); m8, p8",
+      "status": "armed, after Qwen3-14B session 2 (~Tue 03:00); m8, p8",
       "start": "Tue 11-10 01:45",
       "eta_end": "Tue 11-10 17:45",
       "order": 5
