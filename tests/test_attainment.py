@@ -20,7 +20,8 @@ HAVE = os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", "lm_u8tz
 class ThePureParts(unittest.TestCase):
     def test_the_reference_and_the_classes(self):
         self.assertEqual(A.P_REF, {"Llama-3-8B": 250, "Qwen2.5-7B": 270, "Llama-2-7B": 288, "Llama-3.1-8B": 250, "Qwen3-14B": 404, "Qwen3-8B": 286}); self.assertEqual(A.MS, (2, 4, 6))
-        self.assertEqual(sorted(A.CELLS), ["16_2", "17_2", "decision_2_H31", "decision_2_L31", "decision_2_P", "decision_2_Q14", "decision_2_Q3"])
+        self.assertEqual(sorted(A.CELLS), ["16_2", "17_2", "decision_1_G", "decision_2_E2_L31", "decision_2_H", "decision_2_H31", "decision_2_L31", "decision_2_P",
+                                          "decision_2_Q14", "decision_2_Q3"])
         self.assertTrue(set(FA.ATTAINMENT_FIGURES) <= set(F.FIGURES))
 
     def test_every_goal1_model_slide_has_its_slo_view_next_to_it(self):
@@ -28,10 +29,18 @@ class ThePureParts(unittest.TestCase):
         figs = dict(FA.ATTAINMENT_FIGURES)
         for key in FA.D2_ATT:
             self.assertIn(key + "_1_attainment", figs, key); self.assertIn(key, A.CELLS, key)
-            self.assertEqual(F.MAIN_ORDER[F.MAIN_ORDER.index(key) + 1], key + "_1_attainment", key)
+            order = list(F.MAIN_ORDER) + list(F.APPENDIX_ORDER)                                   # 11-09: H's view sits in the appendix
+            self.assertEqual(order[order.index(key) + 1], key + "_1_attainment", key)
             for g in A.CELLS[key]:
                 self.assertIn(g[1], A.P_REF, key)
         self.assertEqual(FA.D2_ATT["decision_2_Q3"], ("Q3", "Qwen3-8B", "Qwen3-8B", "f5 / j5", 16, 4))
+        # 11-09 (the user): E2L, H and G had no SLO view -- now each is followed by one; H's session left decision_2_P's view
+        order = list(F.MAIN_ORDER) + list(F.APPENDIX_ORDER)
+        for key in ("decision_2_E2_L31", "decision_2_H", "decision_1_G"):
+            self.assertIn(key + "_1_attainment", figs, key); self.assertEqual(order[order.index(key) + 1], key + "_1_attainment", key)
+        self.assertNotIn("lm_x3", [p for g in A.CELLS["decision_2_P"] for p, _ in g[3]])
+        self.assertEqual([g[1] for g in A.CELLS["decision_1_G"]], ["Llama-3-8B", "Llama-3-8B", "Qwen2.5-7B", "Qwen2.5-7B", "Llama-2-7B", "Llama-2-7B"])
+        self.assertTrue(all(g[5] == "ez" and len(g[3]) == 2 for g in A.CELLS["decision_1_G"]))
 
     def test_stats_attainment_is_monotone_and_the_tail_ordered(self):
         reqs = [(i, 0.5 + i * 0.01) for i in range(1000)]          # TTFT 0.5 .. 10.5 s

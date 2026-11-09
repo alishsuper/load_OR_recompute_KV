@@ -41,8 +41,7 @@ CELLS = {
              ("Llama-3-8B, up to 32", "Llama-3-8B", "hiloc4800T3L", {"n": ["lm_t5tn_s32b4"], "a": ["lm_r7ta_s32b4", "lm_u7ta_s32b4"], "z": ["lm_q5tz_s32b4", "lm_r5tz_s32b4"],
                                                                     "p": ["lm_q5tp_s32b4", "lm_r5tp_s32b4"], "w": ["lm_q5tw_s32b4", "lm_r5tw_s32b4"]}, "t", "nazpw")],
     "decision_2_P": [("P2, run 1 (a4): Llama-3 at up to 16, 4 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_a4", "s16b4")], "t", "naezpgcd"),   # 11-06: P2 replaces P / P'
-                     ("P2, run 2 (b4): the same, reverse order", "Llama-3-8B", "hiloc4800T3L", [("lm_b4", "s16b4")], "t", "naezpgcd"),
-                     ("H, run 1 (x3): Llama-3 at up to 32, 8 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_x3", "s32b4")], "t", "naezpgcd")],
+                     ("P2, run 2 (b4): the same, reverse order", "Llama-3-8B", "hiloc4800T3L", [("lm_b4", "s16b4")], "t", "naezpgcd")],   # 11-09: H moved to its own view
     # 11-07: the same view for each per-model goal-1 slide (task S, part 3); a model joins when its task starts
     "decision_2_L31": [("L31, run 1 (g6): Llama-3.1 at up to 16, 4 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_g6", "s16b4")], "v", "naezpgcd"),
                        ("L31, run 2 (h6): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_h6", "s16b4")], "v", "naezpgcd")],
@@ -52,6 +51,13 @@ CELLS = {
     # 11-09: Q3 (T229) joins once its pilot gave the reference cost (the old session held it until then)
     "decision_2_Q3": [("Q3, run 1 (f5): Qwen3-8B at up to 16, 4 GB tier, the writer", "Qwen3-8B", "hiloc4800", [("lm_f5", "s16b4")], "w", "naezpgcdf"),
                       ("Q3, run 2 (j5): the same, reverse order", "Qwen3-8B", "hiloc4800", [("lm_j5", "s16b4")], "w", "naezpgcdf")],
+    # 11-09 (the user): the three result slides without an SLO view get one -- E2L, H (its block moved from decision_2_P), and G
+    "decision_2_E2_L31": [("E2L, run 1 (q7): Llama-3.1 at up to 16, 4 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_q7", "s16b4")], "v", "nzpgdf"),
+                          ("E2L, run 2 (q8): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_q8", "s16b4")], "v", "nzpgdf")],
+    "decision_2_H": [("H, run 1 (x3): Llama-3 at up to 32, 8 GB tier, the writer", "Llama-3-8B", "hiloc4800T3L", [("lm_x3", "s32b4")], "t", "naezpgcd")],
+    "decision_1_G": [(f"G, {m}, up to {n} (runs {a}, {b} pooled)", m, w, [(f"lm_{a}", st), (f"lm_{b}", st)], letter, "ez")
+                     for m, w, letter in (("Llama-3-8B", "hiloc4800T3L", "t"), ("Qwen2.5-7B", "hiloc4800", "q"), ("Llama-2-7B", "hiloc4800L", "l"))
+                     for n, st, a, b in ((8, "s8b4", "e8", "f8"), (32, "s32b4", "g8", "h8"))],
     "decision_2_H31": [("H31, run 1 (m8): Llama-3.1 at up to 32, 8 GB tier, the writer", "Llama-3.1-8B", "hiloc4800T3L", [("lm_m8", "s32b4")], "v", "naezpgcdf"),
                        ("H31, run 2 (p8): the same, reverse order", "Llama-3.1-8B", "hiloc4800T3L", [("lm_p8", "s32b4")], "v", "naezpgcdf")],
 }

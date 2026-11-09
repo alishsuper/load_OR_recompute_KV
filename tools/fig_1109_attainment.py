@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The 11-16 folder's attainment slides (11-05; the user: "yes, start the attainment analysis now"): beside the mean-TTFT tables, the
 tail (p95, p99) and SLO attainment at M x R(P), the way Prof. Du's group reports results (SlackServe). Data: slides/11162026/data/
-attainment.json from tools/attainment.py. One slide beside 16 (B) and one beside decision_2_P (P2's two sessions, H).
+attainment.json from tools/attainment.py. One slide beside 16 (B) and one beside decision_2_P (P2's two sessions); 11-09: H, E2L and G
+have their own.
 """
 import json
 import os
@@ -82,21 +83,33 @@ def fig_16_3(out):
 
 def fig_decision_2_P_1(out):
     d = data("attainment.json")["decision_2_P"]
-    s = Svg("Slide decision_2_P.1: the shared-host runs read as SLO attainment and tail -- P2 (both sessions) and H, per arm: mean, p50, p95, p99 TTFT "
+    s = Svg("Slide decision_2_P.1: the shared-host runs read as SLO attainment and tail -- P2 (both sessions; H's session is on decision_2_H.1), per arm: mean, p50, p95, p99 TTFT "
             "and the share of requests within 2, 4 and 6 times the low-load first-token time")
     qline(s, "SLO")
-    head(s, "The shared host, read as SLO attainment and tail", "P2 (both sessions) and H (Llama-3, another job writing half the run): per arm, mean, tail and the share within M x R(P).")
-    two_row_header(s, COLS, _y_end(d, 164, 18, 24))                        # 11-06: 24 rows (P2 a4 / b4 + H) -- tighter rows, the note is on slide 16.3
+    head(s, "The shared host, read as SLO attainment and tail", "P2, both sessions (Llama-3-8B, up to 16, a 4 GB tier, another job writing half the run): per arm, mean, tail and the share within M x R(P).")
+    two_row_header(s, COLS, _y_end(d, 164, 18, 24))                        # 11-06: tighter rows, the note is on slide 16.3; 11-09: P2 a4 / b4 only (H moved)
     y = _table(s, d, 164, row_h=18, gap=24, size=10)
     fit(s, 40, y + 4, "R(P), M and the attainment rule as on slide 16.3. Green: the best of each column within a group.", 9, right=1240, fill=MUTED)
-    footer(s, 694, "Under the writer, always-load and the preload lose the tail (p99 2-4x decision 1's); always-recompute keeps the flattest tail at these loads.", 15)
+    # 11-09: from the data -- the fixed sentence ("the preload 2-4x") held with H's block on this slide; P2 alone has the preload at 1.5-2.0x
+    g = [x for x in d if all("p99" in x["arms"].get(k, {}) for k in "azpn")]
+    rng = lambda v: f"{min(v):.1f}x" if f"{min(v):.1f}" == f"{max(v):.1f}" else f"{min(v):.1f}-{max(v):.1f}x"  # noqa: E731
+    if g:
+        ra = [x["arms"]["a"]["p99"] / x["arms"]["z"]["p99"] for x in g]; rp = [x["arms"]["p"]["p99"] / x["arms"]["z"]["p99"] for x in g]
+        flat = all(min((k for k in x["arms"] if "p99" in x["arms"][k]), key=lambda k: x["arms"][k]["p99"]) == "n" for x in g)
+        txt = (f"Under the writer, always-load's p99 is {rng(ra)} decision 1's and the plain preload's {rng(rp)}"
+               + ("; always-recompute keeps the flattest tail." if flat else "."))
+    else:
+        txt = "The cells fill as the runs bank."
+    footer(s, 694, txt, 15)
     write(s, out)
 
 
 # 11-07 (task S, part 3): the per-model goal-1 slides read the same way; one figure per model, the key names the slide and the CELLS group
 D2_ATT = {"decision_2_L31": ("L31", "Llama-3.1-8B", "Llama-3.1", "g6 / h6", 16, 4), "decision_2_Q14": ("Q14", "Qwen3-14B", "Qwen3-14B", "p6 / q6", 16, 4),
           "decision_2_H31": ("H31", "Llama-3.1-8B", "Llama-3.1 at up to 32", "m8 / p8", 32, 8),   # 11-08: (task, model, short, sessions, load, tier)
-          "decision_2_Q3": ("Q3", "Qwen3-8B", "Qwen3-8B", "f5 / j5", 16, 4)}                         # 11-09
+          "decision_2_Q3": ("Q3", "Qwen3-8B", "Qwen3-8B", "f5 / j5", 16, 4),                         # 11-09
+          "decision_2_E2_L31": ("E2L", "Llama-3.1-8B", "Llama-3.1 with E2", "q7 / q8", 16, 4),       # 11-09 (the user): the slides that had none
+          "decision_2_H": ("H", "Llama-3-8B", "Llama-3-8B at up to 32", "x3 only", 32, 8)}
 
 
 def _fig_d2_attainment(out, key):
@@ -127,6 +140,41 @@ def fig_decision_2_Q14_1(out):
 
 def fig_decision_2_Q3_1(out):
     return _fig_d2_attainment(out, "decision_2_Q3")
+
+
+def fig_decision_2_E2_L31_1(out):
+    return _fig_d2_attainment(out, "decision_2_E2_L31")
+
+
+def fig_decision_2_H_1(out):
+    return _fig_d2_attainment(out, "decision_2_H")
+
+
+def fig_decision_1_G_1(out):
+    """11-09 (the user): decision_1_G's six cells -- decision 1 against the estimate after Mooncake (T215), three models at up to 8 and 32
+    requests offered -- read as SLO attainment and tail, the two runs of a cell pooled."""
+    d = data("attainment.json").get("decision_1_G")
+    if not d or not any("mean" in a for g in d for a in g["arms"].values()):
+        return False
+    s = Svg("Slide decision_1_G.1: decision 1 against the estimate after Mooncake (slide decision_1_G) read as SLO attainment and tail -- three "
+            "models at up to 8 and up to 32 requests offered, the two runs of each cell pooled: mean, p50, p95, p99 TTFT and the share of requests "
+            "within 2, 4 and 6 times the low-load first-token time")
+    qline(s, "SLO")
+    head(s, "Decision 1 against the estimate, read as SLO attainment and tail",
+         "G's six cells (slide decision_1_G): the two runs of each pooled; per arm, mean, tail and the share within M x R(P).")
+    two_row_header(s, COLS, _y_end(d, 164, 18, 24))
+    y = _table(s, d, 164, row_h=18, gap=24, size=10)
+    fit(s, 40, y + 4, "R(P), M and the attainment rule as on slide 16.3. Green: the best of each column within a group.", 9, right=1240, fill=MUTED)
+    both = [g for g in d if all("mean" in g["arms"].get(k, {}) for k in "ez")]
+    if both:
+        att = sum(1 for g in both if g["arms"]["z"]["att"]["4"] >= g["arms"]["e"]["att"]["4"] - 1e-9)
+        tail = sum(1 for g in both if g["arms"]["z"]["p99"] <= g["arms"]["e"]["p99"] + 1e-9)
+        txt = (f"Decision 1 attains at least the estimate's share within 4 x R(P) in {att} of {len(both)} cells, "
+               f"and its p99 is no worse in {tail} of {len(both)}.")
+    else:
+        txt = "The cells fill as the runs bank."
+    footer(s, 694, txt, 15)
+    write(s, out)
 
 
 def fig_decision_2_H31_1(out):
@@ -199,7 +247,8 @@ def fig_17_2(out):
 
 
 NAME_17_2 = {"n": "Always-recompute", "a": "Always-load (LMCache as shipped)", "z": "Decision 1", "p": "Decision 1 + plain preload", "w": "Decision 1 + decision 2"}
-ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("17_2_attainment_by_load", fig_17_2), ("decision_2_P_1_attainment", fig_decision_2_P_1), ("decision_2_L31_1_attainment", fig_decision_2_L31_1), ("decision_2_Q14_1_attainment", fig_decision_2_Q14_1), ("decision_2_H31_1_attainment", fig_decision_2_H31_1), ("decision_2_Q3_1_attainment", fig_decision_2_Q3_1))
+ATTAINMENT_FIGURES = (("16_3_attainment_on_the_shared_drive", fig_16_3), ("17_2_attainment_by_load", fig_17_2), ("decision_2_P_1_attainment", fig_decision_2_P_1), ("decision_2_L31_1_attainment", fig_decision_2_L31_1), ("decision_2_Q14_1_attainment", fig_decision_2_Q14_1), ("decision_2_H31_1_attainment", fig_decision_2_H31_1), ("decision_2_Q3_1_attainment", fig_decision_2_Q3_1),
+                      ("decision_2_E2_L31_1_attainment", fig_decision_2_E2_L31_1), ("decision_2_H_1_attainment", fig_decision_2_H_1), ("decision_1_G_1_attainment", fig_decision_1_G_1))
 
 
 def main(argv):

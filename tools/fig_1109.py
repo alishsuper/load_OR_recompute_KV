@@ -840,9 +840,9 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("P2", "T228", "E at 16", "H's 8 arms at P's setting (up to 16, 4 GB tier, the writer), where decision 2 already led", "decision_2_P", ""),
     ("Q", "T225", "Shared host, Qwen2.5 long", "H's design on Qwen2.5 with 7-16K-token hits (long documents), where its preload can matter", "decision_2_Q", ""),
     ("C'", "T230", "Never-load at 16, 32", "Slide 17_2's missing always-recompute cells on Llama-3, the quiet drive (one arm each)", "17_2", ""),
-    ("Q3", "T229", "Shared host, Qwen3-8B", "P2's 8 arms on Qwen3-8B (KV like Llama-3's): goal 1 on one of Prof. Du's models", "decision_2_Q3", ""),
+    ("Q3", "T229", "Shared host, Qwen3-8B", "P2's 8 arms + E2 on Qwen3-8B (KV like Llama-3's): goal 1 on one of Prof. Du's models", "decision_2_Q3", ""),
     ("L31", "T231", "Shared host, Llama-3.1-8B", "P2's 8 arms on Prof. Du's model (Llama-3's architecture): the second goal-1 check", "decision_2_L31", ""),
-    ("Q14", "T232", "Shared host, Qwen3-14B", "P2's 8 arms on the model with the most room for decision 2 (1.1 GB hits)", "decision_2_Q14", ""),
+    ("Q14", "T232", "Shared host, Qwen3-14B", "P2's 8 arms + E2 on the model with the most room for decision 2 (1.1 GB hits)", "decision_2_Q14", ""),
     ("Q14*", "T236", "Qwen3-14B, session 2", "P2's design on Qwen3-14B again (q6): is 'best of all by 0.27 s' repeatable?", "decision_2_Q14", ""),
     ("H31", "T237", "Llama-3.1-8B at 32", "P2's nine arms at up to 32, 8 GB tier: longer waits to hide a load in; E2 against E", "decision_2_H31", ""),
     ("E2L", "T235", "E2 on Llama-3.1", "L31 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
@@ -1085,12 +1085,12 @@ D2_SLIDES = {
                        ("Why this model", "The most room for decision 2: 160 KB of KV a token (a 6.7k-token hit is 1.1 GB), a prefill about twice Llama-3's and slower decode "
                         "-- about 0.5 s of load to hide and longer waits to hide it in. TP=2 (14.8 GB a rank); the pilot i6 (decision 1 alone) is the engine smoke and "
                         "fits the estimate's constants. Sessions p6 (forward), q6 (reverse)."),
-                       "T232 -- P2's design on Qwen3-14B: a pilot, then eight arms in two sessions on the shared host at up to 16"),
+                       "T232 -- P2's design on Qwen3-14B: a pilot, then nine arms (E2 included) in two sessions on the shared host at up to 16"),
     "decision_2_Q3": ("t229.json", "Qwen3-8B", "Qwen3-8B", "Q3", ("f5", "j5"),
                       ("Why this model", "Floodgate's second model: 144 KB of KV a token (2.6x Qwen2.5-7B's, 1.1x Llama-3's), standard attention; its tokenizer gives the Qwen "
                        "workload the same ids as Qwen2.5's. The pilot p5 (decision 1 alone) is the engine smoke and fits the estimate. Sessions f5 (forward), j5 (reverse); "
                        "last in the chain."),
-                      "T229 -- P2's design on Qwen3-8B: a pilot, then eight arms in two sessions on the shared host at up to 16"),
+                      "T229 -- P2's design on Qwen3-8B: a pilot, then nine arms (E2 included) in two sessions on the shared host at up to 16"),
     "decision_2_E2": ("t233.json", "Llama-3-8B", "Llama-3, E2", "E2", ("i7", "j7"),
                       ("Why E2", "P2 ended with a decision-2 version best in each session but a different one each time: one of them took an 8-9 s hit in a writer "
                        "phase (the host slowed under promotions and stores), while the drive gate E took none but gave back the quiet half. E2 = E that re-opens "
@@ -1512,11 +1512,11 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
-                  "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes", "decision_1_G", "decision_2_P", "decision_2_P_1_attainment", "decision_2_H", "decision_2_E2")
+                  "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes", "decision_1_G", "decision_1_G_1_attainment", "decision_2_P", "decision_2_P_1_attainment", "decision_2_H", "decision_2_H_1_attainment", "decision_2_E2")
 # the papers (40-44) follow the main part; anything registered later and not placed goes to the appendix
 
 
