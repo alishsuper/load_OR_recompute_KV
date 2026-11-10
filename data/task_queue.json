@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Tue 11-10 17:45",
-      "eta_end": "Wed 11-11 04:15",
-      "order": 5
+      "start": "Tue 11-10 23:00",
+      "eta_end": "Wed 11-11 09:30",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Wed 11-11 04:15",
-      "eta_end": "Wed 11-11 09:45",
-      "order": 6
+      "start": "Wed 11-11 09:30",
+      "eta_end": "Wed 11-11 15:00",
+      "order": 7
     },
     {
       "priority": "P2",
@@ -5209,16 +5209,36 @@
       "claims": [
         "C10"
       ],
+      "id": "T238",
+      "title": "FW: THE FIXED-WRITER PILOT ON LLAMA-3.1-8B -- E2L's six arms with the other job's writes made equal (800 MB/s, 320 GB a start): do two sessions agree within 0.3 s?",
+      "why": "The user, 11-10: \"yes add both bars, six arms, 800 MB/s, go ahead\". Step 1 of slide P.6's plan: the session deep dive found the unpaced writer, stopped at a request mark, gave slower arms more writes (r = +0.97) -- the amplifier behind the session flips.",
+      "notes": "REGISTERED 11-10 (docs/notes/t238_fixed_writer_2026-11-10.md); T235's runner with ONE change (tools/cotenant_phases.sh fixed mode: starts at completions 250 / 750, paced 800 MB/s, stops at 320 GB = 400 s, never at the OFF mark); sessions r8 forward, s8 reverse; no futility check; V1 = Q1 within 0.30 s of the past (the new kernel 7.0.0-42 / driver 595.99.02), V2 = the writer as registered; read with tools/t238_pilot.py lm_r8 lm_s8.",
+      "passes_if": "bar 1: all six arms' session gaps <= 0.30 s; bar 2: the drive gate's margin over decision 1 within 0.56 s between sessions",
+      "fails_if": "z, g or p no better than its smaller past gap (0.48 / 0.49 / 1.36 s), or the d - z margin 1.12 s or more apart",
+      "runner": "scripts/gated_t238_launch.sh (gate: drive probe + full suite; r8; s8) -> scripts/t238_fixed_writer_llama31.sh llama31 r8|s8; read: tools/t238_pilot.py lm_r8 lm_s8",
+      "machine_hours": "10.5",
+      "work_hours": "3.0",
+      "status": "armed, waiting for its gate; then sessions r8, s8",
+      "start": "Tue 11-10 11:15",
+      "eta_end": "Tue 11-10 23:00",
+      "order": 4
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T237",
       "title": "H31: P2'S NINE ARMS ON LLAMA-3.1-8B AT UP TO 32 -- the 8 GB tier, the writer half the run; does decision 2 gain more where the waits are longer?",
       "why": "The user, 11-08 21:50: yes to Llama-3.1 at 32. L31 confirmed goal 1 at up to 16 with the drive gate E; at 32 E over-refused on Llama-3-8B (H), the failure E2 was built for.",
-      "notes": "REGISTERED 11-08 (docs/notes/t237_llama31_at32_2026-11-08.md); T231's runner at up to 32 (stoch_a_w32), 8 GB tier, arm f = E2; no pilot (Llama-3's constants); after T236; sessions m8 forward, p8 reverse; the futility check after m8; read with tools/t237_analysis.py (T232's nine-arm reader). 11-09 14:55 (the user): \"hold h31 before I say 'go', don't run anything after q14 complete. I will make a decision tomorrow morning\" -- logs/T237_HOLD (the launcher waits on it); the choice Tue morning: H31 as registered, or a fresh registered Qwen3-14B pair if Q14*'s q6 clears the bar comfortably.",
+      "notes": "REGISTERED 11-08 (docs/notes/t237_llama31_at32_2026-11-08.md); T231's runner at up to 32 (stoch_a_w32), 8 GB tier, arm f = E2; no pilot (Llama-3's constants); after T236; sessions m8 forward, p8 reverse; the futility check after m8; read with tools/t237_analysis.py (T232's nine-arm reader). 11-09 14:55 (the user): \"hold h31 before I say 'go', don't run anything after q14 complete. I will make a decision tomorrow morning\" -- logs/T237_HOLD (the launcher waits on it); the choice Tue morning: H31 as registered, or a fresh registered Qwen3-14B pair if Q14*'s q6 clears the bar comfortably. 11-10 the user: \"H31 is not needed now ... more important is to fix the different results between sessions\" -- deferred; T237_HOLD stays; T238 (the fixed-writer pilot) runs instead.",
       "passes_if": "(6) f best of all (f - x < -300 for n, a, e, z, p, both sessions); (4) z beats the three baselines; also (1), (2), (3), (5)",
       "fails_if": "no variant beats every arm in m8 (futility), or E2 re-opens into the writer, or the plain preload wins outright (as in H)",
       "runner": "scripts/gated_t237_launch.sh (after T236; gate; m8; futility; p8) -> scripts/t237_llama31_at32.sh llama31 m8|p8; read: tools/t237_analysis.py lm_m8 lm_p8",
       "machine_hours": "16.0",
       "work_hours": "2.0",
-      "status": "held: the user decides Tue morning (H31 or a Qwen3-14B pair)",
+      "status": "held: deferred by the user 11-10 (sessions first)",
       "start": "Tue 11-10 09:00",
       "eta_end": "TBD",
       "order": 3
@@ -5241,7 +5261,7 @@
       "status": "planned 11-08 (user): low chance; not queued",
       "start": "Tue 11-10 13:30",
       "eta_end": "TBD",
-      "order": 4
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5339,9 +5359,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Wed 11-11 09:45",
+      "start": "Wed 11-11 15:00",
       "eta_end": "TBD",
-      "order": 7
+      "order": 8
     },
     {
       "priority": "P1",
