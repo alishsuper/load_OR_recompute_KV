@@ -108,37 +108,7 @@ class WhoUsesIt(unittest.TestCase):
         self.assertLess(t.index("tools/clear_dir.sh"), t.index("refusing to probe on top of residue"))
         self.assertLess(t.index("refusing to probe on top of residue"), t.index("tier before the probe:"))
         self.assertNotIn("lmcache_disk/*", t)
-
-    def test_t142s_owed_session_runs_one_cell_per_call_on_a_tier_emptied_and_checked(self):
-        t = read("scripts/gated_t142b_launch.sh")
-        loop = t[t.index("for CELL in"):t.index("\ndone\n", t.index("for CELL in"))]
-        clear = loop.index("if ! bash tools/clear_dir.sh /mnt/tier/ssd_tier /mnt/tier/lmcache_disk")
-        call = loop.index('RLKV_T142_CELLS="$CELL" bash "$RUNNER" j2 144 reverse; RC=$?')
-        self.assertLess(clear, call, "emptied before every call")
-        self.assertIn('echo "T142B_TIER_NOT_EMPTY', loop[clear:call]); self.assertIn("RC_ALL=1; break", loop[clear:call])
-        self.assertIn("cat logs/t142_llama3_coin_j2_chain.log >> logs/t142_llama3_coin_j2_cells.log", loop)
-        # the cells are the runner's own reversed order
-        sys.path.insert(0, os.path.join(REPO, "tests"))
-        from test_t142_llama3_coin import cell_order
-        want = [c[0][len("lm_j1"):] for c in cell_order("reverse")]
-        self.assertEqual(loop.split("\n", 1)[0], "for CELL in " + " ".join(want) + "; do")
-        self.assertIn("RUNNER=scripts/t142_llama3_coin.sh", t)
-        self.assertIn('until grep -q "=== T143 FINISHED" logs/t143_launch.log 2>/dev/null; do', t)
-        self.assertIn('echo "=== T142B FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"', t)
-
-    def test_from_the_hold_to_the_gate_it_is_t142s_launcher(self):
-        cut = lambda s: s[s.index("HELD=0"):s.index('say "gate passed;')]                 # noqa: E731
-        theirs = (cut(read("scripts/gated_t142_launch.sh"))
-                  .replace("logs/T142_HOLD", "logs/T142B_HOLD").replace("before T142 starts", "before T142's session j2 starts")
-                  .replace("REFUSED by chain_gate: T142 is NOT started", "REFUSED by chain_gate: T142's session j2 is NOT started")
-                  .replace("t142 llama-3 coin cells (j1 seed 143, j2 seed 144)", "t142b llama-3 coin cells, session j2 (seed 144)")
-                  .replace("=== T142 NOT RUN: the chain gate refused ===", "=== T142B NOT RUN: the chain gate refused ===")
-                  .replace("ARM_ALERT.handled_t142_", "ARM_ALERT.handled_t142b_"))
-        self.assertEqual(cut(read("scripts/gated_t142b_launch.sh")), theirs)
-
-    def test_the_runner_reads_the_cell_filter_the_launcher_sets(self):
-        r = read("scripts/t142_llama3_coin.sh")
-        self.assertIn('if [ -n "${RLKV_T142_CELLS:-}" ]; then case " $RLKV_T142_CELLS " in *" ${1#$LMP} "*) ;;', r)
+    # 11-10: T142's launcher / runner checks moved out with T142's files (outdated/scripts, outdated/tests); its history is in git.
 
 
 if __name__ == "__main__":

@@ -189,3 +189,8 @@ learning policies and simulators (`rl_env.py`, `rl_agent.py`, `learned_policy.py
 files, older decks and guides. No current runner uses it: the code outside `outdated/` does not import from it, except two
 optional paths kept for the old arms (`bench_client.py`'s warm-policy option and `tools/treatment_preflight.py` without
 `--lmcache`), which need `outdated/` on `PYTHONPATH`. Its tests are not part of the suite.
+
+Since 11-10 this is a habit: when a task is done and nothing current reaches its runner, launcher, reader or tests -- no live task,
+deck builder, keeper, hook, ops job or the launcher watchdog's list -- they move here with `git mv` at a quiet point, with the full
+suite run and this README and `tools/README.md` (the index of the active tools, kept complete by `tests/test_tools_index.py`)
+updated in the same commit. The 11-10 clean-up moved the finished tasks of the T99-T218 era: 61 tools, 137 scripts and 94 tests.
