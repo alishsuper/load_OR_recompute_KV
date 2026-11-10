@@ -13,7 +13,7 @@ say() { echo "$(date '+%m-%d %H:%M:%S') [t238] $*" >> "$LOG"; }
 stop() { say "ABORT: $1"; echo "=== T238 NOT RUN: $1 ===" >> "$LOG"; echo "T238_LAUNCH_FAILED $(date '+%m-%d %H:%M') $1" > "$MAIN/logs/ARM_ALERT"; exit 1; }
 cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
-TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+TRAILER="Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0153om8A5f47E54J4T2zFvgW"
 PRED=T236; PREDLOG=logs/t236_launch.log
 say "armed; waiting for $PRED's FINISHED marker, then logs/T238_HOLD if present; sessions ${RLKV_T238_SESSIONS:-the default}"
