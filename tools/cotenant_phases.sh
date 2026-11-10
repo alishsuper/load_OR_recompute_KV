@@ -25,7 +25,18 @@ mkdir -p "$DIR"
 WPID=""; CAPPED=0; CAPPED_PHASE=-1; WSTART=0; STARTED_PHASE=-1; OVERLAP_SAID=-1
 say() { echo "$(date '+%H:%M:%S') $*" >> "$LOG"; }
 stop_writer() { if [ -n "$WPID" ]; then kill -TERM "$WPID" 2>/dev/null; wait "$WPID" 2>/dev/null; WPID=""; fi; }
-finish() { trap - TERM INT EXIT; stop_writer; find "${DIR:?}" -mindepth 1 -delete 2>/dev/null; say "DRIVER END"; exit 0; }
+# 11-10 12:15 (T238, the user: "go with option 1"): in fixed mode an arm that reaches its last request before the writer reaches its cap
+# must not cut the writer short (decision 1's arm in r8 ended 2 s early: 318.7 of 320 GB) -- asked to end, the driver lets the running
+# writer finish first (at most its cap's seconds; the writer still dies with the driver), so every arm gets exactly the same bytes.
+finish() {
+  trap - TERM INT EXIT
+  if [ "$MODE" = fixed ] && [ -n "$WPID" ] && kill -0 "$WPID" 2>/dev/null; then
+    say "END REQUESTED at feed $(wc -l < "$FEED" 2>/dev/null || echo '?') -- the writer finishes its cap first"
+    wait "$WPID" 2>/dev/null; WPID=""
+    say "WRITER STOPPED BY ITSELF after the arm's last request, after $(( $(date +%s) - WSTART )) s (its cap)"
+    say "COTENANT OFF after the arm's end (fixed: the writer reached its cap)"
+  fi
+  stop_writer; find "${DIR:?}" -mindepth 1 -delete 2>/dev/null; say "DRIVER END"; exit 0; }
 trap finish TERM INT EXIT
 say "DRIVER START phase_reqs=$PH max_gb_per_start=$MAXGB rate_mbps=$RATE mode=$MODE feed=$FEED dir=$DIR"
 while true; do

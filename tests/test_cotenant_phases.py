@@ -76,6 +76,23 @@ class TheDriver(unittest.TestCase):
         for a in args:
             self.assertIn("--rate-mbps 800", a); self.assertIn("--max-gb 320", a)
 
+    def test_fixed_mode_asked_to_end_lets_the_writer_reach_its_cap(self):
+        """11-10: decision 1's arm in r8 reached its last request 2 s before the writer's cap -- the writer was cut at 318.7 GB."""
+        p = self._start(4, "800", "fixed")
+        try:
+            self.assertTrue(self._wait_for("DRIVER START"))
+            self._feed(5)
+            self.assertTrue(self._wait_for("COTENANT ON at feed 5"))
+            time.sleep(1)
+        finally:
+            os.kill(p.pid, signal.SIGTERM); p.wait(timeout=20)          # the runner's kill -TERM of the driver alone
+        log = open(self.log).read()
+        self.assertIn("END REQUESTED", log)
+        self.assertIn("DONE 320000000000", log, "the writer was cut short")
+        self.assertNotIn("killed", log)
+        self.assertRegex(log, r"STOPPED BY ITSELF after the arm's last request, after [3-6] s")
+        self.assertTrue(log.rstrip().endswith("DRIVER END"))
+
     def test_the_default_mode_still_stops_the_writer_at_the_off_mark(self):
         p = self._start(60)                                                 # no rate, no mode: every runner before T238
         try:

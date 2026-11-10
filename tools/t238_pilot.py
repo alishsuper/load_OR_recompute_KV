@@ -15,7 +15,8 @@ REGISTERED 2026-11-10, before any arm ran (docs/notes/t238_fixed_writer_2026-11-
      0.30 s of its past Llama-3.1 mean in at least one session; an arm that misses in BOTH: the substrate moved -- report it, and do not
      compare old and new numbers.
   V2 (the writer did what is registered): in every arm, two starts, each to 320 GB +-2 % in at most 421 s (>= 760 MB/s, 95 % of the
-     pace), no OVERLAP. An arm that fails V2 is not read.
+     pace), no OVERLAP. An arm that fails V2 is not read. (11-10 12:15, after two arms, the user's "option 1": the driver now lets the
+     writer reach its cap when the arm ends first -- r8's decision-1 arm ended 2 s early, 318.7 GB, inside the +-2 %.)
   BAR 1 (each arm agrees with itself): CONFIRMS if all six gaps <= 0.30 s; REFUTES if z, g or p is no better than its smaller past gap
      (z >= 0.48, g >= 0.49, p >= 1.36 s); else INCONCLUSIVE. Under the old design z, g and p were above 0.48 s in all six observations.
   BAR 2 (decision 2's lead over decision 1 agrees, slide P.6): the drive gate's margin over decision 1 (d - z, whole run) differs between
@@ -83,8 +84,19 @@ def writer_check(cotenant_log):
         return {"ok": False, "why": "no co-tenant log", "starts": 0, "gb": [], "secs": [], "mbps": [], "stop_feed": [], "overlap": False}
     starts = len(re.findall(r"^\d\d:\d\d:\d\d COTENANT ON", text, re.M))
     gb = [int(b) / 1e9 for b in re.findall(r"^DONE (\d+)", text, re.M)]
-    stops = re.findall(r"WRITER STOPPED BY ITSELF at feed (\d+) after (\d+) s", text)
-    secs = [int(s) for _, s in stops]; stop_feed = [int(f) for f, _ in stops]
+    # each writer's seconds from its ON line to the next line that ends it: its own stop, or the driver's end (decision 1's arm in r8
+    # reached its last request 2 s before the writer's cap, and the runner ended the driver; since 11-10 12:15 the driver waits)
+    secs, cur = [], None
+    for ln in text.splitlines():
+        m = re.match(r"(\d\d):(\d\d):(\d\d) (COTENANT ON|WRITER STOPPED BY ITSELF|DRIVER END)", ln)
+        if not m:
+            continue
+        t = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+        if m.group(4) == "COTENANT ON":
+            cur = t
+        elif cur is not None:
+            secs.append((t - cur) % 86400); cur = None
+    stop_feed = [int(f) for f in re.findall(r"WRITER STOPPED BY ITSELF at feed (\d+)", text)]
     mbps = [g * 1e3 / s for g, s in zip(gb, secs) if s > 0]
     overlap = "OVERLAP" in text
     why = []
