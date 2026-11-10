@@ -86,6 +86,47 @@ class TheSessionSlidesAreInTheDeck(unittest.TestCase):
         self.assertNotIn("for example", p6, "the footer describes the registered pilot, not an example")
 
 
+class ThePlanTablesStayOnThePage(unittest.TestCase):
+    """11-10 (the user): slide 30.1 "getting bigger" -- 17 rows ran through the footer. The row height follows the row count."""
+    def test_the_last_row_ends_above_the_footer_for_any_count(self):
+        for n in (1, 5, 13, 14, 17, 20, 25):
+            h = F.row_h_30(n)
+            self.assertLessEqual(160 + (n - 1) * h + (h - 14), 676, n)
+        self.assertEqual(F.row_h_30(5), 38); self.assertEqual(F.row_h_30(17), 30)
+
+    def test_the_done_slide_renders_every_finished_task_above_the_footer(self):
+        import re, tempfile
+        out = os.path.join(tempfile.mkdtemp(), "30_1.svg"); F.fig_30_1(out)
+        svg = open(out).read()
+        ys = [float(y) for y in re.findall(r'<text[^>]* y="([0-9.]+)"', svg)]
+        body = [y for y in ys if y < 690]
+        self.assertTrue(body and max(body) <= 676, f"a table row reaches the footer: {max(body)}")
+        n = len([r for r in F._rows_30() if r[6]])
+        self.assertIn(f"{sum(1 for r in F._rows_30() if r[5].lower().startswith('done'))} task(s) done", svg); self.assertGreaterEqual(n, 17)
+
+
+class ThePilotSlide(unittest.TestCase):
+    """11-10 (the user: "build the pilot results slide now"): decision_2_P.8 fills as T238's arms bank; its footer follows the verdict."""
+    def test_the_footer_follows_the_reading(self):
+        ses = {k: {"whole": 17.0} for k in "nzpgdf"}
+        self.assertIn("1 of 12 arms banked", F.pilot_takeaway({"sessions": [{"n": {}}, {}], "bad": []}))
+        self.assertIn("not read", F.pilot_takeaway({"sessions": [ses, {}], "bad": ["x"]}))
+        g = {k: 0.1 for k in "nzpgdf"}
+        self.assertIn("every arm within 0.10 s", F.pilot_takeaway({"sessions": [ses, ses], "verdict": "CONFIRMS", "gaps": g}))
+        self.assertIn("plain preload: 2.00 s apart", F.pilot_takeaway({"sessions": [ses, ses], "verdict": "REFUTES", "gaps": {**g, "p": 2.0}}))
+        self.assertIn("widest gap is 0.40 s (drive gate)", F.pilot_takeaway({"sessions": [ses, ses], "verdict": "INCONCLUSIVE", "gaps": {**g, "d": 0.4}}))
+
+    def test_it_is_in_the_deck_after_p7_and_renders_once_an_arm_is_banked(self):
+        import tempfile
+        i = F.MAIN_ORDER.index("decision_2_P_7_how_d1_d2_change")
+        self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_8_the_fixed_writer_pilot")
+        out = os.path.join(tempfile.mkdtemp(), "p8.svg")
+        if dict(F.FIGURES)["decision_2_P_8_the_fixed_writer_pilot"](out) is False:
+            self.skipTest("no T238 arm on this tree")
+        svg = open(out).read()
+        self.assertIn("GAP BEFORE", svg); self.assertIn("1.36 / 4.26", svg); self.assertIn("Bar 2", svg)
+
+
 class Slide30IsInRunOrder(unittest.TestCase):
     """11-07 (the user): slide 30 lists the running task first, then the queued ones in the order the chain will run them."""
     def test_the_rows_follow_the_queue(self):

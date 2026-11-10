@@ -889,7 +889,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("L31", "T231", "Shared host, Llama-3.1-8B", "P2's 8 arms on Prof. Du's model (Llama-3's architecture): the second goal-1 check", "decision_2_L31", ""),
     ("Q14", "T232", "Shared host, Qwen3-14B", "P2's 8 arms + E2 on the model with the most room for decision 2 (1.1 GB hits)", "decision_2_Q14", ""),
     ("Q14*", "T236", "Qwen3-14B, session 2", "P2's design on Qwen3-14B again (q6): is 'best of all by 0.27 s' repeatable?", "decision_2_Q14", ""),
-    ("FW", "T238", "Fixed-writer pilot", "E2L's 6 arms, the other job's writes made equal: do two sessions agree within 0.3 s?", "new slide", ""),
+    ("FW", "T238", "Fixed-writer pilot", "E2L's 6 arms, the other job's writes made equal: do two sessions agree within 0.3 s?", "decision_2_P_8", ""),
     ("H31", "T237", "Llama-3.1-8B at 32", "P2's nine arms at up to 32, 8 GB tier: longer waits to hide a load in; E2 against E", "decision_2_H31", ""),
     ("E2L", "T235", "E2 on Llama-3.1", "L31 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
      "built 11-07; lands at Llama-3.1's end, then runs after Qwen3-14B"),
@@ -974,10 +974,17 @@ def _rows_30():
     return out
 
 
+def row_h_30(n):
+    """The plan tables' row height: 38 px up to 13 rows, then whatever keeps the last row above the footer (11-10, the user: slide 30.1
+    "getting bigger ... make it more compact"), never under 20 px."""
+    return max(20, min(38, (650 - 160) // max(n - 1, 1)))
+
+
 def _table_30(s, rows, status_col):
     cols = ((40, 88, "TASK", ""), (92, 262, "NAME", ""), (266, 372, "MODELS", ""), (376, 876, "WHAT IT TESTS", ""), (880, 984, "SLIDE", ""), (988, 1240, "STATUS", "from the task queue"))
-    row_h = 38 if len(rows) <= 13 else 34
-    y_end = 160 + (max(len(rows), 1) - 1) * row_h + 20
+    row_h = row_h_30(len(rows))
+    tight = row_h < 30                                                        # 11-10: a long table -- one status line, smaller type
+    y_end = 160 + (max(len(rows), 1) - 1) * row_h + (row_h - 14)
     two_row_header(s, cols, y_end)
     for i, (letter, tid, name, tests, slide, status, done, eta, _live) in enumerate(rows):
         y = 160 + i * row_h
@@ -988,11 +995,17 @@ def _table_30(s, rows, status_col):
         fit(s, 92, y, name, 12, right=262, fill=INK, weight="bold")
         if tid and eta:
             fit(s, 92, y + 14, f"ends ~{eta}", 9, right=262, fill=MUTED)                      # 11-08: the letter in the first column names the task; no T-number
-        para(s, 266, y, wrap(MODELS_30.get(letter, "--"), 9, 102)[:2], size=9, lh=11, right=372, fill=INK)                 # 11-06: the models a task runs on; 11-08: full names, two lines when a task spans models
-        fit(s, 376, y, tests, 11, right=876, fill=INK)
-        fit(s, 880, y, slide, 11, right=984, fill=INK)
-        para(s, 988, y, wrap(status, 10, 248)[:2], size=10, lh=12, right=1240, fill=status_col(status))
-        s.line(40, y + 24, 1240, y + 24, GRID, 0.6)
+        if tight:
+            fit(s, 266, y, MODELS_30.get(letter, "--"), 9, right=372, fill=INK)
+            fit(s, 376, y, tests, 10.5, right=876, fill=INK)
+            fit(s, 880, y, slide, 10.5, right=984, fill=INK)
+            fit(s, 988, y, status, 10, right=1240, fill=status_col(status))
+        else:
+            para(s, 266, y, wrap(MODELS_30.get(letter, "--"), 9, 102)[:2], size=9, lh=11, right=372, fill=INK)                 # 11-06: the models a task runs on; 11-08: full names, two lines when a task spans models
+            fit(s, 376, y, tests, 11, right=876, fill=INK)
+            fit(s, 880, y, slide, 11, right=984, fill=INK)
+            para(s, 988, y, wrap(status, 10, 248)[:2], size=10, lh=12, right=1240, fill=status_col(status))
+        s.line(40, y + row_h - 14, 1240, y + row_h - 14, GRID, 0.6)
     return y_end
 
 
@@ -1431,6 +1444,78 @@ def fig_decision_2_writer(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide decision_2_P.8: the fixed-writer pilot (FW, T238)
+PILOT_NAMES = {"n": "Always-recompute", "z": "Decision 1", "p": "+ plain preload", "g": "+ decision 2 (gate)", "d": "+ drive gate", "f": "+ E2"}
+
+
+def pilot_takeaway(r):
+    """The pilot slide's footer from the reader's result (tools/t238_pilot.py reading())."""
+    n = sum(len(x) for x in r["sessions"])
+    if "verdict" not in r:
+        if r.get("bad"):
+            return "An arm did not run as registered -- the pilot is not read until it is re-run."
+        return f"Running: {n} of 12 arms banked. The gaps and the verdict need both sessions; the checks so far are below the table."
+    g = r["gaps"]; worst = max(g, key=g.get)
+    if r["verdict"] == "CONFIRMS":
+        return f"With equal writes the two sessions agree: every arm within {max(g.values()):.2f} s (bar 0.30). The fixed writer becomes the protocol for new runs."
+    if r["verdict"] == "REFUTES":
+        return f"Equal writes did not make the sessions agree ({PILOT_NAMES[worst].lstrip('+ ')}: {g[worst]:.2f} s apart): the drive's own recovery differs by session."
+    return f"Closer, not yet within the bar: the widest gap is {g[worst]:.2f} s ({PILOT_NAMES[worst].lstrip('+ ')}). One more session decides."
+
+
+def fig_decision_2_pilot(out):
+    import t238_pilot as TP
+    r = TP.reading(["lm_r8", "lm_s8"])
+    if not any(r["sessions"]):
+        return False
+    s = Svg("Slide decision_2_P.8: the fixed-writer pilot on Llama-3.1-8B -- six arms, two sessions, the other job writing 320 GB at 800 MB/s in "
+            "each of its two phases whatever the arm's speed; per arm the mean TTFT of each session, the gap between the sessions, the gap "
+            "under the old design, and the bar")
+    qline(s, "Q2", "the plan, step 1")
+    head(s, "The fixed-writer pilot: do two sessions agree when every arm gets the same writes?",
+         "Llama-3.1-8B, E2L's six arms, forward then reverse. Only the other job changed: 800 MB/s, 320 GB a phase, never cut by the arm's progress.")
+    cols = ((40, 250, "ARM", ""), (254, 420, "SESSION 1", "mean TTFT, s"), (424, 590, "SESSION 2", "mean TTFT, s"), (594, 760, "GAP NOW", "s, equal writes"),
+            (764, 980, "GAP BEFORE", "s, the two old pairs"), (984, 1240, "BAR 1", "gap at most 0.30 s"))
+    y0, row_h = 166, 46
+    two_row_header(s, cols, y0 + 5 * row_h + 26)
+    a, b = (r["sessions"] + [{}, {}])[:2]
+    gaps = r.get("gaps", {})
+    for i, k in enumerate(TP.KINDS):
+        y = y0 + i * row_h
+        fit(s, 40, y, PILOT_NAMES[k], 14, right=250, fill=INK, weight="bold")
+        for x, right, ses in ((254, 420, a), (424, 590, b)):
+            fit(s, x, y, f"{ses[k]['whole']:.2f}" if k in ses else "--", 16, right=right, fill=INK if k in ses else MUTED)
+        g = gaps.get(k)
+        ok = g is not None and g <= TP.BAR1
+        fit(s, 594, y, "--" if g is None else f"{g:.2f}", 16, right=760, fill=MUTED if g is None else (GREEN if ok else RED), weight="bold")
+        fit(s, 764, y, " / ".join(f"{x:.2f}" for x in TP.PAST_GAPS[k]), 14, right=980, fill=INK)
+        txt = "needs both sessions" if g is None else ("met" if ok else ("no better than before" if k in TP.BAR1_REFUTE and g >= TP.BAR1_REFUTE[k] else "not met"))
+        fit(s, 984, y, txt, 13, right=1240, fill=MUTED if g is None else (GREEN if ok else RED))
+        s.line(40, y + 26, 1240, y + 26, GRID, 0.6)
+    yb = y0 + 6 * row_h + 4
+    if "margins" in r:
+        m = r["margins"]
+        l2 = (f"Bar 2 -- the drive gate's lead over decision 1: {m[0]:+.2f} s and {m[1]:+.2f} s, {r['margin_gap']:.2f} s apart "
+              f"(at most {TP.BAR2} s; it spanned {TP.BAR2_REFUTE} s over the four old sessions): {r['bar2']}.   Bar 1: {r['bar1']}.   Verdict: {r['verdict']}.")
+    else:
+        l2 = (f"Bar 2 -- the drive gate's lead over decision 1 must stay within {TP.BAR2} s between the sessions (it spanned {TP.BAR2_REFUTE} s over "
+              "the four old sessions). Both bars were registered before the run; the verdict needs both sessions.")
+    para(s, 40, yb, wrap(l2, 12, 1200), size=12, lh=15, right=1240, fill=INK)
+    arms = [x[k] for x in r["sessions"] for k in x]
+    q1 = [abs(x["q1"] - TP.PAST_Q1[k]) for ses in r["sessions"] for k, x in ses.items() if x["q1"] is not None]
+    gb = [g for x in arms for g in x["writer"]["gb"]]; sec = [t for x in arms for t in x["writer"]["secs"]]
+    okw = sum(1 for x in arms if x["writer"]["ok"])
+    chk = (f"Checks, {len(arms)} arm(s) so far. The new kernel and driver (after the 11-10 reboot): before the writer starts, each arm is within "
+           f"{max(q1):.2f} s of its past mean (tolerance {TP.V1_TOL:.2f} s). The writer as registered: {okw} of {len(arms)} arms"
+           + (f"; {min(gb):.0f}-{max(gb):.0f} GB a phase in {min(sec)}-{max(sec)} s (the old writer: 480-770 GB in 410-816 s, more for slower arms)." if gb and sec else "."))
+    para(s, 40, yb + 44, wrap(chk, 11, 1200), size=11, lh=14, right=1240, fill=INK)
+    para(s, 40, yb + 90, wrap("Mean TTFT over the arm's 1,000 requests; gap = the difference between the two sessions. Gap before: the same arm under the old "
+                              "design (the writer unpaced, stopped by the arm's own progress), the pairs g6 / h6 and q7 / q8 (E2: one pair). The bar is the "
+                              "0.30 s the goal bars need.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    footer(s, 694, pilot_takeaway(r), 15)
+    write(s, out)
+
+
 # ---------------------------------------------------------------------------------------------- slide decision_2_P.5: why sessions differ
 # 11-09 (the user): "dive deep why the session results are different (even flip)? maybe create a slide explaining this"
 SESS_NAMES = {"n": "Always-recompute", "a": "Always-load", "e": "The estimate", "z": "Decision 1", "p": "+ plain preload", "g": "+ decision 2 (gate)",
@@ -1750,7 +1835,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -1762,7 +1847,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change", "decision_2_P_8_the_fixed_writer_pilot",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
