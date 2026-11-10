@@ -49,6 +49,10 @@ Every experiment `T<N>` follows the same chain: registration `docs/notes/t<N>_*.
 The runs here used one machine: 2 x NVIDIA RTX 3090 (24 GB), 48 cores, 188 GB RAM, Ubuntu with Python 3.12, and an NVMe SSD
 mounted at `/mnt/tier` as the cache's disk tier. The runners check the tier drive's identity (`tools/tier_ident.sh`, by serial)
 and refuse another drive; edit the identity check there if your tier drive differs.
+Every arm banked up to 11-10 ran on kernel 7.0.0-31-generic with NVIDIA driver 595.84; from the 11-10 reboot on, the box runs
+kernel 7.0.0-42-generic with driver 595.99.02 (an unattended upgrade had installed the kernel without its NVIDIA module). Each
+arm file stamps both (`summary.provenance.kernel`, `.nvidia_driver`), and `tools/post_reboot_check.sh` refuses a box with no
+NVIDIA module loaded.
 
 ```bash
 git clone https://github.com/alishsuper/load_OR_recompute_KV.git && cd load_OR_recompute_KV

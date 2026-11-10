@@ -30,6 +30,15 @@ def _run(cmd, default=""):
         return default
 
 
+def _nvidia_driver(path="/proc/driver/nvidia/version"):
+    """The loaded NVIDIA kernel module's version, e.g. '595.99.02'; 'unavailable' when no module is loaded."""
+    try:
+        m = re.search(r"Kernel Module(?: for \S+)?\s+(\d+\.\d+(?:\.\d+)?)", open(path).read())
+        return m.group(1) if m else "unknown"
+    except Exception:
+        return "unavailable"
+
+
 def _tier_temp_c(device):
     """Composite temperature of the tier's own drive, from logs/nvme_temp.csv.
 
@@ -131,6 +140,9 @@ def stamp(extra_env=()):
         # A dirty tree means the banked arm cannot be reproduced from the recorded SHA.
         p["git_dirty"] = bool(_run(["git", "status", "--porcelain"], ""))
         p["kernel"] = _run(["uname", "-r"], "unknown")
+        # 11-10: the reboot moved the box from kernel 7.0.0-31 + driver 595.84 (every arm banked before) to 7.0.0-42 +
+        # 595.99.02 (apt upgraded the driver with the module); the kernel was stamped, the driver never was.
+        p["nvidia_driver"] = _nvidia_driver()
         try:
             import vllm
             p["vllm"] = getattr(vllm, "__version__", "unknown")

@@ -15,6 +15,7 @@ cd "$(dirname "$0")/.."
 KMSG=${RLKV_KMSG_CMD:-"journalctl -k -b 0 --no-pager"}
 SMI=${RLKV_SMI_COMPUTE_CMD:-"nvidia-smi --query-compute-apps=pid --format=csv,noheader"}
 MEMINFO=${RLKV_MEMINFO:-/proc/meminfo}
+NVVER=${RLKV_NV_DRIVER_FILE:-/proc/driver/nvidia/version}
 FAIL=0
 ok()   { printf '  OK    %s\n' "$*"; }
 warn() { printf '  WARN  %s\n' "$*"; }
@@ -22,6 +23,13 @@ bad()  { printf '  FAIL  %s\n' "$*"; FAIL=1; }
 
 echo "POST-REBOOT CHECK $(date '+%m-%d %H:%M')"
 echo "uptime: $(uptime -p)  (booted $(who -b 2>/dev/null | awk '{print $3, $4}'))"
+
+# 0. the NVIDIA kernel module is loaded at all. 11-10: an unattended upgrade had installed kernel 7.0.0-42 but not its
+# linux-modules-nvidia package; the reboot booted -42 with NO driver, nvidia-smi could not talk to it, and every check
+# below still said OK ("no GPU compute processes" -- because there was no GPU) and the verdict was "fit to launch".
+DRV=$(grep -oE 'Kernel Module( for [^ ]+)? +[0-9]+\.[0-9]+(\.[0-9]+)?' "$NVVER" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?$')
+if [ -n "$DRV" ]; then ok "NVIDIA driver $DRV loaded (kernel $(uname -r))"
+else bad "no NVIDIA kernel module loaded for kernel $(uname -r) -- install linux-modules-nvidia-<ver>-open-$(uname -r) (or boot the kernel that has one), then modprobe nvidia"; fi
 
 # 1. the fault itself, since THIS boot only
 N=$($KMSG 2>/dev/null | grep -c "Cannot map memory")
