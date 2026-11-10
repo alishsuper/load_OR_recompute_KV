@@ -691,6 +691,30 @@ MODEL_GROUPS_02 = (
     ("Full multi-head attention -- 512 KB a token: recompute is right nearly everywhere", ("Llama-2-7B",)),
 )
 BAND_FILL = "#eef2f6"
+GROUP_SHORT_02 = {"Llama-3 geometry": "Llama-3 geometry", "Larger GQA KV": "larger GQA KV", "Small KV": "small KV",
+                  "Sliding-window attention": "sliding window", "Full multi-head attention": "full MHA"}
+
+
+def takeaway_02(g1, g2):
+    """11-10 (the user: "update it when the results are in"): slide 02's takeaway computed from the results by group -- where goal 1 is
+    confirmed (with the models), and in how many of the groups run goal 2 is, naming the groups where it is refuted."""
+    hit = lambda res: any(r.startswith("CONFIRMS") for r in (res or []))  # noqa: E731
+    g1_in, g2_in, run, refuted = [], [], [], []
+    for title, names in MODEL_GROUPS_02:
+        short = GROUP_SHORT_02[title.split(" -- ")[0]]
+        if not any(g1.get(n) or g2.get(n) for n in names):
+            continue
+        run.append(short)
+        ms = [n for n in names if hit(g1.get(n))]
+        if ms:
+            g1_in.append(f"{short} ({', '.join(ms)})")
+        if any(hit(g2.get(n)) for n in names):
+            g2_in.append(short)
+        elif any(g2.get(n) for n in names):
+            refuted.append(f"{short} ({', '.join(n for n in names if g2.get(n))})")
+    a = ("goal 1 confirmed only in " + g1_in[0]) if len(g1_in) == 1 else ("goal 1 confirmed in " + " and ".join(g1_in)) if g1_in else "goal 1 not confirmed in any group yet"
+    b = f"goal 2 in {len(g2_in)} of the {len(run)} groups run" + (", all but " + " and ".join(refuted) if refuted else "")
+    return f"By group: {a}; {b}."
 
 
 D2_TASKS_02 = (("t228.json", "P2", "Llama-3-8B", False), ("t231.json", "L31", "Llama-3.1-8B", False), ("t232.json", "Q14", "Qwen3-14B", False),
@@ -805,7 +829,7 @@ def fig_02(out):
         para(s, 1124, y, sum((wrap(l, 9, 112) for l in st_lines), [])[:3], size=9, lh=11, right=1240, fill=st_col, weight="bold" if (stt or used or queued) else None)
         s.line(40, y + 28, 1240, y + 28, GRID, 0.6)
     fit(s, 40, 660, "Bold: the result so far and the task (its letter) that produced it; one finished session reads 'holds' or 'best of all by', two sessions CONFIRMS. Grey: the chance said before the run.", 10, right=1240, fill=MUTED)
-    footer(s, 694, "Goal 1 needs a hit worth hiding: 8 B GQA models (128-160 KB a token) and the 14 B class; the small-KV models (Qwen2.5, Gemma) serve goal 2 only.", 15)
+    footer(s, 694, takeaway_02(g1r, g2r), 15)                                # 11-10: from the results by group, not the pre-run expectation
     write(s, out)
 
 

@@ -223,6 +223,16 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         i = F.MAIN_ORDER.index("decision_2_P_2_models"); self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_3_every_arm")
         self.assertIn(("decision_2_P_3_every_arm", F.fig_decision_2_every_arm), F.FIGURES)
 
+    def test_slide_02s_takeaway_comes_from_the_results_by_group(self):
+        """11-10 (the user): the takeaway names where goal 1 is confirmed and how many groups confirm goal 2, from the results."""
+        g1 = {"Llama-3.1-8B": ["CONFIRMS: drive gate (L31)"], "Llama-3-8B": ["INCONCLUSIVE (P2)"], "Qwen3-8B": ["INCONCLUSIVE (Q3)"], "Qwen3-14B": ["REFUTES (Q14)"]}
+        g2 = {"Llama-3.1-8B": ["CONFIRMS (L31)"], "Qwen3-8B": ["CONFIRMS (Q3)"], "Qwen2.5-7B": ["CONFIRMS (B)"], "Llama-2-7B": ["REFUTES / REFUTES (L)"]}
+        self.assertEqual(F.takeaway_02(g1, g2), "By group: goal 1 confirmed only in Llama-3 geometry (Llama-3.1-8B); goal 2 in 3 of the 4 groups run, all but full MHA (Llama-2-7B).")
+        self.assertEqual(F.takeaway_02({}, {}), "By group: goal 1 not confirmed in any group yet; goal 2 in 0 of the 0 groups run.")
+        svg = open(os.path.join(self.tmp, "svg", "02_the_models.svg")).read()
+        self.assertNotIn("Goal 1 needs a hit worth hiding", svg)
+        self.assertIn("By group:", svg)
+
     def test_slide_02_groups_every_model_once(self):
         """11-09 (the user): slide 02 groups the models by similarity -- every model of the table in exactly one group, each group named on the slide."""
         names = [m[0] for m in F.MODELS_02]; grouped = [n for _, g in F.MODEL_GROUPS_02 for n in g]
