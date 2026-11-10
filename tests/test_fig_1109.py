@@ -78,8 +78,11 @@ class Slide30IsInRunOrder(unittest.TestCase):
         letters = {l: tid for l, tid, *_ in F.PRIORITY_30 if tid}
         texts = [re.sub(r"<[^>]+>", "", t).replace(" ", "").replace("&#160;", "") for t in re.findall(r"<text[^>]*>.*?</text>", svg, re.S)]
         tids = [letters[t] for t in texts if t in letters]                                 # 11-08: the rows name a task by its letter only
-        self.assertGreaterEqual(len(tids), 1, "slide 30 names its tasks")
         order = F._queue_order(); st = F._queue_status()
+        if not tids:                                                                       # 11-10: Q14* done, H31 held by the user -- an empty plan is real
+            live = [tid for tid, s in st.items() if s.lower().startswith(("running", "armed", "paused")) and tid in letters.values()]
+            self.assertEqual(live, [], "slide 30 names no task, but the queue has one running or queued")
+            self.assertIn("Running now: none", svg); return
         running = [t for t in tids if st.get(t, "").lower().startswith("running")]
         self.assertEqual(tids[:len(running)], running, "the running task(s) come first")
         queued = [order.get(t, (999, ""))[0] for t in tids[len(running):]]

@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Tue 11-10 17:45",
       "eta_end": "Wed 11-11 04:15",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Wed 11-11 04:15",
       "eta_end": "Wed 11-11 09:45",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P2",
@@ -5192,15 +5192,15 @@
       "id": "T236",
       "title": "Q14*: QWEN3-14B'S SECOND SESSION (q6) -- is 'decision 1 + decision 2 best of all arms by 0.2-0.3 s' repeatable?",
       "why": "The user, 11-08 20:45: go. T232's p6 had the gate -271 and E2 -218 ms vs decision 1, best of all nine arms but under the 300 ms bar (futility STOP).",
-      "notes": "REGISTERED 11-08 (docs/notes/t236_qwen314_q6_2026-11-08.md); T232's runner, session q6 reverse, no pilot (T232's constants p 404 / R_S 805); after T229; read with T232's reader on both sessions (tools/t232_analysis.py lm_p6 lm_q6). 11-09: refused 18:56 (the user's /skills dirtied .claude/settings.local.json; committed 7a4ac095), relaunched at the user's time 20:00, gate passed 20:38.",
+      "notes": "REGISTERED 11-08 (docs/notes/t236_qwen314_q6_2026-11-08.md); T232's runner, session q6 reverse, no pilot (T232's constants p 404 / R_S 805); after T229; read with T232's reader on both sessions (tools/t232_analysis.py lm_p6 lm_q6). 11-09: refused 18:56 (the user's /skills dirtied .claude/settings.local.json; committed 7a4ac095), relaunched at the user's time 20:00, gate passed 20:38. DONE 11-10 07:58: results/notes/t236_result_2026-11-10.md -- (4) goal 2 CONFIRMS; (2)(3)(5)(6) REFUTE; decision 1 fastest over p6+q6 (28.16 s).",
       "passes_if": "(4) CONFIRMS (goal 2 both sessions); the gate / E2 first among all arms again (any margin); else the p6 result was a draw",
       "fails_if": "q6 puts decision 1 ahead of every decision-2 version, or the writer-phase hit moves onto the gate",
       "runner": "scripts/gated_t236_launch.sh (after T229; gate; q6) -> scripts/t232_qwen314_at16.sh qwen314 q6 reverse; read: tools/t232_analysis.py lm_p6 lm_q6",
       "machine_hours": "9.0",
       "work_hours": "1.0",
-      "status": "running, q6 reverse (relaunched 20:00); ends ~Tue 08:00",
+      "status": "done 07:58: goal 2 CONFIRMS; goal 1 REFUTES (all versions)",
       "start": "Mon 11-09 20:00",
-      "eta_end": "Tue 11-10 08:00",
+      "eta_end": "Tue 11-10 07:58",
       "order": 3
     },
     {
@@ -5221,7 +5221,7 @@
       "status": "held: the user decides Tue morning (H31 or a Qwen3-14B pair)",
       "start": "Tue 11-10 09:00",
       "eta_end": "TBD",
-      "order": 4
+      "order": 3
     },
     {
       "priority": "P2",
@@ -5241,7 +5241,7 @@
       "status": "planned 11-08 (user): low chance; not queued",
       "start": "Tue 11-10 13:30",
       "eta_end": "TBD",
-      "order": 5
+      "order": 4
     },
     {
       "priority": "P1",
@@ -5341,7 +5341,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Wed 11-11 09:45",
       "eta_end": "TBD",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
