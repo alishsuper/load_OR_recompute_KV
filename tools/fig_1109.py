@@ -890,7 +890,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("Q14", "T232", "Shared host, Qwen3-14B", "P2's 8 arms + E2 on the model with the most room for decision 2 (1.1 GB hits)", "decision_2_Q14", ""),
     ("Q14*", "T236", "Qwen3-14B, session 2", "P2's design on Qwen3-14B again (q6): is 'best of all by 0.27 s' repeatable?", "decision_2_Q14", ""),
     ("FW", "T238", "Fixed-writer pilot", "E2L's 6 arms, the other job's writes made equal: do two sessions agree within 0.3 s?", "decision_2_P_8", ""),
-    ("RN", "T239", "Decision 1, current rate", "Decision 1 at the drive's current rate: does it stop recomputing after the writer?", "new slide", ""),
+    ("RN", "T239", "Decision 1, current rate", "Decision 1 at the drive's current rate: does it stop recomputing after the writer?", "decision_2_P_9", ""),
     ("PR", "T240", "Preload vs the rule", "On the fixed decision 1: does the plain preload win, and does the rule keep up with it?", "new slide", ""),
     ("H31", "T237", "Llama-3.1-8B at 32", "P2's nine arms at up to 32, 8 GB tier: longer waits to hide a load in; E2 against E", "decision_2_H31", ""),
     ("E2L", "T235", "E2 on Llama-3.1", "L31 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
@@ -1519,6 +1519,82 @@ def fig_decision_2_pilot(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide decision_2_P.9: decision 1 at the current rate (RN, T239)
+RATE_NAMES = {"n": "Always-recompute", "z": "Decision 1 (control)", "x": "Decision 1, current rate", "j": "+ drive gate", "k": "+ E2", "r": "+ throughput rule"}
+
+
+def rate_now_takeaway(r):
+    """The slide's footer from the reader's result (tools/t239_analysis.py reading())."""
+    n = sum(len(x) for x in r["sessions"])
+    if "verdict" not in r:
+        if r.get("bad"):
+            return "An arm did not run as registered -- the test is not read until it is re-run."
+        return f"Running: {n} of 12 arms banked. The bars and the verdict need both sessions."
+    f = lambda v: "never" if v is None else str(v)  # noqa: E731
+    x, z = r["resumes"]["x"], r["resumes"]["z"]
+    if r["bar_a"] == "REFUTES":
+        return f"Pricing the drive at its current rate did not stop the sticking: loading resumed after {f(x[0])} / {f(x[1])} decisions (bar 10)."
+    if r["bar_b"] == "REFUTES":
+        return f"The fix un-sticks decision 1 but costs more than it returns: {r['costs'][0]:+.2f} / {r['costs'][1]:+.2f} s against the control."
+    lead = f"The fix works: loading resumes after {f(x[0])} / {f(x[1])} decisions (control {f(z[0])} / {f(z[1])}) at no cost ({r['costs'][0]:+.2f} / {r['costs'][1]:+.2f} s)."
+    if r["verdict"] == "CONFIRMS":
+        return lead + " Every arm agrees between the sessions."
+    return lead + " Not every arm agrees between sessions yet."
+
+
+def fig_decision_2_rate_now(out):
+    import t239_analysis as TA
+    r = TA.reading(["lm_t8", "lm_u8"])
+    if not any(r["sessions"]):
+        return False
+    s = Svg("Slide decision_2_P.9: decision 1 priced at the drive's current rate on Llama-3.1-8B -- six arms, two sessions, the fixed writer; per "
+            "arm the mean TTFT of each session, the gap between the sessions, and the number of decisions on disk hits after the first writer "
+            "stopped before loading resumed")
+    qline(s, "Q2", "the plan, step 2")
+    head(s, "Decision 1 at the drive's current rate: does it stop recomputing after the writer?",
+         "Llama-3.1-8B, the pilot's setting and writer. The fix: the disk rate is bytes / seconds of every drive read in the last 20 s.")
+    cols = ((40, 290, "ARM", ""), (294, 440, "SESSION 1", "mean TTFT, s"), (444, 590, "SESSION 2", "mean TTFT, s"), (594, 740, "GAP", "s, bar 0.30"),
+            (744, 990, "LOADING RESUMED AFTER", "decisions, session 1"), (994, 1240, "LOADING RESUMED AFTER", "decisions, session 2"))
+    y0, row_h = 166, 46
+    two_row_header(s, cols, y0 + 5 * row_h + 26)
+    a, b = (r["sessions"] + [{}, {}])[:2]
+    gaps = r.get("gaps", {})
+    for i, k in enumerate(TA.KINDS):
+        y = y0 + i * row_h
+        fit(s, 40, y, RATE_NAMES[k], 14, right=290, fill=INK, weight="bold")
+        for x, right, ses in ((294, 440, a), (444, 590, b)):
+            fit(s, x, y, f"{ses[k]['whole']:.2f}" if k in ses else "--", 16, right=right, fill=INK if k in ses else MUTED)
+        g = gaps.get(k)
+        fit(s, 594, y, "--" if g is None else f"{g:.2f}", 16, right=740, fill=MUTED if g is None else (GREEN if g <= TA.GAP_BAR else RED), weight="bold")
+        for x, right, ses in ((744, 990, a), (994, 1240, b)):
+            if k == "n" or k not in ses:
+                fit(s, x, y, "--", 16, right=right, fill=MUTED); continue
+            v = ses[k]["resume"]
+            col = INK if k == "z" else (GREEN if v is not None and v <= TA.RESUME_BAR else RED)
+            fit(s, x, y, ("never" if v is None else str(v)) + f" of {ses[k]['looked']}", 16, right=right, fill=col, weight="bold" if k != "z" else None)
+        s.line(40, y + 26, 1240, y + 26, GRID, 0.6)
+    yb = y0 + 6 * row_h + 4
+    if "verdict" in r:
+        l2 = (f"Bar A -- with the fix, loading resumes within {TA.RESUME_BAR} decisions in both sessions: {r['bar_a']}.   Bar B -- the fix against the control, "
+              f"per request: {r['costs'][0]:+.2f} / {r['costs'][1]:+.2f} s (at most +{TA.COST_BAR:.2f}): {r['bar_b']}.   Bar C -- each arm's gap at most "
+              f"{TA.GAP_BAR:.2f} s: {r['bar_c']}.   Verdict: {r['verdict']}.")
+    else:
+        l2 = (f"Bar A: with the fix, loading resumes within {TA.RESUME_BAR} decisions in both sessions. Bar B: the fix is at most {TA.COST_BAR:.2f} s behind the "
+              f"control. Bar C: each arm's gap at most {TA.GAP_BAR:.2f} s. All registered before the run; the verdict needs both sessions.")
+    para(s, 40, yb, wrap(l2, 12, 1200), size=12, lh=15, right=1240, fill=INK)
+    pr = [(x["probes"], x["probe_chunks"]) for ses in r["sessions"] for k, x in ses.items() if k in TA.FIXED and x["probe_chunks"] is not None and x["probes"]]
+    if pr:
+        chk = (f"From the logs, {sum(len(x) for x in r['sessions'])} arm(s) so far. The test reads stayed at {min(c / p for p, c in pr):.1f}-{max(c / p for p, c in pr):.1f} "
+               "chunks each, so the gain comes from hearing every read, not from a larger test read. Always-recompute never reads the drive: its gap is the "
+               "engine's own change between the sessions.")
+        para(s, 40, yb + 44, wrap(chk, 11, 1200), size=11, lh=14, right=1240, fill=INK)
+    para(s, 40, yb + 90, wrap("Mean TTFT over the arm's 1,000 requests; gap = the difference between the two sessions. Loading resumed after: among the "
+                              "decisions on hits still on disk, from the first writer's stop to request 749, how many pass before three consecutive loads "
+                              "(of how many). The control is not barred; green meets the bar of 10.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    footer(s, 694, rate_now_takeaway(r), 15)
+    write(s, out)
+
+
 # ---------------------------------------------------------------------------------------------- slide decision_2_P.5: why sessions differ
 # 11-09 (the user): "dive deep why the session results are different (even flip)? maybe create a slide explaining this"
 SESS_NAMES = {"n": "Always-recompute", "a": "Always-load", "e": "The estimate", "z": "Decision 1", "p": "+ plain preload", "g": "+ decision 2 (gate)",
@@ -1838,7 +1914,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -1850,7 +1926,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change", "decision_2_P_8_the_fixed_writer_pilot",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change", "decision_2_P_8_the_fixed_writer_pilot", "decision_2_P_9_decision_1_at_the_current_rate",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",

@@ -127,6 +127,31 @@ class ThePilotSlide(unittest.TestCase):
         self.assertIn("GAP BEFORE", svg); self.assertIn("1.36 / 4.26", svg); self.assertIn("Bar 2", svg)
 
 
+class TheRateNowSlide(unittest.TestCase):
+    """11-11: decision_2_P.9 carries T239 (decision 1 at the drive's current rate); its footer follows the reader's bars."""
+    def test_the_footer_follows_the_reading(self):
+        ses = {k: {"whole": 15.0} for k in "nzxjkr"}
+        base = {"sessions": [ses, ses], "resumes": {"x": [3, 7], "z": [55, 21]}, "costs": [-0.45, -0.07], "bar_a": "INCONCLUSIVE", "bar_b": "CONFIRMS",
+                "verdict": "INCONCLUSIVE"}
+        self.assertIn("2 of 12 arms banked", F.rate_now_takeaway({"sessions": [{"n": {}, "z": {}}, {}], "bad": []}))
+        self.assertIn("not read", F.rate_now_takeaway({"sessions": [ses, {}], "bad": ["x"]}))
+        t = F.rate_now_takeaway(base)
+        self.assertIn("after 3 / 7 decisions (control 55 / 21)", t); self.assertIn("Not every arm agrees", t); self.assertLessEqual(len(t), 150)
+        self.assertIn("Every arm agrees", F.rate_now_takeaway({**base, "bar_a": "CONFIRMS", "verdict": "CONFIRMS"}))
+        self.assertIn("did not stop the sticking", F.rate_now_takeaway({**base, "bar_a": "REFUTES", "verdict": "REFUTES", "resumes": {"x": [None, 40], "z": [55, 21]}}))
+        self.assertIn("costs more than it returns", F.rate_now_takeaway({**base, "bar_b": "REFUTES", "verdict": "REFUTES"}))
+
+    def test_it_follows_the_pilot_slide_and_renders_once_an_arm_is_banked(self):
+        import tempfile
+        i = F.MAIN_ORDER.index("decision_2_P_8_the_fixed_writer_pilot")
+        self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_9_decision_1_at_the_current_rate")
+        out = os.path.join(tempfile.mkdtemp(), "p9.svg")
+        if dict(F.FIGURES)["decision_2_P_9_decision_1_at_the_current_rate"](out) is False:
+            self.skipTest("no T239 arm on this tree")
+        svg = open(out).read()
+        self.assertIn("LOADING RESUMED AFTER", svg); self.assertIn("Bar A", svg)
+
+
 class Slide30IsInRunOrder(unittest.TestCase):
     """11-07 (the user): slide 30 lists the running task first, then the queued ones in the order the chain will run them."""
     def test_the_rows_follow_the_queue(self):
