@@ -5212,15 +5212,15 @@
       "id": "T238",
       "title": "FW: THE FIXED-WRITER PILOT ON LLAMA-3.1-8B -- E2L's six arms with the other job's writes made equal (800 MB/s, 320 GB a start): do two sessions agree within 0.3 s?",
       "why": "The user, 11-10: \"yes add both bars, six arms, 800 MB/s, go ahead\". Step 1 of slide P.6's plan: the session deep dive found the unpaced writer, stopped at a request mark, gave slower arms more writes (r = +0.97) -- the amplifier behind the session flips.",
-      "notes": "REGISTERED 11-10 (docs/notes/t238_fixed_writer_2026-11-10.md); T235's runner with ONE change (tools/cotenant_phases.sh fixed mode: starts at completions 250 / 750, paced 800 MB/s, stops at 320 GB = 400 s, never at the OFF mark); sessions r8 forward, s8 reverse; no futility check; V1 = Q1 within 0.30 s of the past (the new kernel 7.0.0-42 / driver 595.99.02), V2 = the writer as registered; read with tools/t238_pilot.py lm_r8 lm_s8.",
+      "notes": "REGISTERED 11-10 (docs/notes/t238_fixed_writer_2026-11-10.md); T235's runner with ONE change (tools/cotenant_phases.sh fixed mode: starts at completions 250 / 750, paced 800 MB/s, stops at 320 GB = 400 s, never at the OFF mark); sessions r8 forward, s8 reverse; no futility check; V1 = Q1 within 0.30 s of the past (the new kernel 7.0.0-42 / driver 595.99.02), V2 = the writer as registered; read with tools/t238_pilot.py lm_r8 lm_s8. 11-10 12:21 (the user: \"go with option 1\"): r8's decision-1 arm ended 2 s before writer 2's cap (318.7 GB, inside +-2 %); from arm 3 the driver lets the writer finish its cap after the arm's last request (d7980c6c).",
       "passes_if": "bar 1: all six arms' session gaps <= 0.30 s; bar 2: the drive gate's margin over decision 1 within 0.56 s between sessions",
       "fails_if": "z, g or p no better than its smaller past gap (0.48 / 0.49 / 1.36 s), or the d - z margin 1.12 s or more apart",
       "runner": "scripts/gated_t238_launch.sh (gate: drive probe + full suite; r8; s8) -> scripts/t238_fixed_writer_llama31.sh llama31 r8|s8; read: tools/t238_pilot.py lm_r8 lm_s8",
       "machine_hours": "10.5",
       "work_hours": "3.0",
-      "status": "armed, waiting for its gate; then sessions r8, s8",
+      "status": "running: session r8 (3 of 6 banked 12:55), then s8",
       "start": "Tue 11-10 11:15",
-      "eta_end": "Tue 11-10 23:00",
+      "eta_end": "Tue 11-10 21:30",
       "order": 4
     },
     {

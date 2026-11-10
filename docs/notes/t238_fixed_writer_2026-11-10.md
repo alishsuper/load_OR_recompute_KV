@@ -84,3 +84,12 @@ Launch: the chain gate (drive probe about 20 min: the drive gate asks for one; f
 - A. Arms: the six above (not always-load / the estimate).
 - B. The writer: 800 MB/s x 400 s.
 - Both bars.
+
+## 9. Change during the run (11-10 12:21, after two arms; the user: "go with option 1")
+r8's decision-1 arm reached request 1,000 two seconds before its second writer phase reached 320 GB; the runner ended the driver and the
+writer stopped at 318.7 GB (inside V2's +-2 %; the arm is banked and read). The 400 s phase is too close to the time the last 250 requests
+take, and the drive gate and E2 run as fast. From r8's third arm on, the driver lets a running writer reach its cap when the arm ends first
+(tools/cotenant_phases.sh, d7980c6c): every arm gets exactly 320 GB a phase, the last seconds of writing after the requests end (27 s in
+the plain preload's arm). The bars, the arms and the pace are unchanged. The reader times a writer from its start to its stop or the
+driver's end. Also seen after two arms, before any gap can be read: decision 1's whole-run mean is 15.00 s against 16.9-17.8 s under the
+old writer -- the pilot's absolute numbers are not comparable with the old design's; only its own two sessions' gaps are read.
