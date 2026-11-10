@@ -983,7 +983,7 @@ def row_h_30(n):
 def _table_30(s, rows, status_col):
     cols = ((40, 88, "TASK", ""), (92, 262, "NAME", ""), (266, 372, "MODELS", ""), (376, 876, "WHAT IT TESTS", ""), (880, 984, "SLIDE", ""), (988, 1240, "STATUS", "from the task queue"))
     row_h = row_h_30(len(rows))
-    tight = row_h < 30                                                        # 11-10: a long table -- one status line, smaller type
+    tight = row_h < 26                                                        # 11-10: a long table -- one status line, smaller type
     y_end = 160 + (max(len(rows), 1) - 1) * row_h + (row_h - 14)
     two_row_header(s, cols, y_end)
     for i, (letter, tid, name, tests, slide, status, done, eta, _live) in enumerate(rows):
@@ -996,10 +996,11 @@ def _table_30(s, rows, status_col):
         if tid and eta:
             fit(s, 92, y + 14, f"ends ~{eta}", 9, right=262, fill=MUTED)                      # 11-08: the letter in the first column names the task; no T-number
         if tight:
-            fit(s, 266, y, MODELS_30.get(letter, "--"), 9, right=372, fill=INK)
-            fit(s, 376, y, tests, 10.5, right=876, fill=INK)
-            fit(s, 880, y, slide, 10.5, right=984, fill=INK)
-            fit(s, 988, y, status, 10, right=1240, fill=status_col(status))
+            def one(x, txt, size, right):                                     # 11-10: one line, shrunk until it fits its column
+                while size > 6 and _adv(txt, size) > right - x:
+                    size -= 0.2
+                fit(s, x, y, txt, round(size, 1), right=right, fill=INK if x != 988 else status_col(status))
+            one(266, MODELS_30.get(letter, "--"), 9, 372); one(376, tests, 10.5, 876); one(880, slide, 10.5, 984); one(988, status, 10, 1240)
         else:
             para(s, 266, y, wrap(MODELS_30.get(letter, "--"), 9, 102)[:2], size=9, lh=11, right=372, fill=INK)                 # 11-06: the models a task runs on; 11-08: full names, two lines when a task spans models
             fit(s, 376, y, tests, 11, right=876, fill=INK)
@@ -1589,8 +1590,8 @@ PLAN_TOP3 = (
       ("Cost", "the co-tenant driver and the runners, not the serving code; a new setting, so new tasks only."),
       ("Check", "every arm writes the same GB a phase, and the after-writer slowdown no longer depends on the arm."))),
     ("2. Make decision 2 judge the drive's speed, not just its wait", BLUE,
-     (("Problem", "after the writer the drive shows short waits but runs at x0.36; the gates open and push preloads into it (E2 in Q3's j5: "
-                  "0 refusals, 39.5 GB, +4.3 s)."),
+     (("Problem", "after the writer, decision 1's drive-rate estimate stays low (fed only by one-chunk probes): it keeps recomputing hits it "
+                  "should load, for a number of decisions that is luck (E2 in Q3's j5: never resumed, +4.3 s)."),
       ("Fix", "one throughput-aware rule with decision 1's economics (next slide); decision 1's drive model gains a 'recovering' state."),
       ("Cost", "serving-path code: a new registered version, a side branch and the full suite."),
       ("Check", "no preloads into a recovering drive; the after-writer spread between sessions drops."))),
@@ -1661,7 +1662,7 @@ def fig_decision_2_changes(out):
             fit(s, x, y + 28, unit, 9, right=right, fill=MUTED)
     s.line(40, y + 34, 1240, y + 34, GRID, 1)
     rows = (("The other job writing", "refuses -- nothing fits at that speed", "behaves as the drive gate does now"),
-            ("Recovering after it", "preloads only the hits that still fit", "E2's flip in Q3's j5: 0 refusals, 39.5 GB into a slow drive"),
+            ("Recovering after it", "preloads only the hits that still fit", "E2's flip in Q3's j5 was decision 1 stuck in recompute"),
             ("Quiet drive", "preloads freely", "the drive gate's over-refusal on the Qwens"))
     for j, (a, b, c) in enumerate(rows):
         yy = y + 54 + j * 22
