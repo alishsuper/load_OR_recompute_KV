@@ -69,6 +69,23 @@ class TheDeckOrder(unittest.TestCase):
         self.assertEqual(got, ["02_the_models", "41_waferllm", "A0_appendix", "decision_2_P"])   # main, papers, the divider, the appendix; missing slides skipped
 
 
+class TheSessionSlidesAreInTheDeck(unittest.TestCase):
+    """11-10 (the user: "ok"): P.5 why sessions differ, P.6 the plan, P.7 how decision 1 / 2 change -- in the deck, after the writer slide."""
+    def test_the_three_slides_are_registered_and_the_plan_names_the_pilot(self):
+        import tempfile
+        names = [n for n, _ in F.FIGURES]
+        want = ["decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change"]
+        for n in want:
+            self.assertIn(n, names)
+        i = F.MAIN_ORDER.index("decision_2_P_4_the_drive_under_the_writer")
+        self.assertEqual(list(F.MAIN_ORDER[i + 1:i + 4]), want)
+        d = tempfile.mkdtemp(); fig = dict(F.FIGURES)
+        fig[want[1]](os.path.join(d, "p6.svg")); fig[want[2]](os.path.join(d, "p7.svg"))
+        p6 = open(os.path.join(d, "p6.svg")).read()
+        self.assertIn("Making sessions agree", p6); self.assertIn("800 MB/s", p6); self.assertIn("0.56 s", p6)
+        self.assertNotIn("for example", p6, "the footer describes the registered pilot, not an example")
+
+
 class Slide30IsInRunOrder(unittest.TestCase):
     """11-07 (the user): slide 30 lists the running task first, then the queued ones in the order the chain will run them."""
     def test_the_rows_follow_the_queue(self):

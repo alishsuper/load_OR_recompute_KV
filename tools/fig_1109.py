@@ -1431,6 +1431,161 @@ def fig_decision_2_writer(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide decision_2_P.5: why sessions differ
+# 11-09 (the user): "dive deep why the session results are different (even flip)? maybe create a slide explaining this"
+SESS_NAMES = {"n": "Always-recompute", "a": "Always-load", "e": "The estimate", "z": "Decision 1", "p": "+ plain preload", "g": "+ decision 2 (gate)",
+              "c": "+ room check", "d": "+ drive gate", "f": "+ drive gate v2 (E2)"}
+
+
+def fig_decision_2_sessions(out):
+    try:
+        d = data("session_dive.json")
+    except FileNotFoundError:
+        return False
+    s = Svg("Slide decision_2_P.5: why the same arm differs from session to session -- per arm, how far its two sessions are apart over the "
+            "run and per phase (before the other job writes, while it writes, right after it stops); the drive's three states; and the two "
+            "amplifiers: the other job's write volume follows the arm's own speed, and the gates read the drive's wait, not its speed")
+    qline(s, "Q2", "the why")
+    head(s, "Why the same arm differs from session to session",
+         "Four tasks with two sessions each (P2, L31, E2L, Q3): where the sessions part, what the drive did, and what amplifies it.")
+    cols = ((40, 200, "ARM", "median of the pairs"), (204, 305, "WHOLE", "run, s apart"), (309, 410, "BEFORE", "the writer"),
+            (414, 515, "DURING", "its writes"), (519, 620, "AFTER", "it stops"))
+    for x, right, name, unit in cols:
+        label(s, x, 150, name, MUTED, size=10, right=right); fit(s, x, 165, unit, 9, right=right, fill=MUTED)
+    s.line(40, 172, 620, 172, GRID, 1)
+    order = {k: i for i, k in enumerate("naezpgcdf")}
+    arms = sorted(d["arms"], key=lambda a: order[a["kind"]])
+    y0, row_h = 196, 30
+    for i, a in enumerate(arms):
+        y = y0 + i * row_h
+        fit(s, 40, y, SESS_NAMES[a["kind"]], 11, right=200, fill=BLUE if a["kind"] in "gcdf" else INK, weight="bold" if a["kind"] in "gcdf" else None)
+        for (x0, x1), ph in zip(((204, 305), (309, 410), (414, 515), (519, 620)), ("whole", "Q1", "W", "Q2")):
+            v = a[ph]
+            fit(s, x0, y, f"{v:.2f}", 13, right=x1, fill=RED if v >= 1.0 else INK, weight="bold" if v >= 1.0 else None)
+        s.line(40, y + 10, 620, y + 10, GRID, 0.5)
+    for x in (200, 305, 410, 515):
+        s.line(x + 2, 140, x + 2, y0 + (len(arms) - 1) * row_h + 10, GRID, 0.8)
+    yb = y0 + len(arms) * row_h
+    fit(s, 40, yb, "red: 1 s or more apart. Phases by request: before 0-249, during 250-499 and 750-999, after 500-749.", 9, right=620, fill=MUTED)
+    dr = d["drive"]; cp = d["coupling"]; e2 = d["e2_q3"]
+    cards = (("The drive has three states, in every arm",
+              f"Before the other job writes, a load reads at {dr['q1_GBps'][0]:.2f}-{dr['q1_GBps'][1]:.2f} GB/s. While it writes, our preloads move at "
+              f"about 1/{1 / dr['pre_writing_over_q1']:.0f} of their speed before. Right after it stops, the drive stays slow for minutes: "
+              f"{dr['q2_GBps'][0]:.2f}-{dr['q2_GBps'][1]:.2f} GB/s (x{dr['q2_over_q1']:.2f}) -- in {dr['pre_q2_slower']} of {dr['n_pre']} "
+              f"preloading arms and {dr['n_z']} of {dr['n_z']} decision-1 arms.", AMBER),
+             ("The sessions part where the drive is written to or recovering",
+              f"Before the writer every arm reproduces (within 0.26 s). After it, wherever an arm's two sessions differ by 0.3 s or more, the "
+              f"session whose drive was slower is the slower one: {d['follows'][0]} of {d['follows'][1]}. The recovery is deeper after more "
+              f"writing and later in a session.", BLUE),
+             ("Two amplifiers",
+              f"(1) The other job writes for as long as its phase lasts, and the phase is counted in requests, so a slower arm gets more writes: "
+              f"{cp['rows'][0][0]} {cp['rows'][0][2]:.1f} TB in {cp['rows'][0][1]:.0f} min, {cp['rows'][3][0]} {cp['rows'][3][2]:.1f} TB in "
+              f"{cp['rows'][3][1]:.0f} min (r = {cp['r_gb_wttft']:.2f}). (2) The gates read the drive's wait, not its speed: after the writer "
+              f"in Q3's j5, E2 refused {e2['j5']['refused']} preloads and moved {e2['j5']['gb']:.1f} GB into the recovering drive "
+              f"({e2['j5']['q2']:.1f} s); in f5 it refused {e2['f5']['refused']} ({e2['f5']['q2']:.1f} s).", RED))
+    y = 136
+    for title, body, col in cards:
+        lines = wrap(body, 10, 570); h = 30 + 13 * len(lines) + 10
+        card(s, 650, y, 590, h, col, tint=0.06)
+        fit(s, 666, y + 20, title, 12, right=1230, fill=INK, weight="bold")
+        para(s, 666, y + 38, lines, size=10, lh=13, right=1232, fill=INK)
+        y += h + 10
+    footer(s, 694, "Sessions agree before the writer; they part while the drive is written to or recovering -- most where an arm preloads into it.", 15)
+    write(s, out)
+
+
+# ---------------------------------------------------------------------------------------------- slides decision_2_P.6 / P.7: the plan (proposals)
+# 11-09 night (the user): "put it on some slide so I can check tomorrow and think about it" -- for the 11-10 discussion; nothing here is built
+PLAN_TOP3 = (
+    ("1. Make the other job's writes the same for every arm", AMBER,
+     (("Problem", "it writes for as long as its phase lasts, and the phase is counted in requests -- a slow arm gets far more writes (up to 3.2 TB "
+                  "against 1.2 TB) and then a deeper recovery: the main amplifier."),
+      ("Fix", "a fixed write rate, with the writing phases fixed in time or in bytes, so every arm faces identical stress."),
+      ("Cost", "the co-tenant driver and the runners, not the serving code; a new setting, so new tasks only."),
+      ("Check", "every arm writes the same GB a phase, and the after-writer slowdown no longer depends on the arm."))),
+    ("2. Make decision 2 judge the drive's speed, not just its wait", BLUE,
+     (("Problem", "after the writer the drive shows short waits but runs at x0.36; the gates open and push preloads into it (E2 in Q3's j5: "
+                  "0 refusals, 39.5 GB, +4.3 s)."),
+      ("Fix", "one throughput-aware rule with decision 1's economics (next slide); decision 1's drive model gains a 'recovering' state."),
+      ("Cost", "serving-path code: a new registered version, a side branch and the full suite."),
+      ("Check", "no preloads into a recovering drive; the after-writer spread between sessions drops."))),
+    ("3. Shuffle the arm order, run 3 sessions, record the drive's state per arm", SLATE,
+     (("Problem", "two fixed-order sessions cannot separate order effects from noise or give a real spread."),
+      ("Fix", "random arm order each session, 3 sessions a task, each arm's drive state (after-writer speed, GB written) as a covariate."),
+      ("Cost", "one more session a task, and the analysis."),
+      ("Check", "an honest spread with a confidence interval; the order no longer predicts the result."))))
+
+
+def _plan_cards(s, items, y, w=1200, x=40, label_w=74):
+    for title, col, rows in items:
+        blocks = [(lab, wrap(txt, 10, w - label_w - 40)) for lab, txt in rows]
+        h = 34 + sum(13 * len(b) + 3 for _, b in blocks) + 6
+        card(s, x, y, w, h, col, tint=0.06)
+        fit(s, x + 16, y + 20, title, 13, right=x + w - 10, fill=INK, weight="bold")
+        yy = y + 38
+        for lab, lines in blocks:
+            fit(s, x + 16, yy, lab, 10, right=x + 16 + label_w, fill=INK, weight="bold")
+            para(s, x + 16 + label_w, yy, lines, size=10, lh=13, right=x + w - 8, fill=INK)
+            yy += 13 * len(lines) + 3
+        y += h + 10
+    return y
+
+
+def fig_decision_2_plan(out):
+    s = Svg("Slide decision_2_P.6: the plan -- three changes for new runs that make sessions agree: the other job's writes the same for every "
+            "arm, a decision 2 that judges the drive's speed, and shuffled order with three sessions and the drive's state recorded; each "
+            "with its problem, fix, cost and check; then a pilot against a bar set in advance")
+    qline(s, "Q2", "the plan, for discussion")
+    head(s, "Making sessions agree: three changes for new runs", "From slide P.5's findings. Past results stand as registered; these change new runs only.")
+    y = _plan_cards(s, PLAN_TOP3, 116)
+    para(s, 40, y + 8, wrap("Change 1 is being tested first (the pilot FW, registered 11-10): Llama-3.1-8B, six arms, two sessions, the other job at 800 MB/s "
+                            "for 320 GB a phase. Bars set in advance: every arm's gap between the sessions at most 0.3 s (today up to 4.3 s), and the "
+                            "drive gate's lead over decision 1 within 0.56 s between the sessions (it spanned 1.1 s).", 11, 1200), size=11, lh=14, right=1240, fill=INK)
+    footer(s, 694, "Remove the amplifier first (1), then the gate's blind spot (2), then measure what is left honestly (3).", 15)
+    write(s, out)
+
+
+def fig_decision_2_changes(out):
+    s = Svg("Slide decision_2_P.7: how decision 1 and decision 2 would change -- decision 1 keeps its rule and its drive model gains a recovering "
+            "state; decision 2 becomes one rule with decision 1's economics (it pays, it fits, it leaves room), and how that rule would behave "
+            "in each drive state; a proposal, not built")
+    qline(s, "Q2", "the proposal, for discussion")
+    head(s, "How decision 1 and decision 2 would change", "Proposed, not built: new registered versions, one change at a time, under the fixed-writer protocol.")
+    cols = (("Decision 1 -- the rule stays; its view of the drive improves", BLUE,
+             (("Today", "per hit, at admission: load if  wait + bytes / rate  <  prefill cost x tokens, else recompute. The rate is a slow "
+                        "running average of the rule's own reads."),
+              ("Change", "the rate knows the drive's state -- quiet, writing (another job writes now), recovering (heavy writes stopped "
+                         "minutes ago) -- from the drive's own write counter; a rate per state, switched at once on a change."),
+              ("Effect", "right after the writer it uses the recovery rate (about x0.36): no needless recomputes from the writer's very slow "
+                         "reads, no late loads from assuming a fast drive."))),
+            ("Decision 2 -- one rule with decision 1's economics", AMBER,
+             (("Today", "preload every hit while the request waits unless a gate refuses: late outcomes (gate), CPU room (room check), the "
+                        "drive's wait (drive gate, E2). None reads the drive's speed."),
+              ("Change", "preload a hit only if, at the drive's current rate: (1) it pays -- decision 1 would load it; (2) it fits -- it lands "
+                         "before the request is admitted; (3) it leaves room -- no earlier preload is made late. Preloads in flight that no "
+                         "longer fit are dropped when the other job starts writing (kept from E2)."),
+              ("Effect", "no fixed 0.5 s threshold, no per-model tuning: the prefill cost and the drive's rate are measured."))))
+    ymax = 0
+    for i, item in enumerate(cols):
+        ymax = max(ymax, _plan_cards(s, (item,), 116, w=590, x=40 + i * 610, label_w=58))
+    y = ymax + 6
+    tc = ((40, 300, "DRIVE STATE", ""), (304, 700, "THE NEW DECISION 2", "what it does"), (704, 1240, "WHAT IT FIXES", "today's failure"))
+    for x, right, name, unit in tc:
+        label(s, x, y + 14, name, MUTED, size=10, right=right)
+        if unit:
+            fit(s, x, y + 28, unit, 9, right=right, fill=MUTED)
+    s.line(40, y + 34, 1240, y + 34, GRID, 1)
+    rows = (("The other job writing", "refuses -- nothing fits at that speed", "behaves as the drive gate does now"),
+            ("Recovering after it", "preloads only the hits that still fit", "E2's flip in Q3's j5: 0 refusals, 39.5 GB into a slow drive"),
+            ("Quiet drive", "preloads freely", "the drive gate's over-refusal on the Qwens"))
+    for j, (a, b, c) in enumerate(rows):
+        yy = y + 54 + j * 22
+        fit(s, 40, yy, a, 11, right=300, fill=INK, weight="bold"); fit(s, 304, yy, b, 11, right=700, fill=INK); fit(s, 704, yy, c, 11, right=1240, fill=INK)
+        s.line(40, yy + 8, 1240, yy + 8, GRID, 0.5)
+    footer(s, 694, "Decision 1 keeps its rule; decision 2 stops guessing from the wait and asks decision 1's question at the drive's current speed.", 15)
+    write(s, out)
+
+
 def _fig_shared_host_16(out, key):
     json_name, model, short, task, sessions, third, aria = D2_SLIDES[key]
     load, tier = D2_SETTING.get(key, (16, 4))
@@ -1595,7 +1750,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -1607,7 +1762,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
