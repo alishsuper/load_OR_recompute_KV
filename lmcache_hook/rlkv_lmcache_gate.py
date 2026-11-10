@@ -102,6 +102,20 @@ SKIP_EXISTING_PUT = os.environ.get("RLKV_LMCACHE_SKIP_EXISTING_PUT", "0") == "1"
 WAIT_FINISHED = os.environ.get("RLKV_LMCACHE_WAIT_FINISHED", "0") == "1"
 _fin_wait_s = None                                # EMA of (a finished load's wall time - its disk bytes / service rate), seconds
 _fin_wait_recent = collections.deque(maxlen=32)   # E2 (T233): the last finished-load waits, newest last -- a gate that re-opens at once
+_fin_wait_timed = collections.deque(maxlen=256)   # T239: (wall time, wait) of the same samples, for the current-rate rule's window
+
+
+def fin_wait_now(window_s, stale_s, now=None, samples=None):
+    """T239: the mean finished-load wait (s) of the loads that finished within window_s; none: the last one while younger than
+    stale_s; else None (the caller falls back to the EMA)."""
+    now = time.time() if now is None else now
+    samples = list(_fin_wait_timed) if samples is None else samples
+    recent = [w for t, w in samples if now - t <= window_s]
+    if recent:
+        return sum(recent) / len(recent)
+    if samples and now - samples[-1][0] <= stale_s:
+        return samples[-1][1]
+    return None
 
 
 def fin_wait_recent(n):
@@ -475,7 +489,7 @@ def _fin_end(wall_s: float) -> None:
             return
         w = max(0.0, wall_s - nbytes / _svc_bps)
         _fin_wait_s = w if _fin_wait_s is None else 0.9 * _fin_wait_s + 0.1 * w
-        _fin_wait_recent.append(w)
+        _fin_wait_recent.append(w); _fin_wait_timed.append((time.time(), w))
         stats["wait_fin_samples"] += 1
         stats["wait_fin_wait_ms"] = int(_fin_wait_s * 1000); stats["wait_fin_last_wall_ms"] = int(wall_s * 1000)
 

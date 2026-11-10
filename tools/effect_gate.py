@@ -436,6 +436,16 @@ def _judge(arm, text, n, lmcache=False):
             if "SCHED PROBE ACTIVE" in text:
                 # T155b: the one-chunk probe keeps a declining rule measuring the drive; reported, not judged (a quiet drive needs none)
                 note(f"probes: {_max_counter(text, 'sched_probe') or 0} one-chunk disk probe(s) (RLKV_SCHED_PROBE_S)")
+            if "SCHED CURRENT RATE ACTIVE" in text and n >= 300:
+                # T239: decision 1 at the drive's current rate. By 300 requests the worker has read the drive (loads, probes, preloads)
+                # and those reads must have reached the window (sched_now_reads); none means the worker publishes the old EMA under the
+                # treatment's name. The probes' chunks are reported: one each while the drive is slow, more when a read says faster.
+                heard = _max_counter(text, "sched_now_reads"); npr = _max_counter(text, "sched_probe") or 0; nch = _max_counter(text, "sched_probe_chunks")
+                if heard is None or nch is None:
+                    fail("decision 1's current rate is named but its counters never appeared: the arm prices at the old average")
+                else:
+                    (ok if heard > 0 else fail)(f"decision 1's current rate: {heard} drive read(s) heard, {npr} probe(s) reading {nch} chunk(s)"
+                                                + ("" if heard > 0 else " -- no drive read reached the window"))
             if "SCHED PROBE PRICED" in text:
                 # T191: the probe priced -- how many probes the pricing withheld and the last interval it set; reported, not judged
                 note(f"priced probe: {_max_counter(text, 'sched_probe_held') or 0} probe(s) withheld by the pricing, the last interval "
@@ -599,6 +609,19 @@ def _judge(arm, text, n, lmcache=False):
                     misfire = ab > 0 and (looks or 0) == 0
                     (fail if misfire else ok)(f"the drive gate v2: {ab} promotion(s) abandoned at a batch, {inf} preload(s) refused for bytes in flight"
                                               + (" -- abandons with no look recorded" if misfire else ""))
+            if "PREFETCH RATE RULE ACTIVE" in text and n >= 300:
+                # T239: decision 2's throughput rule. Its counters must be PRESENT and it must have WEIGHED the hits it was offered
+                # (pf_rr_checks > 0 once lookups found disk chunks); every weighed hit ends started or refused for a named reason.
+                c = {k: _max_counter(text, k) for k in ("pf_rr_checks", "pf_rr_started", "pf_rr_skip_pay", "pf_rr_skip_fit", "pf_rr_skip_headroom", "pf_rr_no_rate", "pf_rr_abandon", "pf_rr_reads")}
+                if any(v is None for v in c.values()):
+                    fail("the throughput rule is named but its counters never appeared: the arm runs the plain preload under the rule's name")
+                else:
+                    disk = _max_counter(text, "pf_disk_keys") or 0
+                    silent = disk > 0 and c["pf_rr_checks"] == 0
+                    (fail if silent else ok)(f"the throughput rule: {c['pf_rr_checks']} hit(s) weighed, {c['pf_rr_started']} started, refused "
+                                             f"{c['pf_rr_skip_pay']} (does not pay) / {c['pf_rr_skip_fit']} (does not fit) / {c['pf_rr_skip_headroom']} "
+                                             f"(headroom) / {c['pf_rr_no_rate']} (no rate), {c['pf_rr_abandon']} abandoned in flight, {c['pf_rr_reads']} read(s) heard"
+                                             + (" -- disk hits offered and none weighed" if silent else ""))
             note(f"prefetch: lookups at arrival {pf_sent}, lookup time max {(_max_counter(text, 'pf_lookup_us_max') or 0) / 1000.0:.2f} ms, "
                  f"promoted {(_max_counter(text, 'pf_promote_bytes') or 0) / 1e9:.1f} GB, expired {_max_counter(text, 'pf_expired') or 0}, "
                  f"errors {_max_counter(text, 'pf_errors') or 0}")

@@ -58,6 +58,24 @@ COIN = float(os.environ.get("RLKV_SCHED_COIN", "0"))          # T136: P(load) pe
 # beside a writer at full speed (T155a: 39 MB/s) and a few ms without. 0 = off (every arm before T155b).
 PROBE_S = float(os.environ.get("RLKV_SCHED_PROBE_S", "0"))
 _probe = {"last": 0.0}
+# T239 (11-10): THE CURRENT RATE. After another job's writes stop, the rule's disk rate stayed at ~250-300 MB/s while the drive delivered
+# 500-650: it is an EMA (0.9 / 0.1) fed only by the rule's own reads, and while the rule recomputes its only reads are the probe's ONE
+# chunk, whose fixed cost reads as a slow drive whatever the drive does -- so "load does not pay" confirmed itself (Qwen3-8B, the phase
+# after the writer: decision 1 alone recomputed the first ~80 requests in both sessions; under E2 in j5 it loaded 0 hits of 126 and the
+# phase ran 4.3 s slower than in f5, where a full load came early; ~/rlkv_ops/d2rate/diagnosis.md). With RATE_NOW:
+#   * the disk rate the worker publishes is D = bytes / seconds over ALL its drive reads that ended in the last NOW_WINDOW_S (the rule's
+#     loads, the probe, and the preloads' reads, which the rule never heard); fewer than NOW_MIN of them: the last read alone while it is
+#     younger than NOW_STALE_S; else the EMA as before;
+#   * the wait it publishes is the mean of the finished-load waits in the same window (else the last within NOW_STALE_S, else the EMA);
+#   * PROBE_BUDGET_MS > 0: the probe reads as many disk chunks as fit that many ms at the published rate (at least one, at most the
+#     hit) -- one chunk while the drive is slow, as today; more as soon as a read says it is faster, so the sample outgrows its fixed cost.
+# Off (default): every arm before T239 unchanged.
+RATE_NOW = os.environ.get("RLKV_SCHED_RATE_NOW", "0") == "1"
+NOW_WINDOW_S = float(os.environ.get("RLKV_SCHED_NOW_WINDOW_S", "20") or 20)
+NOW_STALE_S = float(os.environ.get("RLKV_SCHED_NOW_STALE_S", "60") or 60)
+NOW_MIN = max(1, int(os.environ.get("RLKV_SCHED_NOW_MIN", "2") or 2))
+PROBE_BUDGET_MS = float(os.environ.get("RLKV_SCHED_PROBE_BUDGET_MS", "0") or 0)
+_now_reads = collections.deque(maxlen=4096)   # worker: (wall time at the read's end, bytes, seconds) of every drive read
 # T191 (10-22): the probe PRICED. With PROBE_DUTY = K > 0 the interval between probes is at least K times the expected read of
 # one chunk at the held disk rate (bytes_per_chunk / r_s_bps), floored at PROBE_S and capped at PROBE_MAX_S: a probe may take at
 # most 1/K of the time it covers. On a quiet drive a chunk reads in ms and nothing changes; on a saturated drive a 128 MB Llama-2
@@ -156,6 +174,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_r_c_fallback": 0,
          "sched_coin_on": int(ON and COIN > 0), "sched_coin_load": 0, "sched_coin_rec": 0,
          "sched_probe": 0,                                       # T155b: one-chunk probes sent (0 unless RLKV_SCHED_PROBE_S > 0)
+         "sched_rate_now": int(ON and RATE_NOW), "sched_now_reads": 0, "sched_probe_chunks": 0,   # T239: the current rate; the chunks the probes read
          "sched_probe_held": 0, "sched_probe_iv_s": 0,           # T191: probes the pricing withheld; the last priced interval, s
          "sched_probe_last": 0, "sched_probe_last_mbps": 0,      # T192: pricings from the last disk sample; that sample's rate, MB/s
          "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
@@ -544,9 +563,14 @@ def probe_due(s_ts, now, last, probe_s):
 
 
 def _gate_wait_s():
-    """The finished-load wait EMA from the gate (measure mode), or None when the gate is not installed here."""
+    """The finished-load wait EMA from the gate (measure mode), or None when the gate is not installed here. T239, RATE_NOW: the mean
+    of the waits of the loads that finished in the current window (else the last within NOW_STALE_S), the EMA only without one."""
     try:
         import rlkv_lmcache_gate as G
+        if RATE_NOW:
+            w = G.fin_wait_now(NOW_WINDOW_S, NOW_STALE_S)
+            if w is not None:
+                return w
         return G._fin_wait_s
     except Exception:  # noqa: BLE001
         return None
@@ -582,7 +606,51 @@ def held_rate(tier):
     """The rate the scheduler is given for a tier: the fit's slope while it holds (T205, disk only), else the per-read average."""
     if tier == "S" and READ_SLOPE and _slope["S"] is not None:
         return _slope["S"]
+    if tier == "S" and RATE_NOW:                             # T239: what the drive delivers now, when a recent read says
+        d = now_rate()
+        if d:
+            return d
     return _rates[tier]
+
+
+_read_listener = None                      # T239: set by rlkv_prefetch (the rate rule): called (bytes, seconds) for each disk read
+
+
+def note_drive_read(nbytes, seconds, now=None, sample=True):
+    """T239: one drive read of this worker, whoever made it (the rule's load, its probe, a preload). sample: it also counts as a fresh
+    disk sample for the probe's clock (a preload's read does: no probe is owed while preloads read the drive)."""
+    if nbytes <= 0 or seconds <= 0:
+        return
+    now = time.time() if now is None else now
+    _now_reads.append((now, int(nbytes), float(seconds)))
+    stats["sched_now_reads"] += 1
+    if sample and RATE_NOW:
+        _rates_ts["S"] = now
+
+
+def now_rate(now=None, reads=None, window=None, stale=None, min_reads=None):
+    """T239: D, the drive's delivered rate now (bytes / s): bytes over seconds of the reads that ended within `window`; with fewer than
+    `min_reads`, the last read alone while younger than `stale`; else None."""
+    now = time.time() if now is None else now
+    window = NOW_WINDOW_S if window is None else window
+    stale = NOW_STALE_S if stale is None else stale
+    min_reads = NOW_MIN if min_reads is None else min_reads
+    reads = list(_now_reads) if reads is None else reads
+    recent = [(b, s) for t, b, s in reads if now - t <= window]
+    if len(recent) >= min_reads:
+        return sum(b for b, _s in recent) / sum(s for _b, s in recent)
+    if reads and now - reads[-1][0] <= stale:
+        return reads[-1][1] / reads[-1][2]
+    return None
+
+
+def probe_chunks(budget_ms, r_s_bps, bytes_per_chunk, h_s):
+    """T239: how many disk chunks the probe reads -- as many as fit budget_ms at the published rate, at least one, at most the hit's
+    disk chunks; budget 0 (off) or an unknown rate or chunk size: one, as before."""
+    if budget_ms <= 0 or not r_s_bps or not bytes_per_chunk or float(bytes_per_chunk) <= 0:
+        return 1
+    n = int(float(r_s_bps) * (budget_ms / 1e3) / float(bytes_per_chunk))
+    return max(1, min(n, int(h_s or 1)))
 
 
 def _note_rate(tier, nbytes, dt, nkeys):
@@ -736,10 +804,12 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                 due = probe_due(rates.get("s_ts"), now_p, _probe["last"], iv)
             if due:
                 # load the CPU prefix and ONE disk chunk: a fresh disk sample at the cost of one chunk, not a whole hit
-                cut = min(hits_beyond, ((h_c or 0) + 1) * CHUNK); cls = "cpu"; decision = "probe"
+                # (T239, PROBE_BUDGET_MS: as many chunks as fit the budget at the published rate -- still one while the drive is slow)
+                n_probe = probe_chunks(PROBE_BUDGET_MS, rates.get("r_s_bps") or 0, rates.get("bytes_per_chunk") or 0, h_s)
+                cut = min(hits_beyond, ((h_c or 0) + n_probe) * CHUNK); cls = "cpu"; decision = "probe"
                 _probe["last"] = now_p
                 with _lock:
-                    stats["sched_probe"] += 1
+                    stats["sched_probe"] += 1; stats["sched_probe_chunks"] += n_probe
         with _lock:
             stats["sched_decisions"] += 1
             if tie:
@@ -906,6 +976,13 @@ def install_sched_rule() -> bool:
 
             def _record(self, keys, dt, tier=tier):
                 n = _bytes(self, keys)
+                if tier == "S":
+                    note_drive_read(n, dt, sample=False)            # T239: the current rate (the sample's clock is _note_rate's)
+                if tier == "S" and _read_listener is not None:      # T239: decision 2's throughput rule hears every drive read
+                    try:
+                        _read_listener(n, dt)
+                    except Exception:  # noqa: BLE001 -- a listener must never break a read
+                        pass
                 with _lock:
                     _note_rate(tier, n, dt, len(keys))
                     if tier == "C":
@@ -1020,6 +1097,11 @@ def install_sched_rule() -> bool:
     except Exception as exc:  # noqa: BLE001
         _emit("RLKV: SCHED RULE could not wrap the scheduler side (%r) -- the decision stays LMCache's own" % (exc,))
 
+    if wrapped and RATE_NOW:
+        _emit("RLKV: SCHED CURRENT RATE ACTIVE window_s=%g stale_s=%g min_reads=%d probe_budget_ms=%g -- the disk rate the rule prices at is "
+              "the bytes over the seconds of every drive read of the worker in the last %g s (its loads, its probe, the preloads' reads); the "
+              "wait is the mean of the loads finished in the same window; the probe reads as many chunks as fit the budget at that rate "
+              "(T239)" % (NOW_WINDOW_S, NOW_STALE_S, NOW_MIN, PROBE_BUDGET_MS, NOW_WINDOW_S))
     if wrapped and PROBE_S > 0 and COIN <= 0:
         _emit("RLKV: SCHED PROBE ACTIVE probe_s=%g -- a disk hit the rule would decline loads one disk chunk when its last disk "
               "sample is older than that (T155b)" % PROBE_S)

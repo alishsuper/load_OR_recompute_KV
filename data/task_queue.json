@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Tue 11-10 23:00",
-      "eta_end": "Wed 11-11 09:30",
-      "order": 5
+      "start": "Wed 11-11 07:30",
+      "eta_end": "Wed 11-11 18:00",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Wed 11-11 09:30",
-      "eta_end": "Wed 11-11 15:00",
-      "order": 6
+      "start": "Wed 11-11 18:00",
+      "eta_end": "Wed 11-11 23:30",
+      "order": 7
     },
     {
       "priority": "P2",
@@ -5229,6 +5229,26 @@
       "claims": [
         "C10"
       ],
+      "id": "T239",
+      "title": "RN: DECISION 1 AT THE DRIVE'S CURRENT RATE ON LLAMA-3.1-8B -- six arms (n z x j k r) on T238's setting: does the rule stop sticking in 'recompute' after the other job's writes?",
+      "why": "The user, 11-10: \"looks right\" (the test), \"don't run anything next, let's discuss first\" (the launch). From the logs: after the writer, decision 1's rate estimate stays at ~250-300 MB/s (one-chunk probes) while the drive delivers 500-650; loading resumes after 97 / 31 decisions on Llama-3.1, never / 80 under E2 -- where the sessions part.",
+      "notes": "GO 11-10 20:37 (the user): \"you may just run the full version\", \"ok, go ahead and launch t239\" -- the six arms as registered, after T238's verdict (INCONCLUSIVE: the gate 0.42 s, traced to this sticking). REGISTERED 11-10 (docs/notes/t239_rate_now_2026-11-10.md); branch t239_rate_rule: RLKV_SCHED_RATE_NOW + RLKV_SCHED_PROBE_BUDGET_MS=150 (decision 1), RLKV_PREFETCH_RATE_RULE (decision 2); T238's runner with arms n, z, x = z + the current rate, j = x + the drive gate, k = x + E2, r = x + the throughput rule; sessions t8 forward, u8 reverse; HELD by logs/T239_HOLD until the user's go; a Qwen3-8B pair follows its verdict.",
+      "passes_if": "A: loading resumes within 10 decisions of the writer's stop in x, j, k, r, both sessions; B: x - z <= +0.10 s; C: session gaps <= 0.30 s",
+      "fails_if": "x still needs more than 10 decisions in either session, or x is more than 0.10 s behind z in both",
+      "runner": "scripts/gated_t239_launch.sh (after T238; logs/T239_HOLD; gate; t8; u8) -> scripts/t239_rate_now_llama31.sh llama31 t8|u8; read: tools/t239_analysis.py lm_t8 lm_u8",
+      "machine_hours": "9.5",
+      "work_hours": "6.0",
+      "status": "queued: launches tonight (the user 11-10: go)",
+      "start": "Tue 11-10 22:00",
+      "eta_end": "Wed 11-11 07:30",
+      "order": 5
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T237",
       "title": "H31: P2'S NINE ARMS ON LLAMA-3.1-8B AT UP TO 32 -- the 8 GB tier, the writer half the run; does decision 2 gain more where the waits are longer?",
       "why": "The user, 11-08 21:50: yes to Llama-3.1 at 32. L31 confirmed goal 1 at up to 16 with the drive gate E; at 32 E over-refused on Llama-3-8B (H), the failure E2 was built for.",
@@ -5359,9 +5379,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Wed 11-11 15:00",
+      "start": "Wed 11-11 23:30",
       "eta_end": "TBD",
-      "order": 7
+      "order": 8
     },
     {
       "priority": "P1",

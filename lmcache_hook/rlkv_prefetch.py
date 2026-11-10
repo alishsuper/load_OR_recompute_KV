@@ -131,6 +131,25 @@ DRIVE_MS = float(os.environ.get("RLKV_PREFETCH_DRIVE_MS", "0") or 0)
 DRIVE_RECENT_N = int(os.environ.get("RLKV_PREFETCH_DRIVE_RECENT_N", "0") or 0)
 ABANDON = os.environ.get("RLKV_PREFETCH_ABANDON", "0") == "1"
 INFLIGHT_MB = float(os.environ.get("RLKV_PREFETCH_INFLIGHT_MB", "0") or 0)
+# T239 (11-10): R, the THROUGHPUT RULE -- one test priced at the drive's CURRENT delivered rate, instead of the wait-based gates. The
+# session deep dive (11-09): the fit's rate is an EMA of COMPLETED promotions, so while a gate refuses it stays at the quiet drive's value
+# and a gate re-opening into a recovering drive (x0.36 for minutes after another job's writes) starts everything (E2, Qwen3-8B j5: 0
+# refusals, 39.5 GB, +4.3 s); the drive gates read W_S, a wait, which a merely slower drive does not raise; and E2's abandon never ran
+# (it is checked between read batches, and no arm ran with batches). With RATE_RULE:
+#   D   = bytes / seconds over every drive read of this worker (the rule's loads, its probe, the preloads) finished in the last
+#         RR_WINDOW_S (at least RR_MIN reads; else the last read while younger than RR_STALE_S; else unknown: no preload);
+#   k   = a preload's full rate over D at its completion (an EMA of the ratio; REAL_BOOT before REAL_MIN preloads) -- a preload is priced at k x D;
+#   start a preload only if (1) it pays: its own drive time bytes / (k D) is under the prefill time it saves, p x tokens less the rule's
+#   tie margin (p = the scheduler's measured cost, sent in the lookup id); (2) it fits: W_S + (backlog + bytes) / (k D) within FIT_FRAC of
+#   the predicted wait (the existing fit, at this rate); (3) headroom: no preload already queued is pushed past its own deadline;
+#   in flight (RLKV_PREFETCH_READ_BATCH chunks at a time) the rest is re-priced before each batch and abandoned when it no longer fits.
+# Off (default): every arm before T239 unchanged. The wait-based gates are separate variables, left unset in the rule's arm.
+RATE_RULE = os.environ.get("RLKV_PREFETCH_RATE_RULE", "0") == "1"
+RR_WINDOW_S = float(os.environ.get("RLKV_PREFETCH_RR_WINDOW_S", "20") or 20)
+RR_STALE_S = float(os.environ.get("RLKV_PREFETCH_RR_STALE_S", "60") or 60)
+RR_MIN = max(1, int(os.environ.get("RLKV_PREFETCH_RR_MIN", "2") or 2))
+RR_K_MIN, RR_K_MAX = 0.05, 1.0
+PSEP = "|p="
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 SENT_KEEP = 4096
@@ -163,7 +182,14 @@ stats = {"pf_on": int(ON),
          "pf_cpu_room_on": int(CPU_ROOM), "pf_cpu_stalls": 0, "pf_cpu_stall_ts": 0, "pf_skip_cpu_room": 0,
          "pf_drive_on": int(DRIVE_MS > 0), "pf_drive_checks": 0, "pf_skip_drive": 0, "pf_drop_drive": 0, "pf_drive_ws_ms": -1,
          "pf_drive_v2": int(DRIVE_RECENT_N > 0 or ABANDON or INFLIGHT_MB > 0), "pf_drive_recent_n": DRIVE_RECENT_N, "pf_abandon_drive": 0,
-         "pf_abandon_keys": 0, "pf_skip_inflight": 0}
+         "pf_abandon_keys": 0, "pf_skip_inflight": 0,
+         # T239, the throughput rule
+         "pf_rr_on": int(RATE_RULE), "pf_rr_reads": 0, "pf_rr_checks": 0, "pf_rr_no_rate": 0, "pf_rr_skip_pay": 0, "pf_rr_skip_fit": 0,
+         "pf_rr_skip_headroom": 0, "pf_rr_started": 0, "pf_rr_abandon": 0, "pf_rr_abandon_keys": 0, "pf_rr_d_mbps": -1, "pf_rr_k_pct": -1,
+         "pf_rr_k_samples": 0}
+_rr_reads = collections.deque(maxlen=4096)  # worker, T239: (wall time at the read's end, bytes, seconds) of every drive read
+_rr_k = {"k": None}                         # worker, T239: EMA of (a preload's full rate / D at its completion)
+_rr_queue = {}                              # worker, T239: request id -> (deadline, bytes) of the preloads queued, not yet started
 _cpu_stall = {"last": None}                # worker, T212: wall time of the last store-path wait for room (None = never)
 _outcomes = collections.deque(maxlen=OUTCOME_N)   # worker, T193: 1 = a started preload done at admission, 0 = not yet
 _sent = collections.OrderedDict()          # scheduler: request id -> arrival time, bounded
@@ -240,13 +266,28 @@ def fit_prefix(sizes, pred_s, r_s_bps, wait_s=0.0, backlog_bytes=0, frac=None):
     return n
 
 
-def make_lid(rid, pred_s=None):
-    return PREFIX + str(rid) + ("" if pred_s is None else "%s%d" % (SEP, int(round(pred_s * 1000))))
+def make_lid(rid, pred_s=None, p_us=None):
+    """'rlkvpf:<rid>[|w=<predicted wait, ms>][|p=<prefill cost, us per token>]' (T239: p, for the throughput rule's "it pays")."""
+    return (PREFIX + str(rid) + ("" if pred_s is None else "%s%d" % (SEP, int(round(pred_s * 1000))))
+            + ("" if p_us is None else "%s%d" % (PSEP, int(round(p_us)))))
+
+
+def parse_lid_p(lid):
+    """The prefill cost (us per token) a prefetch lookup id carries, or None."""
+    body = str(lid)
+    if PSEP not in body:
+        return None
+    try:
+        return float(body.rsplit(PSEP, 1)[1])
+    except ValueError:
+        return None
 
 
 def parse_lid(lid):
     """'rlkvpf:<rid>|w=<ms>' -> (rid, predicted wait in s or None)."""
     body = str(lid)[len(PREFIX):] if str(lid).startswith(PREFIX) else str(lid)
+    if PSEP in body:                                      # T239: the prefill cost rides behind the wait (parse_lid_p reads it)
+        body = body.rsplit(PSEP, 1)[0]
     if SEP in body:
         rid, w = body.split(SEP, 1)
         try:
@@ -371,6 +412,159 @@ def fit_rate(r_s_bps, mode=None):
     return (r_s_bps * REAL_BOOT) if r_s_bps else None
 
 
+# ------------------------------------------------------------------------------------------------- T239: the throughput rule
+def rr_note_read(nbytes, seconds, now=None):
+    """One drive read of this worker (a load, a probe, a preload batch): its bytes and wall seconds, stamped at its end."""
+    if nbytes <= 0 or seconds <= 0:
+        return
+    now = time.time() if now is None else now
+    with _lock:
+        _rr_reads.append((now, int(nbytes), float(seconds)))
+        stats["pf_rr_reads"] += 1
+    _note_rule(nbytes, seconds, now)
+
+
+def _note_rule(nbytes, seconds, now=None):
+    """T239: a preload's read is a drive read decision 1 never heard -- hand it to the rule's current rate (RLKV_SCHED_RATE_NOW)."""
+    try:
+        import rlkv_sched_rule as S
+        if S.RATE_NOW and not _from_rule[0]:
+            S.note_drive_read(nbytes, seconds, now)
+    except Exception:  # noqa: BLE001 -- a count must never break a read
+        pass
+
+
+_from_rule = [False]                        # True while rr_note_read is called BY the rule's listener (its read is already counted there)
+
+
+def _rule_read(nbytes, seconds):
+    """The rule's listener: one of the rule's own disk reads, for decision 2's rate; not handed back to the rule."""
+    _from_rule[0] = True
+    try:
+        rr_note_read(nbytes, seconds)
+    finally:
+        _from_rule[0] = False
+
+
+def rr_rate(now=None, reads=None, window=None, stale=None, min_reads=None):
+    """D, the drive's delivered rate NOW (bytes / s): the bytes over the seconds of the reads that ended within `window`; with fewer than
+    `min_reads` of them, the last read alone while it is younger than `stale`; else None (unknown -- the probe makes it known)."""
+    now = time.time() if now is None else now
+    window = RR_WINDOW_S if window is None else window
+    stale = RR_STALE_S if stale is None else stale
+    min_reads = RR_MIN if min_reads is None else min_reads
+    if reads is None:
+        with _lock:
+            reads = list(_rr_reads)
+    recent = [(b, s) for t, b, s in reads if now - t <= window]
+    if len(recent) >= min_reads:
+        return sum(b for b, _s in recent) / sum(s for _b, s in recent)
+    if reads and now - reads[-1][0] <= stale:
+        return reads[-1][1] / reads[-1][2]
+    return None
+
+
+def rr_k(k=None, samples=None):
+    """The preload-to-read ratio the rule prices at: the EMA once REAL_MIN preloads have completed, REAL_BOOT before; kept in bounds."""
+    if k is None:
+        with _lock:
+            k, samples = _rr_k["k"], stats["pf_rr_k_samples"]
+    if k is None or (samples or 0) < REAL_MIN:
+        return REAL_BOOT
+    return min(RR_K_MAX, max(RR_K_MIN, k))
+
+
+def rr_note_preload(nbytes, seconds, d_bps):
+    """One completed preload: its full rate (dequeue to pinned) over D at that moment, folded into k."""
+    if nbytes <= 0 or seconds <= 0 or not d_bps:
+        return
+    ratio = (nbytes / seconds) / d_bps
+    with _lock:
+        _rr_k["k"] = ratio if _rr_k["k"] is None else 0.8 * _rr_k["k"] + 0.2 * ratio
+        stats["pf_rr_k_samples"] += 1
+        stats["pf_rr_k_pct"] = int(round(100 * min(RR_K_MAX, max(RR_K_MIN, _rr_k["k"]))))
+
+
+def rr_pays(nbytes, tokens, pre_bps, p_us, tie_frac=0.10):
+    """(1) the preload's own drive time is under the prefill time it saves, less the rule's tie margin (ties go to loading less)."""
+    if not pre_bps or pre_bps <= 0 or not p_us or tokens <= 0:
+        return False
+    return nbytes / pre_bps < (1.0 - tie_frac) * (p_us / 1e6) * tokens
+
+
+def rr_headroom(queued, deadline, nbytes, pre_bps, now, wait_s=0.0):
+    """(3) with `nbytes` due at `deadline` added, every preload already queued with a LATER deadline still completes by its own:
+    the bytes served before it (earlier deadlines, the new one among them) plus its own, at pre_bps, after the drive's wait.
+    queued: [(deadline, bytes)]."""
+    if not pre_bps or pre_bps <= 0:
+        return False
+    for d_j, b_j in queued:
+        if d_j < deadline:
+            continue
+        ahead = sum(b for d, b in queued if d <= d_j) + nbytes
+        if (wait_s or 0.0) + ahead / pre_bps > d_j - now:
+            return False
+    return True
+
+
+def rr_keep_going(remaining_bytes, pre_bps, deadline, now):
+    """In flight: True while the rest of the preload still fits before its request's predicted admission (unknown rate or deadline: go on)."""
+    if not pre_bps or deadline is None:
+        return True
+    return remaining_bytes / pre_bps <= deadline - now
+
+
+def _rr_pre_rate(now=None):
+    """k x D, the rate a preload is priced at now; None while D is unknown. Publishes D in the stats."""
+    d = rr_rate(now)
+    with _lock:
+        stats["pf_rr_d_mbps"] = -1 if d is None else int(d / 1e6)
+    return None if d is None else rr_k() * d
+
+
+def _rate_rule_start(engine, lid, rid, pred_s, p_us, disk_keys):
+    """The throughput rule's decision for one waiting request's hit: queue the whole hit's preload, or refuse. Returns the keys queued."""
+    now = time.time()
+    sizes = _sizes(engine, disk_keys); nbytes = sum(sizes)
+    pre = _rr_pre_rate(now)
+    _r_s, w_s = _drive_state()
+    try:
+        import rlkv_sched_rule as S
+        chunk, tie = S.CHUNK, S.TIE_FRAC
+    except Exception:  # noqa: BLE001
+        chunk, tie = 256, 0.10
+    with _lock:
+        stats["pf_rr_checks"] += 1; stats["pf_fit_checked"] += 1
+        backlog = stats["pf_backlog_bytes"]
+        queued = list(_rr_queue.values())
+    why = None
+    if pre is None or pred_s is None or nbytes <= 0:
+        why = "pf_rr_no_rate"
+    elif not rr_pays(nbytes, len(disk_keys) * chunk, pre, p_us, tie):
+        why = "pf_rr_skip_pay"
+    elif fit_prefix(sizes, pred_s, pre, w_s, backlog) < len(disk_keys):
+        why = "pf_rr_skip_fit"
+    elif not rr_headroom(queued, now + pred_s, nbytes, pre, now, w_s):
+        why = "pf_rr_skip_headroom"
+    if why is not None:
+        with _lock:
+            stats[why] += 1
+        _unpin_lookup(engine, lid)
+        return 0
+    deadline = now + pred_s
+    with _lock:
+        stats["pf_rr_started"] += 1
+        stats["pf_backlog_bytes"] += nbytes
+        stats["pf_backlog_max_bytes"] = max(stats["pf_backlog_max_bytes"], stats["pf_backlog_bytes"])
+        _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": now, "deadline": deadline}
+        _rr_queue[rid] = (deadline, nbytes)
+        _seq[0] += 1
+        seq = _seq[0]
+    _start_promoter()
+    _pq.put((deadline, seq, engine, lid, rid, list(disk_keys), nbytes))
+    return len(disk_keys)
+
+
 def _drive_state():
     """The worker's measured R_S (bytes/s per read) and W_S (s), as the rule prices a load; (None, 0.0) before the first read."""
     try:
@@ -426,7 +620,14 @@ def at_arrival(sched, request):
     n_skip = int(getattr(impl, "skip_last_n_tokens", 0) or 0)
     if n_skip > 0:
         token_ids = token_ids[:-n_skip]
-    lid = make_lid(rid, pred)
+    p_us = None
+    if RATE_RULE:                                         # T239: the scheduler's measured prefill cost, for the worker's "it pays"
+        try:
+            import rlkv_sched_rule as S
+            p_us = S._p.get("ema_us") or S.P_FALLBACK_US
+        except Exception:  # noqa: BLE001
+            p_us = None
+    lid = make_lid(rid, pred, p_us)
     t0 = time.monotonic()
     hits = client.lookup(token_ids, lookup_id=lid, request_configs=_request_configs(impl, request))
     us = int((time.monotonic() - t0) * 1e6)
@@ -538,6 +739,8 @@ def after_prefetch_lookup(engine, lid, hits):
     if not disk_keys:
         _unpin_lookup(engine, lid)
         return 0
+    if RATE_RULE and LEVERS:                              # T239: one test at the drive's current rate, instead of the gates below
+        return _rate_rule_start(engine, lid, rid, pred_s, parse_lid_p(lid), disk_keys)
     if CPU_ROOM:                                          # T212: no room in the CPU tier while its store path waits for some
         with _lock:
             closed = cpu_room_closed(_cpu_stall["last"], time.time(), CPU_ROOM_HOLD_S)
@@ -642,7 +845,24 @@ def read_batches(disk, rid, keys, paths, objs, sizes, batch=None, stop=None):
                 except Exception:  # noqa: BLE001
                     pass
             break
+        if RATE_RULE and i > 0:                           # T239: the rest no longer fits before the predicted admission -- stop here
+            with _lock:
+                dl = _pending.get(rid, {}).get("deadline")
+            if not rr_keep_going(sum(sizes[i:]), _rr_pre_rate(), dl, time.time()):
+                with _lock:
+                    stats["pf_rr_abandon"] += 1; stats["pf_rr_abandon_keys"] += len(keys) - i
+                for obj in objs[i:]:
+                    try:
+                        obj.ref_count_down()
+                    except Exception:  # noqa: BLE001
+                        pass
+                break
+        t_b = time.monotonic()
         results += list(disk._read_thread_pool.map(disk._load_chunk_into_memory, keys[i:i + batch], paths[i:i + batch], objs[i:i + batch]))
+        if RATE_RULE:
+            rr_note_read(sum(sizes[i:i + batch]), time.monotonic() - t_b)
+        else:
+            _note_rule(sum(sizes[i:i + batch]), time.monotonic() - t_b)
         with _lock:
             ent = _pending.get(rid)
             if ent is not None:
@@ -697,6 +917,10 @@ def promote(engine, lid, rid, keys, budget=None):
                 results = read_batches(disk, rid, ok_keys, paths, objs, sizes)
             else:
                 results = list(disk._read_thread_pool.map(disk._load_chunk_into_memory, ok_keys, paths, objs)) if ok_keys else []
+                if RATE_RULE and results:
+                    rr_note_read(sum(sizes), time.monotonic() - t_read)
+                elif results:
+                    _note_rule(sum(sizes), time.monotonic() - t_read)
             if results:
                 note_realized(sum(sz for sz, r in zip(sizes, results) if r is not None), time.monotonic() - t_read)
         except Exception:
@@ -730,6 +954,8 @@ def promote(engine, lid, rid, keys, budget=None):
             stats["pf_promote_ms"] += int((time.monotonic() - t0) * 1e3)
         if results:                                       # T187: the promotion's FULL rate, allocation and pin included
             note_full(sum(s for s, r in zip(sizes, results) if r is not None), time.monotonic() - t0)
+            if RATE_RULE and len(results) == len(ok_keys):    # T239: k from whole preloads only (an abandoned one is not a rate)
+                rr_note_preload(sum(s for s, r in zip(sizes, results) if r is not None), time.monotonic() - t0, rr_rate())
         for key in to_unpin:
             try:
                 cpu.unpin(key)
@@ -795,17 +1021,22 @@ def serve_one(item, now=None):
             ent = _pending.get(rid)
             if ent is None or ent["state"] == "admitted":
                 stats["pf_stale"] += 1
-                _pending.pop(rid, None)
+                _pending.pop(rid, None); _rr_queue.pop(rid, None)
                 _unpin_lookup(engine, lid)
                 return []
         if DRIVE_MS > 0 and _drive_check():              # T224: queued before the drive got busy, not started yet -- drop it
             with _lock:
                 stats["pf_drop_drive"] += 1
-                _pending.pop(rid, None)
+                _pending.pop(rid, None); _rr_queue.pop(rid, None)
             _unpin_lookup(engine, lid)
             return []
         r_s, w_s = _drive_state()
-        r_s = fit_rate(r_s)
+        if RATE_RULE:                                     # T239: the same test at the rate the drive delivers NOW
+            with _lock:
+                _rr_queue.pop(rid, None)
+            r_s = _rr_pre_rate(now)
+        else:
+            r_s = fit_rate(r_s)
         n = fit_prefix(_sizes(engine, keys), max(0.0, deadline - now), r_s, w_s, 0, frac=1.0) if r_s else len(keys)
         if WHOLE and n < len(keys):                       # T187: a hit that no longer fits whole by its deadline is skipped, not trimmed
             n = 0
@@ -928,6 +1159,13 @@ def install_prefetch() -> bool:
             wrapped.append("rlkv_sched_rule._pf_note")
     except Exception as exc:  # noqa: BLE001
         _emit("RLKV: PREFETCH could not attach to the rule's decision (%r)" % (exc,))
+    if RATE_RULE:                                         # T239: every disk read the rule's wrap times feeds the current rate
+        try:
+            import rlkv_sched_rule as S
+            S._read_listener = _rule_read
+            wrapped.append("rlkv_sched_rule._read_listener (the rate rule hears every drive read)")
+        except Exception as exc:  # noqa: BLE001
+            _emit("RLKV: PREFETCH RATE RULE could not attach to the rule's reads (%r)" % (exc,))
     # ---- worker: the prefetch lookup's pins go to the promotion thread; the admission lookup releases ours first
     try:
         from lmcache.v1.cache_engine import LMCacheEngine
@@ -1014,6 +1252,16 @@ def install_prefetch() -> bool:
                   "waits (it re-opens as soon as the drive is quiet); a promotion in flight stops at its next batch once the gate closes, its unread "
                   "buffers released; a new preload is refused while promoters hold more than %g MB in flight (T233, E2)"
                   % (DRIVE_RECENT_N, int(ABANDON), INFLIGHT_MB, DRIVE_RECENT_N, INFLIGHT_MB))
+        if RATE_RULE and LEVERS:
+            _emit("RLKV: PREFETCH RATE RULE ACTIVE window_s=%g stale_s=%g min_reads=%d batch=%d -- a preload is priced at k x D (D: the bytes over "
+                  "the seconds of this worker's drive reads in the last %g s; k: a preload's full rate over D); it starts only if it pays (its "
+                  "drive time under the prefill it saves), fits %.2f of the predicted wait after the backlog, and pushes no queued preload "
+                  "past its deadline; before each read batch the rest is re-priced and abandoned when it no longer fits; the wait-based "
+                  "gates are not consulted (T239)" % (RR_WINDOW_S, RR_STALE_S, RR_MIN, READ_BATCH, RR_WINDOW_S, FIT_FRAC))
+            if READ_BATCH <= 0:
+                _emit("RLKV: PREFETCH RATE RULE WARNING -- RLKV_PREFETCH_READ_BATCH is 0: a preload in flight is never re-priced")
+        elif RATE_RULE:
+            _emit("RLKV: PREFETCH RATE RULE INERT -- RLKV_PREFETCH_LEVERS is not 1")
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,

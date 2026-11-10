@@ -279,6 +279,51 @@ class T224DriveGate(unittest.TestCase):
         self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("FAIL"), hits)
         self.assertEqual(self.run_it(banner=False), [])
 
+class T239CurrentRateAndThroughputRule(unittest.TestCase):
+    """T239 (11-10): under the current-rate banner the worker's drive reads must have reached the window; under the throughput rule's
+    banner its counters must be present and disk hits offered must have been weighed; without the banners nothing is judged."""
+    BASE = T193OutcomeGate.BASE.format(un=10, st=12, dn=9, lt=13)
+    NOW = "RLKV: SCHED CURRENT RATE ACTIVE window_s=20 stale_s=60 min_reads=2 probe_budget_ms=150 -- x\n"
+    RR = "RLKV: PREFETCH RATE RULE ACTIVE window_s=20 stale_s=60 min_reads=2 batch=4 -- x\n"
+
+    def now(self, banner=True, counters=True, heard=180, probes=9, chunks=17):
+        text = self.BASE + (self.NOW if banner else "")
+        if counters:
+            text += f"RLKV-SCHED sched_rate_now=1 sched_now_reads={heard} sched_probe={probes} sched_probe_chunks={chunks}\n"
+        _, lines = effect_gate.judge("lm_t8vx_s16b4", text, 300, lmcache=True)
+        return [l.strip() for l in lines if "current rate" in l]
+
+    def test_reads_heard_pass_and_report_the_probes_chunks(self):
+        hits = self.now()
+        self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("PASS"), hits)
+        self.assertIn("180 drive read(s) heard, 9 probe(s) reading 17 chunk(s)", hits[0])
+
+    def test_no_read_heard_or_no_counters_fail_and_no_banner_judges_nothing(self):
+        self.assertTrue(self.now(heard=0)[0].startswith("FAIL"))
+        hits = self.now(counters=False)
+        self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("FAIL"), hits)
+        self.assertEqual(self.now(banner=False), [])
+
+    def rr(self, banner=True, counters=True, checks=400, started=250, disk=5200):
+        text = self.BASE + (self.RR if banner else "")
+        if counters:
+            text += (f"RLKV-PF-STATS pf_disk_keys={disk} pf_rr_on=1 pf_rr_reads=900 pf_rr_checks={checks} pf_rr_no_rate=2 pf_rr_skip_pay=120 pf_rr_skip_fit=20 "
+                     f"pf_rr_skip_headroom=8 pf_rr_started={started} pf_rr_abandon=3 pf_rr_abandon_keys=11 pf_rr_d_mbps=1400 pf_rr_k_pct=52 pf_rr_k_samples=240\n")
+        _, lines = effect_gate.judge("lm_t8vr_s16b4", text, 300, lmcache=True)
+        return [l.strip() for l in lines if "throughput rule" in l]
+
+    def test_weighed_hits_pass_with_the_reasons(self):
+        hits = self.rr()
+        self.assertEqual(len(hits), 1, hits); self.assertTrue(hits[0].startswith("PASS"), hits)
+        self.assertIn("400 hit(s) weighed, 250 started, refused 120 (does not pay) / 20 (does not fit) / 8 (headroom) / 2 (no rate), 3 abandoned", hits[0])
+
+    def test_disk_hits_never_weighed_or_no_counters_fail_and_no_banner_judges_nothing(self):
+        hits = self.rr(checks=0, started=0)
+        self.assertTrue(hits[0].startswith("FAIL"), hits); self.assertIn("none weighed", hits[0])
+        self.assertTrue(self.rr(counters=False)[0].startswith("FAIL"))
+        self.assertEqual(self.rr(banner=False), [])
+
+
 class T215OfflineEstimate(unittest.TestCase):
     """T215 (11-02): with the offline-estimate banner every decision must be priced from the banner's constants (the counter equals the
     decisions, every line carries the banner's p_us and the off=1 suffix); a line at the live terms fails; without the banner nothing is judged."""
