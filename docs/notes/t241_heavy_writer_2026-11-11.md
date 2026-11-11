@@ -88,3 +88,22 @@ scripts/gated_t241_launch.sh waits for T240's FINISHED marker, then for logs/T24
 logs/T241_GO exists: `touch logs/T241_GO; rm logs/T241_HOLD` launches), then the chain gate (drive probe + full suite), then
 scripts/t241_heavy_writer_llama31.sh llama31 i5 forward. Read with `tools/t241_analysis.py lm_i5`. After the last arm: the result note,
 the slide, and the deep dive (standing order of 11-11).
+
+## Addendum, registered 11-11 22:15 before any new arm: two more sessions (the user: "go")
+Session i5 (five arms, the fifth three hours after the others): the full system j is the fastest arm (14.98 s; j - q -0.56 +- 0.66 s,
+j - x -0.57 +- 0.33 s) -- under two standard errors, one session. The same runner, setting, arms and writer (430 GB a start, not paced)
+run twice more: **g5 (reverse order), h5 (forward)**. Nothing else changes; no code changes.
+How the setting is read from now on: the other job has a FIXED AMOUNT OF WORK (430 GB a start). How long it keeps the drive busy
+(252-460 s in i5) is then an outcome of the arm, not a fault of the design: in i5 the arms that read the drive while it wrote
+(always-load, the plain preload) kept it busy 420-460 s, the others 252-395 s. P2 of the pilot (equal seconds) is not read again.
+Predictions for the new sessions (whole-run TTFT per request joined by id; a session's standard error: j - x 0.33 s, j - q 0.66 s, x - n 0.62 s):
+- **R1 (each new session):** j - x <= 0 and j - q <= 0.
+- **R2 (the three sessions pooled, each session one weight):** j - x <= -0.30 s and more than two standard errors below zero.
+- **R3 (pooled):** j - q below zero by more than two standard errors.
+- **R4 (each new session), goal 2:** x - n <= -1.0 s and x - a <= -1.0 s.
+- **Reported, no bar:** every arm's whole-run spread over the three sessions; the writer's seconds a start per arm; engine time by the
+  writer's true state.
+Outcome: **REPLICATES** if R1 holds in both new sessions and R2 and R3 hold (goal 1 on three sessions in this setting);
+**AHEAD OF DECISION 1 ONLY** if R1's j - x half and R2 hold but R3 does not (the full system beats decision 1 alone and ties the plain
+preload); **DOES NOT REPLICATE** if j is behind x in either new session; anything else INCONCLUSIVE. Goal 2 is reported beside it.
+Expected by the author: R1's j - x half about 65 %, j - q about even; R4 holds.
