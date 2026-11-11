@@ -68,7 +68,10 @@ GOAL 1 HAS ROOM (C for the same gate in both sessions) and GOAL 2 HOLDS (D in bo
 NOT PUNISHED, about 60 %: T241's plain-preload arm met an unpaced writer for 450 s a start and its engine time under it equalled
 decision 1's. GOAL 2 HOLDS. If so, the night still gives goal 2 two sessions in a setting equal for every arm and retires the gates
 on this model with evidence.
-[T241's fifth arm (j, 11-11 evening) -- its reading is added here before the launch.]
+**Added 11-11 22:00, before the launch -- T241's fifth arm (j, 21:29-21:54):** the fastest of T241's five arms (14.98 s; j - q
+-0.56 +- 0.66 s, j - x -0.57 +- 0.33 s). In engine time with the writer running in both arms: q - x -0.17 +- 0.14 s (prediction A's
+measure: NOT punished), j - q +0.11 +- 0.12 s. j's TTFT lead over q is its shorter writer (430 GB in 283 / 395 s against 454 / 456 s),
+which the clock writer removes by design. My expectation moves to NOT PUNISHED, about 70 %; the bars above are unchanged.
 
 ## 8. Cost and risks
 - About 10.5 h on both GPUs; 0.7-1.2 TB written an arm, 8-14 TB in all (wear 167 %, no faults).
